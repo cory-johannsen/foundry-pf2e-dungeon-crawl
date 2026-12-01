@@ -106,6 +106,29 @@ To add a map, put the image in `assets/encounter-maps/` and add an entry
 `data/encounter-maps.json`. `tools/import-encounter-maps.py` converts source
 images to the bundled `.webp` format.
 
+### Terrain regions
+
+AI-controlled creatures read terrain and elevation from scene Regions, so Fly,
+Swim, Burrow and Climb differ from a plain Stride. A scene with no terrain
+Regions behaves exactly as before; generated dungeons do not place any.
+
+- Add the **Dungeon Crawl Terrain** behavior to a Region and pick a kind:
+  `water` (open to swimmers, barred to walkers), `lava` and `chasm` (barred to
+  walkers, open to flyers), `rubble` (difficult terrain), `stone` (blocks
+  burrowing), `climbable` (a surface climbers can cross, even over a chasm),
+  `ceiling` (blocks flying) and `uneven` (difficult ground that needs an
+  Acrobatics Balance check, with a Balance DC).
+- Difficult terrain also comes from PF2e's own *Environment Feature* behavior and
+  Foundry's *Modify Movement Cost* behavior; the highest applies. Flyers,
+  swimmers and burrowers ignore it, and a creature that ignores difficult
+  terrain pays nothing extra.
+- A Fly move puts the token at 10 ft elevation (or leaves a higher one) before it
+  moves, so a Region's elevation range applies along the path; any later Stride,
+  Swim, Burrow or Climb lands it at 0. A token at 5 ft or higher does not
+  trigger a walk-over trap.
+- Reach, range and templates stay 2-D; the AI report notes when a flyer is
+  elevated.
+
 ### The generator interface
 
 Room sequencing and encounter rosters are produced by whatever generator

@@ -43,7 +43,7 @@
 - Consumes: nothing (reads plain Region-shaped objects).
 - Produces: `terrainAt(scene, point)` → `{kinds: Set, difficulty: 0|1|2}`; `makeTerrainContext(scene, gridSize)` → `{at(cell, elevation)} | null`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/terrain.test.mjs
@@ -93,12 +93,12 @@ describe('makeTerrainContext (#973)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/terrain.test.mjs`
 Expected: FAIL with "Cannot find module"
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```js
 // scripts/terrain.mjs
@@ -165,12 +165,12 @@ export function makeTerrainContext(scene, gridSize) {
 }
 ```
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/terrain.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/terrain.mjs tests/terrain.test.mjs
@@ -185,7 +185,7 @@ git commit -m "feat(#973): terrainAt/makeTerrainContext, merging PF2e, native an
 - Modify: `docs/superpowers/plans/2026-10-09-ai-npc-movement-abilities.md`
 - Test: see that plan's own existing `posturePath`/`walkPath` test file (extend it)
 
-- [ ] **Step 1: Add the optional `cellCost` parameter**
+- [x] **Step 1: Add the optional `cellCost` parameter**
 
 ```js
 // docs/superpowers/plans/2026-10-09-ai-npc-movement-abilities.md's own
@@ -198,7 +198,7 @@ git commit -m "feat(#973): terrainAt/makeTerrainContext, merging PF2e, native an
 // re-use that same code path rather than adding a second one).
 ```
 
-- [ ] **Step 2: Add the mode-aware `cellCost` builder in `strideByPosture`**
+- [x] **Step 2: Add the mode-aware `cellCost` builder in `strideByPosture`**
 
 ```js
 // docs/superpowers/plans/2026-10-09-ai-npc-movement-abilities.md's own
@@ -220,7 +220,7 @@ function buildCellCostForMode(combat, mode, actor, elevation) {
 }
 ```
 
-- [ ] **Step 3: Commit the amendment**
+- [x] **Step 3: Commit the amendment**
 
 ```bash
 git add docs/superpowers/plans/2026-10-09-ai-npc-movement-abilities.md
@@ -239,7 +239,7 @@ git commit -m "docs(#973): amend #932's plan -- optional cellCost in posturePath
 - Consumes: `terrainAt`/`makeTerrainContext` (Task 1).
 - Produces: `MODE_RULES` (table), `buildCellCost(terrainContext, mode, actor, elevation)` → `(cell) => number`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/terrain-modes.test.mjs
@@ -294,12 +294,12 @@ describe('buildCellCost (#973)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/terrain-modes.test.mjs`
 Expected: FAIL with "Cannot find module"
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```js
 // scripts/terrain-modes.mjs
@@ -344,12 +344,12 @@ export function buildCellCost(terrainContext, mode, actor, elevation) {
 }
 ```
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/terrain-modes.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/terrain-modes.mjs tests/terrain-modes.test.mjs
@@ -369,7 +369,7 @@ git commit -m "feat(#973): per-mode passability/cost table (MODE_RULES, buildCel
 - Consumes: nothing.
 - Produces: a registered `DataModel` for `"pf2e-dungeon-crawl.terrain"`, scoped to the `kind` vocabulary only (Investigation finding 1 — difficulty already comes from the native `modifyMovementCost` type).
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```js
 // tests/terrain-region-behavior.test.mjs
@@ -384,12 +384,12 @@ describe('TerrainRegionBehaviorType (#973)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the test to verify it fails**
+- [x] **Step 2: Run the test to verify it fails**
 
 Run: `npx vitest run tests/terrain-region-behavior.test.mjs`
 Expected: FAIL with "Cannot find module" / not exported
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```js
 // scripts/module.mjs -- new, registered at init
@@ -413,12 +413,12 @@ Hooks.once("init", () => {
 
 Confirm live, before finalizing, that a module-registered `CONFIG.RegionBehavior.dataModels` entry needs no separate `module.json` `documentTypes` declaration on this installed Foundry version (the spec's own stated open question) — the real, confirmed registration keys this plan already read live (`modifyMovementCost`, `environmentFeature`, etc.) are all registered this same way, by core/system code at `init`, with no corresponding `module.json`/`system.json` `documentTypes` entry visible in what this plan could query live; if a later live check finds otherwise, add the declaration then rather than guessing it's needed now.
 
-- [ ] **Step 4: Run the test to verify it passes**
+- [x] **Step 4: Run the test to verify it passes**
 
 Run: `npx vitest run tests/terrain-region-behavior.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add module.json scripts/module.mjs tests/terrain-region-behavior.test.mjs
@@ -435,7 +435,7 @@ Added by #984's plan (`2026-10-09-ai-npc-prose-abilities.md`, Task 1). Extends T
 - Modify: `scripts/terrain-modes.mjs` (Task 3's `buildCellCost`), `scripts/module.mjs` (Task 4's `TerrainRegionBehaviorType`)
 - Test: `tests/terrain-modes.test.mjs`, `tests/terrain-region-behavior.test.mjs`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("TerrainRegionBehaviorType schema extensions (#984)", () => {
@@ -463,20 +463,20 @@ describe("buildCellCost with appliesToModes/excludeSourceTokenId (#984)", () => 
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run -t "TerrainRegionBehaviorType schema extensions"` and `-t "buildCellCost with appliesToModes"`
 Expected: FAIL
 
-- [ ] **Step 3: Implement.** Add `"uneven"` to `TERRAIN_KINDS`; add `balanceDC` (`NumberField`, nullable, meaningful only with `kind: "uneven"`), `appliesToModes` (`ArrayField` of `StringField`, nullable; empty/null = all modes), `excludeSourceTokenId` (`StringField`, nullable). In `buildCellCost`, skip a behavior entirely when `appliesToModes` is set and omits the current `mode`, or when `excludeSourceTokenId` equals the mover's own token id. `uneven` contributes the same cost doubling as difficult terrain (never a passability block); the Balance check itself is Task 5a's.
+- [x] **Step 3: Implement.** Add `"uneven"` to `TERRAIN_KINDS`; add `balanceDC` (`NumberField`, nullable, meaningful only with `kind: "uneven"`), `appliesToModes` (`ArrayField` of `StringField`, nullable; empty/null = all modes), `excludeSourceTokenId` (`StringField`, nullable). In `buildCellCost`, skip a behavior entirely when `appliesToModes` is set and omits the current `mode`, or when `excludeSourceTokenId` equals the mover's own token id. `uneven` contributes the same cost doubling as difficult terrain (never a passability block); the Balance check itself is Task 5a's.
 
   A mode listed in `appliesToModes` pays that kind's cost even where `MODE_RULES` normally ignores it (Conjure Storm: `kind: "rubble"`, `appliesToModes: ["fly", "swim"]` makes a flyer pay although a flyer ignores plain rubble).
 
   Note: Foundry's native `modifyMovementCost` behavior (Investigation finding 1) already expresses per-mode difficulty; `appliesToModes` exists here because `excludeSourceTokenId` has no native equivalent and the two must live on one behavior.
 
-- [ ] **Step 4: Run the tests to verify they pass**, then the full terrain suites.
+- [x] **Step 4: Run the tests to verify they pass**, then the full terrain suites.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ---
 
@@ -491,7 +491,7 @@ Expected: FAIL
 - Consumes: nothing new.
 - Produces: elevation set on a Fly segment, reset on landing; the walk-over trap handler gated by an elevation threshold.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/terrain-elevation.test.mjs
@@ -522,24 +522,24 @@ describe('walk-over trap gating by elevation (#973)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/terrain-elevation.test.mjs`
 Expected: FAIL (nothing wired yet)
 
-- [ ] **Step 3: Implement**, extending #932's own amended `strideByPosture`/segment-execution loop to write `token.elevation` before/after a Fly segment (default `FLY_ELEVATION_FT = 10`), and adding the one-line elevation-threshold guard (default `5`) to the real walk-over trap handler's own entry check — confirm its real current function name/signature first rather than guessing.
+- [x] **Step 3: Implement**, extending #932's own amended `strideByPosture`/segment-execution loop to write `token.elevation` before/after a Fly segment (default `FLY_ELEVATION_FT = 10`), and adding the one-line elevation-threshold guard (default `5`) to the real walk-over trap handler's own entry check — confirm its real current function name/signature first rather than guessing.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/terrain-elevation.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Run the full suite**
+- [x] **Step 5: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions in the existing trap-trigger tests)
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add scripts/dungeon-combat.mjs scripts/trap-combat.mjs tests/terrain-elevation.test.mjs
@@ -556,7 +556,7 @@ Added by #984's plan (Task 2). Extends Task 5's per-step segment-execution loop.
 - Modify: `scripts/dungeon-combat.mjs` (segment-execution loop)
 - Test: `tests/terrain-balance.test.mjs`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("Balance-check execution on uneven terrain (#984)", () => {
@@ -568,13 +568,13 @@ describe("Balance-check execution on uneven terrain (#984)", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
-- [ ] **Step 3: Implement.** Before committing a step onto a cell whose `terrainAt(...).kinds.has("uneven")`, apply Off-Guard (if absent) via `actor.increaseCondition("off-guard")`, roll Acrobatics against the cell's `balanceDC`, and branch on the outcome per the real table above. Off-Guard is removed when the mover leaves every uneven cell it occupies (checked at the end of the full move).
+- [x] **Step 3: Implement.** Before committing a step onto a cell whose `terrainAt(...).kinds.has("uneven")`, apply Off-Guard (if absent) via `actor.increaseCondition("off-guard")`, roll Acrobatics against the cell's `balanceDC`, and branch on the outcome per the real table above. Off-Guard is removed when the mover leaves every uneven cell it occupies (checked at the end of the full move).
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ---
 
@@ -583,9 +583,9 @@ describe("Balance-check execution on uneven terrain (#984)", () => {
 **Files:**
 - Modify: `module.json`
 
-- [ ] **Step 1: Run the `update-architecture-docs` skill** (two new files: `terrain.mjs`, `terrain-modes.mjs`)
-- [ ] **Step 2: Bump `module.json`'s version** (minor — check `main`'s current version first)
-- [ ] **Step 3: Commit**
+- [x] **Step 1: Run the `update-architecture-docs` skill** (two new files: `terrain.mjs`, `terrain-modes.mjs`)
+- [x] **Step 2: Bump `module.json`'s version** (minor — check `main`'s current version first)
+- [x] **Step 3: Commit**
 
 ```bash
 git add module.json docs/architecture.md

@@ -1421,6 +1421,11 @@ export function buildNpcMoveVocabulary({ npcMoveEntries = [], opponents = [], ha
         if (opponent.distanceSquares > AGENT_MELEE_REACH_SQUARES) options.push({ posture: 'approach', targetId: opponent.id });
         else if (hasRangedOrReach) options.push({ posture: 'retreat', targetId: opponent.id });
       }
+      // #973: in a scene with terrain, only the (posture, target) pairs
+      // dungeon-combat.mjs really found a route for (swim needs water, ...).
+      if (entry.validPostures) {
+        options = options.filter((o) => entry.validPostures.some((v) => v.posture === o.posture && v.targetId === o.targetId));
+      }
     } else if (entry.kind === 'strike') {
       options = entry.strikeOptions ?? [];
     } else if (entry.kind === 'teleport') {
