@@ -198,7 +198,7 @@ git commit -m "feat(#979): pure item-durability model and the live wornArmor/hel
 - Consumes: `itemDamage`/`itemBreak`/`resolveEquipmentTarget` (Task 1).
 - Produces: `applyEquipmentDamage(combat, attacker, target, op)` → `{report}`; new Strike rider params `damageToArmor`, `breakArmorOnHit`, `conditionalDamage`; an `onDamage(roll) -> boolean` hook added to the real `rollAndApplyStrikeAtVariant` (Investigation finding 2).
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/equipment-damage-apply.test.mjs
@@ -222,12 +222,12 @@ describe('applyEquipmentDamage (#979)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/equipment-damage-apply.test.mjs`
 Expected: FAIL with "Cannot find module"
 
-- [ ] **Step 3: Implement `applyEquipmentDamage`**
+- [x] **Step 3: Implement `applyEquipmentDamage`**
 
 ```js
 // scripts/strike-equipment-riders.mjs
@@ -257,7 +257,7 @@ export async function applyEquipmentDamage(combat, attacker, target, op) {
 }
 ```
 
-- [ ] **Step 4: Add the `onDamage` hook to the real `rollAndApplyStrikeAtVariant`** (confirmed live, Investigation finding 2 — the exact real call site, with its own confirmed surrounding code read earlier this session):
+- [x] **Step 4: Add the `onDamage` hook to the real `rollAndApplyStrikeAtVariant`** (confirmed live, Investigation finding 2 — the exact real call site, with its own confirmed surrounding code read earlier this session):
 
 ```js
 // scripts/dungeon-combat.mjs -- rollAndApplyStrikeAtVariant's real body,
@@ -281,7 +281,7 @@ async function rollAndApplyStrikeAtVariant(combat, combatant, target, actionSlug
 }
 ```
 
-- [ ] **Step 5: Implement the three new Strike riders** in the confirmed-owning #933/#978 shape plan, per the spec's own Design §1:
+- [x] **Step 5: Implement the three new Strike riders** in the confirmed-owning #933/#978 shape plan, per the spec's own Design §1:
 
 ```js
 // docs/superpowers/plans/2026-10-09-ai-npc-strike-plus-abilities.md (or
@@ -299,17 +299,17 @@ async function executeDamageToArmor(combat, combatant, target, item) {
 
 `breakArmorOnHit`/`conditionalDamage` are implemented the same way, calling `applyEquipmentDamage({kind: "break", maxHardness})` after a confirmed hit and the bleed/condition application through #935's real timed-condition helper, per the spec's own Design §1.
 
-- [ ] **Step 6: Run the tests to verify they pass**
+- [x] **Step 6: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/equipment-damage-apply.test.mjs`
 Expected: PASS
 
-- [ ] **Step 7: Run the full suite**
+- [x] **Step 7: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions in `rollAndApplyStrikeAtVariant`'s own existing tests — the new fifth argument is additive and optional)
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add scripts/strike-equipment-riders.mjs scripts/dungeon-combat.mjs tests/equipment-damage-apply.test.mjs

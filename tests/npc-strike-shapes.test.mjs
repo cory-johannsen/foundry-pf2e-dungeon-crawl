@@ -108,8 +108,8 @@ describe("parseStrikePlusAbility: grab follow-ups (strikeAgainstGrabbed)", () =>
     expect(parseStrikePlusAbility(item("rapidRake", { cost: 2 })).params).toMatchObject({ limb: "claw", count: 4, mapRule: "normal" });
   });
 
-  it("is all-or-nothing: armor breaking (Rending Mandibles) and bleed riders (the wolverine's Gnaw) are not offered", () => {
-    expect(parseStrikePlusAbility(item("rendingMandibles"))).toBeNull();
+  it("is all-or-nothing: the wolverine's bleed rider Gnaw is not offered (Rending Mandibles is #979's equipmentStrike)", () => {
+    expect(parseStrikePlusAbility(item("rendingMandibles")).shape).toBe("equipmentStrike");
     expect(parseStrikePlusAbility(item("gnawWolverine"))).toBeNull();
   });
 

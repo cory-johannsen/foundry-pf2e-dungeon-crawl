@@ -39,7 +39,7 @@ export function itemDamage(item, { amount, bypassHardness = false, hardnessReduc
  * already broken (or destroyed) item is returned unchanged. `maxHardness`
  * omitted means no Hardness limit. */
 export function itemBreak(item, { maxHardness = Infinity } = {}) {
-  const unchanged = { dealt: 0, newHp: item.hp, nowBroken: false, nowDestroyed: false, wasBroken: item.broken === true };
+  const unchanged = { dealt: 0, newHp: item.hp, nowBroken: false, nowDestroyed: false, wasBroken: item.broken === true || item.destroyed === true };
   if (item.broken || item.destroyed) return unchanged;
   if (item.hardness > maxHardness) return unchanged;
   const newHp = Math.min(item.hp, item.brokenThreshold);

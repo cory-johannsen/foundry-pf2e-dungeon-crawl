@@ -35,6 +35,10 @@
  *     escapeDc }` (Hurl Net: the linked effect applies Off-Guard and the
  *     Speed penalty on a hit, Restrained on a critical hit).
  *   - rend: `{ limb }`.
+ *   - equipmentStrike (#979): `{ limb, targetMode, damageToArmor, breakArmor,
+ *     onHit, bleedWhen }` -- Armor-Rending Bite (the damage goes to the
+ *     target's armor), Rending Mandibles and Pierce Armor (break armor up to
+ *     a Hardness; `bleedWhen` is Pierce Armor's extra bleed damage).
  * Never throws.
  */
 
@@ -851,6 +855,71 @@ function parseRend(sentences) {
   return { limb: limbName(m.groups.limb) };
 }
 
+// --- #979: equipment-damaging Strikes ---------------------------------------
+
+// Closed phrasings (Monster Core): Armor-Rending Bite, Rending Mandibles,
+// Pierce Armor. Anything else in the ability leaves it unparsed.
+const ARMOR_BITE = new RegExp(
+  `\\bmakes? (?:a|an|one) ${LIMB} Strike; if the Strike hits, the target['’]s armor takes the damage and the (?<dtype>[a-z]+) damage bypasses the armor['’]s Hardness\\.$`,
+);
+const STRIKE_GRABBED_OR_RESTRAINED = new RegExp(
+  `\\bmakes? (?:a|an|one) ${LIMB} Strike against a creature that['’]s (?:Grabbed|grabbed) or (?:Restrained|restrained)\\.$`,
+);
+const BREAK_ON_HIT =
+  /^If (?:that Strike|the Strike|this Strike|the attack|it) hits and the creature is wearing armor with [Hh]ardness (?<max>\d+) or lower, the armor is [Bb]roken\.$/;
+const PRONE_AND_BREAK_ON_HIT =
+  /^If (?:the attack|the Strike|this Strike|it) hits, the creature is knocked Prone; if the creature is wearing armor with [Hh]ardness (?<max>\d+) or lower, the armor is [Bb]roken\.$/;
+const NOT_FURTHER_DAMAGE = /^This Strike doesn['’]t further damage armor that['’]s already broken\.$/;
+const BLEED_WHEN_ARMOR_BROKEN = new RegExp(
+  `^If this Strike breaks a creature['’]s armor or damages a creature who is unarmored or wearing broken armor, the creature also takes (?<dmg>${DAMAGE_TOKEN})\\.$`,
+);
+
+/** #979: a Strike whose damage goes to the target's armor (Armor-Rending
+ * Bite) or that breaks the armor it hits (Rending Mandibles, Pierce Armor).
+ * `targetMode`: "any" | "grabbed" | "grabbedOrRestrained". Returns
+ * `{ params }` or null; at least one equipment effect is required. */
+function parseEquipmentStrike(sentences) {
+  let lead = 0;
+  while (lead < sentences.length - 1 && isFlavor(sentences[lead])) lead++;
+  const [first, ...rest] = sentences.slice(lead);
+  if (!first) return null;
+  const params = { limb: null, targetMode: "any", damageToArmor: false, breakArmor: null, onHit: [], bleedWhen: null };
+  let m;
+  if ((m = consume(first, ARMOR_BITE))) {
+    params.limb = limbName(m.groups.limb);
+    params.damageToArmor = true;
+  } else if ((m = consume(first, GRAB_STRIKE)) && !m.groups.bonus) {
+    params.limb = limbName(m.groups.limb);
+    params.targetMode = "grabbed";
+  } else if ((m = consume(first, STRIKE_GRABBED_OR_RESTRAINED))) {
+    params.limb = limbName(m.groups.limb);
+    params.targetMode = "grabbedOrRestrained";
+  } else {
+    return null;
+  }
+  for (const sentence of rest) {
+    let r;
+    if ((r = BREAK_ON_HIT.exec(sentence)) && !params.breakArmor) {
+      params.breakArmor = { maxHardness: Number(r.groups.max) };
+    } else if ((r = PRONE_AND_BREAK_ON_HIT.exec(sentence)) && !params.breakArmor) {
+      params.breakArmor = { maxHardness: Number(r.groups.max) };
+      params.onHit.push({ kind: "condition", slug: "prone" });
+    } else if (NOT_FURTHER_DAMAGE.test(sentence)) {
+      // Already the rule itemBreak implements.
+    } else if ((r = BLEED_WHEN_ARMOR_BROKEN.exec(sentence)) && !params.bleedWhen) {
+      const formula = damageFormula(r.groups.dmg);
+      if (!formula || !/\[bleed\]/.test(formula)) return null;
+      params.bleedWhen = { when: "brokeArmorOrUnarmored", formula };
+    } else if (!isFlavor(sentence)) {
+      return null;
+    }
+  }
+  if (!params.damageToArmor && !params.breakArmor) return null;
+  // The bleed rider is only meaningful with an armor-breaking Strike.
+  if (params.bleedWhen && !params.breakArmor) return null;
+  return { params };
+}
+
 // --- #978: the reviewed override table -------------------------------------
 
 /** #978: hand-written descriptors for strike-plus abilities whose text the
@@ -955,6 +1024,14 @@ function parseUnsafe(item) {
   }
   if (sentences.some((s) => /GLOSSARY\(/.test(s))) return null;
 
+  // #979: Strikes that damage or break the target's armor (must precede
+  // strikeAgainstGrabbed, which would refuse their armor sentences).
+  if (!requirement.item && !Object.keys(blocks.degrees).length && !blocks.effectLinks.length) {
+    const equipment = parseEquipmentStrike(sentences);
+    if (equipment) {
+      return base("equipmentStrike", equipment.params, equipment.params.targetMode === "grabbed" ? { ...requirement, grabbed: true } : requirement);
+    }
+  }
   const grab = parseStrikeAgainstGrabbed(sentences, blocks, requirement);
   if (grab) {
     if (requirement.item) return null;
@@ -1023,6 +1100,15 @@ export function describeStrikePlus(descriptor, targetNames = []) {
         else parts.push(`on hit: ${h.save} DC ${h.dc} (${degreeSummary(h.degrees)})`);
       }
       if (p.onMissRelease) parts.push("on a miss it releases the grab");
+      return parts.join("; ");
+    }
+    case "equipmentStrike": {
+      const target = p.targetMode === "grabbed" ? `grabbed ${who}` : p.targetMode === "grabbedOrRestrained" ? `${who} (grabbed or restrained)` : who;
+      const parts = [`${p.limb} Strike on ${target}`];
+      if (p.damageToArmor) parts.push("on hit: the damage goes to the target's armor, ignoring its Hardness");
+      for (const h of p.onHit ?? []) parts.push(`on hit: ${h.slug}`);
+      if (p.breakArmor) parts.push(`on hit: breaks armor with Hardness ${p.breakArmor.maxHardness} or lower`);
+      if (p.bleedWhen) parts.push(`${p.bleedWhen.formula.replace("[bleed]", " bleed")} if it broke armor or the target is unarmored/in broken armor`);
       return parts.join("; ");
     }
     case "constrictLike":
