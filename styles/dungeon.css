@@ -105,3 +105,10 @@
 .application.pf2edc-encounter-dialog { max-height: calc(100vh - 20px); } /* #1312: JS (fitDialogToViewport) tightens this + top so the bottom edge stays on screen */
 .application.pf2edc-encounter-dialog .window-content { overflow-y: auto; }
 .application.pf2edc-encounter-dialog .form-footer { position: sticky; bottom: 0; padding: 6px 0; z-index: 5; background: var(--color-cool-5, #222); }
+
+/* #1313: collapsible force sections */
+.pf2edc-force-collapsed .pf2edc-force-body { display: none; }
+.pf2edc-force-summary { display: none; }
+.pf2edc-force-collapsed .pf2edc-force-summary { display: inline; opacity: .8; }
+.pf2edc-force-toggle { background: none; border: none; padding: 0 4px; cursor: pointer; color: inherit; font: inherit; width: auto; }
+.pf2edc-force-collapse-all { margin: 6px 0; }

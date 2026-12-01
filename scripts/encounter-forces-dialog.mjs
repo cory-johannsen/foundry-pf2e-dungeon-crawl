@@ -114,6 +114,32 @@ export function validateSceneChoice({ scene, environments } = {}) {
   return { ok: true, reason: null };
 }
 
+/** #1313: one-line summary shown for a collapsed force. */
+export function forceSummaryText(force, labels = {}) {
+  const opts = labels.hostilityOptions ?? { players: "Party only", all: "Everyone" };
+  const label = opts[force.hostility] ?? opts.players ?? "Party only";
+  return `${label} · ${force.share}%`;
+}
+
+/** Flip (or set, when `force` is given) `id` in the Set; returns whether it is now collapsed. */
+export function toggleCollapsed(collapsed, id, force) {
+  const next = force === undefined ? !collapsed.has(id) : !!force;
+  if (next) collapsed.add(id);
+  else collapsed.delete(id);
+  return next;
+}
+
+export function allCollapsed(ids, collapsed) {
+  return ids.length > 0 && ids.every((id) => collapsed.has(id));
+}
+
+export function setAllCollapsed(ids, collapsed, value) {
+  for (const id of ids) {
+    if (value) collapsed.add(id);
+    else collapsed.delete(id);
+  }
+}
+
 /** `labels` are pre-localized by the caller so this stays pure. */
 export function forceSectionHtml(force, index, labels = {}) {
   const {
@@ -134,6 +160,8 @@ export function forceSectionHtml(force, index, labels = {}) {
     regions = [],
     removable = index > 0,
     removeLabel = "Remove",
+    collapsed = false,
+    toggleAriaLabel = "Toggle force section",
   } = labels;
   const id = force.id;
   const f = force.filters ?? {};
@@ -145,8 +173,9 @@ export function forceSectionHtml(force, index, labels = {}) {
     }),
   ].join("");
   return `
-    <fieldset data-force="${id}">
-      <legend>${esc(force.name) || `#${index + 1}`}${removable ? ` <button type="button" class="pf2edc-force-remove" data-force="${id}">${removeLabel}</button>` : ""}</legend>
+    <fieldset data-force="${id}"${collapsed ? ' class="pf2edc-force-collapsed"' : ""}>
+      <legend><button type="button" class="pf2edc-force-toggle" data-force="${id}" aria-expanded="${collapsed ? "false" : "true"}" aria-label="${esc(toggleAriaLabel)}"><span class="pf2edc-force-chevron">${collapsed ? "▸" : "▾"}</span> <span class="pf2edc-force-name">${esc(force.name) || `#${index + 1}`}</span></button> <span class="pf2edc-force-summary">${esc(forceSummaryText(force, labels))}</span>${removable ? ` <button type="button" class="pf2edc-force-remove" data-force="${id}">${removeLabel}</button>` : ""}</legend>
+      <div class="pf2edc-force-body">
       <div class="form-group"><label>${nameLabel}</label><input type="text" name="force-${id}-name" value="${esc(force.name)}" /></div>
       <div class="form-group"><label>${hostilityLabel}</label><select name="force-${id}-hostility">${options(HOSTILITIES, force.hostility, hostilityOptions)}</select></div>
       <div class="form-group"><label>${shareLabel}</label><input type="number" min="1" max="100" step="1" name="force-${id}-share" value="${force.share}" /></div>
@@ -157,6 +186,7 @@ export function forceSectionHtml(force, index, labels = {}) {
       <div class="form-group"><label>${rarityLabel}</label><select name="force-${id}-rarity">${options(RARITIES, f.rarity ?? "")}</select></div>
       <div class="form-group"><label>${environmentLabel}</label>${environmentCheckboxesHtml({ name: `force-${id}-environments`, selected: f.environments ?? [], labels: environmentOptions })}</div>
       <div class="form-group"><label>${placementLabel}</label><select name="force-${id}-placement">${placementOptions}</select></div>
+      </div>
     </fieldset>`;
 }
 
@@ -210,6 +240,7 @@ function sectionLabels(regions) {
     placementLabel: L("ForcePlacementLabel"),
     nearPartyLabel: L("ForceNearParty"),
     removeLabel: L("ForceRemoveButton"),
+    toggleAriaLabel: L("ForceToggleAria"),
     regions,
   };
 }
@@ -270,6 +301,7 @@ export async function chooseEncounterForces({ api, scene, partySize = 4 } = {}) 
   const regions = Array.from(scene?.regions ?? []).map((r) => ({ id: r.id, name: r.name }));
   let forces = [defaultForce(0)];
   let nextIndex = 1;
+  const collapsed = new Set(); // #1313: collapsed force ids, per dialog session
 
   const difficultyHtml = `
     <label>
@@ -313,6 +345,7 @@ export async function chooseEncounterForces({ api, scene, partySize = 4 } = {}) 
   return DialogV2.wait({
     ...encounterDialogWindow(L("Title")),
     content: `<form>${difficultyHtml}${environmentHtml}
+      <button type="button" class="pf2edc-force-collapse-all"></button>
       <div class="pf2edc-forces"></div>
       <button type="button" class="pf2edc-force-add">${L("ForceAddButton")}</button>
       <p class="pf2edc-force-budget"></p></form>`,
@@ -343,16 +376,57 @@ export async function chooseEncounterForces({ api, scene, partySize = 4 } = {}) 
         applyViewportFit(dialog);
       };
 
+      const fieldsets = () => Array.from(list.querySelectorAll("fieldset[data-force]"));
+      const collapseAllBtn = root.querySelector(".pf2edc-force-collapse-all");
+      const refreshCollapseAll = () => {
+        const ids = fieldsets().map((fs) => fs.dataset.force);
+        collapseAllBtn.textContent = allCollapsed(ids, collapsed) ? L("ForceExpandAll") : L("ForceCollapseAll");
+      };
+      const applyCollapsed = (fs, isCollapsed) => {
+        fs.classList.toggle("pf2edc-force-collapsed", isCollapsed);
+        const btn = fs.querySelector(".pf2edc-force-toggle");
+        btn.setAttribute("aria-expanded", String(!isCollapsed));
+        fs.querySelector(".pf2edc-force-chevron").textContent = isCollapsed ? "▸" : "▾";
+      };
+      const refreshSummary = (fs) => {
+        if (!fs) return;
+        const q = (suffix) => fs.querySelector(`[name$="${suffix}"]`)?.value ?? "";
+        const name = q("-name").trim();
+        fs.querySelector(".pf2edc-force-name").textContent = name || `#${fieldsets().indexOf(fs) + 1}`;
+        fs.querySelector(".pf2edc-force-summary").textContent = forceSummaryText(
+          { hostility: q("-hostility"), share: q("-share") },
+          { hostilityOptions: sectionLabels(regions).hostilityOptions },
+        );
+      };
+
       const renderList = () => {
-        list.innerHTML = forces.map((f, i) => forceSectionHtml(f, i, sectionLabels(regions))).join("");
+        list.innerHTML = forces
+          .map((f, i) => forceSectionHtml(f, i, { ...sectionLabels(regions), collapsed: collapsed.has(f.id) }))
+          .join("");
         wireTraitPickerButtons(list, traits);
         list.querySelectorAll(".pf2edc-force-remove").forEach((b) =>
           b.addEventListener("click", () => {
             forces = readForcesFromForm(root).filter((f) => f.id !== b.dataset.force);
+            collapsed.delete(b.dataset.force);
             renderList();
           }),
         );
-        list.querySelectorAll("input, select").forEach((el) => el.addEventListener("input", refreshBudget));
+        list.querySelectorAll(".pf2edc-force-toggle").forEach((btn) =>
+          btn.addEventListener("click", () => {
+            const fs = btn.closest("fieldset[data-force]");
+            applyCollapsed(fs, toggleCollapsed(collapsed, btn.dataset.force));
+            refreshSummary(fs);
+            refreshCollapseAll();
+            applyViewportFit(dialog); // #1312: re-fit after the dialog height changes
+          }),
+        );
+        list.querySelectorAll("input, select").forEach((el) =>
+          el.addEventListener("input", () => {
+            refreshSummary(el.closest("fieldset[data-force]"));
+            refreshBudget();
+          }),
+        );
+        refreshCollapseAll();
         refreshBudget();
       };
 
@@ -362,6 +436,18 @@ export async function chooseEncounterForces({ api, scene, partySize = 4 } = {}) 
         forces = forces.map((f, i) => ({ ...f, share: shares[i] }));
         forces.push(defaultForce(nextIndex++, { share: shares[forces.length] }));
         renderList();
+      });
+      collapseAllBtn.addEventListener("click", () => {
+        const fsets = fieldsets();
+        const ids = fsets.map((fs) => fs.dataset.force);
+        const value = !allCollapsed(ids, collapsed);
+        setAllCollapsed(ids, collapsed, value);
+        fsets.forEach((fs) => {
+          applyCollapsed(fs, value);
+          refreshSummary(fs);
+        });
+        refreshCollapseAll();
+        applyViewportFit(dialog);
       });
       root.querySelector('[name="difficulty"]').addEventListener("change", refreshBudget);
       root
