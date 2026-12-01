@@ -338,7 +338,7 @@ git commit -m "feat(#983): execute npcSummon abilities and commandMinion turns"
 - Modify: `scripts/dungeon-combat.mjs` (expiry sweep at round/turn change, `resolveCombat`'s XP/loot computation, summoner-defeat cascade)
 - Test: `tests/dungeon-combat.npc-summon-lifetime.test.mjs` (new)
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("summon lifetime (#983)", () => {
@@ -349,19 +349,19 @@ describe("summon lifetime (#983)", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/dungeon-combat.npc-summon-lifetime.test.mjs`
 Expected: FAIL (not implemented yet)
 
-- [ ] **Step 3: Implement**, reading each affected ability's own real text during implementation to confirm the summoner-defeated behavior per the spec's own instruction ("planning confirms against each ability's text") — none of the three first-slice abilities (Summon Steed, Spider Minions, Summon Aquatic Ally) state an exception, so the default dismiss-on-summoner-defeat rule applies to all three; note this explicitly in the task's own code comment rather than leaving it implicit.
+- [x] **Step 3: Implement**, reading each affected ability's own real text during implementation to confirm the summoner-defeated behavior per the spec's own instruction ("planning confirms against each ability's text") — none of the three first-slice abilities (Summon Steed, Spider Minions, Summon Aquatic Ally) state an exception, so the default dismiss-on-summoner-defeat rule applies to all three; note this explicitly in the task's own code comment rather than leaving it implicit.
 
-- [ ] **Step 4: Run the tests to verify they pass, then run the full suite**
+- [x] **Step 4: Run the tests to verify they pass, then run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS, including `resolveCombat`'s existing XP/loot tests unchanged for ordinary (non-summoned) hostiles.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/dungeon-combat.mjs tests/dungeon-combat.npc-summon-lifetime.test.mjs

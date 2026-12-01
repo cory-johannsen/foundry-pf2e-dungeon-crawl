@@ -743,8 +743,12 @@ export function unpauseIfGmLessRun(sceneId) {
  * scoping `isDownedCharacter` itself already uses. */
 export function combatSideStatus(combat) {
   const groups = { hostile: [], party: [] };
-  for (const c of combat.combatants)
+  for (const c of combat.combatants) {
+    // #983: a summoned minion never decides the fight -- the fight ends when
+    // its side's own combatants are down (resolveCombat then removes it).
+    if (c.getFlag?.(MODULE_ID, "minionOf")) continue;
     (c.token?.disposition === -1 ? groups.hostile : groups.party).push(c);
+  }
   return {
     hostilesDefeated:
       groups.hostile.length > 0 && groups.hostile.every((c) => c.isDefeated),
@@ -946,8 +950,18 @@ async function resolveCombatInner(combat, outcome, api, encScene) {
   // dungeonSlot-flagged scene). A standalone encounter (encounterId-only)
   // has no such trigger, so its defeated hostiles never convert to loot.
   const isDungeonRunCombat = combat.getFlag(MODULE_ID, "dungeonSlot") != null;
+  // #983: summoned minions are worth no XP and no loot, and are deleted
+  // (token and temporary actor) before anything below converts or counts
+  // defeated hostiles. Their combatants leave with the Combat itself.
+  await removeSummonedTokensAtCombatEnd(
+    combat,
+    combat.combatants.filter((c) => c.getFlag?.(MODULE_ID, "minionOf")),
+  );
   const npcCombatants = combat.combatants.filter(
-    (c) => c.actor?.id && !partyIds.has(c.actor.id),
+    (c) =>
+      c.actor?.id &&
+      !partyIds.has(c.actor.id) &&
+      !c.getFlag?.(MODULE_ID, "minionOf"),
   );
   // A defeated hostile becomes a lootable corpse (see the conversion step
   // below) instead of being deleted outright — everything else non-party
@@ -11923,6 +11937,80 @@ function summonsOfItem(combat, summonerCombatantId, itemId, exceptIds = []) {
   return minionCombatantsOf(combat, summonerCombatantId).filter(
     (c) => summonRecordOf(c)?.itemId === itemId && !exceptIds.includes(c.id),
   );
+}
+
+/** #983: combat end -- every remaining summoned token and its temporary actor
+ * is deleted (no corpse, no loot), before resolveCombat counts XP or converts
+ * defeated hostiles. Never throws. */
+export async function removeSummonedTokensAtCombatEnd(combat, minions) {
+  const list = (minions ?? []).filter(Boolean);
+  if (!list.length) return;
+  summonRemovalDepth += 1;
+  try {
+    for (const c of list) {
+      await deleteSummonedTokenAndActor(combat.scene, c.tokenId ?? c.token?.id ?? null, c.actorId ?? c.actor?.id ?? null);
+    }
+  } finally {
+    summonRemovalDepth -= 1;
+  }
+}
+
+/** Whether a summoner is gone for good: defeated, or at 0 HP though nothing
+ * flagged it defeated (a damage path this module doesn't automate -- #476). */
+function summonerIsGone(summoner) {
+  if (!summoner) return true;
+  if (summoner.isDefeated) return true;
+  const hp = summoner.actor?.system?.attributes?.hp?.value;
+  return typeof hp === "number" && hp <= 0;
+}
+
+/**
+ * #983: the summon lifetime sweep. Removes (combatant, token, temporary
+ * actor) with a public line:
+ *  - a summon whose game-clock `expiresAtWorldTime` has passed (read fresh);
+ *  - every summon of a defeated summoner (the default PF2e rule -- none of
+ *    Summon Steed, Spider Minions or Summon Aquatic Ally states an exception,
+ *    so the dismissal applies to all three);
+ *  - at a round start (`roundStart`), a slain summon -- no corpse, no loot.
+ * It never runs while a minion is the current combatant (the turn driver
+ * skips it first) and never throws.
+ */
+export async function sweepSummonLifetimes(combat, roundStart = false) {
+  try {
+    if (!game.user?.isGM || !isModuleCombat(combat)) return;
+    if (combat.combatant?.getFlag?.(MODULE_ID, "minionOf")) return;
+    const worldTime = game.time?.worldTime ?? 0;
+    const minions = Array.from(combat.combatants ?? []).filter((c) => c.getFlag?.(MODULE_ID, "minionOf"));
+    const batches = { expired: [], orphaned: [], slain: [] };
+    for (const m of minions) {
+      const summoner = combatantById(combat, m.getFlag(MODULE_ID, "minionOf"));
+      const expiry = summonRecordOf(m)?.expiresAtWorldTime;
+      if (summonerIsGone(summoner)) batches.orphaned.push(m);
+      else if (typeof expiry === "number" && worldTime >= expiry) batches.expired.push(m);
+      else if (roundStart && !isLiveMinion(m)) batches.slain.push(m);
+    }
+    for (const [kind, list] of Object.entries(batches)) {
+      if (!list.length) continue;
+      const names = await removeSummonedCombatants(combat, list);
+      const why = { expired: "fades away as its duration ends", orphaned: "vanishes with its summoner", slain: "is gone" }[kind];
+      await announceSummon(combat, `<p><strong>${escHtml(names.join(", "))}</strong> ${why}.</p>`);
+    }
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #983: summon lifetime sweep failed:`, err?.message);
+  }
+}
+
+/** #983: updateCombatant hook body -- a summoner flagged defeated has its
+ * summons dismissed in the same turn instead of lingering to the next turn
+ * change. Ignores minions' own updates. */
+export async function dismissSummonsOfDefeatedSummoner(combatant, changes) {
+  try {
+    if (changes?.defeated !== true || combatant.getFlag?.(MODULE_ID, "minionOf")) return;
+    const combat = combatant.combat ?? combatant.parent;
+    if (combat) await sweepSummonLifetimes(combat);
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #983: defeated-summoner cleanup failed:`, err?.message);
+  }
 }
 
 async function announceSummon(combat, html) {
