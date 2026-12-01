@@ -100,3 +100,8 @@
 .pf2edc-ai-action-log .pf2edc-agent-result-neutral { background: rgba(120, 120, 120, 0.15); }
 .pf2edc-ai-action-log-gm { font-size: 0.9em; opacity: 0.85; margin-left: 2em; white-space: pre-line; }
 .pf2edc-agent-turn .pf2edc-agent-log-link { float: right; font-size: 0.85em; cursor: pointer; }
+
+/* #1302: Generate Encounter dialog stays within the viewport and scrolls. */
+.application.pf2edc-encounter-dialog { max-height: calc(100vh - 20px); }
+.application.pf2edc-encounter-dialog .window-content { overflow-y: auto; }
+.application.pf2edc-encounter-dialog .form-footer { position: sticky; bottom: 0; padding: 6px 0; z-index: 5; background: var(--color-cool-5, #222); }
