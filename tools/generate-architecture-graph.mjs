@@ -190,6 +190,7 @@ const GROUPS = [
     match: (p) =>
       [
         "scripts/dungeon-runner.mjs",
+        "scripts/game-clock.mjs",
         "scripts/module.mjs",
         "scripts/ui/dungeon-app.mjs",
         "scripts/ui/sound-preview-app.mjs",

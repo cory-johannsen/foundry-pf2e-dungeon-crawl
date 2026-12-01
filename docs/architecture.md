@@ -276,7 +276,8 @@ falling back to that chain-following whenever the trail can't place it.
 `scripts/ui/marching-order-app.mjs`, `scripts/ui/ai-action-log-app.mjs`,
 `scripts/ui/ai-action-log-view.mjs`, `scripts/ui/ai-action-detail.mjs`,
 `ai-action-digest.mjs`, `scripts/ui/ai-decision-details.mjs`,
-`ai-history-pages.mjs`, `ai-history-journals.mjs`, `world-macros.mjs`) — `dungeon-runner.mjs`
+`ai-history-pages.mjs`, `ai-history-journals.mjs`, `world-macros.mjs`,
+`game-clock.mjs`) — `dungeon-runner.mjs`
 reads/writes the `dungeonRuns` world setting (the durable record of an
 in-progress run); `module.mjs` is the Foundry module's own entry point
 (hook registration, `game.modules.get(...).api` surface); `dungeon-app.mjs`
@@ -288,6 +289,13 @@ world macros in place by matching on their own `flags.<MODULE_ID>.generated`
 marker rather than by (renameable) name — small and isolated enough from
 the rest of `module.mjs`'s heavy import graph to carry real unit test
 coverage despite touching `game.macros`/`Macro`.
+
+`game-clock.mjs` (#785) owns the time math for advancing `game.time`: corridor
+feet to minutes at the party's slowest land speed, and the per-room-kind
+resolution cost registry (the `roomKindTimeCosts` world setting, tuned only
+through `module.api.setRoomKindTimeCost`). It is consumed by
+`dungeon-scene.mjs` (door-open corridor travel, safe_rest), `dungeon-app.mjs`
+(`resolveCurrentRoom`), and `module.mjs`.
 
 `ui/sound-preview-app.mjs` (#600) is the GM-only settings-menu form, registered
 by `module.mjs`, that lists every sound from `dungeon-sound.mjs` and plays it
@@ -476,6 +484,7 @@ graph LR
     scripts_ai_history_journals_mjs["ai-history-journals.mjs"]
     scripts_ai_history_pages_mjs["ai-history-pages.mjs"]
     scripts_dungeon_runner_mjs["dungeon-runner.mjs"]
+    scripts_game_clock_mjs["game-clock.mjs"]
     scripts_module_mjs["module.mjs"]
     scripts_ui_ai_action_detail_mjs["ui/ai-action-detail.mjs"]
     scripts_ui_ai_action_log_app_mjs["ui/ai-action-log-app.mjs"]
@@ -588,6 +597,7 @@ graph LR
   scripts_dungeon_scene_mjs --> scripts_encounter_generator_mjs
   scripts_dungeon_scene_mjs --> scripts_room_description_mjs
   scripts_dungeon_scene_mjs --> scripts_dungeon_runner_mjs
+  scripts_dungeon_scene_mjs --> scripts_game_clock_mjs
   scripts_dungeon_scene_mjs --> scripts_dungeon_retreat_mjs
   scripts_dungeon_scene_mjs --> scripts_dungeon_deck_mjs
   scripts_dungeon_scene_mjs --> scripts_dungeon_combat_mjs
@@ -671,6 +681,7 @@ graph LR
   scripts_module_mjs --> scripts_generator_registry_mjs
   scripts_module_mjs --> scripts_default_generator_mjs
   scripts_module_mjs --> scripts_world_macros_mjs
+  scripts_module_mjs --> scripts_game_clock_mjs
   scripts_npc_ability_parse_mjs --> scripts_agent_candidates_mjs
   scripts_npc_ability_parse_mjs --> scripts_npc_ability_overrides_mjs
   scripts_npc_self_parse_mjs --> scripts_npc_ability_parse_mjs
@@ -708,6 +719,7 @@ graph LR
   scripts_ui_dungeon_app_mjs --> scripts_foundry_api_mjs
   scripts_ui_dungeon_app_mjs --> scripts_encounter_roster_mjs
   scripts_ui_dungeon_app_mjs --> scripts_choice_set_mjs
+  scripts_ui_dungeon_app_mjs --> scripts_game_clock_mjs
   scripts_ui_dungeon_app_mjs --> scripts_skill_challenge_mjs
   scripts_ui_dungeon_app_mjs --> scripts_puzzle_mjs
   scripts_ui_dungeon_app_mjs --> scripts_skill_challenge_mechanics_mjs

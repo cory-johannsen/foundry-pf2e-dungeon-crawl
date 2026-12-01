@@ -831,7 +831,7 @@ Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>"
 - Consumes: nothing.
 - Produces: nothing — this is the final housekeeping step before merge.
 
-- [ ] **Step 1: Bump the version**
+- [x] **Step 1: Bump the version**
 
 This is a new subsystem (game-clock integration spanning 4 files), so per `CLAUDE.md`'s versioning rule this is a **minor** bump.
 
@@ -841,12 +841,12 @@ npm pkg get version --prefix . 2>/dev/null || true
 
 Edit `module.json:5` from `"version": "0.80.6"` to `"version": "0.81.0"`.
 
-- [ ] **Step 2: Verify no other file hardcodes the old version**
+- [x] **Step 2: Verify no other file hardcodes the old version**
 
 Run: `grep -rn "0\.80\.6" . --include="*.json" --include="*.mjs" --include="*.md" | grep -v node_modules | grep -v docs/superpowers`
 Expected: only `module.json`'s own changelog/manifest entry, if any — no other file references the old version string as a comparison or assertion target.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add module.json
