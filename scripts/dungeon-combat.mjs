@@ -67,6 +67,21 @@ import {
   restrictCandidates,
   executeEscapeSave,
 } from "./save-outcome-hooks.mjs";
+import { parseSummonAbility, describeNpcSummon, SUMMON_SPELL_TABLE, SUMMON_RESTRICTIONS } from "./npc-summon-parse.mjs";
+import { buildNpcSummonVocabulary } from "./npc-summon-vocabulary.mjs";
+import {
+  spawnSummonCreature,
+  stripSummonLoot,
+  applySummonAdjustments,
+  deleteSummonedTokenAndActor,
+  itemKeys,
+  liveMinionsOf,
+  isLiveMinion,
+  minionCombatantsOf,
+  summonRecordOf,
+  resolveSummonChoice,
+  summonSpellCreatures,
+} from "./npc-summon.mjs";
 import {
   findPath,
   blockedEdgesFromWalls,
@@ -728,8 +743,12 @@ export function unpauseIfGmLessRun(sceneId) {
  * scoping `isDownedCharacter` itself already uses. */
 export function combatSideStatus(combat) {
   const groups = { hostile: [], party: [] };
-  for (const c of combat.combatants)
+  for (const c of combat.combatants) {
+    // #983: a summoned minion never decides the fight -- the fight ends when
+    // its side's own combatants are down (resolveCombat then removes it).
+    if (c.getFlag?.(MODULE_ID, "minionOf")) continue;
     (c.token?.disposition === -1 ? groups.hostile : groups.party).push(c);
+  }
   return {
     hostilesDefeated:
       groups.hostile.length > 0 && groups.hostile.every((c) => c.isDefeated),
@@ -931,8 +950,18 @@ async function resolveCombatInner(combat, outcome, api, encScene) {
   // dungeonSlot-flagged scene). A standalone encounter (encounterId-only)
   // has no such trigger, so its defeated hostiles never convert to loot.
   const isDungeonRunCombat = combat.getFlag(MODULE_ID, "dungeonSlot") != null;
+  // #983: summoned minions are worth no XP and no loot, and are deleted
+  // (token and temporary actor) before anything below converts or counts
+  // defeated hostiles. Their combatants leave with the Combat itself.
+  await removeSummonedTokensAtCombatEnd(
+    combat,
+    combat.combatants.filter((c) => c.getFlag?.(MODULE_ID, "minionOf")),
+  );
   const npcCombatants = combat.combatants.filter(
-    (c) => c.actor?.id && !partyIds.has(c.actor.id),
+    (c) =>
+      c.actor?.id &&
+      !partyIds.has(c.actor.id) &&
+      !c.getFlag?.(MODULE_ID, "minionOf"),
   );
   // A defeated hostile becomes a lootable corpse (see the conversion step
   // below) instead of being deleted outright — everything else non-party
@@ -1392,7 +1421,8 @@ export async function runAgentDecisionLoop(
       pending.npcAbilityVocabulary?.length ||
       pending.npcMoveVocabulary?.length ||
       pending.npcStrikeVocabulary?.length ||
-      pending.npcSelfVocabulary?.length
+      pending.npcSelfVocabulary?.length ||
+      pending.npcSummonVocabulary?.length
     ) {
       const turnState = getAgentTurnState(combat, pending.combatantId);
       if (turnState.maneuverPicks === null) {
@@ -1409,6 +1439,7 @@ export async function runAgentDecisionLoop(
               ...(pending.npcMoveVocabulary ?? []),
               ...(pending.npcStrikeVocabulary ?? []),
               ...(pending.npcSelfVocabulary ?? []),
+              ...(pending.npcSummonVocabulary ?? []),
             ],
           });
           picks = Array.isArray(response?.picks) ? response.picks : [];
@@ -4421,6 +4452,129 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
   return entries;
 }
 
+function indefiniteArticle(name) {
+  return /^[aeiou]/i.test(name) ? "an" : "a";
+}
+
+function summonSlug(text) {
+  return String(text).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+}
+
+/**
+ * #983: the NPC summon/conjure entries (npc-summon-parse.mjs) plus the
+ * commands/dismissals for the summoner's live minions `combatant` can use
+ * right now -- the Foundry-touching half of the npcSummon vocabulary. NPC
+ * actors only. A summon is kept only when its cost fits, frequency uses
+ * remain and it isn't recharging; a creature summon also needs a free slot
+ * under `maxAlive` unless it replaces the previous one (Summon Steed); an
+ * unresolvable creature choice drops that one option. A conjured-object
+ * ability is offered once (its state is recorded on the actor). A
+ * `commandMinion` entry exists per live minion (one per ability when it
+ * directs all of them, as Spider Minions does); `dismissSummon` when the text
+ * names Dismissing and a live summon of that item exists. Returns plain
+ * entries for npc-summon-vocabulary.mjs's buildNpcSummonVocabulary.
+ */
+export async function computeNpcSummonEntries(combat, combatant, actionsRemaining) {
+  const actor = combatant?.actor;
+  if (actor?.type !== "npc") return [];
+  const entries = [];
+  let api = null;
+  const getApi = () => (api ??= makeFoundryApi(combat.scene));
+  const items = actorActionItems(actor);
+  const parsedByItemId = new Map();
+
+  for (const item of items) {
+    try {
+      const d = parseSummonAbility(item);
+      if (!d) continue;
+      parsedByItemId.set(item.id, d);
+      const slug = actionItemSlug(item);
+      const live = liveMinionsOf(combat, combatant.id, item.id);
+      if (d.shape !== "conjuredObjects" && d.params.dismissable && live.length) {
+        entries.push({
+          type: "dismissSummon",
+          itemId: item.id,
+          slug: `dismiss-${slug}`,
+          name: `Dismiss ${item.name}`,
+          cost: 0,
+          summary: `dismisses ${live.map((c) => c.name ?? c.actor?.name).join(", ")} (free)`,
+        });
+      }
+      if (d.cost > actionsRemaining) continue;
+      const uses = d.frequency?.value;
+      if (d.frequency && !(typeof uses === "number" && uses > 0)) continue;
+      if (!isAbilityRecharged(combat, combatant.id, slug)) continue;
+      const base = { type: "npcSummon", shape: d.shape, itemId: item.id, name: item.name, cost: d.cost };
+      if (d.shape === "conjuredObjects") {
+        if (actor.getFlag?.(MODULE_ID, "conjured")?.[item.id]) continue;
+        entries.push({ ...base, slug, creatureRef: null, summary: describeNpcSummon(d) });
+        continue;
+      }
+      if (d.params.maxAlive != null && !d.params.duration.replacePrevious && live.length >= d.params.maxAlive) continue;
+      let refs;
+      if (d.shape === "namedCreature") {
+        refs = [];
+        for (const choice of d.params.choices) {
+          const ref = await resolveSummonChoice(getApi(), choice);
+          if (ref) refs.push(ref);
+        }
+      } else {
+        refs = await summonSpellCreatures(getApi(), d.params, { spellTable: SUMMON_SPELL_TABLE, restrictions: SUMMON_RESTRICTIONS });
+      }
+      for (const ref of refs) {
+        entries.push({
+          ...base,
+          slug: `${slug}:${summonSlug(ref.name)}`,
+          creatureRef: ref,
+          summary: describeNpcSummon(d, { creatureLabel: `${indefiniteArticle(ref.name)} ${ref.name.toLowerCase()}` }),
+        });
+      }
+    } catch (err) {
+      console.warn(`#983: skipping unreadable NPC summon item ${item?.name ?? item?.id}:`, err.message);
+    }
+  }
+
+  // Commands to the summoner's own live minions (PF2e minion trait: it acts
+  // only when its summoner spends an action; it then takes 2 actions).
+  if (actionsRemaining >= 1) {
+    const grouped = new Map();
+    for (const minion of liveMinionsOf(combat, combatant.id)) {
+      const record = summonRecordOf(minion);
+      const d = record ? parsedByItemId.get(record.itemId) : null;
+      const name = minion.name ?? minion.actor?.name ?? minion.id;
+      if (d?.params?.directsAll) {
+        const group = grouped.get(record.itemId) ?? { ids: [], names: [] };
+        group.ids.push(minion.id);
+        group.names.push(name);
+        grouped.set(record.itemId, group);
+      } else {
+        entries.push({
+          type: "commandMinion",
+          itemId: record?.itemId ?? null,
+          slug: `command-${minion.id}`,
+          name: `Command ${name}`,
+          cost: 1,
+          minionIds: [minion.id],
+          summary: `command ${name} (it takes 2 actions)`,
+        });
+      }
+    }
+    for (const [itemId, group] of grouped) {
+      const item = items.find((i) => i.id === itemId);
+      entries.push({
+        type: "commandMinion",
+        itemId,
+        slug: `command-${summonSlug(item?.name ?? itemId)}-all`,
+        name: `Command ${item?.name ?? "minions"}`,
+        cost: 1,
+        minionIds: group.ids,
+        summary: `command all ${group.ids.length} (${group.names.join(", ")}); each takes 2 actions`,
+      });
+    }
+  }
+  return entries;
+}
+
 /** #922: at most this many targeted self-effect entries (one per legal
  * target) are sent per turn, in opponent order -- the same order the Strike
  * candidates use. */
@@ -4799,6 +4953,7 @@ function getAgentTurnState(combat, combatantId) {
         lastAction: stored.lastAction ?? null,
         // #978: a restricted extra action lapses once its expiresAt passes.
         extraActions: liveExtraActions(stored.extraActions, { round: combat.round, turn: combat.turn }),
+        commanded: stored.commanded ?? [],
       }
     : initAgentTurnState();
 }
@@ -4825,6 +4980,7 @@ async function setAgentTurnState(combat, combatantId, turnState) {
     finisherUsed: turnState.finisherUsed ?? false,
     lastAction: turnState.lastAction ?? null,
     extraActions: turnState.extraActions ?? [],
+    commanded: turnState.commanded ?? [],
     counter,
   });
 }
@@ -6441,6 +6597,13 @@ export async function autoPlayCombatantTurnIfDue(combat) {
   // (which never receives this flag) completely unchanged.
   if (isExcludedFromAutoPlay(combatant, partyActorIds())) return;
 
+  // #983: a summoned minion never takes its own turn (PF2e minion trait) --
+  // it acts only inside its summoner's commandMinion action.
+  if (combatant.getFlag(MODULE_ID, "minionOf")) {
+    await combat.nextTurn();
+    return;
+  }
+
   if (combatant.isDefeated) {
     await combat.nextTurn();
     return;
@@ -6557,7 +6720,9 @@ export async function getPendingAgentTurn(combat) {
   if (
     !combatant ||
     combatant.isDefeated ||
-    !combatant.getFlag(MODULE_ID, "agentControlled")
+    !combatant.getFlag(MODULE_ID, "agentControlled") ||
+    // #983: a minion is never polled for its own decision.
+    combatant.getFlag(MODULE_ID, "minionOf")
   )
     return null;
 
@@ -6730,6 +6895,13 @@ export async function getPendingAgentTurn(combat) {
   // once-per-turn call.
   const npcSelfVocabulary = buildNpcSelfVocabulary({
     npcSelfEntries: await computeNpcSelfEntries(combat, combatant, turnState.actionsRemaining),
+    turnState,
+  });
+
+  // #983: NPC summon/conjure abilities and commands to the summoner's own
+  // minions, the seventh category in the same once-per-turn call.
+  const npcSummonVocabulary = buildNpcSummonVocabulary({
+    npcSummonEntries: await computeNpcSummonEntries(combat, combatant, turnState.actionsRemaining),
     turnState,
   });
 
@@ -7374,6 +7546,7 @@ export async function getPendingAgentTurn(combat) {
     npcMoveVocabulary,
     npcStrikeVocabulary,
     npcSelfVocabulary,
+    npcSummonVocabulary,
     hazard: nearestHazardousRegionPoint(
       combat.scene,
       combatant.token,
@@ -7398,6 +7571,7 @@ export async function getPendingAgentTurn(combat) {
     npcMoveVocabulary,
     npcStrikeVocabulary,
     npcSelfVocabulary,
+    npcSummonVocabulary,
   };
 }
 
@@ -11716,6 +11890,319 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate) {
   return { ...result, attacks: 0, ...(notes.length ? { gmNote: notes.join("\n") } : {}) };
 }
 
+// --- #983: NPC summon/conjure execution ------------------------------------
+
+/** Depth counter: a summon sweep's own deletions fire updateCombat (the turn
+ * index shifts); module.mjs's hook ignores those while this is above 0 so the
+ * current combatant isn't handed a second turn. */
+let summonRemovalDepth = 0;
+export function isSummonRemovalRunning() {
+  return summonRemovalDepth > 0;
+}
+
+const escHtml = (v) => foundry.utils.escapeHTML?.(String(v)) ?? String(v);
+
+/**
+ * Deletes summoned combatants with their token and temporary actor, never
+ * throwing (a failed deletion is logged by the helpers). The combatants go
+ * first (so Foundry advances/keeps the turn pointer once, cleanly), then the
+ * token and actor. Returns the display names removed.
+ */
+export async function removeSummonedCombatants(combat, minions) {
+  const doomed = (minions ?? []).filter(Boolean);
+  if (!doomed.length) return [];
+  const info = doomed.map((c) => ({
+    id: c.id,
+    name: c.name ?? c.actor?.name ?? c.id,
+    tokenId: c.tokenId ?? c.token?.id ?? null,
+    actorId: c.actorId ?? c.actor?.id ?? null,
+  }));
+  summonRemovalDepth += 1;
+  try {
+    try {
+      await combat.deleteEmbeddedDocuments("Combatant", info.map((i) => i.id));
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #983: removing summoned combatants failed:`, err?.message);
+    }
+    for (const i of info) await deleteSummonedTokenAndActor(combat.scene, i.tokenId, i.actorId);
+  } finally {
+    summonRemovalDepth -= 1;
+  }
+  return info.map((i) => i.name);
+}
+
+/** The minion combatants (live or not yet cleaned up) a summoner has from one
+ * ability item, optionally excluding some combatant ids. */
+function summonsOfItem(combat, summonerCombatantId, itemId, exceptIds = []) {
+  return minionCombatantsOf(combat, summonerCombatantId).filter(
+    (c) => summonRecordOf(c)?.itemId === itemId && !exceptIds.includes(c.id),
+  );
+}
+
+/** #983: combat end -- every remaining summoned token and its temporary actor
+ * is deleted (no corpse, no loot), before resolveCombat counts XP or converts
+ * defeated hostiles. Never throws. */
+export async function removeSummonedTokensAtCombatEnd(combat, minions) {
+  const list = (minions ?? []).filter(Boolean);
+  if (!list.length) return;
+  summonRemovalDepth += 1;
+  try {
+    for (const c of list) {
+      await deleteSummonedTokenAndActor(combat.scene, c.tokenId ?? c.token?.id ?? null, c.actorId ?? c.actor?.id ?? null);
+    }
+  } finally {
+    summonRemovalDepth -= 1;
+  }
+}
+
+/** Whether a summoner is gone for good: defeated, or at 0 HP though nothing
+ * flagged it defeated (a damage path this module doesn't automate -- #476). */
+function summonerIsGone(summoner) {
+  if (!summoner) return true;
+  if (summoner.isDefeated) return true;
+  const hp = summoner.actor?.system?.attributes?.hp?.value;
+  return typeof hp === "number" && hp <= 0;
+}
+
+/**
+ * #983: the summon lifetime sweep. Removes (combatant, token, temporary
+ * actor) with a public line:
+ *  - a summon whose game-clock `expiresAtWorldTime` has passed (read fresh);
+ *  - every summon of a defeated summoner (the default PF2e rule -- none of
+ *    Summon Steed, Spider Minions or Summon Aquatic Ally states an exception,
+ *    so the dismissal applies to all three);
+ *  - at a round start (`roundStart`), a slain summon -- no corpse, no loot.
+ * It never runs while a minion is the current combatant (the turn driver
+ * skips it first) and never throws.
+ */
+export async function sweepSummonLifetimes(combat, roundStart = false) {
+  try {
+    if (!game.user?.isGM || !isModuleCombat(combat)) return;
+    if (combat.combatant?.getFlag?.(MODULE_ID, "minionOf")) return;
+    const worldTime = game.time?.worldTime ?? 0;
+    const minions = Array.from(combat.combatants ?? []).filter((c) => c.getFlag?.(MODULE_ID, "minionOf"));
+    const batches = { expired: [], orphaned: [], slain: [] };
+    for (const m of minions) {
+      const summoner = combatantById(combat, m.getFlag(MODULE_ID, "minionOf"));
+      const expiry = summonRecordOf(m)?.expiresAtWorldTime;
+      if (summonerIsGone(summoner)) batches.orphaned.push(m);
+      else if (typeof expiry === "number" && worldTime >= expiry) batches.expired.push(m);
+      else if (roundStart && !isLiveMinion(m)) batches.slain.push(m);
+    }
+    for (const [kind, list] of Object.entries(batches)) {
+      if (!list.length) continue;
+      const names = await removeSummonedCombatants(combat, list);
+      const why = { expired: "fades away as its duration ends", orphaned: "vanishes with its summoner", slain: "is gone" }[kind];
+      await announceSummon(combat, `<p><strong>${escHtml(names.join(", "))}</strong> ${why}.</p>`);
+    }
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #983: summon lifetime sweep failed:`, err?.message);
+  }
+}
+
+/** #983: updateCombatant hook body -- a summoner flagged defeated has its
+ * summons dismissed in the same turn instead of lingering to the next turn
+ * change. Ignores minions' own updates. */
+export async function dismissSummonsOfDefeatedSummoner(combatant, changes) {
+  try {
+    if (changes?.defeated !== true || combatant.getFlag?.(MODULE_ID, "minionOf")) return;
+    const combat = combatant.combat ?? combatant.parent;
+    if (combat) await sweepSummonLifetimes(combat);
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #983: defeated-summoner cleanup failed:`, err?.message);
+  }
+}
+
+async function announceSummon(combat, html) {
+  try {
+    await ChatMessage.create({ content: html });
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #983: posting a summon announcement failed:`, err?.message);
+  }
+}
+
+/** #983: a creature summon (namedCreature / summonSpell): spawns beside the
+ * summoner as a minion combatant, applies its adjustment and traits, strips
+ * the loot spawnCreatures rolled, then removes the summoner's previous summon
+ * of this ability when the ability replaces it (spawn first, so a failed
+ * summon never costs the summoner its existing steed). A spawn or setup
+ * failure rolls everything back and spends nothing. Spell slots are not
+ * consumed -- the ability's own frequency governs. */
+async function applyCreatureSummon(combat, combatant, item, descriptor, candidate) {
+  const ref = candidate.creatureRef;
+  if (!ref?.pack || !ref?.id) return { performed: false };
+  const api = makeFoundryApi(combat.scene);
+  const sourceDoc = await game.packs?.get(ref.pack)?.getDocument(ref.id);
+  const keep = itemKeys(Array.from(sourceDoc?.items ?? []));
+  const duration = descriptor.params.duration;
+  const worldTime = game.time?.worldTime ?? 0;
+  let spawned = null;
+  try {
+    spawned = await spawnSummonCreature(
+      { pack: ref.pack, id: ref.id },
+      {
+        nearActorId: combatant.actor.id,
+        disposition: combatant.token?.disposition ?? -1,
+        summonerCombatantId: combatant.id,
+        summonerActorUuid: combatant.actor.uuid ?? null,
+        itemId: item.id,
+        kind: "creature",
+        expiresAtWorldTime: duration.seconds ? worldTime + duration.seconds : null,
+        persistsUntil: duration.persistsUntil,
+        summonerInitiative: typeof combatant.initiative === "number" ? combatant.initiative : null,
+      },
+      { api, combat },
+    );
+    if (!spawned) return { performed: false };
+    await applySummonAdjustments(spawned.actorId, {
+      adjustment: descriptor.shape === "namedCreature" ? descriptor.params.adjustment : null,
+      addTraits: descriptor.shape === "namedCreature" ? descriptor.params.addTraits : [],
+    });
+    await stripSummonLoot(spawned.actorId, { keep });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #983: summoning ${ref.name} failed:`, err);
+    if (spawned) await removeSummonedCombatants(combat, [combatantById(combat, spawned.combatantId)]);
+    await whisperGmContent(`<p><strong>${escHtml(item.name)} (${escHtml(combatant.name)}):</strong> the summon failed (${escHtml(err?.message ?? err)}) -- no action spent.</p>`);
+    return { performed: false };
+  }
+  if (duration.replacePrevious) {
+    await removeSummonedCombatants(combat, summonsOfItem(combat, combatant.id, item.id, [spawned.combatantId]));
+  }
+  await announceSummon(
+    combat,
+    `<p><strong>${escHtml(combatant.name)}</strong> summons ${indefiniteArticle(ref.name)} <strong>${escHtml(ref.name)}</strong>!</p>`,
+  );
+  return { performed: true, text: `summoned ${indefiniteArticle(ref.name)} ${ref.name}`, tone: "success", summonedCombatantId: spawned.combatantId };
+}
+
+/** #983: a conjured-object ability: the reviewed definition is recorded as
+ * state on the actor (the bikkhasura's "Spirit Blade" Strike is already on its
+ * sheet) with the dispel rule reported to the GM. */
+async function applyConjuredObjects(combat, combatant, item, descriptor) {
+  const definition = descriptor.params.definition;
+  const actor = combatant.actor;
+  const existing = actor.getFlag?.(MODULE_ID, "conjured") ?? {};
+  await actor.setFlag(MODULE_ID, "conjured", {
+    ...existing,
+    [item.id]: {
+      name: definition.name,
+      count: definition.count,
+      dispelDC: definition.dispel.dc,
+      counteractRank: definition.dispel.counteractRank,
+      conjuredAtWorldTime: game.time?.worldTime ?? 0,
+    },
+  });
+  await announceSummon(
+    combat,
+    `<p><strong>${escHtml(combatant.name)}</strong> conjures ${definition.count} ${escHtml(definition.name.toLowerCase())}s!</p>`,
+  );
+  return {
+    performed: true,
+    text: `conjured ${definition.count} ${definition.name.toLowerCase()}s`,
+    tone: "success",
+    gmNote: `${item.name}: dispelled by a successful counteract check (rank ${definition.dispel.counteractRank}, DC ${definition.dispel.dc}); success dispels all ${definition.count}.`,
+  };
+}
+
+/** #983: executes an npcSummon candidate. The item is re-read and re-parsed
+ * (it may have changed since the vocabulary was built); a stale, spent or
+ * failed one returns `{performed: false}` (nothing spent). On success the
+ * usage card is posted and a frequency use spent. */
+export async function executeNpcSummonCandidate(combat, combatant, candidate) {
+  const actor = combatant?.actor;
+  const item = actorActionItems(actor).find((i) => i.id === candidate.itemId);
+  if (!item) return { performed: false };
+  const descriptor = parseSummonAbility(item);
+  if (!descriptor || descriptor.shape !== candidate.shape) return { performed: false };
+  if (descriptor.frequency && !(descriptor.frequency.value > 0)) return { performed: false };
+  const result =
+    descriptor.shape === "conjuredObjects"
+      ? await applyConjuredObjects(combat, combatant, item, descriptor)
+      : await applyCreatureSummon(combat, combatant, item, descriptor, candidate);
+  if (!result.performed) return result;
+  try {
+    await item.toMessage?.();
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #983: posting ${item.name}'s usage card failed:`, err?.message);
+  }
+  if (item.system.frequency && item.system.frequency.value > 0) {
+    await item.update({ "system.frequency.value": item.system.frequency.value - 1 });
+  }
+  return { ...result, attacks: 0 };
+}
+
+/**
+ * #983: a commanded minion's two-action turn. A minion is never polled for
+ * decisions of its own (getPendingAgentTurn, above), and the combat-wide
+ * agent turn state is bound to the current combatant, so the minion acts
+ * through the same Strike/Stride primitives the heuristic fallback uses --
+ * which, by construction, never summon, spend a cost or cast a spell (PF2e
+ * summoned-trait restrictions). Per action: Strike what is in reach (the
+ * second Strike takes the multiple attack penalty), otherwise Stride toward
+ * the nearest opponent. `deps` are test seams.
+ */
+export async function playMinionCommand(
+  combat,
+  minion,
+  { move = stepToward, strike = rollAndApplyStrike, strikeAt = rollAndApplyStrikeAtVariant } = {},
+) {
+  let strikes = 0;
+  let moves = 0;
+  for (let action = 0; action < 2; action += 1) {
+    if (!isLiveMinion(minion)) break;
+    const target = nearestOpponent(combat, minion);
+    if (!target) break;
+    const inMelee = target.distanceSquares <= MELEE_REACH_SQUARES;
+    if (strikes === 0) {
+      const outcome = await strike(combat, minion, target.combatant);
+      if (outcome != null) {
+        strikes += 1;
+        continue;
+      }
+    } else if (inMelee) {
+      const ready = (minion.actor?.system?.actions ?? []).find((a) => a.type === "strike" && a.ready !== false);
+      const slug = ready ? (ready.item?.slug ?? ready.slug ?? ready.label) : null;
+      const outcome = slug ? await strikeAt(combat, minion, target.combatant, slug, strikes) : null;
+      if (outcome != null) {
+        strikes += 1;
+        continue;
+      }
+    }
+    if (inMelee) break;
+    await move(combat, minion, target.combatant, target.distanceSquares);
+    moves += 1;
+  }
+  return { strikes, moves };
+}
+
+/** #983: executes a commandMinion candidate: each named minion that is still
+ * live (and still this summoner's) takes its two-action turn. A stale command
+ * (the minion was slain or dismissed since) returns `{performed: false}`. */
+export async function executeCommandMinionCandidate(combat, combatant, candidate, deps = {}) {
+  const minions = (candidate.minionIds ?? [])
+    .map((id) => combatantById(combat, id))
+    .filter((c) => c && c.getFlag?.(MODULE_ID, "minionOf") === combatant.id && isLiveMinion(c));
+  if (!minions.length) return { performed: false };
+  const parts = [];
+  for (const minion of minions) {
+    const { strikes, moves } = await playMinionCommand(combat, minion, deps);
+    const name = minion.name ?? minion.actor?.name ?? minion.id;
+    const did = [moves ? `moved` : null, strikes ? `${strikes} Strike${strikes === 1 ? "" : "s"}` : null].filter(Boolean).join(" and ");
+    parts.push(`${name}${did ? ` ${did}` : " held position"}`);
+  }
+  return { performed: true, text: `commanded: ${parts.join("; ")}`, tone: "success", attacks: 0 };
+}
+
+/** #983: executes a dismissSummon candidate (free): the summoner's summons
+ * of that ability are removed. */
+export async function executeDismissSummonCandidate(combat, combatant, candidate) {
+  const targets = summonsOfItem(combat, combatant.id, candidate.itemId);
+  if (!targets.length) return { performed: false };
+  const names = await removeSummonedCombatants(combat, targets);
+  await announceSummon(combat, `<p><strong>${escHtml(combatant.name)}</strong> dismisses ${escHtml(names.join(", "))}.</p>`);
+  return { performed: true, text: `dismissed ${names.join(", ")}`, tone: "neutral", attacks: 0 };
+}
+
 /** #922/#946: a marked-target self-effect (Hunt Prey, Devise a Stratagem,
  * Smite, Duelist's Challenge, Size Up). The linked effect is created the
  * way executeSelfEffectFeat (and the system's own apply-effect button)
@@ -13070,6 +13557,21 @@ export async function applyAgentDecision(
   } else if (candidate.type === "saveOutcomeEscape") {
     // #987: the only action a restrictActions outcome allows.
     const result = await executeEscapeSave(combatant, candidate, saveOutcomeDeps());
+    if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
+    executionResult = result;
+  } else if (candidate.type === "npcSummon") {
+    // #983: a summon or conjure -- not hostile, no attack; a failed spawn
+    // spends nothing.
+    const result = await executeNpcSummonCandidate(combat, combatant, candidate);
+    if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
+    executionResult = result;
+  } else if (candidate.type === "commandMinion") {
+    // #983: the summoner spends its action; each minion takes its own two.
+    const result = await executeCommandMinionCandidate(combat, combatant, candidate);
+    if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
+    executionResult = result;
+  } else if (candidate.type === "dismissSummon") {
+    const result = await executeDismissSummonCandidate(combat, combatant, candidate);
     if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
     executionResult = result;
   } else if (candidate.type === "npcStrike") {

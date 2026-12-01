@@ -100,6 +100,9 @@ import {
   handleFrightenedRemovedForAntagonize,
   clearAntagonizeForCombat,
   handleGrabConditionRemovedForGrabState,
+  sweepSummonLifetimes,
+  dismissSummonsOfDefeatedSummoner,
+  isSummonRemovalRunning,
 } from "./dungeon-combat.mjs";
 import { subtractXpOnLevelUp } from "./dungeon-leveling.mjs";
 import { preserveCombatantFlagNamespaces } from "./combatant-flag-guard.mjs";
@@ -828,6 +831,9 @@ Hooks.on("deleteCombatant", (combatant) =>
  * the next turn plays; #915 does the same for NPC-ability conditions. */
 Hooks.on("updateCombat", async (combat, changes) => {
   if (changes.turn === undefined && changes.round === undefined) return;
+  // #983: a summon sweep's own deletions shift the turn index; they must not
+  // start a second turn for the current combatant.
+  if (isSummonRemovalRunning()) return;
   await sweepExpiredManeuverRiders(combat).catch((err) =>
     console.error("pf2e-dungeon-crawl | #911: maneuver rider sweep failed:", err.message),
   );
@@ -851,8 +857,14 @@ Hooks.on("updateCombat", async (combat, changes) => {
   await runSaveOutcomeTurnStart(combat).catch((err) =>
     console.error("pf2e-dungeon-crawl | #987: save-outcome turn start failed:", err.message),
   );
+  // #983: expired/orphaned summons (and, at a round start, slain ones) leave
+  // before the next turn is played.
+  await sweepSummonLifetimes(combat, changes.round !== undefined);
   autoPlayCombatantTurnIfDue(combat);
 });
+
+/** #983: a summoner flagged defeated takes its summons with it, same turn. */
+Hooks.on("updateCombatant", (combatant, changes) => dismissSummonsOfDefeatedSummoner(combatant, changes ?? {}));
 
 /** #950: an open AI Action Log window follows the viewed combat's agentLog
  * (every client -- the flag replicates), a combat starting/ending, and a

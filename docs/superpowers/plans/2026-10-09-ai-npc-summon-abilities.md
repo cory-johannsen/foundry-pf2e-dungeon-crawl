@@ -43,7 +43,7 @@
 **Interfaces:**
 - Produces: a `minionOf` combatant-flag convention (`flags["pf2e-dungeon-crawl"].minionOf = <summonerCombatantId>`) that Tasks 2/4/5/6 all read and write.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("minion turn-skip (#983)", () => {
@@ -65,19 +65,19 @@ describe("minion turn-skip (#983)", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/dungeon-combat.minion-turn-skip.test.mjs`
 Expected: FAIL (no minion check exists yet; both functions proceed past the current combatant as if it were a normal agent-controlled one)
 
-- [ ] **Step 3: Implement.** In `autoPlayCombatantTurnIfDue`, immediately after the existing `isExcludedFromAutoPlay` check, add: `if (combatant.getFlag(MODULE_ID, "minionOf")) { await combat.nextTurn(); return; }`. In `getPendingAgentTurn`, extend the existing early-return condition to also check `!combatant.getFlag(MODULE_ID, "minionOf")`.
+- [x] **Step 3: Implement.** In `autoPlayCombatantTurnIfDue`, immediately after the existing `isExcludedFromAutoPlay` check, add: `if (combatant.getFlag(MODULE_ID, "minionOf")) { await combat.nextTurn(); return; }`. In `getPendingAgentTurn`, extend the existing early-return condition to also check `!combatant.getFlag(MODULE_ID, "minionOf")`.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/dungeon-combat.minion-turn-skip.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/dungeon-combat.mjs tests/dungeon-combat.minion-turn-skip.test.mjs
@@ -95,7 +95,7 @@ git commit -m "feat(#983): skip a minion combatant's own turn in the real turn d
 **Interfaces:**
 - Produces: `spawnSummonCreature(entry, { nearActorId, disposition, summonerCombatantId, itemId, kind, expiresAtWorldTime, persistsUntil })` → `{ actorId, tokenId, combatantId }`; `stripSummonLoot(actorId)`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("spawnSummonCreature (#983)", () => {
@@ -142,19 +142,19 @@ describe("stripSummonLoot (#983)", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/npc-summon.test.mjs`
 Expected: FAIL (module does not exist)
 
-- [ ] **Step 3: Implement**, matching the real `api.spawnCreatures`/`combat.createEmbeddedDocuments("Combatant", ...)` call shapes confirmed in Investigation findings 1 and the real `startCombat` pattern (`scripts/dungeon-combat.mjs:195-204`). `stripSummonLoot` reads the live actor by id, deletes every embedded item, and zeroes its coin purse via the actor's own `inventory.coins`-equivalent write path (confirm the exact PF2e coin-clearing call against the live actor API rather than hand-building a raw update — check `ActorPF2e#inventory`'s own setter surface during implementation).
+- [x] **Step 3: Implement**, matching the real `api.spawnCreatures`/`combat.createEmbeddedDocuments("Combatant", ...)` call shapes confirmed in Investigation findings 1 and the real `startCombat` pattern (`scripts/dungeon-combat.mjs:195-204`). `stripSummonLoot` reads the live actor by id, deletes every embedded item, and zeroes its coin purse via the actor's own `inventory.coins`-equivalent write path (confirm the exact PF2e coin-clearing call against the live actor API rather than hand-building a raw update — check `ActorPF2e#inventory`'s own setter surface during implementation).
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-summon.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/npc-summon.mjs tests/npc-summon.test.mjs
@@ -172,7 +172,7 @@ git commit -m "feat(#983): spawn-and-combatant-create a summon; strip its starti
 **Interfaces:**
 - Produces: `parseSummonAbility(item)` → `null | { shape: "namedCreature"|"summonSpell"|"conjuredObjects", cost, frequency, params }`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("namedCreature (#983)", () => {
@@ -225,19 +225,19 @@ describe("non-summons (#983)", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/npc-summon-parse.test.mjs`
 Expected: FAIL (module does not exist)
 
-- [ ] **Step 3: Implement** the three shapes per the spec's own grammar (Design §Recognition), adding the sensory-link trailing-clause recognizer from Investigation finding 4, plus `SUMMON_SPELL_TABLE` (Summon Animal rank 2 → aquatic/level-capped creatures, built from the spell's own real heightened text — read it during implementation, don't guess the level cap) and `CONJURED_ITEM_DEFINITIONS` (Spirit Blades: a reviewed weapon definition, count 6, dispel DC 42, counteract rank 10, per the spec's own cited numbers) and `NPC_SUMMON_OVERRIDES`.
+- [x] **Step 3: Implement** the three shapes per the spec's own grammar (Design §Recognition), adding the sensory-link trailing-clause recognizer from Investigation finding 4, plus `SUMMON_SPELL_TABLE` (Summon Animal rank 2 → aquatic/level-capped creatures, built from the spell's own real heightened text — read it during implementation, don't guess the level cap) and `CONJURED_ITEM_DEFINITIONS` (Spirit Blades: a reviewed weapon definition, count 6, dispel DC 42, counteract rank 10, per the spec's own cited numbers) and `NPC_SUMMON_OVERRIDES`.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-summon-parse.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/npc-summon-parse.mjs tests/npc-summon-parse.test.mjs
@@ -252,7 +252,7 @@ git commit -m "feat(#983): recognize namedCreature, summonSpell, and conjuredObj
 - Modify: `scripts/dungeon-combat.mjs` (new `buildNpcSummonVocabulary`, alongside the existing `buildNpcSelfVocabulary`/`buildNpcAbilityVocabulary`)
 - Test: `tests/dungeon-combat.npc-summon-vocabulary.test.mjs` (new)
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("buildNpcSummonVocabulary (#983)", () => {
@@ -265,19 +265,19 @@ describe("buildNpcSummonVocabulary (#983)", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/dungeon-combat.npc-summon-vocabulary.test.mjs`
 Expected: FAIL (not implemented yet)
 
-- [ ] **Step 3: Implement**, reusing #934's gating conventions (cost vs actions, frequency, recharge, requirements) and the per-turn cap pattern already shared across `npcSelf`/`npcAbility`. `commandMinion` eligibility is tracked via a per-turn "commanded this turn" set on `turnState`, cleared at the summoner's own next turn start.
+- [x] **Step 3: Implement**, reusing #934's gating conventions (cost vs actions, frequency, recharge, requirements) and the per-turn cap pattern already shared across `npcSelf`/`npcAbility`. `commandMinion` eligibility is tracked via a per-turn "commanded this turn" set on `turnState`, cleared at the summoner's own next turn start.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/dungeon-combat.npc-summon-vocabulary.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/dungeon-combat.mjs tests/dungeon-combat.npc-summon-vocabulary.test.mjs
@@ -292,7 +292,7 @@ git commit -m "feat(#983): npcSummon vocabulary -- creature/spell/object entries
 - Modify: `scripts/dungeon-combat.mjs` (`applyAgentDecision`, new `npcSummon` and `command` branches)
 - Test: `tests/dungeon-combat.npc-summon-execution.test.mjs` (new)
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("npcSummon execution (#983)", () => {
@@ -311,19 +311,19 @@ describe("commandMinion execution (#983)", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/dungeon-combat.npc-summon-execution.test.mjs`
 Expected: FAIL (not implemented yet)
 
-- [ ] **Step 3: Implement**, calling `spawnSummonCreature`/`stripSummonLoot` (Task 2) and the spell/object paths per the spec's own Design §Execution; the `commandMinion` branch calls `initAgentTurnState`/`getPendingAgentTurn`/`applyAgentDecision` against the minion's own combatant with a candidate set filtered per the summoned-trait restrictions.
+- [x] **Step 3: Implement**, calling `spawnSummonCreature`/`stripSummonLoot` (Task 2) and the spell/object paths per the spec's own Design §Execution; the `commandMinion` branch calls `initAgentTurnState`/`getPendingAgentTurn`/`applyAgentDecision` against the minion's own combatant with a candidate set filtered per the summoned-trait restrictions.
 
-- [ ] **Step 4: Run the tests to verify they pass, then run the full suite**
+- [x] **Step 4: Run the tests to verify they pass, then run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS, no regressions in the existing turn-driver, `spawnCreatures` callers, or `applyAgentDecision` tests.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/dungeon-combat.mjs tests/dungeon-combat.npc-summon-execution.test.mjs
@@ -338,7 +338,7 @@ git commit -m "feat(#983): execute npcSummon abilities and commandMinion turns"
 - Modify: `scripts/dungeon-combat.mjs` (expiry sweep at round/turn change, `resolveCombat`'s XP/loot computation, summoner-defeat cascade)
 - Test: `tests/dungeon-combat.npc-summon-lifetime.test.mjs` (new)
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("summon lifetime (#983)", () => {
@@ -349,19 +349,19 @@ describe("summon lifetime (#983)", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/dungeon-combat.npc-summon-lifetime.test.mjs`
 Expected: FAIL (not implemented yet)
 
-- [ ] **Step 3: Implement**, reading each affected ability's own real text during implementation to confirm the summoner-defeated behavior per the spec's own instruction ("planning confirms against each ability's text") — none of the three first-slice abilities (Summon Steed, Spider Minions, Summon Aquatic Ally) state an exception, so the default dismiss-on-summoner-defeat rule applies to all three; note this explicitly in the task's own code comment rather than leaving it implicit.
+- [x] **Step 3: Implement**, reading each affected ability's own real text during implementation to confirm the summoner-defeated behavior per the spec's own instruction ("planning confirms against each ability's text") — none of the three first-slice abilities (Summon Steed, Spider Minions, Summon Aquatic Ally) state an exception, so the default dismiss-on-summoner-defeat rule applies to all three; note this explicitly in the task's own code comment rather than leaving it implicit.
 
-- [ ] **Step 4: Run the tests to verify they pass, then run the full suite**
+- [x] **Step 4: Run the tests to verify they pass, then run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS, including `resolveCombat`'s existing XP/loot tests unchanged for ordinary (non-summoned) hostiles.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/dungeon-combat.mjs tests/dungeon-combat.npc-summon-lifetime.test.mjs
@@ -377,16 +377,16 @@ git commit -m "feat(#983): summon expiry, slain/dismiss cleanup, summoner-defeat
 - Create: `tests/npc-summon-coverage.test.mjs`
 - Modify: `module.json`
 
-- [ ] **Step 1: Generate the real-population fixture**, scanning the real compendium for summon/conjure text across the 21 uses / 16 names the spec's own Investigation findings counted, recording `{creature, ability, shape | notOffered, reason}` and confirming that count for real.
-- [ ] **Step 2: Write the ratchet test** (golden-row comparison + monotonic count, #935's pattern).
-- [ ] **Step 3: Run the test suite**
+- [x] **Step 1: Generate the real-population fixture**, scanning the real compendium for summon/conjure text across the 21 uses / 16 names the spec's own Investigation findings counted, recording `{creature, ability, shape | notOffered, reason}` and confirming that count for real.
+- [x] **Step 2: Write the ratchet test** (golden-row comparison + monotonic count, #935's pattern).
+- [x] **Step 3: Run the test suite**
 
 Run: `npx vitest run tests/npc-summon-coverage.test.mjs`
 Expected: PASS
 
-- [ ] **Step 4: Run the `update-architecture-docs` skill** (two new files, `scripts/npc-summon.mjs` and `scripts/npc-summon-parse.mjs` — confirm their import edges are captured)
-- [ ] **Step 5: Bump `module.json`'s version** (minor — check `main`'s current version first)
-- [ ] **Step 6: Commit**
+- [x] **Step 4: Run the `update-architecture-docs` skill** (two new files, `scripts/npc-summon.mjs` and `scripts/npc-summon-parse.mjs` — confirm their import edges are captured)
+- [x] **Step 5: Bump `module.json`'s version** (minor — check `main`'s current version first)
+- [x] **Step 6: Commit**
 
 ```bash
 git add tests/fixtures/npc-summon-audit.json tests/npc-summon-coverage.test.mjs module.json docs/architecture.md
