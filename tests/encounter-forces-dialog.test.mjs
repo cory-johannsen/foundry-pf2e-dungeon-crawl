@@ -178,7 +178,9 @@ describe('encounterDialogWindow', () => {
     const w = encounterDialogWindow('Generate Encounter');
     expect(w.window.resizable).toBe(true);
     expect(w.window.title).toBe('Generate Encounter');
-    expect(w.window.classes).toContain('pf2edc-encounter-dialog');
+    // top-level: ApplicationV2 ignores `window.classes` (#1312)
+    expect(w.classes).toContain('pf2edc-encounter-dialog');
+    expect(w.window.classes).toBeUndefined();
     expect(w.position.width).toBe(520);
   });
 });
