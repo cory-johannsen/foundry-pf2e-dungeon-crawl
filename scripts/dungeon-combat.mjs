@@ -2926,7 +2926,7 @@ async function resolveStrikeReactions(combat, mover, event) {
  * undestroyed shield (PF2e's own requirement -- `applyDamage` refuses a
  * shield block otherwise). `ctxBase` carries the trigger's numbers.
  */
-function collectDefensiveReactionOptions(combat, reactor, attacker, trigger, ctxBase) {
+export function collectDefensiveReactionOptions(combat, reactor, attacker, trigger, ctxBase) {
   if (!reactor?.getFlag?.(MODULE_ID, "agentControlled")) return [];
   if (reactor.isDefeated || !reactor.actor) return [];
   if (getReactionUsed(combat, reactor.id, combat.round)) return [];

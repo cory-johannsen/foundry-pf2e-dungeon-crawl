@@ -142,6 +142,10 @@ with `npc-reaction-overrides.mjs` as the reviewed override table and
 `npc-reaction-text.mjs` the shared text normalization; `npc-reactions.mjs`'s
 `reactionItemsFor` merges the per-actor derived defs after the static rows, and
 `dungeon-combat.mjs` runs the attack-triggered counter-Strikes.
+`check-roll-intercept.mjs` (#1034, pure) wraps the PF2e system's static `Check.roll`
+(idempotent, version-gated, never throws) so an AC-bonus reaction raises the DC before
+the dice; `check-roll-install.mjs` wires it at `ready` on GM clients using
+`dungeon-combat.mjs`'s defensive-reaction gates, with #931's retroactive path as fallback.
 `dungeon-combat.mjs` owns the gates (reach, line of sight, detection, one
 reaction per round), the trigger paths (AI Strides mid-walk, a player's
 `moveToken` move, ranged Strikes, attack-roll and damage-roll chat
@@ -433,6 +437,8 @@ graph LR
     scripts_agent_candidates_mjs["agent-candidates.mjs"]
     scripts_agent_feature_state_mjs["agent-feature-state.mjs"]
     scripts_antagonize_mjs["antagonize.mjs"]
+    scripts_check_roll_install_mjs["check-roll-install.mjs"]
+    scripts_check_roll_intercept_mjs["check-roll-intercept.mjs"]
     scripts_combat_rewards_mjs["combat-rewards.mjs"]
     scripts_combatant_flag_guard_mjs["combatant-flag-guard.mjs"]
     scripts_combatant_write_relay_mjs["combatant-write-relay.mjs"]
@@ -573,6 +579,8 @@ graph LR
   scripts_ai_history_pages_mjs --> scripts_ui_ai_action_log_view_mjs
   scripts_ai_history_pages_mjs --> scripts_ui_ai_decision_details_mjs
   scripts_antagonize_mjs --> scripts_stealth_detection_mjs
+  scripts_check_roll_install_mjs --> scripts_check_roll_intercept_mjs
+  scripts_check_roll_install_mjs --> scripts_dungeon_combat_mjs
   scripts_combat_rewards_mjs --> scripts_encounter_roster_mjs
   scripts_cover_items_mjs --> scripts_prng_mjs
   scripts_data_loader_mjs --> scripts_encounter_maps_mjs
@@ -754,6 +762,7 @@ graph LR
   scripts_module_mjs --> scripts_prose_zones_mjs
   scripts_module_mjs --> scripts_dungeon_leveling_mjs
   scripts_module_mjs --> scripts_combatant_flag_guard_mjs
+  scripts_module_mjs --> scripts_check_roll_install_mjs
   scripts_module_mjs --> scripts_combatant_write_relay_mjs
   scripts_module_mjs --> scripts_defensive_advance_mjs
   scripts_module_mjs --> scripts_vicious_swing_mjs
