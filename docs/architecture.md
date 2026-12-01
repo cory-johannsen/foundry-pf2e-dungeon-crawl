@@ -311,7 +311,9 @@ note/fallback tag are dropped for non-GMs. `module.mjs` registers its scene-cont
 `ui/ai-action-detail.mjs` (#951) puts the same log where the table already
 looks: a click-to-expand "last: ..." line under each AI combatant's Combat
 Tracker row (`renderCombatTracker`) and a tooltip beside a hovered AI token
-(`hoverToken`, repositioned on `canvasPan`/`refreshToken`). It builds both
+(`hoverToken`, repositioned on `canvasPan`/`refreshToken`); #1006 adds a
+collapsible "AI actions" section to the right-click Token HUD
+(`renderTokenHUD`, refreshed on `updateCombat` agentLog changes). It builds all
 from the pure `ai-action-digest.mjs` (`buildCombatantDigest`,
 `renderDigestRowHtml`), which filters through `ui/ai-action-log-view.mjs`'s
 `visibleRecords`, so the window, the tracker and the tooltip can never

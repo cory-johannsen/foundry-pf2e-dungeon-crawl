@@ -1,6 +1,6 @@
 # AI Actors: Token HUD Panel for Recent Actions Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Add a collapsible **AI actions** section to Foundry's right-click Token HUD for AI-controlled combatants, listing up to the 5 most recent actions (current round, then previous round, newest first) with GM-only rationale beneath each row, and a link that opens the #950 log window pre-filtered to that combatant — reusing #951's digest and row template, never re-deriving them.
 
@@ -42,7 +42,7 @@ Confirmed live against the running world (Foundry **14.368**, via the `foundry-r
 **Files:**
 - Modify: `docs/superpowers/plans/2026-10-09-ai-actor-tracker-and-hover-detail.md`
 
-- [ ] **Step 1: Extract `renderDigestRowHtml` from Task 3's inline closure**
+- [x] **Step 1: Extract `renderDigestRowHtml` from Task 3's inline closure**
 
 In that plan's Task 2 (`buildCombatantDigest`'s own implementation in `scripts/ai-action-digest.mjs`), add a second export right after `buildCombatantDigest`:
 
@@ -87,7 +87,7 @@ const rowHtml = (r) => renderDigestRowHtml(r, isGM);
 
 and update that task's own import line to `import { buildCombatantDigest, renderDigestRowHtml } from "./ai-action-digest.mjs";`.
 
-- [ ] **Step 2: Fix the test-environment gap in Task 3 and Task 4**
+- [x] **Step 2: Fix the test-environment gap in Task 3 and Task 4**
 
 That plan's Task 3 and Task 4 test blocks both read/write `document.body`, `document.createElement`, `document.getElementById`, etc., and one of them claims "this repo's existing DOM-touching tests... use real jsdom via vitest's own config." Confirmed directly (reading `vitest.config.mjs` and `package.json` in this repo): the configured environment is `'node'`, no `jsdom`/`happy-dom` package is installed, and no existing test file touches the real `document`/`window` globals — that claim does not hold, and both tasks' tests would fail outright with "document is not defined" as written.
 
@@ -103,7 +103,7 @@ Add, as a new first step of that plan's Task 3 (renumbering its existing Steps 1
 
 Add `// @vitest-environment jsdom` as the first line of both that plan's Task 3 test block (`tests/ai-action-tracker-detail.test.mjs`) and Task 4 test block (`tests/ai-action-hover-tooltip.test.mjs`), and remove Task 3's now-inaccurate "confirm that config applies..." comment. Add `package.json package-lock.json` to Task 3's (now Step 9) commit.
 
-- [ ] **Step 3: Commit the amendment**
+- [x] **Step 3: Commit the amendment**
 
 ```bash
 git add docs/superpowers/plans/2026-10-09-ai-actor-tracker-and-hover-detail.md
@@ -123,7 +123,7 @@ git commit -m "docs(#951): amend plan -- share renderDigestRowHtml with #1006, a
 - Consumes: `buildCombatantDigest`, `renderDigestRowHtml` (both from `scripts/ai-action-digest.mjs`, the latter per Task 1's amendment); `game.modules.get("pf2e-dungeon-crawl").api.openAiActionLog` (#950's plan, Task 5).
 - Produces: `hudPanelRows(digest)` and `renderTokenHudAiPanel(rootElement, combat, combatant, isGM, expandedIds)`, both exported from `scripts/module.mjs` for direct testing; a `renderTokenHUD` hook handler.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // @vitest-environment jsdom
@@ -234,12 +234,12 @@ describe('renderTokenHudAiPanel (#1006)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/ai-action-hud-panel.test.mjs`
 Expected: FAIL with "hudPanelRows is not exported" / "renderTokenHudAiPanel is not exported"
 
-- [ ] **Step 3: Add the `OpenLink` localization key (if not already present from #950)**
+- [x] **Step 3: Add the `OpenLink` localization key (if not already present from #950)**
 
 In `lang/en.json`, add (keeping the file's existing alphabetical-ish grouping by prefix):
 
@@ -249,7 +249,7 @@ In `lang/en.json`, add (keeping the file's existing alphabetical-ish grouping by
 
 This is the exact key #950's own plan (Task 5) already uses on its chat-card link; reuse it rather than defining a second one.
 
-- [ ] **Step 4: Implement**
+- [x] **Step 4: Implement**
 
 ```js
 // scripts/module.mjs -- new, near #951's own renderTrackerDigestInto/renderHoverOverlay
@@ -324,7 +324,7 @@ export function renderTokenHudAiPanel(rootElement, combat, combatant, isGM, expa
 }
 ```
 
-- [ ] **Step 5: Register the `renderTokenHUD` hook and supporting cleanup**
+- [x] **Step 5: Register the `renderTokenHUD` hook and supporting cleanup**
 
 ```js
 // scripts/module.mjs -- new Hooks.on registrations, near #951's own
@@ -345,17 +345,17 @@ Hooks.on("deleteCombat", () => expandedHudPanels.clear());
 
 The `updateCombat` listener re-renders the open HUD directly (Investigation finding 3: no existing hook already does this), which in turn fires `renderTokenHUD` again and refreshes the panel from the live `agentLog` flag.
 
-- [ ] **Step 6: Run the tests to verify they pass**
+- [x] **Step 6: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/ai-action-hud-panel.test.mjs`
 Expected: PASS (9 tests)
 
-- [ ] **Step 7: Run the full suite**
+- [x] **Step 7: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions)
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add scripts/module.mjs lang/en.json tests/ai-action-hud-panel.test.mjs
@@ -371,7 +371,7 @@ git commit -m "feat(#1006): Token HUD AI-actions panel"
 - Modify: `module.json`
 - Modify: `docs/architecture.md`
 
-- [ ] **Step 1: Add the panel styles**
+- [x] **Step 1: Add the panel styles**
 
 ```css
 /* styles/ai-action-detail.css -- append */
@@ -400,15 +400,15 @@ git commit -m "feat(#1006): Token HUD AI-actions panel"
 }
 ```
 
-- [ ] **Step 2: Run the `update-architecture-docs` skill**
+- [x] **Step 2: Run the `update-architecture-docs` skill**
 
 New hooks (`renderTokenHUD`, an additional `updateCombat` listener) and new exports (`hudPanelRows`, `renderTokenHudAiPanel`) were added to `scripts/module.mjs`; no new file was created. Run the skill to confirm `docs/architecture.md` still describes `module.mjs`'s hook surface accurately, and commit any update it produces alongside this task's own commit.
 
-- [ ] **Step 3: Bump `module.json`'s version**
+- [x] **Step 3: Bump `module.json`'s version**
 
 Check `main`'s current version at merge time and apply a minor bump (new user-facing UI surface, matching #951's own category) — do not reuse a version number already used by another merged PR.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add styles/ai-action-detail.css module.json docs/architecture.md

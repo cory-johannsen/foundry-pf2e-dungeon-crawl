@@ -4,6 +4,7 @@
   "PF2EDC.AiActionLog.CombatantFilter": "Filter by combatant",
   "PF2EDC.AiActionLog.Empty": "No AI actions have been recorded for the current combat.",
   "PF2EDC.AiActionLog.Fallback": "(fallback heuristic)",
+  "PF2EDC.AiActionLog.OpenLink": "Open in log",
   "PF2EDC.AiActionLog.Round": "Round",
   "PF2EDC.AiActionLog.RoundFilter": "Filter by round",
   "PF2EDC.AiActionLog.Title": "AI Action Log",
