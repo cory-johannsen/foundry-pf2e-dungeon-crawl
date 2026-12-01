@@ -7,19 +7,26 @@ const PACK_DIR = join(ROOT, "packs", "generated-creature-art");
 const SOURCE_DIR = join(PACK_DIR, "_source");
 
 describe("shipped generated-creature-art pack", () => {
-  it("is declared exactly once in module.json", () => {
+  it("declares one pack per source book under packs/generated-creature-art/<slug>", () => {
     const mod = JSON.parse(readFileSync(join(ROOT, "module.json"), "utf8"));
-    expect(mod.packs).toHaveLength(1);
-    expect(mod.packs[0]).toMatchObject({
-      name: "generated-creature-art",
-      path: "packs/generated-creature-art",
-      type: "Actor",
-      system: "pf2e",
-    });
+    const art = mod.packs.filter((p) => p.path.startsWith("packs/generated-creature-art/"));
+    expect(art.length).toBeGreaterThan(0);
+    const names = new Set();
+    for (const p of art) {
+      const slug = p.path.slice("packs/generated-creature-art/".length);
+      expect(slug).toMatch(/^[a-z0-9-]+$/);
+      expect(p.name).toBe(`generated-creature-art-${slug}`);
+      expect(p).toMatchObject({ type: "Actor", system: "pf2e" });
+      expect(names.has(p.name)).toBe(false);
+      names.add(p.name);
+    }
   });
 
-  it("contains a compiled LevelDB and a non-empty _source", () => {
-    expect(existsSync(join(PACK_DIR, "CURRENT"))).toBe(true);
+  it("each declared pack has a compiled LevelDB, and _source is non-empty", () => {
+    const mod = JSON.parse(readFileSync(join(ROOT, "module.json"), "utf8"));
+    const art = mod.packs.filter((p) => p.path.startsWith("packs/generated-creature-art/"));
+    const missing = art.filter((p) => !existsSync(join(ROOT, p.path, "CURRENT"))).map((p) => p.path);
+    expect(missing).toEqual([]);
     expect(readdirSync(SOURCE_DIR).filter((f) => f.endsWith(".json")).length).toBeGreaterThan(0);
   });
 
