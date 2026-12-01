@@ -17,7 +17,7 @@ const FIVE = {
   "hunt-runelord": { effect: "Effect: Hunt Runelord", status: "supported" },
   "come-and-get-me": { effect: "Effect: Come and Get Me", status: "supported" },
   "intensified-element-stance": { effect: "Stance: Intensified Element Stance", status: "supported" },
-  "divine-weapon": { effect: "Effect: Divine Weapon", status: "deferred", reason: "trigger (finish casting a divine spell slot spell) is not tracked" },
+  "divine-weapon": { effect: "Effect: Divine Weapon", status: "supported" },
 };
 
 describe("choice/granted-item effects coverage (#991)", () => {
@@ -32,7 +32,7 @@ describe("choice/granted-item effects coverage (#991)", () => {
     expect(reachable).toEqual(supported);
     expect(reachable.length).toBeGreaterThanOrEqual(4);
     expect(TARGETED_SELF_EFFECT_ALLOWLIST["unfazed-assessment"].perceptionCheck).toBe(true);
-    expect(CHOICE_EFFECT_ALLOWLIST["divine-weapon"]).toBeUndefined();
+    expect(CHOICE_EFFECT_ALLOWLIST["divine-weapon"].requiresDivineSlotCast).toBe(true);
   });
 
   it("every supported effect's real rules pass the choice-effect safety check and resolve their choices", () => {

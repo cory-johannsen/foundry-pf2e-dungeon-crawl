@@ -155,7 +155,7 @@ import {
 } from "./targeted-feat-actions.mjs";
 import { parseFeatRequirements } from "./marked-target-requirements.mjs";
 import { featRequirementsHold } from "./feat-requirement-predicates.mjs";
-import { buildFeatureContext, readFeatureState, recordOathInvoked, recordStrikeHarm } from "./agent-feature-state.mjs";
+import { buildFeatureContext, divineSlotCastRecorded, readFeatureState, recordOathInvoked, recordStrikeHarm } from "./agent-feature-state.mjs";
 import {
   CHOICE_EFFECT_ALLOWLIST,
   CHOICE_ENTRIES_PER_FEAT_CAP,
@@ -4353,6 +4353,7 @@ async function choiceSelfEffectEntries(actor, item, effect, config, { cost, isSt
       effectSummary: option ? `${summary} [${option.label}]` : summary,
       durationLabel: effectDurationLabel(duration),
       frequencyLabel: selfEffectFrequencyLabel(item.system?.frequency),
+      ...(config.requiresDivineSlotCast ? { requiresDivineSlotCast: true } : {}),
     },
   }));
 }
@@ -5153,6 +5154,7 @@ function getAgentTurnState(combat, combatantId) {
         // #978: a restricted extra action lapses once its expiresAt passes.
         extraActions: liveExtraActions(stored.extraActions, { round: combat.round, turn: combat.turn }),
         commanded: stored.commanded ?? [],
+        divineSlotCastThisTurn: stored.divineSlotCastThisTurn ?? false,
       }
     : initAgentTurnState();
 }
@@ -5180,6 +5182,7 @@ async function setAgentTurnState(combat, combatantId, turnState) {
     lastAction: turnState.lastAction ?? null,
     extraActions: turnState.extraActions ?? [],
     commanded: turnState.commanded ?? [],
+    divineSlotCastThisTurn: turnState.divineSlotCastThisTurn ?? false,
     counter,
   });
 }
@@ -13946,6 +13949,15 @@ export async function applyAgentDecision(
       ),
     })),
   });
+  // #1343: a cast that spent a divine spell slot arms Divine Weapon. The turn's
+  // feat picks were fetched before the cast, so drop them once (only for an actor
+  // that owns the feat) and the next decision re-reads a vocabulary that has it.
+  const divineCast = divineSlotCastRecorded({ candidate, executionResult, actor: combatant.actor, turnState });
+  nextTurnState.divineSlotCastThisTurn = divineCast.divineSlotCastThisTurn;
+  if (divineCast.offerChanged) {
+    const feat = (combatant.actor?.itemTypes?.feat ?? combatant.actor?.items?.contents ?? []).find((i) => i.slug === "divine-weapon");
+    if (feat && !actorAlreadyHasEffectFrom(combatant.actor, feat, null)) nextTurnState.maneuverPicks = null;
+  }
   await setAgentTurnState(combat, combatantId, nextTurnState);
 
   if (nextTurnState.actionsRemaining <= 0 && !liveExtraActions(nextTurnState.extraActions, { round: combat.round, turn: combat.turn }).length) {

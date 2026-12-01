@@ -21,15 +21,17 @@ export const OFF_GUARD_UUID = "Compendium.pf2e.conditionitems.Item.Off-Guard";
 /**
  * The self-effect feats (by ACTION item slug) this module applies with a
  * choice or a granted Off-Guard. Anything not listed keeps #914's exclusion
- * of ChoiceSet/GrantItem effects. Divine Weapon is deliberately absent: its
- * trigger ("You finish Casting a Spell using one of your divine spell slots
- * on your turn") isn't tracked anywhere, so it can't be offered at the right
- * time (resolver support for its `ownedItems` ChoiceSet stays).
+ * of ChoiceSet/GrantItem effects. Divine Weapon (#1343) carries
+ * `requiresDivineSlotCast`: its trigger ("You finish Casting a Spell using one
+ * of your divine spell slots on your turn") is the turn state's
+ * `divineSlotCastThisTurn`, and buildFeatVocabulary offers it only after one.
  *
  * - `allowDays`: the linked effect's own duration is `days` (Hunt Runelord
  *   "lasts until your next daily preparations"); #914 excludes day/hour
  *   durations otherwise.
  * - `requiresRaging`: a `rage`-trait action ("can be used only while raging").
+ * - `requiresDivineSlotCast`: offered only once an AI cast has spent a divine
+ *   spell slot this turn (#1343).
  * - `note`: appended to the vocabulary summary, naming the trade-off.
  * - `endsWithCombat`: the effect is removed by cleanupAgentSelfEffects at
  *   combat end whatever its duration (Come and Get Me: "until your rage
@@ -47,6 +49,13 @@ export const CHOICE_EFFECT_ALLOWLIST = Object.freeze({
     requiresRaging: true,
     endsWithCombat: true,
     note: "downside: you are Off-Guard and damage rolls against you get +2; upside: temp HP when you hit a creature that hit you",
+  }),
+  "divine-weapon": Object.freeze({
+    allowDays: false,
+    requiresRaging: false,
+    endsWithCombat: false,
+    requiresDivineSlotCast: true,
+    note: "free action after a divine-slot cast; the chosen weapon deals +1d4 spirit damage until the end of your turn",
   }),
   "intensified-element-stance": Object.freeze({
     allowDays: false,
