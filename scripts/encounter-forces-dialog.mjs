@@ -227,6 +227,34 @@ export function encounterDialogWindow(title) {
 }
 
 /**
+ * #1312: CSS max-height is relative to the viewport, but the dialog is
+ * positioned by its top edge, so a dialog that grows after it opened (forces
+ * added, scene options shown) extends below the viewport while still being
+ * under its max-height: no scrollbar appears and the footer is off-screen.
+ * Returns the top and max-height that keep the whole window inside the
+ * viewport (top is pulled up when needed, never above `margin`).
+ */
+export function fitDialogToViewport({ top, height, viewportHeight, margin = 10 }) {
+  const maxTop = Math.max(margin, viewportHeight - margin - height);
+  const fittedTop = Math.min(Math.max(top, margin), maxTop);
+  return { top: fittedTop, maxHeight: Math.max(0, viewportHeight - fittedTop - margin) };
+}
+
+function applyViewportFit(dialog) {
+  const el = dialog.element;
+  if (!el) return;
+  el.style.maxHeight = "";
+  const rect = el.getBoundingClientRect();
+  const { top, maxHeight } = fitDialogToViewport({
+    top: rect.top,
+    height: rect.height,
+    viewportHeight: window.innerHeight,
+  });
+  el.style.top = `${top}px`;
+  el.style.maxHeight = `${maxHeight}px`;
+}
+
+/**
  * The multi-force Generate Encounter dialog. Resolves to
  * { difficulty, environments, scene: { enabled, mapId, start }, forces } or null if cancelled.
  */
@@ -309,6 +337,7 @@ export async function chooseEncounterForces({ api, scene, partySize = 4 } = {}) 
         const sceneCheck = validateSceneChoice({ scene, environments: readEnvironmentChecks(root, "environment") });
         root.querySelector(".pf2edc-scene-warning").textContent = sceneCheck.ok ? "" : L("SceneNeedsEnvironment");
         if (generate) generate.disabled = !ok || !sceneCheck.ok;
+        applyViewportFit(dialog);
       };
 
       const renderList = () => {
