@@ -95,7 +95,7 @@ git commit -m "feat(#983): skip a minion combatant's own turn in the real turn d
 **Interfaces:**
 - Produces: `spawnSummonCreature(entry, { nearActorId, disposition, summonerCombatantId, itemId, kind, expiresAtWorldTime, persistsUntil })` → `{ actorId, tokenId, combatantId }`; `stripSummonLoot(actorId)`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("spawnSummonCreature (#983)", () => {
@@ -142,19 +142,19 @@ describe("stripSummonLoot (#983)", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/npc-summon.test.mjs`
 Expected: FAIL (module does not exist)
 
-- [ ] **Step 3: Implement**, matching the real `api.spawnCreatures`/`combat.createEmbeddedDocuments("Combatant", ...)` call shapes confirmed in Investigation findings 1 and the real `startCombat` pattern (`scripts/dungeon-combat.mjs:195-204`). `stripSummonLoot` reads the live actor by id, deletes every embedded item, and zeroes its coin purse via the actor's own `inventory.coins`-equivalent write path (confirm the exact PF2e coin-clearing call against the live actor API rather than hand-building a raw update — check `ActorPF2e#inventory`'s own setter surface during implementation).
+- [x] **Step 3: Implement**, matching the real `api.spawnCreatures`/`combat.createEmbeddedDocuments("Combatant", ...)` call shapes confirmed in Investigation findings 1 and the real `startCombat` pattern (`scripts/dungeon-combat.mjs:195-204`). `stripSummonLoot` reads the live actor by id, deletes every embedded item, and zeroes its coin purse via the actor's own `inventory.coins`-equivalent write path (confirm the exact PF2e coin-clearing call against the live actor API rather than hand-building a raw update — check `ActorPF2e#inventory`'s own setter surface during implementation).
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-summon.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/npc-summon.mjs tests/npc-summon.test.mjs
