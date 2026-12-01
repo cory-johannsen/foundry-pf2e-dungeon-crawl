@@ -140,3 +140,59 @@ export function isCancelCheck(message, cancelDc) {
   if (typeof total === "number") return total >= cancelDc;
   return context.outcome === "success" || context.outcome === "criticalSuccess";
 }
+
+// --- #1019: other-creature death reactions --------------------------------
+
+/** Traits that make a creature not "living" (Preserve Prey's and Reawaken!'s
+ * "a living creature"): undead and constructs plainly are not, and spirits
+ * have no living body. */
+const NOT_LIVING_TRAITS = new Set(["undead", "construct", "spirit"]);
+
+/** Whether an actor's traits (the system array and/or the `traits` set)
+ * describe a living creature. */
+export function isLivingActor(actor) {
+  const traits = [...(actor?.system?.traits?.value ?? []), ...Array.from(actor?.traits ?? [])].map(String);
+  return !traits.some((t) => NOT_LIVING_TRAITS.has(t));
+}
+
+/**
+ * Evaluates a registry row's `subject` filter against facts the caller has
+ * already measured (no Foundry access here): `{ sameSide, subjectAlive,
+ * squares, distanceFt, canSee, canSense }`. `perception: "sense"` needs
+ * `canSense` (the reactor's lifesense reaching the subject).
+ */
+export function subjectMatches(filter, facts) {
+  if (!filter) return false;
+  if (filter.relation === "ally" && !facts.sameSide) return false;
+  if (filter.relation === "enemy" && facts.sameSide) return false;
+  if (filter.alive && !facts.subjectAlive) return false;
+  if (filter.within === "adjacent" && !(facts.squares <= 1)) return false;
+  if (filter.within?.feet != null && !(facts.distanceFt <= filter.within.feet)) return false;
+  if (filter.perception === "see" && !facts.canSee) return false;
+  if (filter.perception === "sense" && !facts.canSense) return false;
+  return true;
+}
+
+/** The healing formula of an item's `@Damage[2d8[healing]]` enricher, or
+ * null (Soul Feast is not offered without one). */
+export function parseHealingFormula(item) {
+  const html = item?.system?.description?.value ?? "";
+  const match = /@Damage\[\(?(\d+d\d+(?:[+-]\d+)?)\)?\[healing\]/i.exec(html);
+  return match ? match[1] : null;
+}
+
+/** The range in feet of the actor's lifesense, or null when it has none. */
+export function lifesenseRangeFeet(actor) {
+  const senses = actor?.system?.perception?.senses;
+  const list = Array.isArray(senses) ? senses : Array.from(senses?.values?.() ?? []);
+  const sense = list.find((s) => (s?.type ?? s?.slug) === "lifesense");
+  if (!sense) return null;
+  return Number.isFinite(Number(sense.range)) ? Number(sense.range) : 0;
+}
+
+/** Whether `scene` is tagged as the Shadow Plane (the module's own scene
+ * flag `plane`); generated dungeons carry no plane, so Material Leap is
+ * only ever offered on scenes a GM tagged. */
+export function sceneIsShadowPlane(scene, moduleId = "pf2e-dungeon-crawl") {
+  return scene?.getFlag?.(moduleId, "plane") === "shadow" || scene?.flags?.[moduleId]?.plane === "shadow";
+}

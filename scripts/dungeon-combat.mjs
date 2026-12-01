@@ -203,7 +203,21 @@ import {
   inEmanation,
   isAdjacent,
   isCancelCheck,
+  isLivingActor,
+  subjectMatches,
+  parseHealingFormula,
+  lifesenseRangeFeet,
+  sceneIsShadowPlane,
 } from "./npc-reactions-death.mjs";
+import {
+  executeSoulFeast,
+  executeResponsiveRecovery,
+  executePreservePrey,
+  executeReawaken,
+  executeMaterialLeap,
+  reawakenEligible,
+  dueReawakens,
+} from "./npc-reactions-other-death.mjs";
 import { splitmix32, seedFromString } from "./prng.mjs";
 import {
   DETECTION,
@@ -2726,7 +2740,7 @@ export async function resolveReactions(combat, event, execute, { requestDecision
         {
           reactorId: reactor.id,
           requestDecision,
-          describe: (o) => `${reactor.name}: ${o.def.label} against ${event.mover?.name ?? "the attacker"}`,
+          describe: (o) => `${reactor.name}: ${o.def.label} against ${event.mover?.name ?? event.subject?.name ?? "the attacker"}`,
         },
       );
       if (!decision.choice) continue;
@@ -6118,6 +6132,10 @@ export async function applyDefeatIfReducedToZero(target) {
   if (target.actor?.type !== "character" && !target.isDefeated && deathCombat) {
     if (await applyDeathReactionsAtSeam(deathCombat, target)) return;
   }
+  // #1019: other creatures' reactions to this one dropping (Responsive
+  // Recovery saves it, Preserve Prey keeps it from dying); the first that
+  // handles the drop replaces the normal defeat.
+  if (deathCombat && (await applyOtherDropReactionsAtSeam(deathCombat, target))) return;
   if (target.actor?.type === "character") {
     await target.actor.increaseCondition("dying");
   } else if (!target.isDefeated) {
@@ -6131,6 +6149,8 @@ export async function applyDefeatIfReducedToZero(target) {
     // #933: a defeated creature neither holds nor stays held in a grab.
     const combat = target.parent ?? target.combat ?? null;
     if (typeof combat?.setFlag === "function") await clearGrabsInvolving(combat, target.id);
+    // #1019: reactions to the death (Soul Feast, Reawaken!, Material Leap).
+    if (combat) await runOtherDeathReactions(combat, target, "died");
   }
 }
 
@@ -6304,6 +6324,174 @@ async function executeDeathReaction(combat, chosen, decision) {
     result = await executeDyingStrike(combat, reactor, ctx);
   } else if (def.kind === "delayedBlast") result = await executeSelfDestructSetup(combat, reactor, ctx);
   return result;
+}
+
+// --- #1019: reactions to ANOTHER creature dropping or dying ---------------
+
+/** `${combatId}:${subjectId}:${round}:${trigger}` already resolved, so the
+ * damage seam and any second defeat path never run the same event twice. */
+const otherDeathHandled = new Set();
+
+/** Whether `a` and `b` are on the same side (forces when the combat has
+ * them, token disposition otherwise) -- combatantAllies' own rule, minus its
+ * defeated filter (a dead subject is still the reactor's ally). */
+function sameSideAs(combat, a, b) {
+  if (readForces(combat)) return forceIdOf(a) === forceIdOf(b);
+  return a.token?.disposition === b.token?.disposition;
+}
+
+/** The reactor's own Heal spell with a slot/use left, plus the 2-action
+ * tier's bonus ("increase the hit points restored by 8"), or null. */
+function findPreparedHeal(actor) {
+  for (const entry of actor?.spellcasting?.contents ?? []) {
+    for (const spell of entry.spells?.contents ?? []) {
+      if (spell.slug !== "heal" || !hasSpellUsesRemaining(spell) || !hasSpellSlotRemaining(spell, entry)) continue;
+      const tiers = parseActionGlyphTiers(spell.system?.description?.value ?? "");
+      return { spellId: spell.id, entryId: entry.id, bonus: tiers[2]?.bonus ?? 0 };
+    }
+  }
+  return null;
+}
+
+/**
+ * #1019: the options for `trigger` ("reducedToZero" | "died") about
+ * `subject`, from every OTHER agent-controlled, standing combatant -- these
+ * reactions answer allies, any creature, or a sensed one, not just the
+ * subject's opponents. Each registry row's `subject` filter is evaluated
+ * against measured facts, then its kind's own eligibility is checked.
+ */
+export function collectOtherDeathReactionOptions(combat, subject, trigger) {
+  const options = [];
+  if (!subject?.token) return options;
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const subjectAlive = isLivingActor(subject.actor);
+  for (const reactor of combat.combatants) {
+    try {
+      if (reactor.id === subject.id || reactor.isDefeated || !reactor.token || !reactor.actor) continue;
+      if (!reactor.getFlag?.(MODULE_ID, "agentControlled")) continue;
+      if (getReactionUsed(combat, reactor.id, combat.round)) continue;
+      const found = reactionItemsFor(reactor.actor).filter(({ def }) => def.subject && def.triggers.includes(trigger));
+      if (!found.length) continue;
+      const distanceFt = pf2eDistanceFeet(reactor.token, subject.token, gridSize, gridDistanceFt);
+      const lifesense = lifesenseRangeFeet(reactor.actor);
+      const sameSide = sameSideAs(combat, reactor, subject);
+      const facts = {
+        sameSide,
+        subjectAlive,
+        squares: chebyshevSquares(reactor.token, subject.token, gridSize),
+        distanceFt,
+        canSee: hasLineOfSight(combat, reactor.token, subject.token),
+        canSense: lifesense != null && subjectAlive && distanceFt <= lifesense,
+      };
+      for (const { def, item } of found) {
+        if (!subjectMatches(def.subject, facts)) continue;
+        const ctx = { item, subject };
+        if (def.kind === "healOnDeath") {
+          if (!parseHealingFormula(item)) continue;
+        } else if (def.kind === "saveAlly") {
+          const heal = findPreparedHeal(reactor.actor);
+          if (!heal || subject.actor?.system?.traits?.value?.includes("undead")) continue;
+          const speedFt = reactor.actor.system?.movement?.speeds?.land?.value ?? 0;
+          if (distanceFt > speedFt + 30) continue;
+          ctx.heal = heal;
+        } else if (def.kind === "preserveDowned") {
+          if (subject.actor?.getFlag?.(MODULE_ID, "preservePrey")?.round === combat.round) continue;
+        } else if (def.kind === "resurrect") {
+          if (!reawakenEligible({ subject, sameSide })) continue;
+        } else if (def.kind === "planarLeap") {
+          if (!sceneIsShadowPlane(combat.scene)) continue;
+        } else continue;
+        options.push({ reactor, def, ctx });
+      }
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #1019: skipping ${reactor?.name} as an other-death reactor:`, err?.message ?? err);
+    }
+  }
+  return options;
+}
+
+async function executeOtherDeathReaction(combat, chosen, decision) {
+  const { reactor, def, ctx } = chosen;
+  const { subject } = ctx;
+  // A stale option (an earlier reactor already saved/preserved the subject)
+  // never spends this reactor's reaction.
+  const standing = (subject.actor?.system?.attributes?.hp?.value ?? 0) > 0;
+  if ((def.kind === "saveAlly" || def.kind === "preserveDowned") && standing) return {};
+  if (def.kind === "preserveDowned" && subject.actor?.getFlag?.(MODULE_ID, "preservePrey")?.round === combat.round) return {};
+  if (def.kind === "resurrect" && subject.token?.getFlag?.(MODULE_ID, "resurrected")) return {};
+  await markReactionUsed(combat, reactor.id, combat.round);
+  const deps = {
+    applyNpcSelfHeal,
+    strideTowards: (c, r, s) => strideByPosture(c, r, "approach", s),
+    castHeal: castDualHealAndApply,
+    applyCondition: applyNpcAbilityCondition,
+    whisperGm: whisperGmContent,
+    nextTurnStart: nextTurnStartOf,
+  };
+  const args = { combat, reactor, item: ctx.item, subject, heal: ctx.heal };
+  await postReactionChat(reactor, subject, def, reactionDecisionNote(decision));
+  if (def.kind === "healOnDeath") return executeSoulFeast(args, deps);
+  if (def.kind === "saveAlly") return executeResponsiveRecovery(args, deps);
+  if (def.kind === "preserveDowned") return executePreservePrey(args, deps);
+  if (def.kind === "resurrect") return executeReawaken(args, deps);
+  if (def.kind === "planarLeap") return executeMaterialLeap(args, deps);
+  return {};
+}
+
+/** Runs the other-creature options for `trigger` about `subject` once per
+ * round; returns the executed results. Never throws. */
+async function runOtherDeathReactions(combat, subject, trigger) {
+  try {
+    const key = `${combat.id}:${subject.id}:${combat.round}:${trigger}`;
+    if (otherDeathHandled.has(key)) return [];
+    const options = collectOtherDeathReactionOptions(combat, subject, trigger);
+    if (!options.length) return [];
+    otherDeathHandled.add(key);
+    return await resolveReactions(combat, { trigger, subject, options }, (chosen, decision) =>
+      executeOtherDeathReaction(combat, chosen, decision),
+    );
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1019: other-creature ${trigger} reactions failed:`, err?.message ?? err);
+    return [];
+  }
+}
+
+/** #1019: the damage seam's other-creature `reducedToZero` step. Returns
+ * true when the drop was handled (Responsive Recovery kept the creature
+ * standing, or Preserve Prey applied its own unconscious-not-dying state)
+ * so the normal defeat is skipped. A party character already down is not
+ * "reduced to 0" again. */
+async function applyOtherDropReactionsAtSeam(combat, target) {
+  if (target.isDefeated || isDownedCharacter(target)) return false;
+  const ran = await runOtherDeathReactions(combat, target, "reducedToZero");
+  return ran.some((r) => r.result?.cancelDefeat || r.result?.preserved);
+}
+
+/** #1019: Reawaken! returns a creature "with Dying 1 at the start of its next
+ * turn" -- applies the queued Dying 1 once that turn is reached (GM only).
+ * An NPC then leaves the fight again (defeat bookkeeping, no Dead). */
+export async function applyDuePendingReawakens(combat) {
+  if (!game.users?.activeGM?.isSelf || !combat) return false;
+  const pending = combat.getFlag?.(MODULE_ID, "pendingReawakens") ?? [];
+  const due = dueReawakens(pending, combat.round ?? 0, combat.turn ?? 0);
+  if (!due.length) return false;
+  await combat.setFlag(MODULE_ID, "pendingReawakens", pending.filter((p) => !due.includes(p)));
+  const esc = (v) => foundry.utils.escapeHTML?.(String(v)) ?? String(v);
+  for (const entry of due) {
+    try {
+      const combatant = combat.combatants.get?.(entry.combatantId) ?? combat.combatants.find((c) => c.id === entry.combatantId);
+      if (!combatant?.actor || combatant.isDefeated) continue;
+      await combatant.actor.increaseCondition("dying");
+      if (combatant.actor.type !== "character") await combatant.update({ defeated: true });
+      await ChatMessage.create({
+        content: `<p><strong>${esc(combatant.name)}</strong> has been returned to life by ${esc(entry.reactorName)}'s Reawaken! and is Dying 1.</p>`,
+      });
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1019: applying Reawaken! failed:`, err?.message ?? err);
+    }
+  }
+  return true;
 }
 
 /** #959: runs `reactor`'s death reactions (at most one -- a creature has one

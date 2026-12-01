@@ -46,11 +46,11 @@
 **Files:**
 - Modify: `docs/superpowers/plans/2026-10-09-ai-npc-death-reactions.md`
 
-- [ ] **Step 1: Confirm the amendment is present**
+- [x] **Step 1: Confirm the amendment is present**
 
 This worktree already contains the fix (made while grounding this plan): Task 1 of that plan now adds the `reducedToZero` trigger and its three `REACTION_DEFS` rows directly to the real `scripts/npc-reactions.mjs` (real shape: `{id, label, match: RegExp, triggers, kind, priority, policy}`, not the stale plan-document shape). Task 2 of that plan now threads `combat` through `applyDefeatIfReducedToZero` and wires the real `resolveReactions` call via a new `collectDeathReactionOptions`/`executeDeathReaction` pair, following the real "collect → resolveReactions → read result" idiom `applyTargetedByAttackReactions` already establishes. Confirm `git log` on this branch shows this amendment (it is the branch's own first commit); if working from a fresh checkout where it is missing, re-apply it from that plan file's own Global Constraints/Task 1/Task 2/Self-Review sections before continuing.
 
-- [ ] **Step 2: Commit (if not already committed on this branch)**
+- [x] **Step 2: Commit (if not already committed on this branch)**
 
 ```bash
 git add docs/superpowers/plans/2026-10-09-ai-npc-death-reactions.md
@@ -67,7 +67,7 @@ git commit -m "docs(#959): ground the death-reaction seam in the real registry (
 **Interfaces:**
 - Produces: the `died` trigger string; five new frozen `REACTION_DEFS` rows, each carrying a new `subject` field (read by Task 4's collector, not by anything in `npc-reactions.mjs` itself — this file only stores the data).
 
-- [ ] **Step 1: Add the `died` trigger**
+- [x] **Step 1: Add the `died` trigger**
 
 ```js
 // scripts/npc-reactions.mjs -- extend REACTION_TRIGGERS (already carries
@@ -84,7 +84,7 @@ export const REACTION_TRIGGERS = Object.freeze([
 ]);
 ```
 
-- [ ] **Step 2: Add the five `REACTION_DEFS` rows**
+- [x] **Step 2: Add the five `REACTION_DEFS` rows**
 
 ```js
 // scripts/npc-reactions.mjs -- append to REACTION_DEFS
@@ -142,7 +142,7 @@ Object.freeze({
 
 `subject.within: { feet: 9999 }` for Responsive Recovery stands in for "reachable by Stride this turn" — the real range check is the Stride itself (Task 5), not a fixed distance; a large number keeps the shape consistent with the other rows' declarative filter rather than adding a special `within: "any"` case `subjectMatches` (Task 3) would need a third branch for.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add scripts/npc-reactions.mjs
@@ -162,7 +162,7 @@ git commit -m "feat(#1019): died trigger and five other-creature death-reaction 
 - Consumes: `chebyshevSquares`, `pf2eDistanceFeet`, `hasLineOfSight`, `rawPosition` (all real, `dungeon-combat.mjs`); `getReactionUsed`, `markReactionUsed`, `resolveReactions`, `reactionItemsFor` (real, already in scope per Task 2 of #959's amended plan); `collectDeathReactionOptions`, `executeDeathReaction` (#959's Task 2).
 - Produces: `subjectMatches(filter, facts)` (pure, `npc-reactions-death.mjs`); `collectOtherDeathReactionOptions(combat, subject, trigger)` and `executeOtherDeathReaction(combat, chosen, decision)` (`dungeon-combat.mjs`); the extended `applyDefeatIfReducedToZero`.
 
-- [ ] **Step 1: Write the failing tests for `subjectMatches`**
+- [x] **Step 1: Write the failing tests for `subjectMatches`**
 
 ```js
 // tests/npc-reactions-death.test.mjs (append)
@@ -209,12 +209,12 @@ describe('subjectMatches (#1019)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/npc-reactions-death.test.mjs`
 Expected: FAIL with "subjectMatches is not exported"
 
-- [ ] **Step 3: Implement `subjectMatches`**
+- [x] **Step 3: Implement `subjectMatches`**
 
 ```js
 // scripts/npc-reactions-death.mjs -- append
@@ -237,12 +237,12 @@ export function subjectMatches(filter, facts) {
 }
 ```
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-reactions-death.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Write the failing seam tests**
+- [x] **Step 5: Write the failing seam tests**
 
 ```js
 // tests/npc-reactions-other-death-seam.test.mjs
@@ -286,12 +286,12 @@ describe('collectOtherDeathReactionOptions (#1019)', () => {
 });
 ```
 
-- [ ] **Step 6: Run the tests to verify they fail**
+- [x] **Step 6: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/npc-reactions-other-death-seam.test.mjs`
 Expected: FAIL with "collectOtherDeathReactionOptions is not exported"
 
-- [ ] **Step 7: Implement the collector and wire the seam**
+- [x] **Step 7: Implement the collector and wire the seam**
 
 ```js
 // scripts/dungeon-combat.mjs -- new, near collectDeathReactionOptions (#959);
@@ -408,17 +408,17 @@ async function applyDefeatIfReducedToZero(combat, target) {
 }
 ```
 
-- [ ] **Step 8: Run the tests to verify they pass**
+- [x] **Step 8: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-reactions-other-death-seam.test.mjs`
 Expected: PASS
 
-- [ ] **Step 9: Run the full suite**
+- [x] **Step 9: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions)
 
-- [ ] **Step 10: Commit**
+- [x] **Step 10: Commit**
 
 ```bash
 git add scripts/npc-reactions-death.mjs scripts/dungeon-combat.mjs tests/npc-reactions-death.test.mjs tests/npc-reactions-other-death-seam.test.mjs
@@ -437,7 +437,7 @@ git commit -m "feat(#1019): subject model, other-creature collector, seam wiring
 - Consumes: nothing new from this plan.
 - Produces: `executeSoulFeast(combat, reactor, item)`, `executeReawaken(combat, reactor, item, subject)`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/npc-reactions-death.test.mjs (append)
@@ -493,12 +493,12 @@ describe('executeReawaken (#1019)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/npc-reactions-death.test.mjs`
 Expected: FAIL with "executeSoulFeast is not exported"
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```js
 // scripts/npc-reactions-death.mjs -- append
@@ -535,17 +535,17 @@ export async function executeReawaken(combat, reactor, item, subject) {
 }
 ```
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-reactions-death.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Run the full suite**
+- [x] **Step 5: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions)
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add scripts/npc-reactions-death.mjs tests/npc-reactions-death.test.mjs
@@ -564,7 +564,7 @@ git commit -m "feat(#1019): Soul Feast and Reawaken! executors"
 - Consumes: `strideByPosture` (real, exported, `dungeon-combat.mjs`).
 - Produces: `hasPreparedHeal(actor)`, `executeResponsiveRecovery(combat, reactor, item, subject)`, `executePreservePrey(combat, reactor, item, subject)`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/npc-reactions-death.test.mjs (append)
@@ -612,12 +612,12 @@ describe('executePreservePrey (#1019)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/npc-reactions-death.test.mjs`
 Expected: FAIL with "hasPreparedHeal is not exported"
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```js
 // scripts/npc-reactions-death.mjs -- append
@@ -661,17 +661,17 @@ export async function executePreservePrey(combat, reactor, item, subject) {
 }
 ```
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-reactions-death.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Run the full suite**
+- [x] **Step 5: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions)
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add scripts/npc-reactions-death.mjs tests/npc-reactions-death.test.mjs
@@ -689,7 +689,7 @@ git commit -m "feat(#1019): Responsive Recovery and Preserve Prey executors"
 **Interfaces:**
 - Produces: `executeMaterialLeapAnnounce(combat, reactor, item, subject)`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```js
 // tests/npc-reactions-death.test.mjs (append)
@@ -707,12 +707,12 @@ describe('executeMaterialLeapAnnounce (#1019)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the test to verify it fails**
+- [x] **Step 2: Run the test to verify it fails**
 
 Run: `npx vitest run tests/npc-reactions-death.test.mjs`
 Expected: FAIL with "executeMaterialLeapAnnounce is not exported"
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```js
 // scripts/npc-reactions-death.mjs -- append
@@ -734,17 +734,17 @@ export async function executeMaterialLeapAnnounce(combat, reactor, item, subject
 }
 ```
 
-- [ ] **Step 4: Run the test to verify it passes**
+- [x] **Step 4: Run the test to verify it passes**
 
 Run: `npx vitest run tests/npc-reactions-death.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Run the full suite**
+- [x] **Step 5: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions)
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add scripts/npc-reactions-death.mjs tests/npc-reactions-death.test.mjs
@@ -760,7 +760,7 @@ git commit -m "feat(#1019): Material Leap, scoped to a GM-announced fallback"
 - Modify: `docs/architecture.md`
 - Modify: `module.json`
 
-- [ ] **Step 1: Add the fixture-match tests**
+- [x] **Step 1: Add the fixture-match tests**
 
 ```js
 // tests/npc-reactions-death.test.mjs (append)
@@ -780,25 +780,25 @@ describe('fixture matches (#1019)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they pass**
+- [x] **Step 2: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-reactions-death.test.mjs`
 Expected: PASS
 
-- [ ] **Step 3: Run the `update-architecture-docs` skill**
+- [x] **Step 3: Run the `update-architecture-docs` skill**
 
 New exports added to `scripts/npc-reactions-death.mjs` and `scripts/dungeon-combat.mjs` (`collectOtherDeathReactionOptions`), plus two new entries in `scripts/npc-reactions.mjs`'s registry data. Run the skill to confirm `docs/architecture.md` reflects this, and commit any update it produces alongside this task's own commit.
 
-- [ ] **Step 4: Bump `module.json`'s version**
+- [x] **Step 4: Bump `module.json`'s version**
 
 Check `main`'s current version at merge time and apply a minor bump (five new reaction-registry entries and a new collector/seam path, matching #959's own category for this feature group) — do not reuse a version number already used by another merged PR.
 
-- [ ] **Step 5: Run the full suite**
+- [x] **Step 5: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions)
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add tests/npc-reactions-death.test.mjs docs/architecture.md module.json
@@ -818,3 +818,15 @@ git commit -m "test(#1019): fixture matches; docs/version bump"
 **4. Review Focus:** All five bullets (self-exclusion, Preserve Prey's Unconscious-without-dying, Reawaken!'s once-only marker, Responsive Recovery's no-Heal-item gate, malformed/missing-token safety) are each pinned to a named test in Tasks 3, 4, and 5.
 
 **Corrections found while writing this plan:** (1) #931 is real, merged code, not plan-only as both #959's and this issue's own spec assume — #959's plan (Task 1) was broken against the real registry and real `resolveReactions` signature, fixed as this plan's own prerequisite Task 1. (2) The spec's own loose "a creature dies" language is ambiguous for a player character under this module's real HP-zero branching; scoped the `died` trigger to NPC-only defeat (Investigation finding 3), stated explicitly rather than silently guessing. (3) Material Leap's plane-pairing and Responsive Recovery's spell-casting are both genuinely unsupported by any real or planned infrastructure in this codebase; both are scoped down to the spec's own documented fallback/granularity rather than inventing new conventions.
+
+## Implementation notes (as built, v0.118.0)
+
+Deviations from the plan above, reconciled against current code and the real item texts in the pf2e packs:
+
+- Task 1 (#959 plan amendment) was moot: #959 shipped (seam is `applyDefeatIfReducedToZero(target)` with `target.parent` as the combat).
+- Executors live in `scripts/npc-reactions-other-death.mjs` (deps injected by `dungeon-combat.mjs`), not in `npc-reactions-death.mjs`; pure helpers (`subjectMatches`, `isLivingActor`, `parseHealingFormula`, `lifesenseRangeFeet`, `sceneIsShadowPlane`) are in `npc-reactions-death.mjs`.
+- Reawaken! per the item text returns the creature to life with Dying 1 at the start of its next turn (the plan said "stabilized at 0 HP"); queued in `pendingReawakens`, applied by `applyDuePendingReawakens` from `updateCombat`.
+- Responsive Recovery casts the real Heal through `castDualHealAndApply` (slot/use gated via `hasSpellSlotRemaining`) after an approach Stride, rather than a direct heal roll.
+- Preserve Prey applies Unconscious directly (not dying then strip, since PF2e's Dying grants Unconscious and removing Dying would remove it).
+- Material Leap is offered only on scenes tagged `plane: shadow` and with the victim within the reactor's lifesense; it announces to the GM and never moves a token.
+- `died` fires only for NPC defeat; `updateActor` system-damage fallback is not wired for other-creature reactions. Scuttle Away remains #1156.

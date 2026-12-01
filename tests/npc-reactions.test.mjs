@@ -21,13 +21,15 @@ describe("REACTION_DEFS", () => {
   it("covers the first-slice reactions, each with triggers, a kind, a priority and a policy", () => {
     expect(REACTION_DEFS.map((d) => d.id).sort()).toEqual(
       [
-        "dying-strike", "ferocity", "ghost-dodge", "reactive-strike", "self-destruct", "shield-block",
+        "dying-strike", "ferocity", "ghost-dodge", "material-leap", "preserve-prey", "reactive-strike",
+        "reawaken", "responsive-recovery", "self-destruct", "shield-block", "soul-feast",
         "swat-projectile", "twisting-tail", "wing-deflection", "wing-rebuff",
       ].sort(),
     );
     for (const def of REACTION_DEFS) {
       expect(def.triggers.length).toBeGreaterThan(0);
-      expect(["strike", "acBonus", "damageReduction", "cancelDefeat", "dyingStrike", "delayedBlast"]).toContain(def.kind);
+      expect(["strike", "acBonus", "damageReduction", "cancelDefeat", "dyingStrike", "delayedBlast",
+        "healOnDeath", "saveAlly", "preserveDowned", "resurrect", "planarLeap"]).toContain(def.kind);
       expect(typeof def.priority).toBe("number");
       expect(typeof def.policy).toBe("function");
     }
@@ -50,11 +52,24 @@ describe("REACTION_DEFS", () => {
   });
 
   it("the #959 death reactions answer only reducedToZero (#959)", () => {
-    const ids = REACTION_DEFS.filter((d) => d.triggers.includes("reducedToZero")).map((d) => d.id);
+    // #1019's subject-model rows answer another creature's drop.
+    const ids = REACTION_DEFS.filter((d) => d.triggers.includes("reducedToZero") && !d.subject).map((d) => d.id);
     expect(ids.sort()).toEqual(["dying-strike", "ferocity", "self-destruct"]);
     expect(reactionDefById("ferocity").match.test("Mortic Ferocity")).toBe(true);
     expect(reactionDefById("dying-strike").match.test("Death Slam")).toBe(true);
     expect(reactionDefById("self-destruct").match.test("Self-Destruct")).toBe(true);
+  });
+
+  it("the #1019 other-creature rows carry a subject filter and match their real item names", () => {
+    const names = { "soul-feast": "Soul Feast", "responsive-recovery": "Responsive Recovery", "preserve-prey": "Preserve Prey", reawaken: "Reawaken!", "material-leap": "Material Leap" };
+    for (const [id, name] of Object.entries(names)) {
+      const def = reactionDefById(id);
+      expect(def.subject).toBeTruthy();
+      expect(def.match.test(name)).toBe(true);
+      expect(def.match.test(`Not ${name}`)).toBe(false);
+    }
+    expect(reactionDefById("reawaken").match.test("Reawakening")).toBe(false);
+    expect(REACTION_DEFS.filter((d) => d.triggers.includes("died")).map((d) => d.id).sort()).toEqual(["material-leap", "reawaken", "soul-feast"]);
   });
 
   it("twisting-tail uses the item's own roll option, a tail Strike, and disrupts on a hit", () => {
