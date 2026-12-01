@@ -88,6 +88,8 @@ const GROUPS = [
       [
         "scripts/dungeon-combat.mjs",
         "scripts/stealth-detection.mjs",
+        "scripts/player-initiative.mjs",
+        "scripts/player-initiative-hooks.mjs",
         "scripts/combat-rewards.mjs",
         "scripts/agent-candidates.mjs",
         "scripts/agent-action-display.mjs",
