@@ -29,11 +29,14 @@ function pf2eDifficult(system) {
   return typeof n === "number" ? Math.min(2, Math.max(0, n)) : 0;
 }
 
-/** Regions with at least one enabled behavior that contain `point`. */
+const TERRAIN_BEHAVIOR_TYPES = new Set([TERRAIN_BEHAVIOR_TYPE, "environmentFeature", "modifyMovementCost"]);
+const isTerrainBehavior = (b) => !b.disabled && TERRAIN_BEHAVIOR_TYPES.has(b.type);
+
+/** Regions with at least one enabled terrain behavior that contain `point`. */
 function regionsAffecting(scene, point) {
   return listOf(scene?.regions).filter((r) => {
     try {
-      return listOf(r.behaviors).some((b) => !b.disabled) && r.testPoint(point);
+      return listOf(r.behaviors).some(isTerrainBehavior) && r.testPoint(point);
     } catch {
       return false;
     }
@@ -82,7 +85,8 @@ export function terrainAt(scene, point, mode = null) {
 }
 
 /**
- * `null` when the scene has no Region carrying any enabled behavior -- the
+ * `null` when the scene has no Region carrying an enabled terrain behavior
+ * (module Terrain, PF2e environmentFeature, native modifyMovementCost) -- the
  * fast path every caller must treat as "no terrain, pathing unchanged".
  * Otherwise `{ at(cell, elevation, mode) }` for a `{gx, gy}` cell, cached per
  * (cell, elevation, mode) for the life of the context (one planning pass).
@@ -90,7 +94,7 @@ export function terrainAt(scene, point, mode = null) {
 export function makeTerrainContext(scene, gridSize) {
   let hasAny = false;
   try {
-    hasAny = listOf(scene?.regions).some((r) => listOf(r.behaviors).some((b) => !b.disabled));
+    hasAny = listOf(scene?.regions).some((r) => listOf(r.behaviors).some(isTerrainBehavior));
   } catch {
     return null;
   }

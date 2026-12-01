@@ -69,6 +69,9 @@ describe("makeTerrainContext (#973)", () => {
     expect(makeTerrainContext({ regions: [] }, 100)).toBeNull();
     expect(makeTerrainContext({ regions: [{ behaviors: [] }] }, 100)).toBeNull();
     expect(makeTerrainContext({}, 100)).toBeNull();
+    // A region whose only behaviors are not terrain (hazard damage, a zone with no behavior) is no terrain.
+    expect(makeTerrainContext({ regions: [{ behaviors: [{ type: "applyDamage" }], testPoint: () => true }] }, 100)).toBeNull();
+    expect(makeTerrainContext({ regions: [region({ kind: "water" }), { behaviors: [{ type: "x" }] }] }, 100)).not.toBeNull();
   });
 
   it("returns a working, cached at(cell, elevation) using the cell center", () => {

@@ -44,6 +44,12 @@ function chebyshev(a, b) {
   return Math.max(Math.abs(a.gx - b.gx), Math.abs(a.gy - b.gy));
 }
 
+/** #973: one cell's entry cost, floored at 1; a non-number is plain floor. */
+export function stepCostOf(cellCost, cell) {
+  const c = cellCost(cell);
+  return typeof c === "number" && !Number.isNaN(c) ? Math.max(1, c) : 1;
+}
+
 function reconstructPath(cameFrom, current) {
   const path = [current];
   let k = key(current);
@@ -131,6 +137,12 @@ function footprintValid(position, isBlocked, footprint) {
  * cell. The default reduces to exactly today's single-cell behavior — a no-op
  * for every caller that doesn't opt in.
  *
+ * `cellCost` (#973), optional: `(cell) => number`, the movement cost of
+ * ENTERING `cell` (a non-number counts as 1; `Infinity` means the cell can't
+ * be entered at all). The search then minimises total cost instead of step
+ * count (the Chebyshev heuristic stays admissible because every cost is at
+ * least 1). Omitted, the search is exactly the unweighted one.
+ *
  * Returns an array of `{gx, gy}` waypoints from `start` to `goal` inclusive
  * (`start` is always first), or `null` if no path exists.
  */
@@ -141,6 +153,7 @@ export function findPath(
   bounds = null,
   maxExpansions = 20000,
   footprint = { gw: 1, gh: 1 },
+  cellCost = undefined,
 ) {
   if (!footprintValid(start, isBlocked, footprint)) return null;
   if (start.gx === goal.gx && start.gy === goal.gy) return [{ ...start }];
@@ -190,7 +203,12 @@ export function findPath(
       }
       if (footprintBlocked(current, dx, dy, isBlocked, footprint)) continue;
 
-      const tentativeG = currentG + 1;
+      let stepCost = 1;
+      if (cellCost) {
+        stepCost = stepCostOf(cellCost, neighbor);
+        if (stepCost === Infinity) continue;
+      }
+      const tentativeG = currentG + stepCost;
       const neighborKey = key(neighbor);
       if (tentativeG < (gScore.get(neighborKey) ?? Infinity)) {
         cameFrom.set(neighborKey, current);

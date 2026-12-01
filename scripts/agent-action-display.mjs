@@ -56,6 +56,12 @@ const STRIDE_RESULT = Object.freeze({
     gmNote: "A route exists, but every reachable square is occupied.",
   },
   "no-route": { text: "no route", tone: "neutral" },
+  // #973: the route exists but terrain (water, lava, a chasm, stone, a ceiling) bars this movement type.
+  "blocked-by-terrain": {
+    text: "blocked by terrain",
+    tone: "neutral",
+    gmNote: "A route exists on plain floor, but the terrain in the way is impassable for this movement type.",
+  },
   "no-speed": { text: "could not move", tone: "neutral" },
   // #931: a Twisting Tail hit / Wing Rebuff push stopped the move part-way.
   disrupted: {

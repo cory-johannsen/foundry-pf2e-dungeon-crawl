@@ -505,6 +505,9 @@ export async function markTrapSpent(hazardToken) {
  * before any await so two quick `updateToken` events can't both fire. */
 const trapChecksInFlight = new Set();
 
+/** #973: a token at or above this elevation (ft) flies over a walk-over trap. */
+export const TRAP_ELEVATION_THRESHOLD_FT = 5;
+
 function isPartyActor(actor) {
   if (!actor) return false;
   return (game.actors?.party?.members ?? []).some((m) => m.id === actor.id);
@@ -555,7 +558,10 @@ export async function handleTrapTokenMove(tokenDoc, changes, deps = {}) {
 
     const trapFootprint = footprint(hazardToken, scene.grid.size);
     const classification = classifyTrapMove(trapFootprint, moverFootprint);
-    const isTrigger = classification === "trigger";
+    // #973: a token flying at or above the threshold passes over a
+    // pressure-plate trap; a token that has landed (elevation 0) triggers it.
+    const flyingOver = (Number(tokenDoc.elevation) || 0) >= TRAP_ELEVATION_THRESHOLD_FT;
+    const isTrigger = classification === "trigger" && !flyingOver;
     let detectionActor = null;
     let minRank = null;
     if (!isTrigger) {

@@ -62,6 +62,8 @@ import {
 import { evaluateRandomTableRoll, announceRandomTableRoll } from "./npc-random-table.mjs";
 import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, describeNpcMove } from "./npc-move-parse.mjs";
+import { makeTerrainContext } from "./terrain.mjs";
+import { buildCellCost } from "./terrain-modes.mjs";
 import { sizeAtMost, trampleBudget, trampleSetAlong, rankTrampleRoutes, trampleMultiplier } from "./npc-trample.mjs";
 import { parseStrikePlusAbility, describeStrikePlus, lastActionSatisfies } from "./npc-strike-shapes.mjs";
 import {
@@ -99,6 +101,7 @@ import {
 } from "./npc-summon.mjs";
 import {
   findPath,
+  stepCostOf,
   blockedEdgesFromWalls,
   hasLineOfSight as sightLineClear,
   wallBlocksMovement,
@@ -5573,9 +5576,10 @@ function posturePath(
   isBlocked,
   bounds,
   moverFootprint = { gw: 1, gh: 1 },
+  cellCost = undefined,
 ) {
   if (posture !== "retreat" && posture !== "reposition")
-    return findPath(start, targetCell, isBlocked, bounds, 20000, moverFootprint);
+    return findPath(start, targetCell, isBlocked, bounds, 20000, moverFootprint, cellCost);
 
   const dx = Math.sign(start.gx - targetCell.gx) || 1;
   const dy = Math.sign(start.gy - targetCell.gy) || 1;
@@ -5593,6 +5597,7 @@ function posturePath(
       bounds,
       20000,
       moverFootprint,
+      cellCost,
     );
     if (path && path.length > 1) return path;
   }
@@ -5825,9 +5830,17 @@ function walkPath(
   stopWithinSquares,
   occupantFootprints = [],
   moverFootprint = { gw: 1, gh: 1 },
+  cellCost = undefined,
 ) {
   let stepIndex = 0;
-  for (let i = 1; i < path.length && i <= speedSquares; i += 1) {
+  // #973: with a cost function the budget is in cost units (difficult terrain
+  // eats extra); without one every step costs 1, exactly as before.
+  let spent = 0;
+  for (let i = 1; i < path.length && (cellCost ? true : i <= speedSquares); i += 1) {
+    if (cellCost) {
+      spent += stepCostOf(cellCost, path[i]);
+      if (spent > speedSquares) break;
+    }
     if (stopWithinSquares > 0) {
       const remaining = Math.max(
         Math.abs(path[i].gx - targetCell.gx),
@@ -5846,6 +5859,15 @@ function walkPath(
   return stepIndex > 0
     ? { cell: path[stepIndex], steps: path.slice(1, stepIndex + 1) }
     : null;
+}
+
+/** #973: total movement cost of `path` (every cell after the first); one
+ * unit per step when there is no cost function. */
+function pathCost(path, cellCost) {
+  if (!cellCost) return path.length - 1;
+  let total = 0;
+  for (let i = 1; i < path.length; i += 1) total += stepCostOf(cellCost, path[i]);
+  return total;
 }
 
 /**
@@ -5868,6 +5890,7 @@ function fallbackLanding(
   bounds,
   occupantFootprints,
   moverFootprint = { gw: 1, gh: 1 },
+  cellCost = undefined,
 ) {
   const cheb = (a, b) => Math.max(Math.abs(a.gx - b.gx), Math.abs(a.gy - b.gy));
   const startDist = cheb(start, targetCell);
@@ -5893,13 +5916,14 @@ function fallbackLanding(
       bounds,
       2000,
       moverFootprint,
+      cellCost,
     );
     // The approach's own target square is exempt from hostile blocking (so
     // findPath can reach it); a walk must still never pass through it.
     if (
       path &&
       path.length > 1 &&
-      path.length - 1 <= speedSquares &&
+      pathCost(path, cellCost) <= speedSquares &&
       !path.some((p) => p.gx === targetCell.gx && p.gy === targetCell.gy)
     )
       return { cell, steps: path.slice(1) };
@@ -8856,6 +8880,8 @@ export async function strideByPosture(combat, combatant, posture, target) {
   if (plan.status !== "ok") return plan.status;
   // #933: RAW, moving ends a grab the mover holds.
   if (plan.waypoint.steps?.length) await releaseGrab(combat, combatant);
+  // #973: a Stride is a land move -- a flyer lands before it starts.
+  if (plan.waypoint.steps?.length) await setMoverElevation(combatant, "land");
   // #931: Twisting Tail / Wing Rebuff fire mid-move and can stop it.
   const walk = await walkWithMoveReactions(combat, combatant, plan.start, plan.waypoint.steps, gridSize);
   if (!preReported && !walk.disrupted)
@@ -8878,6 +8904,74 @@ export async function strideByPosture(combat, combatant, posture, target) {
   return walk.disrupted ? "disrupted" : "moved";
 }
 
+// --- #973: terrain- and elevation-aware movement ---------------------------
+
+/** Default flying height (ft) a Fly move puts the token at. */
+export const FLY_ELEVATION_FT = 10;
+
+/** The elevation a mover in `mode` moves at: a flyer is raised to at least
+ * FLY_ELEVATION_FT, every other mode is on the floor (0). */
+export function moveElevationFor(mode, currentElevation = 0) {
+  return mode === "fly" ? Math.max(Number(currentElevation) || 0, FLY_ELEVATION_FT) : 0;
+}
+
+/**
+ * `(cell) => cost` for `combatant` moving in `mode`, or `undefined` when the
+ * scene has no terrain (the literal no-cost-function path, so pathing is
+ * unchanged). Any failure building it falls back to no terrain.
+ */
+function buildMoverCellCost(combat, combatant, mode) {
+  try {
+    const gridSize = combat.scene?.grid?.size ?? 100;
+    const ctx = makeTerrainContext(combat.scene, gridSize);
+    if (!ctx) return undefined;
+    const elevation = moveElevationFor(mode, combatant.token?.elevation);
+    return buildCellCost(ctx, mode, combatant.actor, elevation, {
+      tokenId: combatant.token?.id ?? null,
+      footprint: footprint(combatant.token, gridSize),
+    });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #973: terrain context failed; pathing without terrain:`, err?.message ?? err);
+    return undefined;
+  }
+}
+
+/** The terrain kind that stopped a route only terrain blocked: the first
+ * Infinity-cost square on the terrain-free route, read back from the scene. */
+function blockingTerrainKind(combat, combatant, plain, mode) {
+  try {
+    const gridSize = combat.scene?.grid?.size ?? 100;
+    const cost = buildMoverCellCost(combat, combatant, mode);
+    const ctx = makeTerrainContext(combat.scene, gridSize);
+    const cell = (plain.path ?? []).find((c, i) => i > 0 && cost(c) === Infinity);
+    if (!cell || !ctx) return null;
+    const { kinds } = ctx.at(cell, moveElevationFor(mode, combatant.token?.elevation), mode);
+    return [...kinds][0] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Sets the mover's token elevation for a move in `mode`: raised for Fly,
+ * reset to 0 for anything else (landing). Writes nothing when it is already
+ * right; a failed write is reported to the GM and the move proceeds at the
+ * previous elevation.
+ */
+async function setMoverElevation(combatant, mode) {
+  const token = combatant?.token;
+  if (!token) return;
+  const current = Number(token.elevation) || 0;
+  const wanted = moveElevationFor(mode, current);
+  if (wanted === current) return;
+  try {
+    await token.update({ elevation: wanted });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #973: setting elevation failed:`, err?.message ?? err);
+    globalThis.ui?.notifications?.warn?.(`${combatant.name ?? "A creature"}: could not set elevation to ${wanted} ft; moving at ${current} ft.`);
+  }
+}
+
 /**
  * The route half of a posture move (strideByPosture, #932's movement
  * abilities): a real, wall-aware path from `combatant`'s cell toward
@@ -8889,8 +8983,27 @@ export async function strideByPosture(combat, combatant, posture, target) {
  * `{ status: "ok"|"no-route"|"blocked", start, targetCell, path, waypoint,
  * occupants, stopWithin }`.
  */
-function planPostureWalk(combat, combatant, posture, target, speedSquares, { straightLine = false } = {}) {
+function planPostureWalk(combat, combatant, posture, target, speedSquares, { straightLine = false, mode = "land" } = {}) {
+  const planned = planPostureWalkWith(combat, combatant, posture, target, speedSquares, straightLine, mode);
+  // #973: a route cut off ONLY by terrain says so (and what blocked it).
+  if (planned.cellCost && (planned.status === "no-route" || planned.status === "blocked")) {
+    const plain = planPostureWalkWith(combat, combatant, posture, target, speedSquares, straightLine, mode, true);
+    if (plain.status === "ok") {
+      return { ...planned, status: "blocked-by-terrain", terrainKind: blockingTerrainKind(combat, combatant, plain, mode) };
+    }
+  }
+  return planned;
+}
+
+function planPostureWalkWith(combat, combatant, posture, target, speedSquares, straightLine, mode, ignoreTerrain = false) {
   const gridSize = combat.scene?.grid?.size ?? 100;
+  const moverCost = ignoreTerrain ? undefined : buildMoverCellCost(combat, combatant, mode);
+  // The approach goal is the target's own square, only a pathfinding anchor
+  // (the walk stops in reach), so terrain on it never bars the route there.
+  const goalCell = tokenCell(target.token, gridSize);
+  const cellCost = moverCost && posture === "approach"
+    ? (cell) => (cell.gx === goalCell.gx && cell.gy === goalCell.gy ? 1 : moverCost(cell))
+    : moverCost;
   const me = combatant.token;
   const moverFootprint = footprint(me, gridSize);
   const start = tokenCell(me, gridSize);
@@ -8905,9 +9018,9 @@ function planPostureWalk(combat, combatant, posture, target, speedSquares, { str
   const base = { start, targetCell, stopWithin };
   if (straightLine) {
     const occupants = otherCombatantFootprints(combat, combatant, gridSize);
-    const waypoint = straightLineWalk(start, targetCell, posture, speedSquares, stopWithin, isBlocked, bounds, occupants, moverFootprint);
-    if (!waypoint) return { ...base, status: "blocked", path: null, waypoint: null, occupants };
-    return { ...base, status: "ok", path: [start, ...waypoint.steps], waypoint, occupants };
+    const waypoint = straightLineWalk(start, targetCell, posture, speedSquares, stopWithin, isBlocked, bounds, occupants, moverFootprint, cellCost);
+    if (!waypoint) return { ...base, status: "blocked", path: null, waypoint: null, occupants, cellCost };
+    return { ...base, status: "ok", path: [start, ...waypoint.steps], waypoint, occupants, cellCost };
   }
   const path = posturePath(
     start,
@@ -8917,8 +9030,9 @@ function planPostureWalk(combat, combatant, posture, target, speedSquares, { str
     isBlocked,
     bounds,
     moverFootprint,
+    cellCost,
   );
-  if (!path) return { ...base, status: "no-route", path: null, waypoint: null, occupants: [] };
+  if (!path) return { ...base, status: "no-route", path: null, waypoint: null, occupants: [], cellCost };
 
   const occupants = otherCombatantFootprints(combat, combatant, gridSize);
   const waypoint = walkPath(
@@ -8928,6 +9042,7 @@ function planPostureWalk(combat, combatant, posture, target, speedSquares, { str
     stopWithin,
     occupants,
     moverFootprint,
+    cellCost,
   ) ??
     (posture === "approach"
       ? fallbackLanding(
@@ -8939,10 +9054,11 @@ function planPostureWalk(combat, combatant, posture, target, speedSquares, { str
           bounds,
           occupants,
           moverFootprint,
+          cellCost,
         )
       : null);
-  if (!waypoint) return { ...base, status: "blocked", path, waypoint: null, occupants };
-  return { ...base, status: "ok", path, waypoint, occupants };
+  if (!waypoint) return { ...base, status: "blocked", path, waypoint: null, occupants, cellCost };
+  return { ...base, status: "ok", path, waypoint, occupants, cellCost };
 }
 
 /**
@@ -8953,7 +9069,7 @@ function planPostureWalk(combat, combatant, posture, target, speedSquares, { str
  * square would go inside `stopWithin` of the target. Lands on the last
  * unoccupied square reached. Returns `{cell, steps}` like walkPath, or null.
  */
-function straightLineWalk(start, targetCell, posture, speedSquares, stopWithin, isBlocked, bounds, occupants, moverFootprint) {
+function straightLineWalk(start, targetCell, posture, speedSquares, stopWithin, isBlocked, bounds, occupants, moverFootprint, cellCost = undefined) {
   const cheb = (a, b) => Math.max(Math.abs(a.gx - b.gx), Math.abs(a.gy - b.gy));
   const sign = posture === "approach" ? 1 : -1;
   const dx = sign * (targetCell.gx - start.gx);
@@ -8962,8 +9078,15 @@ function straightLineWalk(start, targetCell, posture, speedSquares, stopWithin, 
   if (n === 0) return null;
   const line = [];
   let prev = start;
-  for (let k = 1; k <= speedSquares; k += 1) {
+  let spent = 0;
+  for (let k = 1; cellCost ? true : k <= speedSquares; k += 1) {
     const cell = { gx: start.gx + Math.round((dx * k) / n), gy: start.gy + Math.round((dy * k) / n) };
+    if (cellCost) {
+      // #973: the budget is in cost units; a cell the mode cannot enter ends the line.
+      const cost = stepCostOf(cellCost, cell);
+      spent += cost;
+      if (cost === Infinity || spent > speedSquares) break;
+    }
     if (bounds && (cell.gx < bounds.gx0 || cell.gy < bounds.gy0 ||
       cell.gx + moverFootprint.gw - 1 > bounds.gx1 || cell.gy + moverFootprint.gh - 1 > bounds.gy1)) break;
     if (stopWithin > 0 && cheb(cell, targetCell) < stopWithin) break;
@@ -9131,8 +9254,8 @@ function planNpcMove(combat, combatant, descriptor, posture, target) {
   if (!budget) return { ok: false, reason: "no-speed" };
   if (!plan.strike) {
     if (posture !== "approach" && posture !== "retreat") return { ok: false, reason: "posture" };
-    const walk = planPostureWalk(combat, combatant, posture, target, budget.squares, { straightLine: plan.straightLine });
-    return walk.status === "ok" ? { ok: true, kind: "move", budget, walk } : { ok: false, reason: walk.status };
+    const walk = planPostureWalk(combat, combatant, posture, target, budget.squares, { straightLine: plan.straightLine, mode: budget.mode });
+    return walk.status === "ok" ? { ok: true, kind: "move", budget, walk } : { ok: false, reason: walk.status, terrainKind: walk.terrainKind };
   }
 
   if (posture !== "approach" && !(posture === "hitAndRun" && plan.strike.timing === "any")) {
@@ -9146,8 +9269,8 @@ function planNpcMove(combat, combatant, descriptor, posture, target) {
   if (atStart) {
     return { ok: true, kind: "strike", budget, start, steps: [], action: atStart, retreatSquares: budget.squares };
   }
-  const walk = planPostureWalk(combat, combatant, "approach", target, budget.squares, { straightLine: plan.straightLine });
-  if (walk.status !== "ok") return { ok: false, reason: walk.status };
+  const walk = planPostureWalk(combat, combatant, "approach", target, budget.squares, { straightLine: plan.straightLine, mode: budget.mode });
+  if (walk.status !== "ok") return { ok: false, reason: walk.status, terrainKind: walk.terrainKind };
   const steps = walk.waypoint.steps;
   if (plan.strike.timing === "end") {
     const action = npcMoveStrikeFrom(combat, combatant, target, steps.at(-1) ?? start, actions, gridSize);
@@ -9159,7 +9282,7 @@ function planNpcMove(combat, combatant, descriptor, posture, target) {
     if (cellOccupied(steps[i], walk.occupants, moverFootprint)) continue;
     const action = npcMoveStrikeFrom(combat, combatant, target, steps[i], actions, gridSize);
     if (!action) continue;
-    const retreatSquares = posture === "hitAndRun" ? budget.squares - (i + 1) : 0;
+    const retreatSquares = posture === "hitAndRun" ? budget.squares - pathCost([start, ...steps.slice(0, i + 1)], walk.cellCost) : 0;
     if (posture === "hitAndRun" && retreatSquares <= 0) return { ok: false, reason: "no-budget" };
     return { ok: true, kind: "strike", budget, start, steps: steps.slice(0, i + 1), action, retreatSquares };
   }
@@ -9432,7 +9555,21 @@ export function computeNpcMoveEntries(combat, combatant, targets, actionsRemaini
     if (!budget) continue;
     const movement = { mode: budget.mode, feet: budget.feet, speedSquares: budget.squares };
     if (!plan.strike) {
-      entries.push({ ...base, kind: "move", ...movement });
+      // #973: in a scene with terrain, a plain move is only offered for the
+      // (posture, target) pairs its mode can really route (no swim move
+      // without water, no fly move under a ceiling); a terrain-free scene keeps
+      // the unconditional entry.
+      let validPostures;
+      if (makeTerrainContext(combat.scene, combat.scene?.grid?.size ?? 100)) {
+        validPostures = [];
+        for (const t of targets) {
+          for (const posture of ["approach", "retreat"]) {
+            if (planNpcMove(combat, combatant, descriptor, posture, t).ok) validPostures.push({ posture, targetId: t.id });
+          }
+        }
+        if (!validPostures.length) continue;
+      }
+      entries.push({ ...base, kind: "move", ...movement, ...(validPostures ? { validPostures } : {}) });
       continue;
     }
     const postures = plan.strike.timing === "any" ? ["approach", "hitAndRun"] : ["approach"];
@@ -9474,9 +9611,10 @@ async function walkNpcMoveSteps(combat, mover, startCell, steps, gridSize, { sup
 function npcMoveGmNote(plan, budget) {
   const lines = [];
   if (budget?.mode && budget.mode !== "land") {
-    lines.push(`Used its ${NPC_MOVE_MODE_LABEL[budget.mode]} Speed on 2-D pathing; elevation and ${NPC_MOVE_MODE_LABEL[budget.mode]} terrain rules are not modeled.`);
+    lines.push(`Used its ${NPC_MOVE_MODE_LABEL[budget.mode]} Speed; ${NPC_MOVE_MODE_LABEL[budget.mode]} terrain comes from the scene's Regions (#973).`);
   }
-  if (plan?.elevationNote) lines.push(`The ability requires ${plan.elevationNote}; elevation is not modeled.`);
+  if (budget?.mode === "fly") lines.push(`Flying at ${FLY_ELEVATION_FT} ft: elevation not included in reach, range or templates.`);
+  if (plan?.elevationNote) lines.push(`The ability requires ${plan.elevationNote}; the descent is not modeled.`);
   if (plan?.suppressReactions) lines.push("This movement triggers no reactions.");
   if (plan?.kind === "teleport") lines.push("Teleportation: no movement reactions.");
   return lines.length ? lines.join("\n") : null;
@@ -9673,6 +9811,9 @@ async function executeNpcMoveCandidate(combat, combatant, candidate) {
   // #933: RAW, moving (or teleporting) ends a grab the mover holds.
   const moves = planned.kind === "teleport" || planned.kind === "move" || planned.steps?.length > 0 || planned.retreatSquares > 0;
   if (moves) await releaseGrab(combat, combatant);
+  // #973: a Fly move raises the token before it walks (Region tests along the
+  // path then use that elevation); any other move lands it first.
+  if (moves && planned.kind !== "teleport") await setMoverElevation(combatant, planned.budget.mode);
   const suppressReactions = plan.suppressReactions === true;
 
   if (planned.kind === "teleport") {
@@ -9749,7 +9890,7 @@ async function executeNpcMoveStrike(combat, combatant, candidate, planned, plan,
   }
   if (riders.length) result.riders = riders;
   if (candidate.posture === "hitAndRun" && planned.retreatSquares > 0 && !combatant.isDefeated && target.token) {
-    const away = planPostureWalk(combat, combatant, "retreat", target, planned.retreatSquares, { straightLine: plan.straightLine });
+    const away = planPostureWalk(combat, combatant, "retreat", target, planned.retreatSquares, { straightLine: plan.straightLine, mode: planned.budget.mode });
     if (away.status === "ok") {
       const walk = await walkNpcMoveSteps(combat, combatant, away.start, away.waypoint.steps, gridSize, { suppressReactions });
       result.moveStatus = walk.disrupted ? "disrupted" : "moved";

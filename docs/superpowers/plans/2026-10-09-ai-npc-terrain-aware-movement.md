@@ -185,7 +185,7 @@ git commit -m "feat(#973): terrainAt/makeTerrainContext, merging PF2e, native an
 - Modify: `docs/superpowers/plans/2026-10-09-ai-npc-movement-abilities.md`
 - Test: see that plan's own existing `posturePath`/`walkPath` test file (extend it)
 
-- [ ] **Step 1: Add the optional `cellCost` parameter**
+- [x] **Step 1: Add the optional `cellCost` parameter**
 
 ```js
 // docs/superpowers/plans/2026-10-09-ai-npc-movement-abilities.md's own
@@ -198,7 +198,7 @@ git commit -m "feat(#973): terrainAt/makeTerrainContext, merging PF2e, native an
 // re-use that same code path rather than adding a second one).
 ```
 
-- [ ] **Step 2: Add the mode-aware `cellCost` builder in `strideByPosture`**
+- [x] **Step 2: Add the mode-aware `cellCost` builder in `strideByPosture`**
 
 ```js
 // docs/superpowers/plans/2026-10-09-ai-npc-movement-abilities.md's own
@@ -220,7 +220,7 @@ function buildCellCostForMode(combat, mode, actor, elevation) {
 }
 ```
 
-- [ ] **Step 3: Commit the amendment**
+- [x] **Step 3: Commit the amendment**
 
 ```bash
 git add docs/superpowers/plans/2026-10-09-ai-npc-movement-abilities.md
@@ -491,7 +491,7 @@ Expected: FAIL
 - Consumes: nothing new.
 - Produces: elevation set on a Fly segment, reset on landing; the walk-over trap handler gated by an elevation threshold.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/terrain-elevation.test.mjs
@@ -522,24 +522,24 @@ describe('walk-over trap gating by elevation (#973)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/terrain-elevation.test.mjs`
 Expected: FAIL (nothing wired yet)
 
-- [ ] **Step 3: Implement**, extending #932's own amended `strideByPosture`/segment-execution loop to write `token.elevation` before/after a Fly segment (default `FLY_ELEVATION_FT = 10`), and adding the one-line elevation-threshold guard (default `5`) to the real walk-over trap handler's own entry check — confirm its real current function name/signature first rather than guessing.
+- [x] **Step 3: Implement**, extending #932's own amended `strideByPosture`/segment-execution loop to write `token.elevation` before/after a Fly segment (default `FLY_ELEVATION_FT = 10`), and adding the one-line elevation-threshold guard (default `5`) to the real walk-over trap handler's own entry check — confirm its real current function name/signature first rather than guessing.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/terrain-elevation.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Run the full suite**
+- [x] **Step 5: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions in the existing trap-trigger tests)
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add scripts/dungeon-combat.mjs scripts/trap-combat.mjs tests/terrain-elevation.test.mjs
