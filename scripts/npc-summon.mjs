@@ -164,3 +164,103 @@ export async function applySummonAdjustments(actorId, { adjustment = null, addTr
     if (typeof max === "number") await actor.update({ "system.attributes.hp.value": max });
   }
 }
+
+// --- live-minion lookups ---------------------------------------------------
+
+/** Every combatant in `combat` flagged as a minion of `summonerCombatantId`. */
+export function minionCombatantsOf(combat, summonerCombatantId) {
+  return Array.from(combat?.combatants ?? []).filter(
+    (c) => c.getFlag?.(MODULE_ID, "minionOf") === summonerCombatantId,
+  );
+}
+
+/** The summon record on a minion combatant's token, or null. */
+export function summonRecordOf(combatant) {
+  return combatant?.token?.getFlag?.(MODULE_ID, "summon") ?? combatant?.token?.flags?.[MODULE_ID]?.summon ?? null;
+}
+
+/** A minion that is still on the field: not defeated, above 0 HP, token
+ * present (a slain or dismissed one is never commandable). */
+export function isLiveMinion(combatant) {
+  if (!combatant?.token) return false;
+  if (combatant.isDefeated) return false;
+  const hp = combatant.actor?.system?.attributes?.hp?.value;
+  return typeof hp !== "number" || hp > 0;
+}
+
+/** Live minions of the summoner, optionally only those from one ability item. */
+export function liveMinionsOf(combat, summonerCombatantId, itemId = null) {
+  return minionCombatantsOf(combat, summonerCombatantId).filter(
+    (c) => isLiveMinion(c) && (itemId == null || summonRecordOf(c)?.itemId === itemId),
+  );
+}
+
+// --- creature resolution ---------------------------------------------------
+
+const ACTOR_ID_RE = /^[A-Za-z0-9]{16}$/;
+
+function escapeRegExp(text) {
+  return String(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * Resolves a parsed namedCreature choice ({uuid?, name}) to a compendium
+ * index reference `{pack, id, name, level}` through `api.findCreatures`, or
+ * `null` when it can't be found (that choice is then dropped). A uuid names
+ * its pack and either the actor's id or its name; an unlinked choice is
+ * matched by exact name across the creature packs, preferring the Monster
+ * Core pack.
+ */
+export async function resolveSummonChoice(api, choice) {
+  try {
+    let packs = null;
+    let name = choice.name;
+    const m = choice.uuid ? /^Compendium\.([^.]+\.[^.]+)\.Actor\.(.+)$/.exec(choice.uuid) : null;
+    if (m) {
+      packs = [m[1]];
+      if (ACTOR_ID_RE.test(m[2])) {
+        const all = await api.findCreatures({ packs });
+        const hit = all.find((e) => e.id === m[2]);
+        return hit ? { pack: hit.pack, id: hit.id, name: hit.name, level: hit.level } : null;
+      }
+      name = m[2];
+    }
+    const found = await api.findCreatures({ ...(packs ? { packs } : {}), namePattern: `^${escapeRegExp(name)}$` });
+    if (!found.length) return null;
+    const best = found.find((e) => /monster-core/.test(e.pack)) ?? found[0];
+    return { pack: best.pack, id: best.id, name: best.name, level: best.level };
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #983: resolving summon choice ${choice?.name} failed:`, err?.message);
+    return null;
+  }
+}
+
+/** The most creatures a single summon spell ability offers the model. */
+export const SUMMON_SPELL_CHOICE_CAP = 6;
+
+/**
+ * The creatures a summonSpell ability may summon: common, carrying the
+ * spell's trait (and the restriction's), at or below the rank's maximum
+ * level -- highest level first (a stronger summon is the better pick), then
+ * name; at most SUMMON_SPELL_CHOICE_CAP. `spellTable`/`restrictions` are
+ * npc-summon-parse.mjs's reviewed tables, passed in so this file stays free
+ * of parser imports. (The compendium index carries no offense/reach data,
+ * so level is the only ranking signal.)
+ */
+export async function summonSpellCreatures(api, params, { spellTable, restrictions }) {
+  const spell = spellTable[params.spellSlug];
+  if (!spell) return [];
+  const restrictionTrait = params.restriction ? restrictions[params.restriction]?.trait : null;
+  if (params.restriction && !restrictionTrait) return [];
+  const found = await api.findCreatures({
+    traits: spell.traitAny ?? [spell.trait],
+    ...(restrictionTrait ? { requireTrait: restrictionTrait } : {}),
+    maxLevel: params.maxLevel,
+    rarity: "common",
+  });
+  return found
+    .filter((e) => e.level <= params.maxLevel)
+    .sort((a, b) => b.level - a.level || a.name.localeCompare(b.name))
+    .slice(0, SUMMON_SPELL_CHOICE_CAP)
+    .map((e) => ({ pack: e.pack, id: e.id, name: e.name, level: e.level }));
+}

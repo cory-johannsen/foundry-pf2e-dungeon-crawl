@@ -8,6 +8,8 @@
  * `docs/superpowers/specs/2026-09-20-agent-bridge-combat-ai-design.md`.
  */
 
+import { buildNpcSummonCandidates } from "./npc-summon-vocabulary.mjs";
+
 export const MAX_ACTIONS_PER_TURN = 3;
 export const AGENT_MELEE_REACH_SQUARES = 1;
 
@@ -36,7 +38,7 @@ export function initAgentTurnState() {
   // #978: lastAction (the immediately preceding action this turn, for
   // last-action-gated follow-ups) and extraActions (restricted extra actions,
   // Quickened for Strike/Stride only) are per-turn too.
-  return { actionsRemaining: MAX_ACTIONS_PER_TURN, mapIncrement: 0, maneuverPicks: null, flourishUsed: false, stanceUsed: false, finisherUsed: false, lastAction: null, extraActions: [] };
+  return { actionsRemaining: MAX_ACTIONS_PER_TURN, mapIncrement: 0, maneuverPicks: null, flourishUsed: false, stanceUsed: false, finisherUsed: false, lastAction: null, extraActions: [], commanded: [] };
 }
 
 const HIT_OUTCOMES = new Set(['success', 'criticalSuccess']);
@@ -1659,7 +1661,7 @@ function candidatesFromExtraActions(turnState, rebuild) {
 }
 
 /** Full candidate list for one decision iteration. */
-export function buildCandidateList({ opponents, readyActions, readySpells = [], readyAreaSpells = [], readyAttackSpells = [], readyDebuffSpells = [], readyBreathWeapons = [], readyMultiStrikeBundles = [], readyChainSpells = [], readyHealSpells = [], readyBuffSpells = [], readyTierScalingAreaSpells = [], readyDualNatureSpells = [], readyTargetCountSpells = [], readyAutoHitAreaSpells = [], allies = [], seekTargets = [], turnState, hazard = null, hasRangedOrReach = false, maneuverVocabulary = [], maneuverPicks = null, featVocabulary = [], npcAbilityVocabulary = [], npcMoveVocabulary = [], npcStrikeVocabulary = [], npcSelfVocabulary = [] }) {
+export function buildCandidateList({ opponents, readyActions, readySpells = [], readyAreaSpells = [], readyAttackSpells = [], readyDebuffSpells = [], readyBreathWeapons = [], readyMultiStrikeBundles = [], readyChainSpells = [], readyHealSpells = [], readyBuffSpells = [], readyTierScalingAreaSpells = [], readyDualNatureSpells = [], readyTargetCountSpells = [], readyAutoHitAreaSpells = [], allies = [], seekTargets = [], turnState, hazard = null, hasRangedOrReach = false, maneuverVocabulary = [], maneuverPicks = null, featVocabulary = [], npcAbilityVocabulary = [], npcMoveVocabulary = [], npcStrikeVocabulary = [], npcSelfVocabulary = [], npcSummonVocabulary = [] }) {
   // #978: with no normal action left, only a live restricted extra action
   // (Quickened for Strike/Stride) keeps the turn going.
   if (turnState.actionsRemaining <= 0) return candidatesFromExtraActions(turnState, (next) => buildCandidateList({ ...arguments[0], turnState: next }));
@@ -1672,6 +1674,7 @@ export function buildCandidateList({ opponents, readyActions, readySpells = [], 
     ...buildNpcMoveCandidates({ npcMoveVocabulary, picks: maneuverPicks, opponents }),
     ...buildNpcStrikeCandidates({ npcStrikeVocabulary, picks: maneuverPicks, opponents }),
     ...buildNpcSelfCandidates({ npcSelfVocabulary, picks: maneuverPicks }),
+    ...buildNpcSummonCandidates({ npcSummonVocabulary, picks: maneuverPicks }).filter((c) => c.cost <= turnState.actionsRemaining),
     ...buildSpellCandidates({ readySpells, opponents, actionsRemaining: turnState.actionsRemaining }),
     ...buildAreaSpellCandidates({ readyAreaSpells, actionsRemaining: turnState.actionsRemaining }),
     ...buildAttackSpellCandidates({ readyAttackSpells, opponents, actionsRemaining: turnState.actionsRemaining }),
@@ -1720,6 +1723,8 @@ export function applyCandidateToTurnState(turnState, candidate) {
     mapIncrement,
     ...(turnState.extraActions ? { extraActions } : {}),
   };
+  // #983: a command is issued once per minion per turn.
+  if (candidate.type === "commandMinion") next.commanded = [...(turnState.commanded ?? []), ...(candidate.minionIds ?? [])];
   if (candidate.type === 'feat' || candidate.type === 'npcMove' || candidate.type === 'npcStrike' || candidate.type === 'npcSelf') {
     // #932: a movement ability's Strike (Swoop, Rush, Eagle Dive) counts
     // toward MAP the same way.

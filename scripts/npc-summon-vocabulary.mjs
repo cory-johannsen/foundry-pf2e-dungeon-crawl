@@ -1,0 +1,73 @@
+/**
+ * #983: the pure vocabulary/candidate half of NPC summon abilities. The
+ * Foundry-touching entry computation (computeNpcSummonEntries) lives in
+ * dungeon-combat.mjs, next to the other computeNpc*Entries; this file only
+ * ranks, caps and validates, like agent-candidates.mjs's buildNpcSelf*.
+ *
+ * Three entry types reach the once-per-turn reasoning call:
+ *  - `npcSummon`: summon a creature (or conjure objects). One entry per
+ *    legal creature; `slug` is unique per (ability, creature).
+ *  - `commandMinion`: spend an action to command a live, not yet commanded
+ *    minion (or, when the ability directs all of them, all at once).
+ *  - `dismissSummon`: free action to end the summoner's own live summon.
+ */
+
+/** At most this many summon entries go to the reasoning model per turn. */
+export const NPC_SUMMON_VOCABULARY_CAP = 10;
+
+const TYPE_RANK = { npcSummon: 0, commandMinion: 1, dismissSummon: 2 };
+
+/**
+ * Orders and caps the entries `computeNpcSummonEntries` produced. Summons
+ * first (in the order given, which is already by creature level for a summon
+ * spell), then commands, then dismissals; capped at NPC_SUMMON_VOCABULARY_CAP.
+ */
+export function buildNpcSummonVocabulary({ npcSummonEntries = [], turnState = null }) {
+  const commanded = new Set(turnState?.commanded ?? []);
+  return npcSummonEntries
+    .filter((entry) => entry.type !== "commandMinion" || !entry.minionIds?.every((id) => commanded.has(id)))
+    .map((entry, index) => ({ entry, index }))
+    .sort((a, b) => (TYPE_RANK[a.entry.type] ?? 9) - (TYPE_RANK[b.entry.type] ?? 9) || a.index - b.index)
+    .slice(0, NPC_SUMMON_VOCABULARY_CAP)
+    .map(({ entry }) => ({
+      ...entry,
+      ...(entry.type === "commandMinion"
+        ? { minionIds: (entry.minionIds ?? []).filter((id) => !commanded.has(id)) }
+        : {}),
+    }));
+}
+
+function candidateIdOf(entry) {
+  if (entry.type === "npcSummon") return `npcSummon:${entry.itemId}${entry.creatureRef ? `:${entry.creatureRef.id}` : ""}`;
+  if (entry.type === "commandMinion") return `commandMinion:${entry.itemId ?? "all"}:${entry.minionIds.join(",")}`;
+  return `dismissSummon:${entry.itemId}`;
+}
+
+/**
+ * Validates the once-per-turn picks against the vocabulary rebuilt for THIS
+ * decision (literal membership on type + slug; an `itemId` the model
+ * volunteers must agree), so a minion slain or already commanded since the
+ * picks were made simply no longer appears. One candidate per matching entry.
+ */
+export function buildNpcSummonCandidates({ npcSummonVocabulary = [], picks = null }) {
+  if (!picks) return [];
+  const candidates = [];
+  const seen = new Set();
+  for (const pick of picks) {
+    if (!pick || typeof pick !== "object" || !(pick.type in TYPE_RANK)) continue;
+    for (const match of npcSummonVocabulary.filter((v) => v.type === pick.type && v.slug === pick.slug)) {
+      if (pick.itemId !== undefined && match.itemId != null && pick.itemId !== match.itemId) continue;
+      if (match.type === "commandMinion" && !match.minionIds?.length) continue;
+      const id = candidateIdOf(match);
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const label = `${match.name}: ${match.summary}`;
+      candidates.push({
+        ...match,
+        id,
+        summary: pick.rationale ? `${label} — ${pick.rationale}` : label,
+      });
+    }
+  }
+  return candidates;
+}

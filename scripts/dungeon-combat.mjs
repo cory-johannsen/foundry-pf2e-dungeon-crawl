@@ -67,6 +67,21 @@ import {
   restrictCandidates,
   executeEscapeSave,
 } from "./save-outcome-hooks.mjs";
+import { parseSummonAbility, describeNpcSummon, SUMMON_SPELL_TABLE, SUMMON_RESTRICTIONS } from "./npc-summon-parse.mjs";
+import { buildNpcSummonVocabulary } from "./npc-summon-vocabulary.mjs";
+import {
+  spawnSummonCreature,
+  stripSummonLoot,
+  applySummonAdjustments,
+  deleteSummonedTokenAndActor,
+  itemKeys,
+  liveMinionsOf,
+  isLiveMinion,
+  minionCombatantsOf,
+  summonRecordOf,
+  resolveSummonChoice,
+  summonSpellCreatures,
+} from "./npc-summon.mjs";
 import {
   findPath,
   blockedEdgesFromWalls,
@@ -1392,7 +1407,8 @@ export async function runAgentDecisionLoop(
       pending.npcAbilityVocabulary?.length ||
       pending.npcMoveVocabulary?.length ||
       pending.npcStrikeVocabulary?.length ||
-      pending.npcSelfVocabulary?.length
+      pending.npcSelfVocabulary?.length ||
+      pending.npcSummonVocabulary?.length
     ) {
       const turnState = getAgentTurnState(combat, pending.combatantId);
       if (turnState.maneuverPicks === null) {
@@ -1409,6 +1425,7 @@ export async function runAgentDecisionLoop(
               ...(pending.npcMoveVocabulary ?? []),
               ...(pending.npcStrikeVocabulary ?? []),
               ...(pending.npcSelfVocabulary ?? []),
+              ...(pending.npcSummonVocabulary ?? []),
             ],
           });
           picks = Array.isArray(response?.picks) ? response.picks : [];
@@ -4421,6 +4438,129 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
   return entries;
 }
 
+function indefiniteArticle(name) {
+  return /^[aeiou]/i.test(name) ? "an" : "a";
+}
+
+function summonSlug(text) {
+  return String(text).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+}
+
+/**
+ * #983: the NPC summon/conjure entries (npc-summon-parse.mjs) plus the
+ * commands/dismissals for the summoner's live minions `combatant` can use
+ * right now -- the Foundry-touching half of the npcSummon vocabulary. NPC
+ * actors only. A summon is kept only when its cost fits, frequency uses
+ * remain and it isn't recharging; a creature summon also needs a free slot
+ * under `maxAlive` unless it replaces the previous one (Summon Steed); an
+ * unresolvable creature choice drops that one option. A conjured-object
+ * ability is offered once (its state is recorded on the actor). A
+ * `commandMinion` entry exists per live minion (one per ability when it
+ * directs all of them, as Spider Minions does); `dismissSummon` when the text
+ * names Dismissing and a live summon of that item exists. Returns plain
+ * entries for npc-summon-vocabulary.mjs's buildNpcSummonVocabulary.
+ */
+export async function computeNpcSummonEntries(combat, combatant, actionsRemaining) {
+  const actor = combatant?.actor;
+  if (actor?.type !== "npc") return [];
+  const entries = [];
+  let api = null;
+  const getApi = () => (api ??= makeFoundryApi(combat.scene));
+  const items = actorActionItems(actor);
+  const parsedByItemId = new Map();
+
+  for (const item of items) {
+    try {
+      const d = parseSummonAbility(item);
+      if (!d) continue;
+      parsedByItemId.set(item.id, d);
+      const slug = actionItemSlug(item);
+      const live = liveMinionsOf(combat, combatant.id, item.id);
+      if (d.shape !== "conjuredObjects" && d.params.dismissable && live.length) {
+        entries.push({
+          type: "dismissSummon",
+          itemId: item.id,
+          slug: `dismiss-${slug}`,
+          name: `Dismiss ${item.name}`,
+          cost: 0,
+          summary: `dismisses ${live.map((c) => c.name ?? c.actor?.name).join(", ")} (free)`,
+        });
+      }
+      if (d.cost > actionsRemaining) continue;
+      const uses = d.frequency?.value;
+      if (d.frequency && !(typeof uses === "number" && uses > 0)) continue;
+      if (!isAbilityRecharged(combat, combatant.id, slug)) continue;
+      const base = { type: "npcSummon", shape: d.shape, itemId: item.id, name: item.name, cost: d.cost };
+      if (d.shape === "conjuredObjects") {
+        if (actor.getFlag?.(MODULE_ID, "conjured")?.[item.id]) continue;
+        entries.push({ ...base, slug, creatureRef: null, summary: describeNpcSummon(d) });
+        continue;
+      }
+      if (d.params.maxAlive != null && !d.params.duration.replacePrevious && live.length >= d.params.maxAlive) continue;
+      let refs;
+      if (d.shape === "namedCreature") {
+        refs = [];
+        for (const choice of d.params.choices) {
+          const ref = await resolveSummonChoice(getApi(), choice);
+          if (ref) refs.push(ref);
+        }
+      } else {
+        refs = await summonSpellCreatures(getApi(), d.params, { spellTable: SUMMON_SPELL_TABLE, restrictions: SUMMON_RESTRICTIONS });
+      }
+      for (const ref of refs) {
+        entries.push({
+          ...base,
+          slug: `${slug}:${summonSlug(ref.name)}`,
+          creatureRef: ref,
+          summary: describeNpcSummon(d, { creatureLabel: `${indefiniteArticle(ref.name)} ${ref.name.toLowerCase()}` }),
+        });
+      }
+    } catch (err) {
+      console.warn(`#983: skipping unreadable NPC summon item ${item?.name ?? item?.id}:`, err.message);
+    }
+  }
+
+  // Commands to the summoner's own live minions (PF2e minion trait: it acts
+  // only when its summoner spends an action; it then takes 2 actions).
+  if (actionsRemaining >= 1) {
+    const grouped = new Map();
+    for (const minion of liveMinionsOf(combat, combatant.id)) {
+      const record = summonRecordOf(minion);
+      const d = record ? parsedByItemId.get(record.itemId) : null;
+      const name = minion.name ?? minion.actor?.name ?? minion.id;
+      if (d?.params?.directsAll) {
+        const group = grouped.get(record.itemId) ?? { ids: [], names: [] };
+        group.ids.push(minion.id);
+        group.names.push(name);
+        grouped.set(record.itemId, group);
+      } else {
+        entries.push({
+          type: "commandMinion",
+          itemId: record?.itemId ?? null,
+          slug: `command-${minion.id}`,
+          name: `Command ${name}`,
+          cost: 1,
+          minionIds: [minion.id],
+          summary: `command ${name} (it takes 2 actions)`,
+        });
+      }
+    }
+    for (const [itemId, group] of grouped) {
+      const item = items.find((i) => i.id === itemId);
+      entries.push({
+        type: "commandMinion",
+        itemId,
+        slug: `command-${summonSlug(item?.name ?? itemId)}-all`,
+        name: `Command ${item?.name ?? "minions"}`,
+        cost: 1,
+        minionIds: group.ids,
+        summary: `command all ${group.ids.length} (${group.names.join(", ")}); each takes 2 actions`,
+      });
+    }
+  }
+  return entries;
+}
+
 /** #922: at most this many targeted self-effect entries (one per legal
  * target) are sent per turn, in opponent order -- the same order the Strike
  * candidates use. */
@@ -4799,6 +4939,7 @@ function getAgentTurnState(combat, combatantId) {
         lastAction: stored.lastAction ?? null,
         // #978: a restricted extra action lapses once its expiresAt passes.
         extraActions: liveExtraActions(stored.extraActions, { round: combat.round, turn: combat.turn }),
+        commanded: stored.commanded ?? [],
       }
     : initAgentTurnState();
 }
@@ -4825,6 +4966,7 @@ async function setAgentTurnState(combat, combatantId, turnState) {
     finisherUsed: turnState.finisherUsed ?? false,
     lastAction: turnState.lastAction ?? null,
     extraActions: turnState.extraActions ?? [],
+    commanded: turnState.commanded ?? [],
     counter,
   });
 }
@@ -6742,6 +6884,13 @@ export async function getPendingAgentTurn(combat) {
     turnState,
   });
 
+  // #983: NPC summon/conjure abilities and commands to the summoner's own
+  // minions, the seventh category in the same once-per-turn call.
+  const npcSummonVocabulary = buildNpcSummonVocabulary({
+    npcSummonEntries: await computeNpcSummonEntries(combat, combatant, turnState.actionsRemaining),
+    turnState,
+  });
+
   const readySpells = (combatant.actor?.spellcasting?.contents ?? [])
     .flatMap((entry) =>
       (entry.spells?.contents ?? [])
@@ -7383,6 +7532,7 @@ export async function getPendingAgentTurn(combat) {
     npcMoveVocabulary,
     npcStrikeVocabulary,
     npcSelfVocabulary,
+    npcSummonVocabulary,
     hazard: nearestHazardousRegionPoint(
       combat.scene,
       combatant.token,
@@ -7407,6 +7557,7 @@ export async function getPendingAgentTurn(combat) {
     npcMoveVocabulary,
     npcStrikeVocabulary,
     npcSelfVocabulary,
+    npcSummonVocabulary,
   };
 }
 

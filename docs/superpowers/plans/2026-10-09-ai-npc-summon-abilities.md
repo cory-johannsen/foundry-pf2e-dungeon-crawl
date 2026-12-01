@@ -252,7 +252,7 @@ git commit -m "feat(#983): recognize namedCreature, summonSpell, and conjuredObj
 - Modify: `scripts/dungeon-combat.mjs` (new `buildNpcSummonVocabulary`, alongside the existing `buildNpcSelfVocabulary`/`buildNpcAbilityVocabulary`)
 - Test: `tests/dungeon-combat.npc-summon-vocabulary.test.mjs` (new)
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("buildNpcSummonVocabulary (#983)", () => {
@@ -265,19 +265,19 @@ describe("buildNpcSummonVocabulary (#983)", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/dungeon-combat.npc-summon-vocabulary.test.mjs`
 Expected: FAIL (not implemented yet)
 
-- [ ] **Step 3: Implement**, reusing #934's gating conventions (cost vs actions, frequency, recharge, requirements) and the per-turn cap pattern already shared across `npcSelf`/`npcAbility`. `commandMinion` eligibility is tracked via a per-turn "commanded this turn" set on `turnState`, cleared at the summoner's own next turn start.
+- [x] **Step 3: Implement**, reusing #934's gating conventions (cost vs actions, frequency, recharge, requirements) and the per-turn cap pattern already shared across `npcSelf`/`npcAbility`. `commandMinion` eligibility is tracked via a per-turn "commanded this turn" set on `turnState`, cleared at the summoner's own next turn start.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/dungeon-combat.npc-summon-vocabulary.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/dungeon-combat.mjs tests/dungeon-combat.npc-summon-vocabulary.test.mjs
