@@ -33,6 +33,7 @@
 import { renderPlain, splitAbilityBlocks } from "./npc-self-parse.mjs";
 import { KNOWN_CONDITION_SLUGS } from "./npc-ability-parse.mjs";
 import { findFeatActionOverride } from "./feat-action-overrides.mjs";
+import { ARCHETYPE_MYTHIC_ALLOWLIST, spendsMythicPoints } from "./feat-action-allowlist.mjs";
 
 export const FEAT_ACTION_CLASS_SET = new Set([
   "fighter", "rogue", "champion", "swashbuckler", "monk", "ranger", "barbarian", "investigator", "thaumaturge",
@@ -227,7 +228,10 @@ export function explainTargetedFeat(item) {
   try {
     if (item?.type !== "action" && item?.type !== "feat") return { descriptor: null, reason: "not a feat/action" };
     const traits = item.system?.traits?.value ?? [];
-    if (!traits.some((t) => FEAT_ACTION_CLASS_SET.has(t))) return { descriptor: null, reason: "outside the first-slice classes" };
+    const allowlisted = ARCHETYPE_MYTHIC_ALLOWLIST.has(item.slug);
+    if (!allowlisted && !traits.some((t) => FEAT_ACTION_CLASS_SET.has(t))) return { descriptor: null, reason: "outside the first-slice classes" };
+    // #998: a Mythic-Point-spending feat is never offered (the module does not track points, #1117).
+    if (allowlisted && spendsMythicPoints(item.system?.description?.value)) return { descriptor: null, reason: "spends Mythic Points" };
     if (item.system?.selfEffect) return { descriptor: null, reason: "has a selfEffect (#910/#914/#922/#946)" };
     if (COMPOSITE_SLUGS.has(item.slug)) return { descriptor: null, reason: "#910 composite feat" };
     if (traits.some((t) => EXCLUDED_TRAITS.has(t))) return { descriptor: null, reason: "exploration/downtime" };
