@@ -857,6 +857,8 @@ export async function moveLootToParty(defeatedCombatants, party) {
   for (const c of defeatedCombatants ?? []) {
     const source = c.actor.toObject();
     for (const i of source.items ?? []) {
+      // Coins are `treasure` items (stackGroup "coins"); addCoins pays them below.
+      if (i.system?.stackGroup === "coins") continue;
       if (LOOTABLE_ITEM_TYPES.includes(i.type)) itemDataList.push({ ...i, _id: undefined });
     }
     const coinsObj = c.actor.inventory?.coins?.toObject?.() ?? { ...(c.actor.inventory?.coins ?? {}) };
@@ -926,16 +928,24 @@ async function resolveCombatInner(combat, outcome, api, encScene) {
     await api.grantPartyXp(totalXp, "combat");
     // #1296: scene encounters pay their loot straight to the party.
     if (encScene) {
+      let moved = null;
       try {
-        const moved = await moveLootToParty(defeatedHostileCombatants, game.actors?.party);
-        if (moved.items || moved.coins) {
-          await api.chat("PF2EDC.Encounter.LootToParty", {
-            items: moved.items,
-            coins: moved.coinText || "0",
-          });
-        }
+        moved = await moveLootToParty(defeatedHostileCombatants, game.actors?.party);
       } catch (err) {
         console.error("pf2e-dungeon-crawl | #1296: loot transfer failed:", err);
+        ui.notifications?.warn(game.i18n.localize("PF2EDC.Encounter.LootFailed"));
+      }
+      if (moved && (moved.items || moved.coins)) {
+        try {
+          await api.postChatCard({
+            content: game.i18n.format("PF2EDC.Encounter.LootToParty", {
+              items: moved.items,
+              coins: moved.coinText || "0",
+            }),
+          });
+        } catch (err) {
+          console.error("pf2e-dungeon-crawl | #1296: loot chat card failed:", err);
+        }
       }
     }
   }

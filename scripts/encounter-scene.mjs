@@ -17,7 +17,7 @@ export const isResolving = (sceneId) => resolving.has(sceneId);
 export async function createEncounterScene({ map, originSceneId, encounterId, environment } = {}) {
   return Scene.create({
     name: `Encounter: ${map.label ?? map.id}`,
-    background: { src: map.file },
+    background: { src: `modules/${MODULE_ID}/${map.file}` },
     width: SCENE_WIDTH,
     height: SCENE_HEIGHT,
     grid: { size: GRID, distance: 5, units: "ft" },
@@ -38,14 +38,42 @@ export async function enterEncounterScene(scene) {
   await scene.activate();
 }
 
+/**
+ * #1296: spawned NPC world Actors outlive a hand-deleted combat (only the
+ * normal resolve path deletes them). Delete those of the scene's non-party
+ * tokens; never party members, characters or player-owned actors. Never throws.
+ */
+async function sweepOrphanNpcActors(scene) {
+  try {
+    const partyIds = new Set((game.actors?.party?.members ?? []).map((m) => m.id));
+    const ids = [
+      ...new Set(
+        [...(scene.tokens ?? [])]
+          .map((t) => t.actor)
+          .filter(
+            (a) =>
+              a?.id &&
+              !partyIds.has(a.id) &&
+              a.type !== "character" &&
+              !a.hasPlayerOwner,
+          )
+          .map((a) => a.id),
+      ),
+    ];
+    if (ids.length) await Actor.deleteDocuments(ids);
+  } catch (err) {
+    console.error("pf2e-dungeon-crawl | #1296: orphan NPC actor sweep failed", err);
+  }
+}
+
 /** Returns "returned" once the origin is active and the scene is deleted, else "kept". Never throws. */
-export async function returnFromEncounterScene(scene) {
+export async function returnFromEncounterScene(scene, { ignoreCombatId } = {}) {
   try {
     const info = scene?.flags?.[MODULE_ID]?.encounterScene;
     if (!info) return "kept";
     if (scene.id === info.originSceneId) return "kept";
     const busy = [...(game.combats ?? [])].some(
-      (c) => (c.scene?.id ?? c.sceneId) === scene.id,
+      (c) => (ignoreCombatId == null || c.id !== ignoreCombatId) && (c.scene?.id ?? c.sceneId) === scene.id,
     );
     if (busy) return "kept";
     const origin = game.scenes?.get(info.originSceneId);
@@ -54,6 +82,7 @@ export async function returnFromEncounterScene(scene) {
       return "kept";
     }
     await origin.activate();
+    await sweepOrphanNpcActors(scene);
     await scene.delete();
     return "returned";
   } catch (err) {
@@ -68,7 +97,7 @@ export async function returnAfterHandDeletedCombat(combat) {
     const scene = combat?.scene;
     if (!scene?.getFlag?.(MODULE_ID, "encounterScene")) return "kept";
     if (isResolving(scene.id)) return "kept";
-    return await returnFromEncounterScene(scene);
+    return await returnFromEncounterScene(scene, { ignoreCombatId: combat.id });
   } catch (err) {
     console.error("pf2e-dungeon-crawl | #1296: return after deleted combat failed", err);
     return "kept";

@@ -428,6 +428,12 @@ describe("battle-map scene (#1296)", () => {
     expect(startCombatForEncounterId.mock.calls[0][1]).toBe(seed);
     expect(stageCombatForEncounterId).not.toHaveBeenCalled();
   });
+  it("places the Friend in the party strip, foes in the enemy strip", async () => {
+    await go(auto, { rosters: [roster({ friend: { pack: "p", id: "fr", name: "Fr", level: 1 } })] });
+    const calls = sceneApi.spawnCreatures.mock.calls.map((c) => c[1]);
+    expect(calls.find((o) => o.disposition === 1).originArea).toEqual(rect("left"));
+    expect(calls.find((o) => o.disposition === -1).originArea).toEqual(rect("right"));
+  });
   it("manual start stages combat instead", async () => {
     await go({ enabled: true, mapId: "", start: "manual" });
     expect(stageCombatForEncounterId.mock.calls[0][0]).toBe(sceneDims);

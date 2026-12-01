@@ -38,7 +38,7 @@ function setup(flagged) {
   api = {
     partyLevel: async () => 1,
     grantPartyXp: vi.fn(async () => order.push("xp")),
-    chat: vi.fn(async () => order.push("chat")),
+    postChatCard: vi.fn(async () => order.push("chat")),
   };
   scene = {
     id: "s1",
@@ -59,7 +59,9 @@ function setup(flagged) {
     user: { isGM: true },
     actors: { party },
     combats: { find: (fn) => [combat].find(fn) },
+    i18n: { localize: (k) => k, format: (k, d) => `${k}|${d.items}|${d.coins}` },
   };
+  globalThis.ui = { notifications: { warn: vi.fn() } };
 }
 const run = (outcome) => resolveSlotCombat({ id: "s1" }, 1, outcome, api);
 
@@ -89,14 +91,50 @@ describe("moveLootToParty (#1296)", () => {
   });
 });
 
+describe("coins are paid once (#1296)", () => {
+  it("does not copy coin treasure items; addCoins pays them", async () => {
+    setup(true);
+    const coinItem = { type: "treasure", name: "Gold Pieces", system: { stackGroup: "coins" } };
+    const gem = { type: "treasure", name: "Gem", system: {} };
+    const r = await moveLootToParty([npc("a", [coinItem, gem], { gp: 3 })], party);
+    const [, data] = party.createEmbeddedDocuments.mock.calls[0];
+    expect(data.map((d) => d.name)).toEqual(["Gem"]);
+    expect(party.inventory.addCoins).toHaveBeenCalledWith({ gp: 3 });
+    expect(r).toMatchObject({ items: 1, coins: true, coinText: "3 gp" });
+  });
+  it("coin-only loot still counts as loot without creating items", async () => {
+    setup(true);
+    const coinItem = { type: "treasure", system: { stackGroup: "coins" } };
+    const r = await moveLootToParty([npc("a", [coinItem], { gp: 3 })], party);
+    expect(party.createEmbeddedDocuments).not.toHaveBeenCalled();
+    expect(r).toMatchObject({ items: 0, coins: true });
+  });
+});
+
 describe("resolveCombat on an encounter scene (#1296)", () => {
+  it("a loot transfer failure warns and a chat failure does not log it", async () => {
+    setup(true);
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    party.createEmbeddedDocuments = vi.fn(async () => { throw new Error("x"); });
+    await run("victory");
+    expect(ui.notifications.warn).toHaveBeenCalledWith("PF2EDC.Encounter.LootFailed");
+    expect(err.mock.calls.some((c) => String(c[0]).includes("loot transfer failed"))).toBe(true);
+    err.mockClear();
+    ui.notifications.warn.mockClear();
+    setup(true);
+    api.postChatCard = vi.fn(async () => { throw new Error("chat"); });
+    await run("victory");
+    expect(ui.notifications.warn).not.toHaveBeenCalled();
+    expect(err.mock.calls.some((c) => String(c[0]).includes("loot transfer failed"))).toBe(false);
+    err.mockRestore();
+  });
   it("victory: xp, loot, delete tokens, return last", async () => {
     setup(true);
     await run("victory");
     expect(api.grantPartyXp).toHaveBeenCalled();
     expect(party.createEmbeddedDocuments).toHaveBeenCalled();
     expect(Actor.createDocuments).not.toHaveBeenCalled();
-    expect(api.chat).toHaveBeenCalledWith("PF2EDC.Encounter.LootToParty", expect.objectContaining({ items: 1, coins: "3 gp" }));
+    expect(api.postChatCard).toHaveBeenCalledWith({ content: "PF2EDC.Encounter.LootToParty|1|3 gp" });
     expect(order.at(-1)).toBe("return");
     expect(order.indexOf("tokens")).toBeGreaterThan(order.indexOf("items"));
     expect(isResolving("s1")).toBe(false);

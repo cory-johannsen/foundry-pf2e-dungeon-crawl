@@ -34,11 +34,11 @@ beforeEach(() => {
 
 describe("createEncounterScene", () => {
   it("passes the exact payload to Scene.create", async () => {
-    const map = { id: "m1", label: "Mossy Glade", file: "modules/x/m1.webp" };
+    const map = { id: "m1", label: "Mossy Glade", file: "assets/encounter-maps/m1.webp" };
     await createEncounterScene({ map, originSceneId: "orig", encounterId: "e1", environment: "forest" });
     expect(Scene.create).toHaveBeenCalledWith({
       name: "Encounter: Mossy Glade",
-      background: { src: "modules/x/m1.webp" },
+      background: { src: "modules/pf2e-dungeon-crawl/assets/encounter-maps/m1.webp" },
       width: 1920,
       height: 1024,
       grid: { size: 64, distance: 5, units: "ft" },
@@ -86,6 +86,49 @@ describe("returnFromEncounterScene", () => {
     const s = encScene();
     expect(await returnFromEncounterScene(s)).toBe("kept");
     expect(s.delete).not.toHaveBeenCalled();
+  });
+  it("ignores the combat id passed as ignoreCombatId, other combats still block", async () => {
+    globalThis.game.combats = [{ id: "c1", scene: { id: "enc" } }];
+    const s = encScene();
+    expect(await returnFromEncounterScene(s, { ignoreCombatId: "c1" })).toBe("returned");
+    globalThis.game.combats = [{ id: "c1", scene: { id: "enc" } }, { id: "c2", scene: { id: "enc" } }];
+    const s2 = encScene();
+    expect(await returnFromEncounterScene(s2, { ignoreCombatId: "c1" })).toBe("kept");
+    expect(s2.delete).not.toHaveBeenCalled();
+  });
+  describe("orphan NPC actors", () => {
+    const tok = (id, actor) => ({ id: `t-${id}`, actor });
+    beforeEach(() => {
+      globalThis.Actor = { deleteDocuments: vi.fn(async () => calls.push("actors")) };
+      globalThis.game.actors = { party: { members: [{ id: "pc" }] } };
+    });
+    it("deletes non-party non-character actors once, before the scene delete", async () => {
+      const s = encScene({
+        tokens: [
+          tok(1, { id: "n1", type: "npc", hasPlayerOwner: false }),
+          tok(2, { id: "n1", type: "npc", hasPlayerOwner: false }),
+          tok(3, { id: "pc", type: "character", hasPlayerOwner: true }),
+          tok(4, { id: "pl", type: "character", hasPlayerOwner: false }),
+          tok(5, { id: "ow", type: "npc", hasPlayerOwner: true }),
+        ],
+      });
+      expect(await returnFromEncounterScene(s)).toBe("returned");
+      expect(Actor.deleteDocuments).toHaveBeenCalledTimes(1);
+      expect(Actor.deleteDocuments).toHaveBeenCalledWith(["n1"]);
+      expect(calls).toEqual(["activate", "actors", "delete"]);
+    });
+    it("is a no-op when nothing is left", async () => {
+      expect(await returnFromEncounterScene(encScene({ tokens: [] }))).toBe("returned");
+      expect(Actor.deleteDocuments).not.toHaveBeenCalled();
+    });
+    it("a sweep failure cannot block the scene delete", async () => {
+      Actor.deleteDocuments = vi.fn(async () => { throw new Error("x"); });
+      const err = vi.spyOn(console, "error").mockImplementation(() => {});
+      const s = encScene({ tokens: [tok(1, { id: "n1", type: "npc" })] });
+      expect(await returnFromEncounterScene(s)).toBe("returned");
+      expect(s.delete).toHaveBeenCalled();
+      err.mockRestore();
+    });
   });
   it("returns kept instead of throwing", async () => {
     const err = vi.spyOn(console, "error").mockImplementation(() => {});

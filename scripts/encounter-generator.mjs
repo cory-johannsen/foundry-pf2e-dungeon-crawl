@@ -121,6 +121,8 @@ async function spawnEncounterTokens(
     // #1083: per-force spawn options. placementArea (a region) is separate
     // from originArea so it never triggers the dungeon-room branches.
     placementArea = null,
+    // #1296: scene encounters place the Friend (an ally) in the party strip.
+    friendArea = null,
     originOffsetCells = null,
     tint = null,
     nameSuffix = null,
@@ -151,6 +153,7 @@ async function spawnEncounterTokens(
     // #1083: the Friend is the party's ally, never a member of the force --
     // no forceId/forceName flags, tint or name suffix.
     const placement = { ...place(false), extraFlags: friendFlags(extraFlags) };
+    if (friendArea) placement.originArea = friendArea;
     delete placement.tint;
     delete placement.nameSuffix;
     const [spawned] =
@@ -345,6 +348,7 @@ async function generateForces({
   let spawnApi = api;
   let combatScene = scene;
   let enemyArea = null;
+  let friendArea = null;
   let newScene = null;
   try {
   if (chosenMap) {
@@ -367,6 +371,7 @@ async function generateForces({
         gridSize: newScene.grid.size,
       });
     enemyArea = strip(edges.enemy);
+    friendArea = strip(edges.party);
     await spawnApi.spawnPartyTokens(partyMembers, { area: strip(edges.party) });
   }
   for (const { force, roster, index } of survivors) {
@@ -397,6 +402,7 @@ async function generateForces({
       extraFlags: flags,
       creatureArt,
       placementArea,
+      friendArea,
       originOffsetCells:
         placementArea ? null : NEAR_PARTY_OFFSETS[index % NEAR_PARTY_OFFSETS.length],
       tint: forceTint(index),

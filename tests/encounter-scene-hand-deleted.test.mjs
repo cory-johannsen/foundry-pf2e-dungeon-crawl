@@ -19,6 +19,12 @@ describe("returnAfterHandDeletedCombat (#1296)", () => {
     expect(await returnAfterHandDeletedCombat({ scene: sc })).toBe("returned");
     expect(sc.delete).toHaveBeenCalled();
   });
+  it("passes the deleted combat's id so it does not block the return", async () => {
+    const sc = scene({ originSceneId: "o" });
+    env();
+    globalThis.game.combats = [{ id: "cx", scene: { id: "sx" } }];
+    expect(await returnAfterHandDeletedCombat({ id: "cx", scene: sc })).toBe("returned");
+  });
   it("does nothing while resolving", async () => {
     const sc = scene({ originSceneId: "o" });
     env();
