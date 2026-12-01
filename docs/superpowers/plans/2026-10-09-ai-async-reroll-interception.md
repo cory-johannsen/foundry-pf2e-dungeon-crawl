@@ -170,7 +170,7 @@ git commit -m "feat(#1035): extend installCheckRollWrapper with an async rerollD
 **Interfaces:**
 - Produces: `rerollDeciderFor(combat)` → a `rerollDecider(check, context)` bound to that combat.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/check-roll-intercept.test.mjs (append)
@@ -210,12 +210,12 @@ describe('rerollDeciderFor (#1035)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/check-roll-intercept.test.mjs`
 Expected: FAIL with "rerollDeciderFor is not exported"
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```js
 // scripts/check-roll-intercept.mjs -- append
@@ -252,17 +252,17 @@ export function rerollDeciderFor(combat) {
 }
 ```
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/check-roll-intercept.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Run the full suite**
+- [x] **Step 5: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions)
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add scripts/check-roll-intercept.mjs tests/check-roll-intercept.test.mjs

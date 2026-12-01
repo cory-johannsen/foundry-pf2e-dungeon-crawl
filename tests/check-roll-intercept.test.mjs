@@ -4,6 +4,7 @@ import {
   installCheckRollWrapperIfVerified,
   acBonusIntercept,
   CHECK_ROLL_ADJUSTED,
+  rerollDeciderFor,
 } from "../scripts/check-roll-intercept.mjs";
 
 describe("installCheckRollWrapper (#1034)", () => {
@@ -374,5 +375,101 @@ describe("installCheckRollWrapper with rerollDecider (#1035)", () => {
     await checkClass.roll({}, { isReroll: true });
     await checkClass.roll({}, { [CHECK_ROLL_ADJUSTED]: "x" });
     expect(decider).not.toHaveBeenCalled();
+  });
+});
+
+describe("rerollDeciderFor (#1035)", () => {
+  const saver = { id: "sv", tokenId: "tok-sv", isDefeated: false, actor: { id: "a-sv" } };
+  const combat = { id: "cmb", round: 3, combatants: [saver] };
+  const opt = (id, over = {}) => ({
+    reactor: { id: `r-${id}` },
+    def: { id, label: id, priority: { "cats-luck": 7, "shift-fate": 5, "distracting-frolic": 4 }[id] ?? 1 },
+    ctx: { item: { name: id }, saverIsAllyOfReactor: false, ...over },
+  });
+  const ctxOf = (over = {}) => ({ type: "saving-throw", token: { id: "tok-sv" }, dc: { value: 20 }, domains: ["reflex"], options: new Set(), ...over });
+  const decide = (options, deps = {}, over = {}) =>
+    rerollDeciderFor(combat, { collectOptions: () => options, randomId: () => "cid", ...deps })({ slug: "reflex" }, ctxOf(over));
+
+  it("returns null when no reroll reaction is eligible (one normal roll)", () => {
+    expect(decide([])).toBeNull();
+    expect(decide([opt("golden-luck")])).toBeNull(); // not a reroll row
+  });
+
+  it("returns null for anything but a save by a module combatant", () => {
+    expect(decide([opt("shift-fate")], {}, { type: "attack-roll" })).toBeNull();
+    expect(decide([opt("shift-fate")], {}, { token: { id: "nobody" } })).toBeNull();
+    expect(rerollDeciderFor(null, { collectOptions: () => [opt("shift-fate")] })({ slug: "reflex" }, ctxOf())).toBeNull();
+  });
+
+  it("asks the shared gates for the saver with the save slug, DC and traits", () => {
+    const collect = vi.fn(() => []);
+    rerollDeciderFor(combat, { collectOptions: collect })({ slug: "will" }, ctxOf({ domains: ["will"], options: new Set(["item:trait:mental"]) }));
+    expect(collect).toHaveBeenCalledWith(combat, saver, expect.objectContaining({ saveSlug: "will", dc: 20, traits: ["mental"] }));
+  });
+
+  it("Cat's Luck: only rerolls a failed Reflex save, judged on the REAL first roll", () => {
+    const d = decide([opt("cats-luck")]);
+    expect(d.reroll).toBe(true);
+    expect(d.shouldReroll({ total: 12, degreeOfSuccess: 1 }, "failure")).toBe(true);
+    expect(d.shouldReroll({ total: 30, degreeOfSuccess: 2 }, "success")).toBe(false);
+    expect(d.shouldReroll({ total: 30, degreeOfSuccess: 2 })).toBe(false); // outcome derived from the roll
+  });
+
+  it("Cat's Luck keeps the better DEGREE, then the higher total, and a tie keeps the FIRST roll", () => {
+    const { pick } = decide([opt("cats-luck")]);
+    const a = { total: 12, degreeOfSuccess: 1 };
+    const b = { total: 25, degreeOfSuccess: 2 };
+    expect(pick(a, b)).toBe(b);
+    expect(pick(b, a)).toBe(b);
+    const c = { total: 12, degreeOfSuccess: 1 };
+    expect(pick(a, c)).toBe(a); // exact tie -> first
+    expect(pick({ total: 9, degreeOfSuccess: 1 }, { total: 14, degreeOfSuccess: 1 })).toEqual({ total: 14, degreeOfSuccess: 1 });
+  });
+
+  it("Shift Fate: the lower roll against an opponent, the higher for an ally; ties keep the first", () => {
+    const a = { total: 10 };
+    const b = { total: 18 };
+    expect(decide([opt("shift-fate")]).pick(a, b)).toBe(a);
+    expect(decide([opt("shift-fate", { saverIsAllyOfReactor: true })]).pick(a, b)).toBe(b);
+    expect(decide([opt("shift-fate")]).pick({ total: 15 }, b)).toEqual({ total: 15 });
+    const t1 = { total: 15 };
+    const t2 = { total: 15 };
+    expect(decide([opt("shift-fate")]).pick(t1, t2)).toBe(t1);
+    expect(decide([opt("shift-fate", { saverIsAllyOfReactor: true })]).pick(t1, t2)).toBe(t1);
+    expect(decide([opt("shift-fate")]).shouldReroll).toBeUndefined(); // always rolls twice
+  });
+
+  it("Distracting Frolic takes the better of two rolls", () => {
+    const a = { total: 10 };
+    const b = { total: 18 };
+    expect(decide([opt("distracting-frolic")]).pick(a, b)).toBe(b);
+  });
+
+  it("prefers a roll-twice row over Cat's Luck (which acts only on a failure) -- one reaction per roll", () => {
+    const d = decide([opt("cats-luck"), opt("shift-fate")]);
+    expect(d.flags["flags.pf2e-dungeon-crawl.saveRerollReaction"].defId).toBe("shift-fate");
+  });
+
+  it("carries a commit flag for the GM and reserves the reaction only when it actually rerolls", () => {
+    const reserve = vi.fn();
+    const d = decide([opt("cats-luck")], { reserve });
+    expect(reserve).not.toHaveBeenCalled(); // decided but not yet used
+    expect(d.flags["flags.pf2e-dungeon-crawl.saveRerollReaction"]).toMatchObject({
+      commitId: "cid",
+      combatId: "cmb",
+      reactorId: "r-cats-luck",
+      defId: "cats-luck",
+      saverId: "sv",
+      round: 3,
+      saveSlug: "reflex",
+      dc: 20,
+    });
+    d.onReroll();
+    expect(reserve).toHaveBeenCalledWith(expect.objectContaining({ id: "r-cats-luck" }), combat);
+  });
+
+  it("describes both results on the one card", () => {
+    const d = decide([opt("shift-fate")]);
+    expect(d.describe({ total: 10 }, { total: 18 }, { total: 10 })).toContain("10 / 18");
   });
 });
