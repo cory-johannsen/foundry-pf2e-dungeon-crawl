@@ -1,0 +1,2123 @@
+{
+ "source": "pf2e system compiled bestiary packs (every *bestiary pack, pathfinder-monster-core(-2), pathfinder-npc-core, npc-gallery): NPC action items whose text contains 'summon' or 'conjur', deduplicated by (name, description). 2289 NPC actors scanned. Generated with a one-off scan; the audit test re-parses each stored item offline.",
+ "entries": [
+  {
+   "creature": "Druid Circle",
+   "ability": "Call Down the Storm",
+   "pack": "battlecry-bestiary",
+   "shape": null,
+   "reason": "not a creature or object summon (storm, vision, disguise, ...)",
+   "item": {
+    "type": "action",
+    "name": "Call Down the Storm",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "air",
+       "electricity",
+       "primal"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The druids summon wind and lightning against all creatures in a @Template[type:burst|distance:10] within 80 feet. This storm deals @Damage[3d10[electricity]|options:area-damage] damage (@Check[reflex|dc:29|basic|options:area-effect,forced-movement] save). A creature who fails the save is also pushed 5 feet away from the druid circle. When the druid circle is reduced to 2 segments, this area decreases to a @Template[type:burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Nonsequitaur",
+   "ability": "MORE! CENTAURS!",
+   "pack": "blog-bestiary",
+   "shape": null,
+   "reason": "summon outside the grammar (no named creature, rank or reviewed table entry)",
+   "item": {
+    "type": "action",
+    "name": "MORE! CENTAURS!",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The nonsequitaur decides that this could be improved by more centaurs. It causes another nonsequitaur to spontaneously come into being in an unoccupied space within 60 feet.</p>\n<p>Before you ask, YES this summoned nonsequitaur can use MORE! CENTAURS! as well, NO this is not a design oversight. I write the blog, them's the breaks.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Runecarved Lich",
+   "ability": "Summon Weapon",
+   "pack": "book-of-the-dead-bestiary",
+   "shape": null,
+   "reason": "not an action (passive, reaction or free)",
+   "item": {
+    "type": "action",
+    "name": "Summon Weapon",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The lich has a stored weapon in its arm and has that hand free</p>\n<hr />\n<p><strong>Effect</strong> The runecarved lich summons its stored weapon into that arm's hand.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Wight Commander",
+   "ability": "Final Spite",
+   "pack": "book-of-the-dead-bestiary",
+   "shape": null,
+   "reason": "not an action (passive, reaction or free)",
+   "item": {
+    "type": "action",
+    "name": "Final Spite",
+    "system": {
+     "actionType": {
+      "value": "reaction"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": [
+       "auditory",
+       "divine"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Trigger</strong> The wight commander is reduced to 0 Hit Points</p><hr /><p><strong>Effect</strong> The wight commander blows a battered war horn before being destroyed. The unnerving blast summons reinforcements, raising [[/r 1d4 #Corpses]]{1d4 corpses} in a @Template[emanation|distance:200] as @UUID[Compendium.pf2e.pathfinder-monster-core.Actor.Wight]{Wights}.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Queen Sluagh",
+   "ability": "Call of the Damned",
+   "pack": "book-of-the-dead-bestiary",
+   "shape": null,
+   "reason": "summon outside the grammar (no named creature, rank or reviewed table entry)",
+   "item": {
+    "type": "action",
+    "name": "Call of the Damned",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "auditory"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The queen sends out shriek to all sluagh within 1 mile, summoning them to her. This typically calls [[/r 2d4]] @UUID[Compendium.pf2e.book-of-the-dead-bestiary.Actor.Sluagh Reaper]{Sluagh Reapers}. If the queen is facing foes strong enough to threaten her, these are likely too weak to pose a threat but can assist by fetching items or getting in enemies' way.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Siabrae",
+   "ability": "Blight Mastery",
+   "pack": "book-of-the-dead-bestiary",
+   "shape": null,
+   "reason": "not an action (passive, reaction or free)",
+   "item": {
+    "type": "action",
+    "name": "Blight Mastery",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Any of the siabrae's spells or effects that would normally be restricted to affecting animals can also affect undead animals. Furthermore, any animals the siabrae takes the form of or summons appear to be diseased, malnourished, or even dead and rotting. (This doesn't affect their statistics.)</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Umok Beastspeaker Circle",
+   "ability": "Muster Animals",
+   "pack": "hellbreakers-bestiary",
+   "shape": null,
+   "reason": "not a creature or object summon (storm, vision, disguise, ...)",
+   "item": {
+    "type": "action",
+    "name": "Muster Animals",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "primal"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The beastspeakers summon a group of wild animals to attack all creatures in a @Template[type:burst|distance:10] within 60 feet. The animals deal @Damage[3d8[slashing]|options:area-damage] damage (@Check[reflex|dc:22|basic] save). When the beastspeaker circle is reduced to 2 segments, this area decreases to a @Template[type:burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Adiutor",
+   "ability": "Avernian Armskote",
+   "pack": "hellbreakers-bestiary",
+   "shape": null,
+   "reason": "not an action (passive, reaction or free)",
+   "item": {
+    "type": "action",
+    "name": "Avernian Armskote",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>An adiutor reloads by magically conjuring hellfire rounds crafted in the Fools' Citadels of Avernus. Their Strikes with their flintlock muskets are magical and deal an additional 2d6 fire damage.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Gredress Tilnanos",
+   "ability": "Devil Summoning",
+   "pack": "hellbreakers-bestiary",
+   "shape": null,
+   "reason": "not an action (passive, reaction or free)",
+   "item": {
+    "type": "action",
+    "name": "Devil Summoning",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Gredress can cast a 5th-rank @UUID[Compendium.pf2e.spells-srd.Item.Summon Fiend] arcane spell to summon a devil. To do so, she must sacrifice two 4th-rank prepared spells and voluntarily take @Damage[4d12[mental]] damage that can't be reduced or prevented. If Gredress is unable to Sustain the Spell, including if she's knocked out or killed, the spell continues, but the GM rolls a @Check[flat|dc:10] each round, ending the spell on a failure.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Warden of Oceans and Rivers",
+   "ability": "Bioluminescent Maelstrom",
+   "pack": "howl-of-the-wild-bestiary",
+   "shape": null,
+   "reason": "not an action (passive, reaction or free)",
+   "item": {
+    "type": "action",
+    "name": "Bioluminescent Maelstrom",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": [
+       "aura",
+       "primal",
+       "visual",
+       "water"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>30 feet. @Check[will|dc:45|options:area-effect,inflicts:dazzled]</p>\n<hr />\n<p>The warden's wrath conjures a dazzling storm around them that makes the area difficult terrain. Creatures that enter the storm must attempt a Will save. A creature that succeeds at this save is temporarily immune to the luring visuals for 24 hours.</p>\n<hr />\n<p><strong>Success</strong> The creature is unaffected.</p>\n<p><strong>Failure</strong> The creature is @UUID[Compendium.pf2e.conditionitems.Item.Dazzled] for 1 round, and for the first action on its next turn, the creature must use a single action to move as close to the warden as possible.</p>\n<p><strong>Critical Failure</strong> The creature is dazzled for as long as it remains in the aura. Whenever the creature begins its turn within the aura, the creature must use the first action of its turn to move as close to the warden as possible. It can attempt a new save at the end of its turn, ending this effect on a success.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Wild Hunt Hound",
+   "ability": "Summon Pack",
+   "pack": "kingmaker-bestiary",
+   "shape": null,
+   "reason": "summon outside the grammar (no named creature, rank or reviewed table entry)",
+   "item": {
+    "type": "action",
+    "name": "Summon Pack",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "aura",
+       "primal"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "day",
+      "value": 1
+     },
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per day</p>\n<p><strong>Effect</strong> With a howl, the wild hunt hound summons a fog that manifests into several misty hounds. These foggy hounds shift and race and howl in a 20-foot aura as long as the wild hunt hound Sustains the effect. While the hounds seem to be made of fog, their teeth are very real, and any creature that ends its turn in this aura takes @Damage[6d6[piercing]|options:area-damage] damage from numerous bites (@Check[reflex|dc:31|basic|options:area-effect]).</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Ankou Assassin",
+   "ability": "Shadow Doubles",
+   "pack": "kingmaker-bestiary",
+   "shape": null,
+   "reason": "summon outside the grammar (no named creature, rank or reviewed table entry)",
+   "item": {
+    "type": "action",
+    "name": "Shadow Doubles",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate",
+       "illusion",
+       "light",
+       "occult",
+       "shadow",
+       "summoned"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "day",
+      "value": 1
+     },
+     "selfEffect": null,
+     "description": {
+      "value": "<p><span class=\"action-glyph\">1</span> to <span class=\"action-glyph\">3</span></p>\n<p><strong>Frequency</strong> once per day</p><hr /><p><strong>Effect</strong> For each action spent to use this ability, the ankou creates one shadowy duplicate of themself anywhere within 60 feet of themself. Shadow doubles have the same statistics as an ankou, but they have the summoned trait, have 110 Hit Points, can't use Shadow Doubles or innate spells, and have an attack bonus of +27 for their Strikes. A shadow double that attempts a saving throw against a light effect can't get a result better than failure. Each double remains for 1 round, until it's reduced to 0 Hit Points, or until it moves further than 120 feet from the ankou, whichever comes first. Each round thereafter, the ankou can spend a single action that has the concentrate trait to extend the duration of surviving duplicates by 1 round, to a maximum duration of 1 minute. The ankou can see through the eyes of all of the shadow doubles at once. A character who @UUID[Compendium.pf2e.actionspf2e.Item.Seek]{Seeks} can identify an ankou as real or a shadow double with a successful @Check[perception|dc:43] check.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Nugrah",
+   "ability": "Survival of the Fittest",
+   "pack": "kingmaker-bestiary",
+   "shape": null,
+   "reason": "not an action (passive, reaction or free)",
+   "item": {
+    "type": "action",
+    "name": "Survival of the Fittest",
+    "system": {
+     "actionType": {
+      "value": "reaction"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Trigger</strong> A 1st- or higher-level animal summoned by Nugrah is killed within 30 feet of him</p>\n<hr />\n<p><strong>Effect</strong> Blood- red energy flows from the slain creature into Nugrah's mouth. He immediately heals @Damage[1d6[healing]] Hit Points per level of the slain animal, gaining any excess healing as temporary Hit Points that last for 10 minutes. As long as he possesses these temporary Hit Points, blood-red energy ripples across his flesh and his AC increases to 22.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Nugrah",
+   "ability": "Swift Summon",
+   "pack": "kingmaker-bestiary",
+   "shape": null,
+   "reason": "summon outside the grammar (no named creature, rank or reviewed table entry)",
+   "item": {
+    "type": "action",
+    "name": "Swift Summon",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> Nugrah has a @UUID[Compendium.pf2e.spells-srd.Item.Summon Animal] spell prepared and available.</p><hr /><p><strong>Effect</strong> Nugrah casts <em>summon animal</em> but does not need to use a material component.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Gurija",
+   "ability": "Sudden Stormburst",
+   "pack": "kingmaker-bestiary",
+   "shape": null,
+   "reason": "not an action (passive, reaction or free)",
+   "item": {
+    "type": "action",
+    "name": "Sudden Stormburst",
+    "system": {
+     "actionType": {
+      "value": "reaction"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": [
+       "primal",
+       "water"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> An ally within 60 feet is suffering persistent acid or fire damage.</p>\n<hr />\n<p><strong>Effect</strong> Gurija summons a torrential but localized rainstorm around the ally that washes off any acid or douses any fire on it to immediately end persistent acid or fire damage.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Chakanaj",
+   "ability": "Easy to Call",
+   "pack": "night-of-the-gray-death-bestiary",
+   "shape": null,
+   "reason": "not an action (passive, reaction or free)",
+   "item": {
+    "type": "action",
+    "name": "Easy to Call",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>A sahkil's level is considered 2 lower for the purpose of being conjured by the @UUID[Compendium.pf2e.spells-srd.Item.Binding Circle] ritual (and potentially other rituals, at the GM's discretion), but is always free to attack or leave instead of negotiate unless the primary caster's check is a critical success.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Chakanaj",
+   "ability": "Skip Between",
+   "pack": "night-of-the-gray-death-bestiary",
+   "shape": null,
+   "reason": "not a creature or object summon (storm, vision, disguise, ...)",
+   "item": {
+    "type": "action",
+    "name": "Skip Between",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "divine",
+       "teleportation"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The chakanaj sahkil moves from the Material Plane to the Ethereal Plane or vice versa, with the effects of @UUID[Compendium.pf2e.spells-srd.Item.Ethereal Jaunt] except the effect has an unlimited duration and can be Dismissed. A summoned sahkil can't use Skip Between.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Miss Whisper",
+   "ability": "Easy to Call",
+   "pack": "night-of-the-gray-death-bestiary",
+   "shape": null,
+   "reason": "not an action (passive, reaction or free)",
+   "item": {
+    "type": "action",
+    "name": "Easy to Call",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>A sahkil's level is considered 2 lower for the purpose of being conjured by the @UUID[Compendium.pf2e.spells-srd.Item.Binding Circle]ritual (and potentially other rituals, at the GM's discretion), but it is always free to attack or leave instead of negotiate unless the primary caster's check is a critical success.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Miss Whisper",
+   "ability": "Skip Between",
+   "pack": "night-of-the-gray-death-bestiary",
+   "shape": null,
+   "reason": "not a creature or object summon (storm, vision, disguise, ...)",
+   "item": {
+    "type": "action",
+    "name": "Skip Between",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "divine",
+       "teleportation"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The sahkil moves from the Material Plane to the Ethereal Plane or vice-versa, with the effects of @UUID[Compendium.pf2e.spells-srd.Item.Ethereal Jaunt] except that the effect has an unlimited duration and can be Dismissed.</p>\n<p>A summoned sahkil can't use Skip Between.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Tumblak",
+   "ability": "Skip Between",
+   "pack": "night-of-the-gray-death-bestiary",
+   "shape": null,
+   "reason": "not a creature or object summon (storm, vision, disguise, ...)",
+   "item": {
+    "type": "action",
+    "name": "Skip Between",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "divine",
+       "teleportation"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Tumblak moves from the Material Plane to the Ethereal Plane or vice versa, with the effects of @UUID[Compendium.pf2e.spells-srd.Item.Ethereal Jaunt] except the effect has an unlimited duration and can be Dismissed. A summoned sahkil can't use Skip Between.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Balor",
+   "ability": "Infuse Weapons",
+   "pack": "pathfinder-bestiary",
+   "shape": null,
+   "reason": "not an action (passive, reaction or free)",
+   "item": {
+    "type": "action",
+    "name": "Infuse Weapons",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": [
+       "divine"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Any weapon a balor wields becomes a <em>+3 @UUID[Compendium.pf2e.equipment-srd.Item.Striking (Major)]{Major Striking} @UUID[Compendium.pf2e.equipment-srd.Item.Vorpal] weapon</em> made of cold iron and silver while the demon holds it. A weapon that isn't eligible for the vorpal rune doesn't gain its effects. The demon can conjure a whip made of flames with an Interact action. This whip gains the same benefits as other weapons the balor wields.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Phantasmal Minion",
+   "ability": "Invisible",
+   "pack": "pathfinder-bestiary",
+   "shape": null,
+   "reason": "not an action (passive, reaction or free)",
+   "item": {
+    "type": "action",
+    "name": "Invisible",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>An phantasmal minion can be summoned @UUID[Compendium.pf2e.conditionitems.Item.Invisible], though it normally doesn't @UUID[Compendium.pf2e.actionspf2e.Item.Sneak], so it is usually only @UUID[Compendium.pf2e.conditionitems.Item.Hidden].</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Triton",
+   "ability": "Summon Aquatic Ally",
+   "pack": "pathfinder-bestiary-2",
+   "shape": "summonSpell",
+   "reason": "recognized",
+   "item": {
+    "type": "action",
+    "name": "Summon Aquatic Ally",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "value": [
+       "primal"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "day",
+      "value": 1
+     },
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per day</p>\n<hr />\n<p><strong>Effect</strong> The triton blows into a conch shell, casting a 2nd-rank @UUID[Compendium.pf2e.spells-srd.Item.Summon Animal] spell. The triton can summon only an aquatic creature, such as a dolphin, octopus, ray, sea snake, or electric eel. This creature remains until it is slain, the triton Dismisses it, or the triton summons another ally.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Solar",
+   "ability": "Aura of Protection",
+   "pack": "pathfinder-bestiary-2",
+   "shape": null,
+   "reason": "not an action (passive, reaction or free)",
+   "item": {
+    "type": "action",
+    "name": "Aura of Protection",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": [
+       "aura",
+       "divine"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>20 feet. Allies in the solar's aura gain a +2 status bonus to AC against evil creatures and a +2 status bonus to saves against effects from evil creatures. The bonus increases to +4 against control by evil creatures and attacks by evil summoned creatures. When the solar or an ally is hit by an attack from a creature in the aura, that foe must succeed at a @Check[will|dc:43|traits:incapacitation] save or be blinded for 1 minute (this is an incapacitation effect). It's then temporarily immune for 1 minute.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Aura of Protection (Solar)]</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Witchfire",
+   "ability": "Coven",
+   "pack": "pathfinder-bestiary-2",
+   "shape": null,
+   "reason": "not an action (passive, reaction or free)",
+   "item": {
+    "type": "action",
+    "name": "Coven",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": [
+       "mental",
+       "occult"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The witchfire adds @UUID[Compendium.pf2e.spells-srd.Item.Nightmare], @UUID[Compendium.pf2e.spells-srd.Item.Phantasmal Killer], @UUID[Compendium.pf2e.spells-srd.Item.Phantasmal Calamity], and @UUID[Compendium.pf2e.spells-srd.Item.Summon Entity] to their coven's spells.</p>\n<p>A coven can contain one or more witchfires, but it must also include at least one living creature capable of forming a coven; three witchfires cannot form a coven.</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Coven]</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Lurker In Light",
+   "ability": "Ritual Gate",
+   "pack": "pathfinder-bestiary-2",
+   "shape": null,
+   "reason": "kill requirement (corpse/kill wording is unmodeled)",
+   "item": {
+    "type": "action",
+    "name": "Ritual Gate",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "primal"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The lurker in light has reduced a living creature to 0 Hit Points on this turn or its previous turn and has a @UUID[Compendium.pf2e.spells-srd.Item.Summon Fey] innate spell available</p>\n<hr />\n<p><strong>Effect</strong> The lurker in light casts <em>summon fey</em> with only a verbal component, using the act of slaughter to replace the normal material and somatic components for the spell. If the fey creature summoned has the same alignment as the lurker in light, the lurker in light can sustain the <em>summon fey</em> spell for up to 1 hour instead of 1 minute.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Soul Eater",
+   "ability": "Caster Link",
+   "pack": "pathfinder-bestiary-2",
+   "shape": null,
+   "reason": "not an action (passive, reaction or free)",
+   "item": {
+    "type": "action",
+    "name": "Caster Link",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": [
+       "detection",
+       "divine"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>A conjured soul eater forms a mental link with its conjurer. While both are on the same plane, the soul eater knows the location of its conjurer per its find target ability. If the soul eater's target dies before the soul eater can drain its soul, or if the soul eater is defeated (but not destroyed) by the target, the soul eater returns to its conjurer and tries to kill them.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Soul Eater",
+   "ability": "Find Target",
+   "pack": "pathfinder-bestiary-2",
+   "shape": null,
+   "reason": "not an action (passive, reaction or free)",
+   "item": {
+    "type": "action",
+    "name": "Find Target",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": [
+       "detection",
+       "divine"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>When a soul eater is conjured to the Material Plane to find a specific creature, it gains the benefits of a 5th-rank @UUID[Compendium.pf2e.spells-srd.Item.Locate] spell that isn't blocked by lead or running water. The conjurer must have seen the target and must speak the target's name while conjuring the soul eater in order to grant this ability.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Conspirator Dragon (Ancient, Spellcaster)",
+   "ability": "Conjure Disguise",
+   "pack": "pathfinder-monster-core",
+   "shape": null,
+   "reason": "not an action (passive, reaction or free)",
+   "item": {
+    "type": "action",
+    "name": "Conjure Disguise",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": [
+       "manipulate",
+       "occult",
+       "polymorph"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "day"
+     },
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per day</p>\n<hr />\n<p><strong>Effect</strong> The dragon conjures a perfect flesh-suit replica of a humanoid they've seen of their size or smaller and compresses themself into it, along with generating appropriate clothing for the humanoid. This process takes 1 minute to complete, during which the dragon is @UUID[Compendium.pf2e.conditionitems.Item.Off-Guard]. If the dragon stops or is interrupted in this process, the suit is destroyed. Once the process is complete, the dragon can remain in this disguise indefinitely.</p>\n<p>The transformation has the effects of @UUID[Compendium.pf2e.bestiary-ability-glossary-srd.Item.Change Shape], except that the disguise is not actively magical in nature and doesn't register as magical to detect magic and similar effects. The dragon loses Retract Body while transformed.</p>\n<p>If the dragon is critically hit while wearing the disguise, the suit is destroyed and immediately explodes. This has the effects of Detonate Disguise, except that creatures use the outcome one degree of success better than they rolled on their save.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Conspirator Dragon (Ancient, Spellcaster)",
+   "ability": "Detonate Disguise",
+   "pack": "pathfinder-monster-core",
+   "shape": null,
+   "reason": "not a creature or object summon (storm, vision, disguise, ...)",
+   "item": {
+    "type": "action",
+    "name": "Detonate Disguise",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "occult"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The dragon is wearing their conjured disguise</p>\n<hr />\n<p><strong>Effect</strong> The dragon erupts from the disguise, destroying it. The explosive revelation deals @Damage[18d6[bludgeoning]|options:area-damage] damage to creatures in a @Template[emanation|distance:5] with a @Check[reflex|dc:39|basic|options:area-effect] save. A creature that fails its save is @UUID[Compendium.pf2e.conditionitems.Item.Dazzled] for 1 round as it becomes covered in scraps from the disguise.</p>\n<p>Any creature sharing a space with the dragon after they erupt is pushed into the nearest empty space.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Conspirator Dragon (Ancient, Spellcaster)",
+   "ability": "Rushed Transformation",
+   "pack": "pathfinder-monster-core",
+   "shape": null,
+   "reason": "not a creature or object summon (storm, vision, disguise, ...)",
+   "item": {
+    "type": "action",
+    "name": "Rushed Transformation",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "value": [
+       "concentrate",
+       "manipulate",
+       "occult",
+       "polymorph"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "PT1H"
+     },
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per hour</p>\n<hr />\n<p><strong>Effect</strong> Using the aid of magic and an exhausting amount of effort, the dragon quickly reshapes their body into the form of a generic humanoid figure. This has the effects of @UUID[Compendium.pf2e.spells-srd.Item.Humanoid Form] except that it lasts only 1 minute, and the dragon doesn't gain the +4 status bonus to Deception as the transformation makes use of the dragon's body to crudely mimic a humanoid form. The dragon can Dismiss the effect.</p>\n<p>Whenever the effect ends, the dragon leaves behind scraps of magically conjured flesh, which could give away the dragon's presence.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Conspirator Dragon (Adult, Spellcaster)",
+   "ability": "Detonate Disguise",
+   "pack": "pathfinder-monster-core",
+   "shape": null,
+   "reason": "not a creature or object summon (storm, vision, disguise, ...)",
+   "item": {
+    "type": "action",
+    "name": "Detonate Disguise",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "occult"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The dragon is wearing their conjured disguise</p>\n<hr />\n<p><strong>Effect</strong> The dragon erupts from the disguise, destroying it. The explosive revelation deals @Damage[13d6[bludgeoning]|options:area-damage] damage to creatures in a @Template[emanation|distance:5] with a @Check[reflex|dc:31|basic|options:area-effect] save. A creature that fails its save is @UUID[Compendium.pf2e.conditionitems.Item.Dazzled] for 1 round as it becomes covered in scraps from the disguise.</p>\n<p>Any creature sharing a space with the dragon after they erupt is pushed into the nearest empty space.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Dullahan",
+   "ability": "Summon Steed",
+   "pack": "pathfinder-monster-core",
+   "shape": "namedCreature",
+   "reason": "recognized",
+   "item": {
+    "type": "action",
+    "name": "Summon Steed",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "occult"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The dullahan summons a war horse with elite adjustments and the fiend and unholy traits. This steed remains until it is slain, the dullahan Dismisses this effect, or the dullahan Summons a Steed again.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Graveknight",
+   "ability": "Phantom Mount",
+   "pack": "pathfinder-monster-core",
+   "shape": null,
+   "reason": "spell-derived mount (#1069)",
+   "item": {
+    "type": "action",
+    "name": "Phantom Mount",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "value": [
+       "arcane",
+       "summon"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>HP 58; AC 27, Fort +17, Ref +15, Will +14</p>\n<hr />\n<p>The graveknight summons a supernatural mount, as @UUID[Compendium.pf2e.spells-srd.Item.Marvelous Mount] heightened to a rank equal to half the graveknight's level. Unlike <em>marvelous mount</em>, the steed's AC and saving throw bonuses are all 4 lower than the graveknight's, and the steed has one-third the graveknight's Hit Points (rounded down).</p>\n<p>If the steed is destroyed, the graveknight must wait 1 hour before using this ability again.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Dragon Turtle",
+   "ability": "Conjure Storm",
+   "pack": "pathfinder-monster-core",
+   "shape": null,
+   "reason": "not a creature or object summon (storm, vision, disguise, ...)",
+   "item": {
+    "type": "action",
+    "name": "Conjure Storm",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "air",
+       "aura",
+       "primal",
+       "water"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The dragon turtle summons a mighty storm to rage around themself. The area in a @Template[emanation|distance:30] around the turtle becomes difficult terrain for all other flying and swimming creatures. The dragon turtle can end the storm by taking this action again.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Jann",
+   "ability": "All Made One",
+   "pack": "pathfinder-monster-core",
+   "shape": null,
+   "reason": "not a creature or object summon (storm, vision, disguise, ...)",
+   "item": {
+    "type": "action",
+    "name": "All Made One",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The jann calls upon all of the elements that make up their being to gain an additional arcane spell they can cast at will and empower their Strikes with the element, dealing an extra 1d4 damage of the listed type. These benefits last until the jann uses this ability again.</p>\n<ul>\n<li>Air @UUID[Compendium.pf2e.spells-srd.Item.Tailwind], 1d4 electricity; </li>\n<li>Earth @UUID[Compendium.pf2e.spells-srd.Item.Pummeling Rubble], 1d4 bludgeoning; </li>\n<li>Fire @UUID[Compendium.pf2e.spells-srd.Item.Breathe Fire], 1d4 fire; </li>\n<li>Metal @UUID[Compendium.pf2e.spells-srd.Item.Thunderstrike], 1d4 electricity; </li>\n<li>Water @UUID[Compendium.pf2e.spells-srd.Item.Hydraulic Push], 1d4 bludgeoning; </li>\n<li>Wood @UUID[Compendium.pf2e.spells-srd.Item.Summon Plant or Fungus], 1d4 piercing.</li>\n</ul>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Jann",
+   "ability": "Wanderer's Wish",
+   "pack": "pathfinder-monster-core",
+   "shape": null,
+   "reason": "not a creature or object summon (storm, vision, disguise, ...)",
+   "item": {
+    "type": "action",
+    "name": "Wanderer's Wish",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": {
+      "max": 3,
+      "per": "P1Y"
+     },
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> three times per year</p>\n<hr />\n<p><strong>Effect</strong> The jann instantly grants the benefits of a critical success with the @UUID[Compendium.pf2e.spells-srd.Item.Wish] ritual to a mortal creature. This has no cost. That creature specifies what they wish for, but the interpretation is up to the jann. A jann typically attempts to grant wishes in a way that encourages growth and exploration.</p>\n<p>A summoned jann can't use this ability.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Succubus",
+   "ability": "Profane Gift",
+   "pack": "pathfinder-monster-core",
+   "shape": null,
+   "reason": "not a creature or object summon (storm, vision, disguise, ...)",
+   "item": {
+    "type": "action",
+    "name": "Profane Gift",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "value": [
+       "divine",
+       "mental"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "day",
+      "value": 1
+     },
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per day</p>\n<hr />\n<p><strong>Effect</strong> The succubus gives a willing humanoid a profane gift. That creature gains a +1 status bonus to attack rolls, skill checks, and saving throws. As long as the gift persists, the succubus can communicate telepathically with the target at any distance, see through the creature's senses, and target the creature with suggestion through the telepathic link. In addition, the creature uses an outcome one degree of success worse than it rolls on saving throws against the succubus's @UUID[Compendium.pf2e.spells-srd.Item.Suggestion] spells.</p>\n<p>A humanoid can't have more than one profane gift at a time, and a succubus can't grant more than one profane gift at a time. Removing the gift requires an atone ritual. The succubus can remove the gift as a free action to give the recipient a curse, making them @UUID[Compendium.pf2e.conditionitems.Item.Stupefied]{Stupefied 3} with an unlimited duration.</p>\n<p>A summoned succubus can't grant a profane gift.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Profane Gift]</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Morrigna",
+   "ability": "Spider Minions",
+   "pack": "pathfinder-monster-core",
+   "shape": "namedCreature",
+   "reason": "recognized",
+   "item": {
+    "type": "action",
+    "name": "Spider Minions",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "value": [
+       "divine",
+       "summon"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The morrigna summons a @UUID[Compendium.pf2e.pathfinder-monster-core.Actor.Giant Tarantula] or @UUID[Compendium.pf2e.pathfinder-monster-core.Actor.Spider Swarm]. These spiders have the summoned trait and remain for 10 minutes or until reduced to 0 Hit Points, whichever comes first. The morrigna does not need to Sustain the Spell to direct these summoned creatures, and the morrigna can have any number of summoned spiders in existence at once. The morrigna can see through the eyes of any of their summoned spiders at any time.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Conspirator Dragon (Young, Spellcaster)",
+   "ability": "Detonate Disguise",
+   "pack": "pathfinder-monster-core",
+   "shape": null,
+   "reason": "not a creature or object summon (storm, vision, disguise, ...)",
+   "item": {
+    "type": "action",
+    "name": "Detonate Disguise",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "occult"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The dragon is wearing their conjured disguise</p>\n<hr />\n<p><strong>Effect</strong> The dragon erupts from the disguise, destroying it. The explosive revelation deals @Damage[9d6[bludgeoning]|options:area-damage] damage to creatures in a @Template[emanation|distance:5] with a @Check[reflex|dc:26|basic|options:area-effect] save. A creature that fails its save is @UUID[Compendium.pf2e.conditionitems.Item.Dazzled] for 1 round as it becomes covered in scraps from the disguise.</p>\n<p>Any creature sharing a space with the dragon after they erupt is pushed into the nearest empty space.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Tengu Sneak",
+   "ability": "Feather Fan Dustup",
+   "pack": "pathfinder-monster-core",
+   "shape": null,
+   "reason": "not a creature or object summon (storm, vision, disguise, ...)",
+   "item": {
+    "type": "action",
+    "name": "Feather Fan Dustup",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "air",
+       "divine"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "PT10M"
+     },
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per 10 minutes;</p>\n<hr />\n<p><strong>Effect</strong> The tengu waves their feather fan, summoning a small magical breeze that kicks up dust in a @Template[burst|distance:5] centered on a corner of their space, which lasts for [[/gmr 1d4 #rounds]]{1d4 rounds}. All creatures within that area are @UUID[Compendium.pf2e.conditionitems.Item.Concealed], and all other creatures are concealed to them.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Aeolaeka",
+   "ability": "Liberate the Earth",
+   "pack": "pathfinder-monster-core",
+   "shape": null,
+   "reason": "not a creature or object summon (storm, vision, disguise, ...)",
+   "item": {
+    "type": "action",
+    "name": "Liberate the Earth",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "concentrate",
+       "divine",
+       "earth"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The aeolaeka conjures churning stones, creating a @Template[line|distance:60] of rolling boulders. Creatures in the line take @Damage[10d6[bludgeoning]|options:area-damage] damage with a @Check[reflex|dc:35|options:area-effect,damaging-effect] save. The area is difficult terrain for 24 hours before the leftover stone crumbles to dust. The aeolaeka can't Liberate the Earth for [[/gmr 1d4 #Recharge Liberate the Earth]]{1d4 rounds}.</p>\n<hr />\n<p><strong>Critical Success</strong> The creature takes no damage.</p>\n<p><strong>Success</strong> The creature takes half damage.</p>\n<p><strong>Failure</strong> The creature takes full damage and is knocked @UUID[Compendium.pf2e.conditionitems.Item.Prone].</p>\n<p><strong>Critical Failure</strong> The creature takes double damage, is knocked prone, and is @UUID[Compendium.pf2e.conditionitems.Item.Immobilized] by the rubble ([[/act escape dc=32]]).</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Dwarf Stonecaster",
+   "ability": "Boulder Roll",
+   "pack": "pathfinder-monster-core",
+   "shape": null,
+   "reason": "not a creature or object summon (storm, vision, disguise, ...)",
+   "item": {
+    "type": "action",
+    "name": "Boulder Roll",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "earth",
+       "primal"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The stonecaster conjures a rolling boulder that deals @Damage[5d6[bludgeoning]|options:area-damage] damage to each creature in a @Template[line|distance:60] with a @Check[reflex|dc:21|basic|options:area-effect] save.</p>\n<p>The stonecaster can't use Boulder Roll again for [[/gmr 1d4 #Recharge Boulder Roll]]{1d4 rounds}.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Sarglagon",
+   "ability": "Drown",
+   "pack": "pathfinder-monster-core",
+   "shape": null,
+   "reason": "not a creature or object summon (storm, vision, disguise, ...)",
+   "item": {
+    "type": "action",
+    "name": "Drown",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "divine",
+       "incapacitation"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The sarglagon conjures murky water to fill the lungs of a creature within 30 feet of it that can't breathe water. The target must attempt a @Check[fortitude|dc:26] save.</p>\n<hr />\n<p><strong>Critical Success</strong> The target is unaffected.</p>\n<p><strong>Success</strong> The target coughs up water and is @UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 1}.</p>\n<p><strong>Failure</strong> The target is holding its breath. The only action it can take is to attempt a Fortitude save against Drown to expel the water, which is a single action.</p>\n<p><strong>Critical Failure</strong> The target falls @UUID[Compendium.pf2e.conditionitems.Item.Unconscious] and begins suffocating. If the target succeeds at its Fortitude save while suffocating, it coughs up the water and can breathe again.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Resurrection Dragon (Adult, Spellcaster)",
+   "ability": "Risen Commander",
+   "pack": "pathfinder-monster-core-2",
+   "shape": null,
+   "reason": "not an action (passive, reaction or free)",
+   "item": {
+    "type": "action",
+    "name": "Risen Commander",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": [
+       "divine"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>A resurrection dragon has a strong connection with its minions and can Sustain @UUID[Compendium.pf2e.spells-srd.Item.Summon Undead] or @UUID[Compendium.pf2e.spells-srd.Item.Invoke Spirits] as a free action once per turn.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Water Wisp",
+   "ability": "Accord Essence",
+   "pack": "pathfinder-monster-core-2",
+   "shape": null,
+   "reason": "not an action (passive, reaction or free)",
+   "item": {
+    "type": "action",
+    "name": "Accord Essence",
+    "system": {
+     "actionType": {
+      "value": "reaction"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": [
+       "water"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Trigger</strong> An ally within 30 feet that benefited from the wisp's resonance in the last hour is targeted by an attack</p><hr /><p><strong>Effect</strong> The wisp detonates themself in an elemental explosion. This grants temporary Hit Points equal to half the wisp's current Hit Points to allies within @Template[emanation|distance:30]{30 feet} who have benefited from the wisp's resonance in the last hour. These temporary Hit Points last 1 hour.</p>\n<p>A wisp that uses this reaction is permanently destroyed, and they can be restored by only a @UUID[Compendium.pf2e.spells-srd.Item.Wish] ritual or similarly powerful effect. If an ability would prevent the wisp's destruction (for instance, if the wisp is summoned and would merely be dismissed), Accord Essence has no effect.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Katpaskir",
+   "ability": "Breach Planar Wards",
+   "pack": "pathfinder-monster-core-2",
+   "shape": null,
+   "reason": "not an action (passive, reaction or free)",
+   "item": {
+    "type": "action",
+    "name": "Breach Planar Wards",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Trigger</strong> An effect attempts to prevent the katpaskir from using a teleportation effect or from casting @UUID[Compendium.pf2e.spells-srd.Item.Summon Fiend]</p><hr /><p><strong>Effect</strong> The katpaskir attempts to counteract the triggering effect (counteract modifier of [[/r 1d20+29 #Counteract]]{+29}). The katpaskir automatically fails against an artifact's effect.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Katpaskir",
+   "ability": "Mirrored Summons",
+   "pack": "pathfinder-monster-core-2",
+   "shape": null,
+   "reason": "not an action (passive, reaction or free)",
+   "item": {
+    "type": "action",
+    "name": "Mirrored Summons",
+    "system": {
+     "actionType": {
+      "value": "reaction"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Trigger</strong> A creature within 30 feet that the katpaskir is aware of casts @UUID[Compendium.pf2e.spells-srd.Item.Summon Celestial] or otherwise summons a holy creature</p><hr /><p><strong>Effect</strong> The katpaskir casts summon fiend, regaining the daily ability to do so if needed. This effect is automatically sustained as long as the triggering summoning is sustained, for up to 1 minute.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Pakalchi",
+   "ability": "Easy to Call",
+   "pack": "pathfinder-monster-core-2",
+   "shape": null,
+   "reason": "not an action (passive, reaction or free)",
+   "item": {
+    "type": "action",
+    "name": "Easy to Call",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>A pakalchi's level is considered 2 lower for the purpose of being conjured by the @UUID[Compendium.pf2e.spells-srd.Item.Binding Circle]ritual (and potentially other rituals, at the GM's discretion), but it is always free to attack or leave instead of negotiate unless the primary caster's check is a critical success.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Pakalchi",
+   "ability": "Skip Between",
+   "pack": "pathfinder-monster-core-2",
+   "shape": null,
+   "reason": "not a creature or object summon (storm, vision, disguise, ...)",
+   "item": {
+    "type": "action",
+    "name": "Skip Between",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "divine",
+       "teleportation"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The sahkil moves from the Universe to the Ethereal Plane or vice-versa. While in the Ethereal Plane, they're unable to affect anything in the Universe, and they cannot be seen by beings or abilities in the Universe, unless these have an ability that can gaze into the Ethereal Plane. While on the Material Plane the inverse is true for anything on the Ethereal Plane. A summoned sahkil can't use Skip Between.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Bikkhasura",
+   "ability": "Spirit Blades",
+   "pack": "pathfinder-monster-core-2",
+   "shape": "conjuredObjects",
+   "reason": "recognized",
+   "item": {
+    "type": "action",
+    "name": "Spirit Blades",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": {
+      "max": 1,
+      "per": "PT1H"
+     },
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per hour</p><hr /><p><strong>Effect</strong> The bikkhasura summons six blades made out of spiritual energy. The blades either appear in the bikkhasura's hands or foat next to the bikkhasura until the asura directs one or spends an Interact action to grab it. The spirit blades can be dispelled with a successful counteract check (counteract rank 10, counteract DC 42). A successful counteract dispels all blades, even if some have been directed away from the bikkhasura.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Ximtal",
+   "ability": "Easy to Call",
+   "pack": "pathfinder-monster-core-2",
+   "shape": null,
+   "reason": "not an action (passive, reaction or free)",
+   "item": {
+    "type": "action",
+    "name": "Easy to Call",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>A ximtal's level is considered 2 lower for the purpose of being conjured by the @UUID[Compendium.pf2e.spells-srd.Item.Binding Circle] ritual (and potentially other rituals, at the GM's discretion), but it is always free to attack or leave instead of negotiate unless the primary caster's check is a critical success.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Nucol",
+   "ability": "Easy to Call",
+   "pack": "pathfinder-monster-core-2",
+   "shape": null,
+   "reason": "not an action (passive, reaction or free)",
+   "item": {
+    "type": "action",
+    "name": "Easy to Call",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>A nucol's level is considered 2 lower for the purpose of being conjured by the @UUID[Compendium.pf2e.spells-srd.Item.Binding Circle] ritual (and potentially other rituals, at the GM's discretion), but it is always free to attack or leave instead of negotiate unless the primary caster's check is a critical success.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Graveknight Warmaster",
+   "ability": "Phantom Mount",
+   "pack": "pathfinder-monster-core-2",
+   "shape": null,
+   "reason": "spell-derived mount (#1069)",
+   "item": {
+    "type": "action",
+    "name": "Phantom Mount",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "value": [
+       "arcane",
+       "summon"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>7th rank; the steed has AC 34, Fort +23, Ref +20, Will +20, and 85 Hit Points</p><hr /><p>The graveknight summons a supernatural mount, as @UUID[Compendium.pf2e.spells-srd.Item.Marvelous Mount] heightened to a rank equal to half the graveknight's level.</p>\n<p>Unlike marvelous mount, the steed's AC and saving throw bonuses are all 4 lower than the graveknight's, and the steed has one-third the graveknight's Hit Points (rounded down).</p>\n<p>If the steed is destroyed, the graveknight must wait 1 hour before using this ability again.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Wihsaak",
+   "ability": "Easy to Call",
+   "pack": "pathfinder-monster-core-2",
+   "shape": null,
+   "reason": "not an action (passive, reaction or free)",
+   "item": {
+    "type": "action",
+    "name": "Easy to Call",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>A wihsaak's level is considered 2 lower for the purpose of being conjured by the @UUID[Compendium.pf2e.spells-srd.Item.Binding Circle] ritual (and potentially other rituals, at the GM's discretion), but it is always free to attack or leave instead of negotiate unless the primary caster's check is a critical success.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Girtablilu Seer",
+   "ability": "Divine Aegis",
+   "pack": "pathfinder-monster-core-2",
+   "shape": null,
+   "reason": "not an action (passive, reaction or free)",
+   "item": {
+    "type": "action",
+    "name": "Divine Aegis",
+    "system": {
+     "actionType": {
+      "value": "reaction"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": [
+       "divine"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Divine Aegis",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Divine Aegis"
+     },
+     "description": {
+      "value": "<p><strong>Trigger</strong> The girtablilu seer attempts a saving throw against a magical effect but hasn't rolled yet</p><hr /><p><strong>Effect</strong> The seer summons divine energy to protect themself at the cost of their other magical defenses. Until the start of their next turn, they gain a +1 circumstance bonus to saving throws against non-divine magical effects and a –1 circumstance penalty to saves against divine effects.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Tupilaq",
+   "ability": "Carver's Curse",
+   "pack": "pathfinder-monster-core-2",
+   "shape": null,
+   "reason": "not an action (passive, reaction or free)",
+   "item": {
+    "type": "action",
+    "name": "Carver's Curse",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>When a tupilaq is created, the curse imparted by its creator manifests in the form of a single 3rd-rank primal spell the tupilaq can cast three times per day. The particular spell is a reflection of the creator's wish for vengeance. By default, and for a found or summoned tupilaq, this spell is @UUID[Compendium.pf2e.spells-srd.Item.Fireball].</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Okenevem",
+   "ability": "Sublime Vision",
+   "pack": "pathfinder-monster-core-2",
+   "shape": null,
+   "reason": "not a creature or object summon (storm, vision, disguise, ...)",
+   "item": {
+    "type": "action",
+    "name": "Sublime Vision",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "divine"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "day"
+     },
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per day</p><hr /><p><strong>Effect</strong> The okenevem casts the overwhelming presence spell, except instead of aggrandizing themself, the okenevem summons a vision of Heaven within 100 feet, and the target must humble themself in self-refection rather than pay tribute.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Leprechaun",
+   "ability": "Create Object",
+   "pack": "pathfinder-monster-core-2",
+   "shape": null,
+   "reason": "summon outside the grammar (no named creature, rank or reviewed table entry)",
+   "item": {
+    "type": "action",
+    "name": "Create Object",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "manipulate",
+       "primal"
+      ]
+     },
+     "frequency": {
+      "max": 3,
+      "per": "day",
+      "value": 3
+     },
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> three times per day</p><hr /><p><strong>Effect</strong> The leprechaun produces an item out of their hat, from behind their jacket, from within a hole in a tree stump, or from any other unexpected location. This conjured item must be no more than 1 Bulk and must be made of relatively commonplace material (such as cloth, wood, stone, or even low-value metal like iron or lead). It can't rely on intricate artistry or complex moving parts, never fulfills a Cost or the like, and can't be made of precious materials or materials with a rarity of uncommon or higher. The created object is temporary and lasts for 1 hour or until the leprechaun creates a new item, whichever comes first.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Kimenhul",
+   "ability": "Easy to Call",
+   "pack": "pathfinder-monster-core-2",
+   "shape": null,
+   "reason": "not an action (passive, reaction or free)",
+   "item": {
+    "type": "action",
+    "name": "Easy to Call",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>A kimenhul's level is considered 2 lower for the purpose of being conjured by the @UUID[Compendium.pf2e.spells-srd.Item.Binding Circle] ritual (and potentially other rituals, at the GM's discretion), but it is always free to attack or leave instead of negotiate unless the primary caster's check is a critical success.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Esipil",
+   "ability": "Easy to Call",
+   "pack": "pathfinder-monster-core-2",
+   "shape": null,
+   "reason": "not an action (passive, reaction or free)",
+   "item": {
+    "type": "action",
+    "name": "Easy to Call",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>A esipil's level is considered 2 lower for the purpose of being conjured by the @UUID[Compendium.pf2e.spells-srd.Item.Binding Circle] ritual (and potentially other rituals, at the GM's discretion), but it is always free to attack or leave instead of negotiate unless the primary caster's check is a critical success.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Ozthoom",
+   "ability": "Shadow Doubles",
+   "pack": "pathfinder-monster-core-2",
+   "shape": null,
+   "reason": "summon outside the grammar (no named creature, rank or reviewed table entry)",
+   "item": {
+    "type": "action",
+    "name": "Shadow Doubles",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate",
+       "illusion",
+       "light",
+       "occult",
+       "shadow",
+       "summoned"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "day",
+      "value": 1
+     },
+     "selfEffect": null,
+     "description": {
+      "value": "<p><span class=\"action-glyph\">1</span> to <span class=\"action-glyph\">3</span></p>\n<p><strong>Frequency</strong> once per day</p><hr /><p><strong>Effect</strong> For each action spent to use this ability, the ozthoom creates one shadowy duplicate anywhere within 60 feet of themself. Shadow doubles have the same statistics as an ozthoom, but they have the summoned trait, 85 Hit Points, can't use Shadow Doubles or innate spells, and have an attack bonus of +25 for their Strikes. A shadow double that attempts a saving throw against a light effect can't get a result better than failure. Each double remains for 1 round, until it's reduced to 0 Hit Points, or until it moves further than 120 feet from the ozthoom, whichever comes first. Each round thereafter, the ozthoom can Sustain the effect to extend the duration of surviving duplicates by 1 round, to a maximum duration of 1 minute. The ozthoom can see through the eyes of all the shadow doubles at once. A character who Seeks can identify an ozthoom as real or a shadow double with a successful @Check[perception|dc:39] check.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Vatumledor",
+   "ability": "Conjure Disguise",
+   "pack": "prey-for-death-bestiary",
+   "shape": null,
+   "reason": "not an action (passive, reaction or free)",
+   "item": {
+    "type": "action",
+    "name": "Conjure Disguise",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": [
+       "manipulate",
+       "occult",
+       "polymorph"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "day"
+     },
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per day</p><hr /><p><strong>Effect</strong> Vatumledor conjures a flesh suit that's a replica of a humanoid he has seen and compresses himself into the suit, along with clothing appropriate for the humanoid. This process takes 1 minute, during which Vatumledor is @UUID[Compendium.pf2e.conditionitems.Item.Off-Guard]. If he stops or is interrupted in this process, the suit is destroyed. Once the process is complete, he can remain in his disguise indefinitely.</p>\n<p>The transformation has the effects of change shape, except that the disguise is not actively magical in nature and doesn't register as magical to detect magic and similar effects. Vatumledor loses Retract Body while transformed.</p>\n<p>If Vatumledor is critically hit while wearing the disguise, the suit is destroyed, and immediately explodes. This has the effects of Detonate Disguise, except that creatures use the outcome one degree of success better than they rolled on their save.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Vatumledor",
+   "ability": "Detonate Disguise",
+   "pack": "prey-for-death-bestiary",
+   "shape": null,
+   "reason": "not a creature or object summon (storm, vision, disguise, ...)",
+   "item": {
+    "type": "action",
+    "name": "Detonate Disguise",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "occult"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> Vatumledor is wearing his conjured disguise</p><hr /><p><strong>Effect</strong> Vatumledor erupts from the disguise, destroying it. The explosive revelation deals @Damage[18d6[bludgeoning]|options:area-damage] damage to creatures adjacent to the dragon (@Check[reflex|dc:39|basic|options:area-effect] save). Creatures that fail their save become @UUID[Compendium.pf2e.conditionitems.Item.Dazzled] for 1 round as they become covered in scraps from the disguise. Any creatures sharing a space with Vatumledor after he erupts are pushed into the nearest empty space.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Vatumledor",
+   "ability": "Rushed Transformation",
+   "pack": "prey-for-death-bestiary",
+   "shape": null,
+   "reason": "not a creature or object summon (storm, vision, disguise, ...)",
+   "item": {
+    "type": "action",
+    "name": "Rushed Transformation",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "value": [
+       "concentrate",
+       "manipulate",
+       "occult",
+       "polymorph"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "PT1H"
+     },
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per hour</p><hr /><p><strong>Effect</strong> Vatumledor quickly reshapes his body into the form of a generic humanoid figure. This has the effects of humanoid form except that it only lasts 1 minute, and he doesn't gain the +4 status bonus to Deception as the transformation makes use of his own scales and plating to crudely mimic a humanoid form. Vatumledor can Dismiss the effect. Whenever the effect ends, Vatumledor leaves behind scraps of magically conjured flesh, which could give away his presence.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "The First Blade",
+   "ability": "Disarm Vulnerability",
+   "pack": "prey-for-death-bestiary",
+   "shape": null,
+   "reason": "not an action (passive, reaction or free)",
+   "item": {
+    "type": "action",
+    "name": "Disarm Vulnerability",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>If the First Blade is disarmed, he takes @Damage[8d6[mental]] damage (@Check[will|dc:36|basic] save, plus @UUID[Compendium.pf2e.conditionitems.Item.Stunned]{Stunned 1} on a critical failure). He also can't Conjure Weapon for 1 round.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "The First Blade",
+   "ability": "Conjure Weapon",
+   "pack": "prey-for-death-bestiary",
+   "shape": null,
+   "reason": "summon outside the grammar (no named creature, rank or reviewed table entry)",
+   "item": {
+    "type": "action",
+    "name": "Conjure Weapon",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "divine"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "round"
+     },
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The First Blade has a free hand</p>\n<p><strong>Frequency</strong> once per round</p><hr /><p><strong>Effect</strong> The First Blade extends an arm and makes a fist; as he does so, a common <em>+2 greater striking greater astral melee weapon</em> made of cold iron or silver appears in his fist. If he drops a conjured weapon or it is disarmed, the weapon vanishes. If he throws a conjured weapon, it vanishes after it is thrown and potentially damages its target. The First Blade prefers using a greatsword for melee Strikes and a light hammer for thrown ranged Strikes, but cannot have more than one conjured weapon in his possession at any time.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Jann Shuyookh",
+   "ability": "Wanderer's Wish",
+   "pack": "rage-of-elements-bestiary",
+   "shape": null,
+   "reason": "not a creature or object summon (storm, vision, disguise, ...)",
+   "item": {
+    "type": "action",
+    "name": "Wanderer's Wish",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": {
+      "max": 3,
+      "per": "P1Y"
+     },
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> three times per year</p>\n<hr />\n<p><strong>Effect</strong> The jann instantly grants the benefits of a critical success with the <em>wish</em> ritual to a mortal creature. This has no cost. That creature specifies what they wish for, but the interpretation is up to the jann. A jann typically attempts to grant wishes in a way that encourages growth and exploration. A summoned jann can't use this ability.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Wood Wisp",
+   "ability": "Accord Essence",
+   "pack": "rage-of-elements-bestiary",
+   "shape": null,
+   "reason": "not an action (passive, reaction or free)",
+   "item": {
+    "type": "action",
+    "name": "Accord Essence",
+    "system": {
+     "actionType": {
+      "value": "reaction"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": [
+       "plant"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Trigger</strong> An ally within 30 feet that benefited from the wisp's resonance in the last hour is targeted by an attack</p>\n<hr />\n<p><strong>Effect</strong> The wisp detonates itself in a small elemental explosion of leaves and pollen. This gives temporary Hit Points equal to half the wisp's current HP to all allies within 30 feet that have benefited from the wisp's resonance aura in the past hour. These temporary Hit Points last 1 hour.</p>\n<p>A wisp that uses this reaction is permanently destroyed and can be restored only by a @UUID[Compendium.pf2e.spells-srd.Item.Wish] ritual or similarly powerful effect. If an ability would prevent the wisp's destruction (for instance, if the wisp is summoned and would merely be dismissed), Accord Essence has no effect.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Metal Wisp",
+   "ability": "Accord Essence",
+   "pack": "rage-of-elements-bestiary",
+   "shape": null,
+   "reason": "not an action (passive, reaction or free)",
+   "item": {
+    "type": "action",
+    "name": "Accord Essence",
+    "system": {
+     "actionType": {
+      "value": "reaction"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": [
+       "plant"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Trigger</strong> An ally within 30 feet that benefited from the wisp's resonance in the last hour is targeted by an attack</p>\n<hr />\n<p><strong>Effect</strong> The wisp detonates itself in a small elemental explosion. Allies within 30 feet that have benefited from the wisp's resonance in the last hour gain temporary Hit Points equal to half the wisp's current Hit Points. These temporary Hit Points last 1 hour.</p>\n<p>A wisp that uses this reaction is permanently destroyed, and it can be restored only by a @UUID[Compendium.pf2e.spells-srd.Item.Wish] ritual or similarly powerful effect. If an ability would prevent the wisp's destruction (for instance, if the wisp is summoned and would merely be dismissed), Accord Essence has no effect.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Ripnugget",
+   "ability": "Phantom Mount",
+   "pack": "seven-dooms-for-sandpoint-bestiary",
+   "shape": null,
+   "reason": "spell-derived mount (#1069)",
+   "item": {
+    "type": "action",
+    "name": "Phantom Mount",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "value": [
+       "arcane",
+       "summon"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Ripnugget's mount is a giant gecko (HP 37; AC 19, Fort +11, Ref +8, Will +7) named Stickfoot.</p>\n<hr />\n<p>The graveknight summons a supernatural mount as per @UUID[Compendium.pf2e.spells-srd.Item.Marvelous Mount], heightened to a level equal to half the graveknight's level.</p>\n<p>Unlike <em>phantom steed</em>, the steed's AC and saving throw bonuses are all 4 lower than the graveknight's, and the steed has one-third the graveknight's Hit Points (rounded down).</p>\n<p>If the steed is destroyed, the graveknight must wait 1 hour before using this ability again.</p>"
+     }
+    }
+   }
+  }
+ ]
+}

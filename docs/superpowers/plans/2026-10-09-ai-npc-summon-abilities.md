@@ -377,16 +377,16 @@ git commit -m "feat(#983): summon expiry, slain/dismiss cleanup, summoner-defeat
 - Create: `tests/npc-summon-coverage.test.mjs`
 - Modify: `module.json`
 
-- [ ] **Step 1: Generate the real-population fixture**, scanning the real compendium for summon/conjure text across the 21 uses / 16 names the spec's own Investigation findings counted, recording `{creature, ability, shape | notOffered, reason}` and confirming that count for real.
-- [ ] **Step 2: Write the ratchet test** (golden-row comparison + monotonic count, #935's pattern).
-- [ ] **Step 3: Run the test suite**
+- [x] **Step 1: Generate the real-population fixture**, scanning the real compendium for summon/conjure text across the 21 uses / 16 names the spec's own Investigation findings counted, recording `{creature, ability, shape | notOffered, reason}` and confirming that count for real.
+- [x] **Step 2: Write the ratchet test** (golden-row comparison + monotonic count, #935's pattern).
+- [x] **Step 3: Run the test suite**
 
 Run: `npx vitest run tests/npc-summon-coverage.test.mjs`
 Expected: PASS
 
-- [ ] **Step 4: Run the `update-architecture-docs` skill** (two new files, `scripts/npc-summon.mjs` and `scripts/npc-summon-parse.mjs` — confirm their import edges are captured)
-- [ ] **Step 5: Bump `module.json`'s version** (minor — check `main`'s current version first)
-- [ ] **Step 6: Commit**
+- [x] **Step 4: Run the `update-architecture-docs` skill** (two new files, `scripts/npc-summon.mjs` and `scripts/npc-summon-parse.mjs` — confirm their import edges are captured)
+- [x] **Step 5: Bump `module.json`'s version** (minor — check `main`'s current version first)
+- [x] **Step 6: Commit**
 
 ```bash
 git add tests/fixtures/npc-summon-audit.json tests/npc-summon-coverage.test.mjs module.json docs/architecture.md
