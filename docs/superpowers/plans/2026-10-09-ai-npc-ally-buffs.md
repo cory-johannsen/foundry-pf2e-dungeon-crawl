@@ -200,7 +200,7 @@ git commit -m "docs(#981): amend #934's plan -- ally-buff vocabulary (placement/
 - Modify: `docs/superpowers/plans/2026-10-09-ai-npc-self-buff-heal-abilities.md`
 - Test: that plan's own `applyAgentDecision` `npcSelf` execution test file
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe('ally-buff execution (#981)', () => {
@@ -223,14 +223,14 @@ describe('ally-buff execution (#981)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run -t "ally-buff execution"`
 Expected: FAIL (not implemented yet)
 
-- [ ] **Step 3: Implement**, reusing #934's own real `executeSelfOrLinkedEffect`-equivalent effect-creation shape (same origin-context merge, same `agentSelfEffect` tag) but targeting each ally in the recomputed affected set instead of the acting actor itself.
+- [x] **Step 3: Implement**, reusing #934's own real `executeSelfOrLinkedEffect`-equivalent effect-creation shape (same origin-context merge, same `agentSelfEffect` tag) but targeting each ally in the recomputed affected set instead of the acting actor itself.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run -t "ally-buff execution"`
 Expected: PASS

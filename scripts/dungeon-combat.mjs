@@ -10614,7 +10614,7 @@ function findFeatItem(actor, itemId) {
  * item's origin roll options), the actor itself as target, and only the
  * action traits that are valid effect traits. #914: tagged agent-created
  * for cleanupAgentSelfEffects. Shared by #934's NPC self-effects. */
-function agentSelfEffectSource(combatant, item, effect) {
+function agentSelfEffectSource(combatant, item, effect, target = combatant) {
   const actor = combatant.actor;
   const tokenUuid = combatant.token?.uuid ?? null;
   const effectTraits = CONFIG.PF2E?.effectTraits ?? {};
@@ -10631,7 +10631,9 @@ function agentSelfEffectSource(combatant, item, effect) {
           spellcasting: null,
           rollOptions: item.getOriginData?.().rollOptions ?? [],
         },
-        target: { actor: actor.uuid, token: tokenUuid },
+        // #981: an ally buff's effect lives on the ally; the acting NPC
+        // stays the origin.
+        target: { actor: target.actor.uuid, token: target.token?.uuid ?? null },
         roll: null,
       },
       traits: { value: traits },
@@ -10711,6 +10713,42 @@ async function applyNpcSelfEffect(combatant, item, descriptor) {
   return { performed: true, text: `gains ${effect.name ?? item.name}`, tone: "success" };
 }
 
+/** #981: an ally-buff npcSelf (allyEffectArea / allyEffectSingle): the linked
+ * effect created on each ally the buff really affects NOW -- the affected set
+ * is recomputed from the live board (never trusted from vocabulary-build
+ * time), an ally that already has the effect is skipped, and one failed
+ * creation doesn't stop the others. The action is spent only when at least
+ * one effect was created (`performed: false` otherwise, nothing spent). The
+ * acting NPC is the origin of every effect, the ally its target; each is
+ * tagged agentSelfEffect for combat-end cleanup (cleanupAgentSelfEffects
+ * scans every combatant). */
+async function applyNpcAllyEffect(combat, combatant, item, descriptor, candidate) {
+  const effect = await fromUuid(descriptor.params.effectUuid);
+  if (typeof effect?.toObject !== "function") return { performed: false };
+  let targets = resolveAllyBuffTargets(combat, combatant, descriptor, item, effect.slug);
+  if (descriptor.family === "allyEffectSingle") targets = targets.filter((t) => t.id === candidate.targetId);
+  if (!targets.length) return { performed: false };
+  const given = [];
+  const failed = [];
+  for (const target of targets) {
+    try {
+      await target.actor.createEmbeddedDocuments("Item", [agentSelfEffectSource(combatant, item, effect, target)]);
+      given.push(target);
+    } catch (err) {
+      failed.push(target);
+      console.error(`#981: applying ${item.name}'s effect to ${target.name ?? target.id} failed:`, err.message);
+    }
+  }
+  if (!given.length) return { performed: false };
+  const names = (list) => list.map((t) => t.name ?? t.actor?.name ?? t.id).join(", ");
+  return {
+    performed: true,
+    text: `gives ${effect.name ?? item.name} to ${names(given)}`,
+    tone: "success",
+    ...(failed.length ? { gmNote: `${item.name}: could not apply ${effect.name ?? "the effect"} to ${names(failed)}.` } : {}),
+  };
+}
+
 /** #934: an npcSelf heal: rolls the ability's own formula (posted to chat)
  * and applies it as healing through the system's own `applyDamage` with a
  * negative amount -- the confirmed-live shape #132's castHealSpellAndApply
@@ -10760,10 +10798,10 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate) {
   if (!descriptor || descriptor.family !== candidate.family) return { performed: false };
   if (descriptor.frequency && !(descriptor.frequency.value > 0)) return { performed: false };
 
-  const result =
-    descriptor.family === "selfHeal"
-      ? await applyNpcSelfHeal(combatant, item, descriptor)
-      : await applyNpcSelfEffect(combatant, item, descriptor);
+  let result;
+  if (descriptor.family === "selfHeal") result = await applyNpcSelfHeal(combatant, item, descriptor);
+  else if (ALLY_BUFF_FAMILIES.has(descriptor.family)) result = await applyNpcAllyEffect(combat, combatant, item, descriptor, candidate);
+  else result = await applyNpcSelfEffect(combatant, item, descriptor);
   if (!result.performed) return result;
 
   try {
