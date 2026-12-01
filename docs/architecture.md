@@ -159,8 +159,13 @@ with `npc-reaction-overrides.mjs` as the reviewed override table and
 `dungeon-combat.mjs` runs the attack-triggered counter-Strikes.
 `check-roll-intercept.mjs` (#1034, pure) wraps the PF2e system's static `Check.roll`
 (idempotent, version-gated, never throws) so an AC-bonus reaction raises the DC before
-the dice; `check-roll-install.mjs` wires it at `ready` on GM clients using
-`dungeon-combat.mjs`'s defensive-reaction gates, with #931's retroactive path as fallback.
+the dice; `check-roll-install.mjs` wires it at `ready` (the AC-bonus intercept on GM clients
+only) using `dungeon-combat.mjs`'s defensive-reaction gates, with #931's retroactive path as
+fallback. #1035 adds a `rerollDecider` (installed on every client, since a player's own save
+rolls there): Cat's Luck, Shift Fate and Distracting Frolic roll the save twice with no card,
+pick the winner using `npc-reactions-saves.mjs`'s pure rules, and create exactly one chat
+message whose flag the active GM's `reaction-intercept.mjs` hook commits; held for at most the
+`reactionHoldTimeoutMs` setting, with #960's after-the-fact path as the fallback.
 `reaction-intercept.mjs` (#963) is the player-flow counterpart: `preCreateChatMessage` turns a
 player Strike's hit into a miss when an AC-bonus reaction applies (committed by the active GM's
 `createChatMessage`), `preCreateItem` cancels a negated condition and a guarded `applyDamage`
@@ -623,6 +628,8 @@ graph LR
   scripts_antagonize_mjs --> scripts_stealth_detection_mjs
   scripts_check_roll_install_mjs --> scripts_check_roll_intercept_mjs
   scripts_check_roll_install_mjs --> scripts_dungeon_combat_mjs
+  scripts_check_roll_install_mjs --> scripts_reaction_intercept_mjs
+  scripts_check_roll_intercept_mjs --> scripts_npc_reactions_saves_mjs
   scripts_combat_rewards_mjs --> scripts_encounter_roster_mjs
   scripts_counteract_mjs --> scripts_npc_reactions_mjs
   scripts_cover_items_mjs --> scripts_prng_mjs

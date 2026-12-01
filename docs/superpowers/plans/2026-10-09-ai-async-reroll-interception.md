@@ -300,20 +300,20 @@ Hooks.once("ready", () => {
 });
 ```
 
-- [ ] **Step 2: Run the `update-architecture-docs` skill**
+- [x] **Step 2: Run the `update-architecture-docs` skill**
 
 Extended exports on `scripts/check-roll-intercept.mjs`; extended `ready`-time registration.
 
-- [ ] **Step 3: Bump `module.json`'s version**
+- [x] **Step 3: Bump `module.json`'s version**
 
 Check `main`'s current version at merge time and apply a minor bump — do not reuse a version number already used by another merged PR.
 
-- [ ] **Step 4: Run the full suite**
+- [x] **Step 4: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions)
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/module.mjs docs/architecture.md module.json
