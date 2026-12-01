@@ -1138,7 +1138,10 @@ export function buildManeuverCandidates({ maneuverVocabulary = [], maneuverPicks
     if (!opponent) continue;
     seen.add(id);
     const label = MANEUVER_DEFS[pick.slug]?.label ?? pick.slug;
-    const summary = pick.rationale ? `${label} vs ${opponent.name} — ${pick.rationale}` : `${label} vs ${opponent.name}`;
+    // #990: payoff of a Devise a Stratagem mark on this opponent.
+    const note = opponent.maneuverNotes?.[pick.slug];
+    const named = note ? `${label} vs ${opponent.name} (${note})` : `${label} vs ${opponent.name}`;
+    const summary = pick.rationale ? `${named} — ${pick.rationale}` : named;
     candidates.push({
       id,
       type: 'maneuver',
@@ -1209,6 +1212,8 @@ export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries =
       itemId: entry.itemId, slug: entry.slug, name: entry.name, cost: entry.cost,
       targetId: entry.targetId, traits: entry.traits ?? [],
       effectSummary: entry.effectSummary ?? null,
+      // #990: Devise a Stratagem's per-mode entries.
+      ...(entry.stratagem ? { baseSlug: entry.baseSlug, stratagem: entry.stratagem } : {}),
     });
   }
   // #947: targeted feats with no selfEffect (Intimidating Strike,
@@ -1248,7 +1253,9 @@ export function buildFeatCandidates({ featVocabulary = [], picks = null, opponen
     if (!match) continue;
     if (pick.itemId !== undefined && pick.itemId !== match.itemId) continue;
     if (pick.kind !== undefined && pick.kind !== match.kind) continue;
-    const id = match.targetId ? `feat:${match.itemId}:${match.targetId}` : `feat:${match.itemId}`;
+    let id = match.targetId ? `feat:${match.itemId}:${match.targetId}` : `feat:${match.itemId}`;
+    // #990: one candidate per (item, target, stratagem).
+    if (match.stratagem) id = `${id}:${match.stratagem}`;
     if (seen.has(id)) continue;
     let label = match.name;
     // #914: a self-effect entry's own effect summary/duration, when known.
@@ -1263,9 +1270,10 @@ export function buildFeatCandidates({ featVocabulary = [], picks = null, opponen
     }
     seen.add(id);
     const candidate = {
-      id, type: 'feat', kind: match.kind, itemId: match.itemId, slug: match.slug, name: match.name,
+      id, type: 'feat', kind: match.kind, itemId: match.itemId, slug: match.baseSlug ?? match.slug, name: match.name,
       targetId: match.targetId, cost: match.cost,
     };
+    if (match.stratagem) candidate.stratagem = match.stratagem;
     if (match.kind === 'selfEffect') candidate.replacesStance = match.replacesStance ?? null;
     if (match.kind === 'targetedAction') candidate.attack = match.attack === true;
     candidate.traits = match.traits ?? [];

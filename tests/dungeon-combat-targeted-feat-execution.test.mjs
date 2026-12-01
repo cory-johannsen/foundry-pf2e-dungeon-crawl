@@ -50,9 +50,10 @@ const huntPrey = () => action({ id: "hp1", slug: "hunt-prey", name: "Hunt Prey",
 const devise = () =>
   action({ id: "ds1", slug: "devise-a-stratagem", name: "Devise a Stratagem", uuid: DEVISE_EFFECT, traits: ["concentrate", "investigator"], frequency: { max: 1, per: "round", value: 1 } });
 
-function setup({ item = huntPrey(), effect = [], targetId = "opp" } = {}) {
+function setup({ item = huntPrey(), effect = [], targetId = "opp", stratagem = null, feats = [] } = {}) {
   const attacker = makeCombatant({ id: "atk", gx: 0, gy: 0, disposition: -1, type: "character", action: [item], effect });
   attacker.actor.getActiveTokens = () => [{}];
+  if (feats.length) attacker.actor.itemTypes.feat = [...(attacker.actor.itemTypes.feat ?? []), ...feats.map((slug) => ({ slug }))];
   // Devise needs a Strike its d20 can replace.
   attacker.actor.system.actions = [
     { type: "strike", ready: true, label: "Rapier", slug: "rapier", item: { slug: "rapier", type: "weapon", system: { range: null, traits: { value: ["finesse"] } } }, variants: [] },
@@ -61,7 +62,7 @@ function setup({ item = huntPrey(), effect = [], targetId = "opp" } = {}) {
   const opponent = makeCombatant({ id: "opp", gx: 3, gy: 0, disposition: 1 });
   const other = makeCombatant({ id: "opp2", gx: 5, gy: 0, disposition: 1 });
   const combat = makeCombat(attacker, [opponent, other], {
-    picks: [{ type: "feat", slug: item.slug, targetId, rationale: "r" }],
+    picks: [{ type: "feat", slug: stratagem ? `${item.slug}:${stratagem}` : item.slug, targetId, rationale: "r" }],
   });
   return { attacker, opponent, other, combat, item };
 }
@@ -164,8 +165,8 @@ describe("applyAgentDecision targetedSelfEffect execution: Hunt Prey (#922)", ()
 
 describe("applyAgentDecision targetedSelfEffect execution: Devise a Stratagem (#922)", () => {
   it("creates the effect bound to the target with the attack stratagem selected on its RollOption", async () => {
-    const { attacker, combat } = setup({ item: devise() });
-    await applyAgentDecision(combat, "atk", "feat:ds1:opp", "r");
+    const { attacker, combat } = setup({ item: devise(), stratagem: "attack" });
+    await applyAgentDecision(combat, "atk", "feat:ds1:opp:attack", "r");
     const [, [source]] = attacker.actor.createEmbeddedDocuments.mock.calls[0];
     expect(source.system.rules[0]).toEqual({ key: "TokenMark", slug: "devise-a-stratagem", uuid: "Scene.s.Token.opp" });
     expect(source.system.rules[1]).toMatchObject({ key: "RollOption", option: "devise-a-stratagem", selection: "attack" });
@@ -176,25 +177,72 @@ describe("applyAgentDecision targetedSelfEffect execution: Devise a Stratagem (#
   });
 
   it("spends its 1/round frequency and reports the rolled d20 to the GM only", async () => {
-    const { combat, item } = setup({ item: devise() });
-    await applyAgentDecision(combat, "atk", "feat:ds1:opp", "r");
+    const { combat, item } = setup({ item: devise(), stratagem: "attack" });
+    await applyAgentDecision(combat, "atk", "feat:ds1:opp:attack", "r");
     expect(item.update).toHaveBeenCalledWith({ "system.frequency.value": 0 });
     expect(turnState(combat).actionsRemaining).toBe(2);
     const contents = globalThis.ChatMessage.create.mock.calls.map(([m]) => m.content);
-    expect(contents.some((c) => c.includes("devises a stratagem against its target"))).toBe(true);
+    expect(contents.some((c) => c.includes("devises an attack stratagem against its target"))).toBe(true);
     expect(contents.some((c) => c.includes('<div data-visibility="gm" class="pf2edc-agent-note">Stratagem d20 = 14</div>'))).toBe(true);
   });
 
   it("spends nothing when the target is no longer in line of sight", async () => {
-    const { attacker, combat } = setup({ item: devise() });
+    const { attacker, combat } = setup({ item: devise(), stratagem: "attack" });
     // A wall appears between the candidate rebuild and execution.
     afterCandidateRebuild(combat, () => {
       combat.scene.walls.contents = [{ move: 20, door: 0, ds: 0, c: [200, 0, 200, 300] }];
     });
-    await applyAgentDecision(combat, "atk", "feat:ds1:opp", "r");
+    await applyAgentDecision(combat, "atk", "feat:ds1:opp:attack", "r");
     expect(globalThis.ChatMessage.create).toHaveBeenCalled();
     expect(attacker.actor.createEmbeddedDocuments).not.toHaveBeenCalled();
     expect(turnState(combat).actionsRemaining).toBe(3);
+  });
+});
+
+describe("applyAgentDecision targetedSelfEffect execution: skill and defensive stratagems (#990)", () => {
+  const selection = (attacker) => attacker.actor.createEmbeddedDocuments.mock.calls[0][1][0].system.rules[1].selection;
+
+  it("writes the picked stratagem into the RollOption selection, not a fixed attack", async () => {
+    const { attacker, combat } = setup({ item: devise(), stratagem: "skill" });
+    await applyAgentDecision(combat, "atk", "feat:ds1:opp:skill", "r");
+    expect(selection(attacker)).toBe("skill");
+    const contents = globalThis.ChatMessage.create.mock.calls.map(([m]) => m.content);
+    expect(contents.some((c) => c.includes("devises a skill stratagem against its target"))).toBe(true);
+  });
+
+  it("defensive needs Defensive Stratagem, checked at execution time too", async () => {
+    const ok = setup({ item: devise(), stratagem: "defensive", feats: ["defensive-stratagem"] });
+    await applyAgentDecision(ok.combat, "atk", "feat:ds1:opp:defensive", "r");
+    expect(selection(ok.attacker)).toBe("defensive");
+
+    // Feat lost between the vocabulary build and execution.
+    const lost = setup({ item: devise(), stratagem: "defensive", feats: ["defensive-stratagem"] });
+    afterCandidateRebuild(lost.combat, () => {
+      lost.attacker.actor.itemTypes.feat = [];
+    });
+    await applyAgentDecision(lost.combat, "atk", "feat:ds1:opp:defensive", "r");
+    expect(lost.attacker.actor.createEmbeddedDocuments).not.toHaveBeenCalled();
+    expect(turnState(lost.combat).actionsRemaining).toBe(3);
+  });
+
+  it("a pick for a stratagem the vocabulary never offered (forged, or defensive without the feat) is dropped", async () => {
+    const { attacker, combat } = setup({ item: devise(), stratagem: "defensive" });
+    await applyAgentDecision(combat, "atk", "feat:ds1:opp:defensive", "r");
+    expect(attacker.actor.createEmbeddedDocuments).not.toHaveBeenCalled();
+    expect(turnState(combat).actionsRemaining).toBe(3);
+  });
+
+  it("records the can't-Strike restriction for skill and defensive, not attack", async () => {
+    const skill = setup({ item: devise(), stratagem: "skill" });
+    skill.attacker.setFlag = vi.fn(async () => {});
+    await applyAgentDecision(skill.combat, "atk", "feat:ds1:opp:skill", "r");
+    expect(skill.attacker.setFlag).toHaveBeenCalledWith("pf2e-dungeon-crawl", "stratagemNoStrike", {
+      targetId: "opp", combatId: skill.combat.id, round: skill.combat.round,
+    });
+    const attack = setup({ item: devise(), stratagem: "attack" });
+    attack.attacker.setFlag = vi.fn(async () => {});
+    await applyAgentDecision(attack.combat, "atk", "feat:ds1:opp:attack", "r");
+    expect(attack.attacker.setFlag).not.toHaveBeenCalledWith("pf2e-dungeon-crawl", "stratagemNoStrike", expect.anything());
   });
 });
 

@@ -122,6 +122,12 @@ import {
   markedTokenUuids,
   findActiveMarkEffects,
   markAnnotation,
+  stratagemPickSlug,
+  stratagemSummary,
+  availableStratagems,
+  stratagemRestriction,
+  dropRestrictedStrikes,
+  stratagemManeuverNotes,
 } from "./targeted-feat-actions.mjs";
 import { parseFeatRequirements } from "./marked-target-requirements.mjs";
 import { rollStrikeDamage } from "./strike-damage.mjs";
@@ -4424,6 +4430,11 @@ const TARGETED_SELF_EFFECT_VOCABULARY_CAP = 12;
  * stratagem can apply to -- the effect's own SubstituteRoll predicate: an
  * agile or finesse weapon, or a ranged one that isn't thrown. Without one
  * the stored d20 can never replace a Strike roll. */
+/** #990: whether `actor` has the feat `slug`. */
+function actorHasFeatSlug(actor, slug) {
+  return (actor?.itemTypes?.feat ?? []).some((f) => f?.slug === slug);
+}
+
 function hasStratagemStrike(actor) {
   return (actor?.system?.actions ?? []).some((a) => {
     if (a.type !== "strike" || a.ready === false) return false;
@@ -4451,9 +4462,13 @@ function hasStratagemStrike(actor) {
  * actor that isn't deafened. A mark that moves on re-use (Hunt Prey, Smite,
  * Size Up) is never offered against the creature it already marks; any
  * other (Devise a Stratagem, Duelist's Challenge) isn't offered while its
- * mark is active. Devise a Stratagem also needs a Strike its d20 can apply
- * to. Returns plain `{itemId, slug, name, cost, targetId, traits,
- * effectSummary}` entries for buildFeatVocabulary. */
+ * mark is active. Devise a Stratagem (#990) is offered once per (target,
+ * stratagem): `attack` needs a Strike its d20 can apply to (the only
+ * stratagem whose rule does), `skill` always, `defensive` the Defensive
+ * Stratagem feat; each entry's `slug` is `devise-a-stratagem:<stratagem>`
+ * (the model picks by slug) with `baseSlug`/`stratagem` alongside. Returns
+ * plain `{itemId, slug, name, cost, targetId, traits, effectSummary}`
+ * entries for buildFeatVocabulary. */
 export async function computeTargetedSelfEffectVocabularyEntries(actor, opponents, actionsRemaining) {
   if (actor?.type !== "character") return [];
   if (typeof actor.getActiveTokens !== "function" || actor.getActiveTokens().length === 0) return [];
@@ -4484,7 +4499,12 @@ export async function computeTargetedSelfEffectVocabularyEntries(actor, opponent
       if (config.needsHearing && actorHasCondition(actor, "deafened")) continue;
       const marked = markedTokenUuids(effects, config.markSlug);
       if (!config.exclusiveMark && marked.length > 0) continue;
-      if (item.slug === "devise-a-stratagem" && !hasStratagemStrike(actor)) continue;
+      const stratagems = config.stratagems
+        ? availableStratagems(config, {
+            hasFeat: (slug) => actorHasFeatSlug(actor, slug),
+            hasStrike: hasStratagemStrike(actor),
+          })
+        : [null];
       const durationLabel = effectDurationLabel(source.system?.duration);
       for (const o of opponents ?? []) {
         if (!o.tokenUuid) continue;
@@ -4492,20 +4512,22 @@ export async function computeTargetedSelfEffectVocabularyEntries(actor, opponent
         if (config.rangeFeet != null && !(o.distanceFeet <= config.rangeFeet)) continue;
         if (config.targetNotMindless && (o.actor?.system?.traits?.value ?? []).includes("mindless")) continue;
         if (config.exclusiveMark && marked.includes(o.tokenUuid)) continue;
-        entries.push({
-          itemId: item.id,
-          slug: item.slug,
-          name: item.name,
-          cost,
-          targetId: o.id,
-          traits: featGatingTraits(item),
-          effectSummary:
-            item.slug === "hunt-prey"
-              ? `mark prey: +bonuses vs ${o.name}`
-              : item.slug === "devise-a-stratagem"
-                ? `d20 replaces next Strike vs ${o.name}`
+        for (const st of stratagems) {
+          entries.push({
+            itemId: item.id,
+            slug: st ? stratagemPickSlug(item.slug, st.value) : item.slug,
+            ...(st ? { baseSlug: item.slug, stratagem: st.value } : {}),
+            name: item.name,
+            cost,
+            targetId: o.id,
+            traits: featGatingTraits(item),
+            effectSummary: st
+              ? stratagemSummary(st.value, o.name)
+              : item.slug === "hunt-prey"
+                ? `mark prey: +bonuses vs ${o.name}`
                 : summarizeMarkEffect(source.system?.rules, config.markSlug, o.name, durationLabel),
-        });
+          });
+        }
       }
     } catch (err) {
       console.warn(`#922: skipping unreadable targeted action ${item?.name ?? item?.id}:`, err.message);
@@ -6558,7 +6580,14 @@ export async function getPendingAgentTurn(combat) {
   // (and so on Strike summaries against it); absent when unmarked.
   const ownEffects = combatant.actor?.itemTypes?.effect ?? [];
   const opponents = rawOpponents.map((c) => {
-    const annotation = markAnnotation(findActiveMarkEffects(ownEffects, c.token?.uuid));
+    const marks = findActiveMarkEffects(ownEffects, c.token?.uuid);
+    const annotation = markAnnotation(marks);
+    // #990: payoff notes for maneuvers against a Devise a Stratagem mark,
+    // from the effect's own current selection.
+    const devised = marks.find((m) => m.slug === "devise-a-stratagem");
+    const maneuverNotes = devised
+      ? stratagemManeuverNotes(devised.stratagem, actorHasFeatSlug(combatant.actor, "athletic-strategist"))
+      : {};
     return {
       id: c.id,
       name: c.name,
@@ -6566,6 +6595,7 @@ export async function getPendingAgentTurn(combat) {
       hp: c.actor?.system?.attributes?.hp?.value ?? null,
       hasLineOfSight: canSee(c),
       ...(annotation ? { markAnnotation: annotation } : {}),
+      ...(Object.keys(maneuverNotes).length ? { maneuverNotes } : {}),
     };
   });
   const allies = rawAllies.map((c) => ({
@@ -7318,7 +7348,7 @@ export async function getPendingAgentTurn(combat) {
     name: combat.combatants.find((c) => c.id === id)?.name ?? id,
   }));
   // #987: a restrictActions outcome narrows the AI's options to its escape save.
-  const candidates = restrictCandidates(buildCandidateList({
+  const candidates = restrictCandidates(dropRestrictedStrikes(buildCandidateList({
     seekTargets,
     opponents,
     readyActions,
@@ -7350,7 +7380,7 @@ export async function getPendingAgentTurn(combat) {
       gridSize,
     ),
     hasRangedOrReach,
-  }), combatant.actor, turnState.actionsRemaining);
+  }), stratagemRestriction(combatant.getFlag?.(MODULE_ID, "stratagemNoStrike"), combat)), combatant.actor, turnState.actionsRemaining);
   return {
     combatId: combat.id,
     combatantId: combatant.id,
@@ -11729,8 +11759,20 @@ async function executeTargetedSelfEffectFeat(combat, combatant, candidate) {
   // canvas -- the effect would be created unbound.
   if (typeof actor.getActiveTokens !== "function" || actor.getActiveTokens().length === 0) return { performed: false };
 
+  // #990: a stratagem pick must be one the config lists, and the feat-gated
+  // one needs its feat NOW (a forged or stale pick must fail, never fall
+  // back to `attack`); the attack stratagem needs a Strike to apply to.
+  let stratagem = null;
+  if (config.stratagems) {
+    stratagem = config.stratagems.find((st) => st.value === candidate.stratagem) ?? null;
+    if (!stratagem) return { performed: false };
+    if (stratagem.requiresFeat && !actorHasFeatSlug(actor, stratagem.requiresFeat)) return { performed: false };
+    if (stratagem.requiresStrike && !hasStratagemStrike(actor)) return { performed: false };
+  }
   let bound = bindTokenMarkEffect(effect.toObject(), config.markSlug, targetTokenUuid);
-  if (bound && config.suboption) {
+  if (bound && stratagem) {
+    bound = selectRollOptionSuboption(bound, config.suboptionOption, stratagem.value);
+  } else if (bound && config.suboption) {
     bound = selectRollOptionSuboption(bound, config.suboption.option, config.suboption.value);
   }
   if (!bound) {
@@ -11797,11 +11839,25 @@ async function executeTargetedSelfEffectFeat(combat, combatant, candidate) {
   // #925: reported on the AI turn card (which replaced this executor's own
   // GM whisper). The Devise a Stratagem d20 is the GM's to know -- GM-only.
   const d20 = created.system?.badge?.value;
+  // #990: the skill and defensive stratagems both end with "You can't
+  // attempt to Strike the target until the start of your next turn" -- the
+  // candidate filter reads this flag each time it builds candidates.
+  if (stratagem && stratagem.value !== "attack") {
+    try {
+      await combatant.setFlag(MODULE_ID, "stratagemNoStrike", {
+        targetId: candidate.targetId,
+        combatId: combat.id,
+        round: combat.round,
+      });
+    } catch (err) {
+      console.warn(`#990: recording the stratagem Strike restriction failed:`, err.message);
+    }
+  }
   const text =
     candidate.slug === "hunt-prey"
       ? "hunts its target as prey"
       : candidate.slug === "devise-a-stratagem"
-        ? "devises a stratagem against its target"
+        ? `devises ${stratagem ? `a${stratagem.value === "attack" ? "n" : ""} ${stratagem.value} ` : "a "}stratagem against its target`
         : "marks its target";
   const gmNote =
     candidate.slug === "devise-a-stratagem" && typeof d20 === "number" ? `Stratagem d20 = ${d20}` : null;

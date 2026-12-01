@@ -10,6 +10,12 @@ import {
   markedTokenUuids,
   findActiveMarkEffects,
   markAnnotation,
+  stratagemPickSlug,
+  stratagemSummary,
+  availableStratagems,
+  stratagemRestriction,
+  dropRestrictedStrikes,
+  stratagemManeuverNotes,
 } from "../scripts/targeted-feat-actions.mjs";
 
 // #922: rule shapes copied from the live compiled compendium (pf2e 8.5.0):
@@ -53,12 +59,18 @@ describe("TARGETED_SELF_EFFECT_ALLOWLIST", () => {
     expect(TARGETED_SELF_EFFECT_ALLOWLIST["hunt-prey"]).toMatchObject({ requiresSight: false, exclusiveMark: true, suboption: null });
   });
 
-  it("Devise a Stratagem: a creature you can see, attack stratagem", () => {
+  it("Devise a Stratagem: a creature you can see, all three stratagems (#990)", () => {
     expect(TARGETED_SELF_EFFECT_ALLOWLIST["devise-a-stratagem"]).toMatchObject({
       requiresSight: true,
       exclusiveMark: false,
-      suboption: { option: "devise-a-stratagem", value: "attack" },
+      suboption: null,
+      suboptionOption: "devise-a-stratagem",
     });
+    expect(TARGETED_SELF_EFFECT_ALLOWLIST["devise-a-stratagem"].stratagems).toEqual([
+      { value: "attack", requiresFeat: null, requiresStrike: true },
+      { value: "skill", requiresFeat: null, requiresStrike: false },
+      { value: "defensive", requiresFeat: "defensive-stratagem", requiresStrike: false },
+    ]);
   });
 });
 
@@ -225,7 +237,7 @@ describe("resolveTargetedSelfEffectConfig (#946)", () => {
   it("keeps #922's explicit configs for Hunt Prey and Devise a Stratagem", () => {
     expect(resolveTargetedSelfEffectConfig(itemFor("hunt-prey"), effectFor("hunt-prey"))).toMatchObject({ markSlug: "hunted-prey", requiresSight: false, exclusiveMark: true });
     expect(resolveTargetedSelfEffectConfig(itemFor("devise-a-stratagem"), effectFor("devise-a-stratagem"))).toMatchObject({
-      markSlug: "devise-a-stratagem", suboption: { option: "devise-a-stratagem", value: "attack" },
+      markSlug: "devise-a-stratagem", suboptionOption: "devise-a-stratagem",
     });
   });
 
@@ -257,5 +269,71 @@ describe("summarizeMarkEffect (#946)", () => {
     expect(summarizeMarkEffect(rulesOf("duelists-challenge"), "duelists-challenge", "Orc")).toBe(
       "mark Orc: +melee-strike-damage vs Orc, -strike-damage vs others",
     );
+  });
+});
+
+describe("Devise a Stratagem helpers (#990)", () => {
+  const config = TARGETED_SELF_EFFECT_ALLOWLIST["devise-a-stratagem"];
+
+  it("pick slugs are per stratagem", () => {
+    expect(stratagemPickSlug("devise-a-stratagem", "skill")).toBe("devise-a-stratagem:skill");
+  });
+
+  it("summaries name the target and the Strike restriction for skill and defensive (RAW)", () => {
+    expect(stratagemSummary("attack", "Orc")).toBe("d20 replaces next Strike vs Orc");
+    expect(stratagemSummary("skill", "Orc")).toContain("can't Strike it until next turn");
+    expect(stratagemSummary("defensive", "Orc")).toContain("can't Strike it until next turn");
+  });
+
+  it("availableStratagems gates attack on a Strike and defensive on the feat", () => {
+    const names = (o) => availableStratagems(config, o).map((s) => s.value);
+    expect(names({ hasFeat: () => true, hasStrike: true })).toEqual(["attack", "skill", "defensive"]);
+    expect(names({ hasFeat: () => false, hasStrike: false })).toEqual(["skill"]);
+    expect(names({ hasFeat: (f) => f === "defensive-stratagem", hasStrike: false })).toEqual(["skill", "defensive"]);
+  });
+
+  it("the restriction is live only in the combat and round it was devised in", () => {
+    const flag = { targetId: "t1", combatId: "c1", round: 2 };
+    expect(stratagemRestriction(flag, { id: "c1", round: 2 })).toEqual(flag);
+    expect(stratagemRestriction(flag, { id: "c1", round: 3 })).toBeNull();
+    expect(stratagemRestriction(flag, { id: "c2", round: 2 })).toBeNull();
+    expect(stratagemRestriction(undefined, { id: "c1", round: 2 })).toBeNull();
+  });
+
+  it("drops only Strike-making candidates against the restricted target", () => {
+    const list = [
+      { id: "s1", type: "strike", targetId: "t1" },
+      { id: "s2", type: "strike", targetId: "t2" },
+      { id: "m1", type: "multiStrike", targetId: "t1" },
+      { id: "f1", type: "feat", kind: "composite", targetId: "t1" },
+      { id: "f2", type: "feat", kind: "targetedAction", attack: true, targetId: "t1" },
+      { id: "f3", type: "feat", kind: "targetedAction", attack: false, targetId: "t1" },
+      { id: "man", type: "maneuver", slug: "trip", targetId: "t1" },
+      { id: "c", type: "cast", targetId: "t1" },
+      { id: "end", type: "endTurn", targetId: null },
+    ];
+    expect(dropRestrictedStrikes(list, { targetId: "t1" }).map((c) => c.id)).toEqual(["s2", "f3", "man", "c", "end"]);
+    expect(dropRestrictedStrikes(list, null)).toBe(list);
+  });
+
+  it("maneuver notes: skill -> Demoralize +1; attack + Athletic Strategist -> Athletics d20; nothing else", () => {
+    expect(stratagemManeuverNotes("skill", true)).toEqual({ demoralize: "+1 Devise a Stratagem" });
+    expect(stratagemManeuverNotes("attack", true)).toEqual({
+      trip: "d20 replaces Athletics", shove: "d20 replaces Athletics", grapple: "d20 replaces Athletics", disarm: "d20 replaces Athletics",
+    });
+    expect(stratagemManeuverNotes("attack", false)).toEqual({});
+    expect(stratagemManeuverNotes("defensive", true)).toEqual({});
+    expect(stratagemManeuverNotes(undefined, true)).toEqual({});
+  });
+
+  it("findActiveMarkEffects reports the chosen stratagem; markAnnotation drops the d20 for non-attack modes", () => {
+    const rules = (sel) => [
+      { key: "TokenMark", slug: "devise-a-stratagem", uuid: "T" },
+      { key: "RollOption", option: "devise-a-stratagem", toggleable: true, suboptions: [{ value: "attack" }], selection: sel },
+    ];
+    const marks = (sel) => findActiveMarkEffects([{ system: { rules: rules(sel), badge: { type: "value", value: 9 } } }], "T");
+    expect(marks("skill")[0]).toMatchObject({ stratagem: "skill", badgeValue: 9 });
+    expect(markAnnotation(marks("skill"))).toBe("marked: devise-a-stratagem, skill stratagem");
+    expect(markAnnotation(marks("attack"))).toBe("marked: devise-a-stratagem, d20 = 9");
   });
 });
