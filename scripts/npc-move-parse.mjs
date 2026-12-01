@@ -25,10 +25,17 @@
  *     Phase Jump's "If they are airborne ... do not fall" (elevation and
  *     falling are not modeled at all, so the clause changes nothing here),
  *     and a recharge sentence ("It can't use Jaunt again for 1d4 rounds").
- * Anything else -- Pounce's hiding clause, charge damage riders, pushes,
- * multi-target Strikes, Requirements/Trigger gates, Leap without a stated
- * distance -- leaves the ability unrecognized (#972 widens the riders).
+ *   #972 adds five riders: a charge clause ("As long as it moved at least
+ *   20 feet, it gains a +2 circumstance bonus to its attack roll" / "the
+ *   Strike's damage increases to 3d8+6 piercing damage"), push on hit,
+ *   Pounce's hiding clause, and Intimidating Display's post-move save.
+ * Anything else -- multi-target Strikes (and so the "the penalty doesn't
+ * increase until after all the attacks" MAP rule, deferred from #972),
+ * extra-damage charges, Requirements/Trigger gates, Leap without a stated
+ * distance -- leaves the ability unrecognized.
  */
+
+import { parseSaveAbility } from "./npc-ability-parse.mjs";
 
 const PRON = "(?:its|their|his|her)";
 // The acting creature's name ("The giant short-faced bear", "Bun the
@@ -121,7 +128,77 @@ const RIDER_TABLE = Object.freeze([
     re: new RegExp(`^(?:${SUBJECT}) can't use [\\w'’ -]+? again for \\d+d\\d+ rounds\\.?$`),
     apply: () => {},
   },
+  {
+    // #972: Boar Charge / Powerful Charge / Lurching Charge. `measure`:
+    // "from its starting position" is the straight-line distance between the
+    // start and end squares; otherwise the length of the path walked.
+    id: "charge",
+    re: /^(?:As long as|If) (?:it|they|he|she|the [\w'’ -]+?) moved at least (\d+) feet(?: (?:away )?(from (?:its|their|his|her) starting position))?, (?:(?:it|they|he|she) gains? a \+(\d+) circumstance bonus to (?:its|their|this) attack roll|the Strike(?:'s|’s) damage (?:increases|is increased) to ([\dd+\-\s]*\d)(?: (?!damage\b)([a-z]+))?(?: damage)?)\.?$/,
+    apply: (plan, match) => {
+      plan.charge = {
+        minFeet: Number(match[1]),
+        measure: match[2] ? "straightLine" : "pathLength",
+        attackBonus: match[3] ? Number(match[3]) : null,
+        damageOverride: match[4] ? { formula: match[4].replace(/\s+/g, ""), type: match[5] ?? null } : null,
+      };
+    },
+  },
+  {
+    // #972: Shield Push, Massive Rush. Both need the Strike to hit (an
+    // "automatic" push has no Athletics check, but still follows a hit).
+    id: "push-on-hit",
+    re: /^If the (?:attack|Strike) hits, (?:the target is pushed|(?:it|they|the [\w'’ -]+?) (automatically )?pushes the target) (\d+) feet\.?$/i,
+    apply: (plan, match) => {
+      plan.pushOnHit = { feet: Number(match[2]), automatic: !!match[1] };
+    },
+  },
+  {
+    // #972: Pounce (griffon, lion, sphinx, ...).
+    id: "pounce-hidden",
+    re: /^If (?:it|they|he|she|the [\w'’ -]+?) (?:began|begins) this action Hidden(?: or Undetected)?, (?:it|they|he|she) remains? hidden until after (?:the attack|the Strike|(?:this|the) ability(?:'s|’s) Strike)\.?$/i,
+    apply: (plan) => {
+      plan.pounceHidden = true;
+    },
+  },
 ]);
+
+const STRIKE_RIDERS = new Set(["charge", "push-on-hit", "pounce-hidden"]);
+
+const POST_MOVE_ADJACENT_SENTENCE =
+  /^If (?:it|they|he|she|the [\w'’ -]+?) ends? (?:that|the|its|this) (?:Stride|move|movement)[\w ]*? adjacent to at least one (?:other )?creature, [^.]*\.?$/;
+const POST_MOVE_SAVE_SENTENCE = /^Each adjacent creature (must succeed at an? @Check\[[^\]]+\][^.]*\.?)$/;
+
+/**
+ * #972: Intimidating Display's group -- "If it ends that Stride adjacent to
+ * at least one other creature, <flavor>." + "Each adjacent creature must
+ * succeed at a @Check[will|dc:21] save or become Frightened 2 (...)." + an
+ * optional "The creature is then temporarily immune to X for 1 minute."
+ * Consumes the adjacency and save sentences plus the immunity sentence when
+ * one follows; the save itself is parsed by #915/#935's parseSaveAbility
+ * (the adjacency becomes a 5-foot reach for its shape check), so the
+ * outcomes, conditions, durations and immunity are exactly the ones every
+ * other save ability gets. Only a fully parsed (`auto`) outcome is accepted.
+ * `{ consumedCount, descriptor }` or null (consuming nothing).
+ */
+function parsePostMoveSaveGroup(item, sentences) {
+  if (sentences.length < 2 || !POST_MOVE_ADJACENT_SENTENCE.test(sentences[0])) return null;
+  const save = POST_MOVE_SAVE_SENTENCE.exec(sentences[1]);
+  if (!save) return null;
+  const withImmunity = sentences.length > 2 && /\bimmune\b/i.test(sentences[2]);
+  const text = `Each creature within 5 feet ${save[1]}${withImmunity ? ` ${sentences[2]}` : ""}`;
+  const descriptor = parseSaveAbility({
+    type: "action",
+    name: item?.name,
+    system: {
+      actionType: { value: "action" },
+      actions: { value: 1 },
+      description: { value: `<p>${text}</p>` },
+      traits: item?.system?.traits ?? { value: [] },
+    },
+  });
+  if (!descriptor || descriptor.mode !== "auto") return null;
+  return { consumedCount: withImmunity ? 3 : 2, descriptor };
+}
 
 const RECHARGE_ROLL = /\[\[\/gmr (\d+d\d+) #Recharge[^\]]*\]\]/;
 
@@ -256,9 +333,14 @@ function parseMovementAbilityUnsafe(item) {
     .replace(/<p>\s*<strong>\s*Frequency\s*<\/strong>[\s\S]*?<\/p>/gi, " ")
     .replace(/<hr\s*\/?>/gi, " ")
     .replace(/<strong>\s*Effect\s*<\/strong>/gi, " ");
-  // Any other enricher (@Damage, @Check, @Template) is an effect this
-  // grammar doesn't model.
-  if (/@(?!UUID\[)\w+\[/.test(html)) return null;
+  // #972: "@Damage[(3d8+6)[piercing]]" in a charge clause reads as "3d8+6
+  // piercing"; any sentence that isn't a recognized rider still fails the
+  // whole ability below.
+  html = html.replace(/@Damage\[\(?([^\[\]()]+)\)?\[(\w+)\]\]/g, "$1 $2");
+  // Any other enricher (@Damage, @Template) is an effect this grammar
+  // doesn't model. @Check is allowed only so the post-move save group
+  // below can hand its sentences to the save parser.
+  if (/@(?!UUID\[|Check\[)\w+\[/.test(html)) return null;
   if (/\[\[(?!\/gmr \d+d\d+ #Recharge)/.test(html)) return null;
   const sentences = splitSentences(plainText(html));
   if (!sentences.length) return null;
@@ -274,15 +356,24 @@ function parseMovementAbilityUnsafe(item) {
   } else {
     const move = parseMoveSentence(sentences[0]);
     if (!move) return null;
-    plan = { kind: "move", ...move, suppressReactions: false };
+    plan = { kind: "move", ...move, suppressReactions: false, charge: null, pushOnHit: null, pounceHidden: false, postMoveSave: null };
   }
 
-  for (const sentence of sentences.slice(1)) {
+  const rest = sentences.slice(1);
+  for (let i = 0; i < rest.length; i += 1) {
+    const sentence = rest[i];
     if (plan.kind === "move") {
       const bonus = BONUS_SENTENCE.exec(sentence);
       if (bonus && !plan.bonusFeet) {
         plan.bonusFeet = Number(bonus.groups.bonus);
         plan.bonusType = bonus.groups.bonusType;
+        continue;
+      }
+      // #972: the post-move save is a multi-sentence group.
+      const group = plan.postMoveSave === null ? parsePostMoveSaveGroup(item, rest.slice(i)) : null;
+      if (group) {
+        plan.postMoveSave = group.descriptor;
+        i += group.consumedCount - 1;
         continue;
       }
     }
@@ -291,11 +382,16 @@ function parseMovementAbilityUnsafe(item) {
       plan.strike = { limbs: conditional.groups.melee ? [] : limbList(conditional.groups.limb), timing: "end" };
       continue;
     }
-    const rider = RIDER_TABLE.find((r) => r.re.test(sentence));
+    let match = null;
+    const rider = RIDER_TABLE.find((r) => (match = r.re.exec(sentence)));
     if (!rider) return null;
     if (rider.id === "recharge" && !rechargeFormula) return null;
-    rider.apply(plan);
+    // Strike riders need a Strike to ride on.
+    if (STRIKE_RIDERS.has(rider.id) && !(plan.kind === "move" && plan.strike)) return null;
+    rider.apply(plan, match);
   }
+  // The post-move save is only executed after a plain move.
+  if (plan.postMoveSave && plan.strike) return null;
   // Teleportation never triggers movement reactions (Player Core,
   // teleportation trait) -- the flag is about the move kind only.
   return baseDescriptor(item, plan, rechargeFormula);
@@ -358,5 +454,18 @@ export function describeNpcMove(plan, { mode = null, feet = null, posture = null
     text += plan.strike.timing === "any" ? `, ${limb}Strike when in reach` : `, then ${limb}Strike`;
   }
   text += plan.suppressReactions ? "; no reactions" : "; can trigger reactions";
+  // #972: what the riders add, so the model can weigh them.
+  const riders = [];
+  if (plan.charge) {
+    const gain = [
+      plan.charge.attackBonus ? `+${plan.charge.attackBonus} to hit` : null,
+      plan.charge.damageOverride ? `damage ${plan.charge.damageOverride.formula}` : null,
+    ].filter(Boolean).join(", ");
+    riders.push(`${gain} if it moves ${plan.charge.minFeet}+ ft`);
+  }
+  if (plan.pushOnHit) riders.push(`pushes the target ${plan.pushOnHit.feet} ft on a hit`);
+  if (plan.pounceHidden) riders.push("stays hidden until the Strike");
+  if (plan.postMoveSave) riders.push(`${plan.postMoveSave.save} DC ${plan.postMoveSave.dc} save for adjacent creatures at the end`);
+  if (riders.length) text += `; ${riders.join("; ")}`;
   return text;
 }

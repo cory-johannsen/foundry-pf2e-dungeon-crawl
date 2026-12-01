@@ -22,6 +22,19 @@
 2. **Intimidating Display's real save-outcome text is the INLINE-outcome shape (#935's own `parseInlineOutcome` grammar — "become Frightened 2 (or Frightened 3 on a critical failure)"), not the degree-BLOCK shape** — confirmed live reading the real item text, which has no `<strong>Success</strong>` etc. blocks at all. `postMoveSave`'s own save-outcome sub-parser (Task 6) is built on the inline shape specifically, not #915's block grammar, and the trailing "temporarily immune... for 1 minute" sentence (confirmed live to live in its OWN separate `<p>`, not inside the save sentence) is parsed as the immunity clause already shared by every other save-ability family in this sequence.
 3. **#932's own parser loop consumes exactly one sentence per rider-table match** (confirmed live reading its real draft code) — `postMoveSave` is this plan's one genuinely MULTI-sentence rider (the adjacency clause, the save sentence, and the immunity sentence together), so Task 2 must change that loop's own shape (greedily trying a multi-sentence rider's own matcher against the REMAINING sentence list, not sentence-by-sentence) rather than simply adding one more entry to a single-sentence table.
 
+## Execution notes (#972, executed against current code)
+
+Deviations from this plan, found when reconciling it with the code:
+
+- **MAP deferred-increase rider deferred.** Every ability carrying it (Flying Fists, Mauling Rush, Double Bite, Claw Storm, ...) is a multi-Strike ability; the real parser has no Strike count, and a multi-target move planner/executor does not exist. The rider is not recognized, so those abilities stay not offered (pinned by a test).
+- **Parser:** real texts differ from the drafted regexes ("their starting position", `@Damage[(3d8+6)[piercing]]`, "they remain hidden", "begins this action", "until after this ability's Strike"); regexes were fitted to the fixture. Strike riders require a Strike clause. `@Check` is let through the enricher guard for the post-move group only.
+- **postMoveSave** reuses #915/#935's `parseSaveAbility` (adjacency becomes a 5-ft reach) instead of a new parser, so outcomes, durations and immunity are the shared ones; only an `auto` outcome is offered. Opponents only.
+- **Charge damage override** is a `damageOverride` extra on the real `rollAndApplyStrikeAtVariant` (a PF2e `DamageRoll` of `(formula)[type]`, doubled on a crit, replacing `strike.damage()`), not a bare `Roll`. Charge distance uses grid squares (`gx/gy`), 5 ft per square.
+- **Push on hit:** "automatically pushes" still needs a hit (Massive Rush's text), so `automatic` is informational.
+- **Pounce:** the detection matrix is `{[sneakerId]: {[hostileId]: state}}` (not `"a:b"` keys); only sneakers (party) are in it, so for NPCs the deferral is effectively inert until NPC stealth exists. The reveal the deferral skips is `revealSneakerAfterAttack`, extracted from `handleStealthBreakMessage`.
+- **Task 7:** no new audit fixture; #932's real-population `npc-move-ability-slice.json` snapshot and its counts were updated (34 -> 61 offered).
+- Not advertised conditionally (reachable charge distance, adjacency at destination, hidden actor): the vocabulary summary lists the riders and the executor reports "charge not met" / "no adjacent creature".
+
 ## Review Focus
 
 - A damage-override charge clause must roll and apply the override formula exactly once per qualifying hit, never double-applying alongside the Strike's own normal damage roll (Investigation finding 1; Task 3's test).
@@ -39,7 +52,7 @@
 **Files:**
 - Modify: `scripts/npc-move-parse.mjs`
 
-- [ ] **Step 1: Extend the `plan` descriptor shape**
+- [x] **Step 1: Extend the `plan` descriptor shape**
 
 In `parseMovementAbility`'s own `plan` object literal, add four new fields alongside the existing `chargeNote`:
 
@@ -50,7 +63,7 @@ In `parseMovementAbility`'s own `plan` object literal, add four new fields along
     pounceHidden: false, // boolean
 ```
 
-- [ ] **Step 2: Add the four rider-table entries**
+- [x] **Step 2: Add the four rider-table entries**
 
 ```js
 // scripts/npc-move-parse.mjs -- append to the real RIDER_TABLE:
@@ -88,7 +101,7 @@ In `parseMovementAbility`'s own `plan` object literal, add four new fields along
 
 Each entry's own `apply(plan, match)` signature gains the `match` array (the existing `RIDER_TABLE.find((r) => r.re.test(sentence))` call site in that plan's `parseMovementAbility` loop must switch to `r.re.exec(sentence)` and pass the result to `apply`, since the existing `noReactions` rider's own `apply(plan)` ignores it and keeps working unchanged with an extra unused argument).
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add scripts/npc-move-parse.mjs
@@ -102,7 +115,7 @@ git commit -m "feat(#972): charge, MAP, push and Pounce riders on the real npc-m
 **Files:**
 - Modify: `scripts/npc-move-parse.mjs`
 
-- [ ] **Step 1: Change the parsing loop to try a multi-sentence rider first**
+- [x] **Step 1: Change the parsing loop to try a multi-sentence rider first**
 
 ```js
 // scripts/npc-move-parse.mjs -- parseMovementAbility, replace the
@@ -130,7 +143,7 @@ git commit -m "feat(#972): charge, MAP, push and Pounce riders on the real npc-m
   }
 ```
 
-- [ ] **Step 2: Implement `parsePostMoveSaveGroup`**, reusing the inline-outcome shape (Investigation finding 2) rather than #915's block grammar:
+- [x] **Step 2: Implement `parsePostMoveSaveGroup`**, reusing the inline-outcome shape (Investigation finding 2) rather than #915's block grammar:
 
 ```js
 // scripts/npc-move-parse.mjs -- new function
@@ -179,7 +192,7 @@ function parsePostMoveSaveGroup(sentences) {
 }
 ```
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add scripts/npc-move-parse.mjs
@@ -198,7 +211,7 @@ git commit -m "feat(#972): multi-sentence postMoveSave parsing on the real npc-m
 - Consumes: the walked path (from `strideByPosture`/`executeNpcMoveWithStrike`, real/plan-only per Task 1's own interface), `rollAndApplyStrikeAtVariant`.
 - Produces: `computeChargeDistance(path, measure, gridDistanceFt)` (pure) → feet moved; `applyChargeBonus(combat, combatant, target, charge, strikeSlug, variantIndex, distanceFeet)` → `{applied: boolean, note: string}`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/npc-move-charge.test.mjs
@@ -233,12 +246,12 @@ describe('applyChargeBonus (#972)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/npc-move-charge.test.mjs`
 Expected: FAIL with "Cannot find module"
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```js
 // scripts/dungeon-combat.mjs -- new, near executeNpcMoveWithStrike
@@ -288,12 +301,12 @@ export async function applyChargeBonus(combat, combatant, target, charge, strike
 
 (Confirm `rollAndApplyStrikeAtVariant`'s own real fifth-argument `modifiers` option exists per #933's own plan's own note on this exact point before finalizing this call — if it hasn't landed yet, add it the same minimal way that plan describes.)
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-move-charge.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/dungeon-combat.mjs tests/npc-move-charge.test.mjs
@@ -312,7 +325,7 @@ git commit -m "feat(#972): charge executor -- attack bonus and damage override, 
 - Consumes: `pushTokenAway` (real, `dungeon-combat.mjs` ~3473), the turn's `mapIncrement`/`setAgentTurnState`.
 - Produces: the deferred-MAP-increase loop for a multi-Strike move; `applyPushOnHit(combat, combatant, target, pushOnHit, outcome, gridDistanceFt)`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/npc-move-map-push.test.mjs
@@ -347,12 +360,12 @@ describe('deferred MAP increase for a multi-Strike move (#972)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/npc-move-map-push.test.mjs`
 Expected: FAIL with "Cannot find module" / not exported
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```js
 // scripts/dungeon-combat.mjs -- new
@@ -364,12 +377,12 @@ export async function applyPushOnHit(combat, combatant, target, pushOnHit, outco
 
 For the deferred-MAP-increase branch, wire it into #932's own `executeNpcMoveWithStrike` (once that plan's amendment lands) the same way #933's own `mapRule`-equivalent bundle executors already roll every Strike at one fixed variant index and advance `mapIncrement` by the real count only once, after the loop — reuse that exact pattern rather than inventing a second one.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-move-map-push.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/dungeon-combat.mjs tests/npc-move-map-push.test.mjs
@@ -388,7 +401,7 @@ git commit -m "feat(#972): MAP-deferred-increase and push-on-hit executors"
 - Consumes: the combat's detection matrix (real, `flags.pf2e-dungeon-crawl.detection`), `handleStealthBreakMessage`/`afterAttack` (real).
 - Produces: `applyPounceHidden(combat, combatant)` → `{wasHidden: boolean}`, called at the START of the move; `clearPounceDeferral(combat, combatant)`, called after the Strike resolves.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/npc-move-pounce.test.mjs
@@ -432,12 +445,12 @@ describe('clearPounceDeferral (#972)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/npc-move-pounce.test.mjs`
 Expected: FAIL with "Cannot find module"
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```js
 // scripts/dungeon-combat.mjs -- new
@@ -472,17 +485,17 @@ export async function clearPounceDeferral(combat, combatant) {
 
 Extend the real `handleStealthBreakMessage` to check `combat.getFlag(MODULE_ID, "stealthBreakDeferred")?.combatantId === sneakerId` and skip the break for exactly that one call (confirm its real current signature/body before finalizing this one-line guard addition).
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-move-pounce.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Run the full suite**
+- [x] **Step 5: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions in the existing stealth-break tests)
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add scripts/dungeon-combat.mjs tests/npc-move-pounce.test.mjs
@@ -501,7 +514,7 @@ git commit -m "feat(#972): Pounce hiding -- defer the stealth break through the 
 - Consumes: the real condition-application/immunity helpers (`applyNpcAbilityCondition`, `getNpcAbilityImmunityUntil`/`setNpcAbilityImmunityUntil`, all real per #915).
 - Produces: `executePostMoveSave(combat, combatant, item, descriptor, finalCell)`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/npc-move-post-save.test.mjs
@@ -527,24 +540,24 @@ describe('executePostMoveSave (#972)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/npc-move-post-save.test.mjs`
 Expected: FAIL with "Cannot find module"
 
-- [ ] **Step 3: Implement**, reusing the real `rollNpcAbilitySave`/`applyNpcAbilityCondition`/immunity-timestamp helpers (#915, confirmed real) against each adjacent combatant, following that same function's own real degree-rolling/condition-application sequence rather than a parallel one.
+- [x] **Step 3: Implement**, reusing the real `rollNpcAbilitySave`/`applyNpcAbilityCondition`/immunity-timestamp helpers (#915, confirmed real) against each adjacent combatant, following that same function's own real degree-rolling/condition-application sequence rather than a parallel one.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-move-post-save.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Run the full suite**
+- [x] **Step 5: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions)
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add scripts/dungeon-combat.mjs tests/npc-move-post-save.test.mjs
@@ -560,16 +573,16 @@ git commit -m "feat(#972): post-move save executor -- adjacency-gated, reusing #
 - Create: `tests/npc-move-rider-coverage.test.mjs`
 - Modify: `module.json`
 
-- [ ] **Step 1: Generate the real-population fixture** by running the amended `parseMovementAbility` against the real compendium's movement-ability population (the same slice #932's own plan already scoped), recording `{creature, ability, offered, riders, reason}` and a counts summary — run for real, not pre-guessed (#935's own discipline).
-- [ ] **Step 2: Write the ratchet test** (golden-row comparison + monotonic offered-count check).
-- [ ] **Step 3: Run the test suite**
+- [x] **Step 1: Generate the real-population fixture** by running the amended `parseMovementAbility` against the real compendium's movement-ability population (the same slice #932's own plan already scoped), recording `{creature, ability, offered, riders, reason}` and a counts summary — run for real, not pre-guessed (#935's own discipline).
+- [x] **Step 2: Write the ratchet test** (golden-row comparison + monotonic offered-count check).
+- [x] **Step 3: Run the test suite**
 
 Run: `npx vitest run tests/npc-move-rider-coverage.test.mjs`
 Expected: PASS
 
-- [ ] **Step 4: Run the `update-architecture-docs` skill** (no new files this plan creates on its own — confirm no import-edge changes are missed in the amended `npc-move-parse.mjs`)
-- [ ] **Step 5: Bump `module.json`'s version** (minor — check `main`'s current version first)
-- [ ] **Step 6: Commit**
+- [x] **Step 4: Run the `update-architecture-docs` skill** (no new files this plan creates on its own — confirm no import-edge changes are missed in the amended `npc-move-parse.mjs`)
+- [x] **Step 5: Bump `module.json`'s version** (minor — check `main`'s current version first)
+- [x] **Step 6: Commit**
 
 ```bash
 git add tests/fixtures/npc-move-rider-audit.json tests/npc-move-rider-coverage.test.mjs module.json docs/architecture.md

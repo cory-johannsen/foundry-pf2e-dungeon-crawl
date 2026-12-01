@@ -155,3 +155,14 @@ describe("handleStealthBreakMessage", () => {
     expect(flags.detection.s1).toEqual({ h1: "observed", h2: "hidden" });
   });
 });
+
+describe("Pounce deferral (#972)", () => {
+  it("skips the break for exactly the deferred sneaker, and still breaks another sneaker's", async () => {
+    const { flags, deps } = setup(matrix());
+    flags.stealthBreakDeferred = { combatantId: "s1" };
+    await handleStealthBreakMessage(msg("actor-s1"), deps);
+    expect(flags.detection.s1).toEqual({ h1: "unnoticed", h2: "observed" });
+    await handleStealthBreakMessage(msg("actor-s2"), deps);
+    expect(flags.detection.s2.h1).toBe("hidden");
+  });
+});
