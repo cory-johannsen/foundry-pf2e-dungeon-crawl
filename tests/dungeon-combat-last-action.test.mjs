@@ -42,4 +42,20 @@ describe("lastAction record (#978)", () => {
     await applyAgentDecision(combat, "npc", "endTurn", "r");
     expect(turnState(combat).lastAction).toEqual({ type: "other", index: 0, strike: null });
   });
+
+  it("a Strike hit is also recorded as the attacker's harm to its target (#992), a miss is not", async () => {
+    const hit = strike("fist", { outcomes: ["success"] });
+    const pc = opponent("pc", 2, 1);
+    const { combat } = setup({ item: ability({ name: "Filler", description: "<p>Flavor.</p>" }), strikes: [hit], opponents: [pc], picks: [] });
+    await applyAgentDecision(combat, "npc", "strike:fist:pc", "r");
+    expect(combat.getFlag("pf2e-dungeon-crawl", "agentFeatureState").harmed).toEqual({ npc: ["pc"] });
+  });
+
+  it("a missed Strike records no harm (#992)", async () => {
+    const miss = strike("fist", { outcomes: ["failure"] });
+    const pc = opponent("pc", 2, 1);
+    const { combat } = setup({ item: ability({ name: "Filler", description: "<p>Flavor.</p>" }), strikes: [miss], opponents: [pc], picks: [] });
+    await applyAgentDecision(combat, "npc", "strike:fist:pc", "r");
+    expect(combat.getFlag("pf2e-dungeon-crawl", "agentFeatureState")).toBeUndefined();
+  });
 });

@@ -1,6 +1,6 @@
 # Feat Requirements That Need Tracked State Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Track the three pieces of per-feature state (previous-action damage type/weapon, an oath-sworn-against target, an active planned course of action) that Hungry Blade, Enforce Oath, and Nothing Personal each require, and wire real predicate evaluation into #946's own still plan-only vocabulary builder — which, read closely, currently computes these predicates but never checks them against any state at all.
 
@@ -43,7 +43,7 @@
 **Interfaces:**
 - Produces: `recordPreviousAction(combat, combatantId, {kind, weaponSlug?, damageTypes?})`, `getPreviousAction(combat, combatantId)` (returns `{kind: "other"}` for a new turn or no record); `setCourseOfAction(combat, combatantId, {active, source})`, `getCourseOfAction(combat, combatantId)`; `recordHarmToAlly(combat, attackerTokenUuid)`, `hasHarmedAlly(combat, tokenUuid)`; `setOathSwornAgainst(combat, combatantId, targetTokenUuid)`, `getOathSwornAgainst(combat, combatantId)`. All stored on `combat.getFlag(MODULE_ID, "agentFeatureState")`, cleared at combat end alongside `agentTurnState`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("previousAction (#992)", () => {
@@ -67,19 +67,19 @@ describe("oathSwornAgainst (#992, Investigation finding 3)", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/agent-feature-state.test.mjs`
 Expected: FAIL (module does not exist)
 
-- [ ] **Step 3: Implement.** Wire `recordHarmToAlly` into the real, confirmed `applyDamage` call sites in `scripts/dungeon-combat.mjs` (every place this module applies damage from one combatant to another) — a one-line addition after a successful application, guarded so it never throws into the damage path itself. Wire `recordPreviousAction` into the end of each Strike-resolution path (`rollAndApplyStrikeAtVariant` and any other confirmed Strike executor), reading the damage types actually dealt from the roll result per #925's descriptor, and reset to `{kind: "other"}` at the start of each combatant's own turn (the same turn-start hook `initAgentTurnState` already runs from).
+- [x] **Step 3: Implement.** Wire `recordHarmToAlly` into the real, confirmed `applyDamage` call sites in `scripts/dungeon-combat.mjs` (every place this module applies damage from one combatant to another) — a one-line addition after a successful application, guarded so it never throws into the damage path itself. Wire `recordPreviousAction` into the end of each Strike-resolution path (`rollAndApplyStrikeAtVariant` and any other confirmed Strike executor), reading the damage types actually dealt from the roll result per #925's descriptor, and reset to `{kind: "other"}` at the start of each combatant's own turn (the same turn-start hook `initAgentTurnState` already runs from).
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/agent-feature-state.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/agent-feature-state.mjs scripts/dungeon-combat.mjs tests/agent-feature-state.test.mjs
@@ -98,7 +98,7 @@ git commit -m "feat(#992): track previousAction, courseOfAction, hasHarmedAlly, 
 **Interfaces:**
 - Produces: `evaluateRequirementPredicates(predicates, actor, opponents, combat, combatantId)` → `boolean`, covering `handFree`/`wielding`/`wearing`/`hasCondition`/`notHasCondition`/`enemyWithin` (ported unchanged from #934's own `evaluateSelfRequirements`) plus `previousActionWasStrike({weaponSlug?, damageType?})`, `courseOfActionActive()`, and `swornOathAgainst({targetTokenUuid})`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("evaluateRequirementPredicates, ported predicates (#992, Review Focus: identical to #934's own)", () => {
@@ -119,19 +119,19 @@ describe("swornOathAgainst (#992, Investigation finding 3, Review Focus)", () =>
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/feat-requirement-predicates.test.mjs`
 Expected: FAIL (module does not exist)
 
-- [ ] **Step 3: Implement**, porting #934's own `evaluateSelfRequirements` body verbatim for the six predicate types it already covers (confirming no behavior drift), then adding the three new/refined ones using Task 1's state readers.
+- [x] **Step 3: Implement**, porting #934's own `evaluateSelfRequirements` body verbatim for the six predicate types it already covers (confirming no behavior drift), then adding the three new/refined ones using Task 1's state readers.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/feat-requirement-predicates.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add docs/superpowers/plans/2026-10-09-ai-npc-self-buff-heal-abilities.md scripts/feat-requirement-predicates.mjs tests/feat-requirement-predicates.test.mjs
@@ -146,7 +146,7 @@ git commit -m "feat(#992): fold #934's and #946's duplicate predicate sets into 
 - Modify: `docs/superpowers/plans/2026-10-09-ai-actor-marked-target-widening.md` (`parseMarkedTargetRequirement`, `computeTargetedSelfEffectVocabularyEntries`)
 - Test: that plan's own parser and vocabulary test files
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("parseMarkedTargetRequirement, weapon/damage refinement (#992, Investigation finding 2)", () => {
@@ -182,19 +182,19 @@ describe("computeTargetedSelfEffectVocabularyEntries actually evaluates predicat
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run -t "weapon/damage refinement"` and `-t "actually evaluates predicates"`
 Expected: FAIL (the refinement isn't captured; the loop never checks predicates at all today)
 
-- [ ] **Step 3: Implement.** Widen the recognizer's `previousActionWasStrike` match to optionally capture a trailing `with your <weapon>` and/or `that dealt <damage type> damage` clause onto the same predicate object; add the two new closed phrases for `courseOfActionActive`/`swornOathAgainst`. In the per-opponent loop, after the existing sight/range checks, add: for every predicate EXCEPT `swornOathAgainst`, call Task 2's `evaluateRequirementPredicates` once per feat (not per opponent, since these don't depend on the opponent); for `swornOathAgainst`, check it per opponent inside the loop (`getOathSwornAgainst(combat, combatant.id) === opponentTokenUuid`), since Enforce Oath's own target IS the oath-sworn creature, not a feat-level gate.
+- [x] **Step 3: Implement.** Widen the recognizer's `previousActionWasStrike` match to optionally capture a trailing `with your <weapon>` and/or `that dealt <damage type> damage` clause onto the same predicate object; add the two new closed phrases for `courseOfActionActive`/`swornOathAgainst`. In the per-opponent loop, after the existing sight/range checks, add: for every predicate EXCEPT `swornOathAgainst`, call Task 2's `evaluateRequirementPredicates` once per feat (not per opponent, since these don't depend on the opponent); for `swornOathAgainst`, check it per opponent inside the loop (`getOathSwornAgainst(combat, combatant.id) === opponentTokenUuid`), since Enforce Oath's own target IS the oath-sworn creature, not a feat-level gate.
 
-- [ ] **Step 4: Run the tests to verify they pass, then the full suite for that plan**
+- [x] **Step 4: Run the tests to verify they pass, then the full suite for that plan**
 
 Run: `npx vitest run tests/dungeon-combat-targeted-feat-vocabulary.test.mjs` (or wherever #946's own tests live) plus the full suite.
 Expected: PASS, including #922's own original Hunt Prey/Devise tests (neither carries a `predicates` entry today, so the new check is a no-op for them).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add docs/superpowers/plans/2026-10-09-ai-actor-marked-target-widening.md
@@ -210,7 +210,7 @@ git commit -m "docs(#992): amend #946's plan -- widen previousActionWasStrike, a
 - Modify: `scripts/dungeon-combat.mjs` (vocabulary/execution wiring)
 - Test: `tests/agent-candidates.test.mjs`, `tests/dungeon-combat-invoke-oath.test.mjs`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("Invoke Oath candidate (#992, Investigation finding 3/4)", () => {
@@ -221,19 +221,19 @@ describe("Invoke Oath candidate (#992, Investigation finding 3/4)", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/dungeon-combat-invoke-oath.test.mjs`
 Expected: FAIL (not implemented yet)
 
-- [ ] **Step 3: Implement**, gating on the actor having ANY feat in a small, reviewed `CHAMPION_OATH_FEATS` set (confirmed real slugs: `vengeful-oath`, `oath-of-the-avenger`, `sacred-wilds-oath`, `kaiju-defense-oath`, and any other oath-granting feat the audit in Task 5 finds) — the set only gates WHO can invoke an oath at all; it does not derive a trait category, consistent with Investigation finding 3.
+- [x] **Step 3: Implement**, gating on the actor having ANY feat in a small, reviewed `CHAMPION_OATH_FEATS` set (confirmed real slugs: `vengeful-oath`, `oath-of-the-avenger`, `sacred-wilds-oath`, `kaiju-defense-oath`, and any other oath-granting feat the audit in Task 5 finds) — the set only gates WHO can invoke an oath at all; it does not derive a trait category, consistent with Investigation finding 3.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/dungeon-combat-invoke-oath.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/agent-candidates.mjs scripts/dungeon-combat.mjs tests/agent-candidates.test.mjs tests/dungeon-combat-invoke-oath.test.mjs
@@ -250,16 +250,16 @@ git commit -m "feat(#992): a zero-cost Invoke Oath opportunity against a creatur
 - Create: `tests/stateful-feat-requirements-coverage.test.mjs`
 - Modify: `module.json`
 
-- [ ] **Step 1: Run the audit** over #946's own `marked`-classified population, classifying each feat's requirement text as (a) already in #946's closed set, (b) now covered by one of this plan's state predicates, or (c) unsupported; confirm the full real list of Champion/archetype oath-granting feats for `CHAMPION_OATH_FEATS` (Task 4) rather than trusting the spec's own four cited examples as exhaustive.
-- [ ] **Step 2: Write the ratchet test** (golden-row comparison + monotonic count, #935's pattern).
-- [ ] **Step 3: Run the test suite**
+- [x] **Step 1: Run the audit** over #946's own `marked`-classified population, classifying each feat's requirement text as (a) already in #946's closed set, (b) now covered by one of this plan's state predicates, or (c) unsupported; confirm the full real list of Champion/archetype oath-granting feats for `CHAMPION_OATH_FEATS` (Task 4) rather than trusting the spec's own four cited examples as exhaustive.
+- [x] **Step 2: Write the ratchet test** (golden-row comparison + monotonic count, #935's pattern).
+- [x] **Step 3: Run the test suite**
 
 Run: `npx vitest run tests/stateful-feat-requirements-coverage.test.mjs`
 Expected: PASS
 
-- [ ] **Step 4: Run the `update-architecture-docs` skill** (new files: `scripts/agent-feature-state.mjs`, `scripts/feat-requirement-predicates.mjs`, `tools/audit-feat-requirements.mjs`)
-- [ ] **Step 5: Bump `module.json`'s version** (minor — check `main`'s current version first)
-- [ ] **Step 6: Commit**
+- [x] **Step 4: Run the `update-architecture-docs` skill** (new files: `scripts/agent-feature-state.mjs`, `scripts/feat-requirement-predicates.mjs`, `tools/audit-feat-requirements.mjs`)
+- [x] **Step 5: Bump `module.json`'s version** (minor — check `main`'s current version first)
+- [x] **Step 6: Commit**
 
 ```bash
 git add tools/audit-feat-requirements.mjs tests/fixtures/stateful-feat-requirements-audit.json tests/stateful-feat-requirements-coverage.test.mjs module.json docs/architecture.md

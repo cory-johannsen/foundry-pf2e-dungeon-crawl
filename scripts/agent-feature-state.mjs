@@ -1,0 +1,187 @@
+/**
+ * #992: the per-feature state a few champion/archetype feats' Requirements
+ * read, recorded by the module itself (closed world: never guessed, never
+ * declared on the AI's behalf).
+ *
+ *  - Previous action (Hungry Blade): NOT stored here -- the turn state's
+ *    `lastAction` (#978) already records the previous Strike's limb/weapon
+ *    slug, target, hit and damage types, fresh every turn.
+ *  - `harmed` (Oath of the Avenger: "When you see a creature harm an
+ *    ally"): which victims a combatant's hits have landed on, so a champion
+ *    may invoke its oath against a creature that really harmed one of its
+ *    allies.
+ *  - `oath`: the creature a combatant invoked an oath against (Enforce
+ *    Oath's "a creature you've sworn an oath against"). The chosen-kind
+ *    oath feats (Oath of the Slayer/Defender) are read from the feat's own
+ *    selection, not recorded.
+ *  - `course`: a planned course of action (Nothing Personal). Its only
+ *    source (Mercenary Motivation) is a 1-minute exploration activity this
+ *    module never performs, so nothing sets it today and the dependent
+ *    feats stay hidden.
+ *
+ * All of it lives on one flag of the Combat document, so it is scoped to
+ * that fight and gone when the combat is deleted.
+ */
+
+const MODULE_ID = "pf2e-dungeon-crawl";
+
+export const FEATURE_STATE_FLAG = "agentFeatureState";
+
+/** Oath feats whose text lets the champion invoke the oath against a
+ * creature it witnessed harm an ally (Oath of the Avenger: "you can invoke
+ * your oath against that creature ... this doesn't require an action"). */
+export const OATH_INVOCATION_FEATS = new Set(["oath-of-the-avenger"]);
+
+/** Oath feats that swear against a kind of creature chosen at daily
+ * preparations (a trait): feat slug -> the key of its rulesSelections. */
+export const OATH_KIND_FEATS = {
+  "oath-of-the-slayer": "oathOfTheSlayer",
+  "oath-of-the-defender": "oathOfTheDefender",
+};
+
+export function emptyFeatureState() {
+  return { harmed: {}, oath: {}, course: {} };
+}
+
+function normalized(state) {
+  return {
+    harmed: { ...(state?.harmed ?? {}) },
+    oath: { ...(state?.oath ?? {}) },
+    course: { ...(state?.course ?? {}) },
+  };
+}
+
+/** `state` with `attackerId`'s hit on `victimId` recorded (once). */
+export function withHarm(state, attackerId, victimId) {
+  const next = normalized(state);
+  if (!attackerId || !victimId) return next;
+  const victims = new Set(next.harmed[attackerId] ?? []);
+  victims.add(victimId);
+  next.harmed[attackerId] = [...victims];
+  return next;
+}
+
+/** Whether `attackerId` has harmed any of `allyIds` (the ids of the
+ * observing combatant's allies). */
+export function hasHarmedAnyOf(state, attackerId, allyIds) {
+  const harmed = state?.harmed?.[attackerId] ?? [];
+  return harmed.some((v) => allyIds.has(v));
+}
+
+export function withOathSwornAgainst(state, combatantId, targetTokenUuid) {
+  const next = normalized(state);
+  if (combatantId && targetTokenUuid) next.oath[combatantId] = targetTokenUuid;
+  return next;
+}
+
+export function getOathSwornAgainst(state, combatantId) {
+  return state?.oath?.[combatantId] ?? null;
+}
+
+export function withCourseOfAction(state, combatantId, { active, source = null }) {
+  const next = normalized(state);
+  if (combatantId) next.course[combatantId] = { active: active === true, source };
+  return next;
+}
+
+/** Never guessed true: false when nothing was ever recorded. */
+export function getCourseOfAction(state, combatantId) {
+  return state?.course?.[combatantId]?.active === true;
+}
+
+function featItems(actor) {
+  return [...(actor?.itemTypes?.feat ?? []), ...(actor?.itemTypes?.action ?? [])];
+}
+
+/** The creature trait the actor chose for an Oath of the Slayer/Defender
+ * (the feat's own ChoiceSet-like RollOption selection), or null. */
+export function chosenOathTraits(actor) {
+  const traits = [];
+  for (const item of featItems(actor)) {
+    const key = OATH_KIND_FEATS[item?.slug];
+    if (!key) continue;
+    const fromFlag = item.flags?.system?.rulesSelections?.[key];
+    const fromRule = (item.system?.rules ?? []).find((r) => r?.key === "RollOption" && r.option === item.slug)?.selection;
+    const trait = [fromFlag, fromRule].find((t) => typeof t === "string" && t);
+    if (trait) traits.push(trait);
+  }
+  return traits;
+}
+
+/** Damage types the actor's own rules add to a weapon's damage via the
+ * `<weaponSlug>-damage` selector (the spectral dagger's spirit damage). */
+export function bonusDamageTypesFor(actor, weaponSlug) {
+  if (!weaponSlug) return [];
+  const selector = `${weaponSlug}-damage`;
+  const types = new Set();
+  for (const item of Array.from(actor?.items ?? featItems(actor))) {
+    for (const rule of item?.system?.rules ?? []) {
+      if (!["FlatModifier", "DamageDice"].includes(rule?.key) || typeof rule.damageType !== "string") continue;
+      const selectors = Array.isArray(rule.selector) ? rule.selector : [rule.selector];
+      if (selectors.includes(selector)) types.add(rule.damageType);
+    }
+  }
+  return [...types];
+}
+
+/**
+ * The context feat-requirement-predicates.mjs evaluates against, for
+ * `combatant` (its `id`, `actor`) with the turn state's `lastAction`.
+ * `allyIds` is the set of the combatant's ally combatant ids. An opponent
+ * is sworn against when: it is the creature the combatant invoked its oath
+ * against; or the actor's Oath of the Slayer/Defender names a trait it has;
+ * or the actor has an invocation oath (Avenger) and the opponent has
+ * harmed one of its allies this fight -- using Enforce Oath against it is
+ * the invocation (see executeTargetedSelfEffectFeat).
+ */
+export function buildFeatureContext({ state, combatant, lastAction, allyIds = new Set() }) {
+  const actor = combatant?.actor;
+  const kinds = chosenOathTraits(actor);
+  const invokes = featItems(actor).some((i) => OATH_INVOCATION_FEATS.has(i?.slug));
+  return {
+    lastAction: lastAction ?? null,
+    bonusDamageTypes: (slug) => bonusDamageTypesFor(actor, slug),
+    courseOfActionActive: getCourseOfAction(state, combatant?.id),
+    isSwornAgainst: (opponent) => {
+      if (!opponent) return false;
+      if (opponent.tokenUuid && getOathSwornAgainst(state, combatant?.id) === opponent.tokenUuid) return true;
+      const opponentTraits = new Set(opponent.actor?.system?.traits?.value ?? []);
+      if (kinds.some((t) => opponentTraits.has(t))) return true;
+      return invokes && opponent.id != null && hasHarmedAnyOf(state, opponent.id, allyIds);
+    },
+  };
+}
+
+export function readFeatureState(combat) {
+  try {
+    return normalized(combat?.getFlag?.(MODULE_ID, FEATURE_STATE_FLAG));
+  } catch {
+    return emptyFeatureState();
+  }
+}
+
+/** Never throws: a recording failure must not block the action executing. */
+async function writeFeatureState(combat, state) {
+  try {
+    await combat.setFlag(MODULE_ID, FEATURE_STATE_FLAG, state);
+  } catch (err) {
+    console.warn("#992: could not record feature state:", err?.message ?? err);
+  }
+}
+
+const HIT_OUTCOMES = new Set(["success", "criticalSuccess"]);
+
+/** Records each Strike hit in `strikeRecords` (`{targetId, outcome}`) as
+ * `attackerId`'s harm to that target. */
+export async function recordStrikeHarm(combat, attackerId, strikeRecords) {
+  const hits = (strikeRecords ?? []).filter((r) => r?.targetId && HIT_OUTCOMES.has(r.outcome));
+  if (!hits.length) return;
+  let state = readFeatureState(combat);
+  for (const hit of hits) state = withHarm(state, attackerId, hit.targetId);
+  await writeFeatureState(combat, state);
+}
+
+/** `combatantId` invoked its oath against `targetTokenUuid`. */
+export async function recordOathInvoked(combat, combatantId, targetTokenUuid) {
+  await writeFeatureState(combat, withOathSwornAgainst(readFeatureState(combat), combatantId, targetTokenUuid));
+}

@@ -19,8 +19,38 @@
 import { parseRequirementClause, renderPlain, splitAbilityBlocks } from "./npc-self-parse.mjs";
 
 /** Character-voice clauses #934's NPC-voice grammar doesn't cover. */
+/** #992: the three requirement clauses that read tracked per-feature state
+ * (agent-feature-state.mjs, evaluated by feat-requirement-predicates.mjs):
+ *  - "Your previous action was a Strike [with your <weapon>] [that dealt
+ *    <type> damage]" (Hungry Blade) -> previousActionWasStrike, the weapon
+ *    slug and damage type captured only when stated.
+ *  - "You have an active course of action planned" (Nothing Personal) ->
+ *    courseOfActionActive.
+ *  - "You can see a creature you've sworn an oath against" (Enforce Oath)
+ *    -> swornOathAgainst. */
+const PREVIOUS_STRIKE_RE =
+  /^your previous action was a strike(?: with (?:your|the) ([a-z][a-z' -]*?))?(?: that dealt ([a-z]+) damage)?$/i;
+const COURSE_RE = /^you have an active course of action planned$/i;
+const OATH_RE = /^you can see a creature you(?:'|’)ve sworn an oath against$/i;
+
+function parseStatefulClause(text) {
+  const previous = PREVIOUS_STRIKE_RE.exec(text);
+  if (previous) {
+    return {
+      type: "previousActionWasStrike",
+      ...(previous[1] ? { weaponSlug: previous[1].trim().toLowerCase().replace(/['’]/g, "").replace(/\s+/g, "-") } : {}),
+      ...(previous[2] ? { damageType: previous[2].toLowerCase() } : {}),
+    };
+  }
+  if (COURSE_RE.test(text)) return { type: "courseOfActionActive" };
+  if (OATH_RE.test(text)) return { type: "swornOathAgainst" };
+  return null;
+}
+
 function parseCharacterClause(clause) {
   const text = String(clause).trim().replace(/\.$/, "");
+  const stateful = parseStatefulClause(text);
+  if (stateful) return stateful;
   if (/^you have (?:a|one|one or more) hands? free$/i.test(text)) return { type: "handFree" };
   if (/^you are wielding a ranged weapon$/i.test(text)) return { type: "wieldingRanged" };
   return parseRequirementClause(text);
@@ -31,8 +61,8 @@ function parseCharacterClause(clause) {
  * has none, `null` when any clause is outside the set (Monastic Archer
  * Stance's "unarmored", Hungry Blade's "previous action was a Strike with
  * your spectral dagger that dealt spirit damage", Enforce Oath's sworn
- * oath, Nothing Personal's planned course of action -- untracked state is
- * #992).
+ * oath, Nothing Personal's planned course of action -- #992 now parses the
+ * last three into tracked-state predicates).
  */
 export function parseFeatRequirements(descriptionHtml) {
   const { requirements } = splitAbilityBlocks(String(descriptionHtml ?? ""));
@@ -48,14 +78,27 @@ export function parseFeatRequirements(descriptionHtml) {
   return predicates;
 }
 
-/** Target-choice wording this module has no state for: a sworn oath
- * (Enforce Oath), a faction allegiance or GM judgment (Hunt the Razer's
- * Pawn), a per-target immunity it doesn't track (Whispers of Weakness's
- * "temporarily immune for 1 day"), a planned course of action (Nothing
- * Personal), or the previous/last action's details (Hungry Blade, Harvest
- * Blood). */
-const UNTRACKED_RE =
-  /\b(?:sworn an oath|agent of|subject to the GM|temporarily immune|course of action|previous action|last action)\b/i;
+/** Target-choice wording this module has no state for: a faction allegiance
+ * or GM judgment (Hunt the Razer's Pawn), a per-target immunity it doesn't
+ * track (Whispers of Weakness's "temporarily immune for 1 day"), the last
+ * action's details (Harvest Blood), and -- unless the Requirements block
+ * parsed into the matching #992 state predicate -- a sworn oath (Enforce
+ * Oath), a planned course of action (Nothing Personal) or the previous
+ * action (Hungry Blade). */
+const ALWAYS_UNTRACKED = "agent of|subject to the GM|temporarily immune|last action";
+const TRACKED_BY_PREDICATE = {
+  swornOathAgainst: "sworn an oath",
+  courseOfActionActive: "course of action",
+  previousActionWasStrike: "previous action",
+};
+
+function untrackedRegexFor(requirements) {
+  const handled = new Set(requirements.map((p) => p.type));
+  const words = Object.entries(TRACKED_BY_PREDICATE)
+    .filter(([type]) => !handled.has(type))
+    .map(([, phrase]) => phrase);
+  return new RegExp(`\\b(?:${[ALWAYS_UNTRACKED, ...words].join("|")})\\b`, "i");
+}
 
 /** "the prior creature loses the designation" (Hunt Prey, Size Up, Nothing
  * Personal), "Your current Smite ends if you use the Smite action again",
@@ -80,12 +123,15 @@ export function parseMarkedTargetRequirement(descriptionHtml) {
   const requirements = parseFeatRequirements(descriptionHtml);
   if (requirements === null) return null;
   const text = renderPlain(String(descriptionHtml ?? ""));
-  if (!text || UNTRACKED_RE.test(text)) return null;
+  if (!text || untrackedRegexFor(requirements).test(text)) return null;
   const seeAndHear = /\bsee and hear\b/i.test(text);
   const needsSight = seeAndHear || /\byou can see\b/i.test(text);
   const detected = /\bsee or hear\b|\baware of\b/i.test(text);
   const range = /\bwithin (\d+) feet\b/i.exec(text);
-  if (!needsSight && !detected && !range) return null;
+  // #992: Hungry Blade names no perception test: its target is the creature
+  // the required previous Strike hit (the predicate itself pins it).
+  const pinnedByStrike = requirements.some((p) => p.type === "previousActionWasStrike");
+  if (!needsSight && !detected && !range && !pinnedByStrike) return null;
   return {
     requirements,
     needsSight,

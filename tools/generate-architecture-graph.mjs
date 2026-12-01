@@ -111,6 +111,8 @@ const GROUPS = [
         "scripts/feat-effect-choices.mjs",
         "scripts/targeted-feat-actions.mjs",
         "scripts/marked-target-requirements.mjs",
+        "scripts/feat-requirement-predicates.mjs",
+        "scripts/agent-feature-state.mjs",
         "scripts/feat-action-shapes.mjs",
         "scripts/feat-action-overrides.mjs",
         "scripts/antagonize.mjs",

@@ -1,0 +1,82 @@
+/**
+ * #992: evaluation of the three Requirements predicates that read tracked
+ * per-feature state rather than the actor's sheet (marked-target-
+ * requirements.mjs parses them; the stateless ones -- handFree, wielding,
+ * hasCondition ... -- stay in dungeon-combat.mjs's npcSelfRequirementHolds).
+ * Pure: everything it reads arrives in `ctx` (built by agent-feature-
+ * state.mjs's buildFeatureContext). Closed-world: no context, or any state
+ * that was never recorded, is false -- nothing is guessed.
+ *
+ * ctx: `{ lastAction, bonusDamageTypes(weaponSlug) -> string[],
+ * courseOfActionActive, isSwornAgainst(opponent) -> boolean }`.
+ */
+
+export const STATEFUL_PREDICATE_TYPES = new Set(["previousActionWasStrike", "courseOfActionActive", "swornOathAgainst"]);
+
+const STRIKE_ACTION_TYPES = new Set(["strike", "multiStrike", "npcStrike"]);
+
+const slugOf = (value) =>
+  String(value ?? "")
+    .toLowerCase()
+    .replace(/['’]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+/**
+ * "Your previous action was a Strike [with your <weapon>] [that dealt <type>
+ * damage]": the turn's `lastAction` (agent-candidates.mjs recordLastAction,
+ * fresh each turn) must be a Strike; a stated weapon must be the Strike's
+ * own (by slug); a stated damage type needs the Strike to have hit and
+ * dealt it -- the weapon's own damage types plus any damage the actor's
+ * rules add to that weapon's `<slug>-damage` selector (the spectral
+ * dagger's spirit damage lives there, not on the weapon). Both qualifiers
+ * are required when both are stated. With an `opponent`, it must be the
+ * creature that Strike targeted (Hungry Blade's mark goes on "the target of
+ * the required Strike").
+ */
+function previousStrikeHolds(predicate, ctx, opponent) {
+  const last = ctx?.lastAction;
+  const strike = last?.strike;
+  if (!strike || !STRIKE_ACTION_TYPES.has(last.type)) return false;
+  if (predicate.weaponSlug && slugOf(strike.limb) !== predicate.weaponSlug) return false;
+  if (predicate.damageType) {
+    if (!strike.dealtDamage) return false;
+    const types = new Set([...(strike.damageTypes ?? []), ...(ctx.bonusDamageTypes?.(predicate.weaponSlug) ?? [])]);
+    if (!types.has(predicate.damageType)) return false;
+  }
+  if (opponent && strike.targetId !== opponent.id) return false;
+  return true;
+}
+
+/** One stateful predicate. `opponent` (`{id, tokenUuid, actor}`) is the
+ * candidate target for the per-target check; without it the predicate's
+ * feat-level part is checked and a target-dependent clause (a sworn oath)
+ * passes through to the per-target check. */
+export function statefulPredicateHolds(predicate, ctx, opponent = null) {
+  if (!ctx) return false;
+  try {
+    switch (predicate?.type) {
+      case "previousActionWasStrike":
+        return previousStrikeHolds(predicate, ctx, opponent);
+      case "courseOfActionActive":
+        return ctx.courseOfActionActive === true;
+      case "swornOathAgainst":
+        return opponent ? ctx.isSwornAgainst?.(opponent) === true : true;
+      default:
+        return false;
+    }
+  } catch {
+    return false;
+  }
+}
+
+/** Every requirement holds: stateful ones through `statefulPredicateHolds`,
+ * the rest through `baseHolds` (npcSelfRequirementHolds). With an
+ * `opponent` only the stateful, target-dependent check is made (the feat-
+ * level stateless pass already ran once for the feat). */
+export function featRequirementsHold(requirements, ctx, baseHolds, opponent = null) {
+  return (requirements ?? []).every((p) => {
+    if (STATEFUL_PREDICATE_TYPES.has(p.type)) return statefulPredicateHolds(p, ctx, opponent);
+    return opponent ? true : baseHolds(p);
+  });
+}

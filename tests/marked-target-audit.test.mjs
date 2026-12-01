@@ -25,13 +25,13 @@ const EXPECTED = {
   "duelists-challenge": ["marked", "targeted"],
   "size-up": ["marked", "targeted"],
   "harsh-judgement": ["unsupported", "excluded", "toggleable RollOption (#1046)"],
-  "nothing-personal": ["unsupported", "excluded", "toggleable RollOption (#1046); planned course of action (#992)"],
+  "nothing-personal": ["unsupported", "excluded", "toggleable RollOption (#1046); its #992 course-of-action predicate parses but nothing records a plan"],
   "whispers-of-weakness": ["marked", "excluded", "cursebound; per-target 1-day immunity untracked"],
-  "hungry-blade": ["marked", "excluded", "previous-Strike damage-type requirement (#992)"],
-  "enforce-oath": ["marked", "excluded", "sworn-oath requirement (#992)"],
-  "harvest-blood": ["marked", "excluded", "last-action Strike requirement (#992)"],
-  "hunt-the-razers-pawn": ["marked", "excluded", "agent-of-Treerazer judgment (#992)"],
-  "unfazed-assessment": ["unsupported", "excluded", "ChoiceSet (#991)"],
+  "hungry-blade": ["marked", "targeted"], // #992: previous-Strike weapon + damage type, from the turn's lastAction
+  "enforce-oath": ["marked", "targeted"], // #992: sworn oath (invoked, or the Slayer/Defender kind)
+  "harvest-blood": ["marked", "excluded", "last-action Strike requirement (melee, bleed-immunity) not yet a predicate"],
+  "hunt-the-razers-pawn": ["marked", "excluded", "agent-of-Treerazer judgment (GM call, never trackable)"],
+  "unfazed-assessment": ["unsupported", "targeted"], // #991: its bonus ChoiceSet is filled from the Perception check degree
   "come-and-get-me": ["unsupported", "excluded", "GrantItem (#991)"],
   "divine-weapon": ["unsupported", "excluded", "ChoiceSet (#991)"],
   "hunt-runelord": ["unsupported", "excluded", "ChoiceSet (#991)"],
@@ -73,10 +73,27 @@ describe("#946 marked-target population audit (pf2e 8.5.0)", () => {
     }
   });
 
-  it("offers 5 as targeted marks and 2 as plain self-effects; every excluded item names its reason", () => {
+  it("offers 8 as targeted marks and 2 as plain self-effects; every excluded item names its reason", () => {
     const routes = Object.values(EXPECTED);
-    expect(routes.filter((r) => r[1] === "targeted")).toHaveLength(5);
+    expect(routes.filter((r) => r[1] === "targeted")).toHaveLength(8);
     expect(routes.filter((r) => r[1] === "selfEffect")).toHaveLength(2);
     for (const r of routes.filter((x) => x[1] === "excluded")) expect(r[2]).toBeTruthy();
+  });
+});
+
+describe("#992 Requirements audit (tools/audit-feat-requirements.mjs)", () => {
+  it("classifies the population's Requirements: stateless, tracked state, unsupported", async () => {
+    const { classifyRequirements } = await import("../tools/audit-feat-requirements.mjs");
+    const kinds = Object.fromEntries(classifyRequirements(POPULATION).filter((r) => r.kind !== "none").map((r) => [r.slug, r.kind]));
+    expect(kinds).toEqual({
+      "hungry-blade": "tracked",
+      "enforce-oath": "tracked",
+      "nothing-personal": "tracked",
+      "spell-parry": "stateless",
+      "point-blank-stance": "stateless",
+      "monastic-archer-stance": "unsupported",
+      "intensified-element-stance": "unsupported",
+      "harvest-blood": "unsupported", // lastAction hit + piercing/slashing + melee + bleed immunity: trackable later
+    });
   });
 });
