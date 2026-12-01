@@ -20,11 +20,14 @@ const reaction = (name) => ({ type: "action", name, system: { actionType: { valu
 describe("REACTION_DEFS", () => {
   it("covers the first-slice reactions, each with triggers, a kind, a priority and a policy", () => {
     expect(REACTION_DEFS.map((d) => d.id).sort()).toEqual(
-      ["ghost-dodge", "reactive-strike", "shield-block", "swat-projectile", "twisting-tail", "wing-deflection", "wing-rebuff"].sort(),
+      [
+        "dying-strike", "ferocity", "ghost-dodge", "reactive-strike", "self-destruct", "shield-block",
+        "swat-projectile", "twisting-tail", "wing-deflection", "wing-rebuff",
+      ].sort(),
     );
     for (const def of REACTION_DEFS) {
       expect(def.triggers.length).toBeGreaterThan(0);
-      expect(["strike", "acBonus", "damageReduction"]).toContain(def.kind);
+      expect(["strike", "acBonus", "damageReduction", "cancelDefeat", "dyingStrike", "delayedBlast"]).toContain(def.kind);
       expect(typeof def.priority).toBe("number");
       expect(typeof def.policy).toBe("function");
     }
@@ -46,6 +49,14 @@ describe("REACTION_DEFS", () => {
     expect(ids("move").sort()).toEqual(["reactive-strike", "twisting-tail", "wing-rebuff"]);
   });
 
+  it("the #959 death reactions answer only reducedToZero (#959)", () => {
+    const ids = REACTION_DEFS.filter((d) => d.triggers.includes("reducedToZero")).map((d) => d.id);
+    expect(ids.sort()).toEqual(["dying-strike", "ferocity", "self-destruct"]);
+    expect(reactionDefById("ferocity").match.test("Mortic Ferocity")).toBe(true);
+    expect(reactionDefById("dying-strike").match.test("Death Slam")).toBe(true);
+    expect(reactionDefById("self-destruct").match.test("Self-Destruct")).toBe(true);
+  });
+
   it("twisting-tail uses the item's own roll option, a tail Strike, and disrupts on a hit", () => {
     const def = reactionDefById("twisting-tail");
     expect(def).toMatchObject({ limb: "tail", rollOption: "twisting-tail", penalty: -2, disrupts: "hit" });
@@ -59,7 +70,7 @@ describe("reactionItemsFor", () => {
       items: [
         reaction("Attack of Opportunity (Tail Only)"),
         reaction("Shield Block"),
-        reaction("Ferocity"),
+        reaction("Rage"),
         { type: "action", name: "Twisting Tail", system: { actionType: { value: "action" } } },
       ],
     };

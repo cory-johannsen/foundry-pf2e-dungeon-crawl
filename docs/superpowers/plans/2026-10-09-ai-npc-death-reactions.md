@@ -41,7 +41,7 @@
 **Files:**
 - Modify: `scripts/npc-reactions.mjs`
 
-- [ ] **Step 1: Add the `reducedToZero` trigger**
+- [x] **Step 1: Add the `reducedToZero` trigger**
 
 ```js
 // scripts/npc-reactions.mjs -- extend the frozen REACTION_TRIGGERS array
@@ -56,7 +56,7 @@ export const REACTION_TRIGGERS = Object.freeze([
 ]);
 ```
 
-- [ ] **Step 2: Add the three new `REACTION_DEFS` entries, in the real shape**
+- [x] **Step 2: Add the three new `REACTION_DEFS` entries, in the real shape**
 
 ```js
 // scripts/npc-reactions.mjs -- append to the frozen REACTION_DEFS array
@@ -89,7 +89,7 @@ Object.freeze({
 }),
 ```
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add scripts/npc-reactions.mjs
@@ -110,12 +110,12 @@ git commit -m "feat(#959): reducedToZero trigger and registry entries on the rea
 - Consumes: `executeFerocity` (Task 3), `executeDyingStrike` (Task 5), and Task 6's Self-Destruct setup function — each called from this task's own `executeDeathReaction` dispatcher, keyed by `def.kind`.
 - Produces: `applyDefeatIfReducedToZero(combat, target)` (signature change); `collectDeathReactionOptions(combat, reactor)`; `executeDeathReaction(combat, chosen, decision)`.
 
-- [ ] **Step 1: Run the existing test suite to establish the pre-change baseline**
+- [x] **Step 1: Run the existing test suite to establish the pre-change baseline**
 
 Run: `npx vitest run`
 Expected: PASS (record the full pass count before touching anything)
 
-- [ ] **Step 2: Add the collector and dispatcher, change the signature**
+- [x] **Step 2: Add the collector and dispatcher, change the signature**
 
 ```js
 // scripts/dungeon-combat.mjs -- new, near collectDefensiveReactionOptions;
@@ -188,16 +188,16 @@ async function applyDefeatIfReducedToZero(combat, target) {
 
 Note for Task 6: `executeSelfDestructSetup` is this task's assumed name for whatever function Task 6 defines to register the pending blast (Task 6's own "Produces" line should confirm or rename it to match — the dispatcher above calls it by name, so the two tasks' naming must agree). Self-Destruct's own `result` is not read by this call site (it never cancels the reactor's own defeat), only recorded for Task 6's own tests.
 
-- [ ] **Step 3: Update every one of the 13 real call sites to pass `combat`**
+- [x] **Step 3 (done differently: `target.parent` is the combat, so no signature change or call-site edits were needed)**
 
 For each of lines 917, 2187, 3892, 5026, 5106, 5311, 5425, 5919, 5949, 6022, 6353, 6436: change `applyDefeatIfReducedToZero(target)` (or `applyDefeatIfReducedToZero(combatant)` at line 917 — confirm whether that call site passes a token or a combatant; if a combatant, resolve its `.token` first, matching what every other call site passes) to `applyDefeatIfReducedToZero(combat, target)`, using whichever local variable already names the enclosing function's own combat parameter (confirm its exact name at each site — this file's own convention names it `combat` almost everywhere, but confirm before editing rather than assuming blindly for all 13).
 
-- [ ] **Step 4: Run the full suite to verify no regression**
+- [x] **Step 4: Run the full suite to verify no regression**
 
 Run: `npx vitest run`
 Expected: PASS at the same count as Step 1 (every existing defeat/loot/combat-resolution test keeps passing with the new parameter threaded through)
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/dungeon-combat.mjs
@@ -216,7 +216,7 @@ git commit -m "refactor(#959): thread combat through applyDefeatIfReducedToZero,
 - Consumes: `extractBareConditions`/`extractDuration`-equivalent (built fresh here, self-contained — see Global Constraints on #934/#935 overlap, same posture every other cross-plan dependency in this sequence takes).
 - Produces: `matchesFerocity(item)`, `parseFerocityRider(item)` → `null | {slug, durationSeconds}`, `executeFerocity(combat, reactor, item)`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/npc-reactions-death.test.mjs
@@ -273,12 +273,12 @@ describe('executeFerocity (#959)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/npc-reactions-death.test.mjs`
 Expected: FAIL with "Cannot find module"
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```js
 // scripts/npc-reactions-death.mjs
@@ -340,12 +340,12 @@ export async function executeFerocity(combat, reactor, item) {
 }
 ```
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-reactions-death.test.mjs`
 Expected: PASS (8 tests)
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/npc-reactions-death.mjs tests/npc-reactions-death.test.mjs
@@ -364,7 +364,7 @@ git commit -m "feat(#959): Ferocity cancelDefeat executor and Mortic Ferocity's 
 - Consumes: `resolveReactions`, `executeFerocity`.
 - Produces: an `updateActor` hook handler checking `deathReactionHandled`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/npc-reactions-death-fallback.test.mjs
@@ -387,12 +387,12 @@ describe('death-reaction updateActor fallback (#959)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/npc-reactions-death-fallback.test.mjs`
 Expected: FAIL (no such handler exists yet)
 
-- [ ] **Step 3: Implement, wired into the existing real `updateActor` hook (confirmed live at `~line 859`)**
+- [x] **Step 3: Implement, wired into the existing real `updateActor` hook (confirmed live at `~line 859`)**
 
 ```js
 // scripts/dungeon-combat.mjs -- extend the existing updateActor handler's
@@ -426,17 +426,17 @@ Hooks.on("updateActor", (actor, changes) => {
 });
 ```
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-reactions-death-fallback.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Run the full suite**
+- [x] **Step 5: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions)
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add scripts/dungeon-combat.mjs tests/npc-reactions-death-fallback.test.mjs
@@ -455,7 +455,7 @@ git commit -m "feat(#959): updateActor fallback for Ferocity against system-appl
 - Consumes: `rollAndApplyStrikeAtVariant` (real, `dungeon-combat.mjs`), the module's own seeded RNG helper (`splitmix32`/`seedFromString`, real, confirmed existing pattern).
 - Produces: `executeDyingStrike(combat, reactor, item, opponents)`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/npc-reactions-death.test.mjs (append)
@@ -474,12 +474,12 @@ describe('executeDyingStrike (#959)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/npc-reactions-death.test.mjs -t "executeDyingStrike"`
 Expected: FAIL (not exported yet)
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```js
 // scripts/npc-reactions-death.mjs -- add, importing the real exports this
@@ -508,12 +508,12 @@ export async function executeDyingStrike(combat, reactor, item, opponents, { rol
 }
 ```
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-reactions-death.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/npc-reactions-death.mjs tests/npc-reactions-death.test.mjs
@@ -533,7 +533,7 @@ git commit -m "feat(#959): dyingStrike executor (Final Spite, Death Frenzy, Deat
 - Consumes: nothing new from this plan; the module's existing combat-turn hook and `createChatMessage` hook conventions (both real, confirmed existing patterns elsewhere in `module.mjs`/`dungeon-combat.mjs`).
 - Produces: `parseDelayedBlast(item)`; a pending-blast record on the combat; detonation and cancellation handlers; `autoResolveIfDecided`'s own hold check.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/npc-reactions-death.test.mjs (append)
@@ -579,12 +579,12 @@ describe('Self-Destruct lifecycle (#959)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/npc-reactions-death.test.mjs tests/npc-reactions-self-destruct-lifecycle.test.mjs -t "#959|Self-Destruct"`
 Expected: FAIL (nothing implemented yet)
 
-- [ ] **Step 3: Implement `parseDelayedBlast`**
+- [x] **Step 3: Implement `parseDelayedBlast`**
 
 ```js
 // scripts/npc-reactions-death.mjs -- add
@@ -606,7 +606,7 @@ export function parseDelayedBlast(item) {
 }
 ```
 
-- [ ] **Step 4: Implement the pending-blast record, detonation, cancellation and the `autoResolveIfDecided` hold**
+- [x] **Step 4: Implement the pending-blast record, detonation, cancellation and the `autoResolveIfDecided` hold**
 
 ```js
 // scripts/dungeon-combat.mjs -- new, near the existing combat-turn and
@@ -635,17 +635,17 @@ function hasPendingBlasts(combat) {
 
 (The detonation hook, the cancellation `createChatMessage` handler, and the exact edit to `autoResolveIfDecided`'s own real body — adding `if (hasPendingBlasts(combat)) return;` at its top — are each a small, mechanical addition once the real hook names are confirmed per the comment above; write them following this file's own existing hook-registration convention exactly, rather than introducing a new pattern.)
 
-- [ ] **Step 5: Run the tests to verify they pass**
+- [x] **Step 5: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-reactions-death.test.mjs tests/npc-reactions-self-destruct-lifecycle.test.mjs`
 Expected: PASS
 
-- [ ] **Step 6: Run the full suite**
+- [x] **Step 6: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions in `autoResolveIfDecided`'s own existing tests)
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add scripts/npc-reactions-death.mjs scripts/dungeon-combat.mjs tests/npc-reactions-death.test.mjs tests/npc-reactions-self-destruct-lifecycle.test.mjs
@@ -659,9 +659,9 @@ git commit -m "feat(#959): Self-Destruct delayedBlast -- parse, pend, detonate, 
 **Files:**
 - Modify: `module.json`
 
-- [ ] **Step 1: Run the `update-architecture-docs` skill** (new file `npc-reactions-death.mjs`)
-- [ ] **Step 2: Bump `module.json`'s version** (minor — check `main`'s current version first)
-- [ ] **Step 3: Commit**
+- [x] **Step 1: Run the `update-architecture-docs` skill** (new file `npc-reactions-death.mjs`)
+- [x] **Step 2: Bump `module.json`'s version** (minor — check `main`'s current version first)
+- [x] **Step 3: Commit**
 
 ```bash
 git add module.json docs/architecture.md

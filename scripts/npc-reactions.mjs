@@ -43,7 +43,8 @@ export const REACTION_DECISION_TIMEOUT_MS = 5000;
  *  - `rangedAttack`: a creature made a ranged Strike.
  *  - `manual`: the GM's "Reactive Strike Check" context-menu button.
  *  - `targetedByAttack`: an attack roll against the reactor resolved.
- *  - `damageIncoming`: a Strike's damage is about to be applied to it. */
+ *  - `damageIncoming`: a Strike's damage is about to be applied to it.
+ *  - `reducedToZero`: the reactor itself was just reduced to 0 HP (#959). */
 export const REACTION_TRIGGERS = Object.freeze([
   "move",
   "strideEnd",
@@ -51,6 +52,7 @@ export const REACTION_TRIGGERS = Object.freeze([
   "manual",
   "targetedByAttack",
   "damageIncoming",
+  "reducedToZero",
 ]);
 
 const always = () => true;
@@ -138,6 +140,36 @@ export const REACTION_DEFS = Object.freeze([
     requiresPhysicalRanged: true,
     priority: 10,
     policy: (ctx) => acBonusTurnsHitToMiss(ctx, 4),
+  }),
+  // #959: death-triggered reactions (the reactor itself dropped to 0 HP).
+  // Always automatic: Ferocity/Self-Destruct are imperative in the text and
+  // a free Strike before certain defeat has no downside to weigh.
+  Object.freeze({
+    id: "ferocity",
+    label: "Ferocity",
+    match: /\bFerocity\b/i,
+    triggers: ["reducedToZero"],
+    kind: "cancelDefeat",
+    priority: 10,
+    policy: always,
+  }),
+  Object.freeze({
+    id: "dying-strike",
+    label: "Dying Strike",
+    match: /^(Final Spite|Death Frenzy|Death Slam)\b/i,
+    triggers: ["reducedToZero"],
+    kind: "dyingStrike",
+    priority: 5,
+    policy: always,
+  }),
+  Object.freeze({
+    id: "self-destruct",
+    label: "Self-Destruct",
+    match: /^Self-Destruct\b/i,
+    triggers: ["reducedToZero"],
+    kind: "delayedBlast",
+    priority: 1,
+    policy: always,
   }),
 ]);
 

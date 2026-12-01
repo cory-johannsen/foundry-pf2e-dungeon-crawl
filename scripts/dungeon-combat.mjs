@@ -135,6 +135,18 @@ import {
   degreeOfSuccess,
 } from "./npc-reactions.mjs";
 import {
+  ferocityOffered,
+  parseFerocityRider,
+  dyingStrikeLimb,
+  dyingStrikeIsRandom,
+  parseDelayedBlast,
+  squareRect,
+  inEmanation,
+  isAdjacent,
+  isCancelCheck,
+} from "./npc-reactions-death.mjs";
+import { splitmix32, seedFromString } from "./prng.mjs";
+import {
   DETECTION,
   applySeekOutcome,
   avoidingNoticeActorIds,
@@ -1084,6 +1096,8 @@ async function autoResolveIfDecided(combat) {
   if (resolvingCombatIds.has(combat.id)) return null;
   const { hostilesDefeated, partyDefeated } = combatSideStatus(combat);
   if (!hostilesDefeated && !partyDefeated) return null;
+  // #959: a pending Self-Destruct blast must detonate (or be cancelled) first.
+  if (hasPendingBlasts(combat)) return null;
   resolvingCombatIds.add(combat.id);
   try {
     const outcome = hostilesDefeated ? "victory" : "defeat";
@@ -1138,7 +1152,7 @@ export function maybeResolveCombatForCondition(item) {
  * so two GM clients both acting would undo each other. Characters are
  * skipped (their dying handling already exists).
  */
-export async function autoDefeatZeroHpNpcs(actor) {
+export async function autoDefeatZeroHpNpcs(actor, changes = null) {
   if (!game.users?.activeGM?.isSelf) return;
   if (!actor || actor.type === "character") return;
   if ((actor.system?.attributes?.hp?.value ?? 1) > 0) return;
@@ -1149,8 +1163,15 @@ export async function autoDefeatZeroHpNpcs(actor) {
   for (const combat of combats) {
     for (const combatant of combat.combatants) {
       if (combatant.actorId !== actor.id) continue;
-      if (combatant.isDefeated || combatant.actor?.type === "character")
+      if (combatant.actor?.type === "character") continue;
+      if (combatant.isDefeated) {
+        // #959: the system already defeated it for this HP drop (system-
+        // applied damage): give a death reaction its chance, undoing that.
+        if (typeof changes?.system?.attributes?.hp?.value === "number") {
+          await maybeRunDeathReactionAfterSystemDefeat(combat, combatant);
+        }
         continue;
+      }
       await applyDefeatIfReducedToZero(combatant);
     }
   }
@@ -5270,8 +5291,16 @@ export async function pushTokenAway(combat, attacker, target, distanceSquares) {
  * their dying value increase further, per PF2e's own rules, not be skipped
  * as "already handled."
  */
-async function applyDefeatIfReducedToZero(target) {
+export async function applyDefeatIfReducedToZero(target) {
   if ((target.actor?.system?.attributes?.hp?.value ?? 1) > 0) return;
+  // #959: an agent-controlled NPC's death-triggered reaction (Ferocity,
+  // Strike before dying, Self-Destruct) runs BEFORE defeat is applied; a
+  // cancelled defeat (Ferocity) skips it. `target` is a Combatant, so its
+  // parent is the combat (no signature change needed at the call sites).
+  const deathCombat = target.parent ?? target.combat ?? null;
+  if (target.actor?.type !== "character" && !target.isDefeated && deathCombat) {
+    if (await applyDeathReactionsAtSeam(deathCombat, target)) return;
+  }
   if (target.actor?.type === "character") {
     await target.actor.increaseCondition("dying");
   } else if (!target.isDefeated) {
@@ -5284,6 +5313,345 @@ async function applyDefeatIfReducedToZero(target) {
     const combat = target.parent ?? target.combat ?? null;
     if (typeof combat?.setFlag === "function") await clearGrabsInvolving(combat, target.id);
   }
+}
+
+// --- #959: death-triggered NPC reactions (reducedToZero) -----------------
+
+/** `${combatId}:${combatantId}` -> Set of rounds a death reaction already
+ * ran for that combatant (mirrors the `deathReactionHandled` combat flag;
+ * the in-memory copy is what makes two concurrent paths -- the damage seam
+ * and the `updateActor` fallback -- agree synchronously). */
+const deathReactionsHandled = new Map();
+/** `${combatId}:${combatantId}` -> promise of a death reaction in flight, so
+ * a second defeat path waits instead of defeating the creature mid-reaction. */
+const deathReactionsInFlight = new Map();
+
+function deathHandledRounds(combat, combatantId) {
+  const key = `${combat.id}:${combatantId}`;
+  let rounds = deathReactionsHandled.get(key);
+  if (!rounds) {
+    rounds = new Set(combat.getFlag?.(MODULE_ID, "deathReactionHandled")?.[combatantId] ?? []);
+    deathReactionsHandled.set(key, rounds);
+  }
+  return rounds;
+}
+
+async function persistDeathHandled(combat, combatantId) {
+  const stored = combat.getFlag?.(MODULE_ID, "deathReactionHandled") ?? {};
+  await combat.setFlag(MODULE_ID, "deathReactionHandled", {
+    ...stored,
+    [combatantId]: [...deathHandledRounds(combat, combatantId)],
+  });
+}
+
+/** #959: the legal Strike a Strike-before-dying reaction makes -- a ready
+ * melee Strike (restricted to the named limb) against an opponent in reach
+ * and line of sight. Death Slam picks a seeded-random creature within reach
+ * (reproducible per combat/round/reactor); the others the weakest. Returns
+ * `{ target, actionSlug }` or null. */
+function pickDyingStrike(combat, reactor, item) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const limb = dyingStrikeLimb(item.name);
+  if (limb === undefined) return null;
+  const choices = [];
+  for (const opponent of combatantOpponents(combat, reactor)) {
+    if (isDownedCharacter(opponent) || !opponent.token) continue;
+    if (!hasLineOfSight(combat, reactor.token, opponent.token)) continue;
+    const matched = strikeReactionAt(reactor, limb, opponent.token, gridSize, gridDistanceFt);
+    if (matched) choices.push({ target: opponent, actionSlug: matched.slug });
+  }
+  if (!choices.length) return null;
+  choices.sort(
+    (a, b) =>
+      (a.target.actor?.system?.attributes?.hp?.value ?? 0) - (b.target.actor?.system?.attributes?.hp?.value ?? 0) ||
+      String(a.target.id).localeCompare(String(b.target.id)),
+  );
+  if (!dyingStrikeIsRandom(item.name)) return choices[0];
+  const rand = splitmix32(seedFromString(`${combat.id}:${combat.round}:${reactor.id}:death-slam`));
+  return choices[Math.floor(rand() * choices.length)];
+}
+
+/** #959: the `reducedToZero` options for `reactor` -- the shared gates
+ * (agent-controlled NPC, reaction unused this round) plus each kind's own
+ * eligibility (Ferocity: Wounded below 3 and a parseable rider; Strike
+ * before dying: a legal Strike; Self-Destruct: a parseable item). A creature
+ * that already took a one-shot death reaction in an earlier round never
+ * gets another (a corpse hit again). `allowDefeated` lets the system-defeat
+ * fallback look at a creature the system already marked defeated. */
+function collectDeathReactionOptions(combat, reactor, { allowDefeated = false } = {}) {
+  if (!reactor?.getFlag?.(MODULE_ID, "agentControlled")) return [];
+  if (!reactor.actor || reactor.actor.type === "character" || !reactor.token) return [];
+  if (reactor.isDefeated && !allowDefeated) return [];
+  if (getReactionUsed(combat, reactor.id, combat.round)) return [];
+  const everHandled = deathHandledRounds(combat, reactor.id).size > 0;
+  const options = [];
+  for (const { def, item } of reactionItemsFor(reactor.actor)) {
+    if (!def.triggers.includes("reducedToZero")) continue;
+    if (def.kind === "cancelDefeat") {
+      if (!ferocityOffered(item)) continue;
+      if ((reactor.actor.getCondition?.("wounded")?.value ?? 0) >= 3) continue;
+      options.push({ reactor, def, ctx: { item } });
+    } else if (def.kind === "dyingStrike") {
+      if (everHandled) continue;
+      const choice = pickDyingStrike(combat, reactor, item);
+      if (choice) options.push({ reactor, def, ctx: { item, ...choice } });
+    } else if (def.kind === "delayedBlast") {
+      if (everHandled) continue;
+      const params = parseDelayedBlast(item);
+      if (params) options.push({ reactor, def, ctx: { item, params } });
+    }
+  }
+  return options;
+}
+
+/** #959: Ferocity -- the creature stays at 1 HP and its Wounded value
+ * increases by 1 (it is only offered below Wounded 3); Mortic Ferocity's
+ * rider condition lasts until the end of its next turn. */
+async function executeFerocity(combat, reactor, item) {
+  const actor = reactor.actor;
+  await actor.update({ "system.attributes.hp.value": 1 });
+  await actor.increaseCondition("wounded");
+  const rider = parseFerocityRider(item);
+  if (rider && (await applyNpcAbilityCondition(actor, { slug: rider.slug, value: null }))) {
+    await recordNpcAbilityExpiry(combat, {
+      targetId: reactor.id,
+      conditionSlug: rider.slug,
+      expiry: { untilRoundTurn: endOfTargetsNextTurn(combat, reactor.id) },
+      expiresAtWorldTime: null,
+      source: item.name,
+    });
+  }
+  const esc = (s) => foundry.utils.escapeHTML?.(String(s)) ?? String(s);
+  await ChatMessage.create({
+    content: game.i18n.format("PF2EDC.Dungeon.Combat.FerocityChat", { name: esc(reactor.name) }),
+  });
+  return { cancelled: true };
+}
+
+/** #959: the reaction Strike a dying creature makes (Final Spite, Death
+ * Frenzy, Death Slam), before it is defeated. */
+async function executeDyingStrike(combat, reactor, ctx) {
+  const outcome = await rollAndApplyStrikeAtVariant(combat, reactor, ctx.target, ctx.actionSlug, 0);
+  return { performed: true, outcome, target: ctx.target };
+}
+
+/** The (round, turn) at which the reactor's next turn begins. */
+function nextTurnStartOf(combat, combatantId) {
+  const turns = Array.from(combat.turns ?? combat.combatants ?? []);
+  const index = turns.findIndex((c) => c.id === combatantId);
+  const round = combat.round ?? 0;
+  const turn = combat.turn ?? 0;
+  if (index < 0) return { round: round + 1, turn: 0 };
+  return index > turn ? { round, turn: index } : { round: round + 1, turn: index };
+}
+
+/** #959: Self-Destruct's first half -- records the pending blast (the
+ * creature is defeated as normal; the explosion fires at the start of what
+ * would have been its next turn unless an adjacent creature cancels it). */
+async function executeSelfDestructSetup(combat, reactor, ctx) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const pending = combat.getFlag(MODULE_ID, "pendingBlasts") ?? [];
+  await combat.setFlag(MODULE_ID, "pendingBlasts", [
+    ...pending,
+    {
+      id: foundry.utils.randomID(),
+      reactorId: reactor.id,
+      reactorName: reactor.name,
+      rect: squareRect(reactor.token, gridSize),
+      feetPerSquare: combat.scene?.grid?.distance ?? 5,
+      detonateAt: nextTurnStartOf(combat, reactor.id),
+      params: ctx.params,
+    },
+  ]);
+  const esc = (s) => foundry.utils.escapeHTML?.(String(s)) ?? String(s);
+  await ChatMessage.create({
+    content: game.i18n.format("PF2EDC.Dungeon.Combat.SelfDestructStartChat", {
+      name: esc(reactor.name),
+      statistic: esc(ctx.params.cancel.statistic),
+      dc: ctx.params.cancel.dc,
+    }),
+  });
+  return { blastPending: true };
+}
+
+async function executeDeathReaction(combat, chosen, decision) {
+  const { reactor, def, ctx } = chosen;
+  await markReactionUsed(combat, reactor.id, combat.round);
+  let result = {};
+  if (def.kind === "cancelDefeat") result = await executeFerocity(combat, reactor, ctx.item);
+  else if (def.kind === "dyingStrike") {
+    await postReactionChat(reactor, ctx.target, def, reactionDecisionNote(decision));
+    result = await executeDyingStrike(combat, reactor, ctx);
+  } else if (def.kind === "delayedBlast") result = await executeSelfDestructSetup(combat, reactor, ctx);
+  return result;
+}
+
+/** #959: runs `reactor`'s death reactions (at most one -- a creature has one
+ * reaction per round) and reports whether the defeat was cancelled. Never
+ * throws. Idempotent per combatant per round. */
+async function runDeathReactions(combat, reactor, { allowDefeated = false } = {}) {
+  try {
+    const options = collectDeathReactionOptions(combat, reactor, { allowDefeated });
+    if (!options.length) return { cancelled: false };
+    const rounds = deathHandledRounds(combat, reactor.id);
+    if (rounds.has(combat.round)) return { cancelled: false };
+    rounds.add(combat.round);
+    await persistDeathHandled(combat, reactor.id).catch(() => {});
+    const ran = await resolveReactions(
+      combat,
+      { trigger: "reducedToZero", options },
+      (chosen, decision) => executeDeathReaction(combat, chosen, decision),
+    );
+    return { cancelled: ran.some((r) => r.result?.cancelled) };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #959: death reaction failed:`, err?.message ?? err);
+    return { cancelled: false };
+  }
+}
+
+/** #959: the damage seam's death-reaction step. Returns true when the
+ * defeat was cancelled. A second concurrent caller waits for the first
+ * (never defeating the creature mid-reaction) and reports cancelled. */
+async function applyDeathReactionsAtSeam(combat, target) {
+  const key = `${combat.id}:${target.id}`;
+  if (deathReactionsInFlight.has(key)) {
+    await deathReactionsInFlight.get(key);
+    return true;
+  }
+  let release;
+  deathReactionsInFlight.set(key, new Promise((resolve) => (release = resolve)));
+  try {
+    return (await runDeathReactions(combat, target)).cancelled;
+  } finally {
+    deathReactionsInFlight.delete(key);
+    release();
+  }
+}
+
+/** #959 fallback: a creature the PF2e system already marked defeated at 0 HP
+ * (damage applied outside this module's own seam) that still has a death
+ * reaction to run. Undoes the automatic defeat, then runs the same seam
+ * (which re-applies defeat unless Ferocity cancels it). */
+async function maybeRunDeathReactionAfterSystemDefeat(combat, combatant) {
+  if (!combatant.isDefeated || combatant.actor?.type === "character") return;
+  if (deathHandledRounds(combat, combatant.id).has(combat.round)) return;
+  if (!collectDeathReactionOptions(combat, combatant, { allowDefeated: true }).length) return;
+  await combatant.toggleDefeated();
+  await applyDefeatIfReducedToZero(combatant);
+}
+
+function pendingBlastsOf(combat) {
+  return combat?.getFlag?.(MODULE_ID, "pendingBlasts") ?? [];
+}
+
+/** #959: a pending Self-Destruct must detonate or be cancelled before the
+ * combat can resolve, even once every hostile is defeated. */
+export function hasPendingBlasts(combat) {
+  return pendingBlastsOf(combat).length > 0;
+}
+
+async function removePendingBlast(combat, blastId) {
+  await combat.setFlag(
+    MODULE_ID,
+    "pendingBlasts",
+    pendingBlastsOf(combat).filter((b) => b.id !== blastId),
+  );
+}
+
+async function detonateBlast(combat, blast) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const { params } = blast;
+  const esc = (s) => foundry.utils.escapeHTML?.(String(s)) ?? String(s);
+  await ChatMessage.create({
+    content: game.i18n.format("PF2EDC.Dungeon.Combat.SelfDestructBlastChat", {
+      name: esc(blast.reactorName),
+      damage: `${params.damageFormula} ${params.damageType}`,
+      save: esc(params.save),
+      dc: params.dc,
+    }),
+  });
+  const affected = combat.combatants.filter(
+    (c) =>
+      c.id !== blast.reactorId &&
+      c.token &&
+      c.actor &&
+      (!c.isDefeated || isDownedCharacter(c)) &&
+      inEmanation(blast.rect, squareRect(c.token, gridSize), params.distanceFeet, blast.feetPerSquare),
+  );
+  if (!affected.length) return affected;
+  await withDialogsSuppressed(async () => {
+    const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
+    const roll = new DamageRollClass(`(${params.damageFormula})[${params.damageType}]`);
+    await roll.evaluate();
+    for (const target of affected) {
+      try {
+        const saveStat = target.actor.saves?.[params.save];
+        if (!saveStat) continue;
+        const saveRoll = await saveStat.roll({ dc: { value: params.dc }, createMessage: true });
+        const degree = saveRoll?.degreeOfSuccess;
+        const outcome =
+          degree != null
+            ? ["criticalFailure", "failure", "success", "criticalSuccess"][degree]
+            : (game.messages.contents.at(-1)?.flags?.pf2e?.context?.outcome ?? "failure");
+        await applyBasicSaveDamage(roll, outcome, target);
+      } catch (err) {
+        console.error(`${MODULE_ID} | #959: Self-Destruct on ${target.name} failed:`, err?.message ?? err);
+      }
+    }
+  });
+  return affected;
+}
+
+/** #959: detonates every pending Self-Destruct whose (round, turn) has been
+ * reached. GM-only. Returns whether any detonated (the caller then re-checks
+ * whether the combat is decided). */
+export async function detonateDuePendingBlasts(combat) {
+  if (!game.users?.activeGM?.isSelf || !combat) return false;
+  const round = combat.round ?? 0;
+  const turn = combat.turn ?? 0;
+  const due = pendingBlastsOf(combat).filter(
+    (b) => round > b.detonateAt.round || (round === b.detonateAt.round && turn >= b.detonateAt.turn),
+  );
+  for (const blast of due) {
+    await removePendingBlast(combat, blast.id);
+    await detonateBlast(combat, blast);
+  }
+  return due.length > 0;
+}
+
+/** #959: re-checks a combat after a Self-Destruct detonated or was
+ * cancelled (the hold in autoResolveIfDecided deferred its resolution). */
+export function maybeResolveCombat(combat) {
+  return combat && isModuleCombat(combat) ? autoResolveIfDecided(combat) : null;
+}
+
+/** #959: `createChatMessage` hook target -- an adjacent creature's
+ * successful Disable a Device check cancels a pending Self-Destruct. */
+export async function handleSelfDestructCancelCheck(message) {
+  if (!game.users?.activeGM?.isSelf) return null;
+  const actorId = message?.speaker?.actor ?? message?.actor?.id ?? null;
+  if (!actorId) return null;
+  const combat = game.combats?.find?.((c) => isModuleCombat(c) && hasPendingBlasts(c) && c.combatants.some((cb) => cb.actorId === actorId));
+  if (!combat) return null;
+  const checker = combat.combatants.find((cb) => cb.actorId === actorId);
+  if (!checker?.token) return null;
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const checkerRect = squareRect(checker.token, gridSize);
+  for (const blast of pendingBlastsOf(combat)) {
+    if (!isCancelCheck(message, blast.params.cancel.dc)) continue;
+    if (!isAdjacent(blast.rect, checkerRect)) continue;
+    await removePendingBlast(combat, blast.id);
+    const esc = (s) => foundry.utils.escapeHTML?.(String(s)) ?? String(s);
+    await ChatMessage.create({
+      content: game.i18n.format("PF2EDC.Dungeon.Combat.SelfDestructCancelChat", {
+        name: esc(checker.name),
+        reactor: esc(blast.reactorName),
+      }),
+    });
+    return maybeResolveCombat(combat);
+  }
+  return null;
 }
 
 /** Grid cells currently occupied by an undestroyed cover item (#96) on this

@@ -112,6 +112,7 @@ const GROUPS = [
         "scripts/vicious-swing-logic.mjs",
         "scripts/vicious-swing.mjs",
         "scripts/npc-reactions.mjs",
+        "scripts/npc-reactions-death.mjs",
         "scripts/dungeon-strike-riders.mjs",
         "scripts/dungeon-critical-deck.mjs",
         "scripts/flanking-indicator.mjs",
