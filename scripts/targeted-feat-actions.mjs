@@ -47,6 +47,20 @@ import { parseMarkedTargetRequirement } from "./marked-target-requirements.mjs";
  *   the d20 can apply to -- the skill/defensive FlatModifiers don't).
  */
 export const TARGETED_SELF_EFFECT_ALLOWLIST = Object.freeze({
+  // #991: Unfazed Assessment (feat, Zephyr Guard archetype): "Choose a creature
+  // within 30 feet who you're aware of, and attempt a Perception check
+  // against that target's Will DC. If you succeed ... +1 circumstance bonus
+  // to AC and saving throws against that creature's attacks (or +2 for a
+  // critical success)." The effect's `bonus` ChoiceSet is the degree, set by
+  // the roll (`perceptionCheck`); a failure creates no effect.
+  "unfazed-assessment": Object.freeze({
+    markSlug: "unfazed-assessment",
+    requiresSight: false,
+    exclusiveMark: false,
+    suboption: null,
+    rangeFeet: 30,
+    perceptionCheck: true,
+  }),
   "hunt-prey": Object.freeze({ markSlug: "hunted-prey", requiresSight: false, exclusiveMark: true, suboption: null }),
   "devise-a-stratagem": Object.freeze({
     markSlug: "devise-a-stratagem",
@@ -273,7 +287,7 @@ export function markAnnotation(marks) {
 export function resolveTargetedSelfEffectConfig(item, effectSource) {
   const explicit = TARGETED_SELF_EFFECT_ALLOWLIST[item?.slug];
   if (explicit) {
-    return { ...explicit, needsHearing: false, rangeFeet: null, targetNotMindless: false, requirements: [] };
+    return { needsHearing: false, rangeFeet: null, targetNotMindless: false, requirements: [], ...explicit };
   }
   const rules = effectSource?.system?.rules ?? [];
   if (classifyTargetEffect(rules) !== "marked") return null;

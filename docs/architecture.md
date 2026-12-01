@@ -20,7 +20,7 @@ across the module rather than being a one-off pattern:
   functions over plain data, fully unit-testable without a live world.
   `dungeon-deck.mjs`, `trap-mechanics.mjs`, `puzzle-mechanics.mjs`,
   `skill-challenge-mechanics.mjs`, `treasure.mjs`, `room-feature-tokens.mjs`, `agent-candidates.mjs`,
-  `maneuver-feat-modifiers.mjs`, `npc-ability-parse.mjs`, `npc-ability-overrides.mjs`, `npc-save-outcome-parse.mjs`, `npc-random-table.mjs`, `save-outcome-hooks.mjs`, `npc-move-parse.mjs`, `npc-trample.mjs`, `npc-strike-shapes.mjs`, `npc-self-parse.mjs`, `npc-summon-parse.mjs`, `npc-summon.mjs`, `npc-summon-vocabulary.mjs`, `corpses.mjs`, `self-effect-denylist.mjs`, `self-effect-summary.mjs`,
+  `maneuver-feat-modifiers.mjs`, `npc-ability-parse.mjs`, `npc-ability-overrides.mjs`, `npc-save-outcome-parse.mjs`, `npc-random-table.mjs`, `save-outcome-hooks.mjs`, `npc-move-parse.mjs`, `npc-trample.mjs`, `npc-strike-shapes.mjs`, `npc-self-parse.mjs`, `npc-summon-parse.mjs`, `npc-summon.mjs`, `npc-summon-vocabulary.mjs`, `corpses.mjs`, `self-effect-denylist.mjs`, `self-effect-summary.mjs`, `feat-effect-choices.mjs`,
   `targeted-feat-actions.mjs`, `marked-target-requirements.mjs`, `feat-action-shapes.mjs`, `feat-action-overrides.mjs`, `antagonize.mjs`, `combatant-flag-guard.mjs`, `npc-reactions.mjs`, `npc-reactions-death.mjs`, `npc-reaction-triggers.mjs`, `npc-reaction-overrides.mjs`, `npc-reaction-text.mjs`, `combat-rewards.mjs`, `dungeon-follow-mechanics.mjs`, `cover-items.mjs`,
   `encounter-deck.mjs`, `dungeon-layout.mjs`, and `dungeon-retreat.mjs` are all this shape.
 - A **Foundry-glue** file that touches `game`/`Actor`/`ChatMessage`/`Scene`
@@ -80,7 +80,7 @@ enemy edge placement, moving users, return and cleanup), called from
 
 **Combat automation** (`dungeon-combat.mjs`, `stealth-detection.mjs`,
 `combat-rewards.mjs`, `agent-candidates.mjs`, `agent-action-display.mjs`, `maneuver-feat-modifiers.mjs`,
-`npc-ability-parse.mjs`, `npc-ability-overrides.mjs`, `npc-save-outcome-parse.mjs`, `npc-random-table.mjs`, `save-outcome-hooks.mjs`, `npc-move-parse.mjs`, `npc-trample.mjs`, `npc-strike-shapes.mjs`, `npc-self-parse.mjs`, `npc-summon-parse.mjs`, `npc-summon.mjs`, `npc-summon-vocabulary.mjs`, `corpses.mjs`, `self-effect-denylist.mjs`, `self-effect-summary.mjs`,
+`npc-ability-parse.mjs`, `npc-ability-overrides.mjs`, `npc-save-outcome-parse.mjs`, `npc-random-table.mjs`, `save-outcome-hooks.mjs`, `npc-move-parse.mjs`, `npc-trample.mjs`, `npc-strike-shapes.mjs`, `npc-self-parse.mjs`, `npc-summon-parse.mjs`, `npc-summon.mjs`, `npc-summon-vocabulary.mjs`, `corpses.mjs`, `self-effect-denylist.mjs`, `self-effect-summary.mjs`, `feat-effect-choices.mjs`,
 `targeted-feat-actions.mjs`, `marked-target-requirements.mjs`, `feat-action-shapes.mjs`, `feat-action-overrides.mjs`, `antagonize.mjs`, `combatant-flag-guard.mjs`, `npc-reactions.mjs`, `npc-reactions-death.mjs`, `npc-reaction-triggers.mjs`, `npc-reaction-overrides.mjs`, `npc-reaction-text.mjs`, `dungeon-strike-riders.mjs`, `dungeon-critical-deck.mjs`,
 `flanking-indicator.mjs`, `dungeon-leveling.mjs`) — wires a spawned encounter into a real PF2e
 `Combat`, and auto-applies whatever Critical Hit/Fumble Deck directives
@@ -155,7 +155,7 @@ selectable via `PF2EDC_AGENT_PROVIDER=laya`. `candidate-generator.mjs`
 subset of a Foundry-enumerated maneuver and feat/class-action (#910:
 stances, Rage, Sudden Charge, Lunge, Twin Feint; #914: any one-action/free
 self-effect that passes a derived safety filter plus the reviewed
-`self-effect-denylist.mjs`, labelled by the pure `self-effect-summary.mjs`;
+`self-effect-denylist.mjs`, labelled by the pure `self-effect-summary.mjs` (a reviewed few whose effect carries a ChoiceSet or the Off-Guard grant -- #991 -- resolve the legal choices through the pure `feat-effect-choices.mjs`);
 #922: Hunt Prey and Devise a Stratagem, whose effect the pure
 `targeted-feat-actions.mjs` binds to the chosen opponent's token through
 the system's own `TokenMark` rule; #946 widened it to every marked-target
@@ -428,6 +428,7 @@ graph LR
     scripts_dungeon_strike_riders_mjs["dungeon-strike-riders.mjs"]
     scripts_feat_action_overrides_mjs["feat-action-overrides.mjs"]
     scripts_feat_action_shapes_mjs["feat-action-shapes.mjs"]
+    scripts_feat_effect_choices_mjs["feat-effect-choices.mjs"]
     scripts_flanking_indicator_mjs["flanking-indicator.mjs"]
     scripts_maneuver_feat_modifiers_mjs["maneuver-feat-modifiers.mjs"]
     scripts_marked_target_requirements_mjs["marked-target-requirements.mjs"]
@@ -586,6 +587,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_self_effect_summary_mjs
   scripts_dungeon_combat_mjs --> scripts_targeted_feat_actions_mjs
   scripts_dungeon_combat_mjs --> scripts_marked_target_requirements_mjs
+  scripts_dungeon_combat_mjs --> scripts_feat_effect_choices_mjs
   scripts_dungeon_combat_mjs --> scripts_strike_damage_mjs
   scripts_dungeon_combat_mjs --> scripts_feat_action_shapes_mjs
   scripts_dungeon_combat_mjs --> scripts_antagonize_mjs

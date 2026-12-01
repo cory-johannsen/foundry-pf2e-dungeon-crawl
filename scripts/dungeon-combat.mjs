@@ -145,6 +145,13 @@ import {
   stratagemManeuverNotes,
 } from "./targeted-feat-actions.mjs";
 import { parseFeatRequirements } from "./marked-target-requirements.mjs";
+import {
+  CHOICE_EFFECT_ALLOWLIST,
+  CHOICE_ENTRIES_PER_FEAT_CAP,
+  legalChoices,
+  isUnsafeChoiceEffect,
+  applyChoice,
+} from "./feat-effect-choices.mjs";
 import { rollStrikeDamage } from "./strike-damage.mjs";
 import { parseTargetedFeat, summarizeTargetedFeat } from "./feat-action-shapes.mjs";
 import {
@@ -4142,6 +4149,12 @@ export async function computeSelfEffectVocabularyEntries(actor, actionsRemaining
       if (item.slug === "rage" && actorHasCondition(actor, "fatigued")) continue;
       const effect = await fromUuid(selfEffect.uuid);
       if (!effect) continue;
+      // #991: the reviewed choice/Off-Guard-grant feats take their own path.
+      const choiceConfig = CHOICE_EFFECT_ALLOWLIST[item.slug];
+      if (choiceConfig) {
+        scored.push(...(await choiceSelfEffectEntries(actor, item, effect, choiceConfig, { cost, isStance })));
+        continue;
+      }
       const rules = effect.system?.rules ?? [];
       const duration = effect.system?.duration;
       const targetDependence = classifyTargetEffect(rules);
@@ -4179,6 +4192,56 @@ export async function computeSelfEffectVocabularyEntries(actor, actionsRemaining
   }
   scored.sort((a, b) => a.tier - b.tier);
   return scored.slice(0, SELF_EFFECT_VOCABULARY_CAP).map((s) => s.entry);
+}
+
+const localizeKey = (key) => globalThis.game?.i18n?.localize?.(key) ?? key;
+
+function actorIsRaging(actor) {
+  return (actor?.itemTypes?.effect ?? []).some((e) => e?.slug === "effect-rage");
+}
+
+/** #991: the vocabulary entries of one CHOICE_EFFECT_ALLOWLIST feat (Hunt
+ * Runelord, Come and Get Me, Intensified Element Stance): the same #914 gates
+ * as any self-effect (already applied by the caller: cost, frequency, traits)
+ * plus the effect's own safety check (isUnsafeChoiceEffect), a rage-trait
+ * action needing Rage and a concentrate action refusing it, and not already
+ * active. One entry per LEGAL choice (legalChoices against the actor's
+ * current roll options/items; none legal means not offered), each with its
+ * own pick slug `<slug>:<value>` and `choice: {ruleIndex, value, label}`;
+ * a feat without a ChoiceSet yields the one plain entry. Returns scored
+ * `{tier, entry}` pairs. */
+async function choiceSelfEffectEntries(actor, item, effect, config, { cost, isStance }) {
+  if (typeof effect.toObject !== "function") return [];
+  const source = effect.toObject();
+  const rules = source.system?.rules ?? [];
+  const duration = source.system?.duration;
+  if (isUnsafeChoiceEffect(rules, duration, config)) return [];
+  const traits = item.system?.traits?.value ?? [];
+  const raging = actorIsRaging(actor);
+  if (config.requiresRaging && !raging) return [];
+  if (raging && traits.includes("concentrate") && !traits.includes("rage")) return [];
+  if (actorAlreadyHasEffectFrom(actor, item, effect.slug)) return [];
+  const legal = legalChoices(source, actor, localizeKey);
+  if (legal === null || legal.length > 1) return [];
+  const options = legal.length ? legal[0].options.slice(0, CHOICE_ENTRIES_PER_FEAT_CAP) : [null];
+  if (!options.length) return [];
+  const replacesStance = isStance ? await findActiveStanceEffectId(actor) : null;
+  const summary = `${summarizeEffect(rules)} (${config.note})`;
+  return options.map((option) => ({
+    tier: effectRelevanceTier(rules),
+    entry: {
+      itemId: item.id,
+      slug: option ? `${item.slug}:${option.value}` : item.slug,
+      ...(option ? { baseSlug: item.slug, choice: { ruleIndex: legal[0].ruleIndex, value: option.value, label: option.label } } : {}),
+      name: item.name,
+      cost,
+      replacesStance,
+      traits: featGatingTraits(item),
+      effectSummary: option ? `${summary} [${option.label}]` : summary,
+      durationLabel: effectDurationLabel(duration),
+      frequencyLabel: selfEffectFrequencyLabel(item.system?.frequency),
+    },
+  }));
 }
 
 /** #934: an actor's held items (weapons, shields) -- PF2e's own
@@ -4649,6 +4712,13 @@ export async function computeTargetedSelfEffectVocabularyEntries(actor, opponent
       const config = resolveTargetedSelfEffectConfig(item, source);
       if (!config) continue;
       if (!bindTokenMarkEffect(source, config.markSlug, "probe")) continue;
+      // #991: the Perception-check feat's `bonus` ChoiceSet must be one the
+      // roll's degree can fill (a single set offering both +1 and +2).
+      if (config.perceptionCheck) {
+        const legal = legalChoices(source, actor, localizeKey);
+        const values = legal?.length === 1 ? legal[0].options.map((o) => o.value) : [];
+        if (!values.includes(1) || !values.includes(2)) continue;
+      }
       if (!config.requirements.every((p) => npcSelfRequirementHolds(p, actor, opponents ?? []))) continue;
       if (config.needsHearing && actorHasCondition(actor, "deafened")) continue;
       const marked = markedTokenUuids(effects, config.markSlug);
@@ -4679,7 +4749,9 @@ export async function computeTargetedSelfEffectVocabularyEntries(actor, opponent
               ? stratagemSummary(st.value, o.name)
               : item.slug === "hunt-prey"
                 ? `mark prey: +bonuses vs ${o.name}`
-                : summarizeMarkEffect(source.system?.rules, config.markSlug, o.name, durationLabel),
+                : config.perceptionCheck
+                  ? `Perception check vs ${o.name}'s Will DC; on success +1 (critical success +2) circumstance AC and saves vs ${o.name}'s attacks until the end of your next turn, nothing on a failure`
+                  : summarizeMarkEffect(source.system?.rules, config.markSlug, o.name, durationLabel),
           });
         }
       }
@@ -11700,8 +11772,24 @@ async function executeSelfEffectFeat(combatant, candidate) {
   const effect = await fromUuid(uuid);
   if (typeof effect?.toObject !== "function") return { performed: false };
 
+  let source = agentSelfEffectSource(combatant, item, effect);
+  // #991: a choice/Off-Guard-grant feat re-validates its pick against the
+  // live actor and bakes it into the source so the system never prompts; a
+  // stale pick, or a pick on any other feat, fails with nothing spent.
+  const choiceConfig = CHOICE_EFFECT_ALLOWLIST[item.slug];
+  if (candidate.choice && !choiceConfig) return { performed: false };
+  if (choiceConfig) {
+    if (isUnsafeChoiceEffect(source.system?.rules, source.system?.duration, choiceConfig)) return { performed: false };
+    if (choiceConfig.requiresRaging && !actorIsRaging(actor)) return { performed: false };
+    source = applyChoice(source, actor, candidate.choice, localizeKey);
+    if (!source) return { performed: false };
+    if (choiceConfig.endsWithCombat) {
+      source = { ...source, flags: { ...source.flags, [MODULE_ID]: { ...source.flags?.[MODULE_ID], endsWithCombat: true } } };
+    }
+  }
+
   try {
-    await actor.createEmbeddedDocuments("Item", [agentSelfEffectSource(combatant, item, effect)]);
+    await actor.createEmbeddedDocuments("Item", [source]);
   } catch (err) {
     console.error(`#910: applying ${item.name}'s effect failed:`, err.message);
     return { performed: false };
@@ -12267,6 +12355,43 @@ async function executeTargetedSelfEffectFeat(combat, combatant, candidate) {
     return { performed: false };
   }
 
+  // #991: Unfazed Assessment -- the actor attempts a Perception check against
+  // the target's CURRENT Will DC (read now, not at vocabulary-build time); the
+  // effect's `bonus` ChoiceSet takes the degree (+1 success, +2 critical
+  // success). Both variants are built first so a broken effect shape fails
+  // with nothing spent; a failure or worse still spends the action (the
+  // actor "attempts" the check) but creates no effect.
+  if (config.perceptionCheck) {
+    const dc = target.actor?.saves?.will?.dc?.value;
+    const legal = legalChoices(bound, actor, localizeKey);
+    const bonusSet = legal?.length === 1 ? legal[0] : null;
+    if (!Number.isFinite(dc) || !bonusSet) return { performed: false };
+    const bonusSource = (value) => applyChoice(bound, actor, { ruleIndex: bonusSet.ruleIndex, value }, localizeKey);
+    const onSuccess = bonusSource(1);
+    const onCritical = bonusSource(2);
+    if (!onSuccess || !onCritical) return { performed: false };
+    let degree;
+    try {
+      const roll = await withDialogsSuppressed(() =>
+        actor.perception.roll({ dc: { value: dc }, createMessage: true, skipDialog: true }),
+      );
+      degree = roll?.degreeOfSuccess;
+    } catch (err) {
+      console.error(`#991: ${item.name}'s Perception check failed:`, err.message);
+      return { performed: false };
+    }
+    if (typeof degree !== "number") return { performed: false };
+    if (degree < 2) {
+      try {
+        await item.toMessage?.();
+      } catch (err) {
+        console.warn(`#991: posting ${item.name}'s usage card failed:`, err.message);
+      }
+      return { performed: true, attacks: 0, text: "fails to size up its target", tone: "failure" };
+    }
+    bound = degree === 3 ? onCritical : onSuccess;
+  }
+
   const priorMarkIds = config.exclusiveMark
     ? (actor.itemTypes?.effect ?? [])
         .filter((e) => (e.system?.rules ?? []).some((r) => r?.key === "TokenMark" && r.slug === config.markSlug))
@@ -12361,13 +12486,48 @@ async function executeTargetedSelfEffectFeat(combat, combatant, candidate) {
  * creature of this fight (#946 spec, mark lifecycle). A failed removal is
  * logged and reported to the GM, never thrown. */
 export async function cleanupAgentSelfEffects(combat) {
+  await cleanupAgentSelfEffectsPass(combat);
+  await sweepOrphanedGrantedConditions(combat);
+}
+
+/** #991: after the effect cleanup, deletes any condition on a combat actor
+ * whose `flags.pf2e.grantedBy` names an item that no longer exists on THAT
+ * SAME actor (Come and Get Me's Off-Guard outliving its effect). The system
+ * normally deletes granted items with their granter; this is the safety net
+ * for when that didn't happen. Conditions only -- Off-Guard is the one
+ * GrantItem this module introduces; scoped per actor, never cross-actor; an
+ * error on one actor never blocks the rest. */
+export async function sweepOrphanedGrantedConditions(combat) {
+  for (const combatant of combat?.combatants ?? []) {
+    const actor = combatant?.actor;
+    if (!actor) continue;
+    try {
+      const items = Array.from(actor.items ?? []);
+      const ids = new Set(items.map((i) => i.id));
+      const orphans = items.filter((i) => {
+        const grantedBy = i.flags?.pf2e?.grantedBy?.id;
+        return i.type === "condition" && typeof grantedBy === "string" && grantedBy && !ids.has(grantedBy);
+      });
+      if (!orphans.length) continue;
+      console.debug(`#991: removing orphaned granted ${orphans.map((i) => i.name).join(", ")} from ${actor.name}`);
+      await actor.deleteEmbeddedDocuments("Item", orphans.map((i) => i.id));
+    } catch (err) {
+      console.error(`#991: orphaned granted-item sweep failed on ${actor?.name}:`, err.message);
+    }
+  }
+}
+
+async function cleanupAgentSelfEffectsPass(combat) {
   for (const combatant of combat?.combatants ?? []) {
     const actor = combatant?.actor;
     if (!actor) continue;
     const toRemove = (actor.itemTypes?.effect ?? []).filter(
       (e) =>
         e.flags?.[MODULE_ID]?.agentSelfEffect === true &&
-        (e.system?.duration?.unit === "unlimited" || !!e.flags?.[MODULE_ID]?.markTargetTokenUuid),
+        (e.system?.duration?.unit === "unlimited" ||
+          !!e.flags?.[MODULE_ID]?.markTargetTokenUuid ||
+          // #991: Come and Get Me ends with the rage, so with the encounter.
+          e.flags?.[MODULE_ID]?.endsWithCombat === true),
     );
     if (!toRemove.length) continue;
     try {

@@ -43,7 +43,7 @@
 **Interfaces:**
 - Produces: `legalChoices(effectSource, actor)` → `[{flag, options: [{value, label}]}] | null` (`null` when any `ChoiceSet` on the effect is uninterpretable).
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("legalChoices (#991)", () => {
@@ -80,19 +80,19 @@ describe("legalChoices (#991)", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/feat-effect-choices.test.mjs`
 Expected: FAIL (module does not exist)
 
-- [ ] **Step 3: Implement**, confirming during implementation exactly how Hunt Runelord's ChoiceSet (no explicit `flag` field in the real data) is keyed by the real system — read `RollOptionRuleElement`'s/`ChoiceSetRuleElement`'s own default-flag behavior in the installed `pf2e.mjs` rather than guessing.
+- [x] **Step 3: Implement**, confirming during implementation exactly how Hunt Runelord's ChoiceSet (no explicit `flag` field in the real data) is keyed by the real system — read `RollOptionRuleElement`'s/`ChoiceSetRuleElement`'s own default-flag behavior in the installed `pf2e.mjs` rather than guessing.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/feat-effect-choices.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/feat-effect-choices.mjs tests/feat-effect-choices.test.mjs
@@ -107,7 +107,7 @@ git commit -m "feat(#991): legalChoices resolver for static, predicate-filtered,
 - Modify: `scripts/dungeon-combat.mjs` (`isUnsafeSelfEffect`, `computeSelfEffectVocabularyEntries`, the self-effect creation step)
 - Test: `tests/dungeon-combat-self-effect-vocabulary.test.mjs` (or wherever `isUnsafeSelfEffect`/`computeSelfEffectVocabularyEntries` are currently tested — confirm the real file first)
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("isUnsafeSelfEffect widening (#991, Investigation finding 3, Review Focus)", () => {
@@ -131,19 +131,19 @@ describe("self-effect creation with a choice (#991)", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run -t "isUnsafeSelfEffect widening"` and the self-effect vocabulary/execution suites.
 Expected: FAIL (every ChoiceSet/GrantItem effect is still excluded outright today)
 
-- [ ] **Step 3: Implement.** `isUnsafeSelfEffect` calls `legalChoices` for a `ChoiceSet` rule (unsafe only if it returns `null`) and checks a `GrantItem` rule's own `uuid` against the real Off-Guard compendium uuid (unsafe for anything else). `computeSelfEffectVocabularyEntries` multiplies an entry per legal choice option (capped at 8 per feat per the spec, dropped by the existing `effectRelevanceTier` scoring beyond the cap) and carries `choice: {flag, value, label}` on each entry; the creation step writes `flags.pf2e.rulesSelections[choice.flag] = choice.value` on the effect source before `createEmbeddedDocuments`.
+- [x] **Step 3: Implement.** `isUnsafeSelfEffect` calls `legalChoices` for a `ChoiceSet` rule (unsafe only if it returns `null`) and checks a `GrantItem` rule's own `uuid` against the real Off-Guard compendium uuid (unsafe for anything else). `computeSelfEffectVocabularyEntries` multiplies an entry per legal choice option (capped at 8 per feat per the spec, dropped by the existing `effectRelevanceTier` scoring beyond the cap) and carries `choice: {flag, value, label}` on each entry; the creation step writes `flags.pf2e.rulesSelections[choice.flag] = choice.value` on the effect source before `createEmbeddedDocuments`.
 
-- [ ] **Step 4: Run the tests to verify they pass, then the full suite**
+- [x] **Step 4: Run the tests to verify they pass, then the full suite**
 
 Run: `npx vitest run` (the full self-effect vocabulary/execution suites)
 Expected: PASS, no regressions in Rage/other existing plain self-effects.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/dungeon-combat.mjs tests/dungeon-combat-self-effect-vocabulary.test.mjs
@@ -159,7 +159,7 @@ git commit -m "feat(#991): widen isUnsafeSelfEffect for interpretable ChoiceSets
 - Modify: `scripts/dungeon-combat.mjs` (`computeTargetedSelfEffectVocabularyEntries`, `executeTargetedSelfEffectFeat`)
 - Test: `tests/targeted-feat-actions.test.mjs`, `tests/dungeon-combat-targeted-feat-execution.test.mjs`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("Unfazed Assessment vocabulary (#991, Investigation finding 2)", () => {
@@ -173,19 +173,19 @@ describe("Unfazed Assessment execution (#991, Investigation finding 2, Review Fo
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run -t "Unfazed Assessment"`
 Expected: FAIL (not in the allowlist, no execution path)
 
-- [ ] **Step 3: Implement.** Add `"unfazed-assessment": Object.freeze({markSlug: "unfazed-assessment", requiresSight: true, exclusiveMark: false, perceptionCheck: true})` to `TARGETED_SELF_EFFECT_ALLOWLIST`. In `executeTargetedSelfEffectFeat`, when `config.perceptionCheck`, roll `actor.perception.roll({dc: {value: target.actor.saves.will.dc.value}, createMessage: true})` (confirmed-live pattern this module's other statistic-vs-DC rolls already use) before binding/creating the effect; on a failure or worse, return `{performed: true, effectApplied: false}` (action spent, no effect) rather than aborting unspent, since the real text says the actor "attempts" the check regardless of outcome; on success/critical success, set `flags.pf2e.rulesSelections.bonus` to `1`/`2` via the same `legalChoices`-shaped write Task 2 introduced, then proceed with the existing TokenMark-bind-and-create flow.
+- [x] **Step 3: Implement.** Add `"unfazed-assessment": Object.freeze({markSlug: "unfazed-assessment", requiresSight: true, exclusiveMark: false, perceptionCheck: true})` to `TARGETED_SELF_EFFECT_ALLOWLIST`. In `executeTargetedSelfEffectFeat`, when `config.perceptionCheck`, roll `actor.perception.roll({dc: {value: target.actor.saves.will.dc.value}, createMessage: true})` (confirmed-live pattern this module's other statistic-vs-DC rolls already use) before binding/creating the effect; on a failure or worse, return `{performed: true, effectApplied: false}` (action spent, no effect) rather than aborting unspent, since the real text says the actor "attempts" the check regardless of outcome; on success/critical success, set `flags.pf2e.rulesSelections.bonus` to `1`/`2` via the same `legalChoices`-shaped write Task 2 introduced, then proceed with the existing TokenMark-bind-and-create flow.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run -t "Unfazed Assessment"`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/targeted-feat-actions.mjs scripts/dungeon-combat.mjs tests/targeted-feat-actions.test.mjs tests/dungeon-combat-targeted-feat-execution.test.mjs
@@ -200,7 +200,7 @@ git commit -m "feat(#991): Unfazed Assessment -- the real Perception-vs-Will-DC 
 - Modify: `scripts/dungeon-combat.mjs` (#914's existing combat-end cleanup pass)
 - Test: the real test file covering #914's `cleanupAgentSelfEffects`-equivalent sweep (confirm its name first)
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("orphaned granted-item sweep (#991)", () => {
@@ -211,19 +211,19 @@ describe("orphaned granted-item sweep (#991)", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run -t "orphaned granted-item sweep"`
 Expected: FAIL (not implemented yet)
 
-- [ ] **Step 3: Implement**, running this sweep immediately after #914's own existing combat-end effect cleanup, scoped per-actor (never cross-actor).
+- [x] **Step 3: Implement**, running this sweep immediately after #914's own existing combat-end effect cleanup, scoped per-actor (never cross-actor).
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run -t "orphaned granted-item sweep"`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/dungeon-combat.mjs
@@ -239,16 +239,16 @@ git commit -m "feat(#991): sweep orphaned GrantItem items at combat end, scoped 
 - Create: `tests/choice-granted-item-effects-coverage.test.mjs`
 - Modify: `module.json`
 
-- [ ] **Step 1: Generate the fixture**, classifying the five in-scope effects as supported, and spot-checking a sample of the spec's own cited "~45 other ChoiceSet effects" to confirm they remain correctly excluded (an uninterpretable shape, or a non-Off-Guard GrantItem) rather than accidentally let through by this plan's widening.
-- [ ] **Step 2: Write the ratchet test** (golden-row comparison + monotonic count, #935's pattern).
-- [ ] **Step 3: Run the test suite**
+- [x] **Step 1: Generate the fixture**, classifying the five in-scope effects as supported, and spot-checking a sample of the spec's own cited "~45 other ChoiceSet effects" to confirm they remain correctly excluded (an uninterpretable shape, or a non-Off-Guard GrantItem) rather than accidentally let through by this plan's widening.
+- [x] **Step 2: Write the ratchet test** (golden-row comparison + monotonic count, #935's pattern).
+- [x] **Step 3: Run the test suite**
 
 Run: `npx vitest run tests/choice-granted-item-effects-coverage.test.mjs`
 Expected: PASS
 
-- [ ] **Step 4: Run the `update-architecture-docs` skill** (new file: `scripts/feat-effect-choices.mjs`)
-- [ ] **Step 5: Bump `module.json`'s version** (minor — check `main`'s current version first)
-- [ ] **Step 6: Commit**
+- [x] **Step 4: Run the `update-architecture-docs` skill** (new file: `scripts/feat-effect-choices.mjs`)
+- [x] **Step 5: Bump `module.json`'s version** (minor — check `main`'s current version first)
+- [x] **Step 6: Commit**
 
 ```bash
 git add tests/fixtures/choice-granted-item-effects-audit.json tests/choice-granted-item-effects-coverage.test.mjs module.json docs/architecture.md

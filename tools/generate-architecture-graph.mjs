@@ -108,6 +108,7 @@ const GROUPS = [
         "scripts/npc-summon-vocabulary.mjs",
         "scripts/self-effect-denylist.mjs",
         "scripts/self-effect-summary.mjs",
+        "scripts/feat-effect-choices.mjs",
         "scripts/targeted-feat-actions.mjs",
         "scripts/marked-target-requirements.mjs",
         "scripts/feat-action-shapes.mjs",
