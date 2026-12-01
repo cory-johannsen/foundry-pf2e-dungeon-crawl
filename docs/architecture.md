@@ -21,7 +21,7 @@ across the module rather than being a one-off pattern:
   `dungeon-deck.mjs`, `trap-mechanics.mjs`, `puzzle-mechanics.mjs`,
   `skill-challenge-mechanics.mjs`, `treasure.mjs`, `room-feature-tokens.mjs`, `agent-candidates.mjs`,
   `maneuver-feat-modifiers.mjs`, `npc-ability-parse.mjs`, `npc-ability-overrides.mjs`, `npc-move-parse.mjs`, `npc-strike-shapes.mjs`, `npc-self-parse.mjs`, `self-effect-denylist.mjs`, `self-effect-summary.mjs`,
-  `targeted-feat-actions.mjs`, `marked-target-requirements.mjs`, `feat-action-shapes.mjs`, `feat-action-overrides.mjs`, `antagonize.mjs`, `combatant-flag-guard.mjs`, `npc-reactions.mjs`, `combat-rewards.mjs`, `dungeon-follow-mechanics.mjs`, `cover-items.mjs`,
+  `targeted-feat-actions.mjs`, `marked-target-requirements.mjs`, `feat-action-shapes.mjs`, `feat-action-overrides.mjs`, `antagonize.mjs`, `combatant-flag-guard.mjs`, `npc-reactions.mjs`, `npc-reactions-death.mjs`, `combat-rewards.mjs`, `dungeon-follow-mechanics.mjs`, `cover-items.mjs`,
   `encounter-deck.mjs`, `dungeon-layout.mjs`, and `dungeon-retreat.mjs` are all this shape.
 - A **Foundry-glue** file that touches `game`/`Actor`/`ChatMessage`/`Scene`
   and calls into its pure sibling for the actual decision logic.
@@ -81,7 +81,7 @@ enemy edge placement, moving users, return and cleanup), called from
 **Combat automation** (`dungeon-combat.mjs`, `stealth-detection.mjs`,
 `combat-rewards.mjs`, `agent-candidates.mjs`, `agent-action-display.mjs`, `maneuver-feat-modifiers.mjs`,
 `npc-ability-parse.mjs`, `npc-ability-overrides.mjs`, `npc-move-parse.mjs`, `npc-strike-shapes.mjs`, `npc-self-parse.mjs`, `self-effect-denylist.mjs`, `self-effect-summary.mjs`,
-`targeted-feat-actions.mjs`, `marked-target-requirements.mjs`, `feat-action-shapes.mjs`, `feat-action-overrides.mjs`, `antagonize.mjs`, `combatant-flag-guard.mjs`, `npc-reactions.mjs`, `dungeon-strike-riders.mjs`, `dungeon-critical-deck.mjs`,
+`targeted-feat-actions.mjs`, `marked-target-requirements.mjs`, `feat-action-shapes.mjs`, `feat-action-overrides.mjs`, `antagonize.mjs`, `combatant-flag-guard.mjs`, `npc-reactions.mjs`, `npc-reactions-death.mjs`, `dungeon-strike-riders.mjs`, `dungeon-critical-deck.mjs`,
 `flanking-indicator.mjs`, `dungeon-leveling.mjs`) — wires a spawned encounter into a real PF2e
 `Combat`, and auto-applies whatever Critical Hit/Fumble Deck directives
 parse cleanly. For an `agentControlled` combatant's turn,
@@ -116,6 +116,11 @@ Ghost Dodge, Swat Projectile), the move-trigger and degree-of-success
 arithmetic, and the hybrid decision (a creature's single eligible reaction
 is decided by its policy; several go to the agent service's
 `/v1/combat-decision` with a 5 s timeout, falling back to priority order).
+`npc-reactions-death.mjs` (#959, pure) parses the `reducedToZero` family
+(Ferocity and its rider, the Strike-before-dying limb, Self-Destruct's delayed
+blast) and the blast's emanation geometry; `dungeon-combat.mjs` runs them at
+`applyDefeatIfReducedToZero` and holds combat resolution while a blast is
+pending.
 `dungeon-combat.mjs` owns the gates (reach, line of sight, detection, one
 reaction per round), the trigger paths (AI Strides mid-walk, a player's
 `moveToken` move, ranged Strikes, attack-roll and damage-roll chat
@@ -404,6 +409,7 @@ graph LR
     scripts_npc_ability_overrides_mjs["npc-ability-overrides.mjs"]
     scripts_npc_ability_parse_mjs["npc-ability-parse.mjs"]
     scripts_npc_move_parse_mjs["npc-move-parse.mjs"]
+    scripts_npc_reactions_death_mjs["npc-reactions-death.mjs"]
     scripts_npc_reactions_mjs["npc-reactions.mjs"]
     scripts_npc_self_parse_mjs["npc-self-parse.mjs"]
     scripts_npc_strike_shapes_mjs["npc-strike-shapes.mjs"]
@@ -538,6 +544,8 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_feat_action_shapes_mjs
   scripts_dungeon_combat_mjs --> scripts_antagonize_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_reactions_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_reactions_death_mjs
+  scripts_dungeon_combat_mjs --> scripts_prng_mjs
   scripts_dungeon_combat_mjs --> scripts_stealth_detection_mjs
   scripts_dungeon_customization_fulfillment_mjs --> scripts_agent_service_client_mjs
   scripts_dungeon_customization_fulfillment_mjs --> scripts_trap_combat_mjs

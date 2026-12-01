@@ -1,0 +1,142 @@
+/**
+ * #959: pure parsing/geometry for death-triggered NPC reactions (the
+ * `reducedToZero` trigger): Ferocity (and Mortic Ferocity's rider), the
+ * limb a Strike-before-dying reaction is restricted to, and Self-Destruct's
+ * delayed area blast. No Foundry access -- the executors live in
+ * dungeon-combat.mjs next to the machinery they drive.
+ */
+
+/** The only riders a Ferocity variant may carry (all-or-nothing: a variant
+ * with any sentence this grammar cannot consume is not offered). */
+const RIDER_CONDITIONS = new Set(["concealed", "frightened", "stunned", "slowed", "sickened"]);
+const GLOSSARY_RE = /@Localize\[PF2E\.NPC\.Abilities\.Glossary\.Ferocity\]/i;
+
+function stripHtml(html) {
+  return String(html)
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Whether `item` is a Ferocity reaction (by name: "Ferocity" or a
+ * "<name> Ferocity" variant). Ferocity's own text is a bare glossary token,
+ * so it is matched by name, never parsed. */
+export function matchesFerocity(item) {
+  return /\bferocity\b/i.test(item?.name ?? "");
+}
+
+/**
+ * The rider a Ferocity variant adds ahead of the glossary token.
+ * `null`: no rider (base Ferocity). `undefined`: a rider sentence exists but
+ * the grammar cannot consume it (the variant is not offered). Otherwise
+ * `{ slug, duration: "untilNextTurn" }` (the reactor's own next turn).
+ */
+export function parseFerocityRider(item) {
+  const html = item?.system?.description?.value ?? "";
+  const before = html.split(GLOSSARY_RE)[0];
+  const plain = stripHtml(before);
+  if (!plain) return null;
+  const match =
+    /\bbecoming (?:@UUID\[Compendium\.pf2e\.conditionitems\.Item\.([A-Za-z-]+)\](?:\{[^}]*\})?|([A-Za-z]+)) until the end of (?:their|its) next turn\b/i.exec(
+      before,
+    );
+  if (!match) return undefined;
+  const slug = (match[2] ?? match[1] ?? "").toLowerCase();
+  if (!RIDER_CONDITIONS.has(slug)) return undefined;
+  return { slug, duration: "untilNextTurn" };
+}
+
+/** Whether a Ferocity variant is offerable: no rider, or a parseable one. */
+export function ferocityOffered(item) {
+  return matchesFerocity(item) && parseFerocityRider(item) !== undefined;
+}
+
+/** The named limb a Strike-before-dying reaction is restricted to (null:
+ * any Strike), or `undefined` for a name that is not one. */
+export function dyingStrikeLimb(name) {
+  const n = String(name ?? "");
+  if (/^Death Frenzy\b/i.test(n)) return "claw";
+  if (/^Death Slam\b/i.test(n)) return "tail";
+  if (/^Final Spite\b/i.test(n)) return null;
+  return undefined;
+}
+
+/** Death Slam targets a random creature within reach; the others the first
+ * legal target. */
+export function dyingStrikeIsRandom(name) {
+  return /^Death Slam\b/i.test(String(name ?? ""));
+}
+
+const MUST_USE_PREAMBLE_RE = /\ba clockwork [a-z]+ must use this reaction unless specifically programmed otherwise by its creator\.?\s*/i;
+
+/**
+ * Self-Destruct's parameters from the item's structured enrichers, or null
+ * when any required piece is missing (not offered). The "must use this
+ * reaction" preamble is the basis of the always-automatic policy and is
+ * discarded.
+ */
+export function parseDelayedBlast(item) {
+  const html = (item?.system?.description?.value ?? "").replace(MUST_USE_PREAMBLE_RE, "");
+  const damage = /@Damage\[\(?(\d+d\d+(?:[+-]\d+)?)\)?\[([a-z]+)\]/i.exec(html);
+  const template = /@Template\[emanation\|distance:(\d+)\]/i.exec(html);
+  const save = /@Check\[(reflex|fortitude|will)\|dc:(\d+)\|basic/i.exec(html);
+  const cancel = /@Check\[([a-z]+)\|dc:(\d+)\|traits:action:disable-a-device\]/i.exec(html);
+  if (!damage || !template || !save || !cancel) return null;
+  return {
+    damageFormula: damage[1],
+    damageType: damage[2].toLowerCase(),
+    distanceFeet: Number(template[1]),
+    save: save[1].toLowerCase(),
+    dc: Number(save[2]),
+    cancel: { statistic: cancel[1].toLowerCase(), dc: Number(cancel[2]) },
+  };
+}
+
+/** A token's rectangle in grid squares: `{x, y, w, h}`. */
+export function squareRect(token, gridSize) {
+  return {
+    x: (token.x ?? 0) / gridSize,
+    y: (token.y ?? 0) / gridSize,
+    w: token.width ?? 1,
+    h: token.height ?? 1,
+  };
+}
+
+/**
+ * Distance in squares between the nearest squares of two rectangles using
+ * PF2e's 5-10-5 diagonal counting (adjacent, diagonals included, is 1;
+ * overlapping is 0).
+ */
+export function squareDistance(a, b) {
+  const delta = (ca, cb, wa, wb) => {
+    const gap = Math.abs(ca + wa / 2 - (cb + wb / 2)) - (wa + wb) / 2;
+    return gap < -1e-6 ? 0 : Math.round(gap) + 1;
+  };
+  const dx = delta(a.x, b.x, a.w, b.w);
+  const dy = delta(a.y, b.y, a.h, b.h);
+  const max = Math.max(dx, dy);
+  const min = Math.min(dx, dy);
+  return max + Math.floor(min / 2);
+}
+
+/** Whether `b` is inside an emanation of `radiusFeet` from `a`'s space. */
+export function inEmanation(a, b, radiusFeet, feetPerSquare = 5) {
+  return squareDistance(a, b) * feetPerSquare <= radiusFeet;
+}
+
+/** Whether `b` is adjacent to `a` (within one square, diagonals included). */
+export function isAdjacent(a, b) {
+  return squareDistance(a, b) <= 1;
+}
+
+/** Whether the pending blast's cancel check succeeded: a Disable a Device
+ * skill-check message by an adjacent creature meeting the cancel DC. */
+export function isCancelCheck(message, cancelDc) {
+  const context = message?.flags?.pf2e?.context ?? {};
+  const options = context.options ?? [];
+  if (!options.includes("action:disable-a-device")) return false;
+  const total = message?.rolls?.[0]?.total;
+  if (typeof total === "number") return total >= cancelDc;
+  return context.outcome === "success" || context.outcome === "criticalSuccess";
+}

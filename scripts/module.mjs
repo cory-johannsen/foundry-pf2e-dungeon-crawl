@@ -66,6 +66,9 @@ import {
   maybeResolveCombatForActor,
   maybeResolveCombatForCondition,
   autoDefeatZeroHpNpcs,
+  detonateDuePendingBlasts,
+  handleSelfDestructCancelCheck,
+  maybeResolveCombat,
   maybeResolveCombatForCombatant,
   autoPlayCombatantTurnIfDue,
   sweepExpiredManeuverRiders,
@@ -724,7 +727,7 @@ async function onCombatAutoResolved(result) {
 }
 
 Hooks.on("updateActor", async (actor, changes) => {
-  await autoDefeatZeroHpNpcs(actor);
+  await autoDefeatZeroHpNpcs(actor, changes);
   onCombatAutoResolved(await maybeResolveCombatForActor(actor));
   // #853: this hook fires on every connected client; only the active GM
   // subtracts, so the carry-over is written once, not once per client.
@@ -792,6 +795,14 @@ Hooks.on("updateCombat", async (combat, changes) => {
   await sweepAntagonizeFloors(combat).catch((err) =>
     console.error("pf2e-dungeon-crawl | #920: Antagonize sweep failed:", err.message),
   );
+  // #959: a pending Self-Destruct detonates at the start of what would have
+  // been its creature's next turn; the fight may be decided by it.
+  if (await detonateDuePendingBlasts(combat).catch((err) => {
+    console.error("pf2e-dungeon-crawl | #959: Self-Destruct detonation failed:", err.message);
+    return false;
+  })) {
+    onCombatAutoResolved(await maybeResolveCombat(combat));
+  }
   autoPlayCombatantTurnIfDue(combat);
 });
 
@@ -833,6 +844,10 @@ Hooks.on("createChatMessage", handleRangedAttackForReactiveStrike);
 /** #931: AC-bonus NPC reactions (Wing Deflection, Ghost Dodge, Swat
  * Projectile) against a human player's Strike -- after the roll resolves. */
 Hooks.on("createChatMessage", handleAttackRollForReactions);
+
+/** #959: an adjacent creature's successful Disable a Device check cancels a
+ * pending Self-Destruct. */
+Hooks.on("createChatMessage", async (message) => onCombatAutoResolved(await handleSelfDestructCancelCheck(message)));
 
 /** #1083: an attack on another force makes that force hostile to the attacker. */
 Hooks.on("createChatMessage", handleAttackForRetaliation);
