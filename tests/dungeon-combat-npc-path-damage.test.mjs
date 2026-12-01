@@ -1,0 +1,122 @@
+// tests/dungeon-combat-npc-path-damage.test.mjs
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import { applyAgentDecision, applyPathDamage } from "../scripts/dungeon-combat.mjs";
+import { G, installGlobals, makeCombatant, makeCombat, turnState } from "./helpers/feat-execution-fixture.mjs";
+
+// #1037: path-damage movement abilities. The description is real compendium
+// text (Spine Rake, pathfinder-monster-core).
+
+const SPINE_RAKE =
+  "<p>The sea serpent extends the spines along its back and Swims or Strides. Each creature the serpent is adjacent to at any point during its movement takes @Damage[(4d6+8)[slashing]] damage (@Check[reflex|dc:32|basic] save).</p>";
+
+function ability() {
+  return {
+    id: "ab1",
+    name: "Spine Rake",
+    slug: null,
+    type: "action",
+    system: { actionType: { value: "action" }, actions: { value: 2 }, traits: { value: [] }, frequency: null, description: { value: SPINE_RAKE } },
+    update: vi.fn(async () => {}),
+    toMessage: vi.fn(async () => {}),
+  };
+}
+
+/** A creature whose reflex save rolls `degree` (0 crit fail .. 3 crit success). */
+function withSave(c, degree) {
+  const outcome = ["criticalFailure", "failure", "success", "criticalSuccess"][degree];
+  c.actor.saves = {
+    reflex: {
+      roll: vi.fn(async () => {
+        globalThis.game.messages.contents.push({ flags: { pf2e: { context: { outcome } } }, rolls: [] });
+        return { degreeOfSuccess: degree };
+      }),
+    },
+  };
+  return c;
+}
+
+let damageRolls;
+
+beforeEach(() => {
+  installGlobals();
+  globalThis.game.settings = { get: (_m, key) => (key === "movementStepDelayMs" ? 0 : undefined) };
+  damageRolls = [];
+  globalThis.CONFIG.Dice.rolls = [
+    class DamageRoll {
+      constructor(formula) { this.formula = formula; this.total = 20; damageRolls.push(this); }
+      async evaluate() { return this; }
+      async alter(multiplier) { const r = new DamageRoll(`${this.formula}x${multiplier}`); r.total = 20 * multiplier; return r; }
+      toMessage = vi.fn(async () => {});
+    },
+  ];
+  globalThis.ChatMessage.getSpeaker ??= () => ({});
+});
+
+function setup(others, { picks } = {}) {
+  const mover = makeCombatant({ id: "npc", gx: 0, gy: 1, disposition: -1, action: [ability()], speed: 30 });
+  const target = makeCombatant({ id: "gob", gx: 12, gy: 1, disposition: 1 });
+  const combat = makeCombat(mover, [target, ...others], { picks, width: 20, actionsRemaining: 3, mapIncrement: 0 });
+  combat.turns = [mover, target, ...others];
+  return { mover, combat, target };
+}
+
+describe("Spine Rake through the move executor (#1037)", () => {
+  it("rolls the damage once; each creature passed rolls its own save and takes its own degree, allies included", async () => {
+    const hit = withSave(makeCombatant({ id: "hit", gx: 3, gy: 1, disposition: 1 }), 0); // crit fail: double
+    const behind = withSave(makeCombatant({ id: "behind", gx: 0, gy: 2, disposition: 1 }), 2); // adjacent to the START only: half
+    const ally = withSave(makeCombatant({ id: "ally", gx: 4, gy: 0, disposition: -1 }), 3); // crit success: none
+    const far = withSave(makeCombatant({ id: "far", gx: 3, gy: 2, disposition: 1 }), 1);
+    const { combat } = setup([hit, behind, ally, far], { picks: [{ type: "npcMove", slug: "spine-rake", targetId: "gob" }] });
+    await applyAgentDecision(combat, "npc", "npcMove:ab1:approach:gob", "r");
+
+    expect(damageRolls[0].formula).toBe("(4d6+8)[slashing]");
+    expect(damageRolls.filter((r) => !r.formula.includes("x"))).toHaveLength(1);
+    expect(hit.actor.saves.reflex.roll).toHaveBeenCalledTimes(1);
+    expect(behind.actor.saves.reflex.roll).toHaveBeenCalledTimes(1);
+    expect(ally.actor.saves.reflex.roll).toHaveBeenCalledTimes(1);
+    expect(far.actor.saves.reflex.roll).not.toHaveBeenCalled();
+    expect(hit.actor.applyDamage.mock.calls[0][0].damage.total).toBe(40);
+    expect(behind.actor.applyDamage.mock.calls[0][0].damage.total).toBe(10);
+    expect(ally.actor.applyDamage).not.toHaveBeenCalled();
+    expect(far.actor.applyDamage).not.toHaveBeenCalled();
+    expect(turnState(combat).actionsRemaining).toBe(1);
+  });
+
+  it("does nothing when nobody is within reach of the path", async () => {
+    const far = withSave(makeCombatant({ id: "far", gx: 3, gy: 2, disposition: 1 }), 1);
+    const { combat } = setup([far], { picks: [{ type: "npcMove", slug: "spine-rake", targetId: "gob" }] });
+    await applyAgentDecision(combat, "npc", "npcMove:ab1:approach:gob", "r");
+    expect(damageRolls).toHaveLength(0);
+    expect(far.actor.saves.reflex.roll).not.toHaveBeenCalled();
+  });
+});
+
+describe("applyPathDamage (#1037)", () => {
+  const plan = { pathDamage: { feet: "adjacent", save: "reflex", dc: 20, formula: "2d6", type: "fire" } };
+
+  it("does nothing when the plan carries no pathDamage rider", async () => {
+    expect(await applyPathDamage({ combatants: [] }, { id: "m1", token: {} }, {}, [])).toBeUndefined();
+  });
+
+  it("one creature's critical failure never changes another's degree or damage", async () => {
+    const c1 = withSave(makeCombatant({ id: "c1", gx: 1, gy: 0, disposition: 1 }), 0);
+    const c2 = withSave(makeCombatant({ id: "c2", gx: 1, gy: 1, disposition: 1 }), 1);
+    const mover = makeCombatant({ id: "m", gx: 0, gy: 0, disposition: -1 });
+    const combat = { combatants: [mover, c1, c2], scene: { grid: { size: G, distance: 5 } } };
+    const out = await applyPathDamage(combat, mover, plan, [{ gx: 0, gy: 0 }]);
+    expect(out.results.map((r) => r.outcome)).toEqual(["criticalFailure", "failure"]);
+    expect(c1.actor.applyDamage.mock.calls[0][0].damage.total).toBe(40);
+    expect(c2.actor.applyDamage.mock.calls[0][0].damage.total).toBe(20);
+  });
+
+  it("reports a failed damage roll for hand resolution instead of throwing", async () => {
+    globalThis.CONFIG.Dice.rolls = [];
+    const c1 = withSave(makeCombatant({ id: "c1", gx: 1, gy: 0, disposition: 1 }), 1);
+    const mover = makeCombatant({ id: "m", gx: 0, gy: 0, disposition: -1 });
+    const combat = { combatants: [mover, c1], scene: { grid: { size: G, distance: 5 } } };
+    const out = await applyPathDamage(combat, mover, plan, [{ gx: 0, gy: 0 }]);
+    expect(out.results).toEqual([]);
+    expect(out.lines[0]).toContain("resolve it by hand");
+    expect(c1.actor.saves.reflex.roll).not.toHaveBeenCalled();
+  });
+});

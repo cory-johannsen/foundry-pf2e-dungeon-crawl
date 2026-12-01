@@ -204,7 +204,7 @@ git commit -m "feat(#1037): pathDamage rider and the de-duplicated affected-crea
 **Interfaces:**
 - Produces: `applyPathDamage(combat, combatant, plan, path)`, called from `executeNpcMoveCandidate` after the move's own `walkNpcMoveSteps` completes.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```js
 // tests/npc-move-execute.test.mjs (extend or create)
@@ -234,12 +234,12 @@ describe('applyPathDamage (#1037)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the test to verify it fails**
+- [x] **Step 2: Run the test to verify it fails**
 
 Run: `npx vitest run tests/npc-move-execute.test.mjs`
 Expected: FAIL with "applyPathDamage is not exported"
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```js
 // scripts/dungeon-combat.mjs -- new, near executeNpcMoveCandidate
@@ -268,7 +268,7 @@ export async function applyPathDamage(combat, mover, plan, path) {
 
 Call `await applyPathDamage(combat, combatant, plan, planned.steps ?? planned.walk?.waypoint?.steps ?? [])` from `executeNpcMoveCandidate`, after its own `walkNpcMoveSteps` call(s) complete (both the plain-move and move-plus-Strike branches) — confirm the exact field name for the executed path at implementation time (`planned.steps` for the move-plus-Strike branch, `planned.walk.waypoint.steps` for the plain-move branch, per Investigation finding 1).
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-move-execute.test.mjs`
 Expected: PASS
@@ -278,7 +278,7 @@ Expected: PASS
 Run: `npx vitest run`
 Expected: PASS (no regressions)
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add scripts/dungeon-combat.mjs tests/npc-move-execute.test.mjs
