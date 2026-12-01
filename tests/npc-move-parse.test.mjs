@@ -1,7 +1,7 @@
 // tests/npc-move-parse.test.mjs
 import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
-import { parseMovementAbility, npcMoveBudget, describeNpcMove } from '../scripts/npc-move-parse.mjs';
+import { parseMovementAbility, npcMoveBudget, describeNpcMove, parsePathDamage, affectedCreaturesAlongPath } from '../scripts/npc-move-parse.mjs';
 
 // #932: every description below is real, unedited compendium text (pf2e
 // 8.5.0 source data), read from the coverage slice fixture.
@@ -267,5 +267,119 @@ describe('describeNpcMove riders (#972)', () => {
       .toContain('stays hidden until the Strike');
     expect(describeNpcMove(parse('Giant Frilled Lizard', 'Intimidating Display').plan, { mode: 'land', feet: 25, posture: 'approach', targetName: 'Rogue' }))
       .toContain('will DC 21 save for adjacent creatures at the end');
+  });
+});
+
+// #1037: path-damage movement. Descriptions are real, unedited compendium
+// text (pf2e 8.5.0, pathfinder-monster-core).
+const FLAMING_STRAFE =
+  '<p>The phoenix blazes with superheated flame and Flies up to their Speed. They deal @Damage[6d6[fire]] damage to each creature within 20 feet of each square they move through (@Check[reflex|dc:37|basic] save).</p>';
+const SPINE_RAKE =
+  '<p>The sea serpent extends the spines along its back and Swims or Strides. Each creature the serpent is adjacent to at any point during its movement takes @Damage[(4d6+8)[slashing]] damage (@Check[reflex|dc:32|basic] save).</p>';
+const DANCE_OF_BURNING_WAR =
+  '<p><strong>Frequency</strong> once per minute</p>\n<hr />\n<p><strong>Effect</strong> The oni\'s heat becomes overwhelming, causing them to breathe out superheated ash and dance across the battlefield. The caldera oni Strides, then makes a melee Strike. If the Strike hits, the oni can Stride again and Strike again, repeating this until they have either missed with a Strike or made three Strikes total.</p>\n<p>The oni then finishes the dance by calling down volcanic lightning through the cloud of ash. Each creature hit by a Strike during the dance takes @Damage[3d6[fire],3d6[electricity]]{3d6 fire damage and 3d6 electricity damage} with a @Check[reflex|dc:34|basic] save.</p>';
+const pathItem = (name, description, actions) => ({
+  name, type: 'action',
+  system: { actionType: { value: 'action' }, actions: { value: actions }, traits: { value: [] }, frequency: null, description: { value: description } },
+});
+
+describe('parsePathDamage / fixtures (#1037)', () => {
+  it('Flaming Strafe: Fly up to Speed, 6d6 fire within 20 ft of each square, basic Reflex DC 37', () => {
+    const d = parseMovementAbility(pathItem('Flaming Strafe', FLAMING_STRAFE, 1));
+    expect(d.cost).toBe(1);
+    expect(d.plan).toMatchObject({
+      kind: 'move', modes: ['fly'], speedFactor: 1, repeat: 1, strike: null,
+      pathDamage: { feet: 20, save: 'reflex', dc: 37, formula: '6d6', type: 'fire' },
+    });
+  });
+
+  it('Spine Rake: Swim or Stride, 4d6+8 slashing to every creature it is adjacent to, basic Reflex DC 32', () => {
+    const d = parseMovementAbility(pathItem('Spine Rake', SPINE_RAKE, 2));
+    expect(d.cost).toBe(2);
+    expect(d.plan).toMatchObject({
+      kind: 'move', modes: ['swim', 'land'], strike: null,
+      pathDamage: { feet: 'adjacent', save: 'reflex', dc: 32, formula: '4d6+8', type: 'slashing' },
+    });
+  });
+
+  it('Dance of Burning War is a Stride/Strike chain, not path damage: not parsed as either', () => {
+    expect(parsePathDamage('Each creature hit by a Strike during the dance takes 3d6 fire with a @Check[reflex|dc:34|basic] save.')).toBeNull();
+    expect(parseMovementAbility(pathItem('Dance of Burning War', DANCE_OF_BURNING_WAR, 3))).toBeNull();
+  });
+
+  it('rejects a non-basic save, a missing save and an unrecognized shape', () => {
+    expect(parsePathDamage('They deal 6d6 fire damage to each creature within 20 feet of each square they move through (@Check[reflex|dc:37] save).')).toBeNull();
+    expect(parsePathDamage('They deal 6d6 fire damage to each creature within 20 feet of each square they move through.')).toBeNull();
+    expect(parsePathDamage('They deal 6d6 fire damage to each creature they pass.')).toBeNull();
+    expect(parseMovementAbility(pathItem('Odd', FLAMING_STRAFE.replace('save).', 'save) and explode.'), 1))).toBeNull();
+  });
+
+  it('describes the rider for the model', () => {
+    const plan = parseMovementAbility(pathItem('Flaming Strafe', FLAMING_STRAFE, 1)).plan;
+    expect(describeNpcMove(plan, { mode: 'fly', feet: 60, posture: 'approach', targetName: 'Rogue' }))
+      .toContain('6d6 fire to every creature within 20 ft of its path (basic reflex DC 37)');
+  });
+});
+
+function pathCombatant(id, x, y, extra = {}) {
+  return { id, token: { x, y, width: 1, height: 1 }, ...extra };
+}
+
+describe('affectedCreaturesAlongPath (#1037)', () => {
+  const gridSize = 100;
+  const gridDistanceFt = 5;
+  const line = (n) => Array.from({ length: n }, (_, i) => ({ gx: i, gy: 0 }));
+
+  it('affects a creature within range of any one square along the path, exactly once', () => {
+    const mover = pathCombatant('mover', 0, 0);
+    const bystander = pathCombatant('b1', 400, 0);
+    const result = affectedCreaturesAlongPath({ combatants: [mover, bystander] }, mover, line(5), { feet: 20, gridSize, gridDistanceFt });
+    expect(result.map((c) => c.id)).toEqual(['b1']);
+  });
+
+  it('affects a creature only once even when in range of several squares', () => {
+    const mover = pathCombatant('mover', 0, 0);
+    const bystander = pathCombatant('b1', 200, 0);
+    expect(affectedCreaturesAlongPath({ combatants: [mover, bystander] }, mover, line(5), { feet: 20, gridSize, gridDistanceFt })).toHaveLength(1);
+  });
+
+  it('affects a creature in range early in the path even though the mover ends far away', () => {
+    const mover = pathCombatant('mover', 0, 0);
+    const behind = pathCombatant('b1', 0, 100);
+    const far = pathCombatant('b2', 0, 1500);
+    const result = affectedCreaturesAlongPath({ combatants: [mover, behind, far] }, mover, line(12), { feet: 20, gridSize, gridDistanceFt });
+    expect(result.map((c) => c.id)).toEqual(['b1']);
+  });
+
+  it('never includes the mover itself or a defeated creature', () => {
+    const mover = pathCombatant('mover', 0, 0);
+    const dead = pathCombatant('d1', 100, 0, { isDefeated: true });
+    expect(affectedCreaturesAlongPath({ combatants: [mover, dead] }, mover, [{ gx: 0, gy: 0 }], { feet: 20, gridSize, gridDistanceFt })).toHaveLength(0);
+  });
+
+  it('"adjacent" is one square (diagonals included), not a feet radius', () => {
+    const mover = pathCombatant('mover', 0, 0);
+    const adjacentOne = pathCombatant('a1', 100, 0);
+    const diagonal = pathCombatant('a3', 100, 100);
+    const twoSquaresAway = pathCombatant('a2', 200, 0);
+    const result = affectedCreaturesAlongPath({ combatants: [mover, adjacentOne, twoSquaresAway, diagonal] }, mover, [{ gx: 0, gy: 0 }], { feet: 'adjacent', gridSize, gridDistanceFt });
+    expect(result.map((c) => c.id).sort()).toEqual(['a1', 'a3']);
+  });
+
+  it('measures feet by PF2e diagonals (every second diagonal counts double)', () => {
+    const mover = pathCombatant('mover', 0, 0);
+    const fourDiagonal = pathCombatant('d4', 400, 400); // 4 diagonal squares = 30 ft
+    const path = [{ gx: 0, gy: 0 }];
+    expect(affectedCreaturesAlongPath({ combatants: [mover, fourDiagonal] }, mover, path, { feet: 20, gridSize, gridDistanceFt })).toHaveLength(0);
+    expect(affectedCreaturesAlongPath({ combatants: [mover, fourDiagonal] }, mover, path, { feet: 30, gridSize, gridDistanceFt })).toHaveLength(1);
+  });
+
+  it('returns [] for an empty or malformed path, never throwing', () => {
+    const mover = pathCombatant('mover', 0, 0);
+    const near = pathCombatant('b1', 100, 0);
+    const combat = { combatants: [mover, near] };
+    expect(affectedCreaturesAlongPath(combat, mover, [], { feet: 20, gridSize, gridDistanceFt })).toEqual([]);
+    expect(affectedCreaturesAlongPath(combat, mover, null, { feet: 20, gridSize, gridDistanceFt })).toEqual([]);
+    expect(affectedCreaturesAlongPath(combat, mover, [null, { gx: 'a' }], { feet: 20, gridSize, gridDistanceFt })).toEqual([]);
   });
 });

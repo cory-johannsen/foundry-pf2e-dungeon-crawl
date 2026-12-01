@@ -42,11 +42,11 @@
 **Files:**
 - Modify: `docs/superpowers/plans/2026-10-09-ai-npc-movement-riders.md`
 
-- [ ] **Step 1: Confirm the amendment is present**
+- [x] **Step 1: Confirm the amendment is present**
 
 This worktree already contains the fix: that plan's Tasks 1 and 2 now edit the real `scripts/npc-move-parse.mjs` directly (the rider shapes themselves were already correct as drafted — only the target file was a stale plan document). Confirm via `git log` on this branch; re-apply from that plan file's own Tasks 1/2 if missing.
 
-- [ ] **Step 2: Commit (if not already committed on this branch)**
+- [x] **Step 2: Commit (if not already committed on this branch)**
 
 ```bash
 git add docs/superpowers/plans/2026-10-09-ai-npc-movement-riders.md
@@ -64,7 +64,7 @@ git commit -m "docs(#972): fix the rider merge-point target to the real npc-move
 **Interfaces:**
 - Produces: a `pathDamage: {feet: number | "adjacent", save, dc, formula, type} | null` field on the movement-ability `plan` descriptor; `affectedCreaturesAlongPath(combat, mover, path, {feet, gridSize, gridDistanceFt})` → `Combatant[]` (pure given real geometry inputs).
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/npc-move-parse.test.mjs (extend — add alongside the real file's
@@ -119,12 +119,12 @@ describe('affectedCreaturesAlongPath (#1037)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/npc-move-parse.test.mjs`
 Expected: FAIL with "affectedCreaturesAlongPath is not exported"
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```js
 // scripts/npc-move-parse.mjs -- append
@@ -176,7 +176,7 @@ export function affectedCreaturesAlongPath(combat, mover, path, { feet, gridSize
 
 Note: `chebyshevSquares`/`pf2eDistanceFeet` are real, exported from `scripts/dungeon-combat.mjs` — import them into `npc-move-parse.mjs`, or confirm at implementation time whether that creates a circular import with `dungeon-combat.mjs`'s own import of `parseMovementAbility` from this file (if so, move `affectedCreaturesAlongPath` into `dungeon-combat.mjs` itself instead, alongside the geometry helpers it already owns — flagged as a real possibility, not assumed clean).
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-move-parse.test.mjs`
 Expected: PASS
@@ -186,7 +186,7 @@ Expected: PASS
 Run: `npx vitest run`
 Expected: PASS (no regressions)
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add scripts/npc-move-parse.mjs tests/npc-move-parse.test.mjs
