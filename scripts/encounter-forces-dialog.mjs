@@ -221,7 +221,10 @@ function sectionLabels(regions) {
  */
 export function encounterDialogWindow(title) {
   return {
-    window: { title, resizable: true, classes: ["pf2edc-encounter-dialog"] },
+    // `classes` is a top-level ApplicationV2 option; nested under `window` it is
+    // silently dropped and the CSS below never matches (#1312).
+    classes: ["pf2edc-encounter-dialog"],
+    window: { title, resizable: true },
     position: { width: 520 },
   };
 }
