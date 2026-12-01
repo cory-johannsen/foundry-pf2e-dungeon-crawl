@@ -60,6 +60,7 @@ import {
   hasRoomFeatureToken,
 } from "./room-feature-tokens.mjs";
 import { generateEncounter } from "./encounter-generator.mjs";
+import { presentRoomDescription } from "./room-description.mjs";
 import {
   getRunState,
   advanceToRoom,
@@ -2456,6 +2457,22 @@ export async function handleDungeonDoorOpened(sceneId, wallId, deps = {}) {
     }
     const { rank, col } = state.layoutPositionByRoomId[roomId];
     focusCameraOnRoom(scene, roomId, rank, col, state.seed);
+
+    // #1267: a narrative room's description is presented on first entry
+    // (a revisit returns above and never reaches here). Never blocks or
+    // fails the door-open.
+    if (ok && room?.kind === "narrative") {
+      try {
+        await presentRoomDescription({
+          sceneId,
+          roomId,
+          kind: "narrative",
+          interactorUserId: null,
+        });
+      } catch (err) {
+        console.warn(`${MODULE_ID} | narrative description failed`, err);
+      }
+    }
 
     // A rest room (ITEM-5) is safe and has nothing to resolve — like the
     // entry, its own way forward opens immediately, no GM click required,

@@ -44,6 +44,10 @@ import {
   broadcastAutoOpenAllowed,
 } from "./dungeon-permissions.mjs";
 import {
+  presentRoomDescription,
+  registerRoomDescriptionSocket,
+} from "./room-description.mjs";
+import {
   registerDungeonActionSocket,
   requestDungeonAction,
 } from "./dungeon-remote.mjs";
@@ -380,6 +384,7 @@ Hooks.once("ready", async () => {
 
 Hooks.once("ready", registerDungeonActionSocket);
 Hooks.once("ready", registerCombatantWriteRelay);
+Hooks.once("ready", registerRoomDescriptionSocket);
 
 /** #158: opens the Dungeon Crawl tracker if it isn't already rendered. */
 function openDungeonTrackerIfNotOpen() {
@@ -448,6 +453,8 @@ async function triggerRoomFeatureToken(user, token, targeted) {
           claimTreasureFor,
           revealRoomFeature,
           applyUsedArt: applyRoomFeatureUsedArtForScene,
+          presentDescription: (a) =>
+            presentRoomDescription({ ...a, interactorUserId: game.user.id }),
         }),
       onError: (err) =>
         console.error(`${MODULE_ID} | room-feature interaction failed`, err),

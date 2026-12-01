@@ -23,6 +23,7 @@ import {
   WIDENED_ACTIONS,
 } from "./dungeon-permissions.mjs";
 import { runRoomFeatureAction } from "./room-feature-tokens.mjs";
+import { presentRoomDescription } from "./room-description.mjs";
 import {
   startDungeonRun,
   resolveCurrentRoom,
@@ -114,7 +115,19 @@ export const DUNGEON_ACTIONS = {
   roomFeatureInteract: (args) =>
     runRoomFeatureAction(
       { sceneId: args.sceneId, roomId: args.roomId, kind: args.kind },
-      { getRunState, claimTreasureFor, revealRoomFeature, applyUsedArt: applyRoomFeatureUsedArtForScene },
+      {
+        getRunState,
+        claimTreasureFor,
+        revealRoomFeature,
+        applyUsedArt: applyRoomFeatureUsedArtForScene,
+        // #1267: the requesting player is the interactor (their own
+        // attempt dialog shows the description; the broadcast skips them).
+        presentDescription: (a) =>
+          presentRoomDescription({
+            ...a,
+            interactorUserId: args.requestingUserId ?? null,
+          }),
+      },
     ),
   // #65: a non-GM host's own dungeon-follow.mjs hooks can't move followers
   // directly, so they request it — this is the one entry point that
