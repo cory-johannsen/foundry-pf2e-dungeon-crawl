@@ -13,6 +13,11 @@
     }
   ],
   "socket": true,
+  "documentTypes": {
+    "RegionBehavior": {
+      "terrain": {}
+    }
+  },
   "esmodules": [
     "scripts/module.mjs"
   ],

@@ -138,6 +138,7 @@ import { handleRoomFeatureClick } from "./room-feature-check.mjs";
 import { registerGenerator } from "./generator-registry.mjs";
 import { DefaultGenerator } from "./default-generator.mjs";
 import { ensureWorldMacros } from "./world-macros.mjs";
+import { registerTerrainRegionBehavior } from "./terrain-region-behavior.mjs";
 import {
   ROOM_KIND_TIME_COST_DEFAULTS,
   isValidRoomKindTimeCostUpdate,
@@ -147,6 +148,12 @@ import {
 const MODULE_ID = "pf2e-dungeon-crawl";
 
 Hooks.once("init", () => {
+  // #973: the module's Terrain Region behavior (kind vocabulary for terrain-aware movement).
+  try {
+    registerTerrainRegionBehavior();
+  } catch (err) {
+    console.error(`${MODULE_ID} | #973: registering the Terrain Region behavior failed:`, err?.message ?? err);
+  }
   game.settings.register(MODULE_ID, "dungeonRuns", {
     scope: "world",
     config: false,

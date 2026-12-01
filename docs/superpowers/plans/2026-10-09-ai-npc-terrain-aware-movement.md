@@ -369,7 +369,7 @@ git commit -m "feat(#973): per-mode passability/cost table (MODE_RULES, buildCel
 - Consumes: nothing.
 - Produces: a registered `DataModel` for `"pf2e-dungeon-crawl.terrain"`, scoped to the `kind` vocabulary only (Investigation finding 1 — difficulty already comes from the native `modifyMovementCost` type).
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```js
 // tests/terrain-region-behavior.test.mjs
@@ -384,12 +384,12 @@ describe('TerrainRegionBehaviorType (#973)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the test to verify it fails**
+- [x] **Step 2: Run the test to verify it fails**
 
 Run: `npx vitest run tests/terrain-region-behavior.test.mjs`
 Expected: FAIL with "Cannot find module" / not exported
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```js
 // scripts/module.mjs -- new, registered at init
@@ -413,12 +413,12 @@ Hooks.once("init", () => {
 
 Confirm live, before finalizing, that a module-registered `CONFIG.RegionBehavior.dataModels` entry needs no separate `module.json` `documentTypes` declaration on this installed Foundry version (the spec's own stated open question) — the real, confirmed registration keys this plan already read live (`modifyMovementCost`, `environmentFeature`, etc.) are all registered this same way, by core/system code at `init`, with no corresponding `module.json`/`system.json` `documentTypes` entry visible in what this plan could query live; if a later live check finds otherwise, add the declaration then rather than guessing it's needed now.
 
-- [ ] **Step 4: Run the test to verify it passes**
+- [x] **Step 4: Run the test to verify it passes**
 
 Run: `npx vitest run tests/terrain-region-behavior.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add module.json scripts/module.mjs tests/terrain-region-behavior.test.mjs
@@ -435,7 +435,7 @@ Added by #984's plan (`2026-10-09-ai-npc-prose-abilities.md`, Task 1). Extends T
 - Modify: `scripts/terrain-modes.mjs` (Task 3's `buildCellCost`), `scripts/module.mjs` (Task 4's `TerrainRegionBehaviorType`)
 - Test: `tests/terrain-modes.test.mjs`, `tests/terrain-region-behavior.test.mjs`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("TerrainRegionBehaviorType schema extensions (#984)", () => {
@@ -463,20 +463,20 @@ describe("buildCellCost with appliesToModes/excludeSourceTokenId (#984)", () => 
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run -t "TerrainRegionBehaviorType schema extensions"` and `-t "buildCellCost with appliesToModes"`
 Expected: FAIL
 
-- [ ] **Step 3: Implement.** Add `"uneven"` to `TERRAIN_KINDS`; add `balanceDC` (`NumberField`, nullable, meaningful only with `kind: "uneven"`), `appliesToModes` (`ArrayField` of `StringField`, nullable; empty/null = all modes), `excludeSourceTokenId` (`StringField`, nullable). In `buildCellCost`, skip a behavior entirely when `appliesToModes` is set and omits the current `mode`, or when `excludeSourceTokenId` equals the mover's own token id. `uneven` contributes the same cost doubling as difficult terrain (never a passability block); the Balance check itself is Task 5a's.
+- [x] **Step 3: Implement.** Add `"uneven"` to `TERRAIN_KINDS`; add `balanceDC` (`NumberField`, nullable, meaningful only with `kind: "uneven"`), `appliesToModes` (`ArrayField` of `StringField`, nullable; empty/null = all modes), `excludeSourceTokenId` (`StringField`, nullable). In `buildCellCost`, skip a behavior entirely when `appliesToModes` is set and omits the current `mode`, or when `excludeSourceTokenId` equals the mover's own token id. `uneven` contributes the same cost doubling as difficult terrain (never a passability block); the Balance check itself is Task 5a's.
 
   A mode listed in `appliesToModes` pays that kind's cost even where `MODE_RULES` normally ignores it (Conjure Storm: `kind: "rubble"`, `appliesToModes: ["fly", "swim"]` makes a flyer pay although a flyer ignores plain rubble).
 
   Note: Foundry's native `modifyMovementCost` behavior (Investigation finding 1) already expresses per-mode difficulty; `appliesToModes` exists here because `excludeSourceTokenId` has no native equivalent and the two must live on one behavior.
 
-- [ ] **Step 4: Run the tests to verify they pass**, then the full terrain suites.
+- [x] **Step 4: Run the tests to verify they pass**, then the full terrain suites.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ---
 

@@ -1,0 +1,43 @@
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import { buildTerrainRegionBehaviorType, registerTerrainRegionBehavior } from "../scripts/terrain-region-behavior.mjs";
+import { TERRAIN_KINDS, TERRAIN_BEHAVIOR_TYPE } from "../scripts/terrain.mjs";
+import { readFileSync } from "node:fs";
+
+class Field { constructor(options = {}) { this.options = options; } }
+class StringField extends Field {}
+class NumberField extends Field {}
+class ArrayField extends Field { constructor(element, options) { super(options); this.element = element; } }
+
+beforeEach(() => {
+  globalThis.foundry = {
+    data: { fields: { StringField, NumberField, ArrayField }, regionBehaviors: { RegionBehaviorType: class {} } },
+    abstract: { TypeDataModel: class {} },
+  };
+});
+
+describe("TerrainRegionBehaviorType (#973, #984)", () => {
+  it("defines the kind (every vocabulary kind, incl. uneven) plus the zone parameters", () => {
+    const schema = buildTerrainRegionBehaviorType().defineSchema();
+    expect(Object.keys(schema).sort()).toEqual(["appliesToModes", "balanceDC", "excludeSourceTokenId", "kind"]);
+    expect(schema.kind.options.choices).toEqual(TERRAIN_KINDS);
+    expect(schema.kind.options.choices).toContain("uneven");
+    expect(schema.balanceDC.options.nullable).toBe(true);
+    expect(schema.appliesToModes.element.options.choices).toEqual(["land", "fly", "swim", "burrow", "climb"]);
+  });
+
+  it("registers the data model, icon and label under the module's behavior type", () => {
+    const config = { RegionBehavior: { dataModels: {}, typeIcons: {}, typeLabels: {} } };
+    const Type = registerTerrainRegionBehavior(config);
+    expect(TERRAIN_BEHAVIOR_TYPE).toBe("pf2e-dungeon-crawl.terrain");
+    expect(config.RegionBehavior.dataModels[TERRAIN_BEHAVIOR_TYPE]).toBe(Type);
+    expect(config.RegionBehavior.typeIcons[TERRAIN_BEHAVIOR_TYPE]).toBeTruthy();
+    expect(config.RegionBehavior.typeLabels[TERRAIN_BEHAVIOR_TYPE]).toBe("PF2EDC.Region.Terrain.Label");
+  });
+
+  it("module.json declares the RegionBehavior subtype and the label key exists", () => {
+    const manifest = JSON.parse(readFileSync("module.json", "utf8"));
+    expect(manifest.documentTypes.RegionBehavior).toHaveProperty("terrain");
+    const lang = JSON.parse(readFileSync("lang/en.json", "utf8"));
+    expect(lang["PF2EDC.Region.Terrain.Label"]).toBeTruthy();
+  });
+});
