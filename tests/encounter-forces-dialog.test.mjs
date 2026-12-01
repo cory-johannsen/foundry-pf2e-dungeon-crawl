@@ -8,6 +8,7 @@ import {
   environmentCheckboxesHtml,
   readEnvironmentChecks,
   normalizeSceneOptions,
+  validateSceneChoice,
 } from '../scripts/encounter-forces-dialog.mjs';
 
 describe('defaultForce', () => {
@@ -156,5 +157,16 @@ describe('readForcesFromForm', () => {
     expect(forces[0].filters).toMatchObject({ traits: ['undead', 'fiend'], levelOffsetMin: null, levelOffsetMax: 1 });
     expect(forces[1]).toMatchObject({ id: 'f2', hostility: 'all', share: 40, placement: { mode: 'region:r1' } });
     expect(forces[1].filters).toMatchObject({ levelOffsetMin: -2, rarity: 'rare' });
+  });
+});
+
+describe('validateSceneChoice (#1296)', () => {
+  it('requires an Environment when Use Environment is chosen', () => {
+    expect(validateSceneChoice({ scene: { enabled: true, mapId: null }, environments: [] })).toEqual({ ok: false, reason: 'needsEnvironment' });
+  });
+  it('is ok otherwise', () => {
+    expect(validateSceneChoice({ scene: { enabled: true, mapId: 'm1' }, environments: [] })).toEqual({ ok: true, reason: null });
+    expect(validateSceneChoice({ scene: { enabled: true, mapId: null }, environments: ['cave'] })).toEqual({ ok: true, reason: null });
+    expect(validateSceneChoice({ scene: { enabled: false, mapId: null }, environments: [] })).toEqual({ ok: true, reason: null });
   });
 });
