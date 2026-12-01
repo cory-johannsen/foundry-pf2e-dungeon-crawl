@@ -38,7 +38,7 @@ export function readPackDirectories(systemPacksDir) {
     throw new Error(`system.json not found at ${systemJsonPath}; cannot resolve pack directories`);
   }
   const system = JSON.parse(readFileSync(systemJsonPath, "utf8"));
-  return new Map((system.packs ?? []).map((p) => [p.name, p.path]));
+  return new Map((system.packs ?? []).map((p) => [p.name, { path: p.path, label: p.label ?? p.name }]));
 }
 
 const REPO_ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
@@ -93,11 +93,12 @@ export async function buildCreatureArtPack({
   mkdirSync(sourceOutDir, { recursive: true });
 
   const usedIds = new Set();
+  const idsByPack = new Map();
   let droppedItems = 0;
 
   for (const [pack, packEntries] of entriesByPack) {
     const packName = pack.replace(/^pf2e\./, "");
-    const relDir = dirOf.get(packName);
+    const relDir = dirOf.get(packName)?.path;
     if (!relDir) {
       throw new Error(`Pack "${pack}" is not declared in system.json`);
     }
@@ -139,6 +140,7 @@ export async function buildCreatureArtPack({
         throw new Error(`Derived id collision "${newId}" for ${pack}:${entry.docId}`);
       }
       usedIds.add(newId);
+      idsByPack.set(pack, [...(idsByPack.get(pack) ?? []), newId]);
 
       const artPath = `modules/${MODULE_ID}/assets/creature-art/${entry.art}`;
       const seen = new Set();
@@ -180,21 +182,60 @@ export async function buildCreatureArtPack({
 
   if (log) console.log(`${droppedItems} duplicate embedded item(s) dropped (first copy kept)`);
 
-  // packOutDir may contain sourceOutDir (the shipped layout); clear only the
-  // previously compiled LevelDB files, never the freshly written _source.
+  // #744: one small compiled pack per source book, not one combined pack
+  // nearing GitHub's 100 MB file limit. _source stays flat and shared
+  // (check-creature-art-pack.mjs reads it directly, unaffected).
+  const currentSlugs = new Set([...entriesByPack.keys()].map((p) => p.replace(/^pf2e\./, "")));
+  // Remove compiled packs for books with no entries left (never _source).
   if (existsSync(packOutDir)) {
     for (const name of readdirSync(packOutDir)) {
-      if (resolve(packOutDir, name) === sourceOutDir) continue;
-      rmSync(join(packOutDir, name), { recursive: true, force: true });
+      const full = resolve(packOutDir, name);
+      if (full === sourceOutDir || currentSlugs.has(name)) continue;
+      rmSync(full, { recursive: true, force: true });
     }
   }
-  await compilePack(sourceOutDir, packOutDir, { log });
-  return { actors: usedIds.size, droppedItems };
+  const books = [];
+  for (const [pack, packEntries] of entriesByPack) {
+    const slug = pack.replace(/^pf2e\./, "");
+    const label = dirOf.get(slug)?.label ?? slug;
+    const bookCompileDir = join(scratchDir, "compile", slug);
+    rmSync(bookCompileDir, { recursive: true, force: true });
+    mkdirSync(bookCompileDir, { recursive: true });
+    for (const newId of idsByPack.get(pack) ?? []) {
+      cpSync(join(sourceOutDir, `${newId}.json`), join(bookCompileDir, `${newId}.json`));
+    }
+    const bookPackOutDir = join(packOutDir, slug);
+    rmSync(bookPackOutDir, { recursive: true, force: true });
+    await compilePack(bookCompileDir, bookPackOutDir, { log });
+    books.push({ pack, slug, label });
+    if (log) console.log(`${pack}: compiled ${packEntries.length} actors -> ${bookPackOutDir}`);
+  }
+  return { actors: usedIds.size, droppedItems, books };
+}
+
+/**
+ * #744: rewrites moduleJsonPath's `packs` array to one entry per source
+ * book (from buildCreatureArtPack's `books`); every other top-level
+ * manifest field is preserved.
+ */
+export function regenerateModuleJsonPacks(moduleJsonPath, books) {
+  const manifest = JSON.parse(readFileSync(moduleJsonPath, "utf8"));
+  manifest.packs = [...books]
+    .sort((a, b) => a.slug.localeCompare(b.slug))
+    .map(({ slug, label }) => ({
+      name: `generated-creature-art-${slug}`,
+      label: `Generated Creature Art \u2014 ${label}`,
+      path: `packs/generated-creature-art/${slug}`,
+      type: "Actor",
+      system: "pf2e",
+      ownership: { PLAYER: "LIMITED", ASSISTANT: "OWNER" },
+    }));
+  writeFileSync(moduleJsonPath, `${JSON.stringify(manifest, null, 2)}\n`);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const ROOT = new URL("..", import.meta.url).pathname;
-  const { actors, droppedItems } = await buildCreatureArtPack({
+  const { actors, droppedItems, books } = await buildCreatureArtPack({
     creatureArtPath: join(ROOT, "data", "creature-art.json"),
     systemPacksDir:
       process.env.PF2E_SYSTEM_PACKS_DIR ?? "/srv/foundry/data/Data/systems/pf2e/packs",
@@ -203,5 +244,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     packOutDir: join(ROOT, "packs", "generated-creature-art"),
     log: false,
   });
-  console.log(`Done. ${actors} actors, ${droppedItems} duplicate embedded items dropped.`);
+  regenerateModuleJsonPacks(join(ROOT, "module.json"), books);
+  console.log(`Done. ${actors} actors, ${droppedItems} duplicate embedded items dropped, ${books.length} book packs.`);
 }

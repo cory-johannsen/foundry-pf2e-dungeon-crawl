@@ -7,7 +7,7 @@ import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { compilePack, extractPack } from "@foundryvtt/foundryvtt-cli";
-import { buildCreatureArtPack, assertSafeOutputDirs } from "../tools/build-creature-art-pack.mjs";
+import { buildCreatureArtPack, assertSafeOutputDirs, regenerateModuleJsonPacks } from "../tools/build-creature-art-pack.mjs";
 
 const ART = "modules/pf2e-dungeon-crawl/assets/creature-art/";
 let root;
@@ -49,7 +49,7 @@ async function fixturePack(name, dir, docs, { declare = true } = {}) {
   mkdirSync(srcDir, { recursive: true });
   for (const d of docs) writeFileSync(join(srcDir, `${d._id}.json`), JSON.stringify(d));
   await compilePack(srcDir, join(root, "sys", "packs", dir), { log: false });
-  if (declare) declared.push({ name, path: `packs/${dir}` });
+  if (declare) declared.push({ name, path: `packs/${dir}`, label: name });
   writeSystemJson();
 }
 
@@ -69,7 +69,7 @@ function run(entries, overrides = {}) {
     log: false,
     ...overrides,
   };
-  return buildCreatureArtPack(paths).then(() => paths);
+  return buildCreatureArtPack(paths).then((result) => Object.assign(paths, { result }));
 }
 
 const readOut = (dir, f) => JSON.parse(readFileSync(join(dir, f), "utf8"));
@@ -135,13 +135,44 @@ describe("buildCreatureArtPack", () => {
       sourceDocId: "aaaaaaaaaaaaaaaa",
     });
 
-    expect(existsSync(join(paths.packOutDir, "CURRENT"))).toBe(true);
-    const back = join(root, "readback");
-    await extractPack(paths.packOutDir, back, { log: false });
-    const docs = readdirSync(back).filter((f) => f.endsWith(".json"));
-    expect(docs).toHaveLength(2);
-    const names = docs.map((f) => readOut(back, f).name).sort();
-    expect(names).toEqual(["Goblin", "Skeleton"]);
+    expect(paths.result.books).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ pack: "pf2e.fixture-one", slug: "fixture-one" }),
+        expect.objectContaining({ pack: "pf2e.fixture-two", slug: "fixture-two" }),
+      ]),
+    );
+    const names = [];
+    for (const slug of ["fixture-one", "fixture-two"]) {
+      expect(existsSync(join(paths.packOutDir, slug, "CURRENT"))).toBe(true);
+      const b = join(root, `readback-${slug}`);
+      await extractPack(join(paths.packOutDir, slug), b, { log: false });
+      for (const f of readdirSync(b).filter((x) => x.endsWith(".json"))) names.push(readOut(b, f).name);
+    }
+    expect(names.sort()).toEqual(["Goblin", "Skeleton"]);
+  });
+
+  it("compiles one small pack per source book, not one combined pack", async () => {
+    await fixturePack("alpha", "alpha-dir", [actor("aaaaaaaaaaaaaaaa", "Alpha One")]);
+    await fixturePack("beta", "beta-dir", [actor("bbbbbbbbbbbbbbbb", "Beta One")]);
+    const paths = await run([
+      entry("alpha", "aaaaaaaaaaaaaaaa", "Alpha One", "alpha.webp"),
+      entry("beta", "bbbbbbbbbbbbbbbb", "Beta One", "beta.webp"),
+    ]);
+    expect(readdirSync(paths.packOutDir).sort()).toEqual(["alpha", "beta"]);
+    expect(paths.result.books.find((b) => b.slug === "alpha").label).toBe("alpha");
+  });
+
+  it("removes a book's compiled pack when it no longer has entries, leaving _source", async () => {
+    await fixturePack("alpha", "alpha-dir", [actor("aaaaaaaaaaaaaaaa", "Alpha One")]);
+    await fixturePack("beta", "beta-dir", [actor("bbbbbbbbbbbbbbbb", "Beta One")]);
+    const paths = await run([
+      entry("alpha", "aaaaaaaaaaaaaaaa", "Alpha One", "alpha.webp"),
+      entry("beta", "bbbbbbbbbbbbbbbb", "Beta One", "beta.webp"),
+    ]);
+    await run([entry("beta", "bbbbbbbbbbbbbbbb", "Beta One", "beta.webp")]);
+    expect(existsSync(join(paths.packOutDir, "alpha"))).toBe(false);
+    expect(existsSync(join(paths.packOutDir, "beta", "CURRENT"))).toBe(true);
+    expect(readdirSync(paths.sourceOutDir)).toHaveLength(1);
   });
 
   it("resolves a pack whose name differs from its directory via system.json", async () => {
@@ -184,9 +215,11 @@ describe("buildCreatureArtPack", () => {
     expect(idA).not.toBe(idB);
     expect(readOut(paths.sourceOutDir, `${idA}.json`).img).toBe(`${ART}a/m.webp`);
     expect(readOut(paths.sourceOutDir, `${idB}.json`).img).toBe(`${ART}b/m.webp`);
-    const back = join(root, "readback");
-    await extractPack(paths.packOutDir, back, { log: false });
-    expect(readdirSync(back).filter((f) => f.endsWith(".json"))).toHaveLength(2);
+    for (const slug of ["pack-a", "pack-b"]) {
+      const b = join(root, `readback-${slug}`);
+      await extractPack(join(paths.packOutDir, slug), b, { log: false });
+      expect(readdirSync(b).filter((f) => f.endsWith(".json"))).toHaveLength(1);
+    }
   });
 
   it("de-duplicates embedded items listing the same _id twice, keeping the first", async () => {
@@ -252,7 +285,7 @@ describe("buildCreatureArtPack", () => {
     const files = readdirSync(paths.sourceOutDir);
     expect(files).toEqual([`${newIdOf("fixture-one", "aaaaaaaaaaaaaaaa")}.json`]);
     const back = join(root, "readback");
-    await extractPack(paths.packOutDir, back, { log: false });
+    await extractPack(join(paths.packOutDir, "fixture-one"), back, { log: false });
     expect(readdirSync(back).map((f) => readOut(back, f).name)).toEqual(["Goblin"]);
   });
 
@@ -290,7 +323,7 @@ describe("buildCreatureArtPack", () => {
     const paths = await run([entry("fixture-one", "aaaaaaaaaaaaaaaa", "Goblin", "x.webp")]);
     expect(existsSync(join(paths.sourceOutDir, "staleid000000000.json"))).toBe(false);
     const back = join(root, "readback");
-    await extractPack(paths.packOutDir, back, { log: false });
+    await extractPack(join(paths.packOutDir, "fixture-one"), back, { log: false });
     expect(readdirSync(back).map((f) => readOut(back, f).name)).toEqual(["Goblin"]);
   });
 
@@ -309,7 +342,7 @@ describe("buildCreatureArtPack", () => {
         sourceOutDir,
       });
       expect(readdirSync(join(packOutDir, "_source"))).toHaveLength(1);
-      expect(existsSync(join(packOutDir, "CURRENT"))).toBe(true);
+      expect(existsSync(join(packOutDir, "fixture-one", "CURRENT"))).toBe(true);
       expect(existsSync(join(packOutDir, "old.ldb"))).toBe(false);
     }
   });
@@ -369,5 +402,30 @@ describe("assertSafeOutputDirs (pure; string paths only, nothing on disk)", () =
     expect(() => guard({ sourceOutDir: `${good.packOutDir}/./_source` })).not.toThrow();
     expect(() => guard({ sourceOutDir: `${good.packOutDir}/x/../_source` })).not.toThrow();
     expect(() => guard({ packOutDir: `${good.packOutDir}/` })).not.toThrow();
+  });
+});
+
+describe("regenerateModuleJsonPacks", () => {
+  it("replaces only the packs array, sorted by slug, preserving other fields", () => {
+    const path = join(root, "module.json");
+    const rest = {
+      id: "pf2e-dungeon-crawl", version: "1.2.3", title: "Dungeon Crawl",
+      relationships: { systems: [{ id: "pf2e", type: "system" }] },
+    };
+    writeFileSync(path, JSON.stringify({ ...rest, packs: [{ name: "old" }] }, null, 2));
+    regenerateModuleJsonPacks(path, [
+      { pack: "pf2e.zeta", slug: "zeta", label: "Zeta Book" },
+      { pack: "pf2e.alpha", slug: "alpha", label: "Alpha Book" },
+    ]);
+    const m = JSON.parse(readFileSync(path, "utf8"));
+    expect(m).toMatchObject(rest);
+    expect(m.packs).toEqual([
+      {
+        name: "generated-creature-art-alpha", label: "Generated Creature Art \u2014 Alpha Book",
+        path: "packs/generated-creature-art/alpha", type: "Actor", system: "pf2e",
+        ownership: { PLAYER: "LIMITED", ASSISTANT: "OWNER" },
+      },
+      expect.objectContaining({ name: "generated-creature-art-zeta" }),
+    ]);
   });
 });
