@@ -1,7 +1,7 @@
 // tests/npc-ability-parse.test.mjs
 import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
-import { parseSaveAbility, describeNpcAbility, npcAbilityExcludesTarget, AGENT_MELEE_REACH_FEET } from '../scripts/npc-ability-parse.mjs';
+import { parseSaveAbility, parseDegreeBlock, describeNpcAbility, npcAbilityExcludesTarget, AGENT_MELEE_REACH_FEET } from '../scripts/npc-ability-parse.mjs';
 
 function item({ type = 'action', actionType = 'action', cost = 2, description, traits = [], frequency = null } = {}) {
   return {
@@ -427,8 +427,12 @@ describe('penalty outcomes (#935)', () => {
     expect(parseSaveAbility(fixtureItem('Whisper Dragon (Adult)', 'Steal Knowledge')).mode).toBe('reportOnly');
   });
 
-  it('rejects a single-use "next saving throw" penalty (Mask of Fate, real text)', () => {
-    expect(parseSaveAbility(fixtureItem('Divine Warden of Pharasma', 'Mask of Fate')).mode).toBe('reportOnly');
+  it('a single-use "next saving throw" penalty is a custom outcome (#987), never a timed penalty (Mask of Fate, real text)', () => {
+    const d = parseSaveAbility(fixtureItem('Divine Warden of Pharasma', 'Mask of Fate'));
+    expect(d.mode).toBe('auto');
+    expect(d.degrees.success.penalties).toEqual([]);
+    expect(d.degrees.success.effects).toHaveLength(1);
+    expect(parseDegreeBlock('<p>The target takes a -1 status penalty to the next saving throw it attempts.</p>')).toBeNull();
   });
 
   it('rejects a penalty with no stated end (Fiddle\'s Speed penalty lasts while the grig fiddles, real text)', () => {

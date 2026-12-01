@@ -1,0 +1,276 @@
+/**
+ * #987: executors for the custom save-ability outcome kinds parsed by
+ * npc-save-outcome-parse.mjs. Built as PF2e effect items with rule elements
+ * wherever the system can express the outcome (FlatModifier with
+ * removeAfterRoll, RollTwice, DamageAlteration, Resistance/Weakness/
+ * Immunity), and as marker effects the module's turn hooks
+ * (save-outcome-hooks.mjs) act on where it cannot (wasted/restricted
+ * actions, suffocation). Forced movement and chat reporting are injected by
+ * the caller (dungeon-combat.mjs), so this file imports no other module code.
+ *
+ * Every effect created here is tagged `agentSelfEffect` (#914) so an
+ * unlimited-duration one is removed at combat end; the one exception is a
+ * memory-loss marker, which outlives the fight on purpose.
+ */
+
+import { describeOutcomeEffect } from "./npc-save-outcome-parse.mjs";
+
+const MODULE_ID = "pf2e-dungeon-crawl";
+const REMAINING_AIR_PACK = "pf2e.other-effects";
+const REMAINING_AIR_NAME = "Effect: Remaining Air";
+/** PF2e "Drowning and Suffocating": the first suffocation save's DC. */
+export const SUFFOCATION_BASE_DC = 20;
+
+const esc = (v) => globalThis.foundry?.utils?.escapeHTML?.(String(v)) ?? String(v);
+
+/** A numeric duration as the system's effect duration. It counts from the
+ * NPC's own turn and ends at the start of its turn ("turn-start" expiry with
+ * the NPC as the effect's origin), like the system's own bestiary effects. */
+export function timedEffectDuration(durationSeconds) {
+  if (durationSeconds == null) return { value: -1, unit: "unlimited", expiry: null, sustained: false };
+  for (const [unit, seconds] of [["days", 86400], ["hours", 3600], ["minutes", 60]]) {
+    if (durationSeconds % seconds === 0) return { value: durationSeconds / seconds, unit, expiry: "turn-start", sustained: false };
+  }
+  return { value: Math.max(1, Math.ceil(durationSeconds / 6)), unit: "rounds", expiry: "turn-start", sustained: false };
+}
+
+/**
+ * Creates one effect item on `target` carrying `rules` (an array of rule
+ * elements), the NPC `combatant`'s ability `item` as its origin.
+ * `durationSeconds: null` is an unlimited duration. Shared with
+ * applyTimedPenalty (#935), whose one-FlatModifier-per-selector shape is a
+ * special case. Throws on a failed creation (the caller reports it).
+ */
+export async function createTimedEffectFromRules(
+  combatant,
+  item,
+  target,
+  rules,
+  durationSeconds,
+  { name = null, img = null, description = null, flags = null } = {},
+) {
+  const source = {
+    name: name ?? `${item?.name ?? "NPC ability"} (effect)`,
+    type: "effect",
+    img: img ?? item?.img ?? "icons/svg/downgrade.svg",
+    system: {
+      description: { value: description ?? `<p>From ${esc(item?.name ?? "an NPC ability")}.</p>` },
+      duration: timedEffectDuration(durationSeconds),
+      level: { value: combatant.actor?.level ?? 0 },
+      rules,
+      tokenIcon: { show: true },
+      traits: { value: [] },
+      context: {
+        origin: {
+          actor: combatant.actor?.uuid ?? null,
+          token: combatant.token?.uuid ?? null,
+          item: item?.uuid ?? null,
+          spellcasting: null,
+          rollOptions: [],
+        },
+        target: { actor: target.actor?.uuid ?? null, token: target.token?.uuid ?? null },
+        roll: null,
+      },
+    },
+    flags: flags ?? { [MODULE_ID]: { npcAbilityPenalty: true } },
+  };
+  await target.actor.createEmbeddedDocuments("Item", [source]);
+}
+
+const SELECTOR_LABELS = { "saving-throw": "saving throw", "attack-roll": "attack roll", "skill-check": "skill check", all: "check" };
+const noteHtml = (effect) => (effect.note ? `<p>Restriction not enforced by the module: ${esc(effect.note)}.</p>` : "");
+
+/** The rule elements, name, duration and description of one rule-element
+ * outcome kind (pure; `null` for a kind that is not rule-element based). */
+export function buildRuleElementOutcome(effect, item) {
+  const abilityName = item?.name ?? "NPC ability";
+  switch (effect.kind) {
+    case "nextRollModifier":
+      return {
+        name: `${abilityName} (next ${SELECTOR_LABELS[effect.selector] ?? effect.selector})`,
+        durationSeconds: effect.windowSeconds ?? null,
+        rules: [
+          {
+            key: "FlatModifier",
+            selector: effect.selector,
+            type: effect.type,
+            value: effect.value,
+            // Consumed by the first roll it applies to, not every roll.
+            removeAfterRoll: true,
+            ...(effect.predicate ? { predicate: effect.predicate } : {}),
+          },
+        ],
+        description: `<p>${effect.value} ${effect.type} penalty to the next ${SELECTOR_LABELS[effect.selector] ?? effect.selector}, from ${esc(abilityName)}.</p>${noteHtml(effect)}`,
+      };
+    case "rollTwiceModifier":
+      return {
+        name: `${abilityName} (roll twice)`,
+        durationSeconds: effect.windowSeconds ?? null,
+        rules: [
+          {
+            key: "RollTwice",
+            selector: [effect.selector],
+            keep: effect.mode === "worse" ? "lower" : "higher",
+            // The system's RollTwice removes itself after a roll when this
+            // is left unset, so the all-saves scope must say false.
+            removeAfterRoll: effect.scope === "nextOne",
+            ...(effect.predicate ? { predicate: effect.predicate } : {}),
+          },
+        ],
+        description: `<p>${effect.scope === "nextOne" ? "The next" : "Every"} ${SELECTOR_LABELS[effect.selector] ?? effect.selector} rolls twice and takes the ${effect.mode === "worse" ? "worse" : "better"} result, from ${esc(abilityName)}.</p>${noteHtml(effect)}`,
+      };
+    case "damageTypeCurse":
+      return {
+        name: `${abilityName} (cursed: ${effect.to} damage)`,
+        durationSeconds: effect.durationSeconds,
+        rules: [{ key: "DamageAlteration", selectors: ["damage"], mode: "override", property: "damage-type", value: effect.to }],
+        description: `<p>Cursed: any damage this creature would deal becomes ${effect.to} damage, regardless of the original damage type.${effect.suppressible ? " It can temporarily suppress the curse for 1 round as an action (not automated)." : ""}</p>`,
+        flags: { saveOutcome: { kind: "damageTypeCurse", suppressible: effect.suppressible === true } },
+      };
+    case "traitEdit":
+      return {
+        name: `${abilityName} (${[...effect.resistances.map((r) => `resistance ${r.type}`), ...effect.weaknesses.map((r) => `weakness ${r.type}`), ...effect.immunities.map((r) => `immune ${r.type}`)].join(", ")})`,
+        durationSeconds: effect.durationSeconds,
+        rules: [
+          ...effect.resistances.map((r) => ({ key: "Resistance", type: r.type, value: r.value, ...(r.exceptions?.length ? { exceptions: r.exceptions } : {}) })),
+          ...effect.weaknesses.map((r) => ({ key: "Weakness", type: r.type, value: r.value })),
+          ...effect.immunities.map((r) => ({ key: "Immunity", type: r.type })),
+        ],
+        description: `<p>${esc(describeOutcomeEffect(effect))}, from ${esc(abilityName)}.</p>`,
+      };
+    default:
+      return null;
+  }
+}
+
+const hasAgentFlags = (extra = {}) => ({ [MODULE_ID]: { agentSelfEffect: true, ...extra } });
+
+async function createRuleElementEffect(ctx, effect) {
+  const built = buildRuleElementOutcome(effect, ctx.item);
+  await createTimedEffectFromRules(ctx.combatant, ctx.item, ctx.target, built.rules, built.durationSeconds, {
+    name: built.name,
+    description: built.description,
+    flags: hasAgentFlags(built.flags ?? {}),
+  });
+  return describeOutcomeEffect(effect);
+}
+
+/** Effects on `actor` the module tracks for a custom outcome kind. */
+export function findSaveOutcomeEffects(actor, kind) {
+  return (actor?.itemTypes?.effect ?? []).filter((e) => e.flags?.[MODULE_ID]?.saveOutcome?.kind === kind);
+}
+
+/** Starts suffocation: Unconscious plus a tracking marker whose own turn-end
+ * check (save-outcome-hooks.mjs) escalates DC and damage together. An
+ * existing marker is kept (suffocation does not restart). */
+export async function startSuffocating(ctx, escape = null) {
+  const actor = ctx.target.actor;
+  if (findSaveOutcomeEffects(actor, "suffocating").length) return "already suffocating";
+  if (!actor.getCondition?.("unconscious")) await actor.increaseCondition("unconscious");
+  const abilityName = ctx.item?.name ?? "suffocation";
+  await createTimedEffectFromRules(ctx.combatant, ctx.item, ctx.target, [], null, {
+    name: `Suffocating (${abilityName})`,
+    description:
+      "<p>Suffocating: at the end of each of its turns, a Fortitude save (DC 20, +5 on each later check); a failure deals 1d10 damage (+1d10 on each later check), a critical failure is death.</p>",
+    flags: hasAgentFlags({ saveOutcome: { kind: "suffocating", checks: 0, escape: escape ? { save: escape.save, dc: escape.dc ?? ctx.dc ?? null } : null } }),
+  });
+  return "suffocating";
+}
+
+/** Creates the system's own `Effect: Remaining Air` on the target at
+ * `5 + Constitution modifier` rounds (what the item's own rules set its
+ * maximum to), unless it already tracks air. Throws when the item cannot be
+ * found in the compendium. */
+async function ensureRemainingAir(ctx, { whileGrabbed = false } = {}) {
+  const actor = ctx.target.actor;
+  if (findSaveOutcomeEffects(actor, "remainingAir").length) return "already holding its breath";
+  const pack = globalThis.game?.packs?.get(REMAINING_AIR_PACK);
+  const entry = pack?.index?.find?.((e) => e.name === REMAINING_AIR_NAME);
+  const doc = entry ? await pack.getDocument(entry._id) : null;
+  if (!doc) throw new Error(`${REMAINING_AIR_NAME} is not in ${REMAINING_AIR_PACK}`);
+  const rounds = 5 + (actor.abilities?.con?.mod ?? actor.system?.abilities?.con?.mod ?? 0);
+  const source = doc.toObject();
+  source._id = null;
+  source.system.badge = { ...(source.system.badge ?? {}), type: "counter", value: rounds, max: rounds };
+  source.flags = { ...(source.flags ?? {}), [MODULE_ID]: { agentSelfEffect: true, saveOutcome: { kind: "remainingAir", whileGrabbed } } };
+  await actor.createEmbeddedDocuments("Item", [source]);
+  return `holding its breath (${rounds} rounds of air)`;
+}
+
+async function applyBreath(ctx, effect) {
+  const parts = [];
+  if (effect.holdBreath) parts.push(await ensureRemainingAir(ctx, { whileGrabbed: effect.whileGrabbed === true }));
+  if (effect.suffocating) parts.push(await startSuffocating(ctx, effect.escape));
+  else if (effect.escape && !effect.holdBreath) parts.push("escape noted");
+  return parts.join(", ") || describeOutcomeEffect(effect);
+}
+
+/** Marker effects for the outcomes the turn hooks enforce. */
+async function createMarker(ctx, label, saveOutcome) {
+  await createTimedEffectFromRules(ctx.combatant, ctx.item, ctx.target, [], null, {
+    name: `${ctx.item?.name ?? "NPC ability"}: ${label}`,
+    description: `<p>${esc(label)}, from ${esc(ctx.item?.name ?? "an NPC ability")}. Enforced at the start of the creature's next turn.</p>`,
+    flags: hasAgentFlags({ saveOutcome }),
+  });
+}
+
+async function applyOne(ctx, effect) {
+  switch (effect.kind) {
+    case "nextRollModifier":
+    case "rollTwiceModifier":
+    case "damageTypeCurse":
+    case "traitEdit":
+      return createRuleElementEffect(ctx, effect);
+    case "wasteActions":
+      await createMarker(ctx, `waste ${effect.n} action${effect.n === 1 ? "" : "s"}`, { kind: "wasteActions", n: effect.n });
+      return describeOutcomeEffect(effect);
+    case "restrictActions": {
+      const only = effect.onlyActions[0];
+      await createMarker(ctx, `only action: ${only.save} save`, {
+        kind: "restrictActions",
+        save: only.save,
+        dc: only.dc ?? ctx.dc ?? null,
+        abilityName: ctx.item?.name ?? "the ability",
+        endsOn: effect.endsOn,
+      });
+      return describeOutcomeEffect(effect);
+    }
+    case "forcedMove":
+      return ctx.forcedMove ? ctx.forcedMove(effect) : `${describeOutcomeEffect(effect)} (apply by hand)`;
+    case "breath":
+      return applyBreath(ctx, effect);
+    case "memoryLoss": {
+      // A descriptive effect with no rules. Not agent-tagged: a lost memory
+      // outlasts the encounter until the GM restores it.
+      await createTimedEffectFromRules(ctx.combatant, ctx.item, ctx.target, [], null, {
+        name: `${ctx.item?.name ?? "NPC ability"}: lost memory`,
+        description: `<p>${esc(ctx.target.name ?? "The creature")} has lost the target memory (${esc(ctx.item?.name ?? "an NPC ability")}).</p>`,
+        flags: { [MODULE_ID]: { saveOutcome: { kind: "memoryLoss" } } },
+      });
+      await ctx.whisper?.(`<p><strong>${esc(ctx.target.name ?? "A creature")}</strong> lost the target memory to ${esc(ctx.item?.name ?? "an NPC ability")}: remove the memory from play as the story requires.</p>`);
+      return describeOutcomeEffect(effect);
+    }
+    default:
+      throw new Error(`unknown outcome kind ${effect.kind}`);
+  }
+}
+
+/**
+ * Applies one degree's custom outcome effects to `ctx.target`; returns one
+ * short description per effect. A failing effect is logged and reported as
+ * "apply by hand" and never stops the others.
+ *
+ * ctx: { combatant, item, target, dc, forcedMove?(effect), whisper?(html) }
+ */
+export async function applyOutcomeEffects(ctx, effects) {
+  const lines = [];
+  for (const effect of effects ?? []) {
+    try {
+      lines.push(await applyOne(ctx, effect));
+    } catch (err) {
+      console.error(`${MODULE_ID} | #987: applying ${effect.kind} failed:`, err?.message);
+      lines.push(`${describeOutcomeEffect(effect)} FAILED -- apply by hand`);
+    }
+  }
+  return lines;
+}

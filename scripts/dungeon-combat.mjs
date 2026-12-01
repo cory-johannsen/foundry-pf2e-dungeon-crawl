@@ -58,6 +58,13 @@ import { parseMovementAbility, npcMoveBudget, describeNpcMove } from "./npc-move
 import { sizeAtMost, trampleBudget, trampleSetAlong, rankTrampleRoutes, trampleMultiplier } from "./npc-trample.mjs";
 import { parseStrikePlusAbility, describeStrikePlus, lastActionSatisfies } from "./npc-strike-shapes.mjs";
 import { parseSelfAbility, describeNpcSelfAbility } from "./npc-self-parse.mjs";
+import { applyOutcomeEffects, createTimedEffectFromRules, timedEffectDuration, startSuffocating } from "./save-outcome-effects.mjs";
+import {
+  onCombatantTurnStart as saveOutcomeTurnStart,
+  onCombatantTurnEnd as saveOutcomeTurnEnd,
+  restrictCandidates,
+  executeEscapeSave,
+} from "./save-outcome-hooks.mjs";
 import {
   findPath,
   blockedEdgesFromWalls,
@@ -5542,6 +5549,109 @@ export async function pushTokenAway(combat, attacker, target, distanceSquares) {
 }
 
 /**
+ * #987: pulls `target`'s token toward `source`'s along a real, wall-aware
+ * path, up to `distanceSquares`, stopping adjacent to the source (never on
+ * it) or at the last legal cell when a wall or an occupied cell blocks the
+ * way. Built on pushTokenAway's own pieces (posturePath/walkPath, the same
+ * pre-snap and overlap diagnostics). Returns `{ movedSquares }` -- zero is a
+ * blocked pull, not an error.
+ */
+export async function pullTokenToward(combat, source, target, distanceSquares) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const preSnap = rawPosition(target.token);
+  await snapTokenToGrid(target.token, gridSize);
+  const preReported = await reportPreMoveOverlap("pullTokenToward", combat, target, preSnap, gridSize, source);
+  const moverFootprint = footprint(target.token, gridSize);
+  const start = tokenCell(target.token, gridSize);
+  const toward = tokenCell(source.token, gridSize);
+  const path = posturePath(
+    start,
+    toward,
+    "approach",
+    distanceSquares,
+    // The source's own square must stay reachable as the path's goal.
+    movementBlockedEdges(combat, target, toward),
+    sceneBounds(combat, gridSize),
+    moverFootprint,
+  );
+  if (!path) return { movedSquares: 0 };
+  const occupants = otherCombatantFootprints(combat, target, gridSize);
+  const waypoint = walkPath(path, toward, distanceSquares, 1, occupants, moverFootprint);
+  if (!waypoint) return { movedSquares: 0 };
+  await walkTokenThroughSteps(target.token, waypoint.steps, gridSize);
+  if (!preReported)
+    await reportMoveOverlap({
+      combat,
+      combatant: target,
+      kind: "pullTokenToward",
+      posture: "approach",
+      targetCombatant: source,
+      startCell: start,
+      goalCell: toward,
+      path,
+      steps: waypoint.steps,
+      occupantsSnapshot: occupants,
+      speedSquares: distanceSquares,
+      stopWithin: 1,
+      gridSize,
+    });
+  return { movedSquares: waypoint.steps.length };
+}
+
+/**
+ * #987: moves `target`'s token up to `distanceSquares` in the fixed
+ * direction `{ dx, dy }` (each -1, 0 or 1), shortening the move until a
+ * reachable cell is found; a no-op (`movedSquares: 0`) when it cannot move
+ * at all.
+ */
+export async function moveTokenBy(combat, target, direction, distanceSquares) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  await snapTokenToGrid(target.token, gridSize);
+  const moverFootprint = footprint(target.token, gridSize);
+  const start = tokenCell(target.token, gridSize);
+  const bounds = sceneBounds(combat, gridSize);
+  const isBlocked = movementBlockedEdges(combat, target);
+  const dx = Math.sign(direction?.dx ?? 0);
+  const dy = Math.sign(direction?.dy ?? 0);
+  if (!dx && !dy) return { movedSquares: 0 };
+  let path = null;
+  let goal = start;
+  for (let dist = Math.max(1, distanceSquares); dist >= 1 && !path; dist -= 1) {
+    let gx = start.gx + dx * dist;
+    let gy = start.gy + dy * dist;
+    if (bounds) {
+      gx = Math.min(Math.max(gx, bounds.gx0), bounds.gx1);
+      gy = Math.min(Math.max(gy, bounds.gy0), bounds.gy1);
+    }
+    goal = { gx, gy };
+    const found = findPath(start, goal, isBlocked, bounds, 20000, moverFootprint);
+    if (found && found.length > 1) path = found;
+  }
+  if (!path) return { movedSquares: 0 };
+  const occupants = otherCombatantFootprints(combat, target, gridSize);
+  const waypoint = walkPath(path, goal, distanceSquares, 0, occupants, moverFootprint);
+  if (!waypoint) return { movedSquares: 0 };
+  await walkTokenThroughSteps(target.token, waypoint.steps, gridSize);
+  return { movedSquares: waypoint.steps.length };
+}
+
+/** #987: a `forcedMove` save outcome (push or pull N feet from the acting
+ * creature). Reports the distance actually moved; a blocked move is
+ * reported, not an error. */
+export async function executeForcedMoveOutcome(combat, combatant, target, effect) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridFeet = combat.scene?.grid?.distance ?? 5;
+  const squares = Math.floor(effect.feet / gridFeet);
+  const before = tokenCell(target.token, gridSize);
+  if (effect.op === "pull") await pullTokenToward(combat, combatant, target, squares);
+  else await pushTokenAway(combat, combatant, target, squares);
+  const after = tokenCell(target.token, gridSize);
+  const movedFeet = Math.max(Math.abs(after.gx - before.gx), Math.abs(after.gy - before.gy)) * gridFeet;
+  const verb = effect.op === "pull" ? "pulled" : "pushed";
+  return movedFeet === 0 ? `${verb} 0 of ${effect.feet} ft (blocked)` : `${verb} ${movedFeet} of ${effect.feet} ft`;
+}
+
+/**
  * PF2e's own `applyDamage` never applies any condition on its own — confirmed
  * live (#107): a real critical hit took a scratch NPC from 1 HP to 0 with
  * zero condition change. `Combatant#isDefeated` (which `combatSideStatus`
@@ -7165,7 +7275,8 @@ export async function getPendingAgentTurn(combat) {
     id,
     name: combat.combatants.find((c) => c.id === id)?.name ?? id,
   }));
-  const candidates = buildCandidateList({
+  // #987: a restrictActions outcome narrows the AI's options to its escape save.
+  const candidates = restrictCandidates(buildCandidateList({
     seekTargets,
     opponents,
     readyActions,
@@ -7197,7 +7308,7 @@ export async function getPendingAgentTurn(combat) {
       gridSize,
     ),
     hasRangedOrReach,
-  });
+  }), combatant.actor, turnState.actionsRemaining);
   return {
     combatId: combat.id,
     combatantId: combatant.id,
@@ -10579,6 +10690,59 @@ export async function decayFrightenedAtEndOfTurn(combatant) {
   }
 }
 
+/** #987: whether combatant `c` attacked or cast a spell this round, read from
+ * the AI action log (a human's turn is not logged, so it counts as no). */
+function attackedOrCastThisTurn(combat, c) {
+  const log = combat.getFlag?.(MODULE_ID, "agentLog");
+  if (!Array.isArray(log)) return false;
+  return log.some(
+    (r) => r?.combatantId === c.id && r?.round === combat.round && /^(?:strike|cast|npcStrike|breathWeapon)/.test(String(r?.type ?? "")),
+  );
+}
+
+/** #987: the injected collaborators of save-outcome-hooks.mjs. */
+function saveOutcomeDeps() {
+  const rollSave = (c, { save, dc }) =>
+    rollNpcAbilitySave(c, c, null, { save, dc, traits: [], rollOptions: [] });
+  return {
+    isAgentControlled: (c) => c.getFlag?.(MODULE_ID, "agentControlled") === true,
+    initTurnState: initAgentTurnState,
+    setTurnState: setAgentTurnState,
+    announce: (html) => ChatMessage.create({ content: html }),
+    whisper: whisperGmContent,
+    attackedOrCast: attackedOrCastThisTurn,
+    startSuffocating: (c) => startSuffocating({ combatant: c, item: null, target: c, dc: null }, null),
+    rollSave,
+    applyDamage: async (c, formula) => {
+      const roll = new Roll(formula);
+      await roll.evaluate();
+      await c.actor.applyDamage({ damage: roll.total, token: c.token });
+      await applyDefeatIfReducedToZero(c);
+    },
+    kill: async (c) => {
+      await c.actor.update({ "system.attributes.hp.value": 0 });
+      if (c.actor.type === "character") await c.actor.toggleStatusEffect?.("dead", { active: true, overlay: true });
+      else await applyDefeatIfReducedToZero(c);
+    },
+  };
+}
+
+/** #987: module.mjs's updateCombat hook -- the start of the current
+ * combatant's turn (waste/restrict-actions outcomes). Active GM only. */
+export async function runSaveOutcomeTurnStart(combat) {
+  if (!isActiveGmClient()) return;
+  const combatant = combat?.combatant;
+  if (combatant) await saveOutcomeTurnStart(combat, combatant, saveOutcomeDeps());
+}
+
+/** #987: module.mjs's pf2e.endTurn hook -- air tracking and suffocation
+ * checks. Active GM only. */
+export async function runSaveOutcomeTurnEnd(combatant) {
+  if (!isActiveGmClient()) return;
+  const combat = combatant?.parent ?? combatant?.combat ?? null;
+  if (combat) await saveOutcomeTurnEnd(combat, combatant, saveOutcomeDeps());
+}
+
 /** #920: true on the one client that should mutate state from a global
  * hook (the active GM), matching the #616/#943 gates. */
 function isActiveGmClient() {
@@ -11868,6 +12032,10 @@ async function executeTargetedStrikeFeat(combat, combatant, item, descriptor, ta
   };
 }
 
+/** #935: a numeric duration as the system's effect duration (#987: now
+ * shared in save-outcome-effects.mjs). */
+const npcPenaltyEffectDuration = timedEffectDuration;
+
 /** #947: the system effect duration for a targetEffect's own duration on
  * the ACTOR (the effect is the actor's): "until the end/start of your next
  * turn" is one round expiring at the actor's turn end/start. */
@@ -12070,17 +12238,6 @@ function endOfTargetsNextTurn(combat, targetId) {
     : { round: nextRound, turn: index + 1 };
 }
 
-/** #935: a numeric duration as the system's effect duration. A duration
- * counts from the NPC's own turn and ends at the start of its turn
- * ("turn-start" expiry with the NPC as the effect's origin), like the
- * system's own bestiary effects. */
-function npcPenaltyEffectDuration(durationSeconds) {
-  for (const [unit, seconds] of [["days", 86400], ["hours", 3600], ["minutes", 60]]) {
-    if (durationSeconds % seconds === 0) return { value: durationSeconds / seconds, unit, expiry: "turn-start", sustained: false };
-  }
-  return { value: Math.max(1, Math.ceil(durationSeconds / 6)), unit: "rounds", expiry: "turn-start", sustained: false };
-}
-
 /** #935: a penalty outcome ("a -1 status penalty to attack rolls for 1
  * minute") as a small effect item on the target, the shape of the system's
  * own bestiary effects (Effect: Hamstring: `type: "effect"`, a
@@ -12090,37 +12247,24 @@ function npcPenaltyEffectDuration(durationSeconds) {
  * origin, so the system counts its duration from the NPC's turn. Throws on
  * a failed creation (the caller reports it). */
 async function applyTimedPenalty(combatant, item, target, penalty) {
-  const source = {
-    name: `${item?.name ?? "NPC ability"} (penalty)`,
-    type: "effect",
-    img: item?.img ?? "icons/svg/downgrade.svg",
-    system: {
-      description: { value: `<p>${describeNpcPenalty(penalty)}, from ${item?.name ?? "an NPC ability"}.</p>` },
-      duration: npcPenaltyEffectDuration(penalty.durationSeconds),
-      level: { value: combatant.actor?.level ?? 0 },
-      rules: penalty.selectors.map((selector) => ({
-        key: "FlatModifier",
-        selector,
-        type: penalty.type,
-        value: penalty.value,
-      })),
-      tokenIcon: { show: true },
-      traits: { value: [] },
-      context: {
-        origin: {
-          actor: combatant.actor?.uuid ?? null,
-          token: combatant.token?.uuid ?? null,
-          item: item?.uuid ?? null,
-          spellcasting: null,
-          rollOptions: [],
-        },
-        target: { actor: target.actor?.uuid ?? null, token: target.token?.uuid ?? null },
-        roll: null,
-      },
+  await createTimedEffectFromRules(
+    combatant,
+    item,
+    target,
+    penalty.selectors.map((selector) => ({
+      key: "FlatModifier",
+      selector,
+      type: penalty.type,
+      value: penalty.value,
+    })),
+    penalty.durationSeconds,
+    {
+      name: `${item?.name ?? "NPC ability"} (penalty)`,
+      img: item?.img ?? "icons/svg/downgrade.svg",
+      description: `<p>${describeNpcPenalty(penalty)}, from ${item?.name ?? "an NPC ability"}.</p>`,
+      flags: { [MODULE_ID]: { npcAbilityPenalty: true } },
     },
-    flags: { [MODULE_ID]: { npcAbilityPenalty: true } },
-  };
-  await target.actor.createEmbeddedDocuments("Item", [source]);
+  );
 }
 
 /** #915: applies one parsed degree to one target and returns a short GM
@@ -12129,7 +12273,7 @@ async function applyTimedPenalty(combatant, item, target, penalty) {
  * duration is tracked for removal: rounds
  * count from the NPC's own turn (a duration ends at the start of the
  * creator's turn), and "until the end of its next turn" from the target's. */
-async function applyNpcAbilityDegree(combat, combatant, item, target, degree) {
+async function applyNpcAbilityDegree(combat, combatant, item, target, degree, { dc = null } = {}) {
   if (!degree) return "no effect";
   const applied = [];
   for (const condition of degree.none ? [] : degree.conditions) {
@@ -12202,6 +12346,23 @@ async function applyNpcAbilityDegree(combat, combatant, item, target, degree) {
       applied.push(`${label} FAILED -- apply by hand`);
     }
   }
+  // #987: the custom outcome kinds (waste actions, next-roll modifiers,
+  // curses, forced movement, breath, resistance edits, memory loss).
+  if (!degree.none && degree.effects?.length) {
+    applied.push(
+      ...(await applyOutcomeEffects(
+        {
+          combatant,
+          item,
+          target,
+          dc,
+          forcedMove: (effect) => executeForcedMoveOutcome(combat, combatant, target, effect),
+          whisper: whisperGmContent,
+        },
+        degree.effects,
+      )),
+    );
+  }
   if (degree.immuneSeconds) {
     await setNpcAbilityImmunityUntil(
       combat,
@@ -12273,7 +12434,7 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
       }
       if (descriptor.mode === "auto") {
         const degree = descriptor.degrees[outcome];
-        const applied = await applyNpcAbilityDegree(combat, combatant, item, target, degree);
+        const applied = await applyNpcAbilityDegree(combat, combatant, item, target, degree, { dc: descriptor.dc });
         results.push({ targetId: target.id, outcome, applied });
       } else {
         const text = descriptor.degreeText?.[outcome];
@@ -12767,6 +12928,11 @@ export async function applyAgentDecision(
   } else if (candidate.type === "npcSelf") {
     // #934: a self-buff or self-heal -- not hostile, no attack.
     const result = await executeNpcSelfCandidate(combat, combatant, candidate);
+    if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
+    executionResult = result;
+  } else if (candidate.type === "saveOutcomeEscape") {
+    // #987: the only action a restrictActions outcome allows.
+    const result = await executeEscapeSave(combatant, candidate, saveOutcomeDeps());
     if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
     executionResult = result;
   } else if (candidate.type === "npcStrike") {

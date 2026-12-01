@@ -89,6 +89,8 @@ import {
   clearForceDecorations,
   handleStealthBreakMessage,
   cleanupAgentSelfEffects,
+  runSaveOutcomeTurnStart,
+  runSaveOutcomeTurnEnd,
   endMarksOnCombatantGone,
   decayFrightenedAtEndOfTurn,
   handleDemoralizeForAntagonize,
@@ -842,6 +844,10 @@ Hooks.on("updateCombat", async (combat, changes) => {
   })) {
     onCombatAutoResolved(await maybeResolveCombat(combat));
   }
+  // #987: a wasted-action outcome is applied before the AI's turn is played.
+  await runSaveOutcomeTurnStart(combat).catch((err) =>
+    console.error("pf2e-dungeon-crawl | #987: save-outcome turn start failed:", err.message),
+  );
   autoPlayCombatantTurnIfDue(combat);
 });
 
@@ -940,6 +946,8 @@ Hooks.on("deleteCombat", async (combat) => {
 Hooks.on("pf2e.endTurn", (combatant) => {
   if (!(game.users?.activeGM?.isSelf ?? game.user?.isGM)) return;
   decayFrightenedAtEndOfTurn(combatant);
+  // #987: air tracking and suffocation checks (save-outcome-hooks.mjs).
+  runSaveOutcomeTurnEnd(combatant);
 });
 
 /** #616: a sneaker's attack roll reveals it (active GM only, handled inside). */
