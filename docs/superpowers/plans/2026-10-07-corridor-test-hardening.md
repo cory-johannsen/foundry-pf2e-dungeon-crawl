@@ -145,7 +145,7 @@ Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>"
 **Files:**
 - Modify: `tests/dungeon-corridor-joins-sweep.test.mjs`
 
-- [ ] **Step 1: Add the comment**
+- [x] **Step 1: Add the comment**
 
 Change (confirmed current, `tests/dungeon-corridor-joins-sweep.test.mjs:56-59`):
 
@@ -168,12 +168,12 @@ to:
       if (!excluded.has(k) && [...stack.at(-1)].some((s) => !nb.includes(s))) { r.crossEdgeCells += 1; continue; }
 ```
 
-- [ ] **Step 2: Run the test to confirm it's unaffected**
+- [x] **Step 2: Run the test to confirm it's unaffected**
 
 Run: `npx vitest run tests/dungeon-corridor-joins-sweep.test.mjs`
 Expected: PASS, unchanged — this is a comment-only change.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add tests/dungeon-corridor-joins-sweep.test.mjs
