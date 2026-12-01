@@ -55,7 +55,7 @@ describe('openrouter-decisions provider decide()', () => {
     expect(options.headers['Content-Type']).toBe('application/json');
     expect(options.signal).toBeInstanceOf(AbortSignal);
     expect(JSON.parse(options.body)).toEqual({
-      model: 'inception/mercury-decide:free',
+      model: 'perplexity/pplx-decider-v1.3:free',
       state: { self: CONTEXT.self, opponents: CONTEXT.opponents, roundNumber: 1 },
       questions: {
         candidate: {
@@ -65,6 +65,23 @@ describe('openrouter-decisions provider decide()', () => {
         }
       }
     });
+  });
+
+  it('defaults to a model that exists on OpenRouter today, not the retired mercury-decide:free (#1306)', async () => {
+    const fetchImpl = fakeFetch('strike:claw:opp1', { model: undefined });
+    await decide(CONTEXT, { apiKey: 'k', fetchImpl });
+    expect(JSON.parse(fetchImpl.mock.calls[0][1].body).model).toBe('perplexity/pplx-decider-v1.3:free');
+  });
+
+  it('reads the model from OPEN_ROUTER_DECISION_MODEL when set (#1306)', async () => {
+    process.env.OPEN_ROUTER_DECISION_MODEL = 'vendor/some-decider:free';
+    try {
+      const fetchImpl = fakeFetch('strike:claw:opp1', { model: undefined });
+      await decide(CONTEXT, { apiKey: 'k', fetchImpl });
+      expect(JSON.parse(fetchImpl.mock.calls[0][1].body).model).toBe('vendor/some-decider:free');
+    } finally {
+      delete process.env.OPEN_ROUTER_DECISION_MODEL;
+    }
   });
 
   it('honors model and baseUrl overrides', async () => {

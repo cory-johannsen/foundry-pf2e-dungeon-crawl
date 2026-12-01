@@ -14,7 +14,11 @@ import { usageMeta } from "./decision-meta.mjs";
 export async function decide(context, {
   apiKey = readEnvOrDotenv('OPEN_ROUTER_API_KEY') ?? readEnvOrDotenv('OPENROUTER_API_KEY'),
   baseUrl = 'https://openrouter.ai/api/alpha',
-  model = 'inception/mercury-decide:free',
+  // #1306: inception/mercury-decide:free was retired from OpenRouter (404 "No
+  // endpoints found"). Decision models come and go -- list the live ones with
+  // GET /api/v1/models?output_modalities=decisions -- so the model is settable
+  // via OPEN_ROUTER_DECISION_MODEL instead of being edited in code.
+  model = readEnvOrDotenv('OPEN_ROUTER_DECISION_MODEL') ?? 'perplexity/pplx-decider-v1.3:free',
   fetchImpl = fetch,
   timeoutMs = 30000
 } = {}) {
