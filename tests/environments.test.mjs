@@ -89,3 +89,15 @@ describe("environment lists (#1296)", () => {
     expect(widenEnvironments("forest")).toEqual([["forest"], ["forest", "swamp", "plains", "mountain"]]);
   });
 });
+
+describe("seededRng (#1296)", () => {
+  it("is deterministic per seed and in [0,1)", async () => {
+    const { seededRng } = await import("../scripts/environments.mjs");
+    const a = seededRng("x"), b = seededRng("x"), c = seededRng("y");
+    const sa = [a(), a(), a()], sb = [b(), b(), b()];
+    expect(sa).toEqual(sb);
+    expect(sa).not.toEqual([c(), c(), c()]);
+    for (const v of sa) { expect(v).toBeGreaterThanOrEqual(0); expect(v).toBeLessThan(1); }
+    expect(new Set(sa).size).toBe(3);
+  });
+});

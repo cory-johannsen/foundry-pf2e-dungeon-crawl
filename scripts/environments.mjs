@@ -86,6 +86,16 @@ function mulberry32(a) {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 
+/** Deterministic RNG factory: returns () => number in [0,1), seeded by any string/number (#1296). */
+export function seededRng(seed) {
+  let state = hashSeed(seed);
+  return () => {
+    const v = mulberry32(state);
+    state = (state + 0x6d2b79f5) >>> 0;
+    return v;
+  };
+}
+
 export function pickRandomEnvironment(seed, lookup) {
   if (!(lookup instanceof Map)) return null;
   const weights = new Map(ENVIRONMENTS.map((e) => [e, 0]));
