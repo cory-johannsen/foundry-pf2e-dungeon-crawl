@@ -69,6 +69,7 @@ import {
   maybeResolveCombatForCondition,
   autoDefeatZeroHpNpcs,
   detonateDuePendingBlasts,
+  applyDuePendingReawakens,
   handleSelfDestructCancelCheck,
   maybeResolveCombat,
   maybeResolveCombatForCombatant,
@@ -857,6 +858,10 @@ Hooks.on("updateCombat", async (combat, changes) => {
   })) {
     onCombatAutoResolved(await maybeResolveCombat(combat));
   }
+  // #1019: a creature Reawaken! returned to life gets its Dying 1 now.
+  await applyDuePendingReawakens(combat).catch((err) =>
+    console.error("pf2e-dungeon-crawl | #1019: Reawaken! turn start failed:", err.message),
+  );
   // #987: a wasted-action outcome is applied before the AI's turn is played.
   await runSaveOutcomeTurnStart(combat).catch((err) =>
     console.error("pf2e-dungeon-crawl | #987: save-outcome turn start failed:", err.message),

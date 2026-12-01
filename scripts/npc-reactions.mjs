@@ -47,6 +47,10 @@ export const REACTION_DECISION_TIMEOUT_MS = 5000;
  *  - `targetedByAttack`: an attack roll against the reactor resolved.
  *  - `damageIncoming`: a Strike's damage is about to be applied to it.
  *  - `reducedToZero`: the reactor itself was just reduced to 0 HP (#959).
+ *  - `died` (#1019): another creature was just defeated; a row's `subject`
+ *    filter says which creature it answers. (#1019 also lets a row with a
+ *    `subject` answer `reducedToZero` for a creature OTHER than the
+ *    reactor.)
  *  - `allyAttacked` / `attackedInReach` / `reactorHit`: an attack roll
  *    resolved (#961) -- against one of the reactor's allies, by a creature
  *    within the reactor's reach, or hitting the reactor. */
@@ -58,6 +62,7 @@ export const REACTION_TRIGGERS = Object.freeze([
   "targetedByAttack",
   "damageIncoming",
   "reducedToZero",
+  "died",
   "allyAttacked",
   "attackedInReach",
   "reactorHit",
@@ -178,6 +183,60 @@ export const REACTION_DEFS = Object.freeze([
     kind: "delayedBlast",
     priority: 1,
     policy: always,
+  }),
+  // #1019: reactions to ANOTHER creature dropping or dying. `subject` is a
+  // declarative filter over that creature (see subjectMatches in
+  // npc-reactions-death.mjs). Always automatic, like the #959 rows.
+  Object.freeze({
+    id: "soul-feast",
+    label: "Soul Feast",
+    match: /^Soul Feast\b/i,
+    triggers: ["died"],
+    kind: "healOnDeath",
+    priority: 10,
+    policy: always,
+    subject: Object.freeze({ relation: "any", within: "adjacent" }),
+  }),
+  Object.freeze({
+    id: "responsive-recovery",
+    label: "Responsive Recovery",
+    match: /^Responsive Recovery\b/i,
+    triggers: ["reducedToZero"],
+    kind: "saveAlly",
+    priority: 20,
+    policy: always,
+    // Reach (Stride + Heal's range) is checked by the collector, not a fixed range.
+    subject: Object.freeze({ relation: "ally" }),
+  }),
+  Object.freeze({
+    id: "preserve-prey",
+    label: "Preserve Prey",
+    match: /^Preserve Prey\b/i,
+    triggers: ["reducedToZero"],
+    kind: "preserveDowned",
+    priority: 5,
+    policy: always,
+    subject: Object.freeze({ relation: "any", within: Object.freeze({ feet: 30 }), alive: true }),
+  }),
+  Object.freeze({
+    id: "reawaken",
+    label: "Reawaken!",
+    match: /^Reawaken!?(?!\w)/i,
+    triggers: ["died"],
+    kind: "resurrect",
+    priority: 10,
+    policy: always,
+    subject: Object.freeze({ relation: "any", perception: "see", alive: true }),
+  }),
+  Object.freeze({
+    id: "material-leap",
+    label: "Material Leap",
+    match: /^Material Leap\b/i,
+    triggers: ["died"],
+    kind: "planarLeap",
+    priority: 1,
+    policy: always,
+    subject: Object.freeze({ relation: "any", perception: "sense", alive: true }),
   }),
 ]);
 
