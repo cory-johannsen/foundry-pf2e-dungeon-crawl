@@ -470,6 +470,8 @@ Expected: FAIL
 
 - [ ] **Step 3: Implement.** Add `"uneven"` to `TERRAIN_KINDS`; add `balanceDC` (`NumberField`, nullable, meaningful only with `kind: "uneven"`), `appliesToModes` (`ArrayField` of `StringField`, nullable; empty/null = all modes), `excludeSourceTokenId` (`StringField`, nullable). In `buildCellCost`, skip a behavior entirely when `appliesToModes` is set and omits the current `mode`, or when `excludeSourceTokenId` equals the mover's own token id. `uneven` contributes the same cost doubling as difficult terrain (never a passability block); the Balance check itself is Task 5a's.
 
+  A mode listed in `appliesToModes` pays that kind's cost even where `MODE_RULES` normally ignores it (Conjure Storm: `kind: "rubble"`, `appliesToModes: ["fly", "swim"]` makes a flyer pay although a flyer ignores plain rubble).
+
   Note: Foundry's native `modifyMovementCost` behavior (Investigation finding 1) already expresses per-mode difficulty; `appliesToModes` exists here because `excludeSourceTokenId` has no native equivalent and the two must live on one behavior.
 
 - [ ] **Step 4: Run the tests to verify they pass**, then the full terrain suites.

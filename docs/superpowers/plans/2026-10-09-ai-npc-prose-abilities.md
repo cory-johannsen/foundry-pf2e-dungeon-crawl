@@ -238,7 +238,7 @@ git commit -m "feat(#984): toggle via native toggleRollOption with a manual-step
 - Modify: `docs/superpowers/plans/2026-10-09-ai-npc-save-outcome-coverage.md` (export `createTimedEffectFromRules`, Investigation finding 4)
 - Test: `tests/npc-prose-table.test.mjs`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("npc-prose-abilities schema validation (#984)", () => {
@@ -258,19 +258,19 @@ describe("fixture-hash mismatch disables only that entry (#984, Review Focus)", 
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/npc-prose-table.test.mjs`
 Expected: FAIL (files/module don't exist)
 
-- [ ] **Step 3: Implement** the JSON schema (closed `op` enum: `applyCondition`, `removeCondition`, `applyEffect`, `createZone`, `note`), the loader/validator (reusing the creature-art pack's own validation pattern per the spec's own citation), the fixture-hash check (a normalized-text hash per entry, computed the same way #935's own golden-file hashing works — confirm that exact normalization function and reuse it rather than inventing a second one), and the three entries per Investigation findings 1, 2, and 5. Export `createTimedEffectFromRules` from #935's plan's executor file (a one-line change: add it to that file's existing `export` list, no logic change) for the `applyEffect` primitive to call.
+- [x] **Step 3: Implement** the JSON schema (closed `op` enum: `applyCondition`, `removeCondition`, `applyEffect`, `createZone`, `note`), the loader/validator (reusing the creature-art pack's own validation pattern per the spec's own citation), the fixture-hash check (a normalized-text hash per entry, computed the same way #935's own golden-file hashing works — confirm that exact normalization function and reuse it rather than inventing a second one), and the three entries per Investigation findings 1, 2, and 5. Export `createTimedEffectFromRules` from #935's plan's executor file (a one-line change: add it to that file's existing `export` list, no logic change) for the `applyEffect` primitive to call.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-prose-table.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add data/npc-prose-abilities.json data/schema/npc-prose-abilities.schema.json scripts/npc-prose-table.mjs tests/npc-prose-table.test.mjs docs/superpowers/plans/2026-10-09-ai-npc-save-outcome-coverage.md

@@ -1,0 +1,64 @@
+[
+  {
+    "key": "go-dark|will-o-wisp",
+    "name": "Go Dark",
+    "source": "pathfinder-monster-core",
+    "cost": 1,
+    "requirements": ["notHasCondition:invisible"],
+    "toggleVia": { "kind": "rollOption", "domain": "all", "option": "go-dark" },
+    "steps": [],
+    "limitations": [
+      "Shock attack reveal (only Hidden to all observers until it moves, when it uses its shock attack while invisible) is not modeled; needs owner approval on #984"
+    ],
+    "summary": "Go Dark: extinguish its glow and become Invisible until it uses this action again",
+    "offSummary": "Go Dark: relight its glow, ending Invisible",
+    "reviewer": "Native toggleable RollOption go-dark + in-memory GrantItem (Invisible); the system grants/revokes the condition. Verified against pathfinder-monster-core/will-o-wisp.json.",
+    "fixture": { "name": "Go Dark", "cost": 1, "descriptionHash": "0acd9f2b051865" }
+  },
+  {
+    "key": "belly-grease|slurk",
+    "name": "Belly Grease",
+    "source": "pathfinder-monster-core",
+    "cost": 3,
+    "requirements": [],
+    "steps": [
+      {
+        "op": "createZone",
+        "shape": "emanation",
+        "distanceFeet": 5,
+        "center": "self",
+        "terrain": { "kind": "uneven", "balanceDC": 18 },
+        "duration": 600,
+        "followsSource": false
+      }
+    ],
+    "limitations": [],
+    "summary": "Belly Grease: coat the floor in a 5-foot emanation with grease, making it uneven ground (Balance DC 18) for 10 minutes",
+    "reviewer": "10 minutes = 600 s; the Balance DC 18 text matches the real item. Balance outcomes are #973's movement executor's, per the real Balance action.",
+    "fixture": { "name": "Belly Grease", "cost": 3, "descriptionHash": "01183ea70817ed" }
+  },
+  {
+    "key": "conjure-storm|dragon-turtle",
+    "name": "Conjure Storm",
+    "source": "pathfinder-monster-core",
+    "cost": 1,
+    "requirements": [],
+    "toggleVia": { "kind": "rollOption", "domain": "all", "option": "conjure-storm" },
+    "steps": [
+      {
+        "op": "createZone",
+        "shape": "emanation",
+        "distanceFeet": 30,
+        "center": "self",
+        "terrain": { "kind": "rubble", "appliesToModes": ["fly", "swim"], "excludeSource": true },
+        "duration": "untilToggledOff",
+        "followsSource": true
+      }
+    ],
+    "limitations": [],
+    "summary": "Conjure Storm: a 30-foot storm around it becomes difficult terrain for all other flying and swimming creatures until it uses this action again",
+    "offSummary": "Conjure Storm: end the storm",
+    "reviewer": "Native toggleable RollOption conjure-storm + Aura (30 ft); the zone adds the difficult terrain for other flyers and swimmers, never the turtle itself.",
+    "fixture": { "name": "Conjure Storm", "cost": 1, "descriptionHash": "1f69ebb40373d1" }
+  }
+]

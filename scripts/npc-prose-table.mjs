@@ -1,0 +1,178 @@
+/**
+ * #984: the reviewed table of prose-only NPC abilities
+ * (data/npc-prose-abilities.json, schema in data/schema/). Loads and
+ * validates it (a hand-rolled validator that mirrors the JSON schema, since
+ * Ajv is not available in the browser; tests run both over the shipped
+ * data), and matches an NPC action item to its entry by name plus a hash of
+ * the item's normalized description text -- so a compendium text change
+ * disables exactly that entry for that item and nothing else.
+ */
+import { renderPlain } from "./npc-self-parse.mjs";
+
+const MODULE_ID = "pf2e-dungeon-crawl";
+
+export const PROSE_OPS = Object.freeze(["applyCondition", "removeCondition", "applyEffect", "createZone", "note"]);
+export const PROSE_EFFECT_RULE_KEYS = Object.freeze(["FlatModifier", "DamageDice", "Resistance", "Sense"]);
+export const PROSE_DURATION_KEYWORDS = Object.freeze(["untilStartOfNextTurn", "untilEndOfNextTurn", "untilToggledOff"]);
+const TERRAIN_KINDS = ["water", "lava", "chasm", "rubble", "stone", "climbable", "ceiling", "uneven"];
+const REQUIREMENT_RE = /^(?:not)?HasCondition:[a-z][a-z-]*$/;
+
+/**
+ * cyrb53: a small, fast, well-distributed 53-bit string hash (pure JS, so it
+ * runs in Foundry's browser and in tests identically; no node:crypto).
+ * Returns a 14-hex-digit string.
+ */
+export function hashText(text) {
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).padStart(14, "0");
+}
+
+/** The fixture hash of an action item's description: the hash of its
+ * rendered plain text (links/enrichers collapsed, tags and whitespace
+ * stripped), so markup-only edits don't force a re-review. */
+export function descriptionHash(html) {
+  return hashText(renderPlain(String(html ?? "")).toLowerCase());
+}
+
+const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+const isStr = (v) => typeof v === "string" && v.length > 0;
+const isNum = (v) => typeof v === "number" && Number.isFinite(v);
+
+function validateDuration(duration, where, problems, { allowKeywords = true } = {}) {
+  if (isNum(duration) && duration > 0) return;
+  if (allowKeywords && PROSE_DURATION_KEYWORDS.includes(duration)) return;
+  problems.push(`${where}: duration must be seconds${allowKeywords ? " or one of " + PROSE_DURATION_KEYWORDS.join("/") : ""}`);
+}
+
+function validateStep(step, where, problems) {
+  if (!isObj(step)) return problems.push(`${where}: step must be an object`);
+  if (!PROSE_OPS.includes(step.op)) return problems.push(`${where}: unknown op ${JSON.stringify(step.op)}`);
+  switch (step.op) {
+    case "applyCondition":
+      if (step.target !== "self") problems.push(`${where}: target must be "self"`);
+      if (!isStr(step.slug)) problems.push(`${where}: slug required`);
+      if (step.value !== undefined && !(Number.isInteger(step.value) && step.value > 0)) problems.push(`${where}: value must be a positive integer`);
+      validateDuration(step.duration, where, problems);
+      break;
+    case "removeCondition":
+      if (step.target !== "self") problems.push(`${where}: target must be "self"`);
+      if (!isStr(step.slug)) problems.push(`${where}: slug required`);
+      break;
+    case "applyEffect":
+      if (step.target !== "self") problems.push(`${where}: target must be "self"`);
+      if (!Array.isArray(step.rules) || !step.rules.length) problems.push(`${where}: rules required`);
+      else for (const rule of step.rules) if (!PROSE_EFFECT_RULE_KEYS.includes(rule?.key)) problems.push(`${where}: rule element ${JSON.stringify(rule?.key)} is not allowed`);
+      validateDuration(step.duration, where, problems, { allowKeywords: false });
+      break;
+    case "createZone": {
+      if (!["emanation", "burst"].includes(step.shape)) problems.push(`${where}: shape must be emanation or burst`);
+      if (!(isNum(step.distanceFeet) && step.distanceFeet > 0)) problems.push(`${where}: distanceFeet required`);
+      if (!["self", "chosenPoint"].includes(step.center)) problems.push(`${where}: center must be self or chosenPoint`);
+      if (typeof step.followsSource !== "boolean") problems.push(`${where}: followsSource required`);
+      if (step.duration !== "untilToggledOff") validateDuration(step.duration, where, problems, { allowKeywords: false });
+      const t = step.terrain;
+      if (!isObj(t)) problems.push(`${where}: terrain required`);
+      else {
+        if (!TERRAIN_KINDS.includes(t.kind)) problems.push(`${where}: terrain.kind must be one of ${TERRAIN_KINDS.join("/")}`);
+        if (t.kind === "uneven" && !(isNum(t.balanceDC) && t.balanceDC > 0)) problems.push(`${where}: uneven terrain needs balanceDC`);
+        if (t.balanceDC !== undefined && t.kind !== "uneven") problems.push(`${where}: balanceDC only applies to uneven terrain`);
+        if (t.appliesToModes !== undefined && !(Array.isArray(t.appliesToModes) && t.appliesToModes.length && t.appliesToModes.every((m) => ["land", "fly", "swim", "burrow", "climb"].includes(m)))) problems.push(`${where}: terrain.appliesToModes invalid`);
+        if (t.excludeSource !== undefined && typeof t.excludeSource !== "boolean") problems.push(`${where}: terrain.excludeSource must be boolean`);
+      }
+      break;
+    }
+    case "note":
+      if (!isStr(step.text)) problems.push(`${where}: text required`);
+      break;
+    default:
+  }
+}
+
+/** The problems with one table entry (empty array when it is valid). */
+export function validateProseEntry(entry) {
+  const problems = [];
+  const where = `entry ${isStr(entry?.key) ? entry.key : "?"}`;
+  if (!isObj(entry)) return [`${where}: must be an object`];
+  for (const field of ["key", "name", "source", "summary", "reviewer"]) if (!isStr(entry[field])) problems.push(`${where}: ${field} required`);
+  if (!(Number.isInteger(entry.cost) && entry.cost >= 0 && entry.cost <= 3)) problems.push(`${where}: cost must be 0-3`);
+  if (!Array.isArray(entry.requirements) || entry.requirements.some((r) => !REQUIREMENT_RE.test(String(r)))) problems.push(`${where}: requirements must be hasCondition:<slug> / notHasCondition:<slug>`);
+  if (!Array.isArray(entry.limitations) || entry.limitations.some((l) => !isStr(l))) problems.push(`${where}: limitations must be a list of strings`);
+  if (!Array.isArray(entry.steps)) problems.push(`${where}: steps must be a list`);
+  else entry.steps.forEach((step, i) => validateStep(step, `${where} step ${i}`, problems));
+  const via = entry.toggleVia;
+  if (via !== undefined) {
+    if (!isObj(via) || !["rollOption", "manual"].includes(via.kind)) problems.push(`${where}: toggleVia.kind must be rollOption or manual`);
+    else if (via.kind === "rollOption" && !(isStr(via.domain) && isStr(via.option))) problems.push(`${where}: rollOption toggle needs domain and option`);
+    if (!isStr(entry.offSummary)) problems.push(`${where}: a toggle entry needs offSummary`);
+  } else if (entry.steps?.some((s) => s?.duration === "untilToggledOff")) {
+    problems.push(`${where}: untilToggledOff needs toggleVia`);
+  }
+  const f = entry.fixture;
+  if (!isObj(f) || !isStr(f.name) || !Number.isInteger(f.cost) || !/^[0-9a-f]{14}$/.test(String(f.descriptionHash))) problems.push(`${where}: fixture {name, cost, descriptionHash} required`);
+  return problems;
+}
+
+/**
+ * Validates a whole table: the valid entries and every problem found. A bad
+ * entry (or a duplicate key) is dropped, never offered; the rest still load.
+ */
+export function validateProseTable(table) {
+  const problems = [];
+  const entries = [];
+  if (!Array.isArray(table)) return { entries, problems: ["table must be a list of entries"] };
+  const seen = new Set();
+  for (const entry of table) {
+    const own = validateProseEntry(entry);
+    if (!own.length && seen.has(entry.key)) own.push(`entry ${entry.key}: duplicate key`);
+    if (own.length) problems.push(...own);
+    else {
+      seen.add(entry.key);
+      entries.push(entry);
+    }
+  }
+  return { entries, problems };
+}
+
+/**
+ * The entry for an action item: same name, and a description whose hash
+ * matches that entry's fixture. A name match with a different hash returns
+ * `{ entry: null, stale: <entry> }` so the audit can flag exactly that item
+ * for re-review; other entries are unaffected.
+ */
+export function matchProseEntry(entries, item) {
+  const hash = descriptionHash(item?.system?.description?.value);
+  let stale = null;
+  for (const entry of entries) {
+    if (entry.name !== item?.name) continue;
+    if (entry.fixture.descriptionHash === hash) return { entry, stale: null };
+    stale ??= entry;
+  }
+  return { entry: null, stale };
+}
+
+let TABLE_CACHE = null;
+
+/** The validated shipped table. Never rejects: a failure logs and yields no
+ * entries (no prose ability is offered); failures are not cached. */
+export async function loadProseAbilityTable() {
+  if (TABLE_CACHE) return TABLE_CACHE;
+  try {
+    const res = await fetch(`modules/${MODULE_ID}/data/npc-prose-abilities.json`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const { entries, problems } = validateProseTable(await res.json());
+    for (const problem of problems) console.error(`${MODULE_ID} | #984: skipping prose-table ${problem}`);
+    TABLE_CACHE = entries;
+    return entries;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #984: prose ability table unavailable:`, err?.message ?? err);
+    return [];
+  }
+}
