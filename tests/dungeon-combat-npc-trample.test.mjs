@@ -111,4 +111,35 @@ describe("npcMove: trample (#986)", () => {
     expect(b.actor.applyDamage.mock.calls[0][0].damage).toBe(baseRoll);
     expect(a.actor.applyDamage).not.toHaveBeenCalled();
   });
+
+  // #1346: Trample is a hostile action against the creatures it ran over, so
+  // an Antagonize floor held on the trampler by exactly those ends (the
+  // hostileIds path); a floor from a creature it did not trample stays.
+  it("treats the trampled creatures, and only them, as hostile targets (Antagonize floors end)", async () => {
+    const a = victim({ id: "a", gx: 3 });
+    const big = victim({ id: "big", gx: 5, size: "lg" });
+    const ally = makeCombatant({ id: "ally", gx: 1, gy: 3, disposition: -1 });
+    const { mover, combat } = setup({ opponents: [a, big], allies: [ally], picks: [{ type: "npcMove", slug: "trample", targetId: "a" }] });
+    const entry = { antagonizerUuid: "Actor.x", sinceWorldTime: 0, unsensedSince: null };
+    mover.actor.flags = { "pf2e-dungeon-crawl": { antagonize: { a: entry, big: entry, ally: entry } } };
+    mover.actor.unsetFlag = vi.fn(async (_s, key) => {
+      const map = mover.actor.flags["pf2e-dungeon-crawl"].antagonize;
+      if (key === "antagonize") delete mover.actor.flags["pf2e-dungeon-crawl"].antagonize;
+      else delete map[key.split(".")[1]];
+    });
+    globalThis.ChatMessage = globalThis.ChatMessage ?? { create: vi.fn(async () => {}) };
+    await applyAgentDecision(combat, "npc", "npcMove:tr1:approach:a", "r");
+    expect(Object.keys(mover.actor.flags["pf2e-dungeon-crawl"].antagonize).sort()).toEqual(["ally", "big"]);
+  });
+
+  it("a Trample that runs over no one clears no floor", async () => {
+    const a = victim({ id: "a", gx: 3 });
+    const { mover, combat } = setup({ opponents: [a] });
+    mover.actor.flags = { "pf2e-dungeon-crawl": { antagonize: { a: { antagonizerUuid: "Actor.x", sinceWorldTime: 0, unsensedSince: null } } } };
+    mover.actor.unsetFlag = vi.fn(async () => {});
+    await getPendingAgentTurn(combat);
+    a.isDefeated = true;
+    await applyAgentDecision(combat, "npc", "npcMove:tr1:approach:a", "r");
+    expect(mover.actor.unsetFlag).not.toHaveBeenCalled();
+  });
 });
