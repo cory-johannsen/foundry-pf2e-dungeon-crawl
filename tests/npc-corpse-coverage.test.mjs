@@ -1,0 +1,38 @@
+// tests/npc-corpse-coverage.test.mjs
+import { readFileSync } from 'node:fs';
+import { describe, it, expect } from 'vitest';
+import { parseSelfAbility } from '../scripts/npc-self-parse.mjs';
+
+// #982: real-population audit of corpse-related NPC actions in the installed
+// pf2e compiled bestiary packs. Each row's `expected` family (null = not
+// offered) snapshots this parser's classification, so a grammar or
+// compendium change is an explicit diff; the offered count may only grow.
+// The first slice offers exactly Consume Flesh (heal) and Feed (buff);
+// everything else (Collect Brain #1062, Necro Puppeteer/Ravenous Repast/
+// Font of Death #1063, Drain Soul/Trap Soul #1064, possession, reactions)
+// stays out.
+const { rows } = JSON.parse(readFileSync(new URL('./fixtures/npc-corpse-audit.json', import.meta.url), 'utf8'));
+const classify = (row) => parseSelfAbility(row.item)?.family ?? null;
+const usesWhere = (pred) => rows.filter(pred).reduce((n, r) => n + r.uses, 0);
+
+describe('corpse-ability coverage (#982)', () => {
+  it("matches every row's snapshot classification", () => {
+    const mismatches = rows.filter((r) => classify(r) !== r.expected).map((r) => `${r.sample}: ${r.ability} (${r.expected} -> ${classify(r)})`);
+    expect(mismatches).toEqual([]);
+  });
+
+  it('offers only Consume Flesh and Feed, and parses a corpse requirement for each', () => {
+    const offered = rows.filter((r) => classify(r));
+    expect([...new Set(offered.map((r) => r.ability))].sort()).toEqual(['Consume Flesh', 'Feed']);
+    for (const r of offered) expect(parseSelfAbility(r.item).corpse).toMatchObject({ maxAgeSeconds: 3600 });
+  });
+
+  it('never offers the named follow-up abilities', () => {
+    const followUps = ['Collect Brain', 'Necro Puppeteer', 'Ravenous Repast', 'Font of Death', 'Drain Soul', 'Trap Soul', 'Body Thief', 'Inhabit Body', 'Abandon Body', 'Ride Corpse', 'Reap', 'Soul Lock'];
+    for (const row of rows.filter((r) => followUps.includes(r.ability))) expect(classify(row)).toBeNull();
+  });
+
+  it('monotonic ratchet: at least 36 real uses are offered (25 Consume Flesh variants, Feed)', () => {
+    expect(usesWhere((r) => r.expected)).toBeGreaterThanOrEqual(36);
+  });
+});

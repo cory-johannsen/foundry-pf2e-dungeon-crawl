@@ -413,7 +413,87 @@ function recognizeAllyEffect(blocks) {
   };
 }
 
-const HEALING_DAMAGE_RE = /@Damage\[\(?([0-9d+\s-]+?)\)?\[healing\]\](?:\{[^}]*\})?/g;
+/** #982: every `@Damage[<formula>[healing]]` enricher (optionally followed
+ * by a `{label}`), found by `[`/`]` depth so a formula with arbitrary nested
+ * parentheses -- the ghoul glossary's level-scaled
+ * `(1+(max(0,floor(@actor.level/2))))d6` -- is captured whole. */
+function findHealingEnrichers(html) {
+  const found = [];
+  for (let at = html.indexOf("@Damage["); at !== -1; at = html.indexOf("@Damage[", at + 1)) {
+    let depth = 1;
+    let i = at + "@Damage[".length;
+    for (; i < html.length && depth > 0; i += 1) {
+      if (html[i] === "[") depth += 1;
+      else if (html[i] === "]") depth -= 1;
+    }
+    if (depth !== 0) continue;
+    const match = /^([\s\S]*)\[healing\]$/.exec(html.slice(at + "@Damage[".length, i - 1));
+    if (!match) continue;
+    const label = /^\{[^}]*\}/.exec(html.slice(i));
+    found.push({ start: at, end: i + (label ? label[0].length : 0), formula: match[1] });
+  }
+  return found;
+}
+
+/** A healing formula this grammar can roll: dice/flat terms, the closed
+ * functions `max`/`min`/`floor`/`ceil` and `@actor.level` (resolved by the
+ * executor against the acting actor's roll data), balanced parentheses. */
+function normalizeHealingFormula(raw) {
+  let formula = raw.replace(/\s+/g, "");
+  const wrapped = /^\(([0-9d+-]+)\)$/.exec(formula);
+  if (wrapped) formula = wrapped[1];
+  if (/^(?:\d+d\d+|\d+)(?:[+-](?:\d+d\d+|\d+))*$/.test(formula)) return formula;
+  const stripped = formula.replace(/@actor\.level|\b(?:max|min|floor|ceil)(?=\()/g, "");
+  if (!/^[0-9d+\-*/(),]+$/.test(stripped) || !/\d/.test(stripped)) return null;
+  let depth = 0;
+  for (const ch of stripped) {
+    depth += ch === "(" ? 1 : ch === ")" ? -1 : 0;
+    if (depth < 0) return null;
+  }
+  return depth === 0 && /@actor\.level/.test(formula) ? formula : null;
+}
+
+function replaceHealingEnrichers(html, found, token) {
+  let out = "";
+  let cursor = 0;
+  for (const { start, end } of found) {
+    out += html.slice(cursor, start) + token;
+    cursor = end;
+  }
+  return out + html.slice(cursor);
+}
+
+/** #982: the corpse requirement in the one form the compendium uses for a
+ * self-benefiting corpse ability (Consume Flesh, Feed): the WHOLE Requirements
+ * block is "<subject> is adjacent to the corpse of a creature that died within
+ * the last <unit>". Any variant ("a Small or larger creature", "evil or
+ * chaotic", "or is carrying ...") stays unrecognized (`null`). */
+const CORPSE_REQUIREMENT_RE =
+  /^(?:the [a-z'’ -]+?|it)\s+is adjacent to the corpse of a creature that died within the last (?:(\d+)\s+)?(round|minute|hour|day)s?$/i;
+const CORPSE_UNIT_SECONDS = { round: 6, minute: 60, hour: 3600, day: 86400 };
+/** "It can regain Hit Points from any given corpse only once." / "It can
+ * gain these benefits from any given corpse only once." */
+const ONCE_PER_CORPSE_RE = /\bIt can (?:gain these benefits|regain Hit Points) from any given corpse only once\./;
+/** The flavor that names the corpse, once the requirement carries it. */
+const DEVOURS_RE = /\bdevours a chunk of the corpse(?: and (?=regains))?/i;
+/** Restates the level-scaled heal formula in prose. */
+const LEVEL_SCALING_PROSE_RE = /\s*plus 1d6 for every 2 levels it has/i;
+
+/** `null`, or `{ maxAgeSeconds, oncePerCorpse, effect }` where `effect` is
+ * the effect block with the corpse flavor and rider consumed. */
+function recognizeCorpseClauses(blocks) {
+  if (blocks.requirements == null) return null;
+  const match = CORPSE_REQUIREMENT_RE.exec(renderPlain(blocks.requirements).replace(/\.\s*$/, ""));
+  if (!match) return null;
+  let effect = blocks.effect;
+  const oncePerCorpse = ONCE_PER_CORPSE_RE.test(renderPlain(effect));
+  if (oncePerCorpse) {
+    effect = effect.replace(/<p>\s*It can (?:gain these benefits|regain Hit Points) from any given corpse only once\.\s*<\/p>/i, " ");
+    effect = effect.replace(/\s*It can (?:gain these benefits|regain Hit Points) from any given corpse only once\./i, " ");
+  }
+  effect = effect.replace(DEVOURS_RE, " ").replace(LEVEL_SCALING_PROSE_RE, "");
+  return { maxAgeSeconds: (match[1] ? Number(match[1]) : 1) * CORPSE_UNIT_SECONDS[match[2].toLowerCase()], oncePerCorpse, effect };
+}
 
 /** Family 1: a structural selfEffect. Its prose is still screened -- a
  * selfEffect field doesn't mean the effect models the whole ability (Defensive
@@ -453,14 +533,14 @@ function recognizeSelfHeal(item, blocks, rider) {
     rider.glow = true;
     return "";
   });
-  const heals = [...html.matchAll(HEALING_DAMAGE_RE)];
+  const heals = findHealingEnrichers(html);
   if (heals.length !== 1) return null;
   if ((html.match(/@Damage\[/g) ?? []).length !== 1) return null;
   const links = classifyLinks(html);
   if (links.effects.length || links.others.length || links.conditions.length) return null;
-  const formula = heals[0][1].replace(/\s+/g, "");
-  if (!/^(?:\d+d\d+|\d+)(?:[+-](?:\d+d\d+|\d+))*$/.test(formula)) return null;
-  let plain = renderPlain(html.replace(HEALING_DAMAGE_RE, " HEAL "));
+  const formula = normalizeHealingFormula(heals[0].formula);
+  if (!formula) return null;
+  let plain = renderPlain(replaceHealingEnrichers(html, heals, " HEAL "));
   if (item.system?.frequency?.per === "round" && item.system?.frequency?.max === 1) plain = plain.replace(ONCE_PER_ROUND_RE, " ");
   if (/\[\[/.test(plain) || /\[\[/.test(html)) return null;
   // The creature itself must be the one healed: "regains HEAL", "restores
@@ -513,20 +593,28 @@ function parseUnsafe(item) {
   if (!allyRecognized && /@(?:Check|Template)\[/.test(html)) return null;
   if (/@Damage\[(?![^\]]*\[healing\]\])/.test(html)) return null;
   if (/\[\[\/act\b/.test(html)) return null;
-  if (CORPSE_OR_KILL_RE.test(renderPlain(html))) return null;
-  const requirements = parseRequirements(blocks.requirements);
+  // #982: a recognized corpse requirement is consumed here (along with its
+  // flavor and once-per-corpse rider); any other corpse/kill wording is not.
+  const corpse = recognizeCorpseClauses(blocks);
+  if (corpse && allyRecognized) return null;
+  const effectBlocks0 = corpse ? { ...blocks, requirements: null, effect: corpse.effect } : blocks;
+  const screenHtml = corpse ? [blocks.frequency, corpse.effect].join(" ") : html;
+  if (CORPSE_OR_KILL_RE.test(renderPlain(screenHtml))) return null;
+  const requirements = corpse
+    ? [{ type: "corpseNear", adjacent: true, maxAgeSeconds: corpse.maxAgeSeconds }]
+    : parseRequirements(blocks.requirements);
   if (requirements === null) return null;
 
-  const rider = { ...extractRechargeRider(blocks.effect, item.name), glow: false };
-  const isHeal = /\[healing\]\]/.test(blocks.effect);
+  const rider = { ...extractRechargeRider(effectBlocks0.effect, item.name), glow: false };
+  const isHeal = /\[healing\]\]/.test(effectBlocks0.effect);
   let recognized = null;
   if (allyRecognized) {
     recognized = allyRecognized;
   } else if (isHeal) {
-    recognized = recognizeSelfHeal(item, blocks, rider);
+    recognized = recognizeSelfHeal(item, effectBlocks0, rider);
   } else {
     if (rider.crossRecharge) return null;
-    const effectBlocks = { ...blocks, effect: rider.remaining };
+    const effectBlocks = { ...effectBlocks0, effect: rider.remaining };
     if (/\[\[/.test(effectBlocks.effect)) return null;
     recognized = recognizeSelfEffectAction(item, effectBlocks) ?? recognizeLinkedEffectSelf(item, effectBlocks);
   }
@@ -542,6 +630,8 @@ function parseUnsafe(item) {
     rechargeFormula: rider.rechargeFormula,
     crossRecharge: rider.crossRecharge,
     glowRider: rider.glow,
+    // #982: the corpse the ability feeds on, when its Requirements name one.
+    corpse: corpse ? { maxAgeSeconds: corpse.maxAgeSeconds, oncePerCorpse: corpse.oncePerCorpse } : null,
     conditions: recognized.conditions ?? [],
     params: recognized.params,
   };
@@ -551,7 +641,13 @@ function parseUnsafe(item) {
  * -- it never reads the ability's prose. Effect families get the linked
  * effect's own #914 summary when the caller has one; a heal states its
  * formula and the creature's current HP percentage. */
-export function describeNpcSelfAbility(descriptor, { hpFraction = null, effectSummary = null, durationLabel = null, allyNames = [] } = {}) {
+export function describeNpcSelfAbility(descriptor, { hpFraction = null, effectSummary = null, durationLabel = null, allyNames = [], corpse = null } = {}) {
+  const base = describeNpcSelfAbilityBase(descriptor, { hpFraction, effectSummary, durationLabel, allyNames });
+  // #982: names the corpse this entry would feed on.
+  return corpse ? `${base} -- devours the ${corpse.name} corpse (died ${corpse.ageLabel})` : base;
+}
+
+function describeNpcSelfAbilityBase(descriptor, { hpFraction, effectSummary, durationLabel, allyNames }) {
   if (descriptor.family === "allyEffectArea" || descriptor.family === "allyEffectSingle") {
     // #981: names the allies it would affect right now.
     const what = effectSummary ?? "effect";

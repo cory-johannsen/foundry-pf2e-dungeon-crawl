@@ -23,6 +23,15 @@
 3. **Feed (ghonhatine) matches the spec's own quoted text exactly** (`pathfinder-bestiary-2/ghonhatine.json`) — a clean, accurate `corpse` buff example needing no correction.
 4. **The loot conversion really does repoint the same token document**, confirmed at `scripts/dungeon-combat.mjs:789` (`combatant.token.update({ actorId: lootActor.id, actorLink: true })`) — a token flag written before this call is read unchanged afterward, grounding the spec's "survives loot conversion" design claim directly rather than by inference.
 
+## Implementation notes (deviations from the plan as written)
+
+#934 had merged by implementation time, so Tasks 1 and 4-6 patched `scripts/npc-self-parse.mjs`, `computeNpcSelfEntries`, `executeNpcSelfCandidate` and `applyNpcSelfHeal` directly instead of amending #934's plan, and:
+
+- No new `corpseBuff` family: Feed already has a compendium effect (`Effect: Ghonhatine Feed`, FastHealing 5 + status +2 damage, 1 minute), so it is a plain `linkedEffectSelf` with a `corpseNear` requirement and `descriptor.corpse = { maxAgeSeconds, oncePerCorpse }`; Consume Flesh stays `selfHeal`. The effect is built by the existing `applyNpcSelfEffect`.
+- `writeCorpseRecord` lives in `scripts/corpses.mjs` (not `dungeon-combat.mjs`), called from `applyDefeatIfReducedToZero` and from `autoDefeatZeroHpNpcs`'s already-defeated branch (the system-applied-defeat path skips the seam's own `toggleDefeated`).
+- The consumed key uses the eater's token uuid (unique per token) rather than the actor uuid.
+- The coverage audit extends the #934 slice fixture classification counts and adds `tests/fixtures/npc-corpse-audit.json`.
+
 ## Review Focus
 
 - A corpse record must never be written for a party character, even one that somehow enters the NPC defeat branch — `applyDefeatIfReducedToZero`'s own existing `target.actor?.type === "character"` branch must stay the character path's exit, untouched by the new corpse-writing code (spec's own stated rule; Task 2's test).
@@ -39,7 +48,7 @@
 - Modify: `docs/superpowers/plans/2026-10-09-ai-npc-self-buff-heal-abilities.md`
 - Test: that plan's own `npc-self-parse.mjs` test file and executor test file
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("selfHeal with a dynamic, level-scaled formula (#982)", () => {
@@ -68,19 +77,19 @@ describe("executeSelfHeal with rollData (#982)", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run -t "selfHeal with a dynamic"`
 Expected: FAIL (current regex returns `null`/wrong formula; current executor ignores rollData)
 
-- [ ] **Step 3: Implement.** Replace the paren-counting regex (the negative-lookahead guard and the capture group) with a bracket-depth scan: from each `@Damage[` index, walk forward counting `[`/`+1` and `]`/`-1` starting at depth 1, stop at depth 0; the enricher's full argument is the text between the brackets. Within that argument, split off the trailing `[healing]` tag (itself one `[`/`]` pair at the end) to recover the pure formula string — this never inspects the formula's own parentheses, so arbitrary nesting (`max(...)`, `floor(...)`, `@actor.level`) is irrelevant to the scan. In `executeSelfHeal`, call `new Roll(descriptor.params.formula, combatant.actor.getRollData()).evaluate()`.
+- [x] **Step 3: Implement.** Replace the paren-counting regex (the negative-lookahead guard and the capture group) with a bracket-depth scan: from each `@Damage[` index, walk forward counting `[`/`+1` and `]`/`-1` starting at depth 1, stop at depth 0; the enricher's full argument is the text between the brackets. Within that argument, split off the trailing `[healing]` tag (itself one `[`/`]` pair at the end) to recover the pure formula string — this never inspects the formula's own parentheses, so arbitrary nesting (`max(...)`, `floor(...)`, `@actor.level`) is irrelevant to the scan. In `executeSelfHeal`, call `new Roll(descriptor.params.formula, combatant.actor.getRollData()).evaluate()`.
 
-- [ ] **Step 4: Run the tests to verify they pass, then run the full `selfHeal` suite for regressions**
+- [x] **Step 4: Run the tests to verify they pass, then run the full `selfHeal` suite for regressions**
 
 Run: `npx vitest run docs/superpowers/plans -t "selfHeal"` *(adjust to wherever #934's own test file lives once Task 4 locates it)*, and the full `npc-self-parse` suite.
 Expected: PASS, including the existing flat-formula fixtures (`2d4`, `2d8+10`, `20`) unchanged.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add docs/superpowers/plans/2026-10-09-ai-npc-self-buff-heal-abilities.md
@@ -98,7 +107,7 @@ git commit -m "docs(#982): amend #934's plan -- bracket-depth formula extraction
 **Interfaces:**
 - Produces: `writeCorpseRecord(combatant)` (exported from `dungeon-combat.mjs`) — idempotent, no-op if `token.getFlag("pf2e-dungeon-crawl", "corpse")` already set.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("writeCorpseRecord (#982)", () => {
@@ -132,19 +141,19 @@ describe("writeCorpseRecord (#982)", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/dungeon-combat.corpse-record.test.mjs`
 Expected: FAIL (`writeCorpseRecord` not defined)
 
-- [ ] **Step 3: Implement** `writeCorpseRecord`, called from `applyDefeatIfReducedToZero`'s existing NPC branch immediately after `await target.toggleDefeated();`, before `playCreatureDeathSound()`. Export it alongside the existing exports in that file's module-level export list.
+- [x] **Step 3: Implement** `writeCorpseRecord`, called from `applyDefeatIfReducedToZero`'s existing NPC branch immediately after `await target.toggleDefeated();`, before `playCreatureDeathSound()`. Export it alongside the existing exports in that file's module-level export list.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/dungeon-combat.corpse-record.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/dungeon-combat.mjs tests/dungeon-combat.corpse-record.test.mjs
@@ -162,7 +171,7 @@ git commit -m "feat(#982): write a corpse record on the single real NPC defeat s
 **Interfaces:**
 - Produces: `corpsesNear(tokens, from, { adjacent, withinFeet, maxAgeSeconds, now })`, `isConsumedBy(record, eaterUuid, abilitySlug)`, `markConsumed(record, eaterUuid, abilitySlug)`, `NON_FLESH_TRAITS` (exported `Set`).
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 import { corpsesNear, isConsumedBy, markConsumed, NON_FLESH_TRAITS } from "../scripts/corpses.mjs";
@@ -202,19 +211,19 @@ describe("isConsumedBy / markConsumed (#982)", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/corpses.test.mjs`
 Expected: FAIL (module does not exist)
 
-- [ ] **Step 3: Implement**, reusing the module's existing Chebyshev-adjacency helper (the same one movement/targeting code uses — read `scripts/dungeon-combat.mjs`'s `tokenCell`/adjacency helpers before writing a second implementation) for the `adjacent: true` case, and plain grid distance for `withinFeet`. Age is `now - record.diedAtWorldTime`, inclusive at the boundary (`age <= maxAgeSeconds`).
+- [x] **Step 3: Implement**, reusing the module's existing Chebyshev-adjacency helper (the same one movement/targeting code uses — read `scripts/dungeon-combat.mjs`'s `tokenCell`/adjacency helpers before writing a second implementation) for the `adjacent: true` case, and plain grid distance for `withinFeet`. Age is `now - record.diedAtWorldTime`, inclusive at the boundary (`age <= maxAgeSeconds`).
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/corpses.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/corpses.mjs tests/corpses.test.mjs
@@ -229,7 +238,7 @@ git commit -m "feat(#982): pure corpse queries -- adjacency, age window, once-pe
 - Modify: `docs/superpowers/plans/2026-10-09-ai-npc-self-buff-heal-abilities.md`
 - Test: that plan's own `npc-self-parse.mjs` test file
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("corpse family (#982)", () => {
@@ -261,19 +270,19 @@ describe("corpse family (#982)", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run -t "corpse family"`
 Expected: FAIL
 
-- [ ] **Step 3: Implement** the `corpseNear` requirement predicate (parsed from "adjacent to the corpse of a creature that died within the last `<N>` `<unit>`(s)", with `round`/`minute`/`hour`/`day` converted to seconds via the ability's own stated unit — Consume Flesh and Feed both say "hour" = 3600), the `corpseBuff` effect-clause recognizer ("For `<duration>`, `<actor>` gains fast healing `<N>` and a +`<B>` `<type>` bonus to `<selector>`"), and the `oncePerCorpse` rider from "It can `<gain these benefits | regain Hit Points>` from any given corpse only once." A `selfHeal` family ability (Consume Flesh) keeps that family; a buff-shaped one gets the new `corpseBuff` family. Any other trailing sentence makes the ability `null`.
+- [x] **Step 3: Implement** the `corpseNear` requirement predicate (parsed from "adjacent to the corpse of a creature that died within the last `<N>` `<unit>`(s)", with `round`/`minute`/`hour`/`day` converted to seconds via the ability's own stated unit — Consume Flesh and Feed both say "hour" = 3600), the `corpseBuff` effect-clause recognizer ("For `<duration>`, `<actor>` gains fast healing `<N>` and a +`<B>` `<type>` bonus to `<selector>`"), and the `oncePerCorpse` rider from "It can `<gain these benefits | regain Hit Points>` from any given corpse only once." A `selfHeal` family ability (Consume Flesh) keeps that family; a buff-shaped one gets the new `corpseBuff` family. Any other trailing sentence makes the ability `null`.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run -t "corpse family"`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add docs/superpowers/plans/2026-10-09-ai-npc-self-buff-heal-abilities.md
@@ -288,7 +297,7 @@ git commit -m "docs(#982): amend #934's plan -- corpseNear requirement, corpseBu
 - Modify: `docs/superpowers/plans/2026-10-09-ai-npc-self-buff-heal-abilities.md`
 - Test: that plan's own vocabulary-builder test file
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("corpse vocabulary (#982)", () => {
@@ -312,19 +321,19 @@ describe("corpse vocabulary (#982)", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run -t "corpse vocabulary"`
 Expected: FAIL
 
-- [ ] **Step 3: Implement**, gathering corpse tokens on the viewed scene via `scripts/corpses.mjs`'s `corpsesNear` called against `game.time.worldTime` read fresh at build time (never cached across the turn — Review Focus), filtering with `isConsumedBy` and `NON_FLESH_TRAITS`, and the existing full-HP / already-active-buff gates #934's plan already states for its own `selfHeal`/`linkedEffectSelf` families.
+- [x] **Step 3: Implement**, gathering corpse tokens on the viewed scene via `scripts/corpses.mjs`'s `corpsesNear` called against `game.time.worldTime` read fresh at build time (never cached across the turn — Review Focus), filtering with `isConsumedBy` and `NON_FLESH_TRAITS`, and the existing full-HP / already-active-buff gates #934's plan already states for its own `selfHeal`/`linkedEffectSelf` families.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run -t "corpse vocabulary"`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add docs/superpowers/plans/2026-10-09-ai-npc-self-buff-heal-abilities.md
@@ -339,7 +348,7 @@ git commit -m "docs(#982): amend #934's plan -- corpse vocabulary (eligibility, 
 - Modify: `docs/superpowers/plans/2026-10-09-ai-npc-self-buff-heal-abilities.md`
 - Test: that plan's own `applyAgentDecision` `npcSelf` execution test file
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("corpse execution (#982)", () => {
@@ -363,19 +372,19 @@ describe("corpse execution (#982)", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run -t "corpse execution"`
 Expected: FAIL
 
-- [ ] **Step 3: Implement**, re-resolving the corpse token and re-running `corpsesNear`/`isConsumedBy` against a freshly-read `game.time.worldTime` before spending the cost. `selfHeal` reuses #934's own `executeSelfHeal` (now rollData-aware per Task 1); `corpseBuff` creates one effect item with a `FastHealing` rule element and one `FlatModifier` per parsed bonus, `system.duration` from `durationSeconds`, tagged `agentSelfEffect`. Both call `markConsumed` on the corpse token's flag afterward and announce publicly.
+- [x] **Step 3: Implement**, re-resolving the corpse token and re-running `corpsesNear`/`isConsumedBy` against a freshly-read `game.time.worldTime` before spending the cost. `selfHeal` reuses #934's own `executeSelfHeal` (now rollData-aware per Task 1); `corpseBuff` creates one effect item with a `FastHealing` rule element and one `FlatModifier` per parsed bonus, `system.duration` from `durationSeconds`, tagged `agentSelfEffect`. Both call `markConsumed` on the corpse token's flag afterward and announce publicly.
 
-- [ ] **Step 4: Run the tests to verify they pass, then run the full suite**
+- [x] **Step 4: Run the tests to verify they pass, then run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS, no regressions in #934's existing tests or the loot/defeat-seam tests Task 2 touched.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add docs/superpowers/plans/2026-10-09-ai-npc-self-buff-heal-abilities.md
@@ -391,16 +400,16 @@ git commit -m "docs(#982): amend #934's plan -- corpse execution (fresh re-check
 - Create: `tests/npc-corpse-coverage.test.mjs`
 - Modify: `module.json`
 
-- [ ] **Step 1: Generate the real-population fixture**, scanning the real compendium for a corpse/"recently dead" clause, recording `{creature, ability, family | notOffered, reason}` for all 38 real uses the spec's own Investigation findings counted, confirming the 2-ability first-slice count and the named follow-up exclusions (Collect Brain, Necro Puppeteer, Drain Soul, etc.) for real, not by re-citing the spec's own count unchecked.
-- [ ] **Step 2: Write the ratchet test** (golden-row comparison + monotonic count, #935's pattern).
-- [ ] **Step 3: Run the test suite**
+- [x] **Step 1: Generate the real-population fixture**, scanning the real compendium for a corpse/"recently dead" clause, recording `{creature, ability, family | notOffered, reason}` for all 38 real uses the spec's own Investigation findings counted, confirming the 2-ability first-slice count and the named follow-up exclusions (Collect Brain, Necro Puppeteer, Drain Soul, etc.) for real, not by re-citing the spec's own count unchecked.
+- [x] **Step 2: Write the ratchet test** (golden-row comparison + monotonic count, #935's pattern).
+- [x] **Step 3: Run the test suite**
 
 Run: `npx vitest run tests/npc-corpse-coverage.test.mjs`
 Expected: PASS
 
-- [ ] **Step 4: Run the `update-architecture-docs` skill** (new file `scripts/corpses.mjs` — confirm its import edges are captured)
-- [ ] **Step 5: Bump `module.json`'s version** (minor — check `main`'s current version first)
-- [ ] **Step 6: Commit**
+- [x] **Step 4: Run the `update-architecture-docs` skill** (new file `scripts/corpses.mjs` — confirm its import edges are captured)
+- [x] **Step 5: Bump `module.json`'s version** (minor — check `main`'s current version first)
+- [x] **Step 6: Commit**
 
 ```bash
 git add tests/fixtures/npc-corpse-audit.json tests/npc-corpse-coverage.test.mjs module.json docs/architecture.md
