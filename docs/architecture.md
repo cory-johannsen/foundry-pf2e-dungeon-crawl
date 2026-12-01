@@ -71,7 +71,12 @@ sequencing/roster logic without this one caring. Multi-force stand-alone
 encounters (#1083) add three files: `force-budget.mjs` (pure share/budget
 splitting), `force-hostility.mjs` (pure force-vs-force hostility relation and
 retaliation, consumed by `dungeon-combat.mjs`), and `encounter-forces-dialog.mjs`
-(the force-editing dialog, used by `encounter-generator.mjs`).
+(the force-editing dialog, used by `encounter-generator.mjs`). Battle-map
+scenes (#1296) add `encounter-maps.mjs` (pure map catalogue lookup and
+seeded map choice, fed by `data-loader.mjs`, also used by the dialog) and
+`encounter-scene.mjs` (Foundry glue: temporary scene creation, party and
+enemy edge placement, moving users, return and cleanup), called from
+`encounter-generator.mjs` and from `dungeon-combat.mjs` at combat end.
 
 **Combat automation** (`dungeon-combat.mjs`, `stealth-detection.mjs`,
 `combat-rewards.mjs`, `agent-candidates.mjs`, `agent-action-display.mjs`, `maneuver-feat-modifiers.mjs`,
@@ -419,7 +424,9 @@ graph LR
     scripts_encounter_deck_mjs["encounter-deck.mjs"]
     scripts_encounter_forces_dialog_mjs["encounter-forces-dialog.mjs"]
     scripts_encounter_generator_mjs["encounter-generator.mjs"]
+    scripts_encounter_maps_mjs["encounter-maps.mjs"]
     scripts_encounter_roster_mjs["encounter-roster.mjs"]
+    scripts_encounter_scene_mjs["encounter-scene.mjs"]
     scripts_environments_mjs["environments.mjs"]
     scripts_force_budget_mjs["force-budget.mjs"]
     scripts_force_hostility_mjs["force-hostility.mjs"]
@@ -475,6 +482,7 @@ graph LR
   scripts_antagonize_mjs --> scripts_stealth_detection_mjs
   scripts_combat_rewards_mjs --> scripts_encounter_roster_mjs
   scripts_cover_items_mjs --> scripts_prng_mjs
+  scripts_data_loader_mjs --> scripts_encounter_maps_mjs
   scripts_default_generator_mjs --> scripts_dungeon_deck_mjs
   scripts_default_generator_mjs --> scripts_encounter_roster_mjs
   scripts_defensive_advance_mjs --> scripts_dungeon_combat_mjs
@@ -497,6 +505,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_placement_mjs
   scripts_dungeon_combat_mjs --> scripts_token_walk_mjs
   scripts_dungeon_combat_mjs --> scripts_treasure_mjs
+  scripts_dungeon_combat_mjs --> scripts_encounter_scene_mjs
   scripts_dungeon_combat_mjs --> scripts_cover_items_mjs
   scripts_dungeon_combat_mjs --> scripts_dungeon_sound_mjs
   scripts_dungeon_combat_mjs --> scripts_dungeon_strike_riders_mjs
@@ -575,18 +584,24 @@ graph LR
   scripts_encounter_forces_dialog_mjs --> scripts_force_budget_mjs
   scripts_encounter_forces_dialog_mjs --> scripts_encounter_roster_mjs
   scripts_encounter_forces_dialog_mjs --> scripts_environments_mjs
+  scripts_encounter_forces_dialog_mjs --> scripts_encounter_maps_mjs
+  scripts_encounter_forces_dialog_mjs --> scripts_data_loader_mjs
   scripts_encounter_generator_mjs --> scripts_foundry_api_mjs
   scripts_encounter_generator_mjs --> scripts_encounter_deck_mjs
   scripts_encounter_generator_mjs --> scripts_generator_registry_mjs
   scripts_encounter_generator_mjs --> scripts_data_loader_mjs
   scripts_encounter_generator_mjs --> scripts_environments_mjs
+  scripts_encounter_generator_mjs --> scripts_encounter_maps_mjs
+  scripts_encounter_generator_mjs --> scripts_encounter_scene_mjs
   scripts_encounter_generator_mjs --> scripts_creature_art_mjs
   scripts_encounter_generator_mjs --> scripts_dungeon_combat_mjs
   scripts_encounter_generator_mjs --> scripts_cover_items_mjs
   scripts_encounter_generator_mjs --> scripts_encounter_roster_mjs
   scripts_encounter_generator_mjs --> scripts_encounter_forces_dialog_mjs
   scripts_encounter_generator_mjs --> scripts_force_budget_mjs
+  scripts_encounter_maps_mjs --> scripts_environments_mjs
   scripts_encounter_roster_mjs --> scripts_environments_mjs
+  scripts_encounter_scene_mjs --> scripts_cover_items_mjs
   scripts_feat_action_shapes_mjs --> scripts_npc_self_parse_mjs
   scripts_feat_action_shapes_mjs --> scripts_npc_ability_parse_mjs
   scripts_feat_action_shapes_mjs --> scripts_feat_action_overrides_mjs
@@ -599,6 +614,7 @@ graph LR
   scripts_foundry_api_mjs --> scripts_treasure_mjs
   scripts_foundry_api_mjs --> scripts_choice_set_mjs
   scripts_marked_target_requirements_mjs --> scripts_npc_self_parse_mjs
+  scripts_module_mjs --> scripts_encounter_scene_mjs
   scripts_module_mjs --> scripts_encounter_generator_mjs
   scripts_module_mjs --> scripts_ui_dungeon_app_mjs
   scripts_module_mjs --> scripts_dungeon_sound_mjs

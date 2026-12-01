@@ -57,7 +57,9 @@ Pure helpers in a new `scripts/encounter-maps.mjs` (no Foundry imports, never th
 - `environmentsWithMaps(catalogue)` returns the set of Environments that have at least one map.
 - `chooseSceneMap({ catalogue, environments, mapId, seed })` returns `{ map, environment }`. With a `mapId` it returns that map and an Environment picked *(my call)* from the map's tags that are also ticked, or from the map's tags if none are ticked. Otherwise it picks E from the ticked Environments that have maps, then a map for E. Seeded and deterministic.
 
-Environments with no map yet (until art for swamp, desert, underwater, arctic and planar is added) are **disabled in the dialog while the custom-scene option is on** *(my call)*, so Generate can never pick an Environment it cannot draw. The Environment stays tickable for creature filtering when the option is off.
+A map may also carry an optional `axis`: `"horizontal"` (party and enemies placed on the left/right edges only) or `"vertical"` (top/bottom edges only), for maps where only two opposite edges are usable. Absent means any edge pair.
+
+Environments with no map are **disabled in the dialog while the custom-scene option is on** *(my call)*, so Generate can never pick an Environment it cannot draw. The Environment stays tickable for creature filtering when the option is off.
 
 ### Dialog (`encounter-forces-dialog.mjs`, `encounter-generator.mjs`)
 
@@ -124,7 +126,7 @@ Answers to a fresh reader's questions, from the existing code or the specifier's
 
 ## Art
 
-The five delivered maps cover `plains`, `forest`, `underground-ruin`/`urban`, `mountain` and `cave`. Art is still needed for `swamp`, `desert`, `underwater`, `arctic` and `planar`, plus a second map each for the thinly covered Environments. Gemini prompts for these are in `docs/gemini-prompts-encounter-maps.txt`. Adding a map is one image file plus one catalogue entry and needs no code change.
+Final catalogue: 28 maps covering all 11 Environments (including `planar`). Two images were held back: an angled cliff view that is not top-down, and a floating-islands map whose edges are void. The urban maps `city-gate-bridge` (`axis: vertical`) and `harbor-dockside` (`axis: horizontal`) have water or roofs near their edges, so the live test must check token placement on them. Gemini prompts are in `docs/gemini-prompts-encounter-maps.txt`. Adding a map is one image file plus one catalogue entry and needs no code change.
 
 ## What is left to the builder
 

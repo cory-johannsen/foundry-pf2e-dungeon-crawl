@@ -86,6 +86,26 @@ covers only about 5%, most mapped entries are derived from traits, and the
 Monster Core creatures of levels -1..8 were hand-reviewed at about 94%.
 Unmapped creatures are only used once the environment has been dropped.
 
+### Battle-map scenes for encounters
+
+Generate Encounter has a **Use custom scene for combat** option. The
+Environment choice becomes a multi-select (each force's override too). With
+the option on, pick **Use Environment** to get a bundled battle map matching
+one of the ticked Environments (seeded), or name a specific map. **Start
+combat** is Manually (combat is created unstarted, the GM rolls initiative)
+or Automatically.
+
+A temporary scene is created from the map, all connected players are moved
+to it, the party is placed on one edge and the enemies on the opposite edge.
+When the fight ends, loot and XP go to the party on victory only, everyone
+returns to the original scene and the temporary scene is deleted. Deleting
+the Combat by hand also returns everyone, with no rewards.
+
+To add a map, put the image in `assets/encounter-maps/` and add an entry
+(`id`, `label`, `file`, `environments`, optional `axis`) to
+`data/encounter-maps.json`. `tools/import-encounter-maps.py` converts source
+images to the bundled `.webp` format.
+
 ### The generator interface
 
 Room sequencing and encounter rosters are produced by whatever generator
