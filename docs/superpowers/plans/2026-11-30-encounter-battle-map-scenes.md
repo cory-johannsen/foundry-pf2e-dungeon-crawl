@@ -27,7 +27,7 @@
 ## Review Focus
 
 - Custom scene on, Use Environment, nothing ticked: Generate is blocked and no scene is created. (Task 7)
-- A ticked Environment has no map (Planar today): it is disabled while custom scene is on; if none of the ticked Environments has a map, nothing is created and the GM sees a warning. (Tasks 3, 7, 9)
+- A ticked Environment has no map (none today, but a future Environment or a removed map can leave one): it is disabled while custom scene is on; if none of the ticked Environments has a map, nothing is created and the GM sees a warning. (Tasks 3, 7, 9)
 - The origin scene no longer exists at the end of the fight: stay on the temporary scene, warn, delete nothing. (Task 8)
 - Combat deleted by hand, or the party flees or loses: return and delete the scene, no XP, no loot. (Task 10)
 - `resolveCombat` and the `deleteCombat` hook both fire for one fight: the scene is returned from and deleted exactly once. (Tasks 8, 10)
@@ -119,7 +119,7 @@
 - Consumes: `parseCatalogue` (Task 3).
 - Produces: `loadEncounterMaps()`.
 
-The source images are the 22 `Gemini_Generated_Image_*.jpg` files in the main checkout root (gitignored by `/*.jpg`; run the tool with `--src ~/src/foundry-pf2e-dungeon-crawl`). Catalogue (id ← source id suffix, Environments primary first, `axis` blank unless stated):
+The source images are the 24 `Gemini_Generated_Image_*.jpg` files in the main checkout root (gitignored by `/*.jpg`; run the tool with `--src ~/src/foundry-pf2e-dungeon-crawl`). Catalogue (id ← source id suffix, Environments primary first, `axis` blank unless stated):
 
 | id | source | Environments | axis |
 |---|---|---|---|
@@ -143,10 +143,12 @@ The source images are the 22 `Gemini_Generated_Image_*.jpg` files in the main ch
 | ruined-tower-hill | xq6gk0xq6gk0xq6g | plains, mountain | |
 | snowfield | xqiphexqiphexqip | arctic | |
 | forest-stream-log | yrumcsyrumcsyrum | forest | |
+| elemental-plateau | yjj1klyjj1klyjj1 | planar | |
+| shattered-ritual-ground | jjljtjjjljtjjjlj | planar | horizontal |
 
-Held back (not catalogued, files stay in the root): `jf1q46jf1q46jf1q` (angled cliff view, not top-down) and `ss8amjss8amjss8a` (floating islands; its edges are void, and it is the only Planar image, so Planar stays unavailable until another Planar map arrives).
+Held back (not catalogued, files stay in the root): `jf1q46jf1q46jf1q` (angled cliff view, not top-down) and `ss8amjss8amjss8a` (floating islands; its edges are void). Planar is covered by the two new maps above (`shattered-ritual-ground` has void gaps along its top and bottom edges, hence `horizontal`).
 
-- [ ] **Step 1: Write failing tests** in `tests/encounter-maps-data.test.mjs`: the committed `data/encounter-maps.json` validates against its schema; every entry's `file` exists under `assets/encounter-maps/`; every `environments` value is in `ENVIRONMENTS`; `environmentsWithMaps(parseCatalogue(json))` contains every Environment except `planar`.
+- [ ] **Step 1: Write failing tests** in `tests/encounter-maps-data.test.mjs`: the committed `data/encounter-maps.json` validates against its schema; every entry's `file` exists under `assets/encounter-maps/`; every `environments` value is in `ENVIRONMENTS`; `environmentsWithMaps(parseCatalogue(json))` contains every Environment in `ENVIRONMENTS`.
 - [ ] **Step 2: Run** — expect FAIL (no catalogue).
 - [ ] **Step 3: Write `tools/import-encounter-maps.py`** (Pillow; follow the style of `tools/make-corridor-corner.py`): reads a JSON mapping of id → source file from `--manifest`, resizes each image to 1920 px wide keeping aspect, saves `assets/encounter-maps/<id>.webp` at quality 80, and skips existing outputs unless `--force`. Create the venv (`python3 -m venv .venv && .venv/bin/pip install pillow`; `.venv/` is gitignored).
 - [ ] **Step 4: Run the tool** from the table above, write `data/encounter-maps.json` (`{ "version": 1, "maps": [ { id, label, file: "assets/encounter-maps/<id>.webp", environments, axis? } ] }`, human labels from the table ids), write the schema, add `loadEncounterMaps` to `scripts/data-loader.mjs` following `loadCreatureArt`'s pattern.
