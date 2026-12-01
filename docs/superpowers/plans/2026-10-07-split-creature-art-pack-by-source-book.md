@@ -1,6 +1,6 @@
 # Split Creature-Art Pack By Source Book Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Fix #744 — the single compiled `generated-creature-art` LevelDB pack (64.4 MB at 5,928 entries today, confirmed this session) will exceed GitHub's 100 MB hard limit at roughly 9,600 entries. Split the compiled output into one small pack per source book instead.
 
@@ -46,7 +46,7 @@
 **Interfaces:**
 - Produces: `buildCreatureArtPack(...)` now returns `{ actors, droppedItems, books: [{ pack, slug, label }] }` (adds `books`, the list this task's own module.json-regeneration step, Task 2, consumes) — `actors`/`droppedItems` keep their existing meaning and shape.
 
-- [ ] **Step 1: Update the existing tests for the new output shape**
+- [x] **Step 1: Update the existing tests for the new output shape**
 
 The existing fixture helper `fixturePack` (confirmed current, `tests/build-creature-art-pack.test.mjs:47-54`) declares `{name, path}` in `system.json`; extend it to also declare `label` (e.g. `declared.push({ name, path: \`packs/${dir}\`, label: name })`), since Task 1's own code reads it.
 
@@ -99,12 +99,12 @@ it("removes a book's own compiled pack when it no longer has any entries", async
 
 (Adjust `makePaths`/`run`'s own exact helper signature to match whatever this file's own real helpers are named after Step 1's own fixture update.)
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/build-creature-art-pack.test.mjs`
 Expected: FAIL — the build still compiles one combined pack at `packOutDir` directly.
 
-- [ ] **Step 3: Implement the per-book split**
+- [x] **Step 3: Implement the per-book split**
 
 Change `readPackDirectories` (confirmed current, `tools/build-creature-art-pack.mjs:35-42`):
 
@@ -193,17 +193,17 @@ with:
 }
 ```
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/build-creature-art-pack.test.mjs`
 Expected: PASS.
 
-- [ ] **Step 5: Run `check-creature-art-pack`'s own tests to confirm it's genuinely unaffected**
+- [x] **Step 5: Run `check-creature-art-pack`'s own tests to confirm it's genuinely unaffected**
 
 Run: `npx vitest run tests/check-creature-art-pack.test.mjs`
 Expected: PASS, unmodified — this is the regression check for the Global Constraint that this file needs zero changes.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add tools/build-creature-art-pack.mjs tests/build-creature-art-pack.test.mjs
@@ -223,7 +223,7 @@ Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>"
 **Interfaces:**
 - Produces: `regenerateModuleJsonPacks(moduleJsonPath, books)` — `books` is the `{pack, slug, label}[]` Task 1's own `buildCreatureArtPack` now returns.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 import { regenerateModuleJsonPacks } from "../tools/build-creature-art-pack.mjs";
@@ -271,12 +271,12 @@ describe("regenerateModuleJsonPacks", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/build-creature-art-pack.test.mjs`
 Expected: FAIL — `regenerateModuleJsonPacks` does not exist yet.
 
-- [ ] **Step 3: Implement `regenerateModuleJsonPacks`**
+- [x] **Step 3: Implement `regenerateModuleJsonPacks`**
 
 Add to `tools/build-creature-art-pack.mjs`:
 
@@ -302,12 +302,12 @@ export function regenerateModuleJsonPacks(moduleJsonPath, books) {
 }
 ```
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/build-creature-art-pack.test.mjs`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add tools/build-creature-art-pack.mjs tests/build-creature-art-pack.test.mjs
@@ -325,7 +325,7 @@ Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>"
 - Modify: `README.md`
 - Modify: `CLAUDE.md`
 
-- [ ] **Step 1: Call the new regeneration step from the CLI entry point**
+- [x] **Step 1: Call the new regeneration step from the CLI entry point**
 
 Change (confirmed current, `tools/build-creature-art-pack.mjs:195-207`):
 
@@ -364,7 +364,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
 }
 ```
 
-- [ ] **Step 2: Update `README.md`**
+- [x] **Step 2: Update `README.md`**
 
 Change (confirmed current, `README.md:85-103`) to describe the per-book layout:
 
@@ -394,16 +394,16 @@ rebuilds (git dedupes them); each book's own compiled pack is rewritten
 completely, but only for books whose own entries actually changed.
 ```
 
-- [ ] **Step 3: Update `CLAUDE.md`**
+- [x] **Step 3: Update `CLAUDE.md`**
 
 Update the "Generated creature-art compendium pack" section (confirmed current, top of file) to match the README's own new wording — the derived-artifact warning and the rebuild-cadence rule both stay, only the "single LevelDB pack" framing changes to "one pack per source book."
 
-- [ ] **Step 4: Run the full test suite**
+- [x] **Step 4: Run the full test suite**
 
 Run: `npx vitest run`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add tools/build-creature-art-pack.mjs README.md CLAUDE.md
@@ -418,7 +418,7 @@ Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>"
 
 This is the actual migration — needs a local pf2e system install (`PF2E_SYSTEM_PACKS_DIR`), per the README's own existing requirement. Not simulated.
 
-- [ ] **Step 1: Run the real rebuild**
+- [x] **Step 1: Run the real rebuild**
 
 ```bash
 npm run packs:build
@@ -426,7 +426,7 @@ npm run packs:build
 
 Expected: `packs/generated-creature-art/_source/` unchanged in content (same docs, just possibly reordered on disk); 58 new subdirectories (`packs/generated-creature-art/<slug>/`), each a small compiled LevelDB pack; the OLD single-pack `.ldb`/`LOG`/`CURRENT`/`MANIFEST` files sitting directly in `packs/generated-creature-art/` (not inside a book subdirectory) are gone, removed by this same build run's own cleanup logic (Task 1's per-book stale-removal, since the old flat layout has no `currentSlugs.has(name)` match).
 
-- [ ] **Step 2: Verify real file sizes**
+- [x] **Step 2: Verify real file sizes**
 
 ```bash
 du -sh packs/generated-creature-art/*/ | sort -rh | head -5
@@ -434,7 +434,7 @@ du -sh packs/generated-creature-art/*/ | sort -rh | head -5
 
 Expected: the largest book pack is in the low single-digit megabytes, confirming this session's own ~5 MB estimate for the largest book (`pathfinder-monster-core`).
 
-- [ ] **Step 3: Verify `module.json`'s own regenerated packs array**
+- [x] **Step 3: Verify `module.json`'s own regenerated packs array**
 
 ```bash
 grep -c '"name": "generated-creature-art-' module.json
@@ -442,7 +442,7 @@ grep -c '"name": "generated-creature-art-' module.json
 
 Expected: 58 (or however many distinct source books `data/creature-art.json` currently has — re-check with `python3 -c "import json; print(len(set(e['pack'] for e in json.load(open('data/creature-art.json')))))"` if this plan's own count has drifted since this session).
 
-- [ ] **Step 4: Run `packs:check` to confirm the shared `_source` staleness check still passes cleanly**
+- [x] **Step 4: Run `packs:check` to confirm the shared `_source` staleness check still passes cleanly**
 
 ```bash
 npm run packs:check
@@ -450,7 +450,7 @@ npm run packs:check
 
 Expected: "Pack is up to date." — confirming the Global Constraint that this check is genuinely unaffected by the split.
 
-- [ ] **Step 5: Stage and commit the real rebuild**
+- [x] **Step 5: Stage and commit the real rebuild**
 
 ```bash
 git add packs/generated-creature-art/ module.json
@@ -467,7 +467,7 @@ Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>"
 **Files:**
 - Modify: `module.json`
 
-- [ ] **Step 1: Re-check the current version and bump**
+- [x] **Step 1: Re-check the current version and bump**
 
 ```bash
 git fetch origin main -q && git log origin/main -1 --oneline && grep version module.json
@@ -475,7 +475,7 @@ git fetch origin main -q && git log origin/main -1 --oneline && grep version mod
 
 Apply a **minor** bump (a real structural change to the shipped pack, matching CLAUDE.md's own existing "commit a pack rebuild before a minor version bump" rule), using whatever the fetch above shows as current. Note: Task 4's own rebuild already wrote `module.json`'s own `packs` array — this step only touches `version`, in the same file, same commit as Task 4's own if convenient, or its own follow-up commit.
 
-- [ ] **Step 2: Commit**
+- [x] **Step 2: Commit**
 
 ```bash
 git add module.json
