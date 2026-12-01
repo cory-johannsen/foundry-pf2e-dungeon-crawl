@@ -235,12 +235,12 @@ Expected: FAIL (not implemented yet)
 Run: `npx vitest run -t "ally-buff execution"`
 Expected: PASS
 
-- [ ] **Step 5: Run the full suite**
+- [x] **Step 5: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions in #934's own existing tests)
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add docs/superpowers/plans/2026-10-09-ai-npc-self-buff-heal-abilities.md
@@ -256,16 +256,16 @@ git commit -m "docs(#981): amend #934's plan -- ally-buff execution, reusing the
 - Create: `tests/npc-ally-buff-coverage.test.mjs`
 - Modify: `module.json`
 
-- [ ] **Step 1: Generate the real-population fixture**, scanning the real compendium for ally-naming, non-Strike/save/movement NPC actions, recording `{creature, ability, family | notOffered, reason}` — run for real, not pre-guessed. This is the one place `allyEffectSingle`'s own real positive yield (Investigation finding 2's own open question) gets an honest, measured answer instead of an assumption.
-- [ ] **Step 2: Write the ratchet test** (golden-row comparison + monotonic count, #935's pattern).
-- [ ] **Step 3: Run the test suite**
+- [x] **Step 1: Generate the real-population fixture**, scanning the real compendium for ally-naming, non-Strike/save/movement NPC actions, recording `{creature, ability, family | notOffered, reason}` — run for real, not pre-guessed. This is the one place `allyEffectSingle`'s own real positive yield (Investigation finding 2's own open question) gets an honest, measured answer instead of an assumption.
+- [x] **Step 2: Write the ratchet test** (golden-row comparison + monotonic count, #935's pattern).
+- [x] **Step 3: Run the test suite**
 
 Run: `npx vitest run tests/npc-ally-buff-coverage.test.mjs`
 Expected: PASS
 
-- [ ] **Step 4: Run the `update-architecture-docs` skill** (no new files — confirm no import-edge changes are missed)
-- [ ] **Step 5: Bump `module.json`'s version** (minor — check `main`'s current version first)
-- [ ] **Step 6: Commit**
+- [x] **Step 4: Run the `update-architecture-docs` skill** (no new files — confirm no import-edge changes are missed)
+- [x] **Step 5: Bump `module.json`'s version** (minor — check `main`'s current version first)
+- [x] **Step 6: Commit**
 
 ```bash
 git add tests/fixtures/npc-ally-buff-audit.json tests/npc-ally-buff-coverage.test.mjs module.json docs/architecture.md
