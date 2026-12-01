@@ -1,0 +1,141 @@
+/**
+ * #982: corpse records and queries for the corpse-based NPC abilities
+ * (Consume Flesh, Feed). A defeated NPC's token carries
+ * `flags.pf2e-dungeon-crawl.corpse` -- death time on the game clock,
+ * position, creature data and a consumed-by set. The flag lives on the
+ * TOKEN document (not the actor) because the loot conversion (#172)
+ * repoints the same token at a new loot actor, so a token flag survives it.
+ *
+ * Everything but `writeCorpseRecord` is pure over token snapshots
+ * (`{id, x, y, width, height, getFlag}`); this file imports nothing.
+ */
+
+const MODULE_ID = "pf2e-dungeon-crawl";
+const FLAG = "corpse";
+
+/** Recorded traits that leave no flesh to feed on. A documented, reviewable
+ * default (spec: "the corpse of a creature"): constructs, elementals and
+ * incorporeal creatures have none, and undead are "destroyed", not "dead"
+ * (the same wording split Augrael's own text draws). */
+export const NON_FLESH_TRAITS = new Set(["construct", "elemental", "incorporeal", "spirit", "undead"]);
+
+const TIME_UNIT_SECONDS = { round: 6, minute: 60, hour: 3600, day: 86400 };
+export { TIME_UNIT_SECONDS };
+
+/** The record for a newly defeated NPC combatant (pure). */
+export function buildCorpseRecord(combatant, { now, round = null } = {}) {
+  const actor = combatant?.actor;
+  const token = combatant?.token;
+  const traits = [...new Set([...(actor?.system?.traits?.value ?? []), ...Array.from(actor?.traits ?? [])])].map(String);
+  return {
+    diedAtWorldTime: now,
+    round,
+    x: token?.x ?? null,
+    y: token?.y ?? null,
+    name: actor?.name ?? token?.name ?? "creature",
+    level: Number(actor?.system?.details?.level?.value ?? actor?.level ?? 0) || 0,
+    size: actor?.system?.traits?.size?.value ?? actor?.size ?? null,
+    traits,
+    consumedBy: [],
+  };
+}
+
+/**
+ * Writes the corpse record on a defeated NPC combatant's token, once
+ * (idempotent: an existing record is never overwritten). Never for a party
+ * character, and never when the clock is unreadable. Best-effort: a failure
+ * is logged and defeat handling carries on.
+ */
+export async function writeCorpseRecord(combatant) {
+  try {
+    if (!combatant?.actor || combatant.actor.type === "character") return false;
+    const token = combatant.token;
+    if (!token || typeof token.setFlag !== "function") return false;
+    if (token.getFlag?.(MODULE_ID, FLAG)) return false;
+    const now = globalThis.game?.time?.worldTime;
+    if (!Number.isFinite(now)) return false;
+    const round = globalThis.game?.combat?.round ?? combatant.parent?.round ?? null;
+    await token.setFlag(MODULE_ID, FLAG, buildCorpseRecord(combatant, { now, round }));
+    return true;
+  } catch (err) {
+    console.warn("#982: writing the corpse record failed:", err?.message ?? err);
+    return false;
+  }
+}
+
+/** The token's corpse record, or `null` when absent or malformed. */
+export function readCorpseRecord(token) {
+  const record = token?.getFlag?.(MODULE_ID, FLAG);
+  if (!record || typeof record !== "object" || !Number.isFinite(record.diedAtWorldTime)) return null;
+  return record;
+}
+
+/** Chebyshev gap in squares between two footprints (width/height in cells). */
+function squaresBetween(a, b, gridSize) {
+  const axis = (aPos, aSize, bPos, bSize) => {
+    const aMin = aPos / gridSize;
+    const bMin = bPos / gridSize;
+    return Math.max(aMin - (bMin + ((bSize ?? 1) - 1)), bMin - (aMin + ((aSize ?? 1) - 1)), 0);
+  };
+  return Math.max(axis(a.x, a.width, b.x, b.width), axis(a.y, a.height, b.y, b.height), 0);
+}
+
+/**
+ * Corpses among `tokens` close enough to `from` and recent enough, youngest
+ * first. `adjacent: true` means within one square (Chebyshev); otherwise
+ * `withinFeet` over `gridDistanceFt`-foot squares. Age is `now -
+ * diedAtWorldTime`, inclusive at `maxAgeSeconds`. A missing/malformed record
+ * or an unreadable clock is never a corpse. Corpses with a NON_FLESH_TRAITS
+ * trait are excluded. `measure(snapshot, from)` may replace the default
+ * square measurement.
+ */
+export function corpsesNear(
+  tokens,
+  from,
+  { adjacent = false, withinFeet = null, maxAgeSeconds = Infinity, now, gridSize = 100, gridDistanceFt = 5, measure = null } = {},
+) {
+  if (!Number.isFinite(now)) return [];
+  const limitSquares = adjacent ? 1 : withinFeet != null ? withinFeet / gridDistanceFt : null;
+  if (limitSquares == null) return [];
+  const found = [];
+  for (const token of tokens ?? []) {
+    const record = readCorpseRecord(token);
+    if (!record) continue;
+    if ((record.traits ?? []).some((t) => NON_FLESH_TRAITS.has(t))) continue;
+    const age = now - record.diedAtWorldTime;
+    if (age < 0 || age > maxAgeSeconds) continue;
+    const snapshot = {
+      x: token.x ?? record.x,
+      y: token.y ?? record.y,
+      width: token.width ?? 1,
+      height: token.height ?? 1,
+    };
+    if (!Number.isFinite(snapshot.x) || !Number.isFinite(snapshot.y)) continue;
+    const distanceSquares = measure ? measure(snapshot, from) : squaresBetween(snapshot, from, gridSize);
+    if (!(distanceSquares <= limitSquares)) continue;
+    found.push({ tokenId: token.id, token, record, age, distanceSquares });
+  }
+  return found.sort((a, b) => a.age - b.age);
+}
+
+const consumedKey = (eaterUuid, abilitySlug) => `${eaterUuid}:${abilitySlug}`;
+
+/** Whether `eaterUuid` has already used `abilitySlug` on this corpse. */
+export function isConsumedBy(record, eaterUuid, abilitySlug) {
+  return (record?.consumedBy ?? []).includes(consumedKey(eaterUuid, abilitySlug));
+}
+
+/** A copy of `record` with (eater, ability) added to its consumed set. */
+export function markConsumed(record, eaterUuid, abilitySlug) {
+  const key = consumedKey(eaterUuid, abilitySlug);
+  const consumedBy = record?.consumedBy ?? [];
+  return { ...record, consumedBy: consumedBy.includes(key) ? [...consumedBy] : [...consumedBy, key] };
+}
+
+/** Human age for a summary ("died 2 minutes ago"). */
+export function describeCorpseAge(ageSeconds) {
+  if (ageSeconds < 60) return "just now";
+  const [unit, seconds] = ageSeconds >= 3600 ? ["hour", 3600] : ["minute", 60];
+  const n = Math.floor(ageSeconds / seconds);
+  return `${n} ${unit}${n === 1 ? "" : "s"} ago`;
+}

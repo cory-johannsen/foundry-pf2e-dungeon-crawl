@@ -20,7 +20,7 @@ across the module rather than being a one-off pattern:
   functions over plain data, fully unit-testable without a live world.
   `dungeon-deck.mjs`, `trap-mechanics.mjs`, `puzzle-mechanics.mjs`,
   `skill-challenge-mechanics.mjs`, `treasure.mjs`, `room-feature-tokens.mjs`, `agent-candidates.mjs`,
-  `maneuver-feat-modifiers.mjs`, `npc-ability-parse.mjs`, `npc-ability-overrides.mjs`, `npc-save-outcome-parse.mjs`, `npc-random-table.mjs`, `save-outcome-hooks.mjs`, `npc-move-parse.mjs`, `npc-trample.mjs`, `npc-strike-shapes.mjs`, `npc-self-parse.mjs`, `self-effect-denylist.mjs`, `self-effect-summary.mjs`,
+  `maneuver-feat-modifiers.mjs`, `npc-ability-parse.mjs`, `npc-ability-overrides.mjs`, `npc-save-outcome-parse.mjs`, `npc-random-table.mjs`, `save-outcome-hooks.mjs`, `npc-move-parse.mjs`, `npc-trample.mjs`, `npc-strike-shapes.mjs`, `npc-self-parse.mjs`, `corpses.mjs`, `self-effect-denylist.mjs`, `self-effect-summary.mjs`,
   `targeted-feat-actions.mjs`, `marked-target-requirements.mjs`, `feat-action-shapes.mjs`, `feat-action-overrides.mjs`, `antagonize.mjs`, `combatant-flag-guard.mjs`, `npc-reactions.mjs`, `npc-reactions-death.mjs`, `npc-reaction-triggers.mjs`, `npc-reaction-overrides.mjs`, `npc-reaction-text.mjs`, `combat-rewards.mjs`, `dungeon-follow-mechanics.mjs`, `cover-items.mjs`,
   `encounter-deck.mjs`, `dungeon-layout.mjs`, and `dungeon-retreat.mjs` are all this shape.
 - A **Foundry-glue** file that touches `game`/`Actor`/`ChatMessage`/`Scene`
@@ -80,7 +80,7 @@ enemy edge placement, moving users, return and cleanup), called from
 
 **Combat automation** (`dungeon-combat.mjs`, `stealth-detection.mjs`,
 `combat-rewards.mjs`, `agent-candidates.mjs`, `agent-action-display.mjs`, `maneuver-feat-modifiers.mjs`,
-`npc-ability-parse.mjs`, `npc-ability-overrides.mjs`, `npc-save-outcome-parse.mjs`, `npc-random-table.mjs`, `save-outcome-hooks.mjs`, `npc-move-parse.mjs`, `npc-trample.mjs`, `npc-strike-shapes.mjs`, `npc-self-parse.mjs`, `self-effect-denylist.mjs`, `self-effect-summary.mjs`,
+`npc-ability-parse.mjs`, `npc-ability-overrides.mjs`, `npc-save-outcome-parse.mjs`, `npc-random-table.mjs`, `save-outcome-hooks.mjs`, `npc-move-parse.mjs`, `npc-trample.mjs`, `npc-strike-shapes.mjs`, `npc-self-parse.mjs`, `corpses.mjs`, `self-effect-denylist.mjs`, `self-effect-summary.mjs`,
 `targeted-feat-actions.mjs`, `marked-target-requirements.mjs`, `feat-action-shapes.mjs`, `feat-action-overrides.mjs`, `antagonize.mjs`, `combatant-flag-guard.mjs`, `npc-reactions.mjs`, `npc-reactions-death.mjs`, `npc-reaction-triggers.mjs`, `npc-reaction-overrides.mjs`, `npc-reaction-text.mjs`, `dungeon-strike-riders.mjs`, `dungeon-critical-deck.mjs`,
 `flanking-indicator.mjs`, `dungeon-leveling.mjs`) — wires a spawned encounter into a real PF2e
 `Combat`, and auto-applies whatever Critical Hit/Fumble Deck directives
@@ -199,7 +199,10 @@ Reef Armor, Thesis Shield, Feed on Fear, Self-Repair and the like,
 recognized by the pure `npc-self-parse.mjs` from a structural selfEffect,
 a linked bestiary effect or a healing enricher, with a closed requirement
 predicate set; `dungeon-combat.mjs` checks the linked effect's rules and
-the requirements on the board) vocabulary, with a
+the requirements on the board; #982 adds a corpseNear requirement for Consume
+Flesh and Feed, resolved per corpse against the token-flag corpse records
+that the pure `corpses.mjs` writes at the defeat seam and queries by
+adjacency, age and once-per-corpse consumption) vocabulary, with a
 response schema built per request from that vocabulary; Foundry
 re-validates every pick against it before it becomes a candidate. Exposes
 `GET /v1/health`, `POST /v1/combat-decision`, `POST /v1/flavor-customization`,
@@ -416,6 +419,7 @@ graph LR
     scripts_combat_rewards_mjs["combat-rewards.mjs"]
     scripts_combatant_flag_guard_mjs["combatant-flag-guard.mjs"]
     scripts_combatant_write_relay_mjs["combatant-write-relay.mjs"]
+    scripts_corpses_mjs["corpses.mjs"]
     scripts_defensive_advance_logic_mjs["defensive-advance-logic.mjs"]
     scripts_defensive_advance_mjs["defensive-advance.mjs"]
     scripts_dungeon_combat_mjs["dungeon-combat.mjs"]
@@ -554,6 +558,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_trample_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_strike_shapes_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_self_parse_mjs
+  scripts_dungeon_combat_mjs --> scripts_corpses_mjs
   scripts_dungeon_combat_mjs --> scripts_save_outcome_effects_mjs
   scripts_dungeon_combat_mjs --> scripts_save_outcome_hooks_mjs
   scripts_dungeon_combat_mjs --> scripts_pathfinding_mjs

@@ -59,6 +59,7 @@ import { parseMovementAbility, npcMoveBudget, describeNpcMove } from "./npc-move
 import { sizeAtMost, trampleBudget, trampleSetAlong, rankTrampleRoutes, trampleMultiplier } from "./npc-trample.mjs";
 import { parseStrikePlusAbility, describeStrikePlus, lastActionSatisfies } from "./npc-strike-shapes.mjs";
 import { parseSelfAbility, describeNpcSelfAbility } from "./npc-self-parse.mjs";
+import { writeCorpseRecord, corpsesNear, isConsumedBy, markConsumed, describeCorpseAge } from "./corpses.mjs";
 import { applyOutcomeEffects, createTimedEffectFromRules, timedEffectDuration, startSuffocating } from "./save-outcome-effects.mjs";
 import {
   onCombatantTurnStart as saveOutcomeTurnStart,
@@ -1193,6 +1194,10 @@ export async function autoDefeatZeroHpNpcs(actor, changes = null) {
         if (typeof changes?.system?.attributes?.hp?.value === "number") {
           await maybeRunDeathReactionAfterSystemDefeat(combat, combatant);
         }
+        // #982: the system defeated it itself, so the seam's own write was
+        // skipped -- record the corpse here (idempotent; not if a reaction
+        // undid the defeat).
+        if (combatant.isDefeated) await writeCorpseRecord(combatant);
         continue;
       }
       await applyDefeatIfReducedToZero(combatant);
@@ -4273,6 +4278,27 @@ function resolveAllyBuffTargets(combat, combatant, descriptor, item, effectSlug)
 }
 
 /**
+ * #982: the corpses on the viewed scene `combatant` could feed on with
+ * `descriptor` (a parsed corpse ability) RIGHT NOW: adjacent, within the
+ * ability's age window of a freshly read `game.time.worldTime` (never cached
+ * across a turn -- the vocabulary and the executor each call this), and not
+ * already consumed by this creature for this ability when the text says
+ * "only once". Youngest first. The eater's own token is never a corpse.
+ */
+function eligibleCorpsesFor(combat, combatant, descriptor, slug) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const eater = combatant.token?.uuid ?? combatant.actor?.uuid;
+  return corpsesNear(Array.from(combat.scene?.tokens ?? []), combatant.token, {
+    adjacent: true,
+    maxAgeSeconds: descriptor.corpse.maxAgeSeconds,
+    now: globalThis.game?.time?.worldTime,
+    gridSize,
+    gridDistanceFt,
+  }).filter((c) => c.tokenId !== combatant.token?.id && !(descriptor.corpse.oncePerCorpse && isConsumedBy(c.record, eater, slug)));
+}
+
+/**
  * #934: the NPC self-buff/self-heal entries (npc-self-parse.mjs) `combatant`
  * can use right now -- the Foundry-touching half of the npcSelf vocabulary.
  * NPC actors only (a character's selfEffect actions are #910/#914's feat
@@ -4337,7 +4363,8 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
       }
       const needsOpponents = descriptor.requirements.some((r) => r.type === "enemyWithin");
       const opponentsForCheck = needsOpponents ? opponentsInFeet() : [];
-      if (!descriptor.requirements.every((p) => npcSelfRequirementHolds(p, actor, opponentsForCheck))) continue;
+      // #982: a corpseNear requirement is resolved per corpse below.
+      if (!descriptor.requirements.every((p) => p.type === "corpseNear" || npcSelfRequirementHolds(p, actor, opponentsForCheck))) continue;
       const base = {
         itemId: item.id,
         slug,
@@ -4351,6 +4378,18 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
         durationLabel: effectInfo.durationLabel,
         frequencyLabel: selfEffectFrequencyLabel(descriptor.frequency),
       };
+      if (descriptor.corpse) {
+        // #982: one entry per eligible adjacent corpse, youngest first.
+        for (const corpse of eligibleCorpsesFor(combat, combatant, descriptor, slug)) {
+          const corpseInfo = { name: corpse.record.name ?? "creature", ageLabel: describeCorpseAge(corpse.age) };
+          entries.push({
+            ...base,
+            targetId: corpse.tokenId,
+            summary: describeNpcSelfAbility(descriptor, { hpFraction, ...effectInfo, corpse: corpseInfo }),
+          });
+        }
+        continue;
+      }
       if (ALLY_BUFF_FAMILIES.has(descriptor.family)) {
         // #981: one entry per placement (an emanation is centered on the
         // actor: one) or per legal single ally; an empty affected set is
@@ -5697,6 +5736,8 @@ export async function applyDefeatIfReducedToZero(target) {
     await target.actor.increaseCondition("dying");
   } else if (!target.isDefeated) {
     await target.toggleDefeated();
+    // #982: a defeated NPC leaves a corpse record on its token.
+    await writeCorpseRecord(target);
     // #95: a party member going to 'dying' isn't death yet, per PF2e's own
     // rules (they can still be stabilized) — only an NPC actually defeated
     // here gets the death sound.
@@ -11557,7 +11598,7 @@ async function applyNpcSelfHeal(combatant, item, descriptor) {
   const max = actor.system?.attributes?.hp?.max;
   let total;
   try {
-    const roll = await new Roll(descriptor.params.formula).evaluate();
+    const roll = await new Roll(descriptor.params.formula, actor.getRollData?.() ?? {}).evaluate();
     total = roll.total;
     try {
       await roll.toMessage?.({
@@ -11595,11 +11636,36 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate) {
   if (!descriptor || descriptor.family !== candidate.family) return { performed: false };
   if (descriptor.frequency && !(descriptor.frequency.value > 0)) return { performed: false };
 
+  // #982: re-resolve the corpse against a freshly read clock and board; one
+  // that no longer qualifies aborts before anything is spent.
+  let corpse = null;
+  if (descriptor.corpse) {
+    corpse = eligibleCorpsesFor(combat, combatant, descriptor, actionItemSlug(item)).find((c) => c.tokenId === candidate.targetId) ?? null;
+    if (!corpse) return { performed: false };
+  }
+
   let result;
   if (descriptor.family === "selfHeal") result = await applyNpcSelfHeal(combatant, item, descriptor);
   else if (ALLY_BUFF_FAMILIES.has(descriptor.family)) result = await applyNpcAllyEffect(combat, combatant, item, descriptor, candidate);
   else result = await applyNpcSelfEffect(combatant, item, descriptor);
   if (!result.performed) return result;
+
+  if (corpse) {
+    // #982: the corpse is spent for this (eater, ability); the loot is untouched.
+    try {
+      const eater = combatant.token?.uuid ?? combatant.actor?.uuid;
+      await corpse.token.setFlag(MODULE_ID, "corpse", markConsumed(corpse.record, eater, actionItemSlug(item)));
+    } catch (err) {
+      console.error(`#982: marking ${corpse.record.name}'s corpse consumed failed:`, err.message);
+      result = { ...result, gmNote: `${item.name}: could not record the corpse as consumed; it may be eaten again.` };
+    }
+    try {
+      const esc = (v) => foundry.utils.escapeHTML?.(String(v)) ?? String(v);
+      await ChatMessage.create({ content: `${esc(combatant.name ?? combatant.actor?.name ?? "A creature")} devours part of the ${esc(corpse.record.name)} corpse.` });
+    } catch (err) {
+      console.warn("#982: announcing the corpse feeding failed:", err.message);
+    }
+  }
 
   try {
     await item.toMessage?.();

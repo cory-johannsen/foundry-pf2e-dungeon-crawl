@@ -102,6 +102,7 @@ const GROUPS = [
         "scripts/npc-trample.mjs",
         "scripts/npc-strike-shapes.mjs",
         "scripts/npc-self-parse.mjs",
+        "scripts/corpses.mjs",
         "scripts/self-effect-denylist.mjs",
         "scripts/self-effect-summary.mjs",
         "scripts/targeted-feat-actions.mjs",
