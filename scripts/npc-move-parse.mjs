@@ -165,6 +165,95 @@ const RIDER_TABLE = Object.freeze([
 
 const STRIKE_RIDERS = new Set(["charge", "push-on-hit", "pounce-hidden"]);
 
+// #1037: path-damage movement. Grounded against the compendium text:
+//   Flaming Strafe: "They deal @Damage[6d6[fire]] damage to each creature
+//     within 20 feet of each square they move through (@Check[reflex|dc:37|
+//     basic] save)."
+//   Spine Rake: "Each creature the serpent is adjacent to at any point
+//     during its movement takes @Damage[(4d6+8)[slashing]] damage
+//     (@Check[reflex|dc:32|basic] save)."
+// (the @Damage enricher is flattened to "6d6 fire" before sentence parsing).
+const PATH_DAMAGE_SUBJECT = "(?:they|it|he|she|the [\\w'’ -]+?)";
+const PATH_DAMAGE_FORMULA = "(?<formula>\\d+d\\d+(?:\\s*[+-]\\s*\\d+)?)\\s+(?<type>[a-z]+)";
+const PATH_DAMAGE_SAVE = "\\(@Check\\[(?<save>\\w+)\\|dc:(?<dc>\\d+)\\|basic\\] save\\)";
+const PATH_DAMAGE_RADIUS_RE = new RegExp(
+  `^${PATH_DAMAGE_SUBJECT} deals? ${PATH_DAMAGE_FORMULA} damage to each creature within (?<feet>\\d+) feet of each square ${PATH_DAMAGE_SUBJECT} moves? through ${PATH_DAMAGE_SAVE}\\.?$`,
+  "i",
+);
+const PATH_DAMAGE_ADJACENT_RE = new RegExp(
+  `^Each creature (?:the|this) [\\w'’ -]+? is adjacent to at any point during (?:its|their|his|her) movement takes? ${PATH_DAMAGE_FORMULA} damage ${PATH_DAMAGE_SAVE}\\.?$`,
+  "i",
+);
+
+/** #1037: one path-damage sentence -> `{ feet: number | "adjacent", save,
+ * dc, formula, type }` or null. Only a basic save is recognized (both real
+ * wordings are basic); anything else is not a path-damage sentence. */
+export function parsePathDamage(sentence) {
+  const text = String(sentence ?? "");
+  const radius = PATH_DAMAGE_RADIUS_RE.exec(text);
+  const adjacent = radius ? null : PATH_DAMAGE_ADJACENT_RE.exec(text);
+  const g = (radius ?? adjacent)?.groups;
+  if (!g) return null;
+  return {
+    feet: radius ? Number(g.feet) : "adjacent",
+    save: g.save.toLowerCase(),
+    dc: Number(g.dc),
+    formula: g.formula.replace(/\s+/g, ""),
+    type: g.type.toLowerCase(),
+  };
+}
+
+/** The flavor lead-in before a movement verb ("The phoenix blazes with
+ * superheated flame and Flies up to their Speed."), stripped only for an
+ * ability that carries a path-damage sentence. */
+const PATH_DAMAGE_LEAD_IN = /^(The [a-z'’-]+(?: [a-z'’-]+){0,2}?) [a-z]+s [^.]*? and (?=(?:Strides|Flies|Swims|Burrows|Climbs)\b)/;
+
+const GAP_EPSILON = 1e-9;
+
+/** Per-axis nearest-cell gap, in squares, between two footprints
+ * (`{ x, y, width, height }`, pixel top-left, width/height in cells). */
+function footprintGap(a, b, gridSize) {
+  const axis = (aPos, aSize, bPos, bSize) => {
+    const aMin = aPos / gridSize;
+    const bMin = bPos / gridSize;
+    return Math.max(aMin - (bMin + ((bSize ?? 1) - 1)), bMin - (aMin + ((aSize ?? 1) - 1)), 0);
+  };
+  return { dx: axis(a.x, a.width, b.x, b.width), dy: axis(a.y, a.height, b.y, b.height) };
+}
+
+/** #1037: the de-duplicated set of creatures a path-damage movement
+ * affects, built from EVERY cell of the path actually walked (`path`: grid
+ * cells `{ gx, gy }`, the same array the move executor walks), never the
+ * final position alone. The mover's own footprint is placed on each cell;
+ * "within N feet" is PF2e RAW distance (every second diagonal counts
+ * double, footprint to footprint) and "adjacent" is one square, diagonals
+ * included. The mover and defeated creatures are skipped; a `Map` keyed by
+ * combatant id yields each creature once however many cells reach it. An
+ * empty or malformed path yields []. Never throws on a bad path. */
+export function affectedCreaturesAlongPath(combat, mover, path, { feet, gridSize, gridDistanceFt = 5 }) {
+  if (!Array.isArray(path) || !path.length || !mover?.token) return [];
+  const affected = new Map();
+  const candidates = [...(combat?.combatants ?? [])].filter((c) => c && c.id !== mover.id && c.token && !c.isDefeated);
+  for (const cell of path) {
+    if (!Number.isFinite(cell?.gx) || !Number.isFinite(cell?.gy)) continue;
+    const at = { x: cell.gx * gridSize, y: cell.gy * gridSize, width: mover.token.width ?? 1, height: mover.token.height ?? 1 };
+    for (const candidate of candidates) {
+      if (affected.has(candidate.id)) continue;
+      const { dx, dy } = footprintGap(at, candidate.token, gridSize);
+      let inRange;
+      if (feet === "adjacent") {
+        inRange = Math.max(dx, dy) <= 1 + GAP_EPSILON;
+      } else {
+        const diagonal = Math.min(dx, dy);
+        const straight = Math.max(dx, dy) - diagonal;
+        inRange = (straight + diagonal + Math.floor(diagonal / 2)) * gridDistanceFt <= feet + GAP_EPSILON;
+      }
+      if (inRange) affected.set(candidate.id, candidate);
+    }
+  }
+  return [...affected.values()];
+}
+
 const POST_MOVE_ADJACENT_SENTENCE =
   /^If (?:it|they|he|she|the [\w'’ -]+?) ends? (?:that|the|its|this) (?:Stride|move|movement)[\w ]*? adjacent to at least one (?:other )?creature, [^.]*\.?$/;
 const POST_MOVE_SAVE_SENTENCE = /^Each adjacent creature (must succeed at an? @Check\[[^\]]+\][^.]*\.?)$/;
@@ -348,6 +437,8 @@ function parseMovementAbilityUnsafe(item) {
   if (/\[\[(?!\/gmr \d+d\d+ #Recharge)/.test(html)) return null;
   const sentences = splitSentences(plainText(html));
   if (!sentences.length) return null;
+  // #1037: a path-damage ability opens with flavor before its movement verb.
+  if (sentences.slice(1).some((s) => parsePathDamage(s))) sentences[0] = sentences[0].replace(PATH_DAMAGE_LEAD_IN, "$1 ");
 
   let plan;
   const teleport = TELEPORT_SENTENCE.exec(sentences[0]);
@@ -360,7 +451,7 @@ function parseMovementAbilityUnsafe(item) {
   } else {
     const move = parseMoveSentence(sentences[0]);
     if (!move) return null;
-    plan = { kind: "move", ...move, suppressReactions: false, charge: null, pushOnHit: null, pounceHidden: false, postMoveSave: null };
+    plan = { kind: "move", ...move, suppressReactions: false, charge: null, pushOnHit: null, pounceHidden: false, postMoveSave: null, pathDamage: null };
   }
 
   const rest = sentences.slice(1);
@@ -371,6 +462,12 @@ function parseMovementAbilityUnsafe(item) {
       if (bonus && !plan.bonusFeet) {
         plan.bonusFeet = Number(bonus.groups.bonus);
         plan.bonusType = bonus.groups.bonusType;
+        continue;
+      }
+      // #1037: the damage dealt to creatures along the path walked.
+      const pathDamage = plan.pathDamage === null ? parsePathDamage(sentence) : null;
+      if (pathDamage) {
+        plan.pathDamage = pathDamage;
         continue;
       }
       // #972: the post-move save is a multi-sentence group.
@@ -396,6 +493,8 @@ function parseMovementAbilityUnsafe(item) {
   }
   // The post-move save is only executed after a plain move.
   if (plan.postMoveSave && plan.strike) return null;
+  // #1037: path damage is executed after a plain move only.
+  if (plan.pathDamage && plan.strike) return null;
   // Teleportation never triggers movement reactions (Player Core,
   // teleportation trait) -- the flag is about the move kind only.
   return baseDescriptor(item, plan, rechargeFormula);
@@ -470,6 +569,11 @@ export function describeNpcMove(plan, { mode = null, feet = null, posture = null
   }
   if (plan.pushOnHit) riders.push(`pushes the target ${plan.pushOnHit.feet} ft on a hit`);
   if (plan.pounceHidden) riders.push("stays hidden until the Strike");
+  if (plan.pathDamage) {
+    const { feet: reach, formula, type, save, dc } = plan.pathDamage;
+    const where = reach === "adjacent" ? "every creature it passes adjacent to" : `every creature within ${reach} ft of its path`;
+    riders.push(`${formula} ${type} to ${where} (basic ${save} DC ${dc})`);
+  }
   if (plan.postMoveSave) riders.push(`${plan.postMoveSave.save} DC ${plan.postMoveSave.dc} save for adjacent creatures at the end`);
   if (riders.length) text += `; ${riders.join("; ")}`;
   return text;

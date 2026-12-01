@@ -225,7 +225,10 @@ by the pure `npc-move-parse.mjs` closed grammar; `dungeon-combat.mjs` plans
 the route, Strike point or teleport square and resolves move-triggered
 reactions at the square they fire on; #972's charge, push-on-hit, Pounce and
 post-move-save riders extend the same grammar, the post-move save reusing
-`npc-ability-parse.mjs`'s save parser; #986's Trample recognizer and route/save helpers live in the
+`npc-ability-parse.mjs`'s save parser; #1037's path-damage rider (Flaming Strafe,
+Spine Rake) is parsed there too, with `affectedCreaturesAlongPath` computing the
+once-each creature set from the squares actually walked and `dungeon-combat.mjs`'s
+`applyPathDamage` rolling the damage once and each creature's own basic save; #986's Trample recognizer and route/save helpers live in the
 pure `npc-trample.mjs`, which `npc-move-parse.mjs` calls first; #973's terrain- and
 elevation-aware movement reads scene Regions through `terrain.mjs` (Region
 query, pure over Region-shaped objects), prices each cell per movement mode in

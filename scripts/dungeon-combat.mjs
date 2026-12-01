@@ -61,7 +61,7 @@ import {
 } from "./agent-candidates.mjs";
 import { evaluateRandomTableRoll, announceRandomTableRoll } from "./npc-random-table.mjs";
 import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget } from "./npc-ability-parse.mjs";
-import { parseMovementAbility, npcMoveBudget, describeNpcMove } from "./npc-move-parse.mjs";
+import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreaturesAlongPath } from "./npc-move-parse.mjs";
 import { makeTerrainContext } from "./terrain.mjs";
 import { unevenZoneFor, walkStepsBalanced } from "./terrain-balance.mjs";
 import { buildCellCost } from "./terrain-modes.mjs";
@@ -9825,6 +9825,73 @@ export async function executePostMoveSave(combat, combatant, item, descriptor) {
 }
 
 /**
+ * #1037: a path-damage movement ability's damage (Flaming Strafe, Spine
+ * Rake). The affected creatures are every creature, ally or not (the text
+ * says "each creature"), that `plan.pathDamage` reaches from any cell of the
+ * path actually walked, once each (affectedCreaturesAlongPath). The damage
+ * is rolled ONCE for the ability and shared; every affected creature then
+ * rolls its own basic save (rollSaveWithReactions, so save reactions apply)
+ * and takes that degree's share, independently of the others -- the same
+ * shape as Trample's damage. `path` is the cells walked, starting cell
+ * included. Returns `undefined` when `plan` carries no path damage, else
+ * `{ results: [{ targetId, outcome, text }], lines }`.
+ */
+export async function applyPathDamage(combat, mover, plan, path) {
+  const rider = plan?.pathDamage;
+  if (!rider) return undefined;
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const affected = affectedCreaturesAlongPath(combat, mover, path, { feet: rider.feet, gridSize, gridDistanceFt });
+  const results = [];
+  const lines = [];
+  if (!affected.length) return { results, lines };
+  let damageRoll = null;
+  try {
+    const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
+    if (DamageRollClass) {
+      damageRoll = new DamageRollClass(`(${rider.formula})[${rider.type}]`);
+      await damageRoll.evaluate();
+      await damageRoll.toMessage?.({
+        flavor: `<strong>${mover.name}</strong> (${rider.formula} ${rider.type} along its path)`,
+        speaker: ChatMessage.getSpeaker({ actor: mover.actor, token: mover.token }),
+      });
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1037: rolling the path damage failed:`, err.message);
+    damageRoll = null;
+  }
+  if (!damageRoll) {
+    lines.push(`Path damage: the ${rider.formula} ${rider.type} roll failed; resolve it by hand for ${affected.map((t) => t.name).join(", ")}.`);
+    return { results, lines };
+  }
+  const prevShowCheck = game.user?.flags?.pf2e?.settings?.showCheckDialogs;
+  await game.user?.update?.({ "flags.pf2e.settings.showCheckDialogs": false });
+  try {
+    for (const victim of affected) {
+      try {
+        if (!victim.actor?.saves?.[rider.save]) {
+          lines.push(`${victim.name}: no ${rider.save} save -- resolve by hand`);
+          continue;
+        }
+        const outcome = await rollSaveWithReactions(combat, mover, victim, rider.save, rider.dc);
+        if (!outcome) {
+          lines.push(`${victim.name}: no save result -- resolve by hand`);
+          continue;
+        }
+        await applyBasicSaveDamage(damageRoll, outcome, victim);
+        results.push({ targetId: victim.id, outcome, text: TRAMPLE_OUTCOME_TEXT[outcome] ?? "full damage" });
+      } catch (err) {
+        console.error(`${MODULE_ID} | #1037: path damage to ${victim.name} failed:`, err.message);
+        lines.push(`${victim.name}: failed (${err.message}) -- resolve by hand`);
+      }
+    }
+  } finally {
+    await game.user?.update?.({ "flags.pf2e.settings.showCheckDialogs": prevShowCheck });
+  }
+  return { results, lines };
+}
+
+/**
  * #932: executes a chosen movement ability. Re-resolves the item, its
  * parse, the target and the whole plan from the current board (the
  * "re-resolve at execution time" rule every executor follows); when nothing
@@ -9881,6 +9948,25 @@ async function executeNpcMoveCandidate(combat, combatant, candidate) {
   if (planned.kind === "move") {
     const walk = await walkNpcMoveSteps(combat, combatant, planned.walk.start, planned.walk.waypoint.steps, gridSize, { suppressReactions });
     result.moveStatus = walk.disrupted ? "disrupted" : "moved";
+    // #1037: damage along the path actually walked (a disrupted move stops
+    // where the token did), the starting square included.
+    if (plan.pathDamage && !combatant.isDefeated) {
+      const steps = planned.walk.waypoint.steps;
+      let walked = steps;
+      if (walk.disrupted) {
+        const here = tokenCell(combatant.token, gridSize);
+        const idx = steps.findIndex((c) => c.gx === here.gx && c.gy === here.gy);
+        walked = idx >= 0 ? steps.slice(0, idx + 1) : [];
+      }
+      const hit = await applyPathDamage(combat, combatant, plan, [planned.walk.start, ...walked]);
+      result.results = hit.results;
+      result.riders = [
+        hit.results.length
+          ? `${plan.pathDamage.save} save: ${hit.results.map((r) => `${resolveCombatantName(combat, r.targetId)} ${r.text}`).join(", ")}`
+          : "no creature along the path",
+      ];
+      if (hit.lines.length) result.gmNote = [result.gmNote, ...hit.lines].filter(Boolean).join("\n");
+    }
     // #972: Intimidating Display-style save for creatures the move ends beside.
     if (plan.postMoveSave && !walk.disrupted && !combatant.isDefeated) {
       const saves = await executePostMoveSave(combat, combatant, item, plan.postMoveSave);

@@ -42,11 +42,11 @@
 **Files:**
 - Modify: `docs/superpowers/plans/2026-10-09-ai-npc-movement-riders.md`
 
-- [ ] **Step 1: Confirm the amendment is present**
+- [x] **Step 1: Confirm the amendment is present**
 
 This worktree already contains the fix: that plan's Tasks 1 and 2 now edit the real `scripts/npc-move-parse.mjs` directly (the rider shapes themselves were already correct as drafted — only the target file was a stale plan document). Confirm via `git log` on this branch; re-apply from that plan file's own Tasks 1/2 if missing.
 
-- [ ] **Step 2: Commit (if not already committed on this branch)**
+- [x] **Step 2: Commit (if not already committed on this branch)**
 
 ```bash
 git add docs/superpowers/plans/2026-10-09-ai-npc-movement-riders.md
@@ -64,7 +64,7 @@ git commit -m "docs(#972): fix the rider merge-point target to the real npc-move
 **Interfaces:**
 - Produces: a `pathDamage: {feet: number | "adjacent", save, dc, formula, type} | null` field on the movement-ability `plan` descriptor; `affectedCreaturesAlongPath(combat, mover, path, {feet, gridSize, gridDistanceFt})` → `Combatant[]` (pure given real geometry inputs).
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/npc-move-parse.test.mjs (extend — add alongside the real file's
@@ -119,12 +119,12 @@ describe('affectedCreaturesAlongPath (#1037)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/npc-move-parse.test.mjs`
 Expected: FAIL with "affectedCreaturesAlongPath is not exported"
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```js
 // scripts/npc-move-parse.mjs -- append
@@ -176,17 +176,17 @@ export function affectedCreaturesAlongPath(combat, mover, path, { feet, gridSize
 
 Note: `chebyshevSquares`/`pf2eDistanceFeet` are real, exported from `scripts/dungeon-combat.mjs` — import them into `npc-move-parse.mjs`, or confirm at implementation time whether that creates a circular import with `dungeon-combat.mjs`'s own import of `parseMovementAbility` from this file (if so, move `affectedCreaturesAlongPath` into `dungeon-combat.mjs` itself instead, alongside the geometry helpers it already owns — flagged as a real possibility, not assumed clean).
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-move-parse.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Run the full suite**
+- [x] **Step 5: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions)
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add scripts/npc-move-parse.mjs tests/npc-move-parse.test.mjs
@@ -204,7 +204,7 @@ git commit -m "feat(#1037): pathDamage rider and the de-duplicated affected-crea
 **Interfaces:**
 - Produces: `applyPathDamage(combat, combatant, plan, path)`, called from `executeNpcMoveCandidate` after the move's own `walkNpcMoveSteps` completes.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```js
 // tests/npc-move-execute.test.mjs (extend or create)
@@ -234,12 +234,12 @@ describe('applyPathDamage (#1037)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the test to verify it fails**
+- [x] **Step 2: Run the test to verify it fails**
 
 Run: `npx vitest run tests/npc-move-execute.test.mjs`
 Expected: FAIL with "applyPathDamage is not exported"
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```js
 // scripts/dungeon-combat.mjs -- new, near executeNpcMoveCandidate
@@ -268,17 +268,17 @@ export async function applyPathDamage(combat, mover, plan, path) {
 
 Call `await applyPathDamage(combat, combatant, plan, planned.steps ?? planned.walk?.waypoint?.steps ?? [])` from `executeNpcMoveCandidate`, after its own `walkNpcMoveSteps` call(s) complete (both the plain-move and move-plus-Strike branches) — confirm the exact field name for the executed path at implementation time (`planned.steps` for the move-plus-Strike branch, `planned.walk.waypoint.steps` for the plain-move branch, per Investigation finding 1).
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-move-execute.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Run the full suite**
+- [x] **Step 5: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions)
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add scripts/dungeon-combat.mjs tests/npc-move-execute.test.mjs
@@ -294,24 +294,24 @@ git commit -m "feat(#1037): wire pathDamage into executeNpcMoveCandidate"
 - Modify: `docs/architecture.md`
 - Modify: `module.json`
 
-- [ ] **Step 1: Add fixture-match tests**
+- [x] **Step 1: Add fixture-match tests**
 
 Confirm Flaming Strafe/Spine Rake/Dance of Burning War's real compendium text against `parsePathDamage` (Global Constraints — not independently verified this session); add one fixture test per real item name, following this file's own established fixture-test convention.
 
-- [ ] **Step 2: Run the `update-architecture-docs` skill**
+- [x] **Step 2: Run the `update-architecture-docs` skill**
 
 New exports on `scripts/npc-move-parse.mjs`/`scripts/dungeon-combat.mjs`.
 
-- [ ] **Step 3: Bump `module.json`'s version**
+- [x] **Step 3: Bump `module.json`'s version**
 
 Check `main`'s current version at merge time and apply a minor bump — do not reuse a version number already used by another merged PR.
 
-- [ ] **Step 4: Run the full suite**
+- [x] **Step 4: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions)
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add tests/npc-move-parse.test.mjs docs/architecture.md module.json
