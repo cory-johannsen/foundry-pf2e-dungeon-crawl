@@ -8234,6 +8234,9 @@ async function executeNpcTrample(combat, combatant, item, descriptor, target, gr
     result.riders = ["trampled no one"];
     return result;
   }
+  // #1346: the creatures actually run over are the hostile targets (Player
+  // Core: a hostile action "can harm or damage another creature").
+  result.trampledIds = trampled.map((t) => t.id);
   try {
     await ChatMessage.create({ content: `<p>${combatant.name} tramples ${trampled.length} creature${trampled.length === 1 ? "" : "s"}!</p>` });
   } catch (err) {
@@ -13730,7 +13733,12 @@ export async function applyAgentDecision(
     // #932: its Strike (if one was made) counts toward MAP, and only a
     // Strike makes the ability hostile (#920).
     applied = { ...candidate, attacks: result.attacks ?? 0 };
-    if (!result.attacks) hostileIds = [];
+    if (candidate.kind === "trample") {
+      // #1346: Trample is hostile against exactly the creatures it ran over
+      // (still filtered to those the trampler can detect).
+      const detectable = new Set(detectableOpponents(combat, combatant).map((c) => c.id));
+      hostileIds = (result.trampledIds ?? []).filter((id) => detectable.has(id));
+    } else if (!result.attacks) hostileIds = [];
     executionResult = result;
   } else if (candidate.type === "npcSelf") {
     // #934: a self-buff or self-heal -- not hostile, no attack.
