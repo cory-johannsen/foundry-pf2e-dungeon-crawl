@@ -53,6 +53,15 @@ describe("fulfillPendingCustomizations", () => {
     getPendingTreasureCustomization.mockResolvedValue(null);
   });
 
+  it("#1267: passes playerDescription through to skill-challenge and narrative apply", async () => {
+    getPendingSkillChallengeCustomization.mockReturnValueOnce({ sceneId: "s1", roomId: "r1" });
+    getPendingNarrativeCustomization.mockReturnValueOnce({ sceneId: "s1", roomId: "r2" });
+    fetchFlavorCustomization.mockResolvedValue({ name: "N", summary: "S", playerDescription: "You see." });
+    await fulfillPendingCustomizations("scene1");
+    expect(applySkillChallengeCustomization).toHaveBeenCalledWith("s1", "r1", { name: "N", summary: "S", playerDescription: "You see." });
+    expect(applyNarrativeCustomization).toHaveBeenCalledWith("s1", "r2", { name: "N", summary: "S", playerDescription: "You see." });
+  });
+
   it("fetches and applies a treasure customization when one is pending", async () => {
     getPendingTreasureCustomization.mockReturnValueOnce({
       sceneId: "s1",

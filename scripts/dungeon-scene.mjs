@@ -2169,6 +2169,7 @@ export async function buildPopulateAndUnlockGraphNode(
         partyLevel: await makeFoundryApi().partyLevel(),
         name: setpiece.name ?? null,
         summary: setpiece.summary ?? null,
+        playerDescription: setpiece.playerDescription ?? null,
         dcAdjustment: dcAdjustmentForTier(state.difficulty),
       });
       await spawnRoomFeatureToken(scene, room.id, "puzzle", {

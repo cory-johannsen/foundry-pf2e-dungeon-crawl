@@ -12,6 +12,7 @@ import {
   replaceRunState,
   resetRetreatPath,
   revealRoomFeature,
+  roomPlayerDescription,
 } from "../dungeon-runner.mjs";
 import {
   hasRoomFeatureToken,
@@ -1400,7 +1401,7 @@ export class DungeonApp extends HandlebarsApplicationMixin(ApplicationV2) {
             treasure?.summary ??
             setpiece.summary,
           playerDescription:
-            puzzle?.playerDescription ??
+            roomPlayerDescription(currentRoom, setpiece) ??
             trap?.description ??
             setpiece.playerDescription ??
             null,

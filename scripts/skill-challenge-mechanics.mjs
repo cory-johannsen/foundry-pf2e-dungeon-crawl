@@ -299,6 +299,9 @@ export function initSkillChallengeState({
       : chooseSpecialtySkills(seed, roomId, locationTag),
     name: valid ? (template.name ?? null) : null,
     summary: valid ? (template.summary ?? null) : null,
+    // #1267: the in-fiction, player-visible room text (never `summary`).
+    playerDescription: valid ? (template.playerDescription ?? null) : null,
+    descriptionShown: false,
     skillFlavor: valid ? (template.skillFlavor ?? {}) : {},
     vp: 0,
     attemptsUsed: 0,
