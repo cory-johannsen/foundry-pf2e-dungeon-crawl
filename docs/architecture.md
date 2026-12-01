@@ -20,7 +20,7 @@ across the module rather than being a one-off pattern:
   functions over plain data, fully unit-testable without a live world.
   `dungeon-deck.mjs`, `trap-mechanics.mjs`, `puzzle-mechanics.mjs`,
   `skill-challenge-mechanics.mjs`, `treasure.mjs`, `room-feature-tokens.mjs`, `agent-candidates.mjs`,
-  `maneuver-feat-modifiers.mjs`, `npc-ability-parse.mjs`, `npc-ability-overrides.mjs`, `npc-save-outcome-parse.mjs`, `npc-random-table.mjs`, `save-outcome-hooks.mjs`, `npc-move-parse.mjs`, `npc-trample.mjs`, `npc-strike-shapes.mjs`, `equipment-damage.mjs`, `metal-items.mjs`, `strike-equipment-riders.mjs`, `npc-self-parse.mjs`, `npc-summon-parse.mjs`, `npc-summon.mjs`, `npc-summon-vocabulary.mjs`, `condition-timers.mjs`, `npc-prose-table.mjs`, `npc-prose-toggle.mjs`, `npc-prose-abilities.mjs`, `npc-prose-execute.mjs`, `prose-zones.mjs`, `terrain.mjs`, `terrain-modes.mjs`, `terrain-balance.mjs`, `terrain-region-behavior.mjs`, `corpses.mjs`, `self-effect-denylist.mjs`, `self-effect-summary.mjs`, `feat-effect-choices.mjs`,
+  `maneuver-feat-modifiers.mjs`, `npc-ability-parse.mjs`, `npc-ability-overrides.mjs`, `npc-save-outcome-parse.mjs`, `npc-random-table.mjs`, `save-outcome-hooks.mjs`, `npc-move-parse.mjs`, `npc-move-trailing.mjs`, `npc-trample.mjs`, `npc-strike-shapes.mjs`, `equipment-damage.mjs`, `metal-items.mjs`, `strike-equipment-riders.mjs`, `npc-self-parse.mjs`, `npc-summon-parse.mjs`, `npc-summon.mjs`, `npc-summon-vocabulary.mjs`, `condition-timers.mjs`, `npc-prose-table.mjs`, `npc-prose-toggle.mjs`, `npc-prose-abilities.mjs`, `npc-prose-execute.mjs`, `prose-zones.mjs`, `terrain.mjs`, `terrain-modes.mjs`, `terrain-balance.mjs`, `terrain-region-behavior.mjs`, `corpses.mjs`, `self-effect-denylist.mjs`, `self-effect-summary.mjs`, `feat-effect-choices.mjs`,
   `targeted-feat-actions.mjs`, `marked-target-requirements.mjs`, `feat-requirement-predicates.mjs`, `agent-feature-state.mjs`, `feat-action-shapes.mjs`, `feat-action-overrides.mjs`, `feat-action-allowlist.mjs`, `antagonize.mjs`, `combatant-flag-guard.mjs`, `npc-reactions.mjs`, `player-initiative.mjs`, `player-initiative-hooks.mjs`, `npc-reactions-death.mjs`, `npc-reactions-other-death.mjs`, `npc-ambush.mjs`, `npc-reactions-bespoke.mjs`, `npc-reactions-saves.mjs`, `npc-reactions-spells.mjs`, `spell-intercept.mjs`, `counteract.mjs`, `npc-reaction-triggers.mjs`, `npc-reaction-overrides.mjs`, `npc-reaction-text.mjs`, `combat-rewards.mjs`, `dungeon-follow-mechanics.mjs`, `cover-items.mjs`,
   `encounter-deck.mjs`, `dungeon-layout.mjs`, and `dungeon-retreat.mjs` are all this shape.
 - A **Foundry-glue** file that touches `game`/`Actor`/`ChatMessage`/`Scene`
@@ -80,7 +80,7 @@ enemy edge placement, moving users, return and cleanup), called from
 
 **Combat automation** (`dungeon-combat.mjs`, `stealth-detection.mjs`,
 `combat-rewards.mjs`, `agent-candidates.mjs`, `agent-action-display.mjs`, `maneuver-feat-modifiers.mjs`,
-`npc-ability-parse.mjs`, `npc-ability-overrides.mjs`, `npc-save-outcome-parse.mjs`, `npc-random-table.mjs`, `save-outcome-hooks.mjs`, `npc-move-parse.mjs`, `npc-trample.mjs`, `npc-strike-shapes.mjs`, `equipment-damage.mjs`, `metal-items.mjs`, `strike-equipment-riders.mjs`, `npc-self-parse.mjs`, `npc-summon-parse.mjs`, `npc-summon.mjs`, `npc-summon-vocabulary.mjs`, `condition-timers.mjs`, `npc-prose-table.mjs`, `npc-prose-toggle.mjs`, `npc-prose-abilities.mjs`, `npc-prose-execute.mjs`, `prose-zones.mjs`, `terrain.mjs`, `terrain-modes.mjs`, `terrain-balance.mjs`, `terrain-region-behavior.mjs`, `corpses.mjs`, `self-effect-denylist.mjs`, `self-effect-summary.mjs`, `feat-effect-choices.mjs`,
+`npc-ability-parse.mjs`, `npc-ability-overrides.mjs`, `npc-save-outcome-parse.mjs`, `npc-random-table.mjs`, `save-outcome-hooks.mjs`, `npc-move-parse.mjs`, `npc-move-trailing.mjs`, `npc-trample.mjs`, `npc-strike-shapes.mjs`, `equipment-damage.mjs`, `metal-items.mjs`, `strike-equipment-riders.mjs`, `npc-self-parse.mjs`, `npc-summon-parse.mjs`, `npc-summon.mjs`, `npc-summon-vocabulary.mjs`, `condition-timers.mjs`, `npc-prose-table.mjs`, `npc-prose-toggle.mjs`, `npc-prose-abilities.mjs`, `npc-prose-execute.mjs`, `prose-zones.mjs`, `terrain.mjs`, `terrain-modes.mjs`, `terrain-balance.mjs`, `terrain-region-behavior.mjs`, `corpses.mjs`, `self-effect-denylist.mjs`, `self-effect-summary.mjs`, `feat-effect-choices.mjs`,
 `targeted-feat-actions.mjs`, `marked-target-requirements.mjs`, `feat-requirement-predicates.mjs`, `agent-feature-state.mjs`, `feat-action-shapes.mjs`, `feat-action-overrides.mjs`, `feat-action-allowlist.mjs`, `antagonize.mjs`, `combatant-flag-guard.mjs`, `npc-reactions.mjs`, `player-initiative.mjs`, `player-initiative-hooks.mjs`, `npc-reactions-death.mjs`, `npc-reactions-other-death.mjs`, `npc-ambush.mjs`, `npc-reactions-bespoke.mjs`, `npc-reactions-saves.mjs`, `npc-reactions-spells.mjs`, `spell-intercept.mjs`, `counteract.mjs`, `npc-reaction-triggers.mjs`, `npc-reaction-overrides.mjs`, `npc-reaction-text.mjs`, `dungeon-strike-riders.mjs`, `dungeon-critical-deck.mjs`,
 `flanking-indicator.mjs`, `dungeon-leveling.mjs`) — wires a spawned encounter into a real PF2e
 `Combat`, and auto-applies whatever Critical Hit/Fumble Deck directives
@@ -233,7 +233,7 @@ post-move-save riders extend the same grammar, the post-move save reusing
 `npc-ability-parse.mjs`'s save parser; #1037's path-damage rider (Flaming Strafe,
 Spine Rake) is parsed there too, with `affectedCreaturesAlongPath` computing the
 once-each creature set from the squares actually walked and `dungeon-combat.mjs`'s
-`applyPathDamage` rolling the damage once and each creature's own basic save; #986's Trample recognizer and route/save helpers live in the
+`applyPathDamage` rolling the damage once and each creature's own basic save; #1038's trailing effects (Impaling Charge's extra damage and expiring grab, Skittering Assault's one-Strike-per-Stride loop) are parsed as riders and executed by `npc-move-trailing.mjs`, whose Foundry-facing steps are injected by `dungeon-combat.mjs`; #1038's trailing effects (Impaling Charge's extra damage and expiring grab, Skittering Assault's one-Strike-per-Stride loop) are parsed as riders and executed by `npc-move-trailing.mjs`, whose Foundry-facing steps are injected by `dungeon-combat.mjs`; #986's Trample recognizer and route/save helpers live in the
 pure `npc-trample.mjs`, which `npc-move-parse.mjs` calls first; #973's terrain- and
 elevation-aware movement reads scene Regions through `terrain.mjs` (Region
 query, pure over Region-shaped objects), prices each cell per movement mode in
@@ -501,6 +501,7 @@ graph LR
     scripts_npc_ability_parse_mjs["npc-ability-parse.mjs"]
     scripts_npc_ambush_mjs["npc-ambush.mjs"]
     scripts_npc_move_parse_mjs["npc-move-parse.mjs"]
+    scripts_npc_move_trailing_mjs["npc-move-trailing.mjs"]
     scripts_npc_prose_abilities_mjs["npc-prose-abilities.mjs"]
     scripts_npc_prose_execute_mjs["npc-prose-execute.mjs"]
     scripts_npc_prose_table_mjs["npc-prose-table.mjs"]
@@ -652,6 +653,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_random_table_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_ability_parse_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_move_parse_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_move_trailing_mjs
   scripts_dungeon_combat_mjs --> scripts_terrain_mjs
   scripts_dungeon_combat_mjs --> scripts_terrain_balance_mjs
   scripts_dungeon_combat_mjs --> scripts_terrain_modes_mjs
@@ -842,6 +844,7 @@ graph LR
   scripts_npc_ability_parse_mjs --> scripts_npc_save_outcome_parse_mjs
   scripts_npc_move_parse_mjs --> scripts_npc_ability_parse_mjs
   scripts_npc_move_parse_mjs --> scripts_npc_trample_mjs
+  scripts_npc_move_trailing_mjs --> scripts_dungeon_strike_riders_mjs
   scripts_npc_prose_abilities_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_prose_abilities_mjs --> scripts_npc_prose_toggle_mjs
   scripts_npc_prose_execute_mjs --> scripts_npc_prose_table_mjs

@@ -101,6 +101,7 @@ const GROUPS = [
         "scripts/save-outcome-effects.mjs",
         "scripts/save-outcome-hooks.mjs",
         "scripts/npc-move-parse.mjs",
+        "scripts/npc-move-trailing.mjs",
         "scripts/npc-trample.mjs",
         "scripts/npc-strike-shapes.mjs",
         "scripts/equipment-damage.mjs",

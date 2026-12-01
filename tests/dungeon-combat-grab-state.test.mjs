@@ -65,6 +65,17 @@ describe("grab-state records", () => {
     expect(grabRecordOf(combat, "croc").targetId).toBe("b");
   });
 
+  it("#1038: an expiring grab (Impaling Charge) records its expiry and Escape DC, and a re-record on the same target keeps them", async () => {
+    const narwhal = combatant("narwhal");
+    const pc = combatant("pc", { conditions: ["grabbed"] });
+    const combat = makeCombat([narwhal, pc]);
+    await recordGrab(combat, narwhal, pc, { expiresOnGrabberTurn: true, escapeDc: 20 });
+    expect(grabRecordOf(combat, "narwhal")).toMatchObject({ targetId: "pc", expiresOnGrabberTurn: true, escapeDc: 20, round: 2 });
+    combat.round = 3;
+    await recordGrab(combat, narwhal, pc); // a Grapple can't extend the duration
+    expect(grabRecordOf(combat, "narwhal")).toMatchObject({ expiresOnGrabberTurn: true, escapeDc: 20, round: 2 });
+  });
+
   it("clearGrab forgets the record; null when nothing was ever recorded", async () => {
     const croc = combatant("croc");
     const pc = combatant("pc", { conditions: ["grabbed"] });

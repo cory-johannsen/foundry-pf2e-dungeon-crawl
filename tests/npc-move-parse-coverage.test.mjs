@@ -21,10 +21,10 @@ describe('npc movement-ability parser coverage (#932)', () => {
     expect(entries).toHaveLength(345);
   });
 
-  it('classifies the slice as 63 move / 8 teleport / 274 not offered', () => {
+  it('classifies the slice as 65 move / 8 teleport / 272 not offered', () => {
     const counts = { move: 0, teleport: 0, none: 0 };
     for (const entry of entries) counts[classify(entry) ?? 'none'] += 1;
-    expect(counts).toEqual({ move: 63, teleport: 8, none: 274 });
+    expect(counts).toEqual({ move: 65, teleport: 8, none: 272 });
   });
 
   it("matches every entry's snapshot classification", () => {

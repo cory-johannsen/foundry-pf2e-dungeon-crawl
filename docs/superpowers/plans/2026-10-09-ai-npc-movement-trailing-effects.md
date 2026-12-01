@@ -44,7 +44,7 @@
 **Interfaces:**
 - Produces: a `grabOnHit: boolean` field on `plan.strike`; `applyGrabOnHit(combat, combatant, target, outcome, plan)`, called from `executeNpcMoveCandidate` right after its own existing move-ending Strike.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/npc-move-execute.test.mjs (extend)
@@ -85,12 +85,12 @@ describe('applyGrabOnHit (#1038)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/npc-move-execute.test.mjs`
 Expected: FAIL with "applyGrabOnHit is not exported"
 
-- [ ] **Step 3: Add the rider field**
+- [x] **Step 3: Add the rider field**
 
 ```js
 // scripts/npc-move-parse.mjs -- extend the plan.strike descriptor shape
@@ -105,7 +105,7 @@ Expected: FAIL with "applyGrabOnHit is not exported"
 },
 ```
 
-- [ ] **Step 4: Implement the executor**
+- [x] **Step 4: Implement the executor**
 
 ```js
 // scripts/dungeon-combat.mjs -- new, near executeNpcMoveCandidate
@@ -127,17 +127,17 @@ export async function applyGrabOnHit(combat, combatant, target, outcome, plan, {
 
 Call `await applyGrabOnHit(combat, combatant, target, outcome, plan)` from `executeNpcMoveCandidate`, immediately after its own existing `result.strikeOutcomes = [outcome ?? null];` line (the move-plus-Strike branch only — a plain move or teleport has no Strike to grab with).
 
-- [ ] **Step 5: Run the tests to verify they pass**
+- [x] **Step 5: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-move-execute.test.mjs`
 Expected: PASS
 
-- [ ] **Step 6: Run the full suite**
+- [x] **Step 6: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions)
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add scripts/npc-move-parse.mjs scripts/dungeon-combat.mjs tests/npc-move-execute.test.mjs
@@ -156,7 +156,7 @@ git commit -m "feat(#1038): grab-on-hit rider for Impaling Charge/Predatory Grab
 **Interfaces:**
 - Produces: a `strikePerSquare: boolean` field on `plan`; `strikesAlongPath(combat, combatant, target, path, actions, gridSize, mapIncrement)` → `{attacks, strikeOutcomes, strikeRecords}`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```js
 // tests/npc-move-execute.test.mjs (append)
@@ -180,12 +180,12 @@ describe('strikesAlongPath (#1038)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the test to verify it fails**
+- [x] **Step 2: Run the test to verify it fails**
 
 Run: `npx vitest run tests/npc-move-execute.test.mjs`
 Expected: FAIL with "strikesAlongPath is not exported"
 
-- [ ] **Step 3: Add the rider field**
+- [x] **Step 3: Add the rider field**
 
 ```js
 // scripts/npc-move-parse.mjs -- extend the plan descriptor shape, a
@@ -199,7 +199,7 @@ Expected: FAIL with "strikesAlongPath is not exported"
 },
 ```
 
-- [ ] **Step 4: Implement**
+- [x] **Step 4: Implement**
 
 ```js
 // scripts/dungeon-combat.mjs -- new, near executeNpcMoveCandidate
@@ -227,17 +227,17 @@ export async function strikesAlongPath(combat, combatant, target, path, actions,
 
 Wire into `executeNpcMoveCandidate`: when `plan.strikePerSquare` is true, replace its own existing single end-of-move Strike block with `const { attacks, strikeOutcomes, strikeRecords } = await strikesAlongPath(combat, combatant, target, planned.steps, actions, gridSize, mapIncrement);` and merge those fields into `result` instead of the hardcoded `attacks: 1`/single-outcome assignment — confirm this replacement is correctly scoped to ONLY the `strikePerSquare` branch, leaving every other movement ability's existing single-Strike code path completely untouched (Global Constraints).
 
-- [ ] **Step 5: Run the tests to verify they pass**
+- [x] **Step 5: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-move-execute.test.mjs`
 Expected: PASS
 
-- [ ] **Step 6: Run the full suite**
+- [x] **Step 6: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions — every existing movement-ability test still gets exactly one Strike)
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add scripts/npc-move-parse.mjs scripts/dungeon-combat.mjs tests/npc-move-execute.test.mjs
@@ -253,24 +253,24 @@ git commit -m "feat(#1038): strikePerSquare rider for Skittering Assault"
 - Modify: `docs/architecture.md`
 - Modify: `module.json`
 
-- [ ] **Step 1: Add fixture-match tests**
+- [x] **Step 1: Add fixture-match tests**
 
 Confirm Impaling Charge/Predatory Grab/Skittering Assault's own real compendium text against the two new rider regexes (Global Constraints — not independently verified live this session); add one fixture test per real item name, following this file's own established convention.
 
-- [ ] **Step 2: Run the `update-architecture-docs` skill**
+- [x] **Step 2: Run the `update-architecture-docs` skill**
 
 New exports on `scripts/npc-move-parse.mjs`/`scripts/dungeon-combat.mjs`.
 
-- [ ] **Step 3: Bump `module.json`'s version**
+- [x] **Step 3: Bump `module.json`'s version**
 
 Check `main`'s current version at merge time and apply a minor bump — do not reuse a version number already used by another merged PR.
 
-- [ ] **Step 4: Run the full suite**
+- [x] **Step 4: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions)
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add tests/npc-move-parse.test.mjs docs/architecture.md module.json

@@ -174,6 +174,57 @@ describe('describeNpcMove (#932)', () => {
   });
 });
 
+describe('movement trailing effects (#1038)', () => {
+  it("Impaling Charge (Narwhal): Swims twice + tusk Strike, extra 1d10 from 20 ft straight-line, grab until its next turn", () => {
+    const d = parse('Narwhal', 'Impaling Charge');
+    expect(d.cost).toBe(2);
+    expect(d.plan).toMatchObject({
+      repeat: 2, modes: ['swim'], strike: { limbs: ['tusk'], timing: 'end' },
+      charge: { minFeet: 20, measure: 'straightLine', attackBonus: null, damageOverride: null, extraDamage: { formula: '1d10', type: null } },
+      grabOnHit: { escapeDc: 20, untilNextTurn: true },
+    });
+  });
+
+  it('the grab sentence needs a Strike to ride on, and the no-extension sentence needs a grab', () => {
+    const wrap = (desc) => ({ type: 'action', system: { actionType: { value: 'action' }, actions: { value: 2 }, description: { value: desc } } });
+    const grab = "<p>A target damaged by Impaling Charge is Grabbed until the start of the narwhal's next turn unless it Escapes before then (DC 20).</p>";
+    expect(parseMovementAbility(wrap('<p>The narwhal Swims twice.</p>' + grab))).toBeNull();
+    expect(parseMovementAbility(wrap("<p>The narwhal Swims twice and makes a tusk Strike.</p><p>The narwhal can't Grapple to extend the duration of this grab.</p>"))).toBeNull();
+  });
+
+  it("describes the extra damage and the grab for the model", () => {
+    const text = describeNpcMove(parse('Narwhal', 'Impaling Charge').plan, { mode: 'swim', feet: 60, posture: 'approach', targetName: 'Rogue' });
+    expect(text).toContain('+1d10 damage if it moves 20+ ft');
+    expect(text).toContain('grabs the target on a hit until its next turn (Escape DC 20)');
+  });
+
+  it('Skittering Assault (Gogiteth): three Strides, a leg Strike per Stride at distinct creatures, a critical failure ends it', () => {
+    const d = parse('Gogiteth', 'Skittering Assault');
+    expect(d.cost).toBe(2);
+    expect(d.plan).toMatchObject({ kind: 'move', modes: ['land'], repeat: 3, strike: null, strideStrikes: { limb: 'leg', endsOnCritFailure: true } });
+    expect(describeNpcMove(d.plan, { mode: 'land', feet: 120, posture: 'approach', targetName: 'Rogue' }))
+      .toContain('up to one leg Strike per Stride, each at a different creature, MAP applied only after all of them; a critical failure ends it');
+  });
+
+  it('the Skittering Assault follow-up sentence is not accepted without its Stride-Strike sentence', () => {
+    const wrap = (desc) => ({ type: 'action', system: { actionType: { value: 'action' }, actions: { value: 2 }, description: { value: desc } } });
+    expect(parseMovementAbility(wrap('<p>The gogiteth Strides three times. If any of the Strikes result in a critical failure, Skittering Assault ends.</p>'))).toBeNull();
+  });
+
+  it("Predatory Grab (Jungle Drake) is a Grab variant, not a movement ability: never offered by this parser", () => {
+    const predatory = {
+      type: 'action',
+      system: { actionType: { value: 'action' }, actions: { value: 1 }, description: { value:
+        "<p>As Grab, but the jungle drake's Grab doesn't end if they move away. Instead, they carry the @UUID[Compendium.pf2e.conditionitems.Item.Grabbed] creature with them. A jungle drake can't Fly while grabbing a creature unless that creature can also Fly.</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Grab]</p>" } },
+    };
+    expect(parseMovementAbility(predatory)).toBeNull();
+  });
+
+  it('other real Impaling Charge texts stay unoffered (Requirements gate)', () => {
+    for (const actor of ['Horned Dragon (Adult)', 'Horned Dragon (Young)']) expect(parse(actor, 'Impaling Charge')).toBeNull();
+  });
+});
+
 describe('movement riders (#972)', () => {
   it('Boar Charge: +2 attack bonus when the path walked is 20+ feet', () => {
     expect(parse('Boar', 'Boar Charge').plan).toMatchObject({
@@ -206,7 +257,6 @@ describe('movement riders (#972)', () => {
 
   it('does not offer a charge with an extra rider sentence this module does not model (Rhinoceros: Shove + Prone)', () => {
     expect(parse('Rhinoceros', 'Rhinoceros Charge')).toBeNull();
-    expect(parse('Narwhal', 'Impaling Charge')).toBeNull();
     expect(parse('Daeodon', 'Daeodon Charge')).toBeNull();
   });
 
