@@ -122,6 +122,11 @@ import { handleRoomFeatureClick } from "./room-feature-check.mjs";
 import { registerGenerator } from "./generator-registry.mjs";
 import { DefaultGenerator } from "./default-generator.mjs";
 import { ensureWorldMacros } from "./world-macros.mjs";
+import {
+  ROOM_KIND_TIME_COST_DEFAULTS,
+  isValidRoomKindTimeCostUpdate,
+  mergeRoomKindTimeCosts,
+} from "./game-clock.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -131,6 +136,18 @@ Hooks.once("init", () => {
     config: false,
     type: Object,
     default: {},
+  });
+  // #785: per-room-kind time-cost registry for the game clock. config:
+  // false (no GM settings-menu UI) -- matches dungeonRuns's own
+  // internal-only convention. Only ever written through
+  // api.setRoomKindTimeCost below, never a direct game.settings.set from
+  // a relayed agent script (the foundry-rest relay's own text filter
+  // refuses that literal).
+  game.settings.register(MODULE_ID, "roomKindTimeCosts", {
+    scope: "world",
+    config: false,
+    type: Object,
+    default: ROOM_KIND_TIME_COST_DEFAULTS,
   });
   // Client scope, not world: a world-scope setting's value syncs to every
   // connected client (players included) regardless of config visibility,
@@ -283,6 +300,27 @@ Hooks.once("ready", async () => {
       const gmIds = ChatMessage.getWhisperRecipients("GM").map((u) => u.id);
       return ChatMessage.create({ content: game.i18n.localize(key), whisper: gmIds });
     },
+    // #785: the agent service's only way to tune per-room-kind time
+    // costs -- never a direct game.settings.set (the foundry-rest relay's
+    // own script filter refuses that literal text).
+    setRoomKindTimeCost: (kind, minutes) => {
+      if (!game.user.isGM)
+        return ui.notifications.warn(
+          game.i18n.localize("PF2EDC.Dungeon.GmOnlyWarning"),
+        );
+      if (!isValidRoomKindTimeCostUpdate(kind, minutes)) {
+        return ui.notifications.warn(
+          `${MODULE_ID} | Invalid room kind time cost: ${kind} = ${minutes}`,
+        );
+      }
+      const current = game.settings.get(MODULE_ID, "roomKindTimeCosts");
+      return game.settings.set(MODULE_ID, "roomKindTimeCosts", {
+        ...current,
+        [kind]: minutes,
+      });
+    },
+    getRoomKindTimeCosts: () =>
+      mergeRoomKindTimeCosts(game.settings.get(MODULE_ID, "roomKindTimeCosts")),
     getPendingTrapCustomization: (sceneId) => {
       if (!game.user.isGM)
         return ui.notifications.warn(

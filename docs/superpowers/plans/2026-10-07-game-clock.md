@@ -50,7 +50,7 @@
   - `corridorLengthFeetFromSegments(mainSegments = [], transitCells = [])` — `(Array<{gx,gy,gw,gh}>, Array<{corridorSegments}>) => number`.
   - `advanceGameTime(seconds)` — `async (number) => void`.
 
-- [ ] **Step 1: Write the failing tests for the pure registry/math functions**
+- [x] **Step 1: Write the failing tests for the pure registry/math functions**
 
 ```js
 // tests/game-clock.test.mjs
@@ -220,12 +220,12 @@ describe("advanceGameTime", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npm test -- tests/game-clock.test.mjs`
 Expected: FAIL — `scripts/game-clock.mjs` does not exist yet (`Cannot find module`).
 
-- [ ] **Step 3: Write `scripts/game-clock.mjs`**
+- [x] **Step 3: Write `scripts/game-clock.mjs`**
 
 ```js
 /**
@@ -307,12 +307,12 @@ export async function advanceGameTime(seconds) {
 }
 ```
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npm test -- tests/game-clock.test.mjs`
 Expected: PASS, all tests green.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/game-clock.mjs tests/game-clock.test.mjs
@@ -333,7 +333,7 @@ Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>"
 - Consumes: `ROOM_KIND_TIME_COST_DEFAULTS`, `mergeRoomKindTimeCosts`, `isValidRoomKindTimeCostUpdate` from Task 1's `scripts/game-clock.mjs`.
 - Produces (consumed by Tasks 3-4, and by the agent service directly): `game.modules.get(MODULE_ID).api.setRoomKindTimeCost(kind, minutes)` and `...api.getRoomKindTimeCosts()`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `module.mjs` runs `Hooks.once("ready", ...)` against real Foundry globals at import time and has no existing test harness that imports it directly (confirmed: its one existing test, `tests/module-door-sound-hook.test.mjs`, tests the pure functions `module.mjs` calls into and asserts the wiring via a source-text regex, not a live import). Follow that same convention: the validation/merge logic is tested directly against Task 1's exports (already covered by `tests/game-clock.test.mjs`), and this test asserts `module.mjs` is wired correctly by reading its source.
 
@@ -366,12 +366,12 @@ describe("#785 roomKindTimeCosts setting + api wiring", () => {
 });
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `npm test -- tests/module-room-kind-time-cost-api.test.mjs`
 Expected: FAIL — none of the matched strings exist in `scripts/module.mjs` yet.
 
-- [ ] **Step 3: Register the setting**
+- [x] **Step 3: Register the setting**
 
 In `scripts/module.mjs`, add the import near the top (alongside the other feature imports):
 
@@ -400,7 +400,7 @@ Then, in the `Hooks.once("init", ...)` block, right after the existing `dungeonR
   });
 ```
 
-- [ ] **Step 4: Add the two API methods**
+- [x] **Step 4: Add the two API methods**
 
 In the `module.api = { ... }` object (`scripts/module.mjs:169-234`), add two new entries (order doesn't matter; placing them after `postAgentLoopStatus` keeps new additions grouped at the end):
 
@@ -428,17 +428,17 @@ In the `module.api = { ... }` object (`scripts/module.mjs:169-234`), add two new
       mergeRoomKindTimeCosts(game.settings.get(MODULE_ID, "roomKindTimeCosts")),
 ```
 
-- [ ] **Step 5: Run the test to verify it passes**
+- [x] **Step 5: Run the test to verify it passes**
 
 Run: `npm test -- tests/module-room-kind-time-cost-api.test.mjs`
 Expected: PASS.
 
-- [ ] **Step 6: Run the full suite once to catch any import-order regression**
+- [x] **Step 6: Run the full suite once to catch any import-order regression**
 
 Run: `npm test`
 Expected: PASS (0 new failures).
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add scripts/module.mjs tests/module-room-kind-time-cost-api.test.mjs
@@ -462,7 +462,7 @@ Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>"
 - Consumes: `corridorLengthFeetFromSegments`, `feetToMinutesAtSlowestSpeed`, `advanceGameTime` from Task 1's `scripts/game-clock.mjs`.
 - Produces: `recordCorridorLengthFeet(sceneId, roomId, feet, { settingsRef } = {})` in `scripts/dungeon-runner.mjs`, mirroring `recordSkillChallengeAttempt`'s shape; writes `state.rooms[roomId].corridorLengthFeet`.
 
-- [ ] **Step 1: Write the failing test for `recordCorridorLengthFeet`**
+- [x] **Step 1: Write the failing test for `recordCorridorLengthFeet`**
 
 ```js
 // tests/dungeon-runner-corridor-length.test.mjs
@@ -534,18 +534,18 @@ describe("#785 recordCorridorLengthFeet", () => {
 
 Note: `getRunState`'s exact settingsRef shape must match this repo's existing test convention — before writing this test for real, read one existing passing test that exercises a `dungeon-runner.mjs` writer end-to-end (e.g. `tests/dungeon-runner-skill-challenge.test.mjs` if it exists, else any test importing `recordSkillChallengeAttempt` or `markRoomOutcome`) and copy its exact `settingsRef`/state-seeding shape instead of the sketch above — the sketch above may not match `getRunState`'s real signature precisely.
 
-- [ ] **Step 2: Find the real settingsRef test convention and adjust the test**
+- [x] **Step 2: Find the real settingsRef test convention and adjust the test**
 
 Run: `grep -rl "recordSkillChallengeAttempt\|markRoomOutcome" tests/*.mjs`
 
 Open the first matching file, copy its exact pattern for seeding a run and calling `defaultSettingsRef`/a stub `settingsRef`, and rewrite Step 1's test to match it exactly (same helper names, same state shape) before proceeding.
 
-- [ ] **Step 3: Run the test to verify it fails**
+- [x] **Step 3: Run the test to verify it fails**
 
 Run: `npm test -- tests/dungeon-runner-corridor-length.test.mjs`
 Expected: FAIL — `recordCorridorLengthFeet` is not exported yet.
 
-- [ ] **Step 4: Add `recordCorridorLengthFeet` to `scripts/dungeon-runner.mjs`**
+- [x] **Step 4: Add `recordCorridorLengthFeet` to `scripts/dungeon-runner.mjs`**
 
 Insert after `recordPuzzleStageAttempt` (after line 1017), mirroring its exact read-mutate-persist shape and the `Array.isArray(state.rooms)` defensive handling `markRoomOutcome` already uses:
 
@@ -581,12 +581,12 @@ export async function recordCorridorLengthFeet(
 }
 ```
 
-- [ ] **Step 5: Run the test to verify it passes**
+- [x] **Step 5: Run the test to verify it passes**
 
 Run: `npm test -- tests/dungeon-runner-corridor-length.test.mjs`
 Expected: PASS.
 
-- [ ] **Step 6: Wire build-time persistence in `scripts/dungeon-scene.mjs`**
+- [x] **Step 6: Wire build-time persistence in `scripts/dungeon-scene.mjs`**
 
 Add `recordCorridorLengthFeet` to the existing `dungeon-runner.mjs` import block (`scripts/dungeon-scene.mjs:63-77`):
 
@@ -635,7 +635,7 @@ In `buildPopulateAndUnlockGraphNode`, right after `edgeId`/`edgePlan` are comput
       );
 ```
 
-- [ ] **Step 7: Wire door-open-time advancement in `handleDungeonDoorOpened`**
+- [x] **Step 7: Wire door-open-time advancement in `handleDungeonDoorOpened`**
 
 In `scripts/dungeon-scene.mjs`, in `handleDungeonDoorOpened` (around line 2438-2454), right after the `advanceToRoom` call succeeds (`if (ok) { ... }`, line 2450-2452), add the corridor-time advance using the room that was just entered (`room`, already looked up at line 2439):
 
@@ -660,7 +660,7 @@ In `scripts/dungeon-scene.mjs`, in `handleDungeonDoorOpened` (around line 2438-2
     }
 ```
 
-- [ ] **Step 8: Write an integration test for the door-open corridor-time wiring**
+- [x] **Step 8: Write an integration test for the door-open corridor-time wiring**
 
 ```js
 // tests/game-clock-corridor-integration.test.mjs
@@ -685,7 +685,7 @@ describe("#785 corridor-time wiring in dungeon-scene.mjs", () => {
 });
 ```
 
-- [ ] **Step 9: Run both new tests and the full suite**
+- [x] **Step 9: Run both new tests and the full suite**
 
 Run: `npm test -- tests/dungeon-runner-corridor-length.test.mjs tests/game-clock-corridor-integration.test.mjs`
 Expected: PASS.
@@ -693,7 +693,7 @@ Expected: PASS.
 Run: `npm test`
 Expected: PASS (0 new failures — in particular, re-run any existing `dungeon-scene.mjs`/`dungeon-corridor-*` tests that exercise `buildPopulateAndUnlockGraphNode`/`handleDungeonDoorOpened` directly, since this task adds an `await` inside their call paths).
 
-- [ ] **Step 10: Commit**
+- [x] **Step 10: Commit**
 
 ```bash
 git add scripts/dungeon-runner.mjs scripts/dungeon-scene.mjs tests/dungeon-runner-corridor-length.test.mjs tests/game-clock-corridor-integration.test.mjs
@@ -715,7 +715,7 @@ Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>"
 - Consumes: `minutesForRoomResolution`, `advanceGameTime` from Task 1's `scripts/game-clock.mjs`.
 - Produces: nothing further downstream — this is the last integration point.
 
-- [ ] **Step 1: Wire `resolveCurrentRoom` in `scripts/ui/dungeon-app.mjs`**
+- [x] **Step 1: Wire `resolveCurrentRoom` in `scripts/ui/dungeon-app.mjs`**
 
 Add the import (alongside the other `../*.mjs` feature imports, e.g. right after line 35's `resolveChoiceSetsOnItemData` import):
 
@@ -749,7 +749,7 @@ In `resolveCurrentRoom` (`scripts/ui/dungeon-app.mjs:144-208`), the existing `if
   }
 ```
 
-- [ ] **Step 2: Wire the `safe_rest` auto-resolve branch in `scripts/dungeon-scene.mjs`**
+- [x] **Step 2: Wire the `safe_rest` auto-resolve branch in `scripts/dungeon-scene.mjs`**
 
 This branch's `room.kind` is always `"safe_rest"`, which has no registry entry and therefore always costs `0` minutes — `restForTheNight` (#613) already advances the clock by 8 hours on its own. Wire the same call here anyway, for a single uniform rule ("every room resolution path calls `advanceGameTime(minutesForRoomResolution(...))`") rather than a silent carve-out that a future kind added to this branch could fall through unnoticed.
 
@@ -777,7 +777,7 @@ In the `safe_rest` branch (`scripts/dungeon-scene.mjs:2463-2477`), right after t
       await advanceGameTime(minutesForRoomResolution(room.kind, { attempts: 1 }) * 60);
 ```
 
-- [ ] **Step 3: Write the integration test**
+- [x] **Step 3: Write the integration test**
 
 ```js
 // tests/game-clock-room-kind-integration.test.mjs
@@ -803,7 +803,7 @@ describe("#785 room-kind resolution time wiring", () => {
 });
 ```
 
-- [ ] **Step 4: Run the new test and the full suite**
+- [x] **Step 4: Run the new test and the full suite**
 
 Run: `npm test -- tests/game-clock-room-kind-integration.test.mjs`
 Expected: PASS.
@@ -811,7 +811,7 @@ Expected: PASS.
 Run: `npm test`
 Expected: PASS (0 new failures).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/ui/dungeon-app.mjs scripts/dungeon-scene.mjs tests/game-clock-room-kind-integration.test.mjs
@@ -831,7 +831,7 @@ Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>"
 - Consumes: nothing.
 - Produces: nothing — this is the final housekeeping step before merge.
 
-- [ ] **Step 1: Bump the version**
+- [x] **Step 1: Bump the version**
 
 This is a new subsystem (game-clock integration spanning 4 files), so per `CLAUDE.md`'s versioning rule this is a **minor** bump.
 
@@ -841,12 +841,12 @@ npm pkg get version --prefix . 2>/dev/null || true
 
 Edit `module.json:5` from `"version": "0.80.6"` to `"version": "0.81.0"`.
 
-- [ ] **Step 2: Verify no other file hardcodes the old version**
+- [x] **Step 2: Verify no other file hardcodes the old version**
 
 Run: `grep -rn "0\.80\.6" . --include="*.json" --include="*.mjs" --include="*.md" | grep -v node_modules | grep -v docs/superpowers`
 Expected: only `module.json`'s own changelog/manifest entry, if any — no other file references the old version string as a comparison or assertion target.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add module.json
