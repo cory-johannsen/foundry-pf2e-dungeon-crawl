@@ -195,7 +195,7 @@ describe("#1267 playerDescription on shipped templates", () => {
   4. An AI-controlled party / no player at the tile: nothing blocks and the chat card exists. A GM-less run: the interacting player still sees the description in their own dialog.
   5. Tracker: the setpiece block's description matches the popup text for all three kinds; `summary` never appears in popup/card/dialog.
   6. A room whose customization supplied `<b>x</b>` as the description renders it escaped.
-- [ ] **Step 3:** Open the PR; after merge label `verification` (needs the live check), remove `claimed`/`in progress`, merge with explicit `--subject/--body`.
+- [x] **Step 3:** Open the PR; after merge label `verification` (needs the live check), remove `claimed`/`in progress`, merge with explicit `--subject/--body`.
 
 ## Self-Review
 
