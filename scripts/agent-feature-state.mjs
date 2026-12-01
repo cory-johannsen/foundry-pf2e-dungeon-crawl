@@ -185,3 +185,35 @@ export async function recordStrikeHarm(combat, attackerId, strikeRecords) {
 export async function recordOathInvoked(combat, combatantId, targetTokenUuid) {
   await writeFeatureState(combat, withOathSwornAgainst(readFeatureState(combat), combatantId, targetTokenUuid));
 }
+
+/** #1343: true when casting `spell` from spellcasting `entry` spends one of a
+ * divine spell slot -- the Divine Weapon trigger ("You finish Casting a Spell
+ * using one of your divine spell slots"). Only a prepared or spontaneous divine
+ * entry has slots; focus, innate, charges (staff) and ritual casts spend none,
+ * and a cantrip uses no slot. Missing or unknown data is never counted. */
+export function isDivineSlotCast(entry, spell) {
+  if (!entry || !spell) return false;
+  if (entry.system?.tradition?.value !== "divine") return false;
+  const type = entry.system?.prepared?.value;
+  if (type !== "prepared" && type !== "spontaneous") return false;
+  if (spell.isCantrip === true || (spell.system?.traits?.value ?? []).includes("cantrip")) return false;
+  return true;
+}
+
+/** #1343: the turn's `divineSlotCastThisTurn` after `candidate` ran. A cast
+ * candidate (type `cast*`) counts when it resolved (`executionResult` is not
+ * undefined, `{performed:false}` or `{skipped}`) and `isDivineSlotCast` holds for
+ * the entry and spell it names on `actor`. Never cleared within the turn.
+ * `offerChanged` is true only when the field flips false -> true. */
+export function divineSlotCastRecorded({ candidate, executionResult, actor, turnState }) {
+  const already = turnState?.divineSlotCastThisTurn === true;
+  if (already) return { divineSlotCastThisTurn: true, offerChanged: false };
+  const isCast = String(candidate?.type ?? "").startsWith("cast");
+  const resolved =
+    executionResult !== undefined && !(executionResult && (executionResult.performed === false || executionResult.skipped));
+  if (!isCast || !resolved) return { divineSlotCastThisTurn: false, offerChanged: false };
+  const entry = actor?.spellcasting?.get?.(candidate.entryId) ?? actor?.spellcasting?.contents?.find((e) => e.id === candidate.entryId);
+  const spell = entry?.spells?.get?.(candidate.spellId) ?? entry?.spells?.contents?.find((s) => s.id === candidate.spellId);
+  const hit = isDivineSlotCast(entry, spell);
+  return { divineSlotCastThisTurn: hit, offerChanged: hit };
+}

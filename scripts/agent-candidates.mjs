@@ -38,7 +38,7 @@ export function initAgentTurnState() {
   // #978: lastAction (the immediately preceding action this turn, for
   // last-action-gated follow-ups) and extraActions (restricted extra actions,
   // Quickened for Strike/Stride only) are per-turn too.
-  return { actionsRemaining: MAX_ACTIONS_PER_TURN, mapIncrement: 0, maneuverPicks: null, flourishUsed: false, stanceUsed: false, finisherUsed: false, lastAction: null, extraActions: [], commanded: [] };
+  return { actionsRemaining: MAX_ACTIONS_PER_TURN, mapIncrement: 0, maneuverPicks: null, flourishUsed: false, stanceUsed: false, finisherUsed: false, lastAction: null, extraActions: [], commanded: [], divineSlotCastThisTurn: false };
 }
 
 const HIT_OUTCOMES = new Set(['success', 'criticalSuccess']);
@@ -1183,6 +1183,8 @@ export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries =
   const vocabulary = [];
   for (const entry of selfEffectEntries) {
     if (blocked(entry.traits)) continue;
+    // #1343: Divine Weapon's trigger -- only after a divine-slot cast this turn.
+    if (entry.requiresDivineSlotCast && !turnState?.divineSlotCastThisTurn) continue;
     vocabulary.push({
       type: 'feat', kind: 'selfEffect',
       itemId: entry.itemId, slug: entry.slug, name: entry.name, cost: entry.cost,
