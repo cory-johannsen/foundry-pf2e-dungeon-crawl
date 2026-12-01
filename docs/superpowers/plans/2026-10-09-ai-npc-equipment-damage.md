@@ -468,7 +468,7 @@ git commit -m "feat(#979): the reviewed metal-item classification table"
 - Consumes: `applyEquipmentDamage`, the module's real token-distance helpers, #915's real save executor.
 - Produces: `auraHardnessReduction(combat, bearer, target)` → `number`; a combat turn-start handler for the start-of-turn damage.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/erosion-aura.test.mjs
@@ -489,24 +489,24 @@ describe('auraHardnessReduction (#979)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the test to verify it fails**
+- [x] **Step 2: Run the test to verify it fails**
 
 Run: `npx vitest run tests/erosion-aura.test.mjs`
 Expected: FAIL with "Cannot find module"
 
-- [ ] **Step 3: Implement**, reusing the module's own real chebyshev-distance helper for the 120-foot radius check, and the start-of-turn save/damage handler per the spec's own Design §3 — attached to the real combat turn-start hook (confirm its exact real name before finalizing, the same way every other plan in this sequence flags an unconfirmed hook name rather than guessing).
+- [x] **Step 3: Implement**, reusing the module's own real chebyshev-distance helper for the 120-foot radius check, and the start-of-turn save/damage handler per the spec's own Design §3 — attached to the real combat turn-start hook (confirm its exact real name before finalizing, the same way every other plan in this sequence flags an unconfirmed hook name rather than guessing).
 
-- [ ] **Step 4: Run the test to verify it passes**
+- [x] **Step 4: Run the test to verify it passes**
 
 Run: `npx vitest run tests/erosion-aura.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Run the full suite**
+- [x] **Step 5: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions)
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add scripts/strike-equipment-riders.mjs tests/erosion-aura.test.mjs
@@ -520,9 +520,9 @@ git commit -m "feat(#979): Erosion Aura -- Hardness reduction and start-of-turn 
 **Files:**
 - Modify: `module.json`
 
-- [ ] **Step 1: Run the `update-architecture-docs` skill** (three new files: `equipment-damage.mjs`, `strike-equipment-riders.mjs`, `metal-items.mjs`)
-- [ ] **Step 2: Bump `module.json`'s version** (minor — check `main`'s current version first)
-- [ ] **Step 3: Commit**
+- [x] **Step 1: Run the `update-architecture-docs` skill** (three new files: `equipment-damage.mjs`, `strike-equipment-riders.mjs`, `metal-items.mjs`)
+- [x] **Step 2: Bump `module.json`'s version** (minor — check `main`'s current version first)
+- [x] **Step 3: Commit**
 
 ```bash
 git add module.json docs/architecture.md
