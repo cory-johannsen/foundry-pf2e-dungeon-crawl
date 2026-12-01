@@ -6,6 +6,8 @@
  * check-roll-install.mjs. The wrapper never throws into the system and always
  * calls the original, with the caller's own context object left untouched.
  */
+import { REROLL_DEF_IDS, better, degreeFor, saveReactionApplies, saveTraits, worse } from "./npc-reactions-saves.mjs";
+
 const MODULE_ID = "pf2e-dungeon-crawl";
 
 /** PF2e system versions whose `Check.roll` shape was verified live. */
@@ -16,15 +18,89 @@ export const CHECK_ROLL_ADJUSTED = "pf2edcPreRollAdjusted";
 
 let inIntercept = false;
 
+/** Default bound on how long the reroll decision may hold a roll (#1035). */
+export const DEFAULT_HOLD_TIMEOUT_MS = 3000;
+
+/** Rejects (with `TIMEOUT`) when `value` does not settle within `ms`. */
+function withTimeout(value, ms) {
+  if (!(ms > 0)) return Promise.resolve(value);
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error("reroll decision timed out")), ms);
+  });
+  return Promise.race([Promise.resolve(value), timeout]).finally(() => clearTimeout(timer));
+}
+
 /**
- * `checkClass` and `intercept` are injectable for tests. `intercept(check,
- * context)` returns `null` (no change) or a partial context merged onto a
- * FRESH copy of `context`. Idempotent (`__pf2edcWrapped`). Returns true when
- * the wrapper is (already) installed.
+ * #1035: rolls the check twice with no card (`createMessage: false`; the
+ * second tagged `isReroll`), lets the decision pick the winner, and creates
+ * exactly ONE chat message -- the player never sees the pre-reaction result.
+ * `Check.roll` hands the UNCREATED `ChatMessagePF2e` to its 4th-argument
+ * callback (verified live on 8.5.0) and returns the `Roll`; the winner's
+ * message is created here once, then the caller's own callback is invoked
+ * with it. Falls back to `Roll#toMessage` when no message was handed over.
+ * Whatever goes wrong after the first roll, that roll's message is posted.
+ */
+async function rollWithReaction(original, checkClass, check, context, rest, decision) {
+  const [event, userCallback] = rest;
+  const held = [];
+  const capture = (roll, outcome, message, ev) => {
+    held.push({ roll, outcome, message, event: ev });
+  };
+  const requested = context.createMessage ?? true;
+  const quiet = { ...context, createMessage: false };
+  let first = null;
+  async function post(entry) {
+    let created = null;
+    if (entry.message?.toObject && globalThis.ChatMessage?.create) {
+      created = await globalThis.ChatMessage.create(entry.message.toObject());
+    } else {
+      await entry.roll?.toMessage?.({}, { create: requested });
+    }
+    if (typeof userCallback === "function") {
+      await userCallback(entry.roll, entry.outcome, created ?? entry.message, entry.event ?? event);
+    }
+    return entry.roll;
+  }
+  try {
+    const firstRoll = await original.call(checkClass, check, quiet, event, capture);
+    first = { roll: firstRoll, ...(held.find((h) => h.roll === firstRoll) ?? held[0] ?? {}) };
+    first.roll = firstRoll;
+    if (decision.shouldReroll && !(await decision.shouldReroll(firstRoll, first.outcome))) return await post(first);
+    await decision.onReroll?.(firstRoll);
+    held.length = 0;
+    const secondRoll = await original.call(checkClass, check, { ...quiet, isReroll: true }, event, capture);
+    const second = { roll: secondRoll, ...(held.find((h) => h.roll === secondRoll) ?? held[0] ?? {}) };
+    second.roll = secondRoll;
+    const winner = decision.pick(firstRoll, secondRoll) === secondRoll ? second : first;
+    const patch = { ...(decision.flags ?? {}) };
+    const note = decision.describe?.(firstRoll, secondRoll, winner.roll);
+    if (note && winner.message) patch.flavor = `${winner.message.flavor ?? ""}${note}`;
+    if (Object.keys(patch).length && winner.message?.updateSource) winner.message.updateSource(patch);
+    return await post(winner);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1035: held reroll failed, posting the first roll:`, err?.message ?? err);
+    if (first?.roll) return post(first);
+    return original.call(checkClass, check, context, ...rest);
+  }
+}
+
+/**
+ * `checkClass`, `intercept` and `rerollDecider` are injectable for tests.
+ * `intercept(check, context)` returns `null` (no change) or a partial context
+ * merged onto a FRESH copy of `context`. `rerollDecider(check, context)`
+ * (#1035) returns `null` or `{ reroll: true, pick(first, second), shouldReroll?
+ * (first), onReroll?(first), flags?, describe?(first, second, winner) }`;
+ * see `rollWithReaction`. It is bounded by `holdTimeoutMs` (a number or a
+ * function; 0 disables it) and a throw/timeout falls back to one normal roll.
+ * Idempotent (`__pf2edcWrapped`). Returns true when the wrapper is (already)
+ * installed.
  */
 export function installCheckRollWrapper({
   checkClass = globalThis.game?.pf2e?.Check,
   intercept = () => null,
+  rerollDecider = null,
+  holdTimeoutMs = DEFAULT_HOLD_TIMEOUT_MS,
 } = {}) {
   if (typeof checkClass?.roll !== "function") return false;
   if (checkClass.roll.__pf2edcWrapped) return true;
@@ -34,15 +110,31 @@ export function installCheckRollWrapper({
       return original.call(checkClass, check, context, ...rest);
     }
     let adjusted = context;
+    let decision = null;
     try {
       inIntercept = true;
-      const result = await intercept(check, context);
-      if (result) adjusted = { ...context, ...result };
-    } catch (err) {
-      console.error(`${MODULE_ID} | #1034: Check.roll interception failed:`, err?.message ?? err);
+      const holdMs = typeof holdTimeoutMs === "function" ? holdTimeoutMs() : holdTimeoutMs;
+      // A quiet roll (createMessage:false) is the module's own: never held.
+      if (rerollDecider && context?.createMessage !== false && holdMs !== 0) {
+        try {
+          decision = await withTimeout(rerollDecider(check, context), holdMs);
+        } catch (err) {
+          console.warn(`${MODULE_ID} | #1035: reroll decision failed, using a single roll:`, err?.message ?? err);
+        }
+      }
+      if (!decision?.reroll) {
+        decision = null;
+        try {
+          const result = await intercept(check, context);
+          if (result) adjusted = { ...context, ...result };
+        } catch (err) {
+          console.error(`${MODULE_ID} | #1034: Check.roll interception failed:`, err?.message ?? err);
+        }
+      }
     } finally {
       inIntercept = false;
     }
+    if (decision) return rollWithReaction(original, checkClass, check, context, rest, decision);
     return original.call(checkClass, check, adjusted, ...rest);
   }
   wrapped.__pf2edcWrapped = true;
@@ -105,6 +197,119 @@ export function acBonusIntercept({ getCombat, collectOptions, commit }) {
     return {
       dc: { ...context.dc, value: base + chosen.def.acBonus },
       [CHECK_ROLL_ADJUSTED]: `${chosen.reactor.id}:${chosen.def.id}`,
+    };
+  };
+}
+
+// --- #1035: reroll / roll-twice reactions on a SYSTEM-OWNED save ------------
+
+const SAVE_SLUGS = ["fortitude", "reflex", "will"];
+const DEGREES = ["criticalFailure", "failure", "success", "criticalSuccess"];
+
+function naturalOf(roll) {
+  const d20 = (roll?.dice ?? []).find((d) => d?.faces === 20);
+  const n = d20?.results?.find((r) => r?.active !== false)?.result;
+  return Number.isFinite(n) ? n : null;
+}
+
+/** A roll's degree: the system's own `degreeOfSuccess` (carries rule-element
+ * adjustments), else recomputed from total/DC/natural. */
+function degreeOfRoll(roll, dc) {
+  if (typeof roll?.degreeOfSuccess === "number") return DEGREES[roll.degreeOfSuccess] ?? null;
+  return degreeFor(Number(roll?.total), Number(dc), naturalOf(roll));
+}
+
+/** Cat's Luck: "take the better result" -- the better degree, then the higher
+ * total; ties keep the FIRST roll (deterministic, no coin-flip). */
+function betterDegree(dc) {
+  return (first, second) => {
+    const a = DEGREES.indexOf(degreeOfRoll(first, dc));
+    const b = DEGREES.indexOf(degreeOfRoll(second, dc));
+    if (b !== a) return b > a ? second : first;
+    return Number(second.total) > Number(first.total) ? second : first;
+  };
+}
+
+const lowerOrFirst = (a, b) => worse(a, b);
+const higherOrFirst = (a, b) => better(a, b);
+
+/** Which reroll row takes the roll. Rows that always act (Shift Fate,
+ * Distracting Frolic) outrank Cat's Luck, which acts only on a failure and so
+ * would waste the choice on a success. One reaction per roll. */
+function chooseRerollOption(options) {
+  const rank = (o) => (o.def.id === "cats-luck" ? 0 : 1000) + (o.def.priority ?? 0);
+  return [...options].sort((a, b) => rank(b) - rank(a))[0] ?? null;
+}
+
+const fmt = (n) => (Number.isFinite(Number(n)) ? Number(n) : "?");
+
+/**
+ * #1035: the `rerollDecider` for Cat's Luck, Shift Fate and Distracting
+ * Frolic on a save the SYSTEM rolls (a player's own check). Decided from
+ * replicated data BEFORE any card exists; deterministic.
+ *  - `collectOptions(combat, saver, event)` -> `[{reactor, def, ctx}]`
+ *    (#960's `collectSaveReactionOptions`: agent-controlled, reaction unused,
+ *    range, line of sight, frequency). Pre-roll the outcome is unknown, so it
+ *    is asked with a placeholder failure; Cat's Luck is re-checked against
+ *    the REAL first roll (`shouldReroll`) before anything is spent.
+ *  - `reserve(reactor, combat)` -> marks the reaction spent locally the
+ *    moment the reroll actually happens (the authoritative write is the GM's
+ *    commit, relayed by a flag on the one final message).
+ *  - `randomId()` -> the commit's idempotency key.
+ * Returns null (one normal roll) unless a reroll reaction applies.
+ */
+export function rerollDeciderFor(combat, { collectOptions, reserve = () => {}, randomId = () => Math.random().toString(36).slice(2) } = {}) {
+  return (check, context) => {
+    if (!combat || typeof collectOptions !== "function" || context?.type !== "saving-throw") return null;
+    const saveSlug = SAVE_SLUGS.find((s) => s === check?.slug || (context.domains ?? []).includes(s)) ?? null;
+    if (!saveSlug) return null;
+    const tokenId = idOf(context.token);
+    const actorId = context.actor?.id ?? null;
+    const saver = Array.from(combat.combatants ?? []).find((c) => (tokenId && c.tokenId === tokenId) || (!tokenId && actorId && c.actor?.id === actorId));
+    if (!saver || saver.isDefeated) return null;
+    const dc = Number(context.dc?.value);
+    const traits = saveTraits(context.options ? Array.from(context.options) : []);
+    const event = { outcome: "failure", total: null, natural: null, dc: Number.isFinite(dc) ? dc : undefined, saveSlug, traits, owned: true };
+    const chosen = chooseRerollOption(collectOptions(combat, saver, event).filter((o) => REROLL_DEF_IDS.has(o.def.id)));
+    if (!chosen) return null;
+    const { reactor, def, ctx } = chosen;
+    const ally = !!ctx?.saverIsAllyOfReactor;
+    const pick =
+      def.id === "cats-luck" ? betterDegree(dc) : def.id === "shift-fate" ? (ally ? higherOrFirst : lowerOrFirst) : higherOrFirst;
+    const commitId = randomId();
+    return {
+      reroll: true,
+      pick,
+      shouldReroll:
+        def.id === "cats-luck"
+          ? (first, outcome) =>
+              saveReactionApplies("cats-luck", { ...event, outcome: outcome ?? degreeOfRoll(first, dc), total: first?.total, natural: naturalOf(first) }, ctx?.item)
+          : undefined,
+      onReroll: () => reserve(reactor, combat),
+      flags: {
+        [`flags.${MODULE_ID}.saveRerollReaction`]: {
+          commitId,
+          combatId: combat.id,
+          reactorId: reactor.id,
+          defId: def.id,
+          saverId: saver.id,
+          round: combat.round,
+          saveSlug,
+          dc: event.dc ?? null,
+          traits,
+        },
+      },
+      describe: (first, second, winner) => {
+        const how =
+          def.id === "cats-luck"
+            ? "rerolled, the better result applies"
+            : def.id === "shift-fate"
+              ? ally
+                ? "rolled twice, the higher result applies"
+                : "rolled twice, the lower result applies"
+              : "rolled twice, the better result applies";
+        return `<p class="pf2edc-reroll-note"><em>${def.label}: ${how} (${fmt(first.total)} / ${fmt(second.total)} \u2192 ${fmt(winner.total)}).</em></p>`;
+      },
     };
   };
 }

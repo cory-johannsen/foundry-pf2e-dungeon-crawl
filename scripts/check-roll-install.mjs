@@ -8,9 +8,21 @@
  * roll therefore keeps #931's retroactive path (handleAttackRollForReactions);
  * AI Strikes and GM-rolled attacks (which run on a GM client) get the
  * pre-roll DC adjustment.
+ *
+ * #1035: the wrapper installs on EVERY client, because a player's own save
+ * rolls on the player's client. Only the reroll decider runs there (it is
+ * read-only: it reads replicated combat data and the commit is relayed to the
+ * active GM by a flag on the one final chat message); the AC-bonus intercept
+ * stays GM-only since it commits inline.
  */
-import { acBonusIntercept, installCheckRollWrapperIfVerified } from "./check-roll-intercept.mjs";
-import { collectDefensiveReactionOptions, isModuleCombat, markReactionUsed } from "./dungeon-combat.mjs";
+import { acBonusIntercept, installCheckRollWrapperIfVerified, rerollDeciderFor } from "./check-roll-intercept.mjs";
+import { collectDefensiveReactionOptions, isModuleCombat, isModuleRollingSave, markReactionUsed } from "./dungeon-combat.mjs";
+import {
+  collectSaveRerollOptions,
+  recordSaveRerollError,
+  reserveSaveRerollReactor,
+  saveRerollHoldMs,
+} from "./reaction-intercept.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -29,17 +41,38 @@ async function commitAcBonusReaction(combat, chosen, attacker) {
   });
 }
 
+/** #1035: the reroll decider for the live combat; null whenever the module
+ * itself is rolling the save (applySaveReactions owns that path). */
+function liveRerollDecider(check, context) {
+  const combat = game.combat;
+  if (!combat || !isModuleCombat(combat) || isModuleRollingSave()) return null;
+  try {
+    return rerollDeciderFor(combat, {
+      collectOptions: collectSaveRerollOptions,
+      reserve: reserveSaveRerollReactor,
+      randomId: () => foundry.utils.randomID(),
+    })(check, context);
+  } catch (err) {
+    recordSaveRerollError(err);
+    return null;
+  }
+}
+
 export function installCheckRollInterception() {
-  if (!game.user?.isGM) return false;
+  const isGM = !!game.user?.isGM;
   try {
     return installCheckRollWrapperIfVerified({
       checkClass: game.pf2e?.Check,
-      intercept: acBonusIntercept({
-        getCombat: () => (game.combat && isModuleCombat(game.combat) ? game.combat : null),
-        collectOptions: (combat, target, attacker, ctxBase) =>
-          collectDefensiveReactionOptions(combat, target, attacker, "targetedByAttack", ctxBase),
-        commit: commitAcBonusReaction,
-      }),
+      intercept: isGM
+        ? acBonusIntercept({
+            getCombat: () => (game.combat && isModuleCombat(game.combat) ? game.combat : null),
+            collectOptions: (combat, target, attacker, ctxBase) =>
+              collectDefensiveReactionOptions(combat, target, attacker, "targetedByAttack", ctxBase),
+            commit: commitAcBonusReaction,
+          })
+        : () => null,
+      rerollDecider: liveRerollDecider,
+      holdTimeoutMs: saveRerollHoldMs,
     });
   } catch (err) {
     console.error(`${MODULE_ID} | #1034: installing the Check.roll wrapper failed:`, err?.message ?? err);

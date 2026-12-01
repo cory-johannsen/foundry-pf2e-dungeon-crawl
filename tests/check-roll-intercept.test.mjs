@@ -1,9 +1,10 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   installCheckRollWrapper,
   installCheckRollWrapperIfVerified,
   acBonusIntercept,
   CHECK_ROLL_ADJUSTED,
+  rerollDeciderFor,
 } from "../scripts/check-roll-intercept.mjs";
 
 describe("installCheckRollWrapper (#1034)", () => {
@@ -158,5 +159,317 @@ describe("acBonusIntercept (#1034)", () => {
   it("ignores non-acBonus options (e.g. Shield Block)", async () => {
     const { fn } = make([{ id: "shield-block", kind: "damageReduction" }]);
     expect(await fn({}, attackCtx())).toBeNull();
+  });
+});
+
+describe("installCheckRollWrapper with rerollDecider (#1035)", () => {
+  const pickHigher = (a, b) => (b.total > a.total ? b : a);
+  const heldRoll = (total, { callbackMessage = true } = {}) => {
+    const message = {
+      updateSource: vi.fn(),
+      toObject: () => ({ flavor: `f${total}`, total }),
+      flavor: `f${total}`,
+    };
+    const roll = { total, toMessage: vi.fn().mockResolvedValue(undefined) };
+    return { roll, message, callbackMessage };
+  };
+  /** An original that behaves like Check.roll with createMessage:false: hands
+   * the uncreated message to the 4th-argument callback and returns the Roll. */
+  const fakeOriginal = (...held) => {
+    const queue = [...held];
+    return vi.fn(async (_check, _ctx, event, callback) => {
+      const next = queue.shift();
+      if (next.callbackMessage) await callback?.(next.roll, "failure", next.message, event);
+      return next.roll;
+    });
+  };
+
+  beforeEach(() => {
+    globalThis.ChatMessage = { create: vi.fn(async (data) => ({ id: "m1", ...data })) };
+  });
+
+  it("behaves exactly as before when rerollDecider is omitted", async () => {
+    const original = vi.fn().mockResolvedValue("rolled");
+    const checkClass = { roll: original };
+    installCheckRollWrapper({ checkClass });
+    const ctx = { dc: { value: 15 } };
+    expect(await checkClass.roll({ slug: "reflex" }, ctx)).toBe("rolled");
+    expect(original).toHaveBeenCalledTimes(1);
+    expect(original.mock.calls[0][1]).toBe(ctx);
+  });
+
+  it("a check with no reroll decision is byte-for-byte one roll with the caller's own context", async () => {
+    const original = vi.fn().mockResolvedValue("rolled");
+    const checkClass = { roll: original };
+    installCheckRollWrapper({ checkClass, rerollDecider: () => null });
+    const ctx = { dc: { value: 15 }, createMessage: true };
+    expect(await checkClass.roll({ slug: "reflex" }, ctx, "evt", "cb")).toBe("rolled");
+    expect(original).toHaveBeenCalledTimes(1);
+    expect(original.mock.calls[0][1]).toBe(ctx);
+    expect(original.mock.calls[0][2]).toBe("evt");
+    expect(original.mock.calls[0][3]).toBe("cb");
+  });
+
+  it("rolls twice with createMessage:false (second tagged isReroll) and creates exactly ONE message", async () => {
+    const a = heldRoll(10);
+    const b = heldRoll(18);
+    const original = fakeOriginal(a, b);
+    const checkClass = { roll: original };
+    installCheckRollWrapper({ checkClass, rerollDecider: () => ({ reroll: true, pick: pickHigher }) });
+    const userCallback = vi.fn();
+    const ctx = { dc: { value: 15 }, createMessage: true };
+    const result = await checkClass.roll({ slug: "reflex" }, ctx, "evt", userCallback);
+    expect(original).toHaveBeenCalledTimes(2);
+    expect(original.mock.calls[0][1]).toMatchObject({ createMessage: false });
+    expect(original.mock.calls[0][1].isReroll).toBeUndefined();
+    expect(original.mock.calls[1][1]).toMatchObject({ createMessage: false, isReroll: true });
+    expect(ctx).toEqual({ dc: { value: 15 }, createMessage: true }); // never mutated
+    expect(ChatMessage.create).toHaveBeenCalledTimes(1);
+    expect(ChatMessage.create.mock.calls[0][0]).toMatchObject({ total: 18 });
+    expect(result).toBe(b.roll);
+    // the caller's own callback fires once, for the winner, with the created message
+    expect(userCallback).toHaveBeenCalledTimes(1);
+    expect(userCallback.mock.calls[0][0]).toBe(b.roll);
+    expect(userCallback.mock.calls[0][2]).toMatchObject({ total: 18 });
+  });
+
+  it("falls back to Roll#toMessage on the winner when the system gave no uncreated message", async () => {
+    const a = heldRoll(10, { callbackMessage: false });
+    const b = heldRoll(18, { callbackMessage: false });
+    const checkClass = { roll: fakeOriginal(a, b) };
+    installCheckRollWrapper({ checkClass, rerollDecider: () => ({ reroll: true, pick: pickHigher }) });
+    await checkClass.roll({ slug: "reflex" }, { createMessage: true });
+    expect(b.roll.toMessage).toHaveBeenCalledTimes(1);
+    expect(a.roll.toMessage).not.toHaveBeenCalled();
+    expect(ChatMessage.create).not.toHaveBeenCalled();
+  });
+
+  it("applies the decision's flags and flavor note to the one message", async () => {
+    const a = heldRoll(10);
+    const b = heldRoll(18);
+    installCheckRollWrapper({
+      checkClass: (globalThis.cc = { roll: fakeOriginal(a, b) }),
+      rerollDecider: () => ({
+        reroll: true,
+        pick: pickHigher,
+        flags: { "flags.pf2e-dungeon-crawl.saveRerollReaction": { commitId: "c1" } },
+        describe: (first, second, winner) => `<p>${first.total} -> ${winner.total}</p>`,
+      }),
+    });
+    await globalThis.cc.roll({ slug: "reflex" }, { createMessage: true });
+    const patch = Object.assign({}, ...b.message.updateSource.mock.calls.map((c) => c[0]));
+    expect(patch["flags.pf2e-dungeon-crawl.saveRerollReaction"]).toEqual({ commitId: "c1" });
+    expect(patch.flavor).toBe("f18<p>10 -> 18</p>");
+    expect(a.message.updateSource).not.toHaveBeenCalled();
+  });
+
+  it("an exact tie keeps the FIRST roll (deterministic, no coin-flip) via the decision's pick", async () => {
+    const a = heldRoll(15);
+    const b = heldRoll(15);
+    const checkClass = { roll: fakeOriginal(a, b) };
+    installCheckRollWrapper({ checkClass, rerollDecider: () => ({ reroll: true, pick: pickHigher }) });
+    expect(await checkClass.roll({}, { createMessage: true })).toBe(a.roll);
+    expect(ChatMessage.create.mock.calls[0][0]).toMatchObject({ total: 15 });
+  });
+
+  it("shouldReroll(first) false posts the first roll alone (Cat's Luck on a success), one roll one message", async () => {
+    const a = heldRoll(25);
+    const original = fakeOriginal(a, heldRoll(1));
+    const checkClass = { roll: original };
+    const onReroll = vi.fn();
+    installCheckRollWrapper({
+      checkClass,
+      rerollDecider: () => ({ reroll: true, pick: pickHigher, shouldReroll: () => false, onReroll }),
+    });
+    expect(await checkClass.roll({}, { createMessage: true })).toBe(a.roll);
+    expect(original).toHaveBeenCalledTimes(2 - 1);
+    expect(ChatMessage.create).toHaveBeenCalledTimes(1);
+    expect(onReroll).not.toHaveBeenCalled();
+  });
+
+  it("calls onReroll once before the second roll", async () => {
+    const order = [];
+    const original = vi.fn(async (_c, ctx, _e, cb) => {
+      order.push(ctx.isReroll ? "second" : "first");
+      const h = heldRoll(ctx.isReroll ? 20 : 5);
+      await cb?.(h.roll, "failure", h.message);
+      return h.roll;
+    });
+    installCheckRollWrapper({
+      checkClass: (globalThis.cc = { roll: original }),
+      rerollDecider: () => ({ reroll: true, pick: pickHigher, onReroll: () => order.push("onReroll") }),
+    });
+    await globalThis.cc.roll({}, { createMessage: true });
+    expect(order).toEqual(["first", "onReroll", "second"]);
+  });
+
+  it("falls back to ONE normal roll with the caller's own createMessage when the decider throws", async () => {
+    const original = vi.fn().mockResolvedValue("rolled");
+    const checkClass = { roll: original };
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    installCheckRollWrapper({
+      checkClass,
+      rerollDecider: () => {
+        throw new Error("boom");
+      },
+    });
+    const ctx = { createMessage: true };
+    expect(await checkClass.roll({ slug: "reflex" }, ctx)).toBe("rolled");
+    expect(original).toHaveBeenCalledTimes(1);
+    expect(original.mock.calls[0][1]).toBe(ctx);
+    errSpy.mockRestore();
+  });
+
+  it("falls back to a single normal roll when the decider outlives the hold timeout", async () => {
+    const original = vi.fn().mockResolvedValue("rolled");
+    const checkClass = { roll: original };
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    installCheckRollWrapper({
+      checkClass,
+      holdTimeoutMs: 5,
+      rerollDecider: () => new Promise(() => {}),
+    });
+    expect(await checkClass.roll({}, { createMessage: true })).toBe("rolled");
+    expect(original).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+
+  it("holdTimeoutMs 0 disables the decider entirely", async () => {
+    const original = vi.fn().mockResolvedValue("rolled");
+    const decider = vi.fn(() => ({ reroll: true, pick: pickHigher }));
+    installCheckRollWrapper({ checkClass: (globalThis.cc = { roll: original }), holdTimeoutMs: 0, rerollDecider: decider });
+    await globalThis.cc.roll({}, { createMessage: true });
+    expect(decider).not.toHaveBeenCalled();
+    expect(original).toHaveBeenCalledTimes(1);
+  });
+
+  it("never loses the player's roll when the SECOND roll throws: the first is posted", async () => {
+    const a = heldRoll(12);
+    let n = 0;
+    const original = vi.fn(async (_c, _ctx, _e, cb) => {
+      if (++n === 2) throw new Error("second failed");
+      await cb?.(a.roll, "failure", a.message);
+      return a.roll;
+    });
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    installCheckRollWrapper({ checkClass: (globalThis.cc = { roll: original }), rerollDecider: () => ({ reroll: true, pick: pickHigher }) });
+    expect(await globalThis.cc.roll({}, { createMessage: true })).toBe(a.roll);
+    expect(ChatMessage.create).toHaveBeenCalledTimes(1);
+    errSpy.mockRestore();
+  });
+
+  it("leaves a quiet roll (createMessage:false) untouched and never consults the decider", async () => {
+    const original = vi.fn().mockResolvedValue("rolled");
+    const decider = vi.fn(() => ({ reroll: true, pick: pickHigher }));
+    installCheckRollWrapper({ checkClass: (globalThis.cc = { roll: original }), rerollDecider: decider });
+    await globalThis.cc.roll({}, { createMessage: false });
+    expect(decider).not.toHaveBeenCalled();
+    expect(original).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not consult the decider for rerolls, adjusted contexts, or re-entrant rolls", async () => {
+    const original = vi.fn().mockResolvedValue("rolled");
+    const decider = vi.fn(() => null);
+    const checkClass = { roll: original };
+    installCheckRollWrapper({ checkClass, rerollDecider: decider });
+    await checkClass.roll({}, { isReroll: true });
+    await checkClass.roll({}, { [CHECK_ROLL_ADJUSTED]: "x" });
+    expect(decider).not.toHaveBeenCalled();
+  });
+});
+
+describe("rerollDeciderFor (#1035)", () => {
+  const saver = { id: "sv", tokenId: "tok-sv", isDefeated: false, actor: { id: "a-sv" } };
+  const combat = { id: "cmb", round: 3, combatants: [saver] };
+  const opt = (id, over = {}) => ({
+    reactor: { id: `r-${id}` },
+    def: { id, label: id, priority: { "cats-luck": 7, "shift-fate": 5, "distracting-frolic": 4 }[id] ?? 1 },
+    ctx: { item: { name: id }, saverIsAllyOfReactor: false, ...over },
+  });
+  const ctxOf = (over = {}) => ({ type: "saving-throw", token: { id: "tok-sv" }, dc: { value: 20 }, domains: ["reflex"], options: new Set(), ...over });
+  const decide = (options, deps = {}, over = {}) =>
+    rerollDeciderFor(combat, { collectOptions: () => options, randomId: () => "cid", ...deps })({ slug: "reflex" }, ctxOf(over));
+
+  it("returns null when no reroll reaction is eligible (one normal roll)", () => {
+    expect(decide([])).toBeNull();
+    expect(decide([opt("golden-luck")])).toBeNull(); // not a reroll row
+  });
+
+  it("returns null for anything but a save by a module combatant", () => {
+    expect(decide([opt("shift-fate")], {}, { type: "attack-roll" })).toBeNull();
+    expect(decide([opt("shift-fate")], {}, { token: { id: "nobody" } })).toBeNull();
+    expect(rerollDeciderFor(null, { collectOptions: () => [opt("shift-fate")] })({ slug: "reflex" }, ctxOf())).toBeNull();
+  });
+
+  it("asks the shared gates for the saver with the save slug, DC and traits", () => {
+    const collect = vi.fn(() => []);
+    rerollDeciderFor(combat, { collectOptions: collect })({ slug: "will" }, ctxOf({ domains: ["will"], options: new Set(["item:trait:mental"]) }));
+    expect(collect).toHaveBeenCalledWith(combat, saver, expect.objectContaining({ saveSlug: "will", dc: 20, traits: ["mental"] }));
+  });
+
+  it("Cat's Luck: only rerolls a failed Reflex save, judged on the REAL first roll", () => {
+    const d = decide([opt("cats-luck")]);
+    expect(d.reroll).toBe(true);
+    expect(d.shouldReroll({ total: 12, degreeOfSuccess: 1 }, "failure")).toBe(true);
+    expect(d.shouldReroll({ total: 30, degreeOfSuccess: 2 }, "success")).toBe(false);
+    expect(d.shouldReroll({ total: 30, degreeOfSuccess: 2 })).toBe(false); // outcome derived from the roll
+  });
+
+  it("Cat's Luck keeps the better DEGREE, then the higher total, and a tie keeps the FIRST roll", () => {
+    const { pick } = decide([opt("cats-luck")]);
+    const a = { total: 12, degreeOfSuccess: 1 };
+    const b = { total: 25, degreeOfSuccess: 2 };
+    expect(pick(a, b)).toBe(b);
+    expect(pick(b, a)).toBe(b);
+    const c = { total: 12, degreeOfSuccess: 1 };
+    expect(pick(a, c)).toBe(a); // exact tie -> first
+    expect(pick({ total: 9, degreeOfSuccess: 1 }, { total: 14, degreeOfSuccess: 1 })).toEqual({ total: 14, degreeOfSuccess: 1 });
+  });
+
+  it("Shift Fate: the lower roll against an opponent, the higher for an ally; ties keep the first", () => {
+    const a = { total: 10 };
+    const b = { total: 18 };
+    expect(decide([opt("shift-fate")]).pick(a, b)).toBe(a);
+    expect(decide([opt("shift-fate", { saverIsAllyOfReactor: true })]).pick(a, b)).toBe(b);
+    expect(decide([opt("shift-fate")]).pick({ total: 15 }, b)).toEqual({ total: 15 });
+    const t1 = { total: 15 };
+    const t2 = { total: 15 };
+    expect(decide([opt("shift-fate")]).pick(t1, t2)).toBe(t1);
+    expect(decide([opt("shift-fate", { saverIsAllyOfReactor: true })]).pick(t1, t2)).toBe(t1);
+    expect(decide([opt("shift-fate")]).shouldReroll).toBeUndefined(); // always rolls twice
+  });
+
+  it("Distracting Frolic takes the better of two rolls", () => {
+    const a = { total: 10 };
+    const b = { total: 18 };
+    expect(decide([opt("distracting-frolic")]).pick(a, b)).toBe(b);
+  });
+
+  it("prefers a roll-twice row over Cat's Luck (which acts only on a failure) -- one reaction per roll", () => {
+    const d = decide([opt("cats-luck"), opt("shift-fate")]);
+    expect(d.flags["flags.pf2e-dungeon-crawl.saveRerollReaction"].defId).toBe("shift-fate");
+  });
+
+  it("carries a commit flag for the GM and reserves the reaction only when it actually rerolls", () => {
+    const reserve = vi.fn();
+    const d = decide([opt("cats-luck")], { reserve });
+    expect(reserve).not.toHaveBeenCalled(); // decided but not yet used
+    expect(d.flags["flags.pf2e-dungeon-crawl.saveRerollReaction"]).toMatchObject({
+      commitId: "cid",
+      combatId: "cmb",
+      reactorId: "r-cats-luck",
+      defId: "cats-luck",
+      saverId: "sv",
+      round: 3,
+      saveSlug: "reflex",
+      dc: 20,
+    });
+    d.onReroll();
+    expect(reserve).toHaveBeenCalledWith(expect.objectContaining({ id: "r-cats-luck" }), combat);
+  });
+
+  it("describes both results on the one card", () => {
+    const d = decide([opt("shift-fate")]);
+    expect(d.describe({ total: 10 }, { total: 18 }, { total: 10 })).toContain("10 / 18");
   });
 });

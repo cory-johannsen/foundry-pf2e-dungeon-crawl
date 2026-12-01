@@ -1,6 +1,6 @@
 # Asynchronous Reroll Interception Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Let reroll/two-roll reactions (Cat's Luck, Shift Fate, Distracting Frolic) apply to a SYSTEM-OWNED roll (a player's own check) without the player ever seeing the pre-reaction result — the gap #963's synchronous `preCreateChatMessage` hook can't close, since a reroll needs a second async roll to complete before any message is created.
 
@@ -43,7 +43,7 @@
 - Consumes: `installCheckRollWrapper` (#1034, extended in place — same exported function, new optional parameter, fully backward compatible).
 - Produces: the extended `installCheckRollWrapper({checkClass, intercept, rerollDecider})`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/check-roll-intercept.test.mjs (append)
@@ -86,12 +86,12 @@ describe('installCheckRollWrapper with rerollDecider (#1035)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/check-roll-intercept.test.mjs`
 Expected: FAIL (the new option is ignored, double-roll assertions fail)
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```js
 // scripts/check-roll-intercept.mjs -- installCheckRollWrapper, extended
@@ -142,17 +142,17 @@ export function installCheckRollWrapper({
 }
 ```
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/check-roll-intercept.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Run the full suite**
+- [x] **Step 5: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions)
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add scripts/check-roll-intercept.mjs tests/check-roll-intercept.test.mjs
@@ -170,7 +170,7 @@ git commit -m "feat(#1035): extend installCheckRollWrapper with an async rerollD
 **Interfaces:**
 - Produces: `rerollDeciderFor(combat)` → a `rerollDecider(check, context)` bound to that combat.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/check-roll-intercept.test.mjs (append)
@@ -210,12 +210,12 @@ describe('rerollDeciderFor (#1035)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/check-roll-intercept.test.mjs`
 Expected: FAIL with "rerollDeciderFor is not exported"
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```js
 // scripts/check-roll-intercept.mjs -- append
@@ -252,17 +252,17 @@ export function rerollDeciderFor(combat) {
 }
 ```
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/check-roll-intercept.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Run the full suite**
+- [x] **Step 5: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions)
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add scripts/check-roll-intercept.mjs tests/check-roll-intercept.test.mjs
@@ -278,7 +278,7 @@ git commit -m "feat(#1035): reroll eligibility for Cat's Luck, Shift Fate, Distr
 - Modify: `docs/architecture.md`
 - Modify: `module.json`
 
-- [ ] **Step 1: Extend the `ready`-time registration**
+- [x] **Step 1: Extend the `ready`-time registration**
 
 ```js
 // scripts/module.mjs -- extend #1034's own Hooks.once("ready", ...) call
@@ -300,20 +300,20 @@ Hooks.once("ready", () => {
 });
 ```
 
-- [ ] **Step 2: Run the `update-architecture-docs` skill**
+- [x] **Step 2: Run the `update-architecture-docs` skill**
 
 Extended exports on `scripts/check-roll-intercept.mjs`; extended `ready`-time registration.
 
-- [ ] **Step 3: Bump `module.json`'s version**
+- [x] **Step 3: Bump `module.json`'s version**
 
 Check `main`'s current version at merge time and apply a minor bump — do not reuse a version number already used by another merged PR.
 
-- [ ] **Step 4: Run the full suite**
+- [x] **Step 4: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions)
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/module.mjs docs/architecture.md module.json

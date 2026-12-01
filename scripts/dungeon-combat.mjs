@@ -6705,6 +6705,9 @@ let moduleConditionDepth = 0;
 /** #963: whether the module itself is applying a condition right now (the
  * interception layer must not negate a module-owned application). */
 export const isModuleApplyingCondition = () => moduleConditionDepth > 0;
+/** #1035: whether the module is rolling a save itself right now (the
+ * `Check.roll` reroll interception must leave those to applySaveReactions). */
+export const isModuleRollingSave = () => moduleSaveRollDepth > 0;
 /** Save messages / condition items the system-owned handlers already ran. */
 const handledSaveMessages = new Set();
 
@@ -6805,6 +6808,39 @@ async function spendSaveReactionEconomy(combat, reactor, def, item) {
     const formula = /\[\[\/gmr (\d+d\d+) #Recharge/.exec(item?.system?.description?.value ?? "")?.[1] ?? "1d4";
     await setAbilityRecharge(combat, reactor.id, actionItemSlug(item), formula);
   }
+}
+
+/**
+ * #1035: commits a reroll reaction (Cat's Luck, Shift Fate, Distracting
+ * Frolic) that already shaped a system-rolled save's one chat card. `c` is
+ * the card's `saveRerollReaction` flag. Active GM only (the caller checks):
+ * re-validates against authoritative state, then spends the reaction and its
+ * frequency and announces it. Returns true when committed, false when it was
+ * no longer valid (a race: the card stands, nothing is applied twice).
+ */
+export async function commitSaveRerollReaction(combat, c) {
+  const members = Array.from(combat?.combatants ?? []);
+  const reactor = members.find((m) => m.id === c?.reactorId);
+  const saver = members.find((m) => m.id === c?.saverId);
+  if (!reactor || !saver || combat.round !== c.round || getReactionUsed(combat, reactor.id, combat.round)) return false;
+  const event = { outcome: "failure", dc: c.dc ?? undefined, saveSlug: c.saveSlug, traits: c.traits ?? [], owned: true };
+  const chosen = collectSaveReactionOptions(combat, saver, event).find((o) => o.reactor.id === reactor.id && o.def.id === c.defId);
+  if (!chosen) return false;
+  await markReactionUsed(combat, reactor.id, combat.round);
+  try {
+    await spendSaveReactionEconomy(combat, reactor, chosen.def, chosen.ctx.item);
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1035: could not spend ${chosen.def.label}'s frequency:`, err?.message ?? err);
+  }
+  const esc = (v) => foundry.utils.escapeHTML?.(String(v)) ?? String(v);
+  await ChatMessage.create({
+    content: game.i18n.format("PF2EDC.Dungeon.Combat.SaveRerollReactionChat", {
+      name: esc(reactor.name),
+      reaction: esc(chosen.def.label),
+      saver: esc(saver.name),
+    }),
+  });
+  return true;
 }
 
 /**
@@ -7062,6 +7098,8 @@ export async function handleSaveRollForReactions(message) {
     const context = message?.flags?.pf2e?.context;
     if (context?.type !== "saving-throw" || !context.outcome) return;
     if (message.id && handledSaveMessages.has(message.id)) return;
+    // #1035: a reroll reaction already shaped this card before it existed.
+    if (message.flags?.[MODULE_ID]?.saveRerollReaction) return;
     const found = findCombatantByTokenId(message.speaker?.token);
     if (!found || !isModuleCombat(found.combat)) return;
     const { combat, combatant: saver } = found;

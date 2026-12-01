@@ -12,6 +12,8 @@ const mocks = vi.hoisted(() => ({
   isGm: vi.fn(() => true),
   excluded: vi.fn(() => true),
   applyingCondition: vi.fn(() => false),
+  collectSave: vi.fn(() => []),
+  commitReroll: vi.fn(async () => true),
 }));
 vi.mock("../scripts/dungeon-combat.mjs", () => ({
   attackReactionContext: (msg, outcome) => ({
@@ -24,6 +26,8 @@ vi.mock("../scripts/dungeon-combat.mjs", () => ({
   attackReactionsInFlight: new Map(),
   collectConditionReactionOptions: mocks.collectCond,
   collectDefensiveReactionOptions: mocks.collectDef,
+  collectSaveReactionOptions: mocks.collectSave,
+  commitSaveRerollReaction: mocks.commitReroll,
   executeAcBonusReaction: mocks.execAc,
   executeConditionReaction: mocks.execCond,
   executeShieldBlock: mocks.execShield,
@@ -279,5 +283,61 @@ describe("interceptDamage and the applyDamage wrapper (#963)", () => {
     const documentClass = { prototype: {} };
     expect(mod.installApplyDamageWrapper({ documentClass })).toBe(false);
     expect(documentClass.prototype.applyDamage).toBeUndefined();
+  });
+});
+
+describe("save reroll commit and hold (#1035)", () => {
+  const flagged = (over = {}) => ({
+    id: "m1",
+    flags: { "pf2e-dungeon-crawl": { saveRerollReaction: { commitId: "sr1", combatId: "cmb", reactorId: "rc", defId: "cats-luck", saverId: "ac", round: 2, ...over } } },
+  });
+
+  it("the active GM commits a flagged save card exactly once (idempotent per commitId)", async () => {
+    await mod.commitSaveReroll(flagged());
+    await mod.commitSaveReroll(flagged());
+    expect(mocks.commitReroll).toHaveBeenCalledTimes(1);
+    expect(mocks.commitReroll.mock.calls[0][1]).toMatchObject({ reactorId: "rc", defId: "cats-luck" });
+  });
+
+  it("a non-GM client never commits, and an unflagged card is ignored", async () => {
+    mocks.isGm.mockReturnValue(false);
+    await mod.commitSaveReroll(flagged());
+    mocks.isGm.mockReturnValue(true);
+    await mod.commitSaveReroll({ id: "m2", flags: {} });
+    expect(mocks.commitReroll).not.toHaveBeenCalled();
+  });
+
+  it("whispers the GM when the commit is no longer valid (the card stands)", async () => {
+    mocks.commitReroll.mockResolvedValueOnce(false);
+    await mod.commitSaveReroll(flagged({ commitId: "sr2" }));
+    expect(ChatMessage.create).toHaveBeenCalledTimes(1);
+    expect(ChatMessage.create.mock.calls[0][0].content).toContain("already spent");
+  });
+
+  it("a throwing commit never escapes", async () => {
+    mocks.commitReroll.mockRejectedValueOnce(new Error("boom"));
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    await expect(mod.commitSaveReroll(flagged({ commitId: "sr3" }))).resolves.toBeUndefined();
+    err.mockRestore();
+  });
+
+  it("the hold timeout comes from the setting, and is 0 when the kill switch is off or a phase errored out", () => {
+    setting = 2500;
+    expect(mod.saveRerollHoldMs()).toBe(2500);
+    setting = 0;
+    expect(mod.saveRerollHoldMs()).toBe(0);
+    setting = false; // kill switch (reactionInterception === false) -- the hold setting reads false too
+    expect(mod.saveRerollHoldMs()).toBe(0);
+    mod.resetInterceptionState({ verified: false });
+    setting = 2500;
+    expect(mod.saveRerollHoldMs()).toBe(0);
+  });
+
+  it("collectSaveRerollOptions hides a reactor this client already reserved", () => {
+    const opt = { reactor: { id: "rc" }, def: { id: "cats-luck" } };
+    mocks.collectSave.mockReturnValue([opt]);
+    expect(mod.collectSaveRerollOptions(combat, {}, {})).toEqual([opt]);
+    mod.reserveSaveRerollReactor({ id: "rc" }, combat);
+    expect(mod.collectSaveRerollOptions(combat, {}, {})).toEqual([]);
   });
 });
