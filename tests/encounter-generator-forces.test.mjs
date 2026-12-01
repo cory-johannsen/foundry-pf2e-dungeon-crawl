@@ -41,7 +41,15 @@ const sceneApi = {
 const newScene = { id: "tmp1", width: 2000, height: 1000, grid: { size: 100 } };
 const createEncounterScene = vi.fn(async () => newScene);
 const enterEncounterScene = vi.fn(async () => {});
-vi.mock("../scripts/encounter-scene.mjs", () => ({ createEncounterScene, enterEncounterScene }));
+const returnFromEncounterScene = vi.fn(async () => "returned");
+vi.mock("../scripts/encounter-scene.mjs", () => ({ createEncounterScene, enterEncounterScene, returnFromEncounterScene }));
+const mapsMock = { chooseSceneMap: null, chooseEdges: null };
+vi.mock("../scripts/encounter-maps.mjs", async (importOriginal) => {
+  const actual = await importOriginal();
+  mapsMock.chooseSceneMap = vi.fn(actual.chooseSceneMap);
+  mapsMock.chooseEdges = vi.fn(actual.chooseEdges);
+  return { ...actual, chooseSceneMap: mapsMock.chooseSceneMap, chooseEdges: mapsMock.chooseEdges };
+});
 vi.mock("../scripts/cover-items.mjs", () => ({ chooseCoverItemTypes: vi.fn(() => []) }));
 const chooseEncounterForces = vi.fn();
 vi.mock("../scripts/encounter-forces-dialog.mjs", () => ({ chooseEncounterForces }));
@@ -51,7 +59,7 @@ const { generateEncounter, buildForceTable, FORCE_TINTS, forceTint, regionBounds
 );
 const { startCombatForEncounterId, stageCombatForEncounterId } = await import("../scripts/dungeon-combat.mjs");
 const { makeFoundryApi } = await import("../scripts/foundry-api.mjs");
-const { chooseEdges, edgeStrip } = await import("../scripts/encounter-maps.mjs");
+const { edgeStrip } = await import("../scripts/encounter-maps.mjs");
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const foe = { pack: "p", id: "x", name: "Goblin", level: 1, count: 1 };
@@ -361,58 +369,85 @@ describe("environment lists in multi-force (#1296)", () => {
 });
 
 describe("battle-map scene (#1296)", () => {
-  const catalogue = [{ id: "m1", label: "M1", file: "m1.webp", environments: ["forest"], axis: null }];
-  const go = async (scene, maps = catalogue) => {
+  const catalogue = [
+    { id: "m1", label: "M1", file: "m1.webp", environments: ["forest", "swamp"], axis: null },
+  ];
+  const sceneDims = { id: "tmp1", width: 2000, height: 1000, grid: { size: 64 } };
+  const rect = (edge) => edgeStrip({ edge, sceneWidth: 2000, sceneHeight: 1000, gridSize: 64 });
+  const go = async (scene, { maps = catalogue, forces = [force("f1", { share: 100 })], environments = ["forest", "swamp"], rosters } = {}) => {
     install();
+    createEncounterScene.mockResolvedValue(sceneDims);
     loadEncounterMaps.mockResolvedValue(maps);
     makeFoundryApi.mockReturnValueOnce(api).mockReturnValue(sceneApi);
-    chooseEncounterForces.mockResolvedValue({
-      difficulty: "moderate",
-      environments: ["forest"],
-      scene,
-      forces: [force("f1", { share: 100 })],
-    });
-    generateEncounterRoster.mockResolvedValue(roster());
+    mapsMock.chooseSceneMap.mockImplementation(() => ({ map: catalogue[0], environment: "swamp" }));
+    if (!maps.length) mapsMock.chooseSceneMap.mockImplementation(() => null);
+    mapsMock.chooseEdges.mockImplementation(() => ({ party: "left", enemy: "right" }));
+    chooseEncounterForces.mockResolvedValue({ difficulty: "moderate", environments, scene, forces });
+    if (rosters) rosters.forEach((r) => generateEncounterRoster.mockResolvedValueOnce(r));
+    else generateEncounterRoster.mockResolvedValue(roster());
     await generateEncounter({ scene: { id: "origin" } });
   };
+  const auto = { enabled: true, mapId: "", start: "auto" };
 
-  it("rolls with the map's Environment, spawns in the enemy strip and starts combat on the new scene", async () => {
-    await go({ enabled: true, mapId: "", start: "auto" });
-    expect(generateEncounterRoster.mock.calls[0][0].environment).toEqual(["forest"]);
-    expect(createEncounterScene).toHaveBeenCalledWith(
-      expect.objectContaining({ map: catalogue[0], originSceneId: "origin", environment: "forest" }),
+  it("single force draws from the map's Environment only, not the ticked list", async () => {
+    await go(auto);
+    expect(generateEncounterRoster.mock.calls[0][0].environment).toEqual(["swamp"]);
+    expect(mapsMock.chooseSceneMap).toHaveBeenCalledWith(
+      expect.objectContaining({ environments: ["forest", "swamp"], mapId: null }),
     );
+    expect(createEncounterScene).toHaveBeenCalledWith(
+      expect.objectContaining({ map: catalogue[0], originSceneId: "origin", environment: "swamp" }),
+    );
+  });
+  it("multi-force: first un-overridden force gets [E], others their override or the ticked list", async () => {
+    await go(auto, {
+      forces: [
+        force("f1", { share: 25, filters: { environments: ["cave"] } }),
+        force("f2", { share: 25 }),
+        force("f3", { share: 25 }),
+        force("f4", { share: 25, filters: { environments: ["desert"] } }),
+      ],
+    });
+    const envs = generateEncounterRoster.mock.calls.map((c) => c[0].environment);
+    expect(envs).toEqual([["cave"], ["swamp"], ["forest", "swamp"], ["desert"]]);
+  });
+  it("places party left and enemies right, party first, and starts combat on the new scene", async () => {
+    await go(auto);
+    expect(sceneApi.spawnPartyTokens).toHaveBeenCalledWith(
+      expect.arrayContaining([expect.objectContaining({ id: "a0" })]),
+      { area: rect("left") },
+    );
+    expect(sceneApi.spawnCreatures.mock.calls[0][1].originArea).toEqual(rect("right"));
+    expect(sceneApi.spawnPartyTokens.mock.invocationCallOrder[0]).toBeLessThan(
+      sceneApi.spawnCreatures.mock.invocationCallOrder[0],
+    );
+    expect(spawnCreatures).not.toHaveBeenCalled();
     const seed = createEncounterScene.mock.calls[0][0].encounterId;
     expect(seed).toBeTruthy();
-    const call = sceneApi.spawnCreatures.mock.calls[0][1];
-    expect(call.originArea).toBeTruthy();
-    expect(startCombatForEncounterId.mock.calls[0][0]).toBe(newScene);
+    expect(startCombatForEncounterId.mock.calls[0][0]).toBe(sceneDims);
     expect(startCombatForEncounterId.mock.calls[0][1]).toBe(seed);
     expect(stageCombatForEncounterId).not.toHaveBeenCalled();
-    expect(sceneApi.spawnPartyTokens).toHaveBeenCalledTimes(1);
-    expect(spawnCreatures).not.toHaveBeenCalled();
-  });
-  it("places party and enemies on opposite edge strips", async () => {
-    await go({ enabled: true, mapId: "", start: "auto" });
-    const call = sceneApi.spawnCreatures.mock.calls[0][1];
-    const partyArea = sceneApi.spawnPartyTokens.mock.calls[0][1].area;
-    expect(call.originArea).not.toEqual(partyArea);
-    const edgesSeen = ["top", "bottom", "left", "right"].map((edge) =>
-      edgeStrip({ edge, sceneWidth: 2000, sceneHeight: 1000, gridSize: 100 }),
-    );
-    expect(edgesSeen).toContainEqual(call.originArea);
-    expect(edgesSeen).toContainEqual(partyArea);
-    expect(chooseEdges).toBeTypeOf("function");
   });
   it("manual start stages combat instead", async () => {
     await go({ enabled: true, mapId: "", start: "manual" });
-    expect(stageCombatForEncounterId.mock.calls[0][0]).toBe(newScene);
+    expect(stageCombatForEncounterId.mock.calls[0][0]).toBe(sceneDims);
     expect(startCombatForEncounterId).not.toHaveBeenCalled();
   });
   it("warns and creates nothing when no map fits", async () => {
-    await go({ enabled: true, mapId: "", start: "auto" }, []);
+    await go(auto, { maps: [] });
     expect(ui.notifications.warn).toHaveBeenCalledWith("PF2EDC.Encounter.NoMapsAvailable");
     expect(createEncounterScene).not.toHaveBeenCalled();
     expect(generateEncounterRoster).not.toHaveBeenCalled();
+  });
+  it("creates no scene when every roster is empty", async () => {
+    await go(auto, { rosters: [roster({ foes: [] })] });
+    expect(createEncounterScene).not.toHaveBeenCalled();
+    expect(startCombatForEncounterId).not.toHaveBeenCalled();
+  });
+  it("returns from the scene and rethrows when entering it fails", async () => {
+    enterEncounterScene.mockRejectedValueOnce(new Error("boom"));
+    await expect(go(auto)).rejects.toThrow("boom");
+    expect(returnFromEncounterScene).toHaveBeenCalledTimes(1);
+    expect(returnFromEncounterScene).toHaveBeenCalledWith(sceneDims);
   });
 });

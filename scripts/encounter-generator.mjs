@@ -28,6 +28,7 @@ import {
 import {
   createEncounterScene,
   enterEncounterScene,
+  returnFromEncounterScene,
 } from "./encounter-scene.mjs";
 import { findCreatureArt, creatureArtPath } from "./creature-art.mjs";
 import {
@@ -344,10 +345,12 @@ async function generateForces({
   let spawnApi = api;
   let combatScene = scene;
   let enemyArea = null;
+  let newScene = null;
+  try {
   if (chosenMap) {
     const { map, environment } = chosenMap;
     const edges = chooseEdges({ seed: `${seed}-scene`, axis: map.axis ?? null });
-    const newScene = await createEncounterScene({
+    newScene = await createEncounterScene({
       map,
       originSceneId: scene.id,
       encounterId,
@@ -407,6 +410,11 @@ async function generateForces({
     } else {
       await startCombatForEncounterId(combatScene, encounterId, { forces: forceTable });
     }
+  }
+  } catch (err) {
+    // #1296: do not strand the party on, or leave behind, a half-built scene.
+    if (newScene) await returnFromEncounterScene(newScene);
+    throw err;
   }
 }
 
