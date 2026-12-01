@@ -35,13 +35,13 @@ describe("#754 tracker disable form removed", () => {
   );
 
   it.each(["DetectedChat", "DisableSuccessChat", "DisableFailureChat", "TriggeredChat"])(
-    "lang keeps PF2EDC.Dungeon.Trap.%s and uses only {name}/{trap}",
+    "lang keeps PF2EDC.Dungeon.Trap.%s and uses only {name}/{trap} (+ optional {description})",
     (k) => {
       const v = lang[`PF2EDC.Dungeon.Trap.${k}`];
       expect(typeof v).toBe("string");
       expect(v.length).toBeGreaterThan(0);
       const used = [...v.matchAll(/\{(\w+)\}/g)].map((m) => m[1]);
-      expect(used.sort()).toEqual(["name", "trap"]);
+      expect(used.sort().filter((u) => u !== "description")).toEqual(["name", "trap"]);
     },
   );
 });
@@ -183,6 +183,15 @@ describe("#754 attemptTrapDisableForScene outcomes and authorization", () => {
     }).then((out) => ({ out, triggerTrap, rollTrapDisableAttempt }));
   };
 
+  it("#820: critical failure announcement carries the hazard's own description", async () => {
+    hazardActor.system = { details: { description: "A rusted iron door." } };
+    await go({ disabled: false, outcome: "criticalFailure" });
+    expect(announce).toHaveBeenCalledWith(
+      "PF2EDC.Dungeon.Trap.TriggeredChat",
+      expect.objectContaining({ description: " \u2014 A rusted iron door." }),
+    );
+  });
+
   it("critical failure triggers once on the attempter's token, marks both spent, announces once", async () => {
     const { triggerTrap } = await go({ disabled: false, outcome: "criticalFailure" });
     expect(triggerTrap).toHaveBeenCalledOnce();
@@ -197,6 +206,7 @@ describe("#754 attemptTrapDisableForScene outcomes and authorization", () => {
     expect(announce).toHaveBeenCalledWith("PF2EDC.Dungeon.Trap.TriggeredChat", {
       name: "Amiri",
       trap: "Spiked Pit",
+      description: "",
     });
   });
 

@@ -45,7 +45,7 @@
 **Interfaces:**
 - Produces: a new internal helper (not exported unless an existing test file needs direct access) formatting a hazard actor's own optional description clause — `descriptionClause(hazardActor): string` (`" — {text}"` or `""`).
 
-- [ ] **Step 1: Check which existing tests cover these three call sites**
+- [x] **Step 1: Check which existing tests cover these three call sites**
 
 ```bash
 grep -rln "TriggeredChat\|DetectedChat" tests/
@@ -53,7 +53,7 @@ grep -rln "TriggeredChat\|DetectedChat" tests/
 
 Read each matching file's own existing assertions on the `announce`/`whisperGM` mock calls before writing new ones, so the new `description` field is added consistently with how each file already asserts on the data object.
 
-- [ ] **Step 2: Write the failing tests**
+- [x] **Step 2: Write the failing tests**
 
 Add to the relevant existing test file(s) found in Step 1 (follow each file's own existing mock/fixture conventions rather than inventing new ones):
 
@@ -95,12 +95,12 @@ it("#820: DetectionRollGM is unaffected (no description field added)", async () 
 
 Add a parallel pair of tests (customized description present / absent) for `attemptTrapDisableForScene`'s own critical-failure `TriggeredChat` announcement in whichever file covers it (likely `tests/trap-disable-ui.test.mjs`, per Step 1's own grep).
 
-- [ ] **Step 3: Run the tests to verify they fail**
+- [x] **Step 3: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/trap-token-move.test.mjs tests/trap-disable-ui.test.mjs`
 Expected: FAIL — no `description` field is passed to any of these `announce`/`whisperGM` calls today.
 
-- [ ] **Step 4: Implement the helper and wire it into the three call sites**
+- [x] **Step 4: Implement the helper and wire it into the three call sites**
 
 Add near the top of `scripts/trap-combat.mjs`, alongside `announceTrap`/`whisperGMChat` (confirmed current, lines 196-206):
 
@@ -176,7 +176,7 @@ to:
 
 `whisperGM("PF2EDC.Dungeon.Trap.DetectionRollGM", {...})` (lines 593-599) is left completely untouched.
 
-- [ ] **Step 5: Update the i18n templates**
+- [x] **Step 5: Update the i18n templates**
 
 In `lang/en.json`, change (confirmed current, lines 164/176):
 
@@ -194,17 +194,17 @@ to:
   "PF2EDC.Dungeon.Trap.TriggeredChat": "{name} sets off a trap: {trap}!{description}",
 ```
 
-- [ ] **Step 6: Run the tests to verify they pass**
+- [x] **Step 6: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/trap-token-move.test.mjs tests/trap-disable-ui.test.mjs`
 Expected: PASS.
 
-- [ ] **Step 7: Run the full test suite**
+- [x] **Step 7: Run the full test suite**
 
 Run: `npx vitest run`
 Expected: PASS — in particular every other existing trap-combat test (strike-path, basic-save-path from #839's own recent merge) stays green, since this change only adds one new field to three existing calls.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add scripts/trap-combat.mjs lang/en.json tests/trap-token-move.test.mjs tests/trap-disable-ui.test.mjs
@@ -217,19 +217,19 @@ Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>"
 
 ### Task 2: Live verification
 
-- [ ] **Step 1: Verify a room trap**
+- [x] **Step 1: Verify a room trap**
 
 Customize a room trap's own description via the external-agent flow (or set it directly for the test), trigger it, confirm the chat message now includes the description and the room tracker panel still shows it too (unaffected).
 
-- [ ] **Step 2: Verify a corridor trap**
+- [x] **Step 2: Verify a corridor trap**
 
 Place a corridor trap (#779's own mechanism), customize its description the same way, trigger and detect it, confirm the chat messages now show the description — the real, previously-missing case this plan fixes.
 
-- [ ] **Step 3: Verify the empty-description case**
+- [x] **Step 3: Verify the empty-description case**
 
 Trigger an uncustomized trap with no description set and confirm the chat message reads identically to before this change (no trailing dash or empty-clause artifact).
 
-- [ ] **Step 4: Report findings on the issue**
+- [x] **Step 4: Report findings on the issue**
 
 ---
 
@@ -238,7 +238,7 @@ Trigger an uncustomized trap with no description set and confirm the chat messag
 **Files:**
 - Modify: `module.json`
 
-- [ ] **Step 1: Re-check the current version and bump**
+- [x] **Step 1: Re-check the current version and bump**
 
 ```bash
 git fetch origin main -q && git log origin/main -1 --oneline && grep version module.json
@@ -246,7 +246,7 @@ git fetch origin main -q && git log origin/main -1 --oneline && grep version mod
 
 Apply a **patch** bump (a small, additive chat-message change), using whatever the fetch above shows as current.
 
-- [ ] **Step 2: Commit**
+- [x] **Step 2: Commit**
 
 ```bash
 git add module.json
