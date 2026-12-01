@@ -41,7 +41,7 @@
 - Modify: `docs/superpowers/plans/2026-10-09-ai-npc-terrain-aware-movement.md` (Task 3's `MODE_RULES`/`buildCellCost`, Task 4's `TerrainRegionBehaviorType`)
 - Test: that plan's own `terrain-modes`/`terrain-region-behavior` test files
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("TerrainRegionBehaviorType schema extensions (#984)", () => {
@@ -71,19 +71,19 @@ describe("buildCellCost with appliesToModes/excludeSourceTokenId (#984)", () => 
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run -t "TerrainRegionBehaviorType schema extensions"` and `-t "buildCellCost with appliesToModes"`
 Expected: FAIL (fields/behavior don't exist yet)
 
-- [ ] **Step 3: Implement.** Add to `TerrainRegionBehaviorType.defineSchema()`: `"uneven"` to `TERRAIN_KINDS`; `balanceDC` (`NumberField`, nullable, meaningful only with `kind: "uneven"`); `appliesToModes` (`ArrayField` of `StringField`, nullable, empty/null meaning "all modes"); `excludeSourceTokenId` (`StringField`, nullable). In `buildCellCost`, before applying a kind's difficulty/passability, skip the behavior entirely when `appliesToModes` is set and doesn't include the current `mode`, or when `excludeSourceTokenId` equals the mover's own token id. `uneven` contributes the same cost-doubling `buildCellCost` already uses for PF2e/native difficult terrain (never a passability block — a Balance failure doesn't stop movement outright per the real rule, it costs the action instead, handled by Task 2's executor, not the cost function).
+- [x] **Step 3: Implement.** Add to `TerrainRegionBehaviorType.defineSchema()`: `"uneven"` to `TERRAIN_KINDS`; `balanceDC` (`NumberField`, nullable, meaningful only with `kind: "uneven"`); `appliesToModes` (`ArrayField` of `StringField`, nullable, empty/null meaning "all modes"); `excludeSourceTokenId` (`StringField`, nullable). In `buildCellCost`, before applying a kind's difficulty/passability, skip the behavior entirely when `appliesToModes` is set and doesn't include the current `mode`, or when `excludeSourceTokenId` equals the mover's own token id. `uneven` contributes the same cost-doubling `buildCellCost` already uses for PF2e/native difficult terrain (never a passability block — a Balance failure doesn't stop movement outright per the real rule, it costs the action instead, handled by Task 2's executor, not the cost function).
 
-- [ ] **Step 4: Run the tests to verify they pass, then the full `terrain`/`terrain-modes` suites**
+- [x] **Step 4: Run the tests to verify they pass, then the full `terrain`/`terrain-modes` suites**
 
 Run: `npx vitest run -t "TerrainRegionBehaviorType"` and `npx vitest run -t "buildCellCost"`
 Expected: PASS, including #973's own existing fixtures unchanged.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add docs/superpowers/plans/2026-10-09-ai-npc-terrain-aware-movement.md
@@ -98,7 +98,7 @@ git commit -m "docs(#984): amend #973's plan -- uneven kind, appliesToModes, exc
 - Modify: `docs/superpowers/plans/2026-10-09-ai-npc-terrain-aware-movement.md` (Task 5's segment-execution loop)
 - Test: that plan's own `terrain-elevation`-equivalent test file (or a sibling, `terrain-balance.test.mjs`)
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("Balance-check execution on uneven terrain (#984, Investigation finding 2)", () => {
@@ -110,19 +110,19 @@ describe("Balance-check execution on uneven terrain (#984, Investigation finding
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run -t "Balance-check execution"`
 Expected: FAIL (not implemented yet)
 
-- [ ] **Step 3: Implement**, extending the same per-step segment-execution loop Task 5 already patches for Fly elevation and the trap-trigger gate: before committing a step onto a cell whose `terrainAt(...).kinds.has("uneven")`, apply Off-Guard (if not already present) via `actor.increaseCondition("off-guard")`, roll an Acrobatics Balance check against the cell's `balanceDC` through the actor's own real skill-check call (the same confirmed-live pattern #934's `selfHeal`/other executors already use for a system skill roll), and branch per the real Balance table from Investigation finding 2. Off-Guard is removed when the mover leaves every uneven cell it currently occupies (checked at the end of the full move), not tied to this one check's outcome.
+- [x] **Step 3: Implement**, extending the same per-step segment-execution loop Task 5 already patches for Fly elevation and the trap-trigger gate: before committing a step onto a cell whose `terrainAt(...).kinds.has("uneven")`, apply Off-Guard (if not already present) via `actor.increaseCondition("off-guard")`, roll an Acrobatics Balance check against the cell's `balanceDC` through the actor's own real skill-check call (the same confirmed-live pattern #934's `selfHeal`/other executors already use for a system skill roll), and branch per the real Balance table from Investigation finding 2. Off-Guard is removed when the mover leaves every uneven cell it currently occupies (checked at the end of the full move), not tied to this one check's outcome.
 
-- [ ] **Step 4: Run the tests to verify they pass, then the full terrain-aware-movement suite**
+- [x] **Step 4: Run the tests to verify they pass, then the full terrain-aware-movement suite**
 
 Run: `npx vitest run -t "Balance-check execution"` and the full terrain-movement plan's test files.
 Expected: PASS, no regressions in the Fly elevation / trap-trigger tests.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add docs/superpowers/plans/2026-10-09-ai-npc-terrain-aware-movement.md

@@ -427,6 +427,57 @@ git commit -m "feat(#973): register the module's kind-only Terrain Region behavi
 
 ---
 
+### Task 4a: Terrain behavior extensions for prose zones (#984 amendment)
+
+Added by #984's plan (`2026-10-09-ai-npc-prose-abilities.md`, Task 1). Extends Task 3's `buildCellCost` and Task 4's `TerrainRegionBehaviorType` so temporary prose-ability zones (Belly Grease, Conjure Storm) can be expressed. Existing kinds are unchanged.
+
+**Files:**
+- Modify: `scripts/terrain-modes.mjs` (Task 3's `buildCellCost`), `scripts/module.mjs` (Task 4's `TerrainRegionBehaviorType`)
+- Test: `tests/terrain-modes.test.mjs`, `tests/terrain-region-behavior.test.mjs`
+
+- [ ] **Step 1: Write the failing tests**
+
+```js
+describe("TerrainRegionBehaviorType schema extensions (#984)", () => {
+  it("adds uneven to the kind vocabulary plus balanceDC, appliesToModes, excludeSourceTokenId fields", () => {
+    const schema = TerrainRegionBehaviorType.defineSchema();
+    expect(Object.keys(schema).sort()).toEqual(["appliesToModes", "balanceDC", "excludeSourceTokenId", "kind"].sort());
+    expect(schema.kind.choices).toContain("uneven");
+  });
+});
+
+describe("buildCellCost with appliesToModes/excludeSourceTokenId (#984)", () => {
+  it("a fly/swim-only difficult zone costs a walker nothing", () => {
+    const terrain = ctx({ "0,0": { kinds: ["water"], appliesToModes: ["fly", "swim"] } });
+    expect(buildCellCost(terrain, "land", {}, 0)({ x: 0, y: 0 })).toBe(1);
+  });
+  it("the same zone costs a flyer double; only the exact source is excluded (Review Focus)", () => {
+    const terrain = ctx({ "0,0": { kinds: ["water"], appliesToModes: ["fly"], excludeSourceTokenId: "dragonA" } });
+    expect(buildCellCost(terrain, "fly", { tokenId: "dragonB" }, 10)({ x: 0, y: 0 })).toBe(2);
+    expect(buildCellCost(terrain, "fly", { tokenId: "dragonA" }, 10)({ x: 0, y: 0 })).toBe(1);
+  });
+  it("an uneven cell costs a mover double (the real Balance Success outcome), never Infinity", () => {
+    const terrain = ctx({ "0,0": { kinds: ["uneven"], balanceDC: 18 } });
+    expect(buildCellCost(terrain, "land", {}, 0)({ x: 0, y: 0 })).toBe(2);
+  });
+});
+```
+
+- [ ] **Step 2: Run the tests to verify they fail**
+
+Run: `npx vitest run -t "TerrainRegionBehaviorType schema extensions"` and `-t "buildCellCost with appliesToModes"`
+Expected: FAIL
+
+- [ ] **Step 3: Implement.** Add `"uneven"` to `TERRAIN_KINDS`; add `balanceDC` (`NumberField`, nullable, meaningful only with `kind: "uneven"`), `appliesToModes` (`ArrayField` of `StringField`, nullable; empty/null = all modes), `excludeSourceTokenId` (`StringField`, nullable). In `buildCellCost`, skip a behavior entirely when `appliesToModes` is set and omits the current `mode`, or when `excludeSourceTokenId` equals the mover's own token id. `uneven` contributes the same cost doubling as difficult terrain (never a passability block); the Balance check itself is Task 5a's.
+
+  Note: Foundry's native `modifyMovementCost` behavior (Investigation finding 1) already expresses per-mode difficulty; `appliesToModes` exists here because `excludeSourceTokenId` has no native equivalent and the two must live on one behavior.
+
+- [ ] **Step 4: Run the tests to verify they pass**, then the full terrain suites.
+
+- [ ] **Step 5: Commit**
+
+---
+
 ### Task 5: Elevation for Fly, and the trap-trigger interaction
 
 **Files:**
@@ -492,6 +543,36 @@ Expected: PASS (no regressions in the existing trap-trigger tests)
 git add scripts/dungeon-combat.mjs scripts/trap-combat.mjs tests/terrain-elevation.test.mjs
 git commit -m "feat(#973): Fly elevation set/reset, gating the walk-over trap handler"
 ```
+
+---
+
+### Task 5a: Balance-check execution on uneven terrain (#984 amendment)
+
+Added by #984's plan (Task 2). Extends Task 5's per-step segment-execution loop. The real PF2e Balance action (`actions/skill/balance.json`): the creature is Off-Guard for as long as it is on the narrow surface or uneven ground; critical success moves up to Speed; success moves up to Speed but the uneven ground is difficult terrain (already priced by `buildCellCost`); failure leaves it stationary or falls (turn ends if it falls); critical failure falls and its turn ends.
+
+**Files:**
+- Modify: `scripts/dungeon-combat.mjs` (segment-execution loop)
+- Test: `tests/terrain-balance.test.mjs`
+
+- [ ] **Step 1: Write the failing tests**
+
+```js
+describe("Balance-check execution on uneven terrain (#984)", () => {
+  it("applies Off-Guard for as long as the mover occupies an uneven cell, regardless of outcome (Review Focus)", async () => {});
+  it("critical success: full cost, no further consequence", async () => {});
+  it("success: already double-cost via buildCellCost, no additional consequence", async () => {});
+  it("failure: the step is not taken and the rest of the path is abandoned", async () => {});
+  it("critical failure: falls prone and the remaining movement ends", async () => {});
+});
+```
+
+- [ ] **Step 2: Run the tests to verify they fail**
+
+- [ ] **Step 3: Implement.** Before committing a step onto a cell whose `terrainAt(...).kinds.has("uneven")`, apply Off-Guard (if absent) via `actor.increaseCondition("off-guard")`, roll Acrobatics against the cell's `balanceDC`, and branch on the outcome per the real table above. Off-Guard is removed when the mover leaves every uneven cell it occupies (checked at the end of the full move).
+
+- [ ] **Step 4: Run the tests to verify they pass**
+
+- [ ] **Step 5: Commit**
 
 ---
 
