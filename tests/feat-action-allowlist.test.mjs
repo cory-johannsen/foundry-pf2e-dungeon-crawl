@@ -60,6 +60,7 @@ const GROUP_FIXTURES = {
   kineticist: "kineticist-feat-audit.json",
   caster: "caster-feat-audit.json",
   ancestrySkill: "ancestry-skill-feat-audit.json",
+  magusGunslinger: "magus-gunslinger-feat-audit.json", // #997
 };
 
 describe("FEAT_ALLOWLIST (#999)", () => {

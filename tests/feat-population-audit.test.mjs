@@ -7,6 +7,7 @@ const FIXTURES = {
   kineticist: load("kineticist-feat-audit.json"),
   caster: load("caster-feat-audit.json"),
   "ancestry-skill": load("ancestry-skill-feat-audit.json"),
+  "magus-gunslinger": load("magus-gunslinger-feat-audit.json"), // #997
 };
 
 const base = { type: "feat", slug: "x", name: "X", actionType: "action", actions: 1, traits: [], frequency: null, selfEffect: null };
@@ -32,7 +33,7 @@ describe("generalized feat-population audit (#999)", () => {
     expect(inPopulation(e(["skill"]), "ancestry-skill")).toBe(true);
     expect(inPopulation(e(["ancestry", "fighter"]), "ancestry-skill")).toBe(false);
     expect(inPopulation(e(["archetype", "skill"]), "ancestry-skill")).toBe(false);
-    expect(Object.keys(GROUPS)).toEqual(["archetype-mythic", "kineticist", "caster", "ancestry-skill"]);
+    expect(Object.keys(GROUPS)).toEqual(["magus-gunslinger", "archetype-mythic", "kineticist", "caster", "ancestry-skill"]);
   });
 
   it("classifies a no-roll, no-effect disclosure feat as noMechanicalOutcome, not partial/unsupported (Review Focus)", () => {

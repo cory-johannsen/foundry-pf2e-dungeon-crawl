@@ -24,6 +24,9 @@ export const FEAT_ALLOWLIST = {
   kineticist: new Set([]),
   caster: new Set([]),
   ancestrySkill: new Set([]),
+  // #997: magus and gunslinger feats. Empty: all 88 audited feats fail the shapes
+  // (Spellstrike/firearm state is not modeled; follow-up machinery is a new ticket).
+  magusGunslinger: new Set([]),
 };
 
 /** True when a slug is in any FEAT_ALLOWLIST group. */

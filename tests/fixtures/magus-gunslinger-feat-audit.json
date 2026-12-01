@@ -1,0 +1,1493 @@
+{
+ "source": "pf2e system compendia (feats, actions): action/free-action feats in the \"magus-gunslinger\" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)",
+ "group": "magus-gunslinger",
+ "counts": {
+  "partial": 48,
+  "unsupported": 36,
+  "noMechanicalOutcome": 4
+ },
+ "entries": [
+  {
+   "name": "Blast Lock",
+   "slug": "blast-lock",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "attack",
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding a loaded firearm.</p>\n<hr />\n<p>Sometimes taking the shortest distance between two points involves removing an obstacle or two. You shoot your firearm at a lock within 10 feet. Make an attack roll against the DC required to @UUID[Compendium.pf2e.actionspf2e.Item.2EE4aF4SZpYf0R6H]{Pick the Lock}</p>\n<hr />\n<p><strong>Critical Success</strong> You open the lock, or you achieve two successes toward opening a complex lock.</p>\n<p><strong>Success</strong> You open the lock, or you achieve one success toward opening a complex lock.</p>\n<p><strong>Failure</strong> You fail to open the lock, and your shot makes it harder to open. Future attempts to Pick the Lock or Blast the Lock take a -2 circumstance penalty.</p>\n<p><strong>Critical Failure</strong> You fail to open the lock, and your shot makes it much harder to open. Future attempts to Pick the Lock or Blast the Lock take a -4 circumstance penalty.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Blood in the Air",
+   "slug": "blood-in-the-air",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "concentrate",
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> An enemy you've damaged with a ranged weapon during the last minute is @UUID[Compendium.pf2e.conditionitems.Item.DmAIPqOBomZ7H95W]{Concealed} or @UUID[Compendium.pf2e.conditionitems.Item.iU0fEDdBp3rXpTMC]{Hidden} from you.</p><hr /><p>Once you've locked on to a target, little can obscure your aim. Make a ranged weapon Strike against the required target. This Strike ignores the target's concealed condition and reduces the flat check for the hidden condition from 11 to 5.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Bullet and a Broadside",
+   "slug": "bullet-and-a-broadside",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><span class=\"action-glyph\">1</span> or <span class=\"action-glyph\">2</span></p>\n<p><strong>Requirements</strong> You're wielding a firearm or crossbow and are adjacent to a siege weapon.</p><hr /><p>You're familiar with ranged weapons of all sizes, and can efficiently move to use them in tandem. If you spent one action, you Launch the siege weapon and Strike with your firearm or crossbow in any order, using the same multiple attack penalty for both attacks. If you spent two actions, you Load the siege engine and Interact to reload your firearm or crossbow in any order, and don't need a free hand to do so.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Bullet Split",
+   "slug": "bullet-split",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "flourish",
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding a firearm or crossbow in one hand and a slashing (or versatile S) melee weapon in the other.</p><hr /><p>You carefully align your weapon with the edge of your blade, splitting the projectile in two as you fire to attack two different targets. Make two Strikes, one each against two separate targets. The targets must be adjacent to each other and within your weapon's maximum range. Each of these attacks takes a –2 penalty to the attack roll, but the two count as only one attack when calculating your multiple attack penalty.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Cascading Ray",
+   "slug": "cascading-ray",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "attack",
+    "magus"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> Your last action was a successful Spellstrike, and the spell you cast dealt energy damage (acid, cold, electricity, fire, force, sonic, vitality, or void).</p><hr /><p>Magical energy spills out to extend beyond the creature you struck. The flowing energy forms a ray with a range of 120 feet originating from the creature you damaged. You can't target any of the creatures you damaged with your Spellstrike with the ray. Make a spell attack against the new target's AC, at the same multiple attack penalty as the Strike. On a hit, the target of the ray takes 1d4 damage per spell rank of the spell you used for Spellstrike, or 1d8 damage per rank if you cast the spell from a spell slot. The ray uses the same damage type as the spell dealt (choose one if it dealt more than one type of damage). This ray has the attack trait, the tradition trait of the original spell, and the trait matching the damage type.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Cauterize",
+   "slug": "cauterize",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "flourish",
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding a loaded firearm and you or an adjacent ally are taking persistent bleed damage.</p>\n<hr />\n<p>You use the smoking barrel of your firearm to sear shut a bleeding wound. Make a Strike with your firearm. You then press the heated barrel to the wounds of you or an ally within reach that is taking persistent bleed damage, giving an immediate flat check to end the bleed with the lower DC for particularly effective assistance.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Clear a Path",
+   "slug": "clear-a-path",
+   "pack": "pf2e.actionspf2e",
+   "type": "action",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding a two-handed firearm or two-handed crossbow.</p><hr /><p>You push outward with your weapon to clear some space before quickly reloading a fresh round. You make an Athletics check to @UUID[Compendium.pf2e.actionspf2e.Item.7blmbDrQFNfdT731]{Shove} an opponent within your reach using your weapon, then Interact to reload. For this Shove, you don't need a free hand, and you add the weapon's item bonus on attack rolls (if any) to the Athletics check. If your last action or activity this round included a ranged Strike with the weapon, use the same multiple attack penalty as the last Strike you attempted with the weapon for the Shove; the Shove still counts toward your multiple attack penalty on further attacks.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Finish The Job",
+   "slug": "finish-the-job",
+   "pack": "pf2e.actionspf2e",
+   "type": "action",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> On your last action, you failed (but didn't critically fail) a Strike with a firearm or crossbow you're holding in one hand, and your other hand is either wielding a melee weapon or empty.</p>\n<hr />\n<p>Your last attack failed, but it set you up for another. Make a Strike with your other hand, using a one-handed melee weapon or unarmed attack. This Strike uses the same multiple attack penalty as the Strike that failed on the last action. Afterward, increase your multiple attack penalty normally.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Ostentatious Reload",
+   "slug": "ostentatious-reload",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding two one-handed firearms.</p>\n<hr />\n<p>Every good Firebrand knows that style can be as important as substance—so long as you don't screw up the delivery. Make a @Check[performance|dc:@self.level|adjustment:-2] check against an easy DC for your level as you spin your guns around and juggle ammunition to reload them.</p>\n<hr />\n<p><strong>Critical Success</strong> You Interact to reload up to two firearms you are currently wielding.</p>\n<p><strong>Success</strong> You Interact to reload a single firearm you are currently wielding.</p>\n<p><strong>Failure</strong> You drop one of the required firearms and a round of ammunition on the ground in your space.</p>\n<p><strong>Critical Failure</strong> You drop both firearms and two rounds on the ground in your space.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Pistol Twirl",
+   "slug": "pistol-twirl",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding a loaded one-handed ranged weapon.</p>\n<hr />\n<p>Your quick gestures and flair for performance distract your opponent, leaving it vulnerable to your follow-up attacks. You @UUID[Compendium.pf2e.actionspf2e.Item.QNAVeNKtHA0EUw4X]{Feint} against an opponent within the required weapon's first range increment, rather than an opponent within melee reach. If you succeed, the foe is @UUID[Compendium.pf2e.conditionitems.Item.AJh5ex99aV6VTggg]{Off-Guard} against your melee and ranged attacks, rather than only your melee attacks. On a critical failure, you're off-guard against the target's melee and ranged attacks, rather than only its melee attacks.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Reloading Strike",
+   "slug": "reloading-strike",
+   "pack": "pf2e.actionspf2e",
+   "type": "action",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding a firearm or crossbow in one hand, and your other hand either wields a one-handed melee weapon or is empty.</p><hr /><p>You make a melee attack and reload in one fluid movement. Strike an opponent within reach with your one-handed melee weapon (or, if your other hand is empty, with an unarmed attack), and then Interact to reload. You don't need a free hand to reload in this way and this reload does not trigger reactions.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Risky Reload",
+   "slug": "risky-reload",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "flourish",
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding a firearm.</p>\n<hr />\n<p>You've practiced a technique for rapidly reloading your firearm, but attempting to use this technique is a dangerous gamble with your firearm's functionality. Interact to reload a firearm, then make a Strike with that firearm. If the Strike fails, the firearm misfires.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Seize an Advantage",
+   "slug": "seize-an-advantage",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "gunslinger",
+    "press"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> Your last action this turn was to attempt a @UUID[Compendium.pf2e.feats-srd.Item.5eNKs6738aykAhK2]{Dirty Trick} against a foe.</p><hr /><p>You take any momentary advantage you can when fighting dirty. You make a ranged Strike or Interact to Reload; doing so does not trigger any reactions from the required foe. If you succeeded or critically succeeded on your Dirty Trick, making ranged attacks and Interacting to Reload do not trigger reactions from that foe for as long as they remain @UUID[Compendium.pf2e.conditionitems.Item.i3OJZU2nk64Df3xm]{Clumsy} because of your Dirty Trick.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Shattering Shot",
+   "slug": "shattering-shot",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding a loaded firearm or loaded crossbow and are wearing or holding an alchemical bomb.</p><hr /><p>You fling a bomb into the air and then shoot it with your gun before it falls, raining destruction down over a wide area. If necessary, you Interact to draw the bomb and regrip your weapon. You throw your bomb to the corner of a square within your firearm's first range increment and shoot it with your firearm. All creatures in a @Template[type:burst|distance:15] of the bomb take the bomb's normal damage with a @Check[reflex|against:gunslinger|basic|options:area-effect] save against your class DC. They don't take any splash or persistent damage the bomb would deal normally.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Stab and Blast",
+   "slug": "stab-and-blast",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "flourish",
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding a firearm with an attached bayonet or reinforced stock, a fire lance, or a combination weapon.</p><hr /><p>You slice or smash your opponent with the melee portion of your weapon before pulling the trigger at point-blank range. Make a melee Strike with the required weapon. If the Strike is successful, you can immediately make a ranged Strike against the same target with a +2 circumstance bonus to the attack roll. This counts as two attacks toward your multiple attack penalty, but you don't apply the multiple attack penalty until after making both attacks.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Surface Tension",
+   "slug": "surface-tension",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "magus",
+    "water"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding a broken weapon.</p><hr /><p>You encase the pieces of your broken weapon together with water you pull from the surrounding environment. The weapon's broken condition is temporarily suppressed, and the weapon deals an additional amount of bludgeoning damage equal to twice the number of weapon damage dice; this damage can't be changed to any other type. The weapon also gains the deadly d8 trait; if the weapon already had the deadly trait, the damage die increases by one step or to d8, whichever is higher. The first time you use this weapon to Spellstrike or get a critical success on an attack with it, the weapon is completely destroyed.</p>\n<p>If the weapon has a Hardness greater than your level, or if it's an artifact, cursed item, or other item that's difficult to break or destroy, it is not destroyed, and this ability only lasts until the end of your turn.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Touch and Go",
+   "slug": "touch-and-go",
+   "pack": "pf2e.actionspf2e",
+   "type": "action",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding a combination weapon.</p>\n<hr />\n<p>Your body's shadows mask your hands' steel. You can Step toward an enemy, you can Interact to change your weapon between melee or ranged modes, and you then Interact to reload.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Triggerbrand Salvo",
+   "slug": "triggerbrand-salvo",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "flourish",
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding a combination weapon.</p>\n<hr />\n<p>You slice, stab, or batter your opponent with the melee portion of your combination weapon before pulling the trigger at point-blank range. Make a melee Strike with your combination weapon. If the Strike is successful, you can immediately make a ranged Strike against the same target with that combination weapon, and you get a +2 circumstance bonus to the attack roll. This counts as two attacks toward your multiple attack penalty, but you don't apply the multiple attack penalty until after making both attacks.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Two-Weapon Fusillade",
+   "slug": "two-weapon-fusillade",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "flourish",
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding two weapons, each in a different hand. At least one of these weapons must be a loaded firearm or loaded crossbow.</p>\n<hr />\n<p>You attack with both your weapons in a furious barrage. Strike twice, once with each weapon.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Warning Shot",
+   "slug": "warning-shot",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding a loaded firearm.</p><hr /><p>Who needs words when the roar of a gun is so much more succinct? You attempt to @UUID[Compendium.pf2e.actionspf2e.Item.2u915NdUyQan6uKF]{Demoralize} a foe by firing your weapon into the air, using the firearm's maximum range rather than the usual range of 30 feet. This check doesn't take the –4 circumstance penalty if the target doesn't share a language with you.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Alchemical Shot",
+   "slug": "alchemical-shot",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You have an alchemical bomb worn or in one hand, and are wielding a firearm or crossbow.</p><hr /><p>You've practiced a technique for mixing alchemical bombs with your loaded shot. You Interact to retrieve the bomb (if it's not already in your hand) and pour its contents onto your ammunition, consuming the bomb, then resume your grip on the required weapon. Next, Strike with your firearm. The Strike deals damage of the same type as the bomb (for instance, fire damage for alchemist's fire), and it deals an additional 1d6 persistent damage of the same type as the bomb. If the Strike is a failure, you take 1d6 damage of the same type as the bomb you used, and the firearm misfires.</p>\n<p>The persistent damage increases to 2d6 if the bomb is 11th level or higher, or 3d6 if it's 17th level or higher.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Blast Tackle",
+   "slug": "blast-tackle",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding a two-handed crossbow or a firearm that has the kickback or scatter trait.</p><hr /><p>You throw yourself at an enemy, bracing your weapon against it and pulling it close before releasing a destructive shot. Attempt to @UUID[Compendium.pf2e.actionspf2e.Item.PMbdMWc2QroouFGD]{Grapple}; if you're wielding your weapon in both hands, you Release one hand to do so. If your Grapple succeeds, you can immediately Strike the target of the Grapple with the required weapon, even if it's a two-handed weapon you're holding in one hand. This Strike deals an additional 3d6 precision damage.</p>\n<p>As long the creature remains @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed} or @UUID[Compendium.pf2e.conditionitems.Item.VcDeM8A5oI6VqhbM]{Restrained}, you can use just one hand to reload the weapon and Strike that creature with it.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Devastating Spellstrike",
+   "slug": "devastating-spellstrike",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "magus"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> Your Spellstrike is charged.</p><hr /><p>Your Spellstrike sweeps are so wide and devastating, they smash into nearby foes. Make a Spellstrike with a spell that can deal damage. Enemies in a @Template[type:emanation|distance:5] around the target (not including the target) take 2 damage of the same damage type your spell could deal. This damage increases to 3 at 9th level, 4 at 14th level, and 5 at 19th level.</p>\n<p>If you're in the Arcane Cascade stance, the emanation's damage gains a status bonus to damage equal to the extra damage from your Arcane Cascade.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Distracting Spellstrike",
+   "slug": "distracting-spellstrike",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "magus"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You have a hand free, and your Spellstrike is charged.</p><hr /><p>You weave distracting magic with one hand to enhance the efficacy of your Spellstrike. Make a Spellstrike and [[/act feint traits=arcane,visual]] against the target of your Strike. Execute your Feint immediately before making the Strike, but after choosing your target. The Feint gains the arcane and visual traits, and it always has the basic effects of a Feint, rather than applying any adjustments or alternate effects from other feats or abilities.</p>\n<p>If you're in the Arcane Cascade stance, you gain a status bonus to your Deception check equal to your extra damage from Arcane Cascade (typically 1, increasing to 2 if you have weapon specialization and 3 if you have greater weapon specialization).</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Drifter's Juke",
+   "slug": "drifters-juke",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "flourish",
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding a firearm or crossbow in one hand, and your other hand is either wielding a melee weapon or is empty.</p>\n<hr />\n<p>You move in and out of range to complement your attacks. You Step, make a Strike, Step, and make another Strike. One Strike must be a ranged Strike using your firearm or crossbow, and the other must be a melee Strike using your melee weapon or unarmed attack. You can choose not to take one or both Steps.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Grim Swagger",
+   "slug": "grim-swagger",
+   "pack": "pf2e.actionspf2e",
+   "type": "action",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "auditory",
+    "emotion",
+    "fear",
+    "gunslinger",
+    "linguistic",
+    "mental"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You have a one-handed firearm or one-handed crossbow visibly worn or wielded.</p><hr /><p>You attempt to clear the room by promising a grim fate to anyone who doesn't do what you say, and quickly. Attempt a @Check[deception] or @Check[intimidation] check against the Will DCs of each creature within 30 feet, except for your allies. Regardless of whether you succeed or fail, each subject is temporarily immune to your Grim Swagger for 10 minutes.</p>\n<p>For example, if you attempt a Deception check, you lie and boast about your prowess or the large group of friends on their way to back you up. If you attempt an Intimidation check, you promise everyone in the room that you're going to be the last thing they see.</p><hr /><p><strong>Critical Success</strong> The creature becomes @UUID[Compendium.pf2e.conditionitems.Item.TBSHQspnbcqxsmjL]{Frightened 3}. If it's lower level than you, it's also @UUID[Compendium.pf2e.conditionitems.Item.sDPxOjQ9kx2RZE8D]{Fleeing} for 1 round.</p>\n<p><strong>Success</strong> The creature becomes @UUID[Compendium.pf2e.conditionitems.Item.TBSHQspnbcqxsmjL]{Frightened 2}.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Headshot",
+   "slug": "headshot",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "concentrate",
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding a loaded firearm or crossbow.</p><hr /><p>You attempt to finish your target with a final, well-placed shot. Make a crossbow or firearm Strike. If you've damaged the target within the last minute with the same weapon and you get a critical success on your attack roll, the target must succeed at a @Check[fortitude|against:gunslinger|traits:death,incapacitation] save against your class DC or die; this is a death and incapacitation effect. A creature that survives is temporarily immune for 1 day. Creatures with no head (such as dullahans or oozes) are immune to this ability, and creatures with redundant heads (such as ettins) might survive the destruction of a head.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Meteoric Spellstrike",
+   "slug": "meteoric-spellstrike",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "arcane",
+    "magus"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding a ranged or thrown weapon, or have a ranged unarmed attack.</p><hr /><p>A trail of energy flows from your target back to you. Make a Spellstrike with a ranged weapon or ranged unarmed attack against a target within the ranged weapon or unarmed attack's first range increment. The spell you cast for the Spellstrike can't be a cantrip or focus spell. Each creature in a line between you and the target, excluding you and the target, takes damage equal to double the spell's rank. Determine the damage type as described in Arcane Cascade.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Overwhelming Spellstrike",
+   "slug": "overwhelming-spellstrike",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "magus"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> Your Spellstrike is charged.</p><hr /><p>You pierce through your foe's resistance. Make a Spellstrike. The spell you cast as part of the Spellstrike ignores an amount of the target's resistance to acid, cold, electricity, fire, or sonic damage equal to your level. This applies to all damage the spell deals, including @UUID[Compendium.pf2e.conditionitems.Item.lDVqvLKA6eF3Df60]{Persistent Damage} and damage caused by an ongoing effect of the spell. A creature's immunities are unaffected.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Paired Shots",
+   "slug": "paired-shots",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding two weapons, each of which can be either a loaded one-handed firearm or loaded one-handed crossbow.</p>\n<hr />\n<p>Your shots hit simultaneously. Make two Strikes, one with each of your two ranged weapons, each using your current multiple attack penalty. Both Strikes must have the same target.</p>\n<p>If both attacks hit, combine their damage and then add any applicable effects from both weapons. You add any precision damage, only once, to the attack of your choice. Combine the damage from both Strikes and apply resistances and weaknesses only once. This counts as two attacks when calculating your multiple attack penalty.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Penetrating Fire",
+   "slug": "penetrating-fire",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding a loaded firearm or crossbow.</p><hr /><p>You blast a bullet through one foe and into another. Choose two targets, one of which would give the other lesser cover against your ranged attacks. Make a single ranged Strike with the required weapon against both targets. This attack ignores any lesser cover the nearer target provides the other. Roll damage only once and apply it to each creature you hit. Penetrating Fire counts as two attacks for your multiple attack penalty.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Phalanx Breaker",
+   "slug": "phalanx-breaker",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding a two-handed firearm or a two-handed crossbow.</p>\n<hr />\n<p>You know that to take out an enemy formation, you must punch a hole through its center. Make a ranged Strike with the required weapon against a target within the weapon's first range increment. The target is pushed directly back 10 feet (20 feet on a critical hit), and if this pushes the target into an obstacle, the target takes bludgeoning damage equal to half your level.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Rebounding Assault",
+   "slug": "rebounding-assault",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding a loaded firearm or loaded crossbow in one hand and a bludgeoning or slashing melee weapon in the other.</p><hr /><p>You hurl your melee weapon at an opponent, then fire a bullet into the weapon's hilt, making it bounce back to your grasp. Make a thrown ranged Strike with the melee weapon, then a ranged Strike with your firearm. This counts as two attacks for your multiple attack penalty, but you don't apply the penalty until after you've completed both attacks. If the melee weapon doesn't already have the thrown trait, it gains the thrown 10 feet trait during a Rebounding Assault.</p>\n<p>If both attacks are successful, the bolt or bullet hits the thrown melee weapon instead of your target, adding its force into one attack. Combine the damage from both Strikes, using the thrown weapon's damage type, and add an additional 1d6 precision damage. The impact sends the melee weapon rebounding off the target and back to your hand.</p>\n<p>In any circumstance other than both attacks hitting, carry out the individual Strikes normally. The thrown weapon doesn't rebound and remains in the target's space as normal for thrown weapons.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Recharging Flurry",
+   "slug": "recharging-flurry",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "magus"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding two melee weapons, each in a different hand.</p><hr /><p>The clash of steel fuels your magic, preparing you to unleash another magic-infused assault. Make one Strike with each of your weapons, then recharge your Spellstrike (regardless of whether the Strikes hit). Your multiple attack penalty increases after each Strike as normal. If the second Strike targets a creature you haven't attacked yet this turn, its multiple attack penalty is –4 if it's your second attack this turn (–3 if you're using an agile weapon) or –8 if it's your third or further Strike (–6 with an agile weapon).</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Scatter Blast",
+   "slug": "scatter-blast",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding a loaded firearm that has the scatter trait.</p>\n<hr />\n<p>You pack your weapon with additional shot and powder, creating a risky but devastating wave of destruction. Make a ranged Strike with the firearm. The firearm's range increment increases by 20 feet and the radius of its scatter increases by 20 feet. The Strike gains the following failure conditions.</p>\n<p><strong>Failure</strong> The firearm misfires, but it doesn't cause the other critical failure effects listed below.</p>\n<p><strong>Critical Failure</strong> The firearm misfires and also explodes. It becomes broken, and it deals its normal weapon damage to all creatures in a @Template[burst|distance:20] centered on the firearm, with a basic Reflex save against your class DC. This damage includes any from the weapon's fundamental and property runes.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Shattering Spellstrike",
+   "slug": "shattering-spellstrike",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "force",
+    "magus"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're in Arcane Cascade stance and wielding an improvised weapon.</p><hr /><p>You intentionally channel a rampaging cascade of magic through your weapon, breaking it to deal more damage. Make a Spellstrike against a target with your improvised weapon. If the attack hits, it deals an additional @Damage[2d6[force]] damage as your improvised weapon breaks. If the spell used with the Spellstrike wasn't a cantrip or focus spell, increase this additional damage by the spell's rank.</p>\n<p>If the item has a Hardness greater than your level, or if it's an artifact, cursed item, or other item that's difficult to break or destroy, it doesn't break and you don't deal additional damage.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Siegebreaker",
+   "slug": "siegebreaker",
+   "pack": "pf2e.actionspf2e",
+   "type": "action",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding a firearm that has the kickback or scatter trait, or a two-handed crossbow.</p><hr /><p>With unbelievable force, you charge and smash your weapon into a target before digging in your heels and pulling the trigger. @UUID[Compendium.pf2e.actionspf2e.Item.d5I6018Mci2SWokk]{Leap} or Stride, then make a Strike with the required firearm or crossbow against an adjacent target. This Strike deals an additional @Damage[3d8[bludgeoning]] damage and ignores 10 points of the target's Hardness (if any), or of their shield's Hardness if the target uses Shield Block.</p>\n<p>After the Strike, you become @UUID[Compendium.pf2e.conditionitems.Item.eIcWbB5o3pP6OIMe]{Immobilized} and position the required weapon defensively, as the parry trait, gaining a +1 circumstance bonus to AC, or a +2 circumstance bonus if the chosen weapon has the parry trait. Both effects last until the start of your next turn. If a force would move you while you're immobilized in this way, it must succeed at an appropriate check against your class DC.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Smoke Curtain",
+   "slug": "smoke-curtain",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding a loaded firearm and are wearing or holding a dose of black powder.</p>\n<hr />\n<p>You load an extra dose of powder into your shot, causing it to belch a cloud of smoke. You make a Strike with your firearm and create a cloud of smoke in a @Template[emanation|distance:20] centered on your location. Creatures are @UUID[Compendium.pf2e.conditionitems.Item.DmAIPqOBomZ7H95W]{Concealed} while within the smoke, and creatures outside the area are concealed to creatures within the smoke. The smoke dissipates at the start of your next turn. If your Strike is a critical failure, your firearm misfires.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Spell Crash",
+   "slug": "spell-crash",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "arcane",
+    "force",
+    "magus"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> Your Spellstrike is charged, and you have at least one spell prepared in a spell slot.</p><hr /><p>Instead of blending a spell into an attack, you can funnel the spell's magic into a pure blast that expands out from you. You smash your weapon or fist into the ground and expend a spell prepared in one of your spell slots. The magic of the spell explodes out in your choice of a @Template[type:emanation|distance:20], @Template[type:cone|distance:30], or @Template[type:line|distance:60]. Each creature in the area takes @Damage[1d10[force]|options:area-damage] damage per spell rank of the expended spell, with a basic @Check[reflex|basic|against:spell|options:area-damage] save against your spell DC. If your weapon has the shove trait, you push any creature that fails its save 10 feet; if your weapon has the trip trait, any creature that fails its save falls @UUID[Compendium.pf2e.conditionitems.Item.j91X7x0XSomq8d60]{Prone}. Your Spellstrike is no longer charged.</p>\n<p>If the spell you expended could deal a type of damage other than force, you can change the explosion's damage to that type and replace Spell Crash's force trait with the corresponding trait.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Split Spellstrike",
+   "slug": "split-spellstrike",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "magus"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding two melee weapons, each in a different hand, and your Spellstrike is charged.</p><hr /><p>Like knives slicing through magic itself, both your weapons carry your spell, delivering it to separate foes. Make a Spellstrike with a spell that can target at least 2 creatures or that has an area. You can make two melee Strikes instead of one, but each must be made with a different weapon and target a different creature. Increase your multiple attack penalty normally after each Strike rather than increasing it for Spellstrike as a whole. If you're in Arcane Cascade, you can apply twofold tine's extra benefit between the two Strikes.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Trick Shot",
+   "slug": "trick-shot",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding a loaded crossbow or firearm.</p><hr /><p>You shoot not at your foe but at an object nearby. Make a Strike with your firearm against an AC equal to an easy DC for your level. On a success, instead of hitting your foe, your attack hits an object behind or to the side of your target, creating one of the following effects. The GM might determine that a different AC is appropriate or that a particular effect isn't a valid option, such as using the explosive barrel option when there's no such object on the battlefield. The GM should inform you if a Trick Shot is feasible before you spend your actions, since your trained eye can easily recognize loose or volatile objects.</p><ul><li><strong>Dislodge Object</strong> Your attack knocks an unattended object of no more than 2 Bulk out of position, moving it up to 10 feet in a direction of your choice. For example, the weapon could knock a wizard's crystal ball off a table.</li><li><p><strong>Explosive Barrel</strong> Your attack strikes a barrel of expensive rum, a vial of volatile alchemical fluids, a demonic pustule erupting from the earth, or some other explosive object. The object explodes in a @Template[type:burst|distance:20], and creatures in the area take @Damage[(6 + floor((@actor.level - 10) / 2))d6|options:area-damage] damage with a @Check[reflex|against:gunslinger|basic|options:area-effect] save against your class DC. The damage type is chosen by the GM, based on the exploding object. Increase the damage by 1d6 for every 2 levels you have above 10th.</p>\n</li></ul>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Twin Shot Knockdown",
+   "slug": "twin-shot-knockdown",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding a loaded crossbow or loaded firearm in each hand.</p><hr /><p>You fire at an enemy while targeting a part of its anatomy that will disrupt its balance. Make two Strikes against the same target, one with each of the required weapons. If both Strikes are successful, the target is also knocked @UUID[Compendium.pf2e.conditionitems.Item.j91X7x0XSomq8d60]{Prone}.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Unsheathing the Sword-Light",
+   "slug": "unsheathing-the-sword-light",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "arcane",
+    "light",
+    "magus"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> Your @UUID[Compendium.pf2e.actionspf2e.Item.QDW9H8XLIjuW2fE4]{Spellstrike} is charged, and you're wielding a one-handed weapon in the sword group.</p><hr /><p>Honed through 10,000 battles, your sword's mere light can shatter ambitions and break armies. Make a melee Spellstrike with a sword, with a spell that isn't a cantrip or focus spell. Countless copies of your sword, made of light, fall around you, dealing damage equal to double the spell's rank to each creature within a @Template[type:emanation|distance:10] of the target, excluding you and the target of the Spellstrike. The damage is of the same type dealt by your sword Strike and is treated as cold iron and silver.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Dispelling Spellstrike",
+   "slug": "dispelling-spellstrike",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 3,
+   "traits": [
+    "magus"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> Your Spellstrike is charged.</p><hr /><p>The spell you deliver tries to force out magic affecting your enemy. Make a Spellstrike. If it hits, you also attempt to counteract a single spell of your choice that is active on the target.</p>\n<p>The counteract rank is half your level rounded up, and the counteract check modifier is the standard modifier for counteracting with a spell (your Intelligence modifier plus your spellcasting proficiency bonus, plus any bonuses or penalties that specifically apply to counteract checks).</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Final Shot",
+   "slug": "final-shot",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 3,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirement</strong> You're wielding an unloaded firearm.</p><hr /><p>You jam a triple charge of black powder into your weapon to unleash a devastating but risky and inaccurate attack. Interact to reload, expending three doses of black powder in addition to your normal black powder or ammunition, then Strike with your firearm against a creature within the weapon's first range increment. If you roll a success, the attack is instead a critical success, but if you roll a failure, the weapon misfires. Regardless of your roll, after the attack you're @UUID[Compendium.pf2e.conditionitems.Item.AJh5ex99aV6VTggg]{Off-Guard} until the start of your next turn and @UUID[Compendium.pf2e.conditionitems.Item.dfCMdR4wnpbYNTix]{Stunned 1}.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Spell Swipe",
+   "slug": "spell-swipe",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 3,
+   "traits": [
+    "magus"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> Your Spellstrike is charged.</p><hr /><p>You attack in an arc and enact your spell against everyone you hit. Make a Spellstrike, but roll separate Strikes to attack two creatures, each of whom must be within your melee reach and adjacent to each other. If your spell could affect two or more targets or would normally have an area, your spell affects whichever foes you hit, not just the first target; otherwise, choose one target to affect with the spell. As Spellstrike, Spell Swipe counts as two attacks for your multiple attack penalty, but the penalty doesn't increase until after you make both attacks.</p>\n<p>If you're using a weapon that has the sweep trait, its circumstance bonus applies against both targets. You can use this activity with only melee Strikes, even if you have the starlit span hybrid study or a similar ability.</p>\n<p>If you use @UUID[Compendium.pf2e.feats-srd.Item.84n92oBsRVCxjifM]{Expansive Spellstrike} to Spellstrike with an area spell, apply the area as described in Expansive Spellstrike, choosing one of the two targets to determine the area.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Spinning Crush",
+   "slug": "spinning-crush",
+   "pack": "pf2e.actionspf2e",
+   "type": "action",
+   "actionType": "action",
+   "actions": 3,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding a loaded firearm or loaded crossbow.</p><hr /><p>You go into a vicious spin, smashing your weapon into those nearby and increasing your momentum by firing. All creatures adjacent to you take @Damage[(4d6+@actor.abilities.str.mod)[bludgeoning]|options:area-damage]{4d6 bludgeoning damage plus your Strength modifier}; this increases to @Damage[(6d6+@actor.abilities.str.mod)[bludgeoning]|options:area-damage]{6d6} if your firearm has a striking rune, @Damage[(8d6+@actor.abilities.str.mod)[bludgeoning]|options:area-damage]{8d6} if it has a greater striking rune, and @Damage[(10d6+@actor.abilities.str.mod)[bludgeoning]|options:area-damage]{10d6} if it has a major striking rune. This ability does not apply other effects that increase damage with your firearm Strikes such as weapon specialization. Creatures affected by this attack must attempt a @Check[reflex|against:gunslinger|basic|options:area-effect,forced-movement] save. A creature that fails its save is also pushed 10 feet directly away from you.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Whirlwind Spell",
+   "slug": "whirlwind-spell",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 3,
+   "traits": [
+    "magus"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> Your Spellstrike is charged.</p><hr /><p>You combine the might of a multitarget spell with a whirling flurry of attacks. You use Spellstrike, making a melee Strike against each enemy within your reach instead of against one enemy. If your spell can affect multiple targets or normally has an area, your spell affects all foes you hit, not just the first target, up to the spell's normal maximum targets. If you Strike more enemies than the spell could target, choose which foes are affected by the spell. Each attack counts toward your multiple attack penalty but doesn't increase your penalty until you've made all your attacks.</p>\n<p>You can use this activity with only melee Strikes, even if you have the starlit span hybrid study or a similar ability.</p>\n<p>If you use @UUID[Compendium.pf2e.feats-srd.Item.84n92oBsRVCxjifM]{Expansive Spellstrike} to Spellstrike with an area spell, apply the area as described in Expansive Spellstrike, choosing one of the targets to determine the area.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Dazzling Block",
+   "slug": "dazzling-block",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "free",
+   "actions": null,
+   "traits": [
+    "light",
+    "magus",
+    "visual"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Trigger</strong> You use @UUID[Compendium.pf2e.feats-srd.Item.jM72TjJ965jocBV8]{Shield Block}.</p><hr /><p>As your shield blocks an assault, you create a flash of brilliant, multicolored light in a @Template[type:cone|distance:15]. Each creature in the area must attempt a @Check[fortitude|against:spell] save against your spell DC, with the following effects.</p><hr /><p><strong>Critical Success</strong> The creature is unaffected.</p>\n<p><strong>Success</strong> The creature is @UUID[Compendium.pf2e.conditionitems.Item.TkIyaNPgTZFBCCuh]{Dazzled} for 1 round.</p>\n<p><strong>Failure</strong> The creature is @UUID[Compendium.pf2e.conditionitems.Item.XgEqL1kFApUbl5Z2]{Blinded} for 1 round and dazzled for 1 minute. The creature can spend an Interact action rubbing its eyes to end this blinded condition.</p>\n<p><strong>Critical Failure</strong> The creature is blinded for 1 round and dazzled for 1 hour.</p>",
+   "outcome": "unsupported",
+   "reason": "has a trigger"
+  },
+  {
+   "name": "Greenwatch Veteran",
+   "slug": "greenwatch-veteran",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "free",
+   "actions": null,
+   "traits": [
+    "gunslinger",
+    "investigator",
+    "ranger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Trigger</strong> Your turn starts, and you're in combat against a creature you spent at least 10 minutes @UUID[Compendium.pf2e.actionspf2e.Item.EA5vuSgJfiHH7plD]{Tracking}.</p><hr /><p>Your time spent tracking your target allows you to quickly identify its weaknesses and relay them to your allies. Attempt a @UUID[Compendium.pf2e.actionspf2e.Item.1OagaWtBpVXExToo]{Recall Knowledge} check against the creature you were Tracking. On a success, you always know the creature's greatest weakness and highest resistance or immunity, in addition to any other information the check would typically provide. You immediately use a quick series of hand gestures to signal this information to any allies who can see you.</p>",
+   "outcome": "unsupported",
+   "reason": "has a trigger"
+  },
+  {
+   "name": "Into the Fray",
+   "slug": "into-the-fray",
+   "pack": "pf2e.actionspf2e",
+   "type": "action",
+   "actionType": "free",
+   "actions": null,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Trigger</strong> You roll initiative.</p><hr /><p>You know trouble can lurk around every corner, and your hands never stray far from your holsters. You can Interact to draw a one-handed ranged weapon and can then Interact to draw a one-handed melee weapon. As your first action on your first turn, you can Stride as a free action toward an enemy you can perceive. If you can't perceive any enemies or can't end your movement closer to one, you can't use this Stride.</p>",
+   "outcome": "unsupported",
+   "reason": "has a trigger"
+  },
+  {
+   "name": "One Shot, One Kill",
+   "slug": "one-shot-one-kill",
+   "pack": "pf2e.actionspf2e",
+   "type": "action",
+   "actionType": "free",
+   "actions": null,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Trigger</strong> You roll Stealth for initiative.</p><hr /><p>Your first shot is the deadliest. Interact to draw a firearm or crossbow. Your first successful Strike with that weapon during this encounter deals an additional 1d6 precision damage. This precision damage increases to 2d6 at 9th level and 3d6 at 15th level.</p>",
+   "outcome": "unsupported",
+   "reason": "has a trigger"
+  },
+  {
+   "name": "Spell Retaliation",
+   "slug": "spell-retaliation",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "free",
+   "actions": null,
+   "traits": [
+    "magus"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> Your Spellstrike isn't charged.</p>\n<p><strong>Trigger</strong> You succeed at a saving throw against an enemy's spell, or an enemy fails a spell attack roll against you.</p><hr /><p>Battling other spellcasters is one of your major focuses, and harnessing magic from spells you defend against gives you everything you need to fight back. You recharge your Spellstrike.</p>",
+   "outcome": "unsupported",
+   "reason": "has a trigger"
+  },
+  {
+   "name": "Spring the Trap",
+   "slug": "spring-the-trap",
+   "pack": "pf2e.actionspf2e",
+   "type": "action",
+   "actionType": "free",
+   "actions": null,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Trigger</strong> You roll initiative.</p>\n<hr />\n<p>You can Interact to draw a combination weapon and set it to melee or ranged mode. On your first turn, your movement and ranged attacks don't trigger reactions that are normally triggered by movement or a ranged attack (such as Attack of Opportunity).</p>",
+   "outcome": "unsupported",
+   "reason": "has a trigger"
+  },
+  {
+   "name": "Stolen Spell",
+   "slug": "stolen-spell",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "free",
+   "actions": null,
+   "traits": [
+    "magus"
+   ],
+   "frequency": {
+    "max": 1,
+    "per": "PT10M"
+   },
+   "selfEffect": null,
+   "description": "<p><strong>Trigger</strong> You critically succeed at a saving throw against an enemy's spell, or an enemy critically fails a spell attack roll against you.</p><hr /><p>As you perfectly counter a spell, you re-aim its magic to use it yourself. You gain the ability to cast the triggering spell one time before the end of your next turn, even if it's not on your spell list or is of a higher rank than you can cast. This doesn't cost you a spell slot or other resource. If you cast it as part of a Spellstrike against the creature that originally cast it, that creature is @UUID[Compendium.pf2e.conditionitems.Item.AJh5ex99aV6VTggg]{Off-Guard} against your Strike. Use your own spellcasting statistics for this spell, as you do for other spells you cast.</p>",
+   "outcome": "unsupported",
+   "reason": "has a trigger"
+  },
+  {
+   "name": "Sustaining Steel",
+   "slug": "sustaining-steel",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "free",
+   "actions": null,
+   "traits": [
+    "arcane",
+    "healing",
+    "magus",
+    "vitality"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Trigger</strong> You Cast a Spell using a spell slot.</p><hr /><p>You pull magic from the surrounding area into your weapon, using its substance to transform the magic into restorative energy. You regain Hit Points equal to the triggering spell's rank and roll to end any persistent void damage you have. If you're in the Arcane Cascade stance, the healing is equal to double the spell's rank.</p>\n<p>If the spell had the vitality or void trait, any persistent vitality or void damage you have ends automatically, and you can change the damage type from Arcane Cascade to vitality or void if you wish. (Vitality damage typically damages only undead or other creatures with void healing.)</p>",
+   "outcome": "unsupported",
+   "reason": "has a trigger"
+  },
+  {
+   "name": "Ten Paces",
+   "slug": "ten-paces",
+   "pack": "pf2e.actionspf2e",
+   "type": "action",
+   "actionType": "free",
+   "actions": null,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Trigger</strong> You roll initiative.</p>\n<hr />\n<p>You react to trouble with lightning speed, positioning yourself just right. You gain a +2 circumstance bonus to your initiative roll, and you can Interact to draw a one-handed firearm or one-handed crossbow. As your first action on your first turn, you can Step up to 10 feet as a free action.</p>",
+   "outcome": "unsupported",
+   "reason": "has a trigger"
+  },
+  {
+   "name": "Black Powder Boost",
+   "slug": "black-powder-boost",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding a loaded firearm.</p><hr /><p>You fire your weapon as you jump, using the kickback to go farther. You @UUID[Compendium.pf2e.actionspf2e.Item.d5I6018Mci2SWokk]{Leap} and discharge your firearm to add a +10-foot status bonus to the distance traveled. If you spend 2 actions for Black Powder Boost, you @UUID[Compendium.pf2e.actionspf2e.Item.2HJ4yuEFY1Cast4h]{High Jump} or @UUID[Compendium.pf2e.actionspf2e.Item.JUvAvruz7yRQXfz2]{Long Jump} instead.</p><hr /><p><strong>Special</strong> An ability that allows you to High Jump or Long Jump as a single action (like the @UUID[Compendium.pf2e.feats-srd.Item.ZBhvJ9O8MvBFAlhq]{Quick Jump} skill feat) lets you use Black Powder Boost as a single action for those jumps as well.</p>",
+   "outcome": "unsupported",
+   "reason": "has a Special/other labelled block"
+  },
+  {
+   "name": "Cannonball Fall",
+   "slug": "cannonball-fall",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "fighter",
+    "gunslinger",
+    "swashbuckler"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You've learned how to make a quick descent with a sudden stop—directly on an enemy. You intentionally fall onto an enemy within 10 feet of you horizontally and can accurately target them from up to a height equal to 5 feet times your level. You take damage as normal; the enemy must attempt a @Check[reflex|against:class] save against your class DC with the following results, instead of the usual rules for falling on a creature. If an ability reduces the amount of damage you take from falling, the enemy's damage is based on the damage you would have taken before that reduction. In addition, if you have a means of controlling your descent, such as holding onto a rope or sliding down an adjacent wall, you do not land @UUID[Compendium.pf2e.conditionitems.Item.j91X7x0XSomq8d60]{Prone} even if you take damage from the fall.</p><hr /><p><strong>Critical Success</strong> The enemy takes no damage.</p>\n<p><strong>Success</strong> The enemy takes bludgeoning damage equal to one-quarter the falling damage you took.</p>\n<p><strong>Failure</strong> The creature takes bludgeoning damage equal to half the falling damage you took and is knocked prone.</p>\n<p><strong>Critical Failure</strong> The creature takes the same amount of bludgeoning damage you took from the fall, is knocked prone, and is @UUID[Compendium.pf2e.conditionitems.Item.dfCMdR4wnpbYNTix]{Stunned 1}.</p>",
+   "outcome": "unsupported",
+   "reason": "no 'Choose a target within N feet.' sentence"
+  },
+  {
+   "name": "Cover Fire",
+   "slug": "cover-fire",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": {
+    "max": 1,
+    "per": "round",
+    "value": 1
+   },
+   "selfEffect": null,
+   "description": "<p><strong>Frequency</strong> once per round</p>\n<p><strong>Requirements</strong> You're wielding a loaded firearm or crossbow.</p>\n<hr />\n<p>You lay down suppressive fire to protect allies by forcing foes to take cover from your wild attacks. Make a firearm or crossbow Strike; the target must decide before you roll your attack whether it will duck out of the way. If the target ducks, it gains a +2 circumstance bonus to AC against your attack, or a +4 circumstance bonus to AC if it has cover. It also takes a -2 circumstance penalty to ranged attack rolls until the end of its next turn. If the target chooses not to duck, you gain a +1 circumstance bonus to your attack roll for that Strike.</p>",
+   "outcome": "unsupported",
+   "reason": "has a frequency"
+  },
+  {
+   "name": "Covered Reload",
+   "slug": "covered-reload",
+   "pack": "pf2e.actionspf2e",
+   "type": "action",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You duck into a safe position or minimize your profile while reloading to make your next attack. Either @UUID[Compendium.pf2e.actionspf2e.Item.ust1jJSCZQUhBZIz]{Take Cover} or attempt to @UUID[Compendium.pf2e.actionspf2e.Item.XMcnh4cSI32tljXa]{Hide}, then Interact to reload. As normal, you must meet the requirements to Take Cover or Hide; you must be @UUID[Compendium.pf2e.conditionitems.Item.j91X7x0XSomq8d60]{Prone}, benefiting from cover, or near a feature that allows you to Take Cover, and you need to be benefiting from cover or @UUID[Compendium.pf2e.conditionitems.Item.DmAIPqOBomZ7H95W]{Concealed} to a creature to Hide from that creature.</p>",
+   "outcome": "unsupported",
+   "reason": "no 'Choose a target within N feet.' sentence"
+  },
+  {
+   "name": "Deadeye",
+   "slug": "deadeye",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "concentrate",
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You relax your eyes, taking in the smallest movements of objects, stirring of grass and leaves, and other signs of the presence of hidden things, granting you the ability to locate @UUID[Compendium.pf2e.conditionitems.Item.zJxUflt9np0q4yML]{Invisible} creatures.</p>\n<p>Until the start of your next turn, you can see invisible creatures and objects as silhouettes defined by the movement of air, slight depressions in the ground, and other tells that less-keen eyes would overlook, which makes them merely @UUID[Compendium.pf2e.conditionitems.Item.DmAIPqOBomZ7H95W]{Concealed} from you.</p>",
+   "outcome": "unsupported",
+   "reason": "no 'Choose a target within N feet.' sentence"
+  },
+  {
+   "name": "Flesh Wound",
+   "slug": "flesh-wound",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You fire to ensure that even if your shot doesn't land cleanly, it still lands close enough to deal some damage. Make a ranged Strike. It gains the following effect on a failure (though not a critical failure).</p>\n<p><strong>Failure</strong> Though your attack misses, it still deals one die of damage plus any damage from your weapon specialization class feature. This uses your weapon's normal damage die and damage type. This attack doesn't add extra damage from any other sources or abilities.</p>",
+   "outcome": "unsupported",
+   "reason": "no plain 'Make a Strike.' sentence"
+  },
+  {
+   "name": "Ghost Shot",
+   "slug": "ghost-shot",
+   "pack": "pf2e.actionspf2e",
+   "type": "action",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "flourish",
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>Make a firearm or crossbow Strike. If you're @UUID[Compendium.pf2e.conditionitems.Item.iU0fEDdBp3rXpTMC]{Hidden} from or @UUID[Compendium.pf2e.conditionitems.Item.VRSef5y1LmL2Hkjf]{Undetected} by the target, the Strike adds the additional precision damage from @UUID[Compendium.pf2e.actionspf2e.Item.Tlrde2xh7AhesXNB]{One Shot, One Kill}; if you would already receive that additional damage on the Strike, the effects aren't cumulative. If you were undetected or @UUID[Compendium.pf2e.conditionitems.Item.9evPzg9E6muFcoSk]{Unnoticed} by any creatures, you're now hidden from them instead, or undetected if the shot was made with a silencer.</p>",
+   "outcome": "unsupported",
+   "reason": "no plain 'Make a Strike.' sentence"
+  },
+  {
+   "name": "Magus's Analysis",
+   "slug": "maguss-analysis",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "magus"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You make an assessment informed by your knowledge of how a creature fights. Attempt a check to @UUID[Compendium.pf2e.actionspf2e.Item.1OagaWtBpVXExToo]{Recall Knowledge} about a creature, then recharge your Spellstrike. You gain a +1 circumstance bonus to your check if you previously hit the creature with a Strike this turn. The subject of your check is temporarily immune to Magus's Analysis for 1 day.</p>",
+   "outcome": "unsupported",
+   "reason": "no plain 'Make a Strike.' sentence"
+  },
+  {
+   "name": "Nightwave Springing Reload",
+   "slug": "nightwave-springing-reload",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>Training with the crew of the Nightwave has taught you their technique for reloading while leaping to board another ship. You @UUID[Compendium.pf2e.actionspf2e.Item.d5I6018Mci2SWokk]{Leap} and then Interact to reload, or Interact to reload and then Leap. You can perform this ability as a 2-action activity to use your Leap to @UUID[Compendium.pf2e.actionspf2e.Item.2HJ4yuEFY1Cast4h]{High Jump} or @UUID[Compendium.pf2e.actionspf2e.Item.JUvAvruz7yRQXfz2]{Long Jump} without needing to Stride at least 10 feet first.</p>",
+   "outcome": "unsupported",
+   "reason": "no 'Choose a target within N feet.' sentence"
+  },
+  {
+   "name": "Pistolero's Challenge",
+   "slug": "pistoleros-challenge",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "auditory",
+    "flourish",
+    "gunslinger",
+    "linguistic",
+    "mental"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>With a stern call, carefully chosen barb, or some other challenging declaration, you demand your foe's attention in a duel. Choose an opponent within 30 feet who you can perceive and can hear you, and make your choice of a @Check[deception|defense:will] or @Check[intimidation|defense:will] check against the target's Will DC. No matter the result of the check, the foe is temporarily immune to your Pistolero's Challenge until noon the next day.</p>\n<p><strong>Success</strong> Both you and the opponent gain a +2 status bonus to damage rolls with Strikes made against each other. If you're a master in the skill you used for the check, the status bonus to damage rolls increases to +3, and if you're legendary, it increases to +4.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.0kO3M46aK64a8ru8]{Effect: Pistolero's Challenge}</p>\n<p>You can have only one challenge in effect at a time; challenging a new opponent ends this effect on any current target. Otherwise, the effect lasts until one of you is defeated, flees, or the encounter ends.</p>\n<p><strong>Critical Failure</strong> You become @UUID[Compendium.pf2e.conditionitems.Item.TBSHQspnbcqxsmjL]{Frightened 1} and can't use this ability again for 1 minute.</p>",
+   "outcome": "unsupported",
+   "reason": "no 'Choose a target within N feet.' sentence"
+  },
+  {
+   "name": "Quick Draw",
+   "slug": "quick-draw",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "gunslinger",
+    "ranger",
+    "rogue"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You draw your weapon and attack with the same motion. You Interact to draw a weapon, then Strike with that weapon.</p>",
+   "outcome": "unsupported",
+   "reason": "no plain 'Make a Strike.' sentence"
+  },
+  {
+   "name": "Raconteur's Reload",
+   "slug": "raconteurs-reload",
+   "pack": "pf2e.actionspf2e",
+   "type": "action",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>Your rapid or forceful words draw the enemy's attention away from your hands long enough to chamber another bullet. Interact to reload and then attempt a Deception check to [[/act create-a-diversion variant=distracting-words]]{Create a Diversion} or an Intimidation check to [[/act demoralize]].</p>",
+   "outcome": "unsupported",
+   "reason": "no 'Choose a target within N feet.' sentence"
+  },
+  {
+   "name": "Ricochet Shot",
+   "slug": "ricochet-shot",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "concentrate",
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You bounce your shot off a nearby surface to strike your opponent from an unexpected angle. Attempt a Strike with a firearm or crossbow. When determining whether a target has cover from this Strike, you can choose one solid surface within your weapon's first range increment to ricochet your shot off of. If you do, you determine the target's cover from the point where you ricochet your shot instead of from you.</p>",
+   "outcome": "unsupported",
+   "reason": "no plain 'Make a Strike.' sentence"
+  },
+  {
+   "name": "Running Recharge",
+   "slug": "running-recharge",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "concentrate",
+    "magus"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>Preparing in every way for your next assault, you both relocate yourself and ready your Spellstrike. You recharge your Spellstrike and either Stride up to half your Speed or Step.</p>",
+   "outcome": "unsupported",
+   "reason": "no 'Choose a target within N feet.' sentence"
+  },
+  {
+   "name": "Running Reload",
+   "slug": "running-reload",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "gunslinger",
+    "ranger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You can reload your weapon on the move. You Stride, Step, or @UUID[Compendium.pf2e.actionspf2e.Item.VMozDqMMuK5kpoX4]{Sneak}, then Interact to reload.</p>",
+   "outcome": "unsupported",
+   "reason": "no 'Choose a target within N feet.' sentence"
+  },
+  {
+   "name": "Thoughtful Reload",
+   "slug": "thoughtful-reload",
+   "pack": "pf2e.actionspf2e",
+   "type": "action",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>As you sink deep into a state of analytical calm and focus on the foe before you, your hands reload a bullet instinctively. Attempt a Recall Knowledge check against an opponent you can see and then Interact to reload.</p>",
+   "outcome": "unsupported",
+   "reason": "no 'Choose a target within N feet.' sentence"
+  },
+  {
+   "name": "Whirlpool's Pull",
+   "slug": "whirlpools-pull",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "concentrate",
+    "magus"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You briefly conjure a tendril of water that allows you to grab an improvised weapon and then subsume that water to power your magic. You Interact to pick up an unattended object within 15 feet you could use as an improvised weapon and then Cast a Spell that is a cantrip or conflux spell that takes 1 action to cast.</p>",
+   "outcome": "unsupported",
+   "reason": "no 'Choose a target within N feet.' sentence"
+  },
+  {
+   "name": "Break Them Down",
+   "slug": "break-them-down",
+   "pack": "pf2e.actionspf2e",
+   "type": "action",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>Your foes are but dross from which you carve and shoot your legend. Make a melee Strike and then a ranged Strike with a combination weapon, both against the same enemy; you don't need to change modes to do so. If the melee Strike hits, you gain a +1 circumstance bonus to the attack roll with the ranged Strike. Each attack counts toward your multiple attack penalty, but your multiple attack penalty doesn't increase until you've made both attacks. If both Strikes hit, you deal an additional @Damage[2d6[bleed]] damage to the enemy, and they're @UUID[Compendium.pf2e.conditionitems.Item.TkIyaNPgTZFBCCuh]{Dazzled} until this persistent bleed damage ends.</p>",
+   "outcome": "unsupported",
+   "reason": "no plain 'Make a Strike.' sentence"
+  },
+  {
+   "name": "Called Shot",
+   "slug": "called-shot",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "flourish",
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You target a specific area of your foe's anatomy to debilitating effect. Declare a part of your foe's anatomy to target and make a ranged weapon Strike. If you hit and deal damage, the target takes one of the following effects, based on the body part you targeted. The GM should use the stated effects as a guideline when attacking creatures with stranger anatomy-for instance, applying the \"arms\" effect to a creature's tentacles if those are what the creature uses to attack.</p><ul><li><strong>Arms</strong> The target is @UUID[Compendium.pf2e.conditionitems.Item.MIRkyAjyBeXivMa7]{Enfeebled 2} until the end of your next turn. On a critical hit, it's also @UUID[Compendium.pf2e.conditionitems.Item.MIRkyAjyBeXivMa7]{Enfeebled 1} for 1 minute.</li><li><strong>Head</strong> The target is @UUID[Compendium.pf2e.conditionitems.Item.e1XGnhKNSQIm5IXg]{Stupefied 2} until the end of your next turn. On a critical hit, it's also @UUID[Compendium.pf2e.conditionitems.Item.e1XGnhKNSQIm5IXg]{Stupefied 1} for 1 minute.</li><li><strong>Legs</strong> The target takes a –10-foot status penalty to its Speeds until the end of your next turn. On a critical hit, it also takes a –5-foot penalty to its Speeds for 1 minute.</li><li><strong>Wings</strong> If the target is flying using its wings, it immediately falls 20 feet, or 40 feet on a critical hit. The fall is gradual enough that if the target hits the ground, it takes no damage from the fall.</li></ul><p>@UUID[Compendium.pf2e.feat-effects.Item.9yDGgsjW3vTZt0ez]{Effect: Called Shot}</p>",
+   "outcome": "unsupported",
+   "reason": "no plain 'Make a Strike.' sentence"
+  },
+  {
+   "name": "Halyard Strike",
+   "slug": "halyard-strike",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "fighter",
+    "flourish",
+    "gunslinger",
+    "swashbuckler"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> A rope is within your reach, or you have a rope or grappling weapon in your hand.</p><hr /><p>You've learned to fight confidently while swinging from a line. You take hold of a nearby rope, throw a rope from your hand, or fire a grappling weapon at a solid surface, and then swing up to twice your Speed. You can make a Strike using a one-handed weapon or unarmed attack at any point during this movement. If you critically fail on this Strike, your movement ends at the point you attempted the Strike.</p><hr /><p><strong>Special</strong> If you have @UUID[Compendium.pf2e.feats-srd.Item.l1eCHNahsBb7rUkT]{Pirate Dedication} and you boarded or disembarked from a boat or similar vehicle during this movement, the Strike deals one additional weapon damage die.</p>",
+   "outcome": "unsupported",
+   "reason": "has a Special/other labelled block"
+  },
+  {
+   "name": "Sniper's Aim",
+   "slug": "snipers-aim",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "concentrate",
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You take an extra moment to carefully sync your aim and breathing, then fire a shot with great accuracy. Make a ranged weapon Strike. You gain a +2 circumstance bonus to this Strike's attack roll and ignore the target's concealment. If you're using a kickback firearm, you don't take the normal circumstance penalty on this Strike for not having the required Strength modifier or firing without using a stabilizer.</p>",
+   "outcome": "unsupported",
+   "reason": "no plain 'Make a Strike.' sentence"
+  },
+  {
+   "name": "Spellstrike",
+   "slug": "spellstrike",
+   "pack": "pf2e.actionspf2e",
+   "type": "action",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "magus"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Frequency</strong> until recharged (see below)</p><hr /><p>You channel a spell into a punch or sword thrust to deliver a combined attack. You cast a spell that takes 1 or 2 actions to cast and requires either a spell attack roll or a saving throw. You imbue its effects into an attack instead of executing the spell normally. Make a melee Strike with a weapon or unarmed attack. This counts as two attacks for your multiple attack penalty, but you don't apply the penalty until after you've completed the Spellstrike. The infusion of spell energy grants your Strike the arcane trait, making it magical. If the spell required a spell attack roll, use your Strike's results to determine the effects of both the Strike and the spell. If the spell required a save, the target of the Strike rolls its saving throw normally regardless of your attack roll's result unless your Strike was a critical failure, in which case your spell is disrupted.</p>\n<p>After you use Spellstrike, you can't do so again until you recharge your Spellstrike as a single action, which has the concentrate trait. You also recharge your Spellstrike when you cast a conflux spell that takes at least 1 action to cast; casting a focus spell of another type doesn't recharge your Spellstrike.</p>",
+   "outcome": "unsupported",
+   "reason": "has a frequency"
+  },
+  {
+   "name": "Vital Shot",
+   "slug": "vital-shot",
+   "pack": "pf2e.actionspf2e",
+   "type": "action",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>Your careful shot against an unsuspecting opponent pierces a vital artery or organ. Make a ranged Strike. If the target is @UUID[Compendium.pf2e.conditionitems.Item.AJh5ex99aV6VTggg]{Off-Guard}, the Strike deals an extra die of weapon damage, and the foe takes persistent bleed damage equal to the amount of precision damage from your @UUID[Compendium.pf2e.actionspf2e.Item.Tlrde2xh7AhesXNB]{One Shot, One Kill}.</p>",
+   "outcome": "unsupported",
+   "reason": "no plain 'Make a Strike.' sentence"
+  },
+  {
+   "name": "Wind Them Up",
+   "slug": "wind-them-up",
+   "pack": "pf2e.actionspf2e",
+   "type": "action",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>Should foes parry your blade or dodge your bullets? Neither—they should be watching their purse. Make a melee Strike with your combination weapon, and then attempt a Thievery check with a –5 penalty to @UUID[Compendium.pf2e.actionspf2e.Item.RDXXE7wMrSPCLv5k]{Steal} from your target; you can't Steal closely guarded objects or objects that would take a long time to pilfer. You don't need a free hand to attempt to Steal something in this manner. If your Thievery check succeeds, the target is @UUID[Compendium.pf2e.conditionitems.Item.AJh5ex99aV6VTggg]{Off-Guard} against your ranged attacks until the start of your next turn, and you don't trigger reactions that are normally triggered by movement or a ranged attack. These effects occur even if your target has no objects to Steal.</p>",
+   "outcome": "unsupported",
+   "reason": "no plain 'Make a Strike.' sentence"
+  },
+  {
+   "name": "Dance of Thunder",
+   "slug": "dance-of-thunder",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 3,
+   "traits": [
+    "concentrate",
+    "gunslinger"
+   ],
+   "frequency": {
+    "max": 1,
+    "per": "PT1M"
+   },
+   "selfEffect": null,
+   "description": "<p><strong>Frequency</strong> once per minute</p>\n<p><strong>Requirements</strong> You're wielding a loaded firearm or crossbow and are not @UUID[Compendium.pf2e.conditionitems.Item.HL2l2VRSaQHu9lUw]{Fatigued}.</p><hr /><p>Your steps echo with the thunderous retort of exploding black powder as you dance a dance of death. Take any of the following actions you choose in any order: Step, Strike against a target within your firearm's first range increment, and Interact to reload. If you attempted a Strike and it succeeded, you can repeat these three actions again in any order. If you attempted a Strike in the second set and succeeded, you can repeat the actions one last time.</p>\n<p>After using Dance of Thunder, you become fatigued for 1 minute.</p>",
+   "outcome": "unsupported",
+   "reason": "has a frequency"
+  },
+  {
+   "name": "Drifter's Wake",
+   "slug": "drifters-wake",
+   "pack": "pf2e.actionspf2e",
+   "type": "action",
+   "actionType": "action",
+   "actions": 3,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You drift across the battlefield, striking down foes as you go. You Stride, and you can Strike up to three times at any points during your movement. Each attack must target a different enemy and must be made with a one-handed firearm, crossbow, melee weapon, or unarmed attack. Each attack counts toward your multiple attack penalty, but your multiple attack penalty doesn't increase until you've made all your attacks. Your movement doesn't trigger reactions.</p>",
+   "outcome": "unsupported",
+   "reason": "no plain 'Make a Strike.' sentence"
+  },
+  {
+   "name": "Triggerbrand Blitz",
+   "slug": "triggerbrand-blitz",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 3,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": {
+    "max": 1,
+    "per": "PT1M"
+   },
+   "selfEffect": null,
+   "description": "<p><strong>Frequency</strong> once per minute</p>\n<p><strong>Requirements</strong> You're wielding a combination weapon.</p>\n<hr />\n<p>You dance through your foes, stabbing and shooting. You Stride, making up to three Strikes with your combination weapon at any point during your movement, each against a different target. You can make any combination of melee and ranged attacks without needing to change modes to do so, though typically you can't make more than one ranged attack because of the need to reload. This counts as three attacks toward your multiple attack penalty, but you don't apply the multiple attack penalty until after making all three attacks.</p>\n<p>After using Triggerbrand Blitz, you become @UUID[Compendium.pf2e.conditionitems.Item.HL2l2VRSaQHu9lUw]{Fatigued} for 1 minute.</p>",
+   "outcome": "unsupported",
+   "reason": "has a frequency"
+  },
+  {
+   "name": "Rapid Recharge",
+   "slug": "rapid-recharge",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "free",
+   "actions": null,
+   "traits": [
+    "magus"
+   ],
+   "frequency": {
+    "max": 1,
+    "per": "day"
+   },
+   "selfEffect": null,
+   "description": "<p><strong>Frequency</strong> once per day</p><hr /><p>You tap into an arcane trick to recover your ability to meld spells and attacks. You recharge your Spellstrike.</p>",
+   "outcome": "noMechanicalOutcome",
+   "reason": "no roll, condition, penalty or damage language"
+  },
+  {
+   "name": "Maelstrom Flow",
+   "slug": "maelstrom-flow",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "magus"
+   ],
+   "frequency": {
+    "max": 1,
+    "per": "PT1H"
+   },
+   "selfEffect": null,
+   "description": "<p><strong>Frequency</strong> once per hour</p>\n<p><strong>Requirements</strong> You're wielding an improvised weapon.</p><hr /><p>You pour energy into an improvised weapon, speeding its destruction to grant it power. The overloaded energy grants your improvised weapon the effect of the astral, corrosive, extending, or frost rune for 1 minute, after which the item is destroyed. If the item has a Hardness greater than your level, or if it's an artifact, cursed item, or other item that's difficult to break or destroy, it is not destroyed, and this ability only lasts until the end of your turn.</p>\n<p>This effect doesn't count against the number of property runes a weapon can have based on its potency rune, but a given weapon can only have one application of Maelstrom Flow at a time.</p>",
+   "outcome": "noMechanicalOutcome",
+   "reason": "no roll, condition, penalty or damage language"
+  },
+  {
+   "name": "Double Spellstrike",
+   "slug": "double-spellstrike",
+   "pack": "pf2e.actionspf2e",
+   "type": "action",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "magus"
+   ],
+   "frequency": {
+    "max": 1,
+    "per": "day"
+   },
+   "selfEffect": null,
+   "description": "<p><strong>Frequency</strong> once per day</p>\n<p><strong>Requirements</strong> Your @UUID[Compendium.pf2e.actionspf2e.Item.QDW9H8XLIjuW2fE4]{Spellstrike} is charged.</p><hr /><p>You Spellstrike, but you cast two spells instead of one. The combined rank of the spells must be 10 or less, and they must both meet the normal criteria for spells you can cast in a Spellstrike.</p>",
+   "outcome": "noMechanicalOutcome",
+   "reason": "no roll, condition, penalty or damage language"
+  },
+  {
+   "name": "Lunging Spellstrike",
+   "slug": "lunging-spellstrike",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "arcane",
+    "magus"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You’re wielding a staff.</p><hr /><p>Your spell unwinds the structure of your staff to make it exceptionally long, or even separate it into shards held together by magical power.</p>\n<p>Make a Spellstrike with a staff, with a spell that isn’t a cantrip or focus spell. Increase the staff’s reach by 5 feet × the spell’s rank.</p>",
+   "outcome": "noMechanicalOutcome",
+   "reason": "no roll, condition, penalty or damage language"
+  }
+ ]
+}
