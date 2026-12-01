@@ -6,7 +6,7 @@
 //   unsupported         -- no shape applies
 //   mythicPointExcluded -- spends Mythic Points (#1117), checked first
 //   spellshape / impulse-state / noMechanicalOutcome -- #999 reason codes
-// Usage: node tools/audit-archetype-feats.mjs [archetype-mythic|kineticist|caster|ancestry-skill]
+// Usage: node tools/audit-archetype-feats.mjs [archetype-mythic|kineticist|caster|ancestry-skill|magus-gunslinger]
 // and writes tests/fixtures/archetype-mythic-feat-audit.json. Only `parses`
 // rows may go in scripts/feat-action-allowlist.mjs.
 //   PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs
@@ -25,6 +25,8 @@ const CLASS_TRAITS_947 = new Set(["fighter", "rogue", "champion", "swashbuckler"
 const CASTER_TRAITS = new Set(["cleric", "wizard", "sorcerer", "druid", "witch", "oracle", "inventor", "psychic"]);
 const ANCESTRY_SKILL_TRAITS = new Set(["ancestry", "skill", "general"]);
 export const GROUPS = {
+  // #997: magus and gunslinger classes (need Spellstrike/firearm state, not modeled).
+  "magus-gunslinger": { fixture: "magus-gunslinger-feat-audit.json", match: (t) => t.includes("magus") || t.includes("gunslinger") },
   "archetype-mythic": { fixture: "archetype-mythic-feat-audit.json", match: (t) => t.some((x) => x === "archetype" || x === "mythic") },
   kineticist: { fixture: "kineticist-feat-audit.json", match: (t) => t.includes("kineticist") },
   caster: { fixture: "caster-feat-audit.json", match: (t) => !t.includes("kineticist") && t.some((x) => CASTER_TRAITS.has(x)) },

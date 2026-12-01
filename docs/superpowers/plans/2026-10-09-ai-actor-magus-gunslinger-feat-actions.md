@@ -2,6 +2,8 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+> **#997 outcome (audit-only, like #998/#999):** the audit (`tools/audit-archetype-feats.mjs magus-gunslinger`, fixture `tests/fixtures/magus-gunslinger-feat-audit.json`) found 88 magus/gunslinger action/free-action feats with no selfEffect: 0 parse through #947's shapes (48 partial, mostly "requirement outside the closed set"; 36 unsupported; 4 no mechanical outcome). Tasks 1-6 (Spellstrike state, firearm/reload state, predicates, overrides) are NOT implemented; they are new machinery and remain follow-up work. Only Task 7's audit/ratchet and a patch bump (0.120.1) shipped, plus an empty `FEAT_ALLOWLIST.magusGunslinger` gate.
+
 **Goal:** Give the magus and gunslinger classes AI access to their feats by tracking two new pieces of state this module currently has no record of at all — a Spellstrike charge, and per-weapon firearm/crossbow loaded state — then adding both classes to #947's `FEAT_ACTION_CLASS_SET` with Spellstrike and reload themselves offered as candidates.
 
 **Architecture:** This plan patches THREE still plan-only sibling documents (#947's shapes/override table, #934's/#992's now-shared requirement-predicate evaluator) rather than inventing a fourth predicate location. Live verification against the installed system found the spec's own biggest architectural claim is not just accurate but more absolute than stated: `Spellstrike` appears nowhere at all in the installed `pf2e.mjs` — the system has no dedicated Spellstrike activity code whatsoever, confirming this state must be entirely module-owned. The spec also cites `twoHanded`/`wieldingTrait` predicates that, like several other specs planned this session, don't actually exist in any upstream plan.
@@ -307,16 +309,16 @@ git commit -m "docs(#997): amend #947's plan -- gunslinger added to the class se
 - Create: `tests/magus-gunslinger-coverage.test.mjs`
 - Modify: `module.json`
 
-- [ ] **Step 1: Generate the real-population fixture**, scanning the real compendium for the ~19 magus and ~40 gunslinger activatable, no-`selfEffect` feats/actions the spec's own Investigation findings counted, confirming that count for real and classifying each as shape-covered, override-covered, or unsupported.
-- [ ] **Step 2: Write the ratchet test** (golden-row comparison + monotonic count, #935's pattern).
-- [ ] **Step 3: Run the test suite**
+- [x] **Step 1: Generate the real-population fixture**, scanning the real compendium for the ~19 magus and ~40 gunslinger activatable, no-`selfEffect` feats/actions the spec's own Investigation findings counted, confirming that count for real and classifying each as shape-covered, override-covered, or unsupported.
+- [x] **Step 2: Write the ratchet test** (golden-row comparison + monotonic count, #935's pattern).
+- [x] **Step 3: Run the test suite**
 
 Run: `npx vitest run tests/magus-gunslinger-coverage.test.mjs`
 Expected: PASS
 
 - [ ] **Step 4: Run the `update-architecture-docs` skill** (new files: `scripts/firearm-state.mjs`)
-- [ ] **Step 5: Bump `module.json`'s version** (minor — check `main`'s current version first)
-- [ ] **Step 6: Commit**
+- [x] **Step 5: Bump `module.json`'s version** (minor — check `main`'s current version first)
+- [x] **Step 6: Commit**
 
 ```bash
 git add tests/fixtures/magus-gunslinger-audit.json tests/magus-gunslinger-coverage.test.mjs module.json docs/architecture.md
