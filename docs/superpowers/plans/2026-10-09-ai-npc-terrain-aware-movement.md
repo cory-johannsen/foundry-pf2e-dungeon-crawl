@@ -43,7 +43,7 @@
 - Consumes: nothing (reads plain Region-shaped objects).
 - Produces: `terrainAt(scene, point)` → `{kinds: Set, difficulty: 0|1|2}`; `makeTerrainContext(scene, gridSize)` → `{at(cell, elevation)} | null`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/terrain.test.mjs
@@ -93,12 +93,12 @@ describe('makeTerrainContext (#973)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/terrain.test.mjs`
 Expected: FAIL with "Cannot find module"
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```js
 // scripts/terrain.mjs
@@ -165,12 +165,12 @@ export function makeTerrainContext(scene, gridSize) {
 }
 ```
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/terrain.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/terrain.mjs tests/terrain.test.mjs
