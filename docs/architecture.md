@@ -412,6 +412,7 @@ graph LR
     scripts_room_feature_tokens_mjs["room-feature-tokens.mjs"]
     scripts_skill_challenge_mechanics_mjs["skill-challenge-mechanics.mjs"]
     scripts_skill_challenge_mjs["skill-challenge.mjs"]
+    scripts_skill_critical_failure_flavor_mjs["skill-critical-failure-flavor.mjs"]
     scripts_trap_combat_mjs["trap-combat.mjs"]
     scripts_trap_library_mjs["trap-library.mjs"]
     scripts_trap_mechanics_mjs["trap-mechanics.mjs"]
@@ -651,8 +652,10 @@ graph LR
   scripts_npc_strike_shapes_mjs --> scripts_npc_ability_parse_mjs
   scripts_player_choice_mjs --> scripts_choice_prompts_mjs
   scripts_puzzle_mechanics_mjs --> scripts_skill_challenge_mechanics_mjs
+  scripts_puzzle_mjs --> scripts_skill_critical_failure_flavor_mjs
   scripts_skill_challenge_mechanics_mjs --> scripts_prng_mjs
   scripts_skill_challenge_mechanics_mjs --> scripts_dungeon_deck_mjs
+  scripts_skill_challenge_mjs --> scripts_skill_critical_failure_flavor_mjs
   scripts_targeted_feat_actions_mjs --> scripts_marked_target_requirements_mjs
   scripts_trap_combat_mjs --> scripts_trap_mechanics_mjs
   scripts_trap_combat_mjs --> scripts_stealth_detection_mjs
@@ -726,6 +729,7 @@ graph LR
   tools_agent_service_validate_decision_model_mjs --> tools_agent_service_providers_litellm_mjs
   tools_agent_service_validate_decision_model_mjs --> tools_agent_service_providers_index_mjs
   tools_agent_service_validate_decision_model_mjs --> tools_agent_service_env_mjs
+
 ```
 
 

@@ -18,6 +18,8 @@
  * specific exception.
  */
 
+import { announceSkillCriticalFailure } from "./skill-critical-failure-flavor.mjs";
+
 /** Same dialog-suppression pattern skill-challenge.mjs's own
  * withCheckDialogSuppressed already uses — kept as this file's own copy
  * rather than shared, matching how trap-combat.mjs also keeps its own. */
@@ -52,6 +54,10 @@ export async function rollPuzzleStageAttempt(actor, skill, dc) {
     await stat.roll({ dc: { value: dc }, createMessage: true });
     const outcome =
       game.messages.contents.at(-1)?.flags?.pf2e?.context?.outcome ?? null;
+    // #604: skill-agnostic flavor only; see skill-critical-failure-flavor.mjs.
+    if (outcome === "criticalFailure") {
+      await announceSkillCriticalFailure(actor.name, skill);
+    }
     return { outcome, dc, skill };
   });
 }

@@ -129,6 +129,7 @@ const GROUPS = [
         "scripts/trap-library.mjs",
         "scripts/skill-challenge-mechanics.mjs",
         "scripts/skill-challenge.mjs",
+        "scripts/skill-critical-failure-flavor.mjs",
         "scripts/treasure.mjs",
         "scripts/choice-set.mjs",
         "scripts/narrative-mechanics.mjs",
