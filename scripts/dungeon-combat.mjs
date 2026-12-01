@@ -604,13 +604,23 @@ export async function handleStealthBreakMessage(message, deps = {}) {
       (c) => c.actor?.id === actorId && Object.hasOwn(matrix, c.id),
     );
     if (!sneaker) continue;
-    const next = afterAttack(matrix, sneaker.id);
-    if (JSON.stringify(next) === JSON.stringify(matrix)) return;
-    await combat.setFlag(MODULE_ID, "detection", next);
-    await refreshDisplayCondition(combat, sneaker, next, d);
-    await d.chat("PF2EDC.Dungeon.Combat.StealthRevealedChat", { name: sneaker.name });
+    // #972: Pounce's "remains hidden until after the attack" -- the break
+    // for exactly this attack is deferred; clearPounceDeferral reveals.
+    if (combat.getFlag?.(MODULE_ID, "stealthBreakDeferred")?.combatantId === sneaker.id) return;
+    await revealSneakerAfterAttack(combat, sneaker, d);
     return;
   }
+}
+
+/** #616: the attack reveal itself (see handleStealthBreakMessage). */
+async function revealSneakerAfterAttack(combat, sneaker, d) {
+  const matrix = combat.getFlag?.(MODULE_ID, "detection");
+  if (!matrix) return;
+  const next = afterAttack(matrix, sneaker.id);
+  if (JSON.stringify(next) === JSON.stringify(matrix)) return;
+  await combat.setFlag(MODULE_ID, "detection", next);
+  await refreshDisplayCondition(combat, sneaker, next, d);
+  await d.chat("PF2EDC.Dungeon.Combat.StealthRevealedChat", { name: sneaker.name });
 }
 
 /** Flips a single combatant's agentControlled flag — the GM's per-combatant
@@ -7619,6 +7629,152 @@ function npcMoveGmNote(plan, budget) {
   return lines.length ? lines.join("\n") : null;
 }
 
+// --- #972: movement-ability riders ----------------------------------------
+
+/** The feet a charge clause measures: `pathLength` = the squares actually
+ * walked (`steps`, each one grid square) and `straightLine` = the distance
+ * between the start and end squares ("from its starting position"). */
+export function computeChargeDistance({ steps = [], start, end, measure, gridDistanceFt = 5 }) {
+  if (measure === "straightLine") {
+    if (!start || !end) return 0;
+    return Math.max(Math.abs(end.gx - start.gx), Math.abs(end.gy - start.gy)) * gridDistanceFt;
+  }
+  return steps.length * gridDistanceFt;
+}
+
+/** The type of a Strike's own first damage roll, for an override that
+ * states none ("the Strike's damage is increased to 3d12+12"). */
+function strikeDamageType(strike) {
+  const rolls = Object.values(strike?.item?.system?.damageRolls ?? {});
+  return rolls.find((r) => r?.damageType)?.damageType ?? null;
+}
+
+/** #972: a charge clause's damage override rolled as a real PF2e DamageRoll
+ * (the way the critical-card riders roll theirs): `(formula)[type]`, doubled
+ * on a critical hit. Replaces -- never adds to -- the Strike's own damage
+ * (rollAndApplyStrikeAtVariant skips strike.damage() when it gets one).
+ * `null` when the system's DamageRoll class is missing. */
+export async function rollStrikeDamageOverride(strike, override, outcome, combatant = null) {
+  const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
+  if (!DamageRollClass) return null;
+  const type = override.type ?? strikeDamageType(strike) ?? "untyped";
+  const roll = new DamageRollClass(`(${override.formula})[${type}]`);
+  await roll.evaluate();
+  const final = outcome === "criticalSuccess" ? await roll.alter(2, 0) : roll;
+  try {
+    await final.toMessage?.({
+      flavor: `<strong>${strike.label ?? "Strike"}</strong> (charge damage${outcome === "criticalSuccess" ? ", critical hit" : ""})`,
+      ...(combatant && typeof ChatMessage.getSpeaker === "function"
+        ? { speaker: ChatMessage.getSpeaker({ actor: combatant.actor, token: combatant.token }) }
+        : {}),
+    });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #972: posting the charge damage failed:`, err.message);
+  }
+  return final;
+}
+
+/** #972: a charge rider's effect on one Strike: `{ applied, extras, note }`.
+ * `extras` is what rollAndApplyStrikeAtVariant takes (a circumstance
+ * modifier, a damage override). */
+export function resolveChargeRider(charge, distanceFeet) {
+  if (!charge) return { applied: false, extras: {}, note: null };
+  if (distanceFeet < charge.minFeet) {
+    return { applied: false, extras: {}, note: `charge not met (${distanceFeet} of ${charge.minFeet} ft)` };
+  }
+  const extras = {};
+  const notes = [];
+  if (charge.attackBonus) {
+    const Modifier = game.pf2e?.Modifier;
+    if (typeof Modifier === "function") {
+      extras.modifiers = [
+        new Modifier({ slug: "charge", label: "Charge", modifier: charge.attackBonus, type: "circumstance" }),
+      ];
+      notes.push(`+${charge.attackBonus} to hit`);
+    } else {
+      notes.push("attack bonus not applied");
+    }
+  }
+  if (charge.damageOverride) {
+    extras.damageOverride = charge.damageOverride;
+    notes.push(`damage ${charge.damageOverride.formula}`);
+  }
+  return { applied: true, extras, note: `charged ${distanceFeet} ft (${notes.join(", ")})` };
+}
+
+/** #972: the push-on-hit rider. Both wordings ("the target is pushed" and an
+ * "automatic" push) need the Strike to hit; the push stops at the last legal
+ * square (pushTokenAway). Returns the report line, or null when nothing
+ * was pushed. */
+export async function applyPushOnHit(combat, combatant, target, pushOnHit, outcome, gridDistanceFt, { push = pushTokenAway } = {}) {
+  if (!pushOnHit || (outcome !== "success" && outcome !== "criticalSuccess")) return null;
+  if (!target?.token || target.isDefeated) return null;
+  await push(combat, combatant, target, Math.max(1, Math.round(pushOnHit.feet / gridDistanceFt)));
+  return `pushed ${target.name} ${pushOnHit.feet} ft`;
+}
+
+/** #972: Pounce -- reads, once at the START of the action, whether
+ * `combatant` is a sneaker still hidden/undetected/unnoticed from anyone
+ * (the detection matrix is `{ [sneakerId]: { [hostileId]: state } }`), and
+ * if so defers the stealth break for the Strike. The rider never re-checks
+ * after the move. */
+export async function applyPounceHidden(combat, combatant) {
+  const row = combat.getFlag?.(MODULE_ID, "detection")?.[combatant.id] ?? {};
+  const wasHidden = Object.values(row).some((state) => state === "hidden" || state === "undetected" || state === "unnoticed");
+  if (wasHidden) await combat.setFlag(MODULE_ID, "stealthBreakDeferred", { combatantId: combatant.id });
+  return { wasHidden };
+}
+
+/** #972: always run after the Strike (also on error): clears the deferral so
+ * a stale flag never suppresses a later break, then runs the normal reveal
+ * the deferral skipped. */
+export async function clearPounceDeferral(combat, combatant) {
+  await combat.setFlag(MODULE_ID, "stealthBreakDeferred", null);
+  const sneaker = combat.combatants?.get?.(combatant.id) ?? combatant;
+  await revealSneakerAfterAttack(combat, sneaker, stealthDefaults);
+}
+
+/** #972: Intimidating Display -- after the move, every creature adjacent to
+ * the mover's final square rolls the save (#915's roller) and takes that
+ * degree's outcome (#915's applier), and the ability's own immunity window is
+ * written. Opponents only (this module never targets allies with an NPC's
+ * effect); creatures inside an immunity window or immune to the ability are
+ * skipped. One creature's failure never stops the others. Returns
+ * `{ results: [{ targetId, text }], lines }`. */
+export async function executePostMoveSave(combat, combatant, item, descriptor) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const worldTime = globalThis.game?.time?.worldTime ?? 0;
+  const results = [];
+  const lines = [];
+  const adjacent = detectableOpponents(combat, combatant).filter(
+    (t) => !t.isDefeated && t.token && chebyshevSquares(combatant.token, t.token, gridSize) <= MELEE_REACH_SQUARES + REACH_EPSILON,
+  );
+  for (const target of adjacent) {
+    try {
+      if (target.actor?.isImmuneTo?.(item) === true || worldTime < getNpcAbilityImmunityUntil(combat, item.id, target.id)) {
+        results.push({ targetId: target.id, text: "immune" });
+        continue;
+      }
+      const outcome = await rollNpcAbilitySave(combatant, target, item, descriptor);
+      if (!outcome) {
+        results.push({ targetId: target.id, text: "no save result" });
+        lines.push(`${target.name}: no save result -- resolve by hand`);
+        continue;
+      }
+      if (descriptor.immuneSeconds) {
+        await setNpcAbilityImmunityUntil(combat, item.id, target.id, worldTime + descriptor.immuneSeconds);
+      }
+      const applied = await applyNpcAbilityDegree(combat, combatant, item, target, descriptor.degrees[outcome]);
+      results.push({ targetId: target.id, outcome, text: applied });
+    } catch (err) {
+      console.error(`${MODULE_ID} | #972: ${item.name} against ${target.name} failed:`, err.message);
+      results.push({ targetId: target.id, text: "not resolved" });
+      lines.push(`${target.name}: failed (${err.message}) -- resolve by hand`);
+    }
+  }
+  return { results, lines, adjacentCount: adjacent.length };
+}
+
 /**
  * #932: executes a chosen movement ability. Re-resolves the item, its
  * parse, the target and the whole plan from the current board (the
@@ -7671,9 +7827,36 @@ async function executeNpcMoveCandidate(combat, combatant, candidate) {
   }
   if (planned.kind === "move") {
     const walk = await walkNpcMoveSteps(combat, combatant, planned.walk.start, planned.walk.waypoint.steps, gridSize, { suppressReactions });
-    return { ...result, moveStatus: walk.disrupted ? "disrupted" : "moved" };
+    result.moveStatus = walk.disrupted ? "disrupted" : "moved";
+    // #972: Intimidating Display-style save for creatures the move ends beside.
+    if (plan.postMoveSave && !walk.disrupted && !combatant.isDefeated) {
+      const saves = await executePostMoveSave(combat, combatant, item, plan.postMoveSave);
+      result.results = saves.results;
+      result.riders = saves.adjacentCount
+        ? [`${plan.postMoveSave.save} save: ${saves.results.map((r) => `${resolveCombatantName(combat, r.targetId)} ${r.text}`).join(", ")}`]
+        : ["no adjacent creature, no save"];
+      if (saves.lines.length) result.gmNote = [result.gmNote, ...saves.lines].filter(Boolean).join("\n");
+    }
+    return result;
   }
 
+  // #972: Pounce reads the detection state once, before anything moves, and
+  // the deferral is always cleared after the Strike (also on error).
+  const pounce = plan.pounceHidden ? await applyPounceHidden(combat, combatant) : null;
+  try {
+    return await executeNpcMoveStrike(combat, combatant, candidate, planned, plan, result, target, { gridSize, gridDistanceFt, suppressReactions });
+  } finally {
+    if (pounce?.wasHidden) await clearPounceDeferral(combat, combatant);
+  }
+}
+
+/** A combatant's display name by id (report lines). */
+function resolveCombatantName(combat, id) {
+  return combat.combatants?.get?.(id)?.name ?? id;
+}
+
+/** #932/#972: the walk-then-Strike half of executeNpcMoveCandidate. */
+async function executeNpcMoveStrike(combat, combatant, candidate, planned, plan, result, target, { gridSize, gridDistanceFt, suppressReactions }) {
   const first = await walkNpcMoveSteps(combat, combatant, planned.start, planned.steps, gridSize, { suppressReactions });
   if (first.disrupted || combatant.isDefeated) {
     return { ...result, moveStatus: "disrupted", strikeSkipped: "move disrupted" };
@@ -7684,11 +7867,33 @@ async function executeNpcMoveCandidate(combat, combatant, candidate) {
   const action = target.isDefeated ? null : npcMoveStrikeFrom(combat, combatant, target, here, actions, gridSize);
   if (!action) return { ...result, strikeSkipped: "target out of reach" };
   const { mapIncrement } = getAgentTurnState(combat, combatant.id);
-  const outcome = await rollAndApplyStrikeAtVariant(combat, combatant, target, action.slug, mapIncrement);
+  // #972: a charge clause's gate (distance walked) and its bonus / override.
+  const riders = [];
+  const charge = resolveChargeRider(
+    plan.charge,
+    plan.charge
+      ? computeChargeDistance({ steps: planned.steps, start: planned.start, end: here, measure: plan.charge.measure, gridDistanceFt })
+      : 0,
+  );
+  if (charge.note) riders.push(charge.note);
+  const outcome = await rollAndApplyStrikeAtVariant(
+    combat, combatant, target, action.slug, mapIncrement,
+    charge.applied ? charge.extras : null,
+  );
   result.attacks = 1;
   result.strikeOutcomes = [outcome ?? null];
   // #933: which Strike hit whom, for Rend's "two consecutive Strikes".
   result.strikeRecords = [{ slug: action.slug, targetId: target.id, outcome: outcome ?? null }];
+  if (plan.pushOnHit) {
+    try {
+      const pushed = await applyPushOnHit(combat, combatant, target, plan.pushOnHit, outcome, gridDistanceFt);
+      if (pushed) riders.push(pushed);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #972: push on hit failed:`, err.message);
+      riders.push("push failed");
+    }
+  }
+  if (riders.length) result.riders = riders;
   if (candidate.posture === "hitAndRun" && planned.retreatSquares > 0 && !combatant.isDefeated && target.token) {
     const away = planPostureWalk(combat, combatant, "retreat", target, planned.retreatSquares, { straightLine: plan.straightLine });
     if (away.status === "ok") {
@@ -8483,11 +8688,16 @@ async function rollAndApplyStrikeAtVariant(
         natural,
       );
       if (outcome === "success" || outcome === "criticalSuccess") {
-        const damageRoll = await rollStrikeDamage(strike, {
-          target: targetRef,
-          outcome,
-          createMessage: true,
-        });
+        // #972: a charge's "the Strike's damage increases to ..." replaces
+        // the Strike's own damage roll (rolled once, here, never both).
+        const damageRoll = extras?.damageOverride
+          ? ((await rollStrikeDamageOverride(strike, extras.damageOverride, outcome, combatant)) ??
+            (await rollStrikeDamage(strike, { target: targetRef, outcome, createMessage: true })))
+          : await rollStrikeDamage(strike, {
+              target: targetRef,
+              outcome,
+              createMessage: true,
+            });
         if (damageRoll) {
           // #61: see rollAndApplyStrike's identical comment -- only
           // "triple damage" needs an extra 1.5x on top of the crit

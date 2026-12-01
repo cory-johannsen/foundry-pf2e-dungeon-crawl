@@ -84,8 +84,10 @@ describe('parseMovementAbility (#932)', () => {
     expect(parse('Amalgamite', 'Reposition').plan).toMatchObject({ kind: 'teleport', teleportFeet: 50 });
   });
 
-  it("does not offer Pounce (its hidden-until-the-Strike clause isn't modeled)", () => {
-    expect(parse('Leopard', 'Pounce')).toBeNull();
+  it('Pounce: a Strike at the end of the move, plus the hidden-until-after-the-Strike rider (#972)', () => {
+    for (const actor of ['Leopard', 'Griffon', 'Sphinx', 'Wolverine', 'Elder Sphinx']) {
+      expect(parse(actor, 'Pounce').plan).toMatchObject({ kind: 'move', strike: { timing: 'end' }, pounceHidden: true });
+    }
   });
 
   it('does not offer either Breach (no stated jump distance / vertical leap and splash-back)', () => {
@@ -169,5 +171,101 @@ describe('describeNpcMove (#932)', () => {
       .toBe('teleport up to 40 ft, next to Cleric; no reactions');
     expect(describeNpcMove(parse('Giant Eagle', 'Eagle Dive').plan, { mode: 'fly', feet: 120, posture: 'approach', targetName: 'Rogue' }))
       .toBe('Fly, 120 ft in all, straight line toward Rogue, then talon Strike; can trigger reactions');
+  });
+});
+
+describe('movement riders (#972)', () => {
+  it('Boar Charge: +2 attack bonus when the path walked is 20+ feet', () => {
+    expect(parse('Boar', 'Boar Charge').plan).toMatchObject({
+      repeat: 2, strike: { timing: 'end' },
+      charge: { minFeet: 20, measure: 'pathLength', attackBonus: 2, damageOverride: null },
+    });
+    expect(parse('Wereboar', 'Boar Charge').plan.charge).toMatchObject({ attackBonus: 2, measure: 'pathLength' });
+  });
+
+  it('"away from / from its starting position" is a straight-line measure', () => {
+    expect(parse('Giant Monitor Lizard', 'Lurching Charge').plan.charge)
+      .toEqual({ minFeet: 20, measure: 'straightLine', attackBonus: 2, damageOverride: null });
+  });
+
+  it('Powerful Charge: a damage override, with the Strike\'s own damage type when none is stated', () => {
+    expect(parse('Gorgon', 'Powerful Charge').plan.charge)
+      .toEqual({ minFeet: 20, measure: 'straightLine', attackBonus: null, damageOverride: { formula: '3d12+12', type: null } });
+    expect(parse('Great Cyclops', 'Powerful Charge').plan.charge.damageOverride.formula).toBe('3d10+20');
+    expect(parse('Minotaur Hunter', 'Powerful Charge').plan.charge.damageOverride.formula).toBe('2d8+10');
+  });
+
+  it('reads a typed @Damage override', () => {
+    const it = {
+      type: 'action',
+      system: { actionType: { value: 'action' }, actions: { value: 2 }, description: { value:
+        '<p>The beast Strides twice, then makes a horn Strike. As long as the beast moved at least 20 feet, the Strike\'s damage increases to @Damage[(3d8+6)[piercing]] damage.</p>' } },
+    };
+    expect(parseMovementAbility(it).plan.charge.damageOverride).toEqual({ formula: '3d8+6', type: 'piercing' });
+  });
+
+  it('does not offer a charge with an extra rider sentence this module does not model (Rhinoceros: Shove + Prone)', () => {
+    expect(parse('Rhinoceros', 'Rhinoceros Charge')).toBeNull();
+    expect(parse('Narwhal', 'Impaling Charge')).toBeNull();
+    expect(parse('Daeodon', 'Daeodon Charge')).toBeNull();
+  });
+
+  const strikeMove = (extra) => ({
+    type: 'action',
+    system: { actionType: { value: 'action' }, actions: { value: 2 }, description: { value:
+      `<p>The warden Strides and then makes a shield Strike. ${extra}</p>` } },
+  });
+
+  it('push on a hit, and an automatic push (still on a hit)', () => {
+    expect(parseMovementAbility(strikeMove('If the attack hits, the target is pushed 10 feet.')).plan.pushOnHit)
+      .toEqual({ feet: 10, automatic: false });
+    expect(parseMovementAbility(strikeMove('If the strike hits, the warden automatically pushes the target 10 feet.')).plan.pushOnHit)
+      .toEqual({ feet: 10, automatic: true });
+  });
+
+  it('a Strike rider without a Strike to ride on is not offered', () => {
+    const noStrike = { type: 'action', system: { actionType: { value: 'action' }, actions: { value: 1 }, description: { value:
+      '<p>The warden Strides. If the attack hits, the target is pushed 10 feet.</p>' } } };
+    expect(parseMovementAbility(noStrike)).toBeNull();
+  });
+
+  it('Intimidating Display: the adjacency, save and immunity sentences become one post-move save', () => {
+    const d = parse('Giant Frilled Lizard', 'Intimidating Display');
+    expect(d.plan).toMatchObject({ kind: 'move', strike: null });
+    expect(d.plan.postMoveSave).toMatchObject({
+      save: 'will', dc: 21, immuneSeconds: 60, mode: 'auto',
+      degrees: {
+        failure: { conditions: [{ slug: 'frightened', value: 2 }] },
+        criticalFailure: { conditions: [{ slug: 'frightened', value: 3 }] },
+      },
+    });
+  });
+
+  it('a decoy trailing immunity sentence without the adjacency group is not swallowed', () => {
+    const decoy = { type: 'action', system: { actionType: { value: 'action' }, actions: { value: 1 }, description: { value:
+      '<p>The lizard Strides. The creature is then temporarily immune to Intimidating Display for 1 minute.</p>' } } };
+    expect(parseMovementAbility(decoy)).toBeNull();
+  });
+
+  it('a save group whose outcome the save parser cannot apply is not offered', () => {
+    const odd = { type: 'action', system: { actionType: { value: 'action' }, actions: { value: 2 }, description: { value:
+      '<p>The lizard Strides. If it ends that Stride adjacent to at least one other creature, it hisses. Each adjacent creature must succeed at a @Check[will|dc:21] save or be teleported to the moon.</p>' } } };
+    expect(parseMovementAbility(odd)).toBeNull();
+  });
+
+  it('the multi-Strike MAP rule is not offered (deferred)', () => {
+    expect(parse('Akhana', 'Flying Fists')).toBeNull();
+    expect(parse('Kokogiak', 'Mauling Rush')).toBeNull();
+  });
+});
+
+describe('describeNpcMove riders (#972)', () => {
+  it('names each rider for the model', () => {
+    expect(describeNpcMove(parse('Boar', 'Boar Charge').plan, { mode: 'land', feet: 50, posture: 'approach', targetName: 'Rogue' }))
+      .toBe('Stride twice, 50 ft in all toward Rogue, then tusk Strike; can trigger reactions; +2 to hit if it moves 20+ ft');
+    expect(describeNpcMove(parse('Griffon', 'Pounce').plan, { mode: 'land', feet: 25, posture: 'approach', targetName: 'Rogue' }))
+      .toContain('stays hidden until the Strike');
+    expect(describeNpcMove(parse('Giant Frilled Lizard', 'Intimidating Display').plan, { mode: 'land', feet: 25, posture: 'approach', targetName: 'Rogue' }))
+      .toContain('will DC 21 save for adjacent creatures at the end');
   });
 });

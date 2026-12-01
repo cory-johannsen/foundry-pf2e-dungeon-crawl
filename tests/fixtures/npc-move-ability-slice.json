@@ -586,7 +586,7 @@
      }
     }
    },
-   "expected": null
+   "expected": "move"
   },
   {
    "pack": "pathfinder-bestiary-2",
@@ -610,7 +610,7 @@
      }
     }
    },
-   "expected": null
+   "expected": "move"
   },
   {
    "pack": "pathfinder-bestiary-2",
@@ -658,7 +658,7 @@
      }
     }
    },
-   "expected": null
+   "expected": "move"
   },
   {
    "pack": "pathfinder-bestiary-2",
@@ -682,7 +682,7 @@
      }
     }
    },
-   "expected": null
+   "expected": "move"
   },
   {
    "pack": "pathfinder-bestiary-2",
@@ -1094,7 +1094,7 @@
      }
     }
    },
-   "expected": null
+   "expected": "move"
   },
   {
    "pack": "pathfinder-bestiary-2",
@@ -1118,7 +1118,7 @@
      }
     }
    },
-   "expected": null
+   "expected": "move"
   },
   {
    "pack": "pathfinder-bestiary-2",
@@ -1300,7 +1300,7 @@
      }
     }
    },
-   "expected": null
+   "expected": "move"
   },
   {
    "pack": "pathfinder-bestiary-3",
@@ -1667,7 +1667,7 @@
      }
     }
    },
-   "expected": null
+   "expected": "move"
   },
   {
    "pack": "pathfinder-bestiary-3",
@@ -2524,7 +2524,7 @@
      }
     }
    },
-   "expected": null
+   "expected": "move"
   },
   {
    "pack": "pathfinder-monster-core",
@@ -2701,7 +2701,7 @@
      }
     }
    },
-   "expected": null
+   "expected": "move"
   },
   {
    "pack": "pathfinder-monster-core",
@@ -2878,7 +2878,7 @@
      }
     }
    },
-   "expected": null
+   "expected": "move"
   },
   {
    "pack": "pathfinder-monster-core",
@@ -3174,7 +3174,7 @@
      }
     }
    },
-   "expected": null
+   "expected": "move"
   },
   {
    "pack": "pathfinder-monster-core",
@@ -3582,7 +3582,7 @@
      }
     }
    },
-   "expected": null
+   "expected": "move"
   },
   {
    "pack": "pathfinder-monster-core",
@@ -3630,7 +3630,7 @@
      }
     }
    },
-   "expected": null
+   "expected": "move"
   },
   {
    "pack": "pathfinder-monster-core",
@@ -3678,7 +3678,7 @@
      }
     }
    },
-   "expected": null
+   "expected": "move"
   },
   {
    "pack": "pathfinder-monster-core",
@@ -3802,7 +3802,7 @@
      }
     }
    },
-   "expected": null
+   "expected": "move"
   },
   {
    "pack": "pathfinder-monster-core",
@@ -4345,7 +4345,7 @@
      }
     }
    },
-   "expected": null
+   "expected": "move"
   },
   {
    "pack": "pathfinder-monster-core",
@@ -4396,7 +4396,7 @@
      }
     }
    },
-   "expected": null
+   "expected": "move"
   },
   {
    "pack": "pathfinder-monster-core",
@@ -4495,7 +4495,7 @@
      }
     }
    },
-   "expected": null
+   "expected": "move"
   },
   {
    "pack": "pathfinder-monster-core",
@@ -5347,7 +5347,7 @@
      }
     }
    },
-   "expected": null
+   "expected": "move"
   },
   {
    "pack": "pathfinder-monster-core",
@@ -5371,7 +5371,7 @@
      }
     }
    },
-   "expected": null
+   "expected": "move"
   },
   {
    "pack": "pathfinder-monster-core",
@@ -5472,7 +5472,7 @@
      }
     }
    },
-   "expected": null
+   "expected": "move"
   },
   {
    "pack": "pathfinder-monster-core",
@@ -5753,7 +5753,7 @@
      }
     }
    },
-   "expected": null
+   "expected": "move"
   },
   {
    "pack": "pathfinder-monster-core",
@@ -5777,7 +5777,7 @@
      }
     }
    },
-   "expected": null
+   "expected": "move"
   },
   {
    "pack": "pathfinder-monster-core",
@@ -6330,7 +6330,7 @@
      }
     }
    },
-   "expected": null
+   "expected": "move"
   },
   {
    "pack": "pathfinder-monster-core-2",
@@ -6405,7 +6405,7 @@
      }
     }
    },
-   "expected": null
+   "expected": "move"
   },
   {
    "pack": "pathfinder-monster-core-2",
@@ -6734,7 +6734,7 @@
      }
     }
    },
-   "expected": null
+   "expected": "move"
   },
   {
    "pack": "pathfinder-monster-core-2",

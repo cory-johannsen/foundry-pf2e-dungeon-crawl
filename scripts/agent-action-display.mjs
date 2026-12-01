@@ -217,7 +217,10 @@ function resultFor(candidate, executionResult, nameOf) {
     if (!r || typeof r !== "object") return null;
     const move = NPC_MOVE_STATUS[r.moveStatus] ?? { text: "moved", tone: "neutral" };
     const strikes = Array.isArray(r.strikeOutcomes) && r.strikeOutcomes.length ? describeAttackList(r.strikeOutcomes) : null;
-    if (strikes) return { text: `${move.text}; ${strikes.text}`, tone: strikes.tone };
+    // #972: what a charge / push / post-move save rider did.
+    const riders = Array.isArray(r.riders) && r.riders.length ? `; ${r.riders.join("; ")}` : "";
+    if (strikes) return { text: `${move.text}; ${strikes.text}${riders}`, tone: strikes.tone };
+    if (riders && !r.strikeSkipped) return { text: `${move.text}${riders}`, tone: move.tone };
     if (typeof r.strikeSkipped === "string" && r.strikeSkipped) {
       return { text: `${move.text}; no Strike (${r.strikeSkipped})`, tone: move.tone === "failure" ? "failure" : "neutral" };
     }

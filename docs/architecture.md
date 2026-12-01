@@ -182,7 +182,9 @@ items, target filters, and the reviewed per-ability override table
 Gallop, Swift Leap, Swoop, Eagle Dive, Phase Jump and the like, recognized
 by the pure `npc-move-parse.mjs` closed grammar; `dungeon-combat.mjs` plans
 the route, Strike point or teleport square and resolves move-triggered
-reactions at the square they fire on) and NPC Strike-plus (#933: Death
+reactions at the square they fire on; #972's charge, push-on-hit, Pounce and
+post-move-save riders extend the same grammar, the post-move save reusing
+`npc-ability-parse.mjs`'s save parser) and NPC Strike-plus (#933: Death
 Roll, Constrict, Gnaw, Wide Swing, Broad Swipe, Mangling Rend, Hurl Net,
 Rend and the like, recognized by the pure `npc-strike-shapes.mjs` named
 shapes, which reuse `npc-ability-parse.mjs`'s degree grammar; the grab
@@ -693,6 +695,7 @@ graph LR
   scripts_module_mjs --> scripts_game_clock_mjs
   scripts_npc_ability_parse_mjs --> scripts_agent_candidates_mjs
   scripts_npc_ability_parse_mjs --> scripts_npc_ability_overrides_mjs
+  scripts_npc_move_parse_mjs --> scripts_npc_ability_parse_mjs
   scripts_npc_reaction_overrides_mjs --> scripts_npc_reaction_text_mjs
   scripts_npc_reaction_triggers_mjs --> scripts_npc_reaction_overrides_mjs
   scripts_npc_reaction_triggers_mjs --> scripts_npc_reaction_text_mjs
