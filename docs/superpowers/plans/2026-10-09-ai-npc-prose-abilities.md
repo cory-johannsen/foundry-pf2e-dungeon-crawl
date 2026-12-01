@@ -288,7 +288,7 @@ git commit -m "feat(#984): the prose-ability table, schema, and the first three 
 **Interfaces:**
 - Produces: `createZone(scene, { shape, distanceFeet, center, terrain, duration, followsSource, sourceTokenId, itemKey })` → `{ regionId }`; `removeZone(scene, regionId)`; `sweepExpiredZones(scene, worldTime)`; an `updateToken` follow handler.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("createZone / removeZone (#984)", () => {
@@ -309,19 +309,19 @@ describe("followsSource (#984, Review Focus)", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/prose-zones.test.mjs`
 Expected: FAIL (module does not exist)
 
-- [ ] **Step 3: Implement**, creating embedded `Region` documents via `scene.createEmbeddedDocuments("Region", ...)` with one behavior of type `"pf2e-dungeon-crawl.terrain"` (Task 1's extended schema) and following #983's own confirmed lifetime pattern (expiry checked at round/turn change against a freshly-read `game.time.worldTime`, removal on source defeat, combat-end cleanup) rather than inventing a second lifecycle mechanism.
+- [x] **Step 3: Implement**, creating embedded `Region` documents via `scene.createEmbeddedDocuments("Region", ...)` with one behavior of type `"pf2e-dungeon-crawl.terrain"` (Task 1's extended schema) and following #983's own confirmed lifetime pattern (expiry checked at round/turn change against a freshly-read `game.time.worldTime`, removal on source defeat, combat-end cleanup) rather than inventing a second lifecycle mechanism.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/prose-zones.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/prose-zones.mjs tests/prose-zones.test.mjs
