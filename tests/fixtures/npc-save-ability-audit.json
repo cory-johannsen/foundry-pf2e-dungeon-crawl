@@ -1,7 +1,7 @@
 {
   "autoCount": 56,
-  "reportOnlyCount": 134,
-  "notOfferedCount": 179,
+  "reportOnlyCount": 133,
+  "notOfferedCount": 180,
   "familyCounts": {
     "blocks": 26,
     "inline": 28,
@@ -16,12 +16,1303 @@
     "wasteActions": 1
   },
   "reasonCounts": {
-    "inlineRoll": 27,
+    "inlineRoll": 26,
     "multipleChecks": 13,
     "openEndedEffect": 4,
     "targetFilter": 4,
     "unparsedBlock": 52,
-    "unparsedInline": 77
+    "unparsedInline": 76
+  },
+  "remainder": {
+    "shapeCounts": {
+      "blockUnparsed": 52,
+      "inlineRoll": 1,
+      "inlineUnparsed": 76,
+      "notOffered": 178,
+      "openEndedEffect": 2,
+      "randomTable": 1,
+      "targetFilter": 3
+    },
+    "ranked": [
+      {
+        "ability": "Trample",
+        "creatureCount": 43,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Diplomatic Solution",
+        "creatureCount": 6,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Petrifying Gaze",
+        "creatureCount": 6,
+        "shape": "inlineUnparsed",
+        "blockedBy": "no recognizable outcome text"
+      },
+      {
+        "ability": "Shape Ice",
+        "creatureCount": 6,
+        "shape": "inlineUnparsed",
+        "blockedBy": "no recognizable outcome text"
+      },
+      {
+        "ability": "Steal Knowledge",
+        "creatureCount": 6,
+        "shape": "blockUnparsed",
+        "blockedBy": "outcome text outside the #935/#987 grammars"
+      },
+      {
+        "ability": "Treasure Dive",
+        "creatureCount": 6,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Inexorable March",
+        "creatureCount": 5,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Corrupt Water",
+        "creatureCount": 4,
+        "shape": "inlineUnparsed",
+        "blockedBy": "no recognizable outcome text"
+      },
+      {
+        "ability": "Desert Wind",
+        "creatureCount": 4,
+        "shape": "inlineUnparsed",
+        "blockedBy": "no recognizable outcome text"
+      },
+      {
+        "ability": "Entangling Rune",
+        "creatureCount": 4,
+        "shape": "inlineUnparsed",
+        "blockedBy": "no recognizable outcome text"
+      },
+      {
+        "ability": "Focus Beauty",
+        "creatureCount": 4,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Focus Gaze",
+        "creatureCount": 4,
+        "shape": "inlineUnparsed",
+        "blockedBy": "no recognizable outcome text"
+      },
+      {
+        "ability": "Unveil Secret",
+        "creatureCount": 4,
+        "shape": "inlineUnparsed",
+        "blockedBy": "no recognizable outcome text"
+      },
+      {
+        "ability": "Change Size",
+        "creatureCount": 2,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Curse of Darkness",
+        "creatureCount": 2,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Dominate",
+        "creatureCount": 2,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Fling",
+        "creatureCount": 2,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Hurricane Blast",
+        "creatureCount": 2,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Mass Laughter",
+        "creatureCount": 2,
+        "shape": "inlineUnparsed",
+        "blockedBy": "no recognizable outcome text"
+      },
+      {
+        "ability": "Redirect River",
+        "creatureCount": 2,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Regal Shriek",
+        "creatureCount": 2,
+        "shape": "blockUnparsed",
+        "blockedBy": "outcome text outside the #935/#987 grammars"
+      },
+      {
+        "ability": "Stunning Screech",
+        "creatureCount": 2,
+        "shape": "targetFilter",
+        "blockedBy": "targetFilter"
+      },
+      {
+        "ability": "Thought Whispers",
+        "creatureCount": 2,
+        "shape": "inlineUnparsed",
+        "blockedBy": "no recognizable outcome text"
+      },
+      {
+        "ability": "Wicked Bite",
+        "creatureCount": 2,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Aging Strikes",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "All Becomes Flame",
+        "creatureCount": 1,
+        "shape": "blockUnparsed",
+        "blockedBy": "outcome text outside the #935/#987 grammars"
+      },
+      {
+        "ability": "Am I Pretty?",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Amber Strikes",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Awful Approach",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Baffling Bluff",
+        "creatureCount": 1,
+        "shape": "blockUnparsed",
+        "blockedBy": "outcome text outside the #935/#987 grammars"
+      },
+      {
+        "ability": "Baleful Shriek",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Bay",
+        "creatureCount": 1,
+        "shape": "inlineUnparsed",
+        "blockedBy": "no recognizable outcome text"
+      },
+      {
+        "ability": "Beckoning Call",
+        "creatureCount": 1,
+        "shape": "blockUnparsed",
+        "blockedBy": "outcome text outside the #935/#987 grammars"
+      },
+      {
+        "ability": "Behold!",
+        "creatureCount": 1,
+        "shape": "openEndedEffect",
+        "blockedBy": "openEndedEffect"
+      },
+      {
+        "ability": "Bittersweet Dreams",
+        "creatureCount": 1,
+        "shape": "blockUnparsed",
+        "blockedBy": "outcome text outside the #935/#987 grammars"
+      },
+      {
+        "ability": "Blackaxe - Owner's Authority",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Blinding Mane",
+        "creatureCount": 1,
+        "shape": "blockUnparsed",
+        "blockedBy": "outcome text outside the #935/#987 grammars"
+      },
+      {
+        "ability": "Bore into Brain",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Braincloud",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Brand of the Impenitent",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Breath Weapon",
+        "creatureCount": 1,
+        "shape": "blockUnparsed",
+        "blockedBy": "outcome text outside the #935/#987 grammars"
+      },
+      {
+        "ability": "Briar's Hold",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Burning Rush",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Calcifying Cloud",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Calculated Blow",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Captivating Dance",
+        "creatureCount": 1,
+        "shape": "blockUnparsed",
+        "blockedBy": "outcome text outside the #935/#987 grammars"
+      },
+      {
+        "ability": "Captivating Lure",
+        "creatureCount": 1,
+        "shape": "blockUnparsed",
+        "blockedBy": "outcome text outside the #935/#987 grammars"
+      },
+      {
+        "ability": "Captivating Pollen",
+        "creatureCount": 1,
+        "shape": "blockUnparsed",
+        "blockedBy": "outcome text outside the #935/#987 grammars"
+      },
+      {
+        "ability": "Choking Swoop",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Collect Prayer",
+        "creatureCount": 1,
+        "shape": "blockUnparsed",
+        "blockedBy": "outcome text outside the #935/#987 grammars"
+      },
+      {
+        "ability": "Compel Condemned",
+        "creatureCount": 1,
+        "shape": "blockUnparsed",
+        "blockedBy": "outcome text outside the #935/#987 grammars"
+      },
+      {
+        "ability": "Concussive Blow",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Cone of Chalk",
+        "creatureCount": 1,
+        "shape": "inlineUnparsed",
+        "blockedBy": "no recognizable outcome text"
+      },
+      {
+        "ability": "Confusing Display",
+        "creatureCount": 1,
+        "shape": "blockUnparsed",
+        "blockedBy": "outcome text outside the #935/#987 grammars"
+      },
+      {
+        "ability": "Consume Soul",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Create Boulder",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Crew's Call",
+        "creatureCount": 1,
+        "shape": "inlineUnparsed",
+        "blockedBy": "no recognizable outcome text"
+      },
+      {
+        "ability": "Cruel Majesty",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Cytillesh Stare",
+        "creatureCount": 1,
+        "shape": "inlineUnparsed",
+        "blockedBy": "no recognizable outcome text"
+      },
+      {
+        "ability": "Dab",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Daeodon Charge",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Dance of Death",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Dancer's Curse",
+        "creatureCount": 1,
+        "shape": "inlineUnparsed",
+        "blockedBy": "no recognizable outcome text"
+      },
+      {
+        "ability": "Dazzling Brilliance",
+        "creatureCount": 1,
+        "shape": "blockUnparsed",
+        "blockedBy": "outcome text outside the #935/#987 grammars"
+      },
+      {
+        "ability": "Deadly Throw",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Death Grip",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Derghodaemon's Stare",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Despairing Weep",
+        "creatureCount": 1,
+        "shape": "inlineUnparsed",
+        "blockedBy": "no recognizable outcome text"
+      },
+      {
+        "ability": "Devour All",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Devour Life",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Devour Soul",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Disturbing Vision",
+        "creatureCount": 1,
+        "shape": "inlineUnparsed",
+        "blockedBy": "no recognizable outcome text"
+      },
+      {
+        "ability": "Drain Blood",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Drain Soul",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Draining Gaze",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Draxie Dust",
+        "creatureCount": 1,
+        "shape": "randomTable",
+        "blockedBy": "no spell-effects item for a spell outcome (#1105)"
+      },
+      {
+        "ability": "Dread Gaze",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Dreadful Prediction",
+        "creatureCount": 1,
+        "shape": "inlineUnparsed",
+        "blockedBy": "no recognizable outcome text"
+      },
+      {
+        "ability": "Drink Flesh",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Drowning Touch",
+        "creatureCount": 1,
+        "shape": "blockUnparsed",
+        "blockedBy": "outcome text outside the #935/#987 grammars"
+      },
+      {
+        "ability": "Enormous Inhalation",
+        "creatureCount": 1,
+        "shape": "inlineUnparsed",
+        "blockedBy": "no recognizable outcome text"
+      },
+      {
+        "ability": "Eternal Fear",
+        "creatureCount": 1,
+        "shape": "blockUnparsed",
+        "blockedBy": "outcome text outside the #935/#987 grammars"
+      },
+      {
+        "ability": "Euphoric Breath",
+        "creatureCount": 1,
+        "shape": "inlineUnparsed",
+        "blockedBy": "no recognizable outcome text"
+      },
+      {
+        "ability": "Even Now?",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Exquisite Pain",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Extract Memory",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "False Foe",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Fascinating Display",
+        "creatureCount": 1,
+        "shape": "blockUnparsed",
+        "blockedBy": "outcome text outside the #935/#987 grammars"
+      },
+      {
+        "ability": "Fiddle",
+        "creatureCount": 1,
+        "shape": "blockUnparsed",
+        "blockedBy": "outcome text outside the #935/#987 grammars"
+      },
+      {
+        "ability": "Flash Web",
+        "creatureCount": 1,
+        "shape": "inlineUnparsed",
+        "blockedBy": "no recognizable outcome text"
+      },
+      {
+        "ability": "Flashing Runes",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Flying Wheel",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Focused Gaze",
+        "creatureCount": 1,
+        "shape": "inlineUnparsed",
+        "blockedBy": "no recognizable outcome text"
+      },
+      {
+        "ability": "Forceful Winds",
+        "creatureCount": 1,
+        "shape": "inlineUnparsed",
+        "blockedBy": "no recognizable outcome text"
+      },
+      {
+        "ability": "Frighten",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Frightening Rant",
+        "creatureCount": 1,
+        "shape": "inlineUnparsed",
+        "blockedBy": "no recognizable outcome text"
+      },
+      {
+        "ability": "Frightful Strike",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Fume",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Funereal Dirge",
+        "creatureCount": 1,
+        "shape": "blockUnparsed",
+        "blockedBy": "outcome text outside the #935/#987 grammars"
+      },
+      {
+        "ability": "Furious Possession",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Generate Sphere",
+        "creatureCount": 1,
+        "shape": "inlineUnparsed",
+        "blockedBy": "no recognizable outcome text"
+      },
+      {
+        "ability": "Ghaele's Gaze",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Glowing Mucus",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Gnaw",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Godslayer",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Grizzly Arrival",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Hair Snare",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Hallucinogenic Cloud",
+        "creatureCount": 1,
+        "shape": "inlineUnparsed",
+        "blockedBy": "no recognizable outcome text"
+      },
+      {
+        "ability": "Hat Toss",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Haunting Melody",
+        "creatureCount": 1,
+        "shape": "blockUnparsed",
+        "blockedBy": "outcome text outside the #935/#987 grammars"
+      },
+      {
+        "ability": "Heavy Stride",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Heliotrope",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Howl",
+        "creatureCount": 1,
+        "shape": "inlineUnparsed",
+        "blockedBy": "no recognizable outcome text"
+      },
+      {
+        "ability": "Hungry Winds",
+        "creatureCount": 1,
+        "shape": "inlineUnparsed",
+        "blockedBy": "no recognizable outcome text"
+      },
+      {
+        "ability": "Hurtful Critique",
+        "creatureCount": 1,
+        "shape": "inlineUnparsed",
+        "blockedBy": "no recognizable outcome text"
+      },
+      {
+        "ability": "Hydraulic Asphyxiation",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Hypnosis",
+        "creatureCount": 1,
+        "shape": "inlineUnparsed",
+        "blockedBy": "no recognizable outcome text"
+      },
+      {
+        "ability": "Incite Violence",
+        "creatureCount": 1,
+        "shape": "blockUnparsed",
+        "blockedBy": "outcome text outside the #935/#987 grammars"
+      },
+      {
+        "ability": "Inflict Misery",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Inflict Warpwave",
+        "creatureCount": 1,
+        "shape": "inlineUnparsed",
+        "blockedBy": "no recognizable outcome text"
+      },
+      {
+        "ability": "Infrasonic Moan",
+        "creatureCount": 1,
+        "shape": "inlineUnparsed",
+        "blockedBy": "no recognizable outcome text"
+      },
+      {
+        "ability": "Intimidating Display",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Invigorating Feast",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Invigorating Passion",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Isolate Foes",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Isolating Lash",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Isolating Words",
+        "creatureCount": 1,
+        "shape": "inlineUnparsed",
+        "blockedBy": "no recognizable outcome text"
+      },
+      {
+        "ability": "Keelhaul",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Label Memories",
+        "creatureCount": 1,
+        "shape": "blockUnparsed",
+        "blockedBy": "outcome text outside the #935/#987 grammars"
+      },
+      {
+        "ability": "Lamia's Caress",
+        "creatureCount": 1,
+        "shape": "inlineUnparsed",
+        "blockedBy": "no recognizable outcome text"
+      },
+      {
+        "ability": "Landslide",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Light Flash",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Light of Avarice",
+        "creatureCount": 1,
+        "shape": "inlineUnparsed",
+        "blockedBy": "no recognizable outcome text"
+      },
+      {
+        "ability": "Light of Truth",
+        "creatureCount": 1,
+        "shape": "inlineUnparsed",
+        "blockedBy": "no recognizable outcome text"
+      },
+      {
+        "ability": "Light Pulse",
+        "creatureCount": 1,
+        "shape": "blockUnparsed",
+        "blockedBy": "outcome text outside the #935/#987 grammars"
+      },
+      {
+        "ability": "Luring Cry",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Maddening Gibbers",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Manipulate Luck",
+        "creatureCount": 1,
+        "shape": "inlineUnparsed",
+        "blockedBy": "no recognizable outcome text"
+      },
+      {
+        "ability": "Mark Target",
+        "creatureCount": 1,
+        "shape": "inlineUnparsed",
+        "blockedBy": "no recognizable outcome text"
+      },
+      {
+        "ability": "Matriarch's Caress",
+        "creatureCount": 1,
+        "shape": "inlineUnparsed",
+        "blockedBy": "no recognizable outcome text"
+      },
+      {
+        "ability": "Menacing Growl",
+        "creatureCount": 1,
+        "shape": "inlineRoll",
+        "blockedBy": "inlineRoll"
+      },
+      {
+        "ability": "Mesmerizing Melody",
+        "creatureCount": 1,
+        "shape": "blockUnparsed",
+        "blockedBy": "outcome text outside the #935/#987 grammars"
+      },
+      {
+        "ability": "Mimic Shadow",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Ominous Dreams",
+        "creatureCount": 1,
+        "shape": "inlineUnparsed",
+        "blockedBy": "no recognizable outcome text"
+      },
+      {
+        "ability": "Otherworldly Laugh",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Painful Exhalations",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Paralytic Fear",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Paralyzing Display",
+        "creatureCount": 1,
+        "shape": "blockUnparsed",
+        "blockedBy": "outcome text outside the #935/#987 grammars"
+      },
+      {
+        "ability": "Piercing Shriek",
+        "creatureCount": 1,
+        "shape": "blockUnparsed",
+        "blockedBy": "outcome text outside the #935/#987 grammars"
+      },
+      {
+        "ability": "Pluck Dream",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Pose a Riddle",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Project Terror",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Radiant Wings",
+        "creatureCount": 1,
+        "shape": "blockUnparsed",
+        "blockedBy": "outcome text outside the #935/#987 grammars"
+      },
+      {
+        "ability": "Rainbow Flight",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Ramming Speed",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Ravenous Earthunholy",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Ravenous Void",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Reclaim Life",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Resize Plant",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Rootbound",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Sap Mind",
+        "creatureCount": 1,
+        "shape": "blockUnparsed",
+        "blockedBy": "outcome text outside the #935/#987 grammars"
+      },
+      {
+        "ability": "Scrabbling Swarm",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Shadow Chain",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Shadowed Blade",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Shameful Touch",
+        "creatureCount": 1,
+        "shape": "blockUnparsed",
+        "blockedBy": "outcome text outside the #935/#987 grammars"
+      },
+      {
+        "ability": "Shape Flesh",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Shriek",
+        "creatureCount": 1,
+        "shape": "targetFilter",
+        "blockedBy": "targetFilter"
+      },
+      {
+        "ability": "Sickening Display",
+        "creatureCount": 1,
+        "shape": "blockUnparsed",
+        "blockedBy": "outcome text outside the #935/#987 grammars"
+      },
+      {
+        "ability": "Sleep Gas",
+        "creatureCount": 1,
+        "shape": "blockUnparsed",
+        "blockedBy": "outcome text outside the #935/#987 grammars"
+      },
+      {
+        "ability": "Smother",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Solidify Mist",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Song of the Swamp",
+        "creatureCount": 1,
+        "shape": "blockUnparsed",
+        "blockedBy": "outcome text outside the #935/#987 grammars"
+      },
+      {
+        "ability": "Soul Lock",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Soul Reflection",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Soul Scream",
+        "creatureCount": 1,
+        "shape": "blockUnparsed",
+        "blockedBy": "outcome text outside the #935/#987 grammars"
+      },
+      {
+        "ability": "Specious Suggestion",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Spectral Corruption",
+        "creatureCount": 1,
+        "shape": "blockUnparsed",
+        "blockedBy": "outcome text outside the #935/#987 grammars"
+      },
+      {
+        "ability": "Spit Venom",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Spore Domination",
+        "creatureCount": 1,
+        "shape": "blockUnparsed",
+        "blockedBy": "outcome text outside the #935/#987 grammars"
+      },
+      {
+        "ability": "Spotlight",
+        "creatureCount": 1,
+        "shape": "blockUnparsed",
+        "blockedBy": "outcome text outside the #935/#987 grammars"
+      },
+      {
+        "ability": "Spray Blinding Musk",
+        "creatureCount": 1,
+        "shape": "blockUnparsed",
+        "blockedBy": "outcome text outside the #935/#987 grammars"
+      },
+      {
+        "ability": "Spray Musk",
+        "creatureCount": 1,
+        "shape": "blockUnparsed",
+        "blockedBy": "outcome text outside the #935/#987 grammars"
+      },
+      {
+        "ability": "Spray Perfume",
+        "creatureCount": 1,
+        "shape": "inlineUnparsed",
+        "blockedBy": "no recognizable outcome text"
+      },
+      {
+        "ability": "Spray Pollen",
+        "creatureCount": 1,
+        "shape": "blockUnparsed",
+        "blockedBy": "outcome text outside the #935/#987 grammars"
+      },
+      {
+        "ability": "Steal Breath",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Steal Memories",
+        "creatureCount": 1,
+        "shape": "inlineUnparsed",
+        "blockedBy": "no recognizable outcome text"
+      },
+      {
+        "ability": "Stick a Fork in It",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Stunning Flurry",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Stunning Strike",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Suspend Soul",
+        "creatureCount": 1,
+        "shape": "inlineUnparsed",
+        "blockedBy": "no recognizable outcome text"
+      },
+      {
+        "ability": "Swear",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Temper thy Words",
+        "creatureCount": 1,
+        "shape": "inlineUnparsed",
+        "blockedBy": "no recognizable outcome text"
+      },
+      {
+        "ability": "Temporal Strike",
+        "creatureCount": 1,
+        "shape": "blockUnparsed",
+        "blockedBy": "outcome text outside the #935/#987 grammars"
+      },
+      {
+        "ability": "Thundering Charge",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Tormenting Dreams",
+        "creatureCount": 1,
+        "shape": "inlineUnparsed",
+        "blockedBy": "no recognizable outcome text"
+      },
+      {
+        "ability": "Torturous Buzz",
+        "creatureCount": 1,
+        "shape": "blockUnparsed",
+        "blockedBy": "outcome text outside the #935/#987 grammars"
+      },
+      {
+        "ability": "Transpose",
+        "creatureCount": 1,
+        "shape": "inlineUnparsed",
+        "blockedBy": "no recognizable outcome text"
+      },
+      {
+        "ability": "Trap Soul",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Trumpet Blast",
+        "creatureCount": 1,
+        "shape": "openEndedEffect",
+        "blockedBy": "openEndedEffect"
+      },
+      {
+        "ability": "Vanth's Curse",
+        "creatureCount": 1,
+        "shape": "blockUnparsed",
+        "blockedBy": "outcome text outside the #935/#987 grammars"
+      },
+      {
+        "ability": "Viscous Choke",
+        "creatureCount": 1,
+        "shape": "inlineUnparsed",
+        "blockedBy": "no recognizable outcome text"
+      },
+      {
+        "ability": "Wailing Dive",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Warbling Song",
+        "creatureCount": 1,
+        "shape": "blockUnparsed",
+        "blockedBy": "outcome text outside the #935/#987 grammars"
+      },
+      {
+        "ability": "Web Burst",
+        "creatureCount": 1,
+        "shape": "inlineUnparsed",
+        "blockedBy": "no recognizable outcome text"
+      },
+      {
+        "ability": "Weep",
+        "creatureCount": 1,
+        "shape": "inlineUnparsed",
+        "blockedBy": "no recognizable outcome text"
+      },
+      {
+        "ability": "Whilring Slice",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Whip Drain",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Whip Tail",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Whisper Earworm",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Window to the Soul",
+        "creatureCount": 1,
+        "shape": "blockUnparsed",
+        "blockedBy": "outcome text outside the #935/#987 grammars"
+      },
+      {
+        "ability": "Worm Trill",
+        "creatureCount": 1,
+        "shape": "blockUnparsed",
+        "blockedBy": "outcome text outside the #935/#987 grammars"
+      },
+      {
+        "ability": "Wrath of Fate",
+        "creatureCount": 1,
+        "shape": "inlineUnparsed",
+        "blockedBy": "no recognizable outcome text"
+      },
+      {
+        "ability": "Wrench Spirit",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      }
+    ]
   },
   "rows": [
     {
@@ -219,13 +1510,10 @@
     {
       "creature": "Draxie",
       "ability": "Draxie Dust",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "will DC 17, 15-ft cone; outcome resolved by the GM",
-      "reasons": [
-        "unparsedInline",
-        "inlineRoll"
-      ]
+      "mode": null,
+      "family": null,
+      "summary": null,
+      "reasons": []
     },
     {
       "creature": "Dryad Queen",

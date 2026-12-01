@@ -95,6 +95,7 @@ const GROUPS = [
         "scripts/npc-ability-parse.mjs",
         "scripts/npc-ability-overrides.mjs",
         "scripts/npc-save-outcome-parse.mjs",
+        "scripts/npc-random-table.mjs",
         "scripts/save-outcome-effects.mjs",
         "scripts/save-outcome-hooks.mjs",
         "scripts/npc-move-parse.mjs",

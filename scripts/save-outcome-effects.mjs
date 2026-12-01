@@ -239,15 +239,41 @@ async function applyOne(ctx, effect) {
       return ctx.forcedMove ? ctx.forcedMove(effect) : `${describeOutcomeEffect(effect)} (apply by hand)`;
     case "breath":
       return applyBreath(ctx, effect);
+    case "spellEffect": {
+      // #988: the spell's effect item from the spell-effects pack, applied
+      // with the NPC ability as origin. Not found -> reported for the GM.
+      const pack = globalThis.game?.packs?.get?.("pf2e.spell-effects");
+      const index = Array.from((await pack?.getIndex?.()) ?? []);
+      const wanted = `spell effect: ${effect.spellName}`.toLowerCase();
+      const found = index.find((e) => String(e.name).toLowerCase() === wanted);
+      const doc = found ? await pack.getDocument(found._id) : null;
+      if (typeof doc?.toObject !== "function") throw new Error(`no effect item for ${effect.spellName}`);
+      const source = doc.toObject();
+      delete source._id;
+      source.flags = { ...source.flags, [MODULE_ID]: { ...source.flags?.[MODULE_ID], agentSelfEffect: true, saveOutcome: { kind: "spellEffect" } } };
+      source.system = {
+        ...source.system,
+        context: {
+          origin: { actor: ctx.combatant?.actor?.uuid ?? null, token: ctx.combatant?.token?.uuid ?? null, item: ctx.item?.uuid ?? null, spellcasting: null, rollOptions: [] },
+          target: { actor: ctx.target?.actor?.uuid ?? null, token: ctx.target?.token?.uuid ?? null },
+          roll: null,
+        },
+      };
+      await ctx.target.actor.createEmbeddedDocuments("Item", [source]);
+      return describeOutcomeEffect(effect);
+    }
     case "memoryLoss": {
+      const lostWhat = effect.scope?.startsWith("lastMinutes:")
+        ? `lost its last ${effect.scope.slice("lastMinutes:".length)} minutes of memory`
+        : "lost the target memory";
       // A descriptive effect with no rules. Not agent-tagged: a lost memory
       // outlasts the encounter until the GM restores it.
       await createTimedEffectFromRules(ctx.combatant, ctx.item, ctx.target, [], null, {
         name: `${ctx.item?.name ?? "NPC ability"}: lost memory`,
-        description: `<p>${esc(ctx.target.name ?? "The creature")} has lost the target memory (${esc(ctx.item?.name ?? "an NPC ability")}).</p>`,
+        description: `<p>${esc(ctx.target.name ?? "The creature")} has ${esc(lostWhat)} (${esc(ctx.item?.name ?? "an NPC ability")}).</p>`,
         flags: { [MODULE_ID]: { saveOutcome: { kind: "memoryLoss" } } },
       });
-      await ctx.whisper?.(`<p><strong>${esc(ctx.target.name ?? "A creature")}</strong> lost the target memory to ${esc(ctx.item?.name ?? "an NPC ability")}: remove the memory from play as the story requires.</p>`);
+      await ctx.whisper?.(`<p><strong>${esc(ctx.target.name ?? "A creature")}</strong> ${esc(lostWhat)} to ${esc(ctx.item?.name ?? "an NPC ability")}: remove the memory from play as the story requires.</p>`);
       return describeOutcomeEffect(effect);
     }
     default:
