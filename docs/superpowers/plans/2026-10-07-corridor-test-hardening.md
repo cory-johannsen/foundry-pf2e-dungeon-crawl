@@ -193,7 +193,7 @@ Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>"
 **Interfaces:**
 - Produces: `buildTransitCellIfNeeded(scene, cell, rawCorridorTiles, claimed, edgeId)` — signature change: the third parameter is now the **raw, unclaimed** tiles (`edgePlan.transit[ti]`, not the caller's own pre-claimed result), with a new fourth parameter `claimed` (the shared `claimedCorridorCells` Set) inserted before `edgeId`. `skipClaimedCorridorTiles` is now called **inside** this function, after the `alreadyBuilt` early return.
 
-- [ ] **Step 1: Check for existing test coverage**
+- [x] **Step 1: Check for existing test coverage**
 
 ```bash
 grep -rln "buildTransitCellIfNeeded\|skipClaimedCorridorTiles" tests/
@@ -201,7 +201,7 @@ grep -rln "buildTransitCellIfNeeded\|skipClaimedCorridorTiles" tests/
 
 Read whatever test file(s) already exercise this function's own call site through the real scene builder (likely one of the `tests/dungeon-corridor-*.test.mjs` files, since `buildTransitCellIfNeeded` itself is not exported — confirmed current, no `export` keyword on its declaration) before writing new assertions, to match this codebase's own existing convention for testing an unexported function indirectly through `buildPopulateAndUnlockGraphNode`'s real behavior.
 
-- [ ] **Step 2: Write the failing test**
+- [x] **Step 2: Write the failing test**
 
 ```js
 // #862: the claim-before-alreadyBuilt ordering fix. A second crossing of
@@ -225,12 +225,12 @@ it("#862: a transit cell already built by an earlier edge is not claimed again b
 
 (This scenario is inherently about an internal, unexported function's own call-graph invariant — write it at whichever level of the existing test suite already has the fixtures to construct two edges sharing one transit cell; if none exist, a direct unit test against `buildTransitCellIfNeeded` by temporarily exporting it for the test is acceptable, following this file's own precedent for other internal helpers it already exports solely for tests, e.g. `stubTilesFor`.)
 
-- [ ] **Step 3: Run the test to verify it passes or fails appropriately**
+- [x] **Step 3: Run the test to verify it passes or fails appropriately**
 
 Run: `npx vitest run <the test file from Step 1>`
 Expected: this specific scenario may already pass today (the issue's own "cannot happen" framing) — if so, this step confirms the test is a real regression guard, not a currently-failing repro; if it genuinely fails today, that's new information this plan's own investigation missed and should be noted before proceeding to Step 4.
 
-- [ ] **Step 4: Fix the ordering**
+- [x] **Step 4: Fix the ordering**
 
 Change `buildTransitCellIfNeeded`'s own signature and body (confirmed current, `scripts/dungeon-scene.mjs:419-424`):
 
@@ -288,17 +288,17 @@ to:
       }
 ```
 
-- [ ] **Step 5: Run the test to verify it passes**
+- [x] **Step 5: Run the test to verify it passes**
 
 Run: `npx vitest run <the test file from Step 1>`
 Expected: PASS.
 
-- [ ] **Step 6: Run the full test suite**
+- [x] **Step 6: Run the full test suite**
 
 Run: `npx vitest run`
 Expected: PASS — in particular every existing corridor sweep test (`tests/dungeon-corridor-joins-sweep.test.mjs`, `tests/dungeon-corridor-hidden-west-overlap-sweep.test.mjs`, `tests/dungeon-corridor-wall-crossing-sweep.test.mjs`) stays at its own exact pinned numbers, confirming this reordering changes nothing about the common, single-crossing case.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add scripts/dungeon-scene.mjs tests/

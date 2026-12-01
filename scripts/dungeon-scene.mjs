@@ -402,8 +402,8 @@ export function stubTilesFor(g, key) {
  * got its own tiles or opening — this is what `cell.edgeId` in the marker
  * below fixes.
  *
- * #823: `corridorTiles` are this crossing's already-chosen tiles (corridorEdgeTiles +
- * skipClaimedCorridorTiles), carrying the marker flag added here.
+ * #823: `rawCorridorTiles` are this crossing's corridorEdgeTiles output; #862: it claims
+ * them itself (skipClaimedCorridorTiles) once past the alreadyBuilt check, carrying the marker flag added here.
  *
  * Idempotency for this EXACT entry/exit pair is checked against this
  * crossing's own corridor floor TILE, not its containment walls —
@@ -416,12 +416,19 @@ export function stubTilesFor(g, key) {
  * vanish the moment a second crossing rebuilds them, making an idempotent
  * re-run of the FIRST crossing think it still needs building again.
  */
-async function buildTransitCellIfNeeded(scene, cell, corridorTiles, edgeId = cell.edgeId) {
+export async function buildTransitCellIfNeeded(scene, cell, rawCorridorTiles, claimed, edgeId = cell.edgeId) {
   const marker = `${cell.rank},${cell.col}:${cell.entrySide}-${cell.exitSide}:${cell.edgeId}`;
   const alreadyBuilt = scene.tiles.some(
     (t) => t.getFlag(MODULE_ID, "dungeonTransitCellCrossing") === marker,
   );
   if (alreadyBuilt) return;
+  // #862: claim happens AFTER the alreadyBuilt check, not before (the
+  // caller used to pre-claim via skipClaimedCorridorTiles as an argument
+  // expression, which ran before this function's own body regardless of
+  // whether alreadyBuilt was about to return early) -- a redundant,
+  // already-built call must never consume a cell another edge's own
+  // crossing still legitimately needs to claim.
+  const corridorTiles = skipClaimedCorridorTiles(rawCorridorTiles, claimed, { keepOne: true });
 
   // #823: the crossing's tiles come from corridorEdgeTiles (the caller's de-duplicated, openings-based pieces)
   // instead of being rebuilt here from this cell's own segments; `dungeonCorridorEdge` groups them by corridor.
@@ -2072,7 +2079,8 @@ export async function buildPopulateAndUnlockGraphNode(
         await buildTransitCellIfNeeded(
           scene,
           transitCells[ti],
-          skipClaimedCorridorTiles(edgePlan.transit[ti], claimedCorridorCells, { keepOne: true }),
+          edgePlan.transit[ti],
+          claimedCorridorCells,
           edgeId,
         );
       }
