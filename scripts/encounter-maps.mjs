@@ -70,3 +70,38 @@ export function planForceEnvironments({ tickedEnvironments, sceneEnvironment, fo
     return ticked ? [...ticked] : null;
   });
 }
+
+export const EDGES = ["top", "bottom", "left", "right"];
+const OPPOSITE = { top: "bottom", bottom: "top", left: "right", right: "left" };
+
+/** The edge facing `edge`; unknown input falls back to "right". */
+export function oppositeEdge(edge) {
+  return OPPOSITE[edge] ?? "right";
+}
+
+/** Seeded party edge (restricted by map axis); the enemy takes the opposite edge. */
+export function chooseEdges({ seed, axis } = {}) {
+  const allowed = axis === "horizontal" ? ["left", "right"]
+    : axis === "vertical" ? ["top", "bottom"]
+    : EDGES;
+  const party = allowed[Math.floor(seededRng(`edges:${seed ?? ""}`)() * allowed.length)] ?? allowed[0];
+  return { party, enemy: oppositeEdge(party) };
+}
+
+/** Pixel rectangle along `edge`, depthSquares deep, inset from the scene border. */
+export function edgeStrip({ edge, sceneWidth, sceneHeight, gridSize, depthSquares = 3, insetSquares = 1 } = {}) {
+  const g = gridSize > 0 ? gridSize : 64;
+  const w = sceneWidth > 0 ? sceneWidth : 0;
+  const h = sceneHeight > 0 ? sceneHeight : 0;
+  const inset = insetSquares * g;
+  const depth = depthSquares * g;
+  const spanX = Math.max(0, w - 2 * inset);
+  const spanY = Math.max(0, h - 2 * inset);
+  switch (edge) {
+    case "left": return { x: inset, y: inset, width: depth, height: spanY };
+    case "top": return { x: inset, y: inset, width: spanX, height: depth };
+    case "bottom": return { x: inset, y: Math.max(0, h - inset - depth), width: spanX, height: depth };
+    case "right":
+    default: return { x: Math.max(0, w - inset - depth), y: inset, width: depth, height: spanY };
+  }
+}
