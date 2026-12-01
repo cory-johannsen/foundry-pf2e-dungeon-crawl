@@ -130,13 +130,14 @@ export function depthBiasForDifficultyTier(tier) {
 
 /**
  * Per-force creature filter predicate (#1083). `rarity` is an exact match;
- * null = no constraint.
+ * null, undefined or the dialog's empty string (Rarity "—") = no constraint
+ * (#1303: '' used to reject every creature).
  */
 export function creatureMatchesFilters(
   entry,
   { rarity = null } = {},
 ) {
-  if (rarity != null && entry.rarity !== rarity) return false;
+  if (rarity && entry.rarity !== rarity) return false;
   return true;
 }
 
