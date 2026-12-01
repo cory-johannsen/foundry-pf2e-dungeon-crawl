@@ -48,6 +48,9 @@ import {
   buildNpcMoveVocabulary,
   buildNpcStrikeVocabulary,
   buildNpcSelfVocabulary,
+  damageTypesForStrike,
+  lastActionTypeOf,
+  recordLastAction,
 } from "./agent-candidates.mjs";
 import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, describeNpcMove } from "./npc-move-parse.mjs";
@@ -4723,6 +4726,8 @@ function getAgentTurnState(combat, combatantId) {
         flourishUsed: stored.flourishUsed ?? false,
         stanceUsed: stored.stanceUsed ?? false,
         finisherUsed: stored.finisherUsed ?? false,
+        lastAction: stored.lastAction ?? null,
+        extraActions: Array.isArray(stored.extraActions) ? stored.extraActions : [],
       }
     : initAgentTurnState();
 }
@@ -4747,6 +4752,8 @@ async function setAgentTurnState(combat, combatantId, turnState) {
     flourishUsed: turnState.flourishUsed ?? false,
     stanceUsed: turnState.stanceUsed ?? false,
     finisherUsed: turnState.finisherUsed ?? false,
+    lastAction: turnState.lastAction ?? null,
+    extraActions: turnState.extraActions ?? [],
     counter,
   });
 }
@@ -12382,7 +12389,17 @@ export async function applyAgentDecision(
   if (hostileIds.length) await clearAntagonizeOnHostileAction(combat, combatant, hostileIds);
 
   const turnState = getAgentTurnState(combat, combatantId);
-  const nextTurnState = applyCandidateToTurnState(turnState, applied);
+  const nextTurnState = recordLastAction(applyCandidateToTurnState(turnState, applied), {
+    type: lastActionTypeOf(candidate),
+    // #978: the Strikes just made, each with the damage types of its own
+    // Strike's static weapon data (the roll result carries none).
+    strikeRecords: strikeRecordsOf(candidate, executionResult).map((r) => ({
+      ...r,
+      damageTypes: damageTypesForStrike(
+        (combatant.actor?.system?.actions ?? []).find((a) => a.type === "strike" && (a.item?.slug ?? a.slug ?? a.label) === r.slug),
+      ),
+    })),
+  });
   await setAgentTurnState(combat, combatantId, nextTurnState);
 
   if (nextTurnState.actionsRemaining <= 0) {

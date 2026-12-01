@@ -38,7 +38,7 @@
 - Modify: `docs/superpowers/plans/2026-10-09-ai-npc-reactions.md` — **no**, modify #933's/#909's own turn-state plan: `docs/superpowers/plans/2026-10-09-ai-actor-maneuvers.md` is where `initAgentTurnState` lives per the spec's own citation; confirm the real owning plan document before editing (likely `docs/superpowers/plans/2026-10-09-ai-npc-strike-plus-abilities.md` itself, since that plan already extends `applyAgentDecision`'s dispatch — patch whichever plan document's own `applyAgentDecision` amendment is the one this module will actually apply last).
 - Test: see that plan's own existing turn-state test file.
 
-- [ ] **Step 1: Add the `lastAction` field to the turn-state shape**
+- [x] **Step 1: Add the `lastAction` field to the turn-state shape**
 
 ```js
 // Append to the owning plan's own turnState shape:
@@ -49,7 +49,7 @@ lastAction: {
 } | null,
 ```
 
-- [ ] **Step 2: Add the write-after-every-action step**
+- [x] **Step 2: Add the write-after-every-action step**
 
 ```js
 // Wherever applyAgentDecision's own dispatch already updates turnState
@@ -76,14 +76,14 @@ function recordLastAction(turnState, { type, index, outcome = null, action = nul
 }
 ```
 
-- [ ] **Step 3: Clear `lastAction` at turn start**
+- [x] **Step 3: Clear `lastAction` at turn start**
 
 ```js
 // The owning plan's own turn-start initialization (initAgentTurnState):
 // add `lastAction: null` to the fresh-turn object literal.
 ```
 
-- [ ] **Step 4: Commit the amendment**
+- [x] **Step 4: Commit the amendment**
 
 ```bash
 git add docs/superpowers/plans/2026-10-09-ai-npc-strike-plus-abilities.md

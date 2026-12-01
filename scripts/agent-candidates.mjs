@@ -33,7 +33,88 @@ export function initAgentTurnState() {
   // starts exactly one round later, so per-turn tracking is exact).
   // #947: finisherUsed -- "Once you use a finisher, you can't use actions
   // that have the attack trait for the rest of your turn."
-  return { actionsRemaining: MAX_ACTIONS_PER_TURN, mapIncrement: 0, maneuverPicks: null, flourishUsed: false, stanceUsed: false, finisherUsed: false };
+  // #978: lastAction (the immediately preceding action this turn, for
+  // last-action-gated follow-ups) and extraActions (restricted extra actions,
+  // Quickened for Strike/Stride only) are per-turn too.
+  return { actionsRemaining: MAX_ACTIONS_PER_TURN, mapIncrement: 0, maneuverPicks: null, flourishUsed: false, stanceUsed: false, finisherUsed: false, lastAction: null, extraActions: [] };
+}
+
+const HIT_OUTCOMES = new Set(['success', 'criticalSuccess']);
+
+/** #978: the damage types a Strike action deals, from the Strike's own
+ * static weapon/item data -- never from the roll result, which
+ * rollAndApplyStrikeAtVariant doesn't return (it returns only the outcome
+ * string). A PC weapon keeps them on `system.damage` (damageType, and
+ * damageType2 for versatile/dual dice); an NPC melee/ranged item on each
+ * `system.damageRolls` entry. */
+export function damageTypesForStrike(action) {
+  const system = action?.item?.system;
+  const types = [];
+  const damage = system?.damage;
+  if (damage) types.push(damage.damageType, damage.damageType2);
+  for (const roll of Object.values(system?.damageRolls ?? {})) types.push(roll?.damageType);
+  return [...new Set(types.filter((t) => typeof t === 'string' && t))];
+}
+
+/** #978: which `lastAction.type` an executed candidate records. */
+export function lastActionTypeOf(candidate) {
+  switch (candidate?.type) {
+    case 'strike': case 'multiStrike': case 'npcStrike': case 'maneuver': case 'stride':
+      return candidate.type;
+    case 'npcMove':
+      return candidate.kind === 'strike' ? 'npcStrike' : 'stride';
+    default:
+      return String(candidate?.type ?? '').startsWith('cast') ? 'cast' : 'other';
+  }
+}
+
+/**
+ * #978: `turnState` with `lastAction` set to the action just executed. The
+ * Strike data comes from the Strikes the action really made (`strikeRecords`,
+ * each `{ slug, targetId, outcome, damageTypes }`, in order): `hit`/`degree`
+ * from the returned outcome string, `damageTypes` from the Strike's own
+ * weapon data (damageTypesForStrike, filled in by the caller). A multi-Strike
+ * action records its final Strike plus `anyHit`/`allHit`. `index` counts the
+ * turn's actions.
+ */
+export function recordLastAction(turnState, { type, strikeRecords = [] }) {
+  const made = strikeRecords.filter((r) => r && r.outcome !== undefined);
+  const last = made.at(-1);
+  const hit = last ? HIT_OUTCOMES.has(last.outcome) : false;
+  const strike = last
+    ? {
+        limb: last.slug ?? null,
+        targetId: last.targetId ?? null,
+        hit,
+        degree: last.outcome ?? null,
+        dealtDamage: hit,
+        damageTypes: Array.isArray(last.damageTypes) ? [...last.damageTypes] : [],
+        anyHit: made.some((r) => HIT_OUTCOMES.has(r.outcome)),
+        allHit: made.every((r) => HIT_OUTCOMES.has(r.outcome)),
+      }
+    : null;
+  return { ...turnState, lastAction: { type, index: (turnState.lastAction?.index ?? -1) + 1, strike } };
+}
+
+/** #978: the restricted extra actions still live at (`round`, `turn`);
+ * malformed entries and entries past their `expiresAt` are dropped. */
+export function liveExtraActions(extraActions, { round = 0, turn = 0 } = {}) {
+  if (!Array.isArray(extraActions)) return [];
+  return extraActions.filter((e) => {
+    if (!e || !(e.count > 0)) return false;
+    const at = e.expiresAt;
+    if (!at) return true;
+    return at.round > round || (at.round === round && at.turn >= turn);
+  });
+}
+
+/** #978: whether a restricted extra action's `restrictTo` list permits
+ * `candidate` (only cost-1 candidates spend one: Strike or Stride). */
+export function extraActionPermits(extra, candidate) {
+  if (!extra || candidate?.cost !== 1) return false;
+  if (!Array.isArray(extra.restrictTo) || !extra.restrictTo.length) return true;
+  const kind = candidate.type === 'npcMove' && candidate.kind === 'strike' ? 'strike' : candidate.type;
+  return extra.restrictTo.includes(kind);
 }
 
 /**
