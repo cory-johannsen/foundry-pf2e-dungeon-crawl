@@ -395,7 +395,7 @@ git commit -m "feat(#979): passive equipment riders (Destructive Strike, Armor-R
 - Consumes: nothing.
 - Produces: `isMetalItem(liveItem)` → `boolean`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/metal-items.test.mjs
@@ -416,12 +416,12 @@ describe('isMetalItem (#979)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the test to verify it fails**
+- [x] **Step 2: Run the test to verify it fails**
 
 Run: `npx vitest run tests/metal-items.test.mjs`
 Expected: FAIL with "Cannot find module"
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```js
 // scripts/metal-items.mjs
@@ -444,12 +444,12 @@ export function isMetalItem(liveItem) {
 }
 ```
 
-- [ ] **Step 4: Run the test to verify it passes**
+- [x] **Step 4: Run the test to verify it passes**
 
 Run: `npx vitest run tests/metal-items.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/metal-items.mjs tests/metal-items.test.mjs
