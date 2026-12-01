@@ -21,7 +21,7 @@ across the module rather than being a one-off pattern:
   `dungeon-deck.mjs`, `trap-mechanics.mjs`, `puzzle-mechanics.mjs`,
   `skill-challenge-mechanics.mjs`, `treasure.mjs`, `room-feature-tokens.mjs`, `agent-candidates.mjs`,
   `maneuver-feat-modifiers.mjs`, `npc-ability-parse.mjs`, `npc-ability-overrides.mjs`, `npc-save-outcome-parse.mjs`, `npc-random-table.mjs`, `save-outcome-hooks.mjs`, `npc-move-parse.mjs`, `npc-trample.mjs`, `npc-strike-shapes.mjs`, `equipment-damage.mjs`, `metal-items.mjs`, `strike-equipment-riders.mjs`, `npc-self-parse.mjs`, `npc-summon-parse.mjs`, `npc-summon.mjs`, `npc-summon-vocabulary.mjs`, `condition-timers.mjs`, `npc-prose-table.mjs`, `npc-prose-toggle.mjs`, `npc-prose-abilities.mjs`, `npc-prose-execute.mjs`, `prose-zones.mjs`, `corpses.mjs`, `self-effect-denylist.mjs`, `self-effect-summary.mjs`, `feat-effect-choices.mjs`,
-  `targeted-feat-actions.mjs`, `marked-target-requirements.mjs`, `feat-requirement-predicates.mjs`, `agent-feature-state.mjs`, `feat-action-shapes.mjs`, `feat-action-overrides.mjs`, `feat-action-allowlist.mjs`, `antagonize.mjs`, `combatant-flag-guard.mjs`, `npc-reactions.mjs`, `player-initiative.mjs`, `player-initiative-hooks.mjs`, `npc-reactions-death.mjs`, `npc-reactions-other-death.mjs`, `npc-ambush.mjs`, `npc-reactions-bespoke.mjs`, `npc-reactions-saves.mjs`, `npc-reaction-triggers.mjs`, `npc-reaction-overrides.mjs`, `npc-reaction-text.mjs`, `combat-rewards.mjs`, `dungeon-follow-mechanics.mjs`, `cover-items.mjs`,
+  `targeted-feat-actions.mjs`, `marked-target-requirements.mjs`, `feat-requirement-predicates.mjs`, `agent-feature-state.mjs`, `feat-action-shapes.mjs`, `feat-action-overrides.mjs`, `feat-action-allowlist.mjs`, `antagonize.mjs`, `combatant-flag-guard.mjs`, `npc-reactions.mjs`, `player-initiative.mjs`, `player-initiative-hooks.mjs`, `npc-reactions-death.mjs`, `npc-reactions-other-death.mjs`, `npc-ambush.mjs`, `npc-reactions-bespoke.mjs`, `npc-reactions-saves.mjs`, `npc-reactions-spells.mjs`, `spell-intercept.mjs`, `counteract.mjs`, `npc-reaction-triggers.mjs`, `npc-reaction-overrides.mjs`, `npc-reaction-text.mjs`, `combat-rewards.mjs`, `dungeon-follow-mechanics.mjs`, `cover-items.mjs`,
   `encounter-deck.mjs`, `dungeon-layout.mjs`, and `dungeon-retreat.mjs` are all this shape.
 - A **Foundry-glue** file that touches `game`/`Actor`/`ChatMessage`/`Scene`
   and calls into its pure sibling for the actual decision logic.
@@ -81,7 +81,7 @@ enemy edge placement, moving users, return and cleanup), called from
 **Combat automation** (`dungeon-combat.mjs`, `stealth-detection.mjs`,
 `combat-rewards.mjs`, `agent-candidates.mjs`, `agent-action-display.mjs`, `maneuver-feat-modifiers.mjs`,
 `npc-ability-parse.mjs`, `npc-ability-overrides.mjs`, `npc-save-outcome-parse.mjs`, `npc-random-table.mjs`, `save-outcome-hooks.mjs`, `npc-move-parse.mjs`, `npc-trample.mjs`, `npc-strike-shapes.mjs`, `equipment-damage.mjs`, `metal-items.mjs`, `strike-equipment-riders.mjs`, `npc-self-parse.mjs`, `npc-summon-parse.mjs`, `npc-summon.mjs`, `npc-summon-vocabulary.mjs`, `condition-timers.mjs`, `npc-prose-table.mjs`, `npc-prose-toggle.mjs`, `npc-prose-abilities.mjs`, `npc-prose-execute.mjs`, `prose-zones.mjs`, `corpses.mjs`, `self-effect-denylist.mjs`, `self-effect-summary.mjs`, `feat-effect-choices.mjs`,
-`targeted-feat-actions.mjs`, `marked-target-requirements.mjs`, `feat-requirement-predicates.mjs`, `agent-feature-state.mjs`, `feat-action-shapes.mjs`, `feat-action-overrides.mjs`, `feat-action-allowlist.mjs`, `antagonize.mjs`, `combatant-flag-guard.mjs`, `npc-reactions.mjs`, `player-initiative.mjs`, `player-initiative-hooks.mjs`, `npc-reactions-death.mjs`, `npc-reactions-other-death.mjs`, `npc-ambush.mjs`, `npc-reactions-bespoke.mjs`, `npc-reactions-saves.mjs`, `npc-reaction-triggers.mjs`, `npc-reaction-overrides.mjs`, `npc-reaction-text.mjs`, `dungeon-strike-riders.mjs`, `dungeon-critical-deck.mjs`,
+`targeted-feat-actions.mjs`, `marked-target-requirements.mjs`, `feat-requirement-predicates.mjs`, `agent-feature-state.mjs`, `feat-action-shapes.mjs`, `feat-action-overrides.mjs`, `feat-action-allowlist.mjs`, `antagonize.mjs`, `combatant-flag-guard.mjs`, `npc-reactions.mjs`, `player-initiative.mjs`, `player-initiative-hooks.mjs`, `npc-reactions-death.mjs`, `npc-reactions-other-death.mjs`, `npc-ambush.mjs`, `npc-reactions-bespoke.mjs`, `npc-reactions-saves.mjs`, `npc-reactions-spells.mjs`, `spell-intercept.mjs`, `counteract.mjs`, `npc-reaction-triggers.mjs`, `npc-reaction-overrides.mjs`, `npc-reaction-text.mjs`, `dungeon-strike-riders.mjs`, `dungeon-critical-deck.mjs`,
 `flanking-indicator.mjs`, `dungeon-leveling.mjs`) — wires a spawned encounter into a real PF2e
 `Combat`, and auto-applies whatever Critical Hit/Fumble Deck directives
 parse cleanly. For an `agentControlled` combatant's turn,
@@ -144,6 +144,13 @@ owns the collectors and the rolls: `rollSaveWithReactions`/`applySaveReactions`
 for saves the module rolls, `handleSaveRollForReactions` (a `createChatMessage`
 hook) for saves the system rolls, `applyConditionWithReactions` and a `createItem`
 hook for conditions.
+`counteract.mjs` (#1021, pure) is the Counteract Table (rank, degree, roll);
+`npc-reactions-spells.mjs` (pure) reads each spell-counteracting reaction item's
+own text into a reviewed variant and handles Counterspell's slot lookup/expenditure
+and Capture Spell / Reflect Spell on the save seam; `spell-intercept.mjs` offers a
+module-cast spell to the `spellCast` reactions (Canceling Rune, Retune, Counterspell,
+Alter Dweomer) before any save, with the dispatcher and geometry injected by
+`dungeon-combat.mjs` (no import cycle).
 `npc-reaction-triggers.mjs` (#961, pure) parses a reaction item's Trigger/Effect
 text into a closed trigger kind plus a reused effect shape (all-or-nothing),
 with `npc-reaction-overrides.mjs` as the reviewed override table and
@@ -452,6 +459,7 @@ graph LR
     scripts_combatant_write_relay_mjs["combatant-write-relay.mjs"]
     scripts_condition_timers_mjs["condition-timers.mjs"]
     scripts_corpses_mjs["corpses.mjs"]
+    scripts_counteract_mjs["counteract.mjs"]
     scripts_defensive_advance_logic_mjs["defensive-advance-logic.mjs"]
     scripts_defensive_advance_mjs["defensive-advance.mjs"]
     scripts_dungeon_combat_mjs["dungeon-combat.mjs"]
@@ -484,6 +492,7 @@ graph LR
     scripts_npc_reactions_death_mjs["npc-reactions-death.mjs"]
     scripts_npc_reactions_other_death_mjs["npc-reactions-other-death.mjs"]
     scripts_npc_reactions_saves_mjs["npc-reactions-saves.mjs"]
+    scripts_npc_reactions_spells_mjs["npc-reactions-spells.mjs"]
     scripts_npc_reactions_mjs["npc-reactions.mjs"]
     scripts_npc_save_outcome_parse_mjs["npc-save-outcome-parse.mjs"]
     scripts_npc_self_parse_mjs["npc-self-parse.mjs"]
@@ -499,6 +508,7 @@ graph LR
     scripts_save_outcome_hooks_mjs["save-outcome-hooks.mjs"]
     scripts_self_effect_denylist_mjs["self-effect-denylist.mjs"]
     scripts_self_effect_summary_mjs["self-effect-summary.mjs"]
+    scripts_spell_intercept_mjs["spell-intercept.mjs"]
     scripts_stealth_detection_mjs["stealth-detection.mjs"]
     scripts_strike_damage_mjs["strike-damage.mjs"]
     scripts_strike_equipment_riders_mjs["strike-equipment-riders.mjs"]
@@ -591,6 +601,7 @@ graph LR
   scripts_check_roll_install_mjs --> scripts_check_roll_intercept_mjs
   scripts_check_roll_install_mjs --> scripts_dungeon_combat_mjs
   scripts_combat_rewards_mjs --> scripts_encounter_roster_mjs
+  scripts_counteract_mjs --> scripts_npc_reactions_mjs
   scripts_cover_items_mjs --> scripts_prng_mjs
   scripts_data_loader_mjs --> scripts_encounter_maps_mjs
   scripts_default_generator_mjs --> scripts_dungeon_deck_mjs
@@ -652,6 +663,8 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_reactions_death_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_reactions_bespoke_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_reactions_saves_mjs
+  scripts_dungeon_combat_mjs --> scripts_spell_intercept_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_reactions_spells_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_reactions_other_death_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_ambush_mjs
   scripts_dungeon_combat_mjs --> scripts_prng_mjs
@@ -807,6 +820,10 @@ graph LR
   scripts_npc_reaction_triggers_mjs --> scripts_npc_reaction_text_mjs
   scripts_npc_reactions_other_death_mjs --> scripts_npc_reactions_death_mjs
   scripts_npc_reactions_saves_mjs --> scripts_npc_reactions_mjs
+  scripts_npc_reactions_saves_mjs --> scripts_npc_reactions_spells_mjs
+  scripts_npc_reactions_saves_mjs --> scripts_counteract_mjs
+  scripts_npc_reactions_spells_mjs --> scripts_counteract_mjs
+  scripts_npc_reactions_spells_mjs --> scripts_agent_candidates_mjs
   scripts_npc_reactions_mjs --> scripts_npc_reaction_triggers_mjs
   scripts_npc_self_parse_mjs --> scripts_npc_ability_parse_mjs
   scripts_npc_strike_shapes_mjs --> scripts_npc_ability_parse_mjs
@@ -824,6 +841,9 @@ graph LR
   scripts_skill_challenge_mechanics_mjs --> scripts_prng_mjs
   scripts_skill_challenge_mechanics_mjs --> scripts_dungeon_deck_mjs
   scripts_skill_challenge_mjs --> scripts_skill_critical_failure_flavor_mjs
+  scripts_spell_intercept_mjs --> scripts_npc_reactions_mjs
+  scripts_spell_intercept_mjs --> scripts_counteract_mjs
+  scripts_spell_intercept_mjs --> scripts_npc_reactions_spells_mjs
   scripts_strike_equipment_riders_mjs --> scripts_equipment_damage_mjs
   scripts_strike_equipment_riders_mjs --> scripts_metal_items_mjs
   scripts_targeted_feat_actions_mjs --> scripts_marked_target_requirements_mjs
