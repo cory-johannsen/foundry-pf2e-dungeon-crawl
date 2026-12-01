@@ -96,6 +96,7 @@ import {
   handleStealthBreakMessage,
   cleanupAgentSelfEffects,
   runSaveOutcomeTurnStart,
+  expireImpalingGrabs,
   runSaveOutcomeTurnEnd,
   endMarksOnCombatantGone,
   decayFrightenedAtEndOfTurn,
@@ -882,6 +883,10 @@ Hooks.on("updateCombat", async (combat, changes) => {
   // #987: a wasted-action outcome is applied before the AI's turn is played.
   await runSaveOutcomeTurnStart(combat).catch((err) =>
     console.error("pf2e-dungeon-crawl | #987: save-outcome turn start failed:", err.message),
+  );
+  // #1038: an Impaling Charge grab ends at the start of its grabber's turn.
+  await expireImpalingGrabs(combat).catch((err) =>
+    console.error("pf2e-dungeon-crawl | #1038: grab expiry failed:", err.message),
   );
   // #983: expired/orphaned summons (and, at a round start, slain ones) leave
   // before the next turn is played.

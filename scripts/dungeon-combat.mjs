@@ -62,6 +62,7 @@ import {
 import { evaluateRandomTableRoll, announceRandomTableRoll } from "./npc-random-table.mjs";
 import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreaturesAlongPath } from "./npc-move-parse.mjs";
+import { applyGrabOnHit, applyChargeExtraDamage, releaseExpiredGrab } from "./npc-move-trailing.mjs";
 import { makeTerrainContext } from "./terrain.mjs";
 import { unevenZoneFor, walkStepsBalanced } from "./terrain-balance.mjs";
 import { buildCellCost } from "./terrain-modes.mjs";
@@ -9786,6 +9787,8 @@ export function resolveChargeRider(charge, distanceFeet) {
     extras.damageOverride = charge.damageOverride;
     notes.push(`damage ${charge.damageOverride.formula}`);
   }
+  // #1038: an extra damage term is rolled after the Strike, not through extras.
+  if (charge.extraDamage) notes.push(`+${charge.extraDamage.formula} damage`);
   return { applied: true, extras, note: `charged ${distanceFeet} ft (${notes.join(", ")})` };
 }
 
@@ -10027,6 +10030,14 @@ async function executeNpcMoveCandidate(combat, combatant, candidate) {
   }
 }
 
+/** #1038: module.mjs's updateCombat hook -- an Impaling Charge grab ends at
+ * the start of its grabber's next turn. Active GM only. */
+export async function expireImpalingGrabs(combat) {
+  if (!isActiveGmClient()) return;
+  const combatant = combat?.combatant;
+  if (combatant) await releaseExpiredGrab(combat, combatant, { grabRecordOf, releaseGrab });
+}
+
 /** A combatant's display name by id (report lines). */
 function resolveCombatantName(combat, id) {
   return combat.combatants?.get?.(id)?.name ?? id;
@@ -10061,6 +10072,24 @@ async function executeNpcMoveStrike(combat, combatant, candidate, planned, plan,
   result.strikeOutcomes = [outcome ?? null];
   // #933: which Strike hit whom, for Rend's "two consecutive Strikes".
   result.strikeRecords = [{ slug: action.slug, targetId: target.id, outcome: outcome ?? null }];
+  // #1038: Impaling Charge's extra damage and grab, both only on a hit.
+  try {
+    if (charge.applied && plan.charge?.extraDamage) {
+      const strikeObj = (combatant.actor?.system?.actions ?? []).find((a) => a.type === "strike" && (a.item?.slug ?? a.slug ?? a.label) === action.slug);
+      const extra = await applyChargeExtraDamage(target, plan.charge.extraDamage, outcome, strikeDamageType(strikeObj), {
+        afterDamage: applyDefeatIfReducedToZero,
+      });
+      if (extra) riders.push(extra);
+    }
+    const grab = await applyGrabOnHit(combat, combatant, target, outcome, plan);
+    if (grab.note) {
+      riders.push(grab.note);
+      result.gmNote = [result.gmNote, `Impaling grab: Escape DC ${plan.grabOnHit.escapeDc}; it ends at the start of ${combatant.name}'s next turn.`].filter(Boolean).join("\n");
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1038: trailing effects failed:`, err.message);
+    riders.push("trailing effect failed");
+  }
   if (plan.pushOnHit) {
     try {
       const pushed = await applyPushOnHit(combat, combatant, target, plan.pushOnHit, outcome, gridDistanceFt);

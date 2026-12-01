@@ -44,7 +44,7 @@
 **Interfaces:**
 - Produces: a `grabOnHit: boolean` field on `plan.strike`; `applyGrabOnHit(combat, combatant, target, outcome, plan)`, called from `executeNpcMoveCandidate` right after its own existing move-ending Strike.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/npc-move-execute.test.mjs (extend)
@@ -85,12 +85,12 @@ describe('applyGrabOnHit (#1038)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/npc-move-execute.test.mjs`
 Expected: FAIL with "applyGrabOnHit is not exported"
 
-- [ ] **Step 3: Add the rider field**
+- [x] **Step 3: Add the rider field**
 
 ```js
 // scripts/npc-move-parse.mjs -- extend the plan.strike descriptor shape
@@ -105,7 +105,7 @@ Expected: FAIL with "applyGrabOnHit is not exported"
 },
 ```
 
-- [ ] **Step 4: Implement the executor**
+- [x] **Step 4: Implement the executor**
 
 ```js
 // scripts/dungeon-combat.mjs -- new, near executeNpcMoveCandidate
@@ -127,17 +127,17 @@ export async function applyGrabOnHit(combat, combatant, target, outcome, plan, {
 
 Call `await applyGrabOnHit(combat, combatant, target, outcome, plan)` from `executeNpcMoveCandidate`, immediately after its own existing `result.strikeOutcomes = [outcome ?? null];` line (the move-plus-Strike branch only — a plain move or teleport has no Strike to grab with).
 
-- [ ] **Step 5: Run the tests to verify they pass**
+- [x] **Step 5: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-move-execute.test.mjs`
 Expected: PASS
 
-- [ ] **Step 6: Run the full suite**
+- [x] **Step 6: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions)
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add scripts/npc-move-parse.mjs scripts/dungeon-combat.mjs tests/npc-move-execute.test.mjs

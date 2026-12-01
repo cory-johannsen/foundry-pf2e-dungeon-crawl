@@ -324,16 +324,22 @@ function readGrabs(combat) {
  * so it ends with the fight. `limb` is the body part the grab was made
  * with (the Grab rider's Strike), or null (the Grapple action).
  */
-export async function recordGrab(combat, grabber, target, { limb = null } = {}) {
+export async function recordGrab(combat, grabber, target, { limb = null, expiresOnGrabberTurn = false, escapeDc = null } = {}) {
   if (!combat || !grabber?.id || !target?.id) return;
   const grabs = readGrabs(combat);
+  // #1038: a grab that ends at the start of the grabber's next turn (Impaling
+  // Charge) keeps its expiry when the same grabber re-records it on the same
+  // target ("can't Grapple to extend the duration of this grab").
+  const previous = grabs[grabber.id];
+  const keepsExpiry = previous?.targetId === target.id && previous?.expiresOnGrabberTurn === true;
   await combat.setFlag(MODULE_ID, GRABS_FLAG, {
     ...grabs,
     [grabber.id]: {
       targetId: target.id,
       targetActorUuid: target.actor?.uuid ?? null,
       limb: limb ? String(limb).toLowerCase() : null,
-      round: combat.round ?? 0,
+      round: keepsExpiry ? (previous.round ?? 0) : (combat.round ?? 0),
+      ...(expiresOnGrabberTurn || keepsExpiry ? { expiresOnGrabberTurn: true, escapeDc: keepsExpiry ? previous.escapeDc ?? null : escapeDc } : {}),
     },
   });
 }
