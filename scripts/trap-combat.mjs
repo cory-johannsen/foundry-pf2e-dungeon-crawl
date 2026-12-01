@@ -445,6 +445,14 @@ function resolveAreaTargets(areaFeet, target, hazardActor, deps = {}) {
   return { targets };
 }
 
+/** #820: optional trailing chat clause from a hazard's own short narrative
+ * description (system.details.description, the field #136 customization
+ * targets). Empty/missing renders as "" so the message is unchanged. */
+function descriptionClause(hazardActor) {
+  const text = hazardActor?.system?.details?.description;
+  return text ? ` — ${text}` : "";
+}
+
 /** Posts a localized public chat line for a trap event (#753). */
 async function announceTrap(key, data) {
   await ChatMessage.create({ content: game.i18n.format(key, data) });
@@ -580,6 +588,7 @@ export async function handleTrapTokenMove(tokenDoc, changes, deps = {}) {
           await announce("PF2EDC.Dungeon.Trap.TriggeredChat", {
             name: tokenDoc.name ?? tokenDoc.actor.name,
             trap: hazardActor.name,
+            description: descriptionClause(hazardActor),
           });
           await trigger(
             hazardActor,
@@ -611,6 +620,7 @@ export async function handleTrapTokenMove(tokenDoc, changes, deps = {}) {
           await announce("PF2EDC.Dungeon.Trap.DetectedChat", {
             name,
             trap: hazardActor.name,
+            description: descriptionClause(hazardActor),
           });
         }
       }
@@ -677,6 +687,7 @@ export async function attemptTrapDisableForScene(
       await announce("PF2EDC.Dungeon.Trap.TriggeredChat", {
         name: actor.name,
         trap: hazardActor.name,
+        description: descriptionClause(hazardActor),
       });
       const attempterToken = trapScene.tokens.find(
         (t) => t.actor?.id === actor.id,

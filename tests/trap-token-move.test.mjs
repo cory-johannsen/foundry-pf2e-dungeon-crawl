@@ -163,6 +163,7 @@ describe("handleTrapTokenMove", () => {
     expect(announce).toHaveBeenCalledWith("PF2EDC.Dungeon.Trap.DetectedChat", {
       name: "Valeros",
       trap: "Spiked Pit",
+      description: "",
     });
   });
 
@@ -179,7 +180,27 @@ describe("handleTrapTokenMove", () => {
     expect(announce).toHaveBeenCalledWith("PF2EDC.Dungeon.Trap.TriggeredChat", {
       name: "Valeros",
       trap: "Spiked Pit",
+      description: "",
     });
+  });
+
+  it("#820: trigger and detect announcements carry the hazard's own description", async () => {
+    const h = makeHazard({ x: 100, y: 100 });
+    h.actor.system = { details: { description: "A rusted iron door." } };
+    await handleTrapTokenMove(makeMover([h]), MOVE, base);
+    expect(announce).toHaveBeenCalledWith(
+      "PF2EDC.Dungeon.Trap.TriggeredChat",
+      expect.objectContaining({ description: " \u2014 A rusted iron door." }),
+    );
+    announce.mockClear();
+    rollTrapDetection.mockResolvedValue({ detected: true });
+    const h2 = makeHazard({ x: 200, y: 100 });
+    h2.actor.system = { details: { description: "A rusted iron door." } };
+    await handleTrapTokenMove(makeMover([h2]), MOVE, base);
+    expect(announce).toHaveBeenCalledWith(
+      "PF2EDC.Dungeon.Trap.DetectedChat",
+      expect.objectContaining({ description: " \u2014 A rusted iron door." }),
+    );
   });
 
   it("a disabled trap sets nothing off, so no announcement", async () => {

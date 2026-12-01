@@ -227,6 +227,7 @@ describe("handleTrapTokenMove detection (#755)", () => {
     expect(announce).toHaveBeenCalledWith("PF2EDC.Dungeon.Trap.DetectedChat", {
       name: "Valeros",
       trap: "Spiked Pit",
+      description: "",
     });
     expect(actor.flags.trapDetected).toBe(true);
     expect(h.hidden).toBe(false);
