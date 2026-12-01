@@ -38,7 +38,7 @@ describe("createEncounterScene", () => {
     await createEncounterScene({ map, originSceneId: "orig", encounterId: "e1", environment: "forest" });
     expect(Scene.create).toHaveBeenCalledWith({
       name: "Encounter: Mossy Glade",
-      background: { src: "modules/pf2e-dungeon-crawl/assets/encounter-maps/m1.webp" },
+      levels: [{ name: "Level", background: { src: "modules/pf2e-dungeon-crawl/assets/encounter-maps/m1.webp" } }],
       width: 1920,
       height: 1024,
       grid: { size: 64, distance: 5, units: "ft" },

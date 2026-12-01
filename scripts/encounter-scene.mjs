@@ -17,7 +17,8 @@ export const isResolving = (sceneId) => resolving.has(sceneId);
 export async function createEncounterScene({ map, originSceneId, encounterId, environment } = {}) {
   return Scene.create({
     name: `Encounter: ${map.label ?? map.id}`,
-    background: { src: `modules/${MODULE_ID}/${map.file}` },
+    // Foundry v14 dropped Scene#background; the art lives on the level.
+    levels: [{ name: "Level", background: { src: `modules/${MODULE_ID}/${map.file}` } }],
     width: SCENE_WIDTH,
     height: SCENE_HEIGHT,
     grid: { size: GRID, distance: 5, units: "ft" },
