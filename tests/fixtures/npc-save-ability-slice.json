@@ -633,7 +633,7 @@
      }
     }
    },
-   "expected": "reportOnly"
+   "expected": null
   },
   {
    "pack": "pathfinder-monster-core",

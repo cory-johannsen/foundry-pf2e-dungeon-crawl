@@ -1,6 +1,6 @@
 # Remaining Bespoke Save Abilities Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Add a `randomTable` shape to #935's save descriptor for "roll a die, apply the matching ordered-list outcome" abilities (Draxie Dust), apply spell-outcome entries only when the spell-effects pack has an effect item for them, and extend #935's audit with a ranked inventory of the whole unparsed remainder for owner-approved override entries.
 
@@ -39,7 +39,7 @@
 - Modify: `docs/superpowers/plans/2026-10-09-ai-npc-save-outcome-coverage.md` (`parseSaveAbility`)
 - Test: that plan's own parser test file
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("randomTable recognition (#988)", () => {
@@ -75,19 +75,19 @@ describe("randomTable recognition (#988)", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run -t "randomTable recognition"`
 Expected: FAIL (field doesn't exist yet)
 
-- [ ] **Step 3: Implement**, requiring exactly one `Roll [[/r 1dN]] to determine the effect` sentence and an `<ol>` of exactly `N` items (a mismatched count or a non-adjacent roll/list pair means `random` is not set, leaving the ability to fall through to #935's existing parsing/`reportOnly`); each entry's text is handed to #935's/#987's existing outcome-sentence parsers (reused, not duplicated) with one addition — an unresolved `@UUID[Compendium.pf2e.spells-srd.Item.<Name>]` that doesn't match a known outcome pattern becomes `{kind: "spellEffect", spellUuid, resolvable}`, where `resolvable` is looked up against a cached index of the `spell-effects` pack's own item names (confirmed real at 517 entries) built once per session, not per parse call.
+- [x] **Step 3: Implement**, requiring exactly one `Roll [[/r 1dN]] to determine the effect` sentence and an `<ol>` of exactly `N` items (a mismatched count or a non-adjacent roll/list pair means `random` is not set, leaving the ability to fall through to #935's existing parsing/`reportOnly`); each entry's text is handed to #935's/#987's existing outcome-sentence parsers (reused, not duplicated) with one addition — an unresolved `@UUID[Compendium.pf2e.spells-srd.Item.<Name>]` that doesn't match a known outcome pattern becomes `{kind: "spellEffect", spellUuid, resolvable}`, where `resolvable` is looked up against a cached index of the `spell-effects` pack's own item names (confirmed real at 517 entries) built once per session, not per parse call.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run -t "randomTable recognition"`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add docs/superpowers/plans/2026-10-09-ai-npc-save-outcome-coverage.md
@@ -102,7 +102,7 @@ git commit -m "docs(#988): amend #935's plan -- the randomTable shape and spell-
 - Modify: `docs/superpowers/plans/2026-10-09-ai-npc-save-outcome-coverage.md` (the save-ability executor, around `applyNpcAbilityDegree`)
 - Test: that plan's own executor test file
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("randomTable execution (#988)", () => {
@@ -115,19 +115,19 @@ describe("randomTable execution (#988)", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run -t "randomTable execution"`
 Expected: FAIL (not implemented yet)
 
-- [ ] **Step 3: Implement**: spend the cost, record the recharge formula exactly as the ability states (confirmed real pattern from `setAbilityRecharge`, already used elsewhere in this file); roll `new Roll("1d" + random.die)`, post it with the ability name as flavor; for each creature in the template's affected set (reusing #915's area-membership helper), roll its save, and on a failure, build a synthetic degree object (`{conditions: entry.outcome.conditions ?? [], effects: entry.outcome.kind ? [entry.outcome] : []}`) and dispatch it through `applyNpcAbilityDegree`'s own real conditions/effects loops exactly as #987's rule-element kinds already do, rather than inventing a parallel application path.
+- [x] **Step 3: Implement**: spend the cost, record the recharge formula exactly as the ability states (confirmed real pattern from `setAbilityRecharge`, already used elsewhere in this file); roll `new Roll("1d" + random.die)`, post it with the ability name as flavor; for each creature in the template's affected set (reusing #915's area-membership helper), roll its save, and on a failure, build a synthetic degree object (`{conditions: entry.outcome.conditions ?? [], effects: entry.outcome.kind ? [entry.outcome] : []}`) and dispatch it through `applyNpcAbilityDegree`'s own real conditions/effects loops exactly as #987's rule-element kinds already do, rather than inventing a parallel application path.
 
-- [ ] **Step 4: Run the tests to verify they pass, then the full save-outcome-coverage suite**
+- [x] **Step 4: Run the tests to verify they pass, then the full save-outcome-coverage suite**
 
 Run: `npx vitest run -t "randomTable execution"` then the full suite for that plan.
 Expected: PASS, no regressions in #935's/#987's own existing executor tests.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add docs/superpowers/plans/2026-10-09-ai-npc-save-outcome-coverage.md
@@ -142,17 +142,17 @@ git commit -m "docs(#988): amend #935's plan -- randomTable execution via the re
 - Create/modify: the save-outcome-coverage ratchet's golden fixture and test (#935's established pattern)
 - Modify: `module.json`
 
-- [ ] **Step 1: Generate the remainder inventory**, scanning the real, current population (not the spec's own point-in-time counts, per Investigation finding/Review Focus) of still-`reportOnly`/not-offered save abilities, classifying each `{ability, creatureCount, shape, blockedBy}` and ranking by creature count.
-- [ ] **Step 2: Propose the owner-approved override batch** from the inventory's highest-count, authorable-with-existing-primitives entries, as a list attached to the issue for approval -- separate from this plan's own shipped `randomTable` shape, per the spec's own decision process (the #935/#984 pattern).
-- [ ] **Step 3: Write/extend the ratchet test** (golden-row comparison + monotonic auto-count, #935's pattern) covering the `randomTable` shape and the approved override entries.
-- [ ] **Step 4: Run the test suite**
+- [x] **Step 1: Generate the remainder inventory**, scanning the real, current population (not the spec's own point-in-time counts, per Investigation finding/Review Focus) of still-`reportOnly`/not-offered save abilities, classifying each `{ability, creatureCount, shape, blockedBy}` and ranking by creature count.
+- [x] **Step 2: Propose the owner-approved override batch** from the inventory's highest-count, authorable-with-existing-primitives entries, as a list attached to the issue for approval -- separate from this plan's own shipped `randomTable` shape, per the spec's own decision process (the #935/#984 pattern).
+- [x] **Step 3: Write/extend the ratchet test** (golden-row comparison + monotonic auto-count, #935's pattern) covering the `randomTable` shape and the approved override entries.
+- [x] **Step 4: Run the test suite**
 
 Run: `npx vitest run` (the full save-outcome-coverage suite)
 Expected: PASS
 
-- [ ] **Step 5: Run the `update-architecture-docs` skill** (no new files — confirm no import-edge changes are missed)
-- [ ] **Step 6: Bump `module.json`'s version** (minor — check `main`'s current version first)
-- [ ] **Step 7: Commit**
+- [x] **Step 5: Run the `update-architecture-docs` skill** (no new files — confirm no import-edge changes are missed)
+- [x] **Step 6: Bump `module.json`'s version** (minor — check `main`'s current version first)
+- [x] **Step 7: Commit**
 
 ```bash
 git add module.json docs/architecture.md

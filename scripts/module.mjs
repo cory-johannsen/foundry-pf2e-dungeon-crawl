@@ -1,3 +1,4 @@
+import { loadSpellEffectIndex } from "./npc-random-table.mjs";
 import { returnAfterHandDeletedCombat } from "./encounter-scene.mjs";
 import { generateEncounter } from "./encounter-generator.mjs";
 import {
@@ -429,6 +430,8 @@ Hooks.once("ready", async () => {
 Hooks.once("ready", registerDungeonActionSocket);
 Hooks.once("ready", registerCombatantWriteRelay);
 Hooks.once("ready", registerRoomDescriptionSocket);
+// #988: which spells have an effect item (random-table outcomes need one).
+Hooks.once("ready", loadSpellEffectIndex);
 
 /** #158: opens the Dungeon Crawl tracker if it isn't already rendered. */
 function openDungeonTrackerIfNotOpen() {

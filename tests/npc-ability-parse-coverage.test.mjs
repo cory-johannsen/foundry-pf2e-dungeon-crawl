@@ -2,6 +2,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { parseSaveAbility, describeNpcAbility } from '../scripts/npc-ability-parse.mjs';
+import { findRandomRoll } from '../scripts/npc-random-table.mjs';
 
 // #915: the spec's data-driven coverage audit. The fixture is the full
 // 369-ability slice (active 1-3 action / free NPC actions with a
@@ -52,6 +53,35 @@ function auditRow(entry) {
   };
 }
 
+/** #988: the remainder inventory -- every ability that is still reportOnly or
+ * not offered, grouped by ability name, ranked by how many creatures carry
+ * it. `shape` classifies why; `blockedBy` names the missing capability. */
+function remainderShape(row, entry) {
+  if (row.mode === null) {
+    return findRandomRoll(entry.item.system?.description?.value ?? '')
+      ? { shape: 'randomTable', blockedBy: 'no spell-effects item for a spell outcome (#1105)' }
+      : { shape: 'notOffered', blockedBy: 'outside the offered shapes (touch/burst range, requirements, basic save, target counts)' };
+  }
+  const r = row.reasons;
+  if (r.includes('unparsedBlock')) return { shape: 'blockUnparsed', blockedBy: 'outcome text outside the #935/#987 grammars' };
+  if (r.includes('unparsedInline')) return { shape: 'inlineUnparsed', blockedBy: 'no recognizable outcome text' };
+  return { shape: r[0] ?? 'reportOnly', blockedBy: r.join(', ') };
+}
+
+function buildRemainder(rows, sliceEntries) {
+  const groups = new Map();
+  rows.forEach((row, i) => {
+    if (row.mode === 'auto') return;
+    const g = groups.get(row.ability) ?? { ability: row.ability, creatureCount: 0, ...remainderShape(row, sliceEntries[i]) };
+    g.creatureCount += 1;
+    groups.set(row.ability, g);
+  });
+  const all = [...groups.values()].sort((a, b) => b.creatureCount - a.creatureCount || a.ability.localeCompare(b.ability));
+  const shapeCounts = {};
+  for (const g of all) shapeCounts[g.shape] = (shapeCounts[g.shape] ?? 0) + g.creatureCount;
+  return { shapeCounts: Object.fromEntries(Object.entries(shapeCounts).sort(([a], [b]) => a.localeCompare(b))), ranked: all };
+}
+
 function buildAudit(rows) {
   const count = (pred) => rows.filter(pred).length;
   const reasonCounts = {};
@@ -72,6 +102,8 @@ function buildAudit(rows) {
       ).sort(([x], [y]) => x.localeCompare(y)),
     ),
     reasonCounts: Object.fromEntries(Object.entries(reasonCounts).sort(([a], [b]) => a.localeCompare(b))),
+    // #988: ranked remainder inventory.
+    remainder: buildRemainder(rows, entries),
     rows,
   };
 }
@@ -102,10 +134,10 @@ describe('npc save-ability parser coverage (#915)', () => {
     expect(entries).toHaveLength(369);
   });
 
-  it('classifies the slice as 56 auto / 134 reportOnly / 179 not offered (#935: 51 / 139 / 179; #915 baseline: 16 / 174 / 179)', () => {
+  it('classifies the slice as 56 auto / 133 reportOnly / 180 not offered (#988: Draxie Dust leaves reportOnly -- unresolvable spell outcomes mean not offered; #935: 51 / 139 / 179; #915 baseline: 16 / 174 / 179)', () => {
     const counts = { auto: 0, reportOnly: 0, none: 0 };
     for (const entry of entries) counts[classify(entry) ?? 'none'] += 1;
-    expect(counts).toEqual({ auto: 56, reportOnly: 134, none: 179 });
+    expect(counts).toEqual({ auto: 56, reportOnly: 133, none: 180 });
   });
 
   it('matches every entry\'s snapshot classification', () => {
@@ -134,6 +166,21 @@ describe('npc save-ability parser coverage (#915)', () => {
     }
     // Ravener's curse also changes spell traits and items, which no outcome kind models.
     expect(classify(find('Ravener', 'All Becomes Flame'))).toBe('reportOnly');
+  });
+});
+
+describe('randomTable shape and remainder inventory (#988)', () => {
+  it('Draxie Dust is not offered while Charm/Sleep have no effect item, and the inventory names the blocker', () => {
+    const row = liveRows.find((r) => r.ability === 'Draxie Dust');
+    expect(row.mode).toBeNull();
+    expect(golden.remainder.ranked.find((g) => g.ability === 'Draxie Dust')).toMatchObject({ shape: 'randomTable', blockedBy: expect.stringContaining('#1105'), creatureCount: 1 });
+  });
+
+  it('the inventory covers every non-automatic row and is ranked by creature count', () => {
+    const counted = golden.remainder.shapeCounts;
+    expect(Object.values(counted).reduce((a, b) => a + b, 0)).toBe(golden.reportOnlyCount + golden.notOfferedCount);
+    const counts = golden.remainder.ranked.map((g) => g.creatureCount);
+    expect([...counts].sort((a, b) => b - a)).toEqual(counts);
   });
 });
 

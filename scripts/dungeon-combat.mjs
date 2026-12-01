@@ -53,6 +53,7 @@ import {
   recordLastAction,
   liveExtraActions,
 } from "./agent-candidates.mjs";
+import { evaluateRandomTableRoll, announceRandomTableRoll } from "./npc-random-table.mjs";
 import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, describeNpcMove } from "./npc-move-parse.mjs";
 import { sizeAtMost, trampleBudget, trampleSetAlong, rankTrampleRoutes, trampleMultiplier } from "./npc-trample.mjs";
@@ -12393,6 +12394,17 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
   );
   if (!targets.length) return { performed: false };
 
+  // #988: a random-table ability rolls its die once per use, before any
+  // save; a failed roll leaves the action unspent and tells the GM.
+  let rolled = null;
+  if (descriptor.random) {
+    rolled = await evaluateRandomTableRoll(descriptor.random);
+    if (!rolled) {
+      await whisperGmContent(`<p>${item.name}: the random-effect roll failed; resolve it by hand.</p>`);
+      return { performed: false };
+    }
+  }
+
   const uses = item.system?.frequency?.value;
   if (typeof uses === "number") {
     await item.update({ "system.frequency.value": Math.max(0, uses - 1) });
@@ -12403,6 +12415,7 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
   } catch (err) {
     console.error(`${MODULE_ID} | #915: posting ${item.name} failed:`, err.message);
   }
+  if (rolled) await announceRandomTableRoll(rolled, item.name);
 
   // #925: reported on the AI turn card (which replaced this executor's own
   // GM whisper): each target's save and what landed is public; the DC, the
@@ -12410,6 +12423,7 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
   const worldTime = globalThis.game?.time?.worldTime ?? 0;
   const results = [];
   const gmLines = [`${descriptor.save} DC ${descriptor.dc}`];
+  if (rolled) gmLines.push(`Rolled ${rolled.total} on the d${descriptor.random.die}: ${rolled.entry.text}`);
   for (const target of targets) {
     try {
       if (
@@ -12433,7 +12447,8 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
         await setNpcAbilityImmunityUntil(combat, item.id, target.id, worldTime + descriptor.immuneSeconds);
       }
       if (descriptor.mode === "auto") {
-        const degree = descriptor.degrees[outcome];
+        // #988: a failed save applies the rolled table entry.
+        const degree = rolled && descriptor.degrees[outcome]?.randomTable ? rolled.entry.outcome : descriptor.degrees[outcome];
         const applied = await applyNpcAbilityDegree(combat, combatant, item, target, degree, { dc: descriptor.dc });
         results.push({ targetId: target.id, outcome, applied });
       } else {

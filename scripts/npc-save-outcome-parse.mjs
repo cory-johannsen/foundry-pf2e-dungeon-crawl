@@ -17,7 +17,8 @@
  *   forcedMove          { op: "push"|"pull", feet, directionFrom: "source" }
  *   breath              { holdBreath, suffocating, escape: {save, dc:null}|null }
  *   traitEdit           { resistances[], weaknesses[], immunities[], durationSeconds }
- *   memoryLoss          { scope: "targetMemory" }
+ *   memoryLoss          { scope: "targetMemory" | "lastMinutes:N" }
+ *   spellEffect         { spellName, spellUuid, resolvable }  (#988, random-table entries only)
  * `dc: null` means "the ability's own DC" (filled in when applied).
  */
 
@@ -95,6 +96,8 @@ const RESISTANCE_RE = new RegExp(
 );
 const IMMUNITY_EDIT_RE = new RegExp(`\\bbecomes? immune to (${DAMAGE_TYPE})(?: damage)? for (${COUNT}) (${UNITS})`, "i");
 const MEMORY_RE = /\b(?:the creature|the target|it) loses the target memory\b/i;
+/** #988: "The target loses its last 5 minutes of memory". */
+const MEMORY_LAST_RE = new RegExp(`\\b(?:the creature|the target|it) loses (?:its|their) last (${COUNT}) (minutes?|hours?) of memory\\b`, "i");
 
 function qualifier(trait, origin) {
   const predicate = trait && EFFECT_TRAITS.has(trait.toLowerCase()) ? [`item:trait:${trait.toLowerCase()}`] : null;
@@ -198,6 +201,7 @@ export function extractOutcomeEffects(text) {
     durationSeconds: toSeconds(m[2], m[3]),
   }));
   take(MEMORY_RE, () => ({ kind: "memoryLoss", scope: "targetMemory" }));
+  take(MEMORY_LAST_RE, (m) => ({ kind: "memoryLoss", scope: `lastMinutes:${Math.round(toSeconds(m[1], m[2]) / 60)}` }));
 
   if (invalid) return null;
   return { effects: mergeBreathEffects(effects.filter((e) => e.kind !== "_consumed")), remaining };
@@ -285,7 +289,11 @@ export function describeOutcomeEffect(effect) {
         ...effect.weaknesses.map((r) => `weakness ${r.value} ${r.type}`),
         ...effect.immunities.map((r) => `immune ${r.type}`),
       ].join(", ") + ` (${durationLabel(effect.durationSeconds)})`;
-    case "memoryLoss": return "loses the target memory";
+    case "memoryLoss":
+      return effect.scope?.startsWith("lastMinutes:")
+        ? `loses its last ${effect.scope.slice("lastMinutes:".length)} minutes of memory`
+        : "loses the target memory";
+    case "spellEffect": return `takes the effects of the ${effect.spellName} spell`;
     default: return effect.kind;
   }
 }

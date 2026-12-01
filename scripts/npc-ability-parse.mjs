@@ -41,6 +41,13 @@
 import { AGENT_MELEE_REACH_SQUARES } from "./agent-candidates.mjs";
 import { findNpcAbilityOverride } from "./npc-ability-overrides.mjs";
 import {
+  parseRandomTable,
+  parseSpellEffectEntry,
+  stripRandomRoll,
+  findRandomRoll,
+  unresolvableSpells,
+} from "./npc-random-table.mjs";
+import {
   extractOutcomeEffects,
   parseScopeAllSuffix,
   parseCurseDurationSuffix,
@@ -839,6 +846,26 @@ function hasUnsupportedEffect(degree) {
   );
 }
 
+/** #988: one random-table list entry -> a degree-shaped outcome (the
+ * #935/#987 grammars, plus a spell-effect entry), or null. "is in a state of
+ * euphoria that makes it Stupefied 2" reads as "is Stupefied 2". */
+function parseRandomEntry(entryHtml) {
+  const spell = parseSpellEffectEntry(entryHtml);
+  if (spell) return { none: false, conditions: [], penalties: [], immuneSeconds: null, effects: [spell] };
+  const text = normalizeDashes(stripHtml(entryHtml)).replace(/\b(?:is in|enters) an? state of [a-z]+ that makes (?:it|them)\b/i, "is");
+  const degree = concreteDegree(parseOutcomeText(text, { effects: true }));
+  if (!degree || degree.none || hasUnsupportedEffect(degree)) return null;
+  return degree;
+}
+
+/** #988: the placeholder degrees of a random-table ability: a success is no
+ * effect, a failure applies the rolled entry (the executor substitutes it). */
+function randomTableDegrees() {
+  const none = () => ({ none: true, conditions: [], penalties: [], immuneSeconds: null });
+  const rolled = () => ({ none: false, conditions: [], penalties: [], immuneSeconds: null, randomTable: true });
+  return { criticalSuccess: none(), success: none(), failure: rolled(), criticalFailure: rolled() };
+}
+
 export function parseSaveAbility(item) {
   if (item?.type !== "action") return null;
   const actionType = item.system?.actionType?.value;
@@ -857,6 +884,10 @@ export function parseSaveAbility(item) {
 
   const { blocks, preamble } = splitDegreeBlocks(html);
   const preamblePlain = stripHtml(preamble);
+  // #988: "Roll 1dN to determine the effect" + an N-item ordered list.
+  const random = findRandomRoll(html) && !DEGREE_KEYS.some((key) => blocks[key] !== undefined)
+    ? parseRandomTable(html, parseRandomEntry)
+    : null;
 
   // "Up to three creatures within 30 feet": a target-count choice this
   // module doesn't model.
@@ -943,6 +974,10 @@ export function parseSaveAbility(item) {
     }
     targetFilter = extractTargetFilter(stripHtml(html));
   }
+  if (random) {
+    degrees = randomTableDegrees();
+    family = "randomTable";
+  }
   // #935: why an ability is reportOnly, for the coverage audit's triage
   // (#987/#988). Any reason at all means reportOnly.
   const reasons = [];
@@ -958,8 +993,11 @@ export function parseSaveAbility(item) {
   // A second check (a follow-up save, a skill check) or a non-recharge
   // inline roll is outside the grammar too.
   if (checks.length > 1) reasons.push("multipleChecks");
-  if (/\[\[\/(?!gmr \d+d\d+ #Recharge)/.test(html)) reasons.push("inlineRoll");
+  if (/\[\[\/(?!gmr \d+d\d+ #Recharge)/.test(random ? stripRandomRoll(html) : html)) reasons.push("inlineRoll");
   if (reasons.length) mode = "reportOnly";
+  // #988: a spell outcome with no effect item in the spell-effects pack
+  // cannot be applied -- the ability is not offered at all (#1105 casts them).
+  if (random && unresolvableSpells(random).length) return null;
 
   const itemTraits = item.system?.traits?.value ?? [];
   const traits = [...new Set(check.overrideTraits ? check.traits : [...check.traits, ...itemTraits])];
@@ -986,6 +1024,7 @@ export function parseSaveAbility(item) {
     mode,
     family,
     reportReasons: reasons,
+    ...(random ? { random } : {}),
   };
 
   // #935: a reviewed hand-written outcome replaces the grammar's -- only
@@ -1043,6 +1082,17 @@ export function describeNpcPenalty(penalty) {
   return penalty.durationSeconds != null ? `${head} (${durationLabel(penalty.durationSeconds)})` : head;
 }
 
+/** #988: one random-table entry's deterministic description. */
+function describeRandomOutcome(degree) {
+  const parts = degree.conditions.map((c) => {
+    const name = c.value != null ? `${c.slug} ${c.value}` : c.slug;
+    return c.durationSeconds != null ? `${name} (${durationLabel(c.durationSeconds)})` : name;
+  });
+  parts.push(...(degree.penalties ?? []).map(describeNpcPenalty));
+  parts.push(...(degree.effects ?? []).map(describeOutcomeEffect));
+  return parts.join(" + ");
+}
+
 /** #915: the deterministic one-line description the reasoning model (and
  * the GM's decision card) sees for an NPC ability -- it never reads the
  * ability's prose. Critical success is left out (never worse than success). */
@@ -1057,6 +1107,10 @@ export function describeNpcAbility(descriptor) {
     : "";
   const head = `${descriptor.save} DC ${descriptor.dc}, ${shapeLabel}${filterLabel}`;
   if (descriptor.mode !== "auto") return `${head}; outcome resolved by the GM`;
+  if (descriptor.random) {
+    const list = descriptor.random.entries.map((entry) => describeRandomOutcome(entry.outcome)).join(" / ");
+    return `${head}; random effect (d${descriptor.random.die}) on a failed save: ${list}; success: no effect`;
+  }
   const parts = Object.entries(DEGREE_SUMMARY_LABELS).map(([key, label]) => {
     const degree = descriptor.degrees[key];
     if (degree.none) return `${label}: no effect`;
