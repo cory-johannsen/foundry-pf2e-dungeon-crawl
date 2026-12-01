@@ -19,6 +19,7 @@ const POWERFUL_CHARGE = "<p>The gorgon Strides twice, then makes a horn Strike. 
 const SHIELD_PUSH = "<p>The arboreal warden Strides and then makes a shield Strike. If the attack hits, the target is pushed 10 feet.</p>";
 const POUNCE = "<p>The lion Strides and makes a Strike at the end of that movement. If the lion began this action @UUID[Compendium.pf2e.conditionitems.Item.Hidden], it remains hidden until after this ability's Strike.</p>";
 const IMPALING_CHARGE = "<p>The narwhal Swims twice and makes a tusk Strike. If it moved at least 20 feet from its starting position, the narwhal deals an extra 1d10 damage on this Strike.</p>\n<p>A target damaged by Impaling Charge is @UUID[Compendium.pf2e.conditionitems.Item.Grabbed] until the start of the narwhal's next turn unless it @UUID[Compendium.pf2e.actionspf2e.Item.Escape]{Escapes} before then (DC 20).</p>\n<p>The narwhal can't Grapple to extend the duration of this grab.</p>";
+const SKITTERING_ASSAULT = "<p>The gogiteth Strides three times. Once per Stride, it can attempt a leg Strike against a creature in its reach at any point during the Stride; it must make each attack against a different creature, but it doesn't apply its multiple attack penalty until after making all its Strikes. If any of the Strikes result in a critical failure, Skittering Assault ends.</p>";
 const DISPLAY = "<p>The giant frilled lizard Strides. If it ends that Stride adjacent to at least one other creature, it suddenly displays its colorful neck frills and issues a frightening hiss. Each adjacent creature must succeed at a @Check[will|dc:21] save or become @UUID[Compendium.pf2e.conditionitems.Item.Frightened]{Frightened 2} (or @UUID[Compendium.pf2e.conditionitems.Item.Frightened]{Frightened 3} on a critical failure).</p>\n<p>The creature is then temporarily immune to Intimidating Display for 1 minute.</p>";
 
 function ability({ id = "ab1", name, description, cost = 2 }) {
@@ -214,6 +215,30 @@ describe("npcMove riders end to end", () => {
       expect(goblin.actor.increaseCondition).toHaveBeenCalledWith("grabbed");
       expect(combat.getFlag("pf2e-dungeon-crawl", "grabs").npc).toMatchObject({ targetId: "gob", expiresOnGrabberTurn: true, escapeDc: 20 });
     }
+  });
+
+  it("Skittering Assault (#1038): a Strike per Stride at distinct creatures, all at the turn's MAP, counted afterwards", async () => {
+    const leg = strikeWithOutcome("leg", "success");
+    const item = ability({ name: "Skittering Assault", description: SKITTERING_ASSAULT });
+    const a = makeCombatant({ id: "a", gx: 4, gy: 1, disposition: 1 });
+    const b = makeCombatant({ id: "b", gx: 10, gy: 1, disposition: 1 });
+    const { combat } = setup({ item, opponents: [a, b], strikes: [leg], picks: [{ type: "npcMove", slug: "skittering-assault", targetId: "b" }] });
+    await applyAgentDecision(combat, "npc", "npcMove:ab1:approach:b", "r");
+    const record = combat.getFlag("pf2e-dungeon-crawl", "agentLog").at(-1);
+    expect(leg.variants[0].roll).toHaveBeenCalledTimes(2);
+    expect(leg.variants[1].roll).not.toHaveBeenCalled();
+    expect(record.result.text).toContain("2 Strikes at a, b");
+  });
+
+  it("Skittering Assault (#1038): a critical failure ends the ability", async () => {
+    const leg = strikeWithOutcome("leg", "criticalFailure");
+    const item = ability({ name: "Skittering Assault", description: SKITTERING_ASSAULT });
+    const a = makeCombatant({ id: "a", gx: 4, gy: 1, disposition: 1 });
+    const b = makeCombatant({ id: "b", gx: 10, gy: 1, disposition: 1 });
+    const { combat } = setup({ item, opponents: [a, b], strikes: [leg], picks: [{ type: "npcMove", slug: "skittering-assault", targetId: "b" }] });
+    await applyAgentDecision(combat, "npc", "npcMove:ab1:approach:b", "r");
+    expect(leg.variants[0].roll).toHaveBeenCalledTimes(1);
+    expect(combat.getFlag("pf2e-dungeon-crawl", "agentLog").at(-1).result.text).toContain("a critical failure ended it");
   });
 
   it("Shield Push: pushes the target after a hit only", async () => {

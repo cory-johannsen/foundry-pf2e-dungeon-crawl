@@ -186,6 +186,23 @@ const RIDER_TABLE = Object.freeze([
     },
   },
   {
+    // #1038: Skittering Assault (gogiteth) -- one Strike per Stride, each at
+    // a different creature, the multiple attack penalty applied only after
+    // all of them.
+    id: "stride-strike-each",
+    re: /^Once per Stride, (?:it|they|he|she) can (?:attempt|make) an? ([a-z]+) Strike against a creature in (?:its|their|his|her) reach at any point during the Stride; (?:it|they|he|she) must make each attack against a different creature, but (?:it|they|he|she) (?:doesn['’]t|does not|don['’]t|do not) apply (?:its|their|his|her) multiple attack penalty until after making all (?:its|their|his|her) Strikes\.?$/,
+    apply: (plan, match) => {
+      plan.strideStrikes = { limb: match[1].toLowerCase(), endsOnCritFailure: false };
+    },
+  },
+  {
+    id: "stride-strike-crit-fail-ends",
+    re: /^If any of the Strikes result in a critical failure, [\w'’ -]+? ends\.?$/,
+    apply: (plan) => {
+      plan.strideStrikes.endsOnCritFailure = true;
+    },
+  },
+  {
     // #1038: the narwhal "can't Grapple to extend the duration of this grab"
     // -- honored by recordGrab keeping the original expiry.
     id: "no-grapple-extension",
@@ -196,6 +213,7 @@ const RIDER_TABLE = Object.freeze([
   },
 ]);
 
+const STRIDE_RIDERS = new Set(["stride-strike-crit-fail-ends"]);
 const STRIKE_RIDERS = new Set(["charge", "charge-extra-damage", "push-on-hit", "pounce-hidden", "grab-on-hit"]);
 
 // #1037: path-damage movement. Grounded against the compendium text:
@@ -484,7 +502,7 @@ function parseMovementAbilityUnsafe(item) {
   } else {
     const move = parseMoveSentence(sentences[0]);
     if (!move) return null;
-    plan = { kind: "move", ...move, suppressReactions: false, charge: null, pushOnHit: null, pounceHidden: false, postMoveSave: null, pathDamage: null, grabOnHit: null };
+    plan = { kind: "move", ...move, suppressReactions: false, charge: null, pushOnHit: null, pounceHidden: false, postMoveSave: null, pathDamage: null, grabOnHit: null, strideStrikes: null };
   }
 
   const rest = sentences.slice(1);
@@ -522,8 +540,13 @@ function parseMovementAbilityUnsafe(item) {
     if (rider.id === "recharge" && !rechargeFormula) return null;
     // Strike riders need a Strike to ride on.
     if (STRIKE_RIDERS.has(rider.id) && !(plan.kind === "move" && plan.strike)) return null;
+    // #1038: the Stride-Strike follow-ups need the Stride-Strike sentence first.
+    if (STRIDE_RIDERS.has(rider.id) && !plan.strideStrikes) return null;
     rider.apply(plan, match);
   }
+  // #1038: a Strike at each Stride is its own executor: no end-of-move Strike,
+  // no other move-ending rider, and more than one Stride to put Strikes in.
+  if (plan.strideStrikes && (plan.strike || plan.postMoveSave || plan.pathDamage || !(plan.repeat >= 2))) return null;
   // #1038: the no-extension sentence only qualifies a grab this ability makes.
   if (plan.noGrabExtension && !plan.grabOnHit) return null;
   // The post-move save is only executed after a plain move.
@@ -595,6 +618,9 @@ export function describeNpcMove(plan, { mode = null, feet = null, posture = null
   text += plan.suppressReactions ? "; no reactions" : "; can trigger reactions";
   // #972: what the riders add, so the model can weigh them.
   const riders = [];
+  if (plan.strideStrikes) {
+    riders.push(`up to one ${plan.strideStrikes.limb} Strike per Stride, each at a different creature, MAP applied only after all of them${plan.strideStrikes.endsOnCritFailure ? "; a critical failure ends it" : ""}`);
+  }
   if (plan.charge && !plan.charge.extraDamage) {
     const gain = [
       plan.charge.attackBonus ? `+${plan.charge.attackBonus} to hit` : null,

@@ -81,3 +81,99 @@ export async function applyChargeExtraDamage(target, extra, outcome, fallbackTyp
   return `+${final.total ?? extra.formula} extra damage`;
 }
 
+/**
+ * Splits a walked path into the separate Strides of "Strides three times":
+ * greedily, a new Stride starts when the next square would exceed
+ * `perStrideCost` (the squares one Stride may cover; `costOf(cell)` is a
+ * square's cost, default 1). Returns an array of step arrays.
+ */
+export function splitStrides(steps, perStrideCost, costOf = () => 1) {
+  const strides = [];
+  let current = [];
+  let spent = 0;
+  for (const cell of steps ?? []) {
+    const cost = costOf(cell);
+    if (current.length && spent + cost > perStrideCost + 1e-9) {
+      strides.push(current);
+      current = [];
+      spent = 0;
+    }
+    current.push(cell);
+    spent += cost;
+  }
+  if (current.length) strides.push(current);
+  return strides;
+}
+
+/**
+ * Skittering Assault, rules as written: in each Stride the creature may make
+ * ONE Strike against a creature in reach at any point of that Stride, each
+ * Strike at a different creature, all at the turn's multiple attack penalty
+ * as it stood before the ability (the penalty applies only after all the
+ * Strikes -- so `strike` is simply called with the same variant each time),
+ * and a critical failure ends the ability (no further movement either).
+ *
+ * `segments`: the Strides' steps (splitStrides). `start`: the mover's cell.
+ * `opponents`: candidate creatures, in preference order. Deps:
+ *   canStrikeFrom(cell, opponent) -> action | null  (reach and line)
+ *   walk(fromCell, steps) -> { disrupted, cell }    (moves the token)
+ *   strike(opponent, action) -> outcome
+ *   isDown() -> true when the mover can no longer act
+ * Returns `{ attacks, strikeOutcomes, strikeRecords, moveStatus, ended }`.
+ */
+export async function runStrideStrikes({ segments, start, opponents, endsOnCritFailure = false }, deps) {
+  const struck = new Set();
+  const strikeOutcomes = [];
+  const strikeRecords = [];
+  let cell = start;
+  let moveStatus = "moved";
+  let ended = null;
+
+  const finish = () => ({ attacks: strikeOutcomes.length, strikeOutcomes, strikeRecords, moveStatus, ended });
+  const walkSteps = async (steps) => {
+    if (!steps.length) return true;
+    const result = await deps.walk(cell, steps);
+    cell = result.cell ?? steps.at(-1);
+    if (result.disrupted) {
+      moveStatus = "disrupted";
+      ended = "move disrupted";
+      return false;
+    }
+    return true;
+  };
+
+  for (const segment of segments ?? []) {
+    if (deps.isDown()) break;
+    // The first point of this Stride (the cell the creature stands on, or
+    // one of the Stride's own squares) where an unstruck creature is in reach.
+    let hit = null;
+    const points = [{ index: -1, at: cell }, ...segment.map((c, i) => ({ index: i, at: c }))];
+    for (const point of points) {
+      for (const opponent of opponents) {
+        if (struck.has(opponent.id) || opponent.isDefeated) continue;
+        const action = deps.canStrikeFrom(point.at, opponent);
+        if (action) {
+          hit = { index: point.index, opponent, action };
+          break;
+        }
+      }
+      if (hit) break;
+    }
+    if (!hit) {
+      if (!(await walkSteps(segment))) return finish();
+      continue;
+    }
+    if (!(await walkSteps(segment.slice(0, hit.index + 1)))) return finish();
+    struck.add(hit.opponent.id);
+    const outcome = (await deps.strike(hit.opponent, hit.action)) ?? null;
+    strikeOutcomes.push(outcome);
+    strikeRecords.push({ slug: hit.action.slug, targetId: hit.opponent.id, outcome });
+    if (outcome === "criticalFailure" && endsOnCritFailure) {
+      ended = "critical failure";
+      return finish();
+    }
+    if (deps.isDown()) return finish();
+    if (!(await walkSteps(segment.slice(hit.index + 1)))) return finish();
+  }
+  return finish();
+}

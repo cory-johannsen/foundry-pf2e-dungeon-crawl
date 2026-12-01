@@ -198,6 +198,19 @@ describe('movement trailing effects (#1038)', () => {
     expect(text).toContain('grabs the target on a hit until its next turn (Escape DC 20)');
   });
 
+  it('Skittering Assault (Gogiteth): three Strides, a leg Strike per Stride at distinct creatures, a critical failure ends it', () => {
+    const d = parse('Gogiteth', 'Skittering Assault');
+    expect(d.cost).toBe(2);
+    expect(d.plan).toMatchObject({ kind: 'move', modes: ['land'], repeat: 3, strike: null, strideStrikes: { limb: 'leg', endsOnCritFailure: true } });
+    expect(describeNpcMove(d.plan, { mode: 'land', feet: 120, posture: 'approach', targetName: 'Rogue' }))
+      .toContain('up to one leg Strike per Stride, each at a different creature, MAP applied only after all of them; a critical failure ends it');
+  });
+
+  it('the Skittering Assault follow-up sentence is not accepted without its Stride-Strike sentence', () => {
+    const wrap = (desc) => ({ type: 'action', system: { actionType: { value: 'action' }, actions: { value: 2 }, description: { value: desc } } });
+    expect(parseMovementAbility(wrap('<p>The gogiteth Strides three times. If any of the Strikes result in a critical failure, Skittering Assault ends.</p>'))).toBeNull();
+  });
+
   it('other real Impaling Charge texts stay unoffered (Requirements gate)', () => {
     for (const actor of ['Horned Dragon (Adult)', 'Horned Dragon (Young)']) expect(parse(actor, 'Impaling Charge')).toBeNull();
   });

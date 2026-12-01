@@ -62,7 +62,7 @@ import {
 import { evaluateRandomTableRoll, announceRandomTableRoll } from "./npc-random-table.mjs";
 import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreaturesAlongPath } from "./npc-move-parse.mjs";
-import { applyGrabOnHit, applyChargeExtraDamage, releaseExpiredGrab } from "./npc-move-trailing.mjs";
+import { applyGrabOnHit, applyChargeExtraDamage, releaseExpiredGrab, splitStrides, runStrideStrikes } from "./npc-move-trailing.mjs";
 import { makeTerrainContext } from "./terrain.mjs";
 import { unevenZoneFor, walkStepsBalanced } from "./terrain-balance.mjs";
 import { buildCellCost } from "./terrain-modes.mjs";
@@ -9352,7 +9352,13 @@ function planNpcMove(combat, combatant, descriptor, posture, target) {
   if (!budget) return { ok: false, reason: "no-speed" };
   if (!plan.strike) {
     if (posture !== "approach" && posture !== "retreat") return { ok: false, reason: "posture" };
+    // #1038: Skittering Assault Strides toward the target, Striking on the way.
+    if (plan.strideStrikes) {
+      if (posture !== "approach") return { ok: false, reason: "posture" };
+      if (!npcMoveStrikeActions(combatant.actor, [plan.strideStrikes.limb], gridDistanceFt).length) return { ok: false, reason: "no-ready-strike" };
+    }
     const walk = planPostureWalk(combat, combatant, posture, target, budget.squares, { straightLine: plan.straightLine, mode: budget.mode });
+    if (plan.strideStrikes && walk.status === "ok" && !walk.waypoint.steps.length) return { ok: false, reason: "already-in-reach" };
     return walk.status === "ok" ? { ok: true, kind: "move", budget, walk } : { ok: false, reason: walk.status, terrainKind: walk.terrainKind };
   }
 
@@ -9658,7 +9664,7 @@ export function computeNpcMoveEntries(combat, combatant, targets, actionsRemaini
       // without water, no fly move under a ceiling); a terrain-free scene keeps
       // the unconditional entry.
       let validPostures;
-      if (makeTerrainContext(combat.scene, combat.scene?.grid?.size ?? 100)) {
+      if (plan.strideStrikes || makeTerrainContext(combat.scene, combat.scene?.grid?.size ?? 100)) {
         validPostures = [];
         for (const t of targets) {
           for (const posture of ["approach", "retreat"]) {
@@ -9986,6 +9992,9 @@ async function executeNpcMoveCandidate(combat, combatant, candidate) {
     await combatant.token.move({ x: planned.cell.gx * gridSize, y: planned.cell.gy * gridSize, action: "displace" });
     return { ...result, moveStatus: "teleported" };
   }
+  if (planned.kind === "move" && plan.strideStrikes) {
+    return executeStrideStrikes(combat, combatant, planned, plan, result, target, { gridSize, gridDistanceFt, suppressReactions });
+  }
   if (planned.kind === "move") {
     const walk = await walkNpcMoveSteps(combat, combatant, planned.walk.start, planned.walk.waypoint.steps, gridSize, { suppressReactions });
     result.moveStatus = walk.disrupted ? "disrupted" : "moved";
@@ -10028,6 +10037,41 @@ async function executeNpcMoveCandidate(combat, combatant, candidate) {
   } finally {
     if (pounce?.wasHidden) await clearPounceDeferral(combat, combatant);
   }
+}
+
+/** #1038: Skittering Assault -- walks the planned route Stride by Stride,
+ * making up to one Strike per Stride at a different creature in reach, every
+ * Strike at the turn's multiple attack penalty from before the ability (the
+ * attacks are counted into it afterwards by the caller). The loop itself is
+ * npc-move-trailing.mjs's runStrideStrikes. */
+async function executeStrideStrikes(combat, combatant, planned, plan, result, target, { gridSize, gridDistanceFt, suppressReactions }) {
+  const actions = npcMoveStrikeActions(combatant.actor, [plan.strideStrikes.limb], gridDistanceFt);
+  const { mapIncrement } = getAgentTurnState(combat, combatant.id);
+  const cellCost = planned.walk.cellCost;
+  const segments = splitStrides(planned.walk.waypoint.steps, planned.budget.squares / (plan.repeat ?? 1), (cell) => (cellCost ? stepCostOf(cellCost, cell) : 1));
+  const opponents = [target, ...detectableOpponents(combat, combatant).filter((c) => c.id !== target.id)];
+  const run = await runStrideStrikes(
+    { segments, start: planned.walk.start, opponents, endsOnCritFailure: plan.strideStrikes.endsOnCritFailure },
+    {
+      canStrikeFrom: (cell, opponent) => npcMoveStrikeFrom(combat, combatant, opponent, cell, actions, gridSize),
+      walk: async (from, steps) => {
+        const walked = await walkNpcMoveSteps(combat, combatant, from, steps, gridSize, { suppressReactions });
+        return { disrupted: walked.disrupted, cell: tokenCell(combatant.token, gridSize) };
+      },
+      strike: (opponent, action) => rollAndApplyStrikeAtVariant(combat, combatant, opponent, action.slug, mapIncrement),
+      isDown: () => combatant.isDefeated === true,
+    },
+  );
+  result.moveStatus = run.moveStatus;
+  result.attacks = run.attacks;
+  result.strikeOutcomes = run.strikeOutcomes;
+  result.strikeRecords = run.strikeRecords;
+  result.riders = [
+    run.attacks
+      ? `${run.attacks} Strike${run.attacks === 1 ? "" : "s"} at ${run.strikeRecords.map((r) => resolveCombatantName(combat, r.targetId)).join(", ")}${run.ended === "critical failure" ? "; a critical failure ended it" : ""}`
+      : "no creature in reach during any Stride",
+  ];
+  return result;
 }
 
 /** #1038: module.mjs's updateCombat hook -- an Impaling Charge grab ends at
