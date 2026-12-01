@@ -172,7 +172,7 @@ git commit -m "feat(#983): spawn-and-combatant-create a summon; strip its starti
 **Interfaces:**
 - Produces: `parseSummonAbility(item)` → `null | { shape: "namedCreature"|"summonSpell"|"conjuredObjects", cost, frequency, params }`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("namedCreature (#983)", () => {
@@ -225,19 +225,19 @@ describe("non-summons (#983)", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/npc-summon-parse.test.mjs`
 Expected: FAIL (module does not exist)
 
-- [ ] **Step 3: Implement** the three shapes per the spec's own grammar (Design §Recognition), adding the sensory-link trailing-clause recognizer from Investigation finding 4, plus `SUMMON_SPELL_TABLE` (Summon Animal rank 2 → aquatic/level-capped creatures, built from the spell's own real heightened text — read it during implementation, don't guess the level cap) and `CONJURED_ITEM_DEFINITIONS` (Spirit Blades: a reviewed weapon definition, count 6, dispel DC 42, counteract rank 10, per the spec's own cited numbers) and `NPC_SUMMON_OVERRIDES`.
+- [x] **Step 3: Implement** the three shapes per the spec's own grammar (Design §Recognition), adding the sensory-link trailing-clause recognizer from Investigation finding 4, plus `SUMMON_SPELL_TABLE` (Summon Animal rank 2 → aquatic/level-capped creatures, built from the spell's own real heightened text — read it during implementation, don't guess the level cap) and `CONJURED_ITEM_DEFINITIONS` (Spirit Blades: a reviewed weapon definition, count 6, dispel DC 42, counteract rank 10, per the spec's own cited numbers) and `NPC_SUMMON_OVERRIDES`.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-summon-parse.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/npc-summon-parse.mjs tests/npc-summon-parse.test.mjs
