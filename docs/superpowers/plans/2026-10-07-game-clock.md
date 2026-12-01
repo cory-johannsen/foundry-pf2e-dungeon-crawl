@@ -715,7 +715,7 @@ Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>"
 - Consumes: `minutesForRoomResolution`, `advanceGameTime` from Task 1's `scripts/game-clock.mjs`.
 - Produces: nothing further downstream — this is the last integration point.
 
-- [ ] **Step 1: Wire `resolveCurrentRoom` in `scripts/ui/dungeon-app.mjs`**
+- [x] **Step 1: Wire `resolveCurrentRoom` in `scripts/ui/dungeon-app.mjs`**
 
 Add the import (alongside the other `../*.mjs` feature imports, e.g. right after line 35's `resolveChoiceSetsOnItemData` import):
 
@@ -749,7 +749,7 @@ In `resolveCurrentRoom` (`scripts/ui/dungeon-app.mjs:144-208`), the existing `if
   }
 ```
 
-- [ ] **Step 2: Wire the `safe_rest` auto-resolve branch in `scripts/dungeon-scene.mjs`**
+- [x] **Step 2: Wire the `safe_rest` auto-resolve branch in `scripts/dungeon-scene.mjs`**
 
 This branch's `room.kind` is always `"safe_rest"`, which has no registry entry and therefore always costs `0` minutes — `restForTheNight` (#613) already advances the clock by 8 hours on its own. Wire the same call here anyway, for a single uniform rule ("every room resolution path calls `advanceGameTime(minutesForRoomResolution(...))`") rather than a silent carve-out that a future kind added to this branch could fall through unnoticed.
 
@@ -777,7 +777,7 @@ In the `safe_rest` branch (`scripts/dungeon-scene.mjs:2463-2477`), right after t
       await advanceGameTime(minutesForRoomResolution(room.kind, { attempts: 1 }) * 60);
 ```
 
-- [ ] **Step 3: Write the integration test**
+- [x] **Step 3: Write the integration test**
 
 ```js
 // tests/game-clock-room-kind-integration.test.mjs
@@ -803,7 +803,7 @@ describe("#785 room-kind resolution time wiring", () => {
 });
 ```
 
-- [ ] **Step 4: Run the new test and the full suite**
+- [x] **Step 4: Run the new test and the full suite**
 
 Run: `npm test -- tests/game-clock-room-kind-integration.test.mjs`
 Expected: PASS.
@@ -811,7 +811,7 @@ Expected: PASS.
 Run: `npm test`
 Expected: PASS (0 new failures).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/ui/dungeon-app.mjs scripts/dungeon-scene.mjs tests/game-clock-room-kind-integration.test.mjs

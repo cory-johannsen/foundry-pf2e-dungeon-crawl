@@ -35,6 +35,7 @@ import {
 import { makeFoundryApi, drawTreasureItem } from "../foundry-api.mjs";
 import { xpFor } from "../encounter-roster.mjs";
 import { resolveChoiceSetsOnItemData } from "../choice-set.mjs";
+import { minutesForRoomResolution, advanceGameTime } from "../game-clock.mjs";
 import { rollSkillChallengeAttempt } from "../skill-challenge.mjs";
 import { rollPuzzleStageAttempt } from "../puzzle.mjs";
 import { dcForAttempt } from "../skill-challenge-mechanics.mjs";
@@ -208,6 +209,13 @@ export async function resolveCurrentRoom(succeeded, { scene } = {}) {
       revealedRoomId,
       revealedStubId,
     });
+    // #785: non-combat room-kind resolution time. attempts comes from the
+    // room's own tracked attempt count (skill challenge / puzzle); any other
+    // kind costs 0 minutes per the registry, so the fallback of 1 never
+    // matters for them. Sits inside the effectKey gate so the #152
+    // duplicate-resolve guard never double-advances the clock.
+    const attempts = currentRoom.challenge?.attemptsUsed ?? currentRoom.puzzle?.attemptsUsed ?? 1;
+    await advanceGameTime(minutesForRoomResolution(currentRoom.kind, { attempts }) * 60);
   }
   // #93 pre-flight fix (found during Task 9's review): the CURRENT code
   // shows a GM hint (`RerunEncounterHint`) whenever the old `mutation`
