@@ -1,0 +1,637 @@
+{
+ "generatedFrom": "pf2e 8.5.0 bestiary + monster-core NPC reaction items (scripts: see tests/npc-reaction-other-coverage.test.mjs)",
+ "counts": {
+  "totalReactionItems": 1131,
+  "byTrigger": {
+   "enemyDamagesAlly": 11,
+   "proximityEndTurn": 4,
+   "attackedInReach": 16,
+   "reactorGrabs": 11,
+   "proximityStartTurn": 7,
+   "allyAttacked": 5,
+   "reactorHit": 20,
+   "proximityApproach": 1,
+   "reactorDamaged": 2
+  },
+  "offered": 15,
+  "withParsedTrigger": 77
+ },
+ "rows": [
+  {
+   "creature": "Adamantine Dragon (Ancient, Spellcaster)",
+   "reaction": "Fast Swallow",
+   "trigger": "reactorGrabs",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> The dragon Grabs a creature</p>\n<hr />\n<p><strong>Effect</strong> The dragon uses Swallow Whole.</p>"
+  },
+  {
+   "creature": "Adamantine Dragon (Ancient)",
+   "reaction": "Fast Swallow",
+   "trigger": "reactorGrabs",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> The dragon Grabs a creature</p>\n<hr />\n<p><strong>Effect</strong> The dragon uses Swallow Whole.</p>"
+  },
+  {
+   "creature": "Adlet",
+   "reaction": "Avenging Bite",
+   "trigger": "allyAttacked",
+   "effect": "counterStrike",
+   "offered": true,
+   "html": "<p><strong>Trigger</strong> A creature within reach of an adlet's jaws Strike attacks one of the adlet's allies.</p>\n<hr />\n<p><strong>Effect</strong> The adlet makes a jaws Strike against the triggering creature.</p>"
+  },
+  {
+   "creature": "Aesra",
+   "reaction": "Archon's Protection",
+   "trigger": "enemyDamagesAlly",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> An enemy damages the archon's ally and both are within 15 feet of the archon</p>\n<hr />\n<p><strong>Effect</strong> The ally gains resistance 10 to all damage against the triggering damage and the archon can make a Strike against the enemy.</p>"
+  },
+  {
+   "creature": "Archon Bastion",
+   "reaction": "Archon's Aegis",
+   "trigger": "enemyDamagesAlly",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> An enemy damages an ally of the archon bastion and both are within 15 feet of the archon bastion</p><hr /><p><strong>Effect</strong> The ally gains resistance 20 to all damage against the triggering damage and the enemy takes @Damage[(1d8+4)[piercing]] damage (@Check[reflex|dc:34|basic] save).</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Archon's Aegis]</p>"
+  },
+  {
+   "creature": "Basilisk",
+   "reaction": "Petrifying Glance",
+   "trigger": "proximityStartTurn",
+   "effect": null,
+   "offered": false,
+   "html": "<p>30 feet.</p>\n<p><strong>Trigger</strong> A creature within 30 feet that the basilisk can see starts its turn.</p>\n<hr />\n<p><strong>Effect</strong> The target must attempt a @Check[fortitude|dc:20] save. If it fails, it's @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} for 1 minute as its body slowly stiffens.</p>"
+  },
+  {
+   "creature": "Benthic Worm",
+   "reaction": "Fast Swallow",
+   "trigger": "reactorGrabs",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> The worm @UUID[Compendium.pf2e.conditionitems.Item.Grabbed]{Grabs} a creature.</p>\n<hr />\n<p><strong>Effect</strong> The worm uses Swallow Whole.</p>"
+  },
+  {
+   "creature": "Black Dracolisk",
+   "reaction": "Petrifying Glance",
+   "trigger": "proximityStartTurn",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> A creature within 30 feet that the dracolisk can see starts its turn</p>\n<hr />\n<p><strong>Effect</strong> The target must attempt a @Check[fortitude|dc:26] save. If it fails, it becomes @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} for 1 minute as its body stiffens.</p>"
+  },
+  {
+   "creature": "Black Dragon (Adult, Spellcaster)",
+   "reaction": "Tail Lash",
+   "trigger": "attackedInReach",
+   "effect": "counterStrike",
+   "offered": true,
+   "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail takes an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strikes with its tail at the triggering creature at a -2 penalty. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Tail Lash]</p>"
+  },
+  {
+   "creature": "Black Dragon (Adult)",
+   "reaction": "Tail Lash",
+   "trigger": "attackedInReach",
+   "effect": "counterStrike",
+   "offered": true,
+   "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail takes an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strikes with its tail at the triggering creature at a -2 penalty. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Tail Lash]</p>"
+  },
+  {
+   "creature": "Black Dragon (Ancient, Spellcaster)",
+   "reaction": "Tail Lash",
+   "trigger": "attackedInReach",
+   "effect": "counterStrike",
+   "offered": true,
+   "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail takes an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strikes with its tail at the triggering creature at a -2 penalty. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Tail Lash]</p>"
+  },
+  {
+   "creature": "Black Dragon (Ancient)",
+   "reaction": "Tail Lash",
+   "trigger": "attackedInReach",
+   "effect": "counterStrike",
+   "offered": true,
+   "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail takes an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strikes with its tail at the triggering creature at a -2 penalty. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Tail Lash]</p>"
+  },
+  {
+   "creature": "Black Dragon (Young, Spellcaster)",
+   "reaction": "Tail Lash",
+   "trigger": "attackedInReach",
+   "effect": "counterStrike",
+   "offered": true,
+   "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail takes an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strikes with its tail at the triggering creature at a -2 penalty. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Tail Lash]</p>"
+  },
+  {
+   "creature": "Black Dragon (Young)",
+   "reaction": "Tail Lash",
+   "trigger": "attackedInReach",
+   "effect": "counterStrike",
+   "offered": true,
+   "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail takes an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strikes with its tail at the triggering creature at a -2 penalty. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Tail Lash]</p>"
+  },
+  {
+   "creature": "Blue Dracolisk",
+   "reaction": "Petrifying Glance",
+   "trigger": "proximityStartTurn",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> A creature within 30 feet that the dracolisk can see starts its turn</p>\n<hr />\n<p><strong>Effect</strong> The target must attempt a @Check[fortitude|dc:26] save. If it fails, it becomes @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} for 1 minute as its body stiffens.</p>"
+  },
+  {
+   "creature": "Carnivorous Blob",
+   "reaction": "Retaliating Strike",
+   "trigger": "reactorDamaged",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> The carnivorous blob takes damage from any source</p><hr /><p><strong>Effect</strong> The blob makes a pseudopod Strike against an adjacent target. If an adjacent creature dealt the triggering damage, that creature is the target of this Retaliating Strike.</p>"
+  },
+  {
+   "creature": "Cave Worm",
+   "reaction": "Fast Swallow",
+   "trigger": "reactorGrabs",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> The cave worm @UUID[Compendium.pf2e.conditionitems.Item.Grabbed]{Grabs} a creature.</p>\n<hr />\n<p><strong>Effect</strong> The worm uses Swallow Whole.</p>"
+  },
+  {
+   "creature": "Cinder Dragon (Adult, Spellcaster)",
+   "reaction": "Boiling Blood",
+   "trigger": "reactorHit",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> The dragon is critically hit with a melee attack</p><hr /><p><strong>Effect</strong> The dragon's superheated blood spills onto the attacker. The target takes @Damage[8d6[fire]] damage (@Check[reflex|dc:34|basic] save).</p>"
+  },
+  {
+   "creature": "Cinder Dragon (Adult)",
+   "reaction": "Boiling Blood",
+   "trigger": "reactorHit",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> The dragon is critically hit with a melee attack</p><hr /><p><strong>Effect</strong> The dragon's superheated blood spills onto the attacker. The target takes @Damage[8d6[fire]] damage (@Check[reflex|dc:34|basic] save).</p>"
+  },
+  {
+   "creature": "Cinder Dragon (Ancient, Spellcaster)",
+   "reaction": "Boiling Blood",
+   "trigger": "reactorHit",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> The dragon is critically hit with a melee attack</p><hr /><p><strong>Effect</strong> The dragon's superheated blood spills onto the attacker. The target takes @Damage[10d6[fire]] damage (@Check[reflex|dc:41|basic] save).</p>"
+  },
+  {
+   "creature": "Cinder Dragon (Ancient)",
+   "reaction": "Boiling Blood",
+   "trigger": "reactorHit",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> The dragon is critically hit with a melee attack</p><hr /><p><strong>Effect</strong> The dragon's superheated blood spills onto the attacker. The target takes @Damage[10d6[fire]] damage (@Check[reflex|dc:41|basic] save).</p>"
+  },
+  {
+   "creature": "Cinder Dragon (Young, Spellcaster)",
+   "reaction": "Boiling Blood",
+   "trigger": "reactorHit",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> The dragon is critically hit with a melee attack</p><hr /><p><strong>Effect</strong> The dragon's superheated blood spills onto the attacker. The target takes @Damage[6d6[fire]] damage (@Check[reflex|dc:29|basic] save).</p>"
+  },
+  {
+   "creature": "Cinder Dragon (Young)",
+   "reaction": "Boiling Blood",
+   "trigger": "reactorHit",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> The dragon is critically hit with a melee attack</p><hr /><p><strong>Effect</strong> The dragon's superheated blood spills onto the attacker. The target takes @Damage[6d6[fire]] damage (@Check[reflex|dc:29|basic] save).</p>"
+  },
+  {
+   "creature": "Conqueror Worm",
+   "reaction": "Fast Swallow",
+   "trigger": "reactorGrabs",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> The conqueror worm Grabs a creature</p><hr /><p><strong>Effect</strong> The worm uses Swallow Whole.</p>"
+  },
+  {
+   "creature": "Conspirator Dragon (Adult, Spellcaster)",
+   "reaction": "Retract Body",
+   "trigger": "reactorHit",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> The dragon is hit or critically hit by an attack made by a creature the dragon can see</p>\n<hr />\n<p><strong>Effect</strong> The dragon retracts the targeted body part or twists away to avoid the attack, gaining a +2 circumstance bonus to AC against the triggering attack.</p>"
+  },
+  {
+   "creature": "Conspirator Dragon (Adult)",
+   "reaction": "Retract Body",
+   "trigger": "reactorHit",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> The dragon is hit or critically hit by an attack made by a creature the dragon can see</p>\n<hr />\n<p><strong>Effect</strong> The dragon retracts the targeted body part or twists away to avoid the attack, gaining a +2 circumstance bonus to AC against the triggering attack.</p>"
+  },
+  {
+   "creature": "Conspirator Dragon (Ancient, Spellcaster)",
+   "reaction": "Retract Body",
+   "trigger": "reactorHit",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> The dragon is hit or critically hit by an attack made by a creature the dragon can see</p>\n<hr />\n<p><strong>Effect</strong> The dragon retracts the targeted body part or twists away to avoid the attack, gaining a +2 circumstance bonus to AC against the triggering attack.</p>"
+  },
+  {
+   "creature": "Conspirator Dragon (Ancient)",
+   "reaction": "Retract Body",
+   "trigger": "reactorHit",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> The dragon is hit or critically hit by an attack made by a creature the dragon can see</p>\n<hr />\n<p><strong>Effect</strong> The dragon retracts the targeted body part or twists away to avoid the attack, gaining a +2 circumstance bonus to AC against the triggering attack.</p>"
+  },
+  {
+   "creature": "Conspirator Dragon (Young, Spellcaster)",
+   "reaction": "Retract Body",
+   "trigger": "reactorHit",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> The dragon is hit or critically hit by an attack made by a creature the dragon can see</p>\n<hr />\n<p><strong>Effect</strong> The dragon retracts the targeted body part or twists away to avoid the attack, gaining a +2 circumstance bonus to AC against the triggering attack.</p>"
+  },
+  {
+   "creature": "Conspirator Dragon (Young)",
+   "reaction": "Retract Body",
+   "trigger": "reactorHit",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> The dragon is hit or critically hit by an attack made by a creature the dragon can see</p>\n<hr />\n<p><strong>Effect</strong> The dragon retracts the targeted body part or twists away to avoid the attack, gaining a +2 circumstance bonus to AC against the triggering attack.</p>"
+  },
+  {
+   "creature": "Diabolic Dragon (Adult, Spellcaster)",
+   "reaction": "Hell's Sting",
+   "trigger": "reactorHit",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> The dragon is critically hit with a melee attack</p>\n<hr />\n<p><strong>Effect</strong> The dragon channels the rancor of Hell back through the body of their foe, overwhelming it with an infernal assault on the mind. The triggering creature takes @Damage[8d6[mental]] damage with a @Check[will|dc:36|basic] save. Holy creatures use an outcome one degree of success worse than they roll on their saving throw.</p>"
+  },
+  {
+   "creature": "Diabolic Dragon (Adult)",
+   "reaction": "Hell's Sting",
+   "trigger": "reactorHit",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> The dragon is critically hit with a melee attack</p>\n<hr />\n<p><strong>Effect</strong> The dragon channels the rancor of Hell back through the body of their foe, overwhelming it with an infernal assault on the mind. The triggering creature takes @Damage[8d6[mental]] damage with a @Check[will|dc:36|basic] save. Holy creatures use an outcome one degree of success worse than they roll on their saving throw.</p>"
+  },
+  {
+   "creature": "Diabolic Dragon (Ancient, Spellcaster)",
+   "reaction": "Hell's Sting",
+   "trigger": "reactorHit",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> The dragon is critically hit with a melee attack</p>\n<hr />\n<p><strong>Effect</strong> The dragon channels the rancor of Hell back through the body of their foe, overwhelming it with an infernal assault on the mind. The triggering creature takes @Damage[10d6[mental]] damage with a @Check[will|dc:42|basic] save. Holy creatures use an outcome one degree of success worse than they roll on their saving throw.</p>"
+  },
+  {
+   "creature": "Diabolic Dragon (Ancient)",
+   "reaction": "Hell's Sting",
+   "trigger": "reactorHit",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> The dragon is critically hit with a melee attack</p>\n<hr />\n<p><strong>Effect</strong> The dragon channels the rancor of Hell back through the body of their foe, overwhelming it with an infernal assault on the mind. The triggering creature takes @Damage[10d6[mental]] damage with a @Check[will|dc:42|basic] save. Holy creatures use an outcome one degree of success worse than they roll on their saving throw.</p>"
+  },
+  {
+   "creature": "Diabolic Dragon (Young, Spellcaster)",
+   "reaction": "Hell's Sting",
+   "trigger": "reactorHit",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> The dragon is critically hit with a melee attack</p>\n<hr />\n<p><strong>Effect</strong> The dragon channels the rancor of Hell back through the body of their foe, overwhelming it with an infernal assault on the mind. The triggering creature takes @Damage[6d6[mental]] damage with a @Check[will|dc:30|basic] save. Holy creatures use an outcome one degree of success worse than they roll on their saving throw.</p>"
+  },
+  {
+   "creature": "Diabolic Dragon (Young)",
+   "reaction": "Hell's Sting",
+   "trigger": "reactorHit",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> The dragon is critically hit with a melee attack</p>\n<hr />\n<p><strong>Effect</strong> The dragon channels the rancor of Hell back through the body of their foe, overwhelming it with an infernal assault on the mind. The triggering creature takes @Damage[6d6[mental]] damage with a @Check[will|dc:30|basic] save. Holy creatures use an outcome one degree of success worse than they roll on their saving throw.</p>"
+  },
+  {
+   "creature": "Dragon Turtle",
+   "reaction": "Shell Block",
+   "trigger": "attackedInReach",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> A creature adjacent to the dragon turtle targets it with a melee attack.</p>\n<hr />\n<p><strong>Effect</strong> The dragon turtle rolls its shell toward the triggering creature, gaining a +2 circumstance bonus to its AC against the triggering attack.</p>"
+  },
+  {
+   "creature": "Drow Rogue",
+   "reaction": "Nimble Dodge",
+   "trigger": "reactorHit",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Requirements</strong> A drow rogue can't use this reaction while @UUID[Compendium.pf2e.conditionitems.Item.Encumbered].</p>\n<p><strong>Trigger</strong> The drow rogue is hit or critically hit by an attack made by a creature the drow rogue can see.</p>\n<hr />\n<p><strong>Effect</strong> The drow rogue gains a +2 circumstance bonus to their Armor Class against the triggering attack.</p>"
+  },
+  {
+   "creature": "Exscinder",
+   "reaction": "Archon's Protection",
+   "trigger": "enemyDamagesAlly",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> An enemy damages the archon's ally and both are within 15 feet of the archon</p><hr /><p><strong>Effect</strong> The ally gains resistance 15 to all damage against the triggering damage, and the archon can make a Strike against the enemy.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Archon's Protection]</p>"
+  },
+  {
+   "creature": "Freshly Bloomed Basilisk",
+   "reaction": "Petrifying Glance",
+   "trigger": "proximityStartTurn",
+   "effect": null,
+   "offered": false,
+   "html": "<p>30 feet.</p>\n<p><strong>Trigger</strong> A creature within 30 feet that the basilisk can see starts its turn.</p><hr /><p><strong>Effect</strong> The target must attempt a @Check[fortitude|dc:25] save. If it fails, it's @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} for 1 minute as its body slowly stiffens.</p>"
+  },
+  {
+   "creature": "Giant Mantis",
+   "reaction": "Deadly Mandibles",
+   "trigger": "reactorGrabs",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> The giant mantis @UUID[Compendium.pf2e.conditionitems.Item.Grabbed]{Grabs} a creature with its leg.</p>\n<hr />\n<p><strong>Effect</strong> The mantis pulls the creature adjacent to it, then makes a mandibles Strike against the creature.</p>"
+  },
+  {
+   "creature": "Gimmerling",
+   "reaction": "Trip Up",
+   "trigger": "attackedInReach",
+   "effect": "saveEffectWithDamage",
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> A creature critically fails a melee attack to hit the gimmerling or moves into a space within the gimmerling's treacherous aura</p>\n<hr />\n<p><strong>Effect</strong> The triggering creature must attempt a @Check[reflex|dc:32|options:damaging-effect,inflicts:off-guard,inflicts:prone] save.</p>\n<hr />\n<p><strong>Critical Success</strong> The target is unaffected.</p>\n<p><strong>Success</strong> The target is @UUID[Compendium.pf2e.conditionitems.Item.Off-Guard] until the start of its next turn.</p>\n<p><strong>Failure</strong> The target takes @Damage[2d10[bludgeoning]] damage and is off-guard until the start of its next turn.</p>\n<p><strong>Critical Failure</strong> As failure, and the target is knocked @UUID[Compendium.pf2e.conditionitems.Item.Prone].</p>"
+  },
+  {
+   "creature": "Giylea",
+   "reaction": "Archon's Protection",
+   "trigger": "enemyDamagesAlly",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> An enemy damages the archon's ally and both are within 15 feet of the archon</p>\n<hr />\n<p><strong>Effect</strong> The ally gains resistance 20 to all damage against the triggering damage and the archon can make a Strike against the enemy.</p>"
+  },
+  {
+   "creature": "Gnokesh",
+   "reaction": "Archon's Protection",
+   "trigger": "enemyDamagesAlly",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> An enemy damages the archon's ally and both are within 15 feet of the archon</p><hr /><p><strong>Effect</strong> The ally gains resistance 5 to all damage against the triggering damage, and the archon can make a Strike against the enemy.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Archon's Protection]</p>"
+  },
+  {
+   "creature": "Green Dracolisk",
+   "reaction": "Petrifying Glance",
+   "trigger": "proximityStartTurn",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> A creature within 30 feet that the dracolisk can see starts its turn</p>\n<hr />\n<p><strong>Effect</strong> The target must attempt a @Check[fortitude|dc:26] save. If it fails, it becomes @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} for 1 minute as its body stiffens.</p>"
+  },
+  {
+   "creature": "Ilthuliak",
+   "reaction": "Tail Lash",
+   "trigger": "attackedInReach",
+   "effect": "counterStrike",
+   "offered": true,
+   "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail takes an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strikes with its tail at the triggering creature at a -2 penalty. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Tail Lash]</p>"
+  },
+  {
+   "creature": "Jotund Troll",
+   "reaction": "Fast Swallow",
+   "trigger": "reactorGrabs",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> The jotund troll Grabs a creature with their jaws</p><hr /><p><strong>Effect</strong> The troll uses Swallow Whole.</p>"
+  },
+  {
+   "creature": "Kadamel",
+   "reaction": "Archon's Protection",
+   "trigger": "enemyDamagesAlly",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> An enemy damages the archon's ally and both are within 15 feet of the archon</p><hr /><p><strong>Effect</strong> The ally gains resistance 20 to all damage against the triggering damage, and the archon can make a Strike against the enemy.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Archon's Protection]</p>"
+  },
+  {
+   "creature": "Magma Worm",
+   "reaction": "Fast Swallow",
+   "trigger": "reactorGrabs",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> The worm @UUID[Compendium.pf2e.conditionitems.Item.Grabbed]{Grabs} a creature</p>\n<hr />\n<p><strong>Effect</strong> The worm uses Swallow Whole.</p>"
+  },
+  {
+   "creature": "Medusa",
+   "reaction": "Biting Snakes",
+   "trigger": "proximityEndTurn",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> A creature ends its turn adjacent to the medusa.</p>\n<hr />\n<p><strong>Effect</strong> The medusa makes a snake fangs Strike against the creature.</p>"
+  },
+  {
+   "creature": "Morrigna",
+   "reaction": "Wrappings Lash",
+   "trigger": "attackedInReach",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> A creature within reach of the morrigna's web wrappings uses an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The morrigna makes a web wrappings Strike against the triggering creature. If the strike is a critical hit, the triggering action is disrupted.</p>"
+  },
+  {
+   "creature": "Mu Spore",
+   "reaction": "Fast Swallow",
+   "trigger": "reactorGrabs",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> The mu spore @UUID[Compendium.pf2e.conditionitems.Item.Grabbed]{Grabs} a creature with its jaws.</p>\n<hr />\n<p><strong>Effect</strong> The spore uses Swallow Whole.</p>"
+  },
+  {
+   "creature": "Okenevem",
+   "reaction": "Archon's Protection",
+   "trigger": "enemyDamagesAlly",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> An enemy damages the archon's ally and both are within 15 feet of the archon</p><hr /><p><strong>Effect</strong> The ally gains resistance 15 to all damage against the triggering damage, and the archon can make a Strike against the enemy.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Archon's Protection]</p>"
+  },
+  {
+   "creature": "Ouroboros",
+   "reaction": "Fast Swallow",
+   "trigger": "reactorGrabs",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> The ouroboros @UUID[Compendium.pf2e.conditionitems.Item.Grabbed]{Grabs} a creature with their maw</p>\n<hr />\n<p><strong>Effect</strong> The ouroboros uses Swallow Whole.</p>"
+  },
+  {
+   "creature": "Peluda",
+   "reaction": "Quill Thrust",
+   "trigger": "attackedInReach",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> A creature within 10 feet attempts a melee Strike against the peluda</p>\n<hr />\n<p><strong>Effect</strong> The peluda shifts their position and makes a quill Strike against the attacking creature. This Strike doesn't count toward the peluda's multiple attack penalty, and the peluda's multiple attack penalty doesn't apply to this Strike.</p>"
+  },
+  {
+   "creature": "Phomandala",
+   "reaction": "Biting Snakes",
+   "trigger": "proximityEndTurn",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> A creature ends its turn adjacent to the medusa.</p>\n<hr />\n<p><strong>Effect</strong> The medusa makes a snake fangs Strike against the creature.</p>"
+  },
+  {
+   "creature": "Plague Giant",
+   "reaction": "Retaliatory Scratch",
+   "trigger": "attackedInReach",
+   "effect": "counterStrike",
+   "offered": true,
+   "html": "<p><strong>Trigger</strong> A creature within 10 feet makes a melee Strike against the plague giant</p>\n<hr />\n<p><strong>Effect</strong> The plague giant makes a claw Strike against the triggering creature.</p>"
+  },
+  {
+   "creature": "Poltergeist",
+   "reaction": "Telekinetic Defense",
+   "trigger": "proximityApproach",
+   "effect": "counterStrike",
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> A creature approaches within 10 feet of the poltergeist</p>\n<hr />\n<p><strong>Effect</strong> The poltergeist makes a telekinetic object Strike against the triggering creature.</p>"
+  },
+  {
+   "creature": "Qarna",
+   "reaction": "Archon's Protection",
+   "trigger": "enemyDamagesAlly",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> An enemy damages the archon's ally and both are within 15 feet of the archon</p>\n<hr />\n<p><strong>Effect</strong> The ally gains resistance 5 to all damage against the triggering damage and the archon can make a Strike against the enemy.</p>"
+  },
+  {
+   "creature": "Red Dracolisk",
+   "reaction": "Petrifying Glance",
+   "trigger": "proximityStartTurn",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> A creature within 30 feet that the dracolisk can see starts its turn</p>\n<hr />\n<p><strong>Effect</strong> The target must attempt a @Check[fortitude|dc:26] save. If it fails, it becomes @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} for 1 minute as its body stiffens.</p>"
+  },
+  {
+   "creature": "Rekhep",
+   "reaction": "Archon's Protection",
+   "trigger": "enemyDamagesAlly",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> An enemy damages the archon's ally and both are within 15 feet of the archon</p>\n<hr />\n<p><strong>Effect</strong> The ally gains resistance 15 to all damage against the triggering damage and the archon can make a Strike against the enemy.</p>"
+  },
+  {
+   "creature": "River Drake",
+   "reaction": "Tail Lash",
+   "trigger": "attackedInReach",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> A creature within reach of the river drake's tail uses an action to Strike or attempt a skill check.</p>\n<hr />\n<p><strong>Effect</strong> The river drake attempts to Strike the triggering creature with its tail. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Tail Lash]</p>"
+  },
+  {
+   "creature": "Roc Rider",
+   "reaction": "Avenging Bite",
+   "trigger": "allyAttacked",
+   "effect": "counterStrike",
+   "offered": true,
+   "html": "<p><strong>Trigger</strong> A creature within reach of an adlet's jaws Strike attacks one of the adlet's allies.</p>\n<hr />\n<p><strong>Effect</strong> The adlet makes a jaws Strike against the triggering creature.</p>"
+  },
+  {
+   "creature": "Rumindrol",
+   "reaction": "Fast Swallow",
+   "trigger": "reactorGrabs",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> The rumindrol Grabs a creature</p>\n<hr />\n<p><strong>Effect</strong> The rumindrol uses Swallow Whole.</p>"
+  },
+  {
+   "creature": "Scarhorn",
+   "reaction": "Tail Lash",
+   "trigger": "attackedInReach",
+   "effect": "counterStrike",
+   "offered": true,
+   "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail takes an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strikes with its tail at the triggering creature at a -2 penalty. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Tail Lash]</p>"
+  },
+  {
+   "creature": "Sedacthy Marauder",
+   "reaction": "Vengeful Throw",
+   "trigger": "reactorDamaged",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> The marauder takes damage from a creature 20 feet or further away</p>\n<hr />\n<p><strong>Effect</strong> The marauder makes a ranged spear Strike against the triggering creature. This attack doesn't take a range increment penalty if the target is within the second range increment.</p>"
+  },
+  {
+   "creature": "Shabti Redeemer",
+   "reaction": "Glimpse of Redemption",
+   "trigger": "enemyDamagesAlly",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> An enemy damages the shabti's ally, and both the enemy and ally are within 15 feet of the shabti</p>\n<hr />\n<p><strong>Effect</strong> The shabti's foe hesitates under the weight of sin as visions of redemption play in their mind's eye. The foe must choose one of the following options:</p>\n<ul>\n<li>The ally is unharmed by the triggering damage.</li>\n<li>The ally gains resistance 6 to the triggering damage. After the damaging effect is applied, the enemy becomes @UUID[Compendium.pf2e.conditionitems.Item.Enfeebled]{Enfeebled 2} until the end of its next turn.</li>\n</ul>"
+  },
+  {
+   "creature": "Taunting Skull",
+   "reaction": "Bite Back",
+   "trigger": "attackedInReach",
+   "effect": "counterStrike",
+   "offered": true,
+   "html": "<p><strong>Trigger</strong> The taunting skull is attacked by a creature within their reach</p>\n<hr />\n<p><strong>Effect</strong> The taunting skull makes a jaws Strike against that creature.</p>"
+  },
+  {
+   "creature": "Vatumledor",
+   "reaction": "Retract Body",
+   "trigger": "reactorHit",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> Vatumledor is hit or critically hit by an attack made by a creature the dragon can see</p><hr /><p><strong>Effect</strong> Vatumledor retracts the targeted body part or twists away to avoid the attack, gaining a +2 circumstance bonus to his Armor Class against the triggering attack.</p>"
+  },
+  {
+   "creature": "Viper",
+   "reaction": "Slink",
+   "trigger": "proximityEndTurn",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> A creature ends its movement adjacent to the viper or within the viper's space.</p>\n<hr />\n<p><strong>Effect</strong> The viper Strides, Climbs, or Swims up to 10 feet (or up to the relevant Speed, if that Speed is less than 10 feet). It must end its movement in a location that isn't within 5 feet of a foe. This movement doesn't trigger reactions.</p>"
+  },
+  {
+   "creature": "Warg (BB)",
+   "reaction": "Avenging Bite",
+   "trigger": "allyAttacked",
+   "effect": "counterStrike",
+   "offered": true,
+   "html": "<p>When a creature within the reach of the warg's bite attacks one of its allies, the warg can spend its reaction to make a jaws Strike against that creature.</p>"
+  },
+  {
+   "creature": "Warg",
+   "reaction": "Avenging Bite",
+   "trigger": "allyAttacked",
+   "effect": "counterStrike",
+   "offered": true,
+   "html": "<p><strong>Trigger</strong> A creature within reach of the warg's jaws attacks one of the warg's allies.</p>\n<hr />\n<p><strong>Effect</strong> The warg makes a jaws Strike against the triggering creature.</p>"
+  },
+  {
+   "creature": "Werendegar",
+   "reaction": "Trip Up",
+   "trigger": "attackedInReach",
+   "effect": "saveEffectWithDamage",
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> A creature critically fails a melee attack to hit Werendegar or moves into a space within Werendegar's thorny aura.</p>\n<hr />\n<p><strong>Effect</strong> The triggering creature must attempt a @Check[reflex|dc:44|traits:damaging-effect] save.</p>\n<hr />\n<p><strong>Critical Success</strong> The target is unaffected.</p>\n<p><strong>Success</strong> The target is @UUID[Compendium.pf2e.conditionitems.Item.Off-Guard] until the start of its next turn.</p>\n<p><strong>Failure</strong> The target takes @Damage[3d10[bludgeoning]] damage and is off-guard until the start of its next turn.</p>\n<p><strong>Critical failure</strong> As failure, and the target is knocked @UUID[Compendium.pf2e.conditionitems.Item.Prone].</p>"
+  },
+  {
+   "creature": "Whispering Way Medusa",
+   "reaction": "Biting Snakes",
+   "trigger": "proximityEndTurn",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> A creature ends its turn adjacent to the medusa.</p>\n<hr />\n<p><strong>Effect</strong> The medusa makes a snake fangs Strike against the creature.</p>"
+  },
+  {
+   "creature": "White Dracolisk",
+   "reaction": "Petrifying Glance",
+   "trigger": "proximityStartTurn",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> A creature within 30 feet that the dracolisk can see starts its turn</p>\n<hr />\n<p><strong>Effect</strong> The target must attempt a @Check[fortitude|dc:26] save. If it fails, it becomes @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} for 1 minute as its body stiffens.</p>"
+  },
+  {
+   "creature": "Witchwarg",
+   "reaction": "Avenging Bite",
+   "trigger": "allyAttacked",
+   "effect": "counterStrike",
+   "offered": true,
+   "html": "<p><strong>Trigger</strong> A creature within reach of the witchwarg's jaws attacks one of the witchwarg's allies.</p>\n<hr />\n<p><strong>Effect</strong> The witchwarg makes a jaws Strike against the triggering creature.</p>"
+  },
+  {
+   "creature": "Zoaem",
+   "reaction": "Archon's Protection",
+   "trigger": "enemyDamagesAlly",
+   "effect": null,
+   "offered": false,
+   "html": "<p><strong>Trigger</strong> An enemy damages the archon's ally and both are within 15 feet of the archon</p>\n<hr />\n<p><strong>Effect</strong> The ally gains resistance 3 to all damage against the triggering damage and the archon can make a Strike against the enemy.</p>"
+  }
+ ]
+}
