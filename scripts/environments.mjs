@@ -51,9 +51,21 @@ export function creatureFitsEnvironment(entry, environment, lookup) {
   return envs.includes(ANY) || envs.includes(environment);
 }
 
+/** Normalize a string or list to a deduplicated list of valid environments; null if none (#1296). */
+export function normalizeEnvironmentList(v) {
+  const items = Array.isArray(v) ? v : [v];
+  const out = [];
+  for (const x of items) {
+    const n = normalizeEnvironment(x);
+    if (n && !out.includes(n)) out.push(n);
+  }
+  return out.length ? out : null;
+}
+
 export function widenEnvironments(environment) {
-  const adj = Object.hasOwn(ADJACENCY, environment) ? ADJACENCY[environment] : [];
-  return [[environment], [...new Set([environment, ...adj])]];
+  const list = Array.isArray(environment) ? environment : [environment];
+  const adj = list.flatMap((e) => (Object.hasOwn(ADJACENCY, e) ? ADJACENCY[e] : []));
+  return [list, [...new Set([...list, ...adj])]];
 }
 
 function hashSeed(seed) {

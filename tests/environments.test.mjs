@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { ENVIRONMENTS, ADJACENCY, normalizeEnvironment, buildEnvironmentLookup, environmentsFor,
-  creatureFitsEnvironment, widenEnvironments, pickRandomEnvironment } from "../scripts/environments.mjs";
+  creatureFitsEnvironment, widenEnvironments, pickRandomEnvironment, normalizeEnvironmentList } from "../scripts/environments.mjs";
 
 describe("vocabulary", () => {
   it("adjacency lists are valid, non-self, for every environment", () => {
@@ -69,5 +69,23 @@ describe("widenEnvironments inherited keys", () => {
   it("does not throw or use prototype members", () => {
     expect(widenEnvironments("constructor")).toEqual([["constructor"], ["constructor"]]);
     expect(widenEnvironments("toString")).toEqual([["toString"], ["toString"]]);
+  });
+});
+
+describe("environment lists (#1296)", () => {
+  it("normalizeEnvironmentList", () => {
+    expect(normalizeEnvironmentList("swamp")).toEqual(["swamp"]);
+    expect(normalizeEnvironmentList(["swamp", "bogus", "swamp", "forest"])).toEqual(["swamp", "forest"]);
+    for (const bad of [[], "", null, 3, ["bogus"]]) expect(normalizeEnvironmentList(bad)).toBeNull();
+  });
+  it("widenEnvironments accepts a list", () => {
+    const steps = widenEnvironments(["forest", "swamp"]);
+    expect(steps[0]).toEqual(["forest", "swamp"]);
+    expect(steps[1]).toEqual(expect.arrayContaining(["forest", "swamp", "plains", "mountain", "underwater"]));
+    expect(new Set(steps[1]).size).toBe(steps[1].length);
+    expect(steps[1].slice(0, 2)).toEqual(["forest", "swamp"]);
+  });
+  it("widenEnvironments string is unchanged", () => {
+    expect(widenEnvironments("forest")).toEqual([["forest"], ["forest", "swamp", "plains", "mountain"]]);
   });
 });
