@@ -4,6 +4,10 @@ import {
   equalShares,
   normalizeForce,
   forceSectionHtml,
+  forceSummaryText,
+  toggleCollapsed,
+  allCollapsed,
+  setAllCollapsed,
   readForcesFromForm,
   environmentCheckboxesHtml,
   readEnvironmentChecks,
@@ -202,5 +206,53 @@ describe('fitDialogToViewport (#1312)', () => {
       const r = fitDialogToViewport({ top, height: 900, viewportHeight: 800 });
       expect(r.top + r.maxHeight).toBeLessThanOrEqual(800);
     }
+  });
+});
+
+describe('collapsible forces (#1313)', () => {
+  const labels = { hostilityOptions: { players: 'Party only', all: 'Everyone' } };
+  it('forceSummaryText', () => {
+    expect(forceSummaryText({ hostility: 'players', share: 40 }, labels)).toBe('Party only · 40%');
+    expect(forceSummaryText({ hostility: 'all', share: 60 })).toBe('Everyone · 60%');
+    expect(forceSummaryText({ hostility: 'zzz', share: 5 }, labels)).toBe('Party only · 5%');
+    expect(forceSummaryText({ hostility: 'all', share: 5 }, { hostilityOptions: { all: 'Alle', players: 'P' } })).toBe('Alle · 5%');
+  });
+  it('toggleCollapsed', () => {
+    const s = new Set();
+    expect(toggleCollapsed(s, 'f1')).toBe(true);
+    expect(s.has('f1')).toBe(true);
+    expect(toggleCollapsed(s, 'f1')).toBe(false);
+    expect(s.size).toBe(0);
+    expect(toggleCollapsed(s, 'f1', true)).toBe(true);
+    expect(toggleCollapsed(s, 'f1', true)).toBe(true);
+    expect(toggleCollapsed(new Set(), 'f1', false)).toBe(false);
+  });
+  it('allCollapsed / setAllCollapsed', () => {
+    expect(allCollapsed([], new Set())).toBe(false);
+    expect(allCollapsed(['f1', 'f2'], new Set(['f1']))).toBe(false);
+    expect(allCollapsed(['f1', 'f2'], new Set(['f1', 'f2', 'old']))).toBe(true);
+    const s = new Set();
+    setAllCollapsed(['f1', 'f2'], s, true);
+    expect(allCollapsed(['f1', 'f2'], s)).toBe(true);
+    setAllCollapsed(['f1', 'f2'], s, false);
+    expect(s.size).toBe(0);
+  });
+  it('markup reflects collapsed state and keeps field names', () => {
+    const f = defaultForce(0, { hostility: 'all', share: 60 });
+    const open = forceSectionHtml(f, 1, {});
+    const shut = forceSectionHtml(f, 1, { collapsed: true });
+    expect(open).toContain('aria-expanded="true"');
+    expect(open).toContain('▾');
+    expect(open).not.toContain('pf2edc-force-collapsed');
+    expect(shut).toContain('pf2edc-force-collapsed');
+    expect(shut).toContain('aria-expanded="false"');
+    expect(shut).toContain('▸');
+    expect(shut).toContain('Everyone · 60%');
+    expect(shut).toContain('pf2edc-force-remove');
+    expect(forceSectionHtml(f, 0, { collapsed: true })).not.toContain('pf2edc-force-remove');
+    const names = (h) => [...h.matchAll(/name="([^"]+)"/g)].map((m) => m[1]).sort();
+    expect(names(shut)).toEqual(names(open));
+    expect(forceSectionHtml({ ...f, name: '' }, 2, {})).toContain('force-name">#3<');
+    expect(forceSectionHtml({ ...f, name: '<b>' }, 0, {})).toContain('&lt;b>');
   });
 });

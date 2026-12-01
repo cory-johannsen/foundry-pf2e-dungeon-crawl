@@ -1,6 +1,6 @@
 # Collapsible Force Sections Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Each force fieldset in the Generate Encounter dialog can be collapsed to a one-line summary and re-expanded, with a Collapse all / Expand all control, without affecting budget math, validation or submit.
 
@@ -46,15 +46,15 @@
   - `allCollapsed(ids: string[], collapsed: Set<string>): boolean` — true only when `ids` is non-empty and every id is in the Set.
   - `setAllCollapsed(ids: string[], collapsed: Set<string>, value: boolean): void` — adds all ids (true) or clears them (false).
 
-- [ ] **Step 1: Write failing tests** in `tests/encounter-forces-dialog.test.mjs` (add the four names to the import list):
+- [x] **Step 1: Write failing tests** in `tests/encounter-forces-dialog.test.mjs` (add the four names to the import list):
   - `forceSummaryText({hostility:'players', share:40}, {hostilityOptions:{players:'Party only', all:'Everyone'}})` is `'Party only · 40%'`; `{hostility:'all', share:60}` with default labels is `'Everyone · 60%'`; unknown hostility uses the players label; a custom-localized label is used.
   - `toggleCollapsed` flips: empty set + `'f1'` returns `true` and the Set has `f1`; again returns `false` and the Set is empty; with `force=true` twice stays `true`, with `force=false` on absent id stays `false`.
   - `allCollapsed([], new Set())` is `false`; `allCollapsed(['f1','f2'], new Set(['f1']))` is `false`; with both in the Set is `true`; extra ids in the Set (stale) do not matter.
   - `setAllCollapsed(['f1','f2'], set, true)` then `allCollapsed(...)` is `true`; `setAllCollapsed(..., false)` leaves the Set empty of those ids.
-- [ ] **Step 2: Run** `npx vitest run tests/encounter-forces-dialog.test.mjs` — expect FAIL (not exported).
-- [ ] **Step 3: Implement** the four exports in `scripts/encounter-forces-dialog.mjs`. Pure, no `game`/DOM access.
-- [ ] **Step 4: Run** the file — expect PASS; then `npx vitest run`.
-- [ ] **Step 5: Commit** `#1313: collapse-state helpers`.
+- [x] **Step 2: Run** `npx vitest run tests/encounter-forces-dialog.test.mjs` — expect FAIL (not exported).
+- [x] **Step 3: Implement** the four exports in `scripts/encounter-forces-dialog.mjs`. Pure, no `game`/DOM access.
+- [x] **Step 4: Run** the file — expect PASS; then `npx vitest run`.
+- [x] **Step 5: Commit** `#1313: collapse-state helpers`.
 
 ### Task 2: Markup — toggle, summary, body wrapper
 
@@ -71,17 +71,17 @@
   - All existing `form-group` rows and both `traitFieldHtml` blocks wrapped in `<div class="pf2edc-force-body">…</div>`; no field markup or `name` changes.
 - New lang keys: `PF2EDC.Encounter.ForceCollapseAll` = "Collapse all", `ForceExpandAll` = "Expand all", `ForceToggleAria` = "Toggle force section" (keep the file's alphabetical-ish grouping next to the other `Force*` keys).
 
-- [ ] **Step 1: Write failing tests** (extend the `forceSectionHtml` describe block):
+- [x] **Step 1: Write failing tests** (extend the `forceSectionHtml` describe block):
   - `collapsed:false` (and omitted): `aria-expanded="true"`, chevron `▾`, no `pf2edc-force-collapsed`; `collapsed:true`: class present on the fieldset, `aria-expanded="false"`, chevron `▸`.
   - Summary span text for `defaultForce(0, {hostility:'all', share:60})` with default labels is `Everyone · 60%`; escaped when a label contains `<`.
   - Remove button present for index 1 in both states, absent for index 0 (as today).
   - Submit parity: the set of `name="…"` attributes in the collapsed and expanded HTML is identical (extract with a regex over both strings and compare sorted arrays).
   - The legend name span shows `#1` for an empty name and the escaped name otherwise.
   - Existing assertions (`<fieldset data-force="f1"`, named inputs, selected options) still pass unchanged.
-- [ ] **Step 2: Run** the file — expect FAIL.
-- [ ] **Step 3: Implement**: destructure `collapsed = false` and `toggleAriaLabel = "Toggle force section"` in `forceSectionHtml`; restructure the legend and wrap the body as specified; in `sectionLabels(regions)` add `toggleAriaLabel: L("ForceToggleAria")`. The caller supplies `collapsed` per force in Task 3 (spread `{ ...sectionLabels(regions), collapsed: collapsed.has(f.id) }`). Add the three lang keys.
-- [ ] **Step 4: Run** the file and the full suite — expect PASS. Also run any lang-key coverage test if present (`npx vitest run` covers it).
-- [ ] **Step 5: Commit** `#1313: force section collapse markup`.
+- [x] **Step 2: Run** the file — expect FAIL.
+- [x] **Step 3: Implement**: destructure `collapsed = false` and `toggleAriaLabel = "Toggle force section"` in `forceSectionHtml`; restructure the legend and wrap the body as specified; in `sectionLabels(regions)` add `toggleAriaLabel: L("ForceToggleAria")`. The caller supplies `collapsed` per force in Task 3 (spread `{ ...sectionLabels(regions), collapsed: collapsed.has(f.id) }`). Add the three lang keys.
+- [x] **Step 4: Run** the file and the full suite — expect PASS. Also run any lang-key coverage test if present (`npx vitest run` covers it).
+- [x] **Step 5: Commit** `#1313: force section collapse markup`.
 
 ### Task 3: Dialog wiring and Collapse all control
 
@@ -92,37 +92,37 @@
 **Interfaces:**
 - Consumes: `toggleCollapsed`, `allCollapsed`, `setAllCollapsed`, `forceSummaryText`, `forceSectionHtml` collapsed flag (Tasks 1-2).
 
-- [ ] **Step 1: State.** In `chooseEncounterForces`, next to `forces`/`nextIndex`, add `const collapsed = new Set();`.
-- [ ] **Step 2: Collapse-all button.** In the dialog `content`, add `<button type="button" class="pf2edc-force-collapse-all"></button>` immediately before `<div class="pf2edc-forces">`. Add `refreshCollapseAll()` in `render`: sets the button text to `L("ForceExpandAll")` when `allCollapsed(forces.map(f => f.id) …)`—use the ids currently in the DOM (`Array.from(list.querySelectorAll("fieldset[data-force]")).map(fs => fs.dataset.force)`)—else `L("ForceCollapseAll")`.
-- [ ] **Step 3: Render with state.** In `renderList()`, build each section with `forceSectionHtml(f, i, { ...sectionLabels(regions), collapsed: collapsed.has(f.id) })`. After the existing wiring, call `refreshCollapseAll()`.
-- [ ] **Step 4: Toggle in place.** Add `applyCollapsed(fs, isCollapsed)`: `fs.classList.toggle("pf2edc-force-collapsed", isCollapsed)`; set the `.pf2edc-force-toggle` `aria-expanded` to `String(!isCollapsed)` and the `.pf2edc-force-chevron` text to `▸`/`▾`. In `renderList()` wire each `.pf2edc-force-toggle` click: `const fs = btn.closest("fieldset[data-force]"); applyCollapsed(fs, toggleCollapsed(collapsed, btn.dataset.force)); refreshSummary(fs); refreshCollapseAll();`. No `renderList()` call.
-- [ ] **Step 5: Live summary.** Add `refreshSummary(fs)`: read the live values `fs.querySelector('[name$="-name"]').value`, `-hostility`, `-share`; set `.pf2edc-force-name` text to the trimmed name or `#${index+1}` (index = position of `fs` among `list.querySelectorAll("fieldset[data-force]")`) and `.pf2edc-force-summary` text to `forceSummaryText({ hostility, share }, { hostilityOptions: sectionLabels(regions).hostilityOptions })`. Hook it into the existing per-element `input` listener loop in `renderList()` (`list.querySelectorAll("input, select").forEach(el => el.addEventListener("input", () => { refreshSummary(el.closest("fieldset[data-force]")); refreshBudget(); }))`) — keep `refreshBudget` as the listener for elements outside a force fieldset (none today; guard `closest(...)` for null).
-- [ ] **Step 6: Remove prunes.** In the remove-button handler, after computing the filtered `forces`, `collapsed.delete(b.dataset.force)` before `renderList()`.
-- [ ] **Step 7: Add leaves state.** The add handler is unchanged (the new id is not in the Set, so it renders expanded; `renderList()` re-renders the others from `collapsed`). Confirm by reading the handler that nothing touches `collapsed`.
-- [ ] **Step 8: Collapse all click.** `root.querySelector(".pf2edc-force-collapse-all").addEventListener("click", () => { const fsets = Array.from(list.querySelectorAll("fieldset[data-force]")); const ids = fsets.map(fs => fs.dataset.force); const value = !allCollapsed(ids, collapsed); setAllCollapsed(ids, collapsed, value); fsets.forEach(fs => { applyCollapsed(fs, value); refreshSummary(fs); }); refreshCollapseAll(); });`. Works with one force.
-- [ ] **Step 9: Run** `npx vitest run` — expect PASS (no regressions; wiring is not unit-tested).
-- [ ] **Step 10: Commit** `#1313: wire collapsible forces into the dialog`.
+- [x] **Step 1: State.** In `chooseEncounterForces`, next to `forces`/`nextIndex`, add `const collapsed = new Set();`.
+- [x] **Step 2: Collapse-all button.** In the dialog `content`, add `<button type="button" class="pf2edc-force-collapse-all"></button>` immediately before `<div class="pf2edc-forces">`. Add `refreshCollapseAll()` in `render`: sets the button text to `L("ForceExpandAll")` when `allCollapsed(forces.map(f => f.id) …)`—use the ids currently in the DOM (`Array.from(list.querySelectorAll("fieldset[data-force]")).map(fs => fs.dataset.force)`)—else `L("ForceCollapseAll")`.
+- [x] **Step 3: Render with state.** In `renderList()`, build each section with `forceSectionHtml(f, i, { ...sectionLabels(regions), collapsed: collapsed.has(f.id) })`. After the existing wiring, call `refreshCollapseAll()`.
+- [x] **Step 4: Toggle in place.** Add `applyCollapsed(fs, isCollapsed)`: `fs.classList.toggle("pf2edc-force-collapsed", isCollapsed)`; set the `.pf2edc-force-toggle` `aria-expanded` to `String(!isCollapsed)` and the `.pf2edc-force-chevron` text to `▸`/`▾`. In `renderList()` wire each `.pf2edc-force-toggle` click: `const fs = btn.closest("fieldset[data-force]"); applyCollapsed(fs, toggleCollapsed(collapsed, btn.dataset.force)); refreshSummary(fs); refreshCollapseAll();`. No `renderList()` call.
+- [x] **Step 5: Live summary.** Add `refreshSummary(fs)`: read the live values `fs.querySelector('[name$="-name"]').value`, `-hostility`, `-share`; set `.pf2edc-force-name` text to the trimmed name or `#${index+1}` (index = position of `fs` among `list.querySelectorAll("fieldset[data-force]")`) and `.pf2edc-force-summary` text to `forceSummaryText({ hostility, share }, { hostilityOptions: sectionLabels(regions).hostilityOptions })`. Hook it into the existing per-element `input` listener loop in `renderList()` (`list.querySelectorAll("input, select").forEach(el => el.addEventListener("input", () => { refreshSummary(el.closest("fieldset[data-force]")); refreshBudget(); }))`) — keep `refreshBudget` as the listener for elements outside a force fieldset (none today; guard `closest(...)` for null).
+- [x] **Step 6: Remove prunes.** In the remove-button handler, after computing the filtered `forces`, `collapsed.delete(b.dataset.force)` before `renderList()`.
+- [x] **Step 7: Add leaves state.** The add handler is unchanged (the new id is not in the Set, so it renders expanded; `renderList()` re-renders the others from `collapsed`). Confirm by reading the handler that nothing touches `collapsed`.
+- [x] **Step 8: Collapse all click.** `root.querySelector(".pf2edc-force-collapse-all").addEventListener("click", () => { const fsets = Array.from(list.querySelectorAll("fieldset[data-force]")); const ids = fsets.map(fs => fs.dataset.force); const value = !allCollapsed(ids, collapsed); setAllCollapsed(ids, collapsed, value); fsets.forEach(fs => { applyCollapsed(fs, value); refreshSummary(fs); }); refreshCollapseAll(); });`. Works with one force.
+- [x] **Step 9: Run** `npx vitest run` — expect PASS (no regressions; wiring is not unit-tested).
+- [x] **Step 10: Commit** `#1313: wire collapsible forces into the dialog`.
 
 ### Task 4: Styling
 
 **Files:**
 - Modify: `styles/dungeon.css` (append after the `.pf2edc-encounter-dialog` rules at lines 105-107; do not edit those lines)
 
-- [ ] **Step 1: Add rules:**
+- [x] **Step 1: Add rules:**
   - `.pf2edc-force-collapsed .pf2edc-force-body { display: none; }`
   - `.pf2edc-force-summary { display: none; }`
   - `.pf2edc-force-collapsed .pf2edc-force-summary { display: inline; opacity: .8; }`
   - `.pf2edc-force-toggle { background: none; border: none; padding: 0 4px; cursor: pointer; color: inherit; font: inherit; }` (borderless inline chevron + name; large click target)
   - `.pf2edc-force-collapse-all { margin: 6px 0; }`
-- [ ] **Step 2: Run** `npx vitest run` — expect PASS.
-- [ ] **Step 3: Commit** `#1313: collapsible force styling`.
+- [x] **Step 2: Run** `npx vitest run` — expect PASS.
+- [x] **Step 3: Commit** `#1313: collapsible force styling`.
 
 ### Task 5: Version bump, ship and verification ticket
 
 **Files:**
 - Modify: `module.json`
 
-- [ ] **Step 1: Bump** `module.json` `version` by one patch from the value on current `origin/main` (never reuse a number). `update-architecture-docs` needs no change (no imports added or rewired).
-- [ ] **Step 2: Run** `npx vitest run` — expect PASS.
-- [ ] **Step 3: PR** with an explicit `gh pr merge --squash --subject/--body` that omits closing keywords. After merge: apply `verification`, remove `in progress` and `claimed`, keep #1313 open.
-- [ ] **Step 4: Live check** (in Foundry, per the spec): add 4 forces, collapse two, add a fifth and confirm the two stay collapsed and the new one is open; Collapse all / Expand all and its label; expand a collapsed force, edit its share, collapse, and confirm the summary and the budget line agree; type in a force's name field then toggle another force and confirm the typed text survives; Generate with some forces collapsed and confirm every force spawns; remove a collapsed force and confirm the others are unchanged. Close #1313 only after this passes.
+- [x] **Step 1: Bump** `module.json` `version` by one patch from the value on current `origin/main` (never reuse a number). `update-architecture-docs` needs no change (no imports added or rewired).
+- [x] **Step 2: Run** `npx vitest run` — expect PASS.
+- [x] **Step 3: PR** with an explicit `gh pr merge --squash --subject/--body` that omits closing keywords. After merge: apply `verification`, remove `in progress` and `claimed`, keep #1313 open.
+- [x] **Step 4: Live check** (in Foundry, per the spec): add 4 forces, collapse two, add a fifth and confirm the two stay collapsed and the new one is open; Collapse all / Expand all and its label; expand a collapsed force, edit its share, collapse, and confirm the summary and the budget line agree; type in a force's name field then toggle another force and confirm the typed text survives; Generate with some forces collapsed and confirm every force spawns; remove a collapsed force and confirm the others are unchanged. Close #1313 only after this passes.
