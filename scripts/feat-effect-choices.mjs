@@ -1,0 +1,197 @@
+/**
+ * #991: pure helpers for the self-effect feats whose linked effect carries a
+ * `ChoiceSet` (Hunt Runelord's school, Intensified Element Stance's element,
+ * Divine Weapon's weapon, Unfazed Assessment's bonus) or a `GrantItem` of the
+ * Off-Guard condition (Come and Get Me). #914/#946 excluded every such effect
+ * because creating it would open a blocking choice dialog on the unattended
+ * client. Here the model picks among the LEGAL options and this module bakes
+ * the pick into the effect source before creation.
+ *
+ * The installed pf2e system (ChoiceSetRuleElement#preCreate, 8.5.0) skips its
+ * prompt when the rule source already carries a `selection` matching one of
+ * its inflated choices (#getPreselection) -- so the pick is written to the
+ * rule's own `selection` (and mirrored into `flags.pf2e.rulesSelections`, the
+ * system's own record of it). No Foundry API surface: plain data in and out.
+ */
+
+/** The real uuid of Come and Get Me's GrantItem -- the only GrantItem this
+ * module lets through (spec: "only Off-Guard is audited here"). */
+export const OFF_GUARD_UUID = "Compendium.pf2e.conditionitems.Item.Off-Guard";
+
+/**
+ * The self-effect feats (by ACTION item slug) this module applies with a
+ * choice or a granted Off-Guard. Anything not listed keeps #914's exclusion
+ * of ChoiceSet/GrantItem effects. Divine Weapon is deliberately absent: its
+ * trigger ("You finish Casting a Spell using one of your divine spell slots
+ * on your turn") isn't tracked anywhere, so it can't be offered at the right
+ * time (resolver support for its `ownedItems` ChoiceSet stays).
+ *
+ * - `allowDays`: the linked effect's own duration is `days` (Hunt Runelord
+ *   "lasts until your next daily preparations"); #914 excludes day/hour
+ *   durations otherwise.
+ * - `requiresRaging`: a `rage`-trait action ("can be used only while raging").
+ * - `endsWithCombat`: the effect is removed by cleanupAgentSelfEffects at
+ *   combat end whatever its duration (Come and Get Me: "until your rage
+ *   ends"; the encounter ending ends the rage).
+ */
+export const CHOICE_EFFECT_ALLOWLIST = Object.freeze({
+  "hunt-runelord": Object.freeze({ allowDays: true, requiresRaging: false, endsWithCombat: false }),
+  "come-and-get-me": Object.freeze({ allowDays: false, requiresRaging: true, endsWithCombat: true }),
+  "intensified-element-stance": Object.freeze({ allowDays: false, requiresRaging: false, endsWithCombat: false }),
+});
+
+/** Most entries one feat contributes to the vocabulary. */
+export const CHOICE_ENTRIES_PER_FEAT_CAP = 8;
+
+/**
+ * Evaluates a PF2e predicate (the subset ChoiceSet choices use: roll-option
+ * strings, `and`/`or`/`not`/`nor`) against a set of roll options. Throws on
+ * any other shape so the caller treats the ChoiceSet as uninterpretable.
+ */
+export function testPredicate(predicate, options) {
+  if (predicate === undefined || predicate === null) return true;
+  if (typeof predicate === "string") return predicate.startsWith("not:") ? !options.has(predicate.slice(4)) : options.has(predicate);
+  if (Array.isArray(predicate)) return predicate.every((p) => testPredicate(p, options));
+  if (typeof predicate === "object") {
+    const keys = Object.keys(predicate);
+    if (keys.length !== 1) throw new Error("unsupported predicate");
+    const [op] = keys;
+    const arg = predicate[op];
+    if (op === "and") return arg.every((p) => testPredicate(p, options));
+    if (op === "or") return arg.some((p) => testPredicate(p, options));
+    if (op === "nor") return !arg.some((p) => testPredicate(p, options));
+    if (op === "not") return !testPredicate(arg, options);
+  }
+  throw new Error("unsupported predicate");
+}
+
+/** Whether a ChoiceSet rule's shape is one `legalChoices` can resolve:
+ * a static array of `{value}` choices, or the `ownedItems` + `types` form. */
+export function isInterpretableChoiceSet(rule) {
+  const choices = rule?.choices;
+  if (Array.isArray(choices)) {
+    return choices.length > 0 && choices.every((c) => c && typeof c === "object" && (typeof c.value === "string" || typeof c.value === "number"));
+  }
+  if (choices && typeof choices === "object") {
+    return choices.ownedItems === true && Array.isArray(choices.types) && choices.types.length > 0;
+  }
+  return false;
+}
+
+function actorRollOptions(actor) {
+  try {
+    return new Set(actor?.getRollOptions?.() ?? []);
+  } catch {
+    return new Set();
+  }
+}
+
+/**
+ * The legal options of every `ChoiceSet` on `effectSource`, as
+ * `[{ruleIndex, flag, options: [{value, label}]}]` (`[]` when the effect has
+ * none), or `null` when any ChoiceSet can't be interpreted -- the effect then
+ * stays excluded. Static choices are filtered by each choice's own
+ * `predicate` against the actor's roll options (Intensified Element Stance
+ * offers only the elements the actor prepared); `ownedItems` choices are the
+ * actor's own items of the listed types matching the rule's predicate
+ * (Divine Weapon: equipped weapons, non-unarmed, value = item id -- the
+ * system's own #choicesFromOwnedItems). A rule-level predicate that fails
+ * means the system would ignore that ChoiceSet, so it is skipped.
+ * `localize` turns i18n label keys into display text.
+ */
+export function legalChoices(effectSource, actor, localize = (s) => s) {
+  const rules = effectSource?.system?.rules ?? [];
+  const result = [];
+  try {
+    const rollOptions = actorRollOptions(actor);
+    rules.forEach((rule, ruleIndex) => {
+      if (rule?.key !== "ChoiceSet") return;
+      if (!isInterpretableChoiceSet(rule)) throw new Error("uninterpretable ChoiceSet");
+      if (rule.predicate && !testPredicate(rule.predicate, rollOptions)) return;
+      let options;
+      if (Array.isArray(rule.choices)) {
+        options = rule.choices
+          .filter((c) => testPredicate(c.predicate, rollOptions))
+          .map((c) => ({ value: c.value, label: localize(String(c.label ?? c.value)) }));
+      } else {
+        const predicate = rule.choices.predicate ?? [];
+        options = Array.from(actor?.items ?? [])
+          .filter((item) => rule.choices.types.includes(item?.type))
+          .filter((item) => !(item.type === "weapon" && (item.system?.category ?? item.category) === "unarmed"))
+          .filter((item) => {
+            const itemOptions = new Set([...rollOptions, ...(item.getRollOptions?.("item") ?? itemRollOptions(item))]);
+            return testPredicate(predicate, itemOptions);
+          })
+          .map((item) => ({ value: item.id, label: item.name ?? item.id }));
+      }
+      result.push({ ruleIndex, flag: rule.flag ?? rule.rollOption ?? null, options });
+    });
+  } catch {
+    return null;
+  }
+  return result;
+}
+
+/** Minimal `item:*` roll options for an item that can't produce its own
+ * (`item:equipped` is the one Divine Weapon's predicate reads). */
+function itemRollOptions(item) {
+  const options = [];
+  const carry = item?.system?.equipped?.carryType;
+  if (item?.system?.equipped?.value === true || carry === "held" || carry === "worn") options.push("item:equipped");
+  return options;
+}
+
+/**
+ * The deterministic safety check for an allowlisted choice/grant effect's
+ * own rules and duration: it must have rules, every ChoiceSet must be an
+ * interpretable shape, the only GrantItem allowed is Off-Guard, and an
+ * hours/days duration is excluded unless `allowDays` (days only -- hours
+ * never). True means unsafe.
+ */
+export function isUnsafeChoiceEffect(rules, duration, { allowDays = false } = {}) {
+  if (!Array.isArray(rules) || rules.length === 0) return true;
+  if (duration?.unit === "hours") return true;
+  if (duration?.unit === "days" && !allowDays) return true;
+  return rules.some((r) => {
+    if (r?.key === "ChoiceSet") return !isInterpretableChoiceSet(r);
+    if (r?.key === "GrantItem") return r.uuid !== OFF_GUARD_UUID;
+    return false;
+  });
+}
+
+/**
+ * Returns a copy of `effectSource` whose ChoiceSet rule at `ruleIndex` has
+ * `selection` set to `value` (mirrored into `flags.pf2e.rulesSelections`
+ * under the rule's flag, when it has one), so the system never prompts.
+ * `null` when the rule isn't a ChoiceSet. Never mutates `effectSource`.
+ * Callers validate `value` against `legalChoices` first.
+ */
+export function selectChoice(effectSource, ruleIndex, value) {
+  const rules = (effectSource?.system?.rules ?? []).map((r) => ({ ...r }));
+  if (rules[ruleIndex]?.key !== "ChoiceSet") return null;
+  rules[ruleIndex].selection = value;
+  const flag = rules[ruleIndex].flag;
+  const flags = effectSource.flags ?? {};
+  const next = { ...effectSource, system: { ...effectSource.system, rules } };
+  if (typeof flag === "string" && flag) {
+    next.flags = { ...flags, pf2e: { ...flags.pf2e, rulesSelections: { ...flags.pf2e?.rulesSelections, [flag]: value } } };
+  }
+  return next;
+}
+
+/**
+ * Bakes `choice` (`{ruleIndex, value}`) into `effectSource` after checking
+ * it against the CURRENT legal options for `actor` (a stale or forged pick
+ * returns `null`). With no `choice`, returns the source unchanged only when
+ * the effect has no ChoiceSet that would raise a dialog (`legalChoices` is
+ * `[]`); otherwise `null`.
+ */
+export function applyChoice(effectSource, actor, choice, localize) {
+  const legal = legalChoices(effectSource, actor, localize);
+  if (legal === null) return null;
+  if (!choice) return legal.length === 0 ? effectSource : null;
+  if (legal.length !== 1) return null;
+  const [set] = legal;
+  if (set.ruleIndex !== choice.ruleIndex || !set.options.some((o) => o.value === choice.value)) return null;
+  return selectChoice(effectSource, choice.ruleIndex, choice.value);
+}
