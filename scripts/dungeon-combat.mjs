@@ -51,6 +51,7 @@ import {
 } from "./agent-candidates.mjs";
 import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, describeNpcMove } from "./npc-move-parse.mjs";
+import { sizeAtMost, trampleBudget, trampleSetAlong, rankTrampleRoutes, trampleMultiplier } from "./npc-trample.mjs";
 import { parseStrikePlusAbility, describeStrikePlus } from "./npc-strike-shapes.mjs";
 import { parseSelfAbility, describeNpcSelfAbility } from "./npc-self-parse.mjs";
 import {
@@ -6519,8 +6520,8 @@ export async function getPendingAgentTurn(combat) {
     opponents,
     hasRangedOrReach,
     turnState,
-    describe: (entry, { posture, targetName }) =>
-      describeNpcMove(entry.plan, { mode: entry.mode, feet: entry.feet, posture, targetName }),
+    describe: (entry, { posture, targetName, count }) =>
+      describeNpcMove(entry.plan, { mode: entry.mode, feet: entry.feet, posture, targetName, count }),
   });
 
   // #933: NPC Strike-plus abilities (Death Roll, Constrict, Wide Swing,
@@ -7614,6 +7615,223 @@ function planNpcMove(combat, combatant, descriptor, posture, target) {
   return { ok: false, reason: "out-of-reach" };
 }
 
+// --- #986: Trample ---------------------------------------------------------
+
+/** #986: who a Trample may pass through (`eligible`: still-alive hostile
+ * creatures at or below `maxSize`, as `{ id, footprint }`) and who blocks it
+ * (`blockers`: allies, neutrals and larger hostiles -- the reverse of
+ * movementBlockedEdges, which blocks every hostile and no ally). Read from
+ * live state, so a creature whose disposition flipped is re-classified. */
+function trampleParties(combat, combatant, maxSize, gridSize) {
+  const forces = readForces(combat);
+  const eligible = [];
+  const blockers = [];
+  for (const c of combatantOpponents(combat, combatant)) {
+    const fp = footprint(c.token, gridSize);
+    const hostile = forces || c.token.disposition !== 0;
+    if (hostile && sizeAtMost(c.actor?.system?.traits?.size?.value, maxSize)) eligible.push({ id: c.id, footprint: fp });
+    else blockers.push(fp);
+  }
+  for (const c of combatantAllies(combat, combatant)) blockers.push(footprint(c.token, gridSize));
+  return { eligible, blockers };
+}
+
+/**
+ * #986: plans one Trample toward `target` (moving nothing): the Stride's
+ * path may cross eligible hostiles but never walls, living cover, allies,
+ * neutrals or larger creatures, ends on an unoccupied square within
+ * double-Speed squares, and tramples at least one creature. Tries each
+ * landing square along the line through `target`, keeping the route that
+ * tramples the most (then walks the least). Returns `{ ok: false, reason }`
+ * or `{ ok: true, budget, start, steps, trampleIds, action }`.
+ */
+function planNpcTrample(combat, combatant, descriptor, target) {
+  const plan = descriptor?.plan;
+  if (plan?.kind !== "trample" || !target?.token) return { ok: false, reason: "no-target" };
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const budget = trampleBudget(plan, moverSpeedsOf(combatant.actor), gridDistanceFt);
+  if (!budget) return { ok: false, reason: "no-speed" };
+  const action = npcMoveStrikeActions(combatant.actor, [plan.limb], gridDistanceFt)[0] ?? null;
+  if (!action) return { ok: false, reason: "no-ready-strike" };
+  const moverFootprint = footprint(combatant.token, gridSize);
+  const start = tokenCell(combatant.token, gridSize);
+  const targetCell = tokenCell(target.token, gridSize);
+  const dx = targetCell.gx - start.gx;
+  const dy = targetCell.gy - start.gy;
+  const n = Math.max(Math.abs(dx), Math.abs(dy));
+  if (n === 0) return { ok: false, reason: "no-route" };
+  const { eligible, blockers } = trampleParties(combat, combatant, plan.maxSize, gridSize);
+  const wallBlocked = sceneWallBlockedEdges(combat);
+  const cover = livingCoverFootprints(combat, gridSize);
+  const isBlocked = (a, b) => wallBlocked(a, b) || cellOccupied(b, blockers) || cellOccupied(b, cover);
+  const occupants = otherCombatantFootprints(combat, combatant, gridSize);
+  const bounds = sceneBounds(combat, gridSize);
+  // The Stride follows the straight line through `target`; a plain shortest
+  // path would skirt around every eligible creature, so it is chained from
+  // one creature's first line square to the next (each leg is a real
+  // wall-aware path) and ends on a free landing square along the line.
+  const lineCell = (k) => ({ gx: start.gx + Math.round((dx * k) / n), gy: start.gy + Math.round((dy * k) / n) });
+  let best = null;
+  for (let dist = budget.squares; dist >= 1; dist -= 1) {
+    const goal = lineCell(dist);
+    if (goal.gx === start.gx && goal.gy === start.gy) continue;
+    if (cellOccupied(goal, occupants, moverFootprint)) continue;
+    const waypoints = [];
+    const entered = new Set();
+    for (let k = 1; k < dist; k += 1) {
+      const ids = trampleSetAlong([lineCell(k)], moverFootprint, eligible).filter((id) => !entered.has(id));
+      if (!ids.length) continue;
+      ids.forEach((id) => entered.add(id));
+      waypoints.push(lineCell(k));
+    }
+    waypoints.push(goal);
+    const steps = [];
+    let from = start;
+    let ok = true;
+    for (const to of waypoints) {
+      if (to.gx === from.gx && to.gy === from.gy) continue;
+      const leg = findPath(from, to, isBlocked, bounds, 20000, moverFootprint);
+      if (!leg || leg.length < 2) {
+        ok = false;
+        break;
+      }
+      steps.push(...leg.slice(1));
+      if (steps.length > budget.squares) {
+        ok = false;
+        break;
+      }
+      from = to;
+    }
+    if (!ok || !steps.length) continue;
+    const trampleIds = trampleSetAlong(steps, moverFootprint, eligible);
+    if (!trampleIds.length) continue;
+    if (!best || trampleIds.length > best.trampleIds.length || (trampleIds.length === best.trampleIds.length && steps.length < best.steps.length)) {
+      best = { ok: true, budget, start, steps, trampleIds, action };
+    }
+  }
+  return best ?? { ok: false, reason: "nobody-to-trample" };
+}
+
+/** #986: the Trample entry for computeNpcMoveEntries: the (target, trample
+ * count) pairs planNpcTrample found, deduped by trample set, best first,
+ * capped at 6. Null when no target gives a route. */
+function computeNpcTrampleEntry(combat, combatant, descriptor, base, targets) {
+  const routes = [];
+  for (const target of targets) {
+    const planned = planNpcTrample(combat, combatant, descriptor, target);
+    if (planned.ok) routes.push({ targetId: target.id, trampleIds: planned.trampleIds, length: planned.steps.length });
+  }
+  const ranked = rankTrampleRoutes(routes);
+  if (!ranked.length) return null;
+  const budget = trampleBudget(descriptor.plan, moverSpeedsOf(combatant.actor), combat.scene?.grid?.distance ?? 5);
+  return {
+    ...base,
+    kind: "trample",
+    mode: budget.mode,
+    feet: budget.feet,
+    speedSquares: budget.squares,
+    trampleOptions: ranked.map((r) => ({ posture: "approach", targetId: r.targetId, trampleCount: r.trampleIds.length })),
+  };
+}
+
+const TRAMPLE_OUTCOME_TEXT = Object.freeze({
+  criticalSuccess: "no damage",
+  success: "half damage",
+  failure: "full damage",
+  criticalFailure: "double damage",
+});
+
+/**
+ * #986: executes a chosen Trample. Re-plans from the live board (nothing
+ * spent when no creature can still be trampled), spends the use, walks the
+ * route (movement reactions apply), recomputes the trample set from the
+ * squares actually walked and against current dispositions, rolls the
+ * limb's Strike damage ONCE (non-critical), and applies it to each trampled
+ * creature scaled by that creature's own basic Reflex save.
+ */
+async function executeNpcTrample(combat, combatant, item, descriptor, target, gridSize) {
+  const planned = planNpcTrample(combat, combatant, descriptor, target);
+  if (!planned.ok) return { performed: false, reason: planned.reason };
+  const { plan } = descriptor;
+  const uses = item.system?.frequency?.value;
+  if (typeof uses === "number") await item.update({ "system.frequency.value": Math.max(0, uses - 1) });
+  await setAbilityRecharge(combat, combatant.id, actionItemSlug(item), descriptor.rechargeFormula);
+  try {
+    await item.toMessage?.();
+  } catch (err) {
+    console.error(`${MODULE_ID} | #986: posting ${item.name} failed:`, err.message);
+  }
+  await releaseGrab(combat, combatant);
+  const walk = await walkNpcMoveSteps(combat, combatant, planned.start, planned.steps, gridSize, {});
+  const result = { performed: true, moveStatus: walk.disrupted ? "disrupted" : "moved", attacks: 0, strikeOutcomes: [], strikeSkipped: null, gmNote: null, results: [] };
+  if (combatant.isDefeated) return result;
+  let walked = planned.steps;
+  if (walk.disrupted) {
+    const here = tokenCell(combatant.token, gridSize);
+    const idx = planned.steps.findIndex((c) => c.gx === here.gx && c.gy === here.gy);
+    walked = idx >= 0 ? planned.steps.slice(0, idx + 1) : [];
+  }
+  const { eligible } = trampleParties(combat, combatant, plan.maxSize, gridSize);
+  const ids = trampleSetAlong(walked, footprint(combatant.token, gridSize), eligible);
+  const trampled = ids.map((id) => combat.combatants?.get?.(id)).filter((c) => c && !c.isDefeated && c.token);
+  if (!trampled.length) {
+    result.riders = ["trampled no one"];
+    return result;
+  }
+  try {
+    await ChatMessage.create({ content: `<p>${combatant.name} tramples ${trampled.length} creature${trampled.length === 1 ? "" : "s"}!</p>` });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #986: announcing the trample failed:`, err.message);
+  }
+  const strike = (combatant.actor?.system?.actions ?? []).find(
+    (a) => a.type === "strike" && a.ready !== false && (a.item?.slug ?? a.slug ?? a.label) === planned.action.slug,
+  );
+  let damageRoll = null;
+  try {
+    damageRoll = strike ? await rollStrikeDamage(strike, { target: { document: trampled[0].token }, outcome: "success", createMessage: true }) : null;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #986: rolling ${plan.limb} damage failed:`, err.message);
+  }
+  if (!damageRoll) {
+    result.gmNote = `Trample: the ${plan.limb} damage roll failed after the move; resolve the damage by hand for ${trampled.map((t) => t.name).join(", ")}.`;
+    result.riders = [`trampled ${trampled.length}, damage not rolled`];
+    return result;
+  }
+  const prevShowCheck = game.user.flags?.pf2e?.settings?.showCheckDialogs;
+  await game.user.update({ "flags.pf2e.settings.showCheckDialogs": false });
+  const lines = [];
+  try {
+    for (const victim of trampled) {
+      try {
+        const saveStat = victim.actor?.saves?.[plan.save];
+        if (!saveStat) {
+          lines.push(`${victim.name}: no ${plan.save} save -- resolve by hand`);
+          continue;
+        }
+        await saveStat.roll({ dc: { value: plan.dc }, createMessage: true });
+        const outcome = game.messages.contents.at(-1)?.flags?.pf2e?.context?.outcome ?? null;
+        const multiplier = trampleMultiplier(outcome);
+        if (multiplier > 0) {
+          // alter() returns a new roll, so the shared base stays intact.
+          const scaled = multiplier === 1 ? damageRoll : await damageRoll.alter(multiplier, 0);
+          await victim.actor.applyDamage({ damage: scaled, token: victim.token, outcome });
+          await applyDefeatIfReducedToZero(victim);
+        }
+        result.results.push({ targetId: victim.id, outcome, text: TRAMPLE_OUTCOME_TEXT[outcome] ?? "full damage" });
+      } catch (err) {
+        console.error(`${MODULE_ID} | #986: trampling ${victim.name} failed:`, err.message);
+        lines.push(`${victim.name}: failed (${err.message}) -- resolve by hand`);
+      }
+    }
+  } finally {
+    await game.user.update({ "flags.pf2e.settings.showCheckDialogs": prevShowCheck });
+  }
+  result.riders = [`trampled ${trampled.length}: ${result.results.map((r) => `${resolveCombatantName(combat, r.targetId)} ${r.text}`).join(", ")}`];
+  if (lines.length) result.gmNote = lines.join("\n");
+  return result;
+}
+
 /**
  * #932: the movement abilities `combatant` (an NPC) can use right now, as
  * buildNpcMoveVocabulary's entries: parsed (npc-move-parse.mjs), affordable
@@ -7640,6 +7858,11 @@ export function computeNpcMoveEntries(combat, combatant, targets, actionsRemaini
     if (!isAbilityRecharged(combat, combatant.id, slug)) continue;
     const { plan } = descriptor;
     const base = { itemId: item.id, slug, name: item.name, cost: descriptor.cost, traits: featGatingTraits(item), plan };
+    if (plan.kind === "trample") {
+      const trampleEntry = computeNpcTrampleEntry(combat, combatant, descriptor, base, targets);
+      if (trampleEntry) entries.push(trampleEntry);
+      continue;
+    }
     if (plan.kind === "teleport") {
       const teleportOptions = [];
       for (const target of targets) {
@@ -7878,6 +8101,7 @@ async function executeNpcMoveCandidate(combat, combatant, candidate) {
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   await snapTokenToGrid(combatant.token, gridSize);
+  if (descriptor.plan.kind === "trample") return executeNpcTrample(combat, combatant, item, descriptor, target, gridSize);
   const planned = planNpcMove(combat, combatant, descriptor, candidate.posture, target);
   if (!planned.ok) return { performed: false, reason: planned.reason };
 

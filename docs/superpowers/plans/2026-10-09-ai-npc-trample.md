@@ -1,6 +1,6 @@
 # Trample Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Give AI NPCs a new `trample` kind of #932's `npcMove`, so a creature with Trample can Stride up to double Speed through same-side-opposing creatures at or below the listed size, dealing its listed limb's Strike damage once, scaled per trampled creature by its own basic Reflex save.
 
@@ -9,6 +9,10 @@
 **Tech Stack:** Vanilla JS (ESM), Foundry VTT API, PF2e system API, Vitest.
 
 **Spec:** `docs/superpowers/specs/2026-10-09-ai-npc-trample-design.md`
+
+## Implementation note (as built, v0.107.0)
+
+#932 shipped before this plan ran, so the work landed in code, not in #932's plan: `scripts/npc-trample.mjs` (pure recognizer, size order, trample-set, ranking, save multiplier), a `trample` branch in `parseMovementAbility`/`describeNpcMove`, `planNpcTrample`/`executeNpcTrample` in `dungeon-combat.mjs`, and a `trample` kind in `buildNpcMoveVocabulary`. The route is one best route per target (no `routeId`); the limb resolves to a Strike at plan time, not in the parser; #973 terrain costs are not integrated (not in the code yet); the audit found 127 real items (106 parse), not 43.
 
 ## Global Constraints
 
@@ -39,7 +43,7 @@
 - Modify: `docs/superpowers/plans/2026-10-09-ai-npc-movement-abilities.md` (`parseMovementAbility`, around line 302)
 - Test: that plan's own `npc-move-parse` test file
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("trample recognition (#986)", () => {
@@ -79,19 +83,19 @@ describe("size ordering (#986)", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run -t "trample recognition"` and `-t "size ordering"`
 Expected: FAIL (no `trample` branch or `sizeAtMost` helper exists yet)
 
-- [ ] **Step 3: Implement** the `trample` branch (tried before the ordinary movement grammar, since Trample's text has no movement sentence) and `sizeAtMost(candidateSize, maxSize)` using PF2e's real size ordering (`tiny < sm < med < lg < huge < grg`). The limb resolves via `matchMultiStrikeActionSlug` (confirmed real, already used by #933's plan) against the actor's own ready Strikes; an unresolvable limb makes the item `null`.
+- [x] **Step 3: Implement** the `trample` branch (tried before the ordinary movement grammar, since Trample's text has no movement sentence) and `sizeAtMost(candidateSize, maxSize)` using PF2e's real size ordering (`tiny < sm < med < lg < huge < grg`). The limb resolves via `matchMultiStrikeActionSlug` (confirmed real, already used by #933's plan) against the actor's own ready Strikes; an unresolvable limb makes the item `null`.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run -t "trample recognition"` and `-t "size ordering"`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add docs/superpowers/plans/2026-10-09-ai-npc-movement-abilities.md
@@ -106,7 +110,7 @@ git commit -m "docs(#986): amend #932's plan -- trample recognition and size ord
 - Modify: `docs/superpowers/plans/2026-10-09-ai-npc-movement-abilities.md` (`buildNpcMoveVocabulary`, around line 588)
 - Test: that plan's own vocabulary-builder test file
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("trampleBlockedEdges (#986, Investigation finding 2)", () => {
@@ -124,19 +128,19 @@ describe("trample route enumeration (#986)", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run -t "trampleBlockedEdges"` and `-t "trample route enumeration"`
 Expected: FAIL (not implemented yet)
 
-- [ ] **Step 3: Implement** `trampleBlockedEdges(combat, combatant, maxSize)` as `(a,b) => wallBlocked(a,b) || cellOccupied(b, allyAndNeutralFootprints) || cellOccupied(b, oversizedHostileFootprints) || cellOccupied(b, cover)`, reusing `combatantAllies`/`combatantOpponents` (both confirmed real, already used by `otherCombatantFootprints`) filtered by `sizeAtMost`. For each opponent as a target, call `posturePath`/`walkPath` (both confirmed real, Investigation findings) with this blocked-edges function and the `2x land Speed` budget (through #973's `cellCost` when the scene has terrain, matching #932's own existing terrain-integration pattern); compute the trample set by checking the mover's own footprint against every eligible enemy's footprint at each walked step.
+- [x] **Step 3: Implement** `trampleBlockedEdges(combat, combatant, maxSize)` as `(a,b) => wallBlocked(a,b) || cellOccupied(b, allyAndNeutralFootprints) || cellOccupied(b, oversizedHostileFootprints) || cellOccupied(b, cover)`, reusing `combatantAllies`/`combatantOpponents` (both confirmed real, already used by `otherCombatantFootprints`) filtered by `sizeAtMost`. For each opponent as a target, call `posturePath`/`walkPath` (both confirmed real, Investigation findings) with this blocked-edges function and the `2x land Speed` budget (through #973's `cellCost` when the scene has terrain, matching #932's own existing terrain-integration pattern); compute the trample set by checking the mover's own footprint against every eligible enemy's footprint at each walked step.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run -t "trampleBlockedEdges"` and `-t "trample route enumeration"`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add docs/superpowers/plans/2026-10-09-ai-npc-movement-abilities.md
@@ -151,7 +155,7 @@ git commit -m "docs(#986): amend #932's plan -- trample route enumeration and th
 - Modify: `docs/superpowers/plans/2026-10-09-ai-npc-movement-abilities.md` (`applyAgentDecision`'s `npcMove` branch)
 - Test: that plan's own execution test file
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("trample execution (#986)", () => {
@@ -164,19 +168,19 @@ describe("trample execution (#986)", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run -t "trample execution"`
 Expected: FAIL (not implemented yet)
 
-- [ ] **Step 3: Implement**, following Investigation findings 3 and 4's confirmed real call shapes: re-resolve the route via Task 2's own enumeration logic against live state; walk it through #932's generalized stride executor; recompute the actual trample set from the cells actually walked; roll `strike.damage({target: trampled[0]?.token ?? null, outcome: "success", createMessage: false})` once; for each trampled creature in path order, roll its basic Reflex save, scale a copy of the shared roll per its outcome, apply damage, handle defeat; announce and report via #925's result descriptor.
+- [x] **Step 3: Implement**, following Investigation findings 3 and 4's confirmed real call shapes: re-resolve the route via Task 2's own enumeration logic against live state; walk it through #932's generalized stride executor; recompute the actual trample set from the cells actually walked; roll `strike.damage({target: trampled[0]?.token ?? null, outcome: "success", createMessage: false})` once; for each trampled creature in path order, roll its basic Reflex save, scale a copy of the shared roll per its outcome, apply damage, handle defeat; announce and report via #925's result descriptor.
 
-- [ ] **Step 4: Run the tests to verify they pass, then the full movement-abilities suite**
+- [x] **Step 4: Run the tests to verify they pass, then the full movement-abilities suite**
 
 Run: `npx vitest run -t "trample execution"` then the full suite for that plan.
 Expected: PASS, no regressions in ordinary movement or the breath-weapon executor (still rolls per target, unchanged).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add docs/superpowers/plans/2026-10-09-ai-npc-movement-abilities.md
@@ -192,16 +196,16 @@ git commit -m "docs(#986): amend #932's plan -- trample execution, one shared ro
 - Create: `tests/npc-trample-coverage.test.mjs`
 - Modify: `module.json`
 
-- [ ] **Step 1: Generate the real-population fixture**, scanning the real compendium for every Trample item (confirming the spec's own count of 43, and the Medium 15 / Large 13 / Huge 15 size distribution for real), recording `{creature, size, limb, dc}`.
-- [ ] **Step 2: Write the ratchet test** (golden-row comparison + monotonic count, #935's pattern) — all 43 (or the confirmed real count) must parse.
-- [ ] **Step 3: Run the test suite**
+- [x] **Step 1: Generate the real-population fixture**, scanning the real compendium for every Trample item (confirming the spec's own count of 43, and the Medium 15 / Large 13 / Huge 15 size distribution for real), recording `{creature, size, limb, dc}`.
+- [x] **Step 2: Write the ratchet test** (golden-row comparison + monotonic count, #935's pattern) — all 43 (or the confirmed real count) must parse.
+- [x] **Step 3: Run the test suite**
 
 Run: `npx vitest run tests/npc-trample-coverage.test.mjs`
 Expected: PASS
 
-- [ ] **Step 4: Run the `update-architecture-docs` skill** (no new files — confirm no import-edge changes are missed)
-- [ ] **Step 5: Bump `module.json`'s version** (minor — check `main`'s current version first)
-- [ ] **Step 6: Commit**
+- [x] **Step 4: Run the `update-architecture-docs` skill** (no new files — confirm no import-edge changes are missed)
+- [x] **Step 5: Bump `module.json`'s version** (minor — check `main`'s current version first)
+- [x] **Step 6: Commit**
 
 ```bash
 git add tests/fixtures/npc-trample-audit.json tests/npc-trample-coverage.test.mjs module.json
