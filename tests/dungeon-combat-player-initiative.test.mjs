@@ -200,6 +200,23 @@ describe("startCombat", () => {
     expect(postPrompt).not.toHaveBeenCalled();
   });
 
+  it("#1026: a tagged ambusher's pre-initiative move runs strictly before any initiative is rolled", async () => {
+    const order = [];
+    combat.rollInitiative = vi.fn(async () => order.push("roll"));
+    combat.scene = { id: "sc", grid: { size: 100 }, tokens: [] };
+    const m = actor("m1");
+    const pc = actor("pc");
+    const ambushTok = { id: "t1", x: 0, y: 0, width: 1, height: 1, getFlag: (mod, k) => (k === "ambush" ? { kind: "buried" } : undefined), unsetFlag: vi.fn(async () => order.push("clear")) };
+    const c1 = { ...comb("c1", m), token: ambushTok };
+    const c2 = { ...comb("c2", pc), token: { id: "t2", x: 0, y: 0, width: 1, height: 1, disposition: 1 } };
+    combat.createEmbeddedDocuments = vi.fn(async () => [c1, c2]);
+    combat.combatants = [c1, c2];
+    await startCombat(scene, "dungeonSlot", 1, {}, { ownerOnline: () => false, postPrompt: vi.fn() });
+    expect(order[0]).toBe("clear");
+    expect(order).toContain("roll");
+    expect(order.indexOf("roll")).toBeGreaterThan(order.indexOf("clear"));
+  });
+
   it("waiters: autorolls the rest, flags, prompts, does not start", async () => {
     const postPrompt = vi.fn();
     const result = await startCombat(scene, "dungeonSlot", 1, {}, { ownerOnline: () => true, postPrompt });
