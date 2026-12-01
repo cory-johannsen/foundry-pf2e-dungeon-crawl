@@ -147,6 +147,7 @@ const GROUPS = [
         "scripts/npc-reactions-bespoke.mjs",
         "scripts/npc-reactions-saves.mjs",
         "scripts/npc-reactions-spells.mjs",
+        "scripts/npc-reactions-ally.mjs",
         "scripts/spell-intercept.mjs",
         "scripts/counteract.mjs",
         "scripts/npc-reaction-triggers.mjs",
