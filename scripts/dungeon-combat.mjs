@@ -6441,6 +6441,13 @@ export async function autoPlayCombatantTurnIfDue(combat) {
   // (which never receives this flag) completely unchanged.
   if (isExcludedFromAutoPlay(combatant, partyActorIds())) return;
 
+  // #983: a summoned minion never takes its own turn (PF2e minion trait) --
+  // it acts only inside its summoner's commandMinion action.
+  if (combatant.getFlag(MODULE_ID, "minionOf")) {
+    await combat.nextTurn();
+    return;
+  }
+
   if (combatant.isDefeated) {
     await combat.nextTurn();
     return;
@@ -6557,7 +6564,9 @@ export async function getPendingAgentTurn(combat) {
   if (
     !combatant ||
     combatant.isDefeated ||
-    !combatant.getFlag(MODULE_ID, "agentControlled")
+    !combatant.getFlag(MODULE_ID, "agentControlled") ||
+    // #983: a minion is never polled for its own decision.
+    combatant.getFlag(MODULE_ID, "minionOf")
   )
     return null;
 

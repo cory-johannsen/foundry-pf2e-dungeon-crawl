@@ -43,7 +43,7 @@
 **Interfaces:**
 - Produces: a `minionOf` combatant-flag convention (`flags["pf2e-dungeon-crawl"].minionOf = <summonerCombatantId>`) that Tasks 2/4/5/6 all read and write.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("minion turn-skip (#983)", () => {
@@ -65,19 +65,19 @@ describe("minion turn-skip (#983)", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/dungeon-combat.minion-turn-skip.test.mjs`
 Expected: FAIL (no minion check exists yet; both functions proceed past the current combatant as if it were a normal agent-controlled one)
 
-- [ ] **Step 3: Implement.** In `autoPlayCombatantTurnIfDue`, immediately after the existing `isExcludedFromAutoPlay` check, add: `if (combatant.getFlag(MODULE_ID, "minionOf")) { await combat.nextTurn(); return; }`. In `getPendingAgentTurn`, extend the existing early-return condition to also check `!combatant.getFlag(MODULE_ID, "minionOf")`.
+- [x] **Step 3: Implement.** In `autoPlayCombatantTurnIfDue`, immediately after the existing `isExcludedFromAutoPlay` check, add: `if (combatant.getFlag(MODULE_ID, "minionOf")) { await combat.nextTurn(); return; }`. In `getPendingAgentTurn`, extend the existing early-return condition to also check `!combatant.getFlag(MODULE_ID, "minionOf")`.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/dungeon-combat.minion-turn-skip.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/dungeon-combat.mjs tests/dungeon-combat.minion-turn-skip.test.mjs
