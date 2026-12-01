@@ -9,6 +9,8 @@ import {
   castSpellAndApplySave,
   getReactionUsed,
   answerReactionConfirm,
+  commitSaveRerollReaction,
+  isModuleRollingSave,
 } from "../scripts/dungeon-combat.mjs";
 
 const GRID = 100;
@@ -452,5 +454,66 @@ describe("system-owned saves and conditions (#960)", () => {
     await handleConditionCreatedForReactions(mk("hidden"));
     await handleConditionCreatedForReactions(mk("frightened", { ...worm.actor, type: "character", id: "other" }));
     expect(deleted).toBe(0);
+  });
+});
+
+describe("system-rolled save reroll commit (#1035)", () => {
+  const commitFor = (over = {}) => ({ commitId: "c1", reactorId: "cat", saverId: "pcsave", defId: "cats-luck", round: 1, saveSlug: "reflex", dc: 20, traits: [], ...over });
+  const setup = (itemOver = {}) => {
+    const item = reactionItem("Cat's Luck", { frequency: { value: 1, max: 1, per: "day" }, ...itemOver });
+    const cat = creature({ id: "cat", items: [item] });
+    const pc = creature({ id: "pcsave", disposition: 1, type: "character", agentControlled: false, x: 100 });
+    return { item, cat, pc, combat: makeCombat([cat, pc]) };
+  };
+
+  it("spends the reaction and the daily use and announces, once", async () => {
+    const { item, combat } = setup();
+    // Cat's Luck is an own-save row: the saver must be the reactor itself
+    expect(await commitSaveRerollReaction(combat, commitFor({ saverId: "cat" }))).toBe(true);
+    expect(getReactionUsed(combat, "cat", 1)).toBe(true);
+    expect(item.system.frequency.value).toBe(0);
+    expect(ChatMessage.calls.at(-1).content).toContain("SaveRerollReactionChat");
+    // a duplicate commit finds the reaction spent and applies nothing twice
+    expect(await commitSaveRerollReaction(combat, commitFor({ saverId: "cat" }))).toBe(false);
+    expect(ChatMessage.calls.filter((c) => c.content.includes("SaveRerollReactionChat"))).toHaveLength(1);
+  });
+
+  it("refuses a stale round, a spent reaction, a missing use, or a wrong def", async () => {
+    let { combat } = setup();
+    expect(await commitSaveRerollReaction(combat, commitFor({ saverId: "cat", round: 0 }))).toBe(false);
+    ({ combat } = setup());
+    combat.flags.reactionUsed = { cat: 1 };
+    expect(await commitSaveRerollReaction(combat, commitFor({ saverId: "cat" }))).toBe(false);
+    ({ combat } = setup({ frequency: { value: 0, max: 1, per: "day" } }));
+    expect(await commitSaveRerollReaction(combat, commitFor({ saverId: "cat" }))).toBe(false);
+    ({ combat } = setup());
+    expect(await commitSaveRerollReaction(combat, commitFor({ saverId: "cat", defId: "shift-fate" }))).toBe(false);
+    expect(getReactionUsed(combat, "cat", 1)).toBe(false);
+  });
+
+  it("the after-the-fact handler skips a card a reroll reaction already shaped (never applies twice)", async () => {
+    const dragon = creature({ id: "dragon", items: [reactionItem("Golden Luck")], saves: saves(saveStat([])) });
+    const combat = makeCombat([dragon]);
+    const message = {
+      id: "sysmsgX",
+      speaker: { token: "dragon-token" },
+      flags: { pf2e: { context: { type: "saving-throw", outcome: "failure", dc: { value: 20 }, domains: ["reflex"], options: [] } }, "pf2e-dungeon-crawl": { saveRerollReaction: commitFor() } },
+      rolls: [{ total: 12, ...d20(6) }],
+      updates: [],
+      update: async (u) => message.updates.push(u),
+    };
+    await handleSaveRollForReactions(message);
+    expect(getReactionUsed(combat, "dragon", 1)).toBe(false);
+    expect(message.updates).toEqual([]);
+  });
+
+  it("isModuleRollingSave is true only while the module itself rolls a save", async () => {
+    expect(isModuleRollingSave()).toBe(false);
+    let during = null;
+    const target = creature({ id: "orc", saves: saves({ roll: async () => { during = isModuleRollingSave(); return { total: 20, ...d20(10), degreeOfSuccess: 2 }; } }) });
+    game.messages.contents.push({ id: "mm", flags: { pf2e: { context: { outcome: "success" } } }, rolls: [{ total: 20 }] });
+    await rollSaveWithReactions(makeCombat([target]), null, target, "reflex", 15);
+    expect(during).toBe(true);
+    expect(isModuleRollingSave()).toBe(false);
   });
 });

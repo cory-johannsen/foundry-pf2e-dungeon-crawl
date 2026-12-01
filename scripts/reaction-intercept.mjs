@@ -29,6 +29,8 @@ import {
   attackReactionsInFlight,
   collectConditionReactionOptions,
   collectDefensiveReactionOptions,
+  collectSaveReactionOptions,
+  commitSaveRerollReaction,
   executeAcBonusReaction,
   executeConditionReaction,
   executeShieldBlock,
@@ -47,11 +49,12 @@ const SETTING = "reactionInterception";
 /** PF2e system versions whose message/applyDamage shapes were read directly. */
 export const VERIFIED_INTERCEPT_PF2E_VERSIONS = Object.freeze(["8.5.0"]);
 
-const PHASES = ["attackCard", "createCondition", "applyDamage"];
+const HOLD_SETTING = "reactionHoldTimeoutMs";
+const PHASES = ["attackCard", "createCondition", "applyDamage", "saveReroll"];
 const MAX_PHASE_ERRORS = 3;
 
 let versionVerified = false;
-const phaseErrors = { attackCard: 0, createCondition: 0, applyDamage: 0 };
+const phaseErrors = { attackCard: 0, createCondition: 0, applyDamage: 0, saveReroll: 0 };
 /** `reactorId:round` pairs this client already committed, covering the gap
  * before the (async) authoritative flag write lands. */
 const spentLocally = new Set();
@@ -74,6 +77,35 @@ export function interceptionEnabled(phase = null) {
   } catch {
     return true;
   }
+}
+
+/** #1035: how long a save roll may be held for a reroll reaction (ms; 0
+ * disables holding and leaves the after-the-fact #960 path). Read on every
+ * roll. Also 0 while the interception kill switch is off or errored out. */
+export function saveRerollHoldMs() {
+  if (!interceptionEnabled("saveReroll")) return 0;
+  try {
+    const ms = Number(game.settings.get(MODULE_ID, HOLD_SETTING));
+    return Number.isFinite(ms) && ms >= 0 ? ms : 3000;
+  } catch {
+    return 3000;
+  }
+}
+
+/** #1035: the shared save-reaction gates, minus reactors this client already
+ * reserved (the authoritative write lags the roll by a GM round-trip). */
+export function collectSaveRerollOptions(combat, saver, event) {
+  return collectSaveReactionOptions(combat, saver, event).filter((o) => !spentLocally.has(spentKey(o.reactor, combat)));
+}
+
+/** #1035: reserves a reactor locally the moment its reroll actually happens. */
+export function reserveSaveRerollReactor(reactor, combat) {
+  spentLocally.add(spentKey(reactor, combat));
+}
+
+/** #1035: `rerollDecider` errors count toward the per-phase auto-disable. */
+export function recordSaveRerollError(err) {
+  recordError("saveReroll", err);
 }
 
 function recordError(phase, err) {
@@ -226,6 +258,35 @@ export async function commitInterceptedAttack(message) {
     }
   } catch (err) {
     console.error(`${MODULE_ID} | #963: attack commit failed:`, err?.message ?? err);
+  }
+}
+
+// --- createChatMessage: a reroll reaction on a system-rolled save (#1035) ----
+
+/**
+ * createChatMessage, ACTIVE GM only: commits a Cat's Luck / Shift Fate /
+ * Distracting Frolic reroll that shaped this save card (the flag on the one
+ * final message is the relay, no socket). Idempotent per `commitId`; if the
+ * authoritative state no longer allows it the card stands and the GM is told.
+ * Never throws.
+ */
+export async function commitSaveReroll(message) {
+  try {
+    if (!isActiveGmClient()) return;
+    const c = message?.flags?.[MODULE_ID]?.saveRerollReaction;
+    if (!c?.commitId || committedIds.has(c.commitId)) return;
+    committedIds.add(c.commitId);
+    const combat = game.combats?.get?.(c.combatId);
+    if (!combat) return;
+    const committed = await commitSaveRerollReaction(combat, c);
+    if (!committed) {
+      const esc = (v) => foundry.utils.escapeHTML?.(String(v)) ?? String(v);
+      await whisperGm(
+        `<p>${esc(c.defId)} was already spent (or no longer valid) when its commit arrived. The save card already shows the rerolled result and stands; the reaction's own effects were not applied a second time.</p>`,
+      );
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1035: save-reroll commit failed:`, err?.message ?? err);
   }
 }
 
@@ -382,10 +443,20 @@ export function registerReactionInterception() {
     type: Boolean,
     default: true,
   });
+  game.settings.register(MODULE_ID, HOLD_SETTING, {
+    name: "PF2EDC.Settings.ReactionHoldTimeout.Name",
+    hint: "PF2EDC.Settings.ReactionHoldTimeout.Hint",
+    scope: "world",
+    config: true,
+    type: Number,
+    default: 3000,
+    range: { min: 0, max: 10000, step: 250 },
+  });
   Hooks.on("preCreateChatMessage", (message, data) => {
     interceptChatMessage(message, data);
   });
   Hooks.on("createChatMessage", commitInterceptedAttack);
+  Hooks.on("createChatMessage", commitSaveReroll);
   Hooks.on("preCreateItem", (item, data) => interceptCreateItem(item, data));
   Hooks.once("ready", onReady);
 }

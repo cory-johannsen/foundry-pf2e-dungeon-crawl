@@ -278,7 +278,7 @@ git commit -m "feat(#1035): reroll eligibility for Cat's Luck, Shift Fate, Distr
 - Modify: `docs/architecture.md`
 - Modify: `module.json`
 
-- [ ] **Step 1: Extend the `ready`-time registration**
+- [x] **Step 1: Extend the `ready`-time registration**
 
 ```js
 // scripts/module.mjs -- extend #1034's own Hooks.once("ready", ...) call
