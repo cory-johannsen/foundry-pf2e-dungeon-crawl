@@ -50,7 +50,7 @@
   - `corridorLengthFeetFromSegments(mainSegments = [], transitCells = [])` — `(Array<{gx,gy,gw,gh}>, Array<{corridorSegments}>) => number`.
   - `advanceGameTime(seconds)` — `async (number) => void`.
 
-- [ ] **Step 1: Write the failing tests for the pure registry/math functions**
+- [x] **Step 1: Write the failing tests for the pure registry/math functions**
 
 ```js
 // tests/game-clock.test.mjs
@@ -220,12 +220,12 @@ describe("advanceGameTime", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npm test -- tests/game-clock.test.mjs`
 Expected: FAIL — `scripts/game-clock.mjs` does not exist yet (`Cannot find module`).
 
-- [ ] **Step 3: Write `scripts/game-clock.mjs`**
+- [x] **Step 3: Write `scripts/game-clock.mjs`**
 
 ```js
 /**
@@ -307,12 +307,12 @@ export async function advanceGameTime(seconds) {
 }
 ```
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npm test -- tests/game-clock.test.mjs`
 Expected: PASS, all tests green.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/game-clock.mjs tests/game-clock.test.mjs
