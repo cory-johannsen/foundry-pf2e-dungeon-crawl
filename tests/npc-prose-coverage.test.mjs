@@ -1,0 +1,66 @@
+import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
+import { validateProseTable } from "../scripts/npc-prose-table.mjs";
+
+// #984: prose-ability inventory with a ratchet (#935's pattern). The fixture
+// is every active, prose-only NPC action in the five source books (Bestiary
+// 1-3, Monster Core 1-2) that no other NPC ability parser recognizes,
+// grouped by name and description hash (tools/audit-prose-abilities.mjs;
+// category and expressibility are heuristic text matches plus a few hand
+// overrides). Only the three entries shipped with #984 are in
+// data/npc-prose-abilities.json; every other "expressible" row is a
+// *proposal* awaiting the owner's approval and must not be added to the table
+// without it. The table may only grow, and each shipped entry's fixture hash
+// must still equal the audit row's.
+const load = (rel) => JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.url), "utf8"));
+const { entries } = load("tests/fixtures/npc-prose-audit.json");
+const table = load("data/npc-prose-abilities.json");
+
+const CATEGORIES = new Set(["zone", "concealment", "selfState", "transformation", "senses", "other"]);
+const MIN_TABLE_ENTRIES = 3;
+
+describe("prose-ability inventory (#984)", () => {
+  it("covers the whole measured population", () => {
+    expect(entries).toHaveLength(217);
+    expect(entries.reduce((n, e) => n + e.creatureCount, 0)).toBe(237);
+    expect(new Set(entries.map((e) => e.ability)).size).toBe(162);
+  });
+
+  it("every row has a known category, and every non-expressible row names the missing capability", () => {
+    for (const e of entries) {
+      expect(CATEGORIES.has(e.category), e.ability).toBe(true);
+      expect(["yes", "no"]).toContain(e.expressible);
+      if (e.expressible === "no") expect(typeof e.missingPrimitive, e.ability).toBe("string");
+    }
+  });
+
+  it("is sorted by creature count, highest first (the first-batch ordering)", () => {
+    const counts = entries.map((e) => e.creatureCount);
+    expect(counts).toEqual([...counts].sort((a, b) => b - a));
+  });
+
+  it("the rows marked shipped are exactly the table's entries, with matching hashes", () => {
+    const shipped = entries.filter((e) => e.shipped);
+    expect(shipped.map((e) => e.ability).sort()).toEqual(table.map((e) => e.name).sort());
+    for (const row of shipped) {
+      const entry = table.find((t) => t.name === row.ability);
+      expect(entry.fixture.descriptionHash, row.ability).toBe(row.descriptionHash);
+      expect(entry.fixture.cost, row.ability).toBe(row.cost);
+      expect(row.expressible).toBe("yes");
+    }
+  });
+
+  it("the proposed first batch (expressible, not yet shipped) is recorded for the owner and not in the table", () => {
+    const proposed = entries.filter((e) => e.expressible === "yes" && !e.shipped).map((e) => e.ability).sort();
+    expect(proposed).toEqual(["Conductive Downpour", "Ground Manipulation", "Vanish into the Wilds"]);
+    for (const name of proposed) expect(table.some((t) => t.name === name), name).toBe(false);
+  });
+});
+
+describe("prose table ratchet (#984)", () => {
+  it("only ever grows the entry count, and every entry validates", () => {
+    const { entries: valid, problems } = validateProseTable(table);
+    expect(problems).toEqual([]);
+    expect(valid.length).toBeGreaterThanOrEqual(MIN_TABLE_ENTRIES);
+  });
+});

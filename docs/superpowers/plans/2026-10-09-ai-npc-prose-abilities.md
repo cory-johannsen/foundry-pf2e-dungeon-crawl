@@ -41,7 +41,7 @@
 - Modify: `docs/superpowers/plans/2026-10-09-ai-npc-terrain-aware-movement.md` (Task 3's `MODE_RULES`/`buildCellCost`, Task 4's `TerrainRegionBehaviorType`)
 - Test: that plan's own `terrain-modes`/`terrain-region-behavior` test files
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("TerrainRegionBehaviorType schema extensions (#984)", () => {
@@ -71,19 +71,19 @@ describe("buildCellCost with appliesToModes/excludeSourceTokenId (#984)", () => 
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run -t "TerrainRegionBehaviorType schema extensions"` and `-t "buildCellCost with appliesToModes"`
 Expected: FAIL (fields/behavior don't exist yet)
 
-- [ ] **Step 3: Implement.** Add to `TerrainRegionBehaviorType.defineSchema()`: `"uneven"` to `TERRAIN_KINDS`; `balanceDC` (`NumberField`, nullable, meaningful only with `kind: "uneven"`); `appliesToModes` (`ArrayField` of `StringField`, nullable, empty/null meaning "all modes"); `excludeSourceTokenId` (`StringField`, nullable). In `buildCellCost`, before applying a kind's difficulty/passability, skip the behavior entirely when `appliesToModes` is set and doesn't include the current `mode`, or when `excludeSourceTokenId` equals the mover's own token id. `uneven` contributes the same cost-doubling `buildCellCost` already uses for PF2e/native difficult terrain (never a passability block — a Balance failure doesn't stop movement outright per the real rule, it costs the action instead, handled by Task 2's executor, not the cost function).
+- [x] **Step 3: Implement.** Add to `TerrainRegionBehaviorType.defineSchema()`: `"uneven"` to `TERRAIN_KINDS`; `balanceDC` (`NumberField`, nullable, meaningful only with `kind: "uneven"`); `appliesToModes` (`ArrayField` of `StringField`, nullable, empty/null meaning "all modes"); `excludeSourceTokenId` (`StringField`, nullable). In `buildCellCost`, before applying a kind's difficulty/passability, skip the behavior entirely when `appliesToModes` is set and doesn't include the current `mode`, or when `excludeSourceTokenId` equals the mover's own token id. `uneven` contributes the same cost-doubling `buildCellCost` already uses for PF2e/native difficult terrain (never a passability block — a Balance failure doesn't stop movement outright per the real rule, it costs the action instead, handled by Task 2's executor, not the cost function).
 
-- [ ] **Step 4: Run the tests to verify they pass, then the full `terrain`/`terrain-modes` suites**
+- [x] **Step 4: Run the tests to verify they pass, then the full `terrain`/`terrain-modes` suites**
 
 Run: `npx vitest run -t "TerrainRegionBehaviorType"` and `npx vitest run -t "buildCellCost"`
 Expected: PASS, including #973's own existing fixtures unchanged.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add docs/superpowers/plans/2026-10-09-ai-npc-terrain-aware-movement.md
@@ -98,7 +98,7 @@ git commit -m "docs(#984): amend #973's plan -- uneven kind, appliesToModes, exc
 - Modify: `docs/superpowers/plans/2026-10-09-ai-npc-terrain-aware-movement.md` (Task 5's segment-execution loop)
 - Test: that plan's own `terrain-elevation`-equivalent test file (or a sibling, `terrain-balance.test.mjs`)
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("Balance-check execution on uneven terrain (#984, Investigation finding 2)", () => {
@@ -110,19 +110,19 @@ describe("Balance-check execution on uneven terrain (#984, Investigation finding
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run -t "Balance-check execution"`
 Expected: FAIL (not implemented yet)
 
-- [ ] **Step 3: Implement**, extending the same per-step segment-execution loop Task 5 already patches for Fly elevation and the trap-trigger gate: before committing a step onto a cell whose `terrainAt(...).kinds.has("uneven")`, apply Off-Guard (if not already present) via `actor.increaseCondition("off-guard")`, roll an Acrobatics Balance check against the cell's `balanceDC` through the actor's own real skill-check call (the same confirmed-live pattern #934's `selfHeal`/other executors already use for a system skill roll), and branch per the real Balance table from Investigation finding 2. Off-Guard is removed when the mover leaves every uneven cell it currently occupies (checked at the end of the full move), not tied to this one check's outcome.
+- [x] **Step 3: Implement**, extending the same per-step segment-execution loop Task 5 already patches for Fly elevation and the trap-trigger gate: before committing a step onto a cell whose `terrainAt(...).kinds.has("uneven")`, apply Off-Guard (if not already present) via `actor.increaseCondition("off-guard")`, roll an Acrobatics Balance check against the cell's `balanceDC` through the actor's own real skill-check call (the same confirmed-live pattern #934's `selfHeal`/other executors already use for a system skill roll), and branch per the real Balance table from Investigation finding 2. Off-Guard is removed when the mover leaves every uneven cell it currently occupies (checked at the end of the full move), not tied to this one check's outcome.
 
-- [ ] **Step 4: Run the tests to verify they pass, then the full terrain-aware-movement suite**
+- [x] **Step 4: Run the tests to verify they pass, then the full terrain-aware-movement suite**
 
 Run: `npx vitest run -t "Balance-check execution"` and the full terrain-movement plan's test files.
 Expected: PASS, no regressions in the Fly elevation / trap-trigger tests.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add docs/superpowers/plans/2026-10-09-ai-npc-terrain-aware-movement.md
@@ -140,7 +140,7 @@ git commit -m "docs(#984): amend #973's plan -- real Balance-check outcomes for 
 **Interfaces:**
 - Produces: `scheduleConditionRemoval(combat, actorUuid, slug, { until: "startOfNextTurn" | "endOfNextTurn" })`; `sweepConditionTimers(combat, combatant)` (called at each turn-start/turn-end, removes any due entries); storage in `combat.getFlag(MODULE_ID, "conditionTimers")` (an array).
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("scheduleConditionRemoval / sweepConditionTimers (#984, Investigation finding 3)", () => {
@@ -151,19 +151,19 @@ describe("scheduleConditionRemoval / sweepConditionTimers (#984, Investigation f
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/condition-timers.test.mjs`
 Expected: FAIL (module does not exist)
 
-- [ ] **Step 3: Implement**, storing `{actorUuid, slug, dueAtCombatantTurnId, dueAtPhase: "start"|"end"}` entries on the combat flag and checking them from the same turn-advance hook `decayFrightenedAtEndOfTurn` is called from (confirm that real call site first), removing via `actor.decreaseCondition(slug)` / the real inverse of `increaseCondition` (confirm the exact removal API against the live system before finalizing — PF2e's own condition-decrement call, not a raw item delete).
+- [x] **Step 3: Implement**, storing `{actorUuid, slug, dueAtCombatantTurnId, dueAtPhase: "start"|"end"}` entries on the combat flag and checking them from the same turn-advance hook `decayFrightenedAtEndOfTurn` is called from (confirm that real call site first), removing via `actor.decreaseCondition(slug)` / the real inverse of `increaseCondition` (confirm the exact removal API against the live system before finalizing — PF2e's own condition-decrement call, not a raw item delete).
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/condition-timers.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/condition-timers.mjs tests/condition-timers.test.mjs
@@ -181,7 +181,7 @@ git commit -m "feat(#984): generic scheduled condition removal at a turn boundar
 **Interfaces:**
 - Produces: `toggleProseEntry(actor, item, entry, turnOn)` → routes to `actor.toggleRollOption(domain, option, item.id, turnOn)` when the entry's `toggleVia` is `{kind: "rollOption", domain, option}` (Investigation finding 1), or to the manual `applyCondition`/`removeCondition`/`createZone`/delete-zone steps otherwise.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("toggleProseEntry (#984, Investigation finding 1)", () => {
@@ -208,19 +208,19 @@ describe("toggleProseEntry (#984, Investigation finding 1)", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/npc-prose-toggle.test.mjs`
 Expected: FAIL (module does not exist)
 
-- [ ] **Step 3: Implement**, with the table's own `toggleVia` field (added to the schema in Task 5) selecting the mechanism per entry.
+- [x] **Step 3: Implement**, with the table's own `toggleVia` field (added to the schema in Task 5) selecting the mechanism per entry.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-prose-toggle.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/npc-prose-toggle.mjs tests/npc-prose-toggle.test.mjs
@@ -238,7 +238,7 @@ git commit -m "feat(#984): toggle via native toggleRollOption with a manual-step
 - Modify: `docs/superpowers/plans/2026-10-09-ai-npc-save-outcome-coverage.md` (export `createTimedEffectFromRules`, Investigation finding 4)
 - Test: `tests/npc-prose-table.test.mjs`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("npc-prose-abilities schema validation (#984)", () => {
@@ -258,19 +258,19 @@ describe("fixture-hash mismatch disables only that entry (#984, Review Focus)", 
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/npc-prose-table.test.mjs`
 Expected: FAIL (files/module don't exist)
 
-- [ ] **Step 3: Implement** the JSON schema (closed `op` enum: `applyCondition`, `removeCondition`, `applyEffect`, `createZone`, `note`), the loader/validator (reusing the creature-art pack's own validation pattern per the spec's own citation), the fixture-hash check (a normalized-text hash per entry, computed the same way #935's own golden-file hashing works — confirm that exact normalization function and reuse it rather than inventing a second one), and the three entries per Investigation findings 1, 2, and 5. Export `createTimedEffectFromRules` from #935's plan's executor file (a one-line change: add it to that file's existing `export` list, no logic change) for the `applyEffect` primitive to call.
+- [x] **Step 3: Implement** the JSON schema (closed `op` enum: `applyCondition`, `removeCondition`, `applyEffect`, `createZone`, `note`), the loader/validator (reusing the creature-art pack's own validation pattern per the spec's own citation), the fixture-hash check (a normalized-text hash per entry, computed the same way #935's own golden-file hashing works — confirm that exact normalization function and reuse it rather than inventing a second one), and the three entries per Investigation findings 1, 2, and 5. Export `createTimedEffectFromRules` from #935's plan's executor file (a one-line change: add it to that file's existing `export` list, no logic change) for the `applyEffect` primitive to call.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-prose-table.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add data/npc-prose-abilities.json data/schema/npc-prose-abilities.schema.json scripts/npc-prose-table.mjs tests/npc-prose-table.test.mjs docs/superpowers/plans/2026-10-09-ai-npc-save-outcome-coverage.md
@@ -288,7 +288,7 @@ git commit -m "feat(#984): the prose-ability table, schema, and the first three 
 **Interfaces:**
 - Produces: `createZone(scene, { shape, distanceFeet, center, terrain, duration, followsSource, sourceTokenId, itemKey })` → `{ regionId }`; `removeZone(scene, regionId)`; `sweepExpiredZones(scene, worldTime)`; an `updateToken` follow handler.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("createZone / removeZone (#984)", () => {
@@ -309,19 +309,19 @@ describe("followsSource (#984, Review Focus)", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/prose-zones.test.mjs`
 Expected: FAIL (module does not exist)
 
-- [ ] **Step 3: Implement**, creating embedded `Region` documents via `scene.createEmbeddedDocuments("Region", ...)` with one behavior of type `"pf2e-dungeon-crawl.terrain"` (Task 1's extended schema) and following #983's own confirmed lifetime pattern (expiry checked at round/turn change against a freshly-read `game.time.worldTime`, removal on source defeat, combat-end cleanup) rather than inventing a second lifecycle mechanism.
+- [x] **Step 3: Implement**, creating embedded `Region` documents via `scene.createEmbeddedDocuments("Region", ...)` with one behavior of type `"pf2e-dungeon-crawl.terrain"` (Task 1's extended schema) and following #983's own confirmed lifetime pattern (expiry checked at round/turn change against a freshly-read `game.time.worldTime`, removal on source defeat, combat-end cleanup) rather than inventing a second lifecycle mechanism.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/prose-zones.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/prose-zones.mjs tests/prose-zones.test.mjs
@@ -339,7 +339,7 @@ git commit -m "feat(#984): zone runtime -- Region creation, follow, expiry, clea
 **Interfaces:**
 - Produces: `buildNpcProseVocabulary(combat, combatant)` → entries `{ type: "npcSelf", family: "prose", itemId, entryKey, name, cost, mode: "on"|"off", summary }`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("buildNpcProseVocabulary (#984)", () => {
@@ -350,19 +350,19 @@ describe("buildNpcProseVocabulary (#984)", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/npc-prose-abilities-vocabulary.test.mjs`
 Expected: FAIL (module does not exist)
 
-- [ ] **Step 3: Implement**, reusing #934's gating conventions and the per-turn cap already shared across `npcSelf` families.
+- [x] **Step 3: Implement**, reusing #934's gating conventions and the per-turn cap already shared across `npcSelf` families.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-prose-abilities-vocabulary.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/npc-prose-abilities.mjs tests/npc-prose-abilities-vocabulary.test.mjs
@@ -377,7 +377,7 @@ git commit -m "feat(#984): npcSelf prose-family vocabulary"
 - Modify: `scripts/dungeon-combat.mjs` (`applyAgentDecision`, `npcSelf`/`prose` branch)
 - Test: `tests/dungeon-combat.npc-prose-execution.test.mjs`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("prose execution (#984)", () => {
@@ -387,19 +387,19 @@ describe("prose execution (#984)", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/dungeon-combat.npc-prose-execution.test.mjs`
 Expected: FAIL (not implemented yet)
 
-- [ ] **Step 3: Implement**, calling Task 3's `scheduleConditionRemoval`, Task 4's `toggleProseEntry`, Task 5's `createTimedEffectFromRules`, and Task 6's `createZone`/`removeZone` per each entry's own `steps`.
+- [x] **Step 3: Implement**, calling Task 3's `scheduleConditionRemoval`, Task 4's `toggleProseEntry`, Task 5's `createTimedEffectFromRules`, and Task 6's `createZone`/`removeZone` per each entry's own `steps`.
 
-- [ ] **Step 4: Run the tests to verify they pass, then the full suite**
+- [x] **Step 4: Run the tests to verify they pass, then the full suite**
 
 Run: `npx vitest run`
 Expected: PASS, no regressions in #934/#935/#973/#983's own tests.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/dungeon-combat.mjs tests/dungeon-combat.npc-prose-execution.test.mjs
@@ -415,17 +415,17 @@ git commit -m "feat(#984): execute prose-family npcSelf abilities"
 - Create: `tests/npc-prose-coverage.test.mjs`
 - Modify: `module.json`
 
-- [ ] **Step 1: Generate the prose-ability inventory**, scanning the real compendium for the ~190 active instances / ~100 names the spec's own Investigation findings counted, recording `{ability, creatureCount, category, expressible: "yes"|"no", missingPrimitive?}`, confirming that count for real rather than re-citing it unchecked.
-- [ ] **Step 2: Propose the first batch** (the highest-count expressible abilities, per the spec's own "roughly 25" sizing) as a markdown list attached to the issue for the owner's approval, separate from and in addition to this plan's own three shipped entries (Go Dark, Belly Grease, Conjure Storm) — do not add further entries to `data/npc-prose-abilities.json` in this plan without that approval (spec's own stated decision process).
-- [ ] **Step 3: Write the ratchet test** (golden-row comparison + monotonic count, #935's pattern) over the three shipped entries; the proposed-but-unapproved batch is tracked in the audit fixture as `expressible: "yes"`, not yet in the table.
-- [ ] **Step 4: Run the test suite**
+- [x] **Step 1: Generate the prose-ability inventory**, scanning the real compendium for the ~190 active instances / ~100 names the spec's own Investigation findings counted, recording `{ability, creatureCount, category, expressible: "yes"|"no", missingPrimitive?}`, confirming that count for real rather than re-citing it unchecked.
+- [x] **Step 2: Propose the first batch** (the highest-count expressible abilities, per the spec's own "roughly 25" sizing) as a markdown list attached to the issue for the owner's approval, separate from and in addition to this plan's own three shipped entries (Go Dark, Belly Grease, Conjure Storm) — do not add further entries to `data/npc-prose-abilities.json` in this plan without that approval (spec's own stated decision process).
+- [x] **Step 3: Write the ratchet test** (golden-row comparison + monotonic count, #935's pattern) over the three shipped entries; the proposed-but-unapproved batch is tracked in the audit fixture as `expressible: "yes"`, not yet in the table.
+- [x] **Step 4: Run the test suite**
 
 Run: `npx vitest run tests/npc-prose-coverage.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Run the `update-architecture-docs` skill** (new files: `scripts/condition-timers.mjs`, `scripts/npc-prose-toggle.mjs`, `scripts/npc-prose-table.mjs`, `scripts/prose-zones.mjs`, `scripts/npc-prose-abilities.mjs`)
-- [ ] **Step 6: Bump `module.json`'s version** (minor — check `main`'s current version first)
-- [ ] **Step 7: Commit**
+- [x] **Step 5: Run the `update-architecture-docs` skill** (new files: `scripts/condition-timers.mjs`, `scripts/npc-prose-toggle.mjs`, `scripts/npc-prose-table.mjs`, `scripts/prose-zones.mjs`, `scripts/npc-prose-abilities.mjs`)
+- [x] **Step 6: Bump `module.json`'s version** (minor — check `main`'s current version first)
+- [x] **Step 7: Commit**
 
 ```bash
 git add tests/fixtures/npc-prose-audit.json tests/npc-prose-coverage.test.mjs module.json docs/architecture.md

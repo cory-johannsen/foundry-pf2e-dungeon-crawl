@@ -1,0 +1,2841 @@
+{
+ "source": "pf2e compiled bestiary packs (the five source books: Bestiary 1-3, Monster Core 1-2; 5 packs, 1433 NPC actors scanned): active 1-3 action NPC actions with prose-only effects (no selfEffect, only RollOption/Aura rule elements, no check/damage enrichers, no trigger or frequency, not recognized by any other NPC ability parser), grouped by name and text hash.",
+ "entries": [
+  {
+   "ability": "Direct Halo",
+   "creatureCount": 6,
+   "creatures": [
+    "Empyreal Dragon (Adult, Spellcaster)",
+    "Empyreal Dragon (Adult)",
+    "Empyreal Dragon (Ancient, Spellcaster)",
+    "Empyreal Dragon (Ancient)",
+    "Empyreal Dragon (Young, Spellcaster)"
+   ],
+   "cost": 1,
+   "descriptionHash": "0b595dbd25551e",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "moves a placed halo/aura (#1078)",
+   "text": "The dragon tosses their halo to a square within 90 feet. While the halo is deployed in this way, the dragon loses their inspiring presence aura, and the aura instead emanates from the halo with the same emanation radius. The dragon can Sustain to recall the halo from any distance. The halo is made of pure light—it doesn't occupy space and can't be targeted or destroyed in any way."
+  },
+  {
+   "ability": "Skip Between",
+   "creatureCount": 6,
+   "creatures": [
+    "Esipil",
+    "Kimenhul",
+    "Nucol",
+    "Pakalchi",
+    "Wihsaak"
+   ],
+   "cost": 1,
+   "descriptionHash": "0068c5f4ba0185",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The sahkil moves from the Universe to the Ethereal Plane or vice-versa. While in the Ethereal Plane, they're unable to affect anything in the Universe, and they cannot be seen by beings or abilities in the Universe, unless these have an ability that can gaze into the Ethereal Plane. While on the Material Plane the inverse is true for anything on the Ethereal Plane. A summoned sahkil can't use Skip"
+  },
+  {
+   "ability": "Bramble Jump",
+   "creatureCount": 3,
+   "creatures": [
+    "Twigjack",
+    "Sprigjack",
+    "Twigjack"
+   ],
+   "cost": 3,
+   "descriptionHash": "1160a73a4f42ec",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "Requirements The twigjack is in undergrowth Effect The twigjack scrambles into the undergrowth and instantly teleports to a square of undergrowth within 60 feet. This movement doesn't trigger reactions."
+  },
+  {
+   "ability": "Emotional Frenzy",
+   "creatureCount": 2,
+   "creatures": [
+    "Quelaunt",
+    "Quelaunt"
+   ],
+   "cost": 3,
+   "descriptionHash": "1098406b31ae05",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "designate-a-target primitive",
+   "text": "The quelaunt casts up to three spells chosen from its at-will innate spells and its emotional focus spells."
+  },
+  {
+   "ability": "Inspiration",
+   "creatureCount": 2,
+   "creatures": [
+    "Dryad Queen",
+    "Naiad Queen"
+   ],
+   "cost": 3,
+   "descriptionHash": "08757c8dc84758",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The nymph queen inspires a single intelligent creature by giving that creature a token of her favor, typically a lock of her hair, though it can be some other significant object as well. As long as the creature carries her token and remains in good standing with her, the creature gains a +1 status bonus to all Crafting checks, Performance checks, and Will saves. If the nymph grants her token to a "
+  },
+  {
+   "ability": "Manipulate Flames",
+   "creatureCount": 2,
+   "creatures": [
+    "Red Dragon (Ancient, Spellcaster)",
+    "Red Dragon (Ancient)"
+   ],
+   "cost": 1,
+   "descriptionHash": "1ab8752a6e971f",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "fire/light-source concept (#1078)",
+   "text": "The red dragon attempts to take control of a magical fire or a fire spell within 100 feet. If it succeeds at a counteract check (counteract rank 10, counteract modifier +32), the original caster loses control of the spell or magic fire, control is transferred to the dragon, and the dragon counts as having Sustained the Spell with this action (if applicable). The dragon can choose to end the spell "
+  },
+  {
+   "ability": "Monitor Escape",
+   "creatureCount": 2,
+   "creatures": [
+    "Soulrider (Monitor)",
+    "Spawning Soulrider (Monitor)"
+   ],
+   "cost": 2,
+   "descriptionHash": "0a55df90643f7e",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The soulrider's form blurs as it exploits loopholes in the multiverse. It teleports to an empty space within 60 feet."
+  },
+  {
+   "ability": "Statue",
+   "creatureCount": 2,
+   "creatures": [
+    "Kapoacinth",
+    "Gargoyle"
+   ],
+   "cost": 1,
+   "descriptionHash": "1b4e0cc4603c80",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "Until the next time it acts, the gargoyle appears to be a statue. It has an automatic result of 32 on Deception checks and DCs to pass as a statue."
+  },
+  {
+   "ability": "Swarm Shape",
+   "creatureCount": 2,
+   "creatures": [
+    "Skittering Slayer",
+    "Worm Prophet"
+   ],
+   "cost": 1,
+   "descriptionHash": "12911f561d67c4",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The swarm strider collapses into a shapeless swarm of their constituent creatures. They drops all items in their possession. In this form, the swarm strider can't use attack actions and can't cast spells, but they can move through areas small enough for their constituent creatures to fit without having to Squeeze. They can use the same action to coalesce from their swarm shape back into their norm"
+  },
+  {
+   "ability": "Trail of Runes",
+   "creatureCount": 2,
+   "creatures": [
+    "Rune Dragon (Ancient, Spellcaster)",
+    "Rune Dragon (Ancient)"
+   ],
+   "cost": 2,
+   "descriptionHash": "0fedcb6a94b4ff",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The rune dragon Strides, leaving behind a collection of runes wherever it steps. The dragon chooses to leave behind either detonating runes or entangling runes. Every space that the dragon moves through, including spaces occupied by creatures, gains a rune. These runes automatically activate when a creature other than the rune dragon enters the space or ends its turn in the space. The runes can ot"
+  },
+  {
+   "ability": "Turn to Mist",
+   "creatureCount": 2,
+   "creatures": [
+    "Vampire Count",
+    "Vampire Mastermind"
+   ],
+   "cost": 1,
+   "descriptionHash": "00aa5a56583c90",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The vampire turns into a cloud of vapor, as the Vapor Form spell, or back to its normal form. The vampire loses fast healing while in gaseous form. The vampire can remain in this form indefinitely."
+  },
+  {
+   "ability": "Abandon Corpse",
+   "creatureCount": 1,
+   "creatures": [
+    "Hellwasp Swarm"
+   ],
+   "cost": 1,
+   "descriptionHash": "0e4fec3b3721db",
+   "category": "selfState",
+   "expressible": "no",
+   "missingPrimitive": "self effect outside the closed primitives",
+   "text": "Requirements The hellwasp swarm is controlling a corpse with Infest Corpse Effect The hellwasp swarm leaves its host corpse, which dies instantly and becomes a normal corpse in all respects. The hellwasp swarm expands out from that space to its normal size."
+  },
+  {
+   "ability": "Abandon Puppet",
+   "creatureCount": 1,
+   "creatures": [
+    "Incutilis"
+   ],
+   "cost": 1,
+   "descriptionHash": "18be9ecb8ea74c",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "Requirements The incutilis is attached to a puppet Effect The incutilis abandons its puppet, detaching and separating from its nervous system. If the puppet is still alive, it's Unconscious and temporarily immune to that incutilis's Puppetmaster ability for 24 hours."
+  },
+  {
+   "ability": "Activate Defenses",
+   "creatureCount": 1,
+   "creatures": [
+    "Clockwork Soldier"
+   ],
+   "cost": 1,
+   "descriptionHash": "050bb420d2f4d7",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "One of the soldier's external plates extends on a mechanical actuator to defend the soldier or an adjacent creature of the soldier's choice. The creature gains a +2 circumstance bonus to AC until the start of the soldier's next turn, or until it is no longer adjacent to the soldier, whichever comes first. The soldier can have no more than one plate extended at a time. Effect: Activate Defenses"
+  },
+  {
+   "ability": "Anchor",
+   "creatureCount": 1,
+   "creatures": [
+    "Giant Seahorse"
+   ],
+   "cost": 1,
+   "descriptionHash": "004031fa984be2",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The seahorse wraps its tail around either a stationary object or its rider. A seahorse anchored to an object gains a +2 circumstance bonus to any defense against effects that would forcibly move it. An anchored rider gains the same benefit against effects that would forcibly knock it off the seahorse. The seahorse remains anchored until it Releases its grip, is knocked unconscious, or either it's "
+  },
+  {
+   "ability": "Angled Entry",
+   "creatureCount": 1,
+   "creatures": [
+    "Hound Of Tindalos"
+   ],
+   "cost": 1,
+   "descriptionHash": "125d5cbce2998f",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The hound of Tindalos casts a 4th-rank Translocate spell, but it must transport itself into a space adjacent to an angle of 90º (or more acute) in the structure or environment around it. For example, it could teleport to a space adjacent to a wall (using the angle between the wall and floor) or a corner in a room, or adjacent to a sizable tree growing straight up out of the ground, but not to a fl"
+  },
+  {
+   "ability": "Angled Entry",
+   "creatureCount": 1,
+   "creatures": [
+    "Hound of Tindalos"
+   ],
+   "cost": 1,
+   "descriptionHash": "0ae46b91063961",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The hound of Tindalos casts a 4th-rank Translocate spell, but it must transport itself into a space adjacent to an angle of 90° (or more acute) in the structure or environment around it. For example, it could teleport to a space adjacent to a wall (using the angle between the wall and floor) or a corner in a room, or adjacent to a sizable tree growing straight up out of the ground, but not to a fl"
+  },
+  {
+   "ability": "Animal Shield",
+   "creatureCount": 1,
+   "creatures": [
+    "Sedacthy Speaker"
+   ],
+   "cost": 1,
+   "descriptionHash": "1bb01d62007a79",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "designate-a-target primitive",
+   "text": "Requirements The sedacthy speaker is adjacent to a Large or larger animal ally Effect The speaker gains cover until the start of their next turn or when they're no longer adjacent to the animal, whichever comes first."
+  },
+  {
+   "ability": "Aquatic Drag",
+   "creatureCount": 1,
+   "creatures": [
+    "Platecarpus"
+   ],
+   "cost": 1,
+   "descriptionHash": "0aed75548f3fbb",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "Requirements The platecarpus has a creature Grabbed Effect The platecarpus Swims up to half its Speed, carrying the grabbed creature with it."
+  },
+  {
+   "ability": "Aquatic Drag",
+   "creatureCount": 1,
+   "creatures": [
+    "Tylosaurus"
+   ],
+   "cost": 1,
+   "descriptionHash": "101e2077cd61a2",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "Requirements The tylosaurus has a creature Grabbed Effect The tylosaurus Swims up to half its Speed, carrying the grabbed creature with it."
+  },
+  {
+   "ability": "Assisted Mount",
+   "creatureCount": 1,
+   "creatures": [
+    "Pegasus"
+   ],
+   "cost": 1,
+   "descriptionHash": "01faa1c3a7bdac",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "Requirements The pegasus is Flying without a rider. Effect The pegasus Flies. At any point during the movement, it can allow a willing adjacent creature to Mount it. That creature must use a reaction to do so."
+  },
+  {
+   "ability": "Awaken Tree",
+   "creatureCount": 1,
+   "creatures": [
+    "Arboreal Regent"
+   ],
+   "cost": 2,
+   "descriptionHash": "03345e29f8fe74",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The arboreal regent causes a tree within 180 feet to uproot itself and fight as a minion using the statistics for an Awakened Tree. The arboreal regent can control up to two awakened trees at a time, and they can issue commands to both trees as a single action, which has the concentrate and auditory traits."
+  },
+  {
+   "ability": "Bark Orders",
+   "creatureCount": 1,
+   "creatures": [
+    "Kholo Sergeant"
+   ],
+   "cost": 1,
+   "descriptionHash": "171eadf1ecc6e6",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "designate-a-target primitive",
+   "text": "The kholo sergeant commands its allies to reposition. Any allies who hear and understand this order can use a reaction to Step."
+  },
+  {
+   "ability": "Bellowing Command",
+   "creatureCount": 1,
+   "creatures": [
+    "Ogre Boss"
+   ],
+   "cost": 1,
+   "descriptionHash": "1ccd816ebc4c38",
+   "category": "selfState",
+   "expressible": "no",
+   "missingPrimitive": "designate-a-target primitive",
+   "text": "The ogre boss issues a command to hasten their fellows. Each ogre ally who hears and understands this command becomes Quickened until the end of that ally's next turn but can use the extra action only to Step or Stride."
+  },
+  {
+   "ability": "Belly Grease",
+   "creatureCount": 1,
+   "creatures": [
+    "Slurk"
+   ],
+   "cost": 3,
+   "descriptionHash": "01183ea70817ed",
+   "category": "zone",
+   "expressible": "yes",
+   "shipped": true,
+   "text": "The slurk extrudes a slippery grease from its ventral glands to coat the floor under it and in a @Template[emanation|distance:5], turning the affected area into uneven ground for 10 minutes, after which it dries to a putrid crust. The DC to [[/act balance dc=18]] across the slime is 18."
+  },
+  {
+   "ability": "Bide",
+   "creatureCount": 1,
+   "creatures": [
+    "Shae"
+   ],
+   "cost": 2,
+   "descriptionHash": "196cb49835317d",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The shae prepares to take action against their foes, watching their opponent and waiting for the right opportunity to respond. The shae gains a second reaction until the start of their next turn, though they still can't use more than one reaction on the same triggering action."
+  },
+  {
+   "ability": "Blood Nourishment",
+   "creatureCount": 1,
+   "creatures": [
+    "Ugothol"
+   ],
+   "cost": 1,
+   "descriptionHash": "03620f69363a6d",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The ugothol uses its three-pronged tongue to drink the blood of an adjacent Restrained or Unconscious creature. The creature gains Drained 1"
+  },
+  {
+   "ability": "Body Thief",
+   "creatureCount": 1,
+   "creatures": [
+    "Intellect Devourer"
+   ],
+   "cost": 3,
+   "descriptionHash": "0025513a5dcda8",
+   "category": "senses",
+   "expressible": "no",
+   "missingPrimitive": "senses/communication/light source (#1078)",
+   "text": "The intellect devourer reduces in size and burrows into the brain of a creature dead for no longer than 1 day. At the start of the intellect devourer's next turn, the body revives at its maximum Hit Points, controlled by the devourer. The intellect devourer is conscious and can sense everything the possessed body could. Any effect that ends the possession kills the host body with the same effects "
+  },
+  {
+   "ability": "Body Thief",
+   "creatureCount": 1,
+   "creatures": [
+    "Xoarian"
+   ],
+   "cost": 3,
+   "descriptionHash": "05ec1a70a82007",
+   "category": "senses",
+   "expressible": "no",
+   "missingPrimitive": "senses/communication/light source (#1078)",
+   "text": "The xoarian squeezes itself into the head of a creature dead no longer than a day, consuming and replacing that creature's brain. At the start of the xoarian's next turn, the body revives at its maximum Hit Points, controlled by the xoarian. The xoarian is conscious and can sense everything the possessed body could. Any effect that ends the possession kills the host body with the same effects as E"
+  },
+  {
+   "ability": "Breath Weapon",
+   "creatureCount": 1,
+   "creatures": [
+    "Iron Golem"
+   ],
+   "cost": 2,
+   "descriptionHash": "1c3edca7e57531",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The iron golem exhales poisonous gas in a 10-foot radius centered on the corner of one of the iron golem's squares. The gas persists for 1 round. Any creature in the area (or that later enters the area) is exposed to the iron golem's poison. The golem can't use its Breath Weapon again for [[/gmr 1d4 #Recharge Breath Weapon]]{1d4 rounds}."
+  },
+  {
+   "ability": "Brilliance of Flame",
+   "creatureCount": 1,
+   "creatures": [
+    "Totum Font"
+   ],
+   "cost": 2,
+   "descriptionHash": "1bcd4d84edc4ac",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "fire/light-source concept (#1078)",
+   "text": "Requirements The font is attuned to fire Effect The font flies 30 feet and explodes in a fiery Elemental Eruption."
+  },
+  {
+   "ability": "Burrowing Concealment",
+   "creatureCount": 1,
+   "creatures": [
+    "Aigamuxa"
+   ],
+   "cost": 2,
+   "descriptionHash": "02fbcfb6bf627d",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "Requirements The aigamuxa is standing on dirt, sand, or another soft surface Effect The aigamuxa quickly digs into the surface and Hides. They leave their feet partially exposed, allowing them to see out from the surface. The aigamuxa can hold their breath for up to 10 minutes while hiding in this way."
+  },
+  {
+   "ability": "Call to Blood",
+   "creatureCount": 1,
+   "creatures": [
+    "Caligni Slayer"
+   ],
+   "cost": 2,
+   "descriptionHash": "0ca988c15d37f9",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "Each caligni within 30 feet gains a +2 status bonus to attack rolls against Off-Guard creatures. This bonus lasts for 1 minute. Effect: Call to Blood"
+  },
+  {
+   "ability": "Capsize",
+   "creatureCount": 1,
+   "creatures": [
+    "Sea Drake"
+   ],
+   "cost": 1,
+   "descriptionHash": "040b26ac22b39e",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The drake tries to capsize an adjacent aquatic vessel of its size or smaller. The drake must succeed at an Athletics check with a DC of 25 (reduced by 5 for each size smaller the vessel is than the drake) or the pilot's Sailing Lore DC, whichever is higher."
+  },
+  {
+   "ability": "Capsize",
+   "creatureCount": 1,
+   "creatures": [
+    "Hippopotamus"
+   ],
+   "cost": 1,
+   "descriptionHash": "104390e9251743",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The hippopotamus tries to capsize an adjacent aquatic vessel of its size or smaller. The hippopotamus must succeed at an Athletics check with a DC of 25 (reduced by 5 for each size smaller the vessel is than the hippo) or the pilot's Sailing Lore DC, whichever is higher."
+  },
+  {
+   "ability": "Cecaelia Jet",
+   "creatureCount": 1,
+   "creatures": [
+    "Cecaelia Trapper"
+   ],
+   "cost": 2,
+   "descriptionHash": "049ef082e8b14a",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The cecaelia moves up to 140 feet in a straight line through the water."
+  },
+  {
+   "ability": "Change Shape",
+   "creatureCount": 1,
+   "creatures": [
+    "Baobhan Sith"
+   ],
+   "cost": 1,
+   "descriptionHash": "1f875c6a8cca19",
+   "category": "transformation",
+   "expressible": "no",
+   "missingPrimitive": "transformation (#1077)",
+   "text": "The baobhan sith can transform into a large raven, with the effects from the bird option in the Aerial Form spell. @Localize[PF2E.NPC.Abilities.Glossary.ChangeShape]"
+  },
+  {
+   "ability": "Change Shape",
+   "creatureCount": 1,
+   "creatures": [
+    "Flytrap Leshy"
+   ],
+   "cost": 1,
+   "descriptionHash": "082276688eb5d7",
+   "category": "transformation",
+   "expressible": "no",
+   "missingPrimitive": "transformation (#1077)",
+   "text": "The flytrap leshy transforms into a Small flytrap. This ability otherwise uses the effects of One with Plants. @Localize[PF2E.NPC.Abilities.Glossary.ChangeShape]"
+  },
+  {
+   "ability": "Change Shape",
+   "creatureCount": 1,
+   "creatures": [
+    "Sunflower Leshy"
+   ],
+   "cost": 1,
+   "descriptionHash": "01701f45214db4",
+   "category": "transformation",
+   "expressible": "no",
+   "missingPrimitive": "transformation (#1077)",
+   "text": "The sunflower leshy transforms into a Small flower. This ability otherwise uses the effects of One with Plants. @Localize[PF2E.NPC.Abilities.Glossary.ChangeShape]"
+  },
+  {
+   "ability": "Change Shape",
+   "creatureCount": 1,
+   "creatures": [
+    "Cactus Leshy"
+   ],
+   "cost": 1,
+   "descriptionHash": "15a04a08d99578",
+   "category": "transformation",
+   "expressible": "no",
+   "missingPrimitive": "transformation (#1077)",
+   "text": "The cactus leshy transforms into a Small cactus. This ability otherwise uses the effects of One with Plants. @Localize[PF2E.NPC.Abilities.Glossary.ChangeShape]"
+  },
+  {
+   "ability": "Change Shape",
+   "creatureCount": 1,
+   "creatures": [
+    "Seaweed Leshy"
+   ],
+   "cost": 1,
+   "descriptionHash": "022bce4a0b152b",
+   "category": "transformation",
+   "expressible": "no",
+   "missingPrimitive": "transformation (#1077)",
+   "text": "The seaweed leshy transforms into a Small patch of seaweed. This ability otherwise uses the effects of One with Plants. @Localize[PF2E.NPC.Abilities.Glossary.ChangeShape]"
+  },
+  {
+   "ability": "Change Shape",
+   "creatureCount": 1,
+   "creatures": [
+    "Vine Leshy"
+   ],
+   "cost": 1,
+   "descriptionHash": "08a7414f828dcc",
+   "category": "transformation",
+   "expressible": "no",
+   "missingPrimitive": "transformation (#1077)",
+   "text": "The vine leshy transforms into a Small plant with vines. This ability otherwise uses the effects of One with Plants. @Localize[PF2E.NPC.Abilities.Glossary.ChangeShape]"
+  },
+  {
+   "ability": "Change Shape",
+   "creatureCount": 1,
+   "creatures": [
+    "Fungus Leshy"
+   ],
+   "cost": 1,
+   "descriptionHash": "07e817152ebb3d",
+   "category": "transformation",
+   "expressible": "no",
+   "missingPrimitive": "transformation (#1077)",
+   "text": "The fungus leshy transforms into a giant mushroom or patch of fungi. This ability otherwise uses the effects of One with Plants. @Localize[PF2E.NPC.Abilities.Glossary.ChangeShape]"
+  },
+  {
+   "ability": "Change Shape",
+   "creatureCount": 1,
+   "creatures": [
+    "Gourd Leshy"
+   ],
+   "cost": 1,
+   "descriptionHash": "0b2b6c9d2345e5",
+   "category": "transformation",
+   "expressible": "no",
+   "missingPrimitive": "transformation (#1077)",
+   "text": "The gourd leshy transforms into a Small gourd-bearing plant. This ability otherwise uses the effects of One with Plants. @Localize[PF2E.NPC.Abilities.Glossary.ChangeShape]"
+  },
+  {
+   "ability": "Change Shape",
+   "creatureCount": 1,
+   "creatures": [
+    "Leaf Leshy"
+   ],
+   "cost": 1,
+   "descriptionHash": "1d708b101b6cc8",
+   "category": "transformation",
+   "expressible": "no",
+   "missingPrimitive": "transformation (#1077)",
+   "text": "The leaf leshy transforms into a Small tree. This ability otherwise uses the effects of One with Plants. @Localize[PF2E.NPC.Abilities.Glossary.ChangeShape]"
+  },
+  {
+   "ability": "Change Shape",
+   "creatureCount": 1,
+   "creatures": [
+    "Raktavarna"
+   ],
+   "cost": 1,
+   "descriptionHash": "1c2d88e734c4ab",
+   "category": "transformation",
+   "expressible": "no",
+   "missingPrimitive": "transformation (#1077)",
+   "text": "The raktavarna takes on the appearance of a Tiny inanimate object. If, while transformed, the raktavarna takes any action other than the purely mental (such as Recall Knowledge), they immediately revert to their original form. Until then, they can use Deception to Impersonate the object. @Localize[PF2E.NPC.Abilities.Glossary.ChangeShape]"
+  },
+  {
+   "ability": "Change Shape",
+   "creatureCount": 1,
+   "creatures": [
+    "Kitsune Trickster"
+   ],
+   "cost": 1,
+   "descriptionHash": "0b656390379c17",
+   "category": "transformation",
+   "expressible": "no",
+   "missingPrimitive": "transformation (#1077)",
+   "text": "The kitsune trickster transforms into the tailless form of a specific Medium human. The tailless form can't be altered and resembles the kitsune's fox-like humanoid form. While the kitsune trickster's alternate form is a Medium human, some kitsune have tailless forms of other humanoids, or a fox alternate form. @Localize[PF2E.NPC.Abilities.Glossary.ChangeShape]"
+  },
+  {
+   "ability": "Change Shape",
+   "creatureCount": 1,
+   "creatures": [
+    "Procyal"
+   ],
+   "cost": 1,
+   "descriptionHash": "0857d0e5c4f934",
+   "category": "transformation",
+   "expressible": "no",
+   "missingPrimitive": "transformation (#1077)",
+   "text": "The procyal can transform only into a specifc individual Small or Medium humanoid that they've met at least once. They can't transform into a generic member of a given ancestry. @Localize[PF2E.NPC.Abilities.Glossary.ChangeShape]"
+  },
+  {
+   "ability": "Change Size",
+   "creatureCount": 1,
+   "creatures": [
+    "Exscinder"
+   ],
+   "cost": 1,
+   "descriptionHash": "174d6cd006e502",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The exscinder changes size to their choice of Huge, Large, Medium, or Small."
+  },
+  {
+   "ability": "Chaotic Spawning",
+   "creatureCount": 1,
+   "creatures": [
+    "Vescavor Queen"
+   ],
+   "cost": 3,
+   "descriptionHash": "01a6e914d654d8",
+   "category": "selfState",
+   "expressible": "no",
+   "missingPrimitive": "self effect outside the closed primitives",
+   "text": "The vescavor queen strengthens her swarms. All vescavor swarms within 100 feet become Huge and Quickened for 1 minute. Vescavor swarms can only use the extra action each round for the Ravenous Bites action. Effect: Chaotic Spawning"
+  },
+  {
+   "ability": "Claim Trophy",
+   "creatureCount": 1,
+   "creatures": [
+    "Sumbreiva"
+   ],
+   "cost": 1,
+   "descriptionHash": "006bf86f948fa5",
+   "category": "senses",
+   "expressible": "no",
+   "missingPrimitive": "senses/communication/light source (#1078)",
+   "text": "The sumbreiva claims the soul of a creature they killed within the last minute. This works like Seize Soul, except that no black sapphire is required, and the soul is turned into a glowing blue light called a soul trophy. Anyone who kills the sumbreiva can then free the soul from any soul trophy by touching it and speaking the word for \"freedom\" in any language."
+  },
+  {
+   "ability": "Claim Wealth",
+   "creatureCount": 1,
+   "creatures": [
+    "Nalfeshnee"
+   ],
+   "cost": 1,
+   "descriptionHash": "0ecc70724abe1b",
+   "category": "senses",
+   "expressible": "no",
+   "missingPrimitive": "senses/communication/light source (#1078)",
+   "text": "The nalfeshnee steals all unattended items glowing with its Light of Avarice into an extradimensional space. The demon can Interact to regurgitate any number of these items into their hand or onto the ground. If the demon dies, is affected by a teleportation effect, or consumes an extradimensional space (such as a bag of holding), they vomit up all the items."
+  },
+  {
+   "ability": "Clutch",
+   "creatureCount": 1,
+   "creatures": [
+    "Giant Dragonfly"
+   ],
+   "cost": 1,
+   "descriptionHash": "18eaa7811ea67d",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "designate-a-target primitive",
+   "text": "Requirements The giant dragonfly has a Medium or smaller creature Grabbed in its mandibles Effect The dragonfly tries to transfer the grabbed creature to be clutched by its legs. The giant dragonfly attempts an Athletics check against the creature's Reflex DC. On a success, it transfers the creature (which remains grabbed) to its legs, freeing its mandibles to attack. The dragonfly can have only o"
+  },
+  {
+   "ability": "Conductive Downpour",
+   "creatureCount": 1,
+   "creatures": [
+    "Island Oni"
+   ],
+   "cost": 2,
+   "descriptionHash": "118c47cd98937b",
+   "category": "zone",
+   "expressible": "yes",
+   "text": "The island oni fires a bolt of lightning into the air, which immediately roils with dark clouds. Rain falls in a 60-foot radius emanation, centered on the oni, for 1 minute, filling the air and pooling on the ground. Creatures in the aura gain weakness 10 to electricity, and the entire area is greater difficult terrain for Flying creatures, and difficult terrain for creatures on the ground or Clim"
+  },
+  {
+   "ability": "Conjure Storm",
+   "creatureCount": 1,
+   "creatures": [
+    "Dragon Turtle"
+   ],
+   "cost": 1,
+   "descriptionHash": "1f69ebb40373d1",
+   "category": "zone",
+   "expressible": "yes",
+   "shipped": true,
+   "text": "The dragon turtle summons a mighty storm to rage around themself. The area in a @Template[emanation|distance:30] around the turtle becomes difficult terrain for all other flying and swimming creatures. The dragon turtle can end the storm by taking this action again."
+  },
+  {
+   "ability": "Consume Death",
+   "creatureCount": 1,
+   "creatures": [
+    "Nabasu"
+   ],
+   "cost": 1,
+   "descriptionHash": "0ce3edd97cdee0",
+   "category": "selfState",
+   "expressible": "no",
+   "missingPrimitive": "designate-a-target primitive",
+   "text": "The nabasu focuses their death-stealing gaze upon a single target they can see within 30 feet. The target must immediately attempt a Fortitude save against death-stealing gaze. Critical Success The creature is unaffected and the nabasu suffers starvation vulnerability. Success The creature is unaffected. Failure The creature is affected by death-stealing gaze and becomes Drained 1. If the creature"
+  },
+  {
+   "ability": "Consume Death",
+   "creatureCount": 1,
+   "creatures": [
+    "Vrolikai"
+   ],
+   "cost": 1,
+   "descriptionHash": "05324007d5ec35",
+   "category": "selfState",
+   "expressible": "no",
+   "missingPrimitive": "designate-a-target primitive",
+   "text": "The vrolikai focuses their deathstealing gaze upon a single target they can see within 30 feet. The target must immediately attempt a Fortitude save against death-stealing gaze. Success The creature is unaffected. Failure The creature is affected by death-stealing gaze and becomes Drained 1. If the creature was already drained 1 by the death-stealing gaze before attempting the save, a failed save "
+  },
+  {
+   "ability": "Consume Flesh",
+   "creatureCount": 1,
+   "creatures": [
+    "Skaveling"
+   ],
+   "cost": 1,
+   "descriptionHash": "077c958c523454",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "Requirements The skaveling is adjacent to the corpse of a creature that died within the last hour Effect The skaveling devours a chunk of the corpse and regains 1d6 Hit Points plus 1d6 for every 2 levels the skaveling has. They can regain Hit Points from any given corpse only once."
+  },
+  {
+   "ability": "Create Golden Apple",
+   "creatureCount": 1,
+   "creatures": [
+    "Hesperid Queen"
+   ],
+   "cost": 2,
+   "descriptionHash": "12c49e9eb08d1c",
+   "category": "transformation",
+   "expressible": "no",
+   "missingPrimitive": "transformation (#1077)",
+   "text": "While the hesperid queen is within their bonded location, they can spin golden light around an object they're holding of up to 20 cubic feet in volume and up to 80 Bulk. Doing so condenses the object into a magic apple made of golden light with light Bulk. The golden apple reverts back to its original shape after a full day away from the hesperid's bonded location, or when the hesperid queen spend"
+  },
+  {
+   "ability": "Create Golden Apple",
+   "creatureCount": 1,
+   "creatures": [
+    "Hesperid"
+   ],
+   "cost": 2,
+   "descriptionHash": "116ddfc4eff08e",
+   "category": "transformation",
+   "expressible": "no",
+   "missingPrimitive": "transformation (#1077)",
+   "text": "While the hesperid is within their bonded location, they can spin golden light around an object they're holding of up to 20 cubic feet in volume and up to 80 Bulk. Doing so condenses the object into a magic apple made of golden light with light Bulk. The golden apple reverts back to its original shape after a full day away from the hesperid's bonded location, or when the hesperid spends a single a"
+  },
+  {
+   "ability": "Create Web Weaponry",
+   "creatureCount": 1,
+   "creatures": [
+    "Leng Spider"
+   ],
+   "cost": 1,
+   "descriptionHash": "16eb7aa8a11f0c",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The Leng spider creates a weapon by applying a cord of webbing to heavy objects, such as rocks or chunks of metal, either attaching two heavy objects together to create a web bola or fastening one to its leg to create a web war flail."
+  },
+  {
+   "ability": "Dead Tree",
+   "creatureCount": 1,
+   "creatures": [
+    "Scythe Tree"
+   ],
+   "cost": 1,
+   "descriptionHash": "08b055c204120f",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "Until the scythe tree acts, it appears to be a dead tree. It has an automatic result of 35 on Deception checks and DCs to pass as a dead tree."
+  },
+  {
+   "ability": "Death Gasp",
+   "creatureCount": 1,
+   "creatures": [
+    "Angheuvore Flesh-Gnawer"
+   ],
+   "cost": 1,
+   "descriptionHash": "09f275cf69e306",
+   "category": "selfState",
+   "expressible": "no",
+   "missingPrimitive": "self effect outside the closed primitives",
+   "text": "The angheuvore draws in a deep breath and holds it, temporarily suspending their biological processes and becoming undead. The angheuvore gains the undead trait and becomes immune to bleed, death effects, disease, Paralyzed, poison, and sleep. Any such effects the angheuvore is currently suffering from are suspended, but take effect again once they take a breath. Death Gasp lasts as long as the an"
+  },
+  {
+   "ability": "Death Gasp",
+   "creatureCount": 1,
+   "creatures": [
+    "Gurgist Mauler"
+   ],
+   "cost": 1,
+   "descriptionHash": "09f4fa3ffdba7d",
+   "category": "selfState",
+   "expressible": "no",
+   "missingPrimitive": "self effect outside the closed primitives",
+   "text": "The gurgist draws in a deep breath and holds it, temporarily suspending their biological processes and becoming undead. The gurgist gains the undead trait and becomes immune to bleed, death effects, disease, Paralyzed, poison, and sleep. Any such effects the gurgist is currently suffering from are suspended, but take effect again once they take a breath. Death Gasp lasts as long as the gurgist hol"
+  },
+  {
+   "ability": "Death Gasp",
+   "creatureCount": 1,
+   "creatures": [
+    "Lifeleecher Brawler"
+   ],
+   "cost": 1,
+   "descriptionHash": "132794e9d1f500",
+   "category": "selfState",
+   "expressible": "no",
+   "missingPrimitive": "self effect outside the closed primitives",
+   "text": "The lifeleecher draws in a deep breath and holds it, temporarily suspending their biological processes and becoming undead. The lifeleecher gains the undead trait and becomes immune to bleed, death effects, disease, Paralyzed, poison, and sleep. Any such effects the angheuvore is currently suffering from are suspended, but take effect again once they take a breath. Death Gasp lasts as long as the "
+  },
+  {
+   "ability": "Deceptive Reposition",
+   "creatureCount": 1,
+   "creatures": [
+    "Coil Spy"
+   ],
+   "cost": 1,
+   "descriptionHash": "19c4cd6d88595e",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The Coil spy Strides up to half their Speed and attempts a Feint, in either order."
+  },
+  {
+   "ability": "Deep Plunge",
+   "creatureCount": 1,
+   "creatures": [
+    "Brine Shark"
+   ],
+   "cost": 1,
+   "descriptionHash": "17e73dff25335e",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The brine shark dives straight down into the water, moving up to twice its swim Speed in a straight vertical line. It can use this ability while grabbing a creature."
+  },
+  {
+   "ability": "Defender of the Seas",
+   "creatureCount": 1,
+   "creatures": [
+    "Triton"
+   ],
+   "cost": 1,
+   "descriptionHash": "1690ca91e93baf",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "designate-a-target primitive",
+   "text": "The triton Interacts to raise their trident, gaining a +1 circumstance bonus to AC until the start of their next turn. During this time, any of their allies also gains the bonus while adjacent to the triton."
+  },
+  {
+   "ability": "Demon Hunter",
+   "creatureCount": 1,
+   "creatures": [
+    "Thulgant"
+   ],
+   "cost": 1,
+   "descriptionHash": "04add0c958efd6",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The thulgant causes a demon within 30 feet to suffer the effect of its sinful vulnerability."
+  },
+  {
+   "ability": "Devour Soul",
+   "creatureCount": 1,
+   "creatures": [
+    "Demilich"
+   ],
+   "cost": 1,
+   "descriptionHash": "0ea5b643a7f467",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "Requirements A soul has been trapped in one of the demilich's blight quartz gems for 24 hours. Effect The demilich consumes the soul. The soul is utterly destroyed, and the demilich regains HP equal to double the creature's level."
+  },
+  {
+   "ability": "Diabolic Eye",
+   "creatureCount": 1,
+   "creatures": [
+    "Zebub"
+   ],
+   "cost": 3,
+   "descriptionHash": "1e73445d983276",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "designate-a-target primitive",
+   "text": "The zebub records everything they see, and though they don't remember all observations, they can pass them along to another creature. The zebub replays 10 minutes of witnessed events to a touched willing creature, which receives the memories in a flash of information. By remaining in contact, the zebub can spend additional 3-action activities to replay more information. After relaying their vision"
+  },
+  {
+   "ability": "Dispelling Roar",
+   "creatureCount": 1,
+   "creatures": [
+    "Leydroth"
+   ],
+   "cost": 2,
+   "descriptionHash": "06938455a74b6e",
+   "category": "zone",
+   "expressible": "no",
+   "missingPrimitive": "zone effect other than difficult/uneven terrain",
+   "text": "The leydroth unleashes a bestial roar that reverberates within a @Template[emanation|distance:30]. It rolls an Intimidation check and compares the result to the Will DC of each creature in the area, with the effects of Demoralize. It also uses this result to attempt to counteract each spell or magical effect in the area, plus one item or effect on each creature in the area, with the effects of Dis"
+  },
+  {
+   "ability": "Draft Contract",
+   "creatureCount": 1,
+   "creatures": [
+    "Phistophilus"
+   ],
+   "cost": 3,
+   "descriptionHash": "0a73bcf6530f6d",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The contract devil produces an infernal contract for a single living mortal. This contract can grant a wide range of abilities and effects, akin to the power of a Wish ritual but fulfilled to the letter by the contract devil. To receive any of those benefits, the mortal must willingly sign its true name to the contract. At that point, the mortal's soul is bound to the contract devil and Hell. Whil"
+  },
+  {
+   "ability": "Drag Below",
+   "creatureCount": 1,
+   "creatures": [
+    "Elasmosaurus"
+   ],
+   "cost": 1,
+   "descriptionHash": "034c68d5eba0fd",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The elasmosaurus attempts an Athletics check against a Grabbed foe's Fortitude DC. If the elasmosaurus succeeds, the foe is forcibly moved 5 feet toward the elasmosaurus's body. If the elasmosaurus critically succeeds, the foe is moved 10 feet toward the elasmosaurus's body."
+  },
+  {
+   "ability": "Drain Water",
+   "creatureCount": 1,
+   "creatures": [
+    "Quai Dau To"
+   ],
+   "cost": 1,
+   "descriptionHash": "07e3ac4d10fcd5",
+   "category": "zone",
+   "expressible": "no",
+   "missingPrimitive": "zone effect other than difficult/uneven terrain",
+   "text": "Requirements The quai dau to is within 10 feet of a body of water that's at least 10 feet deep and their water sac is empty Effect The quai dau to sucks water through their trunk to fill their water sac, lowering the level in the body of water by 10 feet. All creatures in the water within a @Template[emanation|distance:30] are Off-Guard until the start of the quai dau to's next turn."
+  },
+  {
+   "ability": "Dune",
+   "creatureCount": 1,
+   "creatures": [
+    "Zaramuun"
+   ],
+   "cost": 1,
+   "descriptionHash": "17fd711d18960d",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "Until the next time it acts, the zaramuun appears to be a sand dune. It has an automatic result of 47 (50 in sandy terrain) on Deception and Stealth checks and DCs to pass as a sand dune. Any creature that walks onto the zaramuun moves into its body and is Engulfed."
+  },
+  {
+   "ability": "Elf Step",
+   "creatureCount": 1,
+   "creatures": [
+    "Aiuvarin Elementalist"
+   ],
+   "cost": 1,
+   "descriptionHash": "018e98c803e43f",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The elementalist Steps twice."
+  },
+  {
+   "ability": "Elf Step",
+   "creatureCount": 1,
+   "creatures": [
+    "Elf Ranger"
+   ],
+   "cost": 1,
+   "descriptionHash": "0386b75b155c3a",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The elf Steps twice."
+  },
+  {
+   "ability": "Encircling Command",
+   "creatureCount": 1,
+   "creatures": [
+    "Caligni Hunter"
+   ],
+   "cost": 1,
+   "descriptionHash": "0c84522e2761ac",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "Each caligni skulker within 30 feet of the skulker can Step. Each creeper can benefit from Encircling Command only once per round."
+  },
+  {
+   "ability": "Ethereal Step",
+   "creatureCount": 1,
+   "creatures": [
+    "Ether Spider"
+   ],
+   "cost": 1,
+   "descriptionHash": "00429d32be2303",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The ether spider shifts to either the Ethereal Plane or the Universe. The ether spider can remain on the Ethereal Plane indefinitely without ill effect. While there, it can see clearly into the Universe with a range of 60 feet. On its first round in an encounter, the ether spider can use this ability once as a free action."
+  },
+  {
+   "ability": "Exhale Miasma",
+   "creatureCount": 1,
+   "creatures": [
+    "Green Hag"
+   ],
+   "cost": 2,
+   "descriptionHash": "0337bc82c1bf39",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The green hag exhales a miasma of green vapors. Each living creature in a @Template[cone|distance:15] is affected by her enfeebling humors (attemping a save as normal). She can't use Exhale Miasma again for [[/gmr 1d4 #Recharge Exhale Miasma]]{1d4 rounds}."
+  },
+  {
+   "ability": "Exit Body",
+   "creatureCount": 1,
+   "creatures": [
+    "Intellect Devourer"
+   ],
+   "cost": 1,
+   "descriptionHash": "072cbe3e91fb6f",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "Requirements The intellect devourer is controlling a body with Body Thief Effect The intellect devourer leaves its host body, which dies instantly and is no longer a suitable host for any Body Thief ability. The intellect devourer appears at full size in an adjacent space."
+  },
+  {
+   "ability": "Exit Body",
+   "creatureCount": 1,
+   "creatures": [
+    "Xoarian"
+   ],
+   "cost": 1,
+   "descriptionHash": "0b7dc7a7f8177a",
+   "category": "zone",
+   "expressible": "no",
+   "missingPrimitive": "zone effect other than difficult/uneven terrain",
+   "text": "Requirements The xoarian is controlling a body with Body Thief Effect The xoarian bursts out of its host body, which dies instantly and is no longer a suitable host for any Body Thief ability. The xoarian stretches to its full size in an adjacent space."
+  },
+  {
+   "ability": "Extend Limb",
+   "creatureCount": 1,
+   "creatures": [
+    "Mezlan"
+   ],
+   "cost": 1,
+   "descriptionHash": "110f9f0d7adcd4",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The mezlan extends one of their limbs, granting themself a reach of 20 feet with their polymorphic appendages until the end of their next turn."
+  },
+  {
+   "ability": "Extend Vines",
+   "creatureCount": 1,
+   "creatures": [
+    "Vine Leshy"
+   ],
+   "cost": 1,
+   "descriptionHash": "114cf9de6a73ee",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The vine leshy Interacts to extend or shorten their arms. With limbs extended, the vine leshy has a 10-foot reach. The leshy can't use weapons that already have reach in this way, because they would be unable to keep their balance."
+  },
+  {
+   "ability": "Feeding Time",
+   "creatureCount": 1,
+   "creatures": [
+    "Vescavor Queen"
+   ],
+   "cost": 1,
+   "descriptionHash": "0a2965aa746d3e",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The vescavor queen causes any number of vescavor swarms within 100 feet to immediately use their reaction to perform the Ravenous Bites action."
+  },
+  {
+   "ability": "Flight Commander of Dis",
+   "creatureCount": 1,
+   "creatures": [
+    "Munagola"
+   ],
+   "cost": 1,
+   "descriptionHash": "11d39f220347a1",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "designate-a-target primitive",
+   "text": "The munagola directs aerial maneuvers, granting themself and evil allies with fly Speeds a +20-foot status bonus to their fly Speeds for 1 round."
+  },
+  {
+   "ability": "Fly Free",
+   "creatureCount": 1,
+   "creatures": [
+    "Tattoo Guardian"
+   ],
+   "cost": 1,
+   "descriptionHash": "10db3d00aff41e",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "Requirements The tattoo guardian is Bonded with its Ward Effect The tattoo guardian removes itself from the ward and enters an adjacent space."
+  },
+  {
+   "ability": "Focus Gaze",
+   "creatureCount": 1,
+   "creatures": [
+    "Mothman"
+   ],
+   "cost": 1,
+   "descriptionHash": "1a360a39b286ea",
+   "category": "selfState",
+   "expressible": "no",
+   "missingPrimitive": "designate-a-target primitive",
+   "text": "The mothman fixes their glare at a creature they can see within 30 feet. The target must immediately attempt a Will save against the mothman's portentous gaze. If the creature is already frightened when it attempts this save, on a failure it becomes Stupefied 1 for 24 hours in addition to the frightened effect. After attempting its save, the creature is then temporarily immune for 1 minute."
+  },
+  {
+   "ability": "Focus Gaze",
+   "creatureCount": 1,
+   "creatures": [
+    "Bandersnatch"
+   ],
+   "cost": 1,
+   "descriptionHash": "179fd2808abe20",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "designate-a-target primitive",
+   "text": "The bandersnatch fixes its gaze at a creature it can see within 20 feet. The target must immediately attempt a Will save against the bandersnatch's Confusing Gaze. After attempting the save, the creature is temporarily immune to a bandersnatch's Confusing Gaze until the start of the bandersnatch's next turn."
+  },
+  {
+   "ability": "Focus Gaze",
+   "creatureCount": 1,
+   "creatures": [
+    "Anguished Flame"
+   ],
+   "cost": 1,
+   "descriptionHash": "1ff2e39d3a7ca3",
+   "category": "selfState",
+   "expressible": "no",
+   "missingPrimitive": "designate-a-target primitive",
+   "text": "Requirements The anguished fame's solar fare aura is active Effect The anguished fame fixes their fery eyes on a creature they can see within 30 feet. The target must immediately attempt a Fortitude save against the anguished fame's solar fare. If the creature was already Dazzled by solar fare before attempting its save, a failed save causes it to become Blinded until the end of its next turn."
+  },
+  {
+   "ability": "Focus Gaze",
+   "creatureCount": 1,
+   "creatures": [
+    "Augur"
+   ],
+   "cost": 1,
+   "descriptionHash": "0fcc620732cfb5",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "designate-a-target primitive",
+   "text": "The augur stares at a creature they can see within 30 feet. The target must immediately attempt a Will save against feel the blades. After attempting this save, the creature is then temporarily immune to Focus Gaze until the start of the augur's next turn."
+  },
+  {
+   "ability": "Focus Gaze",
+   "creatureCount": 1,
+   "creatures": [
+    "Eremite"
+   ],
+   "cost": 1,
+   "descriptionHash": "1c4eda0acc4a84",
+   "category": "selfState",
+   "expressible": "no",
+   "missingPrimitive": "self effect outside the closed primitives",
+   "text": "The eremite stares at a creature they can see within 30 feet. The creature must immediately attempt a Will save against paralytic perfection. In addition, if the creature was already Paralyzed, on a failed save, its unnatural longing causes it to become Doomed 1. After attempting this save, the creature is then temporarily immune to Focus Gaze until the start of the eremite's next turn."
+  },
+  {
+   "ability": "Focus Gaze",
+   "creatureCount": 1,
+   "creatures": [
+    "Interlocutor"
+   ],
+   "cost": 1,
+   "descriptionHash": "1bf1eb3571c393",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The interlocutor stares at a creature they can see within 30 feet. The creature must immediately attempt a Will save against glimpse of stolen flesh. In addition, if the creature was already stunned, on a failed save, it feels its internal organs twist and writhe, and is Clumsy 2 for 1 minute. After attempting this save, the creature is then temporarily immune to Focus Gaze until the start of the "
+  },
+  {
+   "ability": "Focus Gaze",
+   "creatureCount": 1,
+   "creatures": [
+    "Ostiarius"
+   ],
+   "cost": 1,
+   "descriptionHash": "02bdd52dab3770",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "designate-a-target primitive",
+   "text": "The ostiarius stares at a creature they can see within 30 feet. The creature must immediately attempt a Will save against whispering wounds. In addition, if the creature was already Sickened and fails its save, the creature is Fascinated by the ostiarius and can't use hostile actions. This fascination lasts for 1 round or until the ostiarius takes any hostile action against the creature or the cre"
+  },
+  {
+   "ability": "Focus Gaze",
+   "creatureCount": 1,
+   "creatures": [
+    "Sacristan"
+   ],
+   "cost": 1,
+   "descriptionHash": "062fd1b89517e3",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The sacristan eerily stares at a creature they can see within 30 feet. The creature must immediately attempt a Will save against staggering servitude. In addition, if the creature was already stunned, on a failed save, its revulsion toward the sacristan's presence causes it to be Stupefied 2 for 1 minute. After attempting this save, the creature is then temporarily immune to Focus Gaze until the s"
+  },
+  {
+   "ability": "Focused Gaze",
+   "creatureCount": 1,
+   "creatures": [
+    "Bythos"
+   ],
+   "cost": 1,
+   "descriptionHash": "19faacdf9be599",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "designate-a-target primitive",
+   "text": "The bythos focuses its gaze on a creature it can see within 30 feet. The target must attempt a save against the bythos's confusing gaze. A bythos can't use this ability against the same creature more than once per turn."
+  },
+  {
+   "ability": "Forge Weapon",
+   "creatureCount": 1,
+   "creatures": [
+    "Levaloch"
+   ],
+   "cost": 1,
+   "descriptionHash": "054139872034e1",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "A levaloch reforges part of their barbed iron substance into a new +1 Striking trident or barbed net. Their previous trident crumbles to rust. When the levaloch is destroyed, any tridents or barbed nets they created crumble to rust."
+  },
+  {
+   "ability": "Furious Fusillade",
+   "creatureCount": 1,
+   "creatures": [
+    "Erinys"
+   ],
+   "cost": 3,
+   "descriptionHash": "1eb09f0c5d8ad1",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "fire/light-source concept (#1078)",
+   "text": "The erinys hovers in place if they are flying and fires one arrow at any number of creatures in a @Template[cone|distance:30]. Each attack is rolled separately. This counts as one attack for the purpose of the erinys's multiple attack penalty."
+  },
+  {
+   "ability": "Gift of Hospitality",
+   "creatureCount": 1,
+   "creatures": [
+    "Faydhaan"
+   ],
+   "cost": 3,
+   "descriptionHash": "0caec9fc9ebbad",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "designate-a-target primitive",
+   "text": "The faydhaan gives another willing creature a magical gift or an agreeable conversation. The creature gains a +2 status bonus to Society and Diplomacy checks. A creature can't have more than one gift at a time, and a faydhaan can't grant more than one gift at a time. The gift ends if the target acts hostile, or if the faydhaan renounces the recipient (a single action). Effect: Gift of Hospitality"
+  },
+  {
+   "ability": "Glide",
+   "creatureCount": 1,
+   "creatures": [
+    "Giant Flying Squirrel"
+   ],
+   "cost": 1,
+   "descriptionHash": "020233361ea332",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The giant flying squirrel glides through the air. It moves up to 40 feet horizontally and descends an equal distance. If it's still in the air and takes an action other than Gliding or ends its turn, it falls."
+  },
+  {
+   "ability": "Go Dark",
+   "creatureCount": 1,
+   "creatures": [
+    "Will-o'-Wisp"
+   ],
+   "cost": 1,
+   "descriptionHash": "0acd9f2b051865",
+   "category": "concealment",
+   "expressible": "yes",
+   "shipped": true,
+   "text": "The will-o'-wisp extinguishes its glow, becoming Invisible. It can end this effect with another use of this action. If it uses its shock attack while invisible, the arc of electricity lets any observer determine its location, making the will-o'-wisp only Hidden to all observers until it moves."
+  },
+  {
+   "ability": "Grab and Go",
+   "creatureCount": 1,
+   "creatures": [
+    "Monkey"
+   ],
+   "cost": 2,
+   "descriptionHash": "123499ae553d49",
+   "category": "senses",
+   "expressible": "no",
+   "missingPrimitive": "senses/communication/light source (#1078)",
+   "text": "The monkey Strides or Climbs up to its Speed. At any point during this movement, it can Interact to take a single unattended item of light Bulk or less that it can see from a square it moves through or is adjacent to. Alternatively, if not in combat, during this movement it can attempt to Steal from an adjacent creature."
+  },
+  {
+   "ability": "Grab Item",
+   "creatureCount": 1,
+   "creatures": [
+    "Phantom Beast"
+   ],
+   "cost": 1,
+   "descriptionHash": "1f803cd51119a0",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The phantom beast attempts to Steal one item of up to 1 Bulk from a creature, even if the creature is in combat, though the object still must not be one that is actively in use. If they succeed, they carry the object along with them telekinetically."
+  },
+  {
+   "ability": "Graft Flesh",
+   "creatureCount": 1,
+   "creatures": [
+    "Eremite"
+   ],
+   "cost": 1,
+   "descriptionHash": "075391305f53ca",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "Requirements The eremite holds a piece of flesh they collected via Evisceration Effect The eremite attaches the stolen flesh to themself. They either regain 100 Hit Points; reduce the value of their Clumsy, Drained, Enfeebled, or Stupefied condition by 3; or reduce the stage of any affliction affecting them by 3."
+  },
+  {
+   "ability": "Ground Manipulation",
+   "creatureCount": 1,
+   "creatures": [
+    "Gibbering Mouther"
+   ],
+   "cost": 2,
+   "descriptionHash": "118bf1f28fdeb7",
+   "category": "zone",
+   "expressible": "yes",
+   "text": "The gibbering mouther causes stone and earth under its body to grow soft and muddy, remaining so for 1 minute after the mouther moves off the location. A gibbering mouther can move through these areas with ease, but other creatures treat them as difficult terrain."
+  },
+  {
+   "ability": "Guiding Angel",
+   "creatureCount": 1,
+   "creatures": [
+    "Balisse"
+   ],
+   "cost": 1,
+   "descriptionHash": "0e718674d7f99a",
+   "category": "concealment",
+   "expressible": "no",
+   "missingPrimitive": "self effect outside the closed primitives",
+   "text": "Requirements The balisse is Invisible Effect The balisse spiritually attaches themself to an adjacent mortal who doesn't have the unholy trait. They merge with the mortal's body and are unable to use any of their spells and abilities other than to interact with the mortal. They can Dismiss the effect to leave the mortal. While merged, the balisse can either communicate using a bodiless voice only "
+  },
+  {
+   "ability": "Harmonize",
+   "creatureCount": 1,
+   "creatures": [
+    "Choral"
+   ],
+   "cost": 1,
+   "descriptionHash": "1bb0c1eecaae0e",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "designate-a-target primitive",
+   "text": "The choral angel lends their harmony to a choral angel ally within their harmonizing aura. The ally can, on their next turn, expend their 3rd-rank Noise Blast to instead cast Calm, Heroism, or 4th-rank noise blast . If the ally is benefiting from 5 or more chorals' Harmonize actions, they can instead choose Divine Decree."
+  },
+  {
+   "ability": "Haul Away",
+   "creatureCount": 1,
+   "creatures": [
+    "Giant Ant"
+   ],
+   "cost": 1,
+   "descriptionHash": "06d3ff2e579ce7",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "Requirements The giant ant has a Large or smaller creature grabbed Effect The giant ant Strides up to its full Speed, carrying the grabbed creature with it. It is Encumbered if the grabbed creature is Medium or larger."
+  },
+  {
+   "ability": "Hold Still",
+   "creatureCount": 1,
+   "creatures": [
+    "Ledalusca"
+   ],
+   "cost": 1,
+   "descriptionHash": "04cc6b574b2631",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "Until the next time they act, the ledaluca appears to be either an ice sculpture (if under the effects of Freeze Shell) or a pool of still water (if not). They have an automatic result of 28 on Deception checks and DCs to pass as what they appear to be."
+  },
+  {
+   "ability": "Icicle",
+   "creatureCount": 1,
+   "creatures": [
+    "Icicle Snake"
+   ],
+   "cost": 1,
+   "descriptionHash": "114e80379d6b08",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "Until the next time it acts, the icicle snake appears to be an unassuming icicle. It has an automatic result of 27 on Deception checks and DCs to pass as an icicle."
+  },
+  {
+   "ability": "Implant",
+   "creatureCount": 1,
+   "creatures": [
+    "Xill"
+   ],
+   "cost": 2,
+   "descriptionHash": "15f92ada664e40",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "Requirements The xill is adjacent to a Unconscious, willing, or Paralyzed creature Effect The xill implants xill eggs in the creature's flesh."
+  },
+  {
+   "ability": "Implant Core",
+   "creatureCount": 1,
+   "creatures": [
+    "Grikkitog"
+   ],
+   "cost": 3,
+   "descriptionHash": "1aaed2c8b5bc05",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The grikkitog implants its core into an adjacent section of earth or stone, melding seamlessly and changing its visual appearance to match the surrounding rock. It's Immobilized but automatically succeeds at its Deception check to Impersonate the stone around it; creatures actively searching for it can still attempt Perception checks against its Deception DC as normal. A grikkitog can release its "
+  },
+  {
+   "ability": "Implant Eggs",
+   "creatureCount": 1,
+   "creatures": [
+    "Giant Wasp"
+   ],
+   "cost": 1,
+   "descriptionHash": "11e1c21e3c21f8",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The giant wasp lays eggs in an adjacent creature that is Paralyzed or Unconscious, exposing it to the wasp larva disease."
+  },
+  {
+   "ability": "Ink Cloud",
+   "creatureCount": 1,
+   "creatures": [
+    "Reef Octopus"
+   ],
+   "cost": 1,
+   "descriptionHash": "166e2c2794a655",
+   "category": "zone",
+   "expressible": "no",
+   "missingPrimitive": "zone effect other than difficult/uneven terrain",
+   "text": "The reef octopus emits a cloud of dark-brown ink in a @Template[emanation|distance:10]. This cloud has no effect outside of water. Creatures inside the cloud are Hidden and can't use their sense of smell. The cloud dissipates after 1 minute. The octopus can't use Ink Cloud again for [[/br 2d6 #Recharge Ink Cloud]]{2d6 rounds}."
+  },
+  {
+   "ability": "Ink Cloud",
+   "creatureCount": 1,
+   "creatures": [
+    "Cecaelia Trapper"
+   ],
+   "cost": 1,
+   "descriptionHash": "13ca744f56b1fa",
+   "category": "zone",
+   "expressible": "no",
+   "missingPrimitive": "zone effect other than difficult/uneven terrain",
+   "text": "The cecaelia emits a cloud of black ink in a @Template[emanation|distance:10]. This ink cloud has no effect outside of water. Creatures inside the cloud are Undetected by creatures using sight or smell, and they can't see or smell while inside the cloud. The cloud dissipates after 1 minute. The cecaelia can't use Ink Cloud again for [[/br 2d6 #Recharge Ink Cloud]]{2d6 rounds}."
+  },
+  {
+   "ability": "Ink Cloud",
+   "creatureCount": 1,
+   "creatures": [
+    "Giant Octopus"
+   ],
+   "cost": 1,
+   "descriptionHash": "1321071f45eec4",
+   "category": "zone",
+   "expressible": "no",
+   "missingPrimitive": "zone effect other than difficult/uneven terrain",
+   "text": "The octopus emits a cloud of black ink in a @Template[emanation|distance:30]. This cloud has no effect outside of water. Creatures inside the cloud are Undetected and can't use their sense of smell. The cloud dissipates after 1 minute. The octopus can't use Ink Cloud again for [[/br 2d6 #rounds]]{2d6 rounds}."
+  },
+  {
+   "ability": "Ink Cloud",
+   "creatureCount": 1,
+   "creatures": [
+    "Kraken"
+   ],
+   "cost": 1,
+   "descriptionHash": "09985d8afdc66d",
+   "category": "zone",
+   "expressible": "no",
+   "missingPrimitive": "zone effect other than difficult/uneven terrain",
+   "text": "The kraken releases a cloud of black, venomous ink in an @Template[emanation|distance:80]. This cloud has no effect outside water. Creatures inside the ink cloud are exposed to kraken ink poison and are Undetected while inside the cloud. The kraken can't use Ink Cloud again for [[/br 2d6 #Recharge Ink Cloud]]{2d6 rounds}, and the cloud dissipates after 1 minute."
+  },
+  {
+   "ability": "Inspiration",
+   "creatureCount": 1,
+   "creatures": [
+    "Hesperid Queen"
+   ],
+   "cost": 3,
+   "descriptionHash": "0e3e065804155d",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "A hesperid queen can inspire a single intelligent creature by giving that creature a token of her favor, typically a lock of her hair. As long as the creature carries her token and remains in good standing with the lampad queen, the creature gains a +1 status bonus to all Crafting checks, Performance checks, and Will saves. If a hesperid queen grants her Inspiration to a bard and they are that bar"
+  },
+  {
+   "ability": "Inspiration",
+   "creatureCount": 1,
+   "creatures": [
+    "Lampad Queen"
+   ],
+   "cost": 3,
+   "descriptionHash": "0c37f82b1ab7f3",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "A lampad queen can inspire a single intelligent creature by giving that creature a token of their favor, typically a lock of their hair. As long as the creature carries the token and remains in good standing with the lampad queen, the creature gains a +1 status bonus to all Crafting checks, Performance checks, and Will saves. If a lampad queen grants their Inspiration to a bard and they're that ba"
+  },
+  {
+   "ability": "Inspiring Display",
+   "creatureCount": 1,
+   "creatures": [
+    "Kobold Cavern Mage"
+   ],
+   "cost": 1,
+   "descriptionHash": "0e12d5bc429e4b",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "Requirements The cavern mage's previous action was to Cast a Spell Effect The cavern mage uses their magical display to inspire another kobold within 30 feet. That kobold gains 4 temporary Hit Points that last until the start of the cavern mage's next turn. Effect: Inspiring Display"
+  },
+  {
+   "ability": "Instant Repair",
+   "creatureCount": 1,
+   "creatures": [
+    "Einherji"
+   ],
+   "cost": 1,
+   "descriptionHash": "1465e08b9fb45f",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The einherji Repairs their shield. They can't use this ability if the shield is completely destroyed."
+  },
+  {
+   "ability": "Interpose",
+   "creatureCount": 1,
+   "creatures": [
+    "Tattoo Guardian"
+   ],
+   "cost": 1,
+   "descriptionHash": "00a8ef83345b41",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "Requirements The tattoo guardian is Bonded with or adjacent to its ward Effect The tattoo guardian interposes itself between the ward and its foes, granting its ward a +2 circumstance bonus to AC until the start of the guardian's next turn. Effect: Interpose"
+  },
+  {
+   "ability": "Jet",
+   "creatureCount": 1,
+   "creatures": [
+    "Blue-Ringed Octopus"
+   ],
+   "cost": 2,
+   "descriptionHash": "09b2a506be1e80",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The blue-ringed octopus moves up to 60 feet in a straight line through the water without triggering reactions."
+  },
+  {
+   "ability": "Jet",
+   "creatureCount": 1,
+   "creatures": [
+    "Giant Squid"
+   ],
+   "cost": 2,
+   "descriptionHash": "149f336d047057",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The giant squid moves up to 200 feet in a straight line through the water without triggering any reactions."
+  },
+  {
+   "ability": "Jet",
+   "creatureCount": 1,
+   "creatures": [
+    "Reef Octopus"
+   ],
+   "cost": 2,
+   "descriptionHash": "14f75b1d8af712",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The reef octopus moves up to 80 feet in a straight line through the water without triggering reactions."
+  },
+  {
+   "ability": "Jet",
+   "creatureCount": 1,
+   "creatures": [
+    "Giant Octopus"
+   ],
+   "cost": 2,
+   "descriptionHash": "1d9951601fcf7f",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The octopus moves up to 200 feet in a straight line through the water without triggering reactions."
+  },
+  {
+   "ability": "Jet",
+   "creatureCount": 1,
+   "creatures": [
+    "Grindylow"
+   ],
+   "cost": 2,
+   "descriptionHash": "0419d0d4198887",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The grindylow moves up to 60 feet in a straight line through the water without triggering reactions."
+  },
+  {
+   "ability": "Jet",
+   "creatureCount": 1,
+   "creatures": [
+    "Kraken"
+   ],
+   "cost": 1,
+   "descriptionHash": "139d858dc0812f",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The kraken moves through the water up to 280 feet in a straight line without triggering reactions."
+  },
+  {
+   "ability": "Liquid Leap",
+   "creatureCount": 1,
+   "creatures": [
+    "Omox"
+   ],
+   "cost": 2,
+   "descriptionHash": "1906ff53ba0493",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "Requirements The omox is in a space of liquid. Effect The omox teleports from its current space to any unoccupied space of liquid within 120 feet."
+  },
+  {
+   "ability": "Manifest",
+   "creatureCount": 1,
+   "creatures": [
+    "Corrupted Relic"
+   ],
+   "cost": 1,
+   "descriptionHash": "0ac4ffcf79312a",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "designate-a-target primitive",
+   "text": "Requirements The relic detects at least one creature using its lifesense. Effect The spirit within the relic manifests in an open space within 10 feet of the amulet. When it does, the relic teleports around its neck. The spirit remains in its manifested state until it no longer senses any living creatures within range of its lifesense."
+  },
+  {
+   "ability": "Manifest Shawl",
+   "creatureCount": 1,
+   "creatures": [
+    "Nereid"
+   ],
+   "cost": 3,
+   "descriptionHash": "0847e9a3957c38",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The nereid divests themself of part of their connection to the First World and imbues this essence into a flowing shawl that enables them to function on land. The nereid can Dismiss this effect as long as they are touching the shawl. As long as the shawl exists, the nereid gains the amphibious trait. A non-nereid who carries the shawl also gains the amphibious trait. If a nereid's shawl is destroy"
+  },
+  {
+   "ability": "Metal Blink",
+   "creatureCount": 1,
+   "creatures": [
+    "Assault Alloy"
+   ],
+   "cost": 1,
+   "descriptionHash": "067fdec9dcae02",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "Requirements The assault alloy is adjacent to metal of at least 1 bulk Effect An assault alloy can liquefy the metals of their body and travel up to their Speed through spaces with contiguous metal, even if it's not uniformly connected (as in a scrap heap or a pile of treasure). This movement doesn't trigger reactions."
+  },
+  {
+   "ability": "Mindwarping Tide",
+   "creatureCount": 1,
+   "creatures": [
+    "Vaspercham"
+   ],
+   "cost": 1,
+   "descriptionHash": "01f301470b7ae5",
+   "category": "zone",
+   "expressible": "no",
+   "missingPrimitive": "zone effect other than difficult/uneven terrain",
+   "text": "The vaspercham releases an effusion of noxious water from its shell. Creatures within a @Template[type:emanation|distance:15] must save against the vaspercham's hallucinatory brine."
+  },
+  {
+   "ability": "Mist Breath",
+   "creatureCount": 1,
+   "creatures": [
+    "Quai Dau To"
+   ],
+   "cost": 1,
+   "descriptionHash": "056765f9bd531a",
+   "category": "zone",
+   "expressible": "no",
+   "missingPrimitive": "zone effect other than difficult/uneven terrain",
+   "text": "Requirements The quai dau to's water sac is full Effect The quai dau to empties their water sac to breathe out mist in a @Template[emanation|distance:10]. All creatures within the mist become Concealed, and all creatures outside the mist become concealed to creatures within it. The mist dissipates after 1 round."
+  },
+  {
+   "ability": "Mobile Morph",
+   "creatureCount": 1,
+   "creatures": [
+    "Mimic"
+   ],
+   "cost": 1,
+   "descriptionHash": "09e3d8021671d1",
+   "category": "transformation",
+   "expressible": "no",
+   "missingPrimitive": "transformation (#1077)",
+   "text": "The mimic transforms part of their body into climbing claws, wings, or paddles. Until the end of their turn, they gain a climb, fly, or swim Speed of 40 feet. This speed is halved if the mimic has a creature swallowed. If they're in the air at the end of their turn, they fall as normal."
+  },
+  {
+   "ability": "Morphic Hands",
+   "creatureCount": 1,
+   "creatures": [
+    "Shield Archon"
+   ],
+   "cost": 1,
+   "descriptionHash": "0fa76c07039061",
+   "category": "transformation",
+   "expressible": "no",
+   "missingPrimitive": "transformation (#1077)",
+   "text": "A shield archon's hands can change into a +1 Holy Striking spear and a Lesser Sturdy Shield or back into hands. Transforming does not restore any HP to the items, and if either the weapon or shield is fully destroyed, the archon loses that hand until it receives a Regenerate spell or similar magic. If a shield archon is slain, its weapon and shield can be taken, but they fade into nothingness afte"
+  },
+  {
+   "ability": "Muddy Field",
+   "creatureCount": 1,
+   "creatures": [
+    "Grodair"
+   ],
+   "cost": 1,
+   "descriptionHash": "1cdfd46ea8b991",
+   "category": "transformation",
+   "expressible": "no",
+   "missingPrimitive": "transformation (#1077)",
+   "text": "The grodair transforms all soil, sand, or similar sediment in a @Template[emanation|distance:10] into mud for 1 round. This mud is difficult terrain for creatures other than grodairs."
+  },
+  {
+   "ability": "Mundane Appearance",
+   "creatureCount": 1,
+   "creatures": [
+    "Scarecrow"
+   ],
+   "cost": 1,
+   "descriptionHash": "10fdc0f6283fac",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "Until it acts, the scarecrow resembles an ordinary scarecrow. It has an automatic result of 32 on Deception checks and DCs to pass as an ordinary scarecrow."
+  },
+  {
+   "ability": "Negate Levitation",
+   "creatureCount": 1,
+   "creatures": [
+    "Skrik Nettle"
+   ],
+   "cost": 1,
+   "descriptionHash": "12b4548960d28b",
+   "category": "senses",
+   "expressible": "no",
+   "missingPrimitive": "senses/communication/light source (#1078)",
+   "text": "The skrik nettle attempts to counteract (with a modifier of +17) a single effect currently levitating a creature it can detect with its motionsense."
+  },
+  {
+   "ability": "Organ of Endless Water",
+   "creatureCount": 1,
+   "creatures": [
+    "Grodair"
+   ],
+   "cost": 1,
+   "descriptionHash": "0309ed3c4f82d1",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The grodair causes water to pour from a magical sac on its spine, either a stream of water at a rate of 1 gallon per round, or a fountain in a 5-foot-long stream at a rate of 5 gallons per round. It can stop the flow of water as a single action."
+  },
+  {
+   "ability": "Orrery",
+   "creatureCount": 1,
+   "creatures": [
+    "Radiant Warden"
+   ],
+   "cost": 1,
+   "descriptionHash": "16d5c9f9d89b68",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "Until it acts, the radiant warden appears to be an orrery (or similar large mechanical contraption, such as a telescope). It has an automatic result of 53 on Deception checks and DCs to convincingly pass as such a machine."
+  },
+  {
+   "ability": "Perfect Camouflage",
+   "creatureCount": 1,
+   "creatures": [
+    "Skull Peeler"
+   ],
+   "cost": 1,
+   "descriptionHash": "10dd692840e166",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "Requirements The skull peeler is in a treetop or standing on a tree limb Effect Until the next time it acts, the skull peeler hangs perfectly still, blending into the treetop surroundings. It has an automatic result of 36 on Stealth checks and DCs to Hide from any creature more than 10 feet away from it."
+  },
+  {
+   "ability": "Play the Pipes",
+   "creatureCount": 1,
+   "creatures": [
+    "Satyr"
+   ],
+   "cost": 3,
+   "descriptionHash": "15c842f560db42",
+   "category": "zone",
+   "expressible": "no",
+   "missingPrimitive": "zone effect other than difficult/uneven terrain",
+   "text": "Requirements The satyr is holding a musical instrument. Effect The satyr plays a melody on his instrument to cast Charm, Fear, Sleep, or Suggestion without expending the spell slot. The spell gains the auditory trait and targets all creatures in a @Template[emanation|distance:60] instead of its usual targets. A creature that succeeds at its Will save against any spell is then temporarily immune fr"
+  },
+  {
+   "ability": "Predatory Grab",
+   "creatureCount": 1,
+   "creatures": [
+    "Jungle Drake"
+   ],
+   "cost": 1,
+   "descriptionHash": "01d909569648ac",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "As Grab, but the jungle drake's Grab doesn't end if they move away. Instead, they carry the Grabbed creature with them. A jungle drake can't Fly while grabbing a creature unless that creature can also Fly. @Localize[PF2E.NPC.Abilities.Glossary.Grab]"
+  },
+  {
+   "ability": "Pruning",
+   "creatureCount": 1,
+   "creatures": [
+    "Hippopotamus Topiary"
+   ],
+   "cost": 1,
+   "descriptionHash": "05f87cbe322f85",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The hippopotamus topiary twists and contorts its shape, shedding branches and leaves as needed to change into a topiary of a Medium or smaller animal. Until the next time it acts, the topiary has an automatic result of 43 for Deception checks and DCs to appear as a mundane topiary."
+  },
+  {
+   "ability": "Pruning",
+   "creatureCount": 1,
+   "creatures": [
+    "Hound Topiary"
+   ],
+   "cost": 1,
+   "descriptionHash": "17bea8da147538",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The hound topiary twists and contorts its shape, shedding branches and leaves as needed to change into a topiary of a Medium or smaller animal. Until the next time it acts, the topiary has an automatic result of 30 for Deception checks and DCs to appear as a mundane topiary."
+  },
+  {
+   "ability": "Pruning",
+   "creatureCount": 1,
+   "creatures": [
+    "Tiger Topiary"
+   ],
+   "cost": 1,
+   "descriptionHash": "12cd9ac528b425",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The tiger topiary twists and contorts its shape, shedding branches and leaves as needed to change into a topiary of a Medium or smaller animal. Until the next time it acts, the topiary has an automatic result of 32 for Deception checks and DCs to appear as a mundane topiary."
+  },
+  {
+   "ability": "Push or Pull 10 feet",
+   "creatureCount": 1,
+   "creatures": [
+    "Tidal Master"
+   ],
+   "cost": 1,
+   "descriptionHash": "04697012b8b59b",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The tidal master can also pull the creature. @Localize[PF2E.NPC.Abilities.Glossary.Push]"
+  },
+  {
+   "ability": "Push or Pull 10 feet",
+   "creatureCount": 1,
+   "creatures": [
+    "Elemental Tsunami"
+   ],
+   "cost": 1,
+   "descriptionHash": "080721cbcac225",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The elemental tsunami can choose whether to push or pull the creature on a successful hit. Push 1 @Localize[PF2E.NPC.Abilities.Glossary.Push] Pull 1 @Localize[PF2E.NPC.Abilities.Glossary.Pull]"
+  },
+  {
+   "ability": "Push or Pull 5 feet",
+   "creatureCount": 1,
+   "creatures": [
+    "Living Waterfall"
+   ],
+   "cost": 1,
+   "descriptionHash": "027c8f1b32497f",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The living waterfall can choose whether to push or pull the creature on a successful hit. Push 1 @Localize[PF2E.NPC.Abilities.Glossary.Push] Pull 1 @Localize[PF2E.NPC.Abilities.Glossary.Pull]"
+  },
+  {
+   "ability": "Quick Escape",
+   "creatureCount": 1,
+   "creatures": [
+    "Trilobite"
+   ],
+   "cost": 2,
+   "descriptionHash": "1cff303a70a140",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The trilobite Swims up to double its Speed and attempts to Hide."
+  },
+  {
+   "ability": "Quicken Pestilence",
+   "creatureCount": 1,
+   "creatures": [
+    "Leukodaemon"
+   ],
+   "cost": 1,
+   "descriptionHash": "0485bae3d10706",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "designate-a-target primitive",
+   "text": "The leukodaemon coaxes a disease into full bloom. They choose a target in their aura of pestilence that's currently affected by a disease. That creature must attempt a Fortitude save against the disease as if the interval for the disease's current stage had passed."
+  },
+  {
+   "ability": "Raise Shields",
+   "creatureCount": 1,
+   "creatures": [
+    "Terra-Cotta Garrison"
+   ],
+   "cost": 1,
+   "descriptionHash": "0282cb7f74f737",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The troop raises steel shields, with the effects of Raise a Shield."
+  },
+  {
+   "ability": "Rapid Erudition",
+   "creatureCount": 1,
+   "creatures": [
+    "Pipefox"
+   ],
+   "cost": 1,
+   "descriptionHash": "0e05617da27095",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "Requirements The pipefox saw a cantrip cast within the last minute; Effect The pipefox can cast the cantrip it saw as an innate arcane spell for 1 minute."
+  },
+  {
+   "ability": "Reap",
+   "creatureCount": 1,
+   "creatures": [
+    "Dullahan"
+   ],
+   "cost": 2,
+   "descriptionHash": "0c6bd50d6e0c8d",
+   "category": "zone",
+   "expressible": "no",
+   "missingPrimitive": "zone effect other than difficult/uneven terrain",
+   "text": "The dullahan removes the head of a dead creature within reach. Each creature within the area of the dullahan's frightful presence must attempt a new save, even if it is temporarily immune."
+  },
+  {
+   "ability": "Rearrange Possessions",
+   "creatureCount": 1,
+   "creatures": [
+    "Haniver"
+   ],
+   "cost": 1,
+   "descriptionHash": "1d19a82b1aaeb4",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "designate-a-target primitive",
+   "text": "1 or 2 The haniver attempts to Steal a small object off a target's person. If they succeed, they also rifle through and rearrange the contents of the target's pockets, pouches, and other containers. The next time the target attempts to draw a weapon or retrieve a worn item, doing so requires 2 Interact actions instead of one. The haniver can Steal an object that's closely guarded using this action"
+  },
+  {
+   "ability": "Recount Epic",
+   "creatureCount": 1,
+   "creatures": [
+    "Raelis"
+   ],
+   "cost": 2,
+   "descriptionHash": "176b88d1c853d9",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "designate-a-target primitive",
+   "text": "The raelis recounts a tale to inspire their allies to heroic feats. For the next minute, all allied creatures who heard the epic gain a +1 circumstance bonus to Acrobatics, Athletics, and Performance checks. Effect: Recount Epic"
+  },
+  {
+   "ability": "Reel In",
+   "creatureCount": 1,
+   "creatures": [
+    "Drakauthix"
+   ],
+   "cost": 1,
+   "descriptionHash": "017b19bb76f14b",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The drakauthix pulls all creatures it has Grabbed 15 feet closer to itself."
+  },
+  {
+   "ability": "Ride Corpse",
+   "creatureCount": 1,
+   "creatures": [
+    "Penanggalan"
+   ],
+   "cost": 3,
+   "descriptionHash": "0eb2b1cbd69b60",
+   "category": "selfState",
+   "expressible": "no",
+   "missingPrimitive": "self effect outside the closed primitives",
+   "text": "The penanggalan inserts their entrails into their humanoid body, allowing them to appear as and move about like a normal human. The body has 10 Hit Points and the same defenses as the penanggalan. When the body is destroyed, the penanggalan is ejected unharmed. The body becomes a corpse, and if it is neither controlled by the penanggalan nor stored in an alchemical vat, it decays as normal."
+  },
+  {
+   "ability": "Rider's Bond",
+   "creatureCount": 1,
+   "creatures": [
+    "Thrasfyr"
+   ],
+   "cost": 1,
+   "descriptionHash": "1b65d95111991f",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "designate-a-target primitive",
+   "text": "The thrasfyr designates one creature as its rider by touching the rider with its claw. The thrasfyr and rider can communicate with each other telepathically at any range on the same plane and are aware of each other's present state, direction from each other, distance from each other, and any conditions affecting either."
+  },
+  {
+   "ability": "Ritual Gate",
+   "creatureCount": 1,
+   "creatures": [
+    "Lurker In Light"
+   ],
+   "cost": 1,
+   "descriptionHash": "07e0058bdc85ce",
+   "category": "senses",
+   "expressible": "no",
+   "missingPrimitive": "senses/communication/light source (#1078)",
+   "text": "Requirements The lurker in light has reduced a living creature to 0 Hit Points on this turn or its previous turn and has a Summon Fey innate spell available Effect The lurker in light casts summon fey with only a verbal component, using the act of slaughter to replace the normal material and somatic components for the spell. If the fey creature summoned has the same alignment as the lurker in ligh"
+  },
+  {
+   "ability": "Root",
+   "creatureCount": 1,
+   "creatures": [
+    "Dezullon"
+   ],
+   "cost": 1,
+   "descriptionHash": "05dcd844c75239",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "Until the next time it acts, the dezullon appears to be a normal pitcher plant. It has an automatic result of 41 (44 in forests or swamps) on Deception checks and DCs to pass as a non-creature plant."
+  },
+  {
+   "ability": "Running Reload",
+   "creatureCount": 1,
+   "creatures": [
+    "Hobgoblin Archer"
+   ],
+   "cost": 1,
+   "descriptionHash": "18905a1bfc7104",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The archer Strides, Steps, or Sneaks, then Interacts to reload."
+  },
+  {
+   "ability": "Sand Spin",
+   "creatureCount": 1,
+   "creatures": [
+    "Desert Giant"
+   ],
+   "cost": 1,
+   "descriptionHash": "013c3dfa23d42e",
+   "category": "zone",
+   "expressible": "no",
+   "missingPrimitive": "zone effect other than difficult/uneven terrain",
+   "text": "Requirements The desert giant is standing in sandy terrain Effect The desert giant spins around and stirs up loose sand in a @Template[type:emanation|distance:10]. Until the beginning of the giant's next turn, creatures in the area are Concealed, and other creatures are concealed to them."
+  },
+  {
+   "ability": "Scimitar Blitz",
+   "creatureCount": 1,
+   "creatures": [
+    "Desert Giant"
+   ],
+   "cost": 2,
+   "descriptionHash": "0375980b926ab2",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The desert giant Strides up to their Speed, Striking once with each of their scimitars at any point during the movement."
+  },
+  {
+   "ability": "Scratch",
+   "creatureCount": 1,
+   "creatures": [
+    "Goblin Dog"
+   ],
+   "cost": 2,
+   "descriptionHash": "08ceff2fe6839d",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The goblin dog vigorously scratches itself, exposing all adjacent creatures to goblin pox."
+  },
+  {
+   "ability": "Screeching Advance",
+   "creatureCount": 1,
+   "creatures": [
+    "Owlbear"
+   ],
+   "cost": 2,
+   "descriptionHash": "1472f2b893c398",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The owlbear makes a Bloodcurdling Screech and Strides twice. All creatures within 80 feet of the owlbear at any point during this movement are subjected to the effects of Bloodcurdling Screech."
+  },
+  {
+   "ability": "Scuttling Shift",
+   "creatureCount": 1,
+   "creatures": [
+    "Thousand Thieves"
+   ],
+   "cost": 2,
+   "descriptionHash": "1219540a35eb75",
+   "category": "transformation",
+   "expressible": "no",
+   "missingPrimitive": "transformation (#1077)",
+   "text": "The thousand thieves reverts to a swarm using Swarm Getaway, Sneaks up to their Speed, coalesces into their normal form, and Hides. This movement doesn't trigger reactions."
+  },
+  {
+   "ability": "Shadow Blend",
+   "creatureCount": 1,
+   "creatures": [
+    "Invidiak"
+   ],
+   "cost": 2,
+   "descriptionHash": "048f5ddb2b620f",
+   "category": "zone",
+   "expressible": "no",
+   "missingPrimitive": "zone effect other than difficult/uneven terrain",
+   "text": "The invidiak Strides up to twice their speed. If the invidiak ends their movement in an area of dim light, they become Hidden as long as they don't move and the lighting in the area they're in doesn't grow brighter than dim light."
+  },
+  {
+   "ability": "Shadowcloak",
+   "creatureCount": 1,
+   "creatures": [
+    "Shadow Giant"
+   ],
+   "cost": 1,
+   "descriptionHash": "014eea470dd03d",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The shadow giant gains the effect of the Blur spell for 1 minute or until it is exposed to direct sunlight, whichever comes first."
+  },
+  {
+   "ability": "Shielded Charge",
+   "creatureCount": 1,
+   "creatures": [
+    "Dwarf Warrior"
+   ],
+   "cost": 2,
+   "descriptionHash": "1108496bdd77ba",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The dwarf warrior Raises a Shield and Strides twice."
+  },
+  {
+   "ability": "Siphon Scroll",
+   "creatureCount": 1,
+   "creatures": [
+    "Raelis"
+   ],
+   "cost": 2,
+   "descriptionHash": "07bf3494407b78",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The raelis Casts a Spell from a scroll within 60 feet that they've read with Word Caller; this scroll must be divine. If this spell has the holy or vitality trait, they Cast it as one spell rank higher. This expends the scroll as normal."
+  },
+  {
+   "ability": "Slither",
+   "creatureCount": 1,
+   "creatures": [
+    "Giant Anaconda"
+   ],
+   "cost": 1,
+   "descriptionHash": "05e83a5b555f37",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The giant anaconda Strides, Climbs, or Swims up to half its Speed, pulling any creatures it has Grabbed with it."
+  },
+  {
+   "ability": "Slither",
+   "creatureCount": 1,
+   "creatures": [
+    "Garadasura"
+   ],
+   "cost": 1,
+   "descriptionHash": "152618942a7eaa",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The garadasura Strides or Swims up to half its Speed, pulling any creatures it has Grabbed with it."
+  },
+  {
+   "ability": "Soul Crush",
+   "creatureCount": 1,
+   "creatures": [
+    "Olethrodaemon"
+   ],
+   "cost": 2,
+   "descriptionHash": "0e057052d8ad64",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "Requirements The olethrodaemon has a soul gem Effect The olethrodaemon crushes the soul gem in one hand and regains the use of Apocalypse Breath or any one of its innate spells."
+  },
+  {
+   "ability": "Soul Crush",
+   "creatureCount": 1,
+   "creatures": [
+    "Thanadaemon"
+   ],
+   "cost": 2,
+   "descriptionHash": "15d0d40716c40f",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "Requirements The thanadaemon has a soul gem Effect The thanadaemon crushes the soul gem in one hand and gains fast healing 15 for 1 minute. Effect: Soul Crush (Healing)"
+  },
+  {
+   "ability": "Spray Pus",
+   "creatureCount": 1,
+   "creatures": [
+    "Nucol"
+   ],
+   "cost": 1,
+   "descriptionHash": "0ffc47a6013666",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The nucol flexes one of its infected wounds, releasing a spray of pus in a @Template[cone|distance:15] or targeting an individual creature within 30 feet. A creature targeted or in the area is exposed to nervous consumption."
+  },
+  {
+   "ability": "Spring Up",
+   "creatureCount": 1,
+   "creatures": [
+    "Vanara Disciple"
+   ],
+   "cost": 2,
+   "descriptionHash": "02a6bdd21d7726",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "Requirements The vanara disciple is Prone Effect The vanara Stands, then can immediately Step twice. The Stand action doesn't trigger reactions."
+  },
+  {
+   "ability": "Statue",
+   "creatureCount": 1,
+   "creatures": [
+    "Aeolaeka"
+   ],
+   "cost": 1,
+   "descriptionHash": "1f51f083b73e43",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "Until the next time they act, the aeolaeka appears to be a statue. They have an automatic result of 45 on Deception checks and DCs to pass as a statue."
+  },
+  {
+   "ability": "Stepping Decoy",
+   "creatureCount": 1,
+   "creatures": [
+    "Betobeto-San"
+   ],
+   "cost": 1,
+   "descriptionHash": "10b345c46095cc",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The betobeto-san Steps. They then create two illusory decoys of sound within 15 feet of them that mimic the sounds of their ominous footsteps. These decoys act independently on the betobeto-san's initiative with 2 actions apiece. They can only Sneak or Stride, and they have a Speed of 35 feet. Use the betobeto-san's Stealth DC (typically 37) against attempts to Seek or disbelieve a decoy. Each dec"
+  },
+  {
+   "ability": "Stone Stride",
+   "creatureCount": 1,
+   "creatures": [
+    "Korred"
+   ],
+   "cost": 2,
+   "descriptionHash": "0d1830657973ef",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The korred steps into a block of stone large enough for them to fit inside and instantly teleports to any other stone within 30 feet that has the same minimum size. Once the korred enters the stone, they instantly know the rough locations of other sufficiently large stones within 30 feet. They can exit from the original stone, if they prefer. They can't carry extradimensional spaces with them when"
+  },
+  {
+   "ability": "Sudden Destruction",
+   "creatureCount": 1,
+   "creatures": [
+    "Tolokand"
+   ],
+   "cost": 1,
+   "descriptionHash": "052513743c564c",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "Requirements The tolokand hasn't cast any of its spontaneous spells this turn Effect The tolokand casts one of its spontaneous spells, using up the spell slot normally. The tolokand can't cast any further spontaneous spells this turn and can't use this ability again for [[/gmr 1d4 #Recharge Sudden Destruction]]{1d4 rounds}."
+  },
+  {
+   "ability": "Sugar Rush",
+   "creatureCount": 1,
+   "creatures": [
+    "Melixie"
+   ],
+   "cost": 1,
+   "descriptionHash": "003d0f367e51d5",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The melixie consumes a large quantity of sugar, honey, nectar, or similar sweets and goes into a frenzied state. The melixie immediately Strides or Flies. For the next [[/gmr 1d4+1 #Duration Sugar Rush]]{1d4+1 rounds}, the melixie is Quickened, and can use the additional action only to Stride or Fly. As soon as the rush ends, the melixie is Fatigued for 1 minute."
+  },
+  {
+   "ability": "Surge of Speed",
+   "creatureCount": 1,
+   "creatures": [
+    "Wolf Skeleton"
+   ],
+   "cost": 2,
+   "descriptionHash": "18784b8ca8ec74",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The wolf skeleton Strides three times, but it's Off-Guard until the start of its next turn."
+  },
+  {
+   "ability": "Swarm Getaway",
+   "creatureCount": 1,
+   "creatures": [
+    "Thousand Thieves"
+   ],
+   "cost": 1,
+   "descriptionHash": "106c61e07b89c5",
+   "category": "concealment",
+   "expressible": "no",
+   "missingPrimitive": "self effect outside the closed primitives",
+   "text": "The thousand thieves collapses into a shapeless swarm of their constituent creatures. They drop all but up to 3 Bulk of held, worn, or carried objects in their possession. In this form, the thousand thieves can't use attack actions and can't cast spells, but they can move through areas small enough for their constituent creatures to fit without having to Squeeze. They can use the same action to co"
+  },
+  {
+   "ability": "Swarm Shape",
+   "creatureCount": 1,
+   "creatures": [
+    "Worm That Walks Cultist"
+   ],
+   "cost": 1,
+   "descriptionHash": "0ae6d9baf21ad6",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The worm that walks collapses into a shapeless swarm of worms. It drops all held, worn, and carried items. While discorporated, the worm that walks can't use attack actions and can't cast spells, but it can move through areas small enough for its individual worms to fit without having to Squeeze. It can use the same action to coalesce back into its normal form."
+  },
+  {
+   "ability": "Swarm Shape",
+   "creatureCount": 1,
+   "creatures": [
+    "Galvo"
+   ],
+   "cost": 1,
+   "descriptionHash": "18d6f88b0badff",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The galvo collapses into a shapeless swarm of eels. It drops all held, worn, and carried items. While discorporated, the galvo can't use attack actions, but it can move through areas small enough for its individual eels to fit without having to Squeeze. It can use Swarm Shape again to coalesce back into its normal form."
+  },
+  {
+   "ability": "Swim Together",
+   "creatureCount": 1,
+   "creatures": [
+    "Sedacthy Speaker"
+   ],
+   "cost": 2,
+   "descriptionHash": "08cb2b3493e331",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "designate-a-target primitive",
+   "text": "Requirements The speaker is adjacent to an animal ally Effect The speaker and the animal both Swim, ending their movement adjacent to one another."
+  },
+  {
+   "ability": "Tackle",
+   "creatureCount": 1,
+   "creatures": [
+    "Gurgist Mauler"
+   ],
+   "cost": 2,
+   "descriptionHash": "12af57b4333de2",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "designate-a-target primitive",
+   "text": "The gurgist Strides twice and then attempts to Grapple a creature. On a success, the target is also knocked Prone."
+  },
+  {
+   "ability": "Tactician of Cocytus",
+   "creatureCount": 1,
+   "creatures": [
+    "Gelugon"
+   ],
+   "cost": 1,
+   "descriptionHash": "0b9335ab5ef614",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "designate-a-target primitive",
+   "text": "An ice devil's logical mind devises genius tactics from its perfect memory. It can telepathically send a tactical repositioning to its allies, allowing all commanded or allied evil creatures in the range of its telepathy to immediately Stride (or Burrow, Climb, Fly, or Swim, if the creature has the corresponding Speed)."
+  },
+  {
+   "ability": "Take Prisoner",
+   "creatureCount": 1,
+   "creatures": [
+    "Vigilia"
+   ],
+   "cost": 1,
+   "descriptionHash": "1a823d4d4cfe71",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The vigilia Interacts to pick up a Medium or smaller Unconscious creature within its reach, then Strides."
+  },
+  {
+   "ability": "Telepathic Ballad",
+   "creatureCount": 1,
+   "creatures": [
+    "Love Siktempora"
+   ],
+   "cost": 1,
+   "descriptionHash": "031e50f4dcf8bd",
+   "category": "zone",
+   "expressible": "no",
+   "missingPrimitive": "zone effect other than difficult/uneven terrain",
+   "text": "The love siktempora casts Courageous Anthem or Rallying Anthem. It increases the area to a @Template[emanation|distance:200] and increases the status bonuses the cantrip provides to +2. Effect: Inspire Courage (Love Siktempora) Effect: Inspire Defense (Love Siktempora)"
+  },
+  {
+   "ability": "Tentacle Transfer",
+   "creatureCount": 1,
+   "creatures": [
+    "Chuul"
+   ],
+   "cost": 1,
+   "descriptionHash": "0859c5b647eec8",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "Requirements The chuul has a creature Grabbed. Effect The chuul transfers the grabbed creature from its claws to its tentacles, or vice versa. A creature is exposed to the chuul's paralytic venom when transferred into the tentacles and at the start of each of the chuul's turns if it remains grabbed by the tentacles."
+  },
+  {
+   "ability": "Throat Grab",
+   "creatureCount": 1,
+   "creatures": [
+    "Crawling Hand"
+   ],
+   "cost": 1,
+   "descriptionHash": "178fa334b09564",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "This ability functions as Grab, but the crawling hand grips the throat of a Medium or smaller creature. A creature Grabbed or Restrained this way has difficulty speaking and must spend an extra action to perform any action that requires speaking, including casting spells. @Localize[PF2E.NPC.Abilities.Glossary.Grab]"
+  },
+  {
+   "ability": "Throw Rock",
+   "creatureCount": 1,
+   "creatures": [
+    "Lerritan"
+   ],
+   "cost": 1,
+   "descriptionHash": "023e7811b66680",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "A lerritan can break stony scales off its body to throw; these scales reform at the end of each round, so the lerritan is never without a supply of rocks to hurl. @Localize[PF2E.NPC.Abilities.Glossary.ThrowRock]"
+  },
+  {
+   "ability": "Tongue Reposition",
+   "creatureCount": 1,
+   "creatures": [
+    "Mobogo"
+   ],
+   "cost": 1,
+   "descriptionHash": "03391fc6630496",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "When a mobogo successfully Repositions a creature Grabbed by their tongue, they increase the distance they can move that creature by 10 feet (a total of 15 feet on a success or 20 feet on a critical success); the creature must remain within the tongue's reach. Alternatively, the mobogo can transfer the grabbed creature to being grabbed by the mobogo's jaws."
+  },
+  {
+   "ability": "Toss Up and Gulp Down",
+   "creatureCount": 1,
+   "creatures": [
+    "Aigamuxa"
+   ],
+   "cost": 1,
+   "descriptionHash": "02dc12eeda4e63",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "designate-a-target primitive",
+   "text": "Requirements A Small or smaller creature is Grabbed or Restrained in the aigamuxa's claw Effect The aigamuxa tosses the creature into the air and distends their jaw to catch it in their mouth. The target is grabbed in the aigamuxa's jaws, and the aigamuxa attempts to Swallow it Whole. If the aigamuxa fails the Athletics check, the target misses the aigamuxa's mouth and falls 30 feet instead of bei"
+  },
+  {
+   "ability": "Touch of Charity",
+   "creatureCount": 1,
+   "creatures": [
+    "Horned Archon"
+   ],
+   "cost": 1,
+   "descriptionHash": "18671304a97ca6",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "designate-a-target primitive",
+   "text": "A horned archon can touch another creature to take on that creature's wounds, transferring up to 30 of the horned archon's HP to the touched creature. The horned archon can't transfer more HP than it currently has."
+  },
+  {
+   "ability": "Touch of Charity",
+   "creatureCount": 1,
+   "creatures": [
+    "Qarna"
+   ],
+   "cost": 1,
+   "descriptionHash": "1a6628c78cae41",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The qarna touches a willing living creature to take on that creature's wounds. The qarna transfers up to 30 of their own HP to the touched creature. (The qarna can't transfer more HP than they currently have.)"
+  },
+  {
+   "ability": "Transmit Memories",
+   "creatureCount": 1,
+   "creatures": [
+    "Rhu-Chalik"
+   ],
+   "cost": 3,
+   "descriptionHash": "166c465f77d7ed",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "designate-a-target primitive",
+   "text": "Requirements The rhu-chalik is adjacent to a creature Paralyzed due to Label Memories Effect The rhu-chalik copies the creature's consciousness and mentally sends this copied consciousness through the void of space to their waiting masters. The target creature is deeply disoriented by this procedure, becoming Stupefied 2 for 1 day afterward."
+  },
+  {
+   "ability": "Tree Meld",
+   "creatureCount": 1,
+   "creatures": [
+    "Dryad Queen"
+   ],
+   "cost": 2,
+   "descriptionHash": "0509f4b2be78cb",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "A One with Plants spell cast by a dryad has an unlimited duration. In addition, if the dryad merges with any tree in her domain, she can choose to instead enter an extradimensional living space within the tree, and can bring up to eight adjacent, willing creatures with her; the spell gains the extradimensional trait. The dryad can still be expelled from this space."
+  },
+  {
+   "ability": "Tree Meld",
+   "creatureCount": 1,
+   "creatures": [
+    "Dryad"
+   ],
+   "cost": 2,
+   "descriptionHash": "17a9eb3bb720a3",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "A One with Plants spell cast by a dryad has an unlimited duration. In addition, if the dryad merges with her bonded tree, she can choose to instead enter an extradimensional living space within the tree, and can bring up to two adjacent, willing creatures with her; the spell gains the extradimensional trait. The dryad can still be expelled from this space."
+  },
+  {
+   "ability": "Undulate",
+   "creatureCount": 1,
+   "creatures": [
+    "Giant Whiptail Centipede"
+   ],
+   "cost": 1,
+   "descriptionHash": "069c8d5c124599",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The giant whiptail centipede Strides or Steps. During this movement, it can pass through spaces as narrow as 5 feet without Squeezing."
+  },
+  {
+   "ability": "Undulate",
+   "creatureCount": 1,
+   "creatures": [
+    "Titan Centipede"
+   ],
+   "cost": 1,
+   "descriptionHash": "16c954f847128c",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The titan centipede Strides up to its Speed or Steps. During this movement, it can pass through spaces as narrow as 10 feet without Squeezing."
+  },
+  {
+   "ability": "Undulate",
+   "creatureCount": 1,
+   "creatures": [
+    "Con Rit"
+   ],
+   "cost": 1,
+   "descriptionHash": "03b7cc1140ac69",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The con rit Swims. During this movement, it can pass through spaces as narrow as 5 feet without Squeezing."
+  },
+  {
+   "ability": "Unnatural Leap",
+   "creatureCount": 1,
+   "creatures": [
+    "Tikbalang"
+   ],
+   "cost": 1,
+   "descriptionHash": "02ddb57fd785b9",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The tikbalang jumps up to their Speed horizontally, or half that vertically."
+  },
+  {
+   "ability": "Vanish into the Wilds",
+   "creatureCount": 1,
+   "creatures": [
+    "Fading Fox"
+   ],
+   "cost": 2,
+   "descriptionHash": "00a1d69261e227",
+   "category": "zone",
+   "expressible": "yes",
+   "text": "Requirements The fading fox is in natural surroundings Effect The fading fox Steps, then Hides, then Sneaks. It can take this Step into natural difficult terrain and can Hide in this way even if it is being Observed."
+  },
+  {
+   "ability": "Venomous Spray",
+   "creatureCount": 1,
+   "creatures": [
+    "Lacridaemon"
+   ],
+   "cost": 2,
+   "descriptionHash": "1b976a0bf1e3a1",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The lacridaemon's begins to weep, spraying its venom-filled tears at all creatures within 30 feet. The creatures are immediately exposed to lacridaemon venom. Other lacridaemons are immune to this venom."
+  },
+  {
+   "ability": "Walk the Ethereal Line",
+   "creatureCount": 1,
+   "creatures": [
+    "Phantom Beast"
+   ],
+   "cost": 2,
+   "descriptionHash": "16376dc6a1a2e3",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The phantom walks the thin line between the Ethereal and Universe in order to exist on both planes simultaneously. They can shift back to solely the Ethereal Plane by using this ability again."
+  },
+  {
+   "ability": "Walk the Ethereal Line",
+   "creatureCount": 1,
+   "creatures": [
+    "Phantom Knight"
+   ],
+   "cost": 2,
+   "descriptionHash": "0d5a7e87abeedb",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The phantom walks the thin line between the Ethereal Plane and the Universe in order to exist on both planes simultaneously. They can shift back to solely the Ethereal Plane by using this ability again."
+  },
+  {
+   "ability": "Word Caller",
+   "creatureCount": 1,
+   "creatures": [
+    "Raelis"
+   ],
+   "cost": 1,
+   "descriptionHash": "08e85c88846a79",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "The raelis senses the presence of words around them within 60 feet, reading up to 100 pages of nonmagical writing or automatically succeeding at a Recall Knowledge to identify 1 magical scroll."
+  },
+  {
+   "ability": "Wrap in Coils",
+   "creatureCount": 1,
+   "creatures": [
+    "Giant Anaconda"
+   ],
+   "cost": 1,
+   "descriptionHash": "1887e6a8b9a57c",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "Requirements A Large or smaller creature is Grabbed or Restrained in the giant anaconda's jaws. Effect The giant anaconda moves the creature into its coils, freeing its jaws to make attacks, then uses Greater Constrict against the creature. The giant anaconda's coils can hold as many creatures as will fit in its space."
+  },
+  {
+   "ability": "Wrap in Coils",
+   "creatureCount": 1,
+   "creatures": [
+    "Python"
+   ],
+   "cost": 1,
+   "descriptionHash": "1f37b649c62c9f",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "designate-a-target primitive",
+   "text": "Requirements A Medium or smaller creature is Grabbed or Restrained in the python's jaws. Effect The python moves the creature into its coils, freeing its jaws to make attacks, then uses Constrict against the creature. The python's coils can hold one creature."
+  },
+  {
+   "ability": "Wrap in Coils",
+   "creatureCount": 1,
+   "creatures": [
+    "Quetz Coatl"
+   ],
+   "cost": 1,
+   "descriptionHash": "0bfe28b8d5db96",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "Requirements The quetz couatl has a Medium or smaller creature Grabbed or Restrained in its jaws Effect The quetz couatl moves the creature into its coils, freeing its fangs to make attacks, then uses Greater Constrict against the creature. The quetz couatl can hold as many creatures in its coils as will fit in its space."
+  },
+  {
+   "ability": "Wrap in Coils",
+   "creatureCount": 1,
+   "creatures": [
+    "Mix Coatl"
+   ],
+   "cost": 1,
+   "descriptionHash": "01ebdfd65b00c1",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "Requirements The mix coatl has a Medium or smaller creature Grabbed or Restrained in their jaws Effect The mix coatl moves the creature into their coils, freeing their jaws to make attacks, and then uses Constrict against the creature. The mix coatl can hold as many creatures in their coils as will fit in their space."
+  },
+  {
+   "ability": "Wrap in Coils",
+   "creatureCount": 1,
+   "creatures": [
+    "Xiuh Coatl"
+   ],
+   "cost": 1,
+   "descriptionHash": "046c1fecb68f92",
+   "category": "other",
+   "expressible": "no",
+   "missingPrimitive": "unclassified prose",
+   "text": "Requirements The xiuh coatl has a Medium or smaller creature Grabbed or Restrained in their jaws Effect The mix coatl moves the creature into their coils, freeing their jaws to make attacks, and then uses Constrict against the creature. The mix coatl can hold as many creatures in their coils as will fit in their space."
+  }
+ ]
+}

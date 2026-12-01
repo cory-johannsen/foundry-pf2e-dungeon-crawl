@@ -1,0 +1,199 @@
+/**
+ * #984: executes a prose-family npcSelf candidate. Lives in its own file so
+ * dungeon-combat.mjs only wires it in; everything that file owns (the action
+ * item lookup, the shared #915 expiry store, createTimedEffectFromRules) is
+ * injected through `deps`.
+ *
+ * The item is re-read and re-matched to its table entry (it may have changed
+ * since the vocabulary was built). Turning on runs the toggle mechanism, then
+ * each step in order; a failing step is logged and reported but later steps
+ * still run, except that a toggle that cannot be flipped, or a zone that
+ * cannot be created, leaves the action unspent. Turning off reverses the
+ * toggle the same way it was turned on and removes the ability's zones.
+ */
+import { matchProseEntry } from "./npc-prose-table.mjs";
+import { toggleProseEntry } from "./npc-prose-toggle.mjs";
+import { createZone, removeZonesOfSource } from "./prose-zones.mjs";
+import { scheduleConditionRemoval } from "./condition-timers.mjs";
+import { activeToggleList, getActiveToggle, isProseToggleOn, setActiveToggleList } from "./npc-prose-abilities.mjs";
+
+const MODULE_ID = "pf2e-dungeon-crawl";
+
+function tokenCenter(combatant, gridSize) {
+  const t = combatant.token;
+  const doc = t?.document ?? t;
+  const w = (doc?.width ?? 1) * gridSize;
+  const h = (doc?.height ?? 1) * gridSize;
+  return { x: (doc?.x ?? 0) + w / 2, y: (doc?.y ?? 0) + h / 2, radiusPx: w / 2 };
+}
+
+async function runStep(step, ctx) {
+  const { combat, combatant, item, entry, deps, report } = ctx;
+  const actor = combatant.actor;
+  switch (step.op) {
+    case "applyCondition": {
+      // A toggle's own untilToggledOff conditions are applied by the toggle
+      // mechanism (native roll option or the manual fallback).
+      if (step.duration === "untilToggledOff") return;
+      if (step.value != null) await actor.increaseCondition(step.slug, { value: step.value });
+      else await actor.increaseCondition(step.slug);
+      if (step.duration === "untilStartOfNextTurn" || step.duration === "untilEndOfNextTurn") {
+        await scheduleConditionRemoval(combat, combatant, step.slug, { until: step.duration === "untilStartOfNextTurn" ? "startOfNextTurn" : "endOfNextTurn", source: item.name }, deps);
+      } else if (typeof step.duration === "number") {
+        await deps.record(combat, {
+          targetId: combatant.id,
+          conditionSlug: step.slug,
+          expiry: { untilRoundTurn: { round: (combat.round ?? 0) + Math.ceil(step.duration / 6), turn: combat.turn ?? 0 } },
+          expiresAtWorldTime: (globalThis.game?.time?.worldTime ?? 0) + step.duration,
+          source: item.name,
+        });
+      }
+      report.applied.push(step.value != null ? `${step.slug} ${step.value}` : step.slug);
+      return;
+    }
+    case "removeCondition":
+      await actor.decreaseCondition(step.slug, { forceRemove: true });
+      report.applied.push(`no longer ${step.slug}`);
+      return;
+    case "applyEffect":
+      await deps.createTimedEffectFromRules(combatant, item, combatant, step.rules, step.duration, { name: `${item.name} (effect)` });
+      report.applied.push(`${item.name} effect`);
+      return;
+    case "createZone": {
+      if (step.center !== "self") throw new Error("a chosen-point zone is not automated");
+      const scene = combat.scene;
+      const grid = scene?.grid ?? {};
+      const center = tokenCenter(combatant, grid.size ?? 100);
+      const { regionId } = await createZone(scene, {
+        name: item.name,
+        shape: step.shape,
+        distanceFeet: step.distanceFeet,
+        center: { x: center.x, y: center.y },
+        tokenRadiusPx: center.radiusPx,
+        gridSize: grid.size ?? 100,
+        gridDistance: grid.distance ?? 5,
+        terrain: step.terrain,
+        durationSeconds: step.duration === "untilToggledOff" ? null : step.duration,
+        followsSource: step.followsSource,
+        sourceTokenId: combatant.token?.id ?? combatant.tokenId ?? null,
+        itemKey: entry.key,
+      });
+      report.regionIds.push(regionId);
+      report.applied.push(`${step.terrain.kind === "uneven" ? "uneven ground" : "terrain"} ${step.distanceFeet} ft zone`);
+      return;
+    }
+    case "note":
+      report.notes.push(step.text);
+      return;
+    default:
+      throw new Error(`unknown op ${step.op}`);
+  }
+}
+
+/** Zones are the one step whose failure leaves the action unspent. */
+const ABORTS_ACTION = new Set(["createZone"]);
+
+export async function executeNpcProseCandidate(combat, combatant, candidate, deps) {
+  const actor = combatant?.actor;
+  const item = deps.actorActionItems(actor).find((i) => i.id === candidate.itemId);
+  if (!item) return { performed: false };
+  const { entry } = matchProseEntry(deps.table, item);
+  if (!entry || entry.key !== candidate.entryKey) return { performed: false };
+  const turnOn = candidate.mode === "on";
+  const frequency = item.system?.frequency;
+  if (turnOn && frequency && !(frequency.value > 0)) return { performed: false };
+  if (entry.toggleVia && turnOn === isProseToggleOn(actor, entry)) return { performed: false };
+
+  const sourceTokenId = combatant.token?.id ?? combatant.tokenId ?? null;
+  const report = { applied: [], failed: [], notes: [], regionIds: [] };
+
+  if (!turnOn) {
+    try {
+      await toggleProseEntry(actor, item, entry, false);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #984: turning ${item.name} off failed:`, err?.message);
+      return { performed: false };
+    }
+    const removed = await removeZonesOfSource(combat.scene, sourceTokenId, entry.key);
+    await setActiveToggleList(actor, activeToggleList(actor).filter((t) => t.stateKey !== entry.key));
+    return await finish({ combat, combatant, item, entry, turnOn, report, removedZones: removed.length, deps });
+  }
+
+  if (entry.toggleVia) {
+    try {
+      await toggleProseEntry(actor, item, entry, true);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #984: turning ${item.name} on failed:`, err?.message);
+      return { performed: false };
+    }
+  }
+  const ctx = { combat, combatant, item, entry, deps, report };
+  for (const step of entry.steps) {
+    try {
+      await runStep(step, ctx);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #984: ${item.name} step ${step.op} failed:`, err?.message);
+      report.failed.push(`${step.op}: ${err?.message ?? err}`);
+      if (ABORTS_ACTION.has(step.op) && !report.applied.length && !entry.toggleVia) return { performed: false };
+    }
+  }
+  if (entry.toggleVia) {
+    await setActiveToggleList(actor, [
+      ...activeToggleList(actor).filter((t) => t.stateKey !== entry.key),
+      { stateKey: entry.key, itemId: item.id, regionIds: report.regionIds },
+    ]);
+  }
+  return await finish({ combat, combatant, item, entry, turnOn, report, deps });
+}
+
+async function finish({ combat, combatant, item, entry, turnOn, report, removedZones = 0, deps }) {
+  try {
+    await item.toMessage?.();
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #984: posting ${item.name}'s usage card failed:`, err?.message);
+  }
+  if (turnOn && item.system?.frequency && item.system.frequency.value > 0) {
+    await item.update({ "system.frequency.value": item.system.frequency.value - 1 });
+  }
+  const gm = [];
+  if (turnOn) for (const l of entry.limitations) gm.push(`${item.name}: not modeled: ${l}`);
+  for (const n of report.notes) gm.push(`${item.name}: ${n}`);
+  for (const f of report.failed) gm.push(`${item.name}: step failed (${f})`);
+  const base = turnOn ? entry.summary : (entry.offSummary ?? `${item.name}: ended`);
+  const text = report.failed.length ? `${base} (partly applied; see GM note)` : base;
+  return {
+    performed: true,
+    text,
+    tone: report.failed.length ? "neutral" : "success",
+    attacks: 0,
+    ...(removedZones ? { removedZones } : {}),
+    ...(gm.length ? { gmNote: gm.join("\n") } : {}),
+  };
+}
+
+/**
+ * Combat-end cleanup: every toggle still on is turned off the way it was
+ * turned on and its record cleared (zones are removed by prose-zones.mjs's
+ * deleteCombat hook). Never throws.
+ */
+export async function endProseToggles(combat, deps) {
+  for (const combatant of Array.from(combat?.combatants ?? [])) {
+    const actor = combatant?.actor;
+    const toggles = activeToggleList(actor);
+    if (!toggles.length) continue;
+    for (const toggle of toggles) {
+      try {
+        const item = deps.actorActionItems(actor).find((i) => i.id === toggle.itemId);
+        const entry = item ? matchProseEntry(deps.table, item).entry : null;
+        if (item && entry && getActiveToggle(actor, entry.key)) await toggleProseEntry(actor, item, entry, false);
+      } catch (err) {
+        console.warn(`${MODULE_ID} | #984: ending toggle ${toggle?.stateKey} failed:`, err?.message);
+      }
+    }
+    try {
+      await setActiveToggleList(actor, []);
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #984: clearing toggle state failed:`, err?.message);
+    }
+  }
+}

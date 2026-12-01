@@ -101,9 +101,11 @@ import {
   clearAntagonizeForCombat,
   handleGrabConditionRemovedForGrabState,
   sweepSummonLifetimes,
+  endProseTogglesAtCombatEnd,
   dismissSummonsOfDefeatedSummoner,
   isSummonRemovalRunning,
 } from "./dungeon-combat.mjs";
+import { registerProseZoneHooks } from "./prose-zones.mjs";
 import { subtractXpOnLevelUp } from "./dungeon-leveling.mjs";
 import { preserveCombatantFlagNamespaces } from "./combatant-flag-guard.mjs";
 import { onPreUpdateCombatantRelay, registerCombatantWriteRelay } from "./combatant-write-relay.mjs";
@@ -866,6 +868,10 @@ Hooks.on("updateCombat", async (combat, changes) => {
 /** #983: a summoner flagged defeated takes its summons with it, same turn. */
 Hooks.on("updateCombatant", (combatant, changes) => dismissSummonsOfDefeatedSummoner(combatant, changes ?? {}));
 
+/** #984: prose-ability zones follow, expire with, and are cleaned up after
+ * their source (prose-zones.mjs; active GM only, handled inside). */
+registerProseZoneHooks(Hooks);
+
 /** #950: an open AI Action Log window follows the viewed combat's agentLog
  * (every client -- the flag replicates), a combat starting/ending, and a
  * scene change (the viewed combat is per scene). */
@@ -939,6 +945,10 @@ Hooks.on("deleteCombat", async (combat) => {
   await clearForceDecorations(combat);
   // #914: agent-created self-effects with an unlimited duration.
   await cleanupAgentSelfEffects(combat);
+  // #984: prose-table toggles (Go Dark, Conjure Storm) still on.
+  await endProseTogglesAtCombatEnd(combat).catch((err) =>
+    console.error("pf2e-dungeon-crawl | #984: ending prose toggles failed:", err.message),
+  );
   // #915: timed NPC-ability conditions that outlive the fight.
   await settleNpcAbilityConditionsAtCombatEnd(combat).catch((err) =>
     console.error("pf2e-dungeon-crawl | #915: npc-ability condition settle failed:", err.message),

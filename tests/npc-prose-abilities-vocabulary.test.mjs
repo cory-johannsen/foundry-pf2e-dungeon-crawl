@@ -1,0 +1,89 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { buildNpcProseVocabulary, isProseToggleOn } from "../scripts/npc-prose-abilities.mjs";
+import { descriptionHash } from "../scripts/npc-prose-table.mjs";
+import { buildNpcSelfVocabulary, buildNpcSelfCandidates } from "../scripts/agent-candidates.mjs";
+
+const HTML = "<p>The wisp extinguishes its glow, becoming invisible.</p>";
+const entry = (over = {}) => ({
+  key: "go-dark|wisp", name: "Go Dark", source: "x", cost: 1, requirements: ["notHasCondition:invisible"],
+  toggleVia: { kind: "rollOption", domain: "all", option: "go-dark" }, steps: [], limitations: [],
+  summary: "Go Dark: become Invisible", offSummary: "Go Dark: end invisibility", reviewer: "r",
+  fixture: { name: "Go Dark", cost: 1, descriptionHash: descriptionHash(HTML) }, ...over,
+});
+const item = (over = {}) => ({ id: "i1", name: "Go Dark", system: { description: { value: HTML }, frequency: null }, ...over });
+
+function setup({ items = [item()], table = [entry()], flags = {}, conditions = [], rollOptions = {}, recharged = true } = {}) {
+  const actor = {
+    type: "npc", getFlag: (_ns, k) => flags[k], rollOptions,
+    hasCondition: (slug) => conditions.includes(slug),
+  };
+  const combatant = { id: "cb1", actor };
+  const deps = {
+    table,
+    actorActionItems: () => items,
+    actionItemSlug: (i) => i.name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+    isAbilityRecharged: vi.fn(() => recharged),
+  };
+  return { combat: {}, combatant, deps, actor };
+}
+
+describe("buildNpcProseVocabulary (#984)", () => {
+  beforeEach(() => vi.spyOn(console, "warn").mockImplementation(() => {}));
+
+  it("offers the 'on' entry for an untoggled ability and the 'off' entry once active", () => {
+    const a = setup();
+    const [on] = buildNpcProseVocabulary(a.combat, a.combatant, 3, a.deps);
+    expect(on).toMatchObject({ type: "npcSelf", family: "prose", itemId: "i1", entryKey: "go-dark|wisp", name: "Go Dark", cost: 1, mode: "on", slug: "go-dark:on", summary: "Go Dark: become Invisible" });
+    const b = setup({ flags: { activeToggles: [{ stateKey: "go-dark|wisp", itemId: "i1", regionIds: [] }] }, conditions: ["invisible"] });
+    const out = buildNpcProseVocabulary(b.combat, b.combatant, 3, b.deps);
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatchObject({ mode: "off", slug: "go-dark:off", summary: "Go Dark: end invisibility" });
+  });
+
+  it("reads the live roll option as 'on' too (a toggle flipped by hand)", () => {
+    const a = setup({ rollOptions: { all: { "go-dark": true } }, conditions: ["invisible"] });
+    expect(isProseToggleOn(a.actor, entry())).toBe(true);
+    expect(buildNpcProseVocabulary(a.combat, a.combatant, 3, a.deps)[0].mode).toBe("off");
+  });
+
+  it("gates by cost vs actions remaining, frequency, recharge, and the entry's own requirements", () => {
+    const base = setup();
+    expect(buildNpcProseVocabulary(base.combat, base.combatant, 0, base.deps)).toEqual([]);
+    const spent = setup({ items: [item({ system: { description: { value: HTML }, frequency: { value: 0, max: 1 } } })] });
+    expect(buildNpcProseVocabulary(spent.combat, spent.combatant, 3, spent.deps)).toEqual([]);
+    const usable = setup({ items: [item({ system: { description: { value: HTML }, frequency: { value: 1, max: 1 } } })] });
+    expect(buildNpcProseVocabulary(usable.combat, usable.combatant, 3, usable.deps)).toHaveLength(1);
+    const cooling = setup({ recharged: false });
+    expect(buildNpcProseVocabulary(cooling.combat, cooling.combatant, 3, cooling.deps)).toEqual([]);
+    const already = setup({ conditions: ["invisible"] });
+    expect(buildNpcProseVocabulary(already.combat, already.combatant, 3, already.deps)).toEqual([]);
+  });
+
+  it("does not offer an ability with no table entry, or on a non-NPC", () => {
+    const a = setup({ items: [item({ name: "Mystery" })] });
+    expect(buildNpcProseVocabulary(a.combat, a.combatant, 3, a.deps)).toEqual([]);
+    const pc = setup();
+    pc.actor.type = "character";
+    expect(buildNpcProseVocabulary(pc.combat, pc.combatant, 3, pc.deps)).toEqual([]);
+  });
+
+  it("does not offer an entry whose fixture hash no longer matches the live item (Review Focus: only that entry)", () => {
+    const sibling = entry({ key: "other|x", name: "Other", fixture: { name: "Other", cost: 1, descriptionHash: descriptionHash("<p>other text</p>") } });
+    const a = setup({
+      table: [entry(), sibling],
+      items: [item({ system: { description: { value: "<p>Reworded entirely.</p>" }, frequency: null } }), item({ id: "i2", name: "Other", system: { description: { value: "<p>other text</p>" }, frequency: null } })],
+    });
+    const out = buildNpcProseVocabulary(a.combat, a.combatant, 3, a.deps);
+    expect(out.map((e) => e.name)).toEqual(["Other"]);
+  });
+
+  it("flows through the shared npcSelf vocabulary and pick validation, keeping mode and entryKey", () => {
+    const a = setup();
+    const entries = buildNpcProseVocabulary(a.combat, a.combatant, 3, a.deps);
+    const vocabulary = buildNpcSelfVocabulary({ npcSelfEntries: entries, turnState: {} });
+    expect(vocabulary[0]).toMatchObject({ family: "prose", mode: "on", entryKey: "go-dark|wisp" });
+    const [candidate] = buildNpcSelfCandidates({ npcSelfVocabulary: vocabulary, picks: [{ type: "npcSelf", slug: "go-dark:on" }] });
+    expect(candidate).toMatchObject({ type: "npcSelf", family: "prose", itemId: "i1", mode: "on", entryKey: "go-dark|wisp" });
+    expect(buildNpcSelfCandidates({ npcSelfVocabulary: vocabulary, picks: [{ type: "npcSelf", slug: "go-dark:off" }] })).toEqual([]);
+  });
+});
