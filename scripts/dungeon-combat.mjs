@@ -4202,6 +4202,63 @@ async function grantedConditionSlugs(rules) {
   return slugs;
 }
 
+const ALLY_BUFF_FAMILIES = new Set(["allyEffectArea", "allyEffectSingle"]);
+
+/** #981: one closed subject filter (npc-self-parse.mjs) against an ally:
+ * `ancestryOrTrait` is a trait slug on the ally actor ("orc", "hryngar");
+ * `levelAtMost` bounds the ally's level by the acting creature's own
+ * ("of equal or lower level") or a number. Unreadable data -> false. */
+function allyMatchesBuffFilter(filter, allyActor, actor) {
+  if (filter?.type === "ancestryOrTrait") {
+    const traits = new Set([...(allyActor?.system?.traits?.value ?? []), ...Array.from(allyActor?.traits ?? [])]);
+    return traits.has(filter.value);
+  }
+  if (filter?.type === "levelAtMost") {
+    const level = Number(allyActor?.system?.details?.level?.value ?? allyActor?.level);
+    const bound = filter.value === "self" ? Number(actor?.system?.details?.level?.value ?? actor?.level) : Number(filter.value);
+    return Number.isFinite(level) && Number.isFinite(bound) && level <= bound;
+  }
+  return false;
+}
+
+/**
+ * #981: the allies an ally-buff ability (allyEffectArea / allyEffectSingle)
+ * would really affect right now -- computed fresh from the live board by
+ * both the vocabulary builder and the executor (an ally can move, fall or
+ * receive the effect from elsewhere in between). Allies are the acting
+ * creature's own side (combatantAllies), standing (defeated, unconscious
+ * and dying ones excluded), within the ability's distance (PF2e RAW
+ * distance) with line of sight, passing every subject filter, and not
+ * already carrying the effect (same origin item or same effect slug). An
+ * area includes the actor itself only when the text says "themself and".
+ * Opponents are never candidates -- and, unlike a damaging area, standing in
+ * the shape costs nothing: this never avoids enemies in the radius.
+ */
+function resolveAllyBuffTargets(combat, combatant, descriptor, item, effectSlug) {
+  const actor = combatant.actor;
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const params = descriptor.params;
+  const isArea = descriptor.family === "allyEffectArea";
+  const reach = isArea ? params.distanceFeet : params.rangeFeet;
+  const pool = combatantAllies(combat, combatant).filter(
+    (c) => c.actor && !actorHasCondition(c.actor, "unconscious") && !actorHasCondition(c.actor, "dying"),
+  );
+  if (isArea && params.includeSelf) pool.unshift(combatant);
+  return pool.filter((c) => {
+    if (c !== combatant) {
+      if (pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt) > reach) return false;
+      if (!hasLineOfSight(combat, combatant.token, c.token)) return false;
+    }
+    if (isArea) {
+      if (!(params.filters ?? []).every((f) => allyMatchesBuffFilter(f, c.actor, actor))) return false;
+    } else if (params.targetFilter !== "creature" && !allyMatchesBuffFilter({ type: "ancestryOrTrait", value: params.targetFilter }, c.actor, actor)) {
+      return false;
+    }
+    return !actorAlreadyHasEffectFrom(c.actor, item, effectSlug);
+  });
+}
+
 /**
  * #934: the NPC self-buff/self-heal entries (npc-self-parse.mjs) `combatant`
  * can use right now -- the Foundry-touching half of the npcSelf vocabulary.
@@ -4239,13 +4296,16 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
       if (!isAbilityRecharged(combat, combatant.id, slug)) continue;
       const traits = item.system?.traits?.value ?? [];
       let effectInfo = { effectSummary: null, durationLabel: null, tier: 2 };
+      let effectSlug = null;
       if (descriptor.params.effectUuid) {
         const effect = await fromUuid(descriptor.params.effectUuid);
         if (!effect) continue;
         const rules = effect.system?.rules ?? [];
         const duration = effect.system?.duration;
         if (isUnsafeSelfEffectForNpc(rules, duration, { stance: traits.includes("stance") })) continue;
-        if (actorAlreadyHasEffectFrom(actor, item, effect.slug)) continue;
+        effectSlug = effect.slug;
+        // #981: an ally buff is gated per ally below, not on the actor itself.
+        if (!ALLY_BUFF_FAMILIES.has(descriptor.family) && actorAlreadyHasEffectFrom(actor, item, effect.slug)) continue;
         if (descriptor.conditions.length) {
           const granted = await grantedConditionSlugs(rules);
           if (descriptor.conditions.some((c) => !granted.has(c))) continue;
@@ -4265,7 +4325,7 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
       const needsOpponents = descriptor.requirements.some((r) => r.type === "enemyWithin");
       const opponentsForCheck = needsOpponents ? opponentsInFeet() : [];
       if (!descriptor.requirements.every((p) => npcSelfRequirementHolds(p, actor, opponentsForCheck))) continue;
-      entries.push({
+      const base = {
         itemId: item.id,
         slug,
         name: item.name,
@@ -4277,8 +4337,25 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
         effectSummary: effectInfo.effectSummary,
         durationLabel: effectInfo.durationLabel,
         frequencyLabel: selfEffectFrequencyLabel(descriptor.frequency),
-        summary: describeNpcSelfAbility(descriptor, { hpFraction, ...effectInfo }),
-      });
+      };
+      if (ALLY_BUFF_FAMILIES.has(descriptor.family)) {
+        // #981: one entry per placement (an emanation is centered on the
+        // actor: one) or per legal single ally; an empty affected set is
+        // simply not offered.
+        const targets = resolveAllyBuffTargets(combat, combatant, descriptor, item, effectSlug);
+        if (!targets.length) continue;
+        const describeFor = (group) =>
+          describeNpcSelfAbility(descriptor, { ...effectInfo, allyNames: group.map((c) => c.name ?? c.actor?.name ?? c.id) });
+        if (descriptor.family === "allyEffectArea") {
+          entries.push({ ...base, targetId: null, affectedIds: targets.map((c) => c.id), summary: describeFor(targets) });
+        } else {
+          for (const target of targets) {
+            entries.push({ ...base, targetId: target.id, affectedIds: [target.id], summary: describeFor([target]) });
+          }
+        }
+        continue;
+      }
+      entries.push({ ...base, summary: describeNpcSelfAbility(descriptor, { hpFraction, ...effectInfo }) });
     } catch (err) {
       console.warn(`#934: skipping unreadable NPC action item ${item?.name ?? item?.id}:`, err.message);
     }

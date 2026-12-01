@@ -145,7 +145,7 @@ git commit -m "docs(#981): amend #934's plan -- allyEffectSingle shape, correctl
 - Modify: `docs/superpowers/plans/2026-10-09-ai-npc-self-buff-heal-abilities.md`
 - Test: that plan's own vocabulary-builder test file
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe('ally-buff vocabulary (#981)', () => {
@@ -173,19 +173,19 @@ describe('ally-buff vocabulary (#981)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run -t "ally-buff vocabulary"`
 Expected: FAIL (not implemented yet)
 
-- [ ] **Step 3: Implement**, reusing the same area-placement helper `readyAreaSpells`/`placements` already use (confirmed real, cited in the spec's own Investigation findings), filtered to allies only and never excluding a placement for also covering an opponent — a genuine, real behavioral difference from that helper's own damaging-area use that this task's own call site must apply explicitly (pass an "allies only, no enemy avoidance" mode rather than reusing the damaging-area call shape unmodified).
+- [x] **Step 3: Implement**, reusing the same area-placement helper `readyAreaSpells`/`placements` already use (confirmed real, cited in the spec's own Investigation findings), filtered to allies only and never excluding a placement for also covering an opponent — a genuine, real behavioral difference from that helper's own damaging-area use that this task's own call site must apply explicitly (pass an "allies only, no enemy avoidance" mode rather than reusing the damaging-area call shape unmodified).
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run -t "ally-buff vocabulary"`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add docs/superpowers/plans/2026-10-09-ai-npc-self-buff-heal-abilities.md

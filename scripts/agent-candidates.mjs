@@ -1488,11 +1488,15 @@ export function buildNpcSelfVocabulary({ npcSelfEntries = [], turnState = null }
       rank: entry.family === 'selfHeal' ? (entry.hpFraction ?? 1) : 1 + (entry.tier ?? 2),
       entry: {
         type: 'npcSelf', family: entry.family, itemId: entry.itemId, slug: entry.slug, name: entry.name,
-        cost: entry.cost, targetId: null, traits: entry.traits ?? [], summary: entry.summary,
+        cost: entry.cost, targetId: entry.targetId ?? null, traits: entry.traits ?? [], summary: entry.summary,
+        // #981: an ally buff names who it would affect; one entry per
+        // single-ally target (targetId), one per area (targetId null).
+        ...(entry.affectedIds ? { affectedIds: entry.affectedIds } : {}),
         ...(entry.frequencyLabel ? { frequencyLabel: entry.frequencyLabel } : {}),
       },
+      affected: entry.affectedIds?.length ?? 0,
     }))
-    .sort((a, b) => a.rank - b.rank || a.index - b.index)
+    .sort((a, b) => a.rank - b.rank || b.affected - a.affected || a.index - b.index)
     .slice(0, NPC_SELF_VOCABULARY_CAP)
     .map((r) => r.entry);
 }
@@ -1500,8 +1504,9 @@ export function buildNpcSelfVocabulary({ npcSelfEntries = [], turnState = null }
 /**
  * #934: validates the combined once-per-turn picks against
  * `npcSelfVocabulary`, ignoring any pick whose `type` isn't 'npcSelf'. A
- * pick names a slug (targetId null -- a self-only ability); an `itemId` the
- * model volunteers must agree. One candidate per matching item.
+ * pick names a slug (targetId null -- a self-only ability or an ally area
+ * buff; #981: the ally's id for a single-ally buff); an `itemId` the model
+ * volunteers must agree. One candidate per matching item and target.
  */
 export function buildNpcSelfCandidates({ npcSelfVocabulary = [], picks = null }) {
   if (!picks) return [];
@@ -1509,15 +1514,18 @@ export function buildNpcSelfCandidates({ npcSelfVocabulary = [], picks = null })
   const seen = new Set();
   for (const pick of picks) {
     if (!pick || typeof pick !== 'object' || pick.type !== 'npcSelf') continue;
-    for (const match of npcSelfVocabulary.filter((v) => v.slug === pick.slug)) {
+    // #981: a self entry (targetId null) takes any pick of its slug; a
+    // single-ally buff only the pick naming that ally.
+    for (const match of npcSelfVocabulary.filter((v) => v.slug === pick.slug && (v.targetId == null || v.targetId === pick.targetId))) {
       if (pick.itemId !== undefined && pick.itemId !== match.itemId) continue;
-      const id = `npcSelf:${match.itemId}`;
+      const id = `npcSelf:${match.itemId}${match.targetId ? `:${match.targetId}` : ''}`;
       if (seen.has(id)) continue;
       seen.add(id);
       const label = `${match.name}: ${match.summary}`;
       candidates.push({
         id, type: 'npcSelf', family: match.family, itemId: match.itemId, slug: match.slug, name: match.name,
-        targetId: null, cost: match.cost, traits: match.traits ?? [],
+        targetId: match.targetId ?? null, cost: match.cost, traits: match.traits ?? [],
+        ...(match.affectedIds ? { affectedIds: match.affectedIds } : {}),
         summary: pick.rationale ? `${label} — ${pick.rationale}` : label,
       });
     }

@@ -551,7 +551,15 @@ function parseUnsafe(item) {
  * -- it never reads the ability's prose. Effect families get the linked
  * effect's own #914 summary when the caller has one; a heal states its
  * formula and the creature's current HP percentage. */
-export function describeNpcSelfAbility(descriptor, { hpFraction = null, effectSummary = null, durationLabel = null } = {}) {
+export function describeNpcSelfAbility(descriptor, { hpFraction = null, effectSummary = null, durationLabel = null, allyNames = [] } = {}) {
+  if (descriptor.family === "allyEffectArea" || descriptor.family === "allyEffectSingle") {
+    // #981: names the allies it would affect right now.
+    const what = effectSummary ?? "effect";
+    const tail = durationLabel ? `${what}; lasts ${durationLabel}` : what;
+    if (descriptor.family === "allyEffectSingle") return `buffs ${allyNames[0] ?? "a willing ally"}: ${tail}`;
+    const count = allyNames.length;
+    return `buffs ${count} ${count === 1 ? "ally" : "allies"} within ${descriptor.params.distanceFeet} ft (${allyNames.join(", ")}): ${tail}`;
+  }
   if (descriptor.family === "selfHeal") {
     const frac = hpFraction != null ? ` (now at ${Math.round(hpFraction * 100)}% HP)` : "";
     return `heals itself ${descriptor.params.formula} HP${frac}`;
