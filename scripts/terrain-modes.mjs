@@ -1,0 +1,101 @@
+/**
+ * #973: the closed per-mode passability/cost table -- pure, reads only the
+ * plain `{kinds, difficulty, zones}` shape terrainAt produces. A cost is a
+ * number of movement units (1 normally, more for difficult terrain) or
+ * `Infinity` when the mode cannot enter the cell.
+ */
+
+/** Per mode: the kinds that bar entry, and whether generic difficult terrain
+ * (PF2e environmentFeature / native modifyMovementCost / rubble / uneven)
+ * costs extra. `swim` is special-cased: only water is enterable. */
+export const MODE_RULES = Object.freeze({
+  land: { blockedBy: ["water", "lava", "chasm", "climbable"], difficult: true },
+  climb: { blockedBy: ["water", "lava", "chasm"], difficult: true, enterableIf: "climbable" },
+  fly: { blockedBy: ["ceiling"], difficult: false },
+  swim: { blockedBy: [], difficult: false, onlyIn: "water" },
+  burrow: { blockedBy: ["stone"], difficult: false },
+});
+
+const TERRAIN_FEATURES_ON_GROUND = new Set(["land", "climb"]);
+
+/** The real pf2e shape is `system.movement.terrain.difficult.ignored` /
+ * `.greater.ignored`: arrays of `{environment, feature}` where
+ * `all`/`all` means "ignores every difficult terrain". A bare `true` is
+ * accepted too. */
+function ignoresAll(ignored) {
+  if (ignored === true) return true;
+  return Array.isArray(ignored) && ignored.some((e) => e?.environment === "all" && e?.feature === "all");
+}
+
+function actorIgnores(actor, severity) {
+  const terrain = actor?.system?.movement?.terrain;
+  const normal = ignoresAll(terrain?.difficult?.ignored);
+  const greater = ignoresAll(terrain?.greater?.ignored);
+  return { normal, greater, severity };
+}
+
+/** Extra movement units a difficulty level costs this actor (PF2e: greater
+ * difficult terrain costs 2 extra; an actor that ignores difficult terrain
+ * but not greater treats greater as plain difficult). */
+function difficultExtra(actor, level) {
+  if (!(level > 0)) return 0;
+  const { normal, greater } = actorIgnores(actor);
+  if (level >= 2) {
+    if (greater) return 0;
+    return normal ? 1 : 2;
+  }
+  return normal || greater ? 0 : 1;
+}
+
+/**
+ * `(cell) => cost` for a mover in `mode` at `elevation`. `terrainContext` is
+ * makeTerrainContext's result (never null here -- callers pass nothing in a
+ * terrain-free scene). `options.tokenId` identifies the mover so a zone can
+ * exclude its own source; `options.footprint` ({gw, gh}) makes a large
+ * mover pay the worst cost under any square it occupies. A terrain read
+ * that throws yields plain floor (cost 1).
+ */
+export function buildCellCost(terrainContext, mode, actor, elevation, { tokenId = actor?.tokenId ?? null, footprint = { gw: 1, gh: 1 } } = {}) {
+  const rules = MODE_RULES[mode] ?? MODE_RULES.land;
+  const costOfCell = (cell) => {
+    let terrain;
+    try {
+      terrain = terrainContext.at(cell, elevation, mode);
+    } catch {
+      return 1;
+    }
+    const kinds = new Set();
+    let scopedExtra = 0;
+    let uneven = false;
+    for (const zone of terrain.zones ?? [...terrain.kinds].map((kind) => ({ kind }))) {
+      if (zone.excludeSourceTokenId && zone.excludeSourceTokenId === tokenId) continue;
+      if (zone.appliesToModes) {
+        // A mode-scoped zone is a pure cost zone for exactly the listed modes
+        // (a flyer pays for Conjure Storm although it ignores plain rubble).
+        if (zone.appliesToModes.includes(mode)) scopedExtra = Math.max(scopedExtra, difficultExtra(actor, 1));
+        continue;
+      }
+      if (zone.kind === "uneven") uneven = true;
+      kinds.add(zone.kind);
+    }
+    if (rules.blockedBy.some((k) => kinds.has(k)) && !(rules.enterableIf && kinds.has(rules.enterableIf))) return Infinity;
+    if (rules.onlyIn && !kinds.has(rules.onlyIn)) return Infinity;
+    let extra = scopedExtra;
+    if (rules.difficult) {
+      let level = terrain.difficulty ?? 0;
+      if (kinds.has("rubble") || (uneven && TERRAIN_FEATURES_ON_GROUND.has(mode))) level = Math.max(level, 1);
+      extra = Math.max(extra, difficultExtra(actor, level));
+    }
+    return 1 + extra;
+  };
+  return (cell) => {
+    if (footprint.gw === 1 && footprint.gh === 1) return costOfCell(cell);
+    let worst = 1;
+    for (let fx = 0; fx < footprint.gw; fx += 1) {
+      for (let fy = 0; fy < footprint.gh; fy += 1) {
+        worst = Math.max(worst, costOfCell({ gx: cell.gx + fx, gy: cell.gy + fy }));
+      }
+    }
+    return worst;
+  };
+}

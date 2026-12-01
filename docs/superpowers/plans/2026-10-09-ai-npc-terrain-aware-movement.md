@@ -239,7 +239,7 @@ git commit -m "docs(#973): amend #932's plan -- optional cellCost in posturePath
 - Consumes: `terrainAt`/`makeTerrainContext` (Task 1).
 - Produces: `MODE_RULES` (table), `buildCellCost(terrainContext, mode, actor, elevation)` → `(cell) => number`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/terrain-modes.test.mjs
@@ -294,12 +294,12 @@ describe('buildCellCost (#973)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/terrain-modes.test.mjs`
 Expected: FAIL with "Cannot find module"
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```js
 // scripts/terrain-modes.mjs
@@ -344,12 +344,12 @@ export function buildCellCost(terrainContext, mode, actor, elevation) {
 }
 ```
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/terrain-modes.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/terrain-modes.mjs tests/terrain-modes.test.mjs
