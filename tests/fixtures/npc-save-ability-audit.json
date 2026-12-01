@@ -2019,7 +2019,7 @@
       "ability": "Drown",
       "mode": "auto",
       "family": "blocks",
-      "summary": "fortitude DC 26, single target within 30 ft; success: sickened 1; failure: only action: fortitude save, holding breath; critical failure: unconscious, suffocating, escape: fortitude save",
+      "summary": "fortitude DC 26, single target within 30 ft (non-aquatic, non-amphibious only); success: sickened 1; failure: only action: fortitude save, holding breath; critical failure: unconscious, suffocating, escape: fortitude save",
       "reasons": [],
       "effectKinds": [
         "breath",
