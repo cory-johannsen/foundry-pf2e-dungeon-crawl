@@ -1,0 +1,2783 @@
+{
+ "source": "pf2e system compendia (feats, actions): action/free-action feats in the \"caster\" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#998/#999)",
+ "group": "caster",
+ "counts": {
+  "partial": 14,
+  "unsupported": 61,
+  "noMechanicalOutcome": 16,
+  "spellshape": 57
+ },
+ "entries": [
+  {
+   "name": "Blaze of Revelation",
+   "slug": "blaze-of-revelation",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "free",
+   "actions": null,
+   "traits": [
+    "oracle"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You are @UUID[Compendium.pf2e.conditionitems.Item.zXZjC8HLaRoLR17U]{Cursebound 4}.</p><hr /><p>Your mind and body can, for a short time and with great peril, surpass the final limits of your curse. For 1 minute, you shed torrential flames, become surrounded by spirits, or otherwise overflow with divine power in a way that suits your mystery. On each of your turns during that time, you can cast one revelation spell without spending Focus Points.</p>\n<p>At the end of the minute, the durations of any revelation spells you cast during that time end, and you must attempt a @Check[fortitude|dc:40] save.</p><hr /><p><strong>Critical Success</strong> You aren't otherwise affected.</p>\n<p><strong>Success</strong> You are @UUID[Compendium.pf2e.conditionitems.Item.4D2KBtexWXa6oUMR]{Drained 2} and can't reduce or remove this condition until your next preparations.</p>\n<p><strong>Failure</strong> You are @UUID[Compendium.pf2e.conditionitems.Item.4D2KBtexWXa6oUMR]{Drained 4} and can't reduce or remove this condition until your next preparations.</p>\n<p><strong>Critical Failure</strong> You die.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Bleed Out",
+   "slug": "bleed-out",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "attack",
+    "sorcerer"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> Your most recent action was to cast a non-cantrip spell that granted you a blood magic effect.</p><hr /><p>You channel the residual energy from the last spell you cast into a ranged bloodletting. Make a ranged spell attack roll against the AC of a target within 60 feet. This attack deals persistent bleed damage equal to the rank of the spell you just cast.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Brutal Crush",
+   "slug": "brutal-crush",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "barbarian",
+    "druid",
+    "mental"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> Your last action dealt bludgeoning damage using an unarmed Strike granted by a morph or polymorph effect.</p>\n<hr />\n<p>You've learned how to cloud your foes' minds with the brutal impact of your repeated attacks. Make an unarmed Strike against the same target. If the Strike hits and deals bludgeoning damage, the target is @UUID[Compendium.pf2e.conditionitems.Item.e1XGnhKNSQIm5IXg]{Stupefied 2} for 1 round (@UUID[Compendium.pf2e.conditionitems.Item.e1XGnhKNSQIm5IXg]{Stupefied 3} on a critical hit).</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Electrify Armor",
+   "slug": "electrify-armor",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "inventor",
+    "manipulate"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You are wearing your armor innovation.</p><hr /><p>You electrify your armor to punish foes who dare to attack you. For 1 round, any creature that touches you, or that hits you with a melee unarmed attack or a non-reach melee weapon attack, takes @Damage[1d4[electricity]|overrideTraits] damage. The effect ends if you cease wearing your armor innovation.</p>\n<p>If you have the revolutionary innovation class feature, the damage increases to 2d4.</p>\n<p><strong>Unstable Function</strong> You create an unstable chain reaction, sending countless sparks dancing across your armor. Add the unstable trait to Electrify Armor. The effects last for 1 minute instead of 1 round, and the damage dice increase from d4s to d12s.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Explosive Maneuver",
+   "slug": "explosive-maneuver",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "inventor"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> Your last action was a successful Strike against a foe using your weapon innovation.</p><hr /><p>Thanks to a hidden experimental feature you built into your weapon, your weapon explosively deploys levers, tangling hooks, or similar mechanisms to provide significant assistance when you perform a combat maneuver. When you use Explosive Maneuver, choose Grapple, Shove, or Trip. Your weapon innovation must have a weapon trait that matches the action you chose (for instance, to choose Grapple, your weapon must have the grapple trait). You take the chosen action against the same foe as your previous successful Strike, using the same multiple attack penalty as your previous successful Strike. You still increase your multiple attack penalty after the Grapple, Shove, or Trip, as normal.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Oil Fire",
+   "slug": "oil-fire",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "fire",
+    "inventor",
+    "manipulate",
+    "unstable"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You have a foe @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed}.</p><hr /><p>Your armor includes flame-resistant gauntlets with oil-filled finger joints. These joints can split apart, dousing your opponent in flammable oil and then igniting it. The opponent must attempt a @Check[reflex|against:inventor] save against your class DC.</p><hr /><p><strong>Critical Success</strong> The grab ends.</p>\n<p><strong>Success</strong> The grab ends, and the target takes @Damage[1[persistent,fire]] damage.</p>\n<p><strong>Failure</strong> The target takes @Damage[(floor(@actor.level/2))[persistent,fire]] damage equal to half your level.</p>\n<p><strong>Critical Failure</strong> The target takes @Damage[(@actor.level)[persistent,fire]] damage equal to your level.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Overdrive Ally",
+   "slug": "overdrive-ally",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "inventor",
+    "manipulate"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You are currently in overdrive.</p>\n<hr />\n<p>You quickly fling some of your powered-up mechanisms to an ally, sharing your benefits with them briefly. Choose an ally within 30 feet. Until the end of their next turn, that ally's Strikes deal additional damage equal to half your Intelligence modifier, or your full Intelligence modifier if you were in critical overdrive. The ally doesn't gain the increased damage from expert, master, or legendary overdrive.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.a4C89wVlcwV6Uxx4]{Effect: Overdrive Ally}</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Pesh Skin",
+   "slug": "pesh-skin",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "druid",
+    "morph"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You are transformed into a plant by a polymorph spell.</p><hr /><p>Your plant form sprouts hundreds of spines, and your blood causes mild hallucinations in creatures exposed to it. Each time a creature touches you, hits you with an unarmed attack, or hits you with a melee weapon attack while adjacent to you, that creature takes @Damage[1d6[piercing]] damage. Increase the damage to @Damage[2d6[piercing]] if the polymorph spell is 8th rank or higher, or to @Damage[3d6[piercing]] if it's 10th rank.</p>\n<p>When an adjacent creature damages you with piercing or slashing damage, it must succeed at a @Check[fortitude|against:class|options:inflicts:stupefied] against your class DC or become @UUID[Compendium.pf2e.conditionitems.Item.e1XGnhKNSQIm5IXg]{Stupefied 1} (or @UUID[Compendium.pf2e.conditionitems.Item.e1XGnhKNSQIm5IXg]{Stupefied 2} on a critical failure) until the end of its next turn.</p>\n<p>These benefits last until you're no longer polymorphed into a plant.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Purifying Breeze",
+   "slug": "purifying-breeze",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "cleric",
+    "oracle",
+    "sorcerer"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> Your most recent action was to cast a non-cantrip spell with the healing trait.</p>\n<hr />\n<p>You transfer the divine essence of your magic to the air around you, cleansing it of toxins. Attempt a counteract check against each airborne disease or poison effect in a @Template[emanation|distance:15]{15-foot radius} around you. Regardless of your success or failure, until the beginning of your next turn, all creatures in the purified area gain a +1 status bonus to Fortitude saving throws.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.7MQLLkQACZt8cspt]{Effect: Purifying Breeze}</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Rip and Tear",
+   "slug": "rip-and-tear",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "barbarian",
+    "druid"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> Your last action dealt piercing or slashing damage using an unarmed Strike granted by a morph or polymorph effect.</p><hr /><p>You've learned to debilitate your enemies in the same way a hunter tears at their prey. Make an unarmed Strike against the same target. If the Strike hits and deals piercing or slashing damage, the target takes an additional 1d6 persistent bleed damage. If you're at least 12th level, increase this to 2d6 persistent bleed damage.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Tap into Blood",
+   "slug": "tap-into-blood",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "concentrate",
+    "sorcerer"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You are benefiting from a blood magic effect</p><hr /><p>The power in your blood allows you to perform minor feats of magic. You can perform one of the following actions depending on the tradition of your bloodline.</p><ul><li><strong>Arcane</strong> Your mind temporarily opens to the secrets of the world. Attempt to Recall Knowledge; you can use Arcana instead of the skill normally needed for that subject. If you critically fail at this check, you get a failure instead.</li><li><strong>Divine</strong> Whatever divine provenance is in your lineage guides you to instinctively move yourself or others out of harm's way. You Step, or you @UUID[Compendium.pf2e.actionspf2e.Item.lOE4yjUnETTdaf2T]{Reposition} a target within your reach using Religion for the check.</li><li><strong>Occult</strong> Strange mists or swirling colors hide your movement. You Step up to 10 feet.</li><li><strong>Primal</strong> The immense power of nature echoes in your voice. You can attempt a Nature check to [[/act demoralize skill=nature]]{Demoralize} a target.</li></ul>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Violent Unleash",
+   "slug": "violent-unleash",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "mindshift",
+    "occult",
+    "psychic"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirement</strong> Your previous action was to @UUID[Compendium.pf2e.actionspf2e.Item.7GeguyqyD1TjoC4r]{Unleash your Psyche}.</p><hr /><p>The force of your mind unleashing itself wracks your enemies with a violent shockwave that batters your enemies. You deal @Damage[ceil(@actor.level/2)d6[force]|options:area-damage] damage to all creatures in a @Template[emanation|distance:20], with a @Check[reflex|against:occult|basic|options:area-effect] save.</p>\n<p>At 5th level and every 2 levels thereafter, the damage increases by 1d6.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Conduit of Void and Vitality",
+   "slug": "conduit-of-void-and-vitality",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "cursebound",
+    "divine",
+    "oracle"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You have @UUID[Compendium.pf2e.spells-srd.Item.rfZpqmj0AIIdkVIs]{Heal} or @UUID[Compendium.pf2e.spells-srd.Item.wdA52JJnsuQWeyqz]{Harm} as a signature spell and an available spell slot to cast it with.</p><hr /><p>You use the unstable energy of your curse to manipulate the most basic of divine magic. You cast a 3-action <em>heal</em> or <em>harm</em> spell, expending the slot as normal. If the spell restores Hit Points to one or more creatures, then one creature healed by this spell regains a number of additional Hit Points equal to 1d8 × your @UUID[Compendium.pf2e.conditionitems.Item.zXZjC8HLaRoLR17U]{Cursebound} value; if the spell damages one or more creatures, then one creature harmed by this spell takes additional damage equal to 1d8 × your cursebound value.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Duo Dragon Kick",
+   "slug": "duo-dragon-kick",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "inventor"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> Your construct innovation is adjacent to you.</p><hr /><p>You've practiced an impressive spin technique with your construct, automatically attacking in tandem as you launch each other through the air. You Command your construct companion to fight alongside you, after which you both @UUID[Compendium.pf2e.actionspf2e.Item.d5I6018Mci2SWokk]{Leap} in the same direction, making an unarmed Strike at the start or end of the Leap; this uses your companion's actions for the turn. If the Strikes both hit the same creature, combine their damage for the purposes of resistances and weaknesses.</p>\n<p><strong>Unstable Function</strong> You spin farther and higher, though the extreme movement risks discombobulating your innovation. Add the unstable trait to Duo Dragon Kick. Increase the distance of your Leaps by 10 feet if horizontal or 5 feet if vertical.</p>",
+   "outcome": "partial",
+   "reason": "requirement outside the closed set"
+  },
+  {
+   "name": "Clockwork Celerity",
+   "slug": "clockwork-celerity",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "free",
+   "actions": null,
+   "traits": [
+    "inventor",
+    "manipulate",
+    "unstable"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Trigger</strong> Your turn begins.</p><hr /><p>You can use unstable clockwork devices in your innovation to push your invention to act more quickly. You are @UUID[Compendium.pf2e.conditionitems.Item.nlCjDvLMf2EkV2dl]{Quickened} for this turn. How you can use the extra action depends on your innovation.</p><ul><li><strong>Armor</strong> You can use the extra action to Step, Stride, or use another movement action granted by your innovation (such as Swim if you have the Diving Armor feat).</li><li><strong>Construct</strong> You can use the extra action to Command your construct innovation (or to provide 1 of the actions if you spend 2 actions to Command your construct).</li><li><strong>Weapon</strong> You can use the extra action to Strike with your innovation or Reload your innovation.</li></ul>",
+   "outcome": "unsupported",
+   "reason": "has a trigger"
+  },
+  {
+   "name": "Cranial Detonation",
+   "slug": "cranial-detonation",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "free",
+   "actions": null,
+   "traits": [
+    "death",
+    "mindshift",
+    "psyche",
+    "psychic"
+   ],
+   "frequency": {
+    "max": 1,
+    "per": "round",
+    "value": 1
+   },
+   "selfEffect": null,
+   "description": "<p><strong>Frequency</strong> once per round</p>\n<p><strong>Trigger</strong> You successfully reduce one or more non-mindless enemies to 0 Hit Points with a spell.</p><hr /><p>As your overwhelming psyche fells a creature, you use its flickering consciousness to detonate psychic energy from the creature's head. Each enemy you reduced to 0 Hit Points dies and its head explodes. Each exploding head generates a shock wave in a @Template[emanation|distance:15] around that enemy. Each creature in any of the emanations takes @Damage[10d6[bludgeoning]|options:area-damage] damage with a @Check[reflex|against:occult|basic|options:area-effect]. If this damage reduces an enemy to 0 Hit Points, its head also explodes, potentially damaging more creatures and potentially causing more detonations. A given creature can take damage only once from a single use of Cranial Detonation.</p>",
+   "outcome": "unsupported",
+   "reason": "has a trigger"
+  },
+  {
+   "name": "Dark Persona's Presence",
+   "slug": "dark-personas-presence",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "free",
+   "actions": null,
+   "traits": [
+    "aura",
+    "emotion",
+    "fear",
+    "mental",
+    "psychic"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Trigger</strong> You @UUID[Compendium.pf2e.actionspf2e.Item.7GeguyqyD1TjoC4r]{Unleash your Psyche}.</p><hr /><p>When you Unleash your Psyche, all your rage and pain-the portion of your psyche dedicated to cruel retribution-come along with it.</p>\n<p>The force of your dark persona's negativity batters constantly against all creatures in a @Template[emanation|distance:30] when you Unleash your Psyche and for as long as your Psyche is Unleashed. A creature must attempt a @Check[will|against:occult|options:area-effect,inflicts:frightened] save against your spell DC the first time it enters the emanation, or if it's in the emanation when you take this action; it doesn't need to attempt a save again, even if it leaves the emanation and returns. A creature frightened by your Dark Persona's Presence can't decrease its frightened value below 1 while within the emanation.</p><hr /><p><strong>Critical Success</strong> The creature is unaffected.</p>\n<p><strong>Success</strong> The target is @UUID[Compendium.pf2e.conditionitems.Item.TBSHQspnbcqxsmjL]{Frightened 1}.</p>\n<p><strong>Failure</strong> The target is @UUID[Compendium.pf2e.conditionitems.Item.TBSHQspnbcqxsmjL]{Frightened 2}.</p>\n<p><strong>Critical Failure</strong> The target is @UUID[Compendium.pf2e.conditionitems.Item.TBSHQspnbcqxsmjL]{Frightened 3}.</p>\n<p>While your Psyche is Unleashed, your dark persona cares only for destruction. You can Cast a Spell only if it can directly damage an enemy or object or can impose a detrimental condition or penalty on one.</p>",
+   "outcome": "unsupported",
+   "reason": "has a trigger"
+  },
+  {
+   "name": "Epiphany at the Crossroads",
+   "slug": "epiphany-at-the-crossroads",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "free",
+   "actions": null,
+   "traits": [
+    "divine",
+    "oracle"
+   ],
+   "frequency": {
+    "max": 1,
+    "per": "day"
+   },
+   "selfEffect": null,
+   "description": "<p><strong>Frequency</strong> once per day</p>\n<p><strong>Trigger</strong> Your turn begins.</p>\n<p><strong>Requirements</strong> You are @UUID[Compendium.pf2e.conditionitems.Item.fBnFDH2MTzgFijKf]{Unconscious} and have the @UUID[Compendium.pf2e.conditionitems.Item.yZRUzMqrMmfLu0V1]{Dying} condition.</p><hr /><p>The crossroads between life and death is a place that can reveal many secrets. You gain the effects of an @UUID[Compendium.pf2e.spells-srd.Item.41TZEjhO6D1nWw2X]{Augury} spell in a strange, near-death vision. Empowered by the realization, you then lose the dying condition (becoming @UUID[Compendium.pf2e.conditionitems.Item.Yl48xTdMh3aeQYL2]{Wounded 1} or increasing your wounded value by 1, as normal), regain @Damage[2*@actor.level[healing]] Hit Points, and can Stand.</p>",
+   "outcome": "unsupported",
+   "reason": "has a trigger"
+  },
+  {
+   "name": "Foreseen Failure",
+   "slug": "foreseen-failure",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "free",
+   "actions": null,
+   "traits": [
+    "fortune",
+    "occult",
+    "psychic"
+   ],
+   "frequency": {
+    "max": 1,
+    "per": "day"
+   },
+   "selfEffect": null,
+   "description": "<p><strong>Frequency</strong> once per day</p>\n<p><strong>Trigger</strong> A spell you cast has no effect because you critically failed all your spell attack rolls or because all targets critically succeeded at their saving throws.</p><hr /><p>You see your spell fail to take hold to disastrous end, then snap back to reality—it was all a precognition, and you know to try a different spell. Your spell is expended, but you can Cast a Spell that requires the same number of actions as the triggering spell or fewer to cast. The second spell must be a different spell than the first.</p>",
+   "outcome": "unsupported",
+   "reason": "has a trigger"
+  },
+  {
+   "name": "Foretell Harm",
+   "slug": "foretell-harm",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "free",
+   "actions": null,
+   "traits": [
+    "cursebound",
+    "divine",
+    "oracle"
+   ],
+   "frequency": {
+    "max": 1,
+    "per": "round"
+   },
+   "selfEffect": null,
+   "description": "<p><strong>Frequency</strong> once per round</p>\n<p><strong>Requirements</strong> Your previous action was to Cast a non-cantrip Spell that dealt damage.</p><hr /><p>Your magic echoes ominously as you glimpse injury in the target's future. At the beginning of your target's next turn, it takes damage equal to twice the triggering spell's rank as a seemingly random and minor misfortune finds it. The damage and type of misfortune is of a type matching the spell; for instance, if you dealt fire damage, a flame might spontaneous ignite on them or they might burn a hand on their torch. The target is then temporarily immune to Foretell Harm for 24 hours.</p>",
+   "outcome": "unsupported",
+   "reason": "has a frequency"
+  },
+  {
+   "name": "Oracular Warning",
+   "slug": "oracular-warning",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "free",
+   "actions": null,
+   "traits": [
+    "auditory",
+    "cursebound",
+    "divine",
+    "emotion",
+    "mental",
+    "oracle"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Trigger</strong> You are about to roll initiative.</p><hr /><p>You have a premonition about impending danger that you use to warn your allies. Each ally within 20 feet gains a +2 status bonus to their initiative roll and gains temporary Hit Points equal to half your level, which last for 1 minute. If you are @UUID[Compendium.pf2e.conditionitems.Item.zXZjC8HLaRoLR17U]{Cursebound 2} when you use Oracular Warning, the bonus increases to +3, and if you are cursebound 3, the bonus increases to +4.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.7XxZ4YJ6c97D9Fc9]{Effect: Oracular Warning}</p>",
+   "outcome": "unsupported",
+   "reason": "has a trigger"
+  },
+  {
+   "name": "Spellshape Channel",
+   "slug": "spellshape-channel",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "free",
+   "actions": null,
+   "traits": [
+    "cleric",
+    "concentrate"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>Deep understanding of divine revelations into the nature of vital essence allows you to freely manipulate the energy of life and death. Use one spellshape action you can perform that normally takes 1 action and can be applied to the @UUID[Compendium.pf2e.spells-srd.Item.wdA52JJnsuQWeyqz]{Harm} or @UUID[Compendium.pf2e.spells-srd.Item.rfZpqmj0AIIdkVIs]{Heal} spell. If you use it in this way, its effects apply only to a <em>harm</em> or <em>heal</em> spell.</p>",
+   "outcome": "unsupported",
+   "reason": "no 'Choose a target within N feet.' sentence"
+  },
+  {
+   "name": "Strain Mind",
+   "slug": "strain-mind",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "free",
+   "actions": null,
+   "traits": [
+    "psychic"
+   ],
+   "frequency": {
+    "max": 1,
+    "per": "PT1H"
+   },
+   "selfEffect": null,
+   "description": "<p><strong>Frequency</strong> once per hour</p>\n<p><strong>Trigger</strong> You cast a psi cantrip.</p>\n<p><strong>Requirements</strong> You have 0 Focus Points.</p><hr /><p>You strain your body beyond its limits to use an amp even when your mental power is depleted. You add an amp that costs 1 Focus Point to the spell. Instead of paying the normal Focus Point cost, you lose Hit Points equal to four times the spell rank of the amped psi cantrip as you bleed from your nose or suffer some other visible sign of strain.</p>",
+   "outcome": "unsupported",
+   "reason": "has a trigger"
+  },
+  {
+   "name": "Surging Focus",
+   "slug": "surging-focus",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "free",
+   "actions": null,
+   "traits": [
+    "cleric"
+   ],
+   "frequency": {
+    "max": 1,
+    "per": "day"
+   },
+   "selfEffect": null,
+   "description": "<p><strong>Frequency</strong> once per day</p>\n<p><strong>Trigger</strong> An ally you can see falls to 0 Hit Points.</p>\n<hr />\n<p>When an ally you can see falls in battle, your surge of righteous indignation allows you to draw upon untapped reserves of divine power. You instantly regain 1 Focus Point.</p>",
+   "outcome": "unsupported",
+   "reason": "has a trigger"
+  },
+  {
+   "name": "Thousand Visions",
+   "slug": "thousand-visions",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "free",
+   "actions": null,
+   "traits": [
+    "cursebound",
+    "oracle",
+    "prediction"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You open your senses to numerous visions of the immediate future. The visions grant you subtle details of your immediate surroundings within 30 feet. Within this range, you don't need to succeed at a flat check to target a @UUID[Compendium.pf2e.conditionitems.Item.DmAIPqOBomZ7H95W]{Concealed} creature, you're not @UUID[Compendium.pf2e.conditionitems.Item.AJh5ex99aV6VTggg]{Off-Guard} to creatures that are @UUID[Compendium.pf2e.conditionitems.Item.iU0fEDdBp3rXpTMC]{Hidden} from you (unless you're off-guard to them for reasons other than the hidden condition), and you need only a successful @Check[flat|dc:5] to target a hidden creature. Beyond 30 feet, the visions become overwhelmed with too many possible futures, making all of your senses imprecise beyond this range. The visions persist for 1 minute.</p>",
+   "outcome": "unsupported",
+   "reason": "no 'Choose a target within N feet.' sentence"
+  },
+  {
+   "name": "Unstable Redundancies",
+   "slug": "unstable-redundancies",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "free",
+   "actions": null,
+   "traits": [
+    "inventor"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Trigger</strong> You would attempt the flat check for an unstable action, but you haven't rolled the flat check yet.</p>\n<hr />\n<p>You've built triple redundancies into your innovation and added all sorts of buffers to protect it from the harm of your unstable experiments. You automatically succeed at the triggering flat check.</p>\n<p>You can't rely on your Unstable Redundancies again until you spend 10 minutes setting them back up. If you spend 10 minutes retuning your innovation so you can use unstable actions again, you can set up your Unstable Redundancies during the same time.</p>",
+   "outcome": "unsupported",
+   "reason": "has a trigger"
+  },
+  {
+   "name": "Wandering Thoughts",
+   "slug": "wandering-thoughts",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "free",
+   "actions": null,
+   "traits": [
+    "concentrate",
+    "occult",
+    "psyche",
+    "psychic",
+    "teleportation"
+   ],
+   "frequency": {
+    "max": 1,
+    "per": "round",
+    "value": 1
+   },
+   "selfEffect": null,
+   "description": "<p><strong>Frequency</strong> once per round</p>\n<p><strong>Requirements</strong> You used your most recent action to @UUID[Compendium.pf2e.actionspf2e.Item.aBQ8ajvEBByv45yz]{Cast a Spell}.</p>\n<hr />\n<p>When your Psyche is Unleashed, each burst of magic you cast also folds space around you, and you travel through one of those folds. You teleport 15 feet to a square you can see.</p>",
+   "outcome": "unsupported",
+   "reason": "has a frequency"
+  },
+  {
+   "name": "Collapse Construct",
+   "slug": "collapse-construct",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "inventor",
+    "manipulate",
+    "modification"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You've modified your construct companion and built it out of light materials, enabling you to collapse it into a carrying case or other compact and innocuous form. Either your construct or you (if you're adjacent to it) can Collapse your Construct to turn it into its compact form or back into its normal form.</p>\n<p>In compact form, your construct can't act but is easily carried, with a Bulk of 2 if it's Small, 4 if it's Medium, or 8 if it's Large. The compact form has wheels, so you can easily drag it behind you at half your Speed (rather than the usual slower Speed for dragging).</p>",
+   "outcome": "unsupported",
+   "reason": "no 'Choose a target within N feet.' sentence"
+  },
+  {
+   "name": "Deimatic Display",
+   "slug": "deimatic-display",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "druid"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>Imitating animal threat displays, you make yourself appear larger and more imposing. Attempt an Intimidation check to @UUID[Compendium.pf2e.actionspf2e.Item.2u915NdUyQan6uKF]{Demoralize} each enemy within 30 feet. This attempt has the visual trait, loses the auditory trait, and you don't take a penalty if the creature doesn't understand your language. Roll your check only once and compare it to the Will DC of each target. You gain a +2 circumstance bonus to the check against animal, fungus, and plant creatures and take a –2 circumstance penalty against other creatures. Each target is then temporarily immune for 1 minute.</p>",
+   "outcome": "unsupported",
+   "reason": "no 'Choose a target within N feet.' sentence"
+  },
+  {
+   "name": "Dream Guise",
+   "slug": "dream-guise",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "illusion",
+    "occult",
+    "psyche",
+    "psychic"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You Stride into a willing ally's space, at which point both of your appearances shift into a shared third appearance, usually one that looks like a mix of the two of you. Then, either you or your ally @UUID[Compendium.pf2e.actionspf2e.Item.Bcxarzksqt9ezrs6]{Strides}. You each maintain the merged appearance. Creatures who are observing this know what happened, but still must Seek or otherwise engage with the illusion to attempt to disbelieve it and determine which of you is which. Otherwise, they can't tell the difference and have an equal chance to target each of you (@Check[flat|dc:11]). This illusion ends as soon as either you or the ally you're merged with acts.</p>",
+   "outcome": "unsupported",
+   "reason": "no 'Choose a target within N feet.' sentence"
+  },
+  {
+   "name": "Fade Into Daydreams",
+   "slug": "fade-into-daydreams",
+   "pack": "pf2e.actionspf2e",
+   "type": "action",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "illusion",
+    "psyche",
+    "psychic"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>Your flights of imagination spill into the real world, causing you to become indistinct, hazy, or cloaked in figments. You become @UUID[Compendium.pf2e.conditionitems.Item.DmAIPqOBomZ7H95W]{Concealed} until the start of your next turn. This concealment can't be used to @UUID[Compendium.pf2e.actionspf2e.Item.XMcnh4cSI32tljXa]{Hide}, as normal for concealing effects that leave your location obvious.</p>",
+   "outcome": "unsupported",
+   "reason": "no 'Choose a target within N feet.' sentence"
+  },
+  {
+   "name": "Floral Restoration",
+   "slug": "floral-restoration",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "druid",
+    "healing",
+    "vitality"
+   ],
+   "frequency": {
+    "max": 1,
+    "per": "day"
+   },
+   "selfEffect": null,
+   "description": "<p><strong>Frequency</strong> once per day</p><hr /><p>You request that nearby plants share their vitality with you to replenish your body and magic. You regain 1 Focus Point and @Damage[ceil(@item.level/2)d8[healing]] Hit Points.</p>\n<p>You must be in a location of at least 15 feet by 15 feet of healthy plant life, though this can be grass, lichen, seaweed, or any other form of naturally occurring flora. Using Floral Restoration on a given section of nature does not harm it, but it prevents that section of nature from giving its vitality to another use of Floral Restoration for 24 hours.</p>\n<p>At 9th level, and every 2 levels thereafter, increase the healing by 1d8.</p>",
+   "outcome": "unsupported",
+   "reason": "has a frequency"
+  },
+  {
+   "name": "Glean Lore",
+   "slug": "glean-lore",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "divine",
+    "oracle",
+    "secret"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You tap into the collected lore of the divine, accessing a variety of potentially useful information.</p>\n<p>Attempt a @Check[religion] check to understand the information you gain. The GM sets the DC (similar to the DC to @UUID[Compendium.pf2e.actionspf2e.Item.1OagaWtBpVXExToo]{Recall Knowledge}), potentially adjusting the DC of the check for topics far removed from your mystery.</p>\n<hr />\n<p><strong>Critical Success</strong> You comprehend the lore accurately or gain a useful clue from the divine about your situation.</p>\n<p><strong>Success</strong> You learn two pieces of information about the topic, one true and one erroneous, but you don't know which is which.</p>\n<p><strong>Failure</strong> You recall incorrect information or gain an erroneous or misleading clue.</p>\n<p><strong>Critical Failure</strong> You recall two pieces of incorrect information or gain two erroneous or misleading clues.</p>",
+   "outcome": "unsupported",
+   "reason": "no 'Choose a target within N feet.' sentence"
+  },
+  {
+   "name": "Helpful Tinkering",
+   "slug": "helpful-tinkering",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "inventor",
+    "manipulate"
+   ],
+   "frequency": {
+    "max": 1,
+    "per": "PT10M"
+   },
+   "selfEffect": null,
+   "description": "<p><strong>Frequency</strong> once per 10 minutes</p><hr /><p>You don't just tinker with your own innovation, you fiddle with your allies' weapons as well (for their benefit, of course). Choose an ally in your reach and one of their weapons. Attempt a @Check[crafting|dc:@self.level|adjustment:2] check against a high DC for your level.</p><hr /><p><strong>Success</strong> For 1 minute, the chosen ally's Strikes with the chosen weapon gain the same offensive boost your innovation has.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.MbtWd4PvUHmwPtFO]{Effect: Helpful Tinkering}</p>\n<p><strong>Critical Failure</strong> Your ally takes @Damage[1d6[@actor.flags.system.inventor.offensiveBoost]]{damage} of the type and amount that your offensive boost normally deals on a successful Strike.</p>",
+   "outcome": "unsupported",
+   "reason": "has a frequency"
+  },
+  {
+   "name": "Impose Order (Psychic)",
+   "slug": "impose-order-psychic",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "fortune",
+    "psyche",
+    "psychic"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You bring discipline to your mind and magic, ensuring that you don't under-perform. Until the end of your turn, instead of rolling dice for damage, count each damage die as average damage rounded up (3 for d4, 4 for d6, 5 for d8, 6 for d10, and 7 for d12).</p>",
+   "outcome": "unsupported",
+   "reason": "no 'Choose a target within N feet.' sentence"
+  },
+  {
+   "name": "Lock On",
+   "slug": "lock-on",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "inventor"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>Aha! You lock on to your enemy's weak point to assist your construct companion in destroying it. When you Lock On, designate an enemy you can see. If your next action is to Command your construct, the construct gains a +2 circumstance bonus to attack rolls against the designated enemy until the end of the turn. If you use 2 actions for the Command, the bonus is instead a +3 circumstance bonus, or a +4 circumstance bonus if you're legendary in Crafting.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.xtqOIXCe0Nsd0QCt]{Effect: Lock On}</p>",
+   "outcome": "unsupported",
+   "reason": "no 'Choose a target within N feet.' sentence"
+  },
+  {
+   "name": "Nudge the Scales",
+   "slug": "nudge-the-scales",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "cursebound",
+    "divine",
+    "healing",
+    "oracle",
+    "spirit"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You lay a finger on the scales of life and death to heal a creature, regardless of whether it's living or undead. You restore @Damage[(2*(1+@actor.level))[healing]] Hit Points to one creature within 30 feet.</p>\n<p>In addition, you can mediate during your daily preparations to place yourself on one side of the scales. Choose life or death. If you align yourself with life, you can be targeted and healed by vitality healing effects, as normal for most living creatures; if you align yourself with death, you gain the void healing ability, and can instead be targeted and healed by void effects and other effects that restore Hit Points to undead creatures..</p>",
+   "outcome": "unsupported",
+   "reason": "no 'Choose a target within N feet.' sentence"
+  },
+  {
+   "name": "Overdrive",
+   "slug": "overdrive",
+   "pack": "pf2e.actionspf2e",
+   "type": "action",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "inventor",
+    "manipulate"
+   ],
+   "frequency": {
+    "max": 1,
+    "per": "round"
+   },
+   "selfEffect": null,
+   "description": "<p><strong>Frequency</strong> once per round</p><hr /><p>Temporarily cranking the gizmos on your body into overdrive, you try to add greater power to your attacks. Attempt a @Check[crafting|dc:@self.level] check that has a standard DC for your level.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.1XlJ9xLzL19GHoOL]{Effect: Overdrive}</p><hr /><p><strong>Critical Success</strong> Your gizmos go into a state of incredible efficiency called critical overdrive, adding great power to your attacks. Your Strikes deal additional damage equal to your Intelligence modifier for 1 minute. After the Overdrive ends, your gizmos become unusable as they cool down or reset, and you can't use Overdrive for 1 minute.</p>\n<p><strong>Success</strong> Your gizmos go into overdrive, adding power to your attacks. As critical success, except the additional damage is equal to half your Intelligence modifier.</p>\n<p><strong>Failure</strong> Your gizmos whine concerningly and begin to smoke. Your Strikes deal 1 additional fire damage for 1 minute.</p>\n<p><strong>Critical Failure</strong> Whoops! Something explodes. You take fire damage equal to half your level (rounded up), and you can't use Overdrive again for [[/r 1d4 #Recharge Overdrive]] rounds as your gizmos reset.</p><hr /><p><strong>Special</strong> When under the effects of Overdrive, you can still use the Overdrive action. You can't extend your Overdrive's duration this way, but you can turn an overdrive into a critical overdrive if you critically succeed. A failure has no effect on your current Overdrive, and you end your Overdrive on a critical failure.</p>",
+   "outcome": "unsupported",
+   "reason": "has a frequency"
+  },
+  {
+   "name": "Psi Burst",
+   "slug": "psi-burst",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "concentrate",
+    "mindshift",
+    "occult",
+    "psyche",
+    "psychic"
+   ],
+   "frequency": {
+    "max": 1,
+    "per": "round",
+    "value": 1
+   },
+   "selfEffect": null,
+   "description": "<p><strong>Frequency</strong> once per round</p><hr /><p>With a passing thought, you direct violent psychic energies at a nearby creature. Target one creature within 30 feet. It takes @Damage[(ceil(@actor.level/2)d4)[bludgeoning]] damage with a @Check[reflex|against:occult|basic] save. At 3rd level and every 2 levels thereafter, the damage increases by 1d4.</p>",
+   "outcome": "unsupported",
+   "reason": "has a frequency"
+  },
+  {
+   "name": "Recall the Teachings",
+   "slug": "recall-the-teachings",
+   "pack": "pf2e.actionspf2e",
+   "type": "action",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "occult",
+    "psyche",
+    "psychic"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>The heightened power of your psyche lets you recall every lesson you've ever learned. You search your mind for the right teaching, which at first seems cryptic but comes into clarity when it's most relevant. Until the start of your next turn, you count as having prepared to @UUID[Compendium.pf2e.actionspf2e.Item.HCl3pzVefiv9ZKQW]{Aid} all allies within 30 feet of you. If you use the Aid reaction to help one of them during that time, you roll an Occultism check for [[/act aid skill=occultism traits=auditory,linguistic]] as you recall a lesson to help them. Most lessons take the form of short axioms, parables, or sayings, meaning that conveying them to your ally usually grants your Aid reaction the auditory and linguistic traits.</p>",
+   "outcome": "unsupported",
+   "reason": "no 'Choose a target within N feet.' sentence"
+  },
+  {
+   "name": "Restore the Mind",
+   "slug": "restore-the-mind",
+   "pack": "pf2e.actionspf2e",
+   "type": "action",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "emotion",
+    "healing",
+    "mental",
+    "psyche",
+    "psychic"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>Your unleashed psyche gives you closer connections to the emotions of your allies, letting you project reassurance and strength that replenishes their mind and body. Choose one of the two benefits to grant one ally within 30 feet that you can see. That ally is then temporarily immune for 10 minutes.</p><ul><li>The ally gains a +1 status bonus to saving throws against mental effects until your psyche ends.</li><li>The ally regains Hit Points equal to @Damage[(2+2*@actor.level)[healing]]{2 + double your level}.</li></ul>",
+   "outcome": "unsupported",
+   "reason": "no 'Choose a target within N feet.' sentence"
+  },
+  {
+   "name": "Roll the Bones of Fate",
+   "slug": "roll-the-bones-of-fate",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "cursebound",
+    "divine",
+    "oracle",
+    "prediction"
+   ],
+   "frequency": {
+    "max": 1,
+    "per": "PT10M"
+   },
+   "selfEffect": null,
+   "description": "<p><strong>Frequency</strong> once per 10 minutes</p><hr /><p>You roll a handful of bones to learn (or perhaps influence) the future course of events. Roll 1d4 and use the corresponding result below. Whenever you Roll the Bones of Fate, any effects from a previous usage immediately end.</p><hr /><p><strong>1 Good</strong> You or an ally within 30 feet can roll twice on your next attack roll or skill check, taking the higher result. This is a fortune effect. @UUID[Compendium.pf2e.feat-effects.Item.gtpqoCOWhF9Pjb8G]{Effect: Roll the Bones of Fate (Good)}</p>\n<p><strong>2 Bad</strong> One creature you are observing within 30 feet must succeed at a Will save against your spell DC; on a failure, the target must roll twice on their next attack roll or skill check that takes at least one action to perform, taking the lower result. This is a misfortune effect.</p>\n<p><strong>3 Mixed</strong> You gain the benefits of rolling both a 1 and a 2.</p>\n<p><strong>4 Cursed Possibilities</strong> Your attempts to meddle in the forces of prophecy bring dire consequences for all. Every creature within 30 feet of you when you perform the augury rolls twice on their next attack roll or skill check that takes at least one action to perform; if the highest number rolled is odd, they take the lower result, and if the highest number rolled is even, they take the higher result. If they took the lower result, this effect has the misfortune trait for them, and if they took the higher result, it has the fortune trait.</p>",
+   "outcome": "unsupported",
+   "reason": "has a frequency"
+  },
+  {
+   "name": "Sanctify Armament",
+   "slug": "sanctify-armament",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "cleric",
+    "divine"
+   ],
+   "frequency": {
+    "max": 1,
+    "per": "round",
+    "value": 1
+   },
+   "selfEffect": null,
+   "description": "<p>You touch a weapon and bring it into concordance with your deity. For 1 round, that weapon gains your holy or unholy trait. It also deals an additional 2d6 spirit damage to creatures of the opposed trait. For example, if you are holy, the weapon would deal an extra 2d6 spirit damage to unholy creatures.</p>\n<p>If you use Sanctify Armament again, any previous use of it expires.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.ImkjllInxmrdDCOq]{Effect: Sanctify Armament}</p>",
+   "outcome": "unsupported",
+   "reason": "no 'Choose a target within N feet.' sentence"
+  },
+  {
+   "name": "Scatter Swarm",
+   "slug": "scatter-swarm",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "magical",
+    "witch"
+   ],
+   "frequency": {
+    "max": 1,
+    "per": "round"
+   },
+   "selfEffect": null,
+   "description": "<p>Your patron reaches through your familiar to magically disperse a group of smaller threats. A swarm that shares a space with your familiar takes damage equal to the swarm's weakness to area damage. You choose whether this is acid, cold, electricity, or fire damage, and this action gains the trait of the damage type you choose.</p>",
+   "outcome": "unsupported",
+   "reason": "no 'Choose a target within N feet.' sentence"
+  },
+  {
+   "name": "Scour the Library",
+   "slug": "scour-the-library",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "psyche",
+    "psychic"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>Seeing an enemy's attack, you quickly consult multiple scraps of lore in your mind, synthesizing them into the perfect plan. Make a check to Recall Knowledge (using an appropriate skill) about one creature within 60 feet. On a success, in addition to the normal benefits, you gain a +1 circumstance bonus to your next attack roll against that creature and to your AC against the creature's next attack. On a critical success, the bonuses are +2.</p>",
+   "outcome": "unsupported",
+   "reason": "no 'Choose a target within N feet.' sentence"
+  },
+  {
+   "name": "Searing Restoration",
+   "slug": "searing-restoration",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "fire",
+    "healing",
+    "inventor",
+    "manipulate",
+    "unstable"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>They told you there was no way that explosions could heal people, but they were fools… Fools who didn't understand your brilliance! You create a minor explosion from your innovation, altering the combustion to cauterize wounds using vaporized medicinal herbs. You or a living creature adjacent to you regains @Damage[max(1,ceil(@actor.level/2))d10[healing]] Hit Points. In addition, the creature you heal can attempt an immediate flat check to recover from a single source of persistent bleed damage, with the DC reduction from appropriate assistance.</p>\n<p>At 3rd level, and every 2 levels thereafter, increase the healing by 1d10.</p><hr /><p><strong>Special</strong> If your innovation is a minion, it can take this action rather than you, though because it's not a living creature, it can't use the ability on itself.</p>",
+   "outcome": "unsupported",
+   "reason": "has a Special/other labelled block"
+  },
+  {
+   "name": "Spell Protection Array",
+   "slug": "spell-protection-array",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "arcane",
+    "manipulate",
+    "wizard"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You inscribe a circle of arcane runes that dampen enemies' magic. You create a glowing magic circle in a @Template[burst|distance:5] within 30 feet. Creatures in the circle gain a +1 status bonus to saving throws against magic. The circle lasts until the end of your next turn, and you can Sustain it, to a maximum duration of 1 minute.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.OochfTTXnDLVXeSS]{Effect: Spell Protection Array}</p>",
+   "outcome": "unsupported",
+   "reason": "no 'Choose a target within N feet.' sentence"
+  },
+  {
+   "name": "Spellbinding Speech",
+   "slug": "spellbinding-speech",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "auditory",
+    "concentrate",
+    "linguistic",
+    "mental",
+    "wizard"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>All the time you've spent discussing esoteric theses and performing spell incantations has made your words magical even when you aren't casting a full spell. Choose a creature within 30 feet who can hear and understand you, and attempt an Arcana check against their Will DC. On a success, your seemingly mundane speech is laced with spellbinding magic, preventing your target from using reactions until the start of your next turn. Regardless of the result, the creature is temporarily immune to your Spellbinding Speech for 24 hours.</p>",
+   "outcome": "unsupported",
+   "reason": "no 'Choose a target within N feet.' sentence"
+  },
+  {
+   "name": "Sympathetic Strike",
+   "slug": "sympathetic-strike",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "witch"
+   ],
+   "frequency": {
+    "max": 1,
+    "per": "round"
+   },
+   "selfEffect": null,
+   "description": "<p><strong>Frequency</strong> once per round</p><hr /><p>You collect your patron's magic into one of your witch armaments, causing them to shine with runes, light, or another signifier of your patron.</p>\n<p>Make an unarmed Strike with one with your witch's armaments. If you hit, you establish a sympathetic link with the target, making it easier for your patron to affect them. Until the beginning of your next turn, the target takes a –1 circumstance penalty to its saves against your hexes, or a –2 penalty if the triggering Strike was a critical hit.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.qBTJYpopY3AwFFUJ]{Effect: Sympathetic Strike}</p>",
+   "outcome": "unsupported",
+   "reason": "has a frequency"
+  },
+  {
+   "name": "Tamper",
+   "slug": "tamper",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "inventor",
+    "manipulate"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You tamper with a foe's weapon or armor, using a free hand. Choose either a weapon held by an enemy in your reach or a suit of armor worn by an enemy in your reach. Attempt a @Check[crafting|against:reflex] check against the enemy's Reflex DC.</p>\n<hr />\n<p><strong>Critical Success</strong> Your tampering is incredibly effective. If you tampered with a weapon, the enemy takes a -2 circumstance penalty to attack rolls and damage rolls with that weapon. If you tampered with armor, the armor hampers the enemy's movement, making the enemy @UUID[Compendium.pf2e.conditionitems.Item.AJh5ex99aV6VTggg]{Off-Guard} and inflicting a –10-foot penalty to its Speeds. The effect lasts until the enemy Interacts to remove it, regardless of which one you used. @UUID[Compendium.pf2e.feat-effects.Item.rzcpTJU9MvW1x1gz]{Effect: Armor Tampered With (Critical Success)} @UUID[Compendium.pf2e.feat-effects.Item.o7qm13OmaYOMwgib]{Effect: Weapon Tampered With (Critical Success)}</p>\n<p><strong>Success</strong> Your tampering is temporarily effective. As critical success, but the effect ends at the start of your next turn, even if the enemy doesn't Interact to end it. @UUID[Compendium.pf2e.feat-effects.Item.IfRkgjyh0JzGalIy]{Effect: Armor Tampered With (Success)} @UUID[Compendium.pf2e.feat-effects.Item.4QWayYR3JSL9bk2T]{Effect: Weapon Tampered With (Success)}</p>\n<p><strong>Critical Failure</strong> Your tampering backfires dramatically, creating a small explosion from your own tools or gear. You take @Damage[(@actor.level)[fire]]{fire damage equal to your level}.</p>",
+   "outcome": "unsupported",
+   "reason": "no 'Choose a target within N feet.' sentence"
+  },
+  {
+   "name": "Trial by Skyfire",
+   "slug": "trial-by-skyfire",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "cursebound",
+    "divine",
+    "fire",
+    "oracle"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>Your lips murmur as you portend a great disaster, one you hope you survive. A rain of blazing bolts begins to fall from the heavens in a @Template[emanation|distance:10], centered on you, that deals @Damage[2d6[fire]|options:area-damage] damage to all creatures in the emanation at the end of each of your turns (@Check[reflex|against:class-spell|basic|options:area-effect] save); you can't exclude yourself from the emanation. The skyfire persists for 1 minute; while you can't Dismiss it, you can suppress the effect for 1 round with a Sustain action. The rain of fire is suppressed if you fall @UUID[Compendium.pf2e.conditionitems.Item.fBnFDH2MTzgFijKf]{Unconscious}. If you become @UUID[Compendium.pf2e.conditionitems.Item.zXZjC8HLaRoLR17U]{Cursebound 3} or 4 at any point during Trial by Skyfire's duration, the emanation increases to @Template[emanation|distance:15]{15 feet} and the damage increases to @Damage[4d6[fire]|options:area-damage|shortLabel].</p>",
+   "outcome": "unsupported",
+   "reason": "no 'Choose a target within N feet.' sentence"
+  },
+  {
+   "name": "Wukong Extension",
+   "slug": "wukong-extension",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "inventor",
+    "manipulate",
+    "unstable"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Access</strong> Tian Xia origin or worshipper of Sun Wukong</p><hr /><p>Invoking the name of Sun Wukong's extending cudgel, Ruyi Bang, you activate hidden levers and cranks in your innovation, making it swiftly extend outward like a battering ram. Make a melee Strike with your weapon innovation; your reach for that Strike is 30 feet.</p>",
+   "outcome": "unsupported",
+   "reason": "no plain 'Make a Strike.' sentence"
+  },
+  {
+   "name": "Brain Drain",
+   "slug": "brain-drain",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "mental",
+    "occult",
+    "psychic"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>With a wresting of will, you siphon off a creature's mental energy to replenish your own. One non-mindless creature within 30 feet must attempt a @Check[will|against:occult|options:inflicts:stupefied] save against your spell DC.</p><hr /><p><strong>Success</strong> The creature is unaffected.</p>\n<p><strong>Failure</strong> The creature is @UUID[Compendium.pf2e.conditionitems.Item.e1XGnhKNSQIm5IXg]{Stupefied 1} for 1 minute, and you regain 1 Focus Point, up to your normal maximum. You can't use Brain Drain again until after the next time you make your daily preparations.</p>\n<p><strong>Critical Failure</strong> As failure, but the creature is @UUID[Compendium.pf2e.conditionitems.Item.e1XGnhKNSQIm5IXg]{Stupefied 2}.</p>",
+   "outcome": "unsupported",
+   "reason": "no 'Choose a target within N feet.' sentence"
+  },
+  {
+   "name": "Channel Smite",
+   "slug": "channel-smite",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "cleric",
+    "divine"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Cost</strong> Expend a @UUID[Compendium.pf2e.spells-srd.Item.wdA52JJnsuQWeyqz]{Harm} or @UUID[Compendium.pf2e.spells-srd.Item.rfZpqmj0AIIdkVIs]{Heal} spell.</p>\n<hr />\n<p>You siphon the energies of life and death through a melee attack and into your foe. Make a melee Strike. On a hit, you cast the 1-action version of the expended spell to damage the target, in addition to the normal damage from your Strike. The target automatically gets a failure on its save (or a critical failure if your Strike was a critical hit). The spell doesn't have the manipulate trait when cast this way.</p>\n<p>The spell is expended with no effect if your Strike fails or hits a creature that isn't damaged by that energy type (such as if you hit a non-undead creature with a <em>heal</em> spell).</p>",
+   "outcome": "unsupported",
+   "reason": "has a Special/other labelled block"
+  },
+  {
+   "name": "Debilitating Dichotomy",
+   "slug": "debilitating-dichotomy",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "concentrate",
+    "cursebound",
+    "divine",
+    "mental",
+    "oracle"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You reveal a glimpse of the impossible conflicts between the divine anathema behind your curse, forcing you to reckon with another's conflicts as well. You and one creature within 30 feet each take @Damage[(3*(floor((@actor.level - 2)/2)))d6[mental]] damage with a @Check[will|against:class-spell|basic] save, and the target is @UUID[Compendium.pf2e.conditionitems.Item.dfCMdR4wnpbYNTix]{Stunned 1} if it critically fails its save. You get a degree of success one better than you rolled for your saving throw. At 10th level, and every 2 levels thereafter, the damage increases by 3d6.</p>",
+   "outcome": "unsupported",
+   "reason": "no 'Choose a target within N feet.' sentence"
+  },
+  {
+   "name": "Deep Freeze",
+   "slug": "deep-freeze",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "cold",
+    "inventor",
+    "manipulate"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You vent a jet of supercooled fluid from your innovation, damaging a foe and slowing it down. Target one creature within 60 feet. That creature takes @Damage[@actor.level[cold]]{cold damage equal to your level}, with effects depending on its @Check[reflex|against:inventor] save.</p><hr /><p><strong>Critical Success</strong> The target is unaffected.</p>\n<p><strong>Success</strong> The target takes half damage and takes a –5-foot status penalty to its Speeds for 1 round.</p>\n<p><strong>Failure</strong> The target takes full damage and takes a –10-foot status penalty to its Speeds for 1 round.</p>\n<p><strong>Critical Failure</strong> The target takes double damage, is @UUID[Compendium.pf2e.conditionitems.Item.xYTAsEpcJE1Ccni3]{Slowed 1} for 1 round, and takes a –15-foot status penalty to its Speeds for 1 round.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.BBGg5gpMmuBSo7Mi]{Effect: Deep Freeze}</p>\n<p><strong>Unstable Function</strong> Your innovation discharges an enormous cone of supercooled fluid, potentially causing cascading failures. Add the unstable trait to Deep Freeze. The ability affects all creatures within a @Template[cone|distance:60] instead of a single target, and it deals @Damage[(2*@actor.level)[cold]|traits:unstable|options:area-damage]{cold damage equal to double your level} instead of equal to your level.</p>\n<p>If you have the revolutionary innovation class feature, you can choose a @Template[cone|distance:60] or a @Template[cone|distance:90] when you use an unstable Deep Freeze.</p><hr /><p><strong>Special</strong> If your innovation is a minion, it can take this action rather than you.</p>",
+   "outcome": "unsupported",
+   "reason": "has a Special/other labelled block"
+  },
+  {
+   "name": "Eerie Proclamation",
+   "slug": "eerie-proclamation",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "auditory",
+    "concentrate",
+    "curse",
+    "druid",
+    "linguistic",
+    "manipulate",
+    "primal",
+    "ranger"
+   ],
+   "frequency": {
+    "max": 1,
+    "per": "PT1H"
+   },
+   "selfEffect": null,
+   "description": "<p><strong>Frequency</strong> once per hour</p>\n<p><strong>Requirements</strong> You must be in either natural terrain or in abandoned or relatively unused artificial terrain (such as a darkened alley or haunted house).</p><hr /><p>You know there are places in the world that are just wrong—places where the birds don't sing and where you always feel like you're being watched. You can spot these places, and you can awaken them. To do so, you must gesture toward a 10-foot by 10-foot square you can see and make an ominous proclamation of some manner (i.e. \"This is cursed ground,\" \"That is an ill-omened place.\"). The next creature that enters the marked territory must attempt a Will save against your spell DC (if you're a druid) or class DC (if you're a ranger).</p>\n<p><strong>Success</strong> The target is unaffected.</p>\n<p><strong>Failure</strong> Something goes horribly awry for the victim in the cursed ground. The details are up to the GM—it can be a purely \"natural\" accident (they step into an old bear trap, perhaps) or something stranger and more spectral. The target gains a condition for 2 rounds. Roll [[/r 1d4]] on the table and use the failure column to determine which condition.</p>\n<p><strong>Critical Failure</strong> As failure, but the effect is astonishingly gruesome. Use the critical failure column, and the condition lasts for 1 minute.</p><table class=\"pf2e remaster\"><thead><tr><th>d4</th><th>Failure</th><th>Critical Failure</th></tr></thead><tbody><tr><td>1</td><td>@UUID[Compendium.pf2e.conditionitems.Item.i3OJZU2nk64Df3xm]{Clumsy 2}</td><td>@UUID[Compendium.pf2e.conditionitems.Item.i3OJZU2nk64Df3xm]{Clumsy 3}</td></tr><tr><td>2</td><td>@UUID[Compendium.pf2e.conditionitems.Item.MIRkyAjyBeXivMa7]{Enfeebled 2}</td><td>@UUID[Compendium.pf2e.conditionitems.Item.MIRkyAjyBeXivMa7]{Enfeebled 3}</td></tr><tr><td>3</td><td>@UUID[Compendium.pf2e.conditionitems.Item.e1XGnhKNSQIm5IXg]{Stupefied 2}</td><td>@UUID[Compendium.pf2e.conditionitems.Item.e1XGnhKNSQIm5IXg]{Stupefied 3}</td></tr><tr><td>4</td><td>@UUID[Compendium.pf2e.conditionitems.Item.TkIyaNPgTZFBCCuh]{Dazzled}</td><td>@UUID[Compendium.pf2e.conditionitems.Item.XgEqL1kFApUbl5Z2]{Blinded} for 1 round, then @UUID[Compendium.pf2e.conditionitems.Item.TkIyaNPgTZFBCCuh]{Dazzled}</td></tr></tbody></table>",
+   "outcome": "unsupported",
+   "reason": "has a frequency"
+  },
+  {
+   "name": "Explode",
+   "slug": "explode",
+   "pack": "pf2e.actionspf2e",
+   "type": "action",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "fire",
+    "inventor",
+    "manipulate",
+    "unstable"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You intentionally take your innovation beyond normal safety limits, making it explode and damage nearby creatures without damaging the innovation... hopefully. The explosion deals @Damage[max(2, @actor.level)d6[@actor.flags.system.inventor.explode]|options:area-damage] damage with a @Check[reflex|against:inventor|basic|options:area-effect] to all creatures in a @Template[emanation|distance:5] around you (if you're wearing or holding the innovation) or around your innovation (if your innovation is a minion).</p>\n<p>At 3rd level, and every level thereafter, increase your explosion's damage by 1d6.</p>\n<p>If you have the breakthrough innovation class feature, you can choose either a 5-foot or @Template[emanation|distance:10] for the area when you use Explode; if you have the revolutionary innovation class feature, you can choose a 5-foot, 10-foot, or @Template[emanation|distance:15].</p>",
+   "outcome": "unsupported",
+   "reason": "no 'Choose a target within N feet.' sentence"
+  },
+  {
+   "name": "Guardian Lion Roar",
+   "slug": "guardian-lion-roar",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "auditory",
+    "inventor",
+    "sonic"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>Your innovation is augmented with plates shaped to resemble the gaping maws of guardian lions, which you can energize to expel a stream of sonic energy reminiscent of a lion's powerful roar. All creatures in a @Template[type:line|distance:20] from your innovation take @Damage[(max(2,(floor(@actor.level/2)-2)))d8[sonic]|options:area-damage] damage with a @Check[fortitude|against:inventor|basic] against your class DC. Creatures that fail this save become @UUID[Compendium.pf2e.conditionitems.Item.AJh5ex99aV6VTggg]{Off-Guard} for 1 round. The damage from this effect increases by 1d8 at 10th level and every 2 levels thereafter.</p>\n<p><strong>Unstable Function</strong> You press concealed switches in the guardian lions' plates, extending their reach and power. Add the unstable trait to Guardian Lion Roar. The range of your roar increases to a @Template[type:line|distance:60]. Creatures that succeed (but not critically succeed) at their save also become off-guard for 1 round. On a critical failure when attempting the flat check for this unstable action, you take sonic damage equal to your level instead of fire damage.</p><hr /><p><strong>Special</strong> If your innovation is a minion, it can take this action rather than you.</p>",
+   "outcome": "unsupported",
+   "reason": "has a Special/other labelled block"
+  },
+  {
+   "name": "Holy Light",
+   "slug": "holy-light",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "champion",
+    "cleric",
+    "concentrate",
+    "divine",
+    "light"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You raise your arms to the sky and pray fervently, surrounding yourself in a beacon of holy light. The beacon sheds bright light in a @Template[cylinder|distance:30]{30-foot-radius, 100-foot-high cylinder} centered on you until the beginning of your next turn. Evil creatures in the area must succeed at a @Check[will|against:class-spell] save equal to your class DC or spell DC (whichever is higher) or become @UUID[Compendium.pf2e.conditionitems.Item.TkIyaNPgTZFBCCuh]{Dazzled} for 1 round.</p>",
+   "outcome": "unsupported",
+   "reason": "no 'Choose a target within N feet.' sentence"
+  },
+  {
+   "name": "Megaton Strike",
+   "slug": "megaton-strike",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "inventor"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You activate gears, explosives, and other hidden mechanisms in your innovation to make a powerful attack. You make a Strike, dealing an extra die of weapon damage. If you're at least 10th level, increase this to two extra dice, and if you're at least 18th level, increase it to three extra dice. The type of Strike you can make depends on your innovation.</p><ul><li><strong>Armor</strong> You Strike with a melee unarmed attack or a melee weapon. To use a melee weapon for this, you must have prepared it in advance with special contraptions when you make your daily preparations.</li><li><strong>Construct</strong> Your minion innovation Strikes.</li><li><strong>Weapon</strong> You Strike with your weapon innovation.</li></ul><p><strong>Unstable Function</strong> You put even more force into the Strike, though you risk stress fractures to your innovation. Add the unstable trait to Megaton Strike. The Strike deals another extra damage die, for a total of two extra dice at 4th level, three at 10th level, and four at 18th level.</p><hr /><p><strong>Special</strong> If your innovation is a minion, it can take this action rather than you.</p>",
+   "outcome": "unsupported",
+   "reason": "has a Special/other labelled block"
+  },
+  {
+   "name": "Megavolt",
+   "slug": "megavolt",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "electricity",
+    "inventor",
+    "manipulate"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You bleed off some electric power from your innovation in the shape of a damaging bolt. Creatures in a @Template[line|distance:20] from your innovation take @Damage[(max(3,floor(@actor.level/2)))d4[electricity]|options:area-damage] damage, with a @Check[reflex|against:inventor|basic|options:area-effect] against your class DC. The electricity damage increases by 1d4 at 8th level and every 2 levels thereafter.</p>\n<p><strong>Unstable Function</strong> You overload and supercharge the voltage even higher. Add the unstable trait to Megavolt. The area increases to a @Template[line|distance:60] and the damage increases from d4s to d12s. If you have the breakthrough innovation class feature, you can choose a 60-foot or @Template[line|distance:90] for the area when you use an unstable Megavolt; if you also have the revolutionary innovation class feature, you can choose a 60-foot, 90-foot, or @Template[line|distance:120].</p><hr /><p><strong>Special</strong> If your innovation is a minion, it can take this action rather than you.</p>",
+   "outcome": "unsupported",
+   "reason": "has a Special/other labelled block"
+  },
+  {
+   "name": "On Borrowed Time",
+   "slug": "on-borrowed-time",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "cursebound",
+    "divine",
+    "oracle"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You accelerate a foe's personal timestream, which causes them to experience time at a faster rate, putting a terrible strain on their mind and body. A creature you target within 30 feet takes @Damage[3d6[persistent,mental]] damage with a @Check[will|against:oracle|basic] save. At the end of the subject's turn, they take this persistent damage after all other persistent damage. Before they roll their flat check to end the persistent damage, an additional round passes for them; this affects the duration of all beneficial effects, negative effects, afflictions, conditions, and other persistent damage. The subject attempts saving throws, flat checks, and any other rolls and takes damage as if the time had passed. They don't take the persistent mental damage from On Borrowed Time more than once per round.</p>\n<p>If you are @UUID[Compendium.pf2e.conditionitems.Item.zXZjC8HLaRoLR17U]{Cursebound 2} when you use On Borrowed Time, the persistent damage increases to 4d6. If you are @UUID[Compendium.pf2e.conditionitems.Item.zXZjC8HLaRoLR17U]{Cursebound 3} when you use On Borrowed Time, the persistent damage increases to 5d6.</p>",
+   "outcome": "unsupported",
+   "reason": "no 'Choose a target within N feet.' sentence"
+  },
+  {
+   "name": "Psi Catastrophe",
+   "slug": "psi-catastrophe",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "concentrate",
+    "mindshift",
+    "occult",
+    "psyche",
+    "psychic"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You stop holding your power back, unleashing it all in a catastrophic blast. All creatures in a @Template[emanation|distance:20] take @Damage[(@actor.level)d6[bludgeoning]|options:area-damage]{1d6 bludgeoning damage per level} with a @Check[reflex|against:occult|basic|options:area-effect]. Your psyche subsides as your power is expended.</p>",
+   "outcome": "unsupported",
+   "reason": "no 'Choose a target within N feet.' sentence"
+  },
+  {
+   "name": "Raise Menhir",
+   "slug": "raise-menhir",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "druid"
+   ],
+   "frequency": {
+    "max": 1,
+    "per": "PT1H"
+   },
+   "selfEffect": null,
+   "description": "<p><strong>Frequency</strong> once per hour</p>\n<hr />\n<p>You raise a druidic monument, such as a standing stone or warding tree, from the ground, creating a powerful primal ward that blocks other types of magic. The monument appears in an unoccupied square on the ground within 30 feet, making that square difficult terrain. Choose arcane, divine, or occult; all creatures within @Template[emanation|distance:15]{15 feet} of the monument gain a +2 status bonus to their saving throws against effects with that trait. The monument lasts for 1 round before crumbling back into the earth or wilting away into nothingness, but you can Sustain the monument for up to 1 minute.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.AggnVD5loQHLb7zj]{Effect: Raise Menhir}</p>",
+   "outcome": "unsupported",
+   "reason": "has a frequency"
+  },
+  {
+   "name": "Silk Bracelet",
+   "slug": "silk-bracelet",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "inventor",
+    "manipulate"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Access</strong> Tian Xia origin</p><hr /><p>Taking inspiration from Desna's image as a giant silk moth in Tian Xia, you've attached a bracelet to your innovation that generates ultra-strong silk strands mixed with venom. You can unleash this substance as part of an attack. Make a melee Strike. If it hits, the target takes damage from the Strike as normal and must attempt a @Check[fortitude|against:inventor] save against your class DC with the following effects.</p><hr /><p><strong>Critical Success</strong> The target is unaffected.</p>\n<p><strong>Success</strong> The silk imposes a –10 foot status penalty to all the target's Speeds for 1 round.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.RmJ5qosNpE8DUX2a]{Effect: Silk Bracelet}</p>\n<p><strong>Failure</strong> As success, and the target takes an additional @Damage[(floor(@actor.level/6))d4[persistent,poison]] damage. The poison damage increases to 2d4 at 12th level and 3d4 at 18th level.</p>\n<p><strong>Critical Failure</strong> As failure, and the target is @UUID[Compendium.pf2e.conditionitems.Item.eIcWbB5o3pP6OIMe]{Immobilized} until the end of their next turn.</p><hr /><p><strong>Special</strong> If your innovation is a minion, it can take this action rather than you.</p>",
+   "outcome": "unsupported",
+   "reason": "has a Special/other labelled block"
+  },
+  {
+   "name": "Spell Tinker",
+   "slug": "spell-tinker",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "concentrate",
+    "wizard"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You've learned to alter choices you make when casting spells on yourself. After casting a spell on only yourself that offers several choices of effect (such as resist energy or a polymorph spell that offers several potential forms), you can alter the choice you made when Casting the Spell (for instance, choosing a different type of damage for resist energy).</p>\n<p>You can't use this feat if the benefits of the spell have already been used up or if the effects of the first choice would persist in any way after switching (for instance, if one of the choices was to create a consumable item you already used, or to heal you), or if the feat would create an effect more powerful than that offered by the base spell. The GM is the final arbiter of what Spell Tinker can be applied to.</p>",
+   "outcome": "unsupported",
+   "reason": "no 'Choose a target within N feet.' sentence"
+  },
+  {
+   "name": "The Dead Walk",
+   "slug": "the-dead-walk",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "cursebound",
+    "divine",
+    "oracle"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You beseech warrior spirits to come forth and aid you. Two ghostly warriors manifest within a @Template[emanation|distance:30] of you and each attempt a Strike against an adjacent enemy, using your spell attack modifier. The warriors' Strikes each deal @Damage[4d6[spirit]] damage and the warriors can flank with one another and with you and your allies. If you are @UUID[Compendium.pf2e.conditionitems.Item.zXZjC8HLaRoLR17U]{Cursebound 2} when you use The Dead Walk, you instead summon three warriors, and if you are cursebound 3, you instead summon four warriors. The warriors disappear at the start of your next turn.</p>",
+   "outcome": "unsupported",
+   "reason": "no plain 'Make a Strike.' sentence"
+  },
+  {
+   "name": "Waters of Creation",
+   "slug": "waters-of-creation",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "cursebound",
+    "divine",
+    "healing",
+    "oracle",
+    "vitality",
+    "water"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>Water is the source of life, and you draw upon this primordial force to heal your allies' wounds. A gentle ring ripples out from you in a @Template[emanation|distance:15], restoring @Damage[(floor(@actor.level/2))d6[healing,vitality]|shortLabel:true] Hit Points to creatures in the area. At 12th level and every two levels thereafter, the amount restored increases by 1d6. If you are @UUID[Compendium.pf2e.conditionitems.Item.zXZjC8HLaRoLR17U]{Cursebound 3} when you use Waters of Creation, the amount healed increases to @Damage[(floor(@actor.level/2))d8[healing,vitality]|shortLabel:true].</p>",
+   "outcome": "unsupported",
+   "reason": "no 'Choose a target within N feet.' sentence"
+  },
+  {
+   "name": "Xidao Sea Mine Drop",
+   "slug": "xidao-sea-mine-drop",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "inventor"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Access</strong> Tian Xia origin</p><hr /><p>You've rigged your armor innovation with a gizmo that can safely synthesize two sea mines a day, holding them in a protected compartment. You must be submerged in water to use this action, and the mines only detonate if they're underwater.</p>\n<p>You off-load a mine onto an unoccupied square within your reach. The mine is primed to explode when a Small or larger creature moves into its square, or when you Interact to Activate your gizmo's remote detonation button, which explodes a single mine up to 50 feet away. As a 1-minute activity, you can hide a mine. Creatures can detect a hidden mine as they would any trap or hazard, using your Craft DC as the Stealth DC. If you don't Conceal the mine, its position is obvious.</p>\n<p>Any creature in a @Template[type:emanation|distance:5] around the mine when it detonates takes @Damage[ceil(@actor.level/2)d4[bludgeoning],1d4[piercing]|options:area-damage] damage, with a @Check[reflex|against:inventor|basic] against your class DC. The bludgeoning damage of your mines increases by 1d4 at 8th level and every 2 levels thereafter. Any mines that haven't detonated when you make your daily preparations become inert and harmless.</p>\n<p><strong>Unstable Function</strong> You push the safety limits of your gizmo, forcing it to synthesize and launch additional sea mines, exceeding the daily limit. Add the unstable trait to Xidao Sea Mine Drop. You create up to 3 additional sea mines that you can immediately deploy in different unoccupied spaces up to 30 feet away.</p>",
+   "outcome": "unsupported",
+   "reason": "no 'Choose a target within N feet.' sentence"
+  },
+  {
+   "name": "Celestial Cacophony",
+   "slug": "celestial-cacophony",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 3,
+   "traits": [
+    "fire",
+    "inventor",
+    "manipulate",
+    "sonic",
+    "visual"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Access</strong> Tian Xia origin</p><hr /><p>Your weapon contains a detonation chamber that launches fireworks, sparklers, and black powder pellets that sizzle, twist, and scatter on the ground in a cacophonous manner liable to annoy the entire Celestial Court. All creatures in a @Template[type:cone|distance:15] extending from your innovation take @Damage[(max(3,(floor(@actor.level / 2) - 3)))d4[fire],(max(3,(floor(@actor.level / 2) - 3)))d4[sonic]|options:area-damage] damage with a @Check[fortitude|against:inventor|basic] save against your class DC; both the fire and sonic damage increase by 1d4 at 14th level and every 2 levels thereafter. The area affected by the cone becomes difficult terrain until the start of your next turn. Creatures moving through this area must succeed at a @Check[reflex|against:inventor] save against your class DC or take @Damage[2d4[persistent,fire]] damage.</p>\n<p><strong>Unstable Function</strong> You rattle your weapon violently to make it belch out even more pyrotechnics. Add the unstable trait to Celestial Cacophony. The area increases to a @Template[type:cone|distance:30], and all damage dice increase from d4s to d8s.</p>",
+   "outcome": "unsupported",
+   "reason": "no 'Choose a target within N feet.' sentence"
+  },
+  {
+   "name": "Dance of Intercession",
+   "slug": "dance-of-intercession",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 3,
+   "traits": [
+    "cleric"
+   ],
+   "frequency": {
+    "max": 3,
+    "per": "day"
+   },
+   "selfEffect": null,
+   "description": "<p><strong>Frequency</strong> three times a day</p>\n<hr />\n<p>You either performed in or stood witness to the dance used to invoke the Celestial Dragon and can harness a sliver of their power. You Stride in a dance up to half your Speed, attempting a @Check[performance|dc:35] check. You can perform this dance up to three times per day. The second time you do so in the same day, use the degree of success one worse than your actual roll on the Performance check. The third time in a day, use the degree of success two lower than your actual roll.</p>\n<hr />\n<p><strong>Critical Success</strong> You perform the movements of the Dance of Intercession so gracefully that you evoke a glimmer of the memory of the Celestial Dragon's awesome power. You cast the 3-action version of either 9th-rank @UUID[Compendium.pf2e.spells-srd.Item.wdA52JJnsuQWeyqz]{Harm} or @UUID[Compendium.pf2e.spells-srd.Item.rfZpqmj0AIIdkVIs]{Heal} at any point during your Stride. This does not use any spell slots.</p>\n<p><strong>Success</strong> As critical success, but the spell is 7th rank instead of 9th as you stumble through the movements.</p>\n<p><strong>Failure</strong> As critical success, but the spell is 5th rank instead of 9th as you stumble through the movements.</p>\n<p><strong>Critical Failure</strong> You fail to remember the steps of the dance. You gain no additional effect beyond Striding half your Speed, and you can't attempt the Dance of Intercession again until your next daily preparations.</p>",
+   "outcome": "unsupported",
+   "reason": "has a frequency"
+  },
+  {
+   "name": "Devastating Weaponry",
+   "slug": "devastating-weaponry",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 3,
+   "traits": [
+    "inventor"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You release a volley of projectiles from your weapon, or power it to fly in every direction across the battlefield and Strike multiple creatures. Make a Strike with your weapon innovation against each foe within 30 feet of you. Don't increase your multiple attack penalty until after making all the attacks. If your innovation is a melee weapon and any of the attacks are outside your reach, you Release the weapon before the Strikes, and it returns to your grasp after all of them. If your hands are full when the weapon returns, it falls to the ground in your space. As normal, if your weapon innovation requires one or more actions to reload between Strikes, you can't use it to make multiple attacks with Devastating Weaponry.</p>",
+   "outcome": "unsupported",
+   "reason": "no plain 'Make a Strike.' sentence"
+  },
+  {
+   "name": "Engine of Destruction",
+   "slug": "engine-of-destruction",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 3,
+   "traits": [
+    "inventor"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>Your construct unleashes a broad swath of devastation by separating its limbs, deploying hidden armaments, or using a similar technique to wreak havoc. You Command your innovation. Instead of its normal actions, it Strides once, then makes a Strike against each foe within 30 feet of it with a +2 circumstance bonus to its attack rolls. The multiple attack penalty doesn't increase until after the construct makes all the attacks.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.nlMZCi8xi9YSvlYR]{Effect: Engine of Destruction}</p>",
+   "outcome": "unsupported",
+   "reason": "no plain 'Make a Strike.' sentence"
+  },
+  {
+   "name": "Helt's Spelldance",
+   "slug": "helts-spelldance",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 3,
+   "traits": [
+    "bard",
+    "sorcerer",
+    "witch",
+    "wizard"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>Ranik Helt knows a special technique to hide his spells as part of a performance, and you've learned this technique. Ostentatiously performing, you move across the battlefield, taking foes aback and creating an opening for your spell. Attempt a @Check[performance|against:perception] check against all observers' Perception DCs. Then, Stride once or twice. During this movement, you don't trigger reactions that are triggered by your movement from the creatures against which you succeeded on your Performance check.</p>\n<p>After your movement, you can Cast a Spell. If you used one Stride, you can cast either a 1-action or a 2-action spell; if you used two Strides, you can only cast a 1-action spell. If you critically succeed on your check against any creature, they take a –1 circumstance penalty to their saving throws against any spell you cast as part of your Helt's Spelldance due to your distracting performance.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.GAtTLwi0JIOg3Htq]{Effect: Helt's Spelldance}</p>\n<p>All creatures that observed you become temporarily immune to your Helt's Spelldance for 10 minutes.</p>",
+   "outcome": "unsupported",
+   "reason": "no 'Choose a target within N feet.' sentence"
+  },
+  {
+   "name": "Drain Bonded Item",
+   "slug": "drain-bonded-item",
+   "pack": "pf2e.actionspf2e",
+   "type": "action",
+   "actionType": "free",
+   "actions": null,
+   "traits": [
+    "arcane",
+    "wizard"
+   ],
+   "frequency": {
+    "max": 1,
+    "per": "day"
+   },
+   "selfEffect": null,
+   "description": "<p><strong>Frequency</strong> once per day</p>\n<p><strong>Requirements</strong> Your bonded item is on your person.</p>\n<hr />\n<p>You expend the magical power stored in your bonded item. During the current turn, you can cast one spell you prepared today and already cast, without spending a spell slot. You must still Cast the Spell and meet the spell's other requirements.</p>",
+   "outcome": "noMechanicalOutcome",
+   "reason": "no roll, condition, penalty or damage language"
+  },
+  {
+   "name": "Effortless Concentration",
+   "slug": "effortless-concentration",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "free",
+   "actions": null,
+   "traits": [
+    "bard",
+    "druid",
+    "necromancer",
+    "sorcerer",
+    "summoner",
+    "witch",
+    "wizard"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Trigger</strong> Your turn begins.</p><hr /><p>You maintain your active spells with hardly a thought. You immediately gain the effects of a Sustain action for one of your active class spells.</p>",
+   "outcome": "noMechanicalOutcome",
+   "reason": "no roll, condition, penalty or damage language"
+  },
+  {
+   "name": "Instinctive Support",
+   "slug": "instinctive-support",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "free",
+   "actions": null,
+   "traits": [
+    "druid"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Trigger</strong> You Cast a non-cantrip spell that targets only your animal companion.</p>\n<hr />\n<p>When you support your animal companion, your companion supports you in turn. After your spell takes place, your companion gains its actions for the turn, as if you Commanded it, and one of the actions must be Support. If the companion has used any other actions already, it can't Support you, as normal.</p>",
+   "outcome": "noMechanicalOutcome",
+   "reason": "no roll, condition, penalty or damage language"
+  },
+  {
+   "name": "Siphon Power",
+   "slug": "siphon-power",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "free",
+   "actions": null,
+   "traits": [
+    "witch"
+   ],
+   "frequency": {
+    "max": 1,
+    "per": "day"
+   },
+   "selfEffect": null,
+   "description": "<p><strong>Frequency</strong> once per day</p>\n<p><strong>Requirements</strong> You haven't acted yet on your turn.</p>\n<hr />\n<p>You draw upon the reservoir of your patron's magic that resides within your familiar. During your turn, you can cast one spell your familiar knows that was granted by your patron or lessons without spending a spell slot to do so (or even having it prepared). The spell must be at least 1 rank lower than your highest-rank witch spell slot.</p>\n<hr />\n<p><strong>Special</strong> This feat has the trait corresponding to the tradition of spells you cast (arcane, divine, occult, or primal).</p>",
+   "outcome": "noMechanicalOutcome",
+   "reason": "no roll, condition, penalty or damage language"
+  },
+  {
+   "name": "Tenacious Blood Magic",
+   "slug": "tenacious-blood-magic",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "free",
+   "actions": null,
+   "traits": [
+    "sorcerer"
+   ],
+   "frequency": {
+    "max": 1,
+    "per": "PT1M"
+   },
+   "selfEffect": null,
+   "description": "<p><strong>Frequency</strong> once per minute</p>\n<p><strong>Trigger</strong> You apply an effect from your blood magic that lasts for 1 round.</p>\n<hr />\n<p>You have learned how to invest magic more deeply by witnessing Aroden's works. The triggering blood magic effect lasts for 1 minute instead of 1 round.</p>",
+   "outcome": "noMechanicalOutcome",
+   "reason": "no roll, condition, penalty or damage language"
+  },
+  {
+   "name": "Anoint Ally",
+   "slug": "anoint-ally",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "manipulate",
+    "sorcerer"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You forge a mystical connection with an ally using your body as a focus, allowing them to benefit from your magic.</p>\n<p>You place a blood rune on an adjacent ally that lasts for 1 minute. When you would gain a blood magic effect, you can forgo it, granting it to your ally instead.</p>\n<p>You can anoint only one ally at a time; if you place another rune, your previous designation ends.</p>",
+   "outcome": "noMechanicalOutcome",
+   "reason": "no roll, condition, penalty or damage language"
+  },
+  {
+   "name": "Astral Tether",
+   "slug": "astral-tether",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "occult",
+    "psychic"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You spin out a thread of psychic energy that connects you to an ally, using it as a conduit for your abilities. Choose a willing creature within 60 feet and connect to it. Whenever you would gain a benefit from a psychic amp, you can have the amp affect the tethered creature instead. You can do so only if the amp grants a distinct benefit, not if it alters the amped spell.</p>\n<p>The tether can't be severed physically but breaks if the distance between you and the tethered ally ever exceeds 60 feet, if you become @UUID[Compendium.pf2e.conditionitems.Item.fBnFDH2MTzgFijKf]{Unconscious}, or if you use Astral Tether again.</p>",
+   "outcome": "noMechanicalOutcome",
+   "reason": "no roll, condition, penalty or damage language"
+  },
+  {
+   "name": "Call Wizardly Tools",
+   "slug": "call-wizardly-tools",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "concentrate",
+    "teleportation",
+    "wizard"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You're mystically connected to your wizardly tools, ensuring you can always find them when you've misplaced them. You teleport your bonded item or spellbook to you. It arrives in your hand if you have a free hand or at your feet if you don't. The item must be within 1 mile and have 1 Bulk or less.</p>",
+   "outcome": "noMechanicalOutcome",
+   "reason": "no roll, condition, penalty or damage language"
+  },
+  {
+   "name": "Collapse Armor",
+   "slug": "collapse-armor",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "inventor",
+    "manipulate",
+    "modification"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You are wearing your armor innovation, or holding it in both hands in its compact form (see text).</p><hr /><p>You've modified your armor innovation to collapse into a more compact form so you can don or remove it in an instant. If you're wearing your innovation when you Collapse your Armor, you remove it instantly, and it compresses into its compact form, after which it latches onto your body, typically by attaching to a belt, bandolier, or other convenient carrying surface as a nondescript satchel. If your armor is stowed and carried on your person in its compact form when you take this action, it unfolds back into its armor form onto your body. In compact form, your armor innovation is easier to carry, with a Bulk 1 lower than the Bulk listed for it, to a minimum of light Bulk (carried armor normally has a Bulk 1 higher than listed in the armor entry).</p>",
+   "outcome": "noMechanicalOutcome",
+   "reason": "no roll, condition, penalty or damage language"
+  },
+  {
+   "name": "Explosive Leap",
+   "slug": "explosive-leap",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "fire",
+    "inventor",
+    "move",
+    "unstable"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You aim an explosion from your innovation downward to launch yourself into the air. You jump up to 30 feet in any direction without touching the ground. You must land on a space of solid ground, or else you fall after using your next action. As normal for effects where you fall after using your next action, you still fall at the end of your turn, even if you don't use any further actions that turn.</p><hr /><p><strong>Special</strong> If your innovation is a minion, it can take this action rather than you.</p>",
+   "outcome": "noMechanicalOutcome",
+   "reason": "no roll, condition, penalty or damage language"
+  },
+  {
+   "name": "Familiar's Eyes",
+   "slug": "familiars-eyes",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "concentrate",
+    "witch"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You use your familiar's senses as easily as your own.</p>\n<p>You project your senses into your familiar. When you do, you lose all sensory information from your own body, but you can sense through your familiar's body until you @UUID[Compendium.pf2e.actionspf2e.Item.AjLSHZSWQ90exdLo]{Dismiss} the effect.</p>\n<p>While projecting your senses in this way, you can converse telepathically with your familiar if it understands a language.</p><hr /><p><strong>Special</strong> This feat has the trait corresponding to the tradition of spells you cast (arcane, divine, occult, or primal).</p>",
+   "outcome": "noMechanicalOutcome",
+   "reason": "no roll, condition, penalty or damage language"
+  },
+  {
+   "name": "Forestall Curse",
+   "slug": "forestall-curse",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "concentrate",
+    "oracle"
+   ],
+   "frequency": {
+    "max": 1,
+    "per": "day"
+   },
+   "selfEffect": null,
+   "description": "<p><strong>Frequency</strong> once per day</p><hr /><p>You've learned to hold back your curse. If the next action you use is a cursebound ability, your @UUID[Compendium.pf2e.conditionitems.Item.zXZjC8HLaRoLR17U]{Cursebound} value doesn't increase</p>",
+   "outcome": "noMechanicalOutcome",
+   "reason": "no roll, condition, penalty or damage language"
+  },
+  {
+   "name": "Haphazard Repair",
+   "slug": "haphazard-repair",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "inventor",
+    "unstable"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You quickly fix your innovation, at the cost of its stability. You @UUID[Compendium.pf2e.actionspf2e.Item.bT3skovyLUtP22ME]{Repair} your innovation almost immediately. You don't have to place the innovation on a flat surface, but you do need to be adjacent to it (including holding or wearing it), as well as having a repair kit as normal.</p>",
+   "outcome": "noMechanicalOutcome",
+   "reason": "no roll, condition, penalty or damage language"
+  },
+  {
+   "name": "Shared Focus",
+   "slug": "shared-focus",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "concentrate",
+    "wizard"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>Your magical expertise allows you to perform a metaphorical sleight of hand to manifest a Focus Point. Choose a willing ally within 30 feet who also has a focus pool. The target gains 1 temporary Focus Point until the start of your next turn, at which time it's lost, even if not spent. This temporary Focus Point is separate from the Focus Points in their focus pool, allowing them to have it even if they're at their pool's maximum. The creature then becomes temporarily immune to Shared Focus until their next daily preparations.</p>",
+   "outcome": "noMechanicalOutcome",
+   "reason": "no roll, condition, penalty or damage language"
+  },
+  {
+   "name": "Shift Spell",
+   "slug": "shift-spell",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "wizard"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Access</strong> member of the Magaambya</p>\n<p><strong>Requirements</strong> You have an active spell that affects an area and you are within the spell's range.</p>\n<hr />\n<p>You move the spell's area to a new location within 120 feet. The spell's remaining duration is reduced by half. The spell no longer affects its previous area.</p>",
+   "outcome": "noMechanicalOutcome",
+   "reason": "no roll, condition, penalty or damage language"
+  },
+  {
+   "name": "True Shapeshifter",
+   "slug": "true-shapeshifter",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "concentrate",
+    "druid"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You transcend the limitations of form. Once per day you can cast @UUID[Compendium.pf2e.spells-srd.Item.ZXwxs5tRjEGrjAJT]{Nature Incarnate}, even if you don't have it prepared, to transform into a kaiju. If you have @UUID[Compendium.pf2e.feats-srd.Item.I9rSWQyueWHQyNxe]{Plant Shape}, you can choose to transform into a green man instead. You also gain the @UUID[Compendium.pf2e.actionspf2e.Item.pn557VVMaNJyq0jX]{True Shapeshift} activity.</p>",
+   "outcome": "noMechanicalOutcome",
+   "reason": "no roll, condition, penalty or damage language"
+  },
+  {
+   "name": "Explosive Arrival",
+   "slug": "explosive-arrival",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "free",
+   "actions": null,
+   "traits": [
+    "concentrate",
+    "manipulate",
+    "spellshape",
+    "wizard"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>Your summoned creature appears in a detonation of arcane runes. If your next action is to Cast a Spell with the summon trait, all creatures in a @Template[emanation|distance:10] around the creature you summoned take 1d4 fire damage per spell rank. If the creature summoned has the acid, cold, electricity, sonic, or spirit trait, you can deal damage of that type instead.</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Knowledge of Shapes",
+   "slug": "knowledge-of-shapes",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "free",
+   "actions": null,
+   "traits": [
+    "cursebound",
+    "oracle",
+    "spellshape"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>Inspiration lets you surpass your preconceptions of your spells' limits. You use @UUID[Compendium.pf2e.feats-srd.Item.BWomK7EVY0WXxWgh]{Reach Spell} or @UUID[Compendium.pf2e.feats-srd.Item.FoWO4RnHRwfEIC7Q]{Widen Spell} as a free action.</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Mystery Conduit",
+   "slug": "mystery-conduit",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "free",
+   "actions": null,
+   "traits": [
+    "cursebound",
+    "oracle",
+    "spellshape"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>The power of your mystery enables you access to myriad magic. If your next action is to Cast a Spell of 5th rank or lower that has no duration, you do not expend a spell slot.</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Quickened Casting",
+   "slug": "quickened-casting",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "free",
+   "actions": null,
+   "traits": [
+    "bard",
+    "concentrate",
+    "necromancer",
+    "oracle",
+    "sorcerer",
+    "spellshape",
+    "witch",
+    "wizard"
+   ],
+   "frequency": {
+    "max": 1,
+    "per": "day"
+   },
+   "selfEffect": null,
+   "description": "<p><strong>Frequency</strong> once per day</p>\n<hr />\n<p><strong>Bard</strong> If your next action is to cast a bard cantrip or a bard spell that is at least 2 ranks lower than the highest-rank bard spell slot you have, reduce the number of actions to cast it by 1 (minimum 1 action).</p>\n<p><strong>Witch</strong> You accelerate your spellcasting. If your next action is to cast a witch cantrip or a witch spell that is at least 2 ranks lower than the highest-rank witch spell slot you have, reduce the number of actions to cast it by 1 (minimum 1 action).</p>\n<p><strong>Wizard</strong> Straining your mind, you collapse as much of your spell's formulas as you can, resulting in a shorter but much more complex incantation. If your next action is to cast a wizard cantrip or a wizard spell that is at least 2 ranks lower than the highest-rank wizard spell slot you have, reduce the number of actions to cast it by 1 (minimum 1 action).</p>\n<p><strong>Others</strong> If your next action is to cast a class cantrip or a class spell that is at least 2 levels lower than the highest-level class spell slot you have, reduce the number of actions to cast it by 1 (minimum 1 action).</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Remediate",
+   "slug": "remediate",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "free",
+   "actions": null,
+   "traits": [
+    "cleric",
+    "concentrate",
+    "spellshape"
+   ],
+   "frequency": {
+    "max": 1,
+    "per": "PT1H"
+   },
+   "selfEffect": null,
+   "description": "<p><strong>Frequency</strong> once per hour</p>\n<hr />\n<p>If your next action is to use your divine font to cast a 3-action @UUID[Compendium.pf2e.spells-srd.Item.rfZpqmj0AIIdkVIs]{Heal} or @UUID[Compendium.pf2e.spells-srd.Item.wdA52JJnsuQWeyqz]{Harm} spell, you can harness the residual energy to counterbalance opposing forces. In addition to its normal effects, you use your <em>heal</em> or <em>harm</em> spell to attempt to counteract one divine effect in the spell's area.</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Bizarre Transformation",
+   "slug": "bizarre-transformation",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "druid",
+    "manipulate",
+    "spellshape"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>The forms you take on defy belief—chimerical sights of twisted antlers or acidic drool. If your next action is to cast @UUID[Compendium.pf2e.spells-srd.Item.8RWfKConLYFZpQ9X]{Untamed Form}, you can change the damage type of a single unarmed attack granted by <em>untamed form</em> to one of the following: acid, bludgeoning, cold, electricity, fire, poison, piercing, or slashing. The chosen attack gains the appropriate trait.</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Bloodline Conduit",
+   "slug": "bloodline-conduit",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "sorcerer",
+    "spellshape"
+   ],
+   "frequency": {
+    "max": 1,
+    "per": "PT1M"
+   },
+   "selfEffect": null,
+   "description": "<p><strong>Frequency</strong> once per minute</p><hr /><p>Your inborn magical nature lets you redirect ambient energies to fuel your spells. If your next action is to Cast a Spell of 5th rank or lower that has no duration, you don't expend the spell's slot when you cast it.</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Bond Conservation",
+   "slug": "bond-conservation",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "manipulate",
+    "spellshape",
+    "wizard"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> The last action you used was to Cast a Spell enabled by @UUID[Compendium.pf2e.actionspf2e.Item.v82XtjAVN4ffgVVR]{Drain Bonded Item}.</p>\n<hr />\n<p>By efficiently and carefully manipulating the arcane energies unleashed by your bonded item, you can conserve just enough power to cast another spell, though this second spell is slightly weaker. You gain an extra use of Drain Bonded Item. You can use it to cast a spell 2 or more ranks lower than the previous spell, and must use it before the end of your next turn or you lose it.</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Cast Down",
+   "slug": "cast-down",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "cleric",
+    "concentrate",
+    "spellshape"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>The sheer force of your faith can bring a foe crashing down. If the next action you use is to cast @UUID[Compendium.pf2e.spells-srd.Item.wdA52JJnsuQWeyqz]{Harm} or @UUID[Compendium.pf2e.spells-srd.Item.rfZpqmj0AIIdkVIs]{Heal} to damage one creature, the target is knocked @UUID[Compendium.pf2e.conditionitems.Item.j91X7x0XSomq8d60]{Prone} if it takes any damage from the spell. If the target critically fails its save against the spell, it also takes a –10-foot status penalty to its Speed for 1 minute.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.Ve1CRFI8ikL6dqcL]{Effect: Cast Down}</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Chaotic Spell",
+   "slug": "chaotic-spell",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "bard",
+    "manipulate",
+    "oracle",
+    "sorcerer",
+    "spellshape",
+    "witch",
+    "wizard"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>This is the secret of chaotic magic - your foe can hardly predict and counter your moves if you yourself have no idea what will happen. If the next action you use is to Cast a Spell that deals acid, cold, electricity, fire, or sonic damage, roll a [[/r 1d6]]{d6}. The spell's damage type changes to the type below associated with the result of the roll, and each creature who is damaged by the spell takes the listed additional effect.</p>\n<p><strong>1 (Acid):</strong> @UUID[Compendium.pf2e.conditionitems.Item.fesd1n5eVhpCSS18]{Sickened 1}</p>\n<p><strong>2 (Cold):</strong> –10 ft. penalty to all Speeds until the end of your next turn</p>\n<p><strong>3 (Electricity):</strong> @UUID[Compendium.pf2e.conditionitems.Item.AJh5ex99aV6VTggg]{Off-Guard} until the end of your next turn</p>\n<p><strong>4 (Fire):</strong> Persistent fire damage equal to the spell's rank</p>\n<p><strong>5 (Force):</strong> No added effect</p>\n<p><strong>6 (Sonic):</strong> @UUID[Compendium.pf2e.conditionitems.Item.9PR9y0bi4JPKnHPR]{Deafened} for 2 rounds</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Command Undead",
+   "slug": "command-undead",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "cleric",
+    "concentrate",
+    "spellshape"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You grasp the animating force within an undead creature and bend it to your will.</p>\n<p>If the next action you use is to cast @UUID[Compendium.pf2e.spells-srd.Item.wdA52JJnsuQWeyqz]{Harm} targeting one undead creature, you transform the effects of that <em>harm</em> spell.</p>\n<p>Instead of harm's normal effects, the target becomes controlled by you if its level is equal to or lower than your level - 3. It can attempt a Will saving throw to resist being controlled by you.</p>\n<p>If the target is already under someone else's command, the controlling creature also rolls a saving throw, and the undead uses the better result.</p>\n<hr />\n<p><strong>Critical Success</strong> The target is unaffected and is temporarily immune for 24 hours.</p>\n<p><strong>Success</strong> The target is unaffected.</p>\n<p><strong>Failure</strong> The undead creature becomes a minion under your control. The spell gains a duration of 1 minute, but it is dismissed if you or an ally attacks the minion undead.</p>\n<p><strong>Critical Failure</strong> As failure, but the duration is 1 hour.</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Conceal Spell",
+   "slug": "conceal-spell",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "animist",
+    "concentrate",
+    "necromancer",
+    "spellshape",
+    "witch",
+    "wizard"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Animist</strong> You speak with the unheard voice of the spirits.</p>\n<p><strong>Necromancer</strong> By shaping the magical energies and parameters of your spells through sheer concentration, you can simplify the incantations and gestures needed to spellcast, leaving them barely noticeable.</p>\n<p><strong>Witch</strong> Through sheer mental effort, you can simplify the incantations and gestures needed to spellcast, leaving them barely noticeable.</p>\n<p><strong>Wizard</strong> By shaping the magical energies and parameters of your spells all in your head through sheer concentration, you can simplify the incantations and gestures needed to spellcast, leaving them barely noticeable.</p><hr /><p>If the next action you use is to Cast a Spell, the spell gains the subtle trait, hiding the shining runes, sparks of magic, and other manifestations that would usually give away your spellcasting. The trait hides only the spell's spellcasting actions and manifestations, not its effects, so an observer might still see a ray streak out from you or see you vanish into thin air.</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Consecrate Spell",
+   "slug": "consecrate-spell",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "cleric",
+    "concentrate",
+    "oracle",
+    "sorcerer",
+    "spellshape"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You infuse a spell with the power of your faith, consecrating it. If the next action you use is to Cast a Spell that targets a single undead, you can expend a Focus Point, channeling the power of your focus spells into the primary spell. If you do, the spell you cast deals additional spirit or vitality damage (your choice) equal to the rank of your focus spells. As normal for additional damage, this additional damage is doubled if the spell cast requires an attack roll and the result of the attack roll is a critical hit, or if the spell cast requires a saving throw and the result of the saving throw is a critical failure.</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Cryptic Spell",
+   "slug": "cryptic-spell",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "concentrate",
+    "druid",
+    "spellshape"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're in natural terrain.</p><hr /><p>You hide your magic in the croak of a frog, in the sway of the trees, in the howl of the wind, and the flicker of the will-o'-wisp. If the next action you take is to Cast a Spell, the spell gains the subtle trait, masking the spell's manifestations in the natural sights and sounds of the environment.</p>\n<p>The trait hides only the spell's spellcasting actions and manifestations, not its effects, so an observer might still see you transform into a giant bear.</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Current Spell",
+   "slug": "current-spell",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "concentrate",
+    "druid",
+    "spellshape"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>As you use your magic to manipulate air or water, you spin off some of its currents to form a barrier around you. If your next action is to @UUID[Compendium.pf2e.actionspf2e.Item.aBQ8ajvEBByv45yz]{Cast a Spell} with the air or water trait, until the start of your next turn, you gain a +1 circumstance bonus to AC or a +2 circumstance bonus against ranged attacks. This effect has the air or water trait, or both, depending on the traits of the spell you cast. You also gain a +1 circumstance bonus to all saves against effects with the air trait, water trait, or both until the start of your next turn, depending on the spell's traits.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.8HGz3rQCHNgdAqFC]{Effect: Current Spell}</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Defensive Recovery",
+   "slug": "defensive-recovery",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "cleric",
+    "concentrate",
+    "spellshape"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>Your faith provides temporary protection in addition to healing. If the next action you use is to cast @UUID[Compendium.pf2e.spells-srd.Item.wdA52JJnsuQWeyqz]{Harm} or @UUID[Compendium.pf2e.spells-srd.Item.rfZpqmj0AIIdkVIs]{Heal} on a single target and the target regains Hit Points from the spell, it also gains a +2 status bonus to AC and saving throws for 1 round.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.jwxurN6JPQm9wXug]{Effect: Defensive Recovery}</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Detonating Spell",
+   "slug": "detonating-spell",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "cleric",
+    "concentrate",
+    "oracle",
+    "sorcerer",
+    "spellshape",
+    "witch",
+    "wizard"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>Your spell becomes volatile and explosive. If the next action you use is to Cast a Spell that deals damage to a single target and the spell successfully damages that target, the spell explodes, dealing splash damage equal to the rank of the spell cast to adjacent creatures. Unlike normally, this splash damage doesn't apply to the target. The splash damage dealt is of the same type the spell deals.</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Divine Infusion",
+   "slug": "divine-infusion",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "cleric",
+    "concentrate",
+    "spellshape"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You pour energy into the subject of your healing to empower its attacks. If the next action you use is to cast @UUID[Compendium.pf2e.spells-srd.Item.wdA52JJnsuQWeyqz]{Harm} or @UUID[Compendium.pf2e.spells-srd.Item.rfZpqmj0AIIdkVIs]{Heal} to restore Hit Points to a single creature, the target then deals an additional 1d6 damage with its melee weapons and unarmed attacks until the end of its next turn. The damage type is void if you cast <em>harm</em> and vitality if you cast <em>heal</em>.</p>\n<p>If the spell cast is at least 5th rank, this damage increases to 2d6, and if the spell is at least 8th rank, the damage increases to 3d6.</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Dizzying Spell",
+   "slug": "dizzying-spell",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "concentrate",
+    "spellshape",
+    "wizard"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>Your spell leaves a foe's head spinning and unable to concentrate. If your next action is to Cast a Spell that requires a Will saving throw and targets a single creature, the target is @UUID[Compendium.pf2e.conditionitems.Item.e1XGnhKNSQIm5IXg]{Stupefied 2} for 1 round if it fails its saving throw (or @UUID[Compendium.pf2e.conditionitems.Item.e1XGnhKNSQIm5IXg]{Stupefied 3} on a critical failure).</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Ebb and Flow",
+   "slug": "ebb-and-flow",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "cleric",
+    "concentrate",
+    "spellshape"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You can pull forth both vitality and the void simultaneously to harm your enemies and heal your allies. If your next action is to cast a 1-action or 2-action @UUID[Compendium.pf2e.spells-srd.Item.rfZpqmj0AIIdkVIs]{Heal} or @UUID[Compendium.pf2e.spells-srd.Item.wdA52JJnsuQWeyqz]{Harm} spell, choose one creature in range that would be harmed by the spell, and choose another creature within range that would be healed by the spell. Your <em>heal</em> or <em>harm</em> targets both creatures.</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Echoing Channel",
+   "slug": "echoing-channel",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "animist",
+    "cleric",
+    "concentrate",
+    "spellshape"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Animist</strong> When you channel the powers of life and death, your apparition absorbs and enhances the spiritual energy, carrying it to a nearby ally.</p>\n<p><strong>Cleric</strong> When you pull forth vitality or void energy, you also create a smaller pocket of that energy.</p><hr /><p>If the next action you use is to cast a 2-action @UUID[Compendium.pf2e.spells-srd.Item.wdA52JJnsuQWeyqz]{Harm} or @UUID[Compendium.pf2e.spells-srd.Item.rfZpqmj0AIIdkVIs]{Heal} to heal or damage a single creature, choose one additional creature in range. Target that creature with a 1-action version of the same spell. This spell is the same rank as the 2-action <em>harm</em> or <em>heal</em> you cast and doesn't cost another spell slot.</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Echoing Spell",
+   "slug": "echoing-spell",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "concentrate",
+    "sorcerer",
+    "spellshape"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You time the components of your spell with exacting precision, setting up a resonance that duplicates the spell's effects. If your next action is to Cast a Spell of 4th rank or lower that has no duration, the spell's energy reverberates and echoes. You can Cast the Spell a second time before the end of your next turn without expending a spell slot.</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Elaborate Flourish",
+   "slug": "elaborate-flourish",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "concentrate",
+    "manipulate",
+    "sorcerer",
+    "spellshape"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You embellish your spellcasting with entrancing flourishes and grand pronouncements, making it harder to identify or counter.</p>\n<p>If the next action you use is to @UUID[Compendium.pf2e.actionspf2e.Item.aBQ8ajvEBByv45yz]{Cast a Spell}, creatures with the ability to Cast that Spell don't automatically know what the spell is.</p>\n<p>In addition, creatures that witness your spellcasting take a -2 circumstance penalty to checks to identify the spell with @UUID[Compendium.pf2e.actionspf2e.Item.1OagaWtBpVXExToo]{Recall Knowledge} and checks to counteract the spell during its casting (such as with @UUID[Compendium.pf2e.feats-srd.Item.EpBG4CFMNSZQx7vI]{Counterspell}).</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Elemental Defense",
+   "slug": "elemental-defense",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "spellshape",
+    "wizard"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You attune yourself to elemental power so that you gain a burst of protection when you call upon it. If your next action is to Cast a Spell that has at least one element trait (air, earth, fire, metal, water, or wood), you gain resistance to effects that have the element traits of your spell equal to twice the spell's rank. The resistance lasts until the beginning of your next turn.</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Energy Fusion",
+   "slug": "energy-fusion",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "concentrate",
+    "sorcerer",
+    "spellshape"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You fuse two spells together, combining their energy types. If the next action you use is to Cast a Spell that deals energy damage, select a non-cantrip spell in your spell repertoire that deals a different type of energy damage, and expend an additional spell slot of the same rank as this secondary spell.</p>\n<p>The spell you cast deals additional damage equal to the rank of the secondary spell slot expended. The spell's total damage is divided evenly between the energy type of the spell you cast and the energy type of the secondary spell.</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Explosive Metamorphosis",
+   "slug": "explosive-metamorphosis",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "druid",
+    "spellshape"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You use additional primal energy to transform, creating a burst of elemental energy to complement your transformation. If your next action is to cast a non-cantrip morph or polymorph spell, select acid, cold, electricity, or fire. Your transformation creates a @Template[emanation|distance:5] around your new form that deals 1d6 damage of that type per rank of the spell. Each creature in that area attempts a basic Reflex save against your spell DC.</p>\n<p>If your polymorph action had a trait corresponding to an energy type, you must select that one if possible. This action gains the trait corresponding to the energy type selected.</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Forcible Energy",
+   "slug": "forcible-energy",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "manipulate",
+    "spellshape",
+    "wizard"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You perform complex manipulations to make the energy from your spells so powerful that your enemies remain vulnerable to it afterward. If your next action is to Cast a Spell that deals acid, cold, electricity, fire, or sonic damage, you can select one target that was damaged to gain weakness 5 to that damage type until the end of your next turn. If a spell deals multiple types of energy damage, choose one that the target gains weakness to. This has no effect on creatures with resistance or immunity to the energy type you choose.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.0Ai0u9kNJrEudPnN]{Effect: Forcible Energy}</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Form Control",
+   "slug": "form-control",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "druid",
+    "manipulate",
+    "spellshape"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>With additional care and effort, you can take on an alternate shape for a longer period of time. If your next action is to cast untamed form, the spell's rank is 2 lower than normal (minimum 1st rank), but you can remain transformed for up to 1 hour or the listed duration (whichever is longer). You can still Dismiss untamed form as normal.</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Garland Spell",
+   "slug": "garland-spell",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "druid",
+    "manipulate",
+    "spellshape"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>If your next action is to Cast a Spell with the fungus or plant trait, a garland of plants grows in a @Template[burst|distance:10] in the spell's range. The plants are difficult terrain and hazardous terrain, covered in your choice of thorns or poisonous vines. Any creature that moves into one of these squares or ends its turn in one takes 2d6 damage (@Damage[(ternary(gte(@actor.level,20),4,ternary(gte(@actor.level,16),3,2)))d6[piercing]|options:area-damage] damage for thorns or @Damage[(ternary(gte(@actor.level,20),4,ternary(gte(@actor.level,16),3,2)))d6[poison]|options:area-damage] for vines). A creature can take this damage only once per turn. You and your familiar are immune to this damage.</p>\n<p>The plants last for 1 minute or until you cast another Garland Spell, whichever comes first.</p>\n<p>The damage increases to 3d6 at 16th level and 4d6 at 20th level.</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Healing Transformation",
+   "slug": "healing-transformation",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "druid",
+    "spellshape"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You can take advantage of shapechanging magic to close wounds and patch injuries. If your next action is to cast a non-cantrip polymorph spell that targets only one creature, your polymorph spell also restores 1d6 Hit Points per spell rank to that creature. This is a healing effect.</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Heroic Recovery",
+   "slug": "heroic-recovery",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "cleric",
+    "concentrate",
+    "spellshape"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>The restorative power of your healing invigorates the recipient. If the next action you use is to cast @UUID[Compendium.pf2e.spells-srd.Item.rfZpqmj0AIIdkVIs]{Heal} targeting a single living creature and the target regains Hit Points from the spell, the target also gains three bonuses until the end of its next turn: a +5-foot status bonus to its Speed, a +1 status bonus to attack rolls, and a +1 status bonus to damage rolls. In addition, if the target is @UUID[Compendium.pf2e.conditionitems.Item.j91X7x0XSomq8d60]{Prone}, it can immediately Stand as a free action that doesn't trigger reactions.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.7ogytOgDmh4h2g5d]{Effect: Heroic Recovery}</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Incriminating Spell",
+   "slug": "incriminating-spell",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "concentrate",
+    "spellshape",
+    "wizard"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You can attempt to blame someone else for your attempt to modify a target's mind. If the next action you use is to Cast a Spell with the mental trait, choose a creature within 60 feet that the target can sense. The target will think that creature, instead of you, attempted to alter its mind when it succeeds at its save. If the target attempts to [[/act sense-motive]] on either you or the incriminated creature, they must compare the results to your spell DC instead of the target's Deception DC. If the incriminated creature is obviously incapable of using magic, the target gains a +2 circumstance bonus to their perception check to Sense Motive.</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Interweave Dispel",
+   "slug": "interweave-dispel",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "sorcerer",
+    "spellshape"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You weave dispelling energy into a spell. If your next action is to cast a single-target spell against an enemy, and you either hit the enemy with the spell attack roll or the enemy fails its saving throw, you can cast @UUID[Compendium.pf2e.spells-srd.Item.9HpwDN4MYQJnW0LG]{Dispel Magic} on the enemy as a free action, expending a spell slot as normal and targeting one spell effect affecting the enemy.</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Knockback Spell",
+   "slug": "knockback-spell",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "manipulate",
+    "spellshape",
+    "wizard"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You imbue your spells with magical force to knock creatures back. If the next action you use is to Cast a Spell that has an area of a burst, cone, emanation, or line; has no duration; and requires creatures to attempt a Reflex or Fortitude save, the spell unleashes a forceful blast that pushes creatures away, in addition to its other effects. Each creature that failed its save against the spell is pushed 5 feet, and those who critically failed are pushed 10 feet. If the spell is a cone, emanation, or a line, you push the creature away from yourself. If the spell is a burst, you push the creature away from the center of the burst.</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Ley Line Conduit",
+   "slug": "ley-line-conduit",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "concentrate",
+    "druid",
+    "manipulate",
+    "spellshape"
+   ],
+   "frequency": {
+    "max": 1,
+    "per": "PT1M"
+   },
+   "selfEffect": null,
+   "description": "<p><strong>Frequency</strong> once per minute</p>\n<hr />\n<p>You can draw magic from the ley lines of the world. If your next action is to Cast a Spell of 5th rank or lower that has no duration, you don't expend the prepared spell as you cast it.</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Martyr",
+   "slug": "martyr",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "cleric",
+    "spellshape"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You go to extreme lengths to support your allies, even when it means bringing harm to yourself. If your next action is to cast @UUID[Compendium.pf2e.spells-srd.Item.wdA52JJnsuQWeyqz]{Harm} or @UUID[Compendium.pf2e.spells-srd.Item.rfZpqmj0AIIdkVIs]{Heal} to restore Hit Points to a single ally, you can channel your own vitality along with the spell. You lose 1d8 Hit Points per rank of the spell, which can't be reduced or mitigated in any way, and your ally regains an equal number of Hit Points.</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Nonlethal Spell",
+   "slug": "nonlethal-spell",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "manipulate",
+    "spellshape",
+    "wizard"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You can alter offensive spells to be less deadly. If your next action is to Cast a Spell that deals damage and doesn't have the death or void trait, that spell gains the nonlethal trait.</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Overwhelming Energy",
+   "slug": "overwhelming-energy",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "druid",
+    "manipulate",
+    "sorcerer",
+    "spellshape",
+    "wizard"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Druid</strong> With a complex gesture, you call upon the primal power of your spell to overcome enemies' resistances.</p>\n<p><strong>Sorcerer</strong> You alter your spells to tear through an enemy's defenses.</p>\n<p><strong>Wizard</strong> Multiple circles of runes rotate around your hand as you overcharge your spell to tear through your enemy's defenses.</p><hr /><p>If the next action you use is to Cast a Spell, the spell ignores an amount of the target's resistance to acid, cold, electricity, fire, or sonic damage equal to your level. This applies to all damage the spell deals, including persistent damage and damage caused by an ongoing effect of the spell, such as the wall created by @UUID[Compendium.pf2e.spells-srd.Item.IarZrgCeaiUqOuRu]{Wall of Fire}. A creature's immunities are unaffected.</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Portentous Spell",
+   "slug": "portentous-spell",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "manipulate",
+    "mental",
+    "oracle",
+    "spellshape",
+    "visual"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>Your spellcasting is rife with strange lights, mild fumes, and other captivating effects that befuddle your foes. If the next action you use is to Cast a Spell, any creature that attempts to use a reaction triggered by your Cast a Spell activity takes a –2 circumstance penalty to attack rolls and skill checks rolled as part of the reaction.</p>\n<p>In addition, if the spell includes a spell attack or requires a saving throw, creatures you hit or that fail their saves are @UUID[Compendium.pf2e.conditionitems.Item.AdPVz7rbaVSRxHFg]{Fascinated} with you until the start of your next turn.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.klZVVIetJlR99cT6]{Effect: Portentous Spell}</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Purifying Spell",
+   "slug": "purifying-spell",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "concentrate",
+    "druid",
+    "spellshape",
+    "water"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You purify the water within a creature's body to cleanse them of illness. If the next action you use is to cast @UUID[Compendium.pf2e.spells-srd.Item.rfZpqmj0AIIdkVIs]{Heal} targeting a single living creature, you can attempt to counteract a disease or poison affecting the target, in addition to the other benefits of <em>heal</em>. If you do, <em>heal</em> gains the water trait.</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Reach Spell",
+   "slug": "reach-spell",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "bard",
+    "cleric",
+    "concentrate",
+    "druid",
+    "oracle",
+    "sorcerer",
+    "spellshape",
+    "witch",
+    "wizard"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You can extend your spells' range. If the next action you use is to Cast a Spell that has a range, increase that spell's range by 30 feet. As is standard for increasing spell ranges, if the spell normally has a range of touch, you extend its range to 30 feet.</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Safeguard Spell",
+   "slug": "safeguard-spell",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "concentrate",
+    "sorcerer",
+    "spellshape"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You are inured to the effects of your own spells. If the next action you take is to Cast a Spell with an area, you aren't affected by the spell even if you are within the area.</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Scintillating Spell",
+   "slug": "scintillating-spell",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "concentrate",
+    "light",
+    "sorcerer",
+    "spellshape",
+    "wizard"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>Your spells become a radiant display of light and color. If your next action is to Cast a Spell that doesn't have the darkness trait, has no duration, and requires creatures to attempt a Reflex save, the spell explodes in a spray of scintillating lights, in addition to its other effects. Each creature that failed its Reflex save against the spell is @UUID[Compendium.pf2e.conditionitems.Item.TkIyaNPgTZFBCCuh]{Dazzled} for 1 round, and those who critically failed are instead @UUID[Compendium.pf2e.conditionitems.Item.XgEqL1kFApUbl5Z2]{Blinded} for 1 round.</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Secondary Detonation Array",
+   "slug": "secondary-detonation-array",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "manipulate",
+    "spellshape",
+    "wizard"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You divert some of your spell's energy into an unstable runic array. If your next action is to Cast a Spell that deals damage, has no duration, and affects an area, a glowing magic circle appears in a @Template[burst|distance:5] within that area. At the beginning of your next turn, the circle detonates, dealing @Damage[1d6[force]] damage per rank of the spell to all creatures within the circle, with a basic Reflex save against your spell DC. If the spell dealt a different type of damage, the circle deals this type of damage instead (or one type of your choice if the spell could deal multiple types of damage).</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Sepulchral Sublimation",
+   "slug": "sepulchral-sublimation",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "cleric",
+    "concentrate",
+    "oracle",
+    "spellshape",
+    "wizard"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You have at least one undead minion that you permanently control.</p>\n<hr />\n<p>You repurpose the void energy that flows through your minions at a moment's notice. Instantly destroy one undead minion within 60 feet that is permanently under your control. If your next action is to cast a necromancy spell from a spell slot, you don't expend the slot. The spell's rank must be half the destroyed minion's level or lower and the spell can't have a duration.</p>\n<p><strong>Special</strong> This feat has the trait matching your spellcasting tradition.</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Shared Sight",
+   "slug": "shared-sight",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "bard",
+    "concentrate",
+    "sorcerer",
+    "spellshape"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You bestow the mystical vision granted to you by your muse upon your allies. If your next action is to cast a non-cantrip spell that affects one or more of your allies, all affected allies gain your spiritsense for 1 minute.</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Snowdrift Spell",
+   "slug": "snowdrift-spell",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "cold",
+    "druid",
+    "manipulate",
+    "spellshape"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>The howling wind and precipitation of your magic turn to thick snow. If your next action is to Cast a Spell that has the air, water, or cold trait, and that does not have the fire trait, select one creature affected by the spell on the ground. Each square on the ground under or adjacent to the creature fills with ankle-deep snow. Those squares are difficult terrain until the beginning of your next turn. A creature can Interact to clear a square of snow, and the snow in a square melts if that square is exposed to a fire effect.</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Sow Spell",
+   "slug": "sow-spell",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "concentrate",
+    "druid",
+    "spellshape"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You fold your spell into a seed. If your next action is to Cast a Spell using 1 action or 2 actions, the spell instead plants itself in an adjacent square. You must make all decisions regarding the spell at the time you cast it. Within the next 10 minutes, you can direct your sown spell to sprout and produce the spell's effects as a reaction, which is triggered when a creature enters the sown spell's space or a square adjacent to it. You can have only one sown spell at a time, and if you don't trigger the spell within 10 minutes, it dissipates and the spell is lost. A creature can notice the sown spell with a successful @Check[perception|against:spell] check against your spell DC.</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Spell Shroud",
+   "slug": "spell-shroud",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "concentrate",
+    "sorcerer",
+    "spellshape"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>Your spell shrouds you in a billowing cloud. If your next action is to Cast a Spell that targets you, you surround yourself in a @Template[emanation|distance:15] of dense magical mist that lasts until the start of your next turn. All creatures within the cloud become @UUID[Compendium.pf2e.conditionitems.Item.DmAIPqOBomZ7H95W]{Concealed}, and all creatures outside the cloud are concealed to creatures within it.</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Split Hex",
+   "slug": "split-hex",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "concentrate",
+    "spellshape",
+    "witch"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You siphon some of the power from an offensive hex you cast to direct it at a second target as well. If the next action you use is to Cast a Spell to cast a harmful hex with a single target, reduce its rank by 2 (making it 2 ranks lower than the maximum spell rank you can cast). If you do, you can select a second target for that hex to affect.</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Split Shot",
+   "slug": "split-shot",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "concentrate",
+    "sorcerer",
+    "spellshape"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You fragment a ranged spell. If your next action is to Cast a Spell without a duration that requires an attack roll against a single target, you can choose a second target within range. You roll a single attack roll and compare the result to the AC of both targets.</p>\n<p>This counts as one attack for your multiple attack penalty. To the second target, the spell deals half the amount of damage it would normally deal and has no effects beyond the spell's initial damage (such as imposing conditions or penalties).</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Surging Might",
+   "slug": "surging-might",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "manipulate",
+    "oracle",
+    "spellshape"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You focus the power of your spell to overcome enemies' resistances. If the next action you use is to Cast a Spell, the spell ignores an amount of the target's resistance equal to your level against the following types of damage: spirit, vitality, and void.</p>\n<p>This applies to all damage the spell deals, including persistent damage and damage caused by an ongoing effect of the spell. This doesn't cause the spell to ignore immunities, only resistances.</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Through Spell",
+   "slug": "through-spell",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "cleric",
+    "concentrate",
+    "spellshape"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>Spells you cast can transform briefly into vital essence, traveling harmlessly through living and undead creatures between you and your target, blocked only by solid objects.</p>\n<p>If the next action you use is to @UUID[Compendium.pf2e.actionspf2e.Item.aBQ8ajvEBByv45yz]{Cast a Spell} that requires a spell attack roll, your targets don't benefit from cover provided by living or undead creatures.</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Thunderclap Spell",
+   "slug": "thunderclap-spell",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "druid",
+    "sonic",
+    "spellshape"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>Your lightning splits the air, generating a booming shock wave. If your next action is to Cast a Spell that has the electricity trait or deals electricity damage, has no duration, and requires creatures to attempt a saving throw, the force of the spell's lightning creates a thunderclap, in addition to its other effects. Each creature that failed its Reflex save against the spell is @UUID[Compendium.pf2e.conditionitems.Item.9PR9y0bi4JPKnHPR]{Deafened} for 1 round, and those who critically failed are also knocked @UUID[Compendium.pf2e.conditionitems.Item.j91X7x0XSomq8d60]{Prone}.</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Unlimited Potential",
+   "slug": "unlimited-potential",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "concentrate",
+    "manipulate",
+    "psychic",
+    "spellshape"
+   ],
+   "frequency": {
+    "max": 1,
+    "per": "PT1M"
+   },
+   "selfEffect": null,
+   "description": "<p><strong>Frequency</strong> once per minute</p>\n<hr />\n<p>The laws of magic can limit your mind only if you think you need them, and you've grown past the need for such limits. If your next action is to @UUID[Compendium.pf2e.actionspf2e.Item.aBQ8ajvEBByv45yz]{Cast a Spell} of 5th rank or lower that has no duration, you don't expend the prepared spell as you cast it.</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Widen Spell",
+   "slug": "widen-spell",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "druid",
+    "manipulate",
+    "oracle",
+    "sorcerer",
+    "spellshape",
+    "witch",
+    "wizard"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You manipulate the energy of your spell, causing it to spread out and affect a wider area. If the next action you use is to Cast a Spell that has an area of a burst, cone, or line and does not have a duration, increase the area of that spell. Add 5 feet to the radius of a burst that normally has a radius of at least 10 feet (a burst with a smaller radius is not affected). Add 5 feet to the length of a cone or line that is normally 15 feet long or smaller, and add 10 feet to the length of a larger cone or line.</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  },
+  {
+   "name": "Worldsphere Gravity",
+   "slug": "worldsphere-gravity",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "spellshape",
+    "wizard"
+   ],
+   "frequency": {
+    "max": 1,
+    "per": "PT1H"
+   },
+   "selfEffect": null,
+   "description": "<p><strong>Frequency</strong> once per hour</p><hr /><p>Though creating demiplanes usually requires lengthy rituals, you know how to establish minor planar effects in imitation of Syndara's masterpieces. If your next action is to Cast a Spell of at least 5th rank from your spell slots that affects an area, you can apply one of the following planar effects to a @Template[burst|distance:20] centered within the spell's area. The effect persists for 1 minute.</p>\n<p><strong>Gravitational Morass</strong> The pull of gravity is amplified here, creating greater difficult terrain. Flying creatures that pass through the area must succeed at a Reflex save against your spell DC or fall to the ground, taking bludgeoning damage equal to half the distance fallen.</p>\n<p><strong>Flowing Time</strong> Erratic timestreams aid you within this space. A creature that starts its turn in the burst is affected by @UUID[Compendium.pf2e.spells-srd.Item.o6YCGx4lycsYpww4]{Haste} on that turn.</p>",
+   "outcome": "spellshape",
+   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
+  }
+ ]
+}

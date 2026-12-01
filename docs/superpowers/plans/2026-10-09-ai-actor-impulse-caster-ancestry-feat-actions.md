@@ -41,7 +41,7 @@
 - Create: `tests/fixtures/kineticist-feat-audit.json`, `tests/fixtures/caster-feat-audit.json`, `tests/fixtures/ancestry-skill-feat-audit.json`
 - Test: `tests/feat-population-audit.test.mjs`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("generalized feat-population audit (#999)", () => {
@@ -64,20 +64,20 @@ describe("generalized feat-population audit (#999)", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/feat-population-audit.test.mjs`
 Expected: FAIL (the tool has no `group` parameter or new reason codes yet)
 
-- [ ] **Step 3: Implement**, adding a `group` parameter to #998's own audit function, the `noMechanicalOutcome` classification (checked before the shape recognizers run: no roll sentence AND no condition/penalty/damage language in the degree blocks or inline text), the `spellshape` trait check (unconditional, before shape-parsing), and the `impulse-state` closed-phrase check (run against the full stripped body text, not only a `Requirements` block).
+- [x] **Step 3: Implement**, adding a `group` parameter to #998's own audit function, the `noMechanicalOutcome` classification (checked before the shape recognizers run: no roll sentence AND no condition/penalty/damage language in the degree blocks or inline text), the `spellshape` trait check (unconditional, before shape-parsing), and the `impulse-state` closed-phrase check (run against the full stripped body text, not only a `Requirements` block).
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/feat-population-audit.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Propose the per-group allowlists** from each fixture's own `parses` rows as a comment attached to the issue for the owner's approval, same process as #998's own Task 1.
-- [ ] **Step 6: Commit**
+- [x] **Step 5: Propose the per-group allowlists** from each fixture's own `parses` rows as a comment attached to the issue for the owner's approval, same process as #998's own Task 1.
+- [x] **Step 6: Commit**
 
 ```bash
 git add tools/audit-archetype-feats.mjs tests/fixtures/kineticist-feat-audit.json tests/fixtures/caster-feat-audit.json tests/fixtures/ancestry-skill-feat-audit.json tests/feat-population-audit.test.mjs
@@ -93,7 +93,7 @@ git commit -m "feat(#999): generalize #998's audit tool with group partitioning 
 - Modify: `docs/superpowers/plans/2026-10-09-ai-actor-targeted-feat-actions-no-selfeffect.md` (`parseTargetedFeat`'s gate, already once-widened by #998)
 - Test: `tests/feat-action-allowlist.test.mjs`, that plan's own parser test file
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("FEAT_ALLOWLIST (#999)", () => {
@@ -113,19 +113,19 @@ describe("parseTargetedFeat, second gate widening (#999, Investigation finding 3
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/feat-action-allowlist.test.mjs`
 Expected: FAIL (`FEAT_ALLOWLIST` doesn't exist; the gate only checks one allowlist)
 
-- [ ] **Step 3: Implement.** Add `FEAT_ALLOWLIST = { kineticist: new Set([...]), caster: new Set([...]), ancestrySkill: new Set([...]) }` (owner-approved slugs from Task 1, Step 5) to `scripts/feat-action-allowlist.mjs`, and widen #947's gate a second time: `if (!traits.some((t) => FEAT_ACTION_CLASS_SET.has(t)) && !ARCHETYPE_MYTHIC_ALLOWLIST.has(item.slug) && !isInFeatAllowlist(item.slug)) return null;`, where `isInFeatAllowlist` checks membership across all three `FEAT_ALLOWLIST` groups.
+- [x] **Step 3: Implement.** Add `FEAT_ALLOWLIST = { kineticist: new Set([...]), caster: new Set([...]), ancestrySkill: new Set([...]) }` (owner-approved slugs from Task 1, Step 5) to `scripts/feat-action-allowlist.mjs`, and widen #947's gate a second time: `if (!traits.some((t) => FEAT_ACTION_CLASS_SET.has(t)) && !ARCHETYPE_MYTHIC_ALLOWLIST.has(item.slug) && !isInFeatAllowlist(item.slug)) return null;`, where `isInFeatAllowlist` checks membership across all three `FEAT_ALLOWLIST` groups.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/feat-action-allowlist.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/feat-action-allowlist.mjs docs/superpowers/plans/2026-10-09-ai-actor-targeted-feat-actions-no-selfeffect.md tests/feat-action-allowlist.test.mjs
@@ -140,7 +140,7 @@ git commit -m "docs(#999): amend #947's plan -- FEAT_ALLOWLIST (kineticist/caste
 - Test: #947's own `dungeon-combat-targeted-action-vocabulary.test.mjs`
 - Modify: `module.json`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```js
 it("offers an allowlisted kineticist/caster/ancestry-skill feat to an owning actor only, with every #947 gate still enforced unchanged (#999, Review Focus: both allowlists compose correctly)", async () => {
@@ -149,19 +149,19 @@ it("offers an allowlisted kineticist/caster/ancestry-skill feat to an owning act
 });
 ```
 
-- [ ] **Step 2: Run the test to verify it fails**
+- [x] **Step 2: Run the test to verify it fails**
 
 Run: `npx vitest run -t "offers an allowlisted kineticist"`
 Expected: FAIL (no kineticist/caster/ancestry-skill feat flows through today)
 
-- [ ] **Step 3: Confirm** — no implementation change needed; this verifies Task 2's second gate widening composes correctly with #998's first one and #947's own unmodified vocabulary/execution code.
-- [ ] **Step 4: Run the test, then the full suite**
+- [x] **Step 3: Confirm** — no implementation change needed; this verifies Task 2's second gate widening composes correctly with #998's first one and #947's own unmodified vocabulary/execution code.
+- [x] **Step 4: Run the test, then the full suite**
 
 Run: `npx vitest run`
 Expected: PASS, no regressions in #947's own class-set feats or #998's own archetype/mythic allowlist.
 
-- [ ] **Step 5: Bump `module.json`'s version** (minor — check `main`'s current version first)
-- [ ] **Step 6: Commit**
+- [x] **Step 5: Bump `module.json`'s version** (minor — check `main`'s current version first)
+- [x] **Step 6: Commit**
 
 ```bash
 git add module.json

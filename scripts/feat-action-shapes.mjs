@@ -33,7 +33,7 @@
 import { renderPlain, splitAbilityBlocks } from "./npc-self-parse.mjs";
 import { KNOWN_CONDITION_SLUGS } from "./npc-ability-parse.mjs";
 import { findFeatActionOverride } from "./feat-action-overrides.mjs";
-import { ARCHETYPE_MYTHIC_ALLOWLIST, spendsMythicPoints } from "./feat-action-allowlist.mjs";
+import { ARCHETYPE_MYTHIC_ALLOWLIST, isInFeatAllowlist, spendsMythicPoints } from "./feat-action-allowlist.mjs";
 
 export const FEAT_ACTION_CLASS_SET = new Set([
   "fighter", "rogue", "champion", "swashbuckler", "monk", "ranger", "barbarian", "investigator", "thaumaturge",
@@ -228,7 +228,7 @@ export function explainTargetedFeat(item) {
   try {
     if (item?.type !== "action" && item?.type !== "feat") return { descriptor: null, reason: "not a feat/action" };
     const traits = item.system?.traits?.value ?? [];
-    const allowlisted = ARCHETYPE_MYTHIC_ALLOWLIST.has(item.slug);
+    const allowlisted = ARCHETYPE_MYTHIC_ALLOWLIST.has(item.slug) || isInFeatAllowlist(item.slug); // #998/#999
     if (!allowlisted && !traits.some((t) => FEAT_ACTION_CLASS_SET.has(t))) return { descriptor: null, reason: "outside the first-slice classes" };
     // #998: a Mythic-Point-spending feat is never offered (the module does not track points, #1117).
     if (allowlisted && spendsMythicPoints(item.system?.description?.value)) return { descriptor: null, reason: "spends Mythic Points" };
