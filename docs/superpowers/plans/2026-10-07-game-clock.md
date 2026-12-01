@@ -333,7 +333,7 @@ Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>"
 - Consumes: `ROOM_KIND_TIME_COST_DEFAULTS`, `mergeRoomKindTimeCosts`, `isValidRoomKindTimeCostUpdate` from Task 1's `scripts/game-clock.mjs`.
 - Produces (consumed by Tasks 3-4, and by the agent service directly): `game.modules.get(MODULE_ID).api.setRoomKindTimeCost(kind, minutes)` and `...api.getRoomKindTimeCosts()`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `module.mjs` runs `Hooks.once("ready", ...)` against real Foundry globals at import time and has no existing test harness that imports it directly (confirmed: its one existing test, `tests/module-door-sound-hook.test.mjs`, tests the pure functions `module.mjs` calls into and asserts the wiring via a source-text regex, not a live import). Follow that same convention: the validation/merge logic is tested directly against Task 1's exports (already covered by `tests/game-clock.test.mjs`), and this test asserts `module.mjs` is wired correctly by reading its source.
 
@@ -366,12 +366,12 @@ describe("#785 roomKindTimeCosts setting + api wiring", () => {
 });
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `npm test -- tests/module-room-kind-time-cost-api.test.mjs`
 Expected: FAIL — none of the matched strings exist in `scripts/module.mjs` yet.
 
-- [ ] **Step 3: Register the setting**
+- [x] **Step 3: Register the setting**
 
 In `scripts/module.mjs`, add the import near the top (alongside the other feature imports):
 
@@ -400,7 +400,7 @@ Then, in the `Hooks.once("init", ...)` block, right after the existing `dungeonR
   });
 ```
 
-- [ ] **Step 4: Add the two API methods**
+- [x] **Step 4: Add the two API methods**
 
 In the `module.api = { ... }` object (`scripts/module.mjs:169-234`), add two new entries (order doesn't matter; placing them after `postAgentLoopStatus` keeps new additions grouped at the end):
 
@@ -428,17 +428,17 @@ In the `module.api = { ... }` object (`scripts/module.mjs:169-234`), add two new
       mergeRoomKindTimeCosts(game.settings.get(MODULE_ID, "roomKindTimeCosts")),
 ```
 
-- [ ] **Step 5: Run the test to verify it passes**
+- [x] **Step 5: Run the test to verify it passes**
 
 Run: `npm test -- tests/module-room-kind-time-cost-api.test.mjs`
 Expected: PASS.
 
-- [ ] **Step 6: Run the full suite once to catch any import-order regression**
+- [x] **Step 6: Run the full suite once to catch any import-order regression**
 
 Run: `npm test`
 Expected: PASS (0 new failures).
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add scripts/module.mjs tests/module-room-kind-time-cost-api.test.mjs
