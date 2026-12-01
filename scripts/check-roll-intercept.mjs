@@ -16,15 +16,89 @@ export const CHECK_ROLL_ADJUSTED = "pf2edcPreRollAdjusted";
 
 let inIntercept = false;
 
+/** Default bound on how long the reroll decision may hold a roll (#1035). */
+export const DEFAULT_HOLD_TIMEOUT_MS = 3000;
+
+/** Rejects (with `TIMEOUT`) when `value` does not settle within `ms`. */
+function withTimeout(value, ms) {
+  if (!(ms > 0)) return Promise.resolve(value);
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error("reroll decision timed out")), ms);
+  });
+  return Promise.race([Promise.resolve(value), timeout]).finally(() => clearTimeout(timer));
+}
+
 /**
- * `checkClass` and `intercept` are injectable for tests. `intercept(check,
- * context)` returns `null` (no change) or a partial context merged onto a
- * FRESH copy of `context`. Idempotent (`__pf2edcWrapped`). Returns true when
- * the wrapper is (already) installed.
+ * #1035: rolls the check twice with no card (`createMessage: false`; the
+ * second tagged `isReroll`), lets the decision pick the winner, and creates
+ * exactly ONE chat message -- the player never sees the pre-reaction result.
+ * `Check.roll` hands the UNCREATED `ChatMessagePF2e` to its 4th-argument
+ * callback (verified live on 8.5.0) and returns the `Roll`; the winner's
+ * message is created here once, then the caller's own callback is invoked
+ * with it. Falls back to `Roll#toMessage` when no message was handed over.
+ * Whatever goes wrong after the first roll, that roll's message is posted.
+ */
+async function rollWithReaction(original, checkClass, check, context, rest, decision) {
+  const [event, userCallback] = rest;
+  const held = [];
+  const capture = (roll, outcome, message, ev) => {
+    held.push({ roll, outcome, message, event: ev });
+  };
+  const requested = context.createMessage ?? true;
+  const quiet = { ...context, createMessage: false };
+  let first = null;
+  async function post(entry) {
+    let created = null;
+    if (entry.message?.toObject && globalThis.ChatMessage?.create) {
+      created = await globalThis.ChatMessage.create(entry.message.toObject());
+    } else {
+      await entry.roll?.toMessage?.({}, { create: requested });
+    }
+    if (typeof userCallback === "function") {
+      await userCallback(entry.roll, entry.outcome, created ?? entry.message, entry.event ?? event);
+    }
+    return entry.roll;
+  }
+  try {
+    const firstRoll = await original.call(checkClass, check, quiet, event, capture);
+    first = { roll: firstRoll, ...(held.find((h) => h.roll === firstRoll) ?? held[0] ?? {}) };
+    first.roll = firstRoll;
+    if (decision.shouldReroll && !(await decision.shouldReroll(firstRoll))) return await post(first);
+    await decision.onReroll?.(firstRoll);
+    held.length = 0;
+    const secondRoll = await original.call(checkClass, check, { ...quiet, isReroll: true }, event, capture);
+    const second = { roll: secondRoll, ...(held.find((h) => h.roll === secondRoll) ?? held[0] ?? {}) };
+    second.roll = secondRoll;
+    const winner = decision.pick(firstRoll, secondRoll) === secondRoll ? second : first;
+    const patch = { ...(decision.flags ?? {}) };
+    const note = decision.describe?.(firstRoll, secondRoll, winner.roll);
+    if (note && winner.message) patch.flavor = `${winner.message.flavor ?? ""}${note}`;
+    if (Object.keys(patch).length && winner.message?.updateSource) winner.message.updateSource(patch);
+    return await post(winner);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1035: held reroll failed, posting the first roll:`, err?.message ?? err);
+    if (first?.roll) return post(first);
+    return original.call(checkClass, check, context, ...rest);
+  }
+}
+
+/**
+ * `checkClass`, `intercept` and `rerollDecider` are injectable for tests.
+ * `intercept(check, context)` returns `null` (no change) or a partial context
+ * merged onto a FRESH copy of `context`. `rerollDecider(check, context)`
+ * (#1035) returns `null` or `{ reroll: true, pick(first, second), shouldReroll?
+ * (first), onReroll?(first), flags?, describe?(first, second, winner) }`;
+ * see `rollWithReaction`. It is bounded by `holdTimeoutMs` (a number or a
+ * function; 0 disables it) and a throw/timeout falls back to one normal roll.
+ * Idempotent (`__pf2edcWrapped`). Returns true when the wrapper is (already)
+ * installed.
  */
 export function installCheckRollWrapper({
   checkClass = globalThis.game?.pf2e?.Check,
   intercept = () => null,
+  rerollDecider = null,
+  holdTimeoutMs = DEFAULT_HOLD_TIMEOUT_MS,
 } = {}) {
   if (typeof checkClass?.roll !== "function") return false;
   if (checkClass.roll.__pf2edcWrapped) return true;
@@ -34,15 +108,31 @@ export function installCheckRollWrapper({
       return original.call(checkClass, check, context, ...rest);
     }
     let adjusted = context;
+    let decision = null;
     try {
       inIntercept = true;
-      const result = await intercept(check, context);
-      if (result) adjusted = { ...context, ...result };
-    } catch (err) {
-      console.error(`${MODULE_ID} | #1034: Check.roll interception failed:`, err?.message ?? err);
+      const holdMs = typeof holdTimeoutMs === "function" ? holdTimeoutMs() : holdTimeoutMs;
+      // A quiet roll (createMessage:false) is the module's own: never held.
+      if (rerollDecider && context?.createMessage !== false && holdMs !== 0) {
+        try {
+          decision = await withTimeout(rerollDecider(check, context), holdMs);
+        } catch (err) {
+          console.warn(`${MODULE_ID} | #1035: reroll decision failed, using a single roll:`, err?.message ?? err);
+        }
+      }
+      if (!decision?.reroll) {
+        decision = null;
+        try {
+          const result = await intercept(check, context);
+          if (result) adjusted = { ...context, ...result };
+        } catch (err) {
+          console.error(`${MODULE_ID} | #1034: Check.roll interception failed:`, err?.message ?? err);
+        }
+      }
     } finally {
       inIntercept = false;
     }
+    if (decision) return rollWithReaction(original, checkClass, check, context, rest, decision);
     return original.call(checkClass, check, adjusted, ...rest);
   }
   wrapped.__pf2edcWrapped = true;
