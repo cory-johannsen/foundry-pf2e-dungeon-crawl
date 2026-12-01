@@ -85,6 +85,8 @@ import {
   handleAttackRollForOtherReactions,
   handleManualStrikeDamage,
   handleAttackRollForReactions,
+  handleSaveRollForReactions,
+  handleConditionCreatedForReactions,
   handleAttackForRetaliation,
   handleTokenMoveForReactions,
   answerReactionConfirm,
@@ -791,6 +793,8 @@ Hooks.on("updateActor", async (actor, changes) => {
 Hooks.on("createItem", async (item) => {
   onCombatAutoResolved(await maybeResolveCombatForCondition(item));
 });
+/** #960: Slough Skin negation of a harmful condition the system applied. */
+Hooks.on("createItem", handleConditionCreatedForReactions);
 Hooks.on("updateCombatant", async (combatant, changes) =>
   onCombatAutoResolved(
     await maybeResolveCombatForCombatant(combatant, changes),
@@ -927,6 +931,10 @@ Hooks.on("createChatMessage", handleRangedAttackForReactiveStrike);
 /** #931: AC-bonus NPC reactions (Wing Deflection, Ghost Dodge, Swat
  * Projectile) against a human player's Strike -- after the roll resolves. */
 Hooks.on("createChatMessage", handleAttackRollForReactions);
+
+/** #960: save-triggered NPC reactions (Golden Luck, Cat's Luck, Free Mind,
+ * ...) on a save the system rolled, e.g. a player's spell against a monster. */
+Hooks.on("createChatMessage", handleSaveRollForReactions);
 
 /** #961: attack-triggered counter-Strike NPC reactions (Tail Lash, Avenging
  * Bite, ...) against a human player's Strike. */

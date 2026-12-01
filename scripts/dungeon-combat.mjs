@@ -210,6 +210,7 @@ import {
   sceneIsShadowPlane,
 } from "./npc-reactions-death.mjs";
 import { executeElectricReflexes, damageTypesInclude } from "./npc-reactions-bespoke.mjs";
+import { saveReactionApplies, runSaveReaction, saveTraits, isHarmfulCondition } from "./npc-reactions-saves.mjs";
 import {
   executeSoulFeast,
   executeResponsiveRecovery,
@@ -3823,7 +3824,10 @@ export async function answerReactionConfirm(combatId, confirmId, accept, { cardM
       if (use) await executeShieldBlock(combat, chosen, attacker, gmDecision);
       if (damageMessage && attacker && reactor) {
         await applyManualStrikeDamage(combat, damageMessage, attacker, reactor, { shieldBlock: use });
-      }
+      }    } else if (def?.kind === "ownSaveAdjust" || def?.kind === "otherSaveAdjust") {
+      await answerSaveReaction(combat, pending, reactor, def, use); // #960
+    } else if (def?.kind === "conditionNegate") {
+      await answerConditionReaction(combat, pending, reactor, def, use); // #960
     }
   } finally {
     if (cardMessage) {
@@ -6598,6 +6602,522 @@ async function runOtherDeathReactions(combat, subject, trigger) {
   }
 }
 
+// --- #960: save- and condition-triggered reactions -------------------------
+
+const SAVE_SLUGS = ["fortitude", "reflex", "will"];
+const SAVE_OUTCOME_LABELS = {
+  criticalSuccess: "a critical success",
+  success: "a success",
+  failure: "a failure",
+  criticalFailure: "a critical failure",
+};
+
+/** Saves/conditions the module is driving itself right now (it rolled, or is
+ * applying, them): the system-owned handlers below ignore these, since the
+ * module-owned path already offered the reactions. */
+let moduleSaveRollDepth = 0;
+let moduleConditionDepth = 0;
+/** Save messages / condition items the system-owned handlers already ran. */
+const handledSaveMessages = new Set();
+
+/** A just-made save roll as `{ total, natural, outcome }` (the roll the
+ * statistic returned, falling back to the newest chat message). */
+function summarizeSaveRoll(roll) {
+  const message = globalThis.game?.messages?.contents?.at(-1);
+  const fromMessage = message?.rolls?.[0];
+  const degree = roll?.degreeOfSuccess;
+  return {
+    total: roll?.total ?? fromMessage?.total ?? null,
+    natural: naturalD20(roll?.dice ? roll : fromMessage),
+    outcome:
+      typeof degree === "number"
+        ? (DEGREE_OUTCOMES[degree] ?? null)
+        : (message?.flags?.pf2e?.context?.outcome ?? null),
+  };
+}
+
+/** #960: a function that rolls `saver`'s save again (Cat's Luck, Shift Fate,
+ * Distracting Frolic) -- a real, visible chat message, never a silent swap.
+ * `rollArgs` carries the original roll's origin / options when it had any.
+ * Returns `{ total, natural, outcome }` or null when it cannot be rolled. */
+function saveRerollFor(saver, saveSlug, dc, rollArgs = {}) {
+  return async () => {
+    const statistic = saver?.actor?.saves?.[saveSlug];
+    if (!statistic) return null;
+    moduleSaveRollDepth++;
+    try {
+      const roll = await statistic.roll({ dc: { value: dc }, createMessage: true, skipDialog: true, ...rollArgs });
+      const summary = summarizeSaveRoll(roll);
+      return summary.outcome ? summary : null;
+    } catch (err) {
+      console.error(`${MODULE_ID} | #960: re-rolling ${saver?.name}'s ${saveSlug} save failed:`, err?.message ?? err);
+      return null;
+    } finally {
+      moduleSaveRollDepth--;
+    }
+  };
+}
+
+/**
+ * #960: the `saveRolled` options for one save. `event` is `{ outcome, total,
+ * natural, dc, saveSlug, traits, owned }`. Own-save rows (Golden Luck,
+ * Reality Twist, Abrogation of Consequences, Cat's Luck) are offered only to
+ * the saver; other-creature rows (Shift Fate, Distracting Frolic, Free Mind)
+ * only to a different agent-controlled creature that can see the saver, in
+ * range, and (Frolic, Free Mind) on the saver's side. Each row's own trigger
+ * clause is `saveReactionApplies`; frequency uses (Cat's Luck) and Golden
+ * Luck's recharge are checked here.
+ */
+export function collectSaveReactionOptions(combat, saver, event) {
+  const options = [];
+  if (!saver?.token || !combat?.combatants || !event?.outcome) return options;
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  for (const reactor of Array.from(combat.combatants)) {
+    try {
+      if (reactor.isDefeated || !reactor.token || !reactor.actor || reactor.actor.type === "character") continue;
+      if (!reactor.getFlag?.(MODULE_ID, "agentControlled")) continue;
+      if (getReactionUsed(combat, reactor.id, combat.round)) continue;
+      const found = reactionItemsFor(reactor.actor).filter(({ def }) => def.triggers.includes("saveRolled"));
+      if (!found.length) continue;
+      const isSelf = reactor.id === saver.id;
+      const sameSide = isSelf || sameSideAs(combat, reactor, saver);
+      let distanceFt = null;
+      let sees = null;
+      for (const { def, item } of found) {
+        if (def.kind === "ownSaveAdjust" && !isSelf) continue;
+        if (def.kind === "otherSaveAdjust") {
+          if (isSelf) continue;
+          if (def.allyOnly && !sameSide) continue;
+          distanceFt ??= pf2eDistanceFeet(reactor.token, saver.token, gridSize, gridDistanceFt);
+          if (def.withinFeet != null && distanceFt > def.withinFeet) continue;
+          sees ??= hasLineOfSight(combat, reactor.token, saver.token);
+          if (!sees) continue;
+        }
+        if (!saveReactionApplies(def.id, event)) continue;
+        const frequency = item.system?.frequency;
+        if (frequency && !(frequency.value > 0)) continue;
+        if (def.id === "golden-luck" && !isAbilityRecharged(combat, reactor.id, actionItemSlug(item))) continue;
+        options.push({ reactor, def, ctx: { item, event, saverIsAllyOfReactor: sameSide, subject: saver } });
+      }
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #960: skipping ${reactor?.name} as a save reactor:`, err?.message ?? err);
+    }
+  }
+  return options;
+}
+
+/** Spends a reaction's own economy beyond the round slot: a frequency use
+ * (Cat's Luck, Slough Skin: once per day) and Golden Luck's 1d4-round
+ * recharge. */
+async function spendSaveReactionEconomy(combat, reactor, def, item) {
+  const uses = item?.system?.frequency?.value;
+  if (typeof uses === "number") await item.update({ "system.frequency.value": Math.max(0, uses - 1) });
+  if (def.id === "golden-luck") {
+    const formula = /\[\[\/gmr (\d+d\d+) #Recharge/.exec(item?.system?.description?.value ?? "")?.[1] ?? "1d4";
+    await setAbilityRecharge(combat, reactor.id, actionItemSlug(item), formula);
+  }
+}
+
+/**
+ * #960: executes one chosen `saveRolled` reaction. `state.event` is the save
+ * as it currently stands (an earlier reactor may already have changed it);
+ * a stale option is skipped without spending anything. On success it marks
+ * the reaction used, spends its frequency/recharge, posts the public line
+ * (and, for a save the system owns, a GM note that the card still shows the
+ * original), and updates `state.event` so the next reactor sees the result.
+ * Returns `{ adjustedOutcome, newRoll }` or `{}` when nothing happened.
+ */
+async function executeSaveReaction(combat, chosen, decision, state, reroll) {
+  const { reactor, def, ctx } = chosen;
+  const event = { ...state.event, saverIsAllyOfReactor: ctx.saverIsAllyOfReactor };
+  if (!saveReactionApplies(def.id, event)) return {};
+  const result = await runSaveReaction(def.id, event, { reroll });
+  if (!result) return {};
+  await markReactionUsed(combat, reactor.id, combat.round);
+  try {
+    await spendSaveReactionEconomy(combat, reactor, def, ctx.item);
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #960: could not spend ${def.label}'s frequency/recharge:`, err?.message ?? err);
+  }
+  const adjustedOutcome = result.outcome ?? event.outcome;
+  const picked = result.chosen ?? result.newRoll ?? null;
+  const previous = state.event;
+  state.event = {
+    ...previous,
+    outcome: adjustedOutcome,
+    total: picked && adjustedOutcome !== previous.outcome ? (picked.total ?? previous.total) : previous.total,
+    natural: picked && adjustedOutcome !== previous.outcome ? (picked.natural ?? null) : previous.natural,
+  };
+  const esc = (s) => foundry.utils.escapeHTML?.(String(s)) ?? String(s);
+  const gmNote =
+    reactionDecisionNote(decision, result.note) +
+    (previous.owned === false && adjustedOutcome !== previous.outcome
+      ? " The save's own chat card still shows the original result; apply the adjusted one by hand."
+      : "");
+  await ChatMessage.create({
+    content:
+      game.i18n.format("PF2EDC.Dungeon.Combat.SaveReactionChat", {
+        name: esc(reactor.name),
+        reaction: esc(def.label),
+        saver: esc(ctx.subject?.name ?? "the creature"),
+        result: esc(SAVE_OUTCOME_LABELS[adjustedOutcome] ?? adjustedOutcome),
+      }) + reactionGmNoteHtml(gmNote),
+  });
+  return { adjustedOutcome, newRoll: result.newRoll ?? result.chosen ?? null };
+}
+
+/**
+ * #960: offers the `saveRolled` reactions for one rolled save and returns the
+ * outcome the caller must use (the raw one when nothing reacted). Never
+ * throws: a failing reaction leaves the original outcome standing.
+ * `info`: `{ outcome, total, natural, dc, saveSlug, traits, reroll }`.
+ * #1034's Check.roll wrapper should call this once it has the rolled check.
+ */
+export async function applySaveReactions(combat, saver, info) {
+  const raw = info?.outcome ?? null;
+  if (!raw) return raw;
+  try {
+    const event = {
+      outcome: raw,
+      total: info.total ?? null,
+      natural: info.natural ?? null,
+      dc: info.dc,
+      saveSlug: info.saveSlug,
+      traits: saveTraits(info.traits),
+      owned: info.owned !== false,
+    };
+    const options = collectSaveReactionOptions(combat, saver, event);
+    if (!options.length) return raw;
+    const state = { event };
+    const reroll = info.reroll ?? saveRerollFor(saver, info.saveSlug, info.dc);
+    await resolveReactions(combat, { trigger: "saveRolled", subject: saver, options }, (chosen, decision) =>
+      executeSaveReaction(combat, chosen, decision, state, reroll),
+    );
+    return state.event.outcome ?? raw;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #960: save reactions failed, keeping the rolled outcome:`, err?.message ?? err);
+    return raw;
+  }
+}
+
+/**
+ * #960: the module-owned save: rolls `target`'s `saveSlug` save against `dc`
+ * exactly as every spell/ability call site always has (same roll arguments,
+ * outcome read off the new chat message), offers the reactions, and returns
+ * the (possibly adjusted) outcome string for the caller to use in place of
+ * its own `outcome` -- no message flag is written or re-read, so damage and
+ * condition application downstream simply use the returned value. `options`:
+ * `{ spell }` (its traits feed trait-conditioned reactions) or `{ traits }`.
+ * `combat` may be omitted (derived from the target).
+ */
+export async function rollSaveWithReactions(combat, caster, target, saveSlug, dc, options = {}) {
+  const saveStat = target.actor?.saves?.[saveSlug];
+  if (!saveStat) return null;
+  let roll;
+  moduleSaveRollDepth++;
+  try {
+    roll = await saveStat.roll({ dc: { value: dc }, createMessage: true });
+  } finally {
+    moduleSaveRollDepth--;
+  }
+  const outcome = game.messages.contents.at(-1)?.flags?.pf2e?.context?.outcome ?? null;
+  if (!outcome) return outcome;
+  const summary = summarizeSaveRoll(roll);
+  const traits = options.traits ?? options.spell?.system?.traits?.value ?? [];
+  return applySaveReactions(combat ?? caster?.combat ?? globalThis.game?.combat ?? null, target, {
+    outcome,
+    total: summary.total,
+    natural: summary.natural,
+    dc,
+    saveSlug,
+    traits,
+    owned: true,
+  });
+}
+
+/** #960: a save-reaction GM-confirm card for a save the system rolled (a
+ * player's spell against an agent-controlled creature) at a table with a
+ * human GM. Uses #931's pending-reaction record and the same Use/No buttons;
+ * `answerSaveReaction` finishes it. */
+async function postSaveReactionConfirmCard(combat, chosen, saver, decision, event, messageId) {
+  const { reactor, def } = chosen;
+  const confirmId = foundry.utils.randomID();
+  await updatePendingReactionMap(combat, confirmId, {
+    kind: def.kind,
+    defId: def.id,
+    reactorId: reactor.id,
+    attackerId: null,
+    round: combat.round,
+    status: "pending",
+    save: { saverId: saver.id, messageId, event, saverIsAllyOfReactor: chosen.ctx.saverIsAllyOfReactor },
+    ctx: {},
+  });
+  const esc = (s) => foundry.utils.escapeHTML?.(String(s)) ?? String(s);
+  const content =
+    game.i18n.format("PF2EDC.Dungeon.Combat.SaveReactionConfirmCard", {
+      name: esc(reactor.name),
+      reaction: esc(def.label),
+      saver: esc(saver.name),
+      result: esc(SAVE_OUTCOME_LABELS[event.outcome] ?? event.outcome),
+    }) +
+    `<div class="pf2edc-reaction-confirm">` +
+    `<button type="button" data-pf2edc-reaction="accept">${esc(game.i18n.format("PF2EDC.Dungeon.Combat.ReactionConfirmUse", { reaction: def.label }))}</button>` +
+    `<button type="button" data-pf2edc-reaction="decline">${esc(game.i18n.localize("PF2EDC.Dungeon.Combat.ReactionConfirmDecline"))}</button>` +
+    `</div>` +
+    reactionGmNoteHtml(reactionDecisionNote(decision));
+  await ChatMessage.create({
+    content,
+    whisper: ChatMessage.getWhisperRecipients("GM").map((u) => u.id),
+    flags: { [MODULE_ID]: { reactionConfirm: { combatId: combat.id, confirmId } } },
+  });
+  return { confirmPending: true, confirmId };
+}
+
+/** Records on the save's chat message that a reaction changed its outcome
+ * (the system's own card is left as rolled). */
+async function recordAdjustedSaveMessage(message, adjusted, original) {
+  if (!message?.update || !adjusted || adjusted === original) return;
+  try {
+    await message.update({
+      [`flags.${MODULE_ID}.reactionAdjustedOutcome`]: adjusted,
+      [`flags.${MODULE_ID}.reactionOriginalOutcome`]: original,
+    });
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #960: could not flag the adjusted save message:`, err?.message ?? err);
+  }
+}
+
+/**
+ * #960: saves the SYSTEM rolled (a player's spell against an agent-controlled
+ * creature, a save button clicked on a card). Seen through the
+ * `saving-throw` chat message: reactions run automatically in a GM-less
+ * hosted run and through #931's GM-confirm card when a human GM is present.
+ * An adjusted result is announced publicly and recorded on the message
+ * (`flags.pf2e-dungeon-crawl.reactionAdjustedOutcome`); whether the system's
+ * own spell/damage cards honor an edited outcome is unverified, so the
+ * message's `pf2e` context is never rewritten and the GM is told to apply
+ * the adjusted result by hand. Active GM only; module-rolled saves are
+ * skipped. Registered against `createChatMessage` in module.mjs.
+ */
+export async function handleSaveRollForReactions(message) {
+  try {
+    if (!isActiveGmClient() || moduleSaveRollDepth > 0) return;
+    const context = message?.flags?.pf2e?.context;
+    if (context?.type !== "saving-throw" || !context.outcome) return;
+    if (message.id && handledSaveMessages.has(message.id)) return;
+    const found = findCombatantByTokenId(message.speaker?.token);
+    if (!found || !isModuleCombat(found.combat)) return;
+    const { combat, combatant: saver } = found;
+    if (saver.isDefeated) return;
+    const dc = Number(context.dc?.value);
+    const saveSlug = SAVE_SLUGS.find((s) => (context.domains ?? []).includes(s)) ?? null;
+    if (!Number.isFinite(dc) || !saveSlug) return;
+    const roll = message.rolls?.[0];
+    const event = {
+      outcome: context.outcome,
+      total: roll?.total ?? null,
+      natural: naturalD20(roll),
+      dc,
+      saveSlug,
+      traits: saveTraits(context.options),
+      owned: false,
+    };
+    const options = collectSaveReactionOptions(combat, saver, event);
+    if (!options.length) return;
+    if (message.id) handledSaveMessages.add(message.id);
+    const mode = defensiveReactionMode({ attackerIsPlayerDriven: true, gmLess: isGmLessCombat(combat) });
+    const state = { event };
+    const reroll = saveRerollFor(saver, saveSlug, dc);
+    await resolveReactions(combat, { trigger: "saveRolled", subject: saver, options }, (chosen, decision) =>
+      mode === "automatic"
+        ? executeSaveReaction(combat, chosen, decision, state, reroll)
+        : postSaveReactionConfirmCard(combat, chosen, saver, decision, event, message.id),
+    );
+    await recordAdjustedSaveMessage(message, state.event.outcome, event.outcome);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #960: save-roll reaction check failed:`, err?.message ?? err);
+  }
+}
+
+/** #960: the GM's answer to a save-reaction confirm card (called from
+ * `answerReactionConfirm`). */
+async function answerSaveReaction(combat, pending, reactor, def, use) {
+  const saver = combatantById(combat, pending.save?.saverId);
+  if (!use || !saver || !reactor || !def) return;
+  const message = pending.save.messageId ? game.messages?.get?.(pending.save.messageId) : null;
+  const flagged = message?.flags?.[MODULE_ID]?.reactionAdjustedOutcome;
+  const original = pending.save.event;
+  const state = { event: flagged ? { ...original, outcome: flagged } : { ...original } };
+  const item = reactionItemsFor(reactor.actor).find((f) => f.def.id === def.id)?.item;
+  const chosen = { reactor, def, ctx: { item, subject: saver, saverIsAllyOfReactor: pending.save.saverIsAllyOfReactor } };
+  const reroll = saveRerollFor(saver, original.saveSlug, original.dc);
+  await executeSaveReaction(combat, chosen, { source: "gm", rationale: null }, state, reroll);
+  await recordAdjustedSaveMessage(message, state.event.outcome, original.outcome);
+}
+
+// --- #960: condition negation (Slough Skin) --------------------------------
+
+/** The `conditionIncoming` options for a harmful `conditionSlug` about to be
+ * applied to `reactor` itself (Slough Skin is self-only). */
+export function collectConditionReactionOptions(combat, reactor, conditionSlug) {
+  if (!isHarmfulCondition(conditionSlug)) return [];
+  if (!reactor?.getFlag?.(MODULE_ID, "agentControlled")) return [];
+  if (reactor.isDefeated || !reactor.actor || reactor.actor.type === "character" || !reactor.token) return [];
+  if (getReactionUsed(combat, reactor.id, combat.round)) return [];
+  const options = [];
+  for (const { def, item } of reactionItemsFor(reactor.actor)) {
+    if (!def.triggers.includes("conditionIncoming")) continue;
+    const frequency = item.system?.frequency;
+    if (frequency && !(frequency.value > 0)) continue;
+    options.push({ reactor, def, ctx: { item, subject: reactor, conditionSlug } });
+  }
+  return options;
+}
+
+async function executeConditionReaction(combat, chosen, decision) {
+  const { reactor, def, ctx } = chosen;
+  await markReactionUsed(combat, reactor.id, combat.round);
+  try {
+    await spendSaveReactionEconomy(combat, reactor, def, ctx.item);
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #960: could not spend ${def.label}'s frequency:`, err?.message ?? err);
+  }
+  const esc = (s) => foundry.utils.escapeHTML?.(String(s)) ?? String(s);
+  await ChatMessage.create({
+    content:
+      game.i18n.format("PF2EDC.Dungeon.Combat.ConditionReactionChat", {
+        name: esc(reactor.name),
+        reaction: esc(def.label),
+        condition: esc(ctx.conditionSlug),
+      }) +
+      reactionGmNoteHtml(
+        reactionDecisionNote(
+          decision,
+          "Effects from artifacts, deities or similarly powerful sources cannot be avoided this way; the module cannot see a source's power, so it treats every condition as avoidable.",
+        ),
+      ),
+  });
+  return { negated: true };
+}
+
+/**
+ * #960: applies `condition` (`{ slug, value }`) to `target` the way
+ * `applyNpcAbilityCondition` does, after offering the `conditionIncoming`
+ * reactions (Slough Skin). Returns `"negated"` when a reaction stopped it,
+ * else `applyNpcAbilityCondition`'s own boolean. Only for a condition a
+ * HOSTILE source is putting on `target`: pass the acting combatant as
+ * `source` -- a creature never negates a condition it inflicts on itself
+ * (the reaction answers an incoming threat, not the reactor's own choice).
+ */
+export async function applyConditionWithReactions(combat, target, condition, { source = null } = {}) {
+  if (combat && source?.id !== target?.id) {
+    try {
+      const options = collectConditionReactionOptions(combat, target, condition.slug);
+      if (options.length) {
+        const ran = await resolveReactions(
+          combat,
+          { trigger: "conditionIncoming", subject: target, options },
+          (chosen, decision) => executeConditionReaction(combat, chosen, decision),
+        );
+        if (ran.some((r) => r.result?.negated)) return "negated";
+      }
+    } catch (err) {
+      console.error(`${MODULE_ID} | #960: condition reactions failed, applying the condition:`, err?.message ?? err);
+    }
+  }
+  moduleConditionDepth++;
+  try {
+    return await applyNpcAbilityCondition(target.actor, condition);
+  } finally {
+    moduleConditionDepth--;
+  }
+}
+
+/**
+ * #960: a harmful condition the SYSTEM (or any module path that does not go
+ * through `applyConditionWithReactions`) just created on an agent-controlled
+ * creature. Slough Skin negates it by deleting the new condition item --
+ * automatically in a GM-less run, through a GM-confirm card otherwise.
+ * Skipped while the module itself is applying a condition, and on the
+ * reactor's own turn (a condition it just put on itself is not an incoming
+ * threat). Active GM only; registered against `createItem` in module.mjs.
+ */
+export async function handleConditionCreatedForReactions(item) {
+  try {
+    if (!isActiveGmClient() || moduleConditionDepth > 0) return;
+    if (item?.type !== "condition" || !item.actor || item.actor.type === "character") return;
+    const slug = item.slug ?? item.system?.slug;
+    if (!isHarmfulCondition(slug)) return;
+    const combat = (game.combats?.contents ?? []).find(
+      (c) => isModuleCombat(c) && Array.from(c.combatants ?? []).some((x) => x.actor?.id === item.actor.id),
+    );
+    if (!combat) return;
+    const reactor = Array.from(combat.combatants).find((x) => x.actor?.id === item.actor.id);
+    if (combat.combatant?.id === reactor.id) return;
+    const options = collectConditionReactionOptions(combat, reactor, slug);
+    if (!options.length) return;
+    const mode = defensiveReactionMode({ attackerIsPlayerDriven: true, gmLess: isGmLessCombat(combat) });
+    await resolveReactions(combat, { trigger: "conditionIncoming", subject: reactor, options }, async (chosen, decision) => {
+      if (mode === "automatic") {
+        const result = await executeConditionReaction(combat, chosen, decision);
+        await item.delete();
+        return result;
+      }
+      return postConditionConfirmCard(combat, chosen, reactor, decision, item);
+    });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #960: condition reaction check failed:`, err?.message ?? err);
+  }
+}
+
+async function postConditionConfirmCard(combat, chosen, reactor, decision, item) {
+  const { def } = chosen;
+  const confirmId = foundry.utils.randomID();
+  await updatePendingReactionMap(combat, confirmId, {
+    kind: def.kind,
+    defId: def.id,
+    reactorId: reactor.id,
+    attackerId: null,
+    round: combat.round,
+    status: "pending",
+    condition: { itemUuid: item.uuid, conditionSlug: chosen.ctx.conditionSlug },
+    ctx: {},
+  });
+  const esc = (s) => foundry.utils.escapeHTML?.(String(s)) ?? String(s);
+  const content =
+    game.i18n.format("PF2EDC.Dungeon.Combat.ConditionReactionConfirmCard", {
+      name: esc(reactor.name),
+      reaction: esc(def.label),
+      condition: esc(chosen.ctx.conditionSlug),
+    }) +
+    `<div class="pf2edc-reaction-confirm">` +
+    `<button type="button" data-pf2edc-reaction="accept">${esc(game.i18n.format("PF2EDC.Dungeon.Combat.ReactionConfirmUse", { reaction: def.label }))}</button>` +
+    `<button type="button" data-pf2edc-reaction="decline">${esc(game.i18n.localize("PF2EDC.Dungeon.Combat.ReactionConfirmDecline"))}</button>` +
+    `</div>` +
+    reactionGmNoteHtml(reactionDecisionNote(decision));
+  await ChatMessage.create({
+    content,
+    whisper: ChatMessage.getWhisperRecipients("GM").map((u) => u.id),
+    flags: { [MODULE_ID]: { reactionConfirm: { combatId: combat.id, confirmId } } },
+  });
+  return { confirmPending: true, confirmId };
+}
+
+/** #960: the GM's answer to a Slough Skin confirm card. */
+async function answerConditionReaction(combat, pending, reactor, def, use) {
+  if (!use || !reactor || !def) return;
+  const item = pending.condition?.itemUuid ? await fromUuid(pending.condition.itemUuid) : null;
+  if (!item) return;
+  const item2 = reactionItemsFor(reactor.actor).find((f) => f.def.id === def.id)?.item;
+  await executeConditionReaction(
+    combat,
+    { reactor, def, ctx: { item: item2, conditionSlug: pending.condition.conditionSlug } },
+    { source: "gm", rationale: null },
+  );
+  await item.delete();
+}
+
 /** #1019: the damage seam's other-creature `reducedToZero` step. Returns
  * true when the drop was handled (Responsive Recovery kept the creature
  * standing, or Preserve Prey applied its own unconscious-not-dying state)
@@ -8770,8 +9290,7 @@ async function executeNpcTrample(combat, combatant, item, descriptor, target, gr
           lines.push(`${victim.name}: no ${plan.save} save -- resolve by hand`);
           continue;
         }
-        await saveStat.roll({ dc: { value: plan.dc }, createMessage: true });
-        const outcome = game.messages.contents.at(-1)?.flags?.pf2e?.context?.outcome ?? null;
+        const outcome = await rollSaveWithReactions(combat, combatant, victim, plan.save, plan.dc);
         const multiplier = trampleMultiplier(outcome);
         if (multiplier > 0) {
           // alter() returns a new roll, so the shared base stays intact.
@@ -9664,7 +10183,9 @@ async function executeStrikeAgainstGrabbed(combat, combatant, item, descriptor, 
     for (const effect of params.onHit) {
       try {
         if (effect.kind === "condition") {
-          if (await applyNpcAbilityCondition(target.actor, { slug: effect.slug, value: null })) applied.push(effect.slug);
+          const result = await applyConditionWithReactions(combat, target, { slug: effect.slug, value: null }, { source: combatant }); // #960
+          if (result === "negated") applied.push(`${effect.slug} (negated)`);
+          else if (result) applied.push(effect.slug);
         } else if (effect.kind === "save") {
           const outcome = await rollNpcAbilitySave(combatant, target, item, {
             save: effect.save,
@@ -9733,7 +10254,11 @@ async function executeEquipmentStrike(combat, combatant, item, descriptor, targe
   if (hit && !target.isDefeated) {
     for (const effect of params.onHit ?? []) {
       try {
-        if (effect.kind === "condition" && (await applyNpcAbilityCondition(target.actor, { slug: effect.slug, value: null }))) applied.push(effect.slug);
+        if (effect.kind === "condition") {
+          const result = await applyConditionWithReactions(combat, target, { slug: effect.slug, value: null }, { source: combatant }); // #960
+          if (result === "negated") applied.push(`${effect.slug} (negated)`);
+          else if (result) applied.push(effect.slug);
+        }
       } catch (err) {
         console.error(`${MODULE_ID} | #979: ${item.name}'s ${effect.slug} failed:`, err?.message);
         gmLines.push(`${item.name}: ${effect.slug} failed -- apply by hand`);
@@ -10640,9 +11165,7 @@ export async function castSpellAndApplySave(
     const targetRef = { document: target.token };
     await entry.cast(spell, { target: targetRef, createMessage: true });
     const dc = entry.statistic?.dc?.value ?? 10;
-    await saveStat.roll({ dc: { value: dc }, createMessage: true });
-    const outcome =
-      game.messages.contents.at(-1)?.flags?.pf2e?.context?.outcome ?? null;
+    const outcome = await rollSaveWithReactions(combatant.combat, combatant, target, save, dc, { spell });
     playSpellSaveSound(outcome);
     const damageRoll = await spell.rollDamage?.({
       target: targetRef,
@@ -10705,9 +11228,7 @@ export async function castAreaSpellAndApplySaves(
       const saveStat = target.actor?.saves?.[save];
       if (!saveStat) continue;
       const targetRef = { document: target.token };
-      await saveStat.roll({ dc: { value: dc }, createMessage: true });
-      const outcome =
-        game.messages.contents.at(-1)?.flags?.pf2e?.context?.outcome ?? null;
+      const outcome = await rollSaveWithReactions(combatant.combat, combatant, target, save, dc, { spell });
       playSpellSaveSound(outcome);
       const damageRoll = await spell.rollDamage?.({
         target: targetRef,
@@ -10777,9 +11298,7 @@ async function castTierScalingAreaSpellAndApplySaves(
     for (const target of targets) {
       const saveStat = target.actor?.saves?.[save];
       if (!saveStat) continue;
-      await saveStat.roll({ dc: { value: dc }, createMessage: true });
-      const outcome =
-        game.messages.contents.at(-1)?.flags?.pf2e?.context?.outcome ?? null;
+      const outcome = await rollSaveWithReactions(combatant.combat, combatant, target, save, dc, { spell });
       playSpellSaveSound(outcome);
       if (outcome !== "criticalSuccess") {
         const roll = new DamageRollClass(formula);
@@ -10955,15 +11474,31 @@ async function castDebuffSpellAndApplyCondition(
     const targetRef = { document: target.token };
     await entry.cast(spell, { target: targetRef, createMessage: true });
     const dc = entry.statistic?.dc?.value ?? 10;
-    await saveStat.roll({ dc: { value: dc }, createMessage: true });
-    const outcome =
-      game.messages.contents.at(-1)?.flags?.pf2e?.context?.outcome ?? null;
+    const outcome = await rollSaveWithReactions(combatant.combat, combatant, target, save, dc, { spell });
     const conditions = conditionsByOutcome?.[outcome] ?? [];
     for (const { slug, value } of conditions) {
-      await target.actor.increaseCondition(
-        slug,
-        value != null ? { value } : undefined,
-      );
+      // #960: a harmful condition on an agent-controlled target may be negated
+      // (Slough Skin); the reaction collector ignores anything harmless.
+      if (isHarmfulCondition(slug) && combatant.combat && combatant.id !== target.id) {
+        const options = collectConditionReactionOptions(combatant.combat, target, slug);
+        if (options.length) {
+          const ran = await resolveReactions(
+            combatant.combat,
+            { trigger: "conditionIncoming", subject: target, options },
+            (chosen, decision) => executeConditionReaction(combatant.combat, chosen, decision),
+          );
+          if (ran.some((r) => r.result?.negated)) continue;
+        }
+      }
+      moduleConditionDepth++;
+      try {
+        await target.actor.increaseCondition(
+          slug,
+          value != null ? { value } : undefined,
+        );
+      } finally {
+        moduleConditionDepth--;
+      }
     }
     return outcome;
   } finally {
@@ -11016,9 +11551,7 @@ export async function castChainSpellAndApplySaves(
       const saveStat = target.actor?.saves?.[save];
       if (!saveStat) continue;
       const targetRef = { document: target.token };
-      await saveStat.roll({ dc: { value: dc }, createMessage: true });
-      const outcome =
-        game.messages.contents.at(-1)?.flags?.pf2e?.context?.outcome ?? null;
+      const outcome = await rollSaveWithReactions(combatant.combat, combatant, target, save, dc, { spell });
       const damageRoll = await spell.rollDamage?.({
         target: targetRef,
         outcome,
@@ -11229,9 +11762,7 @@ export async function castDualAreaAndApply(
       const saveStat = target.actor?.saves?.[save];
       if (!saveStat) continue;
       const targetRef = { document: target.token };
-      await saveStat.roll({ dc: { value: dc }, createMessage: true });
-      const outcome =
-        game.messages.contents.at(-1)?.flags?.pf2e?.context?.outcome ?? null;
+      const outcome = await rollSaveWithReactions(combatant.combat, combatant, target, save, dc, { spell });
       playSpellSaveSound(outcome);
       const damageRoll = await spell.rollDamage?.({
         target: targetRef,
@@ -11321,9 +11852,7 @@ export async function castTargetCountSpellAndApply(
       if (save) {
         const saveStat = target.actor?.saves?.[save];
         if (!saveStat) continue;
-        await saveStat.roll({ dc: { value: dc }, createMessage: true });
-        const outcome =
-          game.messages.contents.at(-1)?.flags?.pf2e?.context?.outcome ?? null;
+        const outcome = await rollSaveWithReactions(combatant.combat, combatant, target, save, dc, { spell });
         playSpellSaveSound(outcome);
         const damageRoll = await spell.rollDamage?.({
           target: targetRef,
@@ -11414,9 +11943,7 @@ async function castAutoHitAreaSpellAndApplyDamage(
         const saveStat = target.actor?.saves?.[save];
         if (!saveStat) continue;
         const targetRef = { document: target.token };
-        await saveStat.roll({ dc: { value: dc }, createMessage: true });
-        const outcome =
-          game.messages.contents.at(-1)?.flags?.pf2e?.context?.outcome ?? null;
+        const outcome = await rollSaveWithReactions(combatant.combat, combatant, target, save, dc, { spell });
         playSpellSaveSound(outcome);
         if (outcome !== "criticalSuccess") {
           const roll = new DamageRollClass(formula);
@@ -11488,9 +12015,9 @@ async function castBreathWeaponAndApplyDamage(
     for (const target of targets) {
       const saveStat = target.actor?.saves?.[save];
       if (!saveStat) continue;
-      await saveStat.roll({ dc: { value: dc }, createMessage: true });
-      const outcome =
-        game.messages.contents.at(-1)?.flags?.pf2e?.context?.outcome ?? null;
+      const outcome = await rollSaveWithReactions(combat, combatant, target, save, dc, {
+        traits: item.system?.traits?.value,
+      });
       if (outcome !== "criticalSuccess") {
         const roll = new DamageRollClass(`(${damageFormula})[${damageType}]`);
         await roll.evaluate();
@@ -13657,11 +14184,15 @@ async function rollNpcAbilitySave(combatant, target, item, descriptor) {
   const timeout = new Promise((resolve) => {
     timer = setTimeout(() => resolve(undefined), NPC_ABILITY_SAVE_TIMEOUT_MS);
   });
+  const rollArgs = { origin: combatant.actor, item, extraRollOptions };
+  let outcome;
+  let roll;
+  moduleSaveRollDepth++;
   try {
-    const roll = await Promise.race([
+    roll = await Promise.race([
       statistic.roll({
         dc: { value: descriptor.dc },
-        origin: combatant.actor,
+        origin: rollArgs.origin,
         item,
         extraRollOptions,
         skipDialog: true,
@@ -13671,11 +14202,27 @@ async function rollNpcAbilitySave(combatant, target, item, descriptor) {
     ]);
     if (roll === undefined) return null;
     const degree = roll?.degreeOfSuccess;
-    if (typeof degree === "number") return DEGREE_OUTCOMES[degree] ?? null;
-    return game.messages?.contents?.at(-1)?.flags?.pf2e?.context?.outcome ?? null;
+    outcome =
+      typeof degree === "number"
+        ? (DEGREE_OUTCOMES[degree] ?? null)
+        : (game.messages?.contents?.at(-1)?.flags?.pf2e?.context?.outcome ?? null);
   } finally {
     clearTimeout(timer);
+    moduleSaveRollDepth--;
   }
+  if (!outcome) return outcome;
+  // #960: offer the saveRolled reactions; the adjusted outcome is what the
+  // caller applies.
+  const summary = summarizeSaveRoll(roll);
+  return applySaveReactions(combatant?.combat ?? target?.combat ?? globalThis.game?.combat ?? null, target, {
+    outcome,
+    total: summary.total,
+    natural: summary.natural,
+    dc: descriptor.dc,
+    saveSlug: descriptor.save,
+    traits: extraRollOptions,
+    reroll: saveRerollFor(target, descriptor.save, descriptor.dc, rollArgs),
+  });
 }
 
 /** #915: PF2e never stacks a valued condition -- "you take the higher
@@ -13749,7 +14296,12 @@ async function applyNpcAbilityDegree(combat, combatant, item, target, degree, { 
   for (const condition of degree.none ? [] : degree.conditions) {
     const name = condition.value != null ? `${condition.slug} ${condition.value}` : condition.slug;
     try {
-      if (!(await applyNpcAbilityCondition(target.actor, condition))) {
+      const conditionResult = await applyConditionWithReactions(combat, target, condition, { source: combatant }); // #960
+      if (conditionResult === "negated") {
+        applied.push(`${name} (negated)`);
+        continue;
+      }
+      if (!conditionResult) {
         applied.push(`${name} (already at least that)`);
         continue;
       }

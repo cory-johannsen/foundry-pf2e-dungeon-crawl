@@ -25,13 +25,16 @@ describe("REACTION_DEFS", () => {
         "reawaken", "responsive-recovery", "self-destruct", "shield-block", "soul-feast",
         "swat-projectile", "twisting-tail", "wing-deflection", "wing-rebuff",
         "all-this-has-happened-before", "warning-howl", "spring-upon-prey", "rise-up",
+        "golden-luck", "reality-twist", "abrogation-of-consequences", "cats-luck", "shift-fate",
+        "distracting-frolic", "free-mind", "slough-skin",
       ].sort(),
     );
     for (const def of REACTION_DEFS) {
       expect(def.triggers.length).toBeGreaterThan(0);
       expect(["strike", "acBonus", "damageReduction", "cancelDefeat", "dyingStrike", "delayedBlast",
         "healOnDeath", "saveAlly", "preserveDowned", "resurrect", "planarLeap",
-        "initiativeBonus", "frightenNearby", "preInitiativeApproach", "damageGrapple"]).toContain(def.kind);
+        "initiativeBonus", "frightenNearby", "preInitiativeApproach", "damageGrapple",
+        "ownSaveAdjust", "otherSaveAdjust", "conditionNegate"]).toContain(def.kind);
       expect(typeof def.priority).toBe("number");
       expect(typeof def.policy).toBe("function");
     }
@@ -51,6 +54,18 @@ describe("REACTION_DEFS", () => {
     expect(ids("strideEnd")).toEqual(["reactive-strike"]);
     expect(ids("manual").sort()).toEqual(["reactive-strike", "twisting-tail"]);
     expect(ids("move").sort()).toEqual(["reactive-strike", "twisting-tail", "wing-rebuff"]);
+  });
+
+  it("#960's save and condition rows answer only their own triggers, with matching names", () => {
+    const ids = (t) => REACTION_DEFS.filter((d) => d.triggers.includes(t)).map((d) => d.id).sort();
+    expect(ids("saveRolled")).toEqual([
+      "abrogation-of-consequences", "cats-luck", "distracting-frolic", "free-mind", "golden-luck", "reality-twist", "shift-fate",
+    ]);
+    expect(ids("conditionIncoming")).toEqual(["slough-skin"]);
+    expect(reactionDefById("cats-luck").match.test("Cat's Luck")).toBe(true);
+    expect(reactionDefById("cats-luck").match.test("Cats Luck")).toBe(true);
+    expect(reactionDefById("golden-luck").match.test("Golden Luck")).toBe(true);
+    expect(reactionDefById("golden-luck").match.test("Not Golden Luck")).toBe(false);
   });
 
   it("the #959 death reactions answer only reducedToZero (#959)", () => {

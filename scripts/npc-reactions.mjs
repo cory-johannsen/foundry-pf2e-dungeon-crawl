@@ -53,7 +53,10 @@ export const REACTION_DECISION_TIMEOUT_MS = 5000;
  *    reactor.)
  *  - `allyAttacked` / `attackedInReach` / `reactorHit`: an attack roll
  *    resolved (#961) -- against one of the reactor's allies, by a creature
- *    within the reactor's reach, or hitting the reactor. */
+ *    within the reactor's reach, or hitting the reactor.
+ *  - `saveRolled` / `conditionIncoming` (#960): a saving throw was rolled
+ *    (own-save and other-creature adjustments; see npc-reactions-saves.mjs)
+ *    / a harmful condition is about to be applied to the reactor. */
 export const REACTION_TRIGGERS = Object.freeze([
   "move",
   "strideEnd",
@@ -66,6 +69,10 @@ export const REACTION_TRIGGERS = Object.freeze([
   "allyAttacked",
   "attackedInReach",
   "reactorHit",
+  // #960: a save was rolled (the saver's own reaction, or another creature's
+  // save modifier) / a harmful condition is about to be applied.
+  "saveRolled",
+  "conditionIncoming",
   // #1026: initiative-timing triggers. Fixture-matching only -- these never
   // go through resolveReactions (no round exists before initiative); see
   // npc-ambush.mjs.
@@ -260,6 +267,85 @@ export const REACTION_DEFS = Object.freeze([
     priority: 1,
     policy: always,
     subject: Object.freeze({ relation: "any", perception: "sense", alive: true }),
+  }),
+  // #960: save-triggered reactions. The collector (dungeon-combat.mjs)
+  // decides eligibility with saveReactionApplies (npc-reactions-saves.mjs);
+  // execution is per `id` (runSaveReaction), not per `kind`.
+  Object.freeze({
+    id: "golden-luck",
+    label: "Golden Luck",
+    match: /^Golden Luck\b/i,
+    triggers: ["saveRolled"],
+    kind: "ownSaveAdjust",
+    priority: 10,
+    policy: always,
+  }),
+  Object.freeze({
+    id: "reality-twist",
+    label: "Reality Twist",
+    match: /^Reality Twist\b/i,
+    triggers: ["saveRolled"],
+    kind: "ownSaveAdjust",
+    priority: 9,
+    policy: always,
+  }),
+  Object.freeze({
+    id: "abrogation-of-consequences",
+    label: "Abrogation of Consequences",
+    match: /^Abrogation of Consequences\b/i,
+    triggers: ["saveRolled"],
+    kind: "ownSaveAdjust",
+    priority: 8,
+    policy: always,
+  }),
+  Object.freeze({
+    id: "cats-luck",
+    label: "Cat's Luck",
+    match: /^Cat['\u2019]?s Luck\b/i,
+    triggers: ["saveRolled"],
+    kind: "ownSaveAdjust",
+    priority: 7,
+    policy: always,
+  }),
+  Object.freeze({
+    id: "shift-fate",
+    label: "Shift Fate",
+    match: /^Shift Fate\b/i,
+    triggers: ["saveRolled"],
+    kind: "otherSaveAdjust",
+    priority: 5,
+    policy: always,
+    withinFeet: 120,
+  }),
+  Object.freeze({
+    id: "distracting-frolic",
+    label: "Distracting Frolic",
+    match: /^Distracting Frolic\b/i,
+    triggers: ["saveRolled"],
+    kind: "otherSaveAdjust",
+    priority: 4,
+    policy: always,
+    withinFeet: 10,
+    allyOnly: true,
+  }),
+  Object.freeze({
+    id: "free-mind",
+    label: "Free Mind",
+    match: /^Free Mind\b/i,
+    triggers: ["saveRolled"],
+    kind: "otherSaveAdjust",
+    priority: 3,
+    policy: always,
+    allyOnly: true,
+  }),
+  Object.freeze({
+    id: "slough-skin",
+    label: "Slough Skin",
+    match: /^Slough Skin\b/i,
+    triggers: ["conditionIncoming"],
+    kind: "conditionNegate",
+    priority: 1,
+    policy: always,
   }),
   // #1026: round-/initiative-timing reactions. Fixture-matching rows only:
   // execution is bespoke (npc-ambush.mjs), called from the combat-start flow,
