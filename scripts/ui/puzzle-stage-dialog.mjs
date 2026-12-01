@@ -1,3 +1,5 @@
+import { descriptionBlockHtml } from "../room-description.mjs";
+
 /** #822: the prompt shown when a player clicks a puzzle room-feature
  * token — which of their party characters attempts which of the
  * puzzle's own not-yet-attempted stages (each stage's own skill is fixed,
@@ -17,7 +19,7 @@ export function buildPuzzleStageChoices(stages, characters) {
 }
 
 /** Resolves `{actorId, stageIndex}` or null (cancelled / nothing to choose). */
-export async function promptPuzzleStage(stages, characters) {
+export async function promptPuzzleStage(stages, characters, description = null) {
   const choices = buildPuzzleStageChoices(stages, characters);
   if (!choices) return null;
   const { DialogV2 } = foundry.applications.api;
@@ -40,6 +42,7 @@ export async function promptPuzzleStage(stages, characters) {
     window: { title: game.i18n.localize("PF2EDC.Dungeon.Puzzle.DialogTitle") },
     content: `
       <form>
+        ${descriptionBlockHtml(description)}
         <div class="form-group">
           <label>${game.i18n.localize("PF2EDC.Dungeon.Puzzle.DialogCharacterLabel")}</label>
           <select name="actorId" style="width:100%;">${who}</select>

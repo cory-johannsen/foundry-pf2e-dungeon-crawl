@@ -35,6 +35,7 @@ import {
   applyNarrativeCustomization,
   getPendingTreasureCustomization,
   applyTreasureCustomization,
+  roomPlayerDescription,
 } from "./dungeon-runner.mjs";
 import {
   attemptableCharacters,
@@ -466,6 +467,7 @@ async function triggerRoomFeatureToken(user, token, targeted) {
       attemptSkillChallengeFor,
       notify: (msg) => ui.notifications.warn(msg),
       localize: (key) => game.i18n.localize(key),
+      roomDescription: (room) => roomPlayerDescription(room),
     });
   } catch (err) {
     console.error(`${MODULE_ID} | room-feature check prompt failed`, err);
