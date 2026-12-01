@@ -95,7 +95,7 @@ git commit -m "docs(#981): amend #934's plan -- allyEffectArea shape and the fil
 - Modify: `docs/superpowers/plans/2026-10-09-ai-npc-self-buff-heal-abilities.md`
 - Test: that plan's own `npc-self-parse.mjs` test file
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe('allyEffectSingle (#981)', () => {
@@ -118,19 +118,19 @@ describe('allyEffectSingle (#981)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/npc-self-parse.test.mjs -t "allyEffectSingle"`
 Expected: FAIL (no such family recognized, and the two real-named-example tests pass trivially today only because EVERYTHING returns null before this task — confirm after Step 3 that they still return null for the RIGHT reason, not just "shape doesn't exist yet")
 
-- [ ] **Step 3: Implement** the `allyEffectSingle` recognizer per the spec's own Design §Recognition — "gives a willing `<noun>` within N feet `<effect>`" with exactly one linked effect and zero leftover sentences, which correctly nulls both Profane Gift (far too much leftover text) and Invigorating Passion (the deferred save-gated clause is unconsumed leftover).
+- [x] **Step 3: Implement** the `allyEffectSingle` recognizer per the spec's own Design §Recognition — "gives a willing `<noun>` within N feet `<effect>`" with exactly one linked effect and zero leftover sentences, which correctly nulls both Profane Gift (far too much leftover text) and Invigorating Passion (the deferred save-gated clause is unconsumed leftover).
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-self-parse.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add docs/superpowers/plans/2026-10-09-ai-npc-self-buff-heal-abilities.md tests/npc-self-parse.test.mjs

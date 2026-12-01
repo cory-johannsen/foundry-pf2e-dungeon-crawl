@@ -71,5 +71,32 @@ describe('allyEffectArea (#981)', () => {
   it('keeps existing self-only classification untouched (an ability that names no allies)', () => {
     expect(parseSelfAbility(real('Skeleton Infantry', 'Form a Phalanx')).family).toBe('selfEffectAction');
   });
+});
 
+describe('allyEffectSingle (#981)', () => {
+  it("recognizes a clean single willing-ally buff (synthetic fixture, the spec's own sentence shape)", () => {
+    const item = makeAllyItem(`<p>The creature gives a willing humanoid within 10 feet a +1 status bonus to AC for 1 minute.</p><p>@UUID[${EFFECT}]{Effect: Synthetic Example}</p>`);
+    const parsed = parseSelfAbility(item);
+    expect(parsed.family).toBe('allyEffectSingle');
+    expect(parsed.params).toEqual({ rangeFeet: 10, targetFilter: 'humanoid', effectUuid: EFFECT });
+  });
+
+  it('treats "adjacent" as 5 feet and "creature" as any creature', () => {
+    const item = makeAllyItem(`<p>The sentinel infuses a willing creature adjacent to them with a +1 status bonus to attack rolls.</p><p>@UUID[${EFFECT}]{Effect: Synthetic Example}</p>`);
+    expect(parseSelfAbility(item).params).toMatchObject({ rangeFeet: 5, targetFilter: 'creature' });
+  });
+
+  it("excludes Profane Gift -- real text carries far more than one linked effect's worth of mechanics", () => {
+    expect(parseSelfAbility(real('Enava', 'Profane Gift'))).toBeNull();
+    expect(parseSelfAbility(real('Amyleda Blackwell', 'Profane Gift'))).toBeNull();
+  });
+
+  it('excludes Invigorating Passion -- a deferred, save-gated second effect beyond the linked one', () => {
+    expect(parseSelfAbility(real('Gancanagh', 'Invigorating Passion'))).toBeNull();
+  });
+
+  it('returns null when anything follows the single mechanical sentence', () => {
+    const item = makeAllyItem(`<p>The creature gives a willing humanoid within 10 feet a +1 status bonus to AC for 1 minute. A humanoid can't have more than one at a time.</p><p>@UUID[${EFFECT}]{Effect: X}</p>`);
+    expect(parseSelfAbility(item)).toBeNull();
+  });
 });
