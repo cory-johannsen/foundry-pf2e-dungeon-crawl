@@ -62,6 +62,7 @@ import {
 import { footprint, overlaps } from "./placement.mjs";
 import { readPacingSetting, walkTokenThroughSteps } from "./token-walk.mjs";
 import { LOOTABLE_ITEM_TYPES } from "./treasure.mjs";
+import { markResolving, clearResolving, returnFromEncounterScene } from "./encounter-scene.mjs";
 import { coverBlocksLineOfFire, COVER_EFFECT_DATA } from "./cover-items.mjs";
 import {
   playStrikeSound,
@@ -826,6 +827,47 @@ export async function archiveCombatAiLog(combat, { settingsRef, journalDeps } = 
  * https://github.com/cory-johannsen/foundry-deck-of-many-things/issues/204
  */
 async function resolveCombat(combat, outcome, api) {
+  // #1296: a fight on a temporary encounter scene returns the party to the
+  // origin scene and deletes the scene as the very last step.
+  const encScene = combat.scene?.getFlag?.(MODULE_ID, "encounterScene") ? combat.scene : null;
+  if (encScene) markResolving(encScene.id);
+  try {
+    await resolveCombatInner(combat, outcome, api, encScene);
+  } finally {
+    if (encScene) {
+      clearResolving(encScene.id);
+      await returnFromEncounterScene(encScene);
+    }
+  }
+}
+
+/**
+ * #1296: copies the lootable items and coins of defeated hostiles onto the
+ * party actor. Returns what moved; skips safely with no party or no loot.
+ */
+export async function moveLootToParty(defeatedCombatants, party) {
+  if (!party) return { items: 0, coins: false, coinText: "" };
+  const itemDataList = [];
+  const totals = {};
+  for (const c of defeatedCombatants ?? []) {
+    const source = c.actor.toObject();
+    for (const i of source.items ?? []) {
+      if (LOOTABLE_ITEM_TYPES.includes(i.type)) itemDataList.push({ ...i, _id: undefined });
+    }
+    const coinsObj = c.actor.inventory?.coins?.toObject?.() ?? { ...(c.actor.inventory?.coins ?? {}) };
+    for (const [k, v] of Object.entries(coinsObj)) {
+      if (Number(v) > 0) totals[k] = (totals[k] ?? 0) + Number(v);
+    }
+  }
+  const hasCoins = Object.keys(totals).length > 0;
+  if (!itemDataList.length && !hasCoins) return { items: 0, coins: false, coinText: "" };
+  if (itemDataList.length) await party.createEmbeddedDocuments("Item", itemDataList);
+  if (hasCoins) await party.inventory.addCoins(totals);
+  const coinText = Object.entries(totals).map(([k, v]) => `${v} ${k}`).join(", ");
+  return { items: itemDataList.length, coins: hasCoins, coinText };
+}
+
+async function resolveCombatInner(combat, outcome, api, encScene) {
   // #953: first, while every combatant (and its name) still exists and long
   // before the Combat -- and its agentLog -- is deleted below. Never throws.
   await archiveCombatAiLog(combat);
@@ -874,6 +916,16 @@ async function resolveCombat(combat, outcome, api) {
     const partyLevel = await api.partyLevel();
     const totalXp = totalCombatXp(hostileLevels, partyLevel);
     await api.grantPartyXp(totalXp, "combat");
+    // #1296: scene encounters pay their loot straight to the party.
+    if (encScene) {
+      const moved = await moveLootToParty(defeatedHostileCombatants, game.actors?.party);
+      if (moved.items || moved.coins) {
+        await api.chat("PF2EDC.Encounter.LootToParty", {
+          items: moved.items,
+          coins: moved.coinText || "0",
+        });
+      }
+    }
   }
   // #172: a defeated hostile's own gear (granted at spawn time — see
   // spawnCreatures) becomes real, player-lootable treasure instead of
@@ -914,7 +966,7 @@ async function resolveCombat(combat, outcome, api) {
     const hasLoot =
       lootItems.length > 0 ||
       Object.values(coinsObj).some((v) => Number(v) > 0);
-    if (!isDungeonRunCombat || !hasLoot) {
+    if (!isDungeonRunCombat || !hasLoot || encScene) {
       if (combatant.tokenId) emptyDefeatedTokenIds.push(combatant.tokenId);
       if (originalActorId) emptyDefeatedActorIds.push(originalActorId);
       continue;

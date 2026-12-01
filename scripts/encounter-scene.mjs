@@ -61,3 +61,16 @@ export async function returnFromEncounterScene(scene) {
     return "kept";
   }
 }
+
+/** #1296: deleteCombat hook step -- a combat deleted by hand still returns the party. */
+export async function returnAfterHandDeletedCombat(combat) {
+  try {
+    const scene = combat?.scene;
+    if (!scene?.getFlag?.(MODULE_ID, "encounterScene")) return "kept";
+    if (isResolving(scene.id)) return "kept";
+    return await returnFromEncounterScene(scene);
+  } catch (err) {
+    console.error("pf2e-dungeon-crawl | #1296: return after deleted combat failed", err);
+    return "kept";
+  }
+}
