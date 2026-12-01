@@ -143,6 +143,8 @@ const GROUPS = [
         "scripts/npc-reaction-triggers.mjs",
         "scripts/npc-reaction-overrides.mjs",
         "scripts/npc-reaction-text.mjs",
+        "scripts/check-roll-intercept.mjs",
+        "scripts/check-roll-install.mjs",
         "scripts/dungeon-strike-riders.mjs",
         "scripts/dungeon-critical-deck.mjs",
         "scripts/flanking-indicator.mjs",

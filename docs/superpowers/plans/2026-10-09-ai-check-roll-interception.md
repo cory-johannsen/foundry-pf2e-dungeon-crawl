@@ -245,7 +245,7 @@ export function acBonusInterceptFor(combat, targetCombatantId) {
 Run: `npx vitest run tests/check-roll-intercept.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Run the full suite**
+- [x] **Step 5: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions)
@@ -267,7 +267,7 @@ git commit -m "feat(#1034): AC-bonus pre-roll DC adjustment"
 - Modify: `docs/architecture.md`
 - Test: `tests/check-roll-intercept.test.mjs`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```js
 // tests/check-roll-intercept.test.mjs (append)
@@ -286,7 +286,7 @@ describe('version gate (#1034)', () => {
 });
 ```
 
-- [ ] **Step 2: Wire it up at `ready`**
+- [x] **Step 2: Wire it up at `ready`**
 
 ```js
 // scripts/module.mjs -- new, near any existing ready-time feature detection
@@ -312,25 +312,25 @@ Hooks.once("ready", () => {
 
 Note: the exact path from `Check.roll`'s own `context` to "which combatant is being targeted" is stated as a best-effort guess above (`context?.target?.token?.combatant?.id`) — confirm the real field at implementation time against a live attack-roll `context` object (the same posture #951's own plan took for its own unconfirmed API shape), since this session did not independently trace it.
 
-- [ ] **Step 3: Run the tests to verify they pass**
+- [x] **Step 3: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/check-roll-intercept.test.mjs`
 Expected: PASS
 
-- [ ] **Step 4: Run the `update-architecture-docs` skill**
+- [x] **Step 4: Run the `update-architecture-docs` skill**
 
 New file `scripts/check-roll-intercept.mjs`, new `ready`-time registration in `scripts/module.mjs`.
 
-- [ ] **Step 5: Bump `module.json`'s version**
+- [x] **Step 5: Bump `module.json`'s version**
 
 Check `main`'s current version at merge time and apply a minor bump — do not reuse a version number already used by another merged PR.
 
-- [ ] **Step 6: Run the full suite**
+- [x] **Step 6: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions)
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add scripts/module.mjs tests/check-roll-intercept.test.mjs docs/architecture.md module.json
