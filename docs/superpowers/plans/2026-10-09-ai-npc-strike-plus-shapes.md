@@ -317,7 +317,7 @@ git commit -m "docs(#978): amend #933's plan -- Pull Apart's override and the ba
 - Modify: `docs/superpowers/plans/2026-10-09-ai-npc-strike-plus-abilities.md` (or the owning turn-state plan per Task 1's own note)
 - Test: that plan's own `buildCandidateList`/turn-state test file
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe('extraActions (restricted) (#978)', () => {
@@ -335,19 +335,19 @@ describe('extraActions (restricted) (#978)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run -t "extraActions"`
 Expected: FAIL
 
-- [ ] **Step 3: Implement** `extraActions` per the Design section's own stated mechanics, pruning expired entries before `buildCandidateList` runs and consuming a matching restricted action first in `applyCandidateToTurnState`.
+- [x] **Step 3: Implement** `extraActions` per the Design section's own stated mechanics, pruning expired entries before `buildCandidateList` runs and consuming a matching restricted action first in `applyCandidateToTurnState`.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run -t "extraActions"`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add docs/superpowers/plans/2026-10-09-ai-npc-strike-plus-abilities.md

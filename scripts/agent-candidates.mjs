@@ -1639,9 +1639,22 @@ export function isAttackCandidate(candidate) {
   }
 }
 
+/** #978: the candidates a turn with no normal action left can still take:
+ * the full list rebuilt as if one action remained, cut down to the
+ * candidates a live restricted extra action permits (plus end turn). */
+function candidatesFromExtraActions(turnState, rebuild) {
+  const extras = liveExtraActions(turnState.extraActions);
+  if (!extras.length) return [endTurnCandidate()];
+  return rebuild({ ...turnState, actionsRemaining: 1, extraActions: [] }).filter(
+    (c) => c.type === 'endTurn' || extras.some((e) => extraActionPermits(e, c)),
+  );
+}
+
 /** Full candidate list for one decision iteration. */
 export function buildCandidateList({ opponents, readyActions, readySpells = [], readyAreaSpells = [], readyAttackSpells = [], readyDebuffSpells = [], readyBreathWeapons = [], readyMultiStrikeBundles = [], readyChainSpells = [], readyHealSpells = [], readyBuffSpells = [], readyTierScalingAreaSpells = [], readyDualNatureSpells = [], readyTargetCountSpells = [], readyAutoHitAreaSpells = [], allies = [], seekTargets = [], turnState, hazard = null, hasRangedOrReach = false, maneuverVocabulary = [], maneuverPicks = null, featVocabulary = [], npcAbilityVocabulary = [], npcMoveVocabulary = [], npcStrikeVocabulary = [], npcSelfVocabulary = [] }) {
-  if (turnState.actionsRemaining <= 0) return [endTurnCandidate()];
+  // #978: with no normal action left, only a live restricted extra action
+  // (Quickened for Strike/Stride) keeps the turn going.
+  if (turnState.actionsRemaining <= 0) return candidatesFromExtraActions(turnState, (next) => buildCandidateList({ ...arguments[0], turnState: next }));
   const candidates = [
     ...buildMovementCandidates({ opponents, hazard, hasRangedOrReach }),
     ...buildStrikeCandidates({ readyActions, opponents, mapIncrement: turnState.mapIncrement }),
@@ -1686,7 +1699,19 @@ export function applyCandidateToTurnState(turnState, candidate) {
     // turn (Strike or maneuver) takes the higher MAP. Demoralize isn't.
     mapIncrement += 1;
   }
-  const next = { ...turnState, actionsRemaining: turnState.actionsRemaining - candidate.cost, mapIncrement };
+  // #978: a restricted extra action (Quickened: Strike/Stride only) is spent
+  // first when the candidate's type permits it, otherwise a normal action.
+  const extras = liveExtraActions(turnState.extraActions);
+  const spendAt = extras.findIndex((e) => extraActionPermits(e, candidate));
+  const extraActions = extras
+    .map((e, i) => (i === spendAt ? { ...e, count: e.count - 1 } : e))
+    .filter((e) => e.count > 0);
+  const next = {
+    ...turnState,
+    actionsRemaining: turnState.actionsRemaining - (spendAt >= 0 ? 0 : candidate.cost),
+    mapIncrement,
+    extraActions,
+  };
   if (candidate.type === 'feat' || candidate.type === 'npcMove' || candidate.type === 'npcStrike' || candidate.type === 'npcSelf') {
     // #932: a movement ability's Strike (Swoop, Rush, Eagle Dive) counts
     // toward MAP the same way.

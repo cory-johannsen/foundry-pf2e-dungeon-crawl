@@ -319,3 +319,36 @@ describe("Pull Apart override executor", () => {
     expect(pc.toggleDefeated).not.toHaveBeenCalled();
   });
 });
+
+describe("restricted extra action end to end (Quickened from Suck Blood)", () => {
+  function board() {
+    const bite = strike("bite");
+    const item = ability({ name: "Suck Blood", description: T.suckBloodStrike });
+    const pc = opponent("pc", 2, 1);
+    const far = opponent("far", 9, 1);
+    const { combat } = setup({ item, strikes: [bite], opponents: [pc, far], actionsRemaining: 1, picks: [{ type: "npcStrike", slug: "suck-blood", targetId: "pc" }] });
+    return { bite, combat };
+  }
+
+  it("the turn continues on the extra action with only Strike/Stride/end turn on offer; spending it ends the turn", async () => {
+    const { bite, combat } = board();
+    const next = await applyAgentDecision(combat, "npc", "npcStrike:ab1:pc", "r");
+    expect(turnState(combat)).toMatchObject({ actionsRemaining: 0 });
+    expect(next).not.toBeNull();
+    expect(new Set(next.candidates.map((c) => c.type))).toEqual(new Set(["strike", "stride", "endTurn"]));
+    const after = await applyAgentDecision(combat, "npc", "strike:bite:pc", "r");
+    expect(bite.variants[1].roll).toHaveBeenCalledTimes(1);
+    expect(after).toBeNull();
+    expect(turnState(combat)).toMatchObject({ actionsRemaining: 0, extraActions: [] });
+  });
+
+  it("an extra action past its expiresAt vanishes from the budget", async () => {
+    const { combat } = board();
+    await applyAgentDecision(combat, "npc", "npcStrike:ab1:pc", "r");
+    combat.turn = 1;
+    const flag = combat.getFlag("pf2e-dungeon-crawl", "agentTurnState");
+    flag.turn = 1;
+    const pending = await getPendingAgentTurn(combat);
+    expect(pending.candidates.map((c) => c.type)).toEqual(["endTurn"]);
+  });
+});

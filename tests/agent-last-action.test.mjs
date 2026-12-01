@@ -92,3 +92,40 @@ describe("restricted extra actions (#978)", () => {
     expect(extraActionPermits({ count: 1 }, { type: "maneuver", cost: 1 })).toBe(true);
   });
 });
+
+import { buildCandidateList, applyCandidateToTurnState } from "../scripts/agent-candidates.mjs";
+
+describe("extraActions in the candidate list and the turn-state transition (#978)", () => {
+  const quick = { count: 1, restrictTo: ["strike", "stride"], expiresAt: { round: 1, turn: 0 } };
+  const opponents = [{ id: "pc", name: "pc", distanceSquares: 1, hasLineOfSight: true }, { id: "far", name: "far", distanceSquares: 6, hasLineOfSight: true }];
+  const readyActions = [{ slug: "fist", label: "fist", variantCount: 3, reachSquares: 1 }];
+  const readySpells = [{ itemId: "s", entryId: "e", slug: "zap", label: "zap", cost: 1, rangeSquares: 12, save: "reflex", spellLevel: 1, damageFormula: "1d6", damageType: "fire" }];
+  const maneuverVocabulary = [{ slug: "trip", name: "Trip", cost: 1, targetIds: ["pc"] }];
+  const base = { opponents, readyActions, readySpells, maneuverVocabulary, maneuverPicks: [{ slug: "trip", targetId: "pc" }] };
+
+  it("with no normal action left and no extra action, only end turn", () => {
+    const list = buildCandidateList({ ...base, turnState: { ...initAgentTurnState(), actionsRemaining: 0 } });
+    expect(list.map((c) => c.type)).toEqual(["endTurn"]);
+  });
+
+  it("a Strike/Stride-restricted extra action offers Strike and Stride candidates and nothing else (never a maneuver or spell)", () => {
+    const list = buildCandidateList({ ...base, turnState: { ...initAgentTurnState(), actionsRemaining: 0, extraActions: [quick] } });
+    const types = new Set(list.map((c) => c.type));
+    expect(types).toEqual(new Set(["strike", "stride", "endTurn"]));
+  });
+
+  it("an extra action with no restriction lets any cost-1 candidate through", () => {
+    const list = buildCandidateList({ ...base, turnState: { ...initAgentTurnState(), actionsRemaining: 0, extraActions: [{ count: 1 }] } });
+    expect(list.some((c) => c.type === "castSpell" || c.type === "cast" || c.type === "maneuver")).toBe(true);
+  });
+
+  it("a Strike spends the restricted extra action first, leaving the normal budget alone", () => {
+    const next = applyCandidateToTurnState({ ...initAgentTurnState(), actionsRemaining: 2, extraActions: [quick] }, { type: "strike", cost: 1 });
+    expect(next).toMatchObject({ actionsRemaining: 2, mapIncrement: 1, extraActions: [] });
+  });
+
+  it("a candidate type outside restrictTo spends a normal action and keeps the extra action", () => {
+    const next = applyCandidateToTurnState({ ...initAgentTurnState(), actionsRemaining: 2, extraActions: [quick] }, { type: "maneuver", slug: "trip", cost: 1 });
+    expect(next).toMatchObject({ actionsRemaining: 1, extraActions: [quick] });
+  });
+});

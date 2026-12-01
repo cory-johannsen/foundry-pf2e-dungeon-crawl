@@ -51,6 +51,7 @@ import {
   damageTypesForStrike,
   lastActionTypeOf,
   recordLastAction,
+  liveExtraActions,
 } from "./agent-candidates.mjs";
 import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, describeNpcMove } from "./npc-move-parse.mjs";
@@ -4727,7 +4728,8 @@ function getAgentTurnState(combat, combatantId) {
         stanceUsed: stored.stanceUsed ?? false,
         finisherUsed: stored.finisherUsed ?? false,
         lastAction: stored.lastAction ?? null,
-        extraActions: Array.isArray(stored.extraActions) ? stored.extraActions : [],
+        // #978: a restricted extra action lapses once its expiresAt passes.
+        extraActions: liveExtraActions(stored.extraActions, { round: combat.round, turn: combat.turn }),
       }
     : initAgentTurnState();
 }
@@ -12801,7 +12803,7 @@ export async function applyAgentDecision(
   });
   await setAgentTurnState(combat, combatantId, nextTurnState);
 
-  if (nextTurnState.actionsRemaining <= 0) {
+  if (nextTurnState.actionsRemaining <= 0 && !liveExtraActions(nextTurnState.extraActions, { round: combat.round, turn: combat.turn }).length) {
     if (game.combats.has(combat.id) && combat.combatant?.id === combatantId)
       await combat.nextTurn();
     return null;
