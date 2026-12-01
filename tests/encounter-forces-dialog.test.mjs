@@ -9,6 +9,7 @@ import {
   readEnvironmentChecks,
   normalizeSceneOptions,
   validateSceneChoice,
+  encounterDialogWindow,
 } from '../scripts/encounter-forces-dialog.mjs';
 
 describe('defaultForce', () => {
@@ -168,5 +169,15 @@ describe('validateSceneChoice (#1296)', () => {
     expect(validateSceneChoice({ scene: { enabled: true, mapId: 'm1' }, environments: [] })).toEqual({ ok: true, reason: null });
     expect(validateSceneChoice({ scene: { enabled: true, mapId: null }, environments: ['cave'] })).toEqual({ ok: true, reason: null });
     expect(validateSceneChoice({ scene: { enabled: false, mapId: null }, environments: [] })).toEqual({ ok: true, reason: null });
+  });
+});
+
+describe('encounterDialogWindow', () => {
+  it('is resizable, so a tall dialog can be reshaped to reach its buttons', () => {
+    const w = encounterDialogWindow('Generate Encounter');
+    expect(w.window.resizable).toBe(true);
+    expect(w.window.title).toBe('Generate Encounter');
+    expect(w.window.classes).toContain('pf2edc-encounter-dialog');
+    expect(w.position.width).toBe(520);
   });
 });

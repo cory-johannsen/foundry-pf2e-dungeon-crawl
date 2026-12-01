@@ -215,6 +215,18 @@ function sectionLabels(regions) {
 }
 
 /**
+ * Window options for the Generate Encounter dialog. Resizable (#1302) so a
+ * tall dialog can be reshaped to reach its buttons; the CSS class caps its
+ * height to the viewport and scrolls the content.
+ */
+export function encounterDialogWindow(title) {
+  return {
+    window: { title, resizable: true, classes: ["pf2edc-encounter-dialog"] },
+    position: { width: 520 },
+  };
+}
+
+/**
  * The multi-force Generate Encounter dialog. Resolves to
  * { difficulty, environments, scene: { enabled, mapId, start }, forces } or null if cancelled.
  */
@@ -268,8 +280,7 @@ export async function chooseEncounterForces({ api, scene, partySize = 4 } = {}) 
     });
 
   return DialogV2.wait({
-    window: { title: L("Title") },
-    position: { width: 520 },
+    ...encounterDialogWindow(L("Title")),
     content: `<form>${difficultyHtml}${environmentHtml}
       <div class="pf2edc-forces"></div>
       <button type="button" class="pf2edc-force-add">${L("ForceAddButton")}</button>
