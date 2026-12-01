@@ -190,7 +190,11 @@ Roll, Constrict, Gnaw, Wide Swing, Broad Swipe, Mangling Rend, Hurl Net,
 Rend and the like, recognized by the pure `npc-strike-shapes.mjs` named
 shapes, which reuse `npc-ability-parse.mjs`'s degree grammar; the grab
 follow-ups read the who-grabbed-whom record `dungeon-strike-riders.mjs`
-keeps on the Combat) and NPC self-buff/self-heal (#934: Form a Phalanx,
+keeps on the Combat; #978 adds last-action-gated follow-ups, multi-Strike
+variants, Thrash (a Strike at each creature in reach), a Strike plus an
+emanation save and a Strike plus a self buff, reading the per-turn
+`lastAction` record and restricted `extraActions` that `agent-candidates.mjs`
+keeps in the turn state, plus a reviewed override table for Pull Apart) and NPC self-buff/self-heal (#934: Form a Phalanx,
 Reef Armor, Thesis Shield, Feed on Fear, Self-Repair and the like,
 recognized by the pure `npc-self-parse.mjs` from a structural selfEffect,
 a linked bestiary effect or a healing enricher, with a closed requirement

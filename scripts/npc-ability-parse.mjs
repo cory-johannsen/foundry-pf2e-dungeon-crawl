@@ -562,7 +562,7 @@ function applyScopedImmunity(degrees, scope, seconds) {
  * and "Each non-emperor cobra creature" name the acting creature's own kind
  * (the text calls it "the d'ziriak" / "the emperor cobra"): creatures of
  * that name are excluded. */
-function extractTargetFilter(plainText) {
+export function extractTargetFilter(plainText) {
   const text = normalizeDashes(plainText);
   const excludeTraits = [];
   const excludeNames = [];
@@ -1000,7 +1000,8 @@ function durationLabel(durationSeconds) {
 
 /** #935: "-1 status penalty to attack-roll/saving-throw (1 minute)". */
 export function describeNpcPenalty(penalty) {
-  const head = `${penalty.value} ${penalty.type} penalty to ${penalty.selectors.join("/")}`;
+  // #978: a positive value is a bonus (a self buff).
+  const head = penalty.value > 0 ? `+${penalty.value} ${penalty.type} bonus to ${penalty.selectors.join("/")}` : `${penalty.value} ${penalty.type} penalty to ${penalty.selectors.join("/")}`;
   return penalty.durationSeconds != null ? `${head} (${durationLabel(penalty.durationSeconds)})` : head;
 }
 

@@ -38,7 +38,7 @@
 - Modify: `docs/superpowers/plans/2026-10-09-ai-npc-reactions.md` — **no**, modify #933's/#909's own turn-state plan: `docs/superpowers/plans/2026-10-09-ai-actor-maneuvers.md` is where `initAgentTurnState` lives per the spec's own citation; confirm the real owning plan document before editing (likely `docs/superpowers/plans/2026-10-09-ai-npc-strike-plus-abilities.md` itself, since that plan already extends `applyAgentDecision`'s dispatch — patch whichever plan document's own `applyAgentDecision` amendment is the one this module will actually apply last).
 - Test: see that plan's own existing turn-state test file.
 
-- [ ] **Step 1: Add the `lastAction` field to the turn-state shape**
+- [x] **Step 1: Add the `lastAction` field to the turn-state shape**
 
 ```js
 // Append to the owning plan's own turnState shape:
@@ -49,7 +49,7 @@ lastAction: {
 } | null,
 ```
 
-- [ ] **Step 2: Add the write-after-every-action step**
+- [x] **Step 2: Add the write-after-every-action step**
 
 ```js
 // Wherever applyAgentDecision's own dispatch already updates turnState
@@ -76,14 +76,14 @@ function recordLastAction(turnState, { type, index, outcome = null, action = nul
 }
 ```
 
-- [ ] **Step 3: Clear `lastAction` at turn start**
+- [x] **Step 3: Clear `lastAction` at turn start**
 
 ```js
 // The owning plan's own turn-start initialization (initAgentTurnState):
 // add `lastAction: null` to the fresh-turn object literal.
 ```
 
-- [ ] **Step 4: Commit the amendment**
+- [x] **Step 4: Commit the amendment**
 
 ```bash
 git add docs/superpowers/plans/2026-10-09-ai-npc-strike-plus-abilities.md
@@ -98,7 +98,7 @@ git commit -m "docs(#978): amend the turn-state plan -- lastAction record, damag
 - Modify: `docs/superpowers/plans/2026-10-09-ai-npc-strike-plus-abilities.md`
 - Test: that plan's own `npc-strike-shapes.mjs` test file
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // append to the #933 plan's own shape-parser test file
@@ -132,19 +132,19 @@ describe('multiStrikeVariant (#978)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/npc-strike-shapes.test.mjs -t "#978"`
 Expected: FAIL (neither shape recognized yet)
 
-- [ ] **Step 3: Implement both parsers**, following the Design section's own stated predicate/param tables exactly, adding the real-text-grounded exclusion guard for Pull Apart's own shape (a basic-save check combined with an unconditional death clause inside the all-hit rider sentence makes the ability `null`, never partially modeled).
+- [x] **Step 3: Implement both parsers**, following the Design section's own stated predicate/param tables exactly, adding the real-text-grounded exclusion guard for Pull Apart's own shape (a basic-save check combined with an unconditional death clause inside the all-hit rider sentence makes the ability `null`, never partially modeled).
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-strike-shapes.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add docs/superpowers/plans/2026-10-09-ai-npc-strike-plus-abilities.md tests/npc-strike-shapes.test.mjs
@@ -159,7 +159,7 @@ git commit -m "docs(#978): amend #933's plan -- lastActionFollowUp and multiStri
 - Modify: `docs/superpowers/plans/2026-10-09-ai-npc-strike-plus-abilities.md`
 - Test: that plan's own shape-parser test file
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```js
 describe('eachInReach (#978)', () => {
@@ -174,19 +174,19 @@ describe('eachInReach (#978)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the test to verify it fails**
+- [x] **Step 2: Run the test to verify it fails**
 
 Run: `npx vitest run tests/npc-strike-shapes.test.mjs -t "eachInReach"`
 Expected: FAIL
 
-- [ ] **Step 3: Implement**, adding `perAttackPenalty?: number` to the `eachInReach` params the Design section already names, parsed from an optional "Each attack takes a –N circumstance penalty" clause folded into the same sentence as the MAP-deferral rule.
+- [x] **Step 3: Implement**, adding `perAttackPenalty?: number` to the `eachInReach` params the Design section already names, parsed from an optional "Each attack takes a –N circumstance penalty" clause folded into the same sentence as the MAP-deferral rule.
 
-- [ ] **Step 4: Run the test to verify it passes**
+- [x] **Step 4: Run the test to verify it passes**
 
 Run: `npx vitest run tests/npc-strike-shapes.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add docs/superpowers/plans/2026-10-09-ai-npc-strike-plus-abilities.md tests/npc-strike-shapes.test.mjs
@@ -201,7 +201,7 @@ git commit -m "docs(#978): amend #933's plan -- eachInReach with its own real pe
 - Modify: `docs/superpowers/plans/2026-10-09-ai-npc-strike-plus-abilities.md`
 - Test: that plan's own shape-parser test file
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe('strikeWithAreaSave (#978)', () => {
@@ -223,19 +223,19 @@ describe('strikePlusSelfBuff (#978)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/npc-strike-shapes.test.mjs -t "strikeWithAreaSave|strikePlusSelfBuff"`
 Expected: FAIL
 
-- [ ] **Step 3: Implement both parsers** per the Design section's own stated param tables.
+- [x] **Step 3: Implement both parsers** per the Design section's own stated param tables.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-strike-shapes.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add docs/superpowers/plans/2026-10-09-ai-npc-strike-plus-abilities.md tests/npc-strike-shapes.test.mjs
@@ -250,21 +250,21 @@ git commit -m "docs(#978): amend #933's plan -- strikeWithAreaSave and strikePlu
 - Modify: `docs/superpowers/plans/2026-10-09-ai-npc-strike-plus-abilities.md`
 - Test: that plan's own `applyAgentDecision` npcStrike execution test file
 
-- [ ] **Step 1: Write the failing tests** for each shape's own executor behavior (re-check `lastActionFollowUp`'s predicates against the live record at execution time, not just vocabulary-build time; `multiStrikeVariant`'s distinct-target/limb assignment and MAP handling; `eachInReach`'s deterministic limb assignment under `perLimbMax` plus the flat `perAttackPenalty` applied to every Strike; `strikeWithAreaSave`'s area membership/subject filter; `strikePlusSelfBuff`'s three buff kinds).
+- [x] **Step 1: Write the failing tests** for each shape's own executor behavior (re-check `lastActionFollowUp`'s predicates against the live record at execution time, not just vocabulary-build time; `multiStrikeVariant`'s distinct-target/limb assignment and MAP handling; `eachInReach`'s deterministic limb assignment under `perLimbMax` plus the flat `perAttackPenalty` applied to every Strike; `strikeWithAreaSave`'s area membership/subject filter; `strikePlusSelfBuff`'s three buff kinds).
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/dungeon-combat-npc-strike-execution.test.mjs -t "#978"`
 Expected: FAIL
 
-- [ ] **Step 3: Implement each executor**, per the spec's own Design → Execution section, reusing #915/#935's real save/condition/penalty helpers and #933's own real `rollAndApplyStrikeAtVariant`/MAP-advancement conventions rather than a parallel mechanism.
+- [x] **Step 3: Implement each executor**, per the spec's own Design → Execution section, reusing #915/#935's real save/condition/penalty helpers and #933's own real `rollAndApplyStrikeAtVariant`/MAP-advancement conventions rather than a parallel mechanism.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/dungeon-combat-npc-strike-execution.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add docs/superpowers/plans/2026-10-09-ai-npc-strike-plus-abilities.md tests/dungeon-combat-npc-strike-execution.test.mjs
@@ -279,7 +279,7 @@ git commit -m "docs(#978): amend #933's plan -- executors for the five new shape
 - Modify: `docs/superpowers/plans/2026-10-09-ai-npc-strike-plus-abilities.md`
 - Test: that plan's own override-table test file
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```js
 describe('NPC_STRIKE_OVERRIDES -- Pull Apart (#978, Investigation finding 2)', () => {
@@ -290,19 +290,19 @@ describe('NPC_STRIKE_OVERRIDES -- Pull Apart (#978, Investigation finding 2)', (
 });
 ```
 
-- [ ] **Step 2: Run the test to verify it fails**
+- [x] **Step 2: Run the test to verify it fails**
 
 Run: `npx vitest run -t "Pull Apart"`
 Expected: FAIL (no override yet)
 
-- [ ] **Step 3: Implement** the override entry and its own narrow `basicSaveDamagePlusCriticalDeath` executor branch — the ONE bespoke execution path this plan adds outside the five general shapes, scoped to exactly this one override (and any future override that needs the identical shape), calling the module's real defeat-application path directly on a critical failure rather than modeling "dies" as a condition (it is not one).
+- [x] **Step 3: Implement** the override entry and its own narrow `basicSaveDamagePlusCriticalDeath` executor branch — the ONE bespoke execution path this plan adds outside the five general shapes, scoped to exactly this one override (and any future override that needs the identical shape), calling the module's real defeat-application path directly on a critical failure rather than modeling "dies" as a condition (it is not one).
 
-- [ ] **Step 4: Run the test to verify it passes**
+- [x] **Step 4: Run the test to verify it passes**
 
 Run: `npx vitest run -t "Pull Apart"`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add docs/superpowers/plans/2026-10-09-ai-npc-strike-plus-abilities.md
@@ -317,7 +317,7 @@ git commit -m "docs(#978): amend #933's plan -- Pull Apart's override and the ba
 - Modify: `docs/superpowers/plans/2026-10-09-ai-npc-strike-plus-abilities.md` (or the owning turn-state plan per Task 1's own note)
 - Test: that plan's own `buildCandidateList`/turn-state test file
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe('extraActions (restricted) (#978)', () => {
@@ -335,19 +335,19 @@ describe('extraActions (restricted) (#978)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run -t "extraActions"`
 Expected: FAIL
 
-- [ ] **Step 3: Implement** `extraActions` per the Design section's own stated mechanics, pruning expired entries before `buildCandidateList` runs and consuming a matching restricted action first in `applyCandidateToTurnState`.
+- [x] **Step 3: Implement** `extraActions` per the Design section's own stated mechanics, pruning expired entries before `buildCandidateList` runs and consuming a matching restricted action first in `applyCandidateToTurnState`.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run -t "extraActions"`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add docs/superpowers/plans/2026-10-09-ai-npc-strike-plus-abilities.md
@@ -362,10 +362,10 @@ git commit -m "docs(#978): amend the turn-state plan -- restricted extraActions 
 - Modify: `docs/superpowers/plans/2026-10-09-ai-npc-strike-plus-abilities.md` (its own golden-file audit, extended)
 - Modify: `module.json`
 
-- [ ] **Step 1: Extend the real-population fixture/audit** (per #935's established pattern, already adopted by #933's own plan) to include the five new shapes, generated by running the amended parser for real against the strike-related population, not pre-guessed.
-- [ ] **Step 2: Run the `update-architecture-docs` skill** (no new files — confirm no import-edge changes are missed)
-- [ ] **Step 3: Bump `module.json`'s version** (minor — check `main`'s current version first)
-- [ ] **Step 4: Commit**
+- [x] **Step 1: Extend the real-population fixture/audit** (per #935's established pattern, already adopted by #933's own plan) to include the five new shapes, generated by running the amended parser for real against the strike-related population, not pre-guessed.
+- [x] **Step 2: Run the `update-architecture-docs` skill** (no new files — confirm no import-edge changes are missed)
+- [x] **Step 3: Bump `module.json`'s version** (minor — check `main`'s current version first)
+- [x] **Step 4: Commit**
 
 ```bash
 git add docs/superpowers/plans/2026-10-09-ai-npc-strike-plus-abilities.md module.json docs/architecture.md

@@ -37,7 +37,9 @@ describe("npc strike-plus parser coverage (#933)", () => {
       strikeWithOnHit: 4,
       twoTargetStrikes: 3,
       bundleWithBothHitRider: 1,
-      none: 77,
+      // #978: Pull Apart, through the reviewed override.
+      multiStrikeVariant: 1,
+      none: 76,
     });
   });
 

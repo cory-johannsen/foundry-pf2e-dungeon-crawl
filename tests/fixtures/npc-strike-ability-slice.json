@@ -1188,7 +1188,7 @@
      }
     }
    },
-   "expected": null
+   "expected": "multiStrikeVariant"
   },
   {
    "pack": "pathfinder-monster-core",

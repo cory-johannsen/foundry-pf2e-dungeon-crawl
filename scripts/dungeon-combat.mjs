@@ -48,11 +48,15 @@ import {
   buildNpcMoveVocabulary,
   buildNpcStrikeVocabulary,
   buildNpcSelfVocabulary,
+  damageTypesForStrike,
+  lastActionTypeOf,
+  recordLastAction,
+  liveExtraActions,
 } from "./agent-candidates.mjs";
 import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, describeNpcMove } from "./npc-move-parse.mjs";
 import { sizeAtMost, trampleBudget, trampleSetAlong, rankTrampleRoutes, trampleMultiplier } from "./npc-trample.mjs";
-import { parseStrikePlusAbility, describeStrikePlus } from "./npc-strike-shapes.mjs";
+import { parseStrikePlusAbility, describeStrikePlus, lastActionSatisfies } from "./npc-strike-shapes.mjs";
 import { parseSelfAbility, describeNpcSelfAbility } from "./npc-self-parse.mjs";
 import {
   findPath,
@@ -4723,6 +4727,9 @@ function getAgentTurnState(combat, combatantId) {
         flourishUsed: stored.flourishUsed ?? false,
         stanceUsed: stored.stanceUsed ?? false,
         finisherUsed: stored.finisherUsed ?? false,
+        lastAction: stored.lastAction ?? null,
+        // #978: a restricted extra action lapses once its expiresAt passes.
+        extraActions: liveExtraActions(stored.extraActions, { round: combat.round, turn: combat.turn }),
       }
     : initAgentTurnState();
 }
@@ -4747,6 +4754,8 @@ async function setAgentTurnState(combat, combatantId, turnState) {
     flourishUsed: turnState.flourishUsed ?? false,
     stanceUsed: turnState.stanceUsed ?? false,
     finisherUsed: turnState.finisherUsed ?? false,
+    lastAction: turnState.lastAction ?? null,
+    extraActions: turnState.extraActions ?? [],
     counter,
   });
 }
@@ -8265,8 +8274,8 @@ export function strikeRecordsOf(candidate, executionResult) {
 /** #933: the ready Strike actions a shape may use: the named limb (a
  * melee or ranged Strike), or -- `limb` null, "makes a melee Strike" --
  * every ready melee Strike. `{ slug, label, reachSquares, action }`. */
-function npcStrikeActions(actor, limb, gridDistanceFt) {
-  const ready = (actor?.system?.actions ?? [])
+function readyNpcStrikes(actor, gridDistanceFt) {
+  return (actor?.system?.actions ?? [])
     .filter((a) => a.type === "strike" && a.ready !== false)
     .map((a) => ({
       slug: a.item?.slug ?? a.slug ?? a.label,
@@ -8275,9 +8284,37 @@ function npcStrikeActions(actor, limb, gridDistanceFt) {
       action: a,
       melee: isMeleeStrikeAction(a),
     }));
+}
+
+function npcStrikeActions(actor, limb, gridDistanceFt) {
+  const ready = readyNpcStrikes(actor, gridDistanceFt);
   if (!limb) return ready.filter((a) => a.melee);
   const matched = matchMultiStrikeActionSlug(limb, ready);
   return matched ? [matched] : [];
+}
+
+/** #978: every ready Strike a (possibly plural) body-part name covers --
+ * "maws" is the Acid, Flame and Shock Maw Strikes, "legs" the Leg Strike;
+ * a multi-word name ("tail lash") must match the Strike's whole name. In
+ * slug order, for deterministic assignment. */
+function npcStrikeActionsMany(actor, limb, gridDistanceFt) {
+  const words = (text) =>
+    String(text ?? "")
+      .toLowerCase()
+      .split(/[\s_-]+/)
+      .filter(Boolean)
+      .map((w) => w.replace(/s$/, ""));
+  const want = words(limb);
+  if (!want.length) return [];
+  return readyNpcStrikes(actor, gridDistanceFt)
+    .filter((a) => {
+      const slug = words(a.slug);
+      const label = words(a.label);
+      return want.length > 1
+        ? slug.join(" ") === want.join(" ") || label.join(" ") === want.join(" ")
+        : slug.includes(want[0]) || label.includes(want[0]);
+    })
+    .sort((a, b) => String(a.slug).localeCompare(String(b.slug)));
 }
 
 /** Grab requirements may name the body part ("Grabbed with its talons",
@@ -8329,6 +8366,67 @@ async function recordNetHurled(combat, combatantId) {
 
 function actorSizeOf(actor) {
   return actor?.size ?? actor?.system?.traits?.size?.value ?? "med";
+}
+
+/** #978: the Strikes a multiStrikeVariant uses: the one named limb, or
+ * `count` distinct Strikes of a plural name ("different maws"). `null` when
+ * the creature doesn't have them. */
+function multiStrikeVariantActions(actor, params, gridDistanceFt) {
+  if (params.limbMode === "differentEach") {
+    const many = npcStrikeActionsMany(actor, params.limb, gridDistanceFt);
+    return many.length >= params.count ? many.slice(0, params.count) : null;
+  }
+  const [action] = npcStrikeActions(actor, params.limb, gridDistanceFt);
+  return action ? [action] : null;
+}
+
+/**
+ * #978: Thrash's deterministic limb assignment. Every enemy in reach is
+ * Struck once. The capped limbs ("up to once with its jaws", "one with each
+ * of its maws") are spent first, on the most hurt enemies the limb reaches;
+ * the "any number of times" limb takes the rest. An enemy no remaining limb
+ * reaches is not Struck. `[{ target, slot }]` in priority order (lowest HP
+ * first), `slot.action` the Strike.
+ */
+function planEachInReach(combat, combatant, params, live, gridDistanceFt, gridSize) {
+  const slots = [];
+  const unlimited = [];
+  for (const [limb, cap] of Object.entries(params.perLimbMax ?? {})) {
+    const matches = npcStrikeActionsMany(combatant.actor, limb, gridDistanceFt);
+    if (cap === "each") for (const action of matches) slots.push({ action, remaining: 1 });
+    else if (cap === "any") {
+      if (matches[0]) unlimited.push({ action: matches[0], remaining: Infinity });
+    } else if (matches[0]) slots.push({ action: matches[0], remaining: cap });
+  }
+  slots.push(...unlimited);
+  const plan = [];
+  for (const target of [...live].sort(byHpThenId)) {
+    const slot = slots.find((s) => s.remaining > 0 && inStrikeReach(combat, combatant, target, s.action.reachSquares, gridSize));
+    if (!slot) continue;
+    slot.remaining -= 1;
+    plan.push({ target, slot });
+  }
+  return plan;
+}
+
+/** #978: the creatures (friend or foe, never the actor) caught by an
+ * emanation centered on the actor, with a clear line to it, and not
+ * excluded by the ability's own subject filter ("each non-cloud giant").
+ * Measured edge to edge in squares (chebyshevSquares is footprint-aware). */
+function creaturesInEmanation(combat, combatant, params) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const squares = Math.floor(params.area.distanceFeet / gridDistanceFt);
+  const descriptor = { targetFilter: params.subjectFilter };
+  return Array.from(combat.combatants ?? []).filter(
+    (c) =>
+      c.id !== combatant.id &&
+      !c.isDefeated &&
+      c.token &&
+      chebyshevSquares(combatant.token, c.token, gridSize) <= squares + REACH_EPSILON &&
+      hasLineOfSight(combat, combatant.token, c.token) &&
+      !npcAbilityExcludesTarget(descriptor, c.actor),
+  );
 }
 
 /**
@@ -8415,6 +8513,53 @@ function npcStrikeOptions(combat, combatant, item, descriptor, targets) {
         return cap >= 0 && size >= 0 && size <= cap;
       })
       .map((t) => ({ targetIds: [t.id] }));
+  }
+
+  if (shape === "lastActionFollowUp") {
+    // #978: only while the turn's own last-action record satisfies every
+    // predicate; a stale or missing record offers nothing.
+    const last = getAgentTurnState(combat, combatant.id).lastAction;
+    const isLiving = (id) => {
+      const mode = combat.combatants.find((c) => c.id === id)?.actor?.modeOfBeing;
+      return mode === undefined ? true : mode === "living";
+    };
+    if (!lastActionSatisfies(last, params.predicates, { isLiving })) return [];
+    const struck = live.find((t) => t.id === last.strike.targetId);
+    return struck ? [{ targetIds: [struck.id] }] : [];
+  }
+
+  if (shape === "multiStrikeVariant") {
+    const picked = multiStrikeVariantActions(actor, params, gridDistanceFt);
+    if (!picked) return [];
+    const reach = Math.min(...picked.map((a) => a.reachSquares));
+    const inReach = live.filter((t) => inStrikeReach(combat, combatant, t, reach, gridSize));
+    if (params.targetMode === "same") return inReach.map((t) => ({ targetIds: [t.id] }));
+    const options = [];
+    for (const primary of inReach) {
+      const group = [primary, ...inReach.filter((t) => t.id !== primary.id).sort(byHpThenId)].slice(0, params.count);
+      // One foe only would just be a Strike with extra MAP bookkeeping.
+      if (group.length >= 2) options.push({ targetIds: group.map((g) => g.id) });
+    }
+    return options;
+  }
+
+  if (shape === "eachInReach") {
+    const plan = planEachInReach(combat, combatant, params, live, gridDistanceFt, gridSize);
+    return plan.length ? [{ targetIds: plan.map((p) => p.target.id) }] : [];
+  }
+
+  if (shape === "strikeWithAreaSave") {
+    const [action] = npcStrikeActions(actor, params.strike.limb, gridDistanceFt);
+    if (!action) return [];
+    // The emanation is centered on the actor, so every Strike target
+    // catches the same creatures: no per-target ranking to do.
+    return live.filter((t) => inStrikeReach(combat, combatant, t, action.reachSquares, gridSize)).map((t) => ({ targetIds: [t.id] }));
+  }
+
+  if (shape === "strikePlusSelfBuff") {
+    const [action] = npcStrikeActions(actor, params.limb, gridDistanceFt);
+    if (!action) return [];
+    return live.filter((t) => inStrikeReach(combat, combatant, t, action.reachSquares, gridSize)).map((t) => ({ targetIds: [t.id] }));
   }
 
   if (shape === "rend") {
@@ -8717,6 +8862,37 @@ async function executeSingleRollMultiAC(combat, combatant, item, descriptor, tar
   return { attacks: params.mapCount, strikeRecords, results, gmLines };
 }
 
+/** #933/#978: the rider of an all-Strikes-hit bundle -- extra damage, plain
+ * conditions (Off-Guard until the end of the target's next turn) and the
+ * linked bestiary effect (the Speed penalty). Appends to `applied`/`gmLines`. */
+async function applyAllHitRider(combat, combatant, item, target, rider, applied, gmLines) {
+  if (rider.extraDamage) {
+    try {
+      const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
+      const roll = new DamageRollClass(rider.extraDamage);
+      await roll.evaluate();
+      await target.actor.applyDamage({ damage: roll, token: target.token, outcome: "success" });
+      await applyDefeatIfReducedToZero(target);
+      applied.push(`+${roll.total ?? rider.extraDamage} damage`);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #933: ${item.name}'s extra damage failed:`, err?.message);
+      gmLines.push(`Extra ${rider.extraDamage} damage failed -- apply by hand`);
+    }
+  }
+  if (!target.isDefeated) {
+    const conditionText = await applyNpcAbilityDegree(combat, combatant, item, target, {
+      none: false,
+      conditions: rider.conditions ?? [],
+      immuneSeconds: null,
+    });
+    if (conditionText && conditionText !== "no effect") applied.push(conditionText);
+    if (rider.effectName) {
+      if (await applyBestiaryEffect(combatant, item, target, rider.effectName)) applied.push(rider.effectName.replace(/^Effect:\s*/, ""));
+      else gmLines.push(`${rider.effectName} could not be applied -- apply by hand`);
+    }
+  }
+}
+
 /** #933: Mangling Rend -- the bundle's Strikes with the normal MAP
  * escalation; only when EVERY one of them hit does the rider land: the
  * extra damage, the conditions (Off-Guard until the end of the target's
@@ -8731,33 +8907,7 @@ async function executeBundleWithBothHitRider(combat, combatant, item, descriptor
   const allHit = outcomes.length === params.count && outcomes.every(isHitOutcome);
   const applied = [];
   const gmLines = [];
-  if (allHit && !target.isDefeated) {
-    if (params.extraDamage) {
-      try {
-        const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
-        const roll = new DamageRollClass(params.extraDamage);
-        await roll.evaluate();
-        await target.actor.applyDamage({ damage: roll, token: target.token, outcome: "success" });
-        await applyDefeatIfReducedToZero(target);
-        applied.push(`+${roll.total ?? params.extraDamage} damage`);
-      } catch (err) {
-        console.error(`${MODULE_ID} | #933: ${item.name}'s extra damage failed:`, err?.message);
-        gmLines.push(`Extra ${params.extraDamage} damage failed -- apply by hand`);
-      }
-    }
-    if (!target.isDefeated) {
-      const conditionText = await applyNpcAbilityDegree(combat, combatant, item, target, {
-        none: false,
-        conditions: params.conditions,
-        immuneSeconds: null,
-      });
-      if (conditionText && conditionText !== "no effect") applied.push(conditionText);
-      if (params.effectName) {
-        if (await applyBestiaryEffect(combatant, item, target, params.effectName)) applied.push(params.effectName.replace(/^Effect:\s*/, ""));
-        else gmLines.push(`${params.effectName} could not be applied -- apply by hand`);
-      }
-    }
-  }
+  if (allHit && !target.isDefeated) await applyAllHitRider(combat, combatant, item, target, params, applied, gmLines);
   const text = [strikeResultText(outcomes), ...applied].join("; ");
   return {
     attacks: outcomes.length,
@@ -8837,6 +8987,259 @@ async function executeRend(combat, combatant, item, descriptor, target) {
   return { attacks: 0, strikeRecords: [], results: [{ targetId: target.id, text, tone: "success" }], gmLines: [] };
 }
 
+/** #978: a pf2e Modifier for an ability's own explicit penalty/bonus. */
+function explicitModifier(slug, label, value, type) {
+  const Modifier = game.pf2e?.Modifier;
+  if (typeof Modifier !== "function" || !value) return null;
+  return new Modifier({ slug, label, modifier: value, type });
+}
+
+/** #978: Spreading Flames / Choking Pain -- the follow-up to the turn's last
+ * Strike: one damage roll, each affected creature's own basic save. The
+ * struck creature, or every creature adjacent to it ("each creature adjacent
+ * to that target", friend and foe alike, as RAW). Not an attack. The wrapper
+ * has already re-checked the live last-action record. */
+async function executeLastActionFollowUp(combat, combatant, item, descriptor, target) {
+  const { params } = descriptor;
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const affected =
+    params.targetMode === "adjacent"
+      ? Array.from(combat.combatants ?? []).filter((c) => c.id !== target.id && !c.isDefeated && c.token && tokensAdjacent(c, target, gridSize))
+      : [target];
+  const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
+  const roll = new DamageRollClass(params.damage);
+  await roll.evaluate();
+  const results = [];
+  const gmLines = [];
+  const enemyIds = new Set(combatantOpponents(combat, combatant).map((c) => c.id));
+  for (const creature of affected) {
+    const outcome = await rollNpcAbilitySave(combatant, creature, item, {
+      save: params.save,
+      dc: params.dc,
+      traits: [...(params.traits ?? []), ...(item.system?.traits?.value ?? [])],
+      rollOptions: params.rollOptions ?? [],
+    });
+    if (!outcome) {
+      results.push({ targetId: creature.id, text: "no save result", tone: "neutral" });
+      gmLines.push(`${creature.name}: ${params.save} DC ${params.dc}: no save result -- resolve ${params.damage} by hand`);
+      continue;
+    }
+    await applyBasicSaveDamage(roll, outcome, creature);
+    const failed = outcome === "failure" || outcome === "criticalFailure";
+    results.push({ targetId: creature.id, text: SAVE_OUTCOME_TEXT[outcome], tone: enemyIds.has(creature.id) ? (failed ? "success" : "failure") : "neutral" });
+  }
+  if (!affected.length) results.push({ targetId: target.id, text: "no creature adjacent", tone: "neutral" });
+  return { attacks: 0, strikeRecords: [], results, gmLines };
+}
+
+/** #978: Pull Apart's "if both hit ... with a basic Fortitude save; on a
+ * critical failure the creature is torn to pieces and dies" -- the one
+ * bespoke rider (a reviewed override, never the base grammar). The damage
+ * is a basic save; a critical failure defeats the creature outright (an NPC
+ * is defeated; a character is brought to 0 HP and dying, with a GM note
+ * that the text kills it). */
+async function applyBasicSaveDamagePlusCriticalDeath(combat, combatant, item, target, rider, applied, gmLines) {
+  const outcome = await rollNpcAbilitySave(combatant, target, item, { save: rider.save, dc: rider.dc, traits: item.system?.traits?.value ?? [], rollOptions: [] });
+  if (!outcome) {
+    gmLines.push(`${rider.save} DC ${rider.dc}: no save result -- resolve ${rider.formula} (and death on a critical failure) by hand`);
+    return;
+  }
+  const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
+  const roll = new DamageRollClass(rider.formula);
+  await roll.evaluate();
+  await applyBasicSaveDamage(roll, outcome, target);
+  applied.push(`${SAVE_OUTCOME_TEXT[outcome]} ${rider.save} save, +${roll.total ?? rider.formula} damage`);
+  if (outcome === "criticalFailure") {
+    if (!target.isDefeated) {
+      await target.actor.update?.({ "system.attributes.hp.value": 0 });
+      if (target.actor?.system?.attributes?.hp) target.actor.system.attributes.hp.value = 0;
+      await applyDefeatIfReducedToZero(target);
+    }
+    if (target.actor?.type === "character") {
+      gmLines.push(`${target.name} is torn to pieces and dies (critical failure): the module can only mark them dying -- finish them by hand`);
+    }
+    applied.push("torn to pieces");
+  }
+}
+
+/** #978: Hungry Flurry, Pull Apart -- N Strikes at an explicit penalty,
+ * against different targets or the same one, with different limbs. The MAP
+ * rule: `deferredIncrease` rolls every Strike at the current MAP (which then
+ * rises by the number made); `normal` escalates per Strike. An all-hit
+ * rider lands only when every Strike made hit. */
+async function executeMultiStrikeVariant(combat, combatant, item, descriptor, targets) {
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const { params } = descriptor;
+  const picked = multiStrikeVariantActions(combatant.actor, params, gridDistanceFt);
+  if (!picked) throw new Error("the Strikes are gone");
+  const { mapIncrement } = getAgentTurnState(combat, combatant.id);
+  const penalty = explicitModifier(actionItemSlug(item), item.name, params.penalty, "untyped");
+  const strikeCount = params.targetMode === "different" ? targets.length : params.count;
+  const records = [];
+  const results = new Map();
+  for (let i = 0; i < strikeCount; i++) {
+    const target = params.targetMode === "different" ? targets[i] : targets[0];
+    if (!target || target.isDefeated || combatant.isDefeated) continue;
+    const action = picked[params.limbMode === "differentEach" ? i : 0];
+    const variant = params.mapRule === "deferredIncrease" ? mapIncrement : mapIncrement + records.length;
+    const outcome = (await rollAndApplyStrikeAtVariant(combat, combatant, target, action.slug, variant, penalty ? { modifiers: [penalty] } : null)) ?? null;
+    records.push({ slug: action.slug, targetId: target.id, outcome });
+    const row = results.get(target.id) ?? { targetId: target.id, outcomes: [] };
+    row.outcomes.push(outcome);
+    results.set(target.id, row);
+  }
+  const applied = [];
+  const gmLines = [];
+  const outcomes = records.map((r) => r.outcome);
+  const allHit = params.allHitRider && outcomes.length === params.count && outcomes.every(isHitOutcome);
+  if (allHit && !targets[0].isDefeated) {
+    const rider = params.allHitRider;
+    if (rider.kind === "basicSaveDamagePlusCriticalDeath") await applyBasicSaveDamagePlusCriticalDeath(combat, combatant, item, targets[0], rider, applied, gmLines);
+    else await applyAllHitRider(combat, combatant, item, targets[0], rider, applied, gmLines);
+  }
+  const rows = [...results.values()].map((row) => ({
+    targetId: row.targetId,
+    text: [strikeResultText(row.outcomes), ...(row.targetId === targets[0]?.id ? applied : [])].join("; "),
+    tone: strikeTone(row.outcomes),
+  }));
+  return { attacks: records.length, strikeRecords: records, results: rows, gmLines };
+}
+
+/** #978: Thrash -- one Strike against each enemy in reach, limbs assigned by
+ * planEachInReach, every Strike at the current MAP (which rises only after
+ * all are made) with the ability's flat per-attack penalty on each. */
+async function executeEachInReach(combat, combatant, item, descriptor, targets) {
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const { params } = descriptor;
+  const plan = planEachInReach(combat, combatant, params, targets, gridDistanceFt, gridSize);
+  const { mapIncrement } = getAgentTurnState(combat, combatant.id);
+  const penalty = explicitModifier(actionItemSlug(item), item.name, params.perAttackPenalty, "circumstance");
+  const records = [];
+  const results = [];
+  for (const { target, slot } of plan) {
+    if (target.isDefeated || combatant.isDefeated) continue;
+    const outcome = (await rollAndApplyStrikeAtVariant(combat, combatant, target, slot.action.slug, mapIncrement, penalty ? { modifiers: [penalty] } : null)) ?? null;
+    records.push({ slug: slot.action.slug, targetId: target.id, outcome });
+    results.push({ targetId: target.id, text: `${slot.action.label}: ${strikeResultText([outcome])}`, tone: strikeTone([outcome]) });
+  }
+  return { attacks: records.length, strikeRecords: records, results, gmLines: [] };
+}
+
+/** #978: Wind Strike -- a Strike with its own on-hit rider (extra damage,
+ * a timed condition), then -- whether or not it hit, unless the text says
+ * "on a hit" only -- an emanation around the actor whose every creature (but
+ * the subject filter's exclusions, friend or foe) rolls the save. */
+async function executeStrikeWithAreaSave(combat, combatant, item, descriptor, target) {
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const { params } = descriptor;
+  const [action] = npcStrikeActions(combatant.actor, params.strike.limb, gridDistanceFt);
+  const { mapIncrement } = getAgentTurnState(combat, combatant.id);
+  const outcomes = await npcStrikeSeries(combat, combatant, target, action.slug, [mapIncrement]);
+  const hit = outcomes.length === 1 && isHitOutcome(outcomes[0]);
+  const gmLines = [];
+  const strikeText = [strikeResultText(outcomes)];
+  if (hit && params.onHit && !target.isDefeated) {
+    if (params.onHit.extraDamage) {
+      try {
+        const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
+        const roll = new DamageRollClass(params.onHit.extraDamage);
+        await roll.evaluate();
+        const dealt = outcomes[0] === "criticalSuccess" ? await roll.alter(2, 0) : roll;
+        await target.actor.applyDamage({ damage: dealt, token: target.token, outcome: "success" });
+        await applyDefeatIfReducedToZero(target);
+        strikeText.push(`+${dealt.total ?? params.onHit.extraDamage} damage`);
+      } catch (err) {
+        console.error(`${MODULE_ID} | #978: ${item.name}'s extra damage failed:`, err?.message);
+        gmLines.push(`Extra ${params.onHit.extraDamage} damage failed -- apply by hand`);
+      }
+    }
+    if (params.onHit.conditions?.length && !target.isDefeated) {
+      const text = await applyNpcAbilityDegree(combat, combatant, item, target, { none: false, conditions: params.onHit.conditions, immuneSeconds: null });
+      if (text && text !== "no effect") strikeText.push(text);
+    }
+  }
+  const results = [{ targetId: target.id, text: strikeText.join("; "), tone: strikeTone(outcomes) }];
+  if (!params.areaOnHitOnly || hit) {
+    const enemyIds = new Set(combatantOpponents(combat, combatant).map((c) => c.id));
+    for (const creature of creaturesInEmanation(combat, combatant, params)) {
+      try {
+        const outcome = await rollNpcAbilitySave(combatant, creature, item, {
+          save: params.save,
+          dc: params.dc,
+          traits: [...(params.traits ?? []), ...(item.system?.traits?.value ?? [])],
+          rollOptions: params.rollOptions ?? [],
+        });
+        if (!outcome) {
+          results.push({ targetId: creature.id, text: `${params.save} DC ${params.dc}: no save result`, tone: "neutral" });
+          gmLines.push(`${creature.name}: ${params.save} DC ${params.dc}: no save result -- resolve by hand`);
+          continue;
+        }
+        const effect = await applyNpcAbilityDegree(combat, combatant, item, creature, params.degrees[outcome]);
+        const failed = outcome === "failure" || outcome === "criticalFailure";
+        results.push({
+          targetId: creature.id,
+          text: [SAVE_OUTCOME_TEXT[outcome], effect !== "no effect" ? effect : null].filter(Boolean).join(": "),
+          tone: enemyIds.has(creature.id) ? (failed ? "success" : "failure") : "neutral",
+        });
+      } catch (err) {
+        console.error(`${MODULE_ID} | #978: ${item.name}'s area save against ${creature.name} failed:`, err?.message);
+        gmLines.push(`${creature.name}: ${item.name}'s area effect failed (${err?.message}) -- apply by hand`);
+      }
+    }
+  }
+  return {
+    attacks: outcomes.length,
+    strikeRecords: outcomes.map((outcome) => ({ slug: action.slug, targetId: target.id, outcome })),
+    results,
+    gmLines,
+  };
+}
+
+/** #978: a Strike followed by a self buff: a numeric bonus (a timed
+ * FlatModifier effect on the NPC), a timed condition, or a restricted extra
+ * action (Quickened for Strike/Stride only), which lasts for the rest of this
+ * turn: `turnState.extraActions` is honored by buildCandidateList. */
+async function executeStrikePlusSelfBuff(combat, combatant, item, descriptor, target) {
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const { params } = descriptor;
+  const [action] = npcStrikeActions(combatant.actor, params.limb, gridDistanceFt);
+  const { mapIncrement } = getAgentTurnState(combat, combatant.id);
+  const outcomes = await npcStrikeSeries(combat, combatant, target, action.slug, [mapIncrement]);
+  const text = [strikeResultText(outcomes)];
+  const gmLines = [];
+  const triggered = params.buffOn === "always" || (outcomes.length === 1 && isHitOutcome(outcomes[0]));
+  if (triggered && !combatant.isDefeated) {
+    const buff = params.buff;
+    try {
+      if (buff.kind === "extraAction") {
+        if (combatant.actor?.getCondition?.("quickened")) {
+          text.push("already quickened");
+        } else {
+          const turnState = getAgentTurnState(combat, combatant.id);
+          const entry = { count: 1, restrictTo: [...buff.restrictTo], expiresAt: { round: combat.round ?? 0, turn: combat.turn ?? 0 } };
+          await setAgentTurnState(combat, combatant.id, { ...turnState, extraActions: [...(turnState.extraActions ?? []), entry] });
+          text.push(`gains an extra action for ${buff.restrictTo.join(" and ")} only`);
+        }
+      } else if (buff.kind === "bonus") {
+        await applyTimedPenalty(combatant, item, combatant, { selectors: buff.selectors, type: buff.type, value: buff.value, durationSeconds: 6 });
+        text.push(`+${buff.value} ${buff.type} bonus to ${buff.selectors[0] === "ac" ? "AC" : "attack rolls"}`);
+      } else if (buff.kind === "condition") {
+        text.push(await applyNpcAbilityDegree(combat, combatant, item, combatant, { none: false, conditions: [{ slug: buff.slug, value: buff.value, durationSeconds: buff.durationSeconds }], immuneSeconds: null }));
+      }
+    } catch (err) {
+      console.error(`${MODULE_ID} | #978: ${item.name}'s buff failed:`, err?.message);
+      gmLines.push(`${item.name}: the buff failed (${err?.message}) -- apply by hand`);
+    }
+  }
+  return {
+    attacks: outcomes.length,
+    strikeRecords: outcomes.map((outcome) => ({ slug: action.slug, targetId: target.id, outcome })),
+    results: [{ targetId: target.id, text: text.join("; "), tone: strikeTone(outcomes) }],
+    gmLines,
+  };
+}
+
 const NPC_STRIKE_EXECUTORS = Object.freeze({
   strikeAgainstGrabbed: executeStrikeAgainstGrabbed,
   constrictLike: executeConstrictLike,
@@ -8846,8 +9249,13 @@ const NPC_STRIKE_EXECUTORS = Object.freeze({
   bundleWithBothHitRider: executeBundleWithBothHitRider,
   strikeWithOnHit: executeStrikeWithOnHit,
   rend: executeRend,
+  lastActionFollowUp: executeLastActionFollowUp,
+  multiStrikeVariant: executeMultiStrikeVariant,
+  eachInReach: executeEachInReach,
+  strikeWithAreaSave: executeStrikeWithAreaSave,
+  strikePlusSelfBuff: executeStrikePlusSelfBuff,
 });
-const NPC_STRIKE_MULTI_TARGET = new Set(["twoTargetStrikes", "singleRollMultiAC"]);
+const NPC_STRIKE_MULTI_TARGET = new Set(["twoTargetStrikes", "singleRollMultiAC", "multiStrikeVariant", "eachInReach"]);
 
 /**
  * #933: executes a chosen Strike-plus ability. Re-resolves the item, its
@@ -12382,10 +12790,20 @@ export async function applyAgentDecision(
   if (hostileIds.length) await clearAntagonizeOnHostileAction(combat, combatant, hostileIds);
 
   const turnState = getAgentTurnState(combat, combatantId);
-  const nextTurnState = applyCandidateToTurnState(turnState, applied);
+  const nextTurnState = recordLastAction(applyCandidateToTurnState(turnState, applied), {
+    type: lastActionTypeOf(candidate),
+    // #978: the Strikes just made, each with the damage types of its own
+    // Strike's static weapon data (the roll result carries none).
+    strikeRecords: strikeRecordsOf(candidate, executionResult).map((r) => ({
+      ...r,
+      damageTypes: damageTypesForStrike(
+        (combatant.actor?.system?.actions ?? []).find((a) => a.type === "strike" && (a.item?.slug ?? a.slug ?? a.label) === r.slug),
+      ),
+    })),
+  });
   await setAgentTurnState(combat, combatantId, nextTurnState);
 
-  if (nextTurnState.actionsRemaining <= 0) {
+  if (nextTurnState.actionsRemaining <= 0 && !liveExtraActions(nextTurnState.extraActions, { round: combat.round, turn: combat.turn }).length) {
     if (game.combats.has(combat.id) && combat.combatant?.id === combatantId)
       await combat.nextTurn();
     return null;
