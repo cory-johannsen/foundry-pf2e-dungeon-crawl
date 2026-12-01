@@ -119,7 +119,7 @@
 - Consumes: `parseCatalogue` (Task 3).
 - Produces: `loadEncounterMaps()`.
 
-The source images are the 24 `Gemini_Generated_Image_*.jpg` files in the main checkout root (gitignored by `/*.jpg`; run the tool with `--src ~/src/foundry-pf2e-dungeon-crawl`). Catalogue (id ← source id suffix, Environments primary first, `axis` blank unless stated):
+The source images are the 27 `Gemini_Generated_Image_*.jpg` files in the main checkout root (gitignored by `/*.jpg`; run the tool with `--src ~/src/foundry-pf2e-dungeon-crawl`). Catalogue (id ← source id suffix, Environments primary first, `axis` blank unless stated):
 
 | id | source | Environments | axis |
 |---|---|---|---|
@@ -145,6 +145,9 @@ The source images are the 24 `Gemini_Generated_Image_*.jpg` files in the main ch
 | forest-stream-log | yrumcsyrumcsyrum | forest | |
 | elemental-plateau | yjj1klyjj1klyjj1 | planar | |
 | shattered-ritual-ground | jjljtjjjljtjjjlj | planar | horizontal |
+| alley-crossroads | tf1gc4tf1gc4tf1g | urban | |
+| harbor-dockside | ml4d4qml4d4qml4d | urban | horizontal |
+| city-gate-bridge | 6l4p1h6l4p1h6l4p | urban | vertical |
 
 Held back (not catalogued, files stay in the root): `jf1q46jf1q46jf1q` (angled cliff view, not top-down) and `ss8amjss8amjss8a` (floating islands; its edges are void). Planar is covered by the two new maps above (`shattered-ritual-ground` has void gaps along its top and bottom edges, hence `horizontal`).
 
