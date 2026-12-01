@@ -63,6 +63,7 @@ import { evaluateRandomTableRoll, announceRandomTableRoll } from "./npc-random-t
 import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, describeNpcMove } from "./npc-move-parse.mjs";
 import { makeTerrainContext } from "./terrain.mjs";
+import { unevenZoneFor, walkStepsBalanced } from "./terrain-balance.mjs";
 import { buildCellCost } from "./terrain-modes.mjs";
 import { sizeAtMost, trampleBudget, trampleSetAlong, rankTrampleRoutes, trampleMultiplier } from "./npc-trample.mjs";
 import { parseStrikePlusAbility, describeStrikePlus, lastActionSatisfies } from "./npc-strike-shapes.mjs";
@@ -5931,6 +5932,64 @@ function fallbackLanding(
   return null;
 }
 
+/** Off-Guard conditions this module applied for Balance, per actor. */
+const balanceOffGuard = new WeakSet();
+
+/**
+ * #973: walks `steps` for an AI mover, resolving a Balance check (PF2e's
+ * Acrobatics action) as each uneven-ground square is entered. A flyer, and a
+ * scene with no terrain, walk exactly as before (`walkTokenThroughSteps`).
+ * Returns `{ stopped }`: true when a failed Balance ended the move.
+ */
+async function walkStepsOnTerrain(combat, mover, steps, gridSize) {
+  const token = mover.token;
+  let ctx = null;
+  try {
+    if ((Number(token?.elevation) || 0) <= 0) ctx = makeTerrainContext(combat?.scene, gridSize);
+  } catch {
+    ctx = null;
+  }
+  const unevenAt = (cell) => {
+    if (!ctx || !cell) return null;
+    try {
+      return unevenZoneFor(ctx.at(cell, 0, "land"), { mode: "land", tokenId: token?.id ?? null });
+    } catch {
+      return null;
+    }
+  };
+  if (!steps.some(unevenAt)) {
+    await walkTokenThroughSteps(token, steps, gridSize);
+    return { stopped: false };
+  }
+  const actor = mover.actor;
+  return walkStepsBalanced(
+    steps,
+    {
+      unevenAt,
+      walk: (cells) => walkTokenThroughSteps(token, cells, gridSize),
+      rollBalance: async (dc) => {
+        const roll = await withDialogsSuppressed(() => actor.skills?.acrobatics?.roll({ dc: { value: dc }, createMessage: true }));
+        const degree = roll?.degreeOfSuccess;
+        return degree != null ? ["criticalFailure", "failure", "success", "criticalSuccess"][degree] : "failure";
+      },
+      hasOffGuard: () => actorHasCondition(actor, "off-guard"),
+      addOffGuard: async () => {
+        await actor.increaseCondition("off-guard");
+        balanceOffGuard.add(actor);
+      },
+      removeOffGuard: async () => {
+        if (!balanceOffGuard.has(actor)) return;
+        balanceOffGuard.delete(actor);
+        await actor.decreaseCondition("off-guard");
+      },
+      fallProne: () => actor.increaseCondition("prone"),
+      note: (text) =>
+        ChatMessage.create({ content: `<p><strong>${foundry.utils.escapeHTML?.(mover.name ?? "A creature") ?? mover.name}</strong> ${text}.</p>`, whisper: ChatMessage.getWhisperRecipients("GM").map((u) => u.id) }),
+    },
+    { startUneven: !!unevenAt(tokenCell(token, gridSize)) },
+  );
+}
+
 /**
  * #931: walks an AI Stride's `steps` (from `startCell`), resolving the
  * move-triggered reactions that can DISRUPT the move (Twisting Tail, Wing
@@ -5972,13 +6031,13 @@ async function walkWithMoveReactions(combat, mover, startCell, steps, gridSize, 
     console.error(`${MODULE_ID} | #931: move-reaction check failed:`, err?.message ?? err);
   }
   if (!options.length) {
-    await walkTokenThroughSteps(token, steps, gridSize);
-    return { disrupted: false };
+    const walked = await walkStepsOnTerrain(combat, mover, steps, gridSize);
+    return { disrupted: walked.stopped };
   }
   const firstIndex = Math.min(...options.map((o) => o.ctx.triggerIndex));
   const atTrigger = options.filter((o) => o.ctx.triggerIndex === firstIndex);
   const before = steps.slice(0, firstIndex);
-  if (before.length) await walkTokenThroughSteps(token, before, gridSize);
+  if (before.length && (await walkStepsOnTerrain(combat, mover, before, gridSize)).stopped) return { disrupted: true };
   const ran = await resolveReactions(combat, { trigger: "move", mover, options: atTrigger }, (chosen, decision) =>
     executeStrikeReaction(combat, chosen, mover, decision),
   );
@@ -9600,8 +9659,7 @@ export function computeNpcMoveEntries(combat, combatant, targets, actionsRemaini
 async function walkNpcMoveSteps(combat, mover, startCell, steps, gridSize, { suppressReactions = false } = {}) {
   if (!steps?.length) return { disrupted: false };
   if (suppressReactions) {
-    await walkTokenThroughSteps(mover.token, steps, gridSize);
-    return { disrupted: false };
+    return { disrupted: (await walkStepsOnTerrain(combat, mover, steps, gridSize)).stopped };
   }
   return walkWithMoveReactions(combat, mover, startCell, steps, gridSize, new Set(), { onlyDisrupting: false });
 }

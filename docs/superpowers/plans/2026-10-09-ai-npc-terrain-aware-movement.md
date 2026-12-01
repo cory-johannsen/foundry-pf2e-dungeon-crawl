@@ -556,7 +556,7 @@ Added by #984's plan (Task 2). Extends Task 5's per-step segment-execution loop.
 - Modify: `scripts/dungeon-combat.mjs` (segment-execution loop)
 - Test: `tests/terrain-balance.test.mjs`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("Balance-check execution on uneven terrain (#984)", () => {
@@ -568,13 +568,13 @@ describe("Balance-check execution on uneven terrain (#984)", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
-- [ ] **Step 3: Implement.** Before committing a step onto a cell whose `terrainAt(...).kinds.has("uneven")`, apply Off-Guard (if absent) via `actor.increaseCondition("off-guard")`, roll Acrobatics against the cell's `balanceDC`, and branch on the outcome per the real table above. Off-Guard is removed when the mover leaves every uneven cell it occupies (checked at the end of the full move).
+- [x] **Step 3: Implement.** Before committing a step onto a cell whose `terrainAt(...).kinds.has("uneven")`, apply Off-Guard (if absent) via `actor.increaseCondition("off-guard")`, roll Acrobatics against the cell's `balanceDC`, and branch on the outcome per the real table above. Off-Guard is removed when the mover leaves every uneven cell it occupies (checked at the end of the full move).
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ---
 
