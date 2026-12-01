@@ -250,21 +250,21 @@ git commit -m "docs(#978): amend #933's plan -- strikeWithAreaSave and strikePlu
 - Modify: `docs/superpowers/plans/2026-10-09-ai-npc-strike-plus-abilities.md`
 - Test: that plan's own `applyAgentDecision` npcStrike execution test file
 
-- [ ] **Step 1: Write the failing tests** for each shape's own executor behavior (re-check `lastActionFollowUp`'s predicates against the live record at execution time, not just vocabulary-build time; `multiStrikeVariant`'s distinct-target/limb assignment and MAP handling; `eachInReach`'s deterministic limb assignment under `perLimbMax` plus the flat `perAttackPenalty` applied to every Strike; `strikeWithAreaSave`'s area membership/subject filter; `strikePlusSelfBuff`'s three buff kinds).
+- [x] **Step 1: Write the failing tests** for each shape's own executor behavior (re-check `lastActionFollowUp`'s predicates against the live record at execution time, not just vocabulary-build time; `multiStrikeVariant`'s distinct-target/limb assignment and MAP handling; `eachInReach`'s deterministic limb assignment under `perLimbMax` plus the flat `perAttackPenalty` applied to every Strike; `strikeWithAreaSave`'s area membership/subject filter; `strikePlusSelfBuff`'s three buff kinds).
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/dungeon-combat-npc-strike-execution.test.mjs -t "#978"`
 Expected: FAIL
 
-- [ ] **Step 3: Implement each executor**, per the spec's own Design → Execution section, reusing #915/#935's real save/condition/penalty helpers and #933's own real `rollAndApplyStrikeAtVariant`/MAP-advancement conventions rather than a parallel mechanism.
+- [x] **Step 3: Implement each executor**, per the spec's own Design → Execution section, reusing #915/#935's real save/condition/penalty helpers and #933's own real `rollAndApplyStrikeAtVariant`/MAP-advancement conventions rather than a parallel mechanism.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/dungeon-combat-npc-strike-execution.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add docs/superpowers/plans/2026-10-09-ai-npc-strike-plus-abilities.md tests/dungeon-combat-npc-strike-execution.test.mjs
