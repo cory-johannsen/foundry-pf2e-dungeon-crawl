@@ -1,0 +1,391 @@
+/**
+ * #963: the interception layer for defensive NPC reactions. #931/#960 can only
+ * react to a PLAYER's attack, damage or condition after the system produced
+ * it; this layer decides synchronously, from replicated data, BEFORE the
+ * result lands, using only public Foundry hooks plus one guarded method
+ * wrapper:
+ *  - `preCreateChatMessage`: an AC-bonus reaction (Wing Deflection, Ghost
+ *    Dodge, Swat Projectile) corrects a player Strike's attack card so a hit
+ *    that the bonus turns into a miss is created as a miss. The message
+ *    carries a `reactionIntercept` flag; the ACTIVE GM's `createChatMessage`
+ *    handler commits it (reaction used, announcement, the paired damage roll
+ *    skipped) -- the flag on the message is the relay, no socket needed, and
+ *    the commit re-checks the authoritative reaction-used state.
+ *  - `preCreateItem` (GM client only): a harmful condition is cancelled before
+ *    it exists (Slough Skin); the commit runs on that same GM client.
+ *  - `ActorPF2e#applyDamage` wrapper (GM client only): Shield Block is
+ *    committed first, then the damage is applied with `shieldBlockRequest`.
+ * Decisions are deterministic (no agent-service call). Every entry point is
+ * fail-open: an error leaves the roll/condition/damage untouched, a GM kill
+ * switch (`reactionInterception` setting) is read on every call, and when the
+ * layer is off or the system version is unverified the #931/#960 retroactive
+ * paths remain. Save-outcome interception is NOT included (see the PR notes).
+ */
+import { decideAcBonus, decideConditionNegation, decideShieldBlock } from "./reaction-intercept-core.mjs";
+import { patchDegreeInFlavor } from "./reaction-intercept-html.mjs";
+import { isHitOutcome } from "./npc-reactions.mjs";
+import {
+  attackReactionContext,
+  attackReactionsInFlight,
+  collectConditionReactionOptions,
+  collectDefensiveReactionOptions,
+  executeAcBonusReaction,
+  executeConditionReaction,
+  executeShieldBlock,
+  getReactionUsed,
+  isActiveGmClient,
+  isExcludedFromAutoPlay,
+  isModuleApplyingCondition,
+  isModuleCombat,
+  partyActorIds,
+} from "./dungeon-combat.mjs";
+import { naturalD20 } from "./dungeon-critical-deck.mjs";
+
+const MODULE_ID = "pf2e-dungeon-crawl";
+const SETTING = "reactionInterception";
+
+/** PF2e system versions whose message/applyDamage shapes were read directly. */
+export const VERIFIED_INTERCEPT_PF2E_VERSIONS = Object.freeze(["8.5.0"]);
+
+const PHASES = ["attackCard", "createCondition", "applyDamage"];
+const MAX_PHASE_ERRORS = 3;
+
+let versionVerified = false;
+const phaseErrors = { attackCard: 0, createCondition: 0, applyDamage: 0 };
+/** `reactorId:round` pairs this client already committed, covering the gap
+ * before the (async) authoritative flag write lands. */
+const spentLocally = new Set();
+const committedIds = new Set();
+
+/** Test seam. */
+export function resetInterceptionState({ verified = false } = {}) {
+  versionVerified = verified;
+  for (const p of PHASES) phaseErrors[p] = 0;
+  spentLocally.clear();
+  committedIds.clear();
+}
+
+/** The GM kill switch, read on every call (never cached). */
+export function interceptionEnabled(phase = null) {
+  if (!versionVerified) return false;
+  if (phase && phaseErrors[phase] >= MAX_PHASE_ERRORS) return false;
+  try {
+    return game.settings.get(MODULE_ID, SETTING) !== false;
+  } catch {
+    return true;
+  }
+}
+
+function recordError(phase, err) {
+  phaseErrors[phase]++;
+  console.error(`${MODULE_ID} | #963: ${phase} interception failed:`, err?.message ?? err);
+  if (phaseErrors[phase] === MAX_PHASE_ERRORS) {
+    console.warn(`${MODULE_ID} | #963: ${phase} interception disabled for this session after repeated errors.`);
+    try {
+      if (game.user?.isGM) ui.notifications?.warn?.(`PF2E Dungeon Crawl: reaction interception (${phase}) disabled after repeated errors; the retroactive reaction path stays in effect.`);
+    } catch { /* best effort */ }
+  }
+}
+
+const tokenIdFromUuid = (uuid) => (typeof uuid === "string" && uuid ? uuid.split(".").pop() : null);
+const spentKey = (reactor, combat) => `${reactor.id}:${combat.round}`;
+
+async function whisperGm(html) {
+  try {
+    await ChatMessage.create({ content: html, whisper: ChatMessage.getWhisperRecipients("GM").map((u) => u.id) });
+  } catch { /* best effort */ }
+}
+
+// --- preCreateChatMessage: a player Strike's attack card ---------------------
+
+/**
+ * Synchronous; never throws, never returns a value (so it can never cancel a
+ * message). Mutates the pending message only when an AC-bonus reaction turns
+ * the hit into a miss.
+ */
+export function interceptChatMessage(message, data) {
+  try {
+    if (!interceptionEnabled("attackCard")) return;
+    const context = message?.flags?.pf2e?.context;
+    if (context?.type !== "attack-roll" || context.action !== "strike") return;
+    if (!isHitOutcome(context.outcome)) return;
+    if (message.flags?.[MODULE_ID]?.reactionIntercept) return;
+    const sceneId = message.speaker?.scene;
+    const attackerTokenId = message.speaker?.token;
+    const targetTokenId = tokenIdFromUuid(context.target?.token);
+    if (!sceneId || !attackerTokenId || !targetTokenId) return;
+    const combat = game.combats?.contents?.find((c) => c.scene?.id === sceneId && isModuleCombat(c));
+    if (!combat) return;
+    const attacker = combat.combatants.find((c) => c.tokenId === attackerTokenId);
+    const target = combat.combatants.find((c) => c.tokenId === targetTokenId);
+    if (!attacker || attacker.isDefeated || !target || target.id === attacker.id) return;
+    // Only a human-driven attacker: AI Strikes resolve their own reactions inline.
+    if (!isExcludedFromAutoPlay(attacker, partyActorIds())) return;
+
+    const event = attackReactionContext(message, context.outcome);
+    const options = collectDefensiveReactionOptions(combat, target, attacker, "targetedByAttack", event).filter(
+      (o) => !spentLocally.has(spentKey(o.reactor, combat)),
+    );
+    const decision = decideAcBonus(options, event);
+    if (!decision) return;
+
+    const { reactor, def } = decision.option;
+    spentLocally.add(spentKey(reactor, combat));
+    const commit = {
+      commitId: foundry.utils.randomID(),
+      combatId: combat.id,
+      reactorId: reactor.id,
+      defId: def.id,
+      attackerId: attacker.id,
+      round: combat.round,
+      original: context.outcome,
+      adjusted: decision.newDegree,
+      rollTotal: event.rollTotal,
+      dcValue: event.dcValue,
+      natural: event.natural,
+    };
+    const flavor = message.flavor ?? data?.flavor ?? "";
+    message.updateSource({
+      "flags.pf2e.context.outcome": decision.newDegree,
+      [`flags.${MODULE_ID}.reactionIntercept`]: commit,
+      flavor: patchDegreeInFlavor(flavor, decision.newDegree, degreeLabels()),
+    });
+  } catch (err) {
+    recordError("attackCard", err);
+  }
+}
+
+/** Localized attack-roll degree labels, falling back to the helper's English. */
+function degreeLabels() {
+  const out = {};
+  try {
+    for (const d of ["criticalFailure", "failure", "success", "criticalSuccess"]) {
+      const key = `PF2E.Check.Result.Degree.Attack.${d}`;
+      const text = game.i18n?.localize?.(key);
+      if (text && text !== key) out[d] = text;
+    }
+  } catch { /* defaults */ }
+  return Object.keys(out).length === 4 ? out : undefined;
+}
+
+/**
+ * createChatMessage, ACTIVE GM only: commits an intercepted attack. Marks the
+ * paired damage roll as a miss regardless of the outcome of the reaction
+ * economy check (the adjusted card already shows a miss); the reaction's own
+ * side effects (used flag, announcement) happen once, only if the
+ * authoritative state still shows the reaction unused. Never throws.
+ */
+export async function commitInterceptedAttack(message) {
+  try {
+    if (!isActiveGmClient()) return;
+    const c = message?.flags?.[MODULE_ID]?.reactionIntercept;
+    if (!c?.commitId || committedIds.has(c.commitId)) return;
+    committedIds.add(c.commitId);
+    const combat = game.combats?.get?.(c.combatId);
+    if (!combat) return;
+    const work = (async () => {
+      const members = Array.from(combat.combatants ?? []);
+      const reactor = members.find((x) => x.id === c.reactorId);
+      const attacker = members.find((x) => x.id === c.attackerId);
+      let committed = false;
+      if (reactor && attacker && !getReactionUsed(combat, reactor.id, combat.round) && combat.round === c.round) {
+        const ctx = {
+          rollTotal: c.rollTotal,
+          dcValue: c.dcValue,
+          natural: c.natural,
+          outcome: c.original,
+          isPhysicalRanged: (message.flags?.pf2e?.context?.options ?? []).includes("ranged"),
+        };
+        const chosen = collectDefensiveReactionOptions(combat, reactor, attacker, "targetedByAttack", ctx).find(
+          (o) => o.def.id === c.defId,
+        );
+        if (chosen) {
+          await executeAcBonusReaction(combat, chosen, attacker, { source: "policy", rationale: null }, { attackMessageId: message.id });
+          committed = true;
+        }
+      }
+      if (!committed) {
+        // Rejected (a race: spent a moment earlier, or no longer eligible): the
+        // adjustment on the card stands; keep the paired damage roll skipped.
+        const misses = combat.getFlag(MODULE_ID, "reactionAttackMisses") ?? {};
+        await combat.setFlag(MODULE_ID, "reactionAttackMisses", {
+          ...misses,
+          [message.id]: { reactorId: c.reactorId, defId: c.defId, round: c.round },
+        });
+        const esc = (v) => foundry.utils.escapeHTML?.(String(v)) ?? String(v);
+        await whisperGm(
+          `<p>${esc(reactor?.name ?? "A reactor")}'s ${esc(c.defId)} was already spent (or no longer valid) when its commit arrived. The attack card already shows a miss and stands; the reaction's own effects were not applied a second time.</p>`,
+        );
+      }
+    })().catch((err) => console.error(`${MODULE_ID} | #963: attack commit failed:`, err?.message ?? err));
+    if (message.id) attackReactionsInFlight.set(message.id, work);
+    try {
+      await work;
+    } finally {
+      if (message.id && attackReactionsInFlight.get(message.id) === work) attackReactionsInFlight.delete(message.id);
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #963: attack commit failed:`, err?.message ?? err);
+  }
+}
+
+// --- preCreateItem: condition negation (GM client only) -----------------------
+
+/** Returns `false` (cancel creation) only for a negated harmful condition;
+ * otherwise `undefined`. Never throws. */
+export function interceptCreateItem(item, data) {
+  try {
+    if (!interceptionEnabled("createCondition")) return undefined;
+    // Only a GM client can commit the reaction; elsewhere #960's createItem path runs.
+    if (!isActiveGmClient() || isModuleApplyingCondition()) return undefined;
+    const actor = item?.parent;
+    if (item?.type !== "condition" || !actor || actor.documentName !== "Actor" || actor.type === "character") return undefined;
+    const slug = item.slug ?? item.system?.slug ?? data?.system?.slug;
+    const combat = (game.combats?.contents ?? []).find(
+      (c) => isModuleCombat(c) && Array.from(c.combatants ?? []).some((x) => x.actor?.id === actor.id),
+    );
+    if (!combat) return undefined;
+    const reactor = Array.from(combat.combatants).find((x) => x.actor?.id === actor.id);
+    if (!reactor || combat.combatant?.id === reactor.id) return undefined;
+    const options = collectConditionReactionOptions(combat, reactor, slug).filter(
+      (o) => !spentLocally.has(spentKey(o.reactor, combat)),
+    );
+    const chosen = decideConditionNegation(options);
+    if (!chosen) return undefined;
+    spentLocally.add(spentKey(reactor, combat));
+    executeConditionReaction(combat, chosen, { source: "policy", rationale: null }).catch((err) => {
+      console.error(`${MODULE_ID} | #963: condition-negation commit failed:`, err?.message ?? err);
+      whisperGm(`<p>${reactor.name}'s condition negation could not be recorded after the condition was cancelled; check its reaction and frequency by hand.</p>`);
+    });
+    return false;
+  } catch (err) {
+    recordError("createCondition", err);
+    return undefined;
+  }
+}
+
+// --- applyDamage wrapper (GM client only) -------------------------------------
+
+const damageTotal = (damage) => (typeof damage === "number" ? damage : Number(damage?.total ?? NaN));
+const damageTypesOf = (damage) => {
+  try {
+    return (damage?.instances ?? []).map((i) => i.type).filter(Boolean);
+  } catch {
+    return [];
+  }
+};
+
+/**
+ * Returns adjusted `applyDamage` args (`shieldBlockRequest: true`) after
+ * committing Shield Block, or null for "no change". Only for damage whose
+ * source is an identified, human-driven attacker's weapon/melee item (the
+ * system's own Apply button passes `item`; the module's own damage calls pass
+ * none, so they are never touched). Never throws.
+ */
+export async function interceptDamage(actor, args) {
+  try {
+    if (!interceptionEnabled("applyDamage") || !isActiveGmClient()) return null;
+    if (!args || args.shieldBlockRequest) return null;
+    const item = args.item;
+    const attackerActor = item?.actor;
+    if (!attackerActor || !actor) return null;
+    const total = damageTotal(args.damage);
+    if (!Number.isFinite(total) || total <= 0) return null;
+    const tokenId = args.token?.id ?? args.token?.document?.id ?? null;
+    const combat = (game.combats?.contents ?? []).find(
+      (c) =>
+        isModuleCombat(c) &&
+        Array.from(c.combatants ?? []).some((x) => (tokenId ? x.tokenId === tokenId : x.actor?.id === actor.id)),
+    );
+    if (!combat) return null;
+    const members = Array.from(combat.combatants);
+    const target = members.find((x) => (tokenId ? x.tokenId === tokenId : x.actor?.id === actor.id));
+    const attacker = members.find((x) => x.actor?.id === attackerActor.id);
+    if (!target || !attacker || target.id === attacker.id || attacker.isDefeated) return null;
+    if (!isExcludedFromAutoPlay(attacker, partyActorIds())) return null;
+    const damageTypes = damageTypesOf(args.damage);
+    const options = collectDefensiveReactionOptions(combat, target, attacker, "damageIncoming", {
+      incomingDamage: total,
+      damageTypes,
+    }).filter((o) => !spentLocally.has(spentKey(o.reactor, combat)));
+    const chosen = decideShieldBlock(options, { itemType: item.type, damageTypes, incomingDamage: total });
+    if (!chosen) return null;
+    spentLocally.add(spentKey(chosen.reactor, combat));
+    await executeShieldBlock(combat, chosen, attacker, { source: "policy", rationale: null });
+    return { ...args, shieldBlockRequest: true };
+  } catch (err) {
+    recordError("applyDamage", err);
+    return null;
+  }
+}
+
+let inIntercept = false;
+
+/**
+ * Wraps `documentClass.prototype.applyDamage` exactly once (a marker on the
+ * wrapper, so a repeat call never double-wraps). The original is ALWAYS
+ * called, with the original arguments when interception fails. `documentClass`
+ * is injected for tests. Returns whether the wrapper is installed.
+ */
+export function installApplyDamageWrapper({ documentClass = globalThis.CONFIG?.Actor?.documentClass } = {}) {
+  const proto = documentClass?.prototype;
+  if (typeof proto?.applyDamage !== "function") return false;
+  if (proto.applyDamage.__pf2edcWrapped) return true;
+  const original = proto.applyDamage;
+  async function wrapped(args, ...rest) {
+    let adjusted = args;
+    if (!inIntercept) {
+      inIntercept = true;
+      try {
+        adjusted = (await interceptDamage(this, args)) ?? args;
+      } catch (err) {
+        console.error(`${MODULE_ID} | #963: applyDamage wrapper failed:`, err?.message ?? err);
+      } finally {
+        inIntercept = false;
+      }
+    }
+    return original.call(this, adjusted, ...rest);
+  }
+  wrapped.__pf2edcWrapped = true;
+  wrapped.__pf2edcOriginal = original;
+  proto.applyDamage = wrapped;
+  return true;
+}
+
+// --- registration --------------------------------------------------------------
+
+function onReady() {
+  const systemVersion = game.system?.version;
+  if (!VERIFIED_INTERCEPT_PF2E_VERSIONS.includes(systemVersion)) {
+    console.warn(
+      `${MODULE_ID} | #963: PF2e system ${systemVersion} is not in the verified range; reaction interception disabled (#931/#960's retroactive path stays in effect).`,
+    );
+    return;
+  }
+  versionVerified = true;
+  if (game.user?.isGM) {
+    try {
+      installApplyDamageWrapper({ documentClass: CONFIG.Actor.documentClass });
+    } catch (err) {
+      console.error(`${MODULE_ID} | #963: installing the applyDamage wrapper failed:`, err?.message ?? err);
+    }
+  }
+}
+
+/** Registers the kill-switch setting, the three hooks and the ready-time install. */
+export function registerReactionInterception() {
+  game.settings.register(MODULE_ID, SETTING, {
+    name: "PF2EDC.Settings.ReactionInterception.Name",
+    hint: "PF2EDC.Settings.ReactionInterception.Hint",
+    scope: "world",
+    config: true,
+    type: Boolean,
+    default: true,
+  });
+  Hooks.on("preCreateChatMessage", (message, data) => {
+    interceptChatMessage(message, data);
+  });
+  Hooks.on("createChatMessage", commitInterceptedAttack);
+  Hooks.on("preCreateItem", (item, data) => interceptCreateItem(item, data));
+  Hooks.once("ready", onReady);
+}
