@@ -6,7 +6,8 @@
  * evaluation, readiness -- lives in dungeon-combat.mjs's
  * computeNpcSelfVocabulary).
  *
- * Three families only, chosen all-or-nothing:
+ * Five families only, chosen all-or-nothing (the last two are #981's
+ * ally-targeting buffs, see recognizeAllyEffect):
  *  - selfEffectAction: `system.selfEffect.uuid` is set (the PF2e system's own
  *    "apply this effect to yourself" marker).
  *  - linkedEffectSelf: no selfEffect, but the prose links exactly one effect
@@ -14,6 +15,10 @@
  *    other creature at all.
  *  - selfHeal: exactly one `@Damage[<formula>[healing]]` enricher, a self
  *    healing verb, and nothing else this grammar doesn't model.
+ *  - allyEffectArea (#981): "gives themself and all <filter> allies within N
+ *    feet <benefit>" with exactly one linked effect.
+ *  - allyEffectSingle (#981): "gives a willing <noun> within N feet
+ *    <benefit>" with exactly one linked effect.
  *
  * Runtime text is the COMPILED pack text: every @UUID is id-form with a
  * `{Label}` (`@UUID[Compendium.pf2e.bestiary-effects.Item.l62iAFL3EO7wSsLL]{Effect: Form a Phalanx}`),
@@ -305,6 +310,109 @@ function failsEffectScreen(plain) {
   return OTHER_CREATURE_RE.test(plain) || UNMODELED_RE.test(plain) || CORPSE_OR_KILL_RE.test(plain);
 }
 
+/** #981: a closed subject-filter noun ("orc", "hryngars") -> a trait slug.
+ * The compiled text pluralizes the ancestry ("allied hryngars"). */
+function singularSlug(word) {
+  const slug = slugify(word);
+  return slug.length > 3 && slug.endsWith("s") ? slug.slice(0, -1) : slug;
+}
+
+/** #981: the benefit clause of an ally buff ("a +1 status bonus to attack
+ * rolls ... until the start of its next turn") is modelled by the linked
+ * effect itself, so it only has to open like a benefit and carry nothing
+ * this grammar can't model (a further save, restriction, rider ...). */
+function isPlainBenefit(text) {
+  const clause = String(text).trim();
+  if (!/^(?:with\s+)?(?:an?(?=[\s+-])|the\s)/i.test(clause)) return false;
+  if (UNMODELED_RE.test(clause) || CORPSE_OR_KILL_RE.test(clause)) return false;
+  return !/\b(?:creatures?|enem(?:y|ies)|foes?|targets?|willing|hear|understand)\b/i.test(clause);
+}
+
+const SELF_WORD = "(?:themselves|themself|herself|himself|itself)";
+const ALLY_AREA_SELF_RE = new RegExp(
+  String.raw`^(.*?)\b(?:gives|giving|grants|granting)\s+${SELF_WORD}\s+and\s+all\s+(?:([a-z-]+)\s+)?allies\s+within\s+(\d+)\s+feet\s+(.+)$`,
+  "i",
+);
+const ALLY_AREA_ALLIED_RE =
+  /^all (?:allied ([a-z-]+?)s?(?: (of equal or lower level))?|allies) (?:that are |who are )?within (\d+) feet(?: of [a-z' -]+?)? (?:gains?|receives?|gets?) (.+)$/i;
+const ALLY_SINGLE_RE =
+  /^(.*?)\b(?:gives|grants|infuses)\s+an?\s+willing\s+([a-z-]+)\s+(?:within\s+(\d+)\s+feet|(adjacent) to\s+[a-z' -]+?)\s+(.+)$/i;
+
+/**
+ * #981: the two ally-targeting buff families. Everything must be consumed:
+ * exactly one linked bestiary/other/equipment effect and no other link, no
+ * enricher but one emanation template, at most one flavor sentence before
+ * the single mechanical sentence, a closed subject filter (an ancestry or
+ * trait, "of equal or lower level", "themself and"), and a benefit clause
+ * with nothing unmodeled. Any other restriction ("who can hear them",
+ * "within their confessor's aura"), save, condition link or second
+ * mechanic makes the whole ability `null` -- Profane Gift's telepathic link
+ * and curse, Invigorating Passion's deferred Fatigued save.
+ */
+function recognizeAllyEffect(blocks) {
+  const html = blocks.effect;
+  if (/\[\[/.test(html) || /@(?:Check|Damage)\[/.test(html)) return null;
+  const links = classifyLinks(html);
+  if (links.effects.length !== 1 || links.others.length || links.conditions.length) return null;
+  if (!NPC_LINKED_EFFECT_RE.test(links.effects[0].uuid)) return null;
+  const templates = [...html.matchAll(/@Template\[([^\]]*)\]/g)];
+  if (templates.length > 1) return null;
+  let templateFeet = null;
+  if (templates.length) {
+    const template = /^emanation\|distance:(\d+)$/i.exec(templates[0][1]);
+    if (!template) return null;
+    templateFeet = Number(template[1]);
+  }
+  const sentences = effectProsePlain(html)
+    .split(/(?<=[.!?])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (!sentences.length || sentences.length > 2) return null;
+  const mechanic = sentences.at(-1).replace(/\.$/, "");
+  if (sentences.length === 2) {
+    const flavor = sentences[0];
+    if (/\d/.test(flavor) || UNMODELED_RE.test(flavor) || CORPSE_OR_KILL_RE.test(flavor)) return null;
+  }
+  const effectUuid = links.effects[0].uuid;
+
+  const single = ALLY_SINGLE_RE.exec(mechanic);
+  if (single) {
+    const [, prefix, noun, feet, adjacent, benefit] = single;
+    if (/\d/.test(prefix) || UNMODELED_RE.test(prefix) || !isPlainBenefit(benefit) || templates.length) return null;
+    const rangeFeet = adjacent ? 5 : Number(feet);
+    return {
+      family: "allyEffectSingle",
+      params: { rangeFeet, targetFilter: slugify(noun), effectUuid },
+      conditions: [],
+    };
+  }
+
+  let area = null;
+  const viaSelf = ALLY_AREA_SELF_RE.exec(mechanic);
+  if (viaSelf) {
+    const [, prefix, ancestry, feet, benefit] = viaSelf;
+    if (/\d/.test(prefix) || UNMODELED_RE.test(prefix)) return null;
+    area = { includeSelf: true, filters: ancestry ? [{ type: "ancestryOrTrait", value: singularSlug(ancestry) }] : [], feet: Number(feet), benefit };
+  } else {
+    const allied = ALLY_AREA_ALLIED_RE.exec(mechanic);
+    if (allied) {
+      const [, ancestry, level, feet, benefit] = allied;
+      const filters = [];
+      // "All allied creatures of equal or lower level": any creature.
+      if (ancestry && singularSlug(ancestry) !== "creature") filters.push({ type: "ancestryOrTrait", value: singularSlug(ancestry) });
+      if (level) filters.push({ type: "levelAtMost", value: "self" });
+      area = { includeSelf: false, filters, feet: Number(feet), benefit };
+    }
+  }
+  if (!area || !isPlainBenefit(area.benefit)) return null;
+  if (templateFeet !== null && templateFeet !== area.feet) return null;
+  return {
+    family: "allyEffectArea",
+    params: { shape: "emanation", distanceFeet: area.feet, includeSelf: area.includeSelf, filters: area.filters, effectUuid },
+    conditions: [],
+  };
+}
+
 const HEALING_DAMAGE_RE = /@Damage\[\(?([0-9d+\s-]+?)\)?\[healing\]\](?:\{[^}]*\})?/g;
 
 /** Family 1: a structural selfEffect. Its prose is still screened -- a
@@ -398,9 +506,11 @@ function parseUnsafe(item) {
   if (blocks.trigger != null || blocks.other) return null;
   // A Frequency paragraph must also be the structured system.frequency.
   if (blocks.frequency != null && !item.system?.frequency) return null;
+  // #981: an ally buff may carry its own emanation template.
+  const allyRecognized = recognizeAllyEffect(blocks);
   // Inline saves, area templates and non-healing damage belong to #915 and
   // the breath-weapon code; checks/counteracts are never modeled here.
-  if (/@(?:Check|Template)\[/.test(html)) return null;
+  if (!allyRecognized && /@(?:Check|Template)\[/.test(html)) return null;
   if (/@Damage\[(?![^\]]*\[healing\]\])/.test(html)) return null;
   if (/\[\[\/act\b/.test(html)) return null;
   if (CORPSE_OR_KILL_RE.test(renderPlain(html))) return null;
@@ -410,7 +520,9 @@ function parseUnsafe(item) {
   const rider = { ...extractRechargeRider(blocks.effect, item.name), glow: false };
   const isHeal = /\[healing\]\]/.test(blocks.effect);
   let recognized = null;
-  if (isHeal) {
+  if (allyRecognized) {
+    recognized = allyRecognized;
+  } else if (isHeal) {
     recognized = recognizeSelfHeal(item, blocks, rider);
   } else {
     if (rider.crossRecharge) return null;

@@ -37,7 +37,7 @@
 - Modify: `docs/superpowers/plans/2026-10-09-ai-npc-self-buff-heal-abilities.md`
 - Test: that plan's own `npc-self-parse.mjs` test file
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // append to the #934 plan's own parser test file
@@ -68,19 +68,19 @@ describe('allyEffectArea (#981)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/npc-self-parse.test.mjs -t "allyEffectArea"`
 Expected: FAIL (no such family recognized yet)
 
-- [ ] **Step 3: Implement** the `allyEffectArea` recognizer and the `filter` grammar (`ancestryOrTrait:<slug>`, `levelAtMost:self|<N>`, `includeSelf`/`excludeSelf`), per the spec's own Design §Recognition, reusing #934's existing normalization/linked-effect-counting helpers.
+- [x] **Step 3: Implement** the `allyEffectArea` recognizer and the `filter` grammar (`ancestryOrTrait:<slug>`, `levelAtMost:self|<N>`, `includeSelf`/`excludeSelf`), per the spec's own Design §Recognition, reusing #934's existing normalization/linked-effect-counting helpers.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-self-parse.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add docs/superpowers/plans/2026-10-09-ai-npc-self-buff-heal-abilities.md tests/npc-self-parse.test.mjs
