@@ -10,6 +10,7 @@ import {
   normalizeSceneOptions,
   validateSceneChoice,
   encounterDialogWindow,
+  fitDialogToViewport,
 } from '../scripts/encounter-forces-dialog.mjs';
 
 describe('defaultForce', () => {
@@ -179,5 +180,25 @@ describe('encounterDialogWindow', () => {
     expect(w.window.title).toBe('Generate Encounter');
     expect(w.window.classes).toContain('pf2edc-encounter-dialog');
     expect(w.position.width).toBe(520);
+  });
+});
+
+describe('fitDialogToViewport (#1312)', () => {
+  it('pulls a dialog whose bottom is off-screen back up and caps its height to what is left', () => {
+    const r = fitDialogToViewport({ top: 400, height: 700, viewportHeight: 800 });
+    expect(r).toEqual({ top: 90, maxHeight: 700 });
+  });
+  it('keeps a dialog that already fits where it is', () => {
+    const r = fitDialogToViewport({ top: 100, height: 300, viewportHeight: 800 });
+    expect(r).toEqual({ top: 100, maxHeight: 690 });
+  });
+  it('never places the top above the margin', () => {
+    expect(fitDialogToViewport({ top: -50, height: 200, viewportHeight: 800 }).top).toBe(10);
+  });
+  it('bottom edge (top + maxHeight) never exceeds the viewport', () => {
+    for (const top of [0, 50, 300, 790]) {
+      const r = fitDialogToViewport({ top, height: 900, viewportHeight: 800 });
+      expect(r.top + r.maxHeight).toBeLessThanOrEqual(800);
+    }
   });
 });

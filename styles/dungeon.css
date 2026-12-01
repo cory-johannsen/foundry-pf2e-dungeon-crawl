@@ -102,6 +102,6 @@
 .pf2edc-agent-turn .pf2edc-agent-log-link { float: right; font-size: 0.85em; cursor: pointer; }
 
 /* #1302: Generate Encounter dialog stays within the viewport and scrolls. */
-.application.pf2edc-encounter-dialog { max-height: calc(100vh - 20px); }
+.application.pf2edc-encounter-dialog { max-height: calc(100vh - 20px); } /* #1312: JS (fitDialogToViewport) tightens this + top so the bottom edge stays on screen */
 .application.pf2edc-encounter-dialog .window-content { overflow-y: auto; }
 .application.pf2edc-encounter-dialog .form-footer { position: sticky; bottom: 0; padding: 6px 0; z-index: 5; background: var(--color-cool-5, #222); }
