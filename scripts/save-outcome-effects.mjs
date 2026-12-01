@@ -80,6 +80,28 @@ export async function createTimedEffectFromRules(
 const SELECTOR_LABELS = { "saving-throw": "saving throw", "attack-roll": "attack roll", "skill-check": "skill check", all: "check" };
 const noteHtml = (effect) => (effect.note ? `<p>Restriction not enforced by the module: ${esc(effect.note)}.</p>` : "");
 
+/** Roll option an NPC carries (`self:` form) once it has used a deity-servant
+ * ability, so a save against its divine effects can test `origin:servant-of:<deity>`. */
+export const servantMarker = (deity) => `servant-of:${deity}`;
+
+/** The rule-element predicate: the effect-trait predicate plus, for "from a
+ * <servant> of X or worshipper of X", an origin test. PF2e exposes a
+ * worshipper as `origin:deity:slug:X`; a servant NPC has no deity item, so it
+ * is the module's own marker. Anything else stays a GM note. */
+export function predicateFor(effect) {
+  const parts = [...(effect.predicate ?? [])];
+  if (effect.originDeity) parts.push({ or: [`origin:deity:slug:${effect.originDeity}`, `origin:${servantMarker(effect.originDeity)}`] });
+  return parts.length ? { predicate: parts } : {};
+}
+
+/** Marks the acting NPC as a servant of `deity` (a persistent `self:` roll
+ * option pf2e merges into its roll options). */
+async function markServant(actor, deity) {
+  const key = `self:${servantMarker(deity)}`;
+  if (!actor?.update || actor.flags?.pf2e?.rollOptions?.all?.[key]) return;
+  await actor.update({ [`flags.pf2e.rollOptions.all.${key}`]: true });
+}
+
 /** The rule elements, name, duration and description of one rule-element
  * outcome kind (pure; `null` for a kind that is not rule-element based). */
 export function buildRuleElementOutcome(effect, item) {
@@ -97,7 +119,7 @@ export function buildRuleElementOutcome(effect, item) {
             value: effect.value,
             // Consumed by the first roll it applies to, not every roll.
             removeAfterRoll: true,
-            ...(effect.predicate ? { predicate: effect.predicate } : {}),
+            ...predicateFor(effect),
           },
         ],
         description: `<p>${effect.value} ${effect.type} penalty to the next ${SELECTOR_LABELS[effect.selector] ?? effect.selector}, from ${esc(abilityName)}.</p>${noteHtml(effect)}`,
@@ -114,7 +136,7 @@ export function buildRuleElementOutcome(effect, item) {
             // The system's RollTwice removes itself after a roll when this
             // is left unset, so the all-saves scope must say false.
             removeAfterRoll: effect.scope === "nextOne",
-            ...(effect.predicate ? { predicate: effect.predicate } : {}),
+            ...predicateFor(effect),
           },
         ],
         description: `<p>${effect.scope === "nextOne" ? "The next" : "Every"} ${SELECTOR_LABELS[effect.selector] ?? effect.selector} rolls twice and takes the ${effect.mode === "worse" ? "worse" : "better"} result, from ${esc(abilityName)}.</p>${noteHtml(effect)}`,
@@ -147,6 +169,7 @@ const hasAgentFlags = (extra = {}) => ({ [MODULE_ID]: { agentSelfEffect: true, .
 
 async function createRuleElementEffect(ctx, effect) {
   const built = buildRuleElementOutcome(effect, ctx.item);
+  if (effect.originDeity) await markServant(ctx.combatant?.actor, effect.originDeity);
   await createTimedEffectFromRules(ctx.combatant, ctx.item, ctx.target, built.rules, built.durationSeconds, {
     name: built.name,
     description: built.description,

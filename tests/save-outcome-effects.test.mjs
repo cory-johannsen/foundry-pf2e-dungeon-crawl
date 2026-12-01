@@ -65,6 +65,29 @@ describe("createTimedEffectFromRules (#987, shared with #984)", () => {
   });
 });
 
+describe("deity-origin restriction (#1348)", () => {
+  const eff = { kind: "nextRollModifier", selector: "saving-throw", type: "status", value: -1, windowSeconds: 60, predicate: ["item:trait:divine"], originDeity: "pharasma", note: null };
+  const expected = ["item:trait:divine", { or: ["origin:deity:slug:pharasma", "origin:servant-of:pharasma"] }];
+
+  it("predicates the penalty and roll-twice on a Pharasma origin, not any divine effect", () => {
+    expect(buildRuleElementOutcome(eff, item).rules[0].predicate).toEqual(expected);
+    const twice = { kind: "rollTwiceModifier", mode: "worse", scope: "nextOne", selector: "saving-throw", windowSeconds: 60, predicate: ["item:trait:divine"], originDeity: "pharasma", note: null };
+    expect(buildRuleElementOutcome(twice, item).rules[0].predicate).toEqual(expected);
+  });
+
+  it("without an origin deity the predicate is unchanged", () => {
+    const plain = { ...eff, originDeity: undefined };
+    expect(buildRuleElementOutcome(plain, item).rules[0].predicate).toEqual(["item:trait:divine"]);
+  });
+
+  it("marks the acting NPC as a servant when the effect is applied", async () => {
+    const target = makeTarget();
+    const actor = { uuid: "Actor.npc", level: 7, flags: {}, update: vi.fn() };
+    await applyOutcomeEffects({ combatant: { actor, token: { uuid: "Token.npc" } }, item, target, dc: 21, whisper: vi.fn() }, [eff]);
+    expect(actor.update).toHaveBeenCalledWith({ "flags.pf2e.rollOptions.all.self:servant-of:pharasma": true });
+  });
+});
+
 describe("rule-element outcome executors (#987)", () => {
   const ctx = (target, extra = {}) => ({ combatant, item, target, dc: 21, whisper: vi.fn(), ...extra });
 

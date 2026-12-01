@@ -99,13 +99,22 @@ const MEMORY_RE = /\b(?:the creature|the target|it) loses the target memory\b/i;
 /** #988: "The target loses its last 5 minutes of memory". */
 const MEMORY_LAST_RE = new RegExp(`\\b(?:the creature|the target|it) loses (?:its|their) last (${COUNT}) (minutes?|hours?) of memory\\b`, "i");
 
+/** "a divine warden of Pharasma or worshipper of Pharasma": a deity's
+ * servant-creature or follower. pf2e exposes a follower's deity as the origin
+ * roll option `origin:deity:slug:<deity>` (a character's primary deity); an
+ * NPC has no deity item, so the module marks the servant itself (see
+ * `servantMarker` in save-outcome-effects.mjs) when it uses the ability. */
+const DEITY_ORIGIN_RE = /^an?\s+[a-z' -]+? of ([a-z]+) or (?:an? )?worshipper of ([a-z]+)$/i;
+
 function qualifier(trait, origin) {
   const predicate = trait && EFFECT_TRAITS.has(trait.toLowerCase()) ? [`item:trait:${trait.toLowerCase()}`] : null;
-  // A trait outside the closed list, or an origin ("from a divine warden of
-  // Pharasma") the roll options cannot test, is carried as a GM-visible
-  // note rather than guessed at.
-  const note = origin ? `against a ${trait ?? ""} effect from ${origin.trim()}`.replace(/\s+/g, " ") : null;
-  return { predicate, unknownTrait: Boolean(trait) && !predicate, note };
+  const deityMatch = origin ? DEITY_ORIGIN_RE.exec(origin.trim()) : null;
+  const deity = deityMatch && deityMatch[1].toLowerCase() === deityMatch[2].toLowerCase() ? deityMatch[1].toLowerCase() : null;
+  // A trait outside the closed list, or an origin the roll options cannot
+  // test, is carried as a GM-visible note rather than guessed at. A deity
+  // origin is enforced (`originDeity`), so it needs no note.
+  const note = origin && !deity ? `against a ${trait ?? ""} effect from ${origin.trim()}`.replace(/\s+/g, " ") : null;
+  return { predicate, unknownTrait: Boolean(trait) && !predicate, note, originDeity: deity };
 }
 
 /**
@@ -143,6 +152,7 @@ export function extractOutcomeEffects(text) {
       selector: ROLL_SELECTORS[m[1].toLowerCase()],
       windowSeconds: m[3] ? toSeconds(m[2] ?? "1", m[3]) : null,
       predicate: q.predicate,
+      ...(q.originDeity ? { originDeity: q.originDeity } : {}),
       note: q.note,
     };
   });
@@ -156,6 +166,7 @@ export function extractOutcomeEffects(text) {
       value: -Number(m[1]),
       windowSeconds: m[5] ? toSeconds(m[4] ?? "1", m[5]) : null,
       predicate: q.predicate,
+      ...(q.originDeity ? { originDeity: q.originDeity } : {}),
       note: q.note,
     };
   });

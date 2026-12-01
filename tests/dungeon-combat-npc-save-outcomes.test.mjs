@@ -130,7 +130,7 @@ describe("custom save outcomes, end to end (#987)", () => {
     const success = setup({ item: realItem("Divine Warden of Pharasma", "Mask of Fate"), outcomes: { pc1: "success" }, pick: pick("mask-of-fate") });
     await applyAgentDecision(success.combat, "hag", "npcAbility:ab1:pc1", "r");
     expect(effectsOf(success.pcs[0])[0].system.rules).toEqual([
-      expect.objectContaining({ key: "FlatModifier", selector: "saving-throw", value: -1, removeAfterRoll: true, predicate: ["item:trait:divine"] }),
+      expect.objectContaining({ key: "FlatModifier", selector: "saving-throw", value: -1, removeAfterRoll: true, predicate: ["item:trait:divine", { or: ["origin:deity:slug:pharasma", "origin:servant-of:pharasma"] }] }),
     ]);
     const crit = setup({ item: realItem("Divine Warden of Pharasma", "Mask of Fate"), outcomes: { pc1: "criticalFailure" }, pick: pick("mask-of-fate") });
     await applyAgentDecision(crit.combat, "hag", "npcAbility:ab1:pc1", "r");
