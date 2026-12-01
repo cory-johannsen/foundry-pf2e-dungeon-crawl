@@ -220,7 +220,7 @@ function combatantTokens(scene, flagKey, flagValue) {
  * getCombatTrackerEntryContext hook). Party combatants never get the flag,
  * matching the partyActorIds() split ITEM-8's own reopening already uses.
  */
-async function startCombat(scene, flagKey, flagValue, { forces = null } = {}) {
+async function createCombat(scene, flagKey, flagValue, { forces = null } = {}) {
   const tokens = combatantTokens(scene, flagKey, flagValue);
   if (!tokens.length) return null;
   const combat = await Combat.create({ scene: scene.id });
@@ -241,6 +241,13 @@ async function startCombat(scene, flagKey, flagValue, { forces = null } = {}) {
         : {}),
     })),
   );
+  return { combat, combatants, partyIds };
+}
+
+async function startCombat(scene, flagKey, flagValue, { forces = null } = {}) {
+  const created = await createCombat(scene, flagKey, flagValue, { forces });
+  if (!created) return null;
+  const { combat, combatants, partyIds } = created;
   await rollStealthInitiativeAndDetect(combat, combatants, { partyIds });
   await combat.startCombat();
   unpauseIfGmLessRun(scene.id);
@@ -615,6 +622,11 @@ export async function toggleAgentControlled(combatant) {
 // dungeon-scene.mjs's buildPopulateAndUnlockGraphNode).
 export const startCombatForRoom = (scene, slot) =>
   startCombat(scene, "dungeonSlot", slot);
+/** #1296: create the Combat (flags, forces, combatants) without rolling initiative or starting it. */
+export async function stageCombatForEncounterId(scene, encounterId, { forces = null } = {}) {
+  const created = await createCombat(scene, "encounterId", encounterId, { forces });
+  return created?.combat ?? null;
+}
 export const startCombatForEncounterId = (scene, encounterId, { forces = null } = {}) =>
   startCombat(scene, "encounterId", encounterId, { forces });
 
