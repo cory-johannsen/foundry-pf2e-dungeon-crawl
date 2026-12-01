@@ -1928,3 +1928,38 @@ describe('buildNpcAbilityCandidates (#915)', () => {
     expect(candidates.map((c) => c.id)).toContain('npcAbility:i1');
   });
 });
+
+describe("Devise a Stratagem candidates (#990)", () => {
+  const entry = (stratagem) => ({
+    itemId: "ds1", slug: `devise-a-stratagem:${stratagem}`, baseSlug: "devise-a-stratagem", stratagem,
+    name: "Devise a Stratagem", cost: 1, targetId: "t1", effectSummary: `${stratagem} summary`,
+  });
+  const vocab = () => buildFeatVocabulary({ targetedSelfEffectEntries: [entry("attack"), entry("skill"), entry("defensive")] });
+
+  it("buildFeatVocabulary carries stratagem and baseSlug; entries without one are unchanged", () => {
+    const v = vocab();
+    expect(v[1]).toMatchObject({ slug: "devise-a-stratagem:skill", baseSlug: "devise-a-stratagem", stratagem: "skill" });
+    const plain = buildFeatVocabulary({ targetedSelfEffectEntries: [{ itemId: "h", slug: "hunt-prey", name: "Hunt Prey", cost: 1, targetId: "t1" }] });
+    expect(plain[0]).not.toHaveProperty("stratagem");
+    expect(plain[0]).not.toHaveProperty("baseSlug");
+  });
+
+  it("each stratagem pick is its own candidate id with the base slug and stratagem; a bare base slug matches nothing", () => {
+    const opponents = [{ id: "t1", name: "Orc" }];
+    const picks = [
+      { type: "feat", slug: "devise-a-stratagem:skill", targetId: "t1", rationale: "r" },
+      { type: "feat", slug: "devise-a-stratagem:defensive", targetId: "t1", rationale: "r" },
+      { type: "feat", slug: "devise-a-stratagem", targetId: "t1", rationale: "r" },
+    ];
+    const c = buildFeatCandidates({ featVocabulary: vocab(), picks, opponents });
+    expect(c.map((x) => x.id)).toEqual(["feat:ds1:t1:skill", "feat:ds1:t1:defensive"]);
+    expect(c[0]).toMatchObject({ slug: "devise-a-stratagem", stratagem: "skill", kind: "targetedSelfEffect" });
+  });
+
+  it("maneuver summaries gain the payoff note from the opponent", () => {
+    const maneuverVocabulary = [{ type: 'maneuver', slug: 'demoralize', targetId: 't1' }];
+    const maneuverPicks = [{ type: 'maneuver', slug: 'demoralize', targetId: 't1' }];
+    const [c] = buildManeuverCandidates({ maneuverVocabulary, maneuverPicks, opponents: [{ id: 't1', name: 'Orc', maneuverNotes: { demoralize: '+1 Devise a Stratagem' } }] });
+    expect(c.summary).toBe('Demoralize vs Orc (+1 Devise a Stratagem)');
+  });
+});

@@ -40,7 +40,7 @@
 - Modify: `scripts/dungeon-combat.mjs` (`computeTargetedSelfEffectVocabularyEntries`, around line 3560)
 - Test: `tests/targeted-feat-actions.test.mjs`, `tests/dungeon-combat-targeted-feat-vocabulary.test.mjs`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("TARGETED_SELF_EFFECT_ALLOWLIST devise-a-stratagem (#990)", () => {
@@ -80,19 +80,19 @@ describe("computeTargetedSelfEffectVocabularyEntries, devise-a-stratagem (#990)"
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/targeted-feat-actions.test.mjs tests/dungeon-combat-targeted-feat-vocabulary.test.mjs -t "devise-a-stratagem"`
 Expected: FAIL (only one static entry is produced today)
 
-- [ ] **Step 3: Implement.** Replace `suboption: {option, value}` on the `devise-a-stratagem` allowlist entry with `suboptionOption: "devise-a-stratagem"` plus `stratagems: [{value, requiresFeat, requiresStrike}, ...]` (shape above). In `computeTargetedSelfEffectVocabularyEntries`, for `devise-a-stratagem` specifically, loop the config's `stratagems` list instead of emitting one entry: skip a `requiresStrike` entry when `!hasStratagemStrike(actor)` (moving that check off the item-level `continue` at line 3587 and into this per-stratagem loop), skip a `requiresFeat` entry when the actor lacks that feat slug, and set each entry's own `stratagem` field and `effectSummary` (attack/skill/defensive text per the spec's own Design §Vocabulary).
+- [x] **Step 3: Implement.** Replace `suboption: {option, value}` on the `devise-a-stratagem` allowlist entry with `suboptionOption: "devise-a-stratagem"` plus `stratagems: [{value, requiresFeat, requiresStrike}, ...]` (shape above). In `computeTargetedSelfEffectVocabularyEntries`, for `devise-a-stratagem` specifically, loop the config's `stratagems` list instead of emitting one entry: skip a `requiresStrike` entry when `!hasStratagemStrike(actor)` (moving that check off the item-level `continue` at line 3587 and into this per-stratagem loop), skip a `requiresFeat` entry when the actor lacks that feat slug, and set each entry's own `stratagem` field and `effectSummary` (attack/skill/defensive text per the spec's own Design §Vocabulary).
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/targeted-feat-actions.test.mjs tests/dungeon-combat-targeted-feat-vocabulary.test.mjs`
 Expected: PASS, Hunt Prey's own existing entries and tests unchanged (its `stratagems` field stays absent/null, preserving today's single-entry behavior).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/targeted-feat-actions.mjs scripts/dungeon-combat.mjs tests/targeted-feat-actions.test.mjs tests/dungeon-combat-targeted-feat-vocabulary.test.mjs
@@ -108,7 +108,7 @@ git commit -m "feat(#990): offer one Devise a Stratagem entry per (target, strat
 - Modify: `scripts/dungeon-combat.mjs` (the candidate-id assignment for feat vocabulary entries — locate its real call site first; `executeTargetedSelfEffectFeat`, `stratagemNoStrike` write)
 - Test: `tests/agent-candidates.test.mjs`, `tests/dungeon-combat-targeted-feat-execution.test.mjs`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("buildFeatVocabulary carries stratagem through (#990)", () => {
@@ -130,19 +130,19 @@ describe("executeTargetedSelfEffectFeat, devise-a-stratagem (#990)", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/agent-candidates.test.mjs tests/dungeon-combat-targeted-feat-execution.test.mjs -t "stratagem"`
 Expected: FAIL (the static "attack" value is always used today)
 
-- [ ] **Step 3: Implement.** `buildFeatVocabulary`'s `targetedSelfEffect` branch passes through `stratagem: entry.stratagem ?? null` alongside its existing fields. Confirm the real function that turns a feat-vocabulary row into a candidate with a string `id` (search for wherever `type: 'feat'` rows gain an `id` before reaching `applyAgentDecision`'s `candidates.find((c) => c.id === candidateId)`) and extend that id template to include `:${stratagem}` when present, so `(itemId, targetId, stratagem)` triples are each their own addressable candidate. In `executeTargetedSelfEffectFeat`, read `candidate.stratagem` (falling back to the allowlist's own single `suboption` for non-Devise actions like Hunt Prey, which has none), re-validate it against the effect's own real `suboptions` and, for `"defensive"`, against the actor's own current feats, before calling `selectRollOptionSuboption(bound, config.suboptionOption, candidate.stratagem)`. For `stratagem === "skill"`, after a successful effect creation, set `combatant.setFlag(MODULE_ID, "stratagemNoStrike", {targetId: candidate.targetId, until: <the actor's own next-turn marker, matching this file's existing turn-marker convention>})`.
+- [x] **Step 3: Implement.** `buildFeatVocabulary`'s `targetedSelfEffect` branch passes through `stratagem: entry.stratagem ?? null` alongside its existing fields. Confirm the real function that turns a feat-vocabulary row into a candidate with a string `id` (search for wherever `type: 'feat'` rows gain an `id` before reaching `applyAgentDecision`'s `candidates.find((c) => c.id === candidateId)`) and extend that id template to include `:${stratagem}` when present, so `(itemId, targetId, stratagem)` triples are each their own addressable candidate. In `executeTargetedSelfEffectFeat`, read `candidate.stratagem` (falling back to the allowlist's own single `suboption` for non-Devise actions like Hunt Prey, which has none), re-validate it against the effect's own real `suboptions` and, for `"defensive"`, against the actor's own current feats, before calling `selectRollOptionSuboption(bound, config.suboptionOption, candidate.stratagem)`. For `stratagem === "skill"`, after a successful effect creation, set `combatant.setFlag(MODULE_ID, "stratagemNoStrike", {targetId: candidate.targetId, until: <the actor's own next-turn marker, matching this file's existing turn-marker convention>})`.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/agent-candidates.test.mjs tests/dungeon-combat-targeted-feat-execution.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/agent-candidates.mjs scripts/dungeon-combat.mjs tests/agent-candidates.test.mjs tests/dungeon-combat-targeted-feat-execution.test.mjs
@@ -157,7 +157,7 @@ git commit -m "feat(#990): thread the chosen stratagem through the candidate id 
 - Modify: `scripts/dungeon-combat.mjs` (wherever Strike/multi-strike/Strike-plus candidates are assembled for an actor's own turn)
 - Test: `tests/dungeon-combat-targeted-feat-execution.test.mjs` (or a sibling focused on candidate filtering, matching this codebase's existing split)
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("stratagemNoStrike candidate filter (#990)", () => {
@@ -168,19 +168,19 @@ describe("stratagemNoStrike candidate filter (#990)", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run -t "stratagemNoStrike candidate filter"`
 Expected: FAIL (not implemented yet)
 
-- [ ] **Step 3: Implement**, reading `combatant.getFlag(MODULE_ID, "stratagemNoStrike")` fresh at candidate-build time (never cached), checking its `until` marker against the combat's own current round/turn before trusting it, and filtering it into the same real candidate-assembly point #922's own existing Strike/maneuver candidate builders already pass through.
+- [x] **Step 3: Implement**, reading `combatant.getFlag(MODULE_ID, "stratagemNoStrike")` fresh at candidate-build time (never cached), checking its `until` marker against the combat's own current round/turn before trusting it, and filtering it into the same real candidate-assembly point #922's own existing Strike/maneuver candidate builders already pass through.
 
-- [ ] **Step 4: Run the tests to verify they pass, then the full suite**
+- [x] **Step 4: Run the tests to verify they pass, then the full suite**
 
 Run: `npx vitest run`
 Expected: PASS, no regressions in Strike/maneuver candidate tests for an unrestricted actor.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/dungeon-combat.mjs tests/dungeon-combat-targeted-feat-execution.test.mjs
@@ -195,7 +195,7 @@ git commit -m "feat(#990): drop Strike-family candidates against a skill-stratag
 - Modify: `scripts/targeted-feat-actions.mjs` (or the real file building skill-check/maneuver candidate summaries — confirm during implementation)
 - Test: `tests/agent-action-display.test.mjs`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("Devise a Stratagem synergy annotations (#990)", () => {
@@ -208,19 +208,19 @@ describe("Devise a Stratagem synergy annotations (#990)", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/agent-action-display.test.mjs -t "Devise a Stratagem synergy"`
 Expected: FAIL (not implemented yet)
 
-- [ ] **Step 3: Implement**, reading the active `devise-a-stratagem` effect's own current `selection` (not just its presence) before adding the Athletic Strategist annotation, per Investigation finding 3.
+- [x] **Step 3: Implement**, reading the active `devise-a-stratagem` effect's own current `selection` (not just its presence) before adding the Athletic Strategist annotation, per Investigation finding 3.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/agent-action-display.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/targeted-feat-actions.mjs tests/agent-action-display.test.mjs
@@ -235,26 +235,26 @@ git commit -m "feat(#990): skill-check and Athletic Strategist synergy annotatio
 - Modify: `scripts/dungeon-combat.mjs` (`executeTargetedSelfEffectFeat`'s return/report shape)
 - Modify: `module.json`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```js
 it("reports stratagem and targetId in the result descriptor (#990)", async () => { /* ... */ });
 ```
 
-- [ ] **Step 2: Run the test to verify it fails**
+- [x] **Step 2: Run the test to verify it fails**
 
 Run: `npx vitest run -t "reports stratagem and targetId"`
 Expected: FAIL
 
-- [ ] **Step 3: Implement.**
+- [x] **Step 3: Implement.**
 
-- [ ] **Step 4: Run the test, then the full suite**
+- [x] **Step 4: Run the test, then the full suite**
 
 Run: `npx vitest run`
 Expected: PASS, including `tests/antagonize.test.mjs` and `tests/agent-service-candidate-generator.test.mjs`'s own existing `targetedSelfEffect` exclusions unchanged (they key off `type`/`kind`, not `stratagem`).
 
-- [ ] **Step 5: Bump `module.json`'s version** (minor — check `main`'s current version first)
-- [ ] **Step 6: Commit**
+- [x] **Step 5: Bump `module.json`'s version** (minor — check `main`'s current version first)
+- [x] **Step 6: Commit**
 
 ```bash
 git add scripts/dungeon-combat.mjs module.json
@@ -274,3 +274,11 @@ git commit -m "feat(#990): report the chosen stratagem in the result descriptor;
 **4. Review Focus:** All five bullets (attack-only Strike gating, forged-pick rejection, fresh-read restriction with a stale-combat guard, Athletic Strategist's attack-only annotation, execution-time feat re-validation) are each pinned to a named test in Tasks 1, 2, and 4.
 
 **Corrections found while writing this plan:** the most consequential is Investigation finding 2 — `hasStratagemStrike`'s existing gate is applied to all of Devise a Stratagem today, but the real effect item's own rule predicates show it should only apply to the attack stratagem; left unfixed, widening the vocabulary as the spec describes would have silently withheld the skill and defensive stratagems from any actor without a qualifying Strike, exactly the kind of actor who'd most want the non-Strike options. The second is Investigation finding 1 — confirming the spec's own "the only new executor step is the selection write" undersells how much is already built: the generic, already-correct `selectRollOptionSuboption` function means this plan's real work is almost entirely about the vocabulary and candidate-id layer, not the effect-creation mechanism itself.
+
+## Execution deviations (recorded at implementation)
+
+- Per the actual Devise a Stratagem / Defensive Stratagem text (pf2e packs), the **defensive** stratagem also carries "You can't attempt to Strike the target until the start of your next turn"; the restriction flag is written for skill AND defensive.
+- The model's pick schema carries only (type, slug, targetId), so each stratagem is its own vocabulary slug `devise-a-stratagem:<mode>` (row keeps `baseSlug`/`stratagem`); candidate ids are `feat:<itemId>:<targetId>:<stratagem>` and candidates keep the base slug. A bare base slug matches nothing (never defaults to attack).
+- The restriction flag is `{targetId, combatId, round}` (live only in that combat and round) instead of an `until` marker; the filter (`dropRestrictedStrikes`) runs around `buildCandidateList` in `getPendingAgentTurn`.
+- Annotations ride on `opponent.maneuverNotes` (computed from the active effect's RollOption selection) and are applied in `buildManeuverCandidates`; only Demoralize and the four Athletics maneuvers exist as candidates (no Seek/Feint candidate against a marked target).
+- Task 5's "result descriptor" is the existing turn-card text ("devises a skill stratagem against its target"); no new descriptor fields.

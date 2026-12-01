@@ -16,7 +16,7 @@ const EFFECTS = {
   [HUNT_PREY_EFFECT]: effectDoc("effect-hunt-prey", [{ key: "TokenMark", slug: "hunted-prey" }]),
   [DEVISE_EFFECT]: effectDoc("effect-devise-a-stratagem", [
     { key: "TokenMark", slug: "devise-a-stratagem" },
-    { key: "RollOption", option: "devise-a-stratagem", toggleable: true, alwaysActive: true, suboptions: [{ value: "attack" }, { value: "skill" }] },
+    { key: "RollOption", option: "devise-a-stratagem", toggleable: true, alwaysActive: true, suboptions: [{ value: "attack" }, { value: "skill" }, { value: "defensive", predicate: ["feat:defensive-stratagem"] }] },
   ]),
 };
 
@@ -63,10 +63,10 @@ function strike(traits = ["finesse"], range = null) {
   return { type: "strike", ready: true, label: "Rapier", item: { slug: "rapier", type: "weapon", system: { range, traits: { value: traits } } } };
 }
 
-function actor({ action = [], effect = [], strikes = [strike()], tokens = 1, type = "character" } = {}) {
+function actor({ action = [], effect = [], strikes = [strike()], tokens = 1, type = "character", feats = [] } = {}) {
   return {
     type,
-    itemTypes: { action, feat: [], effect },
+    itemTypes: { action, feat: feats.map((slug) => ({ slug })), effect },
     getActiveTokens: () => Array.from({ length: tokens }, () => ({})),
     system: { actions: strikes },
   };
@@ -97,8 +97,22 @@ describe("computeTargetedSelfEffectVocabularyEntries (#922)", () => {
 
   it("offers Devise a Stratagem only against a creature in line of sight", async () => {
     const entries = await computeTargetedSelfEffectVocabularyEntries(actor({ action: [devise()] }), [goblin, orc], 3);
-    expect(entries).toEqual([
-      { itemId: "ds1", slug: "devise-a-stratagem", name: "Devise a Stratagem", cost: 1, targetId: "opp1", traits: [], effectSummary: "d20 replaces next Strike vs Goblin" },
+    expect(entries.map((e) => e.targetId)).toEqual(["opp1", "opp1"]);
+    expect(entries[0]).toEqual({
+      itemId: "ds1", slug: "devise-a-stratagem:attack", baseSlug: "devise-a-stratagem", stratagem: "attack",
+      name: "Devise a Stratagem", cost: 1, targetId: "opp1", traits: [], effectSummary: "d20 replaces next Strike vs Goblin",
+    });
+  });
+
+  it("offers one entry per stratagem per target: defensive only with the Defensive Stratagem feat (#990)", async () => {
+    const without = await computeTargetedSelfEffectVocabularyEntries(actor({ action: [devise()] }), [goblin], 3);
+    expect(without.map((e) => e.stratagem)).toEqual(["attack", "skill"]);
+    const withFeat = await computeTargetedSelfEffectVocabularyEntries(actor({ action: [devise()], feats: ["defensive-stratagem"] }), [goblin], 3);
+    expect(withFeat.map((e) => e.slug)).toEqual(["devise-a-stratagem:attack", "devise-a-stratagem:skill", "devise-a-stratagem:defensive"]);
+    expect(withFeat.map((e) => e.effectSummary)).toEqual([
+      "d20 replaces next Strike vs Goblin",
+      "+1 to next Int/Wis/Cha skill or Perception check vs Goblin, can't Strike it until next turn",
+      "+1 AC/saves vs Goblin's effects, can't Strike it until next turn",
     ]);
   });
 
@@ -111,15 +125,15 @@ describe("computeTargetedSelfEffectVocabularyEntries (#922)", () => {
     expect(await computeTargetedSelfEffectVocabularyEntries(actor({ action: [devise({ frequencyValue: 0 })] }), [goblin], 3)).toEqual([]);
   });
 
-  it("offers Devise a Stratagem only with a Strike its d20 can replace (agile/finesse, or ranged non-thrown)", async () => {
-    const longsword = strike([]);
-    expect(await computeTargetedSelfEffectVocabularyEntries(actor({ action: [devise()], strikes: [longsword] }), [goblin], 3)).toEqual([]);
-    const javelin = strike(["thrown-30"], 30);
-    expect(await computeTargetedSelfEffectVocabularyEntries(actor({ action: [devise()], strikes: [javelin] }), [goblin], 3)).toEqual([]);
-    const shortbow = strike(["deadly-d10"], 60);
-    expect(await computeTargetedSelfEffectVocabularyEntries(actor({ action: [devise()], strikes: [shortbow] }), [goblin], 3)).toHaveLength(1);
-    const dagger = strike(["agile", "thrown-10"]);
-    expect(await computeTargetedSelfEffectVocabularyEntries(actor({ action: [devise()], strikes: [dagger] }), [goblin], 3)).toHaveLength(1);
+  it("offers the attack stratagem only with a Strike its d20 can replace (agile/finesse, or ranged non-thrown); skill/defensive don't need one (#990)", async () => {
+    const attackEntries = async (strikes) =>
+      (await computeTargetedSelfEffectVocabularyEntries(actor({ action: [devise()], strikes, feats: ["defensive-stratagem"] }), [goblin], 3))
+        .map((e) => e.stratagem);
+    expect(await attackEntries([strike([])])).toEqual(["skill", "defensive"]);
+    expect(await attackEntries([strike(["thrown-30"], 30)])).toEqual(["skill", "defensive"]);
+    expect(await attackEntries([])).toEqual(["skill", "defensive"]);
+    expect(await attackEntries([strike(["deadly-d10"], 60)])).toEqual(["attack", "skill", "defensive"]);
+    expect(await attackEntries([strike(["agile", "thrown-10"])])).toEqual(["attack", "skill", "defensive"]);
   });
 
   it("excludes an item outside the allowlist, and one whose cost exceeds the actions left", async () => {
@@ -349,5 +363,40 @@ describe("computeTargetedSelfEffectVocabularyEntries: derived marked-target item
     const twoHanded = { ...featActor([item]), items: [{ type: "weapon", name: "Greatsword", system: { equipped: { carryType: "held", handsHeld: 2 } } }] };
     expect(await computeTargetedSelfEffectVocabularyEntries(twoHanded, [seen], 3)).toEqual([]);
     expect(await computeTargetedSelfEffectVocabularyEntries({ ...twoHanded, items: [] }, [seen], 3)).toHaveLength(1);
+  });
+
+  it("drops Strikes against a stratagem-restricted target, keeps other targets, ignores a stale restriction (#990)", async () => {
+    const rapier = { type: "strike", ready: true, label: "Rapier", slug: "rapier", variants: [{}, {}, {}], item: { slug: "rapier", type: "weapon", system: { range: null, traits: { value: ["finesse"] } } } };
+    const build = async (flag) => {
+      const me = mk("atk", 0, 0, -1, { type: "character", strikes: [rapier] });
+      const base = me.getFlag;
+      me.getFlag = (m, k) => (k === "stratagemNoStrike" ? flag : base(m, k));
+      const pending = await getPendingAgentTurn(mkCombat([me, mk("opp1", 1, 0, 1), mk("opp2", 0, 1, 1)], me));
+      return pending.candidates.filter((c) => c.type === "strike").map((c) => c.targetId);
+    };
+    expect(await build(undefined)).toEqual(["opp1", "opp2"]);
+    expect(await build({ targetId: "opp1", combatId: "c1", round: 1 })).toEqual(["opp2"]);
+    // devised in an earlier round: the restriction ended at the start of this turn
+    expect(await build({ targetId: "opp1", combatId: "c1", round: 0 })).toEqual(["opp1", "opp2"]);
+    expect(await build({ targetId: "opp1", combatId: "other", round: 1 })).toEqual(["opp1", "opp2"]);
+  });
+
+  it("carries maneuver payoff notes onto the marked opponent only for the active stratagem (#990)", async () => {
+    const build = async (selection, feats) => {
+      const me = mk("atk", 0, 0, -1, { type: "character" });
+      me.actor.itemTypes.feat = feats.map((slug) => ({ slug }));
+      me.actor.itemTypes.effect = [
+        { slug: "effect-devise-a-stratagem", system: { rules: [
+          { key: "TokenMark", slug: "devise-a-stratagem", uuid: "Scene.s.Token.opp1" },
+          { key: "RollOption", option: "devise-a-stratagem", toggleable: true, suboptions: [{ value: "attack" }], selection },
+        ] } },
+      ];
+      const pending = await getPendingAgentTurn(mkCombat([me, mk("opp1", 1, 0, 1)], me));
+      return pending.context.opponents.find((o) => o.id === "opp1").maneuverNotes;
+    };
+    expect(await build("skill", ["athletic-strategist"])).toEqual({ demoralize: "+1 Devise a Stratagem" });
+    expect(await build("attack", ["athletic-strategist"])).toMatchObject({ trip: "d20 replaces Athletics" });
+    expect(await build("attack", [])).toBeUndefined();
+    expect(await build("defensive", ["athletic-strategist"])).toBeUndefined();
   });
 });

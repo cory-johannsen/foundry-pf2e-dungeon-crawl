@@ -38,9 +38,13 @@ import { parseMarkedTargetRequirement } from "./marked-target-requirements.mjs";
  *   it moves the designation; Devise a Stratagem (1/round, expires at the
  *   start of the investigator's next turn) is simply not re-offered while
  *   its effect is active.
- * - `suboption`: Devise's effect carries a toggleable `RollOption`
- *   (`devise-a-stratagem`) with `attack`/`skill`/`defensive` suboptions;
- *   this slice always uses the `attack` stratagem (#946 widens it).
+ * - `suboption`: a single fixed RollOption selection (none today).
+ * - `stratagems` (#990): Devise's effect carries a toggleable `RollOption`
+ *   (`suboptionOption`) with `attack`/`skill`/`defensive` suboptions; each
+ *   is offered as its own vocabulary entry (`requiresFeat`: the feat slug
+ *   gating the suboption, as the effect's own predicate does;
+ *   `requiresStrike`: the attack stratagem's SubstituteRoll needs a Strike
+ *   the d20 can apply to -- the skill/defensive FlatModifiers don't).
  */
 export const TARGETED_SELF_EFFECT_ALLOWLIST = Object.freeze({
   "hunt-prey": Object.freeze({ markSlug: "hunted-prey", requiresSight: false, exclusiveMark: true, suboption: null }),
@@ -48,9 +52,79 @@ export const TARGETED_SELF_EFFECT_ALLOWLIST = Object.freeze({
     markSlug: "devise-a-stratagem",
     requiresSight: true,
     exclusiveMark: false,
-    suboption: Object.freeze({ option: "devise-a-stratagem", value: "attack" }),
+    suboption: null,
+    suboptionOption: "devise-a-stratagem",
+    stratagems: Object.freeze([
+      Object.freeze({ value: "attack", requiresFeat: null, requiresStrike: true }),
+      Object.freeze({ value: "skill", requiresFeat: null, requiresStrike: false }),
+      Object.freeze({ value: "defensive", requiresFeat: "defensive-stratagem", requiresStrike: false }),
+    ]),
   }),
 });
+
+/** #990: the pick slug the reasoning model sees for one stratagem entry --
+ * its response schema carries only (type, slug, targetId), so each
+ * stratagem needs its own slug to be a distinct choice. */
+export function stratagemPickSlug(slug, stratagem) {
+  return `${slug}:${stratagem}`;
+}
+
+/** #990: the deterministic effectSummary of one stratagem against `name`.
+ * Skill and defensive both carry RAW's "can't attempt to Strike the target
+ * until the start of your next turn" (Devise a Stratagem / Defensive
+ * Stratagem, Player Core 2). */
+export function stratagemSummary(stratagem, name) {
+  if (stratagem === "attack") return `d20 replaces next Strike vs ${name}`;
+  if (stratagem === "skill") return `+1 to next Int/Wis/Cha skill or Perception check vs ${name}, can't Strike it until next turn`;
+  return `+1 AC/saves vs ${name}'s effects, can't Strike it until next turn`;
+}
+
+/** #990: the \`stratagems\` entries of \`config\` this actor may use now:
+ * the feat-gated one needs its feat, the attack one a usable Strike. */
+export function availableStratagems(config, { hasFeat, hasStrike }) {
+  return (config?.stratagems ?? []).filter(
+    (st) => (!st.requiresFeat || hasFeat(st.requiresFeat)) && (!st.requiresStrike || hasStrike),
+  );
+}
+
+/** #990: the "can't Strike" restriction the skill and defensive stratagems
+ * carry. Stored on the combatant as \`{targetId, combatId, round}\` (round of
+ * the turn it was devised on); it ends at the start of the actor's next
+ * turn, so it is live only while the combat is the same and the round is
+ * unchanged. Read fresh each time -- a stale flag is simply ignored. */
+export function stratagemRestriction(flag, combat) {
+  if (!flag?.targetId) return null;
+  if (flag.combatId !== combat?.id || flag.round !== combat?.round) return null;
+  return flag;
+}
+
+/** #990: \`candidates\` without any Strike-making candidate (Strike,
+ * multi-Strike, composite Strike-plus feats, targeted feats that attack, NPC
+ * Strike abilities) against the restricted target. Maneuvers, spells,
+ * Demoralize and movement are unaffected. */
+export function dropRestrictedStrikes(candidates, restriction) {
+  if (!restriction) return candidates;
+  const strikes = (c) =>
+    c.type === "strike" ||
+    c.type === "multiStrike" ||
+    c.type === "npcStrike" ||
+    (c.type === "feat" && (c.kind === "composite" || (c.kind === "targetedAction" && c.attack === true)));
+  return candidates.filter((c) => !(c.targetId === restriction.targetId && strikes(c)));
+}
+
+/** #990: per-maneuver payoff notes on an opponent this actor holds a
+ * Devise a Stratagem mark on, from the effect's own current selection:
+ * Demoralize (Intimidation, Charisma) gets the skill stratagem's +1; the
+ * Athletics maneuvers take the stored d20 only for an attack stratagem with
+ * Athletic Strategist (its SubstituteRoll's predicate). */
+export function stratagemManeuverNotes(stratagem, hasAthleticStrategist) {
+  const notes = {};
+  if (stratagem === "skill") notes.demoralize = "+1 Devise a Stratagem";
+  if (stratagem === "attack" && hasAthleticStrategist) {
+    for (const slug of ["trip", "shove", "grapple", "disarm"]) notes[slug] = "d20 replaces Athletics";
+  }
+  return notes;
+}
 
 /**
  * #946: how a linked self-effect depends on a target, from its own rule
@@ -158,7 +232,15 @@ export function findActiveMarkEffects(effectItems, targetTokenUuid) {
     const mark = (effect?.system?.rules ?? []).find((r) => r?.key === "TokenMark" && r.uuid === targetTokenUuid);
     if (!mark) continue;
     const badgeValue = effect.system?.badge?.value;
-    matches.push({ slug: mark.slug, badgeValue: typeof badgeValue === "number" ? badgeValue : null });
+    // #990: Devise a Stratagem's chosen mode (the RollOption's selection).
+    const stratagem = (effect.system?.rules ?? []).find(
+      (r) => r?.key === "RollOption" && r.option === mark.slug && Array.isArray(r.suboptions),
+    )?.selection;
+    matches.push({
+      slug: mark.slug,
+      badgeValue: typeof badgeValue === "number" ? badgeValue : null,
+      ...(typeof stratagem === "string" ? { stratagem } : {}),
+    });
   }
   return matches;
 }
@@ -167,7 +249,11 @@ export function findActiveMarkEffects(effectItems, targetTokenUuid) {
 export function markAnnotation(marks) {
   if (!marks?.length) return null;
   return marks
-    .map((m) => (m.badgeValue != null ? `marked: ${m.slug}, d20 = ${m.badgeValue}` : `marked: ${m.slug}`))
+    .map((m) => {
+      // #990: the stored d20 only replaces a Strike for the attack stratagem.
+      if (m.stratagem && m.stratagem !== "attack") return `marked: ${m.slug}, ${m.stratagem} stratagem`;
+      return m.badgeValue != null ? `marked: ${m.slug}, d20 = ${m.badgeValue}` : `marked: ${m.slug}`;
+    })
     .join("; ");
 }
 
