@@ -583,9 +583,9 @@ describe("Balance-check execution on uneven terrain (#984)", () => {
 **Files:**
 - Modify: `module.json`
 
-- [ ] **Step 1: Run the `update-architecture-docs` skill** (two new files: `terrain.mjs`, `terrain-modes.mjs`)
-- [ ] **Step 2: Bump `module.json`'s version** (minor — check `main`'s current version first)
-- [ ] **Step 3: Commit**
+- [x] **Step 1: Run the `update-architecture-docs` skill** (two new files: `terrain.mjs`, `terrain-modes.mjs`)
+- [x] **Step 2: Bump `module.json`'s version** (minor — check `main`'s current version first)
+- [x] **Step 3: Commit**
 
 ```bash
 git add module.json docs/architecture.md
