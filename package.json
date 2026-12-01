@@ -29,6 +29,7 @@
     "classic-level": "^3.0.0",
     "jsdom": "^25.0.1",
     "prettier": "^3.3.3",
+    "sharp": "^0.35.6",
     "vitest": "^2.1.4"
   }
 }

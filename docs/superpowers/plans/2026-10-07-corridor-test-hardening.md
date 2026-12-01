@@ -33,13 +33,13 @@
 **Interfaces:**
 - Consumes: `PIECE_OPENINGS` (`scripts/corridor-pieces.mjs`, confirmed current, the table under test).
 
-- [ ] **Step 1: Add the devDependency**
+- [x] **Step 1: Add the devDependency**
 
 ```bash
 npm install --save-dev sharp
 ```
 
-- [ ] **Step 2: Write the test**
+- [x] **Step 2: Write the test**
 
 ```js
 import { describe, it, expect } from "vitest";
@@ -124,12 +124,12 @@ describe("#862 PIECE_OPENINGS matches the real art pixels, independent of the ta
 });
 ```
 
-- [ ] **Step 3: Run the test**
+- [x] **Step 3: Run the test**
 
 Run: `npx vitest run tests/corridor-piece-art-orientation.test.mjs`
 Expected: PASS — this session's own real measurement already confirmed PIECE_OPENINGS matches the art; this step confirms the test itself is correctly written, not fixing a real defect.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add package.json package-lock.json tests/corridor-piece-art-orientation.test.mjs
