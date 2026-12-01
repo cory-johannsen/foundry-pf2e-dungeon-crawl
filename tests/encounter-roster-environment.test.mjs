@@ -208,6 +208,27 @@ describe("environment off = golden", () => {
 });
 
 describe("environment note localization", () => {
+  it("environment list: matches any listed environment, never an unlisted one (#1296)", async () => {
+    const pool = [mk("swampy"), mk("woody"), mk("sandy")];
+    const lk = lookupOf({ swampy: ["swamp"], woody: ["forest"], sandy: ["desert"] }, pool);
+    const seen = new Set();
+    for (let i = 0; i < 20; i++) {
+      const r = await run({ resolved: slots(1), api: stub(pool), environment: ["forest", "swamp"], environmentLookup: lk, rng: () => i / 20 });
+      seen.add(r.foes[0].id);
+      expect(r.warnings).toEqual([]);
+      expect(r.appliedFilters).toContain("environment");
+    }
+    expect(seen).toEqual(new Set(["swampy", "woody"]));
+  });
+
+  it("environment single string still behaves as before (#1296)", async () => {
+    const pool = [mk("swampy"), mk("sandy")];
+    const lk = lookupOf({ swampy: ["swamp"], sandy: ["desert"] }, pool);
+    const r = await run({ resolved: slots(1), api: stub(pool), environment: "desert", environmentLookup: lk });
+    expect(r.foes[0].id).toBe("sandy");
+    expect(r.warnings).toEqual([]);
+  });
+
   it("uses game.i18n.format with PF2EDC.Environment.* keys when available", async () => {
     const fmt = (k, d) => `${k}|${d.n}/${d.total}`;
     globalThis.game = { i18n: { format: fmt } };

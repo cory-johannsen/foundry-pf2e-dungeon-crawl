@@ -10,13 +10,31 @@
 import { makeFoundryApi } from "./foundry-api.mjs";
 import { buildEncounterDeck, dealEncounter } from "./encounter-deck.mjs";
 import { getGenerator } from "./generator-registry.mjs";
-import { loadCreatureArt, loadCreatureEnvironments } from "./data-loader.mjs";
+import {
+  loadCreatureArt,
+  loadCreatureEnvironments,
+  loadEncounterMaps,
+} from "./data-loader.mjs";
 import {
   buildEnvironmentLookup,
-  normalizeEnvironment,
+  normalizeEnvironmentList,
 } from "./environments.mjs";
+import {
+  chooseSceneMap,
+  planForceEnvironments,
+  chooseEdges,
+  edgeStrip,
+} from "./encounter-maps.mjs";
+import {
+  createEncounterScene,
+  enterEncounterScene,
+  returnFromEncounterScene,
+} from "./encounter-scene.mjs";
 import { findCreatureArt, creatureArtPath } from "./creature-art.mjs";
-import { startCombatForEncounterId } from "./dungeon-combat.mjs";
+import {
+  startCombatForEncounterId,
+  stageCombatForEncounterId,
+} from "./dungeon-combat.mjs";
 import { chooseCoverItemTypes } from "./cover-items.mjs";
 import { depthBiasForDifficultyTier, xpBudget } from "./encounter-roster.mjs";
 import { chooseEncounterForces } from "./encounter-forces-dialog.mjs";
@@ -103,6 +121,8 @@ async function spawnEncounterTokens(
     // #1083: per-force spawn options. placementArea (a region) is separate
     // from originArea so it never triggers the dungeon-room branches.
     placementArea = null,
+    // #1296: scene encounters place the Friend (an ally) in the party strip.
+    friendArea = null,
     originOffsetCells = null,
     tint = null,
     nameSuffix = null,
@@ -133,6 +153,7 @@ async function spawnEncounterTokens(
     // #1083: the Friend is the party's ally, never a member of the force --
     // no forceId/forceName flags, tint or name suffix.
     const placement = { ...place(false), extraFlags: friendFlags(extraFlags) };
+    if (friendArea) placement.originArea = friendArea;
     delete placement.tint;
     delete placement.nameSuffix;
     const [spawned] =
@@ -217,7 +238,7 @@ function regionArea(scene, regionId) {
 const FILTER_NAMES = [
   ["levelRange", (f) => f.levelOffsetMin != null || f.levelOffsetMax != null],
   ["rarity", (f) => !!f.rarity],
-  ["environment", (f) => !!f.environment],
+  ["environment", (f) => f.environments?.length > 0],
 ];
 
 /** #1083: the multi-force generate/spawn path (stand-alone macro only). */
@@ -237,6 +258,7 @@ async function generateForces({
   isBoss,
 }) {
   const { difficulty, forces } = chosen;
+  const sceneOpts = chosen.scene?.enabled ? chosen.scene : null;
   const shares = forces.map((f) => f.share);
   const check = validateShares(shares);
   if (!check.ok) {
@@ -249,13 +271,33 @@ async function generateForces({
   const seed = freshSeed();
   const deckSlots = buildEncounterDeck({ seed });
 
+  // #1296: choose the battle map first (nothing is created yet) so a failure
+  // leaves no scene behind and the chosen Environment can steer force 1.
+  let chosenMap = null;
+  if (sceneOpts) {
+    chosenMap = chooseSceneMap({
+      catalogue: await loadEncounterMaps(),
+      environments: chosen.environments,
+      mapId: sceneOpts.mapId || null,
+      seed: `${seed}-scene`,
+    });
+    if (!chosenMap) {
+      ui.notifications.warn(game.i18n.localize("PF2EDC.Encounter.NoMapsAvailable"));
+      return;
+    }
+  }
+  const forceEnvs = planForceEnvironments({
+    tickedEnvironments: chosen.environments,
+    sceneEnvironment: chosenMap?.environment ?? null,
+    forceOverrides: forces.map((f) => f.filters?.environments ?? []),
+  });
+
   const survivors = [];
   for (const [i, force] of forces.entries()) {
     const seedI = `${seed}-${force.id}`;
     const dealt = dealEncounter(deckSlots, { seed: seedI, partySize });
     const fl = force.filters ?? {};
-    // #1272: a force's own environment overrides; "" inherits the encounter's.
-    const forceEnv = normalizeEnvironment(fl.environment || chosen.environment);
+    const forceEnv = forceEnvs[i];
     const roster = { ...(await getGenerator().generateEncounterRoster({
       resolved: dealt.resolved,
       api,
@@ -275,7 +317,7 @@ async function generateForces({
     })) };
     const applied = roster.appliedFilters ?? [];
     for (const [name, requested] of FILTER_NAMES) {
-      if (requested({ ...fl, environment: forceEnv }) && !applied.includes(name)) {
+      if (requested({ ...fl, environments: forceEnv ?? [] }) && !applied.includes(name)) {
         roster.warnings = [
           ...(roster.warnings ?? []),
           game.i18n.format("PF2EDC.Encounter.ForceFilterUnsupported", { name }),
@@ -303,12 +345,44 @@ async function generateForces({
   if (!survivors.length) return;
 
   const encounterId = freshSeed();
+  let spawnApi = api;
+  let combatScene = scene;
+  let enemyArea = null;
+  let friendArea = null;
+  let newScene = null;
+  try {
+  if (chosenMap) {
+    const { map, environment } = chosenMap;
+    const edges = chooseEdges({ seed: `${seed}-scene`, axis: map.axis ?? null });
+    newScene = await createEncounterScene({
+      map,
+      originSceneId: scene.id,
+      encounterId,
+      environment,
+    });
+    await enterEncounterScene(newScene);
+    spawnApi = makeFoundryApi(newScene);
+    combatScene = newScene;
+    const strip = (edge) =>
+      edgeStrip({
+        edge,
+        sceneWidth: newScene.width,
+        sceneHeight: newScene.height,
+        gridSize: newScene.grid.size,
+      });
+    enemyArea = strip(edges.enemy);
+    friendArea = strip(edges.party);
+    await spawnApi.spawnPartyTokens(partyMembers, { area: strip(edges.party) });
+  }
   for (const { force, roster, index } of survivors) {
     const mode = force.placement?.mode ?? "nearParty";
-    const placementArea = mode.startsWith("region:")
-      ? regionArea(scene, mode.slice("region:".length))
-      : null;
-    if (mode.startsWith("region:") && !placementArea) {
+    // Per-force region placement is ignored while a battle-map scene is created.
+    const placementArea = enemyArea
+      ? enemyArea
+      : mode.startsWith("region:")
+        ? regionArea(scene, mode.slice("region:".length))
+        : null;
+    if (!enemyArea && mode.startsWith("region:") && !placementArea) {
       roster.warnings = [
         ...(roster.warnings ?? []),
         game.i18n.format("PF2EDC.Encounter.ForceRegionUnresolved", {
@@ -316,18 +390,19 @@ async function generateForces({
         }),
       ];
     }
-    await postEncounterChatCard(api, roster, force);
+    await postEncounterChatCard(spawnApi, roster, force);
     const flags = foundry.utils.mergeObject(
       { [MODULE_ID]: { encounterId, forceId: force.id, forceName: force.name } },
       extraFlags ?? {},
       { inplace: false },
     );
-    await spawnEncounterTokens(api, roster, partyMembers, {
+    await spawnEncounterTokens(spawnApi, roster, partyMembers, {
       originArea,
       forceHidden,
       extraFlags: flags,
       creatureArt,
       placementArea,
+      friendArea,
       originOffsetCells:
         placementArea ? null : NEAR_PARTY_OFFSETS[index % NEAR_PARTY_OFFSETS.length],
       tint: forceTint(index),
@@ -335,14 +410,22 @@ async function generateForces({
     });
   }
   if (!originArea) {
-    await startCombatForEncounterId(scene, encounterId, {
-      forces: buildForceTable(survivors.map((s) => s.force)),
-    });
+    const forceTable = buildForceTable(survivors.map((s) => s.force));
+    if (chosenMap && sceneOpts.start !== "auto") {
+      await stageCombatForEncounterId(combatScene, encounterId, { forces: forceTable });
+    } else {
+      await startCombatForEncounterId(combatScene, encounterId, { forces: forceTable });
+    }
+  }
+  } catch (err) {
+    // #1296: do not strand the party on, or leave behind, a half-built scene.
+    if (newScene) await returnFromEncounterScene(newScene);
+    throw err;
   }
 }
 
 async function environmentArgs(environment, creatureArt) {
-  const env = normalizeEnvironment(environment);
+  const env = normalizeEnvironmentList(environment);
   if (env == null) return {};
   return {
     environment: env,
@@ -418,7 +501,7 @@ export async function generateEncounter({
     }
     // A bare { traits, excludeTraits, difficulty } result: single implicit force.
     theme = chosen;
-    environment = chosen.environment ?? environment;
+    environment = chosen.environments ?? chosen.environment ?? environment;
   }
   // #831: a dungeon room (skipThemeDialog) already supplies its own real
   // depth-based bias; the standalone macro has none, so its own dialog's

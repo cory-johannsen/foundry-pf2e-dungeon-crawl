@@ -51,9 +51,21 @@ export function creatureFitsEnvironment(entry, environment, lookup) {
   return envs.includes(ANY) || envs.includes(environment);
 }
 
+/** Normalize a string or list to a deduplicated list of valid environments; null if none (#1296). */
+export function normalizeEnvironmentList(v) {
+  const items = Array.isArray(v) ? v : [v];
+  const out = [];
+  for (const x of items) {
+    const n = normalizeEnvironment(x);
+    if (n && !out.includes(n)) out.push(n);
+  }
+  return out.length ? out : null;
+}
+
 export function widenEnvironments(environment) {
-  const adj = Object.hasOwn(ADJACENCY, environment) ? ADJACENCY[environment] : [];
-  return [[environment], [...new Set([environment, ...adj])]];
+  const list = Array.isArray(environment) ? environment : [environment];
+  const adj = list.flatMap((e) => (Object.hasOwn(ADJACENCY, e) ? ADJACENCY[e] : []));
+  return [list, [...new Set([...list, ...adj])]];
 }
 
 function hashSeed(seed) {
@@ -72,6 +84,16 @@ function mulberry32(a) {
   t = Math.imul(t ^ (t >>> 15), t | 1);
   t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+/** Deterministic RNG factory: returns () => number in [0,1), seeded by any string/number (#1296). */
+export function seededRng(seed) {
+  let state = hashSeed(seed);
+  return () => {
+    const v = mulberry32(state);
+    state = (state + 0x6d2b79f5) >>> 0;
+    return v;
+  };
 }
 
 export function pickRandomEnvironment(seed, lookup) {

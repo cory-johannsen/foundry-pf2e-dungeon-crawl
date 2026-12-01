@@ -1,3 +1,4 @@
+import { returnAfterHandDeletedCombat } from "./encounter-scene.mjs";
 import { generateEncounter } from "./encounter-generator.mjs";
 import {
   DungeonApp,
@@ -856,6 +857,12 @@ Hooks.on("deleteCombat", async (combat) => {
   );
   // #920: Antagonize floors are keyed by this combat's combatants.
   await clearAntagonizeForCombat(combat);
+  // #1296: a combat deleted by hand on an encounter scene still returns the party.
+  try {
+    await returnAfterHandDeletedCombat(combat);
+  } catch (err) {
+    console.error("pf2e-dungeon-crawl | #1296: return after deleteCombat failed", err);
+  }
 });
 
 /** #943: PF2e RAW decreases Frightened by 1 at the end of the frightened

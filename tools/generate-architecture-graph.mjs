@@ -152,6 +152,8 @@ const GROUPS = [
         "scripts/force-budget.mjs",
         "scripts/force-hostility.mjs",
         "scripts/encounter-forces-dialog.mjs",
+        "scripts/encounter-maps.mjs",
+        "scripts/encounter-scene.mjs",
         "scripts/cover-items.mjs",
       ].includes(p),
   },

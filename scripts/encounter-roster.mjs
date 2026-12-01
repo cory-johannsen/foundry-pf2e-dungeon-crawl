@@ -1,5 +1,5 @@
 import {
-  normalizeEnvironment,
+  normalizeEnvironmentList,
   creatureFitsEnvironment,
   widenEnvironments,
 } from "./environments.mjs";
@@ -213,7 +213,7 @@ async function pickCreature({
   };
 
   const envActive =
-    normalizeEnvironment(environment) != null &&
+    normalizeEnvironmentList(environment) != null &&
     environmentLookup instanceof Map;
   if (!envActive) {
     const pool = await runChain(() => true);
@@ -244,7 +244,7 @@ async function pickCreature({
     ...(boss ? [[null, false, GENERAL_PACKS]] : []),
     [null, false],
   ];
-  const env = normalizeEnvironment(environment);
+  const env = normalizeEnvironmentList(environment);
   const widths = widenEnvironments(env);
   const fetched = new Map();
   const fetchStep = async (step) => {
@@ -585,7 +585,7 @@ export async function resolveEncounterRoster({
     // "environment" is listed only when an environment actually applied, so a
     // run without one is byte-identical to the pre-#1272 result.
     appliedFilters:
-      normalizeEnvironment(environment) != null && environmentLookup instanceof Map
+      normalizeEnvironmentList(environment) != null && environmentLookup instanceof Map
         ? ["levelRange", "rarity", "xpCapOverride", "environment"]
         : ["levelRange", "rarity", "xpCapOverride"],
   };

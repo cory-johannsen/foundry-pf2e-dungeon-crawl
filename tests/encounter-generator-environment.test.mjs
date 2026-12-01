@@ -36,6 +36,7 @@ vi.mock("../scripts/generator-registry.mjs", () => ({
 vi.mock("../scripts/data-loader.mjs", () => ({
   loadCreatureArt: vi.fn(async () => [{ id: "a", pack: "p", docId: "d1" }]),
   loadCreatureEnvironments: vi.fn(async () => ({ creatures: { a: ["swamp"] } })),
+  loadEncounterMaps: vi.fn(async () => []),
 }));
 
 vi.mock("../scripts/creature-art.mjs", () => ({
@@ -51,6 +52,7 @@ vi.mock("../scripts/trait-picker.mjs", () => ({
 
 vi.mock("../scripts/dungeon-combat.mjs", () => ({
   startCombatForEncounterId: vi.fn(async () => {}),
+  stageCombatForEncounterId: vi.fn(async () => {}),
 }));
 
 vi.mock("../scripts/cover-items.mjs", () => ({
@@ -113,7 +115,7 @@ describe("generateEncounter environment (#1272)", () => {
     installFoundryStubs({ dialogShownRef: {} });
     await generateEncounter({ skipThemeDialog: true, scene: { id: "scene1" }, environment: "swamp" });
     const arg = generateEncounterRoster.mock.calls[0][0];
-    expect(arg.environment).toBe("swamp");
+    expect(arg.environment).toEqual(["swamp"]);
     expect(arg.environmentLookup).toBeInstanceOf(Map);
     expect(arg.environmentLookup.get("p:d1")).toEqual(["swamp"]);
   });

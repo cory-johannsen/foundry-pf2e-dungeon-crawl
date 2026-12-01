@@ -34,6 +34,7 @@ vi.mock("../scripts/generator-registry.mjs", () => ({
 
 vi.mock("../scripts/data-loader.mjs", () => ({
   loadCreatureArt: vi.fn(async () => []),
+  loadEncounterMaps: vi.fn(async () => []),
 }));
 
 vi.mock("../scripts/creature-art.mjs", () => ({

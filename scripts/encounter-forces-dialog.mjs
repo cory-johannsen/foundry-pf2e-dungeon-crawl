@@ -11,7 +11,9 @@ import {
 } from "./trait-picker.mjs";
 import { splitBudget, validateShares } from "./force-budget.mjs";
 import { xpBudget } from "./encounter-roster.mjs";
-import { ENVIRONMENTS, normalizeEnvironment } from "./environments.mjs";
+import { ENVIRONMENTS, normalizeEnvironmentList } from "./environments.mjs";
+import { environmentsWithMaps } from "./encounter-maps.mjs";
+import { loadEncounterMaps } from "./data-loader.mjs";
 
 const HOSTILITIES = ["players", "all"];
 const RARITIES = ["", "common", "uncommon", "rare", "unique"];
@@ -28,7 +30,7 @@ export function defaultForce(index, overrides = {}) {
       levelOffsetMin: null,
       levelOffsetMax: null,
       rarity: "",
-      environment: "",
+      environments: [],
     },
     placement: { mode: "nearParty" },
     ...overrides,
@@ -62,7 +64,7 @@ export function normalizeForce(raw = {}, index = 0) {
       levelOffsetMin: offset(f.levelOffsetMin),
       levelOffsetMax: offset(f.levelOffsetMax),
       rarity: RARITIES.includes(f.rarity) ? f.rarity : "",
-      environment: normalizeEnvironment(f.environment) ?? "",
+      environments: normalizeEnvironmentList(f.environments) ?? [],
     },
     placement: { mode: raw.placement?.mode || "nearParty" },
   };
@@ -74,6 +76,42 @@ function options(values, selected, labels = {}) {
   return values
     .map((v) => `<option value="${v}"${v === selected ? " selected" : ""}>${labels[v] ?? (v || "—")}</option>`)
     .join("");
+}
+
+/**
+ * One checkbox per Environment in ENVIRONMENTS order (#1296). `disabled` is a
+ * Set of environments that cannot be ticked.
+ */
+export function environmentCheckboxesHtml({ name, selected = [], labels = {}, disabled = new Set() } = {}) {
+  const sel = new Set(selected ?? []);
+  return ENVIRONMENTS.map(
+    (e) =>
+      `<label class="pf2edc-env-check"><input type="checkbox" name="${name}" value="${e}"${sel.has(e) ? " checked" : ""}${disabled?.has(e) ? " disabled" : ""} /> ${labels[e] ?? e}</label>`,
+  ).join("");
+}
+
+/** The ticked Environments of the checkbox group `name`, validated. */
+export function readEnvironmentChecks(root, name) {
+  const values = Array.from(root.querySelectorAll(`input[name="${name}"]:checked`)).map((el) => el.value);
+  return normalizeEnvironmentList(values) ?? [];
+}
+
+/** Normalize the dialog's custom-scene option block (#1296). */
+export function normalizeSceneOptions(raw = {}) {
+  const r = raw ?? {};
+  return {
+    enabled: !!r.enabled,
+    mapId: r.mapId ? String(r.mapId) : null,
+    start: r.start === "auto" ? "auto" : "manual",
+  };
+}
+
+/** Use Environment (no explicit map) needs at least one ticked Environment (#1296). */
+export function validateSceneChoice({ scene, environments } = {}) {
+  if (scene?.enabled && !scene?.mapId && (environments ?? []).length === 0) {
+    return { ok: false, reason: "needsEnvironment" };
+  }
+  return { ok: true, reason: null };
 }
 
 /** `labels` are pre-localized by the caller so this stays pure. */
@@ -90,7 +128,6 @@ export function forceSectionHtml(force, index, labels = {}) {
     levelMaxLabel = "Max level offset",
     rarityLabel = "Rarity",
     environmentLabel = "Environment",
-    sameAsEncounterLabel = "Same as encounter",
     environmentOptions = {},
     placementLabel = "Placement",
     nearPartyLabel = "Near party",
@@ -118,7 +155,7 @@ export function forceSectionHtml(force, index, labels = {}) {
       <div class="form-group"><label>${levelMinLabel}</label><input type="number" step="1" name="force-${id}-levelMin" value="${f.levelOffsetMin ?? ""}" /></div>
       <div class="form-group"><label>${levelMaxLabel}</label><input type="number" step="1" name="force-${id}-levelMax" value="${f.levelOffsetMax ?? ""}" /></div>
       <div class="form-group"><label>${rarityLabel}</label><select name="force-${id}-rarity">${options(RARITIES, f.rarity ?? "")}</select></div>
-      <div class="form-group"><label>${environmentLabel}</label><select name="force-${id}-environment">${options(["", ...ENVIRONMENTS], f.environment ?? "", { "": sameAsEncounterLabel, ...environmentOptions })}</select></div>
+      <div class="form-group"><label>${environmentLabel}</label>${environmentCheckboxesHtml({ name: `force-${id}-environments`, selected: f.environments ?? [], labels: environmentOptions })}</div>
       <div class="form-group"><label>${placementLabel}</label><select name="force-${id}-placement">${placementOptions}</select></div>
     </fieldset>`;
 }
@@ -139,7 +176,7 @@ export function readForcesFromForm(root) {
           levelOffsetMin: val(`force-${id}-levelMin`),
           levelOffsetMax: val(`force-${id}-levelMax`),
           rarity: val(`force-${id}-rarity`),
-          environment: val(`force-${id}-environment`),
+          environments: readEnvironmentChecks(root, `force-${id}-environments`),
         },
         placement: { mode: val(`force-${id}-placement`) },
       },
@@ -169,7 +206,6 @@ function sectionLabels(regions) {
     levelMaxLabel: L("ForceLevelMaxLabel"),
     rarityLabel: L("ForceRarityLabel"),
     environmentLabel: game.i18n.localize("PF2EDC.Environment.Label"),
-    sameAsEncounterLabel: L("ForceEnvironmentSameAsEncounter"),
     environmentOptions: environmentLabels(),
     placementLabel: L("ForcePlacementLabel"),
     nearPartyLabel: L("ForceNearParty"),
@@ -180,11 +216,14 @@ function sectionLabels(regions) {
 
 /**
  * The multi-force Generate Encounter dialog. Resolves to
- * { difficulty, environment, forces } or null if cancelled.
+ * { difficulty, environments, scene: { enabled, mapId, start }, forces } or null if cancelled.
  */
 export async function chooseEncounterForces({ api, scene, partySize = 4 } = {}) {
   const { DialogV2 } = foundry.applications.api;
   const traits = await api.listCreatureTraits();
+  const catalogue = await loadEncounterMaps();
+  const withMaps = new Set(environmentsWithMaps(catalogue));
+  const noMap = ENVIRONMENTS.filter((e) => !withMaps.has(e));
   const regions = Array.from(scene?.regions ?? []).map((r) => ({ id: r.id, name: r.name }));
   let forces = [defaultForce(0)];
   let nextIndex = 1;
@@ -202,13 +241,31 @@ export async function chooseEncounterForces({ api, scene, partySize = 4 } = {}) 
     </label>`;
 
   const environmentHtml = `
-    <label>
-      ${game.i18n.localize("PF2EDC.Environment.Label")}
-      <select name="environment">
-        <option value="" selected>${game.i18n.localize("PF2EDC.Environment.None")}</option>
-        ${ENVIRONMENTS.map((e) => `<option value="${e}">${game.i18n.localize(`PF2EDC.Environment.${e}`)}</option>`).join("")}
-      </select>
-    </label>`;
+    <div class="form-group"><label>${game.i18n.localize("PF2EDC.Environment.Label")}</label>
+      ${environmentCheckboxesHtml({ name: "environment", selected: [], labels: environmentLabels() })}</div>
+    <label><input type="checkbox" name="sceneEnabled" /> ${L("CustomSceneLabel")}</label>
+    <div class="pf2edc-scene-options" style="display:none">
+      <label>${L("SceneLabel")}
+        <select name="sceneMap">
+          <option value="" selected>${L("SceneUseEnvironment")}</option>
+          ${catalogue.map((m) => `<option value="${esc(m.id)}">${esc(m.label)}</option>`).join("")}
+        </select>
+      </label>
+      <label>${L("StartLabel")}
+        <select name="sceneStart">
+          <option value="manual" selected>${L("StartManual")}</option>
+          <option value="auto">${L("StartAuto")}</option>
+        </select>
+      </label>
+    </div>
+    <p class="pf2edc-scene-warning"></p>`;
+
+  const readScene = (root) =>
+    normalizeSceneOptions({
+      enabled: root.querySelector('[name="sceneEnabled"]')?.checked,
+      mapId: root.querySelector('[name="sceneMap"]')?.value,
+      start: root.querySelector('[name="sceneStart"]')?.value,
+    });
 
   return DialogV2.wait({
     window: { title: L("Title") },
@@ -232,7 +289,15 @@ export async function chooseEncounterForces({ api, scene, partySize = 4 } = {}) 
         budgetEl.textContent = ok
           ? `${L("ForceBudgetLabel")}: ${xpBudget(tier, partySize)} XP (${parts.join(" / ")})`
           : game.i18n.format("PF2EDC.Encounter.ForceSharesInvalid", { total });
-        if (generate) generate.disabled = !ok;
+        const scene = readScene(root);
+        root.querySelector(".pf2edc-scene-options").style.display = scene.enabled ? "" : "none";
+        root.querySelectorAll('input[name="environment"]').forEach((el) => {
+          el.disabled = scene.enabled && noMap.includes(el.value);
+          if (el.disabled) el.checked = false;
+        });
+        const sceneCheck = validateSceneChoice({ scene, environments: readEnvironmentChecks(root, "environment") });
+        root.querySelector(".pf2edc-scene-warning").textContent = sceneCheck.ok ? "" : L("SceneNeedsEnvironment");
+        if (generate) generate.disabled = !ok || !sceneCheck.ok;
       };
 
       const renderList = () => {
@@ -256,6 +321,9 @@ export async function chooseEncounterForces({ api, scene, partySize = 4 } = {}) 
         renderList();
       });
       root.querySelector('[name="difficulty"]').addEventListener("change", refreshBudget);
+      root
+        .querySelectorAll('input[name="environment"], [name="sceneEnabled"], [name="sceneMap"], [name="sceneStart"]')
+        .forEach((el) => el.addEventListener("change", refreshBudget));
       renderList();
     },
     buttons: [
@@ -265,9 +333,8 @@ export async function chooseEncounterForces({ api, scene, partySize = 4 } = {}) 
         default: true,
         callback: (_event, _button, dialog) => ({
           difficulty: dialog.element.querySelector('[name="difficulty"]')?.value ?? "moderate",
-          environment: normalizeEnvironment(
-            dialog.element.querySelector('[name="environment"]')?.value,
-          ),
+          environments: readEnvironmentChecks(dialog.element, "environment"),
+          scene: readScene(dialog.element),
           forces: readForcesFromForm(dialog.element),
         }),
       },
