@@ -64,6 +64,7 @@ export function buildNpcSummonCandidates({ npcSummonVocabulary = [], picks = nul
       const label = `${match.name}: ${match.summary}`;
       candidates.push({
         ...match,
+        targetId: null,
         id,
         summary: pick.rationale ? `${label} — ${pick.rationale}` : label,
       });

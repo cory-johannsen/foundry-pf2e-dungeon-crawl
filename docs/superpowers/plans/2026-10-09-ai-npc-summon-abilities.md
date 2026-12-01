@@ -292,7 +292,7 @@ git commit -m "feat(#983): npcSummon vocabulary -- creature/spell/object entries
 - Modify: `scripts/dungeon-combat.mjs` (`applyAgentDecision`, new `npcSummon` and `command` branches)
 - Test: `tests/dungeon-combat.npc-summon-execution.test.mjs` (new)
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("npcSummon execution (#983)", () => {
@@ -311,19 +311,19 @@ describe("commandMinion execution (#983)", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/dungeon-combat.npc-summon-execution.test.mjs`
 Expected: FAIL (not implemented yet)
 
-- [ ] **Step 3: Implement**, calling `spawnSummonCreature`/`stripSummonLoot` (Task 2) and the spell/object paths per the spec's own Design §Execution; the `commandMinion` branch calls `initAgentTurnState`/`getPendingAgentTurn`/`applyAgentDecision` against the minion's own combatant with a candidate set filtered per the summoned-trait restrictions.
+- [x] **Step 3: Implement**, calling `spawnSummonCreature`/`stripSummonLoot` (Task 2) and the spell/object paths per the spec's own Design §Execution; the `commandMinion` branch calls `initAgentTurnState`/`getPendingAgentTurn`/`applyAgentDecision` against the minion's own combatant with a candidate set filtered per the summoned-trait restrictions.
 
-- [ ] **Step 4: Run the tests to verify they pass, then run the full suite**
+- [x] **Step 4: Run the tests to verify they pass, then run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS, no regressions in the existing turn-driver, `spawnCreatures` callers, or `applyAgentDecision` tests.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/dungeon-combat.mjs tests/dungeon-combat.npc-summon-execution.test.mjs
