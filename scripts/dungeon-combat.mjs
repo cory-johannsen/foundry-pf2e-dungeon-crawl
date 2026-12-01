@@ -835,8 +835,13 @@ async function resolveCombat(combat, outcome, api) {
     await resolveCombatInner(combat, outcome, api, encScene);
   } finally {
     if (encScene) {
-      clearResolving(encScene.id);
-      await returnFromEncounterScene(encScene);
+      try {
+        // Keep the flag set until the return settles so the deleteCombat hook
+        // cannot start a second return meanwhile (it never throws).
+        await returnFromEncounterScene(encScene);
+      } finally {
+        clearResolving(encScene.id);
+      }
     }
   }
 }
@@ -863,7 +868,10 @@ export async function moveLootToParty(defeatedCombatants, party) {
   if (!itemDataList.length && !hasCoins) return { items: 0, coins: false, coinText: "" };
   if (itemDataList.length) await party.createEmbeddedDocuments("Item", itemDataList);
   if (hasCoins) await party.inventory.addCoins(totals);
-  const coinText = Object.entries(totals).map(([k, v]) => `${v} ${k}`).join(", ");
+  const coinText = ["pp", "gp", "sp", "cp"]
+    .filter((k) => totals[k])
+    .map((k) => `${totals[k]} ${k}`)
+    .join(", ");
   return { items: itemDataList.length, coins: hasCoins, coinText };
 }
 
@@ -918,12 +926,16 @@ async function resolveCombatInner(combat, outcome, api, encScene) {
     await api.grantPartyXp(totalXp, "combat");
     // #1296: scene encounters pay their loot straight to the party.
     if (encScene) {
-      const moved = await moveLootToParty(defeatedHostileCombatants, game.actors?.party);
-      if (moved.items || moved.coins) {
-        await api.chat("PF2EDC.Encounter.LootToParty", {
-          items: moved.items,
-          coins: moved.coinText || "0",
-        });
+      try {
+        const moved = await moveLootToParty(defeatedHostileCombatants, game.actors?.party);
+        if (moved.items || moved.coins) {
+          await api.chat("PF2EDC.Encounter.LootToParty", {
+            items: moved.items,
+            coins: moved.coinText || "0",
+          });
+        }
+      } catch (err) {
+        console.error("pf2e-dungeon-crawl | #1296: loot transfer failed:", err);
       }
     }
   }

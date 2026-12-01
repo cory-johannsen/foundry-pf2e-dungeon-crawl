@@ -1,14 +1,17 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 
 const order = [];
-vi.mock("../scripts/encounter-scene.mjs", () => ({
-  markResolving: vi.fn((id) => order.push(`mark:${id}`)),
-  clearResolving: vi.fn((id) => order.push(`clear:${id}`)),
-  returnFromEncounterScene: vi.fn(async () => order.push("return")),
-}));
+let returnImpl = async () => order.push("return");
+vi.mock("../scripts/encounter-scene.mjs", async (orig) => {
+  const actual = await orig();
+  return {
+    ...actual,
+    returnFromEncounterScene: vi.fn((...a) => returnImpl(...a)),
+  };
+});
 
 import { resolveSlotCombat, moveLootToParty } from "../scripts/dungeon-combat.mjs";
-import { returnFromEncounterScene } from "../scripts/encounter-scene.mjs";
+import { returnFromEncounterScene, isResolving, returnAfterHandDeletedCombat } from "../scripts/encounter-scene.mjs";
 
 function npc(id, items = [{ type: "weapon", name: "Sword" }, { type: "effect", name: "Fx" }], coins = { gp: 3 }) {
   return {
@@ -63,6 +66,7 @@ const run = (outcome) => resolveSlotCombat({ id: "s1" }, 1, outcome, api);
 beforeEach(() => {
   order.length = 0;
   returnFromEncounterScene.mockClear();
+  returnImpl = async () => order.push("return");
 });
 
 describe("moveLootToParty (#1296)", () => {
@@ -73,6 +77,7 @@ describe("moveLootToParty (#1296)", () => {
     const [, data] = party.createEmbeddedDocuments.mock.calls[0];
     expect(data.map((d) => d.type)).toEqual(["weapon", "armor"]);
     expect(party.inventory.addCoins).toHaveBeenCalledWith({ gp: 5, sp: 5 });
+    expect(r.coinText).toBe("5 gp, 5 sp");
     expect(r).toMatchObject({ items: 2, coins: true });
   });
   it("skips safely with no party or nothing to move", async () => {
@@ -91,10 +96,10 @@ describe("resolveCombat on an encounter scene (#1296)", () => {
     expect(api.grantPartyXp).toHaveBeenCalled();
     expect(party.createEmbeddedDocuments).toHaveBeenCalled();
     expect(Actor.createDocuments).not.toHaveBeenCalled();
-    expect(api.chat).toHaveBeenCalledWith("PF2EDC.Encounter.LootToParty", expect.objectContaining({ items: 1 }));
-    expect(order[0]).toBe("mark:s1");
+    expect(api.chat).toHaveBeenCalledWith("PF2EDC.Encounter.LootToParty", expect.objectContaining({ items: 1, coins: "3 gp" }));
+    expect(order.at(-1)).toBe("return");
     expect(order.indexOf("tokens")).toBeGreaterThan(order.indexOf("items"));
-    expect(order.slice(-2)).toEqual(["clear:s1", "return"]);
+    expect(isResolving("s1")).toBe(false);
   });
   it("defeat: no xp, no loot, still returns", async () => {
     setup(true);
@@ -109,5 +114,46 @@ describe("resolveCombat on an encounter scene (#1296)", () => {
     expect(returnFromEncounterScene).not.toHaveBeenCalled();
     expect(party.createEmbeddedDocuments).not.toHaveBeenCalled();
     expect(Actor.createDocuments).toHaveBeenCalled();
+  });
+
+  it("keeps the resolving flag during the return; a hook-style call then does nothing", async () => {
+    setup(true);
+    let release;
+    let seen;
+    returnImpl = () =>
+      new Promise((res) => {
+        release = res;
+      });
+    const p = run("victory");
+    await vi.waitFor(() => expect(release).toBeTypeOf("function"));
+    seen = isResolving("s1");
+    scene.delete = vi.fn();
+    scene.flags = { "pf2e-dungeon-crawl": { encounterScene: { originSceneId: "o" } } };
+    expect(await returnAfterHandDeletedCombat({ scene })).toBe("kept");
+    expect(scene.delete).not.toHaveBeenCalled();
+    release();
+    await p;
+    expect(seen).toBe(true);
+    expect(isResolving("s1")).toBe(false);
+  });
+  it("a throwing loot transfer still deletes tokens and returns", async () => {
+    setup(true);
+    party.createEmbeddedDocuments = vi.fn(async () => {
+      throw new Error("boom");
+    });
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    await run("victory");
+    err.mockRestore();
+    expect(scene.deleteEmbeddedDocuments).toHaveBeenCalled();
+    expect(returnFromEncounterScene).toHaveBeenCalledWith(scene);
+  });
+  it("a throw mid-resolution still clears the flag and returns", async () => {
+    setup(true);
+    combat.delete = async () => {
+      throw new Error("mid");
+    };
+    await expect(run("victory")).rejects.toThrow("mid");
+    expect(returnFromEncounterScene).toHaveBeenCalledWith(scene);
+    expect(isResolving("s1")).toBe(false);
   });
 });
