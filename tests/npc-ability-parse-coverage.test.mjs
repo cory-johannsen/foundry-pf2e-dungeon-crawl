@@ -24,7 +24,7 @@ import { parseSaveAbility, describeNpcAbility } from '../scripts/npc-ability-par
 // The automatic count may never drop below MIN_AUTO_COUNT; raising coverage
 // raises the golden file's own autoCount, and MIN_AUTO_COUNT is raised with
 // it in the same change.
-const MIN_AUTO_COUNT = 51;
+const MIN_AUTO_COUNT = 56;
 
 const SLICE_URL = new URL('./fixtures/npc-save-ability-slice.json', import.meta.url);
 const AUDIT_URL = new URL('./fixtures/npc-save-ability-audit.json', import.meta.url);
@@ -32,6 +32,10 @@ const { entries } = JSON.parse(readFileSync(SLICE_URL, 'utf8'));
 
 const parse = (entry) => parseSaveAbility({ ...entry.item, name: entry.name });
 const classify = (entry) => parse(entry)?.mode ?? null;
+
+const effectKinds = (descriptor) => [
+  ...new Set(Object.values(descriptor.degrees).flatMap((d) => (d?.effects ?? []).map((e) => e.kind))),
+].sort();
 
 function auditRow(entry) {
   const descriptor = parse(entry);
@@ -43,6 +47,8 @@ function auditRow(entry) {
     family: mode === 'auto' ? descriptor.family : mode,
     summary: descriptor ? describeNpcAbility(descriptor) : null,
     reasons: mode === 'reportOnly' ? descriptor.reportReasons : [],
+    // #987: which custom outcome kinds an automatic ability applies.
+    ...(mode === 'auto' && effectKinds(descriptor).length ? { effectKinds: effectKinds(descriptor) } : {}),
   };
 }
 
@@ -59,6 +65,12 @@ function buildAudit(rows) {
       inline: count((r) => r.family === 'inline'),
       override: count((r) => r.family === 'override'),
     },
+    // #987: one counter per custom outcome kind (abilities using it).
+    effectKindCounts: Object.fromEntries(
+      Object.entries(
+        rows.flatMap((r) => r.effectKinds ?? []).reduce((acc, k) => ({ ...acc, [k]: (acc[k] ?? 0) + 1 }), {}),
+      ).sort(([x], [y]) => x.localeCompare(y)),
+    ),
     reasonCounts: Object.fromEntries(Object.entries(reasonCounts).sort(([a], [b]) => a.localeCompare(b))),
     rows,
   };
@@ -90,10 +102,10 @@ describe('npc save-ability parser coverage (#915)', () => {
     expect(entries).toHaveLength(369);
   });
 
-  it('classifies the slice as 51 auto / 139 reportOnly / 179 not offered (#915 baseline: 16 / 174 / 179)', () => {
+  it('classifies the slice as 56 auto / 134 reportOnly / 179 not offered (#935: 51 / 139 / 179; #915 baseline: 16 / 174 / 179)', () => {
     const counts = { auto: 0, reportOnly: 0, none: 0 };
     for (const entry of entries) counts[classify(entry) ?? 'none'] += 1;
-    expect(counts).toEqual({ auto: 51, reportOnly: 139, none: 179 });
+    expect(counts).toEqual({ auto: 56, reportOnly: 134, none: 179 });
   });
 
   it('matches every entry\'s snapshot classification', () => {
@@ -115,8 +127,21 @@ describe('npc save-ability parser coverage (#915)', () => {
     // #935: inline outcomes, an override, and bespoke outcomes left to the GM.
     expect(parse(find('Boggard Warrior', 'Terrifying Croak')).family).toBe('inline');
     expect(parse(find('Argorth', 'Unnatural Shriek')).family).toBe('override');
-    expect(classify(find('Gnome Bard', 'Do a Jig!'))).toBe('reportOnly');
-    expect(classify(find('Sarglagon', 'Drown'))).toBe('reportOnly');
+    // #987: the custom outcome kinds (waste actions, action restriction and
+    // suffocation, roll-twice, damage-type curse) are automatic now.
+    for (const [actor, name] of [['Gnome Bard', 'Do a Jig!'], ['Sarglagon', 'Drown'], ['Divine Warden of Pharasma', 'Mask of Fate'], ['Cinder Dragon (Ancient)', 'All Becomes Flame']]) {
+      expect(classify(find(actor, name))).toBe('auto');
+    }
+    // Ravener's curse also changes spell traits and items, which no outcome kind models.
+    expect(classify(find('Ravener', 'All Becomes Flame'))).toBe('reportOnly');
+  });
+});
+
+describe('custom outcome kind counters (#987)', () => {
+  it('counts the abilities using each new outcome kind', () => {
+    expect(golden.effectKindCounts).toEqual({
+      breath: 1, damageTypeCurse: 2, restrictActions: 1, rollTwiceModifier: 1, nextRollModifier: 1, wasteActions: 1,
+    });
   });
 });
 

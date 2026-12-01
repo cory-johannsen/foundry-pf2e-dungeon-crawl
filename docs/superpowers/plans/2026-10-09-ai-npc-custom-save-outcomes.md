@@ -41,7 +41,7 @@
 - Modify: `docs/superpowers/plans/2026-10-09-ai-npc-save-outcome-coverage.md` (`applyTimedPenalty`'s own code block)
 - Test: that plan's own executor test file
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("createTimedEffectFromRules (#987, shared with #984's Investigation finding 4)", () => {
@@ -59,19 +59,19 @@ describe("createTimedEffectFromRules (#987, shared with #984's Investigation fin
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run -t "createTimedEffectFromRules"`
 Expected: FAIL (function does not exist)
 
-- [ ] **Step 3: Implement**, extracting `applyTimedPenalty`'s own real effect-item construction (confirmed shape in Investigation finding 1) into `createTimedEffectFromRules(target, rules, durationSeconds, originItem, { name, img } = {})`, defaulting `name`/`img` to `applyTimedPenalty`'s own existing values so its call site needs no change beyond delegating. Export it.
+- [x] **Step 3: Implement**, extracting `applyTimedPenalty`'s own real effect-item construction (confirmed shape in Investigation finding 1) into `createTimedEffectFromRules(target, rules, durationSeconds, originItem, { name, img } = {})`, defaulting `name`/`img` to `applyTimedPenalty`'s own existing values so its call site needs no change beyond delegating. Export it.
 
-- [ ] **Step 4: Run the tests to verify they pass, then the full `npc-ability` suite**
+- [x] **Step 4: Run the tests to verify they pass, then the full `npc-ability` suite**
 
 Run: `npx vitest run -t "createTimedEffectFromRules"` then the full save-outcome-coverage test file.
 Expected: PASS, `applyTimedPenalty`'s own existing tests unchanged.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add docs/superpowers/plans/2026-10-09-ai-npc-save-outcome-coverage.md
@@ -86,7 +86,7 @@ git commit -m "docs(#987): amend #935's plan -- generalize applyTimedPenalty int
 - Modify: `docs/superpowers/plans/2026-10-09-ai-npc-save-outcome-coverage.md` (`parseDegreeBlock`/`extractPenalty`-equivalent recognizers)
 - Test: that plan's own parser test file
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("new outcome grammar (#987)", () => {
@@ -138,19 +138,19 @@ describe("new outcome grammar (#987)", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run -t "new outcome grammar"`
 Expected: FAIL (patterns don't exist yet)
 
-- [ ] **Step 3: Implement** the eight closed sentence patterns from the spec's own Design §Grammar extensions, plus the `rollTwiceModifier` pattern from Investigation finding 2 (`"it rolls twice and takes the worse result"` → `mode: "worse"`; `"applies to all applicable saving throws"` on an `asDegree` block → `scope: "allWithinWindow"` carried over from the referenced degree's own `windowSeconds`/`predicate`). Any sentence matching none of these, nor #935's existing condition/penalty/immunity patterns, keeps the ability `reportOnly`.
+- [x] **Step 3: Implement** the eight closed sentence patterns from the spec's own Design §Grammar extensions, plus the `rollTwiceModifier` pattern from Investigation finding 2 (`"it rolls twice and takes the worse result"` → `mode: "worse"`; `"applies to all applicable saving throws"` on an `asDegree` block → `scope: "allWithinWindow"` carried over from the referenced degree's own `windowSeconds`/`predicate`). Any sentence matching none of these, nor #935's existing condition/penalty/immunity patterns, keeps the ability `reportOnly`.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run -t "new outcome grammar"`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add docs/superpowers/plans/2026-10-09-ai-npc-save-outcome-coverage.md
@@ -165,7 +165,7 @@ git commit -m "docs(#987): amend #935's plan -- the seven new outcome grammars p
 - Modify: `docs/superpowers/plans/2026-10-09-ai-npc-save-outcome-coverage.md` (`applyNpcAbilityDegree`'s `effects` loop)
 - Test: that plan's own executor test file
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("rule-element outcome executors (#987)", () => {
@@ -177,19 +177,19 @@ describe("rule-element outcome executors (#987)", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run -t "rule-element outcome executors"`
 Expected: FAIL (not implemented yet)
 
-- [ ] **Step 3: Implement**, calling Task 1's `createTimedEffectFromRules` for each of the four rule-element kinds with the real rule-element shapes confirmed in Investigation finding 5.
+- [x] **Step 3: Implement**, calling Task 1's `createTimedEffectFromRules` for each of the four rule-element kinds with the real rule-element shapes confirmed in Investigation finding 5.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run -t "rule-element outcome executors"`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add docs/superpowers/plans/2026-10-09-ai-npc-save-outcome-coverage.md
@@ -207,7 +207,7 @@ git commit -m "docs(#987): amend #935's plan -- rule-element executors for nextR
 **Interfaces:**
 - Produces: `onCombatantTurnStart(combat, combatant)` (partial — Tasks 5-6 extend it further) handling `wasteActions`/`restrictActions` marker effects.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("wasteActions enforcement (#987, Review Focus: re-check AI control at the target's own turn start)", () => {
@@ -227,19 +227,19 @@ describe("restrictActions enforcement (#987)", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/save-outcome-hooks.wasteRestrict.test.mjs`
 Expected: FAIL (module does not exist)
 
-- [ ] **Step 3: Implement**, hooking the same real turn-change point #984's own Task 3 (`scheduleConditionRemoval`) reads from (confirm its exact call site first, since both plans now hook the same turn boundary — reuse the identical hook registration rather than adding a second one).
+- [x] **Step 3: Implement**, hooking the same real turn-change point #984's own Task 3 (`scheduleConditionRemoval`) reads from (confirm its exact call site first, since both plans now hook the same turn boundary — reuse the identical hook registration rather than adding a second one).
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/save-outcome-hooks.wasteRestrict.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/save-outcome-hooks.mjs tests/save-outcome-hooks.wasteRestrict.test.mjs
@@ -254,7 +254,7 @@ git commit -m "feat(#987): wasteActions/restrictActions enforcement and human re
 - Modify: `scripts/dungeon-combat.mjs` (new `pullTokenToward`/`moveTokenBy`, alongside the confirmed-real `pushTokenAway` at line 3624)
 - Test: `tests/dungeon-combat.forced-move.test.mjs`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("pullTokenToward / moveTokenBy (#987)", () => {
@@ -263,19 +263,19 @@ describe("pullTokenToward / moveTokenBy (#987)", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/dungeon-combat.forced-move.test.mjs`
 Expected: FAIL (functions don't exist)
 
-- [ ] **Step 3: Implement**, reusing `pushTokenAway`'s own real wall/occupancy-aware stepping logic (confirmed real at `scripts/dungeon-combat.mjs:3624`) with the direction reversed for `pullTokenToward` and parameterized for `moveTokenBy`.
+- [x] **Step 3: Implement**, reusing `pushTokenAway`'s own real wall/occupancy-aware stepping logic (confirmed real at `scripts/dungeon-combat.mjs:3624`) with the direction reversed for `pullTokenToward` and parameterized for `moveTokenBy`.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/dungeon-combat.forced-move.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/dungeon-combat.mjs tests/dungeon-combat.forced-move.test.mjs
@@ -290,7 +290,7 @@ git commit -m "feat(#987): pullTokenToward/moveTokenBy for the forcedMove outcom
 - Modify: `scripts/save-outcome-hooks.mjs` (turn-end hook)
 - Test: `tests/save-outcome-hooks.breath.test.mjs`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("breath/suffocation turn-end hook (#987, Investigation finding 3)", () => {
@@ -304,19 +304,19 @@ describe("breath/suffocation turn-end hook (#987, Investigation finding 3)", () 
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/save-outcome-hooks.breath.test.mjs`
 Expected: FAIL (not implemented yet)
 
-- [ ] **Step 3: Implement**, creating/updating the real `Effect: Remaining Air` item (Investigation finding 3's confirmed schema) and the Fortitude-save progression per the real Drowning and Suffocating rule text quoted in the spec's own Investigation findings.
+- [x] **Step 3: Implement**, creating/updating the real `Effect: Remaining Air` item (Investigation finding 3's confirmed schema) and the Fortitude-save progression per the real Drowning and Suffocating rule text quoted in the spec's own Investigation findings.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/save-outcome-hooks.breath.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/save-outcome-hooks.mjs tests/save-outcome-hooks.breath.test.mjs
@@ -331,7 +331,7 @@ git commit -m "feat(#987): suffocation turn-end hook using the real Effect: Rema
 - Modify: `docs/superpowers/plans/2026-10-09-ai-npc-save-outcome-coverage.md` (`applyNpcAbilityDegree`'s `effects` loop)
 - Test: that plan's own executor test file
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("memoryLoss executor (#987)", () => {
@@ -339,19 +339,19 @@ describe("memoryLoss executor (#987)", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run -t "memoryLoss executor"`
 Expected: FAIL (not implemented yet)
 
-- [ ] **Step 3: Implement.**
+- [x] **Step 3: Implement.**
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run -t "memoryLoss executor"`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add docs/superpowers/plans/2026-10-09-ai-npc-save-outcome-coverage.md
@@ -366,16 +366,16 @@ git commit -m "docs(#987): amend #935's plan -- memoryLoss executor"
 - Create/modify: the save-outcome-coverage ratchet's golden fixture and test (per #935's own established pattern)
 - Modify: `module.json`
 
-- [ ] **Step 1: Regenerate the coverage audit** over the ~139-ability remainder the spec's own Investigation findings counted, adding one counter per new outcome kind (including the new `rollTwiceModifier` kind from Investigation finding 2) and confirming that count for real.
-- [ ] **Step 2: Write/extend the ratchet test** (golden-row comparison + monotonic auto-count, #935's own pattern).
-- [ ] **Step 3: Run the test suite**
+- [x] **Step 1: Regenerate the coverage audit** over the ~139-ability remainder the spec's own Investigation findings counted, adding one counter per new outcome kind (including the new `rollTwiceModifier` kind from Investigation finding 2) and confirming that count for real.
+- [x] **Step 2: Write/extend the ratchet test** (golden-row comparison + monotonic auto-count, #935's own pattern).
+- [x] **Step 3: Run the test suite**
 
 Run: `npx vitest run` (the full save-outcome-coverage suite)
 Expected: PASS, no regressions — abilities that were already `auto` under #935 stay `auto` with identical results.
 
-- [ ] **Step 4: Run the `update-architecture-docs` skill** (new file: `scripts/save-outcome-hooks.mjs`)
-- [ ] **Step 5: Bump `module.json`'s version** (minor — check `main`'s current version first)
-- [ ] **Step 6: Commit**
+- [x] **Step 4: Run the `update-architecture-docs` skill** (new file: `scripts/save-outcome-hooks.mjs`)
+- [x] **Step 5: Bump `module.json`'s version** (minor — check `main`'s current version first)
+- [x] **Step 6: Commit**
 
 ```bash
 git add module.json docs/architecture.md

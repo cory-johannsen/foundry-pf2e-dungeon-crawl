@@ -1,0 +1,291 @@
+/**
+ * #987: pure recognition for the custom save-ability outcome kinds that
+ * #935's condition/penalty grammar cannot express -- no Foundry API surface.
+ * `extractOutcomeEffects(text)` consumes the recognized phrases from one
+ * degree block's text (dashes already normalized) and returns the
+ * `OutcomeEffect[]` plus the text left over, which the caller (npc-ability-
+ * parse.mjs) still runs through its own condition/penalty/leftover checks,
+ * so the all-or-nothing rule is unchanged: anything not consumed by either
+ * grammar keeps the whole ability reportOnly.
+ *
+ * Effect kinds (a closed, discriminated list):
+ *   wasteActions        { n, window: "nextTurn" }
+ *   restrictActions     { onlyActions: [{type:"save", save, dc:null}], endsOn: "saveSuccess" }
+ *   nextRollModifier    { selector, type, value, windowSeconds, predicate, note }
+ *   rollTwiceModifier   { mode: "worse"|"better", scope: "nextOne"|"allWithinWindow", selector, windowSeconds, predicate, note }
+ *   damageTypeCurse     { to, durationSeconds, suppressible }
+ *   forcedMove          { op: "push"|"pull", feet, directionFrom: "source" }
+ *   breath              { holdBreath, suffocating, escape: {save, dc:null}|null }
+ *   traitEdit           { resistances[], weaknesses[], immunities[], durationSeconds }
+ *   memoryLoss          { scope: "targetMemory" }
+ * `dc: null` means "the ability's own DC" (filled in when applied).
+ */
+
+const UNIT_SECONDS = { round: 6, minute: 60, hour: 3600, day: 86400 };
+const NUMBER_WORDS = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+const COUNT = `\\d+|${Object.keys(NUMBER_WORDS).join("|")}`;
+const UNITS = "rounds?|minutes?|hours?|days?";
+
+function toSeconds(count, unit) {
+  const n = /^\d+$/.test(count) ? Number(count) : NUMBER_WORDS[count.toLowerCase()];
+  return n * UNIT_SECONDS[unit.toLowerCase().replace(/s$/, "")];
+}
+const toCount = (count) => (/^\d+$/.test(count) ? Number(count) : NUMBER_WORDS[count.toLowerCase()]);
+
+/** The damage types a curse or edit may name (the system's damage types). */
+export const OUTCOME_DAMAGE_TYPES = Object.freeze([
+  "acid", "bleed", "bludgeoning", "cold", "electricity", "fire", "force", "mental",
+  "piercing", "poison", "slashing", "sonic", "spirit", "vitality", "void",
+]);
+const DAMAGE_TYPE = OUTCOME_DAMAGE_TYPES.join("|");
+
+/** Roll kinds a next-roll modifier may name -> the system's FlatModifier/
+ * RollTwice selector domains. */
+const ROLL_SELECTORS = Object.freeze({
+  "saving throw": "saving-throw",
+  "attack roll": "attack-roll",
+  "skill check": "skill-check",
+  check: "all",
+});
+const ROLL = Object.keys(ROLL_SELECTORS).join("|");
+/** Effect traits a "against a <trait> effect" qualifier may name. */
+const EFFECT_TRAITS = new Set([
+  "arcane", "divine", "occult", "primal", "fire", "cold", "acid", "electricity", "sonic", "mental", "poison",
+  "fear", "emotion", "illusion", "death", "necromancy", "enchantment", "evocation", "curse", "disease",
+  "visual", "auditory", "olfactory", "incapacitation", "light", "darkness", "holy", "unholy",
+]);
+
+const WINDOW = `(?:\\s+within the next (?:(${COUNT}) )?(${UNITS}))?`;
+const AGAINST = `(?:\\s+against an? ([a-z]+) effect(?:\\s+from ([^.,;]+?)(?=\\s*(?:[.,;]|$)))?)?`;
+const SUBJECT = "(?:it|they|the target|the creature)";
+
+const WASTE_RE = new RegExp(`\\b(?:must )?waste (${COUNT}) actions? on (?:its|their) next turn(?:\\s+[a-z]+ing)?`, "i");
+const RESTRICT_RE = new RegExp(
+  `\\bthe only action ${SUBJECT} can take is to attempt an? (fortitude|reflex|will) save(?: against [^,.]+)?(?:,? which is a single action)?`,
+  "i",
+);
+const NEXT_MODIFIER_RE = new RegExp(
+  `(?:takes?|suffers?)\\s+an?\\s+-(\\d+)\\s+(status|circumstance|item)\\s+penalty\\s+to\\s+the\\s+next\\s+(${ROLL})\\s+${SUBJECT}\\s+attempts?${WINDOW}${AGAINST}`,
+  "i",
+);
+const ROLL_TWICE_RE = new RegExp(
+  `\\bfor the next (${ROLL}) ${SUBJECT} attempts?${WINDOW}${AGAINST},\\s*${SUBJECT} rolls? twice and takes? the (worse|better) result`,
+  "i",
+);
+const CURSE_RE = new RegExp(
+  `(?:is|are) cursed for (${COUNT}) (${UNITS})\\.?\\s*While cursed, any damage (?:the cursed creature|it|they) would deal(?: by any means)? becomes (${DAMAGE_TYPE}) damage(?:,? regardless of the original damage type)?`,
+  "i",
+);
+const SUPPRESS_RE = /\bThe cursed creature can temporarily suppress the curse for 1 round as an action\b/i;
+const FORCED_MOVE_RE = new RegExp(
+  `\\b(?:is|are) (pushed|pulled) (?:up to )?(\\d+) feet(?: (?:away from|toward|towards) (?:the |this )?[a-z'’-]+(?: (?!and\\b|or\\b|for\\b|until\\b)[a-z'’-]+)?)?`,
+  "i",
+);
+const HOLD_BREATH_RE = /\b(?:is|are) holding (?:its|their) breath\b|\bmust hold (?:its|their) breath or begin suffocating\b/i;
+const SUFFOCATING_RE = /\bbegins? suffocating\b/i;
+const ESCAPE_RE = new RegExp(
+  `If ${SUBJECT} succeeds at (?:its|their) (fortitude|reflex|will) save while suffocating, ${SUBJECT} coughs? up the water and can breathe again`,
+  "i",
+);
+/** Narrative on a mild outcome ("coughs up water"), no mechanical meaning. */
+const BREATH_FLAVOR_RE = /\bcoughs? up (?:the )?water\b/i;
+const RESISTANCE_RE = new RegExp(
+  `\\b(?:gains?|has|have) (resistance|weakness) (\\d+) to (${DAMAGE_TYPE})(?: damage)? for (${COUNT}) (${UNITS})`,
+  "i",
+);
+const IMMUNITY_EDIT_RE = new RegExp(`\\bbecomes? immune to (${DAMAGE_TYPE})(?: damage)? for (${COUNT}) (${UNITS})`, "i");
+const MEMORY_RE = /\b(?:the creature|the target|it) loses the target memory\b/i;
+
+function qualifier(trait, origin) {
+  const predicate = trait && EFFECT_TRAITS.has(trait.toLowerCase()) ? [`item:trait:${trait.toLowerCase()}`] : null;
+  // A trait outside the closed list, or an origin ("from a divine warden of
+  // Pharasma") the roll options cannot test, is carried as a GM-visible
+  // note rather than guessed at.
+  const note = origin ? `against a ${trait ?? ""} effect from ${origin.trim()}`.replace(/\s+/g, " ") : null;
+  return { predicate, unknownTrait: Boolean(trait) && !predicate, note };
+}
+
+/**
+ * Consumes every recognized custom-outcome phrase from `text`. Returns
+ * `{ effects, remaining }`, or `null` when a recognized phrase is malformed
+ * (an unknown effect trait: the penalty would apply too widely, so the
+ * ability must stay reportOnly).
+ */
+export function extractOutcomeEffects(text) {
+  const effects = [];
+  let invalid = false;
+  let remaining = text;
+  const take = (re, build) => {
+    remaining = remaining.replace(re, (...m) => {
+      const effect = build(m);
+      if (effect === null) invalid = true;
+      else effects.push(effect);
+      return " ";
+    });
+  };
+
+  take(WASTE_RE, (m) => ({ kind: "wasteActions", n: toCount(m[1]), window: "nextTurn" }));
+  take(RESTRICT_RE, (m) => ({
+    kind: "restrictActions",
+    onlyActions: [{ type: "save", save: m[1].toLowerCase(), dc: null }],
+    endsOn: "saveSuccess",
+  }));
+  take(ROLL_TWICE_RE, (m) => {
+    const q = qualifier(m[4], m[5]);
+    if (q.unknownTrait) return null;
+    return {
+      kind: "rollTwiceModifier",
+      mode: m[6].toLowerCase(),
+      scope: "nextOne",
+      selector: ROLL_SELECTORS[m[1].toLowerCase()],
+      windowSeconds: m[3] ? toSeconds(m[2] ?? "1", m[3]) : null,
+      predicate: q.predicate,
+      note: q.note,
+    };
+  });
+  take(NEXT_MODIFIER_RE, (m) => {
+    const q = qualifier(m[6], m[7]);
+    if (q.unknownTrait) return null;
+    return {
+      kind: "nextRollModifier",
+      selector: ROLL_SELECTORS[m[3].toLowerCase()],
+      type: m[2].toLowerCase(),
+      value: -Number(m[1]),
+      windowSeconds: m[5] ? toSeconds(m[4] ?? "1", m[5]) : null,
+      predicate: q.predicate,
+      note: q.note,
+    };
+  });
+  take(CURSE_RE, (m) => ({
+    kind: "damageTypeCurse",
+    to: m[3].toLowerCase(),
+    durationSeconds: toSeconds(m[1], m[2]),
+    suppressible: false,
+  }));
+  const curse = effects.find((e) => e.kind === "damageTypeCurse");
+  if (curse) {
+    take(SUPPRESS_RE, () => {
+      curse.suppressible = true;
+      return { kind: "_consumed" };
+    });
+  }
+  take(FORCED_MOVE_RE, (m) => ({
+    kind: "forcedMove",
+    op: m[1].toLowerCase() === "pushed" ? "push" : "pull",
+    feet: Number(m[2]),
+    directionFrom: "source",
+  }));
+  take(ESCAPE_RE, (m) => ({ kind: "breath", holdBreath: false, suffocating: false, escape: { save: m[1].toLowerCase(), dc: null } }));
+  take(HOLD_BREATH_RE, () => ({ kind: "breath", holdBreath: true, suffocating: false, escape: null }));
+  take(SUFFOCATING_RE, () => ({ kind: "breath", holdBreath: false, suffocating: true, escape: null }));
+  take(BREATH_FLAVOR_RE, () => ({ kind: "_consumed" }));
+  take(RESISTANCE_RE, (m) => {
+    const entry = { type: m[3].toLowerCase(), value: Number(m[2]) };
+    const isResistance = m[1].toLowerCase() === "resistance";
+    return {
+      kind: "traitEdit",
+      resistances: isResistance ? [entry] : [],
+      weaknesses: isResistance ? [] : [entry],
+      immunities: [],
+      durationSeconds: toSeconds(m[4], m[5]),
+    };
+  });
+  take(IMMUNITY_EDIT_RE, (m) => ({
+    kind: "traitEdit",
+    resistances: [],
+    weaknesses: [],
+    immunities: [{ type: m[1].toLowerCase() }],
+    durationSeconds: toSeconds(m[2], m[3]),
+  }));
+  take(MEMORY_RE, () => ({ kind: "memoryLoss", scope: "targetMemory" }));
+
+  if (invalid) return null;
+  return { effects: mergeBreathEffects(effects.filter((e) => e.kind !== "_consumed")), remaining };
+}
+
+/** One degree's breath phrases ("is holding its breath", "begins
+ * suffocating", the escape sentence) describe one state: a single effect. */
+function mergeBreathEffects(effects) {
+  const breath = effects.filter((e) => e.kind === "breath");
+  if (breath.length < 2) return effects;
+  const merged = {
+    kind: "breath",
+    holdBreath: breath.some((b) => b.holdBreath),
+    suffocating: breath.some((b) => b.suffocating),
+    escape: breath.find((b) => b.escape)?.escape ?? null,
+  };
+  const out = [];
+  let placed = false;
+  for (const e of effects) {
+    if (e.kind !== "breath") out.push(e);
+    else if (!placed) {
+      out.push(merged);
+      placed = true;
+    }
+  }
+  return out;
+}
+
+/** "As failure, but the misfortune effect applies to all applicable saving
+ * throws" -> the roll-twice scope change, `null` when the suffix is not one. */
+export function parseScopeAllSuffix(suffix) {
+  return /^the [a-z]+ effect applies to all applicable (?:saving throws|attack rolls|checks|skill checks)$/i.test(suffix.trim())
+    ? { scopeAll: true }
+    : null;
+}
+
+/** "the curse's duration is 1 hour" -> seconds, `null` when not that. */
+export function parseCurseDurationSuffix(suffix) {
+  const m = new RegExp(`^the curse['’]s duration is (${COUNT}) (${UNITS})$`, "i").exec(suffix.trim());
+  return m ? toSeconds(m[1], m[2]) : null;
+}
+
+/** A degree's effects with a reference's changes applied: a new duration
+ * for curses/edits ("As success, but the curse's duration is 1 hour"), and
+ * the all-saves scope for roll-twice ("...applies to all applicable saving
+ * throws"). `null` when a scope change has no roll-twice effect to change. */
+export function applyEffectsReference(effects, ref) {
+  const out = effects.map((e) => ({ ...e }));
+  if (ref.scopeAll) {
+    if (!out.some((e) => e.kind === "rollTwiceModifier")) return null;
+    for (const e of out) if (e.kind === "rollTwiceModifier") e.scope = "allWithinWindow";
+  }
+  if (ref.durationSeconds != null) {
+    for (const e of out) if (e.kind === "damageTypeCurse" || e.kind === "traitEdit") e.durationSeconds = ref.durationSeconds;
+  }
+  return out;
+}
+
+function durationLabel(seconds) {
+  for (const [unit, n] of [["day", 86400], ["hour", 3600], ["minute", 60]]) {
+    if (seconds % n === 0) return `${seconds / n} ${unit}`;
+  }
+  return `${Math.max(1, Math.ceil(seconds / 6))} round`;
+}
+
+/** The deterministic one-line description of one effect (the reasoning
+ * model's and GM card's view of a degree). */
+export function describeOutcomeEffect(effect) {
+  switch (effect.kind) {
+    case "wasteActions": return `waste ${effect.n} action${effect.n === 1 ? "" : "s"} next turn`;
+    case "restrictActions": return `only action: ${effect.onlyActions.map((a) => `${a.save} save`).join(" or ")}`;
+    case "nextRollModifier":
+      return `${effect.value} ${effect.type} penalty to next ${effect.selector}${effect.windowSeconds ? ` (${durationLabel(effect.windowSeconds)})` : ""}`;
+    case "rollTwiceModifier":
+      return `${effect.scope === "nextOne" ? "next" : "all"} ${effect.selector} roll twice, take ${effect.mode === "worse" ? "worse" : "better"}${effect.windowSeconds ? ` (${durationLabel(effect.windowSeconds)})` : ""}`;
+    case "damageTypeCurse":
+      return `cursed: damage dealt becomes ${effect.to} (${durationLabel(effect.durationSeconds)})`;
+    case "forcedMove": return `${effect.op === "push" ? "pushed" : "pulled"} ${effect.feet} ft`;
+    case "breath":
+      return [effect.holdBreath ? "holding breath" : null, effect.suffocating ? "suffocating" : null, effect.escape ? `escape: ${effect.escape.save} save` : null]
+        .filter(Boolean).join(", ") || "breath";
+    case "traitEdit":
+      return [
+        ...effect.resistances.map((r) => `resistance ${r.value} ${r.type}`),
+        ...effect.weaknesses.map((r) => `weakness ${r.value} ${r.type}`),
+        ...effect.immunities.map((r) => `immune ${r.type}`),
+      ].join(", ") + ` (${durationLabel(effect.durationSeconds)})`;
+    case "memoryLoss": return "loses the target memory";
+    default: return effect.kind;
+  }
+}

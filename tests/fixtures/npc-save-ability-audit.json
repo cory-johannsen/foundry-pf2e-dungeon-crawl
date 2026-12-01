@@ -1,18 +1,26 @@
 {
-  "autoCount": 51,
-  "reportOnlyCount": 139,
+  "autoCount": 56,
+  "reportOnlyCount": 134,
   "notOfferedCount": 179,
   "familyCounts": {
-    "blocks": 21,
+    "blocks": 26,
     "inline": 28,
     "override": 2
+  },
+  "effectKindCounts": {
+    "breath": 1,
+    "damageTypeCurse": 2,
+    "nextRollModifier": 1,
+    "restrictActions": 1,
+    "rollTwiceModifier": 1,
+    "wasteActions": 1
   },
   "reasonCounts": {
     "inlineRoll": 27,
     "multipleChecks": 13,
     "openEndedEffect": 4,
     "targetFilter": 4,
-    "unparsedBlock": 57,
+    "unparsedBlock": 52,
     "unparsedInline": 77
   },
   "rows": [
@@ -372,11 +380,12 @@
     {
       "creature": "Gnome Bard",
       "ability": "Do a Jig!",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "will DC 19, single target within 30 ft; outcome resolved by the GM",
-      "reasons": [
-        "unparsedBlock"
+      "mode": "auto",
+      "family": "blocks",
+      "summary": "will DC 19, single target within 30 ft; success: no effect; failure: waste 1 action next turn; critical failure: waste 2 actions next turn",
+      "reasons": [],
+      "effectKinds": [
+        "wasteActions"
       ]
     },
     {
@@ -720,11 +729,13 @@
     {
       "creature": "Sarglagon",
       "ability": "Drown",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "fortitude DC 26, single target within 30 ft; outcome resolved by the GM",
-      "reasons": [
-        "unparsedBlock"
+      "mode": "auto",
+      "family": "blocks",
+      "summary": "fortitude DC 26, single target within 30 ft; success: sickened 1; failure: only action: fortitude save, holding breath; critical failure: unconscious, suffocating, escape: fortitude save",
+      "reasons": [],
+      "effectKinds": [
+        "breath",
+        "restrictActions"
       ]
     },
     {
@@ -1119,21 +1130,23 @@
     {
       "creature": "Cinder Dragon (Ancient, Spellcaster)",
       "ability": "All Becomes Flame",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "will DC 39, single target within 60 ft; outcome resolved by the GM",
-      "reasons": [
-        "unparsedBlock"
+      "mode": "auto",
+      "family": "blocks",
+      "summary": "will DC 39, single target within 60 ft; success: cursed: damage dealt becomes fire (1 round); failure: cursed: damage dealt becomes fire (1 hour); critical failure: cursed: damage dealt becomes fire (1 day)",
+      "reasons": [],
+      "effectKinds": [
+        "damageTypeCurse"
       ]
     },
     {
       "creature": "Cinder Dragon (Ancient)",
       "ability": "All Becomes Flame",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "will DC 39, single target within 60 ft; outcome resolved by the GM",
-      "reasons": [
-        "unparsedBlock"
+      "mode": "auto",
+      "family": "blocks",
+      "summary": "will DC 39, single target within 60 ft; success: cursed: damage dealt becomes fire (1 round); failure: cursed: damage dealt becomes fire (1 hour); critical failure: cursed: damage dealt becomes fire (1 day)",
+      "reasons": [],
+      "effectKinds": [
+        "damageTypeCurse"
       ]
     },
     {
@@ -1171,11 +1184,13 @@
     {
       "creature": "Divine Warden of Pharasma",
       "ability": "Mask of Fate",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "will DC 21, single target within 60 ft; outcome resolved by the GM",
-      "reasons": [
-        "unparsedBlock"
+      "mode": "auto",
+      "family": "blocks",
+      "summary": "will DC 21, single target within 60 ft; success: -1 status penalty to next saving-throw (1 minute); failure: next saving-throw roll twice, take worse (1 minute); critical failure: all saving-throw roll twice, take worse (1 minute)",
+      "reasons": [],
+      "effectKinds": [
+        "nextRollModifier",
+        "rollTwiceModifier"
       ]
     },
     {

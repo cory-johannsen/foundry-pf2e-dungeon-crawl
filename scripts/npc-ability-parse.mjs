@@ -31,10 +31,22 @@
  * - a timed-style condition with no stated end (Off-Guard, Dazzled, ...)
  *   is never applied open-ended: the ability is reportOnly instead.
  * - a reviewed per-ability override table (npc-ability-overrides.mjs).
+ *
+ * #987 adds `effects` to each degree: the custom outcome kinds (waste
+ * actions, action restriction, next-roll modifiers, damage-type curses,
+ * forced movement, breath/suffocation, resistance edits, memory loss)
+ * recognized by npc-save-outcome-parse.mjs, in degree blocks only.
  */
 
 import { AGENT_MELEE_REACH_SQUARES } from "./agent-candidates.mjs";
 import { findNpcAbilityOverride } from "./npc-ability-overrides.mjs";
+import {
+  extractOutcomeEffects,
+  parseScopeAllSuffix,
+  parseCurseDurationSuffix,
+  applyEffectsReference,
+  describeOutcomeEffect,
+} from "./npc-save-outcome-parse.mjs";
 
 /** Touch/melee-range abilities (Vanth's Curse: "by touching it with its
  * scythe") use the same 1-square reach AI maneuvers use, at 5 ft/square. */
@@ -306,9 +318,17 @@ function hasLeftover(text) {
  * of its own ("For 1 hour, the target is Stupefied 2") covers every
  * condition in the text that has none.
  */
-function parseOutcomeText(rawText) {
+function parseOutcomeText(rawText, { effects: allowEffects = false } = {}) {
   let text = normalizeDashes(rawText);
-  // A single-use "next roll" modifier is #987's, never a timed penalty.
+  // #987: the custom outcome kinds are consumed first (degree blocks only).
+  let outcomeEffects = [];
+  if (allowEffects) {
+    const extracted = extractOutcomeEffects(text);
+    if (!extracted) return null;
+    outcomeEffects = extracted.effects;
+    text = extracted.remaining;
+  }
+  // A single-use "next roll" modifier no #987 phrase consumed is never a timed penalty.
   if (/\bthe next\b|\bnext (?:saving throw|roll|attack|check|d20)\b/i.test(text)) return null;
   const penaltyResult = extractPenalties(text);
   if (!penaltyResult) return null;
@@ -374,6 +394,7 @@ function parseOutcomeText(rawText) {
     penalties,
     immuneSeconds: immunityResult.immuneSeconds,
     floatingDuration,
+    effects: outcomeEffects,
   };
 }
 
@@ -383,11 +404,18 @@ function parseOutcomeText(rawText) {
  * minute") is "no effect" plus the immunity. */
 function concreteDegree(outcome) {
   if (!outcome) return null;
-  const effects = outcome.conditions.length + outcome.penalties.length;
+  const effects = outcome.conditions.length + outcome.penalties.length + (outcome.effects?.length ?? 0);
   const none = outcome.none || (!effects && outcome.immuneSeconds !== null);
   if (none && effects) return null;
   if (!none && !effects) return null;
-  return { none, conditions: outcome.conditions, penalties: outcome.penalties, immuneSeconds: outcome.immuneSeconds };
+  return {
+    none,
+    conditions: outcome.conditions,
+    penalties: outcome.penalties,
+    // #987: present only when a custom outcome kind was parsed.
+    ...(outcome.effects?.length ? { effects: outcome.effects } : {}),
+    immuneSeconds: outcome.immuneSeconds,
+  };
 }
 
 const AS_DEGREE_RE = /^\s*as (?:an? )?(critical success|critical failure|success|failure)\b\s*[,;]?\s*(.*?)\s*\.?\s*$/i;
@@ -404,6 +432,11 @@ function parseAsDegree(text) {
   const degree = DEGREE_WORDS[match[1].toLowerCase()];
   const suffix = match[2].replace(/^(?:but|plus|and also|and)\s+/i, "").trim();
   if (!suffix) return { ref: { degree, durationSeconds: null, conditions: [] } };
+  // #987: "but the misfortune effect applies to all applicable saving
+  // throws", "but the curse's duration is 1 hour".
+  if (parseScopeAllSuffix(suffix)) return { ref: { degree, durationSeconds: null, conditions: [], scopeAll: true } };
+  const curseSeconds = parseCurseDurationSuffix(suffix);
+  if (curseSeconds !== null) return { ref: { degree, durationSeconds: curseSeconds, conditions: [] } };
   const outcome = parseOutcomeText(suffix);
   if (!outcome || outcome.none || outcome.immuneSeconds !== null || outcome.penalties.length) return null;
   if (outcome.conditions.length) return { ref: { degree, durationSeconds: null, conditions: outcome.conditions } };
@@ -419,11 +452,11 @@ function parseAsDegree(text) {
  * penalties, immuneSeconds }`, or `{ ref }` for an "As <degree>" block
  * (resolveDegreeReferences turns it into the referenced degree's outcome).
  */
-export function parseDegreeBlock(blockHtml) {
+export function parseDegreeBlock(blockHtml, { effects = false } = {}) {
   const text = normalizeDashes(stripHtml(blockHtml));
   const asDegree = parseAsDegree(text);
   if (asDegree !== undefined) return asDegree;
-  return concreteDegree(parseOutcomeText(text));
+  return concreteDegree(parseOutcomeText(text, { effects }));
 }
 
 /** Adds `condition` to `list`, replacing a same-slug entry (whose duration
@@ -442,10 +475,14 @@ function applyReference(target, ref) {
   const conditions = target.conditions.map(retime);
   const penalties = target.penalties.map(retime);
   for (const c of ref.conditions) mergeCondition(conditions, c);
+  // #987: a scope change with nothing to change is not a valid reference.
+  const effects = applyEffectsReference(target.effects ?? [], ref);
+  if (!effects) return null;
   return {
-    none: target.none && !conditions.length && !penalties.length,
+    none: target.none && !conditions.length && !penalties.length && !effects.length,
     conditions,
     penalties,
+    ...(effects.length ? { effects } : {}),
     immuneSeconds: target.immuneSeconds,
   };
 }
@@ -663,6 +700,7 @@ const cloneDegree = (d) => ({
   ...d,
   conditions: d.conditions.map((c) => ({ ...c })),
   penalties: d.penalties.map((p) => ({ ...p })),
+  ...(d.effects?.length ? { effects: d.effects.map((e) => ({ ...e })) } : {}),
 });
 const NO_EFFECT = Object.freeze({ none: true, conditions: [], penalties: [], immuneSeconds: null });
 
@@ -868,7 +906,7 @@ export function parseSaveAbility(item) {
     for (const key of DEGREE_KEYS) {
       const blockHtml = blocks[key];
       degreeText[key] = blockHtml === undefined ? null : renderPlain(blockHtml);
-      degrees[key] = blockHtml === undefined ? undefined : parseDegreeBlock(blockHtml);
+      degrees[key] = blockHtml === undefined ? undefined : parseDegreeBlock(blockHtml, { effects: true });
     }
     // PF2e's convention: an unlisted critical success uses the success
     // effect, an unlisted critical failure the failure effect. Success and
@@ -1027,6 +1065,7 @@ export function describeNpcAbility(descriptor) {
       return c.durationSeconds != null ? `${name} (${durationLabel(c.durationSeconds)})` : name;
     });
     effects.push(...(degree.penalties ?? []).map(describeNpcPenalty));
+    effects.push(...(degree.effects ?? []).map(describeOutcomeEffect));
     return `${label}: ${effects.join(", ")}`;
   });
   return `${head}; ${parts.join("; ")}`;

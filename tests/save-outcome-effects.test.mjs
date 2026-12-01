@@ -1,0 +1,182 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import {
+  createTimedEffectFromRules,
+  applyOutcomeEffects,
+  buildRuleElementOutcome,
+  timedEffectDuration,
+  findSaveOutcomeEffects,
+} from "../scripts/save-outcome-effects.mjs";
+
+// #987: effect synthesis for the custom save outcomes (shared effect helper,
+// rule-element kinds, marker kinds, breath, memory loss).
+
+const MODULE = "pf2e-dungeon-crawl";
+const item = { name: "Mask of Fate", uuid: "Item.x", img: "icons/x.webp" };
+
+function makeTarget({ con = 2 } = {}) {
+  const createEmbeddedDocuments = vi.fn(async () => {});
+  const conditions = [];
+  return {
+    name: "Pc",
+    token: { uuid: "Token.pc" },
+    actor: {
+      uuid: "Actor.pc",
+      type: "character",
+      abilities: { con: { mod: con } },
+      itemTypes: { effect: [] },
+      getCondition: vi.fn((s) => conditions.find((c) => c === s) ?? null),
+      increaseCondition: vi.fn(async (s) => conditions.push(s)),
+      createEmbeddedDocuments,
+    },
+  };
+}
+const combatant = { actor: { uuid: "Actor.npc", level: 7 }, token: { uuid: "Token.npc" } };
+const created = (target) => target.actor.createEmbeddedDocuments.mock.calls.map((c) => c[1][0]);
+
+beforeEach(() => {
+  globalThis.foundry = { utils: { escapeHTML: (s) => s } };
+  globalThis.game = { packs: new Map() };
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+describe("createTimedEffectFromRules (#987, shared with #984)", () => {
+  it("creates an effect item with the given name and one rule per entry in rules[], the NPC as origin", async () => {
+    const target = makeTarget();
+    const rules = [{ key: "FlatModifier", selector: "will", type: "status", value: -1 }];
+    await createTimedEffectFromRules(combatant, item, target, rules, 60, { name: "Mask of Fate (penalty)" });
+    expect(target.actor.createEmbeddedDocuments).toHaveBeenCalledWith("Item", [
+      expect.objectContaining({
+        name: "Mask of Fate (penalty)",
+        type: "effect",
+        system: expect.objectContaining({
+          rules,
+          duration: { value: 1, unit: "minutes", expiry: "turn-start", sustained: false },
+          level: { value: 7 },
+          context: expect.objectContaining({ origin: expect.objectContaining({ actor: "Actor.npc", item: "Item.x" }) }),
+        }),
+      }),
+    ]);
+  });
+
+  it("a null duration is unlimited", () => {
+    expect(timedEffectDuration(null)).toEqual({ value: -1, unit: "unlimited", expiry: null, sustained: false });
+    expect(timedEffectDuration(6).unit).toBe("rounds");
+    expect(timedEffectDuration(86400)).toEqual({ value: 1, unit: "days", expiry: "turn-start", sustained: false });
+  });
+});
+
+describe("rule-element outcome executors (#987)", () => {
+  const ctx = (target, extra = {}) => ({ combatant, item, target, dc: 21, whisper: vi.fn(), ...extra });
+
+  it("nextRollModifier creates a FlatModifier with removeAfterRoll: true, predicate and window", async () => {
+    const target = makeTarget();
+    const effect = { kind: "nextRollModifier", selector: "saving-throw", type: "status", value: -1, windowSeconds: 60, predicate: ["item:trait:divine"], note: "from a warden" };
+    await applyOutcomeEffects(ctx(target), [effect]);
+    const [source] = created(target);
+    expect(source.system.rules).toEqual([
+      { key: "FlatModifier", selector: "saving-throw", type: "status", value: -1, removeAfterRoll: true, predicate: ["item:trait:divine"] },
+    ]);
+    expect(source.system.duration.unit).toBe("minutes");
+    expect(source.flags[MODULE].agentSelfEffect).toBe(true);
+    expect(source.system.description.value).toMatch(/not enforced/);
+  });
+
+  it("rollTwiceModifier: scope nextOne removes after the roll, allWithinWindow explicitly does NOT (the system defaults to removal)", async () => {
+    const base = { kind: "rollTwiceModifier", mode: "worse", selector: "saving-throw", windowSeconds: 60, predicate: null, note: null };
+    expect(buildRuleElementOutcome({ ...base, scope: "nextOne" }, item).rules).toEqual([
+      { key: "RollTwice", selector: ["saving-throw"], keep: "lower", removeAfterRoll: true },
+    ]);
+    const all = buildRuleElementOutcome({ ...base, scope: "allWithinWindow" }, item).rules[0];
+    expect(all.removeAfterRoll).toBe(false);
+    expect(all.keep).toBe("lower");
+    expect(buildRuleElementOutcome({ ...base, mode: "better", scope: "nextOne" }, item).rules[0].keep).toBe("higher");
+  });
+
+  it("damageTypeCurse creates a DamageAlteration override with its duration, tagged suppressible in its flags", async () => {
+    const target = makeTarget();
+    await applyOutcomeEffects(ctx(target), [{ kind: "damageTypeCurse", to: "fire", durationSeconds: 3600, suppressible: true }]);
+    const [source] = created(target);
+    expect(source.system.rules).toEqual([{ key: "DamageAlteration", selectors: ["damage"], mode: "override", property: "damage-type", value: "fire" }]);
+    expect(source.system.duration).toEqual({ value: 1, unit: "hours", expiry: "turn-start", sustained: false });
+    expect(source.flags[MODULE].saveOutcome).toEqual({ kind: "damageTypeCurse", suppressible: true });
+  });
+
+  it("traitEdit creates one Resistance/Weakness/Immunity rule per listed entry", async () => {
+    const target = makeTarget();
+    await applyOutcomeEffects(ctx(target), [
+      { kind: "traitEdit", resistances: [{ type: "fire", value: 5 }], weaknesses: [{ type: "cold", value: 3 }], immunities: [{ type: "acid" }], durationSeconds: 60 },
+    ]);
+    expect(created(target)[0].system.rules).toEqual([
+      { key: "Resistance", type: "fire", value: 5 },
+      { key: "Weakness", type: "cold", value: 3 },
+      { key: "Immunity", type: "acid" },
+    ]);
+  });
+
+  it("a failing effect is reported and the others still apply", async () => {
+    const target = makeTarget();
+    target.actor.createEmbeddedDocuments.mockRejectedValueOnce(new Error("boom"));
+    const lines = await applyOutcomeEffects(ctx(target), [
+      { kind: "damageTypeCurse", to: "fire", durationSeconds: 6, suppressible: false },
+      { kind: "wasteActions", n: 1, window: "nextTurn" },
+    ]);
+    expect(lines[0]).toMatch(/FAILED -- apply by hand/);
+    expect(lines[1]).toBe("waste 1 action next turn");
+    expect(target.actor.createEmbeddedDocuments).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("marker, breath and memory executors (#987)", () => {
+  const ctx = (target, extra = {}) => ({ combatant, item: { ...item, name: "Drown" }, target, dc: 26, whisper: vi.fn(), ...extra });
+
+  it("wasteActions and restrictActions create unlimited agent-tagged markers carrying the ability's DC", async () => {
+    const target = makeTarget();
+    await applyOutcomeEffects(ctx(target), [
+      { kind: "wasteActions", n: 2, window: "nextTurn" },
+      { kind: "restrictActions", onlyActions: [{ type: "save", save: "fortitude", dc: null }], endsOn: "saveSuccess" },
+    ]);
+    const [waste, restrict] = created(target);
+    expect(waste.system.duration.unit).toBe("unlimited");
+    expect(waste.flags[MODULE]).toEqual({ agentSelfEffect: true, saveOutcome: { kind: "wasteActions", n: 2 } });
+    expect(restrict.flags[MODULE].saveOutcome).toEqual({ kind: "restrictActions", save: "fortitude", dc: 26, abilityName: "Drown", endsOn: "saveSuccess" });
+  });
+
+  it("memoryLoss creates a descriptive rule-less effect (not agent-tagged) and whispers the GM", async () => {
+    const target = makeTarget();
+    const c = ctx(target);
+    await applyOutcomeEffects(c, [{ kind: "memoryLoss", scope: "targetMemory" }]);
+    const [source] = created(target);
+    expect(source.system.rules).toEqual([]);
+    expect(source.flags[MODULE].agentSelfEffect).toBeUndefined();
+    expect(c.whisper).toHaveBeenCalledWith(expect.stringContaining("lost the target memory"));
+  });
+
+  it("breath: creates Effect: Remaining Air at 5 + Con rounds from the compendium, once", async () => {
+    const target = makeTarget({ con: 2 });
+    const doc = { toObject: () => ({ _id: "x", name: "Effect: Remaining Air", system: { badge: { type: "counter", value: 600, max: 600 } }, flags: {} }) };
+    globalThis.game.packs.set("pf2e.other-effects", { index: [{ _id: "x", name: "Effect: Remaining Air" }], getDocument: vi.fn(async () => doc) });
+    const lines = await applyOutcomeEffects(ctx(target), [{ kind: "breath", holdBreath: true, suffocating: false, escape: null }]);
+    expect(lines[0]).toMatch(/7 rounds/);
+    const [source] = created(target);
+    expect(source.system.badge).toEqual({ type: "counter", value: 7, max: 7 });
+    expect(source.flags[MODULE]).toEqual({ agentSelfEffect: true, saveOutcome: { kind: "remainingAir", whileGrabbed: false } });
+    // already tracking air: not created twice
+    target.actor.itemTypes.effect.push({ flags: { [MODULE]: { saveOutcome: { kind: "remainingAir" } } } });
+    expect(findSaveOutcomeEffects(target.actor, "remainingAir")).toHaveLength(1);
+    await applyOutcomeEffects(ctx(target), [{ kind: "breath", holdBreath: true, suffocating: false, escape: null }]);
+    expect(target.actor.createEmbeddedDocuments).toHaveBeenCalledTimes(1);
+  });
+
+  it("breath: a missing Remaining Air item is reported for the GM to apply by hand", async () => {
+    const target = makeTarget();
+    const lines = await applyOutcomeEffects(ctx(target), [{ kind: "breath", holdBreath: true, suffocating: false, escape: null }]);
+    expect(lines[0]).toMatch(/FAILED -- apply by hand/);
+  });
+
+  it("breath: suffocating applies Unconscious and a tracking marker with the escape save", async () => {
+    const target = makeTarget();
+    await applyOutcomeEffects(ctx(target), [{ kind: "breath", holdBreath: false, suffocating: true, escape: { save: "fortitude", dc: null } }]);
+    expect(target.actor.increaseCondition).toHaveBeenCalledWith("unconscious");
+    expect(created(target)[0].flags[MODULE].saveOutcome).toEqual({ kind: "suffocating", checks: 0, escape: { save: "fortitude", dc: 26 } });
+  });
+});
