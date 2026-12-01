@@ -78,6 +78,7 @@ import {
   applyAgentDecision,
   toggleAgentControlled,
   handleRangedAttackForReactiveStrike,
+  handleAttackRollForOtherReactions,
   handleManualStrikeDamage,
   handleAttackRollForReactions,
   handleAttackForRetaliation,
@@ -882,6 +883,10 @@ Hooks.on("createChatMessage", handleRangedAttackForReactiveStrike);
 /** #931: AC-bonus NPC reactions (Wing Deflection, Ghost Dodge, Swat
  * Projectile) against a human player's Strike -- after the roll resolves. */
 Hooks.on("createChatMessage", handleAttackRollForReactions);
+
+/** #961: attack-triggered counter-Strike NPC reactions (Tail Lash, Avenging
+ * Bite, ...) against a human player's Strike. */
+Hooks.on("createChatMessage", handleAttackRollForOtherReactions);
 
 /** #959: an adjacent creature's successful Disable a Device check cancels a
  * pending Self-Destruct. */

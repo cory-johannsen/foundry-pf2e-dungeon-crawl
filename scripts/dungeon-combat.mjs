@@ -2744,6 +2744,190 @@ async function applyTargetedByAttackReactions(combat, attacker, target, attackMe
   }
 }
 
+/**
+ * #961: the actor-derived counter-Strike reactions (`allyAttacked`,
+ * `attackedInReach`, `reactorHit`) that an attack by `attacker` on `target`
+ * triggers. Shared gates as #202/#931: an agent-controlled, not-defeated
+ * opponent of the attacker that OBSERVED it, reaction unused this round,
+ * line of sight, and a ready melee Strike (the def's limb) in reach of the
+ * attacker. `ctx` carries `{ item, actionSlug, attackTotal, dcValue,
+ * natural, outcome }`.
+ */
+function collectOtherTriggeredOptions(combat, attacker, target, attackMessage, outcome) {
+  const context = attackMessage?.flags?.pf2e?.context ?? {};
+  const isRanged = (context.options ?? []).includes("ranged");
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const matrix = combat.getFlag?.(MODULE_ID, "detection");
+  const roll = attackMessage?.rolls?.[0];
+  const options = [];
+  for (const reactor of combatantOpponents(combat, attacker)) {
+    if (reactor.id === attacker.id || reactor.isDefeated || !reactor.actor || !reactor.token) continue;
+    if (isDownedCharacter(reactor)) continue;
+    if (!reactor.getFlag?.(MODULE_ID, "agentControlled")) continue;
+    if (getReactionUsed(combat, reactor.id, combat.round)) continue;
+    if (!canTargetState(stateFor(matrix, attacker.id, reactor.id))) continue;
+    if (!hasLineOfSight(combat, reactor.token, attacker.token)) continue;
+    for (const { def, item } of reactionItemsFor(reactor.actor)) {
+      if (!def.derived || !OTHER_TRIGGERED_KINDS.includes(def.triggers[0])) continue;
+      const params = def.triggerParams ?? {};
+      const kind = def.triggers[0];
+      if (kind === "allyAttacked") {
+        if (!target || target.id === reactor.id) continue;
+        if (!combatantAllies(combat, reactor).some((c) => c.id === target.id)) continue;
+      } else if (kind === "attackedInReach") {
+        if (params.targetsReactor && target?.id !== reactor.id) continue;
+        if (params.melee && isRanged) continue;
+        if (params.rangeFeet != null) {
+          const feet = chebyshevSquares(reactor.token, attacker.token, gridSize) * gridDistanceFt;
+          if (feet > params.rangeFeet) continue;
+        }
+      } else if (kind === "reactorHit") {
+        if (target?.id !== reactor.id) continue;
+        if (params.crit ? outcome !== "criticalSuccess" : !isHitOutcome(outcome)) continue;
+        if (params.melee && isRanged) continue;
+      }
+      const matched = strikeReactionAt(reactor, def.limb, attacker.token, gridSize, gridDistanceFt);
+      if (!matched) continue;
+      options.push({
+        reactor,
+        def,
+        ctx: {
+          item,
+          actionSlug: matched.slug,
+          attackTotal: roll?.total ?? null,
+          dcValue: context.dc?.value ?? null,
+          natural: naturalD20(roll),
+          outcome,
+        },
+      });
+    }
+  }
+  return options;
+}
+
+/** #961: the trigger kinds this module emits attack-roll events for. */
+const OTHER_TRIGGERED_KINDS = ["allyAttacked", "attackedInReach", "reactorHit"];
+
+/**
+ * #961: executes an actor-derived counter-Strike -- records the reaction
+ * first, rolls the named-limb Strike at the triggering creature (with the
+ * reaction's own attack penalty, e.g. Tail Lash's -2), announces it, and when
+ * it hits applies the "-N penalty to the triggering roll" rider
+ * retroactively: if that penalty would have turned the triggering attack's
+ * hit into a miss, the result is `{ turnedToMiss, newOutcome }` (the caller
+ * drops the attack's damage, the same way an AC-bonus reaction does).
+ * Returns `{ outcome, turnedToMiss, newOutcome }`.
+ */
+async function executeCounterStrikeReaction(combat, chosen, attacker, decision) {
+  const { reactor, def, ctx } = chosen;
+  await markReactionUsed(combat, reactor.id, combat.round);
+  const extras = { report: {} };
+  if (def.penalty) {
+    const Modifier = game.pf2e?.Modifier;
+    if (typeof Modifier === "function") {
+      extras.modifiers = [new Modifier({ slug: def.id, label: def.label, modifier: def.penalty, type: "untyped" })];
+    }
+  }
+  const outcome = await rollAndApplyStrikeAtVariant(combat, reactor, attacker, ctx.actionSlug, 0, extras);
+  const notes = [];
+  let turnedToMiss = false;
+  let newOutcome = ctx.outcome;
+  const penalty = def.retroactivePenalty;
+  if (penalty && isHitOutcome(outcome) && isHitOutcome(ctx.outcome)) {
+    const total = Number(ctx.attackTotal);
+    const dc = Number(ctx.dcValue);
+    if (Number.isFinite(total) && Number.isFinite(dc)) {
+      const adjusted = degreeOfSuccess(total + penalty.value, dc, ctx.natural);
+      notes.push(`Triggering roll ${total} ${penalty.value} = ${total + penalty.value} vs ${dc}.`);
+      if (!isHitOutcome(adjusted)) {
+        turnedToMiss = true;
+        newOutcome = adjusted;
+      }
+    } else {
+      notes.push(`The triggering roll takes a ${penalty.value} ${penalty.type} penalty (roll total unavailable).`);
+    }
+  }
+  await postReactionChat(reactor, attacker, def, reactionDecisionNote(decision, notes.join(" ")));
+  return { outcome, turnedToMiss, newOutcome };
+}
+
+/**
+ * #961: attack-triggered counter-Strikes against an attack this module
+ * rolled itself (an AI attacker's Strike): run inline after the attack
+ * resolved. Returns the outcome the rest of the Strike resolves with (a
+ * retroactive penalty may turn the hit into a miss). Never throws.
+ */
+async function applyOtherTriggeredReactions(combat, attacker, target, attackMessage, outcome) {
+  try {
+    if (!attackMessage || attackMessage.flags?.pf2e?.context?.action !== "strike") return outcome;
+    const options = collectOtherTriggeredOptions(combat, attacker, target, attackMessage, outcome);
+    if (!options.length) return outcome;
+    const ran = await resolveReactions(
+      combat,
+      { trigger: "attackedInReach", mover: attacker, options },
+      (chosen, decision) => executeCounterStrikeReaction(combat, chosen, attacker, decision),
+    );
+    return ran.find((r) => r.result?.turnedToMiss)?.result.newOutcome ?? outcome;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #961: attack-triggered reaction check failed:`, err?.message ?? err);
+    return outcome;
+  }
+}
+
+/**
+ * #961: the same pass for a human player's Strike (the system rolled it, so
+ * this runs from its chat message). A retroactive penalty that turns the hit
+ * into a miss is recorded in `reactionAttackMisses` so the paired damage roll
+ * is skipped, exactly like #931's AC-bonus reactions. Active GM only;
+ * registered against `createChatMessage` in module.mjs.
+ */
+export async function handleAttackRollForOtherReactions(message) {
+  if (!(game.users?.activeGM?.isSelf ?? game.user?.isGM)) return;
+  const context = message.flags?.pf2e?.context;
+  if (context?.type !== "attack-roll" || context.action !== "strike") return;
+  const sceneId = message.speaker?.scene;
+  const attackerTokenId = message.speaker?.token;
+  if (!sceneId || !attackerTokenId) return;
+  const combat = game.combats.contents.find((c) => c.scene?.id === sceneId && isModuleCombat(c));
+  if (!combat) return;
+  const attacker = combat.combatants.find((c) => c.tokenId === attackerTokenId);
+  if (!attacker || attacker.isDefeated) return;
+  if (!isExcludedFromAutoPlay(attacker, partyActorIds())) return;
+  const targetTokenId = context.target?.token?.split(".").pop();
+  const target = targetTokenId ? combat.combatants.find((c) => c.tokenId === targetTokenId) : null;
+
+  const prior = message.id ? attackReactionsInFlight.get(message.id) : null;
+  const work = (async () => {
+    if (prior) await prior;
+    const options = collectOtherTriggeredOptions(combat, attacker, target, message, context.outcome);
+    if (!options.length) return;
+    await resolveReactions(
+      combat,
+      { trigger: "attackedInReach", mover: attacker, options },
+      async (chosen, decision) => {
+        const result = await executeCounterStrikeReaction(combat, chosen, attacker, decision);
+        if (result.turnedToMiss && message.id) {
+          const misses = combat.getFlag(MODULE_ID, "reactionAttackMisses") ?? {};
+          await combat.setFlag(MODULE_ID, "reactionAttackMisses", {
+            ...misses,
+            [message.id]: { reactorId: chosen.reactor.id, defId: chosen.def.id, round: combat.round },
+          });
+        }
+        return result;
+      },
+    );
+  })().catch((err) =>
+    console.error(`${MODULE_ID} | #961: attack-roll reaction check failed:`, err?.message ?? err),
+  );
+  if (message.id) attackReactionsInFlight.set(message.id, work);
+  try {
+    await work;
+  } finally {
+    if (message.id && attackReactionsInFlight.get(message.id) === work) attackReactionsInFlight.delete(message.id);
+  }
+}
+
 /** #931: executes Shield Block -- records the reaction and announces it;
  * the caller passes `shieldBlockRequest: true` to its single `applyDamage`
  * (never a second damage application), and the system applies Hardness and
@@ -5877,13 +6061,16 @@ export async function rollAndApplyStrike(combat, combatant, target) {
       const attackMessage = game.messages.contents.at(-1);
       // #931: an AC-bonus reaction (Wing Deflection, ...) may turn this hit
       // into a miss before any rider, card or damage resolves.
-      const outcome = await applyTargetedByAttackReactions(
+      const acOutcome = await applyTargetedByAttackReactions(
         combat,
         combatant,
         target,
         attackMessage,
         attackMessage?.flags?.pf2e?.context?.outcome ?? null,
       );
+      // #961: attack-triggered counter-Strikes (Tail Lash, Avenging Bite, ...)
+      // -- a retroactive penalty may likewise turn the hit into a miss.
+      const outcome = await applyOtherTriggeredReactions(combat, combatant, target, attackMessage, acOutcome);
       const natural = naturalD20(attackMessage?.rolls?.[0]);
       const soundContext = strikeSoundContext(strike, target);
       playStrikeSound(outcome, soundContext);
@@ -8260,13 +8447,16 @@ async function rollAndApplyStrikeAtVariant(
       if (extras?.report) extras.report.attackRoll = attackMessage?.rolls?.[0] ?? null;
       // #931: see rollAndApplyStrike -- an AC-bonus reaction may turn the hit
       // into a miss first.
-      const outcome = await applyTargetedByAttackReactions(
+      const acOutcome = await applyTargetedByAttackReactions(
         combat,
         combatant,
         target,
         attackMessage,
         attackMessage?.flags?.pf2e?.context?.outcome ?? null,
       );
+      // #961: attack-triggered counter-Strikes (Tail Lash, Avenging Bite, ...)
+      // -- a retroactive penalty may likewise turn the hit into a miss.
+      const outcome = await applyOtherTriggeredReactions(combat, combatant, target, attackMessage, acOutcome);
       const natural = naturalD20(attackMessage?.rolls?.[0]);
       const soundContext = strikeSoundContext(strike, target);
       playStrikeSound(outcome, soundContext);

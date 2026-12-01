@@ -1,6 +1,6 @@
 # Other-Triggered NPC Reactions Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** A data-driven trigger grammar plus reused effect shapes (counter-Strike, save effect, defensive, combined) covering attack-triggered counters, proximity triggers, grab/swallow reactions, and damage-taken/hit-reactive reactions — with a reviewed override table for the rest, derived into #931's registry at vocabulary-build time rather than hand-enumerated.
 
@@ -15,6 +15,10 @@
 - **#931 is still plan-only.** Task 1 patches it to merge actor-derived reaction definitions into its static array, a different (additive, per-actor) extension shape than #959/#960's hand-written rows.
 - All-or-nothing throughout: a trigger or effect with any unconsumed sentence is `null`; the override table is the only way a hand-written descriptor replaces the parser's own result (#935's precedent).
 - Every merge bumps `module.json`'s version (CLAUDE.md).
+
+## Implementation notes (reconciled against v0.102.0 / v0.103.x code)
+
+Implemented as an adapted slice, not line-for-line: real reaction text differs from the plan fixtures (Tail Lash is "takes an action to Strike ... Strikes with its tail at the triggering creature at a -2 penalty"; the Bestiary 1 Avenging Bite has no Trigger block and is served by an override). `reactionItemsFor` merges derived defs by `itemId`; `buildDerivedReactionDefs` reads `actor.items`; only `counterStrike` on the wired triggers (`allyAttacked`, `attackedInReach`, `reactorHit`) is executable. Proximity, grab, enemy-damages-ally and reactorDamaged triggers are parsed and audited but not offered (no emitters); Trip Up is an override recorded as non-executable. Added `npc-reaction-text.mjs` to break an import cycle.
 
 ## Investigation findings
 
@@ -41,7 +45,7 @@
 **Files:**
 - Modify: `scripts/npc-reactions.mjs`
 
-- [ ] **Step 1: Add the merge point in the real file**
+- [x] **Step 1: Add the merge point in the real file**
 
 ```js
 // scripts/npc-reactions.mjs -- reactionItemsFor, extended
@@ -69,7 +73,7 @@ export function reactionItemsFor(actor) {
 }
 ```
 
-- [ ] **Step 2: Fix `buildDerivedReactionDefs`'s own output shape (Task 2's own "Produces" line and the end of its implementation)**
+- [x] **Step 2: Fix `buildDerivedReactionDefs`'s own output shape (Task 2's own "Produces" line and the end of its implementation)**
 
 Change Task 2's own stated `ReactionDef` shape from `{id, match, trigger, kind, priority, eligible, policy, execute}` to the real shape: `{id, label, match: RegExp, triggers: [trigger.kind], kind, priority, policy}`. Wherever Task 2's own implementation currently assembles the final def object for an actor's item (after `parseReactionTrigger`/`parseReactionEffect` both succeed), build:
 
@@ -87,7 +91,7 @@ Change Task 2's own stated `ReactionDef` shape from `{id, match, trigger, kind, 
 
 Update Task 2's own test fixtures' expected `buildDerivedReactionDefs` output to this shape rather than the original.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add scripts/npc-reactions.mjs
@@ -106,7 +110,7 @@ git commit -m "docs(#961): fix the derived-reaction-defs merge point against the
 - Consumes: `KNOWN_CONDITION_SLUGS` (`scripts/npc-ability-parse.mjs`, real).
 - Produces: `parseReactionTrigger(item)` → `null | {kind, params}`; `parseReactionEffect(item, trigger)` → `null | {shape, params}`; `buildDerivedReactionDefs(actor)` → `Array<ReactionDef>` (the #931-shaped `{id, match, trigger, kind, priority, eligible, policy, execute}` objects, one per actor reaction item that parses on both halves).
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/npc-reaction-triggers.test.mjs
@@ -182,12 +186,12 @@ describe('buildDerivedReactionDefs (#961)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/npc-reaction-triggers.test.mjs`
 Expected: FAIL with "Cannot find module"
 
-- [ ] **Step 3: Implement the trigger grammar**
+- [x] **Step 3: Implement the trigger grammar**
 
 ```js
 // scripts/npc-reaction-triggers.mjs
@@ -321,12 +325,12 @@ export function buildDerivedReactionDefs(actor) {
 }
 ```
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-reaction-triggers.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/npc-reaction-triggers.mjs tests/npc-reaction-triggers.test.mjs
@@ -345,7 +349,7 @@ git commit -m "feat(#961): trigger grammar, counterStrike effect shape, and per-
 - Consumes: nothing.
 - Produces: `NPC_REACTION_OVERRIDES` (`Map`), `findReactionOverride(item)`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/npc-reaction-overrides.test.mjs
@@ -374,12 +378,12 @@ describe('NPC_REACTION_OVERRIDES (#961)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/npc-reaction-overrides.test.mjs`
 Expected: FAIL with "Cannot find module"
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```js
 // scripts/npc-reaction-overrides.mjs
@@ -418,12 +422,12 @@ export function findReactionOverride(item) {
 }
 ```
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-reaction-overrides.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/npc-reaction-overrides.mjs tests/npc-reaction-overrides.test.mjs
@@ -442,7 +446,7 @@ git commit -m "feat(#961): reaction override table, starting with Trip Up's dama
 - Consumes: `buildDerivedReactionDefs` (Task 2); `resolveReactions`, `recordGrab` (real, #933).
 - Produces: `attack-roll`/`damage-roll` chat handlers emitting `allyAttacked`/`attackedInReach`/`enemyDamagesAlly`; damage-seam emitters for `reactorHit`/`reactorDamaged`; turn hooks for `proximityStartTurn`/`proximityEndTurn`; `executeCounterStrike(combat, reactor, def, event)`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/npc-reaction-other-emitters.test.mjs
@@ -473,24 +477,24 @@ describe('per-cause emitters dedupe (#961)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/npc-reaction-other-emitters.test.mjs`
 Expected: FAIL (nothing wired yet)
 
-- [ ] **Step 3: Implement `executeCounterStrike` and the chat-message/damage-seam/turn-hook emitters**, following #931's own existing emitter registration conventions exactly (its `attack-roll` chat handler for the movement family, its damage-seam call sites for `damageIncoming`) — each new emitter here is additive to those same real hook registrations, not a new, separate hook family.
+- [x] **Step 3: Implement `executeCounterStrike` and the chat-message/damage-seam/turn-hook emitters**, following #931's own existing emitter registration conventions exactly (its `attack-roll` chat handler for the movement family, its damage-seam call sites for `damageIncoming`) — each new emitter here is additive to those same real hook registrations, not a new, separate hook family.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-reaction-other-emitters.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Run the full suite**
+- [x] **Step 5: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions)
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add scripts/dungeon-combat.mjs tests/npc-reaction-other-emitters.test.mjs
@@ -506,16 +510,16 @@ git commit -m "feat(#961): counterStrike executor and the new event emitters for
 - Create: `tests/npc-reaction-other-coverage.test.mjs`
 - Modify: `module.json`
 
-- [ ] **Step 1: Generate the real-population fixture** by running `parseReactionTrigger`/`parseReactionEffect`/`findReactionOverride` against every reaction item across the real compendium's bestiary packs, recording `{creature, reaction, trigger: kind|null, effect: shape|null, offered: boolean}` and a `counts` summary — the same "run it for real, commit the result" discipline #935/#947 already established (this plan does not pre-guess the real yield).
-- [ ] **Step 2: Write the ratchet test** (golden-row comparison + monotonic `offeredCount` check, #935's pattern).
-- [ ] **Step 3: Run the test suite**
+- [x] **Step 1: Generate the real-population fixture** by running `parseReactionTrigger`/`parseReactionEffect`/`findReactionOverride` against every reaction item across the real compendium's bestiary packs, recording `{creature, reaction, trigger: kind|null, effect: shape|null, offered: boolean}` and a `counts` summary — the same "run it for real, commit the result" discipline #935/#947 already established (this plan does not pre-guess the real yield).
+- [x] **Step 2: Write the ratchet test** (golden-row comparison + monotonic `offeredCount` check, #935's pattern).
+- [x] **Step 3: Run the test suite**
 
 Run: `npx vitest run tests/npc-reaction-other-coverage.test.mjs`
 Expected: PASS
 
-- [ ] **Step 4: Run the `update-architecture-docs` skill** (two new files, `npc-reaction-triggers.mjs` + `npc-reaction-overrides.mjs`)
-- [ ] **Step 5: Bump `module.json`'s version** (minor — check `main`'s current version first)
-- [ ] **Step 6: Commit**
+- [x] **Step 4: Run the `update-architecture-docs` skill** (two new files, `npc-reaction-triggers.mjs` + `npc-reaction-overrides.mjs`)
+- [x] **Step 5: Bump `module.json`'s version** (minor — check `main`'s current version first)
+- [x] **Step 6: Commit**
 
 ```bash
 git add tests/fixtures/npc-other-reaction-audit.json tests/npc-reaction-other-coverage.test.mjs module.json docs/architecture.md

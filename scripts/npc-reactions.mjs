@@ -31,6 +31,8 @@
  *     circumstance AC (the throw-back is out of scope).
  */
 
+import { buildDerivedReactionDefs } from "./npc-reaction-triggers.mjs";
+
 const MODULE_ID = "pf2e-dungeon-crawl";
 
 /** How long the hybrid decision waits for the agent service (spec). */
@@ -44,7 +46,10 @@ export const REACTION_DECISION_TIMEOUT_MS = 5000;
  *  - `manual`: the GM's "Reactive Strike Check" context-menu button.
  *  - `targetedByAttack`: an attack roll against the reactor resolved.
  *  - `damageIncoming`: a Strike's damage is about to be applied to it.
- *  - `reducedToZero`: the reactor itself was just reduced to 0 HP (#959). */
+ *  - `reducedToZero`: the reactor itself was just reduced to 0 HP (#959).
+ *  - `allyAttacked` / `attackedInReach` / `reactorHit`: an attack roll
+ *    resolved (#961) -- against one of the reactor's allies, by a creature
+ *    within the reactor's reach, or hitting the reactor. */
 export const REACTION_TRIGGERS = Object.freeze([
   "move",
   "strideEnd",
@@ -53,6 +58,9 @@ export const REACTION_TRIGGERS = Object.freeze([
   "targetedByAttack",
   "damageIncoming",
   "reducedToZero",
+  "allyAttacked",
+  "attackedInReach",
+  "reactorHit",
 ]);
 
 const always = () => true;
@@ -185,13 +193,25 @@ export function isReactionActionItem(item) {
 }
 
 /** Every registry reaction `actor` has, as `[{ def, item }]` (first
- * matching item per definition). Unknown reactions are never offered. */
+ * matching item per definition), plus #961's actor-derived defs. Unknown
+ * reactions are never offered. */
 export function reactionItemsFor(actor) {
   const items = Array.from(actor?.items ?? []).filter(isReactionActionItem);
   const found = [];
   for (const def of REACTION_DEFS) {
     const item = items.find((i) => def.match.test(i.name ?? ""));
     if (item) found.push({ def, item });
+  }
+  // #961: per-actor derived defs (attack-triggered counter-Strikes parsed from
+  // the item's own Trigger/Effect text) for reaction items no registry row
+  // claimed -- built fresh each call, never cached at module load.
+  const claimed = new Set(found.map((f) => f.item));
+  for (const def of buildDerivedReactionDefs(actor)) {
+    const item = items.find((i) => i.id === def.itemId && !claimed.has(i));
+    if (item) {
+      found.push({ def, item });
+      claimed.add(item);
+    }
   }
   return found;
 }
