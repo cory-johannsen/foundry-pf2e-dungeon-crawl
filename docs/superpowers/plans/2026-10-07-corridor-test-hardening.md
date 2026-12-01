@@ -33,13 +33,13 @@
 **Interfaces:**
 - Consumes: `PIECE_OPENINGS` (`scripts/corridor-pieces.mjs`, confirmed current, the table under test).
 
-- [ ] **Step 1: Add the devDependency**
+- [x] **Step 1: Add the devDependency**
 
 ```bash
 npm install --save-dev sharp
 ```
 
-- [ ] **Step 2: Write the test**
+- [x] **Step 2: Write the test**
 
 ```js
 import { describe, it, expect } from "vitest";
@@ -124,12 +124,12 @@ describe("#862 PIECE_OPENINGS matches the real art pixels, independent of the ta
 });
 ```
 
-- [ ] **Step 3: Run the test**
+- [x] **Step 3: Run the test**
 
 Run: `npx vitest run tests/corridor-piece-art-orientation.test.mjs`
 Expected: PASS — this session's own real measurement already confirmed PIECE_OPENINGS matches the art; this step confirms the test itself is correctly written, not fixing a real defect.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add package.json package-lock.json tests/corridor-piece-art-orientation.test.mjs
@@ -145,7 +145,7 @@ Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>"
 **Files:**
 - Modify: `tests/dungeon-corridor-joins-sweep.test.mjs`
 
-- [ ] **Step 1: Add the comment**
+- [x] **Step 1: Add the comment**
 
 Change (confirmed current, `tests/dungeon-corridor-joins-sweep.test.mjs:56-59`):
 
@@ -168,12 +168,12 @@ to:
       if (!excluded.has(k) && [...stack.at(-1)].some((s) => !nb.includes(s))) { r.crossEdgeCells += 1; continue; }
 ```
 
-- [ ] **Step 2: Run the test to confirm it's unaffected**
+- [x] **Step 2: Run the test to confirm it's unaffected**
 
 Run: `npx vitest run tests/dungeon-corridor-joins-sweep.test.mjs`
 Expected: PASS, unchanged — this is a comment-only change.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add tests/dungeon-corridor-joins-sweep.test.mjs
@@ -193,7 +193,7 @@ Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>"
 **Interfaces:**
 - Produces: `buildTransitCellIfNeeded(scene, cell, rawCorridorTiles, claimed, edgeId)` — signature change: the third parameter is now the **raw, unclaimed** tiles (`edgePlan.transit[ti]`, not the caller's own pre-claimed result), with a new fourth parameter `claimed` (the shared `claimedCorridorCells` Set) inserted before `edgeId`. `skipClaimedCorridorTiles` is now called **inside** this function, after the `alreadyBuilt` early return.
 
-- [ ] **Step 1: Check for existing test coverage**
+- [x] **Step 1: Check for existing test coverage**
 
 ```bash
 grep -rln "buildTransitCellIfNeeded\|skipClaimedCorridorTiles" tests/
@@ -201,7 +201,7 @@ grep -rln "buildTransitCellIfNeeded\|skipClaimedCorridorTiles" tests/
 
 Read whatever test file(s) already exercise this function's own call site through the real scene builder (likely one of the `tests/dungeon-corridor-*.test.mjs` files, since `buildTransitCellIfNeeded` itself is not exported — confirmed current, no `export` keyword on its declaration) before writing new assertions, to match this codebase's own existing convention for testing an unexported function indirectly through `buildPopulateAndUnlockGraphNode`'s real behavior.
 
-- [ ] **Step 2: Write the failing test**
+- [x] **Step 2: Write the failing test**
 
 ```js
 // #862: the claim-before-alreadyBuilt ordering fix. A second crossing of
@@ -225,12 +225,12 @@ it("#862: a transit cell already built by an earlier edge is not claimed again b
 
 (This scenario is inherently about an internal, unexported function's own call-graph invariant — write it at whichever level of the existing test suite already has the fixtures to construct two edges sharing one transit cell; if none exist, a direct unit test against `buildTransitCellIfNeeded` by temporarily exporting it for the test is acceptable, following this file's own precedent for other internal helpers it already exports solely for tests, e.g. `stubTilesFor`.)
 
-- [ ] **Step 3: Run the test to verify it passes or fails appropriately**
+- [x] **Step 3: Run the test to verify it passes or fails appropriately**
 
 Run: `npx vitest run <the test file from Step 1>`
 Expected: this specific scenario may already pass today (the issue's own "cannot happen" framing) — if so, this step confirms the test is a real regression guard, not a currently-failing repro; if it genuinely fails today, that's new information this plan's own investigation missed and should be noted before proceeding to Step 4.
 
-- [ ] **Step 4: Fix the ordering**
+- [x] **Step 4: Fix the ordering**
 
 Change `buildTransitCellIfNeeded`'s own signature and body (confirmed current, `scripts/dungeon-scene.mjs:419-424`):
 
@@ -288,17 +288,17 @@ to:
       }
 ```
 
-- [ ] **Step 5: Run the test to verify it passes**
+- [x] **Step 5: Run the test to verify it passes**
 
 Run: `npx vitest run <the test file from Step 1>`
 Expected: PASS.
 
-- [ ] **Step 6: Run the full test suite**
+- [x] **Step 6: Run the full test suite**
 
 Run: `npx vitest run`
 Expected: PASS — in particular every existing corridor sweep test (`tests/dungeon-corridor-joins-sweep.test.mjs`, `tests/dungeon-corridor-hidden-west-overlap-sweep.test.mjs`, `tests/dungeon-corridor-wall-crossing-sweep.test.mjs`) stays at its own exact pinned numbers, confirming this reordering changes nothing about the common, single-crossing case.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add scripts/dungeon-scene.mjs tests/
@@ -314,7 +314,7 @@ Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>"
 **Files:**
 - Modify: `scripts/dungeon-scene.mjs`
 
-- [ ] **Step 1: Remove the stale paragraph**
+- [x] **Step 1: Remove the stale paragraph**
 
 Change (confirmed current, `scripts/dungeon-scene.mjs:1962-1968`):
 
@@ -337,12 +337,12 @@ to:
 
 (The removed paragraph described the pre-#823 per-tile variant/rotation approach; the #823 comment immediately below it already accurately describes the current openings-based system.)
 
-- [ ] **Step 2: Run the full test suite to confirm nothing else changed**
+- [x] **Step 2: Run the full test suite to confirm nothing else changed**
 
 Run: `npx vitest run`
 Expected: PASS — this is a comment-only change.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add scripts/dungeon-scene.mjs
@@ -358,7 +358,7 @@ Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>"
 **Files:**
 - Modify: `module.json`
 
-- [ ] **Step 1: Re-check the current version and bump**
+- [x] **Step 1: Re-check the current version and bump**
 
 ```bash
 git fetch origin main -q && git log origin/main -1 --oneline && grep version module.json
@@ -366,7 +366,7 @@ git fetch origin main -q && git log origin/main -1 --oneline && grep version mod
 
 Apply a **patch** bump (four small, independent hardening fixes, no shipped behavior change), using whatever the fetch above shows as current.
 
-- [ ] **Step 2: Commit**
+- [x] **Step 2: Commit**
 
 ```bash
 git add module.json

@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { corridorEdgeTiles, corridorTileAt, corridorCellKeyOfTile, skipClaimedCorridorTiles } from '../scripts/dungeon-scene.mjs';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { corridorEdgeTiles, corridorTileAt, corridorCellKeyOfTile, skipClaimedCorridorTiles, buildTransitCellIfNeeded } from '../scripts/dungeon-scene.mjs';
 
 const piece = (tile) => `${tile.texture.src.split('/').pop().replace('.webp', '')}@${tile.rotation}`;
 const at = (tiles, gx, gy) =>
@@ -118,5 +118,59 @@ describe('skipClaimedCorridorTiles (#823 cross-edge guard)', () => {
 
   it('corridorCellKeyOfTile is null for non-corridor art', () => {
     expect(corridorCellKeyOfTile({ texture: { src: 'modules/x/assets/dungeon-rooms/beast-0.webp' }, x: 250, y: 250 })).toBeNull();
+  });
+});
+
+describe('buildTransitCellIfNeeded claim ordering (#862)', () => {
+  const cell = {
+    rank: 1, col: 0, entrySide: 'west', exitSide: 'east', edgeId: 'e1',
+    entryPoint: { x: 0, y: 0 }, exitPoint: { x: 0, y: 0 }, plainWalls: [],
+  };
+  const marker = `${cell.rank},${cell.col}:${cell.entrySide}-${cell.exitSide}:${cell.edgeId}`;
+  const fakeScene = (builtTiles = []) => {
+    const created = { Tile: [], Wall: [] };
+    return {
+      created,
+      tiles: builtTiles,
+      walls: [],
+      createEmbeddedDocuments: async (type, docs) => { created[type].push(...docs); return docs; },
+      deleteEmbeddedDocuments: async () => [],
+    };
+  };
+  beforeAll(() => {
+    globalThis.CONST = {
+      WALL_DOOR_TYPES: { NONE: 0, DOOR: 1 },
+      WALL_DOOR_STATES: { CLOSED: 0, OPEN: 1, LOCKED: 2 },
+      WALL_SENSE_TYPES: { NORMAL: 1 },
+      WALL_MOVEMENT_TYPES: { NORMAL: 1 },
+    };
+  });
+  afterAll(() => { delete globalThis.CONST; });
+  const tilesFor = () => [corridorTileAt(3, 3, 'mid', 0), corridorTileAt(4, 3, 'mid', 0)];
+
+  it('a first crossing builds every tile and claims its cells (common case unchanged)', async () => {
+    const scene = fakeScene();
+    const claimed = new Set();
+    await buildTransitCellIfNeeded(scene, cell, tilesFor(), claimed);
+    expect(scene.created.Tile).toHaveLength(2);
+    expect(Object.values(scene.created.Tile[0].flags)[0])
+      .toMatchObject({ dungeonTransitCellCrossing: marker, dungeonCorridorEdge: 'e1' });
+    expect(claimed).toEqual(new Set(['3,3', '4,3']));
+  });
+
+  it('an already-built crossing returns early WITHOUT claiming or building anything', async () => {
+    const scene = fakeScene([{ getFlag: () => marker }]);
+    const claimed = new Set();
+    await buildTransitCellIfNeeded(scene, cell, tilesFor(), claimed);
+    expect(claimed.size).toBe(0);
+    expect(scene.created.Tile).toHaveLength(0);
+    expect(scene.created.Wall).toHaveLength(0);
+  });
+
+  it('a redundant already-built call leaves its cells free for a different edge to claim afterwards', async () => {
+    const scene = fakeScene([{ getFlag: () => marker }]);
+    const claimed = new Set();
+    await buildTransitCellIfNeeded(scene, cell, tilesFor(), claimed);
+    expect(skipClaimedCorridorTiles(tilesFor(), claimed)).toHaveLength(2);
   });
 });

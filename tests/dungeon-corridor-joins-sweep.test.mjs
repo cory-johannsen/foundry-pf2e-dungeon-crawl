@@ -56,6 +56,10 @@ function judge(groups, { allTilesCount }) {
       // A cell that opens toward a cell its corridor LOST to an earlier corridor (the documented cross-edge
       // overlap: first wins, the later corridor's tile on that cell is dropped) has an opening with no
       // same-corridor neighbour behind it. Counted separately (and ratcheted), not judged as a door end.
+      // #862: skipping the I1/I2 pair check for this cell is only safe because `newCrossEdgeCells` is pinned
+      // to exactly 0 in the coverage assertion below (it was 2 until #906 removed the sweep-51 detour overlap)
+      // -- a bounded, known residual. If that number ever grows, re-examine whether this skip is silently
+      // hiding a real, growing I1/I2 violation instead of just the documented overlap.
       if (!excluded.has(k) && [...stack.at(-1)].some((s) => !nb.includes(s))) { r.crossEdgeCells += 1; continue; }
       if (!excluded.has(k) && nb.length === 1) {
         r.doorEnds += 1;
