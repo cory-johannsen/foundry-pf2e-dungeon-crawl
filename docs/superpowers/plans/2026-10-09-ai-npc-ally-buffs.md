@@ -37,7 +37,7 @@
 - Modify: `docs/superpowers/plans/2026-10-09-ai-npc-self-buff-heal-abilities.md`
 - Test: that plan's own `npc-self-parse.mjs` test file
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // append to the #934 plan's own parser test file
@@ -68,19 +68,19 @@ describe('allyEffectArea (#981)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/npc-self-parse.test.mjs -t "allyEffectArea"`
 Expected: FAIL (no such family recognized yet)
 
-- [ ] **Step 3: Implement** the `allyEffectArea` recognizer and the `filter` grammar (`ancestryOrTrait:<slug>`, `levelAtMost:self|<N>`, `includeSelf`/`excludeSelf`), per the spec's own Design §Recognition, reusing #934's existing normalization/linked-effect-counting helpers.
+- [x] **Step 3: Implement** the `allyEffectArea` recognizer and the `filter` grammar (`ancestryOrTrait:<slug>`, `levelAtMost:self|<N>`, `includeSelf`/`excludeSelf`), per the spec's own Design §Recognition, reusing #934's existing normalization/linked-effect-counting helpers.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-self-parse.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add docs/superpowers/plans/2026-10-09-ai-npc-self-buff-heal-abilities.md tests/npc-self-parse.test.mjs
@@ -95,7 +95,7 @@ git commit -m "docs(#981): amend #934's plan -- allyEffectArea shape and the fil
 - Modify: `docs/superpowers/plans/2026-10-09-ai-npc-self-buff-heal-abilities.md`
 - Test: that plan's own `npc-self-parse.mjs` test file
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe('allyEffectSingle (#981)', () => {
@@ -118,19 +118,19 @@ describe('allyEffectSingle (#981)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/npc-self-parse.test.mjs -t "allyEffectSingle"`
 Expected: FAIL (no such family recognized, and the two real-named-example tests pass trivially today only because EVERYTHING returns null before this task — confirm after Step 3 that they still return null for the RIGHT reason, not just "shape doesn't exist yet")
 
-- [ ] **Step 3: Implement** the `allyEffectSingle` recognizer per the spec's own Design §Recognition — "gives a willing `<noun>` within N feet `<effect>`" with exactly one linked effect and zero leftover sentences, which correctly nulls both Profane Gift (far too much leftover text) and Invigorating Passion (the deferred save-gated clause is unconsumed leftover).
+- [x] **Step 3: Implement** the `allyEffectSingle` recognizer per the spec's own Design §Recognition — "gives a willing `<noun>` within N feet `<effect>`" with exactly one linked effect and zero leftover sentences, which correctly nulls both Profane Gift (far too much leftover text) and Invigorating Passion (the deferred save-gated clause is unconsumed leftover).
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-self-parse.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add docs/superpowers/plans/2026-10-09-ai-npc-self-buff-heal-abilities.md tests/npc-self-parse.test.mjs
@@ -145,7 +145,7 @@ git commit -m "docs(#981): amend #934's plan -- allyEffectSingle shape, correctl
 - Modify: `docs/superpowers/plans/2026-10-09-ai-npc-self-buff-heal-abilities.md`
 - Test: that plan's own vocabulary-builder test file
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe('ally-buff vocabulary (#981)', () => {
@@ -173,19 +173,19 @@ describe('ally-buff vocabulary (#981)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run -t "ally-buff vocabulary"`
 Expected: FAIL (not implemented yet)
 
-- [ ] **Step 3: Implement**, reusing the same area-placement helper `readyAreaSpells`/`placements` already use (confirmed real, cited in the spec's own Investigation findings), filtered to allies only and never excluding a placement for also covering an opponent — a genuine, real behavioral difference from that helper's own damaging-area use that this task's own call site must apply explicitly (pass an "allies only, no enemy avoidance" mode rather than reusing the damaging-area call shape unmodified).
+- [x] **Step 3: Implement**, reusing the same area-placement helper `readyAreaSpells`/`placements` already use (confirmed real, cited in the spec's own Investigation findings), filtered to allies only and never excluding a placement for also covering an opponent — a genuine, real behavioral difference from that helper's own damaging-area use that this task's own call site must apply explicitly (pass an "allies only, no enemy avoidance" mode rather than reusing the damaging-area call shape unmodified).
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run -t "ally-buff vocabulary"`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add docs/superpowers/plans/2026-10-09-ai-npc-self-buff-heal-abilities.md
@@ -200,7 +200,7 @@ git commit -m "docs(#981): amend #934's plan -- ally-buff vocabulary (placement/
 - Modify: `docs/superpowers/plans/2026-10-09-ai-npc-self-buff-heal-abilities.md`
 - Test: that plan's own `applyAgentDecision` `npcSelf` execution test file
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe('ally-buff execution (#981)', () => {
@@ -223,24 +223,24 @@ describe('ally-buff execution (#981)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run -t "ally-buff execution"`
 Expected: FAIL (not implemented yet)
 
-- [ ] **Step 3: Implement**, reusing #934's own real `executeSelfOrLinkedEffect`-equivalent effect-creation shape (same origin-context merge, same `agentSelfEffect` tag) but targeting each ally in the recomputed affected set instead of the acting actor itself.
+- [x] **Step 3: Implement**, reusing #934's own real `executeSelfOrLinkedEffect`-equivalent effect-creation shape (same origin-context merge, same `agentSelfEffect` tag) but targeting each ally in the recomputed affected set instead of the acting actor itself.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run -t "ally-buff execution"`
 Expected: PASS
 
-- [ ] **Step 5: Run the full suite**
+- [x] **Step 5: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions in #934's own existing tests)
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add docs/superpowers/plans/2026-10-09-ai-npc-self-buff-heal-abilities.md
@@ -256,16 +256,16 @@ git commit -m "docs(#981): amend #934's plan -- ally-buff execution, reusing the
 - Create: `tests/npc-ally-buff-coverage.test.mjs`
 - Modify: `module.json`
 
-- [ ] **Step 1: Generate the real-population fixture**, scanning the real compendium for ally-naming, non-Strike/save/movement NPC actions, recording `{creature, ability, family | notOffered, reason}` — run for real, not pre-guessed. This is the one place `allyEffectSingle`'s own real positive yield (Investigation finding 2's own open question) gets an honest, measured answer instead of an assumption.
-- [ ] **Step 2: Write the ratchet test** (golden-row comparison + monotonic count, #935's pattern).
-- [ ] **Step 3: Run the test suite**
+- [x] **Step 1: Generate the real-population fixture**, scanning the real compendium for ally-naming, non-Strike/save/movement NPC actions, recording `{creature, ability, family | notOffered, reason}` — run for real, not pre-guessed. This is the one place `allyEffectSingle`'s own real positive yield (Investigation finding 2's own open question) gets an honest, measured answer instead of an assumption.
+- [x] **Step 2: Write the ratchet test** (golden-row comparison + monotonic count, #935's pattern).
+- [x] **Step 3: Run the test suite**
 
 Run: `npx vitest run tests/npc-ally-buff-coverage.test.mjs`
 Expected: PASS
 
-- [ ] **Step 4: Run the `update-architecture-docs` skill** (no new files — confirm no import-edge changes are missed)
-- [ ] **Step 5: Bump `module.json`'s version** (minor — check `main`'s current version first)
-- [ ] **Step 6: Commit**
+- [x] **Step 4: Run the `update-architecture-docs` skill** (no new files — confirm no import-edge changes are missed)
+- [x] **Step 5: Bump `module.json`'s version** (minor — check `main`'s current version first)
+- [x] **Step 6: Commit**
 
 ```bash
 git add tests/fixtures/npc-ally-buff-audit.json tests/npc-ally-buff-coverage.test.mjs module.json docs/architecture.md
