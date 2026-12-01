@@ -328,7 +328,7 @@ git commit -m "feat(#979): applyEquipmentDamage and the onDamage redirect hook i
 - Consumes: `applyEquipmentDamage` (Task 2).
 - Produces: `PASSIVE_EQUIPMENT_RIDERS` (table); `applyPassiveEquipmentRiders(combat, combatant, target, outcome, context)`, called from the SAME real seam the `onDamage` hook attaches to (Review Focus — one seam, every module Strike path).
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/strike-equipment-riders-passive.test.mjs
@@ -359,24 +359,24 @@ describe('applyPassiveEquipmentRiders (#979)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/strike-equipment-riders-passive.test.mjs`
 Expected: FAIL with "Cannot find module"
 
-- [ ] **Step 3: Implement**, per the spec's own Design §2 table, calling `applyEquipmentDamage` from the same real seam Task 2 Step 4 wired into `rollAndApplyStrikeAtVariant` — a passive rider call sits alongside (not instead of) the `onDamage` redirect check, since a passive rider never redirects the creature's own damage, it only adds a SEPARATE equipment effect.
+- [x] **Step 3: Implement**, per the spec's own Design §2 table, calling `applyEquipmentDamage` from the same real seam Task 2 Step 4 wired into `rollAndApplyStrikeAtVariant` — a passive rider call sits alongside (not instead of) the `onDamage` redirect check, since a passive rider never redirects the creature's own damage, it only adds a SEPARATE equipment effect.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/strike-equipment-riders-passive.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Run the full suite**
+- [x] **Step 5: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions)
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add scripts/strike-equipment-riders.mjs tests/strike-equipment-riders-passive.test.mjs
