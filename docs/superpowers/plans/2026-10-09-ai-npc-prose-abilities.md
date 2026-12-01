@@ -181,7 +181,7 @@ git commit -m "feat(#984): generic scheduled condition removal at a turn boundar
 **Interfaces:**
 - Produces: `toggleProseEntry(actor, item, entry, turnOn)` → routes to `actor.toggleRollOption(domain, option, item.id, turnOn)` when the entry's `toggleVia` is `{kind: "rollOption", domain, option}` (Investigation finding 1), or to the manual `applyCondition`/`removeCondition`/`createZone`/delete-zone steps otherwise.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("toggleProseEntry (#984, Investigation finding 1)", () => {
@@ -208,19 +208,19 @@ describe("toggleProseEntry (#984, Investigation finding 1)", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/npc-prose-toggle.test.mjs`
 Expected: FAIL (module does not exist)
 
-- [ ] **Step 3: Implement**, with the table's own `toggleVia` field (added to the schema in Task 5) selecting the mechanism per entry.
+- [x] **Step 3: Implement**, with the table's own `toggleVia` field (added to the schema in Task 5) selecting the mechanism per entry.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-prose-toggle.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/npc-prose-toggle.mjs tests/npc-prose-toggle.test.mjs
