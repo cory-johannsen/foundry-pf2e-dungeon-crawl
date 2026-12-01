@@ -253,24 +253,24 @@ git commit -m "feat(#1038): strikePerSquare rider for Skittering Assault"
 - Modify: `docs/architecture.md`
 - Modify: `module.json`
 
-- [ ] **Step 1: Add fixture-match tests**
+- [x] **Step 1: Add fixture-match tests**
 
 Confirm Impaling Charge/Predatory Grab/Skittering Assault's own real compendium text against the two new rider regexes (Global Constraints — not independently verified live this session); add one fixture test per real item name, following this file's own established convention.
 
-- [ ] **Step 2: Run the `update-architecture-docs` skill**
+- [x] **Step 2: Run the `update-architecture-docs` skill**
 
 New exports on `scripts/npc-move-parse.mjs`/`scripts/dungeon-combat.mjs`.
 
-- [ ] **Step 3: Bump `module.json`'s version**
+- [x] **Step 3: Bump `module.json`'s version**
 
 Check `main`'s current version at merge time and apply a minor bump — do not reuse a version number already used by another merged PR.
 
-- [ ] **Step 4: Run the full suite**
+- [x] **Step 4: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions)
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add tests/npc-move-parse.test.mjs docs/architecture.md module.json

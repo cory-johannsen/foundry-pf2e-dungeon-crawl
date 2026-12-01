@@ -211,6 +211,15 @@ describe('movement trailing effects (#1038)', () => {
     expect(parseMovementAbility(wrap('<p>The gogiteth Strides three times. If any of the Strikes result in a critical failure, Skittering Assault ends.</p>'))).toBeNull();
   });
 
+  it("Predatory Grab (Jungle Drake) is a Grab variant, not a movement ability: never offered by this parser", () => {
+    const predatory = {
+      type: 'action',
+      system: { actionType: { value: 'action' }, actions: { value: 1 }, description: { value:
+        "<p>As Grab, but the jungle drake's Grab doesn't end if they move away. Instead, they carry the @UUID[Compendium.pf2e.conditionitems.Item.Grabbed] creature with them. A jungle drake can't Fly while grabbing a creature unless that creature can also Fly.</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Grab]</p>" } },
+    };
+    expect(parseMovementAbility(predatory)).toBeNull();
+  });
+
   it('other real Impaling Charge texts stay unoffered (Requirements gate)', () => {
     for (const actor of ['Horned Dragon (Adult)', 'Horned Dragon (Young)']) expect(parse(actor, 'Impaling Charge')).toBeNull();
   });
