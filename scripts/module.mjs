@@ -21,6 +21,7 @@ import {
   shouldRefreshAiActionLog,
 } from "./ui/ai-action-log-app.mjs";
 import { retreatCardActionFor } from "./dungeon-retreat.mjs";
+import { registerPlayerInitiativeHooks } from "./player-initiative-hooks.mjs";
 import { reactionConfirmActionFor } from "./npc-reactions.mjs";
 import {
   abandonRun,
@@ -867,6 +868,9 @@ Hooks.on("updateCombat", async (combat, changes) => {
 
 /** #983: a summoner flagged defeated takes its summons with it, same turn. */
 Hooks.on("updateCombatant", (combatant, changes) => dismissSummonsOfDefeatedSummoner(combatant, changes ?? {}));
+
+/** #1327: auto-start / Start now / stale-flag cleanup for player-rolled initiative. */
+registerPlayerInitiativeHooks(Hooks);
 
 /** #984: prose-ability zones follow, expire with, and are cleaned up after
  * their source (prose-zones.mjs; active GM only, handled inside). */

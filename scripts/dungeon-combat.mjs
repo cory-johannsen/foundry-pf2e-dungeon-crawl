@@ -16,6 +16,12 @@
  */
 import { makeFoundryApi, SIZE_ORDER } from "./foundry-api.mjs";
 import { areHostile, forceIdOf, readForces, recordAttack } from "./force-hostility.mjs";
+import {
+  partitionInitiativeRollers,
+  pendingInitiativeIds,
+  defaultOwnerOnline,
+  postInitiativePrompt,
+} from "./player-initiative.mjs";
 import { getRunState, ensureAiHistoryId } from "./dungeon-runner.mjs";
 import { archiveAiLogToJournals } from "./ai-history-journals.mjs";
 import { encounterLabel, runDisplayName } from "./ai-history-pages.mjs";
@@ -304,14 +310,88 @@ async function createCombat(scene, flagKey, flagValue, { forces = null } = {}) {
   return { combat, combatants, partyIds };
 }
 
-async function startCombat(scene, flagKey, flagValue, { forces = null } = {}) {
+export async function startCombat(scene, flagKey, flagValue, { forces = null } = {}, deps = {}) {
   const created = await createCombat(scene, flagKey, flagValue, { forces });
   if (!created) return null;
   const { combat, combatants, partyIds } = created;
-  await rollStealthInitiativeAndDetect(combat, combatants, { partyIds });
-  await combat.startCombat();
-  unpauseIfGmLessRun(scene.id);
+  // #1327: party members with a connected owning player roll their own
+  // initiative; with none waiting this is exactly the original sequence.
+  const { waiting, autoroll } = partitionInitiativeRollers(combatants, {
+    partyIds,
+    isGmLess: isGmLessRunState(getRunState(scene.id)),
+    ownerOnline: deps.ownerOnline ?? defaultOwnerOnline,
+  });
+  if (!waiting.length) {
+    await rollStealthInitiativeAndDetect(combat, combatants, { partyIds });
+    await combat.startCombat();
+    unpauseIfGmLessRun(scene.id);
+    return combat;
+  }
+  if (autoroll.length) {
+    await rollStealthInitiativeAndDetect(combat, autoroll, { partyIds, deferDetection: true });
+  }
+  await combat.setFlag(MODULE_ID, "awaitingInitiative", waiting.map((c) => c.id));
+  await (deps.postPrompt ?? postInitiativePrompt)(
+    combat,
+    waiting,
+    new Set(findSneakers(waiting, partyIds).map((c) => c.id)),
+  );
   return combat;
+}
+
+/** #1327: combat ids whose pending-initiative finish is running (guards two
+ * players rolling at once / Start now racing the last roll). */
+const finishing = new Set();
+
+/** Starts a combat that was waiting on player initiative. Idempotent and
+ * safe to call concurrently: resolves true only for the call that started it. */
+export async function finishPendingInitiative(combat, deps = {}) {
+  const flag = combat.getFlag?.(MODULE_ID, "awaitingInitiative");
+  if (!flag) return false;
+  if (combat.started) {
+    await combat.unsetFlag(MODULE_ID, "awaitingInitiative");
+    return false;
+  }
+  if (finishing.has(combat.id)) return false;
+  finishing.add(combat.id);
+  try {
+    await combat.unsetFlag(MODULE_ID, "awaitingInitiative");
+    const partyIds = deps.partyIds ?? partyActorIds();
+    const all = Array.from(combat.combatants ?? []);
+    const rolled = findSneakers(all, partyIds).map((c) => ({
+      combatant: c,
+      result: Number(c.initiative ?? 0),
+    }));
+    if (rolled.length) await applyDetection(combat, all, rolled, deps, partyIds);
+    await combat.startCombat();
+    unpauseIfGmLessRun(combat.scene?.id);
+    return true;
+  } finally {
+    finishing.delete(combat.id);
+  }
+}
+
+/** GM "Start now": rolls every still-pending waiter (Stealth for Avoiding
+ * Notice members, a plain autoroll for the rest), then starts the combat. */
+export async function forceStartPendingInitiative(combat, deps = {}) {
+  const d = { ...stealthDefaults, ...deps };
+  const flag = combat.getFlag?.(MODULE_ID, "awaitingInitiative");
+  const partyIds = d.partyIds ?? partyActorIds();
+  const pendingIds = new Set(pendingInitiativeIds(flag, combat.combatants));
+  const pending = Array.from(combat.combatants ?? []).filter((c) => pendingIds.has(c.id));
+  const sneakers = findSneakers(pending, partyIds);
+  const sneakerIds = new Set(sneakers.map((c) => c.id));
+  const others = pending.filter((c) => !sneakerIds.has(c.id)).map((c) => c.id);
+  if (others.length) await combat.rollInitiative(others, { skipDialog: true });
+  if (sneakers.length) {
+    const updates = [];
+    for (const c of sneakers) {
+      const roll = await d.rollStealth(c.actor);
+      updates.push({ id: c.id, value: Number(roll?.total ?? 0), statistic: "stealth" });
+    }
+    await combat.setMultipleInitiatives(updates);
+  }
+  return finishPendingInitiative(combat, deps);
 }
 
 /** #616: display conditions this module applies to a sneaker. */
@@ -362,11 +442,7 @@ const stealthDefaults = {
  * `undetected` condition when uniform across hostiles (recorded in
  * `appliedConditions` so `clearDetection` removes only what we added).
  */
-export async function rollStealthInitiativeAndDetect(combat, combatants, deps = {}) {
-  const d = { ...stealthDefaults, ...deps };
-  const partyIds = d.partyIds ?? partyActorIds();
-  const allIds = combatants.map((c) => c.id);
-
+export function findSneakers(combatants, partyIds) {
   const partyCombatants = combatants.filter((c) => partyIds.has(c.actor?.id));
   const sneakingActorIds = new Set(
     avoidingNoticeActorIds(
@@ -377,9 +453,17 @@ export async function rollStealthInitiativeAndDetect(combat, combatants, deps = 
       })),
     ),
   );
-  const sneakers = partyCombatants.filter(
+  return partyCombatants.filter(
     (c) => sneakingActorIds.has(c.actor.id) && c.actor.skills?.stealth,
   );
+}
+
+export async function rollStealthInitiativeAndDetect(combat, combatants, deps = {}) {
+  const d = { ...stealthDefaults, ...deps };
+  const partyIds = d.partyIds ?? partyActorIds();
+  const allIds = combatants.map((c) => c.id);
+
+  const sneakers = findSneakers(combatants, partyIds);
   if (!sneakers.length) {
     await combat.rollInitiative(allIds, { skipDialog: true });
     return;
@@ -397,6 +481,20 @@ export async function rollStealthInitiativeAndDetect(combat, combatants, deps = 
   await combat.setMultipleInitiatives(
     rolled.map((r) => ({ id: r.combatant.id, value: r.result, statistic: "stealth" })),
   );
+  // #1327: a player-rolled start computes detection once, after every
+  // initiative exists (finishPendingInitiative).
+  if (d.deferDetection) return;
+  await applyDetection(combat, combatants, rolled, d, partyIds);
+}
+
+/** #616/#1327: the detection matrix, display conditions and chat for the
+ * sneakers in `rolled` (`{combatant, result}[]`), split out of the roll so a
+ * player-rolled start can run it after every initiative exists. */
+export async function applyDetection(combat, combatants, rolled, deps, partyIds) {
+  const d = { ...stealthDefaults, ...deps };
+  const sneakers = rolled.map((r) => r.combatant);
+  const sneakerIds = new Set(sneakers.map((c) => c.id));
+  const partyCombatants = combatants.filter((c) => partyIds.has(c.actor?.id));
 
   // Observers are the sneakers' opponents (the same rule `combatantOpponents`
   // uses: token disposition, or force hostility when the combat has a #1083
