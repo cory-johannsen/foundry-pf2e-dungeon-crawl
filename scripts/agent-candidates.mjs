@@ -1710,7 +1710,7 @@ export function applyCandidateToTurnState(turnState, candidate) {
     ...turnState,
     actionsRemaining: turnState.actionsRemaining - (spendAt >= 0 ? 0 : candidate.cost),
     mapIncrement,
-    extraActions,
+    ...(turnState.extraActions ? { extraActions } : {}),
   };
   if (candidate.type === 'feat' || candidate.type === 'npcMove' || candidate.type === 'npcStrike' || candidate.type === 'npcSelf') {
     // #932: a movement ability's Strike (Swoop, Rush, Eagle Dive) counts
