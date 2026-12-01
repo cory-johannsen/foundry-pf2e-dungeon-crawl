@@ -36,6 +36,7 @@
  */
 
 import { parseSaveAbility } from "./npc-ability-parse.mjs";
+import { parseTrample, describeTrample } from "./npc-trample.mjs";
 
 const PRON = "(?:its|their|his|her)";
 // The acting creature's name ("The giant short-faced bear", "Bun the
@@ -316,6 +317,9 @@ export function parseMovementAbility(item) {
 }
 
 function parseMovementAbilityUnsafe(item) {
+  // #986: Trample's text has no movement sentence; tried first.
+  const trample = parseTrample(item);
+  if (trample) return trample;
   if (item?.type !== undefined && item.type !== "action") return null;
   const actionType = item?.system?.actionType?.value;
   if (actionType !== undefined && actionType !== "action" && actionType !== "free") return null;
@@ -432,8 +436,9 @@ export function npcMoveBudget(plan, speeds, gridDistanceFt = 5) {
  * reasoning model and the GM card see ("Stride twice, +10 ft each, toward
  * Goblin; triggers reactions"). The model never reads the ability's prose.
  */
-export function describeNpcMove(plan, { mode = null, feet = null, posture = null, targetName = null } = {}) {
+export function describeNpcMove(plan, { mode = null, feet = null, posture = null, targetName = null, count = null } = {}) {
   if (!plan) return "";
+  if (plan.kind === "trample") return describeTrample(plan, { count, targetName });
   const who = targetName ?? "the target";
   if (plan.kind === "teleport") {
     const where = posture === "away-from" ? `away from ${who}` : `next to ${who}`;

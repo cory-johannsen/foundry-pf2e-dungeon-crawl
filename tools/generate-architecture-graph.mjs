@@ -95,6 +95,7 @@ const GROUPS = [
         "scripts/npc-ability-parse.mjs",
         "scripts/npc-ability-overrides.mjs",
         "scripts/npc-move-parse.mjs",
+        "scripts/npc-trample.mjs",
         "scripts/npc-strike-shapes.mjs",
         "scripts/npc-self-parse.mjs",
         "scripts/self-effect-denylist.mjs",

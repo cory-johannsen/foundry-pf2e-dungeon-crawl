@@ -1327,13 +1327,16 @@ export function buildNpcMoveVocabulary({ npcMoveEntries = [], opponents = [], ha
       options = entry.strikeOptions ?? [];
     } else if (entry.kind === 'teleport') {
       options = entry.teleportOptions ?? [];
+    } else if (entry.kind === 'trample') {
+      // #986: the (target, trample count) pairs dungeon-combat.mjs routed.
+      options = entry.trampleOptions ?? [];
     } else {
       continue;
     }
-    options.forEach(({ posture, targetId }, rank) => {
+    options.forEach(({ posture, targetId, trampleCount }, rank) => {
       const targetName = nameOf(targetId);
       if (!targetName) return;
-      const summary = describe ? describe(entry, { posture, targetName }) : `${entry.name} (${posture}) ${targetName}`;
+      const summary = describe ? describe(entry, { posture, targetName, count: trampleCount ?? null }) : `${entry.name} (${posture}) ${targetName}`;
       ranked.push({
         rank,
         entry: {

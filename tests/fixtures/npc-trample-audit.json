@@ -1,0 +1,2895 @@
+{
+ "source": "pf2e system packs (all bestiary packs): every NPC item whose description links the Trample glossary entry",
+ "entries": [
+  {
+   "actor": "Abysium Horror",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Large or smaller, claw, @Check[reflex|dc:27|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Aecora Silverfire",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium or smaller, hoof, @Check[reflex|dc:25|basic] save</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Afziaka Brute",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium or smaller, hoof, @Check[reflex|dc:23|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Anancus",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Large or smaller, foot, @Check[reflex|dc:25|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Animated Colossus",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Huge or smaller, foot, @Check[reflex|dc:36|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Animated Trebuchet",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Large or smaller, arm, @Check[reflex|dc:33|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Ankylosaurus",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium or smaller, foot, @Check[reflex|dc:24|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Aolaz",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Huge or smaller, foot, @Check[reflex|dc:40|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Aoyin",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium, Hoof, @Check[reflex|dc:29|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Aspect of Insects",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Huge or smaller, leg, @Check[reflex|dc:42|basic] save</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Aurocan",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Large or smaller, hoof, @Check[reflex|dc:26|basic]</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Aurochs",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium or smaller, hoof, @Check[reflex|dc:19|basic]</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Aurochs Herd",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Huge or smaller, hoof (@Damage[(3d6+6)[bludgeoning]] damage; @UUID[Compendium.pf2e.conditionitems.Item.Prone] creatures take @Damage[(4d6+6)[bludgeoning]] damage), @Check[reflex|dc:25|basic] save (any creature that fails its save is knocked prone).</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Barbed Stegosaurus",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Large or smaller, foot, @Check[reflex|dc:25|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Barking Stag",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium or smaller, hoof, @Check[reflex|dc:30|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Behemoth Hippopotamus",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Large or smaller, foot, @Check[reflex|dc:29|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Bone Ship",
+   "name": "Keelhaul",
+   "item": {
+    "type": "action",
+    "name": "Keelhaul",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>As Trample (Huge or smaller, hull, @Check[reflex|dc:43|basic]), but the bone ship Swims up to double its swim Speed instead of Striding, and each creature that fails its save is also dragged under the ship.</p>\n<p>The GM places each creature dragged along in an underwater space adjacent to the bone ship at the end of the ship's movement.</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Broken Centurion",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium or smaller, blade, @Check[reflex|dc:30|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Brontosaurus",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Huge or smaller, foot, @Check[reflex|dc:29|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Captain Salah",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium or smaller, hoof, @Check[reflex|dc:18|basic]</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Caterpillar Carriage",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Huge or Smaller, Wheel, @Check[reflex|dc:40|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Catoblepas",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium or smaller, hoof, @Check[reflex|dc:32|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Centaur",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium or smaller, hoof, @Check[reflex|dc:18|basic] save</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Centaur Herbalist",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium or smaller, hoof, @Check[reflex|dc:18|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Centaur Scout",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium or smaller, hoof, @Check[reflex|dc:22|basic] save</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Chaos Gulgamodh",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Huge or smaller, foot, @Check[reflex|dc:43|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Clockwork Clock Tower",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Huge or smaller, foot, @Check[reflex|dc:42|basic] save</p>\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Cloudsplitter",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium or smaller, phantom hoof, @Check[reflex|dc:40|basic] save</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Crystal Strider",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Large or smaller, leg, @Check[reflex|dc:29|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Cuetzmonquali",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Large or smaller, claw, @Check[reflex|dc:38|basic] save</p>\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Danava Titan",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Huge or smaller, foot, @Check[reflex|dc:46|basic]</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Death Coach",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Large or smaller, incorporeal wheel, @Check[reflex|dc:34|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Deep One Elder",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Huge or smaller, foot, @Check[reflex|dc:31|basic]</p>\n<p>The deep one can Swim up to double its swim Speed instead of Striding.</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Deimostride (9-10)",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Large or smaller, hoof, @Check[reflex|dc:28|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Demonic Muckrager",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium or smaller, hoof, @Check[reflex|dc:20|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Desecrated Guardian",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Huge or smaller, tail, @Check[reflex|dc:37|basic] save</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Dromornis",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium or smaller, talon, @Check[reflex|dc:26|basic] save</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Earthen Destrier",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium or smaller, hoof, @Check[reflex|dc:20|basic]</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Elemental Avalanche",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Large or smaller, fist, @Check[reflex|dc:30|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Elephant",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Large or smaller, foot, @Check[reflex|dc:24|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Elite Hadrosaurid (PFS 3-99)",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Large or smaller, foot, @Check[reflex|dc:23|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Elysian Sheep",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium or smaller, hoof, @Check[reflex|dc:24|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Emorga All-Seer",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Large or smaller, foot, @Check[reflex|dc:25|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Fleshforged Dreadnought",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Huge or smaller, battering ram, @Check[reflex|dc:44|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "attack"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "actor": "Giant Goliath Beetle",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium or smaller, foot, @Check[reflex|dc:19|basic|name:Avoid Trample]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Giant Slug",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Large or smaller, foot, @Check[reflex|dc:27|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Giant Stag Beetle",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium or smaller, foot, @Check[reflex|dc:21|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Glass Elephant",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Large or smaller, foot, @Check[reflex|dc:32|basic]</p>\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Gorgon",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium or smaller, hoof, @Check[reflex|dc:26|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Greater Nightmare",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Large or smaller, hoof, @Check[reflex|dc:30|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Gritblight",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium or smaller, claw, @Check[reflex|dc:33|basic]</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Guthallath",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Huge or smaller, foot, @Check[reflex|dc:45|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Hadrosaurid",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Large or smaller, foot, @Check[reflex|dc:21|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Heavy Cavalry",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium or smaller, @Damage[(2d8+7)[bludgeoning]], @Check[reflex|dc:22|basic]; creatures that fail the save are also knocked @UUID[Compendium.pf2e.conditionitems.Item.Prone]</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Hellknight Centaur",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium or smaller, hoof, @Check[reflex|dc:20|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Hillstomper",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Large or smaller, foot, @Check[reflex|dc:30|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Hippopotamus",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium or smaller, foot, @Check[reflex|dc:22|basic]</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Iblydan Hind",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium or smaller, hoof, @Check[reflex|dc:18|basic]</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Iridescent Elephant",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Large or smaller, foot, @Check[reflex|dc:22|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Ironclad Annihilator Beetle",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Huge or smaller, foot, @Check[reflex|dc:44|basic] save</p>\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Jaiban",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Huge or smaller, foot, @Check[reflex|dc:36|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Juggernaut",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium or smaller, plated fist, @Check[reflex|dc:33|basic]</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Karkadann",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium or smaller, hoof, @Check[reflex|dc:25|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Kugaptee's Centipede",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Huge or smaller, foot, @Check[reflex|dc:28|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Living Sun-Spire",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Large or smaller, arm, @Check[reflex|dc:33|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Maliadi",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Huge or smaller, foot, @Check[reflex|dc:38|traits:damaging-effect]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Mammoth",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Large or smaller, foot, @Check[reflex|dc:28|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Mastodon",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Large or smaller, foot, @Check[reflex|dc:27|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Mishka The Bear (5-6)",
+   "name": "Rolling Thunder Trample",
+   "item": {
+    "type": "action",
+    "name": "Rolling Thunder Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium or smaller, claw, @Check[reflex|dc:25|basic] save.</p>\n<hr />\n<p>When Mishka tramples an enemy, he simply rolls over them. Creatures that fail their save are knocked @UUID[Compendium.pf2e.conditionitems.Item.Prone], though if they succeed at an Athletics check to Grapple, as a reaction, at the same DC as Rolling Thunder Trample, they grab hold of Mishka's fur and end Mishka's turn on his back.</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Mishka The Bear (7-8)",
+   "name": "Rolling Thunder Trample",
+   "item": {
+    "type": "action",
+    "name": "Rolling Thunder Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium or smaller, claw, @Check[reflex|dc:28|basic] save.</p>\n<hr />\n<p>When Mishka tramples an enemy, he simply rolls over them. Creatures that fail their save are knocked @UUID[Compendium.pf2e.conditionitems.Item.Prone], though if they succeed at an Athletics check to Grapple, as a reaction, at the same DC as Rolling Thunder Trample, they grab hold of Mishka's fur and end Mishka's turn on his back.</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Mogaran",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Large or smaller, claw, @Check[reflex|dc:38|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Mokele-Mbembe",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Large or smaller, foot, @Check[reflex|dc:28|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Moose",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium or smaller, hoof, @Check[reflex|dc:20|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Mukradi",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Huge or smaller, leg, @Check[reflex|dc:36|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Mutated Centaur",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium or smaller, hoof, @Check[reflex|dc:24|basic]</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Nonsequitaur",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium or smaller, Hoof, @Check[reflex|dc:18|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Nuckelavee",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium or smaller, hoof, @Check[reflex|dc:28|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Numerian Guthallah",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Huge or smaller, foot, @Check[reflex|dc:45|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Oliphaunt of Jandelay",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Huge or smaller, foot, @Check[reflex|dc:46|basic]</p>\n<p>When the Oliphaunt of Jandelay Tramples, it can Stride up to triple its Speed, and any creature that fails or critically fails the Reflex save is knocked @UUID[Compendium.pf2e.conditionitems.Item.Prone].</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Ouroboros",
+   "name": "Flying Wheel",
+   "item": {
+    "type": "action",
+    "name": "Flying Wheel",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> The ouroboros is eating its own tail (see Devour Tail)</p>\n<hr />\n<p><strong>Effect</strong> As Trample, except the ouroboros can Fly up to double its Speed instead of Striding.</p>\n<p>Huge or smaller, body, @Check[reflex|dc:45|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Pinacosaurus",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Small or smaller, foot, @Check[reflex|dc:21|basic] save</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Pixiu",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium or smaller, claw, @Check[reflex|dc:26|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Princess Sunset",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Princess Sunset Strides up to double its Speed and can move through the spaces of creatures of size Small or smaller, Trampling each creature whose space it enters. Princess Sunset can attempt to Trample the same creature only once in a single use of Trample. The monster deals the damage of the headbutt Strike, but trampled creatures can attempt a basic Reflex save at @Check[reflex|dc:14|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Pyroclastic Mukradi",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Huge or smaller, leg, @Check[reflex|dc:36|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Rhinoceros",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium or smaller, foot, @Check[reflex|dc:18|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Rumindrol",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Huge or smaller, leg, @Check[reflex|dc:36|basic]</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Rust Scarab",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium or smaller, claw, @Check[reflex|dc:23|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Ruzadoya Swiftmane",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium or smaller, hoof, @Check[reflex|dc:31|basic]</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Sandpoint Devil",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium or smaller, hoof, @Check[reflex|dc:23|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Sard",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Huge or smaller, root, @Check[reflex|dc:39|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Shredder Tyrannosaurus",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Huge or smaller, foot, @Check[reflex|dc:29|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Skeletal Titan",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Huge or smaller, foot, @Check[reflex|dc:33|basic]</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Skeletal Woolly Rhinoceros",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium or smaller, foot, @Check[reflex|dc:19|basic]</p>\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Sliding Statue (1-2)",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium or smaller, crushing feet @Check[reflex|dc:17|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Sliding Statue (3-4)",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium or smaller, crushing feet @Check[reflex|dc:20|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Spectral Devil",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium or smaller, Ghostly Hoof, @Check[reflex|dc:26|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Spiral Centurion",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium or smaller, blade, @Check[reflex|dc:30|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Spore Tyrannosaurus",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Huge or smaller, foot, @Check[reflex|dc:30|basic]</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Stegosaurus",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Large or smaller, foot, @Check[reflex|dc:25|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Tarrasque, The Armageddon Engine",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Huge or smaller, claw, @Check[reflex|dc:49|basic] save. When Tarrasque Tramples, it can Stride up to triple its Speed.</p>\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Temperbrand",
+   "name": "Trample (Ooze Form Only)",
+   "item": {
+    "type": "action",
+    "name": "Trample (Ooze Form Only)",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Large or smaller, Foot, @Check[reflex|dc:40|basic]</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Teraphant",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Large or smaller, foot, @Check[reflex|dc:27|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Thanatotic Titan",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Huge or smaller, foot, @Check[reflex|dc:45|basic]</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "The Putrid",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Huge or smaller, hoof, @Check[reflex|dc:36|basic]</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Thruneosaurus Rex",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Huge or smaller, foot, @Check[reflex|dc:38|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Titan Centipede",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Huge or smaller, foot, @Check[reflex|dc:28|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Titanosaur",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Huge or smaller, foot, @Check[reflex|dc:38|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Tithekeeper",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium or smaller, body, @Check[reflex|dc:29|basic]</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Trained Triceratops",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Large or smaller, foot, @Check[reflex|dc:30|basic]</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Triceratops",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Large or smaller, foot, @Check[reflex|dc:26|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Tyrannosaurus",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Huge or smaller, foot, @Check[reflex|dc:29|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Tyrannosaurus Imperator",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Huge or smaller, foot, @Check[reflex|dc:34|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Tyrannosaurus Skeleton",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Huge or smaller, foot, @Check[reflex|dc:28|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Vavakia",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Large or smaller, claw, @Check[reflex|dc:40|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Vermlek Centaur (3-4)",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium or Smaller; Hoof; @Check[reflex|dc:21|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Vermlek Centaur (5-6)",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium or Smaller; Hoof; @Check[reflex|dc:23|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "War Auroch",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Large or smaller, hoof, @Check[reflex|dc:25|basic]</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "War Sauropelta",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium or smaller, foot, @Check[reflex|dc:32|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Warsworn",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Huge or smaller, corpse wave, @Check[reflex|dc:37|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Wild Hunt Horse",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium or smaller, Hoof, @Check[reflex|dc:36|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Wolliped",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium or smaller, hoof, @Check[reflex|dc:20|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Woodweave Caterpillar",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium or Smaller, foot, @Check[reflex|dc:32|basic]</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Woolly Rhinoceros",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Medium or smaller, foot, @Check[reflex|dc:21|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Xotani, The Firebleeder",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Huge or smaller, claw, @Check[reflex|dc:42|basic] save. When Xotani Tramples, it can Stride up to triple its Speed.</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Xulgath Dinosaur Cavalry",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Large or smaller, @Damage[(2d6+2)[bludgeoning]], @Check[reflex|dc:30|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Zombie Mammoth",
+   "name": "Shambling Trample",
+   "item": {
+    "type": "action",
+    "name": "Shambling Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "description": {
+      "value": "<p>Large or smaller, foot, @Check[reflex|dc:30|basic]</p>\n<p>The zombie mammoth Strides up to its Speed instead of double.</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "Zomok",
+   "name": "Trample",
+   "item": {
+    "type": "action",
+    "name": "Trample",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "description": {
+      "value": "<p>Huge or smaller, tail, @Check[reflex|dc:32|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    }
+   }
+  }
+ ]
+}
