@@ -30,14 +30,30 @@ export const OFF_GUARD_UUID = "Compendium.pf2e.conditionitems.Item.Off-Guard";
  *   "lasts until your next daily preparations"); #914 excludes day/hour
  *   durations otherwise.
  * - `requiresRaging`: a `rage`-trait action ("can be used only while raging").
+ * - `note`: appended to the vocabulary summary, naming the trade-off.
  * - `endsWithCombat`: the effect is removed by cleanupAgentSelfEffects at
  *   combat end whatever its duration (Come and Get Me: "until your rage
  *   ends"; the encounter ending ends the rage).
  */
 export const CHOICE_EFFECT_ALLOWLIST = Object.freeze({
-  "hunt-runelord": Object.freeze({ allowDays: true, requiresRaging: false, endsWithCombat: false }),
-  "come-and-get-me": Object.freeze({ allowDays: false, requiresRaging: true, endsWithCombat: true }),
-  "intensified-element-stance": Object.freeze({ allowDays: false, requiresRaging: false, endsWithCombat: false }),
+  "hunt-runelord": Object.freeze({
+    allowDays: true,
+    requiresRaging: false,
+    endsWithCombat: false,
+    note: "+2 Seek/Demoralize vs creatures serving the school, +1d4 precision Strike damage vs them while frightened",
+  }),
+  "come-and-get-me": Object.freeze({
+    allowDays: false,
+    requiresRaging: true,
+    endsWithCombat: true,
+    note: "downside: you are Off-Guard and damage rolls against you get +2; upside: temp HP when you hit a creature that hit you",
+  }),
+  "intensified-element-stance": Object.freeze({
+    allowDays: false,
+    requiresRaging: false,
+    endsWithCombat: false,
+    note: "extra elemental damage to Strikes and damaging spells vs creatures weak to that element",
+  }),
 });
 
 /** Most entries one feat contributes to the vocabulary. */

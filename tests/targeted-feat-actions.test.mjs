@@ -46,8 +46,8 @@ const DEVISE_EFFECT = {
 };
 
 describe("TARGETED_SELF_EFFECT_ALLOWLIST", () => {
-  it("lists exactly hunt-prey and devise-a-stratagem for this first slice", () => {
-    expect(Object.keys(TARGETED_SELF_EFFECT_ALLOWLIST).sort()).toEqual(["devise-a-stratagem", "hunt-prey"]);
+  it("lists exactly hunt-prey, devise-a-stratagem and (#991) unfazed-assessment", () => {
+    expect(Object.keys(TARGETED_SELF_EFFECT_ALLOWLIST).sort()).toEqual(["devise-a-stratagem", "hunt-prey", "unfazed-assessment"]);
   });
 
   it("maps each action slug to its effect's own TokenMark slug (Hunt Prey's is hunted-prey)", () => {

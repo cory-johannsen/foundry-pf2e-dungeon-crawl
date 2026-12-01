@@ -1192,6 +1192,8 @@ export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries =
       effectSummary: entry.effectSummary ?? null,
       durationLabel: entry.durationLabel ?? null,
       frequencyLabel: entry.frequencyLabel ?? null,
+      // #991: one entry per legal choice (Hunt Runelord's school, ...).
+      ...(entry.choice ? { baseSlug: entry.baseSlug, choice: entry.choice } : {}),
     });
   }
   for (const entry of compositeEntries) {
@@ -1258,6 +1260,8 @@ export function buildFeatCandidates({ featVocabulary = [], picks = null, opponen
     let id = match.targetId ? `feat:${match.itemId}:${match.targetId}` : `feat:${match.itemId}`;
     // #990: one candidate per (item, target, stratagem).
     if (match.stratagem) id = `${id}:${match.stratagem}`;
+    // #991: one candidate per (item, choice).
+    if (match.choice) id = `${id}:${match.choice.value}`;
     if (seen.has(id)) continue;
     let label = match.name;
     // #914: a self-effect entry's own effect summary/duration, when known.
@@ -1276,6 +1280,7 @@ export function buildFeatCandidates({ featVocabulary = [], picks = null, opponen
       targetId: match.targetId, cost: match.cost,
     };
     if (match.stratagem) candidate.stratagem = match.stratagem;
+    if (match.choice) candidate.choice = match.choice;
     if (match.kind === 'selfEffect') candidate.replacesStance = match.replacesStance ?? null;
     if (match.kind === 'targetedAction') candidate.attack = match.attack === true;
     candidate.traits = match.traits ?? [];

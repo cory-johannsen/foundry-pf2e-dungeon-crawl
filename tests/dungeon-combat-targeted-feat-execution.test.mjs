@@ -318,3 +318,60 @@ describe("applyAgentDecision targetedSelfEffect execution: derived marks (#946)"
     expect(turnState(combat).actionsRemaining).toBe(3);
   });
 });
+
+// #991: Unfazed Assessment -- the real feat text is a Perception check against
+// the target's Will DC; the effect's `bonus` ChoiceSet takes the degree.
+import { readFileSync } from "node:fs";
+const UNFAZED_EFFECT = "Compendium.pf2e.feat-effects.Item.Effect: Unfazed Assessment";
+const UNFAZED_RULES = JSON.parse(readFileSync(new URL("./fixtures/choice-granted-effects-real.json", import.meta.url), "utf8")).unfazedAssessment.system.rules;
+
+describe("applyAgentDecision targetedSelfEffect execution: Unfazed Assessment (#991)", () => {
+  function unfazedSetup({ degree = 2, willDc = 18 } = {}) {
+    const item = action({ id: "ua1", slug: "unfazed-assessment", name: "Unfazed Assessment", uuid: UNFAZED_EFFECT, traits: ["archetype"] });
+    const base = globalThis.fromUuid;
+    globalThis.fromUuid = vi.fn(async (uuid) => (uuid === UNFAZED_EFFECT ? effectDoc("effect-unfazed-assessment", structuredClone(UNFAZED_RULES)) : base(uuid)));
+    const s = setup({ item });
+    s.attacker.actor.perception = { roll: vi.fn(async () => ({ degreeOfSuccess: degree })) };
+    s.opponent.actor.saves = { will: { dc: { value: willDc } } };
+    return s;
+  }
+
+  it("rolls Perception against the target's CURRENT Will DC, then binds the mark and sets bonus 1 on a success", async () => {
+    const { attacker, opponent, combat } = unfazedSetup({ degree: 2 });
+    // The DC changes between the vocabulary build and execution.
+    afterCandidateRebuild(combat, () => {
+      opponent.actor.saves.will.dc.value = 23;
+    });
+    await applyAgentDecision(combat, "atk", "feat:ua1:opp", "r");
+    expect(attacker.actor.perception.roll).toHaveBeenCalledWith(expect.objectContaining({ dc: { value: 23 } }));
+    const [, [source]] = attacker.actor.createEmbeddedDocuments.mock.calls[0];
+    expect(source.system.rules[0]).toEqual({ key: "TokenMark", slug: "unfazed-assessment", uuid: "Scene.s.Token.opp" });
+    expect(source.system.rules[1].selection).toBe(1);
+    expect(source.flags.pf2e.rulesSelections.bonus).toBe(1);
+    expect(turnState(combat).actionsRemaining).toBe(2);
+  });
+
+  it("sets bonus 2 on a critical success", async () => {
+    const { attacker, combat } = unfazedSetup({ degree: 3 });
+    await applyAgentDecision(combat, "atk", "feat:ua1:opp", "r");
+    const [, [source]] = attacker.actor.createEmbeddedDocuments.mock.calls[0];
+    expect(source.system.rules[1].selection).toBe(2);
+  });
+
+  it.each([0, 1])("a degree-%i check spends the action but creates no effect", async (degree) => {
+    const { attacker, combat } = unfazedSetup({ degree });
+    await applyAgentDecision(combat, "atk", "feat:ua1:opp", "r");
+    expect(attacker.actor.perception.roll).toHaveBeenCalledTimes(1);
+    expect(attacker.actor.createEmbeddedDocuments).not.toHaveBeenCalled();
+    expect(turnState(combat).actionsRemaining).toBe(2);
+  });
+
+  it("spends nothing when the Perception roll throws", async () => {
+    const { attacker, combat } = unfazedSetup();
+    attacker.actor.perception.roll.mockRejectedValueOnce(new Error("boom"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await applyAgentDecision(combat, "atk", "feat:ua1:opp", "r");
+    expect(attacker.actor.createEmbeddedDocuments).not.toHaveBeenCalled();
+    expect(turnState(combat).actionsRemaining).toBe(3);
+  });
+});

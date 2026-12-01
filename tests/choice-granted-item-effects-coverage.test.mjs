@@ -1,0 +1,66 @@
+import { readFileSync } from "node:fs";
+import { describe, it, expect } from "vitest";
+import { CHOICE_EFFECT_ALLOWLIST, isUnsafeChoiceEffect, legalChoices, OFF_GUARD_UUID } from "../scripts/feat-effect-choices.mjs";
+import { TARGETED_SELF_EFFECT_ALLOWLIST } from "../scripts/targeted-feat-actions.mjs";
+
+// #991 coverage audit (#935's ratchet pattern): the population is every
+// pf2e 8.5.0 feat-effect carrying a ChoiceSet or GrantItem; exactly the five
+// reviewed feats are in scope, and nothing else is let through.
+
+const audit = JSON.parse(readFileSync(new URL("./fixtures/choice-granted-item-effects-audit.json", import.meta.url), "utf8"));
+const real = JSON.parse(readFileSync(new URL("./fixtures/choice-granted-effects-real.json", import.meta.url), "utf8"));
+
+// Action slug -> status. `supported`: reachable by the AI. `deferred`: in
+// scope but not offered, and why.
+const FIVE = {
+  "unfazed-assessment": { effect: "Effect: Unfazed Assessment", status: "supported" },
+  "hunt-runelord": { effect: "Effect: Hunt Runelord", status: "supported" },
+  "come-and-get-me": { effect: "Effect: Come and Get Me", status: "supported" },
+  "intensified-element-stance": { effect: "Stance: Intensified Element Stance", status: "supported" },
+  "divine-weapon": { effect: "Effect: Divine Weapon", status: "deferred", reason: "trigger (finish casting a divine spell slot spell) is not tracked" },
+};
+
+describe("choice/granted-item effects coverage (#991)", () => {
+  it("the audit population contains each of the five effects", () => {
+    const names = new Set(audit.rows.map((r) => r.name));
+    for (const { effect } of Object.values(FIVE)) expect(names.has(effect)).toBe(true);
+  });
+
+  it("the reachable set is exactly the supported feats (ratchet: it may only grow by an explicit edit here)", () => {
+    const reachable = [...Object.keys(CHOICE_EFFECT_ALLOWLIST), "unfazed-assessment"].sort();
+    const supported = Object.entries(FIVE).filter(([, v]) => v.status === "supported").map(([k]) => k).sort();
+    expect(reachable).toEqual(supported);
+    expect(reachable.length).toBeGreaterThanOrEqual(4);
+    expect(TARGETED_SELF_EFFECT_ALLOWLIST["unfazed-assessment"].perceptionCheck).toBe(true);
+    expect(CHOICE_EFFECT_ALLOWLIST["divine-weapon"]).toBeUndefined();
+  });
+
+  it("every supported effect's real rules pass the choice-effect safety check and resolve their choices", () => {
+    const rules = (k) => real[k].system.rules;
+    expect(isUnsafeChoiceEffect(rules("comeAndGetMe"), real.comeAndGetMe.system.duration, CHOICE_EFFECT_ALLOWLIST["come-and-get-me"])).toBe(false);
+    expect(isUnsafeChoiceEffect(rules("huntRunelord"), real.huntRunelord.system.duration, CHOICE_EFFECT_ALLOWLIST["hunt-runelord"])).toBe(false);
+    expect(isUnsafeChoiceEffect(rules("intensifiedElementStance"), real.intensifiedElementStance.system.duration, CHOICE_EFFECT_ALLOWLIST["intensified-element-stance"])).toBe(false);
+    for (const key of ["unfazedAssessment", "huntRunelord", "intensifiedElementStance", "divineWeapon", "comeAndGetMe"]) {
+      expect(legalChoices(real[key], { getRollOptions: () => [], items: [] })).not.toBeNull();
+    }
+  });
+
+  it("every other effect that grants an item other than Off-Guard stays unsafe", () => {
+    const others = audit.rows.filter((r) => r.grantItemUuids.length && !r.grantItemUuids.every((u) => u === OFF_GUARD_UUID));
+    expect(others.length).toBeGreaterThan(0);
+    for (const row of others) {
+      const rules = row.grantItemUuids.map((uuid) => ({ key: "GrantItem", uuid }));
+      expect(isUnsafeChoiceEffect(rules, { unit: "rounds" }), row.name).toBe(true);
+    }
+  });
+
+  it("an effect whose ChoiceSet isn't a static or ownedItems shape stays unsafe", () => {
+    for (const choices of ["flags.pf2e.x", { config: "damageTypes" }, { query: "x" }, []]) {
+      expect(isUnsafeChoiceEffect([{ key: "ChoiceSet", choices }], { unit: "rounds" })).toBe(true);
+    }
+  });
+
+  it("the reviewed list's population never shrinks below the five effects plus the rest (golden size)", () => {
+    expect(audit.rows.length).toBeGreaterThanOrEqual(195);
+  });
+});

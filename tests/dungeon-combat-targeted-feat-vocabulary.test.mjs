@@ -352,7 +352,7 @@ describe("computeTargetedSelfEffectVocabularyEntries: derived marked-target item
   });
 
   it("never offers the rest of the population: toggleable (Harsh Judgement, Nothing Personal), cursebound (Whispers of Weakness), untracked state (Enforce Oath, Hungry Blade, Harvest Blood, Hunt the Razer's Pawn), choices/granted items, target-conditional", async () => {
-    const offered = new Set(["smite", "duelists-challenge", "size-up", "hunt-prey"]);
+    const offered = new Set(["smite", "duelists-challenge", "size-up", "hunt-prey", "unfazed-assessment"]);
     const rest = POPULATION.filter((p) => !offered.has(p.slug) && p.slug !== "devise-a-stratagem").map((p) => realItem(p.slug));
     expect(await computeTargetedSelfEffectVocabularyEntries(featActor(rest), [seen], 3)).toEqual([]);
   });
@@ -398,5 +398,33 @@ describe("computeTargetedSelfEffectVocabularyEntries: derived marked-target item
     expect(await build("attack", ["athletic-strategist"])).toMatchObject({ trip: "d20 replaces Athletics" });
     expect(await build("attack", [])).toBeUndefined();
     expect(await build("defensive", ["athletic-strategist"])).toBeUndefined();
+  });
+});
+
+// #991: Unfazed Assessment (Perception vs Will DC, 30 feet, aware of).
+describe("computeTargetedSelfEffectVocabularyEntries: Unfazed Assessment (#991)", () => {
+  const UA_EFFECT = "Compendium.pf2e.feat-effects.Item.Effect: Unfazed Assessment";
+  const rules = JSON.parse(readFileSync(new URL("./fixtures/choice-granted-effects-real.json", import.meta.url), "utf8")).unfazedAssessment.system.rules;
+  const feat = () => ({
+    id: "ua1", uuid: "Actor.atk.Item.ua1", slug: "unfazed-assessment", name: "Unfazed Assessment", type: "feat",
+    system: { actionType: { value: "action" }, actions: { value: 1 }, frequency: null, selfEffect: { uuid: UA_EFFECT }, traits: { value: ["archetype"] }, rules: [] },
+    flags: { pf2e: { rulesSelections: {} } },
+  });
+  const near = { ...goblin, distanceFeet: 25, actor: { system: { traits: { value: [] } } } };
+  beforeEach(() => {
+    const base = globalThis.fromUuid;
+    globalThis.fromUuid = vi.fn(async (uuid) => (uuid === UA_EFFECT ? effectDoc("effect-unfazed-assessment", structuredClone(rules)) : base(uuid)));
+  });
+
+  it("is offered against a target within 30 feet, with no stored check-result precondition", async () => {
+    const entries = await computeTargetedSelfEffectVocabularyEntries(actor({ feats: [] , action: [feat()] }), [near, { ...orc, distanceFeet: 40, actor: near.actor }], 3);
+    expect(entries.map((e) => e.targetId)).toEqual(["opp1"]);
+    expect(entries[0].slug).toBe("unfazed-assessment");
+    expect(entries[0].effectSummary).toContain("Will DC");
+  });
+
+  it("is not offered when the effect's bonus ChoiceSet cannot take both +1 and +2", async () => {
+    globalThis.fromUuid = vi.fn(async () => effectDoc("effect-unfazed-assessment", rules.map((r) => (r.key === "ChoiceSet" ? { ...r, choices: [{ value: 1, label: "x" }] } : r))));
+    expect(await computeTargetedSelfEffectVocabularyEntries(actor({ action: [feat()] }), [near], 3)).toEqual([]);
   });
 });

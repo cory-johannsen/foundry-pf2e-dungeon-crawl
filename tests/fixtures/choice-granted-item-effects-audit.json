@@ -1,0 +1,1311 @@
+{
+ "source": "pf2e system 8.5.0 feat-effects pack: every effect carrying a ChoiceSet or GrantItem rule",
+ "rows": [
+  {
+   "name": "Effect: Acupuncturist",
+   "slug": "effect-acupuncturist",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Aldori Swordlord (Temporary Hit Points)",
+   "slug": "effect-aldori-swordlord-temporary-hit-points",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Amulet's Abeyance (Adept)",
+   "slug": "effect-amulets-abeyance-adept",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Animalistic Brutality",
+   "slug": "effect-animalistic-brutality",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Animate Net",
+   "slug": "effect-animate-net",
+   "choiceSets": 1,
+   "grantItemUuids": [
+    "Compendium.pf2e.conditionitems.Item.Immobilized"
+   ]
+  },
+  {
+   "name": "Effect: Apparition's Enhancement",
+   "slug": "effect-apparitions-enhancement",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Armor Tampered With (Critical Success)",
+   "slug": "effect-armor-tampered-with-critical-success",
+   "choiceSets": 0,
+   "grantItemUuids": [
+    "Compendium.pf2e.conditionitems.Item.Off-Guard"
+   ]
+  },
+  {
+   "name": "Effect: Armor Tampered With (Success)",
+   "slug": "effect-armor-tampered-with-success",
+   "choiceSets": 0,
+   "grantItemUuids": [
+    "Compendium.pf2e.conditionitems.Item.Off-Guard"
+   ]
+  },
+  {
+   "name": "Effect: Assisting Shot",
+   "slug": "effect-assisting-shot",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Bespell Strikes",
+   "slug": "effect-bespell-strikes",
+   "choiceSets": 2,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Blade of the Heart",
+   "slug": "effect-blade-of-the-heart",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Blessed Armament",
+   "slug": "effect-blessed-armament",
+   "choiceSets": 2,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Blood and Spirit",
+   "slug": "effect-blood-and-spirit",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Boaster's Challenge (Critical Success)",
+   "slug": "effect-boasters-challenge-critical-success",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Boaster's Challenge",
+   "slug": "effect-boasters-challenge",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Bolera's Interrogation",
+   "slug": "effect-boleras-interrogation",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Bon Mot",
+   "slug": "effect-bon-mot",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Brightness Seeker",
+   "slug": "effect-brightness-seeker",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Called Shot (Critical)",
+   "slug": "effect-called-shot-critical",
+   "choiceSets": 1,
+   "grantItemUuids": [
+    "Compendium.pf2e.conditionitems.Item.Enfeebled",
+    "Compendium.pf2e.conditionitems.Item.Stupefied"
+   ]
+  },
+  {
+   "name": "Effect: Called Shot",
+   "slug": "effect-called-shot",
+   "choiceSets": 2,
+   "grantItemUuids": [
+    "Compendium.pf2e.conditionitems.Item.Enfeebled",
+    "Compendium.pf2e.conditionitems.Item.Stupefied",
+    "Compendium.pf2e.feat-effects.Item.Effect: Called Shot (Critical)"
+   ]
+  },
+  {
+   "name": "Effect: Celestial Armaments (Allies)",
+   "slug": "effect-celestial-armaments-allies",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Celestial Armaments",
+   "slug": "effect-celestial-armaments",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Change Shape (Werecreature)",
+   "slug": "effect-change-shape-werecreature",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Channel Divine Spark",
+   "slug": "effect-channel-divine-spark",
+   "choiceSets": 0,
+   "grantItemUuids": [
+    "Compendium.pf2e.conditionitems.Item.Quickened"
+   ]
+  },
+  {
+   "name": "Effect: Channeled Protection",
+   "slug": "effect-channeled-protection",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Come and Get Me (Temporary Hit Points)",
+   "slug": "effect-come-and-get-me-temporary-hit-points",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Come and Get Me",
+   "slug": "effect-come-and-get-me",
+   "choiceSets": 0,
+   "grantItemUuids": [
+    "Compendium.pf2e.conditionitems.Item.Off-Guard"
+   ]
+  },
+  {
+   "name": "Effect: Connect the Dots",
+   "slug": "effect-connect-the-dots",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Consult the Spirits",
+   "slug": "effect-consult-the-spirits",
+   "choiceSets": 1,
+   "grantItemUuids": [
+    "Compendium.pf2e.feat-effects.Item.Effect: Emboldened with Glorious Purpose"
+   ]
+  },
+  {
+   "name": "Effect: Consume Energy (Augment Strike)",
+   "slug": "effect-consume-energy-augment-strike",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Core Cannon",
+   "slug": "effect-core-cannon",
+   "choiceSets": 1,
+   "grantItemUuids": [
+    "Compendium.pf2e.conditionitems.Item.Immobilized"
+   ]
+  },
+  {
+   "name": "Effect: Crash Against Me (Clang)",
+   "slug": "effect-crash-against-me-clang",
+   "choiceSets": 1,
+   "grantItemUuids": [
+    "Compendium.pf2e.conditionitems.Item.Off-Guard"
+   ]
+  },
+  {
+   "name": "Effect: Crash Against Me",
+   "slug": "effect-crash-against-me",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Creeping Ashes",
+   "slug": "effect-creeping-ashes",
+   "choiceSets": 0,
+   "grantItemUuids": [
+    "Compendium.pf2e.conditionitems.Item.Concealed"
+   ]
+  },
+  {
+   "name": "Effect: Crimson Shroud",
+   "slug": "effect-crimson-shroud",
+   "choiceSets": 0,
+   "grantItemUuids": [
+    "Compendium.pf2e.actionspf2e.Item.Swirl Crimson Shroud"
+   ]
+  },
+  {
+   "name": "Effect: Current Spell",
+   "slug": "effect-current-spell",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Curse Maelstrom State",
+   "slug": "effect-curse-maelstrom-state",
+   "choiceSets": 0,
+   "grantItemUuids": [
+    "Compendium.pf2e.actionspf2e.Item.Expel Maelstrom"
+   ]
+  },
+  {
+   "name": "Effect: Curse of Ancestral Meddling",
+   "slug": "effect-curse-of-ancestral-meddling",
+   "choiceSets": 0,
+   "grantItemUuids": [
+    "Compendium.pf2e.feat-effects.Item.Effect: Ancestral Influence"
+   ]
+  },
+  {
+   "name": "Effect: Curse of Creeping Ashes",
+   "slug": "effect-curse-of-creeping-ashes",
+   "choiceSets": 0,
+   "grantItemUuids": [
+    "Compendium.pf2e.conditionitems.Item.Dazzled"
+   ]
+  },
+  {
+   "name": "Effect: Curse of Engulfing Flames",
+   "slug": "effect-curse-of-engulfing-flames",
+   "choiceSets": 0,
+   "grantItemUuids": [
+    "Compendium.pf2e.conditionitems.Item.Concealed"
+   ]
+  },
+  {
+   "name": "Effect: Curse of Living Death",
+   "slug": "effect-curse-of-living-death",
+   "choiceSets": 0,
+   "grantItemUuids": [
+    "Compendium.pf2e.conditionitems.Item.Drained",
+    "Compendium.pf2e.conditionitems.Item.Wounded"
+   ]
+  },
+  {
+   "name": "Effect: Curse of the Hero's Burden",
+   "slug": "effect-curse-of-the-heros-burden",
+   "choiceSets": 0,
+   "grantItemUuids": [
+    "Compendium.pf2e.conditionitems.Item.Stupefied"
+   ]
+  },
+  {
+   "name": "Effect: Curse of the Sky's Call",
+   "slug": "effect-curse-of-the-skys-call",
+   "choiceSets": 0,
+   "grantItemUuids": [
+    "Compendium.pf2e.conditionitems.Item.Enfeebled"
+   ]
+  },
+  {
+   "name": "Effect: Curse of Torrential Knowledge",
+   "slug": "effect-curse-of-torrential-knowledge",
+   "choiceSets": 0,
+   "grantItemUuids": [
+    "Compendium.pf2e.conditionitems.Item.Off-Guard"
+   ]
+  },
+  {
+   "name": "Effect: Curse of Turbulent Moments",
+   "slug": "effect-curse-of-turbulent-moments",
+   "choiceSets": 0,
+   "grantItemUuids": [
+    "Compendium.pf2e.conditionitems.Item.Enfeebled",
+    "Compendium.pf2e.conditionitems.Item.Slowed"
+   ]
+  },
+  {
+   "name": "Effect: Deadly Poison Weapon",
+   "slug": "effect-deadly-poison-weapon",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Debilitating Bomb",
+   "slug": "effect-debilitating-bomb",
+   "choiceSets": 1,
+   "grantItemUuids": [
+    "Compendium.pf2e.conditionitems.Item.Off-Guard",
+    "Compendium.pf2e.conditionitems.Item.Deafened",
+    "Compendium.pf2e.conditionitems.Item.Dazzled",
+    "Compendium.pf2e.conditionitems.Item.Clumsy",
+    "Compendium.pf2e.conditionitems.Item.Enfeebled",
+    "Compendium.pf2e.conditionitems.Item.Enfeebled",
+    "Compendium.pf2e.conditionitems.Item.Stupefied",
+    "Compendium.pf2e.conditionitems.Item.Stupefied"
+   ]
+  },
+  {
+   "name": "Effect: Decry Thief",
+   "slug": "effect-decry-thief",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Deep Freeze",
+   "slug": "effect-deep-freeze",
+   "choiceSets": 1,
+   "grantItemUuids": [
+    "Compendium.pf2e.conditionitems.Item.Slowed"
+   ]
+  },
+  {
+   "name": "Effect: Demoralizing Charge",
+   "slug": "effect-demoralizing-charge",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Deteriorated",
+   "slug": "effect-deteriorated",
+   "choiceSets": 0,
+   "grantItemUuids": [
+    "Compendium.pf2e.conditionitems.Item.Slowed"
+   ]
+  },
+  {
+   "name": "Effect: Distant Wandering",
+   "slug": "effect-distant-wandering",
+   "choiceSets": 0,
+   "grantItemUuids": [
+    "Compendium.pf2e.conditionitems.Item.Invisible",
+    "Compendium.pf2e.conditionitems.Item.Quickened"
+   ]
+  },
+  {
+   "name": "Effect: Divine Rebuttal",
+   "slug": "effect-divine-rebuttal",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Divine Weapon",
+   "slug": "effect-divine-weapon",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Drink from the Chalice",
+   "slug": "effect-drink-from-the-chalice",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Elemental Assault",
+   "slug": "effect-elemental-assault",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Elemental Bulwark",
+   "slug": "effect-elemental-bulwark",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Elementalist Dedication",
+   "slug": "effect-elementalist-dedication",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Emblazon Antimagic",
+   "slug": "effect-emblazon-antimagic",
+   "choiceSets": 3,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Emblazon Armament",
+   "slug": "effect-emblazon-armament",
+   "choiceSets": 3,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Emblazon Energy",
+   "slug": "effect-emblazon-energy",
+   "choiceSets": 5,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Empowered Onslaught",
+   "slug": "effect-empowered-onslaught",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Endemic Herbs",
+   "slug": "effect-endemic-herbs",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Energy Ablation",
+   "slug": "effect-energy-ablation",
+   "choiceSets": 2,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Energy Ward",
+   "slug": "effect-energy-ward",
+   "choiceSets": 2,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Enjoy the Show",
+   "slug": "effect-enjoy-the-show",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Even the Odds",
+   "slug": "effect-even-the-odds",
+   "choiceSets": 0,
+   "grantItemUuids": [
+    "Compendium.pf2e.feat-effects.Item.Effect: Panache"
+   ]
+  },
+  {
+   "name": "Effect: Expel Maelstrom (Failure or Critical Failure)",
+   "slug": "effect-expel-maelstrom-failure-or-critical-failure",
+   "choiceSets": 1,
+   "grantItemUuids": [
+    "Compendium.pf2e.feat-effects.Item.Effect: Expel Maelstrom (Misfortune)"
+   ]
+  },
+  {
+   "name": "Effect: Extravagant Parry",
+   "slug": "effect-extravagant-parry",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Familiar of Balanced Luck",
+   "slug": "effect-familiar-of-balanced-luck",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Familiar of Keen Senses",
+   "slug": "effect-familiar-of-keen-senses",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Flensing Slice",
+   "slug": "effect-flensing-slice",
+   "choiceSets": 1,
+   "grantItemUuids": [
+    "Compendium.pf2e.conditionitems.Item.Off-Guard",
+    "Compendium.pf2e.conditionitems.Item.Persistent Damage",
+    "Compendium.pf2e.conditionitems.Item.Persistent Damage",
+    "Compendium.pf2e.conditionitems.Item.Persistent Damage",
+    "Compendium.pf2e.conditionitems.Item.Persistent Damage"
+   ]
+  },
+  {
+   "name": "Effect: Forcible Energy",
+   "slug": "effect-forcible-energy",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Form a Flock",
+   "slug": "effect-form-a-flock",
+   "choiceSets": 0,
+   "grantItemUuids": [
+    "Compendium.pf2e.conditionitems.Item.Dazzled"
+   ]
+  },
+  {
+   "name": "Effect: Fortify Shield",
+   "slug": "effect-fortify-shield",
+   "choiceSets": 0,
+   "grantItemUuids": [
+    "Compendium.pf2e.equipment-effects.Item.Effect: Raise a Shield"
+   ]
+  },
+  {
+   "name": "Effect: Fulminating Shot",
+   "slug": "effect-fulminating-shot",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Furious Finish",
+   "slug": "effect-furious-finish",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Ghost Strike",
+   "slug": "effect-ghost-strike",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Ghosts in the Storm (Move)",
+   "slug": "effect-ghosts-in-the-storm-move",
+   "choiceSets": 0,
+   "grantItemUuids": [
+    "Compendium.pf2e.conditionitems.Item.Concealed"
+   ]
+  },
+  {
+   "name": "Effect: Giant's Stature",
+   "slug": "effect-giants-stature",
+   "choiceSets": 1,
+   "grantItemUuids": [
+    "Compendium.pf2e.conditionitems.Item.Clumsy"
+   ]
+  },
+  {
+   "name": "Effect: Goading Feint",
+   "slug": "effect-goading-feint",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Godspeed",
+   "slug": "effect-godspeed",
+   "choiceSets": 0,
+   "grantItemUuids": [
+    "Compendium.pf2e.conditionitems.Item.Quickened"
+   ]
+  },
+  {
+   "name": "Effect: Great Bear",
+   "slug": "effect-great-bear",
+   "choiceSets": 1,
+   "grantItemUuids": [
+    "Compendium.pf2e.conditionitems.Item.Clumsy"
+   ]
+  },
+  {
+   "name": "Effect: Great Tengu Form",
+   "slug": "effect-great-tengu-form",
+   "choiceSets": 0,
+   "grantItemUuids": [
+    "Compendium.pf2e.conditionitems.Item.Clumsy"
+   ]
+  },
+  {
+   "name": "Effect: Guide the Timeline",
+   "slug": "effect-guide-the-timeline",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Guided by the Stars",
+   "slug": "effect-guided-by-the-stars",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Guiding Shot",
+   "slug": "effect-guiding-shot",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Gunpowder Gauntlet",
+   "slug": "effect-gunpowder-gauntlet",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Hamstringing Strike",
+   "slug": "effect-hamstringing-strike",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Harbinger's Armament",
+   "slug": "effect-harbingers-armament",
+   "choiceSets": 2,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Harrow-Chosen",
+   "slug": "effect-harrow-chosen",
+   "choiceSets": 3,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Harrow Omen",
+   "slug": "effect-harrow-omen",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Hasty Celebration",
+   "slug": "effect-hasty-celebration",
+   "choiceSets": 0,
+   "grantItemUuids": [
+    "Compendium.pf2e.conditionitems.Item.Off-Guard"
+   ]
+  },
+  {
+   "name": "Effect: Helpful Tinkering",
+   "slug": "effect-helpful-tinkering",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Herald's Weapon",
+   "slug": "effect-heralds-weapon",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Hot Foot (Critical Success)",
+   "slug": "effect-hot-foot-critical-success",
+   "choiceSets": 0,
+   "grantItemUuids": [
+    "Compendium.pf2e.conditionitems.Item.Off-Guard"
+   ]
+  },
+  {
+   "name": "Effect: Hunt Runelord",
+   "slug": "effect-hunt-runelord",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Imperial Blood Magic",
+   "slug": "effect-imperial-blood-magic",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Improved Poison Weapon",
+   "slug": "effect-improved-poison-weapon",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Indomitable Spirit",
+   "slug": "effect-indomitable-spirit",
+   "choiceSets": 0,
+   "grantItemUuids": [
+    "Compendium.pf2e.conditionitems.Item.Quickened"
+   ]
+  },
+  {
+   "name": "Effect: Inspiring Recitation",
+   "slug": "effect-inspiring-recitation",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Instrument of Death",
+   "slug": "effect-instrument-of-death",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Invented Vulnerability",
+   "slug": "effect-invented-vulnerability",
+   "choiceSets": 2,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Inventive Offensive",
+   "slug": "effect-inventive-offensive",
+   "choiceSets": 3,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Invincible Army",
+   "slug": "effect-invincible-army",
+   "choiceSets": 3,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Invoke Defense",
+   "slug": "effect-invoke-defense",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Invoke Movement",
+   "slug": "effect-invoke-movement",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Kindling",
+   "slug": "effect-kindling",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Kinetic Aura",
+   "slug": "effect-kinetic-aura",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Kneecap",
+   "slug": "effect-kneecap",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Leech-Clip",
+   "slug": "effect-leech-clip",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Left-Hand Blood",
+   "slug": "effect-left-hand-blood",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Legendary Monster",
+   "slug": "effect-legendary-monster",
+   "choiceSets": 1,
+   "grantItemUuids": [
+    "Compendium.pf2e.feat-effects.Item.Effect: Unleash Yaoguai Might"
+   ]
+  },
+  {
+   "name": "Effect: Lightning Armillary",
+   "slug": "effect-lightning-armillary",
+   "choiceSets": 2,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Living Fortification",
+   "slug": "effect-living-fortification",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Lock On",
+   "slug": "effect-lock-on",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Lost in the Crowd",
+   "slug": "effect-lost-in-the-crowd",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Memory of Skill",
+   "slug": "effect-memory-of-skill",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Mineral Deposits",
+   "slug": "effect-mineral-deposits",
+   "choiceSets": 2,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Mirrored Wall",
+   "slug": "effect-mirrored-wall",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Mutate Weapon",
+   "slug": "effect-mutate-weapon",
+   "choiceSets": 2,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Mythic Allies",
+   "slug": "effect-mythic-allies",
+   "choiceSets": 0,
+   "grantItemUuids": [
+    "Compendium.pf2e.feat-effects.Item.Effect: Mythic Allies (Circumstance Bonus)"
+   ]
+  },
+  {
+   "name": "Effect: Nanite Surge",
+   "slug": "effect-nanite-surge",
+   "choiceSets": 0,
+   "grantItemUuids": [
+    "Compendium.pf2e.feat-effects.Item.Effect: Nanite Surge (Bonus)"
+   ]
+  },
+  {
+   "name": "Effect: Offensive Boost",
+   "slug": "effect-offensive-boost",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Offer Story",
+   "slug": "effect-offer-story",
+   "choiceSets": 1,
+   "grantItemUuids": [
+    "Compendium.pf2e.conditionitems.Item.Concealed"
+   ]
+  },
+  {
+   "name": "Effect: One with the Spirits",
+   "slug": "effect-one-with-the-spirits",
+   "choiceSets": 0,
+   "grantItemUuids": [
+    "Compendium.pf2e.conditionitems.Item.Concealed"
+   ]
+  },
+  {
+   "name": "Effect: Oni Form",
+   "slug": "effect-oni-form",
+   "choiceSets": 0,
+   "grantItemUuids": [
+    "Compendium.pf2e.conditionitems.Item.Clumsy"
+   ]
+  },
+  {
+   "name": "Effect: Oracular Warning",
+   "slug": "effect-oracular-warning",
+   "choiceSets": 0,
+   "grantItemUuids": [
+    "Compendium.pf2e.feat-effects.Item.Effect: Oracular Warning (Initiative)"
+   ]
+  },
+  {
+   "name": "Effect: Overdrive",
+   "slug": "effect-overdrive",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Overextending Feint",
+   "slug": "effect-overextending-feint",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Pale Horse",
+   "slug": "effect-pale-horse",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Panache (Temporary)",
+   "slug": "effect-panache-temporary",
+   "choiceSets": 0,
+   "grantItemUuids": [
+    "Compendium.pf2e.feat-effects.Item.Effect: Panache"
+   ]
+  },
+  {
+   "name": "Effect: Pearl Dragonet Breath",
+   "slug": "effect-pearl-dragonet-breath",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Pistolero's Challenge",
+   "slug": "effect-pistoleros-challenge",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Pointed Question",
+   "slug": "effect-pointed-question",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Poison Weapon",
+   "slug": "effect-poison-weapon",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Prayer-Touched Weapon",
+   "slug": "effect-prayer-touched-weapon",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Precious Ammunition",
+   "slug": "effect-precious-ammunition",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Predictable!",
+   "slug": "effect-predictable",
+   "choiceSets": 1,
+   "grantItemUuids": [
+    "Compendium.pf2e.feat-effects.Item.Effect: Predictable! (Saving Throw)"
+   ]
+  },
+  {
+   "name": "Effect: Prepare Elemental Medicine",
+   "slug": "effect-prepare-elemental-medicine",
+   "choiceSets": 3,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Protective Pose",
+   "slug": "effect-protective-pose",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Psi Strikes",
+   "slug": "effect-psi-strikes",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Raise Menhir",
+   "slug": "effect-raise-menhir",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Raise Symbol",
+   "slug": "effect-raise-symbol",
+   "choiceSets": 0,
+   "grantItemUuids": [
+    "Compendium.pf2e.equipment-effects.Item.Effect: Raise a Shield"
+   ]
+  },
+  {
+   "name": "Effect: Recall Under Pressure",
+   "slug": "effect-recall-under-pressure",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Regional Specialty",
+   "slug": "effect-regional-specialty",
+   "choiceSets": 2,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Renewed Vigor",
+   "slug": "effect-renewed-vigor",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Replenishment of War",
+   "slug": "effect-replenishment-of-war",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Resounding Bravery",
+   "slug": "effect-resounding-bravery",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Roaring Heart",
+   "slug": "effect-roaring-heart",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Runelord Researcher",
+   "slug": "effect-runelord-researcher",
+   "choiceSets": 2,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Sanctify Armament",
+   "slug": "effect-sanctify-armament",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Sanguine Revitalization",
+   "slug": "effect-sanguine-revitalization",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Shadow Blood Magic",
+   "slug": "effect-shadow-blood-magic",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Shadow Sheath Weapon",
+   "slug": "effect-shadow-sheath-weapon",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Shielding Wave",
+   "slug": "effect-shielding-wave",
+   "choiceSets": 2,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Shining Arms",
+   "slug": "effect-shining-arms",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Show Off",
+   "slug": "effect-show-off",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Signature Weapon",
+   "slug": "effect-signature-weapon",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Spirit Guide Form",
+   "slug": "effect-spirit-guide-form",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Spirit's Mercy",
+   "slug": "effect-spirits-mercy",
+   "choiceSets": 2,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Staggering Fire",
+   "slug": "effect-staggering-fire",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Starlit Transformation",
+   "slug": "effect-starlit-transformation",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Stymie the Gods",
+   "slug": "effect-stymie-the-gods",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Sword Practice",
+   "slug": "effect-sword-practice",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Sympathetic Strike",
+   "slug": "effect-sympathetic-strike",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Tail Toxin",
+   "slug": "effect-tail-toxin",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Targeting Finisher (Critical)",
+   "slug": "effect-targeting-finisher-critical",
+   "choiceSets": 1,
+   "grantItemUuids": [
+    "Compendium.pf2e.conditionitems.Item.Enfeebled",
+    "Compendium.pf2e.conditionitems.Item.Stupefied"
+   ]
+  },
+  {
+   "name": "Effect: Targeting Finisher",
+   "slug": "effect-targeting-finisher",
+   "choiceSets": 2,
+   "grantItemUuids": [
+    "Compendium.pf2e.conditionitems.Item.Enfeebled",
+    "Compendium.pf2e.conditionitems.Item.Stupefied",
+    "Compendium.pf2e.feat-effects.Item.Effect: Targeting Finisher (Critical)"
+   ]
+  },
+  {
+   "name": "Effect: Terrain Attunement (Arctic)",
+   "slug": "effect-terrain-attunement-arctic",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: The Bigger They Are (Commander)",
+   "slug": "effect-the-bigger-they-are-commander",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Towering Presence",
+   "slug": "effect-towering-presence",
+   "choiceSets": 0,
+   "grantItemUuids": [
+    "Compendium.pf2e.conditionitems.Item.Clumsy"
+   ]
+  },
+  {
+   "name": "Effect: Turn Aside Ambient Magic",
+   "slug": "effect-turn-aside-ambient-magic",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Unbreaking Castle",
+   "slug": "effect-unbreaking-castle",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Unfazed Assessment",
+   "slug": "effect-unfazed-assessment",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Unleash Yaoguai Might",
+   "slug": "effect-unleash-yaoguai-might",
+   "choiceSets": 1,
+   "grantItemUuids": [
+    "Compendium.pf2e.conditionitems.Item.Concealed",
+    "Compendium.pf2e.conditionitems.Item.Clumsy"
+   ]
+  },
+  {
+   "name": "Effect: Vicious Debilitations",
+   "slug": "effect-vicious-debilitations",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Walking the Cardinal Paths",
+   "slug": "effect-walking-the-cardinal-paths",
+   "choiceSets": 2,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Weapon Tampered With (Critical Success)",
+   "slug": "effect-weapon-tampered-with-critical-success",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Weapon Tampered With (Success)",
+   "slug": "effect-weapon-tampered-with-success",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Effect: Wither Away",
+   "slug": "effect-wither-away",
+   "choiceSets": 3,
+   "grantItemUuids": [
+    "Compendium.pf2e.conditionitems.Item.Enfeebled",
+    "Compendium.pf2e.conditionitems.Item.Stupefied"
+   ]
+  },
+  {
+   "name": "Effect: Worm Form",
+   "slug": "effect-worm-form",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Stance: Arcane Cascade",
+   "slug": "stance-arcane-cascade",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Stance: Assume Earth's Mantle",
+   "slug": "stance-assume-earths-mantle",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Stance: Bullet Dancer Stance",
+   "slug": "stance-bullet-dancer-stance",
+   "choiceSets": 0,
+   "grantItemUuids": [
+    "Compendium.pf2e.actionspf2e.Item.Flurry of Blows"
+   ]
+  },
+  {
+   "name": "Stance: Defy Hell",
+   "slug": "stance-defy-hell",
+   "choiceSets": 0,
+   "grantItemUuids": [
+    "Compendium.pf2e.actionspf2e.Item.Hellbreaker Strike"
+   ]
+  },
+  {
+   "name": "Stance: Devrin's Cunning Stance",
+   "slug": "stance-devrins-cunning-stance",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Stance: Duelist's Form",
+   "slug": "stance-duelists-form",
+   "choiceSets": 0,
+   "grantItemUuids": [
+    "Compendium.pf2e.conditionitems.Item.Quickened"
+   ]
+  },
+  {
+   "name": "Stance: Fane's Fourberie",
+   "slug": "stance-fanes-fourberie",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Stance: Intensified Element Stance",
+   "slug": "stance-intensified-element-stance",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Stance: Kaiju Stance",
+   "slug": "stance-kaiju-stance",
+   "choiceSets": 0,
+   "grantItemUuids": [
+    "Compendium.pf2e.conditionitems.Item.Clumsy"
+   ]
+  },
+  {
+   "name": "Stance: Masquerade of Seasons Stance",
+   "slug": "stance-masquerade-of-seasons-stance",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Stance: Strategist Stance",
+   "slug": "stance-strategist-stance",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Stance: Thermal Nimbus",
+   "slug": "stance-thermal-nimbus",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  },
+  {
+   "name": "Stance: Twinned Defense",
+   "slug": "stance-twinned-defense",
+   "choiceSets": 1,
+   "grantItemUuids": []
+  }
+ ]
+}
