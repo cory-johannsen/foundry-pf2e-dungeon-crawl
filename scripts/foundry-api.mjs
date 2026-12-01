@@ -46,6 +46,7 @@ import { creatureMatchesFilters } from "./encounter-roster.mjs";
 import { splitmix32, seedFromString } from "./prng.mjs";
 import { buildCoverItemActorData, MODULE_ID } from "./cover-items.mjs";
 import { classifyTrap } from "./trap-combat.mjs";
+import { ambushTagFor, ambushRoomContext, AMBUSH_FLAG } from "./npc-ambush.mjs";
 import { isTreasureEligible, rollNpcTreasure } from "./treasure.mjs";
 import { resolveChoiceSetsOnActorData, resolveChoiceSetsOnItemData } from "./choice-set.mjs";
 
@@ -1009,6 +1010,16 @@ export function makeFoundryApi(sceneRef = null) {
         obj.hidden = hidden;
         if (extraFlags)
           obj.flags = foundry.utils.mergeObject(obj.flags ?? {}, extraFlags);
+        // #1026: ambush tag for initiative-timing reactions (Spring upon
+        // Prey / Rise Up / Warning Howl), set once here; never inferred later.
+        if (disposition < 0) {
+          const ambush = ambushTagFor(
+            actor,
+            ambushRoomContext({ tokens: scene.tokens, area: originArea, extraFlags }),
+          );
+          if (ambush)
+            obj.flags = foundry.utils.mergeObject(obj.flags ?? {}, { [MODULE_ID]: { [AMBUSH_FLAG]: ambush } });
+        }
         if (ringColor) Object.assign(obj, applyForceRing(obj, ringColor));
         if (nameSuffix) {
           obj.flags = foundry.utils.mergeObject(obj.flags ?? {}, {

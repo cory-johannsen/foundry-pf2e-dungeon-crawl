@@ -43,11 +43,11 @@
 **Files:**
 - Modify: `docs/superpowers/plans/2026-10-09-ai-npc-other-triggered-reactions.md`
 
-- [ ] **Step 1: Confirm the amendment is present**
+- [x] **Step 1: Confirm the amendment is present**
 
 This worktree already contains the fix: that plan's Task 1 now edits the real `scripts/npc-reactions.mjs` (`reactionItemsFor`, extended to also consult `buildDerivedReactionDefs(actor)` for items no hand-enumerated row claimed) instead of a stale plan document, and corrects `buildDerivedReactionDefs`'s own stated output shape to the real registry row shape. Confirm via `git log` on this branch (it is this branch's first commit); re-apply from that plan file's own Task 1 if missing.
 
-- [ ] **Step 2: Commit (if not already committed on this branch)**
+- [x] **Step 2: Commit (if not already committed on this branch)**
 
 ```bash
 git add docs/superpowers/plans/2026-10-09-ai-npc-other-triggered-reactions.md
@@ -66,7 +66,7 @@ git commit -m "docs(#961): fix the derived-reaction-defs merge point against the
 **Interfaces:**
 - Produces: `ambushTagFor(npcActor, roomContext)` → `{kind: "web"|"buried"|"stealthInitiative", webTokenId?} | null`; four new `REACTION_DEFS` rows (fixture-matching only, per Global Constraints).
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/npc-ambush.test.mjs
@@ -101,12 +101,12 @@ describe('ambushTagFor (#1026)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/npc-ambush.test.mjs`
 Expected: FAIL with "Cannot find module"
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```js
 // scripts/npc-ambush.mjs
@@ -131,7 +131,7 @@ export function ambushTagFor(npcActor, roomContext) {
 }
 ```
 
-- [ ] **Step 4: Add the four registry rows**
+- [x] **Step 4: Add the four registry rows**
 
 ```js
 // scripts/npc-reactions.mjs -- extend REACTION_TRIGGERS and REACTION_DEFS
@@ -149,12 +149,12 @@ Object.freeze({ id: "spring-upon-prey", label: "Spring upon Prey", match: /^Spri
 Object.freeze({ id: "rise-up", label: "Rise Up", match: /^Rise Up\b/i, triggers: ["walkedOverBuriedBeforeInitiative"], kind: "preInitiativeApproach", priority: 10, policy: always }),
 ```
 
-- [ ] **Step 5: Run the tests to verify they pass**
+- [x] **Step 5: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-ambush.test.mjs`
 Expected: PASS
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add scripts/npc-ambush.mjs scripts/npc-reactions.mjs tests/npc-ambush.test.mjs
@@ -173,7 +173,7 @@ git commit -m "feat(#1026): ambush tags and the four initiative-timing registry 
 - Consumes: `ambushTagFor` (Task 2); `strideByPosture` (real, `dungeon-combat.mjs:6310`); the detection matrix helpers (`stateFor`/real).
 - Produces: `resolveAmbushReactions(combat, party)`, called BEFORE `rollStealthInitiativeAndDetect` in the combat-start flow.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/npc-ambush-resolve.test.mjs
@@ -232,12 +232,12 @@ describe('resolveAmbushReactions (#1026)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/npc-ambush-resolve.test.mjs`
 Expected: FAIL with "resolveAmbushReactions is not exported"
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```js
 // scripts/dungeon-combat.mjs -- new, called from the combat-start flow
@@ -276,21 +276,21 @@ export async function resolveAmbushReactions(combat, party, { strideByPosture: s
 }
 ```
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-ambush-resolve.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Wire the call site**
+- [x] **Step 5: Wire the call site**
 
 Call `await resolveAmbushReactions(combat, party)` in the module's own combat-start flow, immediately before its existing call to `rollStealthInitiativeAndDetect` — confirm the exact enclosing function at implementation time (Investigation finding 5), since this session did not trace it.
 
-- [ ] **Step 6: Run the full suite**
+- [x] **Step 6: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions)
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add scripts/dungeon-combat.mjs tests/npc-ambush-resolve.test.mjs
@@ -308,7 +308,7 @@ git commit -m "feat(#1026): pre-initiative ambush moves for Spring upon Prey and
 **Interfaces:**
 - Produces: `applyAnchoriteInitiativeBonus(combat, combatant)`, called as part of the initiative-rolling step for an eligible combatant.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/npc-ambush-resolve.test.mjs (append)
@@ -340,12 +340,12 @@ describe('applyAnchoriteInitiativeBonus (#1026)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/npc-ambush-resolve.test.mjs`
 Expected: FAIL with "applyAnchoriteInitiativeBonus is not exported"
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```js
 // scripts/dungeon-combat.mjs -- new
@@ -385,12 +385,12 @@ export async function grantAnchoriteQuickened(combatant) {
 }
 ```
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-ambush-resolve.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Wire `applyInitiativeReactions` around the real initiative roll**
+- [x] **Step 5: Wire `applyInitiativeReactions` around the real initiative roll**
 
 ```js
 // scripts/dungeon-combat.mjs -- wraps rollStealthInitiativeAndDetect's own
@@ -416,12 +416,12 @@ export async function applyInitiativeReactions(combat, combatants) {
 }
 ```
 
-- [ ] **Step 6: Run the full suite**
+- [x] **Step 6: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions)
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add scripts/dungeon-combat.mjs tests/npc-ambush-resolve.test.mjs
@@ -439,7 +439,7 @@ git commit -m "feat(#1026): All This Has Happened Before -- initiative bonus and
 **Interfaces:**
 - Produces: `executeWarningHowl(combat, reactor, nearby)`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```js
 // tests/npc-ambush-resolve.test.mjs (append)
@@ -469,12 +469,12 @@ describe('executeWarningHowl (#1026)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the test to verify it fails**
+- [x] **Step 2: Run the test to verify it fails**
 
 Run: `npx vitest run tests/npc-ambush-resolve.test.mjs`
 Expected: FAIL with "executeWarningHowl is not exported"
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```js
 // scripts/dungeon-combat.mjs -- new
@@ -504,21 +504,21 @@ export async function executeWarningHowl(combat, reactor, nearby) {
 }
 ```
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-ambush-resolve.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Wire into `applyInitiativeReactions`**
+- [x] **Step 5: Wire into `applyInitiativeReactions`**
 
 Extend Task 4's own `applyInitiativeReactions`: when a combatant is tagged `stealthInitiative` and rolls initiative via the Stealth path (the existing sneaker branch, generalized to NPCs per the spec), call `executeWarningHowl(combat, combatant, nearbyAgentControlledOrPartyCombatants)` after that roll, then `await combatant.unsetFlag("pf2e-dungeon-crawl", "ambush")`.
 
-- [ ] **Step 6: Run the full suite**
+- [x] **Step 6: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions)
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add scripts/dungeon-combat.mjs tests/npc-ambush-resolve.test.mjs
@@ -534,7 +534,7 @@ git commit -m "feat(#1026): Warning Howl -- Stealth-initiative area fear and 1-h
 - Modify: `docs/architecture.md`
 - Modify: `module.json`
 
-- [ ] **Step 1: Add the fixture-match tests**
+- [x] **Step 1: Add the fixture-match tests**
 
 ```js
 // tests/npc-ambush.test.mjs (append)
@@ -548,25 +548,25 @@ describe('fixture matches (#1026)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they pass**
+- [x] **Step 2: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-ambush.test.mjs`
 Expected: PASS
 
-- [ ] **Step 3: Run the `update-architecture-docs` skill**
+- [x] **Step 3: Run the `update-architecture-docs` skill**
 
 New file `scripts/npc-ambush.mjs`, new combat-start-flow call sites in `dungeon-combat.mjs`. Run the skill and commit any update it produces alongside this task's own commit.
 
-- [ ] **Step 4: Bump `module.json`'s version**
+- [x] **Step 4: Bump `module.json`'s version**
 
 Check `main`'s current version at merge time and apply a minor bump — do not reuse a version number already used by another merged PR.
 
-- [ ] **Step 5: Run the full suite**
+- [x] **Step 5: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions)
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add tests/npc-ambush.test.mjs docs/architecture.md module.json
@@ -586,3 +586,12 @@ git commit -m "test(#1026): fixture matches; docs/version bump"
 **4. Review Focus:** All five bullets (untagged-NPC no-op, stale-tag safety, Quickened's first-in-turns gate, Warning Howl's per-creature immunity, ambush-before-initiative ordering) are each pinned to a named test in Tasks 3, 4, and 5.
 
 **Corrections found while writing this plan:** (1) #961's own plan patches the wrong file and ships a registry-row shape (`{match: Function, trigger: string}`) that doesn't match the real one (`{match: RegExp, triggers: string[]}`) — fixed as this plan's prerequisite Task 1, the fourth occurrence of a "patches a stale #931 plan doc instead of the real registry" defect across this reaction-feature sequence (#959, #960, #961, now #1026 fixing #961's). (2) These four reactions don't fit the generic `resolveReactions` dispatcher at all (no combat round exists yet for the pre-initiative pair; no "mover" exists for the initiative-roll pair) — registry rows are kept for fixture-matching consistency only, with bespoke execution, stated explicitly rather than forcing a routing that doesn't fit.
+
+## Implementation notes (deviations, as built)
+
+- Task 1 was already satisfied by merged #961 (`reactionItemsFor` consults `buildDerivedReactionDefs`); no change.
+- Execution lives in `scripts/npc-ambush.mjs` (executors injected from `dungeon-combat.mjs`) instead of new functions in `dungeon-combat.mjs`, to keep the shared file's diff small. Ambush tags are read from the NPC token's flag (`flags.pf2e-dungeon-crawl.ambush`), written in `foundry-api.mjs` `spawnCreatures`.
+- The module has no web feature token or mud/peat terrain producer yet: the tag needs a scene token flagged `webFeature` inside the placement area (web) or `flags.pf2e-dungeon-crawl.terrain` = `mud`/`peat` on the placement (buried). Until something supplies those, only Warning Howl and All This Has Happened Before fire in generated dungeons.
+- All This Has Happened Before adds +4 to the rolled initiative total (via `combat.setInitiative`) rather than to the roll; Quickened is decided after `combat.startCombat()` (order final) via a combat flag. The Quickened effect is created; the agent's restricted-extra-action engine is not wired to the Recall Knowledge/Step restriction.
+- Spring upon Prey / Rise Up move with `strideByPosture` (land speed); Climb/Burrow modes are not modelled.
+- Warning Howl immunity is an actor flag (`howlImmunity`: `{until}` game-clock seconds, or `{combatId}` without a clock).

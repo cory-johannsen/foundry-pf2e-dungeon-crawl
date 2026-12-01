@@ -66,6 +66,13 @@ export const REACTION_TRIGGERS = Object.freeze([
   "allyAttacked",
   "attackedInReach",
   "reactorHit",
+  // #1026: initiative-timing triggers. Fixture-matching only -- these never
+  // go through resolveReactions (no round exists before initiative); see
+  // npc-ambush.mjs.
+  "aboutToRollInitiative",
+  "rolledInitiativeWithStealth",
+  "touchedWebBeforeInitiative",
+  "walkedOverBuriedBeforeInitiative",
 ]);
 
 const always = () => true;
@@ -237,6 +244,45 @@ export const REACTION_DEFS = Object.freeze([
     priority: 1,
     policy: always,
     subject: Object.freeze({ relation: "any", perception: "sense", alive: true }),
+  }),
+  // #1026: round-/initiative-timing reactions. Fixture-matching rows only:
+  // execution is bespoke (npc-ambush.mjs), called from the combat-start flow,
+  // because before initiative there is no round to key "reaction used" to.
+  Object.freeze({
+    id: "all-this-has-happened-before",
+    label: "All This Has Happened Before",
+    match: /^All This Has Happened Before\b/i,
+    triggers: ["aboutToRollInitiative"],
+    kind: "initiativeBonus",
+    priority: 10,
+    policy: always,
+  }),
+  Object.freeze({
+    id: "warning-howl",
+    label: "Warning Howl",
+    match: /^Warning Howl\b/i,
+    triggers: ["rolledInitiativeWithStealth"],
+    kind: "frightenNearby",
+    priority: 10,
+    policy: always,
+  }),
+  Object.freeze({
+    id: "spring-upon-prey",
+    label: "Spring upon Prey",
+    match: /^Spring upon Prey\b/i,
+    triggers: ["touchedWebBeforeInitiative"],
+    kind: "preInitiativeApproach",
+    priority: 10,
+    policy: always,
+  }),
+  Object.freeze({
+    id: "rise-up",
+    label: "Rise Up",
+    match: /^Rise Up\b/i,
+    triggers: ["walkedOverBuriedBeforeInitiative"],
+    kind: "preInitiativeApproach",
+    priority: 10,
+    policy: always,
   }),
 ]);
 

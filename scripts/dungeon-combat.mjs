@@ -218,6 +218,14 @@ import {
   reawakenEligible,
   dueReawakens,
 } from "./npc-reactions-other-death.mjs";
+import {
+  resolveAmbushReactions,
+  applyInitiativeReactions,
+  grantAnchoriteQuickened,
+  findStealthInitiativeNpcs,
+  HOWL_DC,
+  HOWL_IMMUNITY_FLAG,
+} from "./npc-ambush.mjs";
 import { splitmix32, seedFromString } from "./prng.mjs";
 import {
   DETECTION,
@@ -334,6 +342,8 @@ export async function startCombat(scene, flagKey, flagValue, { forces = null } =
   const created = await createCombat(scene, flagKey, flagValue, { forces });
   if (!created) return null;
   const { combat, combatants, partyIds } = created;
+  // #1026: Spring upon Prey / Rise Up act before ANY initiative is rolled.
+  await resolveAmbushAtStart(combat, partyIds);
   // #1327: party members with a connected owning player roll their own
   // initiative; with none waiting this is exactly the original sequence.
   const { waiting, autoroll } = partitionInitiativeRollers(combatants, {
@@ -344,6 +354,7 @@ export async function startCombat(scene, flagKey, flagValue, { forces = null } =
   if (!waiting.length) {
     await rollStealthInitiativeAndDetect(combat, combatants, { partyIds });
     await combat.startCombat();
+    await grantAnchoriteQuickened(combat, ambushChatDeps());
     unpauseIfGmLessRun(scene.id);
     return combat;
   }
@@ -384,6 +395,7 @@ export async function finishPendingInitiative(combat, deps = {}) {
     }));
     if (rolled.length) await applyDetection(combat, all, rolled, deps, partyIds);
     await combat.startCombat();
+    await grantAnchoriteQuickened(combat, ambushChatDeps());
     unpauseIfGmLessRun(combat.scene?.id);
     return true;
   } finally {
@@ -481,11 +493,18 @@ export function findSneakers(combatants, partyIds) {
 export async function rollStealthInitiativeAndDetect(combat, combatants, deps = {}) {
   const d = { ...stealthDefaults, ...deps };
   const partyIds = d.partyIds ?? partyActorIds();
-  const allIds = combatants.map((c) => c.id);
+  // #1026: tagged Warning Howl NPCs roll Stealth initiative instead (in
+  // applyInitiativeReactions); everyone else rolls exactly as before.
+  const stealthNpcs = findStealthInitiativeNpcs(combatants, partyIds);
+  const stealthNpcIds = new Set(stealthNpcs.map((c) => c.id));
+  const allIds = combatants.filter((c) => !stealthNpcIds.has(c.id)).map((c) => c.id);
+  const initiativeReactions = () =>
+    applyInitiativeReactions(combat, combatants, initiativeReactionDeps(combat, d, partyIds, stealthNpcs));
 
   const sneakers = findSneakers(combatants, partyIds);
   if (!sneakers.length) {
-    await combat.rollInitiative(allIds, { skipDialog: true });
+    if (allIds.length || !stealthNpcs.length) await combat.rollInitiative(allIds, { skipDialog: true });
+    await initiativeReactions();
     return;
   }
 
@@ -501,10 +520,64 @@ export async function rollStealthInitiativeAndDetect(combat, combatants, deps = 
   await combat.setMultipleInitiatives(
     rolled.map((r) => ({ id: r.combatant.id, value: r.result, statistic: "stealth" })),
   );
+  await initiativeReactions();
   // #1327: a player-rolled start computes detection once, after every
   // initiative exists (finishPendingInitiative).
   if (d.deferDetection) return;
   await applyDetection(combat, combatants, rolled, d, partyIds);
+}
+
+/** #1026: runs the pre-initiative ambush reactions (Spring upon Prey / Rise
+ * Up). Never throws; a stale tag or failure leaves a normal start. */
+async function resolveAmbushAtStart(combat, partyIds) {
+  try {
+    await resolveAmbushReactions(combat, {
+      partyIds,
+      esc: ambushEscape,
+      // The lurker/mummy Strides toward the creature it noticed (Climb/Burrow
+      // movement modes are not modelled: it moves at its land speed).
+      move: (c, combatant, victim) => strideByPosture(c, combatant, "approach", victim),
+      chat: (content) => ChatMessage.create({ content }),
+    });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1026: ambush step failed:`, err?.message ?? err);
+  }
+}
+
+const ambushEscape = (v) => foundry.utils?.escapeHTML?.(String(v)) ?? String(v);
+const ambushChatDeps = () => ({ esc: ambushEscape, chat: (content) => ChatMessage.create({ content }) });
+
+/** #1026: executor deps for applyInitiativeReactions -- Warning Howl's save
+ * and Frightened reuse #915's own NPC-ability helpers. */
+function initiativeReactionDeps(combat, d, partyIds, stealthNpcs) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const worldTime = globalThis.game?.time?.worldTime;
+  return {
+    partyIds,
+    stealthNpcs,
+    rollStealth: (actor) => d.rollStealth(actor),
+    howlDeps: (howler) => {
+      const item = Array.from(howler.actor?.items ?? []).find((i) => /^Warning Howl\b/i.test(i.name ?? ""));
+      return {
+        ...ambushChatDeps(),
+        creatures: Array.from(combat.combatants ?? []),
+        distanceFeet: (a, b) => pf2eDistanceFeet(a, b, gridSize, gridDistanceFt),
+        rollWill: (creature) =>
+          rollNpcAbilitySave(howler, creature, item, {
+            save: "will",
+            dc: HOWL_DC,
+            traits: item?.system?.traits?.value ?? [],
+            rollOptions: [],
+          }),
+        applyCondition: applyNpcAbilityCondition,
+        getImmunity: (creature) => creature.actor?.getFlag?.(MODULE_ID, HOWL_IMMUNITY_FLAG) ?? null,
+        setImmunity: (creature, value) => creature.actor?.setFlag?.(MODULE_ID, HOWL_IMMUNITY_FLAG, value),
+        now: typeof worldTime === "number" && Number.isFinite(worldTime) ? worldTime : undefined,
+        combatId: combat.id,
+      };
+    },
+  };
 }
 
 /** #616/#1327: the detection matrix, display conditions and chat for the
