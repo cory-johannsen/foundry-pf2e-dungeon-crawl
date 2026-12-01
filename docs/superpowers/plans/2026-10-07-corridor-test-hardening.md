@@ -314,7 +314,7 @@ Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>"
 **Files:**
 - Modify: `scripts/dungeon-scene.mjs`
 
-- [ ] **Step 1: Remove the stale paragraph**
+- [x] **Step 1: Remove the stale paragraph**
 
 Change (confirmed current, `scripts/dungeon-scene.mjs:1962-1968`):
 
@@ -337,7 +337,7 @@ to:
 
 (The removed paragraph described the pre-#823 per-tile variant/rotation approach; the #823 comment immediately below it already accurately describes the current openings-based system.)
 
-- [ ] **Step 2: Run the full test suite to confirm nothing else changed**
+- [x] **Step 2: Run the full test suite to confirm nothing else changed**
 
 Run: `npx vitest run`
 Expected: PASS — this is a comment-only change.

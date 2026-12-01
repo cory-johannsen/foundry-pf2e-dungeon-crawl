@@ -2018,11 +2018,6 @@ export async function buildPopulateAndUnlockGraphNode(
       if (incomingFace === 'west') {
         await reopenBufferCellForDoor(scene, rank, col - 1, { side: 'east', point: { y: revealDoorWall.y1 } });
       }
-      // Corridor floor tiles — one per corridorSegments entry (1 for a
-      // straight edge, 2 for an L-shaped edge, Task 6), same per-tile
-      // variant/rotation logic the old linear-slot builder's single-corridorRect
-      // loop always used, just offset by each segment's own gx/gy instead
-      // of a single shared corridorRect's.
       // #823: one openings-based tile plan for the whole corridor (main legs + transit crossings); `mainCells`
       // stays the unfiltered main-leg cell list the #779 trap placement below reads.
       const edgeId = `${sourceId}->${room.id}`;
