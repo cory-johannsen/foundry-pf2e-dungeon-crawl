@@ -5,13 +5,16 @@ import {
   normalizeForce,
   forceSectionHtml,
   readForcesFromForm,
+  environmentCheckboxesHtml,
+  readEnvironmentChecks,
+  normalizeSceneOptions,
 } from '../scripts/encounter-forces-dialog.mjs';
 
 describe('defaultForce', () => {
   it('builds force 1 with the documented defaults', () => {
     expect(defaultForce(0)).toEqual({
       id: 'f1', name: '', hostility: 'players', share: 100,
-      filters: { traits: [], excludeTraits: [], levelOffsetMin: null, levelOffsetMax: null, rarity: '', environment: '' },
+      filters: { traits: [], excludeTraits: [], levelOffsetMin: null, levelOffsetMax: null, rarity: '', environments: [] },
       placement: { mode: 'nearParty' },
     });
   });
@@ -55,34 +58,55 @@ describe('normalizeForce', () => {
   });
 });
 
-describe('force environment (#1272)', () => {
+describe('force environments (#1296)', () => {
   it('defaults to same-as-encounter and normalizes unknown values', () => {
-    expect(defaultForce(0).filters.environment).toBe('');
-    expect(normalizeForce({ filters: { environment: 'cave' } }).filters.environment).toBe('cave');
-    expect(normalizeForce({ filters: { environment: 'moonbase' } }).filters.environment).toBe('');
-    expect(normalizeForce({}).filters.environment).toBe('');
+    expect(defaultForce(0).filters.environments).toEqual([]);
+    expect(normalizeForce({ filters: { environments: ['swamp', 'x'] } }).filters.environments).toEqual(['swamp']);
+    expect(normalizeForce({ filters: { environments: ['moonbase'] } }).filters.environments).toEqual([]);
+    expect(normalizeForce({}).filters.environments).toEqual([]);
+    expect(normalizeForce({}).filters).not.toHaveProperty('environment');
   });
-  it('renders the select with a same-as-encounter first option', () => {
+  it('renders a checkbox group with the selected boxes checked', () => {
     const html = forceSectionHtml(
-      defaultForce(0, { filters: { ...defaultForce(0).filters, environment: 'swamp' } }),
+      defaultForce(0, { filters: { ...defaultForce(0).filters, environments: ['swamp', 'cave'] } }),
       0,
-      { environmentLabel: 'Env', sameAsEncounterLabel: 'Same as encounter', environmentOptions: { swamp: 'Swamp' } },
+      { environmentLabel: 'Env', environmentOptions: { swamp: 'Swamp' } },
     );
-    expect(html).toContain('name="force-f1-environment"');
-    expect(html).toMatch(/<select name="force-f1-environment"><option value="">Same as encounter<\/option>/);
-    expect(html).toMatch(/<option value="swamp" selected>Swamp/);
+    expect(html).toContain('name="force-f1-environments"');
+    expect(html).not.toContain('name="force-f1-environment"');
+    expect(html).toMatch(/<input type="checkbox" name="force-f1-environments" value="swamp" checked/);
+    expect(html).toMatch(/<input type="checkbox" name="force-f1-environments" value="cave" checked/);
+    expect(html).not.toMatch(/value="desert" checked/);
+  });
+  it('environmentCheckboxesHtml marks disabled environments', () => {
+    const html = environmentCheckboxesHtml({ name: 'n', selected: [], labels: {}, disabled: new Set(['swamp']) });
+    expect(html).toMatch(/value="swamp"[^>]*disabled/);
+    expect(html).not.toMatch(/value="cave"[^>]*disabled/);
+  });
+  it('readEnvironmentChecks returns the checked values', () => {
+    const root = { querySelectorAll: () => [{ value: 'swamp' }, { value: 'bogus' }, { value: 'cave' }] };
+    expect(readEnvironmentChecks(root, 'n')).toEqual(['swamp', 'cave']);
   });
   it('reads it from the form', () => {
-    const vals = { 'force-f1-share': '100', 'force-f1-environment': 'cave' };
+    const vals = { 'force-f1-share': '100' };
     const root = {
-      querySelectorAll: () => [{ dataset: { force: 'f1' } }],
+      querySelectorAll: (sel) => (sel.startsWith('fieldset') ? [{ dataset: { force: 'f1' } }] : [{ value: 'cave' }]),
       querySelector: (sel) => {
         const n = sel.match(/name="([^"]+)"/)?.[1];
         if (sel.startsWith('input[type="hidden"]')) return { value: '' };
         return n in vals ? { value: vals[n] } : null;
       },
     };
-    expect(readForcesFromForm(root)[0].filters.environment).toBe('cave');
+    expect(readForcesFromForm(root)[0].filters.environments).toEqual(['cave']);
+  });
+});
+
+describe('normalizeSceneOptions (#1296)', () => {
+  it('coerces start and mapId', () => {
+    expect(normalizeSceneOptions({ start: 'bogus' }).start).toBe('manual');
+    expect(normalizeSceneOptions({ enabled: true, mapId: 'm1', start: 'auto' })).toEqual({ enabled: true, mapId: 'm1', start: 'auto' });
+    expect(normalizeSceneOptions({})).toEqual({ enabled: false, mapId: null, start: 'manual' });
+    expect(normalizeSceneOptions(undefined)).toEqual({ enabled: false, mapId: null, start: 'manual' });
   });
 });
 
