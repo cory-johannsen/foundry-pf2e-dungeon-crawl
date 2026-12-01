@@ -275,3 +275,47 @@ describe("strikePlusSelfBuff executor", () => {
     expect(created).toEqual([expect.objectContaining({ type: "effect", system: expect.objectContaining({ rules: [expect.objectContaining({ key: "FlatModifier", selector: "ac", type: "circumstance", value: 2 })] }) })]);
   });
 });
+
+describe("Pull Apart override executor", () => {
+  function board({ saveOutcome, outcomes = ["success"], targetType = "npc" }) {
+    const maws = ["acid-maw", "flame-maw"].map((slug) => strike(slug, { outcomes }));
+    const item = ability({ name: "Pull Apart", description: T.pullApart, cost: 2 });
+    const pc = opponent("pc", 2, 1, { saveOutcome });
+    pc.actor.type = targetType;
+    const { combat } = setup({ item, strikes: maws, opponents: [pc], picks: [{ type: "npcStrike", slug: "pull-apart", targetId: "pc" }] });
+    return { maws, pc, combat };
+  }
+
+  it("both hit: the extra damage is a basic Fortitude save (halved on a success)", async () => {
+    const { pc, combat, maws } = board({ saveOutcome: "success" });
+    await applyAgentDecision(combat, "npc", "npcStrike:ab1:pc", "r");
+    expect(maws[0].variants[0].roll).toHaveBeenCalledTimes(1);
+    expect(maws[1].variants[0].roll).toHaveBeenCalledTimes(1);
+    expect(pc.actor.saves.fortitude.roll).toHaveBeenCalledWith(expect.objectContaining({ dc: { value: 36 } }));
+    expect(pc.actor.applyDamage).toHaveBeenCalledWith(expect.objectContaining({ outcome: "success", damage: expect.objectContaining({ total: 3 }) }));
+    expect(pc.toggleDefeated).not.toHaveBeenCalled();
+    expect(turnState(combat)).toMatchObject({ actionsRemaining: 1, mapIncrement: 2 });
+  });
+
+  it("a critical failure tears an NPC apart: it is defeated", async () => {
+    const { pc, combat } = board({ saveOutcome: "criticalFailure" });
+    await applyAgentDecision(combat, "npc", "npcStrike:ab1:pc", "r");
+    expect(pc.actor.applyDamage).toHaveBeenCalledWith(expect.objectContaining({ outcome: "criticalFailure", damage: expect.objectContaining({ total: 12 }) }));
+    expect(pc.toggleDefeated).toHaveBeenCalled();
+    expect(logOf(combat).result.text).toContain("torn to pieces");
+  });
+
+  it("a character is not silently killed: it goes to dying and the GM is told", async () => {
+    const { pc, combat } = board({ saveOutcome: "criticalFailure", targetType: "character" });
+    await applyAgentDecision(combat, "npc", "npcStrike:ab1:pc", "r");
+    expect(pc.actor.increaseCondition).toHaveBeenCalledWith("dying");
+    expect(JSON.stringify(logOf(combat))).toContain("dies");
+  });
+
+  it("when a Strike misses, nothing of the rider happens", async () => {
+    const { pc, combat } = board({ saveOutcome: "criticalFailure", outcomes: ["failure"] });
+    await applyAgentDecision(combat, "npc", "npcStrike:ab1:pc", "r");
+    expect(pc.actor.saves.fortitude.roll).not.toHaveBeenCalled();
+    expect(pc.toggleDefeated).not.toHaveBeenCalled();
+  });
+});

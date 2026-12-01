@@ -9048,12 +9048,13 @@ async function applyBasicSaveDamagePlusCriticalDeath(combat, combatant, item, ta
   await applyBasicSaveDamage(roll, outcome, target);
   applied.push(`${SAVE_OUTCOME_TEXT[outcome]} ${rider.save} save, +${roll.total ?? rider.formula} damage`);
   if (outcome === "criticalFailure") {
-    if (target.actor?.type === "character") {
-      gmLines.push(`${target.name} is torn to pieces and dies (critical failure) -- finish them by hand`);
-    } else if (!target.isDefeated) {
+    if (!target.isDefeated) {
       await target.actor.update?.({ "system.attributes.hp.value": 0 });
       if (target.actor?.system?.attributes?.hp) target.actor.system.attributes.hp.value = 0;
       await applyDefeatIfReducedToZero(target);
+    }
+    if (target.actor?.type === "character") {
+      gmLines.push(`${target.name} is torn to pieces and dies (critical failure): the module can only mark them dying -- finish them by hand`);
     }
     applied.push("torn to pieces");
   }

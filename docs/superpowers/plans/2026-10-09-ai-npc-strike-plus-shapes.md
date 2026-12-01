@@ -279,7 +279,7 @@ git commit -m "docs(#978): amend #933's plan -- executors for the five new shape
 - Modify: `docs/superpowers/plans/2026-10-09-ai-npc-strike-plus-abilities.md`
 - Test: that plan's own override-table test file
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```js
 describe('NPC_STRIKE_OVERRIDES -- Pull Apart (#978, Investigation finding 2)', () => {
@@ -290,19 +290,19 @@ describe('NPC_STRIKE_OVERRIDES -- Pull Apart (#978, Investigation finding 2)', (
 });
 ```
 
-- [ ] **Step 2: Run the test to verify it fails**
+- [x] **Step 2: Run the test to verify it fails**
 
 Run: `npx vitest run -t "Pull Apart"`
 Expected: FAIL (no override yet)
 
-- [ ] **Step 3: Implement** the override entry and its own narrow `basicSaveDamagePlusCriticalDeath` executor branch — the ONE bespoke execution path this plan adds outside the five general shapes, scoped to exactly this one override (and any future override that needs the identical shape), calling the module's real defeat-application path directly on a critical failure rather than modeling "dies" as a condition (it is not one).
+- [x] **Step 3: Implement** the override entry and its own narrow `basicSaveDamagePlusCriticalDeath` executor branch — the ONE bespoke execution path this plan adds outside the five general shapes, scoped to exactly this one override (and any future override that needs the identical shape), calling the module's real defeat-application path directly on a critical failure rather than modeling "dies" as a condition (it is not one).
 
-- [ ] **Step 4: Run the test to verify it passes**
+- [x] **Step 4: Run the test to verify it passes**
 
 Run: `npx vitest run -t "Pull Apart"`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add docs/superpowers/plans/2026-10-09-ai-npc-strike-plus-abilities.md

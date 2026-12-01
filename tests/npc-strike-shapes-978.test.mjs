@@ -1,6 +1,6 @@
 // tests/npc-strike-shapes-978.test.mjs
 import { describe, it, expect } from "vitest";
-import { parseStrikePlusAbility, describeStrikePlus, lastActionSatisfies } from "../scripts/npc-strike-shapes.mjs";
+import { parseStrikePlusAbility, describeStrikePlus, lastActionSatisfies, findStrikeOverride, NPC_STRIKE_OVERRIDES } from "../scripts/npc-strike-shapes.mjs";
 import { T } from "./helpers/strike-plus-texts.mjs";
 
 // #978: the five new strike-plus shapes. Descriptions are the real compendium
@@ -203,5 +203,28 @@ describe("strikePlusSelfBuff (#978)", () => {
   it("describes itself", () => {
     const parsed = parseStrikePlusAbility(makeAbility(T.suckBloodStrike));
     expect(describeStrikePlus(parsed, ["Kess"])).toBe("bite Strike on Kess; on hit: quickened 1 minute, the extra action only for strike and stride");
+  });
+});
+
+describe("NPC_STRIKE_OVERRIDES -- Pull Apart (#978, Investigation finding 2)", () => {
+  it("overrides Pull Apart with its own basic-save-scaled-damage-plus-critical-death descriptor", () => {
+    const parsed = parseStrikePlusAbility(makeAbility(T.pullApart, { cost: 2, name: "Pull Apart" }));
+    expect(parsed.shape).toBe("multiStrikeVariant");
+    expect(parsed.cost).toBe(2);
+    expect(parsed.params).toMatchObject({ limb: "maws", count: 2, limbMode: "differentEach", targetMode: "same", mapRule: "deferredIncrease" });
+    expect(parsed.params.allHitRider).toMatchObject({ kind: "basicSaveDamagePlusCriticalDeath", save: "fortitude", dc: 36, formula: "(2d12+13)[slashing]", damageType: "slashing" });
+    expect(describeStrikePlus(parsed, ["Kess"])).toBe("2 Strikes with different maws on Kess; MAP rises after all of them; if all hit: (2d12+13)[slashing], basic Fortitude DC 36, dies on a critical failure");
+  });
+
+  it("only applies to the reviewed name AND text: a same-named ability with different text, or the same text under another name, is not overridden", () => {
+    expect(findStrikeOverride(makeAbility(T.pullApart.replace("dc:36", "dc:20"), { name: "Pull Apart" }))).toBeNull();
+    expect(findStrikeOverride(makeAbility(T.pullApart, { name: "Rend Asunder" }))).toBeNull();
+    expect(findStrikeOverride(makeAbility(T.pullApart, { name: "Pull Apart" }))).toBe(NPC_STRIKE_OVERRIDES[0]);
+  });
+
+  it("returns an independent copy of the params (a caller cannot mutate the table)", () => {
+    const a = parseStrikePlusAbility(makeAbility(T.pullApart, { name: "Pull Apart" }));
+    a.params.allHitRider.dc = 1;
+    expect(parseStrikePlusAbility(makeAbility(T.pullApart, { name: "Pull Apart" })).params.allHitRider.dc).toBe(36);
   });
 });

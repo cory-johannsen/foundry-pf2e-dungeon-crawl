@@ -851,6 +851,54 @@ function parseRend(sentences) {
   return { limb: limbName(m.groups.limb) };
 }
 
+// --- #978: the reviewed override table -------------------------------------
+
+/** #978: hand-written descriptors for strike-plus abilities whose text the
+ * shapes' grammars deliberately do not consume. An entry applies only while
+ * the item's own name and text still read exactly as reviewed (`text`), so a
+ * rewritten or same-named ability falls back to the grammar. Pull Apart's
+ * all-hit rider is a basic-save-scaled extra damage plus an unconditional
+ * critical-failure death: one bespoke rider, taken out of the base
+ * multiStrikeVariant grammar rather than half-modeled there (#978
+ * Investigation finding 2). */
+export const NPC_STRIKE_OVERRIDES = Object.freeze([
+  Object.freeze({
+    name: "Pull Apart",
+    text: "makes two Strikes with different maws against the same target. If both hit, the target takes an extra @Damage[(2d12+13)[slashing]] damage, with a @Check[fortitude|dc:36|basic] save. On a critical failure, the creature is torn to pieces and dies.",
+    review: "Monster Core, Mukradi: two different-maw Strikes at the deferred MAP; both hit -> (2d12+13) slashing with a basic Fortitude DC 36 save, critical failure kills.",
+    descriptor: Object.freeze({
+      shape: "multiStrikeVariant",
+      params: Object.freeze({
+        limb: "maws",
+        count: 2,
+        limbMode: "differentEach",
+        penalty: 0,
+        targetMode: "same",
+        mapRule: "deferredIncrease",
+        allHitRider: Object.freeze({
+          kind: "basicSaveDamagePlusCriticalDeath",
+          save: "fortitude",
+          dc: 36,
+          formula: "(2d12+13)[slashing]",
+          damageType: "slashing",
+          extraDamage: null,
+          conditions: Object.freeze([]),
+          effectName: null,
+        }),
+      }),
+    }),
+  }),
+]);
+
+/** The reviewed override whose name and text `item` still matches, or null. */
+export function findStrikeOverride(item) {
+  const name = String(item?.name ?? "").trim();
+  const html = item?.system?.description?.value;
+  if (!name || typeof html !== "string") return null;
+  const raw = plainText(html.replace(/<\/p>\s*<p>/g, " ")).replace(/\s+/g, " ");
+  return NPC_STRIKE_OVERRIDES.find((o) => o.name === name && raw.includes(o.text)) ?? null;
+}
+
 /** `parseStrikePlusAbility(item)` -- see the file comment. */
 export function parseStrikePlusAbility(item) {
   try {
@@ -868,6 +916,18 @@ function parseUnsafe(item) {
   if (!(cost >= 1 && cost <= 3)) return null;
   const raw = item?.system?.description?.value;
   if (!raw || typeof raw !== "string") return null;
+
+  // #978: a reviewed override replaces the grammar's result.
+  const override = findStrikeOverride(item);
+  if (override) {
+    return {
+      shape: override.descriptor.shape,
+      cost,
+      frequency: item.system?.frequency ?? null,
+      requirement: { grabbed: false, grabLimb: null, item: null },
+      params: structuredClone(override.descriptor.params),
+    };
+  }
 
   const blocks = splitBlocks(raw);
   if (blocks.trigger != null) return null;
@@ -1000,7 +1060,13 @@ export function describeStrikePlus(descriptor, targetNames = []) {
             : ` on ${who}`;
       const label = p.limbMode === "differentEach" ? "Strikes" : `${p.limb} Strikes`;
       const map = p.mapRule === "deferredIncrease" ? `; MAP rises after all of them` : "; normal MAP";
-      const rider = p.allHitRider ? `; if all hit: ${[p.allHitRider.extraDamage ? `+${p.allHitRider.extraDamage}` : null, ...(p.allHitRider.conditions ?? []).map((c) => c.slug), p.allHitRider.effectName, p.allHitRider.kind].filter(Boolean).join(", ")}` : "";
+      const r = p.allHitRider;
+      const riderParts = !r
+        ? []
+        : r.kind === "basicSaveDamagePlusCriticalDeath"
+          ? [`${r.formula}, basic ${r.save[0].toUpperCase()}${r.save.slice(1)} DC ${r.dc}`, "dies on a critical failure"]
+          : [r.extraDamage ? `+${r.extraDamage}` : null, ...(r.conditions ?? []).map((c) => c.slug), r.effectName];
+      const rider = riderParts.some(Boolean) ? `; if all hit: ${riderParts.filter(Boolean).join(", ")}` : "";
       return `${p.count} ${label}${pen}${where}${map}${rider}`;
     }
     case "eachInReach": {
