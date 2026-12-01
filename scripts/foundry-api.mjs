@@ -826,6 +826,46 @@ export function makeFoundryApi(sceneRef = null) {
      * from the area's own center and is clamped to its bounds via
      * freeSpotInRect, rather than freeSpot's unbounded ring search.
      */
+    /**
+     * #1296: one linked-actor party token per member inside the pixel rect
+     * `area`, searched outward from its centre; falls back to freeSpot.
+     */
+    async spawnPartyTokens(members, { area } = {}) {
+      const scene = sceneRef ?? canvas?.scene;
+      if (!scene) throw new Error("No active scene to place tokens on");
+      const grid = scene.grid?.size ?? 100;
+      const rect = area
+        ? {
+            gx: Math.round(area.x / grid),
+            gy: Math.round(area.y / grid),
+            gw: Math.max(1, Math.round(area.width / grid)),
+            gh: Math.max(1, Math.round(area.height / grid)),
+          }
+        : null;
+      const occupied = scene.tokens.map((t) => footprint(t, grid));
+      const created = [];
+      for (const actor of members ?? []) {
+        const tw = Math.max(1, Math.round(actor.prototypeToken?.width ?? 1));
+        const th = Math.max(1, Math.round(actor.prototypeToken?.height ?? 1));
+        const cx = rect ? rect.gx + Math.floor(rect.gw / 2) : Math.round((scene.width ?? grid * 10) / grid / 2);
+        const cy = rect ? rect.gy + Math.floor(rect.gh / 2) : Math.round((scene.height ?? grid * 10) / grid / 2);
+        let free = rect ? freeSpotInRect({ occupied, rect, gw: tw, gh: th }) : null;
+        free ??= freeSpot({ occupied, gx: cx, gy: cy, gw: tw, gh: th });
+        const spot = free
+          ? { x: free.gx * grid, y: free.gy * grid }
+          : { x: cx * grid, y: cy * grid };
+        occupied.push(footprint({ ...spot, width: tw, height: th }, grid));
+        const td = await actor.getTokenDocument({ ...spot, disposition: 1, hidden: false });
+        const obj = td.toObject();
+        obj.disposition = 1;
+        obj.hidden = false;
+        obj.actorLink = true;
+        const [tok] = await scene.createEmbeddedDocuments("Token", [obj]);
+        created.push({ name: actor.name, actorId: actor.id, tokenId: tok?.id });
+      }
+      return created;
+    },
+
     async spawnCreatures(
       entries,
       {
