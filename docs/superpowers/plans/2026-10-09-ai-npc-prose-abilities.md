@@ -140,7 +140,7 @@ git commit -m "docs(#984): amend #973's plan -- real Balance-check outcomes for 
 **Interfaces:**
 - Produces: `scheduleConditionRemoval(combat, actorUuid, slug, { until: "startOfNextTurn" | "endOfNextTurn" })`; `sweepConditionTimers(combat, combatant)` (called at each turn-start/turn-end, removes any due entries); storage in `combat.getFlag(MODULE_ID, "conditionTimers")` (an array).
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("scheduleConditionRemoval / sweepConditionTimers (#984, Investigation finding 3)", () => {
@@ -151,19 +151,19 @@ describe("scheduleConditionRemoval / sweepConditionTimers (#984, Investigation f
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/condition-timers.test.mjs`
 Expected: FAIL (module does not exist)
 
-- [ ] **Step 3: Implement**, storing `{actorUuid, slug, dueAtCombatantTurnId, dueAtPhase: "start"|"end"}` entries on the combat flag and checking them from the same turn-advance hook `decayFrightenedAtEndOfTurn` is called from (confirm that real call site first), removing via `actor.decreaseCondition(slug)` / the real inverse of `increaseCondition` (confirm the exact removal API against the live system before finalizing — PF2e's own condition-decrement call, not a raw item delete).
+- [x] **Step 3: Implement**, storing `{actorUuid, slug, dueAtCombatantTurnId, dueAtPhase: "start"|"end"}` entries on the combat flag and checking them from the same turn-advance hook `decayFrightenedAtEndOfTurn` is called from (confirm that real call site first), removing via `actor.decreaseCondition(slug)` / the real inverse of `increaseCondition` (confirm the exact removal API against the live system before finalizing — PF2e's own condition-decrement call, not a raw item delete).
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/condition-timers.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/condition-timers.mjs tests/condition-timers.test.mjs

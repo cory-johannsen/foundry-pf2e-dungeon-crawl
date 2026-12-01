@@ -11359,7 +11359,7 @@ export async function setNpcAbilityImmunityUntil(combat, itemId, targetId, world
  * sweepExpiredNpcAbilityConditions. A sibling of #911's
  * recordManeuverRiderExpiry under its own flag (same entry/expiry shapes),
  * plus `expiresAtWorldTime` for the end-of-combat settle. */
-async function recordNpcAbilityExpiry(combat, entry) {
+export async function recordNpcAbilityExpiry(combat, entry) {
   const current = combat.getFlag(MODULE_ID, "npcAbilityExpiry") ?? [];
   await combat.setFlag(MODULE_ID, "npcAbilityExpiry", [...current, entry]);
 }
@@ -13022,7 +13022,7 @@ async function applyNpcAbilityCondition(actor, { slug, value }) {
 
 /** #915: when a condition "until the end of its next turn" ends: the
  * (round, turn) right after the target's next turn. */
-function endOfTargetsNextTurn(combat, targetId) {
+export function endOfTargetsNextTurn(combat, targetId) {
   const turns = Array.from(combat.turns ?? combat.combatants ?? []);
   const index = turns.findIndex((c) => c.id === targetId);
   const round = combat.round ?? 0;
