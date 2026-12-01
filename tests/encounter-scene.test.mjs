@@ -34,10 +34,10 @@ beforeEach(() => {
 
 describe("createEncounterScene", () => {
   it("passes the exact payload to Scene.create", async () => {
-    const map = { id: "m1", file: "modules/x/m1.webp" };
+    const map = { id: "m1", label: "Mossy Glade", file: "modules/x/m1.webp" };
     await createEncounterScene({ map, originSceneId: "orig", encounterId: "e1", environment: "forest" });
     expect(Scene.create).toHaveBeenCalledWith({
-      name: expect.any(String),
+      name: "Encounter: Mossy Glade",
       background: { src: "modules/x/m1.webp" },
       width: 1920,
       height: 1024,
@@ -132,9 +132,32 @@ describe("spawnPartyTokens", () => {
     for (const t of created) {
       expect(t.disposition).toBe(1);
       expect(t.hidden).toBe(false);
+      expect(t.actorLink).toBe(true);
       expect(t.x).toBeGreaterThanOrEqual(64);
       expect(t.x).toBeLessThan(256);
     }
     expect(created[0].x === created[1].x && created[0].y === created[1].y).toBe(false);
+  });
+
+  it("falls back to freeSpot when the rect is full", async () => {
+    const created = [];
+    const scene = {
+      grid: { size: 64 },
+      tokens: [{ x: 64, y: 64, width: 1, height: 1 }],
+      createEmbeddedDocuments: vi.fn(async (_t, docs) => {
+        created.push(...docs);
+        return docs.map(() => ({ id: "t" }));
+      }),
+    };
+    const api = makeFoundryApi(scene);
+    const actor = {
+      id: "a",
+      name: "a",
+      prototypeToken: { width: 1, height: 1 },
+      getTokenDocument: async (d) => ({ toObject: () => ({ ...d }) }),
+    };
+    await api.spawnPartyTokens([actor], { area: { x: 64, y: 64, width: 64, height: 64 } });
+    expect(created).toHaveLength(1);
+    expect(created[0].x === 64 && created[0].y === 64).toBe(false);
   });
 });

@@ -16,7 +16,7 @@ export const isResolving = (sceneId) => resolving.has(sceneId);
 
 export async function createEncounterScene({ map, originSceneId, encounterId, environment } = {}) {
   return Scene.create({
-    name: `Encounter: ${map.name ?? map.id}`,
+    name: `Encounter: ${map.label ?? map.id}`,
     background: { src: map.file },
     width: SCENE_WIDTH,
     height: SCENE_HEIGHT,
