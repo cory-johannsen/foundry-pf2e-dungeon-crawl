@@ -10,6 +10,7 @@ import {
   getPendingAgentTurn,
   sweepExpiredNpcAbilityConditions,
 } from "../scripts/dungeon-combat.mjs";
+import { ARCHETYPE_MYTHIC_ALLOWLIST } from "../scripts/feat-action-allowlist.mjs";
 import { afterCandidateRebuild } from "./helpers/after-candidate-rebuild.mjs";
 import { installGlobals, makeCombatant, makeCombat, makeStrike, makeWeapon, turnState, MODULE_ID } from "./helpers/feat-execution-fixture.mjs";
 
@@ -197,6 +198,21 @@ describe("computeTargetedActionVocabularyEntries (#947)", () => {
         effectSummary: "melee Strike near; hit+damage: frightened 1, crit: frightened 2",
       },
     ]);
+  });
+
+  it("offers an allowlisted archetype feat only to an actor that owns it, with the #947 gates unchanged (#998)", () => {
+    const archetype = () => ({ ...intimidatingStrike(), id: "ar1", slug: "test-archetype-feat", system: { ...intimidatingStrike().system, traits: { value: ["archetype"] } } });
+    const opp = [foeAt("near", 1)];
+    try {
+      expect(computeTargetedActionVocabularyEntries(actor({ feat: [archetype()], strikes: [strike("longsword")] }), opp, state())).toEqual([]);
+      ARCHETYPE_MYTHIC_ALLOWLIST.add("test-archetype-feat");
+      const entries = computeTargetedActionVocabularyEntries(actor({ feat: [archetype()], strikes: [strike("longsword")] }), opp, state());
+      expect(entries.map((e) => e.slug)).toEqual(["test-archetype-feat"]);
+      expect(computeTargetedActionVocabularyEntries(actor({ feat: [], strikes: [strike("longsword")] }), opp, state())).toEqual([]);
+      expect(computeTargetedActionVocabularyEntries(actor({ feat: [archetype()], strikes: [strike("longsword")] }), opp, state({ actionsRemaining: 1 }))).toEqual([]);
+    } finally {
+      ARCHETYPE_MYTHIC_ALLOWLIST.delete("test-archetype-feat");
+    }
   });
 
   it("is character-only and gated by cost, line of sight and a usable strike", () => {
