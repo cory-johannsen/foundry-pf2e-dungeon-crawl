@@ -14,6 +14,9 @@ const EAST_PARENT = 'room-room-entry-1';
 const CO_PARENT = 'room-room-room-entry-0-0';
 
 function installFoundryStubs() {
+  // #785: buildPopulateAndUnlockGraphNode now reads/writes run state (corridor length).
+  globalThis.game ??= {};
+  game.settings ??= { get: () => ({}), set: async () => {} };
   globalThis.CONST = {
     WALL_DOOR_TYPES: { NONE: 0, DOOR: 1, SECRET: 2 },
     WALL_DOOR_STATES: { CLOSED: 0, OPEN: 1, LOCKED: 2 },

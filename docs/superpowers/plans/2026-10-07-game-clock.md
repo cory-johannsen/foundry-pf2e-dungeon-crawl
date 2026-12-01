@@ -462,7 +462,7 @@ Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>"
 - Consumes: `corridorLengthFeetFromSegments`, `feetToMinutesAtSlowestSpeed`, `advanceGameTime` from Task 1's `scripts/game-clock.mjs`.
 - Produces: `recordCorridorLengthFeet(sceneId, roomId, feet, { settingsRef } = {})` in `scripts/dungeon-runner.mjs`, mirroring `recordSkillChallengeAttempt`'s shape; writes `state.rooms[roomId].corridorLengthFeet`.
 
-- [ ] **Step 1: Write the failing test for `recordCorridorLengthFeet`**
+- [x] **Step 1: Write the failing test for `recordCorridorLengthFeet`**
 
 ```js
 // tests/dungeon-runner-corridor-length.test.mjs
@@ -534,18 +534,18 @@ describe("#785 recordCorridorLengthFeet", () => {
 
 Note: `getRunState`'s exact settingsRef shape must match this repo's existing test convention — before writing this test for real, read one existing passing test that exercises a `dungeon-runner.mjs` writer end-to-end (e.g. `tests/dungeon-runner-skill-challenge.test.mjs` if it exists, else any test importing `recordSkillChallengeAttempt` or `markRoomOutcome`) and copy its exact `settingsRef`/state-seeding shape instead of the sketch above — the sketch above may not match `getRunState`'s real signature precisely.
 
-- [ ] **Step 2: Find the real settingsRef test convention and adjust the test**
+- [x] **Step 2: Find the real settingsRef test convention and adjust the test**
 
 Run: `grep -rl "recordSkillChallengeAttempt\|markRoomOutcome" tests/*.mjs`
 
 Open the first matching file, copy its exact pattern for seeding a run and calling `defaultSettingsRef`/a stub `settingsRef`, and rewrite Step 1's test to match it exactly (same helper names, same state shape) before proceeding.
 
-- [ ] **Step 3: Run the test to verify it fails**
+- [x] **Step 3: Run the test to verify it fails**
 
 Run: `npm test -- tests/dungeon-runner-corridor-length.test.mjs`
 Expected: FAIL — `recordCorridorLengthFeet` is not exported yet.
 
-- [ ] **Step 4: Add `recordCorridorLengthFeet` to `scripts/dungeon-runner.mjs`**
+- [x] **Step 4: Add `recordCorridorLengthFeet` to `scripts/dungeon-runner.mjs`**
 
 Insert after `recordPuzzleStageAttempt` (after line 1017), mirroring its exact read-mutate-persist shape and the `Array.isArray(state.rooms)` defensive handling `markRoomOutcome` already uses:
 
@@ -581,12 +581,12 @@ export async function recordCorridorLengthFeet(
 }
 ```
 
-- [ ] **Step 5: Run the test to verify it passes**
+- [x] **Step 5: Run the test to verify it passes**
 
 Run: `npm test -- tests/dungeon-runner-corridor-length.test.mjs`
 Expected: PASS.
 
-- [ ] **Step 6: Wire build-time persistence in `scripts/dungeon-scene.mjs`**
+- [x] **Step 6: Wire build-time persistence in `scripts/dungeon-scene.mjs`**
 
 Add `recordCorridorLengthFeet` to the existing `dungeon-runner.mjs` import block (`scripts/dungeon-scene.mjs:63-77`):
 
@@ -635,7 +635,7 @@ In `buildPopulateAndUnlockGraphNode`, right after `edgeId`/`edgePlan` are comput
       );
 ```
 
-- [ ] **Step 7: Wire door-open-time advancement in `handleDungeonDoorOpened`**
+- [x] **Step 7: Wire door-open-time advancement in `handleDungeonDoorOpened`**
 
 In `scripts/dungeon-scene.mjs`, in `handleDungeonDoorOpened` (around line 2438-2454), right after the `advanceToRoom` call succeeds (`if (ok) { ... }`, line 2450-2452), add the corridor-time advance using the room that was just entered (`room`, already looked up at line 2439):
 
@@ -660,7 +660,7 @@ In `scripts/dungeon-scene.mjs`, in `handleDungeonDoorOpened` (around line 2438-2
     }
 ```
 
-- [ ] **Step 8: Write an integration test for the door-open corridor-time wiring**
+- [x] **Step 8: Write an integration test for the door-open corridor-time wiring**
 
 ```js
 // tests/game-clock-corridor-integration.test.mjs
@@ -685,7 +685,7 @@ describe("#785 corridor-time wiring in dungeon-scene.mjs", () => {
 });
 ```
 
-- [ ] **Step 9: Run both new tests and the full suite**
+- [x] **Step 9: Run both new tests and the full suite**
 
 Run: `npm test -- tests/dungeon-runner-corridor-length.test.mjs tests/game-clock-corridor-integration.test.mjs`
 Expected: PASS.
@@ -693,7 +693,7 @@ Expected: PASS.
 Run: `npm test`
 Expected: PASS (0 new failures — in particular, re-run any existing `dungeon-scene.mjs`/`dungeon-corridor-*` tests that exercise `buildPopulateAndUnlockGraphNode`/`handleDungeonDoorOpened` directly, since this task adds an `await` inside their call paths).
 
-- [ ] **Step 10: Commit**
+- [x] **Step 10: Commit**
 
 ```bash
 git add scripts/dungeon-runner.mjs scripts/dungeon-scene.mjs tests/dungeon-runner-corridor-length.test.mjs tests/game-clock-corridor-integration.test.mjs

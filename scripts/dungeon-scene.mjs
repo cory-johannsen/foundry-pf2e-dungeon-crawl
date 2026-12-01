@@ -75,7 +75,14 @@ import {
   effectiveMarchingOrder,
   retreatTo,
   markStubOpened,
+  recordCorridorLengthFeet,
 } from "./dungeon-runner.mjs";
+import {
+  corridorLengthFeetFromSegments,
+  feetToMinutesAtSlowestSpeed,
+  minutesForRoomResolution,
+  advanceGameTime,
+} from "./game-clock.mjs";
 import { canRetreat, hasNoWayForward, roomDisplayLabel, roomTileName, openChildren } from "./dungeon-retreat.mjs";
 import { depthBiasFor, applyDifficultyShift, trapRollSucceeds, corridorTrapRollSucceeds } from "./dungeon-deck.mjs";
 import { startCombatForRoom } from "./dungeon-combat.mjs";
@@ -2023,6 +2030,14 @@ export async function buildPopulateAndUnlockGraphNode(
       const edgeId = `${sourceId}->${room.id}`;
       const edgePlan = corridorEdgeTiles({ corridorSegments, transitCells }, { fullWidth: layoutVersion >= 3 });
       const edgeCells = edgePlan.mainCells;
+      // #785: real corridor length for this edge, persisted onto the room it
+      // leads into -- read back by handleDungeonDoorOpened to advance the
+      // game clock for corridor traversal.
+      await recordCorridorLengthFeet(
+        scene.id,
+        room.id,
+        corridorLengthFeetFromSegments(corridorSegments, transitCells),
+      );
       tiles.push(
         ...skipClaimedCorridorTiles(edgePlan.main, claimedCorridorCells).map((t) => ({
           ...t,
@@ -2457,6 +2472,14 @@ export async function handleDungeonDoorOpened(sceneId, wallId, deps = {}) {
     // #175: the party has committed to this branch -- lock its unchosen siblings.
     if (ok) {
       await relockSiblingDoors(scene, state.currentRoomId, roomId, openChildren(advancedState, state.currentRoomId));
+      // #785: corridor traversal time from the real corridor length recorded
+      // at build time and the slowest party member's land speed (PF2e's
+      // group-travel convention). A room with no recorded length advances
+      // zero time.
+      const partyMembers = game.actors?.party?.members ?? [];
+      await advanceGameTime(
+        feetToMinutesAtSlowestSpeed(room?.corridorLengthFeet ?? 0, partyMembers) * 60,
+      );
     }
     const { rank, col } = state.layoutPositionByRoomId[roomId];
     focusCameraOnRoom(scene, roomId, rank, col, state.seed);
@@ -2499,6 +2522,10 @@ export async function handleDungeonDoorOpened(sceneId, wallId, deps = {}) {
         sceneId,
         succeeded: true,
       });
+      // #785: always 0 minutes for safe_rest (not in the registry) --
+      // restForTheNight above already advanced the clock 8 hours. Called
+      // anyway so every room-resolution path follows the same rule.
+      await advanceGameTime(minutesForRoomResolution(room.kind, { attempts: 1 }) * 60);
       const childIds = resolvedState.edges[roomId] ?? [];
       const hiddenChildIds = resolvedState.hiddenEdges[roomId] ?? [];
       // #93 fix round 1: ensure every child this room is about to unlock

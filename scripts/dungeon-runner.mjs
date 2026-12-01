@@ -1174,6 +1174,35 @@ export async function recordPuzzleStageAttempt(
 }
 
 /**
+ * #785: persists a corridor's real length (in feet) onto the room it
+ * leads INTO, computed once at build time (buildPopulateAndUnlockGraphNode)
+ * from that edge's own real corridorSegments/transitCells
+ * (game-clock.mjs's corridorLengthFeetFromSegments). Read back at
+ * door-open time (handleDungeonDoorOpened) to advance the game clock for
+ * corridor traversal. `state.rooms` may still be the original array
+ * or the object map it becomes after the first per-room write (#93) --
+ * handled the same defensive way markRoomOutcome's room lookup is.
+ */
+export async function recordCorridorLengthFeet(
+  sceneId,
+  roomId,
+  feet,
+  { settingsRef = defaultSettingsRef() } = {},
+) {
+  const state = getRunState(sceneId, { settingsRef });
+  if (!state) return null;
+  const isArray = Array.isArray(state.rooms);
+  const room = isArray ? state.rooms.find((r) => r.id === roomId) : state.rooms?.[roomId];
+  if (!room) return state;
+  const rooms = isArray
+    ? state.rooms.map((r) => (r.id === roomId ? { ...r, corridorLengthFeet: feet } : r))
+    : { ...state.rooms, [roomId]: { ...room, corridorLengthFeet: feet } };
+  const newState = { ...state, rooms };
+  await persist(sceneId, newState, settingsRef);
+  return newState;
+}
+
+/**
  * The puzzle room whose `puzzle.customization.status === 'pending'` (#139),
  * still unresolved — mirrors `getPendingSkillChallengeCustomization`
  * exactly, adapted for a puzzle's own persisted state. `stages` (each

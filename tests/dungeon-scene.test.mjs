@@ -10,6 +10,9 @@ const GRID_SIZE = 100; // matches dungeon-scene.mjs's own private GRID_SIZE cons
 const toPixels = (gridVal) => gridVal * GRID_SIZE;
 
 function installFoundryStubs() {
+  // #785: buildPopulateAndUnlockGraphNode now reads/writes run state (corridor length).
+  globalThis.game ??= {};
+  game.settings ??= { get: () => ({}), set: async () => {} };
   globalThis.CONST = {
     WALL_DOOR_TYPES: { NONE: 0, DOOR: 1, SECRET: 2 },
     WALL_DOOR_STATES: { CLOSED: 0, OPEN: 1, LOCKED: 2 },
