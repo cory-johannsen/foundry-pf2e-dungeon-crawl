@@ -64,7 +64,12 @@ import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExc
 import { parseMovementAbility, npcMoveBudget, describeNpcMove } from "./npc-move-parse.mjs";
 import { sizeAtMost, trampleBudget, trampleSetAlong, rankTrampleRoutes, trampleMultiplier } from "./npc-trample.mjs";
 import { parseStrikePlusAbility, describeStrikePlus, lastActionSatisfies } from "./npc-strike-shapes.mjs";
-import { applyEquipmentDamage, applyPassiveEquipmentRiders } from "./strike-equipment-riders.mjs";
+import {
+  applyEquipmentDamage,
+  applyPassiveEquipmentRiders,
+  erosionAuraBearers,
+  auraHardnessReduction,
+} from "./strike-equipment-riders.mjs";
 import { parseSelfAbility, describeNpcSelfAbility } from "./npc-self-parse.mjs";
 import { writeCorpseRecord, corpsesNear, isConsumedBy, markConsumed, describeCorpseAge } from "./corpses.mjs";
 import { applyOutcomeEffects, createTimedEffectFromRules, timedEffectDuration, startSuffocating } from "./save-outcome-effects.mjs";
@@ -6432,6 +6437,52 @@ export async function detonateDuePendingBlasts(combat) {
     await detonateBlast(combat, blast);
   }
   return due.length > 0;
+}
+
+/** #979: Erosion Aura's start-of-turn damage. When a creature's turn starts
+ * inside a living bearer's emanation (the bearer itself is excluded), it
+ * attempts the aura's basic save and takes the damage, announced publicly.
+ * Once per turn start (guarded by a combat flag), GM client only; one
+ * creature's or aura's failure never stops the rest. The aura's resistance
+ * reduction is not modeled (#1052): the GM is told once per combat. */
+export async function applyErosionAuraTurnStart(combat) {
+  if (!game.users?.activeGM?.isSelf || !combat || !isModuleCombat(combat)) return;
+  const creature = combat.combatant;
+  if (!creature?.token || creature.isDefeated) return;
+  const bearers = erosionAuraBearers(combat, creature.id);
+  if (!bearers.length) return;
+  const stamp = `${combat.round ?? 0}:${combat.turn ?? 0}:${creature.id}`;
+  if (combat.getFlag?.(MODULE_ID, "erosionAuraLast") === stamp) return;
+  await combat.setFlag?.(MODULE_ID, "erosionAuraLast", stamp);
+  const esc = (v) => foundry.utils.escapeHTML?.(String(v)) ?? String(v);
+  for (const { combatant: bearer, item, aura } of bearers) {
+    if (!auraHardnessReduction(combat, bearer, creature, aura.radiusFeet)) continue;
+    try {
+      const outcome = await rollNpcAbilitySave(bearer, creature, item, {
+        save: aura.save,
+        dc: aura.dc,
+        traits: [...(item.system?.traits?.value ?? [])],
+        rollOptions: [],
+      });
+      if (!outcome) {
+        await whisperGmContent(`<p>${esc(creature.name)}: ${esc(item.name)} ${aura.save} DC ${aura.dc}: no save result -- apply ${esc(aura.damage)} by hand.</p>`);
+        continue;
+      }
+      const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
+      const roll = new DamageRollClass(aura.damage);
+      await roll.evaluate();
+      await applyBasicSaveDamage(roll, outcome, creature);
+      await ChatMessage.create({
+        content: `<p>${esc(bearer.name)}'s ${esc(item.name)}: ${esc(creature.name)} ${esc(SAVE_OUTCOME_TEXT[outcome] ?? outcome)} on the ${esc(aura.save)} save (DC ${aura.dc}).</p>`,
+      });
+      if (!combat.getFlag?.(MODULE_ID, "erosionAuraResistanceNoted")) {
+        await combat.setFlag?.(MODULE_ID, "erosionAuraResistanceNoted", true);
+        await whisperGmContent(`<p>${esc(item.name)} also reduces resistances by 10 in its emanation; the module models its Hardness reduction and damage only -- apply the resistance change by hand (#1052).</p>`);
+      }
+    } catch (err) {
+      console.error(`${MODULE_ID} | #979: ${item.name} against ${creature.name} failed:`, err?.message);
+    }
+  }
 }
 
 /** #959: re-checks a combat after a Self-Destruct detonated or was

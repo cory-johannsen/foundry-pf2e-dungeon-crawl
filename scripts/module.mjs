@@ -73,6 +73,7 @@ import {
   maybeResolveCombat,
   maybeResolveCombatForCombatant,
   autoPlayCombatantTurnIfDue,
+  applyErosionAuraTurnStart,
   sweepExpiredManeuverRiders,
   sweepExpiredNpcAbilityConditions,
   settleNpcAbilityConditionsAtCombatEnd,
@@ -863,6 +864,10 @@ Hooks.on("updateCombat", async (combat, changes) => {
   // #983: expired/orphaned summons (and, at a round start, slain ones) leave
   // before the next turn is played.
   await sweepSummonLifetimes(combat, changes.round !== undefined);
+  // #979: a creature starting its turn inside an Erosion Aura takes its damage.
+  await applyErosionAuraTurnStart(combat).catch((err) =>
+    console.error("pf2e-dungeon-crawl | #979: Erosion Aura failed:", err.message),
+  );
   autoPlayCombatantTurnIfDue(combat);
 });
 

@@ -41,7 +41,9 @@ export async function applyEquipmentDamage(combat, attacker, target, op) {
   const equipment = piece === "shield" ? shield : armor;
   if (!equipment) return { report: `no ${piece}`, applied: false, piece, noItem: true };
 
-  const hardnessReduction = op.hardnessReduction ?? 0;
+  // #979: an Erosion Aura reduces Hardness by 10 for everything in its
+  // emanation; measured now, never cached from earlier in the combat.
+  const hardnessReduction = op.hardnessReduction ?? hardnessReductionFor(combat, target);
   const result =
     op.kind === "break"
       ? itemBreak(
@@ -198,4 +200,74 @@ export async function applyPassiveEquipmentRiders(combat, combatant, target, out
     }
   }
   return lines;
+}
+
+// --- Erosion Aura ----------------------------------------------------------
+
+export const EROSION_AURA = "Erosion Aura";
+/** "Creatures and objects in the emanation ... have their Hardness ... reduced by 10." */
+export const EROSION_AURA_HARDNESS_REDUCTION = 10;
+const DEFAULT_AURA_RADIUS_FEET = 120;
+
+/** `{ radiusFeet, damage, save, dc }` from the aura item's own text, or null
+ * when the damage line is not the expected `@Damage` + basic `@Check`. The
+ * radius defaults to 120 feet when the text does not state one. */
+export function parseErosionAura(item) {
+  const html = String(item?.system?.description?.value ?? "");
+  const radius = /^\s*(?:<p>)?\s*(\d+)\s*feet/i.exec(html);
+  const damage = /@Damage\[(\d+d\d+\[[a-z]+\])\]/.exec(html);
+  const check = /@Check\[(fortitude|reflex|will)\|dc:(\d+)\|basic\]/.exec(html);
+  if (!damage || !check) return null;
+  return {
+    radiusFeet: radius ? Number(radius[1]) : DEFAULT_AURA_RADIUS_FEET,
+    damage: damage[1],
+    save: check[1],
+    dc: Number(check[2]),
+  };
+}
+
+/** Edge-to-edge Chebyshev gap in squares (footprint-aware), the module's
+ * convention for emanations (dungeon-combat.mjs creaturesInEmanation). */
+function gapSquares(a, b, gridSize) {
+  const axis = (aPos, aSize, bPos, bSize) => {
+    const aMin = aPos / gridSize;
+    const bMin = bPos / gridSize;
+    return Math.max(aMin - (bMin + ((bSize ?? 1) - 1)), bMin - (aMin + ((aSize ?? 1) - 1)), 0);
+  };
+  return Math.max(axis(a.x, a.width, b.x, b.width), axis(a.y, a.height, b.y, b.height));
+}
+
+/** The hardness reduction one living `bearer`'s aura gives `target` right
+ * now: 10 within the radius, else 0. Always measured from the tokens'
+ * current positions. */
+export function auraHardnessReduction(combat, bearer, target, radiusFeet = DEFAULT_AURA_RADIUS_FEET) {
+  if (!bearer?.token || !target?.token || bearer.isDefeated) return 0;
+  const gridSize = combat?.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat?.scene?.grid?.distance ?? 5;
+  const squares = Math.floor(radiusFeet / gridDistanceFt);
+  return gapSquares(bearer.token, target.token, gridSize) <= squares + 1e-6 ? EROSION_AURA_HARDNESS_REDUCTION : 0;
+}
+
+/** The living combatants carrying an Erosion Aura (other than `exceptId`,
+ * the aura excludes its own bearer), with the aura item and its parsed
+ * values. */
+export function erosionAuraBearers(combat, exceptId = null) {
+  const out = [];
+  for (const combatant of Array.from(combat?.combatants ?? [])) {
+    if (combatant.id === exceptId || combatant.isDefeated || !combatant.token) continue;
+    const items = combatant.actor?.itemTypes?.action ?? Array.from(combatant.actor?.items ?? []);
+    const item = Array.from(items).find((i) => i?.name === EROSION_AURA);
+    const aura = item ? parseErosionAura(item) : null;
+    if (aura) out.push({ combatant, item, aura });
+  }
+  return out;
+}
+
+/** The Hardness reduction `target`'s equipment suffers right now from every
+ * Erosion Aura in the combat (they do not stack). */
+export function hardnessReductionFor(combat, target) {
+  for (const { combatant, aura } of erosionAuraBearers(combat, target?.id ?? null)) {
+    if (auraHardnessReduction(combat, combatant, target, aura.radiusFeet) > 0) return EROSION_AURA_HARDNESS_REDUCTION;
+  }
+  return 0;
 }
