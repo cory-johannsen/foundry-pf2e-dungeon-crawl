@@ -174,9 +174,70 @@ const REQ_GRABBED = new RegExp(
 const REQ_GRABBING = /^(?:The |the )?[\w'’ -]+? (?:is|are) grabbing a creature\.?$/;
 const REQ_NET = /^(?:The |the )?[\w'’ -]+? (?:is|are) (?:wielding|holding) a net in two (?:hands|appendages)\.?$/;
 
+// #978: "The creature's last action was a [successful] [limb] Strike [that
+// dealt <type> damage]" and "The creature hit a living creature with a <limb>
+// Strike on its previous action" -- a closed predicate set; anything else
+// makes the ability null.
+const REQ_LAST_ACTION = /^(?:The |the )?[\w'’ -]+?['’]s last action was a(?<succ> successful)?(?: (?<limb>[a-z][a-z-]*(?: [a-z-]+)?))? Strike(?: that dealt (?<dtype>[a-z]+) damage)?\.?$/;
+const REQ_PREVIOUS_HIT = /^(?:The |the )?[\w'’ -]+? hit an? (?<type>living) creature with an? (?<limb>[a-z][a-z' -]*?) Strike on (?:its|their) previous action\.?$/;
+
+function parseLastActionRequirement(text) {
+  const last = REQ_LAST_ACTION.exec(text);
+  if (last) {
+    const predicates = [];
+    if (last.groups.succ) predicates.push({ type: "lastStrikeHit" });
+    if (last.groups.limb) predicates.push({ type: "lastStrikeLimb", value: limbName(last.groups.limb) });
+    if (last.groups.dtype) predicates.push({ type: "lastStrikeDamageType", value: last.groups.dtype.toLowerCase() });
+    return predicates;
+  }
+  const prev = REQ_PREVIOUS_HIT.exec(text);
+  if (prev) {
+    return [
+      { type: "lastStrikeHit" },
+      { type: "lastStrikeLimb", value: limbName(prev.groups.limb) },
+      { type: "lastStrikeTargetType", value: prev.groups.type },
+    ];
+  }
+  return null;
+}
+
+const normLimb = (value) => String(value ?? "").toLowerCase().replace(/[-_]+/g, " ").replace(/s\b/g, "").trim();
+
+/**
+ * #978: whether the turn state's `lastAction` record satisfies every
+ * predicate of a lastActionFollowUp ability. A missing record, a non-Strike
+ * last action or any unmet predicate is false -- a stale or absent record is
+ * never assumed valid. `isLiving(targetId)` answers a target-type gate.
+ */
+export function lastActionSatisfies(lastAction, predicates, { isLiving = null } = {}) {
+  const strike = lastAction?.strike;
+  if (!strike || !["strike", "multiStrike", "npcStrike"].includes(lastAction.type)) return false;
+  for (const predicate of predicates ?? []) {
+    switch (predicate.type) {
+      case "lastStrikeHit":
+        if (!strike.hit) return false;
+        break;
+      case "lastStrikeLimb":
+        if (normLimb(strike.limb) !== normLimb(predicate.value)) return false;
+        break;
+      case "lastStrikeDamageType":
+        if (!strike.dealtDamage || !(strike.damageTypes ?? []).includes(predicate.value)) return false;
+        break;
+      case "lastStrikeTargetType":
+        if (predicate.value !== "living" || typeof isLiving !== "function" || !isLiving(strike.targetId)) return false;
+        break;
+      default:
+        return false;
+    }
+  }
+  return true;
+}
+
 function parseRequirement(html) {
   if (html == null) return { grabbed: false, grabLimb: null, item: null };
   const text = plainText(html);
+  const lastAction = parseLastActionRequirement(text);
+  if (lastAction) return { grabbed: false, grabLimb: null, item: null, lastAction };
   const grabbed = REQ_GRABBED.exec(text);
   if (grabbed) return { grabbed: true, grabLimb: grabbed.groups.limb ? limbName(grabbed.groups.limb) : null, item: null };
   if (REQ_GRABBING.test(text)) return { grabbed: true, grabLimb: null, item: null };
@@ -425,12 +486,11 @@ function parseSingleRollMultiAC(sentences) {
 const SAME_TARGET = new RegExp(`\\bmakes? (?<count>two|three) ${LIMB} Strikes against the same target\\.$`);
 const BOTH_HIT = /^If (?:both|all) (?:hit|Strikes hit|attacks hit), (?<rest>.+)\.$/;
 
-function parseBundleWithBothHitRider(sentences, blocks) {
-  if (sentences.length !== 2) return null;
-  const m = consume(sentences[0], SAME_TARGET);
-  const hit = BOTH_HIT.exec(sentences[1]);
-  if (!m || !hit) return null;
-  let rest = hit.groups.rest;
+/** The clauses of an "If both hit, ..." rider (everything after the comma):
+ * flat extra damage, plain conditions, and the Speed penalty carried by the
+ * linked bestiary effect. `null` for anything else (a save-scaled damage, a
+ * death clause, ...): the all-hit rider grammar is closed. */
+function parseAllHitRider(rest, blocks) {
   let durationSeconds = null;
   const until = /,? until the end of (?:its|the target's) next turn$/.exec(rest);
   if (until) {
@@ -443,7 +503,7 @@ function parseBundleWithBothHitRider(sentences, blocks) {
   for (const clause of rest.split(/,\s*(?:and\s+)?|\s+and\s+(?=the )/)) {
     const c = clause.trim();
     if (!c) continue;
-    const dmg = new RegExp(`^the attack deals an additional (?<damage>${DAMAGE_TOKEN}) damage$`).exec(c);
+    const dmg = new RegExp(`^the (?:attack deals an additional|target takes an extra) (?<damage>${DAMAGE_TOKEN}) damage$`).exec(c);
     if (dmg && !extraDamage) {
       extraDamage = damageFormula(dmg.groups.damage);
       if (!extraDamage) return null;
@@ -467,13 +527,17 @@ function parseBundleWithBothHitRider(sentences, blocks) {
   const effectName = blocks.effectLinks[0] ?? null;
   if (speedPenalty && !effectName) return null;
   if (!extraDamage && !conditions.length && !effectName) return null;
-  return {
-    limb: limbName(m.groups.limb),
-    count: NUMBER_WORDS[m.groups.count],
-    extraDamage,
-    conditions: conditions.map((c) => ({ ...c, durationSeconds })),
-    effectName,
-  };
+  return { extraDamage, conditions: conditions.map((c) => ({ ...c, durationSeconds })), effectName };
+}
+
+function parseBundleWithBothHitRider(sentences, blocks) {
+  if (sentences.length !== 2) return null;
+  const m = consume(sentences[0], SAME_TARGET);
+  const hit = BOTH_HIT.exec(sentences[1]);
+  if (!m || !hit) return null;
+  const rider = parseAllHitRider(hit.groups.rest, blocks);
+  if (!rider) return null;
+  return { limb: limbName(m.groups.limb), count: NUMBER_WORDS[m.groups.count], ...rider };
 }
 
 const NET_STRIKE = /\bmakes? a ranged Strike \(with a ROLL\((?<mod>\d+)\)(?: attack)? modifier\) against a (?<size>Tiny|Small|Medium|Large|Huge) or smaller creature within (?<feet>\d+) feet\.$/;
@@ -524,6 +588,94 @@ function parseStrikeWithOnHit(sentences, blocks, requirement) {
   };
 }
 
+// --- #978: last-action follow-ups and multi-Strike variants --------------
+
+const FOLLOW_UP_DAMAGE = new RegExp(
+  `(?:^|[ ,])(?:dealing|deals?|takes?) (?<damage>${DAMAGE_TOKEN})(?: damage)? (?:to )?(?<who>each creature adjacent to that target|that creature|the target|that target)(?: with)? a (?<check>@Check\\[[^\\]]+\\]) save\\.$`,
+);
+const FOLLOW_UP_TAKES = new RegExp(
+  `^(?:That|The) (?:creature|target) takes (?<damage>${DAMAGE_TOKEN}) damage with a (?<check>@Check\\[[^\\]]+\\]) save\\.$`,
+);
+
+function parseLastActionFollowUp(sentences, blocks, requirement) {
+  if (Object.keys(blocks.degrees).length || blocks.effectLinks.length) return null;
+  let found = null;
+  for (const sentence of sentences) {
+    const takes = !found ? FOLLOW_UP_TAKES.exec(sentence) : null;
+    const dealing = !found && !takes ? consume(sentence, FOLLOW_UP_DAMAGE) : null;
+    const m = takes ?? dealing;
+    if (m) {
+      found = { damage: m.groups.damage, check: m.groups.check, who: m.groups.who ?? "that creature" };
+      continue;
+    }
+    if (isFlavor(sentence)) continue;
+    return null;
+  }
+  if (!found) return null;
+  const damage = damageFormula(found.damage);
+  const check = parseCheck(/@Check\[([^\]]+)\]/.exec(found.check)[1]);
+  if (!damage || !["fortitude", "reflex", "will"].includes(check.type) || !check.basic || check.dc == null || check.other) return null;
+  return {
+    predicates: requirement.lastAction,
+    damage,
+    save: check.type,
+    dc: check.dc,
+    traits: check.traits,
+    rollOptions: check.options,
+    targetMode: /adjacent/.test(found.who) ? "adjacent" : "struck",
+  };
+}
+
+const MV_DIFFERENT_TARGETS = new RegExp(
+  `\\bmakes? (?<count>two|three|four|five) ${LIMB} Strikes(?: at a -(?<pen>\\d+) penalty)?,? each against a different target\\.$`,
+);
+const MV_PENALTY_SAME = new RegExp(
+  `\\bmakes? (?<count>two|three|four|five) ${LIMB} Strikes at a -(?<pen>\\d+) penalty against the same target\\.$`,
+);
+const MV_DIFFERENT_LIMBS = /\bmakes? (?<count>two|three|four|five) Strikes with different (?<limb>[a-z]+) against the same target\.$/;
+const MV_DEFERRED = [
+  /^(?:These|The) attacks count toward (?:its|their|the [\w'’ -]+?['’]s?) multiple attack penalty, but the multiple attack penalty doesn't increase until after (?:it|they) makes? all (?:its|their) attacks\.$/,
+  /^(?:The |the )?[\w'’ -]+?['’]s? multiple attack penalty increases only after all the attacks are made\.$/,
+];
+
+function parseMultiStrikeVariant(sentences, blocks) {
+  if (!sentences.length) return null;
+  let first = null;
+  let params = null;
+  for (const re of [MV_DIFFERENT_TARGETS, MV_PENALTY_SAME, MV_DIFFERENT_LIMBS]) {
+    const m = consume(sentences[0], re);
+    if (!m) continue;
+    first = m;
+    params = {
+      limb: limbName(m.groups.limb),
+      count: NUMBER_WORDS[m.groups.count],
+      limbMode: re === MV_DIFFERENT_LIMBS ? "differentEach" : "same",
+      penalty: m.groups.pen ? -Number(m.groups.pen) : 0,
+      targetMode: re === MV_DIFFERENT_TARGETS ? "different" : "same",
+      mapRule: "normal",
+      allHitRider: null,
+    };
+    break;
+  }
+  if (!first) return null;
+  for (const sentence of sentences.slice(1)) {
+    if (params.mapRule === "normal" && MV_DEFERRED.some((re) => re.test(sentence))) {
+      params.mapRule = "deferredIncrease";
+      continue;
+    }
+    const hit = params.targetMode === "same" && !params.allHitRider ? BOTH_HIT.exec(sentence) : null;
+    if (hit) {
+      const rider = parseAllHitRider(hit.groups.rest, blocks);
+      if (!rider) return null;
+      params.allHitRider = rider;
+      continue;
+    }
+    return null;
+  }
+  if (blocks.effectLinks.length && !params.allHitRider?.effectName) return null;
+  return params;
+}
+
 function parseRend(sentences) {
   const text = sentences.join(" ").trim();
   const m = /^(?<limb>[A-Za-z][A-Za-z'’ -]*?)\.? GLOSSARY\(Rend\)$/.exec(text);
@@ -559,6 +711,12 @@ function parseUnsafe(item) {
   const frequency = item.system?.frequency ?? null;
   const base = (shape, params, req = requirement) => ({ shape, cost, frequency, requirement: req, params });
 
+  // #978: a last-action requirement belongs to lastActionFollowUp alone.
+  if (requirement.lastAction) {
+    const followUp = parseLastActionFollowUp(sentences, blocks, requirement);
+    return followUp ? base("lastActionFollowUp", followUp) : null;
+  }
+
   const rend = parseRend(sentences);
   if (rend) return requirement.grabbed || requirement.item ? null : base("rend", rend);
 
@@ -591,6 +749,8 @@ function parseUnsafe(item) {
   if (multi) return blocks.effectLinks.length ? null : base("singleRollMultiAC", multi);
   const bundle = parseBundleWithBothHitRider(sentences, blocks);
   if (bundle) return base("bundleWithBothHitRider", bundle);
+  const variant = parseMultiStrikeVariant(sentences, blocks);
+  if (variant) return base("multiStrikeVariant", variant);
   return null;
 }
 
@@ -637,6 +797,30 @@ export function describeStrikePlus(descriptor, targetNames = []) {
     }
     case "strikeWithOnHit":
       return `ranged net Strike (+${p.fixedModifier}) on ${who} within ${p.rangeFeet} ft (${SIZE_LABEL[p.sizeCap] ?? p.sizeCap} or smaller); hit: off-guard and -10 ft Speed; critical: restrained`;
+    case "lastActionFollowUp": {
+      const preds = p.predicates ?? [];
+      const dealt = preds.find((q) => q.type === "lastStrikeDamageType");
+      const words = preds
+        .filter((q) => q.type !== "lastStrikeDamageType")
+        .map((q) => (q.type === "lastStrikeHit" ? "successful" : q.type === "lastStrikeLimb" ? q.value : `on a ${q.value} creature`));
+      const after = `${[...words, "Strike"].join(" ")}${dealt ? ` that dealt ${dealt.value} damage` : ""}`;
+      const where = p.targetMode === "adjacent" ? `each creature adjacent to ${who}` : who;
+      return `${p.damage} to ${where}, basic ${p.save[0].toUpperCase()}${p.save.slice(1)} DC ${p.dc} (after a ${after}); not an attack`;
+    }
+    case "multiStrikeVariant": {
+      const list = targetNames.length > 1 ? `${targetNames.slice(0, -1).join(", ")} and ${targetNames.at(-1)}` : who;
+      const pen = p.penalty ? ` at ${p.penalty}` : "";
+      const where =
+        p.targetMode === "different"
+          ? `, one on each of ${list}`
+          : p.limbMode === "differentEach"
+            ? ` with different ${p.limb} on ${who}`
+            : ` on ${who}`;
+      const label = p.limbMode === "differentEach" ? "Strikes" : `${p.limb} Strikes`;
+      const map = p.mapRule === "deferredIncrease" ? `; MAP rises after all of them` : "; normal MAP";
+      const rider = p.allHitRider ? `; if all hit: ${[p.allHitRider.extraDamage ? `+${p.allHitRider.extraDamage}` : null, ...(p.allHitRider.conditions ?? []).map((c) => c.slug), p.allHitRider.effectName, p.allHitRider.kind].filter(Boolean).join(", ")}` : "";
+      return `${p.count} ${label}${pen}${where}${map}${rider}`;
+    }
     case "rend":
       return `${p.limb} damage again to ${who} (hit by two ${p.limb} Strikes in a row); not an attack`;
     default:

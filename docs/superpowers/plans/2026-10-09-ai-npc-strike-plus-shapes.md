@@ -98,7 +98,7 @@ git commit -m "docs(#978): amend the turn-state plan -- lastAction record, damag
 - Modify: `docs/superpowers/plans/2026-10-09-ai-npc-strike-plus-abilities.md`
 - Test: that plan's own `npc-strike-shapes.mjs` test file
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // append to the #933 plan's own shape-parser test file
@@ -132,19 +132,19 @@ describe('multiStrikeVariant (#978)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/npc-strike-shapes.test.mjs -t "#978"`
 Expected: FAIL (neither shape recognized yet)
 
-- [ ] **Step 3: Implement both parsers**, following the Design section's own stated predicate/param tables exactly, adding the real-text-grounded exclusion guard for Pull Apart's own shape (a basic-save check combined with an unconditional death clause inside the all-hit rider sentence makes the ability `null`, never partially modeled).
+- [x] **Step 3: Implement both parsers**, following the Design section's own stated predicate/param tables exactly, adding the real-text-grounded exclusion guard for Pull Apart's own shape (a basic-save check combined with an unconditional death clause inside the all-hit rider sentence makes the ability `null`, never partially modeled).
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-strike-shapes.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add docs/superpowers/plans/2026-10-09-ai-npc-strike-plus-abilities.md tests/npc-strike-shapes.test.mjs
