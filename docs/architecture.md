@@ -21,7 +21,7 @@ across the module rather than being a one-off pattern:
   `dungeon-deck.mjs`, `trap-mechanics.mjs`, `puzzle-mechanics.mjs`,
   `skill-challenge-mechanics.mjs`, `treasure.mjs`, `room-feature-tokens.mjs`, `agent-candidates.mjs`,
   `maneuver-feat-modifiers.mjs`, `npc-ability-parse.mjs`, `npc-ability-overrides.mjs`, `npc-save-outcome-parse.mjs`, `npc-random-table.mjs`, `save-outcome-hooks.mjs`, `npc-move-parse.mjs`, `npc-trample.mjs`, `npc-strike-shapes.mjs`, `npc-self-parse.mjs`, `npc-summon-parse.mjs`, `npc-summon.mjs`, `npc-summon-vocabulary.mjs`, `corpses.mjs`, `self-effect-denylist.mjs`, `self-effect-summary.mjs`, `feat-effect-choices.mjs`,
-  `targeted-feat-actions.mjs`, `marked-target-requirements.mjs`, `feat-action-shapes.mjs`, `feat-action-overrides.mjs`, `antagonize.mjs`, `combatant-flag-guard.mjs`, `npc-reactions.mjs`, `npc-reactions-death.mjs`, `npc-reaction-triggers.mjs`, `npc-reaction-overrides.mjs`, `npc-reaction-text.mjs`, `combat-rewards.mjs`, `dungeon-follow-mechanics.mjs`, `cover-items.mjs`,
+  `targeted-feat-actions.mjs`, `marked-target-requirements.mjs`, `feat-requirement-predicates.mjs`, `agent-feature-state.mjs`, `feat-action-shapes.mjs`, `feat-action-overrides.mjs`, `antagonize.mjs`, `combatant-flag-guard.mjs`, `npc-reactions.mjs`, `npc-reactions-death.mjs`, `npc-reaction-triggers.mjs`, `npc-reaction-overrides.mjs`, `npc-reaction-text.mjs`, `combat-rewards.mjs`, `dungeon-follow-mechanics.mjs`, `cover-items.mjs`,
   `encounter-deck.mjs`, `dungeon-layout.mjs`, and `dungeon-retreat.mjs` are all this shape.
 - A **Foundry-glue** file that touches `game`/`Actor`/`ChatMessage`/`Scene`
   and calls into its pure sibling for the actual decision logic.
@@ -81,7 +81,7 @@ enemy edge placement, moving users, return and cleanup), called from
 **Combat automation** (`dungeon-combat.mjs`, `stealth-detection.mjs`,
 `combat-rewards.mjs`, `agent-candidates.mjs`, `agent-action-display.mjs`, `maneuver-feat-modifiers.mjs`,
 `npc-ability-parse.mjs`, `npc-ability-overrides.mjs`, `npc-save-outcome-parse.mjs`, `npc-random-table.mjs`, `save-outcome-hooks.mjs`, `npc-move-parse.mjs`, `npc-trample.mjs`, `npc-strike-shapes.mjs`, `npc-self-parse.mjs`, `npc-summon-parse.mjs`, `npc-summon.mjs`, `npc-summon-vocabulary.mjs`, `corpses.mjs`, `self-effect-denylist.mjs`, `self-effect-summary.mjs`, `feat-effect-choices.mjs`,
-`targeted-feat-actions.mjs`, `marked-target-requirements.mjs`, `feat-action-shapes.mjs`, `feat-action-overrides.mjs`, `antagonize.mjs`, `combatant-flag-guard.mjs`, `npc-reactions.mjs`, `npc-reactions-death.mjs`, `npc-reaction-triggers.mjs`, `npc-reaction-overrides.mjs`, `npc-reaction-text.mjs`, `dungeon-strike-riders.mjs`, `dungeon-critical-deck.mjs`,
+`targeted-feat-actions.mjs`, `marked-target-requirements.mjs`, `feat-requirement-predicates.mjs`, `agent-feature-state.mjs`, `feat-action-shapes.mjs`, `feat-action-overrides.mjs`, `antagonize.mjs`, `combatant-flag-guard.mjs`, `npc-reactions.mjs`, `npc-reactions-death.mjs`, `npc-reaction-triggers.mjs`, `npc-reaction-overrides.mjs`, `npc-reaction-text.mjs`, `dungeon-strike-riders.mjs`, `dungeon-critical-deck.mjs`,
 `flanking-indicator.mjs`, `dungeon-leveling.mjs`) — wires a spawned encounter into a real PF2e
 `Combat`, and auto-applies whatever Critical Hit/Fumble Deck directives
 parse cleanly. For an `agentControlled` combatant's turn,
@@ -162,7 +162,7 @@ the system's own `TokenMark` rule; #946 widened it to every marked-target
 effect `targeted-feat-actions.mjs` classifies as `marked` and whose feat
 prose gives a checkable target constraint -- Smite, Duelist's Challenge,
 Size Up -- read by the pure `marked-target-requirements.mjs`, which folds
-onto `npc-self-parse.mjs`'s closed requirement grammar; it also admits
+onto `npc-self-parse.mjs`'s closed requirement grammar (#992 adds three tracked-state clauses -- previous Strike, planned course of action, sworn oath -- evaluated by the pure `feat-requirement-predicates.mjs` against `agent-feature-state.mjs`'s per-combat flag and the turn's `lastAction`); it also admits
 target-conditional self-effects like Point Blank Stance, gated by their own
 Requirements, and ends a mark when its creature is defeated or leaves;
 #947: targeted feats with no selfEffect -- Intimidating Strike, Vicious
@@ -415,6 +415,7 @@ graph LR
   subgraph "Combat automation (in-module heuristic)"
     scripts_agent_action_display_mjs["agent-action-display.mjs"]
     scripts_agent_candidates_mjs["agent-candidates.mjs"]
+    scripts_agent_feature_state_mjs["agent-feature-state.mjs"]
     scripts_antagonize_mjs["antagonize.mjs"]
     scripts_combat_rewards_mjs["combat-rewards.mjs"]
     scripts_combatant_flag_guard_mjs["combatant-flag-guard.mjs"]
@@ -429,6 +430,7 @@ graph LR
     scripts_feat_action_overrides_mjs["feat-action-overrides.mjs"]
     scripts_feat_action_shapes_mjs["feat-action-shapes.mjs"]
     scripts_feat_effect_choices_mjs["feat-effect-choices.mjs"]
+    scripts_feat_requirement_predicates_mjs["feat-requirement-predicates.mjs"]
     scripts_flanking_indicator_mjs["flanking-indicator.mjs"]
     scripts_maneuver_feat_modifiers_mjs["maneuver-feat-modifiers.mjs"]
     scripts_marked_target_requirements_mjs["marked-target-requirements.mjs"]
@@ -587,6 +589,8 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_self_effect_summary_mjs
   scripts_dungeon_combat_mjs --> scripts_targeted_feat_actions_mjs
   scripts_dungeon_combat_mjs --> scripts_marked_target_requirements_mjs
+  scripts_dungeon_combat_mjs --> scripts_feat_requirement_predicates_mjs
+  scripts_dungeon_combat_mjs --> scripts_agent_feature_state_mjs
   scripts_dungeon_combat_mjs --> scripts_feat_effect_choices_mjs
   scripts_dungeon_combat_mjs --> scripts_strike_damage_mjs
   scripts_dungeon_combat_mjs --> scripts_feat_action_shapes_mjs

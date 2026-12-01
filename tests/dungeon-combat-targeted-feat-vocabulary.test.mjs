@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { computeTargetedSelfEffectVocabularyEntries, getPendingAgentTurn } from "../scripts/dungeon-combat.mjs";
+import { buildFeatureContext, emptyFeatureState, withHarm, withOathSwornAgainst } from "../scripts/agent-feature-state.mjs";
 
 // #922: the targeted self-effect vocabulary (Hunt Prey, Devise a
 // Stratagem). Item/effect shapes copied from the live compendium
@@ -363,6 +364,55 @@ describe("computeTargetedSelfEffectVocabularyEntries: derived marked-target item
     const twoHanded = { ...featActor([item]), items: [{ type: "weapon", name: "Greatsword", system: { equipped: { carryType: "held", handsHeld: 2 } } }] };
     expect(await computeTargetedSelfEffectVocabularyEntries(twoHanded, [seen], 3)).toEqual([]);
     expect(await computeTargetedSelfEffectVocabularyEntries({ ...twoHanded, items: [] }, [seen], 3)).toHaveLength(1);
+  });
+
+  describe("tracked-state requirements (#992)", () => {
+    const hungryActor = () => ({
+      ...featActor([realItem("hungry-blade")]),
+      items: [{ system: { rules: [{ key: "FlatModifier", damageType: "spirit", selector: "spectral-dagger-damage", value: 1 }] } }],
+    });
+    const previous = (over = {}) => ({
+      type: "strike", index: 0,
+      strike: { limb: "spectral-dagger", targetId: "opp1", hit: true, dealtDamage: true, damageTypes: ["slashing"], ...over },
+    });
+    const ctxFor = (actorObj, lastAction, extra = {}) =>
+      buildFeatureContext({ state: emptyFeatureState(), combatant: { id: "me", actor: actorObj }, lastAction, ...extra });
+    const other = { ...unseen, hasLineOfSight: true };
+
+    it("Hungry Blade is offered only against the target of a spectral-dagger Strike that dealt spirit damage", async () => {
+      const a = hungryActor();
+      const entries = await computeTargetedSelfEffectVocabularyEntries(a, [seen, other], 3, ctxFor(a, previous()));
+      expect(entries.map((e) => [e.slug, e.targetId])).toEqual([["hungry-blade", "opp1"]]);
+    });
+    it("is dropped when the previous action was another weapon, a miss, not a Strike, or nothing is tracked", async () => {
+      const a = hungryActor();
+      for (const last of [previous({ limb: "dagger" }), previous({ hit: false, dealtDamage: false }), { type: "stride", strike: null }, null]) {
+        expect(await computeTargetedSelfEffectVocabularyEntries(a, [seen], 3, ctxFor(a, last))).toEqual([]);
+      }
+      expect(await computeTargetedSelfEffectVocabularyEntries(a, [seen], 3)).toEqual([]);
+    });
+    it("Enforce Oath: per target -- only the creature invoked against, or one that harmed an ally for an Avenger", async () => {
+      const avenger = { slug: "oath-of-the-avenger", system: { rules: [] } };
+      const enforce = realItem("enforce-oath");
+      const a = { ...featActor([enforce, avenger]), itemTypes: { action: [], feat: [enforce, avenger], effect: [] } };
+      const none = ctxFor(a, null);
+      expect(await computeTargetedSelfEffectVocabularyEntries(a, [seen, other], 3, none)).toEqual([]);
+      const harmed = buildFeatureContext({
+        state: withHarm(emptyFeatureState(), "opp2", "ally1"), combatant: { id: "me", actor: a }, lastAction: null, allyIds: new Set(["ally1"]),
+      });
+      const entries = await computeTargetedSelfEffectVocabularyEntries(a, [seen, other], 3, harmed);
+      expect(entries.map((e) => [e.slug, e.targetId])).toEqual([["enforce-oath", "opp2"]]);
+      const invoked = buildFeatureContext({
+        state: withOathSwornAgainst(emptyFeatureState(), "me", "Scene.s.Token.opp1"), combatant: { id: "me", actor: a }, lastAction: null,
+      });
+      expect((await computeTargetedSelfEffectVocabularyEntries(a, [seen, other], 3, invoked)).map((e) => e.targetId)).toEqual(["opp1"]);
+    });
+    it("Nothing Personal stays excluded (toggleable RollOption, #1046) even with a recorded plan", async () => {
+      const a = featActor([realItem("nothing-personal")]);
+      const ctx = ctxFor(a, null);
+      ctx.courseOfActionActive = true;
+      expect(await computeTargetedSelfEffectVocabularyEntries(a, [seen], 3, ctx)).toEqual([]);
+    });
   });
 
   it("drops Strikes against a stratagem-restricted target, keeps other targets, ignores a stale restriction (#990)", async () => {

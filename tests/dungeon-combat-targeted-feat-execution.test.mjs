@@ -1,4 +1,5 @@
 import { afterCandidateRebuild } from "./helpers/after-candidate-rebuild.mjs";
+import { readFileSync } from "node:fs";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { applyAgentDecision } from "../scripts/dungeon-combat.mjs";
 import { installGlobals, makeCombatant, makeCombat, turnState } from "./helpers/feat-execution-fixture.mjs";
@@ -373,5 +374,45 @@ describe("applyAgentDecision targetedSelfEffect execution: Unfazed Assessment (#
     await applyAgentDecision(combat, "atk", "feat:ua1:opp", "r");
     expect(attacker.actor.createEmbeddedDocuments).not.toHaveBeenCalled();
     expect(turnState(combat).actionsRemaining).toBe(3);
+  });
+});
+
+describe("applyAgentDecision targetedSelfEffect execution: tracked-state requirements (#992)", () => {
+  const POPULATION = JSON.parse(readFileSync(new URL("./fixtures/marked-target-population.json", import.meta.url), "utf8")).entries;
+  const entry = POPULATION.find((p) => p.slug === "enforce-oath");
+
+  function oathSetup({ avenger = true, harmed = true } = {}) {
+    const item = {
+      ...action({ id: "eo1", slug: "enforce-oath", name: "Enforce Oath", uuid: entry.selfEffectUuid, traits: ["champion"] }),
+    };
+    item.system.description = { value: entry.description };
+    const attacker = makeCombatant({ id: "atk", gx: 0, gy: 0, disposition: -1, type: "character", action: [item] });
+    attacker.actor.getActiveTokens = () => [{}];
+    attacker.actor.itemTypes.feat = avenger ? [{ slug: "oath-of-the-avenger", system: { rules: [] } }] : [];
+    attacker.actor.createEmbeddedDocuments = vi.fn(async () => [{ id: "new-effect", system: {} }]);
+    const ally = makeCombatant({ id: "ally", gx: 0, gy: 1, disposition: -1 });
+    const opponent = makeCombatant({ id: "opp", gx: 3, gy: 0, disposition: 1 });
+    const combat = makeCombat(attacker, [opponent, ally], { picks: [{ type: "feat", slug: "enforce-oath", targetId: "opp", rationale: "r" }] });
+    if (harmed) combat.setFlag("pf2e-dungeon-crawl", "agentFeatureState", { harmed: { opp: ["ally"] }, oath: {}, course: {} });
+    return { attacker, combat };
+  }
+
+  beforeEach(() => {
+    const base = globalThis.fromUuid;
+    globalThis.fromUuid = vi.fn(async (uuid) => (uuid === entry.selfEffectUuid ? effectDoc(entry.effect.slug, structuredClone(entry.effect.rules), { badge: null }) : base(uuid)));
+  });
+
+  it("applies Enforce Oath against a creature that harmed an ally and records the oath against that creature", async () => {
+    const { attacker, combat } = oathSetup();
+    await applyAgentDecision(combat, "atk", "feat:eo1:opp", "r");
+    expect(attacker.actor.createEmbeddedDocuments).toHaveBeenCalledTimes(1);
+    expect(combat.getFlag("pf2e-dungeon-crawl", "agentFeatureState").oath).toEqual({ atk: "Scene.s.Token.opp" });
+  });
+
+  it("applies nothing against a creature never sworn against (closed world: no auto-declared oath)", async () => {
+    const { attacker, combat } = oathSetup({ harmed: false });
+    await applyAgentDecision(combat, "atk", "feat:eo1:opp", "r");
+    expect(attacker.actor.createEmbeddedDocuments).not.toHaveBeenCalled();
+    expect(combat.getFlag("pf2e-dungeon-crawl", "agentFeatureState")?.oath ?? {}).toEqual({});
   });
 });

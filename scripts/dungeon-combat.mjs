@@ -145,6 +145,8 @@ import {
   stratagemManeuverNotes,
 } from "./targeted-feat-actions.mjs";
 import { parseFeatRequirements } from "./marked-target-requirements.mjs";
+import { featRequirementsHold } from "./feat-requirement-predicates.mjs";
+import { buildFeatureContext, readFeatureState, recordOathInvoked, recordStrikeHarm } from "./agent-feature-state.mjs";
 import {
   CHOICE_EFFECT_ALLOWLIST,
   CHOICE_ENTRIES_PER_FEAT_CAP,
@@ -4686,7 +4688,7 @@ function hasStratagemStrike(actor) {
  * (the model picks by slug) with `baseSlug`/`stratagem` alongside. Returns
  * plain `{itemId, slug, name, cost, targetId, traits, effectSummary}`
  * entries for buildFeatVocabulary. */
-export async function computeTargetedSelfEffectVocabularyEntries(actor, opponents, actionsRemaining) {
+export async function computeTargetedSelfEffectVocabularyEntries(actor, opponents, actionsRemaining, featureCtx = null) {
   if (actor?.type !== "character") return [];
   if (typeof actor.getActiveTokens !== "function" || actor.getActiveTokens().length === 0) return [];
   const entries = [];
@@ -4719,7 +4721,9 @@ export async function computeTargetedSelfEffectVocabularyEntries(actor, opponent
         const values = legal?.length === 1 ? legal[0].options.map((o) => o.value) : [];
         if (!values.includes(1) || !values.includes(2)) continue;
       }
-      if (!config.requirements.every((p) => npcSelfRequirementHolds(p, actor, opponents ?? []))) continue;
+      // #992: Requirements that read tracked state (previous Strike, planned
+      // course of action, sworn oath) go through featureCtx; absent -> false.
+      if (!featRequirementsHold(config.requirements, featureCtx, (p) => npcSelfRequirementHolds(p, actor, opponents ?? []))) continue;
       if (config.needsHearing && actorHasCondition(actor, "deafened")) continue;
       const marked = markedTokenUuids(effects, config.markSlug);
       if (!config.exclusiveMark && marked.length > 0) continue;
@@ -4736,6 +4740,7 @@ export async function computeTargetedSelfEffectVocabularyEntries(actor, opponent
         if (config.rangeFeet != null && !(o.distanceFeet <= config.rangeFeet)) continue;
         if (config.targetNotMindless && (o.actor?.system?.traits?.value ?? []).includes("mindless")) continue;
         if (config.exclusiveMark && marked.includes(o.tokenUuid)) continue;
+        if (!featRequirementsHold(config.requirements, featureCtx, null, o)) continue;
         for (const st of stratagems) {
           entries.push({
             itemId: item.id,
@@ -5007,6 +5012,17 @@ export function computeCompositeVocabularyEntries(actor, opponents, actionsRemai
     }
   }
   return entries;
+}
+
+/** #992: the tracked-state context the Requirements predicates read. */
+function featureContextFor(combat, combatant, turnState = null) {
+  const allyIds = new Set(combatantAllies(combat, combatant).map((c) => c.id).filter((id) => id !== combatant.id));
+  return buildFeatureContext({
+    state: readFeatureState(combat),
+    combatant,
+    lastAction: (turnState ?? getAgentTurnState(combat, combatant.id)).lastAction ?? null,
+    allyIds,
+  });
 }
 
 /** Reads back Combat's own per-turn agent bookkeeping, or a fresh one
@@ -6917,6 +6933,7 @@ export async function getPendingAgentTurn(combat) {
       combatant.actor,
       featTargetOpponents,
       turnState.actionsRemaining,
+      featureContextFor(combat, combatant, turnState),
     ),
     // #947: targeted feats with no selfEffect (Intimidating Strike,
     // Unbalancing Finisher, Instant Opening, ...), one entry per legal target.
@@ -12329,7 +12346,9 @@ async function executeTargetedSelfEffectFeat(combat, combatant, candidate) {
   }
   if (config.targetNotMindless && (target.actor?.system?.traits?.value ?? []).includes("mindless")) return { performed: false };
   if (config.needsHearing && actorHasCondition(actor, "deafened")) return { performed: false };
-  if (!config.requirements.every((p) => npcSelfRequirementHolds(p, actor, []))) return { performed: false };
+  const featureCtx = featureContextFor(combat, combatant);
+  if (!featRequirementsHold(config.requirements, featureCtx, (p) => npcSelfRequirementHolds(p, actor, []))) return { performed: false };
+  if (!featRequirementsHold(config.requirements, featureCtx, null, { id: target.id, tokenUuid: targetTokenUuid, actor: target.actor })) return { performed: false };
   // The system ignores a TokenMark on an actor with no token on the viewed
   // canvas -- the effect would be created unbound.
   if (typeof actor.getActiveTokens !== "function" || actor.getActiveTokens().length === 0) return { performed: false };
@@ -12431,6 +12450,10 @@ async function executeTargetedSelfEffectFeat(combat, combatant, candidate) {
   // TokenMarkRuleElement#preCreate drops the item from creation when the
   // uuid doesn't resolve to a token.
   if (!created) return { performed: false };
+  // #992: using Enforce Oath against a creature IS invoking the oath against
+  // it (Oath of the Avenger's invocation takes no action); recorded so the
+  // creature stays sworn against for the rest of the fight.
+  if (config.requirements.some((p) => p.type === "swornOathAgainst")) await recordOathInvoked(combat, combatant.id, targetTokenUuid);
 
   const stale = priorMarkIds.filter((id) => id !== created.id);
   if (stale.length) {
@@ -13747,6 +13770,8 @@ export async function applyAgentDecision(
 
   // #933: the turn's Strikes, for Rend's "two consecutive Strikes".
   await appendTurnStrikeLog(combat, combatant.id, strikeRecordsOf(candidate, executionResult));
+  // #992: hits landed on a creature, for Oath of the Avenger's invocation.
+  await recordStrikeHarm(combat, combatant.id, strikeRecordsOf(candidate, executionResult));
 
   // #925: one row on this combatant's consolidated turn card (replacing the
   // old per-decision GM whisper and stalled-move whisper). Never throws.

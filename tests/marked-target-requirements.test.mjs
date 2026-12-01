@@ -26,10 +26,25 @@ describe("parseFeatRequirements (#946)", () => {
     expect(parseFeatRequirements(descriptionOf("point-blank-stance"))).toEqual([{ type: "wieldingRanged" }]);
   });
 
-  it("a clause outside the closed set nulls the whole list (Monastic Archer Stance's 'unarmored', Hungry Blade, Enforce Oath, Nothing Personal, Harvest Blood)", () => {
-    for (const slug of ["monastic-archer-stance", "hungry-blade", "enforce-oath", "nothing-personal", "harvest-blood"]) {
+  it("a clause outside the closed set nulls the whole list (Monastic Archer Stance's 'unarmored', Harvest Blood)", () => {
+    for (const slug of ["monastic-archer-stance", "harvest-blood"]) {
       expect(parseFeatRequirements(descriptionOf(slug)), slug).toBeNull();
     }
+  });
+
+  it("tracked-state clauses (#992), real texts: Hungry Blade keeps BOTH weapon and damage qualifiers, Nothing Personal, Enforce Oath", () => {
+    expect(parseFeatRequirements(descriptionOf("hungry-blade"))).toEqual([
+      { type: "previousActionWasStrike", weaponSlug: "spectral-dagger", damageType: "spirit" },
+    ]);
+    expect(parseFeatRequirements(descriptionOf("nothing-personal"))).toEqual([{ type: "courseOfActionActive" }]);
+    expect(parseFeatRequirements(descriptionOf("enforce-oath"))).toEqual([{ type: "swornOathAgainst" }]);
+  });
+
+  it("a bare previous-Strike clause carries no qualifier; a qualifier it can't read nulls the list", () => {
+    expect(parseFeatRequirements("<p><strong>Requirements</strong> Your previous action was a Strike.</p>")).toEqual([
+      { type: "previousActionWasStrike" },
+    ]);
+    expect(parseFeatRequirements("<p><strong>Requirements</strong> Your previous action was a Strike that missed.</p>")).toBeNull();
   });
 
   it("#934's own clause grammar still applies (a named weapon, a condition)", () => {
@@ -69,10 +84,26 @@ describe("parseMarkedTargetRequirement (#946)", () => {
     expect(parseMarkedTargetRequirement(descriptionOf("unfazed-assessment"))).toMatchObject({ needsSight: false, rangeFeet: 30 });
   });
 
-  it("null for untracked target state: sworn oath, Treerazer's agent, per-target immunity, planned course of action, previous/last action", () => {
-    for (const slug of ["enforce-oath", "hunt-the-razers-pawn", "whispers-of-weakness", "nothing-personal", "hungry-blade", "harvest-blood"]) {
+  it("null for untracked target state: Treerazer's agent, per-target immunity, last action", () => {
+    for (const slug of ["hunt-the-razers-pawn", "whispers-of-weakness", "harvest-blood"]) {
       expect(parseMarkedTargetRequirement(descriptionOf(slug)), slug).toBeNull();
     }
+  });
+
+  it("tracked state (#992): Enforce Oath sees a creature; Hungry Blade's target is pinned by its Strike; Nothing Personal sees one", () => {
+    expect(parseMarkedTargetRequirement(descriptionOf("enforce-oath"))).toMatchObject({
+      requirements: [{ type: "swornOathAgainst" }], needsSight: true,
+    });
+    expect(parseMarkedTargetRequirement(descriptionOf("hungry-blade"))).toMatchObject({
+      requirements: [{ type: "previousActionWasStrike", weaponSlug: "spectral-dagger", damageType: "spirit" }], needsSight: false,
+    });
+    expect(parseMarkedTargetRequirement(descriptionOf("nothing-personal"))).toMatchObject({
+      requirements: [{ type: "courseOfActionActive" }], needsSight: true, reDesignates: true,
+    });
+  });
+
+  it("a state phrase in the body without its Requirements predicate is still untracked", () => {
+    expect(parseMarkedTargetRequirement("<p>Designate a creature you can see that you've sworn an oath against.</p>")).toBeNull();
   });
 
   it("null when the text never says how the creature is perceived or how far it may be", () => {
