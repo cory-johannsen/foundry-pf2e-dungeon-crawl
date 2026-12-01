@@ -31,13 +31,20 @@ describe('new outcome grammar (#987)', () => {
     expect(parsed.effects).toEqual([
       expect.objectContaining({ kind: 'nextRollModifier', selector: 'saving-throw', type: 'status', value: -1, windowSeconds: 60, predicate: ['item:trait:divine'] }),
     ]);
-    // The origin restriction the roll options cannot test is carried, not dropped silently.
-    expect(parsed.effects[0].note).toMatch(/Pharasma/);
+    // #1348: the Pharasma restriction is enforced (origin deity / servant marker), not a note.
+    expect(parsed.effects[0].originDeity).toBe('pharasma');
+    expect(parsed.effects[0].note).toBeNull();
+  });
+
+  it('keeps an origin it cannot test as a note (no deity pattern)', () => {
+    const parsed = block('<p>The target takes a –1 status penalty to the next saving throw it attempts within the next minute against a divine effect from a lich.</p>');
+    expect(parsed.effects[0].originDeity).toBeUndefined();
+    expect(parsed.effects[0].note).toMatch(/lich/);
   });
 
   it('recognizes rollTwiceModifier, scope nextOne (Mask of Fate Failure, real text)', () => {
     const parsed = block('<p>For the next saving throw the target attempts within the next minute against a divine effect from a divine warden of Pharasma or worshipper of Pharasma, it rolls twice and takes the worse result.</p>');
-    expect(parsed.effects).toEqual([expect.objectContaining({ kind: 'rollTwiceModifier', mode: 'worse', scope: 'nextOne', selector: 'saving-throw', windowSeconds: 60 })]);
+    expect(parsed.effects).toEqual([expect.objectContaining({ kind: 'rollTwiceModifier', mode: 'worse', scope: 'nextOne', selector: 'saving-throw', windowSeconds: 60, originDeity: 'pharasma' })]);
   });
 
   it('turns "As failure, but ... all applicable saving throws" into scope allWithinWindow (Mask of Fate Critical Failure)', () => {
