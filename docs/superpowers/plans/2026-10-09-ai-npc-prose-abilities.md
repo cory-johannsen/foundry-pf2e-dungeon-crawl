@@ -377,7 +377,7 @@ git commit -m "feat(#984): npcSelf prose-family vocabulary"
 - Modify: `scripts/dungeon-combat.mjs` (`applyAgentDecision`, `npcSelf`/`prose` branch)
 - Test: `tests/dungeon-combat.npc-prose-execution.test.mjs`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("prose execution (#984)", () => {
@@ -387,19 +387,19 @@ describe("prose execution (#984)", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/dungeon-combat.npc-prose-execution.test.mjs`
 Expected: FAIL (not implemented yet)
 
-- [ ] **Step 3: Implement**, calling Task 3's `scheduleConditionRemoval`, Task 4's `toggleProseEntry`, Task 5's `createTimedEffectFromRules`, and Task 6's `createZone`/`removeZone` per each entry's own `steps`.
+- [x] **Step 3: Implement**, calling Task 3's `scheduleConditionRemoval`, Task 4's `toggleProseEntry`, Task 5's `createTimedEffectFromRules`, and Task 6's `createZone`/`removeZone` per each entry's own `steps`.
 
-- [ ] **Step 4: Run the tests to verify they pass, then the full suite**
+- [x] **Step 4: Run the tests to verify they pass, then the full suite**
 
 Run: `npx vitest run`
 Expected: PASS, no regressions in #934/#935/#973/#983's own tests.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/dungeon-combat.mjs tests/dungeon-combat.npc-prose-execution.test.mjs

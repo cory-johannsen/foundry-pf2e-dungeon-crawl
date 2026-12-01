@@ -69,6 +69,9 @@ import {
 } from "./save-outcome-hooks.mjs";
 import { parseSummonAbility, describeNpcSummon, SUMMON_SPELL_TABLE, SUMMON_RESTRICTIONS } from "./npc-summon-parse.mjs";
 import { buildNpcSummonVocabulary } from "./npc-summon-vocabulary.mjs";
+import { loadProseAbilityTable } from "./npc-prose-table.mjs";
+import { buildNpcProseVocabulary } from "./npc-prose-abilities.mjs";
+import { executeNpcProseCandidate, endProseToggles } from "./npc-prose-execute.mjs";
 import {
   spawnSummonCreature,
   stripSummonLoot,
@@ -6983,7 +6986,11 @@ export async function getPendingAgentTurn(combat) {
   // Feed on Fear, Self-Repair, ...), the sixth category in the same
   // once-per-turn call.
   const npcSelfVocabulary = buildNpcSelfVocabulary({
-    npcSelfEntries: await computeNpcSelfEntries(combat, combatant, turnState.actionsRemaining),
+    npcSelfEntries: [
+      ...(await computeNpcSelfEntries(combat, combatant, turnState.actionsRemaining)),
+      // #984: prose-table abilities (Go Dark, Belly Grease, Conjure Storm, ...).
+      ...(await computeNpcProseEntries(combat, combatant, turnState.actionsRemaining)),
+    ],
     turnState,
   });
 
@@ -11941,6 +11948,8 @@ async function applyNpcSelfHeal(combatant, item, descriptor) {
  * creature's abilities (the voidglutton's Feed on Fear -> Consume Light)
  * recorded in the same shared store every NPC category checks. */
 export async function executeNpcSelfCandidate(combat, combatant, candidate) {
+  // #984: a prose-table ability has its own executor (npc-prose-execute.mjs).
+  if (candidate.family === "prose") return executeNpcProseCandidate(combat, combatant, candidate, await proseDeps());
   const actor = combatant?.actor;
   const item = actorActionItems(actor).find((i) => i.id === candidate.itemId);
   if (!item) return { performed: false };
@@ -11996,6 +12005,36 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate) {
   }
   if (descriptor.glowRider) notes.push(`If it had Gone Dark, its glow reignites (not automated).`);
   return { ...result, attacks: 0, ...(notes.length ? { gmNote: notes.join("\n") } : {}) };
+}
+
+// --- #984: prose-table NPC abilities ----------------------------------------
+
+/** The Foundry-owned helpers the prose-ability files take by injection. */
+async function proseDeps() {
+  return {
+    table: await loadProseAbilityTable(),
+    actorActionItems,
+    actionItemSlug,
+    isAbilityRecharged,
+    record: recordNpcAbilityExpiry,
+    endOfNextTurn: endOfTargetsNextTurn,
+    createTimedEffectFromRules,
+  };
+}
+
+/** #984: the prose-family entries for `combatant` (buildNpcProseVocabulary). */
+export async function computeNpcProseEntries(combat, combatant, actionsRemaining) {
+  try {
+    return buildNpcProseVocabulary(combat, combatant, actionsRemaining, await proseDeps());
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #984: prose vocabulary failed:`, err?.message);
+    return [];
+  }
+}
+
+/** #984: combat-end -- every prose toggle still on is turned off. */
+export async function endProseTogglesAtCombatEnd(combat) {
+  await endProseToggles(combat, await proseDeps());
 }
 
 // --- #983: NPC summon/conjure execution ------------------------------------
