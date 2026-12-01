@@ -1,3 +1,5 @@
+import { parseCatalogue } from './encounter-maps.mjs';
+
 const MODULE_ID = 'pf2e-dungeon-crawl';
 
 let SETPIECES_CACHE = null;
@@ -55,6 +57,19 @@ export async function loadCreatureEnvironments() {
     console.warn(`${MODULE_ID} | creature-environments.json unavailable (${e?.message ?? e}); environment filtering disabled`);
     CREATURE_ENVIRONMENTS_CACHE = { version: 0, creatures: {} };
     return CREATURE_ENVIRONMENTS_CACHE;
+  }
+}
+
+/** Bundled encounter battle-map catalogue (#1296). Never rejects: any failure
+ * yields `[]` (no map scene is offered). */
+export async function loadEncounterMaps() {
+  try {
+    const res = await fetch(`modules/${MODULE_ID}/data/encounter-maps.json`);
+    if (!res.ok) return [];
+    const data = await res.json();
+    return parseCatalogue(data?.maps);
+  } catch {
+    return [];
   }
 }
 

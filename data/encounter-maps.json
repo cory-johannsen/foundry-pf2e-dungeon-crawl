@@ -1,0 +1,249 @@
+{
+  "version": 1,
+  "maps": [
+    {
+      "id": "alpine-meadow-tarn",
+      "label": "Alpine Meadow Tarn",
+      "file": "assets/encounter-maps/alpine-meadow-tarn.webp",
+      "environments": [
+        "mountain",
+        "plains"
+      ]
+    },
+    {
+      "id": "summit-plateau",
+      "label": "Summit Plateau",
+      "file": "assets/encounter-maps/summit-plateau.webp",
+      "environments": [
+        "mountain",
+        "arctic"
+      ]
+    },
+    {
+      "id": "desert-basin",
+      "label": "Desert Basin",
+      "file": "assets/encounter-maps/desert-basin.webp",
+      "environments": [
+        "desert"
+      ]
+    },
+    {
+      "id": "crystal-cavern-stream",
+      "label": "Crystal Cavern Stream",
+      "file": "assets/encounter-maps/crystal-cavern-stream.webp",
+      "environments": [
+        "cave",
+        "underground-ruin"
+      ]
+    },
+    {
+      "id": "druid-stone-clearing",
+      "label": "Druid Stone Clearing",
+      "file": "assets/encounter-maps/druid-stone-clearing.webp",
+      "environments": [
+        "forest"
+      ]
+    },
+    {
+      "id": "wine-cellar",
+      "label": "Wine Cellar",
+      "file": "assets/encounter-maps/wine-cellar.webp",
+      "environments": [
+        "underground-ruin",
+        "urban"
+      ]
+    },
+    {
+      "id": "reef-shipwreck",
+      "label": "Reef Shipwreck",
+      "file": "assets/encounter-maps/reef-shipwreck.webp",
+      "environments": [
+        "underwater"
+      ]
+    },
+    {
+      "id": "autumn-ruined-cabin",
+      "label": "Autumn Ruined Cabin",
+      "file": "assets/encounter-maps/autumn-ruined-cabin.webp",
+      "environments": [
+        "forest"
+      ]
+    },
+    {
+      "id": "swamp-stilt-village",
+      "label": "Swamp Stilt Village",
+      "file": "assets/encounter-maps/swamp-stilt-village.webp",
+      "environments": [
+        "swamp",
+        "urban"
+      ]
+    },
+    {
+      "id": "forest-glade",
+      "label": "Forest Glade",
+      "file": "assets/encounter-maps/forest-glade.webp",
+      "environments": [
+        "forest",
+        "plains"
+      ]
+    },
+    {
+      "id": "flooded-temple-ruins",
+      "label": "Flooded Temple Ruins",
+      "file": "assets/encounter-maps/flooded-temple-ruins.webp",
+      "environments": [
+        "swamp",
+        "underground-ruin"
+      ]
+    },
+    {
+      "id": "swamp-plank-crossing",
+      "label": "Swamp Plank Crossing",
+      "file": "assets/encounter-maps/swamp-plank-crossing.webp",
+      "environments": [
+        "swamp"
+      ]
+    },
+    {
+      "id": "haunted-bog",
+      "label": "Haunted Bog",
+      "file": "assets/encounter-maps/haunted-bog.webp",
+      "environments": [
+        "swamp"
+      ]
+    },
+    {
+      "id": "farmyard",
+      "label": "Farmyard",
+      "file": "assets/encounter-maps/farmyard.webp",
+      "environments": [
+        "plains",
+        "urban"
+      ]
+    },
+    {
+      "id": "coastal-cliff-road",
+      "label": "Coastal Cliff Road",
+      "file": "assets/encounter-maps/coastal-cliff-road.webp",
+      "environments": [
+        "mountain",
+        "plains"
+      ],
+      "axis": "horizontal"
+    },
+    {
+      "id": "crossroads-wagon",
+      "label": "Crossroads Wagon",
+      "file": "assets/encounter-maps/crossroads-wagon.webp",
+      "environments": [
+        "plains",
+        "forest"
+      ]
+    },
+    {
+      "id": "river-ford",
+      "label": "River Ford",
+      "file": "assets/encounter-maps/river-ford.webp",
+      "environments": [
+        "plains",
+        "forest"
+      ],
+      "axis": "horizontal"
+    },
+    {
+      "id": "ruined-tower-hill",
+      "label": "Ruined Tower Hill",
+      "file": "assets/encounter-maps/ruined-tower-hill.webp",
+      "environments": [
+        "plains",
+        "mountain"
+      ]
+    },
+    {
+      "id": "snowfield",
+      "label": "Snowfield",
+      "file": "assets/encounter-maps/snowfield.webp",
+      "environments": [
+        "arctic"
+      ]
+    },
+    {
+      "id": "forest-stream-log",
+      "label": "Forest Stream Log",
+      "file": "assets/encounter-maps/forest-stream-log.webp",
+      "environments": [
+        "forest"
+      ]
+    },
+    {
+      "id": "elemental-plateau",
+      "label": "Elemental Plateau",
+      "file": "assets/encounter-maps/elemental-plateau.webp",
+      "environments": [
+        "planar"
+      ]
+    },
+    {
+      "id": "shattered-ritual-ground",
+      "label": "Shattered Ritual Ground",
+      "file": "assets/encounter-maps/shattered-ritual-ground.webp",
+      "environments": [
+        "planar"
+      ],
+      "axis": "horizontal"
+    },
+    {
+      "id": "alley-crossroads",
+      "label": "Alley Crossroads",
+      "file": "assets/encounter-maps/alley-crossroads.webp",
+      "environments": [
+        "urban"
+      ]
+    },
+    {
+      "id": "harbor-dockside",
+      "label": "Harbor Dockside",
+      "file": "assets/encounter-maps/harbor-dockside.webp",
+      "environments": [
+        "urban"
+      ],
+      "axis": "horizontal"
+    },
+    {
+      "id": "city-gate-bridge",
+      "label": "City Gate Bridge",
+      "file": "assets/encounter-maps/city-gate-bridge.webp",
+      "environments": [
+        "urban"
+      ],
+      "axis": "vertical"
+    },
+    {
+      "id": "tavern-common-room",
+      "label": "Tavern Common Room",
+      "file": "assets/encounter-maps/tavern-common-room.webp",
+      "environments": [
+        "urban"
+      ],
+      "axis": "horizontal"
+    },
+    {
+      "id": "merchant-shop",
+      "label": "Merchant Shop",
+      "file": "assets/encounter-maps/merchant-shop.webp",
+      "environments": [
+        "urban"
+      ],
+      "axis": "vertical"
+    },
+    {
+      "id": "temple-nave",
+      "label": "Temple Nave",
+      "file": "assets/encounter-maps/temple-nave.webp",
+      "environments": [
+        "urban"
+      ],
+      "axis": "horizontal"
+    }
+  ]
+}
