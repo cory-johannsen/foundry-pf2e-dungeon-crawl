@@ -589,3 +589,15 @@ describe('target filters (#935)', () => {
     expect(npcAbilityExcludesTarget({ targetFilter: null }, { traits: new Set(['boggard']) })).toBe(false);
   });
 });
+
+describe('"that can\'t breathe water" target filter (#1349)', () => {
+  it('Drown targets only creatures that can\'t breathe water: aquatic and amphibious are excluded (real text)', () => {
+    const d = parseSaveAbility(fixtureItem('Sarglagon', 'Drown'));
+    expect(d.mode).toBe('auto');
+    expect(d.targetFilter).toEqual({ excludeTraits: ['aquatic', 'amphibious'], excludeNames: [], livingOnly: false });
+    expect(npcAbilityExcludesTarget(d, { traits: new Set(['aquatic']) })).toBe(true);
+    expect(npcAbilityExcludesTarget(d, { traits: new Set(['amphibious']) })).toBe(true);
+    expect(npcAbilityExcludesTarget(d, { traits: new Set(['humanoid']) })).toBe(false);
+    expect(describeNpcAbility(d)).toContain('non-aquatic');
+  });
+});

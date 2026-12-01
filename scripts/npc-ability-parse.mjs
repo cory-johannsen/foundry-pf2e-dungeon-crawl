@@ -629,6 +629,12 @@ export function extractTargetFilter(plainText) {
     if (!own) return undefined;
     if (!excludeNames.includes(own)) excludeNames.push(own);
   }
+  // #1349: "a creature ... that can't breathe water" (Drown). PF2e: aquatic
+  // creatures breathe water, amphibious ones both air and water -- so those
+  // traits are outside the ability's targets.
+  if (/\bthat can['’]t breathe water\b/i.test(text)) {
+    for (const t of ["aquatic", "amphibious"]) if (!excludeTraits.includes(t)) excludeTraits.push(t);
+  }
   if (/\bliving or\b/i.test(text)) return undefined;
   const livingOnly = /\bliving (?:creatures?|targets?|foes?|enem(?:y|ies))\b/i.test(text);
   if (!excludeTraits.length && !excludeNames.length && !livingOnly) return null;
