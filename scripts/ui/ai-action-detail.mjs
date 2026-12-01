@@ -94,6 +94,81 @@ export function renderTrackerDigestInto(root, combat, isGM, expandedIds = new Se
   }
 }
 
+const HUD_CLASS = "pf2edc-ai-hud";
+const HUD_ROW_LIMIT = 5;
+
+/** #1006: the up-to-5 most recent rows of a digest, newest first, spanning
+ * the current round then the previous round. The digest stores each round
+ * oldest-first, so each half is reversed before concatenating. */
+export function hudPanelRows(digest) {
+  if (!digest?.last) return [];
+  return [...[...digest.currentRound].reverse(), ...[...digest.previousRound].reverse()].slice(0, HUD_ROW_LIMIT);
+}
+
+/**
+ * #1006: inserts (or refreshes) a collapsible "AI actions" section in a
+ * Token HUD root for an AI-controlled combatant with a digest this viewer
+ * may see; any prior section is removed first (idempotent across HUD
+ * renders) and none is added for a human combatant, an empty digest or a
+ * malformed log. Collapsed by default: only the toggle is in the DOM. When
+ * expanded it lists the rows and (if `openLog` is given) a link that opens
+ * the #950 log window filtered to the combatant. Read-only display.
+ */
+export function renderTokenHudAiPanel(root, combat, combatant, isGM, expandedIds = new Set(), openLog = null) {
+  if (!root?.querySelector) return;
+  root.querySelector(`.${HUD_CLASS}`)?.remove();
+  if (!combatant?.getFlag?.(MODULE_ID, "agentControlled")) return;
+  const gm = isGM === true;
+  const digest = buildCombatantDigest(agentLogOf(combat), { combatantId: combatant.id, round: combat?.round, isGM: gm });
+  if (!digest.last) return;
+
+  const doc = root.ownerDocument ?? globalThis.document;
+  const expanded = expandedIds.has(combatant.id);
+  const section = doc.createElement("section");
+  section.className = HUD_CLASS;
+
+  const toggle = doc.createElement("button");
+  toggle.type = "button";
+  toggle.dataset.action = "toggle";
+  toggle.setAttribute("aria-expanded", String(expanded));
+  toggle.innerHTML = `<i class="fa-solid fa-chevron-${expanded ? "down" : "right"} fa-fw"></i> AI actions`;
+  toggle.addEventListener("click", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (expandedIds.has(combatant.id)) expandedIds.delete(combatant.id);
+    else expandedIds.add(combatant.id);
+    renderTokenHudAiPanel(root, combat, combatant, gm, expandedIds, openLog);
+  });
+  section.appendChild(toggle);
+
+  if (expanded) {
+    const list = doc.createElement("ol");
+    list.className = "pf2edc-ai-rows";
+    list.innerHTML = hudPanelRows(digest)
+      .map((r) => renderDigestRowHtml(r, gm))
+      .join("");
+    if (digest.stale && list.firstElementChild) {
+      list.firstElementChild.insertAdjacentHTML("afterbegin", '<span class="pf2edc-ai-stale">(last round)</span> ');
+    }
+    section.appendChild(list);
+
+    if (typeof openLog === "function") {
+      const link = doc.createElement("a");
+      link.href = "#";
+      link.dataset.action = "openAiActionLog";
+      link.dataset.combatantId = combatant.id;
+      link.textContent = globalThis.game?.i18n?.localize?.("PF2EDC.AiActionLog.OpenLink") ?? "Open in log";
+      link.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        openLog({ combatantId: combatant.id });
+      });
+      section.appendChild(link);
+    }
+  }
+  root.appendChild(section);
+}
+
 function overlayElement(doc, create) {
   let el = doc?.getElementById?.(OVERLAY_ID) ?? null;
   if (!el && create && doc?.body) {
@@ -203,8 +278,10 @@ export function registerAiActionDetail({
   getHideNames = () => globalThis.game?.pf2e?.settings?.tokens?.nameVisibility === true,
   doc = globalThis.document,
   getCanvas = () => globalThis.canvas,
+  getOpenLog = () => globalThis.game?.modules?.get?.(MODULE_ID)?.api?.openAiActionLog ?? null,
 } = {}) {
   const expandedIds = new Set();
+  const expandedHudIds = new Set();
   let expandedCombatId = null;
   let hovered = null;
 
@@ -232,6 +309,22 @@ export function registerAiActionDetail({
     }
   });
 
+  // #1006: the "AI actions" section in the right-click Token HUD.
+  hooks.on("renderTokenHUD", (app, element) => {
+    try {
+      const root = typeof element?.querySelector === "function" ? element : element?.[0];
+      if (!root) return;
+      const combatant = app?.object?.document?.combatant ?? null;
+      if (!combatant) {
+        root.querySelector?.(`.${HUD_CLASS}`)?.remove();
+        return;
+      }
+      renderTokenHudAiPanel(root, combatant.parent ?? getCombat(), combatant, isGM(), expandedHudIds, getOpenLog());
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1006: AI Token HUD panel failed:`, err?.message);
+    }
+  });
+
   hooks.on("hoverToken", (token, isHovered) => {
     if (!isHovered) {
       if (!hovered || hovered === token) unhover();
@@ -248,6 +341,15 @@ export function registerAiActionDetail({
     if (hovered && token === hovered) hovered = show(hovered) ? hovered : null;
   });
   hooks.on("updateCombat", (combat, changes) => {
+    // #1006: refresh an open Token HUD when the log changes.
+    if (changes?.flags?.[MODULE_ID] && Object.hasOwn(changes.flags[MODULE_ID], "agentLog")) {
+      try {
+        const hud = getCanvas()?.tokens?.hud;
+        if (hud?.rendered && hud.object?.document?.combatant) hud.render();
+      } catch (err) {
+        console.error(`${MODULE_ID} | #1006: AI Token HUD refresh failed:`, err?.message);
+      }
+    }
     if (hovered && changes?.flags?.[MODULE_ID] && Object.hasOwn(changes.flags[MODULE_ID], "agentLog")) {
       hovered = show(hovered) ? hovered : null;
     }
@@ -256,6 +358,7 @@ export function registerAiActionDetail({
     if (!hovered || hovered.id === tokenDoc?.id || hovered.document === tokenDoc) unhover();
   });
   hooks.on("deleteCombat", (combat) => {
+    expandedHudIds.clear();
     unhover();
     if (!combat || combat.id === expandedCombatId) {
       expandedIds.clear();
