@@ -27,6 +27,7 @@ describe("REACTION_DEFS", () => {
         "all-this-has-happened-before", "warning-howl", "spring-upon-prey", "rise-up",
         "golden-luck", "reality-twist", "abrogation-of-consequences", "cats-luck", "shift-fate",
         "distracting-frolic", "free-mind", "slough-skin",
+        "capture-spell", "canceling-rune", "reflect-spell", "retune", "counterspell", "alter-dweomer", // #1021
       ].sort(),
     );
     for (const def of REACTION_DEFS) {
@@ -34,7 +35,8 @@ describe("REACTION_DEFS", () => {
       expect(["strike", "acBonus", "damageReduction", "cancelDefeat", "dyingStrike", "delayedBlast",
         "healOnDeath", "saveAlly", "preserveDowned", "resurrect", "planarLeap",
         "initiativeBonus", "frightenNearby", "preInitiativeApproach", "damageGrapple",
-        "ownSaveAdjust", "otherSaveAdjust", "conditionNegate"]).toContain(def.kind);
+        "ownSaveAdjust", "otherSaveAdjust", "conditionNegate",
+        "counteractForSelf", "counteractRedirect", "counterCasting", "traditionPreEffect"]).toContain(def.kind);
       expect(typeof def.priority).toBe("number");
       expect(typeof def.policy).toBe("function");
     }
@@ -59,8 +61,10 @@ describe("REACTION_DEFS", () => {
   it("#960's save and condition rows answer only their own triggers, with matching names", () => {
     const ids = (t) => REACTION_DEFS.filter((d) => d.triggers.includes(t)).map((d) => d.id).sort();
     expect(ids("saveRolled")).toEqual([
-      "abrogation-of-consequences", "cats-luck", "distracting-frolic", "free-mind", "golden-luck", "reality-twist", "shift-fate",
+      "abrogation-of-consequences", "capture-spell", "cats-luck", "distracting-frolic", "free-mind", "golden-luck", "reality-twist",
+      "reflect-spell", "shift-fate", // #1021: capture-spell / reflect-spell answer the reactor's own save
     ]);
+    expect(ids("spellCast")).toEqual(["alter-dweomer", "canceling-rune", "counterspell", "reflect-spell", "retune"]);
     expect(ids("conditionIncoming")).toEqual(["slough-skin"]);
     expect(reactionDefById("cats-luck").match.test("Cat's Luck")).toBe(true);
     expect(reactionDefById("cats-luck").match.test("Cats Luck")).toBe(true);

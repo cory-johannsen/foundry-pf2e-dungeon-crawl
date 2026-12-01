@@ -211,6 +211,8 @@ import {
 } from "./npc-reactions-death.mjs";
 import { executeElectricReflexes, damageTypesInclude } from "./npc-reactions-bespoke.mjs";
 import { saveReactionApplies, runSaveReaction, saveTraits, isHarmfulCondition } from "./npc-reactions-saves.mjs";
+import { interceptAiCastSpell, NO_INTERCEPTION } from "./spell-intercept.mjs"; // #1021
+import { castRank } from "./npc-reactions-spells.mjs"; // #1021
 import {
   executeSoulFeast,
   executeResponsiveRecovery,
@@ -6694,7 +6696,7 @@ export function collectSaveReactionOptions(combat, saver, event) {
           sees ??= hasLineOfSight(combat, reactor.token, saver.token);
           if (!sees) continue;
         }
-        if (!saveReactionApplies(def.id, event)) continue;
+        if (!saveReactionApplies(def.id, event, item)) continue;
         const frequency = item.system?.frequency;
         if (frequency && !(frequency.value > 0)) continue;
         if (def.id === "golden-luck" && !isAbilityRecharged(combat, reactor.id, actionItemSlug(item))) continue;
@@ -6731,8 +6733,8 @@ async function spendSaveReactionEconomy(combat, reactor, def, item) {
 async function executeSaveReaction(combat, chosen, decision, state, reroll) {
   const { reactor, def, ctx } = chosen;
   const event = { ...state.event, saverIsAllyOfReactor: ctx.saverIsAllyOfReactor };
-  if (!saveReactionApplies(def.id, event)) return {};
-  const result = await runSaveReaction(def.id, event, { reroll });
+  if (!saveReactionApplies(def.id, event, ctx.item)) return {};
+  const result = await runSaveReaction(def.id, event, { reroll, item: ctx.item, actor: reactor.actor }); // #1021: item/actor for Capture Spell
   if (!result) return {};
   await markReactionUsed(combat, reactor.id, combat.round);
   try {
@@ -6762,7 +6764,7 @@ async function executeSaveReaction(combat, chosen, decision, state, reroll) {
         reaction: esc(def.label),
         saver: esc(ctx.subject?.name ?? "the creature"),
         result: esc(SAVE_OUTCOME_LABELS[adjustedOutcome] ?? adjustedOutcome),
-      }) + reactionGmNoteHtml(gmNote),
+      }) + (result.announce ? `<p>${esc(result.announce)}</p>` : "") + reactionGmNoteHtml(gmNote),
   });
   return { adjustedOutcome, newRoll: result.newRoll ?? result.chosen ?? null };
 }
@@ -6786,6 +6788,7 @@ export async function applySaveReactions(combat, saver, info) {
       saveSlug: info.saveSlug,
       traits: saveTraits(info.traits),
       owned: info.owned !== false,
+      spell: info.spell ?? null, // #1021: Capture Spell / Reflect Spell need the spell's rank
     };
     const options = collectSaveReactionOptions(combat, saver, event);
     if (!options.length) return raw;
@@ -6814,6 +6817,21 @@ export async function applySaveReactions(combat, saver, info) {
 export async function rollSaveWithReactions(combat, caster, target, saveSlug, dc, options = {}) {
   const saveStat = target.actor?.saves?.[saveSlug];
   if (!saveStat) return null;
+  // #1021: a spell the module cast is offered to the spell-counteracting
+  // reactions before the save is rolled (once per casting when the caller
+  // already did it and passed `intercepted`, else per target). A target the
+  // spell was counteracted for -- or every target of a countered casting --
+  // is unaffected: no save, a critical success (no damage, no condition).
+  if (options.spell) {
+    const intercepted =
+      options.intercepted ??
+      (await interceptSpellCasting(combat ?? caster?.combat ?? globalThis.game?.combat ?? null, caster, [target], options.spell, dc, {
+        requiresSave: true,
+        autoRedirect: false,
+        tradition: options.tradition,
+      }));
+    if (intercepted.cancelledCasting || intercepted.cancelledFor.has(target.id)) return "criticalSuccess";
+  }
   let roll;
   moduleSaveRollDepth++;
   try {
@@ -6833,7 +6851,59 @@ export async function rollSaveWithReactions(combat, caster, target, saveSlug, dc
     saveSlug,
     traits,
     owned: true,
+    spell: options.spell ? { name: options.spell.name, rank: castRank(options.spell), casterName: caster?.name } : null,
   });
+}
+
+/** #1021: the injected machinery spell-intercept.mjs needs (it cannot import
+ * this file without a cycle). */
+function spellInterceptDeps(autoRedirect) {
+  return {
+    resolveReactions,
+    markReactionUsed,
+    getReactionUsed,
+    sameSideAs,
+    hasLineOfSight,
+    isAbilityRecharged,
+    setAbilityRecharge,
+    actionItemSlug,
+    decisionNote: reactionDecisionNote,
+    autoRedirect,
+    // Alter Dweomer (arcane): the caster takes basic-Reflex-save force damage.
+    feedbackDamage: async (combat, reactor, caster, { dc, formula }) => {
+      const outcome = await rollSaveWithReactions(combat, reactor, caster, "reflex", dc);
+      const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
+      const roll = new DamageRollClass(`(${formula})[force]`);
+      await roll.evaluate();
+      await applyBasicSaveDamage(roll, outcome, caster);
+      return outcome;
+    },
+  };
+}
+
+/**
+ * #1021: offers one casting to the `spellCast` reactions (Canceling Rune,
+ * Retune, Counterspell, Alter Dweomer, Reflect Spell's portal-eater form).
+ * `spell` is the cast spell item, `dc` its caster's spell DC. Returns
+ * `{ cancelledFor, cancelledCasting, redirects, preEffects }`; never throws.
+ * `autoRedirect: true` means the caller re-runs the spell on the caster for
+ * each redirect (see `applyRedirectedSpell`).
+ */
+export async function interceptSpellCasting(combat, casterCombatant, targets, spell, dc, { requiresSave = true, autoRedirect = false, tradition = null } = {}) {
+  if (!combat || !casterCombatant || !spell) return NO_INTERCEPTION;
+  const entryTradition = tradition ?? spell.spellcasting?.tradition ?? spell.spellcasting?.system?.tradition?.value ?? null;
+  return interceptAiCastSpell(combat, casterCombatant, { spell, dc, tradition: entryTradition, requiresSave }, targets, spellInterceptDeps(autoRedirect));
+}
+
+/** #1021: Retune / Reflect Spell (portal eater) turned a spell back on its
+ * caster: the caster saves against its own DC and takes the damage, once per
+ * redirect. The `noIntercept` marker stops the re-run being intercepted. */
+async function applyRedirectedSpell(combatant, intercepted, spell, save, dc) {
+  for (let i = 0; i < intercepted.redirects.length; i++) {
+    const outcome = await rollSaveWithReactions(combatant.combat, combatant, combatant, save, dc, {});
+    const damageRoll = await spell.rollDamage?.({ target: { document: combatant.token }, outcome, createMessage: true });
+    await applyBasicSaveDamage(damageRoll, outcome, combatant);
+  }
 }
 
 /** #960: a save-reaction GM-confirm card for a save the system rolled (a
@@ -11165,7 +11235,8 @@ export async function castSpellAndApplySave(
     const targetRef = { document: target.token };
     await entry.cast(spell, { target: targetRef, createMessage: true });
     const dc = entry.statistic?.dc?.value ?? 10;
-    const outcome = await rollSaveWithReactions(combatant.combat, combatant, target, save, dc, { spell });
+    const intercepted = await interceptSpellCasting(combatant.combat, combatant, [target], spell, dc, { autoRedirect: true, tradition: entry.tradition }); // #1021
+    const outcome = await rollSaveWithReactions(combatant.combat, combatant, target, save, dc, { spell, intercepted });
     playSpellSaveSound(outcome);
     const damageRoll = await spell.rollDamage?.({
       target: targetRef,
@@ -11173,6 +11244,7 @@ export async function castSpellAndApplySave(
       createMessage: true,
     });
     await applyBasicSaveDamage(damageRoll, outcome, target);
+    await applyRedirectedSpell(combatant, intercepted, spell, save, dc); // #1021
     return outcome;
   } finally {
     await game.user.update({
@@ -11223,12 +11295,13 @@ export async function castAreaSpellAndApplySaves(
   try {
     await entry.cast(spell, { createMessage: true });
     const dc = entry.statistic?.dc?.value ?? 10;
+    const intercepted = await interceptSpellCasting(combatant.combat, combatant, targets, spell, dc, { autoRedirect: true, tradition: entry.tradition }); // #1021
     const outcomes = [];
     for (const target of targets) {
       const saveStat = target.actor?.saves?.[save];
       if (!saveStat) continue;
       const targetRef = { document: target.token };
-      const outcome = await rollSaveWithReactions(combatant.combat, combatant, target, save, dc, { spell });
+      const outcome = await rollSaveWithReactions(combatant.combat, combatant, target, save, dc, { spell, intercepted });
       playSpellSaveSound(outcome);
       const damageRoll = await spell.rollDamage?.({
         target: targetRef,
@@ -11238,6 +11311,7 @@ export async function castAreaSpellAndApplySaves(
       await applyBasicSaveDamage(damageRoll, outcome, target);
       outcomes.push({ targetId: target.id, outcome });
     }
+    await applyRedirectedSpell(combatant, intercepted, spell, save, dc); // #1021
     return outcomes;
   } finally {
     await game.user.update({
@@ -11288,6 +11362,7 @@ async function castTierScalingAreaSpellAndApplySaves(
   try {
     await entry.cast(spell, { createMessage: true });
     const dc = entry.statistic?.dc?.value ?? 10;
+    const intercepted = await interceptSpellCasting(combatant.combat, combatant, targets, spell, dc, { tradition: entry.tradition }); // #1021
     const DamageRollClass = CONFIG.Dice.rolls.find(
       (c) => c.name === "DamageRoll",
     );
@@ -11298,7 +11373,7 @@ async function castTierScalingAreaSpellAndApplySaves(
     for (const target of targets) {
       const saveStat = target.actor?.saves?.[save];
       if (!saveStat) continue;
-      const outcome = await rollSaveWithReactions(combatant.combat, combatant, target, save, dc, { spell });
+      const outcome = await rollSaveWithReactions(combatant.combat, combatant, target, save, dc, { spell, intercepted });
       playSpellSaveSound(outcome);
       if (outcome !== "criticalSuccess") {
         const roll = new DamageRollClass(formula);

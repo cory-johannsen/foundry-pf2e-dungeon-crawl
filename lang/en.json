@@ -30,6 +30,7 @@
   "PF2EDC.Dungeon.Combat.ReactionChat": "<p><strong>{name}</strong> reacts with {reaction} against {target}!</p>",
   "PF2EDC.Dungeon.Combat.SaveReactionChat": "<p><strong>{name}</strong> reacts with {reaction} on {saver}'s saving throw: it is now {result}.</p>",
   "PF2EDC.Dungeon.Combat.SaveReactionConfirmCard": "<p><strong>{name}</strong> can react with {reaction} to {saver}'s saving throw (currently {result}).</p>",
+  "PF2EDC.Dungeon.Combat.SpellReactionChat": "<p><strong>{name}</strong> reacts with {reaction} against {caster}'s {spell}: {result}.</p>",
   "PF2EDC.Dungeon.Combat.ConditionReactionChat": "<p><strong>{name}</strong> reacts with {reaction}, negating {condition}!</p>",
   "PF2EDC.Dungeon.Combat.ConditionReactionConfirmCard": "<p><strong>{name}</strong> can react with {reaction} to negate {condition}.</p>",
   "PF2EDC.Dungeon.Combat.FerocityChat": "<p><strong>{name}</strong> refuses to fall! Ferocity keeps it at 1 HP, and its Wounded value increases.</p>",

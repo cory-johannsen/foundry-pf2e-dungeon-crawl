@@ -73,6 +73,9 @@ export const REACTION_TRIGGERS = Object.freeze([
   // save modifier) / a harmful condition is about to be applied.
   "saveRolled",
   "conditionIncoming",
+  // #1021: a spell the module is casting is about to resolve (before any save
+  // is rolled): spell-counteracting reactions (see spell-intercept.mjs).
+  "spellCast",
   // #1026: initiative-timing triggers. Fixture-matching only -- these never
   // go through resolveReactions (no round exists before initiative); see
   // npc-ambush.mjs.
@@ -384,6 +387,65 @@ export const REACTION_DEFS = Object.freeze([
     triggers: ["walkedOverBuriedBeforeInitiative"],
     kind: "preInitiativeApproach",
     priority: 10,
+    policy: always,
+  }),
+  // #1021: spell-counteracting reactions. Names are shared by unrelated items,
+  // so each item's own text picks the variant (npc-reactions-spells.mjs
+  // spellReactionConfig); an item whose text is not a reviewed variant is
+  // never offered. Capture Spell / Reflect Spell (silver dragon) answer the
+  // reactor's own save (saveRolled); the rest answer a casting (spellCast).
+  Object.freeze({
+    id: "capture-spell",
+    label: "Capture Spell",
+    match: /^Capture Spell\b/i,
+    triggers: ["saveRolled"],
+    kind: "ownSaveAdjust",
+    priority: 10,
+    policy: always,
+  }),
+  Object.freeze({
+    id: "canceling-rune",
+    label: "Canceling Rune",
+    match: /^Canceling Rune\b/i,
+    triggers: ["spellCast"],
+    kind: "counteractForSelf",
+    priority: 9,
+    policy: always,
+  }),
+  Object.freeze({
+    id: "reflect-spell",
+    label: "Reflect Spell",
+    match: /^Reflect Spell\b/i,
+    triggers: ["saveRolled", "spellCast"],
+    kind: "ownSaveAdjust",
+    priority: 10,
+    policy: always,
+  }),
+  Object.freeze({
+    id: "retune",
+    label: "Retune",
+    match: /^Retune\b/i,
+    triggers: ["spellCast"],
+    kind: "counteractRedirect",
+    priority: 8,
+    policy: always,
+  }),
+  Object.freeze({
+    id: "counterspell",
+    label: "Counterspell",
+    match: /^Counterspell\b/i,
+    triggers: ["spellCast"],
+    kind: "counterCasting",
+    priority: 10,
+    policy: always,
+  }),
+  Object.freeze({
+    id: "alter-dweomer",
+    label: "Alter Dweomer",
+    match: /^Alter Dweomer\b/i,
+    triggers: ["spellCast"],
+    kind: "traditionPreEffect",
+    priority: 1,
     policy: always,
   }),
 ]);

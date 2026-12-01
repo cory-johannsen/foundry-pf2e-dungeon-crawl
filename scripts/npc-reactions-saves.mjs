@@ -33,6 +33,8 @@
  */
 
 import { degreeOfSuccess } from "./npc-reactions.mjs";
+import { spellSaveReactionApplies, runSpellSaveReaction } from "./npc-reactions-spells.mjs";
+import { rollCounteract } from "./counteract.mjs";
 
 const ORDER = ["criticalFailure", "failure", "success", "criticalSuccess"];
 
@@ -137,7 +139,7 @@ export function freeMindOutcome(event) {
  * eligibility test for the collector AND the defense in depth the adjust
  * functions repeat.
  */
-export function saveReactionApplies(defId, event) {
+export function saveReactionApplies(defId, event, item = null) {
   const outcome = event?.outcome;
   if (!outcome) return false;
   switch (defId) {
@@ -155,6 +157,9 @@ export function saveReactionApplies(defId, event) {
       return hasTrait(event, "mental", "illusion");
     case "free-mind":
       return hasTrait(event, "mental") && freeMindOutcome(event) !== outcome;
+    case "capture-spell": // #1021
+    case "reflect-spell":
+      return spellSaveReactionApplies(defId, event, item);
     default:
       return false;
   }
@@ -236,6 +241,9 @@ export async function runSaveReaction(defId, event, deps = {}) {
   if (defId === "reality-twist") return adjustRealityTwist(event);
   if (defId === "abrogation-of-consequences") return adjustAbrogation(event);
   if (defId === "free-mind") return adjustFreeMind(event);
+  if (defId === "capture-spell" || defId === "reflect-spell") {
+    return runSpellSaveReaction(defId, event, { item: deps.item, actor: deps.actor, rollCounteract, rng: deps.rng });
+  }
   if (REROLL_DEF_IDS.has(defId)) {
     const second = await deps.reroll?.();
     if (!second) return null;

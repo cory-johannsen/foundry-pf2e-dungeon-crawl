@@ -1,6 +1,8 @@
 # Spell-Counteracting NPC Reactions Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **Implemented in #1021 (v0.122.0) with deviations** (reconciled against merged #960 code): item-text-driven counteract stats and variants (`npc-reactions-spells.mjs`) instead of hardcoded rank/modifier; counteract DC is the caster's real spell DC; per-reaction hooks live in `rollSaveWithReactions` plus injected deps; Task 1 moot (#960 merged); Counterspell uses the real prepared/spontaneous slot tracking (`hasSpellSlotRemaining`); redirect is automatic on the single/area damage paths and GM-resolved elsewhere; Alter Dweomer divine/occult are announce-only; player-cast path is the decide-and-mark stub only (#963).
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Add a rules-as-written counteract helper, a `spellCast` trigger for the real reaction registry, and six reactions that counteract or redirect a spell: **Capture Spell**, **Canceling Rune**, **Reflect Spell**, **Retune**, **Counterspell**, **Alter Dweomer**.
 
@@ -42,11 +44,11 @@
 **Files:**
 - Modify: `docs/superpowers/plans/2026-10-09-ai-npc-save-spell-reactions.md`
 
-- [ ] **Step 1: Confirm the amendment is present**
+- [x] **Step 1: Confirm the amendment is present**
 
 This worktree already contains the fix: that plan's Task 1 now edits the real `scripts/npc-reactions.mjs` directly (real row shape, no `eligible`/`execute` fields); its Task 3 (`rollSaveWithReactions`) and Task 4 (`applyConditionWithReactions`) now use a real `collectSaveReactionOptions`/`collectConditionReactionOptions` collector and call the real, 4-argument `resolveReactions`, reading the result back the way `applyTargetedByAttackReactions` already does. Confirm via `git log` on this branch (it is this branch's first commit); re-apply from that plan file's own amendments if missing.
 
-- [ ] **Step 2: Commit (if not already committed on this branch)**
+- [x] **Step 2: Commit (if not already committed on this branch)**
 
 ```bash
 git add docs/superpowers/plans/2026-10-09-ai-npc-save-spell-reactions.md
@@ -64,7 +66,7 @@ git commit -m "docs(#960): ground the save/spell reaction seam in the real regis
 **Interfaces:**
 - Produces: `counteractRank(effect)`, `counteractOutcome({degree, counteractorRank, targetRank})` → `"counteracted" | "failed"`, `rollCounteract({modifier, dc, counteractorRank, targetRank, rng})` → `{roll, total, degree, counteracted}`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/counteract.test.mjs
@@ -115,12 +117,12 @@ describe('rollCounteract (#1021)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/counteract.test.mjs`
 Expected: FAIL with "Cannot find module"
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```js
 // scripts/counteract.mjs
@@ -155,12 +157,12 @@ export function rollCounteract({ modifier, dc, counteractorRank, targetRank, rng
 }
 ```
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/counteract.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/counteract.mjs tests/counteract.test.mjs
@@ -174,7 +176,7 @@ git commit -m "feat(#1021): rules-as-written counteract helper"
 **Files:**
 - Modify: `scripts/npc-reactions.mjs`
 
-- [ ] **Step 1: Add the `spellCast` trigger**
+- [x] **Step 1: Add the `spellCast` trigger**
 
 ```js
 // scripts/npc-reactions.mjs -- extend REACTION_TRIGGERS (append after
@@ -189,7 +191,7 @@ export const REACTION_TRIGGERS = Object.freeze([
 
 `saveRolled` (already real, per #960) is reused for Capture Spell, gated by outcome (success/criticalSuccess only) in its own executor rather than a new trigger — it already fires at exactly the right moment (after the reactor's own save against the spell resolves).
 
-- [ ] **Step 2: Add the six `REACTION_DEFS` rows**
+- [x] **Step 2: Add the six `REACTION_DEFS` rows**
 
 ```js
 // scripts/npc-reactions.mjs -- append to REACTION_DEFS
@@ -223,7 +225,7 @@ Object.freeze({
 }),
 ```
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add scripts/npc-reactions.mjs
@@ -243,7 +245,7 @@ git commit -m "feat(#1021): spellCast trigger and six spell-counteracting regist
 - Consumes: `counteractRank`/`rollCounteract` (Task 2); `resolveReactions`, `markReactionUsed`, `getReactionUsed`, `reactionItemsFor` (real, already in scope).
 - Produces: `collectSpellCastReactionOptions(combat, caster, spell, targets)`, `executeSpellCastReaction(combat, chosen, decision, spellCtx)`, `interceptAiCastSpell(combat, caster, spell, targets)` → `{cancelledFor: Set<string>, cancelledCasting: boolean, redirectedTo: string|null, preEffects: [...]}`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/spell-intercept.test.mjs
@@ -304,12 +306,12 @@ describe('interceptAiCastSpell (#1021)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/spell-intercept.test.mjs`
 Expected: FAIL with "Cannot find module"
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```js
 // scripts/spell-intercept.mjs
@@ -390,12 +392,12 @@ function spellRank(spell) {
 }
 ```
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/spell-intercept.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Wire the interception into the real cast functions**
+- [x] **Step 5: Wire the interception into the real cast functions**
 
 ```js
 // scripts/dungeon-combat.mjs -- castSpellAndApplySave, extended (chains
@@ -432,12 +434,12 @@ export async function castSpellAndApplySave(combatant, target, spellId, entryId,
 
 Note: `combat` is not currently a parameter of `castSpellAndApplySave` — confirm at implementation time whether #960's own edit already added it (its Task 3 wraps `saveStat.roll` via `rollSaveWithReactions(combat, ...)`, which needs the same parameter); if so, this task reuses that same added parameter rather than adding a second one. `castAreaSpellAndApplySaves` gets the identical treatment, calling `interceptAiCastSpell` once with the full `targets` array (not per-target), since the spell is cast once for the whole area.
 
-- [ ] **Step 6: Run the full suite**
+- [x] **Step 6: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions)
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add scripts/spell-intercept.mjs scripts/dungeon-combat.mjs tests/spell-intercept.test.mjs
@@ -455,7 +457,7 @@ git commit -m "feat(#1021): AI-cast spell interception in the module's own spell
 **Interfaces:**
 - Produces: `executeRedirect(combat, reactor, caster, spell)` — re-resolves the spell against the caster using the SAME rank/DC it was actually cast at.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/spell-intercept.test.mjs (append)
@@ -474,12 +476,12 @@ describe('executeRedirect (#1021)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the test to verify it fails**
+- [x] **Step 2: Run the test to verify it fails**
 
 Run: `npx vitest run tests/spell-intercept.test.mjs`
 Expected: FAIL with "executeRedirect is not exported"
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```js
 // scripts/spell-intercept.mjs -- append
@@ -504,17 +506,17 @@ export async function executeRedirect(combat, reactor, caster, spell) {
 
 Wire `redirect`/`counteractRedirect` kinds into `executeSpellCastReaction` (Task 4), calling `executeRedirect` after Reflect Spell's own save-crit-success check (reuses the `counteractForSelf`-style roll for Retune's own counteract gate, then redirects instead of cancelling) or Reflect Spell's save-crit-success condition. The spec's second Reflect Spell trigger clause ("a caster targeting the dragon critically fails their attack roll") is explicitly deferred — out of scope for this task, since it needs a `targetedByAttack`-trigger variant this plan does not add; note it as a follow-up rather than a silent gap.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/spell-intercept.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Run the full suite**
+- [x] **Step 5: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions)
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add scripts/spell-intercept.mjs tests/spell-intercept.test.mjs
@@ -532,7 +534,7 @@ git commit -m "feat(#1021): Reflect Spell and Retune redirect executor"
 **Interfaces:**
 - Produces: `executeAlterDweomerPreEffect(combat, reactor, caster, spell)`; a `markSpellReactionForPlayerCast(message, decision)` stub for #963's own `preCreateChatMessage` hook to call once that plan lands.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```js
 // tests/spell-intercept.test.mjs (append)
@@ -557,12 +559,12 @@ describe('executeAlterDweomerPreEffect (#1021)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the test to verify it fails**
+- [x] **Step 2: Run the test to verify it fails**
 
 Run: `npx vitest run tests/spell-intercept.test.mjs`
 Expected: FAIL with "executeAlterDweomerPreEffect is not exported"
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```js
 // scripts/spell-intercept.mjs -- append
@@ -610,17 +612,17 @@ export function markSpellReactionForPlayerCast(message, decision) {
 }
 ```
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/spell-intercept.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Run the full suite**
+- [x] **Step 5: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions)
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add scripts/spell-intercept.mjs tests/spell-intercept.test.mjs
@@ -636,7 +638,7 @@ git commit -m "feat(#1021): Alter Dweomer pre-effect and the player-cast decide-
 - Modify: `docs/architecture.md`
 - Modify: `module.json`
 
-- [ ] **Step 1: Add the fixture-match tests**
+- [x] **Step 1: Add the fixture-match tests**
 
 ```js
 // tests/spell-intercept.test.mjs (append)
@@ -650,25 +652,25 @@ describe('fixture matches (#1021)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they pass**
+- [x] **Step 2: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/spell-intercept.test.mjs`
 Expected: PASS
 
-- [ ] **Step 3: Run the `update-architecture-docs` skill**
+- [x] **Step 3: Run the `update-architecture-docs` skill**
 
 New files (`scripts/counteract.mjs`, `scripts/spell-intercept.mjs`) and new real registry entries. Run the skill to confirm `docs/architecture.md` reflects this, and commit any update it produces alongside this task's own commit.
 
-- [ ] **Step 4: Bump `module.json`'s version**
+- [x] **Step 4: Bump `module.json`'s version**
 
 Check `main`'s current version at merge time and apply a minor bump — do not reuse a version number already used by another merged PR.
 
-- [ ] **Step 5: Run the full suite**
+- [x] **Step 5: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions)
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add tests/spell-intercept.test.mjs docs/architecture.md module.json
