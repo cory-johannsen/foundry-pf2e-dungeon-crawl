@@ -665,3 +665,59 @@ describe("resolveReactions", () => {
     expect(ran).toEqual([]);
   });
 });
+
+describe("#1022 Electric Reflexes at the damage seam", () => {
+  beforeEach(() => {
+    installFoundryStubs();
+    globalThis.CONFIG = {
+      Dice: {
+        rolls: [
+          class DamageRoll {
+            constructor(formula) {
+              this.formula = formula;
+              this.total = formula.startsWith("6d6") ? 21 : 10;
+            }
+            async evaluate() {}
+          },
+        ],
+      },
+    };
+    globalThis.game.pf2e.actions = {
+      grapple: ({ callback }) => callback({ outcome: "success" }),
+    };
+  });
+
+  function electricStrike() {
+    const s = strikeAction({ total: 26, dc: 20 });
+    s.damage = async () => ({ total: 5, instances: [{ type: "electricity" }] });
+    return s;
+  }
+
+  it("grapples the adjacent attacker and deals 3d6 electricity after an electricity hit", async () => {
+    const golem = npc({ id: "golem", x: 100, y: 0, disposition: 1, items: [reactionItem("Electric Reflexes")] });
+    golem.actor.increaseCondition = vi.fn();
+    const attacker = npc({ id: "mage", x: 0, y: 0, disposition: -1, strikes: [electricStrike()] });
+    attacker.actor.getStatistic = () => ({ dc: { value: 18 } });
+    attacker.actor.increaseCondition = vi.fn();
+    const combat = makeCombat({ combatants: [attacker, golem] });
+
+    await rollAndApplyStrike(combat, attacker, golem);
+
+    expect(combat.flags.reactionUsed).toEqual({ golem: 1 });
+    expect(attacker.actor.increaseCondition).toHaveBeenCalledWith("grabbed");
+    expect(attacker.applyDamageCalls).toHaveLength(1);
+    expect(attacker.applyDamageCalls[0].damage.formula).toBe("3d6[electricity]");
+    expect(golem.applyDamageCalls).toHaveLength(1);
+  });
+
+  it("does nothing for non-electricity damage", async () => {
+    const golem = npc({ id: "golem", x: 100, y: 0, disposition: 1, items: [reactionItem("Electric Reflexes")] });
+    const attacker = npc({ id: "mage", x: 0, y: 0, disposition: -1, strikes: [strikeAction({ total: 26, dc: 20 })] });
+    const combat = makeCombat({ combatants: [attacker, golem] });
+
+    await rollAndApplyStrike(combat, attacker, golem);
+
+    expect(combat.flags.reactionUsed).toBeUndefined();
+    expect(attacker.applyDamageCalls).toHaveLength(0);
+  });
+});

@@ -130,6 +130,22 @@ export const REACTION_DEFS = Object.freeze([
     // Spec: block when the incoming damage exceeds the shield's Hardness.
     policy: (ctx) => Number(ctx.incomingDamage) > Number(ctx.shieldHardness ?? 0),
   }),
+  // #1022: Electric Reflexes (flesh golem) -- "takes electricity damage and a
+  // creature is adjacent". The collector fills `takesElectricity`,
+  // `adjacentOpponentId` and `reactorHp`; execution is bespoke
+  // (npc-reactions-bespoke.mjs). Skipped when the hit would drop the golem.
+  Object.freeze({
+    id: "electric-reflexes",
+    label: "Electric Reflexes",
+    match: /^Electric Reflexes\b/i,
+    triggers: ["damageIncoming"],
+    kind: "damageGrapple",
+    priority: 8,
+    policy: (ctx) =>
+      !!ctx.takesElectricity &&
+      ctx.adjacentOpponentId != null &&
+      Number(ctx.incomingDamage) < Number(ctx.reactorHp ?? 0),
+  }),
   Object.freeze({
     id: "wing-deflection",
     label: "Wing Deflection",

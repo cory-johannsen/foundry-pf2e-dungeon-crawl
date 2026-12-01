@@ -209,6 +209,7 @@ import {
   lifesenseRangeFeet,
   sceneIsShadowPlane,
 } from "./npc-reactions-death.mjs";
+import { executeElectricReflexes, damageTypesInclude } from "./npc-reactions-bespoke.mjs";
 import {
   executeSoulFeast,
   executeResponsiveRecovery,
@@ -2942,6 +2943,17 @@ function collectDefensiveReactionOptions(combat, reactor, attacker, trigger, ctx
       ctx.shieldHardness = shield.hardness ?? 0;
       ctx.shieldName = shield.name ?? "shield";
     }
+    if (def.kind === "damageGrapple") {
+      // #1022: Electric Reflexes -- needs electricity damage and an adjacent
+      // opponent (the attacker when adjacent, else the most hurt).
+      const gridSize = combat.scene?.grid?.size ?? 100;
+      const adjacent = combatantOpponents(combat, reactor)
+        .filter((o) => o.actor && tokensAdjacent(reactor, o, gridSize))
+        .sort((a, b) => (a.id === attacker?.id ? -1 : 0) - (b.id === attacker?.id ? -1 : 0) || byHpThenId(a, b));
+      ctx.takesElectricity = damageTypesInclude(ctxBase.damageTypes);
+      ctx.adjacentOpponentId = adjacent[0]?.id ?? null;
+      ctx.reactorHp = reactor.actor.system?.attributes?.hp?.value ?? 0;
+    }
     options.push({ reactor, def, ctx });
   }
   return options;
@@ -3224,6 +3236,55 @@ async function executeShieldBlock(combat, chosen, attacker, decision) {
   return { shieldBlock: true };
 }
 
+/** #1022: the damage types of a PF2e DamageRoll (`instances[].type`). */
+function damageRollTypes(roll) {
+  try {
+    return (roll?.instances ?? []).map((i) => i.type).filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
+/** #1022: executes Electric Reflexes -- a Grapple (Athletics vs Fortitude DC,
+ * no MAP) on the adjacent opponent through the module's own maneuver check
+ * and RAW Grapple outcome, plus 3d6/6d6 electricity damage by degree. */
+async function executeElectricReflexesReaction(combat, chosen, attacker, decision) {
+  const { reactor, def, ctx } = chosen;
+  const target = combat.combatants.get?.(ctx.adjacentOpponentId) ??
+    combat.combatants.find((c) => c.id === ctx.adjacentOpponentId);
+  if (!target?.actor || target.isDefeated) return { performed: false };
+  await markReactionUsed(combat, reactor.id, combat.round);
+  const esc = (s) => foundry.utils.escapeHTML?.(String(s)) ?? String(s);
+  const result = await executeElectricReflexes(
+    { reactor, target },
+    {
+      grapple: async (r, t) => {
+        const outcome = await withDialogsSuppressed(() => runManeuverCheck("grapple", r, t, {}));
+        if (!outcome) return null;
+        return { outcome, text: await applyManeuverOutcome("grapple", combat, r, t, outcome) };
+      },
+      dealDamage: async (t, formula) => {
+        const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
+        const roll = new DamageRollClass(formula);
+        await roll.evaluate();
+        await t.actor.applyDamage({ damage: roll, token: t.token });
+        await applyDefeatIfReducedToZero(t);
+        return roll.total;
+      },
+    },
+  );
+  const content = game.i18n.format("PF2EDC.Dungeon.Combat.ReactionChat", {
+    name: esc(reactor.name),
+    reaction: esc(def.label),
+    target: esc(target.name),
+  });
+  const numbers = result.performed
+    ? `Grapple ${result.outcome}${result.text ? ` (${result.text})` : ""}${result.damage ? `; ${result.damage} electricity damage` : ""}.`
+    : "The Grapple check produced no result -- resolve manually.";
+  await ChatMessage.create({ content: content + reactionGmNoteHtml(reactionDecisionNote(decision, numbers)) });
+  return { performed: result.performed, grappled: result.performed };
+}
+
 /** #931: whether `target` Shield Blocks this hit from an AI attacker
  * (automatic in every mode). Never throws. */
 async function resolveShieldBlockForHit(combat, attacker, target, damageRoll) {
@@ -3231,12 +3292,16 @@ async function resolveShieldBlockForHit(combat, attacker, target, damageRoll) {
   try {
     const options = collectDefensiveReactionOptions(combat, target, attacker, "damageIncoming", {
       incomingDamage: Number(damageRoll?.total ?? 0),
+      damageTypes: damageRollTypes(damageRoll),
     });
     if (!options.length) return false;
     const ran = await resolveReactions(
       combat,
       { trigger: "damageIncoming", mover: attacker, options },
-      (chosen, decision) => executeShieldBlock(combat, chosen, attacker, decision),
+      (chosen, decision) =>
+        chosen.def.kind === "damageGrapple"
+          ? executeElectricReflexesReaction(combat, chosen, attacker, decision)
+          : executeShieldBlock(combat, chosen, attacker, decision),
     );
     return ran.some((r) => r.result?.shieldBlock);
   } catch (err) {
@@ -3606,6 +3671,7 @@ async function resolvePlayerShieldBlock(combat, message, attacker, target) {
   try {
     const options = collectDefensiveReactionOptions(combat, target, attacker, "damageIncoming", {
       incomingDamage: Number(message.rolls?.[0]?.total ?? 0),
+      damageTypes: damageRollTypes(message.rolls?.[0]),
     });
     if (!options.length) return "none";
     const mode = defensiveReactionMode({ attackerIsPlayerDriven: true, gmLess: isGmLessCombat(combat) });
@@ -3613,7 +3679,9 @@ async function resolvePlayerShieldBlock(combat, message, attacker, target) {
       combat,
       { trigger: "damageIncoming", mover: attacker, options },
       (chosen, decision) =>
-        mode === "automatic"
+        chosen.def.kind === "damageGrapple"
+          ? executeElectricReflexesReaction(combat, chosen, attacker, decision)
+          : mode === "automatic"
           ? executeShieldBlock(combat, chosen, attacker, decision)
           : postReactionConfirmCard(combat, chosen, attacker, decision, { damageMessageId: message.id }),
     );

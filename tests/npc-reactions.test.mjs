@@ -21,7 +21,7 @@ describe("REACTION_DEFS", () => {
   it("covers the first-slice reactions, each with triggers, a kind, a priority and a policy", () => {
     expect(REACTION_DEFS.map((d) => d.id).sort()).toEqual(
       [
-        "dying-strike", "ferocity", "ghost-dodge", "material-leap", "preserve-prey", "reactive-strike",
+        "dying-strike", "electric-reflexes", "ferocity", "ghost-dodge", "material-leap", "preserve-prey", "reactive-strike",
         "reawaken", "responsive-recovery", "self-destruct", "shield-block", "soul-feast",
         "swat-projectile", "twisting-tail", "wing-deflection", "wing-rebuff",
         "all-this-has-happened-before", "warning-howl", "spring-upon-prey", "rise-up",
@@ -31,7 +31,7 @@ describe("REACTION_DEFS", () => {
       expect(def.triggers.length).toBeGreaterThan(0);
       expect(["strike", "acBonus", "damageReduction", "cancelDefeat", "dyingStrike", "delayedBlast",
         "healOnDeath", "saveAlly", "preserveDowned", "resurrect", "planarLeap",
-        "initiativeBonus", "frightenNearby", "preInitiativeApproach"]).toContain(def.kind);
+        "initiativeBonus", "frightenNearby", "preInitiativeApproach", "damageGrapple"]).toContain(def.kind);
       expect(typeof def.priority).toBe("number");
       expect(typeof def.policy).toBe("function");
     }
