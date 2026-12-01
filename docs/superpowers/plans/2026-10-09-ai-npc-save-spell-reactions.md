@@ -37,7 +37,7 @@
 **Files:**
 - Modify: `scripts/npc-reactions.mjs`
 
-- [ ] **Step 1: Add the two new triggers**
+- [x] **Step 1: Add the two new triggers**
 
 ```js
 // scripts/npc-reactions.mjs -- extend REACTION_TRIGGERS (append after
@@ -49,7 +49,7 @@ export const REACTION_TRIGGERS = Object.freeze([
 ]);
 ```
 
-- [ ] **Step 2: Add the eight new `REACTION_DEFS` entries, in the real shape**
+- [x] **Step 2: Add the eight new `REACTION_DEFS` entries, in the real shape**
 
 ```js
 // scripts/npc-reactions.mjs -- append to REACTION_DEFS
@@ -63,7 +63,7 @@ Object.freeze({ id: "free-mind", label: "Free Mind", match: /^Free Mind\b/i, tri
 Object.freeze({ id: "slough-skin", label: "Slough Skin", match: /^Slough Skin\b/i, triggers: ["conditionIncoming"], kind: "conditionNegate", priority: 1, policy: always }),
 ```
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add scripts/npc-reactions.mjs
@@ -82,7 +82,7 @@ git commit -m "feat(#960): saveRolled/conditionIncoming triggers and registry en
 - Consumes: nothing.
 - Produces: `improveOneDegree(outcome)`, `degreeFor(total, dc, naturalFace)` (reusing #933's `degreeForRoll` logic), `better(a, b)`, `worse(a, b)`, `adjustGoldenLuck`/`adjustRealityTwist`/`adjustAbrogation`/`adjustCatsLuck`/`adjustShiftFate`/`adjustDistractingFrolic`/`adjustFreeMind(event, rolls)` → `{outcome, newRoll?, note}`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/npc-reactions-saves.test.mjs
@@ -171,12 +171,12 @@ function degreeForExpectation(total, dc) {
 }
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/npc-reactions-saves.test.mjs`
 Expected: FAIL with "Cannot find module"
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```js
 // scripts/npc-reactions-saves.mjs
@@ -247,12 +247,12 @@ export function adjustFreeMind(event) {
 }
 ```
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-reactions-saves.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/npc-reactions-saves.mjs tests/npc-reactions-saves.test.mjs
@@ -271,7 +271,7 @@ git commit -m "feat(#960): pure save-outcome adjustment functions, reusing #933'
 - Consumes: the Task 2 adjust functions; `resolveReactions` (#931).
 - Produces: `rollSaveWithReactions(combat, reactor, target, saveSlug, dc, options)` → the (possibly adjusted) outcome string, replacing the inline `saveStat.roll(...)` + outcome-read at both real call sites.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/npc-reactions-saves-module-owned.test.mjs
@@ -305,12 +305,12 @@ describe('rollSaveWithReactions (#960)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/npc-reactions-saves-module-owned.test.mjs`
 Expected: FAIL with "rollSaveWithReactions is not exported"
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 **Amended (same correction as Task 1): the original draft's `resolveReactions(combat, { trigger: "saveRolled", reactor, event })` does not match the real `resolveReactions(combat, event, execute, opts)` — no `execute` callback, no `event.options`. Fixed below with a `collectSaveReactionOptions` collector (candidates are every agent-controlled combatant: the saver itself for `ownSaveAdjust` rows, every other one for `otherSaveAdjust` rows) and an `executeSaveReaction` dispatcher, following the same real idiom #959/#1019 use.**
 
@@ -407,7 +407,7 @@ export async function rollSaveWithReactions(combat, reactor, target, saveSlug, d
 }
 ```
 
-- [ ] **Step 4: Replace the inline roll at both real call sites**
+- [x] **Step 4: Replace the inline roll at both real call sites**
 
 ```js
 // scripts/dungeon-combat.mjs -- castSpellAndApplySave (line ~5156), replace:
@@ -422,17 +422,17 @@ export async function rollSaveWithReactions(combat, reactor, target, saveSlug, d
 
 (The synthetic `{ combatants: [combatant] }` placeholder above is for this task's own isolated test only — the REAL edit at both call sites passes the actual `combat` parameter already in scope in the enclosing function, confirmed before this step is considered done. `castAreaSpellAndApplySaves`'s own per-target loop gets the identical replacement.)
 
-- [ ] **Step 5: Run the tests to verify they pass**
+- [x] **Step 5: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-reactions-saves-module-owned.test.mjs`
 Expected: PASS
 
-- [ ] **Step 6: Run the full suite**
+- [x] **Step 6: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions in `castSpellAndApplySave`/`castAreaSpellAndApplySaves`'s own existing tests)
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add scripts/dungeon-combat.mjs tests/npc-reactions-saves-module-owned.test.mjs
@@ -451,7 +451,7 @@ git commit -m "feat(#960): rollSaveWithReactions wraps both real module-owned sa
 - Consumes: `resolveReactions`.
 - Produces: `applyConditionWithReactions(combat, reactor, conditionSlug, value, durationSeconds)` wrapping the module's own condition-application call sites for NPC targets.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/npc-reactions-condition-negation.test.mjs
@@ -476,12 +476,12 @@ describe('applyConditionWithReactions (#960)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/npc-reactions-condition-negation.test.mjs`
 Expected: FAIL with "applyConditionWithReactions is not exported"
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 **Amended (same correction as Task 1/3): fixed to the real collect-then-resolve idiom.** Slough Skin is self-only (the reactor negates a condition about to apply to itself), so the collector is a single-reactor check, mirroring #959's `collectDeathReactionOptions` exactly.
 
@@ -521,17 +521,17 @@ export async function applyConditionWithReactions(combat, reactor, conditionSlug
 
 (Call this from #915's own condition-application path for an NPC target, in place of its direct `applyNpcAbilityCondition` call — a one-line swap at that existing call site, confirmed against #915's real, merged code before finalizing.)
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-reactions-condition-negation.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Run the full suite**
+- [x] **Step 5: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions)
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add scripts/dungeon-combat.mjs tests/npc-reactions-condition-negation.test.mjs
@@ -550,7 +550,7 @@ git commit -m "feat(#960): applyConditionWithReactions -- Slough Skin negation f
 - Consumes: `resolveReactions`, Task 2's adjust functions.
 - Produces: a `createChatMessage` handler for `saving-throw` messages; a `createItem` handler for condition items on an NPC reactor.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/npc-reactions-system-owned.test.mjs
@@ -581,24 +581,24 @@ describe('system-owned condition negation handler (#960)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/npc-reactions-system-owned.test.mjs`
 Expected: FAIL (no handlers registered yet)
 
-- [ ] **Step 3: Implement**, following #931's own confirm-card/automatic-mode split exactly (reuse its own helper function by name, confirmed against that plan once landed, rather than re-deriving the GM-presence check a second way).
+- [x] **Step 3: Implement**, following #931's own confirm-card/automatic-mode split exactly (reuse its own helper function by name, confirmed against that plan once landed, rather than re-deriving the GM-presence check a second way).
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-reactions-system-owned.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Run the full suite**
+- [x] **Step 5: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions)
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add scripts/dungeon-combat.mjs tests/npc-reactions-system-owned.test.mjs
