@@ -5,6 +5,8 @@
 //   partial             -- a shape recognizes some of it but not all
 //   unsupported         -- no shape applies
 //   mythicPointExcluded -- spends Mythic Points (#1117), checked first
+//   spellshape / impulse-state / noMechanicalOutcome -- #999 reason codes
+// Usage: node tools/audit-archetype-feats.mjs [archetype-mythic|kineticist|caster|ancestry-skill]
 // and writes tests/fixtures/archetype-mythic-feat-audit.json. Only `parses`
 // rows may go in scripts/feat-action-allowlist.mjs.
 //   PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs
@@ -17,15 +19,41 @@ import { spendsMythicPoints } from "../scripts/feat-action-allowlist.mjs";
 
 export { spendsMythicPoints };
 
-const POPULATION_TRAITS = new Set(["archetype", "mythic"]);
+// #999: audit groups. Each is a population of action/free-action feats with no
+// selfEffect, partitioned by trait. "archetype-mythic" is #998's own group.
+const CLASS_TRAITS_947 = new Set(["fighter", "rogue", "champion", "swashbuckler", "monk", "ranger", "barbarian", "investigator", "thaumaturge"]);
+const CASTER_TRAITS = new Set(["cleric", "wizard", "sorcerer", "druid", "witch", "oracle", "inventor", "psychic"]);
+const ANCESTRY_SKILL_TRAITS = new Set(["ancestry", "skill", "general"]);
+export const GROUPS = {
+  "archetype-mythic": { fixture: "archetype-mythic-feat-audit.json", match: (t) => t.some((x) => x === "archetype" || x === "mythic") },
+  kineticist: { fixture: "kineticist-feat-audit.json", match: (t) => t.includes("kineticist") },
+  caster: { fixture: "caster-feat-audit.json", match: (t) => !t.includes("kineticist") && t.some((x) => CASTER_TRAITS.has(x)) },
+  "ancestry-skill": {
+    fixture: "ancestry-skill-feat-audit.json",
+    // Everything else: not already covered by #947's classes or another group.
+    match: (t) =>
+      t.some((x) => ANCESTRY_SKILL_TRAITS.has(x)) &&
+      !t.some((x) => CLASS_TRAITS_947.has(x) || CASTER_TRAITS.has(x) || x === "kineticist" || x === "archetype" || x === "mythic"),
+  },
+};
 
 /** Is this fixture/compendium entry in the audited population? */
-export function inPopulation(entry) {
+export function inPopulation(entry, group = "archetype-mythic") {
   if (entry.type !== "feat" && entry.type !== "action") return false;
   if (entry.actionType !== "action" && entry.actionType !== "free") return false;
   if (entry.selfEffect) return false;
-  return (entry.traits ?? []).some((t) => POPULATION_TRAITS.has(t));
+  return GROUPS[group].match(entry.traits ?? []);
 }
+
+const stripHtml = (html) => String(html ?? "").replace(/<[^>]*>/g, " ");
+// #999: closed phrase set for kinetic gate/aura state (not modeled, #1120).
+const IMPULSE_STATE_RE = /kinetic aura|\bjunction\b|\bgate\b/i;
+// Roll / condition / penalty / damage language. Absent everywhere in the text
+// means the feat has no mechanical outcome (pure information, etc.).
+const MECHANICAL_RE =
+  /\b(strike|attack|saving throw|save|check|DC|damage|persistent|hit points|heal|restore|bonus|penalty|off-guard|flat-footed|frightened|sickened|stunned|slowed|clumsy|enfeebled|drained|dazzled|blinded|deafened|confused|fascinated|grabbed|immobilized|paralyzed|prone|restrained|fleeing|stupefied|concealed|invisible|hidden|speed|Stride|Step|Interact|Cast a Spell)\b|[+\u2212-]\d/i;
+export const hasImpulseState = (description) => IMPULSE_STATE_RE.test(stripHtml(description));
+export const hasMechanicalOutcome = (description) => MECHANICAL_RE.test(stripHtml(description));
 
 /** The item shape parseTargetedFeat reads, from an audit entry. */
 export function asItem(entry, bypassClassGate = false) {
@@ -46,29 +74,36 @@ export function asItem(entry, bypassClassGate = false) {
 
 /** Classify one entry; the class-trait gate is bypassed so the shapes
  * themselves are what is measured. */
-export function classifyEntry(entry) {
-  if (spendsMythicPoints(entry.description)) return { outcome: "mythicPointExcluded", reason: "spends Mythic Points (#1117)" };
+export function classifyEntry(entry, group = "archetype-mythic") {
+  // #999: spellshape is unconditional (a real trait, no text parsing) and checked
+  // before the shapes -- even a spellshape feat that would parse is excluded (#1120).
+  // The new codes apply to #999's groups only; #998's own fixture stays as shipped.
+  const legacy = group === "archetype-mythic";
+  if (!legacy && (entry.traits ?? []).includes("spellshape")) return { outcome: "spellshape", reason: "modifies a following spell; needs pending-spellshape state (#1120)" };
+  if (group === "kineticist" && hasImpulseState(entry.description)) return { outcome: "impulse-state", reason: "refers to the kinetic aura/gate/junction (#1120)" };
+  if (group === "archetype-mythic" && spendsMythicPoints(entry.description)) return { outcome: "mythicPointExcluded", reason: "spends Mythic Points (#1117)" };
   const { descriptor, reason } = explainTargetedFeat(asItem(entry, true));
   if (descriptor) return { outcome: "parses", shape: descriptor.shape, reason: null };
+  if (!legacy && !hasMechanicalOutcome(entry.description)) return { outcome: "noMechanicalOutcome", reason: "no roll, condition, penalty or damage language" };
   const partial = /unmodeled|mechanics before|no rider|requirement outside|weapon requirement|unmodeled duration/.test(reason ?? "");
   return { outcome: partial ? "partial" : "unsupported", reason };
 }
 
 const COST_RANK = { 0: 0, 1: 1, 2: 2, 3: 3 };
-const OUTCOME_RANK = { parses: 0, partial: 1, unsupported: 2, mythicPointExcluded: 3 };
+const OUTCOME_RANK = { parses: 0, partial: 1, unsupported: 2, noMechanicalOutcome: 3, mythicPointExcluded: 4, "impulse-state": 4, spellshape: 5 };
 
 /** Rows ranked by outcome, then by cost (cheap first), then by slug --
  * deterministic. */
-export function runAudit(entries) {
+export function runAudit(entries, group = "archetype-mythic") {
   return entries
-    .filter(inPopulation)
+    .filter((e) => inPopulation(e, group))
     .map((e) => ({
       slug: e.slug,
       name: e.name,
       traits: e.traits,
       actionType: e.actionType,
       actions: e.actions,
-      ...classifyEntry(e),
+      ...classifyEntry(e, group),
     }))
     .sort(
       (a, b) =>
@@ -123,17 +158,25 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     for (const pack of ["feats-srd", "actionspf2e"]) {
       for (const doc of await readPackDocs(packsDir, pack, scratch)) entries.push(toEntry(doc, `pf2e.${pack}`));
     }
-    const population = entries.filter(inPopulation).sort((a, b) => a.slug.localeCompare(b.slug));
-    const rows = runAudit(population);
-    const counts = {};
-    for (const r of rows) counts[r.outcome] = (counts[r.outcome] ?? 0) + 1;
-    const out = {
-      source: "pf2e system compendia (feats, actions): action/free-action feats with an archetype or mythic trait and no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#998)",
-      counts,
-      entries: rows.map((r) => ({ ...population.find((e) => e.slug === r.slug), ...r })),
-    };
-    writeFileSync(join(root, "tests/fixtures/archetype-mythic-feat-audit.json"), JSON.stringify(out, null, 1) + "\n");
-    console.log(counts);
+    const only = process.argv[2];
+    for (const [group, def] of Object.entries(GROUPS)) {
+      if (only && only !== group) continue;
+      const population = entries.filter((e) => inPopulation(e, group)).sort((a, b) => a.slug.localeCompare(b.slug));
+      const rows = runAudit(population, group);
+      const counts = {};
+      for (const r of rows) counts[r.outcome] = (counts[r.outcome] ?? 0) + 1;
+      const out = {
+        source:
+          group === "archetype-mythic"
+            ? "pf2e system compendia (feats, actions): action/free-action feats with an archetype or mythic trait and no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#998)"
+            : `pf2e system compendia (feats, actions): action/free-action feats in the "${group}" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)`,
+        ...(group === "archetype-mythic" ? {} : { group }),
+        counts,
+        entries: rows.map((r) => ({ ...population.find((e) => e.slug === r.slug), ...r })),
+      };
+      writeFileSync(join(root, "tests/fixtures", def.fixture), JSON.stringify(out, null, 1) + "\n");
+      console.log(group, counts);
+    }
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }

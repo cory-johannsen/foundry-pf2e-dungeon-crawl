@@ -10,7 +10,7 @@ import {
   getPendingAgentTurn,
   sweepExpiredNpcAbilityConditions,
 } from "../scripts/dungeon-combat.mjs";
-import { ARCHETYPE_MYTHIC_ALLOWLIST } from "../scripts/feat-action-allowlist.mjs";
+import { ARCHETYPE_MYTHIC_ALLOWLIST, FEAT_ALLOWLIST } from "../scripts/feat-action-allowlist.mjs";
 import { afterCandidateRebuild } from "./helpers/after-candidate-rebuild.mjs";
 import { installGlobals, makeCombatant, makeCombat, makeStrike, makeWeapon, turnState, MODULE_ID } from "./helpers/feat-execution-fixture.mjs";
 
@@ -211,6 +211,23 @@ describe("computeTargetedActionVocabularyEntries (#947)", () => {
       expect(computeTargetedActionVocabularyEntries(actor({ feat: [], strikes: [strike("longsword")] }), opp, state())).toEqual([]);
       expect(computeTargetedActionVocabularyEntries(actor({ feat: [archetype()], strikes: [strike("longsword")] }), opp, state({ actionsRemaining: 1 }))).toEqual([]);
     } finally {
+      ARCHETYPE_MYTHIC_ALLOWLIST.delete("test-archetype-feat");
+    }
+  });
+
+  it("offers an allowlisted caster feat alongside #998's allowlisted archetype feat, only to owners (#999)", () => {
+    const mk = (slug, trait) => ({ ...intimidatingStrike(), id: slug, slug, system: { ...intimidatingStrike().system, traits: { value: [trait] } } });
+    const opp = [foeAt("near", 1)];
+    try {
+      FEAT_ALLOWLIST.caster.add("test-caster-feat");
+      ARCHETYPE_MYTHIC_ALLOWLIST.add("test-archetype-feat");
+      const both = [mk("test-caster-feat", "wizard"), mk("test-archetype-feat", "archetype")];
+      const slugs = computeTargetedActionVocabularyEntries(actor({ feat: both, strikes: [strike("longsword")] }), opp, state()).map((e) => e.slug).sort();
+      expect(slugs).toEqual(["test-archetype-feat", "test-caster-feat"]);
+      expect(computeTargetedActionVocabularyEntries(actor({ feat: [], strikes: [strike("longsword")] }), opp, state())).toEqual([]);
+      expect(computeTargetedActionVocabularyEntries(actor({ feat: [mk("other-wizard-feat", "wizard")], strikes: [strike("longsword")] }), opp, state())).toEqual([]);
+    } finally {
+      FEAT_ALLOWLIST.caster.delete("test-caster-feat");
       ARCHETYPE_MYTHIC_ALLOWLIST.delete("test-archetype-feat");
     }
   });

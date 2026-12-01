@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect, afterEach } from "vitest";
-import { ARCHETYPE_MYTHIC_ALLOWLIST } from "../scripts/feat-action-allowlist.mjs";
+import { ARCHETYPE_MYTHIC_ALLOWLIST, FEAT_ALLOWLIST } from "../scripts/feat-action-allowlist.mjs";
 import { parseTargetedFeat, explainTargetedFeat } from "../scripts/feat-action-shapes.mjs";
 
 const AUDIT = JSON.parse(readFileSync(new URL("./fixtures/archetype-mythic-feat-audit.json", import.meta.url), "utf8"));
@@ -53,5 +53,51 @@ describe("parseTargetedFeat, allowlist widening (#998)", () => {
 
   it("unchanged for a class-trait feat", () => {
     expect(parseTargetedFeat(feat({ slug: "ordinary", traits: ["fighter"], description: STRIKE_TEXT }))?.shape).toBe("strikePlus");
+  });
+});
+
+const GROUP_FIXTURES = {
+  kineticist: "kineticist-feat-audit.json",
+  caster: "caster-feat-audit.json",
+  ancestrySkill: "ancestry-skill-feat-audit.json",
+};
+
+describe("FEAT_ALLOWLIST (#999)", () => {
+  it.each(Object.keys(GROUP_FIXTURES))("every %s slug is classified parses in its own group's fixture (an empty allowlist is valid)", (group) => {
+    const audit = JSON.parse(readFileSync(new URL(`./fixtures/${GROUP_FIXTURES[group]}`, import.meta.url), "utf8"));
+    for (const slug of FEAT_ALLOWLIST[group]) {
+      expect(audit.entries.find((r) => r.slug === slug)?.outcome).toBe("parses");
+    }
+  });
+});
+
+describe("parseTargetedFeat, second gate widening (#999)", () => {
+  afterEach(() => {
+    FEAT_ALLOWLIST.caster.delete("test-caster-strike");
+    ARCHETYPE_MYTHIC_ALLOWLIST.delete("test-archetype-strike");
+  });
+
+  it("accepts a FEAT_ALLOWLIST slug that is neither a class-trait feat nor an ARCHETYPE_MYTHIC_ALLOWLIST slug", () => {
+    const item = feat({ slug: "test-caster-strike", traits: ["wizard"], description: STRIKE_TEXT });
+    expect(parseTargetedFeat(item)).toBeNull();
+    FEAT_ALLOWLIST.caster.add("test-caster-strike");
+    expect(parseTargetedFeat(item)?.shape).toBe("strikePlus");
+  });
+
+  it("neither allowlist admits the other's slugs", () => {
+    FEAT_ALLOWLIST.caster.add("test-caster-strike");
+    ARCHETYPE_MYTHIC_ALLOWLIST.add("test-archetype-strike");
+    expect(parseTargetedFeat(feat({ slug: "test-caster-strike", traits: ["wizard"], description: STRIKE_TEXT }))?.shape).toBe("strikePlus");
+    expect(parseTargetedFeat(feat({ slug: "test-archetype-strike", traits: ["archetype"], description: STRIKE_TEXT }))?.shape).toBe("strikePlus");
+    FEAT_ALLOWLIST.caster.delete("test-caster-strike");
+    expect(parseTargetedFeat(feat({ slug: "test-caster-strike", traits: ["wizard"], description: STRIKE_TEXT }))).toBeNull();
+    expect(parseTargetedFeat(feat({ slug: "test-archetype-strike", traits: ["archetype"], description: STRIKE_TEXT }))?.shape).toBe("strikePlus");
+  });
+
+  it("still rejects a non-allowlisted, non-class-trait feat and keeps #947's other gates on an allowlisted one", () => {
+    expect(explainTargetedFeat(feat({ slug: "other", traits: ["wizard"], description: STRIKE_TEXT })).reason).toBe("outside the first-slice classes");
+    FEAT_ALLOWLIST.caster.add("test-caster-strike");
+    const req = feat({ slug: "test-caster-strike", traits: ["wizard"], description: "<p><strong>Requirements</strong> You are in a stance</p><hr />" + STRIKE_TEXT });
+    expect(parseTargetedFeat(req)).toBeNull();
   });
 });

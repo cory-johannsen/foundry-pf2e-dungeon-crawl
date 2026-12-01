@@ -1,0 +1,69 @@
+import { readFileSync } from "node:fs";
+import { describe, it, expect } from "vitest";
+import { runAudit, classifyEntry, inPopulation, hasImpulseState, hasMechanicalOutcome, GROUPS } from "../tools/audit-archetype-feats.mjs";
+
+const load = (name) => JSON.parse(readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8"));
+const FIXTURES = {
+  kineticist: load("kineticist-feat-audit.json"),
+  caster: load("caster-feat-audit.json"),
+  "ancestry-skill": load("ancestry-skill-feat-audit.json"),
+};
+
+const base = { type: "feat", slug: "x", name: "X", actionType: "action", actions: 1, traits: [], frequency: null, selfEffect: null };
+const STRIKE = "<p>Make a melee Strike. If you hit and deal damage, the target is Frightened 1, or Frightened 2 on a critical hit.</p>";
+
+describe("generalized feat-population audit (#999)", () => {
+  it.each(Object.keys(FIXTURES))("%s: every fixture row re-derives from its own text, in deterministic order", (group) => {
+    const f = FIXTURES[group];
+    const rows = runAudit(f.entries, group);
+    expect(rows.map((r) => [r.slug, r.outcome, r.reason])).toEqual(f.entries.map((r) => [r.slug, r.outcome, r.reason]));
+    expect(runAudit([...f.entries].reverse(), group).map((r) => r.slug)).toEqual(rows.map((r) => r.slug));
+    const counts = {};
+    for (const e of f.entries) counts[e.outcome] = (counts[e.outcome] ?? 0) + 1;
+    expect(counts).toEqual(f.counts);
+  });
+
+  it("partitions by group trait without overlap", () => {
+    const e = (traits) => ({ ...base, traits });
+    expect(inPopulation(e(["kineticist", "impulse"]), "kineticist")).toBe(true);
+    expect(inPopulation(e(["kineticist"]), "caster")).toBe(false);
+    expect(inPopulation(e(["wizard", "spellshape"]), "caster")).toBe(true);
+    expect(inPopulation(e(["ancestry", "elf"]), "ancestry-skill")).toBe(true);
+    expect(inPopulation(e(["skill"]), "ancestry-skill")).toBe(true);
+    expect(inPopulation(e(["ancestry", "fighter"]), "ancestry-skill")).toBe(false);
+    expect(inPopulation(e(["archetype", "skill"]), "ancestry-skill")).toBe(false);
+    expect(Object.keys(GROUPS)).toEqual(["archetype-mythic", "kineticist", "caster", "ancestry-skill"]);
+  });
+
+  it("classifies a no-roll, no-effect disclosure feat as noMechanicalOutcome, not partial/unsupported (Review Focus)", () => {
+    const entry = { ...base, traits: ["skill"], description: "<p>You learn the resistances, immunities, or weaknesses of the creature without needing to successfully Recall Knowledge.</p>" };
+    expect(hasMechanicalOutcome(entry.description)).toBe(false);
+    expect(classifyEntry(entry, "ancestry-skill").outcome).toBe("noMechanicalOutcome");
+    // Real compendium case from the fixture
+    expect(FIXTURES["ancestry-skill"].entries.find((r) => r.slug === "kip-up")?.outcome).toBe("noMechanicalOutcome");
+  });
+
+  it("excludes a spellshape feat unconditionally, even when its text would otherwise parse (Review Focus)", () => {
+    const entry = { ...base, traits: ["wizard"], description: STRIKE };
+    expect(classifyEntry(entry, "caster").outcome).toBe("parses");
+    expect(classifyEntry({ ...entry, traits: ["wizard", "spellshape"] }, "caster").outcome).toBe("spellshape");
+    expect(FIXTURES.caster.entries.filter((r) => r.traits.includes("spellshape")).every((r) => r.outcome === "spellshape")).toBe(true);
+  });
+
+  it("excludes an impulse naming the aura, a junction or the gate anywhere in its body (Review Focus)", () => {
+    for (const phrase of ["your kinetic aura", "a kinetic aura", "a junction", "your gate"]) {
+      const entry = { ...base, traits: ["kineticist"], description: `<p>${STRIKE.slice(3, -4)} The effect uses ${phrase}.</p>` };
+      expect(hasImpulseState(entry.description)).toBe(true);
+      expect(classifyEntry(entry, "kineticist").outcome).toBe("impulse-state");
+    }
+    expect(classifyEntry({ ...base, traits: ["kineticist"], description: STRIKE }, "kineticist").outcome).toBe("parses");
+    expect(FIXTURES.kineticist.entries.filter((r) => hasImpulseState(r.description)).every((r) => r.outcome === "impulse-state")).toBe(true);
+  });
+
+  it("is real, honest data: no group has a row that parses today", () => {
+    for (const [group, f] of Object.entries(FIXTURES)) {
+      expect(f.entries.length, group).toBeGreaterThan(0);
+      expect(f.counts.parses ?? 0, group).toBe(0);
+    }
+  });
+});
