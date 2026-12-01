@@ -15,16 +15,37 @@ beforeEach(() => {
 });
 
 describe("clearForceDecorations (#1083)", () => {
-  it("restores name and clears tint on forceId-flagged tokens", async () => {
+  it("restores name and disables the ring when no ringBefore flag", async () => {
     const t = tok({ forceId: "u", originalName: "Ghoul" });
     await clearForceDecorations(combatOf([t]));
-    expect(t.update).toHaveBeenCalledWith({ name: "Ghoul", "texture.tint": null });
+    const arg = t.update.mock.calls[0][0];
+    expect(arg).toEqual({ name: "Ghoul", "ring.enabled": false });
+    expect(arg).not.toHaveProperty("ring.colors.ring");
+    expect(arg).not.toHaveProperty("texture.tint");
+  });
+
+  it("restores a prototype ring from ringBefore", async () => {
+    const t = tok({ forceId: "u", originalName: "G", ringBefore: { enabled: true, ring: "#123456" } });
+    await clearForceDecorations(combatOf([t]));
+    expect(t.update).toHaveBeenCalledWith({ name: "G", "ring.enabled": true, "ring.colors.ring": "#123456" });
+  });
+
+  it("disables with a null color when ringBefore was empty", async () => {
+    const t = tok({ forceId: "u", originalName: "G", ringBefore: {} });
+    await clearForceDecorations(combatOf([t]));
+    expect(t.update).toHaveBeenCalledWith({ name: "G", "ring.enabled": false, "ring.colors.ring": null });
+  });
+
+  it("also clears a legacy texture.tint", async () => {
+    const t = tok({ forceId: "u", originalName: "G" }, "G", { texture: { tint: "#ff6b6b" } });
+    await clearForceDecorations(combatOf([t]));
+    expect(t.update).toHaveBeenCalledWith({ name: "G", "ring.enabled": false, "texture.tint": null });
   });
 
   it("falls back to the current name when originalName is missing", async () => {
     const t = tok({ forceId: "u" }, "Ghoul (Undead)");
     await clearForceDecorations(combatOf([t]));
-    expect(t.update).toHaveBeenCalledWith({ name: "Ghoul (Undead)", "texture.tint": null });
+    expect(t.update).toHaveBeenCalledWith({ name: "Ghoul (Undead)", "ring.enabled": false });
   });
 
   it("is a no-op for legacy tokens without a forceId", async () => {

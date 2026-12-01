@@ -54,7 +54,7 @@ vi.mock("../scripts/cover-items.mjs", () => ({ chooseCoverItemTypes: vi.fn(() =>
 const chooseEncounterForces = vi.fn();
 vi.mock("../scripts/encounter-forces-dialog.mjs", () => ({ chooseEncounterForces }));
 
-const { generateEncounter, buildForceTable, FORCE_TINTS, forceTint, regionBoundsFromShapes } = await import(
+const { generateEncounter, buildForceTable, FORCE_RING_COLORS, forceRingColor, regionBoundsFromShapes } = await import(
   "../scripts/encounter-generator.mjs"
 );
 const { startCombatForEncounterId, stageCombatForEncounterId } = await import("../scripts/dungeon-combat.mjs");
@@ -121,7 +121,7 @@ const twoForces = () => ({
   ],
 });
 
-describe("buildForceTable / tints", () => {
+describe("buildForceTable / ring colors", () => {
   it("maps forces to hostility entries", () => {
     expect(
       buildForceTable([force("f1", { hostility: "all" }), force("f2", { hostility: "players" })]),
@@ -130,10 +130,10 @@ describe("buildForceTable / tints", () => {
       f2: { hostility: "players", hostileTo: [] },
     });
   });
-  it("has at least six tints and wraps", () => {
-    expect(FORCE_TINTS.length).toBeGreaterThanOrEqual(6);
-    expect(forceTint(0)).toBe(FORCE_TINTS[0]);
-    expect(forceTint(FORCE_TINTS.length)).toBe(FORCE_TINTS[0]);
+  it("has at least six ring colors and wraps", () => {
+    expect(FORCE_RING_COLORS.length).toBeGreaterThanOrEqual(6);
+    expect(forceRingColor(0)).toBe(FORCE_RING_COLORS[0]);
+    expect(forceRingColor(FORCE_RING_COLORS.length)).toBe(FORCE_RING_COLORS[0]);
   });
 });
 
@@ -189,7 +189,7 @@ describe("force region placement (#1083)", () => {
 });
 
 describe("Friend spawn is not part of the force (#1083)", () => {
-  it("spawns the Friend without forceId/forceName flags, tint or nameSuffix", async () => {
+  it("spawns the Friend without forceId/forceName flags, ring or nameSuffix", async () => {
     install(4);
     chooseEncounterForces.mockResolvedValue(twoForces());
     generateEncounterRoster.mockResolvedValue(
@@ -202,11 +202,13 @@ describe("Friend spawn is not part of the force (#1083)", () => {
     expect(friendCall.extraFlags[MODULE_ID]).not.toHaveProperty("forceId");
     expect(friendCall.extraFlags[MODULE_ID]).not.toHaveProperty("forceName");
     expect(friendCall.extraFlags[MODULE_ID]).toHaveProperty("encounterId");
+    expect(friendCall).not.toHaveProperty("ringColor");
     expect(friendCall).not.toHaveProperty("tint");
     expect(friendCall).not.toHaveProperty("nameSuffix");
     const foeCalls = spawnCreatures.mock.calls.map((c) => c[1]).filter((o) => o.disposition === -1);
     expect(foeCalls[0].extraFlags[MODULE_ID].forceId).toBe("f1");
-    expect(foeCalls[0].tint).toBeTruthy();
+    expect(foeCalls[0].ringColor).toBe(FORCE_RING_COLORS[0]);
+    expect(foeCalls[0]).not.toHaveProperty("tint");
   });
 });
 
@@ -227,7 +229,7 @@ describe("generateEncounter multi-force (#1083)", () => {
     expect(a.depthBias).toBeNull();
   });
 
-  it("spawns each force hostile with forceId flag, offset and tint, then starts combat once with the table", async () => {
+  it("spawns each force hostile with forceId flag, offset and ring color, then starts combat once with the table", async () => {
     install(4);
     chooseEncounterForces.mockResolvedValue(twoForces());
     generateEncounterRoster.mockResolvedValue(roster());
@@ -237,7 +239,8 @@ describe("generateEncounter multi-force (#1083)", () => {
     expect(calls.map((o) => o.extraFlags[MODULE_ID].forceId)).toEqual(["f1", "f2"]);
     expect(calls.map((o) => o.disposition)).toEqual([-1, -1]);
     expect(calls[0].originOffsetCells).not.toEqual(calls[1].originOffsetCells);
-    expect(calls[0].tint).not.toBe(calls[1].tint);
+    expect(calls[0].ringColor).not.toBe(calls[1].ringColor);
+    for (const c of calls) expect(c).not.toHaveProperty("tint");
     expect(calls[0].nameSuffix).toBe("F1");
     expect(startCombatForEncounterId).toHaveBeenCalledTimes(1);
     expect(startCombatForEncounterId.mock.calls[0][2]).toEqual({
@@ -324,6 +327,7 @@ describe("generateEncounter multi-force (#1083)", () => {
     const o = spawnCreatures.mock.calls[0][1];
     expect(o.extraFlags[MODULE_ID]).not.toHaveProperty("forceId");
     expect(o).not.toHaveProperty("tint");
+    expect(o).not.toHaveProperty("ringColor");
     expect(startCombatForEncounterId.mock.calls[0]).toHaveLength(2);
   });
 });

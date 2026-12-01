@@ -945,7 +945,7 @@ registerViciousSwingHooks();
 Hooks.on("deleteCombat", async (combat) => {
   if (!(game.users?.activeGM?.isSelf ?? game.user?.isGM)) return;
   await clearDetection(combat);
-  // #1083: restore names/tints of force-spawned tokens.
+  // #1083: restore names/rings of force-spawned tokens.
   await clearForceDecorations(combat);
   // #914: agent-created self-effects with an unlimited duration.
   await cleanupAgentSelfEffects(combat);
