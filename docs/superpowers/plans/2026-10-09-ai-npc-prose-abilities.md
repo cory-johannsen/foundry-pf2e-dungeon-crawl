@@ -415,17 +415,17 @@ git commit -m "feat(#984): execute prose-family npcSelf abilities"
 - Create: `tests/npc-prose-coverage.test.mjs`
 - Modify: `module.json`
 
-- [ ] **Step 1: Generate the prose-ability inventory**, scanning the real compendium for the ~190 active instances / ~100 names the spec's own Investigation findings counted, recording `{ability, creatureCount, category, expressible: "yes"|"no", missingPrimitive?}`, confirming that count for real rather than re-citing it unchecked.
-- [ ] **Step 2: Propose the first batch** (the highest-count expressible abilities, per the spec's own "roughly 25" sizing) as a markdown list attached to the issue for the owner's approval, separate from and in addition to this plan's own three shipped entries (Go Dark, Belly Grease, Conjure Storm) — do not add further entries to `data/npc-prose-abilities.json` in this plan without that approval (spec's own stated decision process).
-- [ ] **Step 3: Write the ratchet test** (golden-row comparison + monotonic count, #935's pattern) over the three shipped entries; the proposed-but-unapproved batch is tracked in the audit fixture as `expressible: "yes"`, not yet in the table.
-- [ ] **Step 4: Run the test suite**
+- [x] **Step 1: Generate the prose-ability inventory**, scanning the real compendium for the ~190 active instances / ~100 names the spec's own Investigation findings counted, recording `{ability, creatureCount, category, expressible: "yes"|"no", missingPrimitive?}`, confirming that count for real rather than re-citing it unchecked.
+- [x] **Step 2: Propose the first batch** (the highest-count expressible abilities, per the spec's own "roughly 25" sizing) as a markdown list attached to the issue for the owner's approval, separate from and in addition to this plan's own three shipped entries (Go Dark, Belly Grease, Conjure Storm) — do not add further entries to `data/npc-prose-abilities.json` in this plan without that approval (spec's own stated decision process).
+- [x] **Step 3: Write the ratchet test** (golden-row comparison + monotonic count, #935's pattern) over the three shipped entries; the proposed-but-unapproved batch is tracked in the audit fixture as `expressible: "yes"`, not yet in the table.
+- [x] **Step 4: Run the test suite**
 
 Run: `npx vitest run tests/npc-prose-coverage.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Run the `update-architecture-docs` skill** (new files: `scripts/condition-timers.mjs`, `scripts/npc-prose-toggle.mjs`, `scripts/npc-prose-table.mjs`, `scripts/prose-zones.mjs`, `scripts/npc-prose-abilities.mjs`)
-- [ ] **Step 6: Bump `module.json`'s version** (minor — check `main`'s current version first)
-- [ ] **Step 7: Commit**
+- [x] **Step 5: Run the `update-architecture-docs` skill** (new files: `scripts/condition-timers.mjs`, `scripts/npc-prose-toggle.mjs`, `scripts/npc-prose-table.mjs`, `scripts/prose-zones.mjs`, `scripts/npc-prose-abilities.mjs`)
+- [x] **Step 6: Bump `module.json`'s version** (minor — check `main`'s current version first)
+- [x] **Step 7: Commit**
 
 ```bash
 git add tests/fixtures/npc-prose-audit.json tests/npc-prose-coverage.test.mjs module.json docs/architecture.md
