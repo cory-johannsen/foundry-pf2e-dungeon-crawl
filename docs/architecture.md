@@ -161,6 +161,12 @@ with `npc-reaction-overrides.mjs` as the reviewed override table and
 (idempotent, version-gated, never throws) so an AC-bonus reaction raises the DC before
 the dice; `check-roll-install.mjs` wires it at `ready` on GM clients using
 `dungeon-combat.mjs`'s defensive-reaction gates, with #931's retroactive path as fallback.
+`reaction-intercept.mjs` (#963) is the player-flow counterpart: `preCreateChatMessage` turns a
+player Strike's hit into a miss when an AC-bonus reaction applies (committed by the active GM's
+`createChatMessage`), `preCreateItem` cancels a negated condition and a guarded `applyDamage`
+wrapper commits Shield Block first (both GM clients only); `reaction-intercept-core.mjs` holds the
+pure decisions and `reaction-intercept-html.mjs` patches the degree markup in a card's flavor. It
+imports `dungeon-combat.mjs` and is kill-switched by the `reactionInterception` setting.
 `dungeon-combat.mjs` owns the gates (reach, line of sight, detection, one
 reaction per round), the trigger paths (AI Strides mid-walk, a player's
 `moveToken` move, ranged Strikes, attack-roll and damage-roll chat
@@ -504,6 +510,9 @@ graph LR
     scripts_player_initiative_hooks_mjs["player-initiative-hooks.mjs"]
     scripts_player_initiative_mjs["player-initiative.mjs"]
     scripts_prose_zones_mjs["prose-zones.mjs"]
+    scripts_reaction_intercept_core_mjs["reaction-intercept-core.mjs"]
+    scripts_reaction_intercept_html_mjs["reaction-intercept-html.mjs"]
+    scripts_reaction_intercept_mjs["reaction-intercept.mjs"]
     scripts_save_outcome_effects_mjs["save-outcome-effects.mjs"]
     scripts_save_outcome_hooks_mjs["save-outcome-hooks.mjs"]
     scripts_self_effect_denylist_mjs["self-effect-denylist.mjs"]
@@ -786,6 +795,7 @@ graph LR
   scripts_module_mjs --> scripts_dungeon_leveling_mjs
   scripts_module_mjs --> scripts_combatant_flag_guard_mjs
   scripts_module_mjs --> scripts_check_roll_install_mjs
+  scripts_module_mjs --> scripts_reaction_intercept_mjs
   scripts_module_mjs --> scripts_combatant_write_relay_mjs
   scripts_module_mjs --> scripts_defensive_advance_mjs
   scripts_module_mjs --> scripts_vicious_swing_mjs
@@ -834,6 +844,12 @@ graph LR
   scripts_player_initiative_hooks_mjs --> scripts_dungeon_combat_mjs
   scripts_puzzle_mechanics_mjs --> scripts_skill_challenge_mechanics_mjs
   scripts_puzzle_mjs --> scripts_skill_critical_failure_flavor_mjs
+  scripts_reaction_intercept_core_mjs --> scripts_npc_reactions_mjs
+  scripts_reaction_intercept_mjs --> scripts_reaction_intercept_core_mjs
+  scripts_reaction_intercept_mjs --> scripts_reaction_intercept_html_mjs
+  scripts_reaction_intercept_mjs --> scripts_npc_reactions_mjs
+  scripts_reaction_intercept_mjs --> scripts_dungeon_combat_mjs
+  scripts_reaction_intercept_mjs --> scripts_dungeon_critical_deck_mjs
   scripts_room_description_mjs --> scripts_player_choice_mjs
   scripts_room_description_mjs --> scripts_dungeon_runner_mjs
   scripts_save_outcome_effects_mjs --> scripts_npc_save_outcome_parse_mjs

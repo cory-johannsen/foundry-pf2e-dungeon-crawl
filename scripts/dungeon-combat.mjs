@@ -260,7 +260,7 @@ const MODULE_ID = "pf2e-dungeon-crawl";
  * `hasPlayerOwner` false for actual party characters too, since that getter
  * only counts non-GM users — this membership check doesn't depend on how
  * the world's users/ownership happen to be set up. */
-function partyActorIds() {
+export function partyActorIds() {
   return new Set((game.actors?.party?.members ?? []).map((m) => m.id));
 }
 
@@ -2963,7 +2963,7 @@ export function collectDefensiveReactionOptions(combat, reactor, attacker, trigg
 }
 
 /** #931: the trigger numbers an attack-roll chat message carries. */
-function attackReactionContext(attackMessage, outcome) {
+export function attackReactionContext(attackMessage, outcome) {
   const context = attackMessage?.flags?.pf2e?.context ?? {};
   const roll = attackMessage?.rolls?.[0];
   return {
@@ -2984,7 +2984,7 @@ function attackReactionContext(attackMessage, outcome) {
  * the attack message so the paired damage roll is skipped) and announced.
  * Returns `{ turnedToMiss, newOutcome }`.
  */
-async function executeAcBonusReaction(combat, chosen, attacker, decision, { attackMessageId = null } = {}) {
+export async function executeAcBonusReaction(combat, chosen, attacker, decision, { attackMessageId = null } = {}) {
   const { reactor, def, ctx } = chosen;
   await markReactionUsed(combat, reactor.id, combat.round);
   const newOutcome = degreeOfSuccess(Number(ctx.rollTotal), Number(ctx.dcValue) + def.acBonus, ctx.natural);
@@ -3225,7 +3225,7 @@ export async function handleAttackRollForOtherReactions(message) {
  * the caller passes `shieldBlockRequest: true` to its single `applyDamage`
  * (never a second damage application), and the system applies Hardness and
  * the shield's own damage. */
-async function executeShieldBlock(combat, chosen, attacker, decision) {
+export async function executeShieldBlock(combat, chosen, attacker, decision) {
   const { reactor, def, ctx } = chosen;
   await markReactionUsed(combat, reactor.id, combat.round);
   const esc = (s) => foundry.utils.escapeHTML?.(String(s)) ?? String(s);
@@ -3578,12 +3578,12 @@ async function applyManualStrikeDamage(combat, message, attacker, target, { shie
 
 /** #931: attack-roll message ids whose reaction check is still running, so
  * the paired damage roll waits for it instead of racing it. */
-const attackReactionsInFlight = new Map();
+export const attackReactionsInFlight = new Map();
 
 /** #931: whether `combat` belongs to a hosted GM-less run (no human GM --
  * the relay's always-connected Agent account is a GM user, so the user list
  * cannot tell). Unreadable run state reads as "a GM is present". */
-function isGmLessCombat(combat) {
+export function isGmLessCombat(combat) {
   try {
     return isGmLessRunState(getRunState(combat.scene?.id));
   } catch {
@@ -6619,6 +6619,9 @@ const SAVE_OUTCOME_LABELS = {
  * module-owned path already offered the reactions. */
 let moduleSaveRollDepth = 0;
 let moduleConditionDepth = 0;
+/** #963: whether the module itself is applying a condition right now (the
+ * interception layer must not negate a module-owned application). */
+export const isModuleApplyingCondition = () => moduleConditionDepth > 0;
 /** Save messages / condition items the system-owned handlers already ran. */
 const handledSaveMessages = new Set();
 
@@ -7045,7 +7048,7 @@ export function collectConditionReactionOptions(combat, reactor, conditionSlug) 
   return options;
 }
 
-async function executeConditionReaction(combat, chosen, decision) {
+export async function executeConditionReaction(combat, chosen, decision) {
   const { reactor, def, ctx } = chosen;
   await markReactionUsed(combat, reactor.id, combat.round);
   try {
@@ -12322,7 +12325,7 @@ export async function runSaveOutcomeTurnEnd(combatant) {
 
 /** #920: true on the one client that should mutate state from a global
  * hook (the active GM), matching the #616/#943 gates. */
-function isActiveGmClient() {
+export function isActiveGmClient() {
   return game.users?.activeGM?.isSelf ?? game.user?.isGM ?? false;
 }
 

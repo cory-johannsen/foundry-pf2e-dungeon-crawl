@@ -8,6 +8,8 @@
 
 **Tech Stack:** Vanilla JS (ESM), Foundry VTT core hooks, PF2e system internals (read directly from the installed `pf2e.mjs`), Vitest.
 
+> **Implementation note (#963):** built against current main, not this plan's stubs: reuses #931's gates/policies, no commitReaction relay (attack commit rides a message flag; condition/damage are GM-client only), no save interception, and #1034's Check.roll wrapper kept as-is. See the PR.
+
 **Spec:** `docs/superpowers/specs/2026-10-09-ai-reaction-interception-design.md`
 
 ## Global Constraints
@@ -42,7 +44,7 @@
 - Consumes: nothing (re-implements #960's adjustment functions locally, per Global Constraints).
 - Produces: `decideAcBonus(event, def)` → `null | {newDegree, bonus}`; `decideSaveAdjustment(event, def)` → `null | {outcome}`; `decideDamageReduction(event, def)` → `null | {shieldBlockRequest?: true, reducedDamage?: number}`; `decideConditionNegation(event, def)` → `boolean`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/reaction-intercept-core.test.mjs
@@ -93,12 +95,12 @@ describe('decideConditionNegation (#963)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/reaction-intercept-core.test.mjs`
 Expected: FAIL with "Cannot find module"
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```js
 // scripts/reaction-intercept-core.mjs
@@ -158,12 +160,12 @@ export function decideConditionNegation(event, def) {
 }
 ```
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/reaction-intercept-core.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/reaction-intercept-core.mjs tests/reaction-intercept-core.test.mjs
@@ -182,7 +184,7 @@ git commit -m "feat(#963): pure synchronous decision functions for intercepted r
 - Consumes: nothing.
 - Produces: `patchDegreeInFlavor(flavorHtml, newDegree)` → the patched HTML string, or the original string unchanged if no `.result.degree-of-success` element is found.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/reaction-intercept-html.test.mjs
@@ -212,12 +214,12 @@ describe('patchDegreeInFlavor (#963)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/reaction-intercept-html.test.mjs`
 Expected: FAIL with "Cannot find module"
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```js
 // scripts/reaction-intercept-html.mjs
@@ -251,12 +253,12 @@ export function patchDegreeInFlavor(flavorHtml, newDegree) {
 }
 ```
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/reaction-intercept-html.test.mjs`
 Expected: PASS (confirm this repo's vitest config runs this test file under a DOM-capable environment — the same jsdom setup the UI app test suites, e.g. `tests/marching-order-app.test.mjs`, already rely on — before treating `DOMParser`'s availability as given)
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/reaction-intercept-html.mjs tests/reaction-intercept-html.test.mjs
@@ -275,7 +277,7 @@ git commit -m "feat(#963): patch the baked degree-of-success markup in a check m
 - Consumes: `decideAcBonus`/`decideSaveAdjustment` (Task 1), `patchDegreeInFlavor` (Task 2).
 - Produces: `interceptChatMessage(message, data)` (exported for direct testing; registered on the real `preCreateChatMessage` hook).
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/reaction-intercept-chat-message.test.mjs
@@ -315,12 +317,12 @@ describe('interceptChatMessage (#963)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/reaction-intercept-chat-message.test.mjs`
 Expected: FAIL with "Cannot find module"
 
-- [ ] **Step 3: Implement** (the eligibility lookup against `game.combats`/the registry is the one piece this task wires against the real, still-plan-only #931 registry — written here against that plan's own confirmed `REACTION_DEFS`/shared-gates shape, flagged as such)
+- [x] **Step 3: Implement** (the eligibility lookup against `game.combats`/the registry is the one piece this task wires against the real, still-plan-only #931 registry — written here against that plan's own confirmed `REACTION_DEFS`/shared-gates shape, flagged as such)
 
 ```js
 // scripts/reaction-intercept.mjs
@@ -398,12 +400,12 @@ export function interceptChatMessage(message, data) {
 Hooks.on("preCreateChatMessage", (message, data) => interceptChatMessage(message, data));
 ```
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/reaction-intercept-chat-message.test.mjs`
 Expected: PASS for the shape-level tests; the first test (a fully wired eligibility lookup) stays pending until `findEligibleInterceptDef` is completed against #931's real code — mark it explicitly, do not fake a pass by stubbing the function this task itself defines.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/reaction-intercept.mjs tests/reaction-intercept-chat-message.test.mjs
@@ -422,7 +424,7 @@ git commit -m "feat(#963): preCreateChatMessage interception for attack-roll/sav
 - Consumes: `decideConditionNegation` (Task 1).
 - Produces: `interceptCreateItem(item, data)` → `boolean` (the hook's own return value — `false` cancels creation).
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/reaction-intercept-create-item.test.mjs
@@ -454,12 +456,12 @@ describe('interceptCreateItem (#963)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/reaction-intercept-create-item.test.mjs`
 Expected: FAIL with "interceptCreateItem is not exported"
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```js
 // scripts/reaction-intercept.mjs -- add
@@ -486,12 +488,12 @@ export function interceptCreateItem(item, data) {
 Hooks.on("preCreateItem", (item, data) => interceptCreateItem(item, data));
 ```
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/reaction-intercept-create-item.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/reaction-intercept.mjs tests/reaction-intercept-create-item.test.mjs
@@ -510,7 +512,7 @@ git commit -m "feat(#963): preCreateItem interception cancels a negated conditio
 - Consumes: `decideDamageReduction` (Task 1).
 - Produces: `interceptDamage(actor, args)` (exported); `installApplyDamageWrapper()`, called once at `ready` when feature-detected.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/reaction-intercept-apply-damage.test.mjs
@@ -557,12 +559,12 @@ describe('installApplyDamageWrapper (#963)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/reaction-intercept-apply-damage.test.mjs`
 Expected: FAIL with "Cannot find module" / not exported
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```js
 // scripts/reaction-intercept.mjs -- add
@@ -626,12 +628,12 @@ export function installApplyDamageWrapper({ documentClass } = { documentClass: g
 }
 ```
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/reaction-intercept-apply-damage.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Register at `ready`, gated by the system-version allowlist**
+- [x] **Step 5: Register at `ready`, gated by the system-version allowlist**
 
 ```js
 // scripts/reaction-intercept.mjs -- add
@@ -647,12 +649,12 @@ Hooks.on("ready", () => {
 });
 ```
 
-- [ ] **Step 6: Run the full suite**
+- [x] **Step 6: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions)
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add scripts/reaction-intercept.mjs tests/reaction-intercept-apply-damage.test.mjs
@@ -710,7 +712,7 @@ describe('commitReactionHandler (#963)', () => {
 Run: `npx vitest run tests/reaction-intercept-commit.test.mjs`
 Expected: FAIL (`commitReaction` not yet in `WIDENED_ACTIONS`)
 
-- [ ] **Step 3: Register the kill-switch setting**
+- [x] **Step 3: Register the kill-switch setting**
 
 ```js
 // scripts/module.mjs -- near the module's other game.settings.register calls, in the init hook
@@ -791,7 +793,7 @@ Expected: PASS
 Run: `npx vitest run`
 Expected: PASS (no regressions in `dungeon-permissions`/`dungeon-remote`'s own existing tests)
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add scripts/module.mjs scripts/dungeon-permissions.mjs scripts/dungeon-remote.mjs scripts/reaction-intercept.mjs tests/reaction-intercept-commit.test.mjs
@@ -805,9 +807,9 @@ git commit -m "feat(#963): the reactionInterception kill switch and the commitRe
 **Files:**
 - Modify: `module.json`
 
-- [ ] **Step 1: Run the `update-architecture-docs` skill** (three new files: `reaction-intercept-core.mjs`, `reaction-intercept-html.mjs`, `reaction-intercept.mjs`)
-- [ ] **Step 2: Bump `module.json`'s version** (minor — check `main`'s current version first; this is a new cross-cutting mechanism, the same class of change #931 itself will be)
-- [ ] **Step 3: Commit**
+- [x] **Step 1: Run the `update-architecture-docs` skill** (three new files: `reaction-intercept-core.mjs`, `reaction-intercept-html.mjs`, `reaction-intercept.mjs`)
+- [x] **Step 2: Bump `module.json`'s version** (minor — check `main`'s current version first; this is a new cross-cutting mechanism, the same class of change #931 itself will be)
+- [x] **Step 3: Commit**
 
 ```bash
 git add module.json docs/architecture.md

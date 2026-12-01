@@ -1,0 +1,283 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { reactionDefById } from "../scripts/npc-reactions.mjs";
+
+const mocks = vi.hoisted(() => ({
+  collectDef: vi.fn(() => []),
+  collectCond: vi.fn(() => []),
+  execAc: vi.fn(async () => ({})),
+  execCond: vi.fn(async () => ({ negated: true })),
+  execShield: vi.fn(async () => ({ shieldBlock: true })),
+  used: vi.fn(() => false),
+  isGm: vi.fn(() => true),
+  excluded: vi.fn(() => true),
+  applyingCondition: vi.fn(() => false),
+}));
+vi.mock("../scripts/dungeon-combat.mjs", () => ({
+  attackReactionContext: (msg, outcome) => ({
+    rollTotal: msg.rolls?.[0]?.total ?? null,
+    dcValue: msg.flags.pf2e.context.dc?.value ?? null,
+    natural: 12,
+    outcome,
+    isPhysicalRanged: false,
+  }),
+  attackReactionsInFlight: new Map(),
+  collectConditionReactionOptions: mocks.collectCond,
+  collectDefensiveReactionOptions: mocks.collectDef,
+  executeAcBonusReaction: mocks.execAc,
+  executeConditionReaction: mocks.execCond,
+  executeShieldBlock: mocks.execShield,
+  getReactionUsed: mocks.used,
+  isActiveGmClient: mocks.isGm,
+  isExcludedFromAutoPlay: mocks.excluded,
+  isModuleApplyingCondition: mocks.applyingCondition,
+  isModuleCombat: () => true,
+  partyActorIds: () => new Set(),
+}));
+vi.mock("../scripts/dungeon-critical-deck.mjs", () => ({ naturalD20: () => 12 }));
+
+const mod = await import("../scripts/reaction-intercept.mjs");
+
+const FLAVOR =
+  '<div class="target-dc-result"><div class="target-dc">vs AC 18</div><div class="result degree-of-success"><span class="success">Hit</span></div></div>';
+
+let setting;
+let combat;
+let reactor;
+let attacker;
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.collectDef.mockReturnValue([]);
+  mocks.collectCond.mockReturnValue([]);
+  mocks.used.mockReturnValue(false);
+  mocks.isGm.mockReturnValue(true);
+  mocks.excluded.mockReturnValue(true);
+  mocks.applyingCondition.mockReturnValue(false);
+  setting = true;
+  reactor = { id: "rc", name: "Gargoyle", tokenId: "tok-t", actor: { id: "a-r", type: "npc" }, isDefeated: false };
+  attacker = { id: "ac", name: "Fighter", tokenId: "tok-a", actor: { id: "a-a" }, isDefeated: false };
+  combat = {
+    id: "cmb",
+    round: 2,
+    scene: { id: "sc" },
+    combatant: { id: "ac" },
+    combatants: Object.assign([attacker, reactor], {}),
+    getFlag: vi.fn(() => ({})),
+    setFlag: vi.fn(async () => {}),
+  };
+  globalThis.game = {
+    combats: { contents: [combat], get: () => combat },
+    settings: { get: vi.fn(() => setting) },
+    i18n: { localize: (k) => k },
+    users: {},
+    user: { isGM: true },
+    system: { version: "8.5.0" },
+  };
+  globalThis.foundry = { utils: { randomID: () => "cid-1", escapeHTML: (s) => s } };
+  globalThis.ChatMessage = { create: vi.fn(async () => {}), getWhisperRecipients: () => [{ id: "gm" }] };
+  globalThis.ui = { notifications: { warn: vi.fn() } };
+  mod.resetInterceptionState({ verified: true });
+});
+
+function attackMsg(over = {}) {
+  return {
+    id: "m1",
+    flavor: FLAVOR,
+    speaker: { scene: "sc", token: "tok-a" },
+    rolls: [{ total: 18 }],
+    flags: {
+      pf2e: {
+        context: {
+          type: "attack-roll",
+          action: "strike",
+          outcome: "success",
+          dc: { value: 18 },
+          options: [],
+          target: { token: "Scene.sc.Token.tok-t" },
+          ...over,
+        },
+      },
+    },
+    updateSource: vi.fn(),
+  };
+}
+const wingOption = () => ({ reactor, def: reactionDefById("wing-deflection"), ctx: { isPhysicalRanged: true } });
+
+describe("interceptChatMessage (#963)", () => {
+  it("turns a hit the bonus negates into a miss: outcome flag, flavor and commit flag", () => {
+    mocks.collectDef.mockReturnValue([wingOption()]);
+    const m = attackMsg();
+    mod.interceptChatMessage(m, {});
+    expect(m.updateSource).toHaveBeenCalledTimes(1);
+    const patch = m.updateSource.mock.calls[0][0];
+    expect(patch["flags.pf2e.context.outcome"]).toBe("failure");
+    expect(patch["flags.pf2e-dungeon-crawl.reactionIntercept"]).toMatchObject({
+      commitId: "cid-1", reactorId: "rc", defId: "wing-deflection", original: "success", adjusted: "failure", round: 2,
+    });
+    expect(patch.flavor).toContain('class="failure"');
+    expect(patch.flavor).toContain("vs AC 18");
+  });
+  it("leaves non-attack, miss, AI-attacker and no-reaction messages untouched", () => {
+    mocks.collectDef.mockReturnValue([wingOption()]);
+    for (const m of [attackMsg({ type: "damage-roll" }), attackMsg({ outcome: "failure" }), attackMsg({ action: "cast-a-spell" })]) {
+      mod.interceptChatMessage(m, {});
+      expect(m.updateSource).not.toHaveBeenCalled();
+    }
+    mocks.excluded.mockReturnValue(false);
+    const ai = attackMsg();
+    mod.interceptChatMessage(ai, {});
+    expect(ai.updateSource).not.toHaveBeenCalled();
+    mocks.excluded.mockReturnValue(true);
+    mocks.collectDef.mockReturnValue([]);
+    const none = attackMsg();
+    mod.interceptChatMessage(none, {});
+    expect(none.updateSource).not.toHaveBeenCalled();
+  });
+  it("kill switch and unverified version disable it atomically; malformed data never throws", () => {
+    mocks.collectDef.mockReturnValue([wingOption()]);
+    setting = false;
+    const off = attackMsg();
+    mod.interceptChatMessage(off, {});
+    expect(off.updateSource).not.toHaveBeenCalled();
+    setting = true;
+    mod.resetInterceptionState({ verified: false });
+    mod.interceptChatMessage(off, {});
+    expect(off.updateSource).not.toHaveBeenCalled();
+    mod.resetInterceptionState({ verified: true });
+    expect(() => mod.interceptChatMessage({ flags: {} }, {})).not.toThrow();
+    expect(() => mod.interceptChatMessage(null, null)).not.toThrow();
+  });
+  it("a second attack the same round cannot spend the same reaction before the commit lands", () => {
+    mocks.collectDef.mockReturnValue([wingOption()]);
+    const a = attackMsg();
+    const b = attackMsg();
+    mod.interceptChatMessage(a, {});
+    mod.interceptChatMessage(b, {});
+    expect(a.updateSource).toHaveBeenCalled();
+    expect(b.updateSource).not.toHaveBeenCalled();
+  });
+});
+
+describe("commitInterceptedAttack (#963)", () => {
+  const committed = (over = {}) => ({
+    id: "m1",
+    flags: {
+      pf2e: { context: { options: [] } },
+      "pf2e-dungeon-crawl": {
+        reactionIntercept: {
+          commitId: "c1", combatId: "cmb", reactorId: "rc", defId: "wing-deflection", attackerId: "ac",
+          round: 2, original: "success", adjusted: "failure", rollTotal: 18, dcValue: 18, natural: 12, ...over,
+        },
+      },
+    },
+  });
+  it("commits once: executes the reaction with the attack message id, idempotent on commitId", async () => {
+    mocks.collectDef.mockReturnValue([wingOption()]);
+    await mod.commitInterceptedAttack(committed());
+    await mod.commitInterceptedAttack(committed());
+    expect(mocks.execAc).toHaveBeenCalledTimes(1);
+    expect(mocks.execAc.mock.calls[0][4]).toEqual({ attackMessageId: "m1" });
+  });
+  it("on a race (reaction already used) keeps the miss, posts a GM note, never retracts", async () => {
+    mocks.used.mockReturnValue(true);
+    await mod.commitInterceptedAttack(committed({ commitId: "c2" }));
+    expect(mocks.execAc).not.toHaveBeenCalled();
+    expect(combat.setFlag).toHaveBeenCalledWith("pf2e-dungeon-crawl", "reactionAttackMisses", expect.objectContaining({ m1: expect.any(Object) }));
+    expect(ChatMessage.create).toHaveBeenCalled();
+  });
+  it("does nothing on a non-GM client or a message without the flag", async () => {
+    mocks.isGm.mockReturnValue(false);
+    await mod.commitInterceptedAttack(committed({ commitId: "c3" }));
+    mocks.isGm.mockReturnValue(true);
+    await mod.commitInterceptedAttack({ flags: {} });
+    expect(mocks.execAc).not.toHaveBeenCalled();
+  });
+});
+
+describe("interceptCreateItem (#963)", () => {
+  const condition = (over = {}) => ({ type: "condition", slug: "frightened", parent: { documentName: "Actor", id: "a-r", type: "npc" }, ...over });
+  const negateOption = () => ({ reactor, def: { id: "slough-skin", kind: "conditionNegate", priority: 1, policy: () => true }, ctx: {} });
+  it("cancels a negated condition and commits on the GM client", async () => {
+    combat.combatant = { id: "ac" };
+    mocks.collectCond.mockReturnValue([negateOption()]);
+    expect(mod.interceptCreateItem(condition(), {})).toBe(false);
+    await Promise.resolve();
+    expect(mocks.execCond).toHaveBeenCalledTimes(1);
+  });
+  it("does not cancel for non-conditions, no reaction, the module's own application, non-GM, or the reactor's own turn", () => {
+    mocks.collectCond.mockReturnValue([negateOption()]);
+    expect(mod.interceptCreateItem(condition({ type: "effect" }), {})).toBeUndefined();
+    mocks.applyingCondition.mockReturnValue(true);
+    expect(mod.interceptCreateItem(condition(), {})).toBeUndefined();
+    mocks.applyingCondition.mockReturnValue(false);
+    mocks.isGm.mockReturnValue(false);
+    expect(mod.interceptCreateItem(condition(), {})).toBeUndefined();
+    mocks.isGm.mockReturnValue(true);
+    combat.combatant = { id: "rc" };
+    expect(mod.interceptCreateItem(condition(), {})).toBeUndefined();
+    combat.combatant = { id: "ac" };
+    mocks.collectCond.mockReturnValue([]);
+    expect(mod.interceptCreateItem(condition(), {})).toBeUndefined();
+  });
+  it("fails open when a lookup throws", () => {
+    mocks.collectCond.mockImplementation(() => { throw new Error("boom"); });
+    expect(mod.interceptCreateItem(condition(), {})).toBeUndefined();
+  });
+});
+
+describe("interceptDamage and the applyDamage wrapper (#963)", () => {
+  const sbOption = () => ({ reactor, def: reactionDefById("shield-block"), ctx: { shieldHardness: 3 } });
+  const dmgArgs = (over = {}) => ({
+    damage: { total: 10, instances: [{ type: "slashing" }] },
+    token: { id: "tok-t" },
+    item: { type: "weapon", actor: { id: "a-a" } },
+    ...over,
+  });
+  it("commits Shield Block then requests it for physical weapon damage", async () => {
+    mocks.collectDef.mockReturnValue([sbOption()]);
+    const r = await mod.interceptDamage(reactor.actor, dmgArgs());
+    expect(r.shieldBlockRequest).toBe(true);
+    expect(mocks.execShield).toHaveBeenCalledTimes(1);
+  });
+  it("skips module-owned calls (no item), spells, a requested block, non-GM and ineligible reactors", async () => {
+    mocks.collectDef.mockReturnValue([sbOption()]);
+    expect(await mod.interceptDamage(reactor.actor, dmgArgs({ item: undefined }))).toBeNull();
+    expect(await mod.interceptDamage(reactor.actor, dmgArgs({ item: { type: "spell", actor: { id: "a-a" } } }))).toBeNull();
+    expect(await mod.interceptDamage(reactor.actor, dmgArgs({ shieldBlockRequest: true }))).toBeNull();
+    mocks.isGm.mockReturnValue(false);
+    expect(await mod.interceptDamage(reactor.actor, dmgArgs())).toBeNull();
+    mocks.isGm.mockReturnValue(true);
+    mocks.collectDef.mockReturnValue([]);
+    expect(await mod.interceptDamage(reactor.actor, dmgArgs())).toBeNull();
+    expect(mocks.execShield).not.toHaveBeenCalled();
+  });
+  it("applies nothing extra when the commit throws", async () => {
+    mocks.collectDef.mockReturnValue([sbOption()]);
+    mocks.execShield.mockRejectedValueOnce(new Error("x"));
+    expect(await mod.interceptDamage(reactor.actor, dmgArgs())).toBeNull();
+  });
+
+  it("wraps once, passes adjusted args, always calls the original, never blocks on failure", async () => {
+    const original = vi.fn().mockResolvedValue("ok");
+    const documentClass = { prototype: { applyDamage: original } };
+    expect(mod.installApplyDamageWrapper({ documentClass })).toBe(true);
+    const wrapped = documentClass.prototype.applyDamage;
+    expect(wrapped).not.toBe(original);
+    mod.installApplyDamageWrapper({ documentClass });
+    expect(documentClass.prototype.applyDamage).toBe(wrapped);
+
+    mocks.collectDef.mockReturnValue([sbOption()]);
+    await wrapped.call(reactor.actor, dmgArgs());
+    expect(original.mock.calls[0][0].shieldBlockRequest).toBe(true);
+
+    mocks.collectDef.mockImplementation(() => { throw new Error("boom"); });
+    const args = dmgArgs();
+    await expect(wrapped.call(reactor.actor, args)).resolves.toBe("ok");
+    expect(original.mock.calls[1][0]).toBe(args);
+  });
+  it("does not install without applyDamage", () => {
+    const documentClass = { prototype: {} };
+    expect(mod.installApplyDamageWrapper({ documentClass })).toBe(false);
+    expect(documentClass.prototype.applyDamage).toBeUndefined();
+  });
+});
