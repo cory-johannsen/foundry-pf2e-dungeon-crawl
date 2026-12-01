@@ -169,6 +169,32 @@ export function rarityAtLeast(rarity, min) {
   );
 }
 
+/**
+ * #1328: give a force token a Dynamic Token Ring in the force's color without
+ * touching its art. Merges into the prototype's `ring` and records the prior
+ * ring state in `flags[MODULE_ID].ringBefore` so cleanup can restore it.
+ * Pure: returns a new object.
+ */
+export function applyForceRing(tokenData, ringColor, moduleId = MODULE_ID) {
+  const ring = tokenData?.ring ?? {};
+  const flags = tokenData?.flags ?? {};
+  return {
+    ...tokenData,
+    ring: {
+      ...ring,
+      enabled: true,
+      colors: { ...(ring.colors ?? {}), ring: ringColor },
+    },
+    flags: {
+      ...flags,
+      [moduleId]: {
+        ...(flags[moduleId] ?? {}),
+        ringBefore: { enabled: ring.enabled, ring: ring.colors?.ring },
+      },
+    },
+  };
+}
+
 export function makeFoundryApi(sceneRef = null) {
   const getActor = (actorId) => {
     const actor = game.actors.get(actorId);
@@ -838,9 +864,9 @@ export function makeFoundryApi(sceneRef = null) {
         originArea = null,
         extraFlags = null,
         // #1083: multi-force encounters shift each force's non-area origin,
-        // tint its tokens and suffix their names.
+        // ring its tokens and suffix their names.
         originOffsetCells = null,
-        tint = null,
+        ringColor = null,
         nameSuffix = null,
       } = {},
     ) {
@@ -983,7 +1009,7 @@ export function makeFoundryApi(sceneRef = null) {
         obj.hidden = hidden;
         if (extraFlags)
           obj.flags = foundry.utils.mergeObject(obj.flags ?? {}, extraFlags);
-        if (tint) obj.texture = { ...(obj.texture ?? {}), tint };
+        if (ringColor) Object.assign(obj, applyForceRing(obj, ringColor));
         if (nameSuffix) {
           obj.flags = foundry.utils.mergeObject(obj.flags ?? {}, {
             [MODULE_ID]: { originalName: obj.name },

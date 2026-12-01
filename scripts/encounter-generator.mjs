@@ -46,8 +46,8 @@ function freshSeed() {
   return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
-/** #1083: distinct token tints, one per force (wraps). */
-export const FORCE_TINTS = [
+/** #1083/#1328: distinct Dynamic Token Ring colors, one per force (wraps). */
+export const FORCE_RING_COLORS = [
   "#ff6b6b",
   "#4dabf7",
   "#69db7c",
@@ -55,7 +55,8 @@ export const FORCE_TINTS = [
   "#da77f2",
   "#ffa94d",
 ];
-export const forceTint = (index) => FORCE_TINTS[index % FORCE_TINTS.length];
+export const forceRingColor = (index) =>
+  FORCE_RING_COLORS[index % FORCE_RING_COLORS.length];
 
 /** #1083: the combat forces table for the surviving forces. */
 export function buildForceTable(forces) {
@@ -124,7 +125,7 @@ async function spawnEncounterTokens(
     // #1296: scene encounters place the Friend (an ally) in the party strip.
     friendArea = null,
     originOffsetCells = null,
-    tint = null,
+    ringColor = null,
     nameSuffix = null,
   } = {},
 ) {
@@ -135,7 +136,7 @@ async function spawnEncounterTokens(
     extraFlags,
     hidden: hidden || forceHidden,
     ...(originOffsetCells ? { originOffsetCells } : {}),
-    ...(tint ? { tint } : {}),
+    ...(ringColor ? { ringColor } : {}),
     ...(nameSuffix ? { nameSuffix } : {}),
   });
   const withArt = (e) => ({ ...e, imgFallback: resolveArt(creatureArt, e) });
@@ -151,10 +152,10 @@ async function spawnEncounterTokens(
       withArt({ pack: roster.friend.pack, id: roster.friend.id }),
     ];
     // #1083: the Friend is the party's ally, never a member of the force --
-    // no forceId/forceName flags, tint or name suffix.
+    // no forceId/forceName flags, ring or name suffix.
     const placement = { ...place(false), extraFlags: friendFlags(extraFlags) };
     if (friendArea) placement.originArea = friendArea;
-    delete placement.tint;
+    delete placement.ringColor;
     delete placement.nameSuffix;
     const [spawned] =
       (await api.spawnCreatures(entries, {
@@ -405,7 +406,7 @@ async function generateForces({
       friendArea,
       originOffsetCells:
         placementArea ? null : NEAR_PARTY_OFFSETS[index % NEAR_PARTY_OFFSETS.length],
-      tint: forceTint(index),
+      ringColor: forceRingColor(index),
       nameSuffix: force.name || null,
     });
   }

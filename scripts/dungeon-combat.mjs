@@ -585,7 +585,8 @@ export async function clearDetection(combat, deps = {}) {
 
 /**
  * #1083: `deleteCombat` cleanup. Restores the original name and clears the
- * tint on tokens spawned for an encounter force (flag `forceId`). Legacy
+ * ring (#1328) and any legacy tint on tokens spawned for an encounter force
+ * (flag `forceId`). Legacy
  * tokens are untouched; deleted tokens are skipped; errors are logged only.
  */
 export async function clearForceDecorations(combat) {
@@ -598,7 +599,16 @@ export async function clearForceDecorations(combat) {
       if (!flags?.forceId) continue;
       const scene = combat.scene;
       if (scene?.tokens?.get && !scene.tokens.get(token.id)) continue;
-      await token.update({ name: flags.originalName ?? token.name, "texture.tint": null });
+      const payload = { name: flags.originalName ?? token.name };
+      const before = flags.ringBefore;
+      if (before) {
+        payload["ring.enabled"] = before.enabled ?? false;
+        payload["ring.colors.ring"] = before.ring ?? null;
+      } else {
+        payload["ring.enabled"] = false;
+      }
+      if (token.texture?.tint) payload["texture.tint"] = null;
+      await token.update(payload);
     } catch (err) {
       console.error("pf2e-dungeon-crawl | #1083: force decoration cleanup failed:", err?.message ?? err);
     }
