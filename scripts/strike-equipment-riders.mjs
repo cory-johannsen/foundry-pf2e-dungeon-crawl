@@ -1,0 +1,273 @@
+/**
+ * #979: NPC abilities that damage or break a target's worn armor / held
+ * shield. `applyEquipmentDamage` is the thin Foundry helper over the pure
+ * model in equipment-damage.mjs: it reads the target's LIVE items, runs
+ * `itemDamage`/`itemBreak`, updates `system.hp.value`, and announces the
+ * result publicly (a GM whisper adds the numbers). Always on -- equipment
+ * loss is table-visible. Nothing here imports dungeon-combat.mjs; the
+ * combat module calls in.
+ */
+import { itemDamage, itemBreak, resolveEquipmentTarget } from "./equipment-damage.mjs";
+import { isMetalItem } from "./metal-items.mjs";
+
+const MODULE_ID = "pf2e-dungeon-crawl";
+
+const esc = (v) => globalThis.foundry?.utils?.escapeHTML?.(String(v)) ?? String(v);
+
+function nameOf(entity, fallback) {
+  return entity?.name ?? entity?.actor?.name ?? fallback;
+}
+
+async function whisperGm(content) {
+  const ids = globalThis.ChatMessage?.getWhisperRecipients?.("GM")?.map((u) => u.id) ?? [];
+  await ChatMessage.create({ content, whisper: ids });
+}
+
+/**
+ * Applies one equipment operation to `target`'s armor or shield.
+ *
+ * `op`: `{ kind: "damage", amount, bypassHardness?, piece?, hardnessReduction?, source? }`
+ *    or `{ kind: "break", maxHardness?, piece?, hardnessReduction?, source? }`.
+ * `piece` is "armor" (default) or "shield"; a shield counts only while
+ * raised unless `anyShield` is set (Rust).
+ *
+ * Returns `{ report, applied, piece, noItem?, error?, result?, name? }`:
+ * `report` is a short GM-facing string ("no armor", "update failed",
+ * "chain mail: broken"); `applied` is true only when the item's HP changed.
+ */
+export async function applyEquipmentDamage(combat, attacker, target, op) {
+  const piece = op.piece === "shield" ? "shield" : "armor";
+  const { armor, shield } = resolveEquipmentTarget(target?.actor, { anyShield: op.anyShield === true });
+  const equipment = piece === "shield" ? shield : armor;
+  if (!equipment) return { report: `no ${piece}`, applied: false, piece, noItem: true };
+
+  // #979: an Erosion Aura reduces Hardness by 10 for everything in its
+  // emanation; measured now, never cached from earlier in the combat.
+  const hardnessReduction = op.hardnessReduction ?? hardnessReductionFor(combat, target);
+  const result =
+    op.kind === "break"
+      ? itemBreak(
+          { ...equipment, hardness: Math.max(0, equipment.hardness - hardnessReduction) },
+          { maxHardness: op.maxHardness ?? Infinity },
+        )
+      : itemDamage(equipment, { amount: op.amount, bypassHardness: op.bypassHardness ?? false, hardnessReduction });
+  const name = equipment.live.name ?? piece;
+  const changed = result.newHp !== equipment.hp;
+  if (!changed) {
+    const why = result.wasBroken
+      ? "already broken"
+      : op.kind === "break"
+        ? "Hardness too high to break"
+        : "Hardness absorbed it";
+    return { report: `${name}: no effect (${why})`, applied: false, piece, result, name, wasBroken: result.wasBroken };
+  }
+  try {
+    await equipment.live.update({ "system.hp.value": result.newHp });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #979: updating item HP failed:`, err?.message);
+    return { report: "update failed", applied: false, piece, error: true, name };
+  }
+  const state = result.nowDestroyed ? "destroyed" : result.nowBroken || result.wasBroken ? "broken" : `${result.newHp}/${equipment.max} HP`;
+  const owner = nameOf(target, "the target");
+  const source = op.source ? `${op.source}: ` : "";
+  const verb = op.kind === "break" ? "breaks" : "damages";
+  const publicLine = `<p>${esc(source)}${esc(nameOf(attacker, "An attacker"))} ${verb} ${esc(owner)}'s ${esc(name)} (${esc(state)}).</p>`;
+  try {
+    await ChatMessage.create({ content: publicLine });
+    await whisperGm(
+      `<p>${esc(name)}: ${equipment.hp} -> ${result.newHp}/${equipment.max} HP (Hardness ${equipment.hardness}${hardnessReduction ? `, reduced by ${hardnessReduction}` : ""}; broken at ${equipment.brokenThreshold}).</p>`,
+    );
+  } catch (err) {
+    console.error(`${MODULE_ID} | #979: posting the equipment line failed:`, err?.message);
+  }
+  return { report: `${name}: ${state}`, applied: true, piece, result, name, wasBroken: result.wasBroken };
+}
+
+// --- passive equipment riders ------------------------------------------------
+
+function actorHasAbility(actor, name) {
+  const items = actor?.itemTypes?.action ?? Array.from(actor?.items ?? []);
+  return Array.from(items).some((i) => i?.name === name);
+}
+
+const isCritical = (outcome) => outcome === "criticalSuccess";
+const isHit = (outcome) => outcome === "success" || outcome === "criticalSuccess";
+
+function strikeIsMelee(strike) {
+  const item = strike?.item;
+  if (typeof item?.isMelee === "boolean") return item.isMelee;
+  if (typeof item?.isRanged === "boolean") return !item.isRanged;
+  return false;
+}
+
+function strikeIsTongue(strike) {
+  const text = [strike?.label, strike?.slug, strike?.item?.slug, strike?.item?.name].filter(Boolean).join(" ");
+  return /\btongue\b/i.test(text);
+}
+
+async function rollPlain(formula) {
+  const roll = new Roll(formula);
+  await roll.evaluate();
+  return roll;
+}
+
+async function damageRollOf(formula) {
+  const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
+  const roll = new DamageRollClass(formula);
+  await roll.evaluate();
+  return roll;
+}
+
+/**
+ * The passive abilities that act on equipment, keyed by the NPC's own
+ * ability name. `applies(ctx)` gates on the Strike's outcome and kind;
+ * `run(combat, combatant, target, outcome, ctx)` returns report lines.
+ * ctx: `{ trigger: "strike" | "disarm", strike, damageRoll, applyDefeat }`.
+ */
+export const PASSIVE_EQUIPMENT_RIDERS = Object.freeze({
+  // "On a critical hit ... breaks the target's armor, if any ... If the
+  // target has a shield raised, the sentinel breaks the shield instead."
+  "Destructive Strike": Object.freeze({
+    applies: (outcome, ctx) => ctx.trigger === "strike" && isCritical(outcome),
+    async run(combat, combatant, target) {
+      const { shield } = resolveEquipmentTarget(target.actor);
+      const piece = shield ? "shield" : "armor";
+      const r = await applyEquipmentDamage(combat, combatant, target, { kind: "break", piece, source: "Destructive Strike" });
+      return r.noItem ? [] : [`Destructive Strike: ${r.report}`];
+    },
+  }),
+  // "Any time the shuln scores a critical hit with a melee Strike, it also
+  // deals the same amount of damage to the target's armor, bypassing any
+  // Hardness lower than 10, like adamantine."
+  "Armor-Rending Strikes": Object.freeze({
+    applies: (outcome, ctx) => ctx.trigger === "strike" && isCritical(outcome) && strikeIsMelee(ctx.strike) && Number.isFinite(ctx.damageRoll?.total),
+    async run(combat, combatant, target, outcome, ctx) {
+      const r = await applyEquipmentDamage(combat, combatant, target, {
+        kind: "damage",
+        piece: "armor",
+        amount: ctx.damageRoll.total,
+        bypassHardness: "upTo:10",
+        source: "Armor-Rending Strikes",
+      });
+      return r.noItem ? [] : [`Armor-Rending Strikes: ${r.report}`];
+    },
+  }),
+  // "When an arboreal regent damages an item or structure, it deals an
+  // additional 2d10 damage to that item or structure."
+  "Sunder Objects": Object.freeze({
+    applies: (outcome, ctx) => ctx.trigger === "strike" && isHit(outcome) && ctx.damageRoll != null,
+    async run(combat, combatant, target, outcome, ctx) {
+      if (target.actor?.type !== "hazard") return [];
+      const roll = await damageRollOf("2d10[untyped]");
+      await target.actor.applyDamage({ damage: roll, token: target.token, outcome: "success" });
+      await ctx.applyDefeat?.(target);
+      return [`Sunder Objects: +${roll.total} damage to ${target.name ?? "the object"}`];
+    },
+  }),
+  // "If it succeeds at a tongue Strike or Disarm attempt, the vloriak deals
+  // 2d6 untyped damage (doubled on a critical hit) to a metal item the
+  // target is wearing or holding, ignoring its Hardness." Unattended metal
+  // items and the Shield Block interaction are #1051.
+  Rust: Object.freeze({
+    applies: (outcome, ctx) => isHit(outcome) && (ctx.trigger === "disarm" || (ctx.trigger === "strike" && strikeIsTongue(ctx.strike))),
+    async run(combat, combatant, target, outcome) {
+      const { armor, shield } = resolveEquipmentTarget(target.actor, { anyShield: true });
+      const piece = armor && isMetalItem(armor.live) ? "armor" : shield && isMetalItem(shield.live) ? "shield" : null;
+      if (!piece) return [];
+      const base = await rollPlain("2d6");
+      const amount = isCritical(outcome) ? base.total * 2 : base.total;
+      const r = await applyEquipmentDamage(combat, combatant, target, { kind: "damage", piece, anyShield: true, amount, bypassHardness: true, source: "Rust" });
+      return [`Rust: ${r.report}`];
+    },
+  }),
+});
+
+/**
+ * Runs every passive equipment rider the attacking NPC has, for one hit's
+ * outcome. Each rider is independent (a failing one never blocks the
+ * others) and nothing here throws. Returns the report lines.
+ */
+export async function applyPassiveEquipmentRiders(combat, combatant, target, outcome, ctx = {}) {
+  if (!combatant?.actor || !target?.actor) return [];
+  const context = { trigger: "strike", ...ctx };
+  const lines = [];
+  for (const [name, rider] of Object.entries(PASSIVE_EQUIPMENT_RIDERS)) {
+    try {
+      if (!actorHasAbility(combatant.actor, name) || !rider.applies(outcome, context)) continue;
+      lines.push(...(await rider.run(combat, combatant, target, outcome, context)));
+    } catch (err) {
+      console.error(`${MODULE_ID} | #979: ${name} failed:`, err?.message);
+    }
+  }
+  return lines;
+}
+
+// --- Erosion Aura ----------------------------------------------------------
+
+export const EROSION_AURA = "Erosion Aura";
+/** "Creatures and objects in the emanation ... have their Hardness ... reduced by 10." */
+export const EROSION_AURA_HARDNESS_REDUCTION = 10;
+const DEFAULT_AURA_RADIUS_FEET = 120;
+
+/** `{ radiusFeet, damage, save, dc }` from the aura item's own text, or null
+ * when the damage line is not the expected `@Damage` + basic `@Check`. The
+ * radius defaults to 120 feet when the text does not state one. */
+export function parseErosionAura(item) {
+  const html = String(item?.system?.description?.value ?? "");
+  const radius = /^\s*(?:<p>)?\s*(\d+)\s*feet/i.exec(html);
+  const damage = /@Damage\[(\d+d\d+\[[a-z]+\])\]/.exec(html);
+  const check = /@Check\[(fortitude|reflex|will)\|dc:(\d+)\|basic\]/.exec(html);
+  if (!damage || !check) return null;
+  return {
+    radiusFeet: radius ? Number(radius[1]) : DEFAULT_AURA_RADIUS_FEET,
+    damage: damage[1],
+    save: check[1],
+    dc: Number(check[2]),
+  };
+}
+
+/** Edge-to-edge Chebyshev gap in squares (footprint-aware), the module's
+ * convention for emanations (dungeon-combat.mjs creaturesInEmanation). */
+function gapSquares(a, b, gridSize) {
+  const axis = (aPos, aSize, bPos, bSize) => {
+    const aMin = aPos / gridSize;
+    const bMin = bPos / gridSize;
+    return Math.max(aMin - (bMin + ((bSize ?? 1) - 1)), bMin - (aMin + ((aSize ?? 1) - 1)), 0);
+  };
+  return Math.max(axis(a.x, a.width, b.x, b.width), axis(a.y, a.height, b.y, b.height));
+}
+
+/** The hardness reduction one living `bearer`'s aura gives `target` right
+ * now: 10 within the radius, else 0. Always measured from the tokens'
+ * current positions. */
+export function auraHardnessReduction(combat, bearer, target, radiusFeet = DEFAULT_AURA_RADIUS_FEET) {
+  if (!bearer?.token || !target?.token || bearer.isDefeated) return 0;
+  const gridSize = combat?.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat?.scene?.grid?.distance ?? 5;
+  const squares = Math.floor(radiusFeet / gridDistanceFt);
+  return gapSquares(bearer.token, target.token, gridSize) <= squares + 1e-6 ? EROSION_AURA_HARDNESS_REDUCTION : 0;
+}
+
+/** The living combatants carrying an Erosion Aura (other than `exceptId`,
+ * the aura excludes its own bearer), with the aura item and its parsed
+ * values. */
+export function erosionAuraBearers(combat, exceptId = null) {
+  const out = [];
+  for (const combatant of Array.from(combat?.combatants ?? [])) {
+    if (combatant.id === exceptId || combatant.isDefeated || !combatant.token) continue;
+    const items = combatant.actor?.itemTypes?.action ?? Array.from(combatant.actor?.items ?? []);
+    const item = Array.from(items).find((i) => i?.name === EROSION_AURA);
+    const aura = item ? parseErosionAura(item) : null;
+    if (aura) out.push({ combatant, item, aura });
+  }
+  return out;
+}
+
+/** The Hardness reduction `target`'s equipment suffers right now from every
+ * Erosion Aura in the combat (they do not stack). */
+export function hardnessReductionFor(combat, target) {
+  for (const { combatant, aura } of erosionAuraBearers(combat, target?.id ?? null)) {
+    if (auraHardnessReduction(combat, combatant, target, aura.radiusFeet) > 0) return EROSION_AURA_HARDNESS_REDUCTION;
+  }
+  return 0;
+}

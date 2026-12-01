@@ -39,7 +39,9 @@ describe("npc strike-plus parser coverage (#933)", () => {
       bundleWithBothHitRider: 1,
       // #978: Pull Apart, through the reviewed override.
       multiStrikeVariant: 1,
-      none: 76,
+      // #979: Rending Mandibles and Pierce Armor.
+      equipmentStrike: 2,
+      none: 74,
     });
   });
 

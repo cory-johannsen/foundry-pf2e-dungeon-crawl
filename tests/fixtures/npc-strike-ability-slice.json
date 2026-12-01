@@ -254,7 +254,7 @@
      }
     }
    },
-   "expected": null
+   "expected": "equipmentStrike"
   },
   {
    "pack": "pathfinder-monster-core",
@@ -1615,7 +1615,7 @@
      }
     }
    },
-   "expected": null
+   "expected": "equipmentStrike"
   },
   {
    "pack": "pathfinder-monster-core",

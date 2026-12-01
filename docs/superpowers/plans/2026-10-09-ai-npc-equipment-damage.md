@@ -43,7 +43,7 @@
 - Consumes: nothing (pure arithmetic over plain snapshots).
 - Produces: `itemDamage(item, {amount, bypassHardness, hardnessReduction})` → `{dealt, newHp, nowBroken, nowDestroyed, wasBroken}`; `itemBreak(item, {maxHardness})` → the same shape; `resolveEquipmentTarget(actor)` (thin Foundry reader) → `{armor, shield}`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/equipment-damage.test.mjs
@@ -101,12 +101,12 @@ describe('resolveEquipmentTarget (#979)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/equipment-damage.test.mjs`
 Expected: FAIL with "Cannot find module"
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```js
 // scripts/equipment-damage.mjs
@@ -173,12 +173,12 @@ export function resolveEquipmentTarget(actor) {
 }
 ```
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/equipment-damage.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/equipment-damage.mjs tests/equipment-damage.test.mjs
@@ -198,7 +198,7 @@ git commit -m "feat(#979): pure item-durability model and the live wornArmor/hel
 - Consumes: `itemDamage`/`itemBreak`/`resolveEquipmentTarget` (Task 1).
 - Produces: `applyEquipmentDamage(combat, attacker, target, op)` → `{report}`; new Strike rider params `damageToArmor`, `breakArmorOnHit`, `conditionalDamage`; an `onDamage(roll) -> boolean` hook added to the real `rollAndApplyStrikeAtVariant` (Investigation finding 2).
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/equipment-damage-apply.test.mjs
@@ -222,12 +222,12 @@ describe('applyEquipmentDamage (#979)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/equipment-damage-apply.test.mjs`
 Expected: FAIL with "Cannot find module"
 
-- [ ] **Step 3: Implement `applyEquipmentDamage`**
+- [x] **Step 3: Implement `applyEquipmentDamage`**
 
 ```js
 // scripts/strike-equipment-riders.mjs
@@ -257,7 +257,7 @@ export async function applyEquipmentDamage(combat, attacker, target, op) {
 }
 ```
 
-- [ ] **Step 4: Add the `onDamage` hook to the real `rollAndApplyStrikeAtVariant`** (confirmed live, Investigation finding 2 — the exact real call site, with its own confirmed surrounding code read earlier this session):
+- [x] **Step 4: Add the `onDamage` hook to the real `rollAndApplyStrikeAtVariant`** (confirmed live, Investigation finding 2 — the exact real call site, with its own confirmed surrounding code read earlier this session):
 
 ```js
 // scripts/dungeon-combat.mjs -- rollAndApplyStrikeAtVariant's real body,
@@ -281,7 +281,7 @@ async function rollAndApplyStrikeAtVariant(combat, combatant, target, actionSlug
 }
 ```
 
-- [ ] **Step 5: Implement the three new Strike riders** in the confirmed-owning #933/#978 shape plan, per the spec's own Design §1:
+- [x] **Step 5: Implement the three new Strike riders** in the confirmed-owning #933/#978 shape plan, per the spec's own Design §1:
 
 ```js
 // docs/superpowers/plans/2026-10-09-ai-npc-strike-plus-abilities.md (or
@@ -299,17 +299,17 @@ async function executeDamageToArmor(combat, combatant, target, item) {
 
 `breakArmorOnHit`/`conditionalDamage` are implemented the same way, calling `applyEquipmentDamage({kind: "break", maxHardness})` after a confirmed hit and the bleed/condition application through #935's real timed-condition helper, per the spec's own Design §1.
 
-- [ ] **Step 6: Run the tests to verify they pass**
+- [x] **Step 6: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/equipment-damage-apply.test.mjs`
 Expected: PASS
 
-- [ ] **Step 7: Run the full suite**
+- [x] **Step 7: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions in `rollAndApplyStrikeAtVariant`'s own existing tests — the new fifth argument is additive and optional)
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add scripts/strike-equipment-riders.mjs scripts/dungeon-combat.mjs tests/equipment-damage-apply.test.mjs
@@ -328,7 +328,7 @@ git commit -m "feat(#979): applyEquipmentDamage and the onDamage redirect hook i
 - Consumes: `applyEquipmentDamage` (Task 2).
 - Produces: `PASSIVE_EQUIPMENT_RIDERS` (table); `applyPassiveEquipmentRiders(combat, combatant, target, outcome, context)`, called from the SAME real seam the `onDamage` hook attaches to (Review Focus — one seam, every module Strike path).
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/strike-equipment-riders-passive.test.mjs
@@ -359,24 +359,24 @@ describe('applyPassiveEquipmentRiders (#979)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/strike-equipment-riders-passive.test.mjs`
 Expected: FAIL with "Cannot find module"
 
-- [ ] **Step 3: Implement**, per the spec's own Design §2 table, calling `applyEquipmentDamage` from the same real seam Task 2 Step 4 wired into `rollAndApplyStrikeAtVariant` — a passive rider call sits alongside (not instead of) the `onDamage` redirect check, since a passive rider never redirects the creature's own damage, it only adds a SEPARATE equipment effect.
+- [x] **Step 3: Implement**, per the spec's own Design §2 table, calling `applyEquipmentDamage` from the same real seam Task 2 Step 4 wired into `rollAndApplyStrikeAtVariant` — a passive rider call sits alongside (not instead of) the `onDamage` redirect check, since a passive rider never redirects the creature's own damage, it only adds a SEPARATE equipment effect.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/strike-equipment-riders-passive.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Run the full suite**
+- [x] **Step 5: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions)
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add scripts/strike-equipment-riders.mjs tests/strike-equipment-riders-passive.test.mjs
@@ -395,7 +395,7 @@ git commit -m "feat(#979): passive equipment riders (Destructive Strike, Armor-R
 - Consumes: nothing.
 - Produces: `isMetalItem(liveItem)` → `boolean`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/metal-items.test.mjs
@@ -416,12 +416,12 @@ describe('isMetalItem (#979)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the test to verify it fails**
+- [x] **Step 2: Run the test to verify it fails**
 
 Run: `npx vitest run tests/metal-items.test.mjs`
 Expected: FAIL with "Cannot find module"
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```js
 // scripts/metal-items.mjs
@@ -444,12 +444,12 @@ export function isMetalItem(liveItem) {
 }
 ```
 
-- [ ] **Step 4: Run the test to verify it passes**
+- [x] **Step 4: Run the test to verify it passes**
 
 Run: `npx vitest run tests/metal-items.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/metal-items.mjs tests/metal-items.test.mjs
@@ -468,7 +468,7 @@ git commit -m "feat(#979): the reviewed metal-item classification table"
 - Consumes: `applyEquipmentDamage`, the module's real token-distance helpers, #915's real save executor.
 - Produces: `auraHardnessReduction(combat, bearer, target)` → `number`; a combat turn-start handler for the start-of-turn damage.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/erosion-aura.test.mjs
@@ -489,24 +489,24 @@ describe('auraHardnessReduction (#979)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the test to verify it fails**
+- [x] **Step 2: Run the test to verify it fails**
 
 Run: `npx vitest run tests/erosion-aura.test.mjs`
 Expected: FAIL with "Cannot find module"
 
-- [ ] **Step 3: Implement**, reusing the module's own real chebyshev-distance helper for the 120-foot radius check, and the start-of-turn save/damage handler per the spec's own Design §3 — attached to the real combat turn-start hook (confirm its exact real name before finalizing, the same way every other plan in this sequence flags an unconfirmed hook name rather than guessing).
+- [x] **Step 3: Implement**, reusing the module's own real chebyshev-distance helper for the 120-foot radius check, and the start-of-turn save/damage handler per the spec's own Design §3 — attached to the real combat turn-start hook (confirm its exact real name before finalizing, the same way every other plan in this sequence flags an unconfirmed hook name rather than guessing).
 
-- [ ] **Step 4: Run the test to verify it passes**
+- [x] **Step 4: Run the test to verify it passes**
 
 Run: `npx vitest run tests/erosion-aura.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Run the full suite**
+- [x] **Step 5: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions)
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add scripts/strike-equipment-riders.mjs tests/erosion-aura.test.mjs
@@ -520,9 +520,9 @@ git commit -m "feat(#979): Erosion Aura -- Hardness reduction and start-of-turn 
 **Files:**
 - Modify: `module.json`
 
-- [ ] **Step 1: Run the `update-architecture-docs` skill** (three new files: `equipment-damage.mjs`, `strike-equipment-riders.mjs`, `metal-items.mjs`)
-- [ ] **Step 2: Bump `module.json`'s version** (minor — check `main`'s current version first)
-- [ ] **Step 3: Commit**
+- [x] **Step 1: Run the `update-architecture-docs` skill** (three new files: `equipment-damage.mjs`, `strike-equipment-riders.mjs`, `metal-items.mjs`)
+- [x] **Step 2: Bump `module.json`'s version** (minor — check `main`'s current version first)
+- [x] **Step 3: Commit**
 
 ```bash
 git add module.json docs/architecture.md

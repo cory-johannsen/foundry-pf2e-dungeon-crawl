@@ -64,6 +64,12 @@ import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExc
 import { parseMovementAbility, npcMoveBudget, describeNpcMove } from "./npc-move-parse.mjs";
 import { sizeAtMost, trampleBudget, trampleSetAlong, rankTrampleRoutes, trampleMultiplier } from "./npc-trample.mjs";
 import { parseStrikePlusAbility, describeStrikePlus, lastActionSatisfies } from "./npc-strike-shapes.mjs";
+import {
+  applyEquipmentDamage,
+  applyPassiveEquipmentRiders,
+  erosionAuraBearers,
+  auraHardnessReduction,
+} from "./strike-equipment-riders.mjs";
 import { parseSelfAbility, describeNpcSelfAbility } from "./npc-self-parse.mjs";
 import { writeCorpseRecord, corpsesNear, isConsumedBy, markConsumed, describeCorpseAge } from "./corpses.mjs";
 import { applyOutcomeEffects, createTimedEffectFromRules, timedEffectDuration, startSuffocating } from "./save-outcome-effects.mjs";
@@ -6433,6 +6439,52 @@ export async function detonateDuePendingBlasts(combat) {
   return due.length > 0;
 }
 
+/** #979: Erosion Aura's start-of-turn damage. When a creature's turn starts
+ * inside a living bearer's emanation (the bearer itself is excluded), it
+ * attempts the aura's basic save and takes the damage, announced publicly.
+ * Once per turn start (guarded by a combat flag), GM client only; one
+ * creature's or aura's failure never stops the rest. The aura's resistance
+ * reduction is not modeled (#1052): the GM is told once per combat. */
+export async function applyErosionAuraTurnStart(combat) {
+  if (!game.users?.activeGM?.isSelf || !combat || !isModuleCombat(combat)) return;
+  const creature = combat.combatant;
+  if (!creature?.token || creature.isDefeated) return;
+  const bearers = erosionAuraBearers(combat, creature.id);
+  if (!bearers.length) return;
+  const stamp = `${combat.round ?? 0}:${combat.turn ?? 0}:${creature.id}`;
+  if (combat.getFlag?.(MODULE_ID, "erosionAuraLast") === stamp) return;
+  await combat.setFlag?.(MODULE_ID, "erosionAuraLast", stamp);
+  const esc = (v) => foundry.utils.escapeHTML?.(String(v)) ?? String(v);
+  for (const { combatant: bearer, item, aura } of bearers) {
+    if (!auraHardnessReduction(combat, bearer, creature, aura.radiusFeet)) continue;
+    try {
+      const outcome = await rollNpcAbilitySave(bearer, creature, item, {
+        save: aura.save,
+        dc: aura.dc,
+        traits: [...(item.system?.traits?.value ?? [])],
+        rollOptions: [],
+      });
+      if (!outcome) {
+        await whisperGmContent(`<p>${esc(creature.name)}: ${esc(item.name)} ${aura.save} DC ${aura.dc}: no save result -- apply ${esc(aura.damage)} by hand.</p>`);
+        continue;
+      }
+      const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
+      const roll = new DamageRollClass(aura.damage);
+      await roll.evaluate();
+      await applyBasicSaveDamage(roll, outcome, creature);
+      await ChatMessage.create({
+        content: `<p>${esc(bearer.name)}'s ${esc(item.name)}: ${esc(creature.name)} ${esc(SAVE_OUTCOME_TEXT[outcome] ?? outcome)} on the ${esc(aura.save)} save (DC ${aura.dc}).</p>`,
+      });
+      if (!combat.getFlag?.(MODULE_ID, "erosionAuraResistanceNoted")) {
+        await combat.setFlag?.(MODULE_ID, "erosionAuraResistanceNoted", true);
+        await whisperGmContent(`<p>${esc(item.name)} also reduces resistances by 10 in its emanation; the module models its Hardness reduction and damage only -- apply the resistance change by hand (#1052).</p>`);
+      }
+    } catch (err) {
+      console.error(`${MODULE_ID} | #979: ${item.name} against ${creature.name} failed:`, err?.message);
+    }
+  }
+}
+
 /** #959: re-checks a combat after a Self-Destruct detonated or was
  * cancelled (the hold in autoResolveIfDecided deferred its resolution). */
 export function maybeResolveCombat(combat) {
@@ -6725,6 +6777,7 @@ export async function rollAndApplyStrike(combat, combatant, target) {
         natural,
       );
       if (outcome === "success" || outcome === "criticalSuccess") {
+        let dealtRoll = null;
         const damageRoll = await rollStrikeDamage(strike, {
           target: targetRef,
           outcome,
@@ -6759,7 +6812,10 @@ export async function rollAndApplyStrike(combat, combatant, target) {
           // attack-roll message `outcome` was read from -- see
           // dungeon-strike-riders.mjs's file header for why.
           await postCriticalSpecializationReminder(combatant, outcome);
+          dealtRoll = finalRoll;
         }
+        // #979: passive equipment riders (Destructive Strike, ...).
+        await runPassiveEquipmentRiders(combat, combatant, target, outcome, strike, dealtRoll, null);
       }
       return outcome;
     });
@@ -9018,10 +9074,22 @@ function npcStrikeOptions(combat, combatant, item, descriptor, targets) {
     const target = live.find((t) => t.id === grab.target.id);
     if (!target) return [];
     if (shape === "constrictLike") return [{ targetIds: [target.id] }];
-    if (shape !== "strikeAgainstGrabbed") return [];
+    if (shape !== "strikeAgainstGrabbed" && shape !== "equipmentStrike") return [];
     const [action] = npcStrikeActions(actor, params.limb, gridDistanceFt);
     if (!action || !inStrikeReach(combat, combatant, target, action.reachSquares, gridSize)) return [];
     return [{ targetIds: [target.id] }];
+  }
+
+  if (shape === "equipmentStrike") {
+    // #979: a plain Strike on any foe in reach -- or, for Pierce Armor, only
+    // a grabbed (the live grab record) or Restrained one.
+    const [action] = npcStrikeActions(actor, params.limb, gridDistanceFt);
+    if (!action) return [];
+    const grabbedId = currentGrabTarget(combat, combatant)?.target?.id ?? null;
+    return live
+      .filter((t) => inStrikeReach(combat, combatant, t, action.reachSquares, gridSize))
+      .filter((t) => params.targetMode !== "grabbedOrRestrained" || t.id === grabbedId || t.actor?.getCondition?.("restrained"))
+      .map((t) => ({ targetIds: [t.id] }));
   }
 
   if (shape === "extendedReachStrike") {
@@ -9299,6 +9367,85 @@ async function executeStrikeAgainstGrabbed(combat, combatant, item, descriptor, 
   };
 }
 
+/** #979: Armor-Rending Bite (the Strike's damage goes to the target's armor
+ * instead of the creature -- never both), Rending Mandibles and Pierce Armor
+ * (break the armor the Strike hits, up to a Hardness; Pierce Armor adds Prone
+ * and, when it broke armor or the target is unarmored or in broken armor,
+ * 2d6 bleed damage). The armor's Hardness is read from the live item at the
+ * moment each operation runs. */
+async function executeEquipmentStrike(combat, combatant, item, descriptor, target) {
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const { params } = descriptor;
+  const [action] = npcStrikeActions(combatant.actor, params.limb, gridDistanceFt);
+  const { mapIncrement } = getAgentTurnState(combat, combatant.id);
+  const report = {};
+  const extras = { report };
+  let damagedArmor = null;
+  if (params.damageToArmor) {
+    extras.onDamage = async (roll) => {
+      const result = await applyEquipmentDamage(combat, combatant, target, {
+        kind: "damage",
+        piece: "armor",
+        amount: roll.total,
+        bypassHardness: true,
+        source: item.name,
+      });
+      damagedArmor = result;
+      // No armor (or the item could not be updated): the creature takes it.
+      return result.applied === true;
+    };
+  }
+  const outcomes = await npcStrikeSeries(combat, combatant, target, action.slug, [mapIncrement], extras);
+  const applied = [];
+  const gmLines = [];
+  if (damagedArmor?.applied) applied.push(`damage went to the armor (${damagedArmor.report})`);
+  else if (params.damageToArmor && outcomes.length === 1 && isHitOutcome(outcomes[0])) applied.push(`${damagedArmor?.report ?? "no armor"}: the creature takes the damage`);
+  const hit = outcomes.length === 1 && isHitOutcome(outcomes[0]);
+  if (hit && !target.isDefeated) {
+    for (const effect of params.onHit ?? []) {
+      try {
+        if (effect.kind === "condition" && (await applyNpcAbilityCondition(target.actor, { slug: effect.slug, value: null }))) applied.push(effect.slug);
+      } catch (err) {
+        console.error(`${MODULE_ID} | #979: ${item.name}'s ${effect.slug} failed:`, err?.message);
+        gmLines.push(`${item.name}: ${effect.slug} failed -- apply by hand`);
+      }
+    }
+    if (params.breakArmor) {
+      try {
+        const result = await applyEquipmentDamage(combat, combatant, target, {
+          kind: "break",
+          piece: "armor",
+          maxHardness: params.breakArmor.maxHardness,
+          source: item.name,
+        });
+        if (result.error) gmLines.push(`${item.name}: breaking the armor failed -- apply by hand`);
+        else applied.push(result.report);
+        if (params.bleedWhen) {
+          const brokeNow = result.applied === true && result.result?.nowBroken === true;
+          if (!result.error && (brokeNow || result.noItem === true || result.wasBroken === true)) {
+            const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
+            const roll = new DamageRollClass(params.bleedWhen.formula);
+            await roll.evaluate();
+            await target.actor.applyDamage({ damage: roll, token: target.token, outcome: "success" });
+            await applyDefeatIfReducedToZero(target);
+            applied.push(`${roll.total ?? "?"} bleed damage`);
+          }
+        }
+      } catch (err) {
+        console.error(`${MODULE_ID} | #979: ${item.name}'s armor effect failed:`, err?.message);
+        gmLines.push(`${item.name}: armor effect failed (${err?.message}) -- apply by hand`);
+      }
+    }
+  }
+  const text = [strikeResultText(outcomes), ...applied, ...(report.equipment ?? [])].join("; ");
+  return {
+    attacks: outcomes.length,
+    strikeRecords: outcomes.map((outcome) => ({ slug: action.slug, targetId: target.id, outcome })),
+    results: [{ targetId: target.id, text, tone: strikeTone(outcomes) }],
+    gmLines,
+  };
+}
+
 const SAVE_OUTCOME_TEXT = Object.freeze({
   criticalSuccess: "critical success",
   success: "success",
@@ -9417,6 +9564,7 @@ async function executeSingleRollMultiAC(combat, combatant, item, descriptor, tar
         if (damageRoll) {
           await target.actor.applyDamage({ damage: damageRoll, token: target.token, outcome: degree });
           await applyDefeatIfReducedToZero(target);
+          await runPassiveEquipmentRiders(combat, combatant, target, degree, action.action, damageRoll, null);
         }
       } catch (err) {
         console.error(`${MODULE_ID} | #933: ${item.name} damage against ${target.name} failed:`, err?.message);
@@ -9809,6 +9957,7 @@ async function executeStrikePlusSelfBuff(combat, combatant, item, descriptor, ta
 
 const NPC_STRIKE_EXECUTORS = Object.freeze({
   strikeAgainstGrabbed: executeStrikeAgainstGrabbed,
+  equipmentStrike: executeEquipmentStrike,
   constrictLike: executeConstrictLike,
   extendedReachStrike: executeExtendedReachStrike,
   twoTargetStrikes: executeTwoTargetStrikes,
@@ -9877,6 +10026,38 @@ async function executeNpcStrikeCandidate(combat, combatant, candidate) {
     strikeRecords: outcome.strikeRecords ?? [],
     gmNote: outcome.gmLines?.length ? outcome.gmLines.join("\n") : null,
   };
+}
+
+/** #979: the optional `extras.onDamage(roll, outcome) -> boolean` hook of
+ * rollAndApplyStrikeAtVariant: true means the caller already handled the
+ * Strike's damage (it went to the target's armor) and the creature must not
+ * take it as well. Any error means "not handled" -- the creature takes the
+ * damage as normal. */
+async function runOnDamageRedirect(extras, roll, outcome) {
+  if (typeof extras?.onDamage !== "function") return false;
+  try {
+    return (await extras.onDamage(roll, outcome)) === true;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #979: the damage redirect failed:`, err?.message);
+    return false;
+  }
+}
+
+/** #979: the passive equipment riders of the attacker's own abilities
+ * (Destructive Strike, Armor-Rending Strikes, Sunder Objects, Rust), run at
+ * every module-owned Strike's post-hit seam. Never throws; reports land in
+ * `report.equipment` when the caller passed a report object. */
+async function runPassiveEquipmentRiders(combat, combatant, target, outcome, strike, damageRoll, report) {
+  try {
+    const lines = await applyPassiveEquipmentRiders(combat, combatant, target, outcome, {
+      strike,
+      damageRoll,
+      applyDefeat: applyDefeatIfReducedToZero,
+    });
+    if (lines?.length && report) report.equipment = [...(report.equipment ?? []), ...lines];
+  } catch (err) {
+    console.error(`${MODULE_ID} | #979: passive equipment riders failed:`, err?.message);
+  }
 }
 
 /** Rolls one strike at a specific MAP `variantIndex` against `target` and
@@ -9966,6 +10147,7 @@ async function rollAndApplyStrikeAtVariant(
       if (outcome === "success" || outcome === "criticalSuccess") {
         // #972: a charge's "the Strike's damage increases to ..." replaces
         // the Strike's own damage roll (rolled once, here, never both).
+        let dealtRoll = null;
         const damageRoll = extras?.damageOverride
           ? ((await rollStrikeDamageOverride(strike, extras.damageOverride, outcome, combatant)) ??
             (await rollStrikeDamage(strike, { target: targetRef, outcome, createMessage: true })))
@@ -9983,20 +10165,28 @@ async function rollAndApplyStrikeAtVariant(
           // #1289: alter() returns a NEW roll (the original is untouched), so
           // the scaled roll is what Shield Block and applyDamage must see.
           const finalRoll = damageMultiplier === 3 ? await damageRoll.alter(1.5, 0) : damageRoll;
-          // #931: Shield Block -- the system applies Hardness itself.
-          const shieldBlock = await resolveShieldBlockForHit(combat, combatant, target, finalRoll);
-          await target.actor.applyDamage({
-            damage: finalRoll,
-            token: target.token,
-            outcome,
-            ...(shieldBlock ? { shieldBlockRequest: true } : {}),
-          });
-          await applyDefeatIfReducedToZero(target);
+          // #979: an ability that sends the damage to the target's armor
+          // (Armor-Rending Bite) handles it itself -- never both.
+          dealtRoll = finalRoll;
+          const redirected = await runOnDamageRedirect(extras, finalRoll, outcome);
+          if (!redirected) {
+            // #931: Shield Block -- the system applies Hardness itself.
+            const shieldBlock = await resolveShieldBlockForHit(combat, combatant, target, finalRoll);
+            await target.actor.applyDamage({
+              damage: finalRoll,
+              token: target.token,
+              outcome,
+              ...(shieldBlock ? { shieldBlockRequest: true } : {}),
+            });
+            await applyDefeatIfReducedToZero(target);
+          }
           // See rollAndApplyStrike's identical comment -- the crit-spec
           // Note (#36) only ever lands on this damage message, not the
           // attack-roll one `outcome` came from.
           await postCriticalSpecializationReminder(combatant, outcome);
         }
+        // #979: passive equipment riders (Destructive Strike, ...).
+        await runPassiveEquipmentRiders(combat, combatant, target, outcome, strike, dealtRoll, extras?.report);
       }
       return outcome;
     });
@@ -11600,6 +11790,11 @@ async function applyManeuverOutcome(slug, combat, combatant, target, outcome, sk
   const base = await applyBaseManeuverOutcome(slug, combat, combatant, target, outcome);
   // #911: feat riders land after (and never undo) the base RAW outcome.
   const riders = await applyManeuverRiders(combat, combatant, target, slug, outcome, skillUsed);
+  // #979: Rust also triggers on a successful Disarm.
+  if (slug === "disarm") {
+    const lines = await applyPassiveEquipmentRiders(combat, combatant, target, outcome, { trigger: "disarm" }).catch(() => []);
+    riders.push(...lines);
+  }
   return [base, ...riders].join("; ");
 }
 
