@@ -1,0 +1,106 @@
+/**
+ * #984: the npcSelf "prose" family vocabulary -- NPC actions with no
+ * machine-readable structure whose effect is modeled by hand in the reviewed
+ * table (data/npc-prose-abilities.json). Produces plain entries for
+ * agent-candidates.mjs's buildNpcSelfVocabulary (one `npcSelf` category,
+ * #934's cap and ranking); the Foundry-facing helpers dungeon-combat.mjs
+ * owns (action items, name-derived slug, recharge store) are injected.
+ */
+import { matchProseEntry } from "./npc-prose-table.mjs";
+import { rollOptionIsOn } from "./npc-prose-toggle.mjs";
+
+const MODULE_ID = "pf2e-dungeon-crawl";
+const TOGGLES_FLAG = "activeToggles";
+
+/** The recorded toggle state for `stateKey` on `actor`, or null. Shape:
+ * `{ stateKey, itemId, regionIds }`. */
+export function getActiveToggle(actor, stateKey) {
+  const list = actor?.getFlag?.(MODULE_ID, TOGGLES_FLAG);
+  return Array.isArray(list) ? (list.find((t) => t?.stateKey === stateKey) ?? null) : null;
+}
+
+export function setActiveToggleList(actor, list) {
+  return list.length ? actor.setFlag(MODULE_ID, TOGGLES_FLAG, list) : actor.unsetFlag(MODULE_ID, TOGGLES_FLAG);
+}
+
+export function activeToggleList(actor) {
+  const list = actor?.getFlag?.(MODULE_ID, TOGGLES_FLAG);
+  return Array.isArray(list) ? list : [];
+}
+
+/** Whether `entry` is currently switched on for `actor`. */
+export function isProseToggleOn(actor, entry) {
+  if (!entry.toggleVia) return false;
+  return !!getActiveToggle(actor, entry.key) || rollOptionIsOn(actor, entry.toggleVia);
+}
+
+/** Whether the actor holds `slug` as a condition. */
+function hasCondition(actor, slug) {
+  if (typeof actor?.hasCondition === "function") return !!actor.hasCondition(slug);
+  return Array.from(actor?.conditions ?? actor?.itemTypes?.condition ?? []).some((c) => c?.slug === slug);
+}
+
+/** A table requirement ("hasCondition:x" / "notHasCondition:x") against the actor. */
+export function proseRequirementHolds(requirement, actor) {
+  const [kind, slug] = String(requirement).split(":");
+  if (kind === "hasCondition") return hasCondition(actor, slug);
+  if (kind === "notHasCondition") return !hasCondition(actor, slug);
+  return false;
+}
+
+/** "Frequency" gate shared with #934: no structured frequency, or uses left. */
+function frequencyAvailable(item) {
+  const frequency = item.system?.frequency;
+  if (!frequency) return true;
+  return typeof frequency.value === "number" && frequency.value > 0;
+}
+
+/**
+ * The prose entries `combatant` can use right now. NPC actors only. Kept
+ * when: the item matches a table entry by name and fixture hash (a changed
+ * description disables exactly that item and is reported), its cost fits,
+ * frequency uses remain, it isn't recharging, and -- for turning on -- every
+ * requirement holds. A toggle ability is offered as "on" or, once active, as
+ * "off", never both.
+ *
+ * `deps`: { table, actorActionItems(actor), actionItemSlug(item),
+ * isAbilityRecharged(combat, combatantId, slug) }.
+ */
+export function buildNpcProseVocabulary(combat, combatant, actionsRemaining, deps) {
+  const actor = combatant?.actor;
+  if (actor?.type !== "npc" || !deps.table?.length) return [];
+  const entries = [];
+  for (const item of deps.actorActionItems(actor)) {
+    try {
+      const { entry, stale } = matchProseEntry(deps.table, item);
+      if (stale) {
+        console.warn(`${MODULE_ID} | #984: "${item.name}" no longer matches its reviewed prose-table text; disabled until re-reviewed.`);
+        continue;
+      }
+      if (!entry) continue;
+      const cost = entry.cost;
+      if (cost > actionsRemaining) continue;
+      if (!frequencyAvailable(item)) continue;
+      const slug = deps.actionItemSlug(item);
+      if (!deps.isAbilityRecharged(combat, combatant.id, slug)) continue;
+      const on = isProseToggleOn(actor, entry);
+      if (!on && !entry.requirements.every((r) => proseRequirementHolds(r, actor))) continue;
+      entries.push({
+        type: "npcSelf",
+        family: "prose",
+        itemId: item.id,
+        slug: `${slug}:${on ? "off" : "on"}`,
+        name: item.name,
+        cost,
+        traits: [],
+        tier: 2,
+        entryKey: entry.key,
+        mode: on ? "off" : "on",
+        summary: on ? entry.offSummary : entry.summary,
+      });
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #984: skipping unreadable prose-table item ${item?.name ?? item?.id}:`, err?.message);
+    }
+  }
+  return entries;
+}

@@ -1592,6 +1592,8 @@ export function buildNpcSelfVocabulary({ npcSelfEntries = [], turnState = null }
         // single-ally target (targetId), one per area (targetId null).
         ...(entry.affectedIds ? { affectedIds: entry.affectedIds } : {}),
         ...(entry.frequencyLabel ? { frequencyLabel: entry.frequencyLabel } : {}),
+        // #984: a prose-table ability's toggle direction and table key.
+        ...(entry.entryKey ? { entryKey: entry.entryKey, mode: entry.mode } : {}),
       },
       affected: entry.affectedIds?.length ?? 0,
     }))
@@ -1625,6 +1627,7 @@ export function buildNpcSelfCandidates({ npcSelfVocabulary = [], picks = null })
         id, type: 'npcSelf', family: match.family, itemId: match.itemId, slug: match.slug, name: match.name,
         targetId: match.targetId ?? null, cost: match.cost, traits: match.traits ?? [],
         ...(match.affectedIds ? { affectedIds: match.affectedIds } : {}),
+        ...(match.entryKey ? { entryKey: match.entryKey, mode: match.mode } : {}),
         summary: pick.rationale ? `${label} — ${pick.rationale}` : label,
       });
     }

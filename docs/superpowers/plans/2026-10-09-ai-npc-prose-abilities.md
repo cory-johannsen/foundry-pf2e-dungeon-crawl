@@ -339,7 +339,7 @@ git commit -m "feat(#984): zone runtime -- Region creation, follow, expiry, clea
 **Interfaces:**
 - Produces: `buildNpcProseVocabulary(combat, combatant)` → entries `{ type: "npcSelf", family: "prose", itemId, entryKey, name, cost, mode: "on"|"off", summary }`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 describe("buildNpcProseVocabulary (#984)", () => {
@@ -350,19 +350,19 @@ describe("buildNpcProseVocabulary (#984)", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/npc-prose-abilities-vocabulary.test.mjs`
 Expected: FAIL (module does not exist)
 
-- [ ] **Step 3: Implement**, reusing #934's gating conventions and the per-turn cap already shared across `npcSelf` families.
+- [x] **Step 3: Implement**, reusing #934's gating conventions and the per-turn cap already shared across `npcSelf` families.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-prose-abilities-vocabulary.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/npc-prose-abilities.mjs tests/npc-prose-abilities-vocabulary.test.mjs
