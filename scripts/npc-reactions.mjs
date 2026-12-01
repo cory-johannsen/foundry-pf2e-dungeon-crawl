@@ -73,6 +73,9 @@ export const REACTION_TRIGGERS = Object.freeze([
   // save modifier) / a harmful condition is about to be applied.
   "saveRolled",
   "conditionIncoming",
+  // #962: an enemy is about to damage the reactor's ally (champion
+  // Retributive Strike / Flash of Grandeur; see npc-reactions-ally.mjs).
+  "enemyDamagesAlly",
   // #1021: a spell the module is casting is about to resolve (before any save
   // is rolled): spell-counteracting reactions (see spell-intercept.mjs).
   "spellCast",
@@ -139,6 +142,45 @@ export const REACTION_DEFS = Object.freeze([
     priority: 10,
     // Spec: block when the incoming damage exceeds the shield's Hardness.
     policy: (ctx) => Number(ctx.incomingDamage) > Number(ctx.shieldHardness ?? 0),
+  }),
+  // #962: character reactions. Shield Block above and Reactive Strike match a
+  // character's feat or action item alike (reactionItemsFor). Nimble Dodge: +2
+  // circumstance AC against the triggering attack; the collector adds the
+  // "not encumbered" requirement (`requiresNotEncumbered`).
+  Object.freeze({
+    id: "nimble-dodge",
+    label: "Nimble Dodge",
+    match: /^Nimble Dodge\b/i,
+    triggers: ["targetedByAttack"],
+    kind: "acBonus",
+    acBonus: 2,
+    requiresNotEncumbered: true,
+    priority: 9,
+    policy: (ctx) => acBonusTurnsHitToMiss(ctx, 2),
+  }),
+  // #962: champion ally protection -- the ally gets 2 + level resistance to
+  // the triggering damage (applied at the damage seam); Retributive Strike
+  // also Strikes the enemy when it is in reach, Flash of Grandeur dazzles it
+  // (Revealing Light) until the end of the champion's next turn.
+  Object.freeze({
+    id: "retributive-strike",
+    label: "Retributive Strike",
+    match: /^Retributive Strike\b/i,
+    triggers: ["enemyDamagesAlly"],
+    kind: "allyProtect",
+    counterStrike: true,
+    priority: 6,
+    policy: always,
+  }),
+  Object.freeze({
+    id: "flash-of-grandeur",
+    label: "Flash of Grandeur",
+    match: /^Flash of Grandeur\b/i,
+    triggers: ["enemyDamagesAlly"],
+    kind: "allyProtect",
+    revealingLight: true,
+    priority: 5,
+    policy: always,
   }),
   // #1022: Electric Reflexes (flesh golem) -- "takes electricity damage and a
   // creature is adjacent". The collector fills `takesElectricity`,
@@ -454,11 +496,14 @@ export function reactionDefById(id) {
   return REACTION_DEFS.find((d) => d.id === id) ?? null;
 }
 
-/** Whether `item` is an NPC reaction action (`type: "action"`,
- * `actionType: reaction`) -- the same item shape #202's
- * `isReactiveStrikeInScope` keys on. */
+/** Whether `item` is a reaction: an NPC action (`type: "action"`) or, since
+ * #962, a character's `feat` (Shield Block, Nimble Dodge and the class-feat
+ * form of Reactive Strike are feats), with `actionType: reaction`. */
 export function isReactionActionItem(item) {
-  return item?.type === "action" && item?.system?.actionType?.value === "reaction";
+  return (
+    (item?.type === "action" || item?.type === "feat") &&
+    item?.system?.actionType?.value === "reaction"
+  );
 }
 
 /** Every registry reaction `actor` has, as `[{ def, item }]` (first
