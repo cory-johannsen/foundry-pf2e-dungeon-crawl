@@ -220,6 +220,17 @@ and runs the same `attemptPuzzleStageFor`/`attemptSkillChallengeFor` logic
 (exported from `ui/dungeon-app.mjs`) that the tracker window's own forms use.
 A non-GM player's attempt is relayed as `attemptPuzzleStage`/`attemptSkillChallenge` (widened like `attemptTrapDisable`, rolled and recorded on the GM client after `userMayAttemptRoomFeatureCheck` re-validation), never as a self-reported outcome.
 
+The first time a puzzle, skill-challenge or narrative room's player-visible
+description is shown (#1267), `room-description.mjs` posts one public chat
+card and broadcasts a read-only popup over the module socket (the receiver
+renders only the receiving client's own local `roomPlayerDescription`, never
+message text); `dungeon-runner.mjs`'s `markDescriptionShown` makes that
+exactly-once. A narrative room presents on first door entry
+(`dungeon-scene.mjs`); a puzzle/challenge presents from
+`runRoomFeatureAction`'s injected `presentDescription` dep. Every later
+interaction shows the description only inside the interactor's own attempt
+dialog.
+
 **GM-less relay & permissions** (`dungeon-remote.mjs`,
 `dungeon-permissions.mjs`, `player-choice.mjs`, `choice-prompts.mjs`) —
 every mutating dungeon-crawl action still only ever runs on a genuinely
@@ -407,6 +418,7 @@ graph LR
     scripts_narrative_mechanics_mjs["narrative-mechanics.mjs"]
     scripts_puzzle_mechanics_mjs["puzzle-mechanics.mjs"]
     scripts_puzzle_mjs["puzzle.mjs"]
+    scripts_room_description_mjs["room-description.mjs"]
     scripts_room_feature_art_mjs["room-feature-art.mjs"]
     scripts_room_feature_check_mjs["room-feature-check.mjs"]
     scripts_room_feature_tokens_mjs["room-feature-tokens.mjs"]
@@ -543,6 +555,7 @@ graph LR
   scripts_dungeon_remote_mjs --> scripts_dungeon_runner_mjs
   scripts_dungeon_remote_mjs --> scripts_dungeon_permissions_mjs
   scripts_dungeon_remote_mjs --> scripts_room_feature_tokens_mjs
+  scripts_dungeon_remote_mjs --> scripts_room_description_mjs
   scripts_dungeon_remote_mjs --> scripts_ui_dungeon_app_mjs
   scripts_dungeon_remote_mjs --> scripts_dungeon_scene_mjs
   scripts_dungeon_remote_mjs --> scripts_trap_combat_mjs
@@ -563,6 +576,7 @@ graph LR
   scripts_dungeon_scene_mjs --> scripts_placement_mjs
   scripts_dungeon_scene_mjs --> scripts_room_feature_tokens_mjs
   scripts_dungeon_scene_mjs --> scripts_encounter_generator_mjs
+  scripts_dungeon_scene_mjs --> scripts_room_description_mjs
   scripts_dungeon_scene_mjs --> scripts_dungeon_runner_mjs
   scripts_dungeon_scene_mjs --> scripts_dungeon_retreat_mjs
   scripts_dungeon_scene_mjs --> scripts_dungeon_deck_mjs
@@ -626,6 +640,7 @@ graph LR
   scripts_module_mjs --> scripts_npc_reactions_mjs
   scripts_module_mjs --> scripts_dungeon_runner_mjs
   scripts_module_mjs --> scripts_dungeon_permissions_mjs
+  scripts_module_mjs --> scripts_room_description_mjs
   scripts_module_mjs --> scripts_dungeon_remote_mjs
   scripts_module_mjs --> scripts_room_feature_tokens_mjs
   scripts_module_mjs --> scripts_dungeon_scene_mjs
@@ -653,6 +668,8 @@ graph LR
   scripts_player_choice_mjs --> scripts_choice_prompts_mjs
   scripts_puzzle_mechanics_mjs --> scripts_skill_challenge_mechanics_mjs
   scripts_puzzle_mjs --> scripts_skill_critical_failure_flavor_mjs
+  scripts_room_description_mjs --> scripts_player_choice_mjs
+  scripts_room_description_mjs --> scripts_dungeon_runner_mjs
   scripts_skill_challenge_mechanics_mjs --> scripts_prng_mjs
   scripts_skill_challenge_mechanics_mjs --> scripts_dungeon_deck_mjs
   scripts_skill_challenge_mjs --> scripts_skill_critical_failure_flavor_mjs
@@ -672,6 +689,7 @@ graph LR
   scripts_ui_ai_action_log_view_mjs --> scripts_ui_ai_decision_details_mjs
   scripts_ui_dungeon_app_mjs --> scripts_data_loader_mjs
   scripts_ui_dungeon_app_mjs --> scripts_dungeon_runner_mjs
+  scripts_ui_dungeon_app_mjs --> scripts_room_description_mjs
   scripts_ui_dungeon_app_mjs --> scripts_room_feature_tokens_mjs
   scripts_ui_dungeon_app_mjs --> scripts_dungeon_permissions_mjs
   scripts_ui_dungeon_app_mjs --> scripts_dungeon_customization_fulfillment_mjs
@@ -694,7 +712,9 @@ graph LR
   scripts_ui_marching_order_app_mjs --> scripts_dungeon_runner_mjs
   scripts_ui_marching_order_app_mjs --> scripts_dungeon_remote_mjs
   scripts_ui_marching_order_app_mjs --> scripts_dungeon_permissions_mjs
+  scripts_ui_puzzle_stage_dialog_mjs --> scripts_room_description_mjs
   scripts_ui_skill_challenge_dialog_mjs --> scripts_ui_dungeon_app_mjs
+  scripts_ui_skill_challenge_dialog_mjs --> scripts_room_description_mjs
   scripts_ui_sound_preview_app_mjs --> scripts_dungeon_sound_mjs
   scripts_ui_sound_preview_app_mjs --> scripts_audio_mjs
   scripts_vicious_swing_mjs --> scripts_dungeon_combat_mjs
@@ -729,7 +749,6 @@ graph LR
   tools_agent_service_validate_decision_model_mjs --> tools_agent_service_providers_litellm_mjs
   tools_agent_service_validate_decision_model_mjs --> tools_agent_service_providers_index_mjs
   tools_agent_service_validate_decision_model_mjs --> tools_agent_service_env_mjs
-
 ```
 
 

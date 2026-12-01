@@ -52,7 +52,7 @@
 - Modify: `data/dungeon-setpieces.json` (add `"playerDescription"` to each entry below)
 - Test: `tests/room-description-data.test.mjs`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```js
 import { describe, it, expect } from "vitest";
@@ -82,8 +82,8 @@ describe("#1267 playerDescription on shipped templates", () => {
 });
 ```
 
-- [ ] **Step 2: Run to verify it fails** — `npx vitest run tests/room-description-data.test.mjs` → FAIL (undefined descriptions).
-- [ ] **Step 3: Add these exact strings** (each as `"playerDescription"` on the entry with the given id; the 7 puzzles already have one — leave them):
+- [x] **Step 2: Run to verify it fails** — `npx vitest run tests/room-description-data.test.mjs` → FAIL (undefined descriptions).
+- [x] **Step 3: Add these exact strings** (each as `"playerDescription"` on the entry with the given id; the 7 puzzles already have one — leave them):
 
 | id | playerDescription |
 |---|---|
@@ -103,8 +103,8 @@ describe("#1267 playerDescription on shipped templates", () => {
 
 (The narrative texts describe what is seen on entering and do not repeat `revealText`; no mechanics, DCs or skill words.)
 
-- [ ] **Step 4:** `npx vitest run tests/room-description-data.test.mjs` → PASS; `npm run validate:dungeon` → OK.
-- [ ] **Step 5: Commit** — `git add data/dungeon-setpieces.json tests/room-description-data.test.mjs && git commit -m "#1267: author playerDescription for skill-challenge and narrative templates"`
+- [x] **Step 4:** `npx vitest run tests/room-description-data.test.mjs` → PASS; `npm run validate:dungeon` → OK.
+- [x] **Step 5: Commit** — `git add data/dungeon-setpieces.json tests/room-description-data.test.mjs && git commit -m "#1267: author playerDescription for skill-challenge and narrative templates"`
 
 ### Task 2: Persisted state, customization, display helper, shown-flag
 
@@ -121,17 +121,17 @@ describe("#1267 playerDescription on shipped templates", () => {
   - State objects `room.puzzle`, `room.challenge`, `room.narrative` carry `playerDescription` and `descriptionShown: false` from creation.
   - `apply*Customization` accept `playerDescription` (cleaned; absent keeps existing); pending reads return `playerDescription`.
 
-- [ ] **Step 1: Write failing tests** (use the in-memory `settingsRef` pattern from `tests/dungeon-runner.test.mjs` — read its setup for `settingsRef`/`getRunState` fakes first):
+- [x] **Step 1: Write failing tests** (use the in-memory `settingsRef` pattern from `tests/dungeon-runner.test.mjs` — read its setup for `settingsRef`/`getRunState` fakes first):
   - `initSkillChallengeState({ template: {…, playerDescription: "X"} })` → `playerDescription: "X"`, `descriptionShown: false`; no template → `playerDescription: null`.
   - `ensureNarrativeState` copies `setpiece.playerDescription` (or `null`) and sets `descriptionShown:false`.
   - `applySkillChallengeCustomization(.., { playerDescription: "  New text  " })` → `"New text"`; 700-char input → 600 chars; `""`/whitespace/non-string → keeps template's; same for `applyNarrativeCustomization`.
   - `getPending*Customization` include `playerDescription`.
   - `roomPlayerDescription`: persisted overrides setpiece; each of the three kinds; `null` when absent/blank; **never returns `summary`** (room with only `summary` → `null`).
   - `markDescriptionShown`: first call `true`, second `false`; two calls via `Promise.all` → exactly one `true`; room with no `playerDescription` → `false` and flag stays unset; unknown room/run → `false`; persist throwing releases the claim so a retry can win.
-- [ ] **Step 2: Run, FAIL.**
-- [ ] **Step 3: Implement** per the interfaces. In `initSkillChallengeState` add `playerDescription: valid ? (template.playerDescription ?? null) : null, descriptionShown: false`; in `initPuzzleState` add `descriptionShown: false`; `ensureNarrativeState` gets the two fields; `dungeon-app.mjs` ~1391 becomes `playerDescription: roomPlayerDescription(currentRoom, setpiece) ?? trap?.description ?? null` (trap still feeds from `trap.description`; verify variable names on the spot — `puzzle`, `narrative`, `trap`, `setpiece` are already in scope there).
-- [ ] **Step 4: Run** `npx vitest run tests/room-description-state.test.mjs tests/dungeon-runner.test.mjs tests/skill-challenge-mechanics.test.mjs tests/puzzle-mechanics.test.mjs` then `npm test` → PASS (existing deep-equality assertions on these state shapes may need the two new fields added; update them, don't loosen).
-- [ ] **Step 5: Commit** — `git commit -am "#1267: playerDescription state, helper and shown-flag"`
+- [x] **Step 2: Run, FAIL.**
+- [x] **Step 3: Implement** per the interfaces. In `initSkillChallengeState` add `playerDescription: valid ? (template.playerDescription ?? null) : null, descriptionShown: false`; in `initPuzzleState` add `descriptionShown: false`; `ensureNarrativeState` gets the two fields; `dungeon-app.mjs` ~1391 becomes `playerDescription: roomPlayerDescription(currentRoom, setpiece) ?? trap?.description ?? null` (trap still feeds from `trap.description`; verify variable names on the spot — `puzzle`, `narrative`, `trap`, `setpiece` are already in scope there).
+- [x] **Step 4: Run** `npx vitest run tests/room-description-state.test.mjs tests/dungeon-runner.test.mjs tests/skill-challenge-mechanics.test.mjs tests/puzzle-mechanics.test.mjs` then `npm test` → PASS (existing deep-equality assertions on these state shapes may need the two new fields added; update them, don't loosen).
+- [x] **Step 5: Commit** — `git commit -am "#1267: playerDescription state, helper and shown-flag"`
 
 ### Task 3: Customization agent schema and prompt
 
@@ -139,9 +139,9 @@ describe("#1267 playerDescription on shipped templates", () => {
 - Modify: `tools/agent-service/customization-generator.mjs` (schemas ~12-45; `TOOL_DESCRIPTIONS` ~79; add a `skill_challenge` entry)
 - Test: `tests/agent-service-customization-generator.test.mjs`
 
-- [ ] **Step 1: Failing test** additions: the `skill_challenge` and `narrative` response schemas list `playerDescription` in `properties` (string) and in `required` for `skill_challenge`? **No** — keep it optional for both so a model that omits it still applies; assert it is in `properties` and NOT in `required`; assert the tool description for both kinds contains the phrase `player-visible only; never mention DCs, skills, successes, or solutions`; assert `fulfillPendingCustomizations` passes `playerDescription` through to the apply functions (`tests/dungeon-customization-fulfillment.test.mjs` pattern: result object reaches `applySkillChallengeCustomization` unchanged).
-- [ ] **Step 2: Run, FAIL.** **Step 3: Implement** (add `playerDescription: { type: "string" }` to both schemas; extend `TOOL_DESCRIPTIONS.narrative` and add `TOOL_DESCRIPTIONS.skill_challenge` = `'Write flavor text for a Pathfinder 2e dungeon skill challenge. Never invent mechanics — only name/summary/skillFlavor/playerDescription. playerDescription: 2-4 sentences describing what the party sees on arriving; player-visible only; never mention DCs, skills, successes, or solutions.'`; narrative's gains the same sentence).
-- [ ] **Step 4:** run the two test files + `npm test` → PASS. **Step 5: Commit** — `git commit -am "#1267: customization agent supplies playerDescription"`
+- [x] **Step 1: Failing test** additions: the `skill_challenge` and `narrative` response schemas list `playerDescription` in `properties` (string) and in `required` for `skill_challenge`? **No** — keep it optional for both so a model that omits it still applies; assert it is in `properties` and NOT in `required`; assert the tool description for both kinds contains the phrase `player-visible only; never mention DCs, skills, successes, or solutions`; assert `fulfillPendingCustomizations` passes `playerDescription` through to the apply functions (`tests/dungeon-customization-fulfillment.test.mjs` pattern: result object reaches `applySkillChallengeCustomization` unchanged).
+- [x] **Step 2: Run, FAIL.** **Step 3: Implement** (add `playerDescription: { type: "string" }` to both schemas; extend `TOOL_DESCRIPTIONS.narrative` and add `TOOL_DESCRIPTIONS.skill_challenge` = `'Write flavor text for a Pathfinder 2e dungeon skill challenge. Never invent mechanics — only name/summary/skillFlavor/playerDescription. playerDescription: 2-4 sentences describing what the party sees on arriving; player-visible only; never mention DCs, skills, successes, or solutions.'`; narrative's gains the same sentence).
+- [x] **Step 4:** run the two test files + `npm test` → PASS. **Step 5: Commit** — `git commit -am "#1267: customization agent supplies playerDescription"`
 
 ### Task 4: Presentation module (`room-description.mjs`)
 
@@ -160,8 +160,8 @@ describe("#1267 playerDescription on shipped templates", () => {
   - `showRoomDescriptionPopup({ sceneId, roomId, kind }, deps)` — re-reads local state, applies `planDescriptionPresentation` ignoring the `first` check (`show` must be true), and renders `DialogV2` (not awaited: call `new DialogV2({...}).render({ force: true })`) with title `RoomDescription.Title`, escaped body, a single **Close** button. Never throws.
   - `registerRoomDescriptionSocket()` — `game.socket.on(SOCKET, msg => …)`: ignore unless `msg?.type === "roomDescription"`; ignore when `msg.exceptUserId === game.user.id`; call `showRoomDescriptionPopup` with only `{sceneId, roomId, kind}` (no text from the message).
 
-- [ ] **Step 1: Write failing tests** with injected deps: card escaping (`<b>` in name/description, `&`), kind label, newline→`<br>`; planner matrix (no description, completed, not current, wrong kind, first/subsequent, narrative re-entry `show:false`); `presentRoomDescription`: winner posts one chat + one emit + one local popup; loser (`markDescriptionShown` → false) does none; `interactorUserId === userId` skips local popup; chat throwing still emits and popups (each step isolated); returns `false` when plan says no; receiver ignores wrong type, own `exceptUserId`, and never passes message text to the popup (assert `showPopup` args are exactly `{sceneId, roomId, kind}`).
-- [ ] **Step 2: Run, FAIL.** **Step 3: Implement.** **Step 4: Run** → PASS. **Step 5: Commit** — `git add scripts/room-description.mjs lang/en.json tests/room-description.test.mjs && git commit -m "#1267: room description presentation module"`
+- [x] **Step 1: Write failing tests** with injected deps: card escaping (`<b>` in name/description, `&`), kind label, newline→`<br>`; planner matrix (no description, completed, not current, wrong kind, first/subsequent, narrative re-entry `show:false`); `presentRoomDescription`: winner posts one chat + one emit + one local popup; loser (`markDescriptionShown` → false) does none; `interactorUserId === userId` skips local popup; chat throwing still emits and popups (each step isolated); returns `false` when plan says no; receiver ignores wrong type, own `exceptUserId`, and never passes message text to the popup (assert `showPopup` args are exactly `{sceneId, roomId, kind}`).
+- [x] **Step 2: Run, FAIL.** **Step 3: Implement.** **Step 4: Run** → PASS. **Step 5: Commit** — `git add scripts/room-description.mjs lang/en.json tests/room-description.test.mjs && git commit -m "#1267: room description presentation module"`
 
 ### Task 5: Description inside the attempt dialogs
 
@@ -172,8 +172,8 @@ describe("#1267 playerDescription on shipped templates", () => {
 **Interfaces:**
 - Produces: `descriptionBlockHtml(description, esc) → string` exported from a tiny shared helper in `scripts/room-description.mjs` (returns `""` for falsy, else `<p class="pf2edc-room-description__text">…</p>` escaped, newlines → `<br>`); the two dialogs prepend it inside `<form>`. `promptRoomFeatureCheck` deps gain optional `roomDescription = () => null`; it calls `promptPuzzleStage(stages, characters, roomDescription(room))` / `promptSkillChallenge(skills, characters, roomDescription(room))`. Existing early-return notification paths (no characters, nothing to attempt) are untouched and do **not** show the description.
 
-- [ ] **Step 1: Failing tests:** `promptRoomFeatureCheck` passes the description (third arg) for both kinds; passes `null` when absent; with nothing to attempt it still only notifies and does not call the prompt; `descriptionBlockHtml` escapes, handles `null`, converts newlines.
-- [ ] **Step 2: Run, FAIL.** **Step 3: Implement** (dialogs: `content: \`<form>${descriptionBlockHtml(description, esc)} …existing…\``). **Step 4:** `npx vitest run tests/room-feature-check.test.mjs tests/room-description-dialog.test.mjs` → PASS. **Step 5: Commit** — `git commit -am "#1267: show the description in the puzzle and skill-challenge dialogs"`
+- [x] **Step 1: Failing tests:** `promptRoomFeatureCheck` passes the description (third arg) for both kinds; passes `null` when absent; with nothing to attempt it still only notifies and does not call the prompt; `descriptionBlockHtml` escapes, handles `null`, converts newlines.
+- [x] **Step 2: Run, FAIL.** **Step 3: Implement** (dialogs: `content: \`<form>${descriptionBlockHtml(description, esc)} …existing…\``). **Step 4:** `npx vitest run tests/room-feature-check.test.mjs tests/room-description-dialog.test.mjs` → PASS. **Step 5: Commit** — `git commit -am "#1267: show the description in the puzzle and skill-challenge dialogs"`
 
 ### Task 6: First-time presentation wiring (tile + narrative entry)
 
@@ -181,13 +181,13 @@ describe("#1267 playerDescription on shipped templates", () => {
 - Modify: `scripts/room-feature-tokens.mjs` (`runRoomFeatureAction`: new optional dep `presentDescription = async () => {}` called after `revealRoomFeature` for `puzzle`/`skill_challenge`, passing `{ sceneId, roomId, kind, interactorUserId }`; wrapped in try/catch + `console.warn`, never affecting the `{ ok: true }` result), `scripts/module.mjs` (`triggerRoomFeatureToken`'s `runAction`: pass `presentDescription: (a) => presentRoomDescription({ ...a, interactorUserId: game.user.id })`; call `registerRoomDescriptionSocket()` in a `ready` hook beside `registerDungeonActionSocket`), `scripts/dungeon-remote.mjs` (`roomFeatureInteract`: pass `presentDescription: (a) => presentRoomDescription({ ...a, interactorUserId: args.requestingUserId })`), `scripts/ui/dungeon-app.mjs` (~1658: the sidebar fallback path passes `interactorUserId: game.user.id`), `scripts/dungeon-scene.mjs` (`handleDungeonDoorOpened`: after the non-revisit `advanceToRoom` returns `ok` and `room?.kind === "narrative"`, `await presentRoomDescription({ sceneId, roomId, kind: "narrative", interactorUserId: null }).catch(log)` — placed after `focusCameraOnRoom`, before any early return that would skip it; the `revisit` branch is untouched)
 - Test: `tests/room-feature-tokens.test.mjs` (extend), `tests/room-description-wiring.test.mjs`
 
-- [ ] **Step 1: Failing tests:** `runRoomFeatureAction` calls `presentDescription` once after a successful reveal for puzzle and skill_challenge, not for treasure, not when the plan fails, and a throwing `presentDescription` still returns `{ ok:true }`; `dungeon-remote` `roomFeatureInteract` forwards `requestingUserId` as `interactorUserId` (read how existing `dungeon-remote` tests call `DUNGEON_ACTIONS`); narrative entry: first entry presents once, `revisit` branch does not, non-narrative kinds untouched (mock `presentRoomDescription` via `vi.mock("../scripts/room-description.mjs")` in a dungeon-scene harness — copy the harness style of the existing `handleDungeonDoorOpened` tests: `grep -ln handleDungeonDoorOpened tests`).
-- [ ] **Step 2: Run, FAIL.** **Step 3: Implement.** **Step 4:** the three test files, then `npm test` → PASS.
-- [ ] **Step 5: Commit** — `git commit -am "#1267: present the room description on first tile use and narrative entry"`
+- [x] **Step 1: Failing tests:** `runRoomFeatureAction` calls `presentDescription` once after a successful reveal for puzzle and skill_challenge, not for treasure, not when the plan fails, and a throwing `presentDescription` still returns `{ ok:true }`; `dungeon-remote` `roomFeatureInteract` forwards `requestingUserId` as `interactorUserId` (read how existing `dungeon-remote` tests call `DUNGEON_ACTIONS`); narrative entry: first entry presents once, `revisit` branch does not, non-narrative kinds untouched (mock `presentRoomDescription` via `vi.mock("../scripts/room-description.mjs")` in a dungeon-scene harness — copy the harness style of the existing `handleDungeonDoorOpened` tests: `grep -ln handleDungeonDoorOpened tests`).
+- [x] **Step 2: Run, FAIL.** **Step 3: Implement.** **Step 4:** the three test files, then `npm test` → PASS.
+- [x] **Step 5: Commit** — `git commit -am "#1267: present the room description on first tile use and narrative entry"`
 
 ### Task 7: Docs, version and live verification
 
-- [ ] **Step 1:** Run the `update-architecture-docs` skill; commit its output. Bump `module.json`; `npm test` + `npm run validate:dungeon` → PASS; commit `#1267: bump version`.
+- [x] **Step 1:** Run the `update-architecture-docs` skill; commit its output. Bump `module.json`; `npm test` + `npm run validate:dungeon` → PASS; commit `#1267: bump version`.
 - [ ] **Step 2: Live verification** (two connected users A and B; copy `.env`; compare the live world's module version to the branch):
   1. A targets a puzzle tile: exactly one chat card appears, B sees a read-only popup with Close, A gets the attempt dialog with the description on top. A second interaction (A or B) shows the description only in that user's own dialog, no new card or popup. Repeat for a skill-challenge room.
   2. A and B target the tile simultaneously: still one card and one popup.
