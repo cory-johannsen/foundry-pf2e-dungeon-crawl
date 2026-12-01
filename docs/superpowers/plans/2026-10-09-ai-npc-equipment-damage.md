@@ -43,7 +43,7 @@
 - Consumes: nothing (pure arithmetic over plain snapshots).
 - Produces: `itemDamage(item, {amount, bypassHardness, hardnessReduction})` → `{dealt, newHp, nowBroken, nowDestroyed, wasBroken}`; `itemBreak(item, {maxHardness})` → the same shape; `resolveEquipmentTarget(actor)` (thin Foundry reader) → `{armor, shield}`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/equipment-damage.test.mjs
@@ -101,12 +101,12 @@ describe('resolveEquipmentTarget (#979)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/equipment-damage.test.mjs`
 Expected: FAIL with "Cannot find module"
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```js
 // scripts/equipment-damage.mjs
@@ -173,12 +173,12 @@ export function resolveEquipmentTarget(actor) {
 }
 ```
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/equipment-damage.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/equipment-damage.mjs tests/equipment-damage.test.mjs
