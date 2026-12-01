@@ -173,3 +173,21 @@ describe("creatureMatchesFilters", () => {
     );
   });
 });
+
+describe("empty rarity means no constraint (#1303)", () => {
+  it("matches any creature when rarity is the dialog's empty string", () => {
+    expect(creatureMatchesFilters({ rarity: "common" }, { rarity: "" })).toBe(true);
+    expect(creatureMatchesFilters({ rarity: "rare" }, { rarity: "" })).toBe(true);
+  });
+  it("still filters on a real rarity", () => {
+    expect(creatureMatchesFilters({ rarity: "rare" }, { rarity: "common" })).toBe(false);
+    expect(creatureMatchesFilters({ rarity: "common" }, { rarity: "common" })).toBe(true);
+  });
+  it("a roster with rarity '' still finds creatures", async () => {
+    const api = poolApi([{ pack: "p", id: "a", name: "Goblin", level: 0, rarity: "common", traits: [] }]);
+    const r = await resolveEncounterRoster({
+      resolved: oneFoeSlot, api, partyLevel: 0, rarity: "", partySize: 4,
+    });
+    expect(r.foes.length).toBe(1);
+  });
+});
