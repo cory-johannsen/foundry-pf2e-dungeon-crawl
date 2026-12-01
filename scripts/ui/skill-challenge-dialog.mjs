@@ -4,6 +4,7 @@
  * player's choice, unlike a puzzle stage's fixed skill). Mirrors #754's
  * trap-disable-dialog.mjs and #822's own puzzle-stage-dialog.mjs. */
 import { skillLabel } from "./dungeon-app.mjs";
+import { descriptionBlockHtml } from "../room-description.mjs";
 
 /** Pure: shape the dialog's options. Returns null when there is nothing
  * to choose from, so the caller shows a notice. */
@@ -17,7 +18,7 @@ export function buildSkillChallengeChoices(specialtySkills, characters) {
 }
 
 /** Resolves `{actorId, skill}` or null (cancelled / nothing to choose). */
-export async function promptSkillChallenge(specialtySkills, characters) {
+export async function promptSkillChallenge(specialtySkills, characters, description = null) {
   const choices = buildSkillChallengeChoices(specialtySkills, characters);
   if (!choices) return null;
   const { DialogV2 } = foundry.applications.api;
@@ -32,6 +33,7 @@ export async function promptSkillChallenge(specialtySkills, characters) {
     window: { title: game.i18n.localize("PF2EDC.Dungeon.SkillChallenge.DialogTitle") },
     content: `
       <form>
+        ${descriptionBlockHtml(description)}
         <div class="form-group">
           <label>${game.i18n.localize("PF2EDC.Dungeon.SkillChallenge.DialogCharacterLabel")}</label>
           <select name="actorId" style="width:100%;">${who}</select>

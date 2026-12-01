@@ -176,6 +176,7 @@
     "name": "The Collapsing Span",
     "complete": true,
     "summary": "A rope-and-plank bridge over a chasm has been sabotaged — it's failing section by section as the party crosses, forcing them to keep moving.",
+    "playerDescription": "A narrow bridge of rope and sun-bleached planks sags over a dark chasm. Somewhere ahead a cable gives with a sharp crack, and the whole span shudders beneath your feet.",
     "specialtySkills": ["acrobatics", "athletics", "stealth"],
     "skillFlavor": {
       "acrobatics": "Dodging snapped planks and swinging across gaps on the fraying ropes.",
@@ -194,6 +195,7 @@
     "name": "A Council Divided",
     "complete": true,
     "summary": "A room of quarreling local factions has to be talked, cajoled, or leaned on into agreeing to help (or at least stand aside) before the party can move on.",
+    "playerDescription": "Three groups of locals crowd the hall, each huddled apart and glaring at the others across a long table. Voices rise the moment you step in, and every eye turns to see whose side you will take.",
     "specialtySkills": ["diplomacy", "deception", "intimidation"],
     "skillFlavor": {
       "diplomacy": "Appealing to a faction's own stated interests and honor.",
@@ -212,6 +214,7 @@
     "name": "The Sealed Archive",
     "complete": true,
     "summary": "A room of locked records, half-legible marginalia, and warded stacks holds the specific piece of lore the party actually needs — buried somewhere in all of it.",
+    "playerDescription": "Rows of iron-banded shelves reach into the dim, stacked with brittle ledgers and curling scrolls. Faded wards hum faintly across the doors, and the margins are crowded with cramped, half-faded notes.",
     "specialtySkills": ["society", "occultism", "arcana"],
     "skillFlavor": {
       "society": "Cross-referencing the archive's own indexing and filing conventions.",
@@ -230,6 +233,7 @@
     "name": "Past the Watch",
     "complete": true,
     "summary": "A patrolled space — guards, wards, or simply too many watchful eyes — has to be crossed without raising an alarm the party isn't ready to deal with yet.",
+    "playerDescription": "Lantern light sweeps slowly across a long, open chamber. Shapes move at its far end, and every corner seems to have someone, or something, keeping a careful eye on it.",
     "specialtySkills": ["stealth", "thievery", "deception"],
     "skillFlavor": {
       "stealth": "Timing movement to the patrol's own blind spots.",
@@ -248,6 +252,7 @@
     "name": "The Shifting Floor",
     "complete": true,
     "summary": "The ground itself is the obstacle — unstable footing, a slow flood, a room that's quietly rearranging itself — and simply enduring it takes real, sustained effort.",
+    "playerDescription": "The flagstones beneath you groan and tilt, and cold water seeps up through the cracks. Whole sections of floor slide away and settle again, as though the room itself were restless.",
     "specialtySkills": ["athletics", "survival", "nature"],
     "skillFlavor": {
       "athletics": "Forcing a way through by strength when the terrain won't cooperate.",
@@ -266,6 +271,7 @@
     "name": "The Last Warden's Oath",
     "complete": true,
     "summary": "A collapsed guardpost holds the personal effects of whoever stood watch here last — a journal, a broken badge of office, and the plain evidence of how badly that watch ended.",
+    "playerDescription": "A guardpost lies half-buried under fallen stone. A cracked badge of office rests on a tilted desk beside a battered journal, and the dust around them has long since settled.",
     "revealText": "The journal's final entries aren't panicked — they're methodical, a soldier logging a losing position long after hope was reasonable. Whoever held this post knew exactly what was coming and stayed anyway. The dungeon's builders didn't just lose this ground; someone paid for every foot of it.",
     "source": {
       "chapter": null,
@@ -279,6 +285,7 @@
     "name": "Echoes of the First Seal",
     "complete": true,
     "summary": "A weathered mural, mostly intact, depicts the dungeon's original purpose — not a vault or a tomb, but a containment, built around something the mural's own artists were clearly afraid to render clearly.",
+    "playerDescription": "A great mural spans the far wall, its colors dulled but its figures still crisp. Rows of robed workers file toward a vast shape at the center, though more than one patch has been scraped or painted over.",
     "revealText": "The mural's central figure is never fully shown — every version of it is obscured by ritual scarring, deliberate damage, or a painted-over patch layered on generations after the original work. Whatever this place was built to hold, the people who built it kept quietly trying to make sure no one could ever see all of it at once.",
     "source": {
       "chapter": null,
@@ -292,6 +299,7 @@
     "name": "The Bound Familiar",
     "complete": true,
     "summary": "A small, half-starved spirit creature is caught in a decaying binding circle — old work, long since abandoned by whoever cast it, and clearly desperate to be freed.",
+    "playerDescription": "In the middle of the floor, a ring of scratched sigils glows weakly. Inside it a small, thin creature curls in on itself, watching you with wide, hopeful eyes.",
     "npcName": "Wick",
     "npcHook": "A minor bound spirit, grateful and genuinely useful rather than a liability — once freed, it offers to scout quietly ahead of the party for the rest of the run, flagging danger it can slip past unnoticed.",
     "source": {
@@ -306,6 +314,7 @@
     "name": "The Wandering Cartographer",
     "complete": true,
     "summary": "A survivor of an earlier expedition, half-lost and living off what the dungeon itself provides, has been quietly mapping the place for longer than anyone else has managed to survive it.",
+    "playerDescription": "A lean figure crouches over a spread of stained parchment by a smoldering fire, sketching with a stub of charcoal. They look up warily as you enter, one hand never leaving the edge of the map.",
     "npcName": "Ashgrove",
     "npcHook": "A grizzled, half-feral survivor who trusts maps more than people at this point — willing to trade what they know of the dungeon's layout ahead for real supplies or a promise of escort back out when the party's done.",
     "source": {
@@ -320,6 +329,7 @@
     "name": "The Starving Prisoner",
     "complete": true,
     "summary": "A cell holds someone who's clearly been here far too long — captured by whatever holds this dungeon, and just as clearly not the party's enemy, but freeing them costs time and might cost quiet.",
+    "playerDescription": "Behind a rusted grate, a gaunt figure sits slumped against the cell wall. Chains hang loose from one wrist, and a thin voice asks, barely audible, whether you are real.",
     "options": [
       {
         "label": "Free them",
@@ -342,6 +352,7 @@
     "name": "The Desecrated Shrine",
     "complete": true,
     "summary": "A small shrine has been deliberately defaced — not looted, defaced — and still holds whatever value it had. Restoring it costs time and gives nothing tangible; stripping it for value gives something real but leaves it broken.",
+    "playerDescription": "A small stone shrine stands in an alcove, its carvings gouged and its offering bowl overturned. Fresh scratches cut across the sacred symbols, yet candles and coins still lie scattered at its foot.",
     "options": [
       {
         "label": "Restore it",
@@ -364,6 +375,7 @@
     "name": "The Missing Relic",
     "complete": true,
     "summary": "A hurried, half-burned set of notes makes clear that the party isn't the only one after something specific here — and whoever else is looking has a head start.",
+    "playerDescription": "A scorched satchel of notes lies spilled across an old table, the ink smeared and the edges curled by flame. Muddy boot prints lead away from it and deeper into the dark.",
     "suggestedObjective": "Recover the relic before whoever else is after it does.",
     "source": {
       "chapter": null,
@@ -377,6 +389,7 @@
     "name": "The Sealed Door Beyond",
     "complete": true,
     "summary": "Deeper markings make it clear what's actually waiting at the end of this run — not just a fight, but something specific the party now has to be ready for.",
+    "playerDescription": "Deep markings climb a towering wall toward a vast door sealed with heavy bars. Cold air seeps from its seams, and something behind it seems to wait.",
     "suggestedObjective": "Find a way to be ready for what's sealed beyond the final door.",
     "source": {
       "chapter": null,

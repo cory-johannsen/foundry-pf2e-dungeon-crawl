@@ -42,6 +42,8 @@ export async function promptRoomFeatureCheck(
     relay,
     notify,
     localize,
+    // #1267: optional (room) => player-visible description or null.
+    roomDescription = () => null,
     inFlight = moduleInFlight,
   },
 ) {
@@ -63,7 +65,11 @@ export async function promptRoomFeatureCheck(
         notify(localize("PF2EDC.Dungeon.Puzzle.DialogNothingToAttempt"));
         return;
       }
-      const choice = await promptPuzzleStage(stages, characters);
+      const choice = await promptPuzzleStage(
+        stages,
+        characters,
+        roomDescription(room) ?? null,
+      );
       if (!choice?.actorId || !Number.isInteger(choice.stageIndex)) return;
       // A player never rolls locally: the GM client rolls AND records, so
       // the outcome can't be self-reported (and nothing rolls twice).
@@ -98,7 +104,11 @@ export async function promptRoomFeatureCheck(
         notify(localize("PF2EDC.Dungeon.SkillChallenge.DialogNothingToAttempt"));
         return;
       }
-      const choice = await promptSkillChallenge(skills, characters);
+      const choice = await promptSkillChallenge(
+        skills,
+        characters,
+        roomDescription(room) ?? null,
+      );
       if (!choice?.actorId || !choice?.skill) return;
       if (isGM) {
         await attemptSkillChallengeFor(sceneId, choice.actorId, choice.skill);

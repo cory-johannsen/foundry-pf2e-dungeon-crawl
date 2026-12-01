@@ -12,7 +12,9 @@ import {
   replaceRunState,
   resetRetreatPath,
   revealRoomFeature,
+  roomPlayerDescription,
 } from "../dungeon-runner.mjs";
+import { presentRoomDescription } from "../room-description.mjs";
 import {
   hasRoomFeatureToken,
   runRoomFeatureAction,
@@ -1400,7 +1402,7 @@ export class DungeonApp extends HandlebarsApplicationMixin(ApplicationV2) {
             treasure?.summary ??
             setpiece.summary,
           playerDescription:
-            puzzle?.playerDescription ??
+            roomPlayerDescription(currentRoom, setpiece) ??
             trap?.description ??
             setpiece.playerDescription ??
             null,
@@ -1672,7 +1674,13 @@ export class DungeonApp extends HandlebarsApplicationMixin(ApplicationV2) {
     if (game.user.isGM) {
       await runRoomFeatureAction(
         { sceneId, roomId, kind },
-        { getRunState, claimTreasureFor, revealRoomFeature },
+        {
+          getRunState,
+          claimTreasureFor,
+          revealRoomFeature,
+          presentDescription: (a) =>
+            presentRoomDescription({ ...a, interactorUserId: game.user.id }),
+        },
       );
     } else {
       await requestDungeonAction("roomFeatureInteract", { sceneId, roomId, kind });

@@ -35,6 +35,7 @@ import {
   applyNarrativeCustomization,
   getPendingTreasureCustomization,
   applyTreasureCustomization,
+  roomPlayerDescription,
 } from "./dungeon-runner.mjs";
 import {
   attemptableCharacters,
@@ -42,6 +43,10 @@ import {
   decideGmLessBroadcast,
   broadcastAutoOpenAllowed,
 } from "./dungeon-permissions.mjs";
+import {
+  presentRoomDescription,
+  registerRoomDescriptionSocket,
+} from "./room-description.mjs";
 import {
   registerDungeonActionSocket,
   requestDungeonAction,
@@ -379,6 +384,7 @@ Hooks.once("ready", async () => {
 
 Hooks.once("ready", registerDungeonActionSocket);
 Hooks.once("ready", registerCombatantWriteRelay);
+Hooks.once("ready", registerRoomDescriptionSocket);
 
 /** #158: opens the Dungeon Crawl tracker if it isn't already rendered. */
 function openDungeonTrackerIfNotOpen() {
@@ -447,6 +453,8 @@ async function triggerRoomFeatureToken(user, token, targeted) {
           claimTreasureFor,
           revealRoomFeature,
           applyUsedArt: applyRoomFeatureUsedArtForScene,
+          presentDescription: (a) =>
+            presentRoomDescription({ ...a, interactorUserId: game.user.id }),
         }),
       onError: (err) =>
         console.error(`${MODULE_ID} | room-feature interaction failed`, err),
@@ -466,6 +474,7 @@ async function triggerRoomFeatureToken(user, token, targeted) {
       attemptSkillChallengeFor,
       notify: (msg) => ui.notifications.warn(msg),
       localize: (key) => game.i18n.localize(key),
+      roomDescription: (room) => roomPlayerDescription(room),
     });
   } catch (err) {
     console.error(`${MODULE_ID} | room-feature check prompt failed`, err);

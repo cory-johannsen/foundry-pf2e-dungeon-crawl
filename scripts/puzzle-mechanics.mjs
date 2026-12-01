@@ -92,6 +92,7 @@ export function initPuzzleState({
   partyLevel = null,
   name = null,
   summary = null,
+  playerDescription = null,
   dcAdjustment = 0,
 }) {
   // #138: hand-authored hintChecks carry the source book's own flat DC
@@ -135,6 +136,11 @@ export function initPuzzleState({
     // to land and stick across renders.
     name,
     summary,
+    // #1267: carried from the template so the display helper and the
+    // first-time popup read persisted state; `descriptionShown` makes the
+    // broadcast exactly-once.
+    playerDescription,
+    descriptionShown: false,
     stageFlavor: {},
   };
 }

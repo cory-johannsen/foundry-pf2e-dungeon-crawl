@@ -165,4 +165,15 @@ describe("generateCustomization", () => {
       generateCustomization("trap", { actorId: "actor1", trapLevel: 1, partyLevel: 1 }, { ...OPTS, fetchImpl }),
     ).rejects.toThrow(/customization-generator/);
   });
+
+  it.each(["skill_challenge", "narrative"])("#1267: %s schema offers an optional playerDescription with player-safe guidance", async (kind) => {
+    const fetchImpl = fakeFetch({ name: "N", summary: "S", skillFlavor: {}, playerDescription: "You see a hall." });
+    const result = await generateCustomization(kind, { sceneId: "s1", roomId: "r1" }, { ...OPTS, fetchImpl });
+    expect(result.playerDescription).toBe("You see a hall.");
+    const body = JSON.parse(fetchImpl.mock.calls[0][1].body);
+    const fn = body.tools[0].function;
+    expect(fn.parameters.properties.playerDescription).toEqual({ type: "string" });
+    expect(fn.parameters.required).not.toContain("playerDescription");
+    expect(fn.description).toContain("player-visible only; never mention DCs, skills, successes, or solutions");
+  });
 });

@@ -50,6 +50,7 @@ describe("promptRoomFeatureCheck (#822)", () => {
         { index: 1, skill: "arcana", dc: 20, label: "ARCANA", attempted: true },
       ],
       chars,
+      null,
     );
     expect(deps.attemptPuzzleStageFor).toHaveBeenCalledWith("s1", "p1", 0, "a1");
     expect(deps.attemptSkillChallengeFor).not.toHaveBeenCalled();
@@ -57,7 +58,7 @@ describe("promptRoomFeatureCheck (#822)", () => {
 
   it("skill challenge: offers the specialty skills and attempts the chosen one", async () => {
     await promptRoomFeatureCheck(route("skill_challenge", "c1"), deps);
-    expect(deps.promptSkillChallenge).toHaveBeenCalledWith(["diplomacy", "stealth"], chars);
+    expect(deps.promptSkillChallenge).toHaveBeenCalledWith(["diplomacy", "stealth"], chars, null);
     expect(deps.attemptSkillChallengeFor).toHaveBeenCalledWith("s1", "a1", "stealth");
     expect(deps.attemptPuzzleStageFor).not.toHaveBeenCalled();
   });
@@ -208,5 +209,27 @@ describe("module.mjs wiring (#822)", () => {
     ])
       expect(body).toContain(s);
     expect(src).not.toContain("actor.isOwner");
+  });
+});
+
+describe("#1267 description in the attempt dialogs", () => {
+  it("passes the room's description as the third argument for both kinds", async () => {
+    deps.roomDescription = vi.fn(() => "You see a hall.");
+    await promptRoomFeatureCheck(route("puzzle", "p1"), deps);
+    expect(deps.promptPuzzleStage.mock.calls[0][2]).toBe("You see a hall.");
+    await promptRoomFeatureCheck(route("skill_challenge", "c1"), deps);
+    expect(deps.promptSkillChallenge.mock.calls[0][2]).toBe("You see a hall.");
+    expect(deps.roomDescription.mock.calls[0][0]).toBe(state.rooms.p1);
+  });
+  it("passes null when there is no description", async () => {
+    deps.roomDescription = () => null;
+    await promptRoomFeatureCheck(route("puzzle", "p1"), deps);
+    expect(deps.promptPuzzleStage.mock.calls[0][2]).toBeNull();
+  });
+  it("with nothing to attempt it only notifies and never prompts", async () => {
+    deps.roomDescription = vi.fn(() => "d");
+    await promptRoomFeatureCheck(route("puzzle", "p3"), deps);
+    expect(deps.promptPuzzleStage).not.toHaveBeenCalled();
+    expect(deps.notify).toHaveBeenCalled();
   });
 });

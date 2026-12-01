@@ -143,6 +143,39 @@ describe("runRoomFeatureAction", () => {
     expect(d.claimTreasureFor).not.toHaveBeenCalled();
   });
 
+  it.each(["puzzle", "skill_challenge"])("#1267: %s presents the description once after the reveal", async (kind) => {
+    const order = [];
+    const presentDescription = vi.fn(async () => order.push("present"));
+    const d = deps(makeState({ rooms: { r1: { kind } } }), {
+      revealRoomFeature: vi.fn(async () => order.push("reveal")),
+      presentDescription,
+    });
+    expect(await runRoomFeatureAction({ sceneId: "s", roomId: "r1", kind }, d)).toEqual({ ok: true });
+    expect(presentDescription.mock.calls).toEqual([[{ sceneId: "s", roomId: "r1", kind }]]);
+    expect(order).toEqual(["reveal", "present"]);
+  });
+
+  it("#1267: treasure never presents a description", async () => {
+    const presentDescription = vi.fn();
+    await runRoomFeatureAction(args, deps(makeState(), { presentDescription }));
+    expect(presentDescription).not.toHaveBeenCalled();
+  });
+
+  it("#1267: a failed plan never presents", async () => {
+    const presentDescription = vi.fn();
+    await runRoomFeatureAction({ ...args, kind: "puzzle" }, deps(makeState(), { presentDescription }));
+    expect(presentDescription).not.toHaveBeenCalled();
+  });
+
+  it("#1267: a throwing presentDescription still returns ok", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const d = deps(makeState({ rooms: { r1: { kind: "puzzle" } } }), {
+      presentDescription: vi.fn(async () => { throw new Error("x"); }),
+    });
+    expect(await runRoomFeatureAction({ sceneId: "s", roomId: "r1", kind: "puzzle" }, d)).toEqual({ ok: true });
+    warn.mockRestore();
+  });
+
   it("two concurrent treasure calls claim exactly once", async () => {
     let release;
     const gate = new Promise((r) => (release = r));

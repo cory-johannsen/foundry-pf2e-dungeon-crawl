@@ -18,6 +18,7 @@ const SCHEMAS = {
     properties: {
       name: { type: "string" },
       summary: { type: "string" },
+      playerDescription: { type: "string" },
       skillFlavor: { type: "object", additionalProperties: { type: "string" } },
     },
     required: ["name", "summary", "skillFlavor"],
@@ -37,6 +38,7 @@ const SCHEMAS = {
     properties: {
       name: { type: "string" },
       summary: { type: "string" },
+      playerDescription: { type: "string" },
       revealText: { type: "string" },
       npcName: { type: "string" },
       npcHook: { type: "string" },
@@ -74,9 +76,13 @@ const SCHEMAS = {
 // schema lists revealText/npcName/npcHook/options/suggestedObjective as
 // siblings with no schema-level conditional gating — without this text the
 // model has no way to know which archetype implies which optional field.
+const PLAYER_DESCRIPTION_GUIDE =
+  "playerDescription: 2-4 sentences describing what the party sees on arriving; player-visible only; never mention DCs, skills, successes, or solutions.";
+
 const TOOL_DESCRIPTIONS = {
+  skill_challenge: `Write flavor text for a Pathfinder 2e dungeon skill challenge. Never invent mechanics — only name/summary/skillFlavor/playerDescription. ${PLAYER_DESCRIPTION_GUIDE}`,
   narrative:
-    'Write flavor text for a Pathfinder 2e dungeon narrative room. Never invent mechanics — only name/summary/flavor text. Only supply the fields matching this entry\'s own archetype: "lore" wants revealText; "ally" wants npcName and npcHook; "choice" wants exactly 2 options (each with a label and a consequence); "goal" wants suggestedObjective. name/summary always apply.',
+    'Write flavor text for a Pathfinder 2e dungeon narrative room. Never invent mechanics — only name/summary/flavor text. ' + PLAYER_DESCRIPTION_GUIDE + ' Only supply the fields matching this entry\'s own archetype: "lore" wants revealText; "ally" wants npcName and npcHook; "choice" wants exactly 2 options (each with a label and a consequence); "goal" wants suggestedObjective. name/summary always apply.',
 };
 
 function toolDescription(kind) {

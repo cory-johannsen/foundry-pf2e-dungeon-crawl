@@ -123,6 +123,80 @@ export function effectiveMarchingOrder(run) {
   return reconciled;
 }
 
+const PLAYER_DESCRIPTION_MAX = 600;
+
+/**
+ * #1267: normalizes a room's player-visible description — trimmed, `null`
+ * for anything that isn't a non-empty string, capped at 600 chars.
+ */
+export function cleanPlayerDescription(v) {
+  if (typeof v !== "string") return null;
+  const t = v.trim();
+  if (!t) return null;
+  return t.length > PLAYER_DESCRIPTION_MAX ? t.slice(0, PLAYER_DESCRIPTION_MAX) : t;
+}
+
+const DESCRIPTION_STATE_KEY = {
+  puzzle: "puzzle",
+  skill_challenge: "challenge",
+  narrative: "narrative",
+};
+
+/**
+ * #1267: the single display source for a puzzle / skill-challenge /
+ * narrative room's player-visible description. Persisted (possibly
+ * customized) text wins over the raw setpiece template; never reads
+ * `summary` (GM-only).
+ */
+export function roomPlayerDescription(room, setpiece = null) {
+  const key = DESCRIPTION_STATE_KEY[room?.kind];
+  if (!key) return null;
+  return (
+    cleanPlayerDescription(room[key]?.playerDescription) ??
+    cleanPlayerDescription(setpiece?.playerDescription)
+  );
+}
+
+const descriptionClaims = new Set();
+
+/**
+ * #1267: claims the one-time "first show" of a room's description. Resolves
+ * `true` only for the single caller that flipped `descriptionShown`
+ * false->true. The in-memory claim is taken synchronously, before any
+ * await, so concurrent callers cannot both win.
+ */
+export async function markDescriptionShown(
+  sceneId,
+  roomId,
+  kind,
+  { settingsRef = defaultSettingsRef() } = {},
+) {
+  const key = DESCRIPTION_STATE_KEY[kind];
+  if (!key) return false;
+  const claim = `${sceneId}:${roomId}:${kind}`;
+  if (descriptionClaims.has(claim)) return false;
+  descriptionClaims.add(claim);
+  try {
+    const state = getRunState(sceneId, { settingsRef });
+    const room = state?.rooms?.[roomId];
+    const sub = room?.[key];
+    if (!sub || sub.descriptionShown || !cleanPlayerDescription(sub.playerDescription)) {
+      return false;
+    }
+    const rooms = {
+      ...state.rooms,
+      [roomId]: { ...room, [key]: { ...sub, descriptionShown: true } },
+    };
+    await persist(sceneId, { ...state, rooms }, settingsRef);
+    return true;
+  } finally {
+    // The persisted `descriptionShown` flag is authoritative once written;
+    // the in-memory claim only covers the window before it lands (and is
+    // released on a failed persist so a retry can win).
+    descriptionClaims.delete(claim);
+  }
+}
+
 async function persist(sceneId, state, settingsRef) {
   const all = settingsRef.get(MODULE_ID, "dungeonRuns") ?? {};
   await settingsRef.set(MODULE_ID, "dungeonRuns", { ...all, [sceneId]: state });
@@ -720,6 +794,7 @@ export function getPendingSkillChallengeCustomization(
     roomId: room.id,
     name: c.name,
     summary: c.summary,
+    playerDescription: c.playerDescription ?? null,
     specialtySkills: c.specialtySkills,
     skillFlavor: c.skillFlavor,
     locationTag: room.locationTag,
@@ -741,7 +816,12 @@ export function getPendingSkillChallengeCustomization(
 export async function applySkillChallengeCustomization(
   sceneId,
   roomId,
-  { name = null, summary = null, skillFlavor = null } = {},
+  {
+    name = null,
+    summary = null,
+    playerDescription = null,
+    skillFlavor = null,
+  } = {},
   { settingsRef = defaultSettingsRef() } = {},
 ) {
   const state = getRunState(sceneId, { settingsRef });
@@ -752,6 +832,10 @@ export async function applySkillChallengeCustomization(
     ...room.challenge,
     name: name ?? room.challenge.name,
     summary: summary ?? room.challenge.summary,
+    playerDescription:
+      cleanPlayerDescription(playerDescription) ??
+      room.challenge.playerDescription ??
+      null,
     skillFlavor: skillFlavor
       ? { ...room.challenge.skillFlavor, ...skillFlavor }
       : room.challenge.skillFlavor,
@@ -885,6 +969,7 @@ export async function ensurePuzzleState(
     partyLevel = null,
     name = null,
     summary = null,
+    playerDescription = null,
     dcAdjustment = 0,
   },
   { settingsRef = defaultSettingsRef() } = {},
@@ -900,6 +985,7 @@ export async function ensurePuzzleState(
       partyLevel,
       name,
       summary,
+      playerDescription,
       dcAdjustment,
     }),
     customization: { status: "pending" },
@@ -1195,6 +1281,8 @@ export async function ensureNarrativeState(
     archetype: setpiece.archetype,
     name: setpiece.name,
     summary: setpiece.summary,
+    playerDescription: cleanPlayerDescription(setpiece.playerDescription),
+    descriptionShown: false,
     revealText: setpiece.revealText ?? null,
     npcName: setpiece.npcName ?? null,
     npcHook: setpiece.npcHook ?? null,
@@ -1264,6 +1352,7 @@ export function getPendingNarrativeCustomization(
     archetype: n.archetype,
     name: n.name ?? null,
     summary: n.summary ?? null,
+    playerDescription: n.playerDescription ?? null,
     revealText: n.revealText ?? null,
     npcName: n.npcName ?? null,
     npcHook: n.npcHook ?? null,
@@ -1293,6 +1382,7 @@ export async function applyNarrativeCustomization(
   {
     name = null,
     summary = null,
+    playerDescription = null,
     revealText = null,
     npcName = null,
     npcHook = null,
@@ -1309,6 +1399,10 @@ export async function applyNarrativeCustomization(
     ...room.narrative,
     name: name ?? room.narrative.name,
     summary: summary ?? room.narrative.summary,
+    playerDescription:
+      cleanPlayerDescription(playerDescription) ??
+      room.narrative.playerDescription ??
+      null,
     revealText: revealText ?? room.narrative.revealText,
     npcName: npcName ?? room.narrative.npcName,
     npcHook: npcHook ?? room.narrative.npcHook,

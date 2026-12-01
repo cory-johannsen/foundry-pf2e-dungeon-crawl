@@ -72,6 +72,9 @@ export async function runRoomFeatureAction(
     // #764: swaps the resolved token's art to its used/solved variant.
     // Optional no-op default; a failure never un-resolves the action.
     applyUsedArt = async () => {},
+    // #1267: first-time room description (popup + chat card). Optional
+    // no-op default; a failure never affects the action's result.
+    presentDescription = async () => {},
     inFlight = moduleInFlight,
   },
 ) {
@@ -91,6 +94,13 @@ export async function runRoomFeatureAction(
         await applyUsedArt(sceneId, roomId, kind, { theme: plan.room.locationTag });
       } catch (err) {
         console.warn("pf2e-dungeon-crawl | used-state art failed", err);
+      }
+    }
+    if (kind === "puzzle" || kind === "skill_challenge") {
+      try {
+        await presentDescription({ sceneId, roomId, kind });
+      } catch (err) {
+        console.warn("pf2e-dungeon-crawl | room description failed", err);
       }
     }
     return { ok: true };
