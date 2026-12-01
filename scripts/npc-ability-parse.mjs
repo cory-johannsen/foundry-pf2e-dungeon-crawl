@@ -562,7 +562,7 @@ function applyScopedImmunity(degrees, scope, seconds) {
  * and "Each non-emperor cobra creature" name the acting creature's own kind
  * (the text calls it "the d'ziriak" / "the emperor cobra"): creatures of
  * that name are excluded. */
-function extractTargetFilter(plainText) {
+export function extractTargetFilter(plainText) {
   const text = normalizeDashes(plainText);
   const excludeTraits = [];
   const excludeNames = [];

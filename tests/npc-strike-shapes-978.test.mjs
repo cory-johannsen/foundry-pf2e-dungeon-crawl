@@ -21,6 +21,24 @@ const T = {
   // synthetic: Steal Shadow's requirement with a plain damage effect.
   livingHit:
     "<p><strong>Requirements</strong> The shadow hit a living creature with a shadow hand Strike on its previous action</p>\n<hr />\n<p><strong>Effect</strong> The shadow drains the target, dealing @Damage[2d6[void]] damage to that creature with a @Check[will|dc:20|basic] save.</p>",
+  thrashMukradi:
+    "<p>The mukradi Strikes once against each creature in its reach. It can make one of these Strikes with each of its maws, one with its tail lash, and the rest with its legs. Each attack takes a –2 circumstance penalty and counts toward the mukradi's multiple attack penalty, but the multiple attack penalty doesn't increase until after all the attacks are made.</p>",
+  thrashWorm:
+    "<p>The worm makes a Strike once against each creature in its reach. It can Strike up to once with its jaws, up to once with its stinger, and any number of times with its body. Each attack counts toward the worm's multiple attack penalty, but the multiple attack penalty doesn't increase until after it makes all the attacks.</p>",
+  // synthetic: Wind Strike's Strike clause and on-hit rider with an inline save
+  // (the real card lists per-degree damage, outside the degree grammar).
+  windStrikeInline:
+    "<p>The cloud giant makes a Strike with its ranseur. On a hit, the target takes an additional @Damage[4d8[bludgeoning]] damage and is @UUID[Compendium.pf2e.conditionitems.Item.Deafened] for 1 minute. Whether or not the Strike hits, each non-cloud giant creature within a @Template[emanation|distance:20] must succeed at a @Check[fortitude|dc:30] save or be knocked @UUID[Compendium.pf2e.conditionitems.Item.Prone].</p>",
+  windStrikeReal:
+    "<p>The cloud giant Strikes a creature with their ranseur, surrounded in a roar of rushing air. On a hit, the target takes an additional 4d8 bludgeoning damage and is @UUID[Compendium.pf2e.conditionitems.Item.Deafened] for 1 minute. Whether or not the Strike hits, each non-cloud giant within a @Template[emanation|distance:20], including the target of the Strike, is buffeted by roaring winds and must attempt a @Check[fortitude|dc:30|options:area-effect,damaging-effect,inflicts:deafened,inflicts:prone] saving throw.</p>\n<hr />\n<p><strong>Critical Success</strong> The creature is unaffected.</p>\n<p><strong>Success</strong> The creature takes @Damage[2d8[sonic]|options:area-damage] damage.</p>\n<p><strong>Failure</strong> The creature takes @Damage[4d8[sonic]|options:area-damage] damage and is deafened until the end of its next turn.</p>",
+  windStrikeBlocks:
+    "<p>The cloud giant makes a ranseur Strike. Whether or not the Strike hits, each creature within a @Template[emanation|distance:20] must attempt a @Check[fortitude|dc:30] saving throw.</p>\n<hr />\n<p><strong>Critical Success</strong> The creature is unaffected.</p>\n<p><strong>Success</strong> The creature is unaffected.</p>\n<p><strong>Failure</strong> The creature is @UUID[Compendium.pf2e.conditionitems.Item.Deafened] for 1 minute.</p>",
+  suckBloodStrike:
+    "<p>The chupacabra makes a bite Strike. If it hits, the chupacabra gains the @UUID[Compendium.pf2e.conditionitems.Item.Quickened] condition for 1 minute and can use the extra action only for Strike and Stride actions.</p>",
+  suckBloodReal:
+    "<p><strong>Requirements</strong> The chupacabra has a creature @UUID[Compendium.pf2e.conditionitems.Item.Grabbed]</p>\n<hr />\n<p><strong>Effect</strong> The chupacabra sucks blood from the grabbed creature. The chupacabra gains the @UUID[Compendium.pf2e.conditionitems.Item.Quickened] condition for 1 minute and can use the extra action only for Strike and Stride actions.</p>\n<p>A chupacabra can't Suck Blood again while it is quickened in this way.</p>",
+  acBonusStrike:
+    "<p>The hippocampus makes a tail Strike. If it hits, the hippocampus gains a +2 circumstance bonus to AC until the start of its next turn.</p>",
   hungryFlurry:
     "<p>The flytrap makes four leaf Strikes at a -2 penalty, each against a different target. These attacks count toward the flytrap's multiple attack penalty, but the multiple attack penalty doesn't increase until after it makes all its attacks.</p>",
   pullApart:
@@ -136,4 +154,92 @@ describe("multiStrikeVariant (#978)", () => {
   });
 });
 
-export { makeAbility, T };
+describe("eachInReach (#978)", () => {
+  it("Thrash (mukradi, real text): a flat per-attack penalty alongside the MAP-deferral rule (Investigation finding 3)", () => {
+    const parsed = parseStrikePlusAbility(makeAbility(T.thrashMukradi, { cost: 2 }));
+    expect(parsed.shape).toBe("eachInReach");
+    expect(parsed.params.perAttackPenalty).toBe(-2);
+    expect(parsed.params.mapRule).toBe("deferredIncrease");
+    expect(parsed.params.perLimbMax).toEqual({ maws: "each", "tail lash": 1, legs: "any" });
+  });
+
+  it("Thrash (worm, real text): per-limb caps, no flat penalty", () => {
+    const parsed = parseStrikePlusAbility(makeAbility(T.thrashWorm, { cost: 2 }));
+    expect(parsed.shape).toBe("eachInReach");
+    expect(parsed.params).toMatchObject({ perAttackPenalty: 0, mapRule: "deferredIncrease", perLimbMax: { jaws: 1, stinger: 1, body: "any" } });
+  });
+
+  it("without the MAP-deferral sentence it is not offered", () => {
+    expect(parseStrikePlusAbility(makeAbility(T.thrashWorm.replace(/ Each attack counts.*<\/p>/, "</p>")))).toBeNull();
+  });
+
+  it("a limb clause the grammar does not know makes it null", () => {
+    expect(parseStrikePlusAbility(makeAbility(T.thrashWorm.replace("and any number of times with its body", "and twice with its body")))).toBeNull();
+  });
+
+  it("describes itself", () => {
+    const parsed = parseStrikePlusAbility(makeAbility(T.thrashWorm, { cost: 2 }));
+    expect(describeStrikePlus(parsed, ["a", "b"])).toBe("one Strike on each of a and b (jaws up to 1, stinger up to 1, body any number); MAP rises after all of them");
+  });
+});
+
+describe("strikeWithAreaSave (#978)", () => {
+  it("a Strike with an on-hit rider and an emanation save whether or not it hits (synthetic Wind Strike)", () => {
+    const parsed = parseStrikePlusAbility(makeAbility(T.windStrikeInline, { cost: 2 }));
+    expect(parsed.shape).toBe("strikeWithAreaSave");
+    expect(parsed.params).toMatchObject({
+      strike: { limb: "ranseur" },
+      onHit: { extraDamage: "4d8[bludgeoning]", conditions: [{ slug: "deafened", value: null, durationSeconds: 60 }] },
+      area: { shape: "emanation", distanceFeet: 20, center: "actor" },
+      areaOnHitOnly: false,
+      save: "fortitude",
+      dc: 30,
+      subjectFilter: { excludeNames: ["cloud giant"] },
+    });
+    expect(parsed.params.degrees.failure.conditions).toEqual([{ slug: "prone", value: null, durationSeconds: null }]);
+    expect(parsed.params.degrees.success.none).toBe(true);
+  });
+
+  it("degree blocks that only apply conditions are consumed", () => {
+    const parsed = parseStrikePlusAbility(makeAbility(T.windStrikeBlocks, { cost: 2 }));
+    expect(parsed.shape).toBe("strikeWithAreaSave");
+    expect(parsed.params.onHit).toBeNull();
+    expect(parsed.params.degrees.failure.conditions[0]).toMatchObject({ slug: "deafened", durationSeconds: 60 });
+  });
+
+  it("the real Wind Strike lists per-degree area damage (outside the degree grammar): not offered", () => {
+    expect(parseStrikePlusAbility(makeAbility(T.windStrikeReal, { cost: 2 }))).toBeNull();
+  });
+
+  it("describes itself", () => {
+    const parsed = parseStrikePlusAbility(makeAbility(T.windStrikeInline, { cost: 2 }));
+    expect(describeStrikePlus(parsed, ["Kess"])).toBe("ranseur Strike on Kess; on hit: +4d8[bludgeoning], deafened; then fortitude DC 30 in a 20-ft emanation (prone on a failure), hit or miss");
+  });
+});
+
+describe("strikePlusSelfBuff (#978)", () => {
+  it("a Strike followed by a restricted Quickened extra action (synthetic Suck Blood)", () => {
+    const parsed = parseStrikePlusAbility(makeAbility(T.suckBloodStrike));
+    expect(parsed.shape).toBe("strikePlusSelfBuff");
+    expect(parsed.params).toMatchObject({ limb: "bite", buffOn: "hit", buff: { kind: "extraAction", restrictTo: ["strike", "stride"], durationSeconds: 60 } });
+  });
+
+  it("a numeric bonus until the start of its next turn", () => {
+    const parsed = parseStrikePlusAbility(makeAbility(T.acBonusStrike));
+    expect(parsed.params.buff).toMatchObject({ kind: "bonus", value: 2, type: "circumstance", selectors: ["ac"], duration: "untilNextTurnStart" });
+    expect(parsed.params).toMatchObject({ limb: "tail", buffOn: "hit" });
+  });
+
+  it("the real Suck Blood is a grab ability with no Strike and is not offered", () => {
+    expect(parseStrikePlusAbility(makeAbility(T.suckBloodReal))).toBeNull();
+  });
+
+  it("Quickened without the Strike/Stride restriction is not modeled", () => {
+    expect(parseStrikePlusAbility(makeAbility(T.suckBloodStrike.replace(" and can use the extra action only for Strike and Stride actions", "")))).toBeNull();
+  });
+
+  it("describes itself", () => {
+    const parsed = parseStrikePlusAbility(makeAbility(T.suckBloodStrike));
+    expect(describeStrikePlus(parsed, ["Kess"])).toBe("bite Strike on Kess; on hit: quickened 1 minute, the extra action only for strike and stride");
+  });
+});

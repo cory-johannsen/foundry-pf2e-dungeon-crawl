@@ -38,7 +38,7 @@
  * Never throws.
  */
 
-import { parseDegreeBlock, resolveDegreeReferences, KNOWN_CONDITION_SLUGS } from "./npc-ability-parse.mjs";
+import { parseDegreeBlock, resolveDegreeReferences, extractTargetFilter, KNOWN_CONDITION_SLUGS } from "./npc-ability-parse.mjs";
 
 const NUMBER_WORDS = Object.freeze({ two: 2, three: 3, four: 4, five: 5 });
 const SIZE_WORDS = Object.freeze({ tiny: "tiny", small: "sm", medium: "med", large: "lg", huge: "huge", gargantuan: "grg" });
@@ -676,6 +676,174 @@ function parseMultiStrikeVariant(sentences, blocks) {
   return params;
 }
 
+// --- #978: each creature in reach (the Thrash family) --------------------
+
+const EACH_IN_REACH = /\b(?:makes? a Strike|Strikes) once against each creature in (?:its|their) reach\.$/;
+const EACH_LIMBS = /^It can (?:make one of these Strikes|Strike) (?<clauses>.+)\.$/;
+const EACH_MAP =
+  /^Each attack(?: takes a -(?<pen>\d+) circumstance penalty and)? counts toward (?:its|their|the [\w'’ -]+?['’]s?) multiple attack penalty, but the multiple attack penalty doesn't increase until after (?:(?:it|they) makes? all (?:the|its|their) attacks|all the attacks are made)\.$/;
+const LIMB_CLAUSES = [
+  [/^(?:one of these Strikes )?with each of (?:its|their) (?<limb>[a-z][a-z -]*)$/, "each"],
+  [/^(?:up to once|one) with (?:its|their) (?<limb>[a-z][a-z -]*)$/, 1],
+  [/^(?:any number of times|the rest) with (?:its|their) (?<limb>[a-z][a-z -]*)$/, "any"],
+];
+
+function parseEachInReach(sentences) {
+  if (sentences.length < 3) return null;
+  if (!consume(sentences[0], EACH_IN_REACH)) return null;
+  const limbs = EACH_LIMBS.exec(sentences[1]);
+  const map = EACH_MAP.exec(sentences[2]);
+  if (!limbs || !map || sentences.length !== 3) return null;
+  const perLimbMax = {};
+  for (const clause of limbs.groups.clauses.split(/,\s*(?:and\s+)?|\s+and\s+(?=(?:up to|one|any|the rest))/)) {
+    const entry = LIMB_CLAUSES.map(([re, cap]) => [re.exec(clause.trim()), cap]).find(([m]) => m);
+    if (!entry) return null;
+    const limb = limbName(entry[0].groups.limb);
+    if (limb in perLimbMax) return null;
+    perLimbMax[limb] = entry[1];
+  }
+  if (!Object.keys(perLimbMax).length) return null;
+  return { perLimbMax, mapRule: "deferredIncrease", perAttackPenalty: map.groups.pen ? -Number(map.groups.pen) : 0 };
+}
+
+// --- #978: Strike plus an area save, and Strike plus a self buff ----------
+
+const STRIKE_CLAUSES = [
+  new RegExp(`\\bmakes? an? ${LIMB} Strike\\.$`),
+  /\bmakes? an? Strike with (?:its|their) (?<limb>[a-z][a-z-]*)\.$/,
+  /\bStrikes an? creature with (?:its|their) (?<limb>[a-z][a-z-]*)/,
+];
+
+function parseStrikeClause(sentence) {
+  for (const re of STRIKE_CLAUSES) {
+    const m = consume(sentence, re);
+    if (m) return limbName(m.groups.limb);
+  }
+  return null;
+}
+
+const DURATION_UNIT_SECONDS = Object.freeze({ round: 6, minute: 60, hour: 3600 });
+
+const AREA_ON_HIT = new RegExp(
+  `^On a hit, the target takes an additional (?:(?<token>${DAMAGE_TOKEN})|(?<dice>\\d+d\\d+(?:\\+\\d+)?) (?<type>[a-z]+)) damage` +
+    `(?: and is (?<cond>[A-Za-z-]+?)(?: (?<val>\\d))? for (?<n>\\d+) (?<unit>round|minute|hour)s?)?\\.$`,
+);
+const AREA_SAVE = new RegExp(
+  `^(?<whether>Whether or not the Strike hits, )?each (?<subject>(?:non-[\\w'’-]+(?: [\\w'’-]+)? )?creature|non-[\\w'’-]+(?: [\\w'’-]+)?) within an? (?<tmpl>@Template\\[[^\\]]+\\])(?<mid>[^@]*?)` +
+    `must (?:succeed at an? (?<check>@Check\\[[^\\]]+\\])(?: save)?(?: or be (?:knocked )?(?<cond>[A-Za-z-]+))?|attempt an? (?<check2>@Check\\[[^\\]]+\\]) sav(?:e|ing throw))\\.$`,
+);
+
+function conditionSlugOf(name) {
+  const slug = String(name ?? "").toLowerCase().replace(/\s+/g, "-");
+  return KNOWN_CONDITION_SLUGS.includes(slug) ? slug : null;
+}
+
+function parseStrikeWithAreaSave(sentences, blocks) {
+  if (blocks.effectLinks.length) return null;
+  let lead = 0;
+  while (lead < sentences.length - 1 && isFlavor(sentences[lead])) lead++;
+  const limb = parseStrikeClause(sentences[lead] ?? "");
+  if (!limb) return null;
+  let onHit = null;
+  let area = null;
+  for (const sentence of sentences.slice(lead + 1)) {
+    const hit = !onHit && !area ? AREA_ON_HIT.exec(sentence) : null;
+    if (hit) {
+      const extraDamage = hit.groups.token ? damageFormula(hit.groups.token) : `${hit.groups.dice}[${hit.groups.type}]`;
+      if (!extraDamage) return null;
+      const conditions = [];
+      if (hit.groups.cond) {
+        const slug = conditionSlugOf(hit.groups.cond);
+        if (!slug) return null;
+        conditions.push({ slug, value: hit.groups.val ? Number(hit.groups.val) : null, durationSeconds: Number(hit.groups.n) * DURATION_UNIT_SECONDS[hit.groups.unit] });
+      }
+      onHit = { extraDamage, conditions };
+      continue;
+    }
+    const save = !area ? AREA_SAVE.exec(sentence) : null;
+    if (save) {
+      if (!isFlavor(save.groups.mid.replace(/including the target of the Strike|is buffeted by roaring winds and|[,]/g, " "))) return null;
+      const tmpl = /^@Template\[emanation\|distance:(\d+)\]$/.exec(save.groups.tmpl);
+      const check = parseCheck(/@Check\[([^\]]+)\]/.exec(save.groups.check ?? save.groups.check2)[1]);
+      if (!tmpl || !["fortitude", "reflex", "will"].includes(check.type) || check.dc == null || check.basic || check.other) return null;
+      const subjectFilter = extractTargetFilter(`${sentences.join(" ")} ${save.groups.subject}`);
+      if (subjectFilter === undefined) return null;
+      let degrees;
+      if (save.groups.cond) {
+        const slug = conditionSlugOf(save.groups.cond);
+        if (!slug || Object.keys(blocks.degrees).length) return null;
+        const none = { none: true, conditions: [], immuneSeconds: null };
+        const applied = { none: false, conditions: [{ slug, value: null, durationSeconds: null }], immuneSeconds: null };
+        degrees = { criticalSuccess: none, success: none, failure: applied, criticalFailure: applied };
+      } else {
+        degrees = parseSaveDegrees(blocks);
+        if (!degrees) return null;
+      }
+      area = {
+        shape: "emanation",
+        distanceFeet: Number(tmpl[1]),
+        center: "actor",
+        whetherOrNot: Boolean(save.groups.whether),
+        save: check.type,
+        dc: check.dc,
+        traits: check.traits,
+        rollOptions: check.options,
+        subjectFilter,
+        degrees,
+      };
+      continue;
+    }
+    if (isFlavor(sentence)) continue;
+    return null;
+  }
+  if (!area) return null;
+  const { whetherOrNot, ...rest } = area;
+  return { strike: { limb }, onHit, area: { shape: rest.shape, distanceFeet: rest.distanceFeet, center: rest.center }, areaOnHitOnly: !whetherOrNot, save: rest.save, dc: rest.dc, traits: rest.traits, rollOptions: rest.rollOptions, subjectFilter: rest.subjectFilter, degrees: rest.degrees };
+}
+
+const BUFF_QUICKENED = new RegExp(
+  `^(?<hit>If (?:it|the Strike|the attack) hits, )?(?:the )?[\\w'’ -]+? gains the Quickened condition for (?<n>\\d+) (?<unit>round|minute|hour)s? and can use the extra action only for (?<kinds>[A-Za-z]+(?: and [A-Za-z]+)?) actions\\.$`,
+);
+const BUFF_BONUS =
+  /^(?<hit>If (?:it|the Strike|the attack) hits, )?(?:the )?[\w'’ -]+? gains a \+(?<n>\d) (?<type>circumstance|status) bonus to (?<sel>AC|attack rolls) until the (?<when>start|end) of (?:its|their) next turn\.$/;
+const BUFF_CONDITION = new RegExp(
+  `^(?<hit>If (?:it|the Strike|the attack) hits, )?(?:the )?[\\w'’ -]+? (?:gains|becomes|is) the?\\s?(?<cond>[A-Za-z-]+?)(?: (?<val>\\d))? condition for (?<n>\\d+) (?<unit>round|minute|hour)s?\\.$`,
+);
+
+function parseStrikePlusSelfBuff(sentences, blocks) {
+  if (blocks.effectLinks.length || Object.keys(blocks.degrees).length) return null;
+  let lead = 0;
+  while (lead < sentences.length - 1 && isFlavor(sentences[lead])) lead++;
+  const limb = parseStrikeClause(sentences[lead] ?? "");
+  if (!limb || sentences.length !== lead + 2) return null;
+  const text = sentences[lead + 1];
+  let m = BUFF_QUICKENED.exec(text);
+  if (m) {
+    const restrictTo = m.groups.kinds.toLowerCase().split(" and ");
+    if (!restrictTo.every((k) => ["strike", "stride"].includes(k))) return null;
+    return { limb, buffOn: m.groups.hit ? "hit" : "always", buff: { kind: "extraAction", restrictTo, durationSeconds: Number(m.groups.n) * DURATION_UNIT_SECONDS[m.groups.unit] } };
+  }
+  m = BUFF_BONUS.exec(text);
+  if (m) {
+    return {
+      limb,
+      buffOn: m.groups.hit ? "hit" : "always",
+      buff: { kind: "bonus", value: Number(m.groups.n), type: m.groups.type, selectors: [m.groups.sel === "AC" ? "ac" : "attack"], duration: m.groups.when === "start" ? "untilNextTurnStart" : "untilNextTurnEnd" },
+    };
+  }
+  m = BUFF_CONDITION.exec(text);
+  if (m) {
+    const slug = conditionSlugOf(m.groups.cond);
+    if (!slug || slug === "quickened") return null;
+    return {
+      limb,
+      buffOn: m.groups.hit ? "hit" : "always",
+      buff: { kind: "condition", slug, value: m.groups.val ? Number(m.groups.val) : null, durationSeconds: Number(m.groups.n) * DURATION_UNIT_SECONDS[m.groups.unit] },
+    };
+  }
+  return null;
+}
+
 function parseRend(sentences) {
   const text = sentences.join(" ").trim();
   const m = /^(?<limb>[A-Za-z][A-Za-z'’ -]*?)\.? GLOSSARY\(Rend\)$/.exec(text);
@@ -732,6 +900,10 @@ function parseUnsafe(item) {
     if (requirement.item) return null;
     return base("strikeAgainstGrabbed", grab, { ...requirement, grabbed: true });
   }
+  if (!requirement.item && !requirement.grabbed) {
+    const areaSave = parseStrikeWithAreaSave(sentences, blocks);
+    if (areaSave) return base("strikeWithAreaSave", areaSave);
+  }
   if (Object.keys(blocks.degrees).length) return null;
 
   if (requirement.item) {
@@ -751,7 +923,17 @@ function parseUnsafe(item) {
   if (bundle) return base("bundleWithBothHitRider", bundle);
   const variant = parseMultiStrikeVariant(sentences, blocks);
   if (variant) return base("multiStrikeVariant", variant);
+  const each = parseEachInReach(sentences);
+  if (each) return blocks.effectLinks.length ? null : base("eachInReach", each);
+  const buff = parseStrikePlusSelfBuff(sentences, blocks);
+  if (buff) return base("strikePlusSelfBuff", buff);
   return null;
+}
+
+function durationText(seconds) {
+  if (seconds % 3600 === 0) return `${seconds / 3600} hour${seconds === 3600 ? "" : "s"}`;
+  if (seconds % 60 === 0) return `${seconds / 60} minute${seconds === 60 ? "" : "s"}`;
+  return `${Math.ceil(seconds / 6)} round${seconds <= 6 ? "" : "s"}`;
 }
 
 const SIZE_LABEL = Object.freeze({ tiny: "Tiny", sm: "Small", med: "Medium", lg: "Large", huge: "Huge", grg: "Gargantuan" });
@@ -820,6 +1002,28 @@ export function describeStrikePlus(descriptor, targetNames = []) {
       const map = p.mapRule === "deferredIncrease" ? `; MAP rises after all of them` : "; normal MAP";
       const rider = p.allHitRider ? `; if all hit: ${[p.allHitRider.extraDamage ? `+${p.allHitRider.extraDamage}` : null, ...(p.allHitRider.conditions ?? []).map((c) => c.slug), p.allHitRider.effectName, p.allHitRider.kind].filter(Boolean).join(", ")}` : "";
       return `${p.count} ${label}${pen}${where}${map}${rider}`;
+    }
+    case "eachInReach": {
+      const list = targetNames.length > 1 ? `${targetNames.slice(0, -1).join(", ")} and ${targetNames.at(-1)}` : who;
+      const caps = Object.entries(p.perLimbMax ?? {})
+        .map(([limb, cap]) => `${limb} ${cap === "any" ? "any number" : cap === "each" ? "one each" : `up to ${cap}`}`)
+        .join(", ");
+      const pen = p.perAttackPenalty ? `; ${p.perAttackPenalty} to each` : "";
+      return `one Strike on each of ${list} (${caps})${pen}; MAP rises after all of them`;
+    }
+    case "strikeWithAreaSave": {
+      const parts = [`${p.strike.limb} Strike on ${who}`];
+      if (p.onHit) parts.push(`on hit: ${[`+${p.onHit.extraDamage}`, ...p.onHit.conditions.map((c) => c.slug)].join(", ")}`);
+      const failure = (p.degrees?.failure?.conditions ?? []).map((c) => c.slug).join(", ");
+      parts.push(`then ${p.save} DC ${p.dc} in a ${p.area.distanceFeet}-ft ${p.area.shape}${failure ? ` (${failure} on a failure)` : ""}, ${p.areaOnHitOnly ? "on a hit only" : "hit or miss"}`);
+      return parts.join("; ");
+    }
+    case "strikePlusSelfBuff": {
+      const b = p.buff ?? {};
+      const when = p.buffOn === "hit" ? "on hit" : "then";
+      if (b.kind === "extraAction") return `${p.limb} Strike on ${who}; ${when}: quickened ${durationText(b.durationSeconds)}, the extra action only for ${b.restrictTo.join(" and ")}`;
+      if (b.kind === "bonus") return `${p.limb} Strike on ${who}; ${when}: +${b.value} ${b.type} bonus to ${b.selectors[0] === "ac" ? "AC" : "attack rolls"} until its next turn`;
+      return `${p.limb} Strike on ${who}; ${when}: ${b.slug}${b.value != null ? ` ${b.value}` : ""} ${durationText(b.durationSeconds)}`;
     }
     case "rend":
       return `${p.limb} damage again to ${who} (hit by two ${p.limb} Strikes in a row); not an attack`;
