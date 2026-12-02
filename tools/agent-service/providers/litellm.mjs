@@ -1,7 +1,7 @@
 import { readEnvOrDotenv } from "../env.mjs";
 import { nodeFetch } from "../node-fetch.mjs";
 import { selectCombatTier } from "../tier-selection.mjs";
-import { usageMeta } from "./decision-meta.mjs";
+import { usageMeta, headerValue } from "./decision-meta.mjs";
 
 // Deliberately its own (shorter) default, separate from
 // customization-generator.mjs's LITELLM_TIMEOUT_MS: kept well under
@@ -25,17 +25,6 @@ async function callLiteLLM(body, { baseUrl, apiKey, timeoutMs, fetchImpl }) {
     throw new Error(`litellm provider: API request failed (${res.status}): ${errBody}`);
   }
   return { payload: await res.json(), headers: res.headers };
-}
-
-/** #952: a response header's value, or undefined (a test double may carry
- * no `headers` at all). */
-function headerValue(headers, name) {
-  try {
-    const value = headers?.get?.(name);
-    return value === null || value === "" ? undefined : value;
-  } catch {
-    return undefined;
-  }
 }
 
 export async function decide(

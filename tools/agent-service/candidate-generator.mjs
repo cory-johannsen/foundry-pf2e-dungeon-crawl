@@ -1,5 +1,6 @@
 import { nodeFetch } from "./node-fetch.mjs";
 import { readEnvOrDotenv } from "./env.mjs";
+import { usageMeta, headerValue } from "./providers/decision-meta.mjs";
 
 const DEFAULT_TIMEOUT_MS = 30000;
 
@@ -53,7 +54,17 @@ function userMessageContent(context, vocabulary) {
  * buildManeuverCandidates) — this function trusts the schema and the
  * model's own restraint, nothing more.
  */
-export async function generateCombatCandidates(
+export async function generateCombatCandidates(context, vocabulary, opts) {
+  return (await generateCombatCandidatesWithMeta(context, vocabulary, opts)).result;
+}
+
+/**
+ * #1009: same call, but also returns `meta` (provider/model/tier, rounded
+ * server latency, and usage/cost when litellm reports them) for the GM-only
+ * candidate-stage details. Any thrown error carries `err.meta` (provider +
+ * latency) so the 502 body can include it.
+ */
+export async function generateCombatCandidatesWithMeta(
   context,
   vocabulary,
   {
@@ -63,6 +74,15 @@ export async function generateCombatCandidates(
     fetchImpl = nodeFetch,
   } = {},
 ) {
+  const startedAt = performance.now();
+  try {
+    return await run();
+  } catch (err) {
+    if (err && typeof err === "object") err.meta = { provider: "litellm", serverMs: Math.round(performance.now() - startedAt) };
+    throw err;
+  }
+
+  async function run() {
   const headers = { "Content-Type": "application/json" };
   if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
 
@@ -95,9 +115,21 @@ export async function generateCombatCandidates(
   const payload = await res.json();
   const rawArguments = payload.choices?.[0]?.message?.tool_calls?.[0]?.function?.arguments;
   if (!rawArguments) throw new Error("candidate-generator: no propose_candidates tool call in response");
+  let result;
   try {
-    return JSON.parse(rawArguments);
+    result = JSON.parse(rawArguments);
   } catch (err) {
     throw new Error(`candidate-generator: tool call arguments were not valid JSON: ${err.message}`);
+  }
+  return {
+    result,
+    meta: {
+      provider: "litellm",
+      model: "reasoning",
+      tier: "reasoning",
+      serverMs: Math.round(performance.now() - startedAt),
+      ...usageMeta(payload.usage, { fallbackCost: headerValue(res.headers, "x-litellm-response-cost") }),
+    },
+  };
   }
 }

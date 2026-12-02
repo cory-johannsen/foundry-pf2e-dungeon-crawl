@@ -2,7 +2,7 @@ import { createServer as createHttpServer } from "node:http";
 import { timingSafeEqual } from "node:crypto";
 import { resolveProvider, resolveProviderName } from "./providers/index.mjs";
 import { generateCustomization } from "./customization-generator.mjs";
-import { generateCombatCandidates } from "./candidate-generator.mjs";
+import { generateCombatCandidatesWithMeta } from "./candidate-generator.mjs";
 import { readEnvOrDotenv } from "./env.mjs";
 
 const PROTECTED_ROUTES = new Set(["/v1/combat-decision", "/v1/flavor-customization", "/v1/combat-candidates"]);
@@ -62,10 +62,12 @@ async function handleCombatCandidates(body, res) {
   }
   const { vocabulary, ...context } = body;
   try {
-    const result = await generateCombatCandidates(context, vocabulary);
-    return sendJson(res, 200, result);
+    const { result, meta } = await generateCombatCandidatesWithMeta(context, vocabulary);
+    return sendJson(res, 200, { ...result, meta });
   } catch (err) {
-    return sendJson(res, 502, { error: `combat-candidates: generation failed: ${err.message}` });
+    const body = { error: `combat-candidates: generation failed: ${err.message}` };
+    if (err?.meta) body.meta = err.meta;
+    return sendJson(res, 502, body);
   }
 }
 
