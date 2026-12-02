@@ -433,6 +433,15 @@ note/fallback tag are dropped for non-GMs. `module.mjs` registers its scene-cont
 `updateCombat`/`createCombat`/`deleteCombat`/`canvasReady` refresh hooks;
 `world-macros.mjs` carries its "AI Action Log" macro.
 
+The window alone also has a Current | History toggle (#1013): History lists the
+current run's archived encounters (`ai-history-store.mjs`, keyed by
+`historyIdForScene`, which takes `dungeon-runner.mjs`'s `getRunState` as an
+injected dependency) and feeds one encounter's stored records through the same
+`buildAiLogView`. Live combat refreshes reach it through
+`AiActionLogApp#onLiveChange` (Current only); a `createJournalEntryPage` hook in
+`module.mjs` calls `refreshAiActionLogHistory` so a freshly archived page
+appears in the select without moving the selection.
+
 `ui/ai-action-detail.mjs` (#951) puts the same log where the table already
 looks: a click-to-expand "last: ..." line under each AI combatant's Combat
 Tracker row (`renderCombatTracker`) and a tooltip beside a hovered AI token
@@ -472,7 +481,12 @@ ownership NONE). The pure `ai-history-pages.mjs` builds the page HTML. The
 public page goes through `visibleRecords(records, false)`; the GM page adds
 `buildDecisionDetails`/`renderDecisionDetailsHtml`. `dungeon-runner.mjs`'s
 `abandonRun` calls `deleteRunJournals`, so an abandoned or reset run's journals
-are deleted with it. A completed run keeps its journals.
+are deleted with it. A completed run keeps its journals. Each page also stores
+the structured `records` (plus `names`, `label`, `round`, `recordedAt`,
+`truncated`; capped at 400 records / 200 kB) in its `aiHistory` flag --
+`visibleRecords(records, false)` for the public page, everything for the GM page
+-- which `ai-history-store.mjs` reads back for the window's History mode (#1013).
+`ai-history-journals.mjs` therefore imports `ui/ai-action-log-view.mjs`.
 
 ## Dependency graph
 
@@ -645,6 +659,7 @@ graph LR
     scripts_ai_action_digest_mjs["ai-action-digest.mjs"]
     scripts_ai_history_journals_mjs["ai-history-journals.mjs"]
     scripts_ai_history_pages_mjs["ai-history-pages.mjs"]
+    scripts_ai_history_store_mjs["ai-history-store.mjs"]
     scripts_dungeon_runner_mjs["dungeon-runner.mjs"]
     scripts_dungeon_stairs_mjs["dungeon-stairs.mjs"]
     scripts_game_clock_mjs["game-clock.mjs"]
@@ -673,8 +688,10 @@ graph LR
   scripts_ai_action_digest_mjs --> scripts_agent_action_display_mjs
   scripts_ai_action_digest_mjs --> scripts_ui_ai_decision_details_mjs
   scripts_ai_history_journals_mjs --> scripts_ai_history_pages_mjs
+  scripts_ai_history_journals_mjs --> scripts_ui_ai_action_log_view_mjs
   scripts_ai_history_pages_mjs --> scripts_ui_ai_action_log_view_mjs
   scripts_ai_history_pages_mjs --> scripts_ui_ai_decision_details_mjs
+  scripts_ai_history_store_mjs --> scripts_ai_history_journals_mjs
   scripts_antagonize_mjs --> scripts_stealth_detection_mjs
   scripts_check_roll_install_mjs --> scripts_check_roll_intercept_mjs
   scripts_check_roll_install_mjs --> scripts_dungeon_combat_mjs
@@ -975,6 +992,9 @@ graph LR
   scripts_ui_ai_action_detail_mjs --> scripts_ui_ai_action_log_view_mjs
   scripts_ui_ai_action_log_app_mjs --> scripts_ui_ai_action_log_core_mjs
   scripts_ui_ai_action_log_app_mjs --> scripts_ui_ai_action_log_tab_mjs
+  scripts_ui_ai_action_log_app_mjs --> scripts_ui_ai_action_log_view_mjs
+  scripts_ui_ai_action_log_app_mjs --> scripts_ai_history_store_mjs
+  scripts_ui_ai_action_log_app_mjs --> scripts_dungeon_runner_mjs
   scripts_ui_ai_action_log_core_mjs --> scripts_ui_ai_action_log_view_mjs
   scripts_ui_ai_action_log_tab_mjs --> scripts_ui_ai_action_log_core_mjs
   scripts_ui_ai_action_log_view_mjs --> scripts_ui_ai_decision_details_mjs
