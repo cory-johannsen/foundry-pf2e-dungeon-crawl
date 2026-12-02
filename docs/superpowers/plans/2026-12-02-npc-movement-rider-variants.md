@@ -133,8 +133,8 @@
   - `still skips combatants without a token`.
 - [x] **Step 2: Run** — Expected: the ally test FAILS.
 - [x] **Step 3: Implement.** Replace `detectableOpponents(combat, combatant)` in `executePostMoveSave` with `[...combat.combatants].filter((c) => c.id !== combatant.id)`, keeping the existing `!t.isDefeated && t.token && chebyshevSquares(...) <= MELEE_REACH_SQUARES + REACH_EPSILON` filter. Update the doc comment ("Opponents only") to say every adjacent creature. Do not touch `rollNpcAbilitySave` or any other save path.
-- [ ] **Step 4: Run** the riders tests — Expected: PASS.
-- [ ] **Step 5: Commit** `#1345: post-move save affects adjacent allies`.
+- [x] **Step 4: Run** the riders tests — Expected: PASS.
+- [x] **Step 5: Commit** `#1345: post-move save affects adjacent allies`.
 
 ### Task 6: Ship
 
