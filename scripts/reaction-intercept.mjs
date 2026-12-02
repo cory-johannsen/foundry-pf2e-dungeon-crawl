@@ -87,6 +87,17 @@ export function interceptionEnabled(phase = null) {
   }
 }
 
+/** #1375: the GM `reactionInterception` setting alone (no version/error gates;
+ * the Check.roll wrapper has its own version gate at install time). Read on
+ * every roll; an unreadable setting counts as on (fail-open). */
+export function reactionInterceptionSettingOn() {
+  try {
+    return game.settings.get(MODULE_ID, SETTING) !== false;
+  } catch {
+    return true;
+  }
+}
+
 /** #1035: how long a save roll may be held for a reroll reaction (ms; 0
  * disables holding and leaves the after-the-fact #960 path). Read on every
  * roll. Also 0 while the interception kill switch is off or errored out. */

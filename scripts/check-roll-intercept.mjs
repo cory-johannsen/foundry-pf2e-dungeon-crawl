@@ -101,6 +101,7 @@ export function installCheckRollWrapper({
   intercept = () => null,
   rerollDecider = null,
   holdTimeoutMs = DEFAULT_HOLD_TIMEOUT_MS,
+  enabled = () => true,
 } = {}) {
   if (typeof checkClass?.roll !== "function") return false;
   if (checkClass.roll.__pf2edcWrapped) return true;
@@ -109,6 +110,14 @@ export function installCheckRollWrapper({
     if (inIntercept || context?.isReroll || context?.[CHECK_ROLL_ADJUSTED]) {
       return original.call(checkClass, check, context, ...rest);
     }
+    // #1375: GM kill switch, read on every roll; a throwing read fails open.
+    let on = true;
+    try {
+      on = enabled() !== false;
+    } catch {
+      on = true;
+    }
+    if (!on) return original.call(checkClass, check, context, ...rest);
     let adjusted = context;
     let decision = null;
     try {

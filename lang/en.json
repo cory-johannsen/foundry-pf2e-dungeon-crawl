@@ -354,7 +354,7 @@
   "PF2EDC.Settings.AgentServiceUrlLabel": "Agent Service URL",
   "PF2EDC.Settings.ReactionHoldTimeout.Hint": "How long (milliseconds) a player's saving throw may be held while an NPC reroll reaction (Cat's Luck, Shift Fate, Distracting Frolic) is decided, so the card shows only the final result. 0 turns holding off and leaves the after-the-fact path.",
   "PF2EDC.Settings.ReactionHoldTimeout.Name": "Reaction hold timeout (ms)",
-  "PF2EDC.Settings.ReactionInterception.Hint": "Apply NPC defensive reactions (AC bonuses, Shield Block, Slough Skin) before a player's attack card, damage or condition resolves instead of after. Turn off to fall back to the after-the-fact reaction path.",
+  "PF2EDC.Settings.ReactionInterception.Hint": "Apply NPC defensive reactions (AC bonuses, Shield Block, Slough Skin) before a player's attack card, damage or condition resolves instead of after. Also gates the pre-roll Check.roll wrapper (AC-bonus and save-reroll reactions). Turn off to fall back to the after-the-fact reaction path.",
   "PF2EDC.Settings.ReactionInterception.Name": "Intercept player flows for NPC reactions",
   "PF2EDC.Settings.AutoRetreat.Hint": "When the party opens the last door of a dead end, move them straight back to the last fork instead of posting a Turn back button.",
   "PF2EDC.Settings.AutoRetreat.Name": "Turn back automatically at a dead end",
