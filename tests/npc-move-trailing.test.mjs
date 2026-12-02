@@ -1,6 +1,6 @@
 // tests/npc-move-trailing.test.mjs
 import { describe, it, expect, vi } from 'vitest';
-import { applyGrabOnHit, applyChargeExtraDamage, releaseExpiredGrab, splitStrides, runStrideStrikes, applyPostHitSave, applyStrikeDamageBonus } from '../scripts/npc-move-trailing.mjs';
+import { applyGrabOnHit, applyChargeExtraDamage, releaseExpiredGrab, splitStrides, runStrideStrikes, applyPostHitSave, applyStrikeDamageBonus, doubleOnCrit } from '../scripts/npc-move-trailing.mjs';
 
 // #1038: Impaling Charge's grab and extra damage (real compendium text,
 // Narwhal), plus the grab's expiry at the start of the grabber's turn.
@@ -54,6 +54,23 @@ describe('applyChargeExtraDamage (#1038)', () => {
     expect(target.actor.applyDamage).toHaveBeenCalledTimes(1);
     log.length = 0;
     expect(await applyChargeExtraDamage(target, { formula: '1d10', type: 'fire' }, 'criticalSuccess', 'piercing', { DamageRoll: rollClass(log) })).toBe('+10 extra damage');
+    expect(log).toEqual(['(1d10)[fire]', 'x2']);
+  });
+
+  // #1430: immune to critical hits -> a crit deals normal, not doubled, damage.
+  it('does not double a critical hit against a creature immune to critical hits', async () => {
+    const log = [];
+    const target = makeTarget();
+    target.actor.attributes = { immunities: [{ type: 'critical-hits' }] };
+    expect(await applyChargeExtraDamage(target, { formula: '1d10', type: 'fire' }, 'criticalSuccess', 'piercing', { DamageRoll: rollClass(log) })).toBe('+5 extra damage');
+    expect(log).toEqual(['(1d10)[fire]']);
+  });
+
+  it('still doubles a critical hit against a creature with other immunities', async () => {
+    const log = [];
+    const target = makeTarget();
+    target.actor.attributes = { immunities: [{ type: 'fire' }] };
+    await applyChargeExtraDamage(target, { formula: '1d10', type: 'fire' }, 'criticalSuccess', 'piercing', { DamageRoll: rollClass(log) });
     expect(log).toEqual(['(1d10)[fire]', 'x2']);
   });
 
@@ -340,5 +357,15 @@ describe('applyStrikeDamageBonus (#1345)', () => {
     expect(await applyStrikeDamageBonus(t, null, 'success', 'slashing', { DamageRoll: rollClass(log) })).toBeNull();
     expect(log).toEqual([]);
     expect(t.actor.applyDamage).not.toHaveBeenCalled();
+  });
+});
+
+describe('doubleOnCrit (#1430)', () => {
+  const roll = () => ({ alter: vi.fn(async () => ({ doubled: true })) });
+  it('doubles only a crit against a non-immune target', async () => {
+    expect(await doubleOnCrit(roll(), 'criticalSuccess', { attributes: { immunities: [] } })).toEqual({ doubled: true });
+    const r = roll();
+    expect(await doubleOnCrit(r, 'success', {})).toBe(r);
+    expect(await doubleOnCrit(r, 'criticalSuccess', { attributes: { immunities: [{ type: 'critical-hits' }] } })).toBe(r);
   });
 });

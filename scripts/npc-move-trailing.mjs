@@ -63,6 +63,20 @@ export async function releaseExpiredGrab(combat, combatant, { grabRecordOf, rele
   }
 }
 
+/** #1294/#1430: PF2e RAW -- a creature immune to critical hits takes normal
+ * damage from a crit. Reads the derived `actor.attributes.immunities` list
+ * the system's own applyIWR reads (entries of `type: "critical-hits"`). */
+export function immuneToCriticalHits(targetActor) {
+  return (targetActor?.attributes?.immunities ?? []).some((i) => i?.type === "critical-hits");
+}
+
+/** #1430: double `roll` on a critical hit unless the target is immune to
+ * critical hits. `alter()` drops degreeOfSuccess, so the system's applyIWR
+ * can't apply that immunity for us. */
+export async function doubleOnCrit(roll, outcome, targetActor) {
+  return outcome === "criticalSuccess" && !immuneToCriticalHits(targetActor) ? await roll.alter(2, 0) : roll;
+}
+
 /**
  * A charge clause's "extra XdY damage on this Strike": rolled and applied
  * as one more damage roll against the target after the Strike, only on a
@@ -76,7 +90,7 @@ export async function applyChargeExtraDamage(target, extra, outcome, fallbackTyp
   if (!DamageRollClass) return null;
   const roll = new DamageRollClass(`(${extra.formula})[${extra.type ?? fallbackType ?? "untyped"}]`);
   await roll.evaluate();
-  const final = outcome === "criticalSuccess" ? await roll.alter(2, 0) : roll;
+  const final = await doubleOnCrit(roll, outcome, target.actor);
   await target.actor.applyDamage({ damage: final, token: target.token, outcome });
   await deps.afterDamage?.(target);
   return `+${final.total ?? extra.formula} extra damage`;

@@ -111,6 +111,13 @@ describe("rollStrikeDamageOverride", () => {
     const roll = await rollStrikeDamageOverride({ label: "horn" }, { formula: "3d8+6", type: "piercing" }, "criticalSuccess");
     expect(roll.total).toBe(40);
   });
+
+  it("#1430: does not double a critical hit against a target immune to critical hits", async () => {
+    installDamageRoll();
+    const target = { actor: { attributes: { immunities: [{ type: "critical-hits" }] } } };
+    const roll = await rollStrikeDamageOverride({ label: "horn" }, { formula: "3d8+6", type: "piercing" }, "criticalSuccess", null, target);
+    expect(roll.total).toBe(20);
+  });
 });
 
 describe("applyPushOnHit", () => {
