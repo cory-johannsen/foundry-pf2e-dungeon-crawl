@@ -30,6 +30,7 @@ describe("REACTION_DEFS", () => {
         "capture-spell", "canceling-rune", "reflect-spell", "retune", "counterspell", "alter-dweomer", // #1021
         "nimble-dodge", "retributive-strike", "flash-of-grandeur", // #962
         "slink", "crumble", "overwhelming-light", // #1027
+        "glimpse-of-redemption", "iron-command", "liberating-step", // #1030
       ].sort(),
     );
     for (const def of REACTION_DEFS) {
@@ -39,7 +40,8 @@ describe("REACTION_DEFS", () => {
         "initiativeBonus", "frightenNearby", "preInitiativeApproach", "damageGrapple",
         "ownSaveAdjust", "otherSaveAdjust", "conditionNegate",
         "counteractForSelf", "counteractRedirect", "counterCasting", "traditionPreEffect", "allyProtect",
-        "escapeMove", "burrowAway", "counteractEffect"]).toContain(def.kind);
+        "escapeMove", "burrowAway", "counteractEffect",
+        "allyProtectChoice", "selfChoice", "allyFree" /* #1030 */]).toContain(def.kind);
       expect(typeof def.priority).toBe("number");
       expect(typeof def.policy).toBe("function");
     }

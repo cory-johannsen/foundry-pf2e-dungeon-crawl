@@ -3754,12 +3754,54 @@ export async function executeShieldBlock(combat, chosen, attacker, decision) {
  * still applies).
  */
 export function collectAllyProtectionOptions(combat, attacker, target, { allowPlayers = false } = {}) {
+  // #1030: the damaged target itself is a candidate for the self-trigger rows
+  // (Iron Command) only; every other reactor for the ally rows.
+  return collectChampionOptions(combat, attacker, target, { allowPlayers, trigger: "enemyDamagesAlly", includeSelf: true });
+}
+
+/** #1030: the conditions that leave an ally something for Liberating Step to
+ * free it from (the reaction is not worth spending otherwise). */
+const FREEABLE_CONDITION_SLUGS = Object.freeze(["grabbed", "restrained", "immobilized", "paralyzed"]);
+
+function actorHasAnyConditionOf(actor, slugs) {
+  try {
+    if (typeof actor?.hasCondition === "function" && slugs.some((s) => actor.hasCondition(s))) return true;
+  } catch {
+    // fall through to the collection scan
+  }
+  try {
+    return Array.from(actor?.conditions ?? []).some((c) => slugs.includes(c?.slug));
+  } catch {
+    return false;
+  }
+}
+
+/** #1030: Liberating Step's grab/restrain trigger -- the same gates as the
+ * damage collector, rows listing `enemyGrabsAlly` only, and the ally is
+ * freeable by definition (the grab was just recorded). */
+export function collectAllyGrabOptions(combat, grabber, target, { allowPlayers = false } = {}) {
+  return collectChampionOptions(combat, grabber, target, { allowPlayers, trigger: "enemyGrabsAlly" });
+}
+
+/**
+ * #1030: the shared collector behind the champion reactions at the damage /
+ * grab seams. `trigger` is `enemyDamagesAlly` (Retributive Strike, Flash of
+ * Grandeur, Glimpse of Redemption, Liberating Step on damage) or
+ * `enemyGrabsAlly` (Liberating Step on a fresh grab). With `includeSelf` the
+ * damaged `target` is also a candidate, for `enemyDamagesSelf` rows only
+ * (Iron Command), where the *enemy* -- not an ally -- must be in the
+ * champion's aura. Rows are filtered per case.
+ */
+function collectChampionOptions(combat, attacker, target, { allowPlayers = false, trigger = "enemyDamagesAlly", includeSelf = false } = {}) {
   if (!attacker?.token || !target?.token || attacker.id === target.id) return [];
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   const matrix = combat.getFlag?.(MODULE_ID, "detection");
   const options = [];
-  for (const reactor of combatantAllies(combat, target)) {
+  const allyFreeable = trigger === "enemyGrabsAlly" || actorHasAnyConditionOf(target.actor, FREEABLE_CONDITION_SLUGS);
+  const candidates = combatantAllies(combat, target).map((reactor) => ({ reactor, self: false }));
+  if (includeSelf) candidates.push({ reactor: target, self: true });
+  for (const { reactor, self } of candidates) {
     if (reactor.id === attacker.id || reactor.isDefeated || !reactor.actor || !reactor.token) continue;
     // #962 scope: AI-controlled party CHARACTERS only (an NPC champion's own
     // ally protection is not wired).
@@ -3768,12 +3810,15 @@ export function collectAllyProtectionOptions(combat, attacker, target, { allowPl
     if (!isReactionActor(reactor, { allowPlayers, sourceIsAi: isAiSource(attacker) })) continue;
     if (getReactionUsed(combat, reactor.id, combat.round)) continue;
     if (!canTargetState(stateFor(matrix, attacker.id, reactor.id))) continue;
-    const rows = reactionItemsFor(reactor.actor).filter(({ def }) => def.triggers.includes("enemyDamagesAlly"));
+    const wanted = self ? "enemyDamagesSelf" : trigger;
+    const rows = reactionItemsFor(reactor.actor).filter(({ def }) => def.triggers.includes(wanted));
     if (!rows.length) continue;
-    const feet = pf2eDistanceFeet(reactor.token, target.token, gridSize, gridDistanceFt);
+    // Ally cases: the damaged/grabbed ally must be in the champion's aura.
+    // Self case (Iron Command): the damaging ENEMY must be.
+    const feet = pf2eDistanceFeet(reactor.token, (self ? attacker : target).token, gridSize, gridDistanceFt);
     if (!allyInChampionAura(feet, championAuraFeet(reactor.actor))) continue;
     for (const { def, item } of rows) {
-      const ctx = { item, actionSlug: null };
+      const ctx = { item, actionSlug: null, allyFreeable: self ? false : allyFreeable, trigger: trigger === "enemyGrabsAlly" ? "grab" : "damage" };
       if (def.counterStrike && hasLineOfSight(combat, reactor.token, attacker.token)) {
         const matched = strikeReactionAt(reactor, null, attacker.token, gridSize, gridDistanceFt);
         if (matched) ctx.actionSlug = matched.slug;
@@ -3874,7 +3919,9 @@ export async function executeAllyProtection(combat, chosen, attacker, target, de
 export async function resolveAllyProtection(combat, attacker, target, { allowPlayers = false } = {}) {
   try {
     if (!isModuleCombat(combat)) return { resistance: 0 };
-    const options = collectAllyProtectionOptions(combat, attacker, target, { allowPlayers });
+    // #1030: the collector also yields the choice/free/self rows; their
+    // executors land in later tasks, until then only the plain protectors run.
+    const options = collectAllyProtectionOptions(combat, attacker, target, { allowPlayers }).filter((o) => o.def.kind === "allyProtect");
     if (!options.length) return { resistance: 0 };
     let resistance = 0;
     const ran = [];

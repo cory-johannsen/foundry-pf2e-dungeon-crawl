@@ -82,6 +82,10 @@ export const REACTION_TRIGGERS = Object.freeze([
   // #962: an enemy is about to damage the reactor's ally (champion
   // Retributive Strike / Flash of Grandeur; see npc-reactions-ally.mjs).
   "enemyDamagesAlly",
+  // #1030: an enemy damages the champion itself (Iron Command) / grabs,
+  // restrains or otherwise immobilizes the champion's ally (Liberating Step).
+  "enemyDamagesSelf",
+  "enemyGrabsAlly",
   // #1021: a spell the module is casting is about to resolve (before any save
   // is rolled): spell-counteracting reactions (see spell-intercept.mjs).
   "spellCast",
@@ -193,6 +197,43 @@ export const REACTION_DEFS = Object.freeze([
     revealingLight: true,
     priority: 5,
     policy: always,
+  }),
+  // #1030: champion reactions that hand the damaging enemy a choice, or free
+  // a held ally. Glimpse of Redemption (Repent: the ally is unharmed; Refuse:
+  // resistance 2 + level and the enemy is Enfeebled 2) and Liberating Step
+  // compete with the other ally protectors for the one damage-seam slot by
+  // priority (Glimpse 7, Retributive Strike 6, Flash of Grandeur 5, Liberating
+  // Step 4). Iron Command is a different trigger (the champion itself is
+  // damaged) and never competes for that slot. Liberating Step is only worth
+  // a reaction when the ally has something to be freed from (`allyFreeable`).
+  Object.freeze({
+    id: "glimpse-of-redemption",
+    label: "Glimpse of Redemption",
+    match: /^Glimpse of Redemption\b/i,
+    triggers: ["enemyDamagesAlly"],
+    kind: "allyProtectChoice",
+    enemyChoice: "glimpse",
+    priority: 7,
+    policy: always,
+  }),
+  Object.freeze({
+    id: "iron-command",
+    label: "Iron Command",
+    match: /^Iron Command\b/i,
+    triggers: ["enemyDamagesSelf"],
+    kind: "selfChoice",
+    enemyChoice: "ironCommand",
+    priority: 6,
+    policy: always,
+  }),
+  Object.freeze({
+    id: "liberating-step",
+    label: "Liberating Step",
+    match: /^Liberating Step\b/i,
+    triggers: ["enemyDamagesAlly", "enemyGrabsAlly"],
+    kind: "allyFree",
+    priority: 4,
+    policy: (ctx) => ctx.allyFreeable === true,
   }),
   // #1022: Electric Reflexes (flesh golem) -- "takes electricity damage and a
   // creature is adjacent". The collector fills `takesElectricity`,
