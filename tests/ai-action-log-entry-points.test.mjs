@@ -169,3 +169,10 @@ describe("locale (#950)", () => {
     for (const key of keys) expect(lang[key], key).toBeTruthy();
   });
 });
+
+describe("api.downloadAiHistory (#1014)", () => {
+  it("module.mjs exposes it on the module API", () => {
+    expect(moduleSrc).toContain("downloadAiHistory");
+    expect(moduleSrc).toMatch(/downloadAiHistory:\s*\(opts\)\s*=>\s*downloadAiHistory\(opts\)/);
+  });
+});
