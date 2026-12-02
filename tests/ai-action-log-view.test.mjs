@@ -1,7 +1,15 @@
 // #950: pure filtering/redaction for the AI Action Log window. Records use
 // the real shape #925's recordAgentAction (dungeon-combat.mjs) writes.
 import { describe, it, expect } from "vitest";
-import { buildAiLogView, logCombatantLabel, visibleRecords } from "../scripts/ui/ai-action-log-view.mjs";
+import {
+  advanceRoundState,
+  buildAiLogView,
+  logCombatantLabel,
+  parseRoundKey,
+  roundCounts,
+  roundKey,
+  visibleRecords,
+} from "../scripts/ui/ai-action-log-view.mjs";
 
 const info = {
   c1: { name: "Goblin", img: "goblin.webp" },
@@ -268,5 +276,107 @@ describe("decision details (#952)", () => {
 
   it("gives an old record without details no disclosure, even for a GM", () => {
     expect(buildAiLogView([rec({})], info, { ...ALL, isGM: true }).rows[0].detailsHtml).toBe("");
+  });
+});
+
+describe("round groups (#1003)", () => {
+  const mixed = [rec({ round: 2, summary: "a" }), rec({ round: 1 }), rec({ round: null }), rec({ round: 2, summary: "b" })];
+
+  it("buckets filtered rows by round, ascending, null round first", () => {
+    const { groups } = buildAiLogView(mixed, info, { isGM: true });
+    expect(groups.map((g) => g.round)).toEqual([null, 1, 2]);
+    expect(groups.map((g) => g.count)).toEqual([1, 1, 2]);
+    expect(groups[2].rows.map((r) => r.summary)).toEqual(["a", "b"]);
+    expect(groups.map((g) => g.key)).toEqual(["none", "1", "2"]);
+  });
+
+  it("default expansion: highest round expanded, earlier collapsed", () => {
+    const g = buildAiLogView([rec({ round: 1 }), rec({ round: 2 })], info, { isGM: true }).groups;
+    expect(g.map((x) => x.expanded)).toEqual([false, true]);
+    expect(buildAiLogView([rec({ round: null })], info, { isGM: true }).groups[0].expanded).toBe(true);
+  });
+
+  it("expandedRounds and unreadByRound are copied in", () => {
+    const g = buildAiLogView([rec({ round: 1 }), rec({ round: 2 })], info, {
+      isGM: true,
+      expandedRounds: new Set([1]),
+      unreadByRound: new Map([[1, 0], [2, 3]]),
+    }).groups;
+    expect(g[0]).toMatchObject({ expanded: true, unread: 0 });
+    expect(g[1]).toMatchObject({ expanded: false, unread: 3 });
+  });
+
+  it("a round filter yields one group, forced expanded", () => {
+    const g = buildAiLogView(mixed, info, { isGM: true, round: 1, expandedRounds: new Set() }).groups;
+    expect(g).toHaveLength(1);
+    expect(g[0].expanded).toBe(true);
+  });
+
+  it("a player's counts exclude GM-only rows", () => {
+    const g = buildAiLogView([rec({ round: 1 }), rec({ round: 1, visibility: "gm" })], info, { isGM: false }).groups;
+    expect(g[0].count).toBe(1);
+  });
+
+  it("empty or malformed log gives groups []", () => {
+    expect(buildAiLogView(undefined, info).groups).toEqual([]);
+    expect(buildAiLogView("x", info).groups).toEqual([]);
+    expect(buildAiLogView([], info).groups).toEqual([]);
+  });
+
+  it("roundKey/parseRoundKey round-trip", () => {
+    expect(roundKey(null)).toBe("none");
+    expect(parseRoundKey("none")).toBeNull();
+    expect(parseRoundKey("3")).toBe(3);
+    expect(parseRoundKey("bogus")).toBeUndefined();
+    expect(parseRoundKey(undefined)).toBeUndefined();
+  });
+
+  it("roundCounts ignores filters and redacts for players", () => {
+    const log = [rec({ round: 1 }), rec({ round: 1, visibility: "gm" }), rec({ round: null })];
+    expect([...roundCounts(log, true)]).toEqual([[1, 2], [null, 1]]);
+    expect([...roundCounts(log, false)]).toEqual([[1, 1], [null, 1]]);
+  });
+});
+
+describe("advanceRoundState (#1003)", () => {
+  const counts = (o) => new Map(Object.entries(o).map(([k, v]) => [k === "none" ? null : Number(k), v]));
+
+  it("first call expands the highest round, no unread, seen = counts", () => {
+    const s = advanceRoundState(null, counts({ 1: 2, 2: 1 }));
+    expect(s.expanded).toEqual(new Set([2]));
+    expect(s.unread.size).toBe(0);
+    expect(s.seen).toEqual(counts({ 1: 2, 2: 1 }));
+  });
+
+  it("a rise in a collapsed round adds unread; in an expanded round nothing", () => {
+    const s0 = advanceRoundState(null, counts({ 1: 2, 2: 1 }));
+    const s1 = advanceRoundState(s0, counts({ 1: 5, 2: 3 }));
+    expect(s1.unread).toEqual(new Map([[1, 3]]));
+    const s2 = advanceRoundState(s1, counts({ 1: 6, 2: 3 }));
+    expect(s2.unread).toEqual(new Map([[1, 4]]));
+  });
+
+  it("a new round expands itself, leaving others untouched", () => {
+    const s0 = advanceRoundState(null, counts({ 1: 2, 2: 1 }));
+    const s1 = advanceRoundState(s0, counts({ 1: 2, 2: 1, 3: 1 }));
+    expect(s1.expanded).toEqual(new Set([2, 3]));
+    expect(s1.unread.size).toBe(0);
+  });
+
+  it("a falling count or vanished round drops stale entries", () => {
+    const s0 = advanceRoundState(null, counts({ 1: 2, 2: 1 }));
+    const s1 = advanceRoundState(s0, counts({ 1: 4, 2: 1 }));
+    const s2 = advanceRoundState(s1, counts({ 1: 1 }));
+    expect(s2.unread.size).toBe(0);
+    expect(s2.expanded.size).toBe(0);
+    expect([...s2.seen.keys()]).toEqual([1]);
+  });
+
+  it("only a null round on first call expands it; input is not mutated", () => {
+    const s0 = advanceRoundState(null, counts({ none: 1 }));
+    expect(s0.expanded).toEqual(new Set([null]));
+    const snap = JSON.stringify([[...s0.expanded], [...s0.unread], [...s0.seen]]);
+    advanceRoundState(s0, counts({ none: 3, 1: 1 }));
+    expect(JSON.stringify([[...s0.expanded], [...s0.unread], [...s0.seen]])).toBe(snap);
   });
 });

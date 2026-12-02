@@ -81,7 +81,11 @@ export function visibleRecords(records, isGM) {
  * selectedRound}`; the option lists are built from the rows this viewer may
  * see, so a player's filters never name a hidden actor.
  */
-export function buildAiLogView(records, combatantInfo, { combatantId = null, round = null, isGM = false } = {}) {
+export function buildAiLogView(
+  records,
+  combatantInfo,
+  { combatantId = null, round = null, isGM = false, expandedRounds = null, unreadByRound = null } = {},
+) {
   const visible = visibleRecords(records, isGM);
   const info = (id) => combatantInfo?.[id] ?? null;
 
@@ -119,8 +123,32 @@ export function buildAiLogView(records, combatantInfo, { combatantId = null, rou
       detailsHtml: isGM ? renderDecisionDetailsHtml(buildDecisionDetails(r, { isGM: true })) : "",
     }));
 
+  // #1003: rows bucketed by round (null/"No round" first, then ascending);
+  // built from the already-redacted rows, so redaction is inherited.
+  const buckets = new Map();
+  for (const row of rows) {
+    if (!buckets.has(row.round)) buckets.set(row.round, []);
+    buckets.get(row.round).push(row);
+  }
+  const bucketRounds = [...buckets.keys()].sort((a, b) => (a === null ? -1 : b === null ? 1 : a - b));
+  const defaultExpanded = new Set();
+  const numeric = bucketRounds.filter((n) => n !== null);
+  if (numeric.length) defaultExpanded.add(Math.max(...numeric));
+  else if (bucketRounds.length) defaultExpanded.add(null);
+  const expandedSet = expandedRounds instanceof Set ? expandedRounds : defaultExpanded;
+  const groups = bucketRounds.map((r) => ({
+    round: r,
+    key: roundKey(r),
+    noRound: r === null,
+    count: buckets.get(r).length,
+    rows: buckets.get(r),
+    expanded: selectedRound !== null ? true : expandedSet.has(r),
+    unread: (unreadByRound instanceof Map ? unreadByRound.get(r) : 0) ?? 0,
+  }));
+
   return {
     rows,
+    groups,
     combatants: combatantIds.map((id) => ({
       id,
       name: info(id)?.name ?? "Unknown",
@@ -131,4 +159,63 @@ export function buildAiLogView(records, combatantInfo, { combatantId = null, rou
     selectedCombatantId,
     selectedRound,
   };
+}
+
+/** #1003: the `data-round` key for a round (`"none"` for no round). */
+export function roundKey(round) {
+  return round === null || round === undefined ? "none" : String(round);
+}
+
+/** #1003: inverse of roundKey -- `null` for "none", `undefined` if unparseable. */
+export function parseRoundKey(key) {
+  if (key === "none") return null;
+  if (typeof key !== "string" || key.trim() === "") return undefined;
+  const n = Number(key);
+  return Number.isFinite(n) ? n : undefined;
+}
+
+/** #1003: visible row counts per round, ignoring combatant/round filters. */
+export function roundCounts(records, isGM) {
+  const counts = new Map();
+  for (const r of visibleRecords(records, isGM)) {
+    const k = toRound(r.round);
+    counts.set(k, (counts.get(k) ?? 0) + 1);
+  }
+  return counts;
+}
+
+/**
+ * #1003: next expand/unread state from per-round counts. `state` is
+ * `{expanded: Set, unread: Map, seen: Map}` or null on first render. Never
+ * mutates its input. The log is append-only, so a count rise in a collapsed
+ * round is the number of new rows there; a new round expands itself.
+ */
+export function advanceRoundState(state, counts) {
+  const seen = new Map(counts);
+  if (!state || !(state.expanded instanceof Set)) {
+    const numeric = [...counts.keys()].filter((n) => n !== null);
+    const expanded = new Set();
+    if (numeric.length) expanded.add(Math.max(...numeric));
+    else if (counts.size) expanded.add(null);
+    return { expanded, unread: new Map(), seen };
+  }
+  const expanded = new Set();
+  const unread = new Map();
+  for (const [r, count] of counts) {
+    if (!state.seen.has(r)) {
+      expanded.add(r);
+      continue;
+    }
+    const wasExpanded = state.expanded.has(r);
+    if (wasExpanded) expanded.add(r);
+    const prev = state.seen.get(r);
+    const carried = state.unread.get(r) ?? 0;
+    if (count < prev) {
+      // log shrank for this round: drop stale unread
+      continue;
+    }
+    const delta = wasExpanded ? 0 : count - prev;
+    if (carried + delta > 0) unread.set(r, carried + delta);
+  }
+  return { expanded, unread, seen };
 }

@@ -10,26 +10,38 @@
         {{#each roundOptions}}<option value="{{this.value}}" {{#if this.selected}}selected{{/if}}>{{localize "PF2EDC.AiActionLog.Round"}} {{this.value}}</option>{{/each}}
       </select>
     </header>
-    {{#if rows.length}}
-      <ol class="pf2edc-ai-action-log-rows">
-        {{#each rows}}
-          <li class="pf2edc-ai-action-log-row{{#if this.gmOnly}} pf2edc-ai-action-log-gm-only{{/if}}" data-action="selectRow" data-token-id="{{this.tokenId}}">
-            <div class="pf2edc-ai-action-log-line">
-              <span class="pf2edc-ai-action-log-round">R{{this.round}}</span>
-              {{#if this.img}}<img class="pf2edc-ai-action-log-portrait" src="{{this.img}}" alt="">{{/if}}
-              <span class="pf2edc-ai-action-log-name">{{this.combatantName}}</span>
-              {{#if this.cost}}<span class="action-glyph">{{this.cost}}</span>{{/if}}
-              <strong class="pf2edc-ai-action-log-summary">{{this.summary}}</strong>
-              {{#if this.targetName}}<span class="pf2edc-ai-action-log-target">&rarr; {{this.targetName}}</span>{{/if}}
-              <span class="pf2edc-agent-result pf2edc-agent-result-{{this.tone}}">{{this.resultText}}</span>
-            </div>
-            {{#if this.fallback}}<div class="pf2edc-ai-action-log-gm pf2edc-ai-action-log-fallback">{{localize "PF2EDC.AiActionLog.Fallback"}}</div>{{/if}}
-            {{#if this.gmNote}}<div class="pf2edc-ai-action-log-gm pf2edc-ai-action-log-note">{{this.gmNote}}</div>{{/if}}
-            {{#if this.rationale}}<div class="pf2edc-ai-action-log-gm pf2edc-ai-action-log-rationale"><em>{{this.rationale}}</em></div>{{/if}}
-            {{#if this.detailsHtml}}<div class="pf2edc-ai-action-log-gm pf2edc-ai-action-log-details">{{{this.detailsHtml}}}</div>{{/if}}
-          </li>
+    {{#if groups.length}}
+      <div class="pf2edc-ai-action-log-groups">
+        {{#each groups}}
+          <section class="pf2edc-ai-action-log-group">
+            <button type="button" class="pf2edc-ai-action-log-group-header" data-action="toggleRound" data-round="{{this.key}}" aria-expanded="{{#if this.expanded}}true{{else}}false{{/if}}" aria-controls="pf2edc-ai-log-round-{{this.key}}">
+              <i class="fa-solid fa-chevron-right pf2edc-ai-action-log-chevron" aria-hidden="true"></i>
+              <span class="pf2edc-ai-action-log-group-title">{{#if this.noRound}}{{localize "PF2EDC.AiActionLog.NoRound"}}{{else}}{{localize "PF2EDC.AiActionLog.Round"}} {{this.round}}{{/if}}</span>
+              <span class="pf2edc-ai-action-log-group-count">{{localize "PF2EDC.AiActionLog.ActionCount" count=this.count}}</span>
+              {{#if this.unread}}<span class="pf2edc-ai-action-log-unread">{{localize "PF2EDC.AiActionLog.NewBadge" count=this.unread}}</span>{{/if}}
+            </button>
+            <ol class="pf2edc-ai-action-log-rows" id="pf2edc-ai-log-round-{{this.key}}" {{#unless this.expanded}}hidden{{/unless}}>
+              {{#each this.rows}}
+                <li class="pf2edc-ai-action-log-row{{#if this.gmOnly}} pf2edc-ai-action-log-gm-only{{/if}}" data-action="selectRow" data-token-id="{{this.tokenId}}">
+                  <div class="pf2edc-ai-action-log-line">
+                    <span class="pf2edc-ai-action-log-round">R{{this.round}}</span>
+                    {{#if this.img}}<img class="pf2edc-ai-action-log-portrait" src="{{this.img}}" alt="">{{/if}}
+                    <span class="pf2edc-ai-action-log-name">{{this.combatantName}}</span>
+                    {{#if this.cost}}<span class="action-glyph">{{this.cost}}</span>{{/if}}
+                    <strong class="pf2edc-ai-action-log-summary">{{this.summary}}</strong>
+                    {{#if this.targetName}}<span class="pf2edc-ai-action-log-target">&rarr; {{this.targetName}}</span>{{/if}}
+                    <span class="pf2edc-agent-result pf2edc-agent-result-{{this.tone}}">{{this.resultText}}</span>
+                  </div>
+                  {{#if this.fallback}}<div class="pf2edc-ai-action-log-gm pf2edc-ai-action-log-fallback">{{localize "PF2EDC.AiActionLog.Fallback"}}</div>{{/if}}
+                  {{#if this.gmNote}}<div class="pf2edc-ai-action-log-gm pf2edc-ai-action-log-note">{{this.gmNote}}</div>{{/if}}
+                  {{#if this.rationale}}<div class="pf2edc-ai-action-log-gm pf2edc-ai-action-log-rationale"><em>{{this.rationale}}</em></div>{{/if}}
+                  {{#if this.detailsHtml}}<div class="pf2edc-ai-action-log-gm pf2edc-ai-action-log-details">{{{this.detailsHtml}}}</div>{{/if}}
+                </li>
+              {{/each}}
+            </ol>
+          </section>
         {{/each}}
-      </ol>
+      </div>
     {{else}}
       <p class="pf2edc-ai-action-log-empty">{{localize "PF2EDC.AiActionLog.Empty"}}</p>
     {{/if}}
