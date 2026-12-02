@@ -48,11 +48,11 @@
   - `reactionPromptHtml({ reactorName, triggerText, options: [{ id, label, effect }], timeoutSeconds, esc, format })`: pure HTML with one `<button data-pf2edc-prompt-choice="<optionId>">` per option plus `<button data-pf2edc-prompt-choice="decline">`; all interpolated text escaped.
   - `reactionPromptActionFor(message, { userId, isGM, ownerIds })`: `{ combatId, promptId, enabled }` from `flags[MODULE_ID].reactionPrompt`, or `null`.
 
-- [ ] **Step 1: Write failing tests:** `playerReactionOwners` — connected owner returns it; offline owner `[]`; GM-only owner `[]`; AI-controlled party actor `[]`; non-party actor `[]`; `sourceIsAi: false` `[]`; GM-less run with a connected owner still returns it; two connected owners both returned. Registry with fake timers — an authorized answer resolves `{choiceId, source:"player"}` and a second answer returns false; `null` answer resolves `declined`; a choice id not in `optionIds` is rejected (returns false, prompt still pending); an unauthorized user is rejected; advancing the timer resolves `timeout` with `choiceId: null` and a late answer returns false; `cancel` resolves `cancelled` with `choiceId: null`; `cancelWhere` cancels only matching prompts; the timer is cleared on a normal answer. `reactionPromptHtml` escapes a `<script>` reactor name and renders N+1 buttons. `reactionPromptActionFor` enabled for an owner and a GM, disabled for others, `null` without the flag, disabled once `resolved`.
-- [ ] **Step 2: Run** `npx vitest run tests/player-reactions.test.mjs` — expect FAIL.
-- [ ] **Step 3: Implement** the module (pure; imports nothing from `dungeon-combat.mjs`).
-- [ ] **Step 4: Run** the file and the full suite — expect PASS.
-- [ ] **Step 5: Commit** `#1386: player reaction prompt core`.
+- [x] **Step 1: Write failing tests:** `playerReactionOwners` — connected owner returns it; offline owner `[]`; GM-only owner `[]`; AI-controlled party actor `[]`; non-party actor `[]`; `sourceIsAi: false` `[]`; GM-less run with a connected owner still returns it; two connected owners both returned. Registry with fake timers — an authorized answer resolves `{choiceId, source:"player"}` and a second answer returns false; `null` answer resolves `declined`; a choice id not in `optionIds` is rejected (returns false, prompt still pending); an unauthorized user is rejected; advancing the timer resolves `timeout` with `choiceId: null` and a late answer returns false; `cancel` resolves `cancelled` with `choiceId: null`; `cancelWhere` cancels only matching prompts; the timer is cleared on a normal answer. `reactionPromptHtml` escapes a `<script>` reactor name and renders N+1 buttons. `reactionPromptActionFor` enabled for an owner and a GM, disabled for others, `null` without the flag, disabled once `resolved`.
+- [x] **Step 2: Run** `npx vitest run tests/player-reactions.test.mjs` — expect FAIL.
+- [x] **Step 3: Implement** the module (pure; imports nothing from `dungeon-combat.mjs`).
+- [x] **Step 4: Run** the file and the full suite — expect PASS.
+- [x] **Step 5: Commit** `#1386: player reaction prompt core`.
 
 ### Task 2: `decideReaction` player source
 
@@ -63,11 +63,11 @@
 **Interfaces:**
 - Produces: `decideReaction(options, { reactorId, requestDecision, timeoutMs, describe, requestPlayerDecision = null })`. When `requestPlayerDecision` is a function it is used for ANY option count (including one): it receives `{ candidates }` (the same candidate list shape, ids `reactionCandidateId(def.id, reactorId)`, plus the `decline` candidate) and resolves `{ choiceId: string | null, source }`. Result: a known id -> `{ choice: option, source: "player", rationale: null }`; `null`/`"decline"` -> `{ choice: null, source: "declined" }`; `source: "timeout"` or a thrown/rejected request or an unknown id -> `{ choice: null, source: "timeout" | "declined" }`. It NEVER falls back to `fallbackReaction` or `safePolicy` for a player reactor. Without `requestPlayerDecision` the function is byte-for-byte today's.
 
-- [ ] **Step 1: Write failing tests:** one option + Use returns that option with `source:"player"`; one option + decline returns `choice: null`; several options + a specific id returns that option; timeout source returns `choice: null` `source: "timeout"`; a rejected request returns `choice: null` (not a fallback); unknown id returns `choice: null`; with `requestPlayerDecision` absent the existing single-option policy and multi-option fallback behaviors are unchanged (existing tests stay green).
-- [ ] **Step 2: Run** the new file — expect FAIL.
-- [ ] **Step 3: Implement.** Do not call `withTimeout` here: the registry owns the timeout.
-- [ ] **Step 4: Run** the new file, `npx vitest run tests/npc-reactions*.test.mjs` and the full suite — expect PASS.
-- [ ] **Step 5: Commit** `#1386: decideReaction player decision source`.
+- [x] **Step 1: Write failing tests:** one option + Use returns that option with `source:"player"`; one option + decline returns `choice: null`; several options + a specific id returns that option; timeout source returns `choice: null` `source: "timeout"`; a rejected request returns `choice: null` (not a fallback); unknown id returns `choice: null`; with `requestPlayerDecision` absent the existing single-option policy and multi-option fallback behaviors are unchanged (existing tests stay green).
+- [x] **Step 2: Run** the new file — expect FAIL.
+- [x] **Step 3: Implement.** Do not call `withTimeout` here: the registry owns the timeout.
+- [x] **Step 4: Run** the new file, `npx vitest run tests/npc-reactions*.test.mjs` and the full suite — expect PASS.
+- [x] **Step 5: Commit** `#1386: decideReaction player decision source`.
 
 ### Task 3: Widen the collectors and the dispatcher
 
@@ -82,11 +82,11 @@
   - In `resolveReactions`: before `decideReaction`, for a group whose reactor is NOT `agentControlled`, compute owners; empty owners -> `continue` (never auto-react); otherwise pass `requestPlayerDecision` (Task 4) to `decideReaction` and skip the AI `requestDecision` for that group. AI reactors take the existing path unchanged.
   - Awaitable call sites that pass `allowPlayers: true` (builder verifies each is on an async path that already awaits `resolveReactions` and whose trigger source is an AI action): the move trigger (~L6236), strike/attack-triggered Strike reactions (`resolveStrikeReactions`), other-triggered options (~L3076/3213), enemy-damages-ally / reduced-to-zero / death collectors (~L6788/6876), and the `applyDamage` wrapper damage-step Shield Block path (~L3494 and ~L3874-3888 when the attacker is AI). Every other collector call site, in particular everything reached from `reaction-intercept.mjs`, `check-roll-install.mjs`, `spell-intercept.mjs`, save and condition `preCreate*` hooks, keeps the default `false`.
 
-- [ ] **Step 1: Write failing tests:** `isReactionActor` — an `agentControlled` combatant is always true; a party combatant with a connected owner is true only with `allowPlayers` and `sourceIsAi`; an offline-owner party combatant is false; a non-party non-agent combatant is false. Collectors with a stub combat: a Shield Block-equipped player combatant is included by `collectDefensiveReactionOptions(..., { allowPlayers: true })` for an AI attacker and excluded for a player attacker and when `allowPlayers` is omitted; a player actor without the reaction item is never included. `resolveReactions` with a prompted player reactor calls the injected player-decision source, runs `execute` only on **Use**, and does not call it when there are no owners. **Ratchet test:** a list in the test file of every collector call site that passes `allowPlayers: true` (match by grep over `scripts/dungeon-combat.mjs`, `scripts/reaction-intercept*.mjs`, `scripts/spell-intercept.mjs`, `scripts/check-roll-install.mjs`); the test fails when a new `allowPlayers: true` appears elsewhere, forcing a conscious edit.
-- [ ] **Step 2: Run** — expect FAIL.
-- [ ] **Step 3: Implement.** Do the audit as the first sub-step: list every call of `collect*ReactionOptions` / `collectStrikeReactionOptions` / `collectOtherTriggeredOptions` and `findReactiveStrikeOpportunities`, mark each awaitable or synchronous, and record the table as a comment above the ratchet list in the test. If a call site is not clearly awaitable, leave `allowPlayers` false and note it in the table (a player simply is not prompted there; it never auto-reacts).
-- [ ] **Step 4: Run** the new file, `npx vitest run tests/dungeon-combat-*reactions*.test.mjs tests/reaction-intercept*.test.mjs tests/npc-reaction*.test.mjs` and the full suite — expect PASS.
-- [ ] **Step 5: Commit** `#1386: collectors and dispatcher support player reactors`.
+- [x] **Step 1: Write failing tests:** `isReactionActor` — an `agentControlled` combatant is always true; a party combatant with a connected owner is true only with `allowPlayers` and `sourceIsAi`; an offline-owner party combatant is false; a non-party non-agent combatant is false. Collectors with a stub combat: a Shield Block-equipped player combatant is included by `collectDefensiveReactionOptions(..., { allowPlayers: true })` for an AI attacker and excluded for a player attacker and when `allowPlayers` is omitted; a player actor without the reaction item is never included. `resolveReactions` with a prompted player reactor calls the injected player-decision source, runs `execute` only on **Use**, and does not call it when there are no owners. **Ratchet test:** a list in the test file of every collector call site that passes `allowPlayers: true` (match by grep over `scripts/dungeon-combat.mjs`, `scripts/reaction-intercept*.mjs`, `scripts/spell-intercept.mjs`, `scripts/check-roll-install.mjs`); the test fails when a new `allowPlayers: true` appears elsewhere, forcing a conscious edit.
+- [x] **Step 2: Run** — expect FAIL.
+- [x] **Step 3: Implement.** Do the audit as the first sub-step: list every call of `collect*ReactionOptions` / `collectStrikeReactionOptions` / `collectOtherTriggeredOptions` and `findReactiveStrikeOpportunities`, mark each awaitable or synchronous, and record the table as a comment above the ratchet list in the test. If a call site is not clearly awaitable, leave `allowPlayers` false and note it in the table (a player simply is not prompted there; it never auto-reacts).
+- [x] **Step 4: Run** the new file, `npx vitest run tests/dungeon-combat-*reactions*.test.mjs tests/reaction-intercept*.test.mjs tests/npc-reaction*.test.mjs` and the full suite — expect PASS.
+- [x] **Step 5: Commit** `#1386: collectors and dispatcher support player reactors`.
 
 ### Task 4: Setting, card posting and the player decision request
 
@@ -102,11 +102,11 @@
   - `requestPlayerReactionDecision(combat, reactor, owners, { candidates, trigger, mover, effectLines })`: opens a registry prompt (timeout from the setting), posts ONE chat card (`ChatMessage.create`) whispered to the owners and every GM, with `flags[MODULE_ID].reactionPrompt = { combatId, promptId, reactorId, ownerIds }`, built with `reactionPromptHtml` (reaction label, triggering creature, one-line effect per option from the existing `describe` / the confirm-card effect text, timeout note), awaits the registry promise, then edits the card to its final state (`flags...reactionPrompt.resolved = true`, buttons removed, outcome line: used / declined / timed out / cancelled). Returns the `{ choiceId, source }` that `decideReaction` consumes. Never throws (a card failure resolves as a decline and logs `console.error("pf2e-dungeon-crawl | #1386: ...")`).
   - Lang keys under `PF2EDC.Dungeon.Combat.`: `ReactionPromptCard`, `ReactionPromptUse`, `ReactionPromptDecline`, `ReactionPromptTimeoutNote`, `ReactionPromptUsed`, `ReactionPromptDeclined`, `ReactionPromptTimedOut`, `ReactionPromptCancelled`.
 
-- [ ] **Step 1: Write failing tests:** `playerReactionTimeoutMs` (default, 5 s floor, bad input); `requestPlayerReactionDecision` with a stubbed `ChatMessage`/registry: posts exactly one card with the right whisper recipients (owners + GMs) and flags, resolves `{choiceId: "reaction:shield-block:<id>", source:"player"}` when the stub answers, resolves a decline on timeout and edits the card to the timed-out state, and a `ChatMessage.create` rejection resolves a decline without throwing.
-- [ ] **Step 2: Run** — expect FAIL.
-- [ ] **Step 3: Implement** and wire `requestPlayerReactionDecision` into the `resolveReactions` branch added in Task 3 (`requestPlayerDecision: ({ candidates }) => requestPlayerReactionDecision(combat, reactor, owners, { candidates, trigger: event.trigger, mover: event.mover ?? event.subject })`).
-- [ ] **Step 4: Run** the file and the full suite — expect PASS.
-- [ ] **Step 5: Commit** `#1386: reaction prompt card and timeout setting`.
+- [x] **Step 1: Write failing tests:** `playerReactionTimeoutMs` (default, 5 s floor, bad input); `requestPlayerReactionDecision` with a stubbed `ChatMessage`/registry: posts exactly one card with the right whisper recipients (owners + GMs) and flags, resolves `{choiceId: "reaction:shield-block:<id>", source:"player"}` when the stub answers, resolves a decline on timeout and edits the card to the timed-out state, and a `ChatMessage.create` rejection resolves a decline without throwing.
+- [x] **Step 2: Run** — expect FAIL.
+- [x] **Step 3: Implement** and wire `requestPlayerReactionDecision` into the `resolveReactions` branch added in Task 3 (`requestPlayerDecision: ({ candidates }) => requestPlayerReactionDecision(combat, reactor, owners, { candidates, trigger: event.trigger, mover: event.mover ?? event.subject })`).
+- [x] **Step 4: Run** the file and the full suite — expect PASS.
+- [x] **Step 5: Commit** `#1386: reaction prompt card and timeout setting`.
 
 ### Task 5: Answering, relay and cleanup
 
@@ -122,19 +122,19 @@
   - Click binding: `reactionPromptActionFor(message, { userId, isGM, ownerIds })` decides whether buttons are enabled; a click on `button[data-pf2edc-prompt-choice]` disables all buttons, then: GM client -> `answerPlayerReactionPrompt` directly; player client -> `game.socket.emit(SOCKET, { type: "reaction-prompt-answer", promptId, choiceId, userId: game.user.id })`. The GM-side socket handler ignores messages when `!game.user.isGM`, resolves the user from `msg.userId` (never trusts a client-supplied permission claim) and calls `answerPlayerReactionPrompt`. Following the existing dungeon-remote pattern: handler is registered once, guards `msg?.type`, errors are caught and logged.
   - `cancelPlayerReactionPrompts(combatId, reason)` — `registry.cancelWhere(p => p.combatId === combatId, reason)`; called from the `deleteCombat` hook and from the `updateCombatant` handler when a combatant becomes defeated (cancels prompts whose `reactorId` is that combatant).
 
-- [ ] **Step 1: Write failing tests:** `answerPlayerReactionPrompt` accepts the owner and a GM, rejects another player and an unknown prompt id, and is idempotent; a socket message with a forged `userId` that does not own the reactor is rejected; `cancelPlayerReactionPrompts("c1")` resolves only that combat's prompts as `cancelled` and closes their cards; a defeated reactor cancels only its own prompt; the click binding disables buttons after one click (stub DOM like `tests/reaction-intercept-html.test.mjs`).
-- [ ] **Step 2: Run** — expect FAIL.
-- [ ] **Step 3: Implement.** Confirm the socket channel owner by reading `player-choice.mjs`'s `registerChoiceSocket` and `dungeon-remote.mjs`'s `registerDungeonActionSocket`; extend the one that fits and register nothing twice.
-- [ ] **Step 4: Run** the file and the full suite — expect PASS.
-- [ ] **Step 5: Commit** `#1386: answer, relay and cleanup for reaction prompts`.
+- [x] **Step 1: Write failing tests:** `answerPlayerReactionPrompt` accepts the owner and a GM, rejects another player and an unknown prompt id, and is idempotent; a socket message with a forged `userId` that does not own the reactor is rejected; `cancelPlayerReactionPrompts("c1")` resolves only that combat's prompts as `cancelled` and closes their cards; a defeated reactor cancels only its own prompt; the click binding disables buttons after one click (stub DOM like `tests/reaction-intercept-html.test.mjs`).
+- [x] **Step 2: Run** — expect FAIL.
+- [x] **Step 3: Implement.** Confirm the socket channel owner by reading `player-choice.mjs`'s `registerChoiceSocket` and `dungeon-remote.mjs`'s `registerDungeonActionSocket`; extend the one that fits and register nothing twice.
+- [x] **Step 4: Run** the file and the full suite — expect PASS.
+- [x] **Step 5: Commit** `#1386: answer, relay and cleanup for reaction prompts`.
 
 ### Task 6: Architecture docs, version bump, ship and verification
 
 **Files:**
 - Modify: `docs/architecture.md` (via `update-architecture-docs`), `module.json`
 
-- [ ] **Step 1: Run** the `update-architecture-docs` skill (new module `player-reactions.mjs` and its importers) and commit the regenerated `docs/architecture.md`.
-- [ ] **Step 2: Bump** `module.json` `version` by one patch from the value on current `origin/main`.
-- [ ] **Step 3: Run** `npx vitest run` — expect PASS.
+- [x] **Step 1: Run** the `update-architecture-docs` skill (new module `player-reactions.mjs` and its importers) and commit the regenerated `docs/architecture.md`.
+- [x] **Step 2: Bump** `module.json` `version` by one patch from the value on current `origin/main`.
+- [x] **Step 3: Run** `npx vitest run` — expect PASS.
 - [ ] **Step 4: PR** with an explicit `gh pr merge --squash --subject/--body` and no closing keyword. After merge: apply `verification`, remove `in progress` and `claimed`, keep #1386 open.
 - [ ] **Step 5: Live check** (Foundry, a connected player owning a party actor): an AI actor moves out of the player's reach and the player is offered Reactive Strike; an AI actor attacks and the player is offered Shield Block before damage is applied; **Decline** and a 30 s timeout both let the AI proceed and leave the reaction unused; a second owner or the GM clicking after the answer does nothing; an offline owner's actor is not prompted and does not react; an AI-controlled party actor still reacts on its own; deleting the combat mid-prompt closes the card. Close #1386 only after this passes.

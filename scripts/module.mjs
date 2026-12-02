@@ -23,6 +23,7 @@ import {
 import { retreatCardActionFor } from "./dungeon-retreat.mjs";
 import { registerPlayerInitiativeHooks } from "./player-initiative-hooks.mjs";
 import { reactionConfirmActionFor } from "./npc-reactions.mjs";
+import { bindReactionPromptCard } from "./player-reactions.mjs"; // #1386
 import {
   abandonRun,
   getRunState,
@@ -90,6 +91,9 @@ import {
   handleAttackForRetaliation,
   handleTokenMoveForReactions,
   answerReactionConfirm,
+  answerPlayerReactionPrompt,
+  cancelPlayerReactionPrompts,
+  cancelPlayerReactionPromptsForReactor,
   offerReactiveStrikesAgainst,
   clearDetection,
   clearForceDecorations,
@@ -192,6 +196,16 @@ Hooks.once("init", () => {
     config: true,
     type: String,
     default: "",
+  });
+  // #1386: how long an AI action waits on a player's reaction prompt card.
+  game.settings.register(MODULE_ID, "playerReactionTimeoutSeconds", {
+    name: "PF2EDC.Settings.PlayerReactionTimeout.Name",
+    hint: "PF2EDC.Settings.PlayerReactionTimeout.Hint",
+    scope: "world",
+    config: true,
+    type: Number,
+    range: { min: 5, max: 300, step: 1 },
+    default: 30,
   });
   // #439: at a dead end, turn back to the last fork without a button press.
   game.settings.register(MODULE_ID, "autoRetreat", {
@@ -725,6 +739,18 @@ Hooks.on("renderChatMessageHTML", (message, html) => {
   }
 });
 
+/** #1386: Use / Decline buttons on a player reaction prompt card. A player
+ * client relays its click to the GM client holding the pending prompt. */
+Hooks.on("renderChatMessageHTML", (message, html) =>
+  bindReactionPromptCard(message, html, {
+    userId: game.user.id,
+    isGM: game.user.isGM,
+    answerLocal: (promptId, choiceId) => answerPlayerReactionPrompt(promptId, choiceId, game.user),
+    relay: ({ promptId, choiceId }) =>
+      game.socket.emit(`module.${MODULE_ID}`, { type: "reaction-prompt-answer", promptId, choiceId, userId: game.user.id }),
+  }),
+);
+
 /** #950: the "action log" link on #925's per-turn AI card opens the AI
  * Action Log pre-filtered to that card's combatant. */
 Hooks.on("renderChatMessageHTML", (message, html) => bindAiActionLogCardLink(message, html));
@@ -834,6 +860,14 @@ Hooks.on("preUpdateCombatant", (combatant, changes, options) => {
     console.error("pf2e-dungeon-crawl | #1212: flag guard failed:", err.message);
   }
 });
+
+/** #1386: a defeated or removed reactor's pending prompt resolves as a decline. */
+Hooks.on("updateCombatant", (combatant, changes) => {
+  if (changes?.defeated === true) cancelPlayerReactionPromptsForReactor(combatant.parent?.id ?? combatant.combat?.id, combatant.id);
+});
+Hooks.on("deleteCombatant", (combatant) =>
+  cancelPlayerReactionPromptsForReactor(combatant.parent?.id ?? combatant.combat?.id, combatant.id, "reactor-removed"),
+);
 
 /** #946: an agent-created mark ends when its creature is defeated or
  * leaves the combat (fled, removed). */
@@ -979,6 +1013,9 @@ registerViciousSwingHooks();
 /** #616: remove the Stealth display conditions this module applied and the
  * detection flags when a combat ends (active GM only, so it runs once). */
 Hooks.on("deleteCombat", async (combat) => {
+  // #1386: close any pending player reaction prompt of this combat first
+  // (whichever client holds it; a no-op elsewhere).
+  cancelPlayerReactionPrompts(combat.id, "combat-ended");
   if (!(game.users?.activeGM?.isSelf ?? game.user?.isGM)) return;
   await clearDetection(combat);
   // #1083: restore names/rings of force-spawned tokens.

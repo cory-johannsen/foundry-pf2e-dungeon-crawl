@@ -641,10 +641,40 @@ function withTimeout(promise, ms) {
  */
 export async function decideReaction(
   options,
-  { reactorId, requestDecision = null, timeoutMs = REACTION_DECISION_TIMEOUT_MS, describe = null } = {},
+  {
+    reactorId,
+    requestDecision = null,
+    timeoutMs = REACTION_DECISION_TIMEOUT_MS,
+    describe = null,
+    requestPlayerDecision = null,
+  } = {},
 ) {
   const list = Array.isArray(options) ? options : [];
   if (!list.length) return { choice: null, source: "policy", rationale: null };
+  if (typeof requestPlayerDecision === "function") {
+    // #1386: a player-controlled reactor. The player's answer (Use/Decline/
+    // timeout) is the only source: never the policy or the agent service, so
+    // a reaction is never used without an explicit Use. The prompt registry
+    // owns the timeout, so no withTimeout here.
+    const byIdP = new Map(list.map((o) => [reactionCandidateId(o.def.id, reactorId), o]));
+    const candidatesP = [
+      ...list.map((o) => ({
+        id: reactionCandidateId(o.def.id, reactorId),
+        summary: describe ? describe(o) : `Use ${o.def.label}`,
+      })),
+      { id: "decline", summary: "Decline to react (keep the reaction for later this round)" },
+    ];
+    let answer;
+    try {
+      answer = await requestPlayerDecision({ candidates: candidatesP });
+    } catch {
+      return { choice: null, source: "declined", rationale: null };
+    }
+    if (answer?.source === "timeout") return { choice: null, source: "timeout", rationale: null };
+    const pickedP = answer?.choiceId ? byIdP.get(answer.choiceId) : null;
+    if (!pickedP) return { choice: null, source: "declined", rationale: null };
+    return { choice: pickedP, source: "player", rationale: null };
+  }
   if (list.length === 1) {
     const only = list[0];
     return { choice: safePolicy(only) ? only : null, source: "policy", rationale: null };

@@ -196,6 +196,7 @@ import {
   reactionGmNoteHtml,
   escapeReactionHtml,
   reactionDefById,
+  reactionCandidateId,
   degreeOfSuccess,
 } from "./npc-reactions.mjs";
 import {
@@ -225,6 +226,13 @@ import {
 import { saveReactionApplies, runSaveReaction, saveTraits, isHarmfulCondition } from "./npc-reactions-saves.mjs";
 import { interceptAiCastSpell, NO_INTERCEPTION } from "./spell-intercept.mjs"; // #1021
 import { castRank } from "./npc-reactions-spells.mjs"; // #1021
+import {
+  playerReactionOwners,
+  createPromptRegistry,
+  canAnswerReactionPrompt,
+  reactionPromptHtml,
+  playerReactionTimeoutMs,
+} from "./player-reactions.mjs"; // #1386
 import {
   executeSoulFeast,
   executeResponsiveRecovery,
@@ -282,6 +290,42 @@ export function partyActorIds() {
  * at start (#20 — its owning player isn't logged in). */
 export function isAgentEligible(actorId, partyIds, aiControlledIds) {
   return !partyIds.has(actorId) || aiControlledIds.has(actorId);
+}
+
+/** #1386: the connected, non-GM owners of a (non-AI) party reactor -- the
+ * players prompted for its reaction. Live-world defaults for
+ * `playerReactionOwners`; `[]` when the combatant is not promptable. */
+export function livePlayerReactionOwners(reactor, { sourceIsAi = true } = {}) {
+  const actor = reactor?.actor;
+  if (!actor) return [];
+  const sceneId = reactor.parent?.scene?.id ?? reactor.combat?.scene?.id;
+  const run = sceneId ? getRunState(sceneId) : null;
+  return playerReactionOwners(actor, {
+    users: Array.from(game.users ?? []),
+    aiControlledIds: new Set(run?.aiControlledActorIds ?? []),
+    isGmLess: isGmLessRunState(run),
+    partyIds: partyActorIds(),
+    sourceIsAi,
+  });
+}
+
+/**
+ * #1386: whether `reactor` (a combatant) may be offered a reaction by a
+ * collector. An AI-controlled combatant always may (today's behavior). A
+ * player-controlled party combatant only when the collector is on an
+ * awaitable AI-origin path (`allowPlayers`), the trigger's source is an AI
+ * action (`sourceIsAi`) and a connected non-GM owner can be prompted.
+ * `allowPlayers` defaults to false: every synchronous hook path keeps it so.
+ */
+export function isReactionActor(reactor, { allowPlayers = false, sourceIsAi = true, ownersOf = livePlayerReactionOwners } = {}) {
+  if (reactor?.getFlag?.(MODULE_ID, "agentControlled")) return true;
+  if (!allowPlayers || !sourceIsAi) return false;
+  return ownersOf(reactor, { sourceIsAi }).length > 0;
+}
+
+/** #1386: whether `source` (a combatant) is AI-controlled. */
+function isAiSource(source) {
+  return !!source?.getFlag?.(MODULE_ID, "agentControlled");
 }
 
 /** Whether autoPlayCombatantTurnIfDue's turn-due combatant is excluded from
@@ -2703,7 +2747,7 @@ function collectStrikeReactionOptions(combat, mover, event, gridSize, gridDistan
   const options = [];
   for (const reactor of reactors) {
     if (skip?.has(reactor.id)) continue;
-    if (!reactor.getFlag?.(MODULE_ID, "agentControlled")) continue;
+    if (!isReactionActor(reactor, { allowPlayers: !!event.allowPlayers, sourceIsAi: isAiSource(mover) })) continue;
     if (getReactionUsed(combat, reactor.id, combat.round)) continue;
     for (const { def, item } of reactionItemsFor(reactor.actor)) {
       if (def.kind !== "strike" || !def.triggers.includes(event.trigger)) continue;
@@ -2798,7 +2842,12 @@ function reactionDecisionRequester(combat, reactor, mover, trigger) {
  * decision or executor is logged and the remaining reactors still resolve.
  * Returns `[{ reactor, def, ctx, decision, result }]` for what ran.
  */
-export async function resolveReactions(combat, event, execute, { requestDecisionFor = null } = {}) {
+export async function resolveReactions(
+  combat,
+  event,
+  execute,
+  { requestDecisionFor = null, requestPlayerDecisionFor = null, ownersFor = null } = {},
+) {
   const groups = new Map();
   for (const option of event.options ?? []) {
     const list = groups.get(option.reactor.id) ?? [];
@@ -2822,8 +2871,27 @@ export async function resolveReactions(combat, event, execute, { requestDecision
       if (getReactionUsed(combat, reactor.id, combat.round)) continue;
       if (reactor.isDefeated || !reactor.token) continue;
       if (event.mover && (event.mover.isDefeated || !event.mover.token)) break;
+      // #1386: a reactor that is not AI-controlled is a player's party actor
+      // (the collectors only admit one for an AI-origin awaitable trigger).
+      // It is routed through the player prompt, never the policy/agent
+      // service; no connected owner means no prompt and no reaction.
+      const isPlayerReactor =
+        typeof reactor.getFlag === "function" && !reactor.getFlag(MODULE_ID, "agentControlled");
+      let requestPlayerDecision = null;
+      if (isPlayerReactor) {
+        const source = event.mover ?? event.subject;
+        const owners = (ownersFor ?? livePlayerReactionOwners)(reactor, { sourceIsAi: isAiSource(source) });
+        if (!owners.length) continue;
+        requestPlayerDecision = ({ candidates }) =>
+          (requestPlayerDecisionFor ?? requestPlayerReactionDecision)(combat, reactor, owners, {
+            candidates,
+            trigger: event.trigger,
+            mover: source,
+            options: group,
+          });
+      }
       const requestDecision =
-        group.length > 1
+        !isPlayerReactor && group.length > 1
           ? (requestDecisionFor ?? reactionDecisionRequester)(combat, reactor, event.mover, event.trigger)
           : null;
       const decision = await decideReaction(
@@ -2831,10 +2899,18 @@ export async function resolveReactions(combat, event, execute, { requestDecision
         {
           reactorId: reactor.id,
           requestDecision,
+          requestPlayerDecision,
           describe: (o) => `${reactor.name}: ${o.def.label} against ${event.mover?.name ?? event.subject?.name ?? "the attacker"}`,
         },
       );
       if (!decision.choice) continue;
+      // #1386: the player may have taken a while; re-check the economy and
+      // that the reactor and mover are still standing before executing.
+      if (isPlayerReactor) {
+        if (getReactionUsed(combat, reactor.id, combat.round)) continue;
+        if (reactor.isDefeated || !reactor.token) continue;
+        if (event.mover && (event.mover.isDefeated || !event.mover.token)) break;
+      }
       const chosen = decision.choice.option;
       const result = await execute(chosen, decision);
       ran.push({ ...chosen, decision, result });
@@ -2844,6 +2920,130 @@ export async function resolveReactions(combat, event, execute, { requestDecision
     }
   }
   return ran;
+}
+
+/** #1386: the module's pending player reaction prompts (GM client). Timers
+ * go through `globalThis` at call time so tests can fake them. */
+export const playerReactionRegistry = createPromptRegistry({
+  setTimeout: (...a) => globalThis.setTimeout(...a),
+  clearTimeout: (...a) => globalThis.clearTimeout(...a),
+  randomId: () => foundry.utils.randomID(),
+});
+
+/** One-line effect text for a reaction option on a prompt card. */
+function promptEffectText(option) {
+  const { def, ctx } = option;
+  if (def.kind === "acBonus") return `+${def.acBonus} circumstance bonus to AC against this attack.`;
+  if (def.kind === "damageReduction") {
+    return `Block ${ctx?.incomingDamage ?? "the"} damage with ${ctx?.shieldName ?? "your shield"} (Hardness ${ctx?.shieldHardness ?? "?"}).`;
+  }
+  return "";
+}
+
+/**
+ * #1386: asks a player to Use or Decline a reaction an AI action triggered.
+ * Opens a registry prompt (timeout from the world setting), posts ONE card
+ * whispered to the owners and every GM, awaits the answer, then edits the
+ * card to its final state. Resolves the `{ choiceId, source }` that
+ * `decideReaction` consumes. Never throws: a card failure is a decline.
+ */
+export async function requestPlayerReactionDecision(combat, reactor, owners, { candidates = [], trigger = null, mover = null, options = [] } = {}) {
+  let prompt = null;
+  let card = null;
+  const esc = (s) => foundry.utils.escapeHTML?.(String(s)) ?? String(s);
+  const t = (key, data) => game.i18n.format(`PF2EDC.Dungeon.Combat.${key}`, data);
+  try {
+    let raw;
+    try {
+      raw = game.settings.get(MODULE_ID, "playerReactionTimeoutSeconds");
+    } catch {
+      raw = null;
+    }
+    const timeoutMs = playerReactionTimeoutMs(raw);
+    const byId = new Map(options.map((o) => [reactionCandidateId(o.def.id, reactor.id), o]));
+    const optionIds = candidates.map((c) => c.id).filter((id) => id !== "decline");
+    const ownerIds = owners.map((u) => u.id);
+    prompt = playerReactionRegistry.open({ combatId: combat.id, reactorId: reactor.id, ownerIds, optionIds, timeoutMs });
+    const html = reactionPromptHtml({
+      reactorName: reactor.name,
+      triggerText: trigger,
+      options: optionIds.map((id) => {
+        const o = byId.get(id);
+        return { id, label: o?.def.label ?? id, effect: o ? promptEffectText(o) : "" };
+      }),
+      timeoutSeconds: Math.round(timeoutMs / 1000),
+      esc,
+      format: () => t("ReactionPromptCard", { name: reactor.name, mover: mover?.name ?? "the attacker", trigger }),
+      labels: {
+        use: game.i18n.localize("PF2EDC.Dungeon.Combat.ReactionPromptUse"),
+        decline: game.i18n.localize("PF2EDC.Dungeon.Combat.ReactionPromptDecline"),
+        timeoutNote: game.i18n.localize("PF2EDC.Dungeon.Combat.ReactionPromptTimeoutNote"),
+      },
+    });
+    const whisper = [
+      ...new Set([...ownerIds, ...ChatMessage.getWhisperRecipients("GM").map((u) => u.id)]),
+    ];
+    card = await ChatMessage.create({
+      content: html,
+      whisper,
+      flags: {
+        [MODULE_ID]: {
+          reactionPrompt: { combatId: combat.id, promptId: prompt.promptId, reactorId: reactor.id, ownerIds },
+        },
+      },
+    });
+    const result = await prompt.promise;
+    await closePromptCard(card, combat, prompt.promptId, reactor, ownerIds, result, byId, t);
+    return { choiceId: result.choiceId, source: result.source };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1386: player reaction prompt failed:`, err?.message ?? err);
+    if (prompt) playerReactionRegistry.cancel(prompt.promptId, "error");
+    return { choiceId: null, source: "declined" };
+  }
+}
+
+/**
+ * #1386: answers a pending prompt (GM client, where the registry lives).
+ * The registry enforces owner-or-GM, the option list and first-answer-wins;
+ * returns true only for the answer that settled it.
+ */
+export function answerPlayerReactionPrompt(promptId, choiceId, user) {
+  try {
+    return playerReactionRegistry.answer(promptId, choiceId ?? null, user);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1386: answering a reaction prompt failed:`, err?.message ?? err);
+    return false;
+  }
+}
+
+/** #1386: resolves a combat's pending prompts as a cancel (combat deleted). */
+export function cancelPlayerReactionPrompts(combatId, reason = "combat-ended") {
+  return playerReactionRegistry.cancelWhere((p) => p.combatId === combatId, reason);
+}
+
+/** #1386: resolves the pending prompts of one reactor (defeated/removed). */
+export function cancelPlayerReactionPromptsForReactor(combatId, reactorId, reason = "reactor-defeated") {
+  return playerReactionRegistry.cancelWhere((p) => p.combatId === combatId && p.reactorId === reactorId, reason);
+}
+
+/** Edits a prompt card to its final, button-less state. Never throws. */
+async function closePromptCard(card, combat, promptId, reactor, ownerIds, result, byId, t) {
+  try {
+    if (typeof card?.update !== "function") return;
+    const esc = (s) => foundry.utils.escapeHTML?.(String(s)) ?? String(s);
+    let line;
+    if (result.source === "timeout") line = t("ReactionPromptTimedOut", { name: reactor.name });
+    else if (result.source === "cancelled") line = t("ReactionPromptCancelled", { name: reactor.name });
+    else if (result.choiceId) {
+      line = t("ReactionPromptUsed", { name: reactor.name, reaction: byId.get(result.choiceId)?.def.label ?? "a reaction" });
+    } else line = t("ReactionPromptDeclined", { name: reactor.name });
+    await card.update({
+      content: `<p><em>${esc(line)}</em></p>`,
+      flags: { [MODULE_ID]: { reactionPrompt: { combatId: combat.id, promptId, reactorId: reactor.id, ownerIds, resolved: true } } },
+    });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1386: closing the reaction prompt card failed:`, err?.message ?? err);
+  }
 }
 
 /** #931: the GM-only "why" of a reaction -- the model's rationale or the
@@ -2943,8 +3143,10 @@ async function resolveStrikeReactions(combat, mover, event) {
  * undestroyed shield (PF2e's own requirement -- `applyDamage` refuses a
  * shield block otherwise). `ctxBase` carries the trigger's numbers.
  */
-export function collectDefensiveReactionOptions(combat, reactor, attacker, trigger, ctxBase) {
-  if (!reactor?.getFlag?.(MODULE_ID, "agentControlled")) return [];
+export function collectDefensiveReactionOptions(combat, reactor, attacker, trigger, ctxBaseIn) {
+  // #1386: `allowPlayers` is a collector flag, not trigger data.
+  const { allowPlayers = false, ...ctxBase } = ctxBaseIn ?? {};
+  if (!isReactionActor(reactor, { allowPlayers, sourceIsAi: isAiSource(attacker) })) return [];
   if (reactor.isDefeated || !reactor.actor) return [];
   if (getReactionUsed(combat, reactor.id, combat.round)) return [];
   const matrix = combat.getFlag?.(MODULE_ID, "detection");
@@ -3062,7 +3264,7 @@ async function applyTargetedByAttackReactions(combat, attacker, target, attackMe
  * attacker. `ctx` carries `{ item, actionSlug, attackTotal, dcValue,
  * natural, outcome }`.
  */
-function collectOtherTriggeredOptions(combat, attacker, target, attackMessage, outcome) {
+function collectOtherTriggeredOptions(combat, attacker, target, attackMessage, outcome, { allowPlayers = false } = {}) {
   const context = attackMessage?.flags?.pf2e?.context ?? {};
   const isRanged = (context.options ?? []).includes("ranged");
   const gridSize = combat.scene?.grid?.size ?? 100;
@@ -3073,7 +3275,7 @@ function collectOtherTriggeredOptions(combat, attacker, target, attackMessage, o
   for (const reactor of combatantOpponents(combat, attacker)) {
     if (reactor.id === attacker.id || reactor.isDefeated || !reactor.actor || !reactor.token) continue;
     if (isDownedCharacter(reactor)) continue;
-    if (!reactor.getFlag?.(MODULE_ID, "agentControlled")) continue;
+    if (!isReactionActor(reactor, { allowPlayers, sourceIsAi: isAiSource(attacker) })) continue;
     if (getReactionUsed(combat, reactor.id, combat.round)) continue;
     if (!canTargetState(stateFor(matrix, attacker.id, reactor.id))) continue;
     if (!hasLineOfSight(combat, reactor.token, attacker.token)) continue;
@@ -3170,7 +3372,7 @@ async function executeCounterStrikeReaction(combat, chosen, attacker, decision) 
 async function applyOtherTriggeredReactions(combat, attacker, target, attackMessage, outcome) {
   try {
     if (!attackMessage || attackMessage.flags?.pf2e?.context?.action !== "strike") return outcome;
-    const options = collectOtherTriggeredOptions(combat, attacker, target, attackMessage, outcome);
+    const options = collectOtherTriggeredOptions(combat, attacker, target, attackMessage, outcome, { allowPlayers: true });
     if (!options.length) return outcome;
     const ran = await resolveReactions(
       combat,
@@ -3265,7 +3467,7 @@ export async function executeShieldBlock(combat, chosen, attacker, decision) {
  * `ctx.actionSlug` (absent when the enemy is out of reach -- the resistance
  * still applies).
  */
-export function collectAllyProtectionOptions(combat, attacker, target) {
+export function collectAllyProtectionOptions(combat, attacker, target, { allowPlayers = false } = {}) {
   if (!attacker?.token || !target?.token || attacker.id === target.id) return [];
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
@@ -3277,7 +3479,7 @@ export function collectAllyProtectionOptions(combat, attacker, target) {
     // ally protection is not wired).
     if (reactor.actor.type !== "character") continue;
     if (isDownedCharacter(reactor)) continue;
-    if (!reactor.getFlag?.(MODULE_ID, "agentControlled")) continue;
+    if (!isReactionActor(reactor, { allowPlayers, sourceIsAi: isAiSource(attacker) })) continue;
     if (getReactionUsed(combat, reactor.id, combat.round)) continue;
     if (!canTargetState(stateFor(matrix, attacker.id, reactor.id))) continue;
     const rows = reactionItemsFor(reactor.actor).filter(({ def }) => def.triggers.includes("enemyDamagesAlly"));
@@ -3383,10 +3585,10 @@ export async function executeAllyProtection(combat, chosen, attacker, target, de
  * a second protector is never consulted once one has run). Returns
  * `{ resistance }` (0 when nothing reacted). Never throws.
  */
-export async function resolveAllyProtection(combat, attacker, target) {
+export async function resolveAllyProtection(combat, attacker, target, { allowPlayers = false } = {}) {
   try {
     if (!isModuleCombat(combat)) return { resistance: 0 };
-    const options = collectAllyProtectionOptions(combat, attacker, target);
+    const options = collectAllyProtectionOptions(combat, attacker, target, { allowPlayers });
     if (!options.length) return { resistance: 0 };
     let resistance = 0;
     const ran = [];
@@ -3490,9 +3692,12 @@ async function executeElectricReflexesReaction(combat, chosen, attacker, decisio
 /** #931: whether `target` Shield Blocks this hit from an AI attacker
  * (automatic in every mode). Never throws. */
 async function resolveShieldBlockForHit(combat, attacker, target, damageRoll) {
-  if (!target?.getFlag?.(MODULE_ID, "agentControlled")) return false;
+  // #1386: a player-controlled target is gated by the collector's own
+  // isReactionActor (AI attacker + a connected owner).
+  if (!target) return false;
   try {
     const options = collectDefensiveReactionOptions(combat, target, attacker, "damageIncoming", {
+      allowPlayers: true,
       incomingDamage: Number(damageRoll?.total ?? 0),
       damageTypes: damageRollTypes(damageRoll),
     });
@@ -3519,13 +3724,13 @@ async function resolveShieldBlockForHit(combat, attacker, target, damageRoll) {
  * economy, weapon restrictions, and the chat announcement stay identical
  * regardless of what provoked the reaction.
  */
-export async function offerReactiveStrikesAgainst(combat, mover, { trigger = "manual", path = null } = {}) {
+export async function offerReactiveStrikesAgainst(combat, mover, { trigger = "manual", path = null, allowPlayers = false } = {}) {
   // #931: now a pass over the reaction registry for `trigger` -- the
   // GM's manual check (default: Reactive Strike/AoO and Twisting Tail), a
   // ranged Strike (`rangedAttack`: Reactive Strike only), an AI Stride's end
   // (`strideEnd`: Reactive Strike only, #202's own end-of-move check), or a
   // player's move (`move`, with its path).
-  await resolveStrikeReactions(combat, mover, { trigger, path });
+  await resolveStrikeReactions(combat, mover, { trigger, path, allowPlayers });
 }
 
 /**
@@ -6218,6 +6423,7 @@ async function walkWithMoveReactions(combat, mover, startCell, steps, gridSize, 
           path: [startCell, ...steps].map(toPosition),
           onlyDisrupting,
           skipReactorIds,
+          allowPlayers: true, // #1386: the module owns AI movement and awaits this
         },
         gridSize,
         combat.scene?.grid?.distance ?? 5,
@@ -6337,7 +6543,7 @@ export async function stepToward(combat, combatant, target, distanceSquares) {
     stopWithin: MELEE_REACH_SQUARES,
     gridSize,
   });
-  await offerReactiveStrikesAgainst(combat, combatant, { trigger: "strideEnd" });
+  await offerReactiveStrikesAgainst(combat, combatant, { trigger: "strideEnd", allowPlayers: true });
   return walk.disrupted ? "disrupted" : "moved";
 }
 
@@ -8039,7 +8245,7 @@ export async function rollAndApplyStrike(combat, combatant, target) {
           const finalRoll = damageMultiplier === 3 ? await damageRoll.alter(1.5, 0) : damageRoll;
           // #931: Shield Block -- the system applies Hardness itself.
           const shieldBlock = await resolveShieldBlockForHit(combat, combatant, target, finalRoll);
-          const protection = await resolveAllyProtection(combat, combatant, target); // #962
+          const protection = await resolveAllyProtection(combat, combatant, target, { allowPlayers: true }); // #962/#1386 (AI attacker, awaitable)
           await applyDamageWithAllyResistance(target.actor, {
             damage: finalRoll,
             token: target.token,
@@ -9194,7 +9400,7 @@ export async function strideByPosture(combat, combatant, posture, target) {
     stopWithin: plan.stopWithin,
     gridSize,
   });
-  await offerReactiveStrikesAgainst(combat, combatant, { trigger: "strideEnd" });
+  await offerReactiveStrikesAgainst(combat, combatant, { trigger: "strideEnd", allowPlayers: true });
   return walk.disrupted ? "disrupted" : "moved";
 }
 
@@ -11691,7 +11897,7 @@ async function rollAndApplyStrikeAtVariant(
           if (!redirected) {
             // #931: Shield Block -- the system applies Hardness itself.
             const shieldBlock = await resolveShieldBlockForHit(combat, combatant, target, finalRoll);
-            const protection = await resolveAllyProtection(combat, combatant, target); // #962
+            const protection = await resolveAllyProtection(combat, combatant, target, { allowPlayers: true }); // #962/#1386 (AI attacker, awaitable)
             await applyDamageWithAllyResistance(target.actor, {
               damage: finalRoll,
               token: target.token,
