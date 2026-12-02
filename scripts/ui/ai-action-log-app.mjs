@@ -1,5 +1,13 @@
 import { AiActionLogViewMixin, MODULE_ID } from "./ai-action-log-core.mjs";
 import { AI_LOG_TAB_ID } from "./ai-action-log-tab.mjs";
+import { advanceRoundState, buildAiLogView, parseRoundKey, roundCounts } from "./ai-action-log-view.mjs";
+import {
+  archiveEntryLabel,
+  historyIdForScene,
+  listArchivedEncounters,
+  loadArchivedEncounter,
+} from "../ai-history-store.mjs";
+import { getRunState } from "../dungeon-runner.mjs";
 
 export { isScrolledToBottom, aiLogCombat, panToLogToken } from "./ai-action-log-core.mjs";
 
@@ -12,9 +20,30 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
  * throws into the combat pipeline. */
 export function refreshAiActionLogWindow(instances) {
   try {
-    instances?.get?.(APP_ID)?.render();
+    const app = instances?.get?.(APP_ID);
+    // #1013: History is a snapshot -- only Current follows live changes.
+    if (typeof app?.onLiveChange === "function") app.onLiveChange();
+    else app?.render();
   } catch (err) {
     console.error(`${MODULE_ID} | #950: refreshing the AI action log failed:`, err?.message);
+  }
+}
+
+/** #1013: a new archive page (#953) for the window's run adds an entry to
+ * History's select. `instances` is `foundry.applications.instances`. Never
+ * throws. */
+export function refreshAiActionLogHistory(page, instances) {
+  try {
+    const flag = page?.flags?.[MODULE_ID]?.aiHistory;
+    if (!flag?.combatId) return false;
+    const historyId =
+      page.parent?.getFlag?.(MODULE_ID, "aiHistory")?.historyId ?? page.parent?.flags?.[MODULE_ID]?.aiHistory?.historyId;
+    const app = instances?.get?.(APP_ID);
+    app?.onArchiveChange?.(historyId);
+    return true;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1013: refreshing the AI action log History failed:`, err?.message);
+    return false;
   }
 }
 
@@ -55,15 +84,135 @@ export class AiActionLogApp extends AiActionLogViewMixin(HandlebarsApplicationMi
     window: { title: "PF2EDC.AiActionLog.Title", icon: "fa-solid fa-scroll", resizable: true },
     position: { width: 480, height: 460 },
     // Foundry merges parent options; spelled out so the options object is complete standalone.
-    actions: super.DEFAULT_OPTIONS.actions,
+    actions: { ...super.DEFAULT_OPTIONS.actions, setMode: onSetMode },
   };
+
+  // #1013: History mode -- the current run's archived encounters (#953's
+  // pages carry the structured records). Window-only; the sidebar tab stays Current.
+  #mode = "current";
+  #historyId = null;
+  #encounterId = null;
+  #historyRoundState = null;
+
+  get mode() {
+    return this.#mode;
+  }
+
+  /** Switches Current/History. Filters belong to the mode, so they clear.
+   * Doesn't render; callers render once. */
+  setMode(mode) {
+    const next = mode === "history" ? "history" : "current";
+    this.#mode = next;
+    this.#historyId =
+      next === "history" ? historyIdForScene(globalThis.canvas?.scene?.id, { getRunState }) ?? null : null;
+    this.#encounterId = null;
+    this.#historyRoundState = null;
+    this.setFilters({ combatantId: null, round: null });
+  }
+
+  /** Picks the archived encounter (a combatId) shown in History; clears filters. */
+  setEncounter(combatId) {
+    this.#encounterId = combatId || null;
+    this.#historyRoundState = null;
+    this.setFilters({ combatantId: null, round: null });
+  }
+
+  /** Live combat changes only touch Current. */
+  onLiveChange() {
+    if (this.#mode === "current") this.render();
+  }
+
+  /** A new archive page appeared: refresh History (same run only) without
+   * moving the selected encounter. */
+  onArchiveChange(historyId) {
+    if (this.#mode !== "history") return;
+    if (historyId && historyId !== this.#historyId) return;
+    this.render();
+  }
+
+  toggleRound(key) {
+    if (this.#mode !== "history") return super.toggleRound(key);
+    const round = parseRoundKey(key);
+    const rs = this.#historyRoundState;
+    if (round === undefined || !rs?.seen.has(round)) return false;
+    const expanded = new Set(rs.expanded);
+    if (expanded.has(round)) expanded.delete(round);
+    else expanded.add(round);
+    this.#historyRoundState = { ...rs, expanded };
+    return true;
+  }
+
+  _shouldAutoScroll() {
+    return this.#mode !== "history";
+  }
+
+  async _prepareContext() {
+    if (this.#mode === "history") {
+      const isGM = game.user?.isGM === true;
+      const historyId = historyIdForScene(globalThis.canvas?.scene?.id, { getRunState }) ?? null;
+      if (historyId === this.#historyId) return this.#historyContext(historyId, isGM);
+      // The run changed under an open History view: back to Current.
+      this.setMode("current");
+    }
+    return { ...(await super._prepareContext()), mode: "current", isHistory: false, showModes: true };
+  }
+
+  #historyContext(historyId, isGM) {
+    const entries = listArchivedEncounters({ historyId, isGM });
+    const selected = entries.find((e) => e.combatId === this.#encounterId) ?? entries[0] ?? null;
+    const loaded = selected
+      ? loadArchivedEncounter(selected.pageUuid)
+      : { records: [], names: {}, truncated: false, hasRecords: false };
+    const names = Object.fromEntries(
+      Object.entries(loaded.names ?? {}).map(([id, name]) => [id, { name: name || "Unknown", img: null }]),
+    );
+    const { combatantId, round } = this.filters;
+    this.#historyRoundState = advanceRoundState(this.#historyRoundState, roundCounts(loaded.records, isGM));
+    const view = buildAiLogView(loaded.records, names, {
+      combatantId,
+      round,
+      isGM,
+      expandedRounds: this.#historyRoundState.expanded,
+      unreadByRound: new Map(),
+    });
+    return {
+      hasCombat: true,
+      mode: "history",
+      isHistory: true,
+      showModes: true,
+      canPan: false,
+      isGM,
+      historyEmpty: entries.length === 0,
+      noStructuredData: !!selected && !selected.hasRecords,
+      truncated: !!selected && (selected.truncated || loaded.truncated),
+      encounters: entries.map((e) => ({
+        combatId: e.combatId,
+        label: archiveEntryLabel(e),
+        selected: e.combatId === selected?.combatId,
+      })),
+      ...view,
+    };
+  }
+
+  async _onRender(context, options) {
+    await super._onRender?.(context, options);
+    this.element?.querySelector?.('select[data-pf2edc-filter="encounter"]')?.addEventListener("change", (event) => {
+      this.setEncounter(event.currentTarget.value);
+      this.render();
+    });
+  }
+}
+
+function onSetMode(event, target) {
+  this.setMode(target?.dataset?.mode);
+  this.render();
 }
 
 /** #950: opens the one AiActionLogApp, or re-renders (and re-filters) the
  * already-open one -- never a second window. The module API's entry point,
  * also used by the scene tool, the chat-card link and the macro. */
 export function openAiActionLog(
-  { combatantId, round } = {},
+  { combatantId, round, mode, combatId } = {},
   {
     instances = foundry.applications.instances,
     create = () => new AiActionLogApp(),
@@ -72,6 +221,13 @@ export function openAiActionLog(
 ) {
   const existing = instances?.get?.(APP_ID);
   const app = existing ?? create();
+  if (mode === "history") {
+    app.setMode?.("history");
+    if (combatId) app.setEncounter?.(combatId);
+  } else if (app.mode === "history") {
+    // A live combatant link (chat card, scene tool) means Current.
+    app.setMode?.("current");
+  }
   app.setFilters({ combatantId, round });
   // #1004: the sidebar tab shares the filter but is neither rendered nor switched to.
   tab?.setFilters?.({ combatantId, round });

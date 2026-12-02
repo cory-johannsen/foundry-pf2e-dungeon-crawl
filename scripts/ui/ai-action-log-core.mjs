@@ -65,7 +65,7 @@ export function combatantInfo(combat, isGM) {
 export function buildAiLogContext({ combat, state, isGM, info }) {
   if (!combat) {
     return {
-      context: { hasCombat: false, rows: [], groups: [], combatants: [], rounds: [], roundOptions: [] },
+      context: { hasCombat: false, canPan: true, rows: [], groups: [], combatants: [], rounds: [], roundOptions: [] },
       state,
     };
   }
@@ -88,7 +88,7 @@ export function buildAiLogContext({ combat, state, isGM, info }) {
     unreadByRound: roundState.unread,
   });
   return {
-    context: { hasCombat: true, isGM, ...view },
+    context: { hasCombat: true, canPan: true, isGM, ...view },
     state: { combatId, combatantId, round, roundState },
   };
 }
@@ -159,6 +159,11 @@ export function AiActionLogViewMixin(Base) {
       return context;
     }
 
+    /** #1013: a subclass showing a static snapshot (History) returns false. */
+    _shouldAutoScroll() {
+      return true;
+    }
+
     async _preRender(context, options) {
       await super._preRender?.(context, options);
       const list = this.element?.querySelector?.(".pf2edc-ai-action-log-groups");
@@ -169,7 +174,7 @@ export function AiActionLogViewMixin(Base) {
       await super._onRender?.(context, options);
       const root = this.element;
       const list = root?.querySelector?.(".pf2edc-ai-action-log-groups");
-      if (list && this.#wasAtBottom) list.scrollTop = list.scrollHeight;
+      if (list && this.#wasAtBottom && this._shouldAutoScroll()) list.scrollTop = list.scrollHeight;
       root?.querySelector?.('select[data-pf2edc-filter="combatant"]')?.addEventListener("change", (event) => {
         this.setFilters({ combatantId: event.currentTarget.value });
         this.render();

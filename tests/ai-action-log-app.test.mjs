@@ -4,6 +4,14 @@
 import { describe, it, expect, vi, beforeEach, afterAll } from "vitest";
 import { readFileSync } from "node:fs";
 
+vi.mock("../scripts/ai-history-store.mjs", () => ({
+  historyIdForScene: vi.fn(() => "h1"),
+  listArchivedEncounters: vi.fn(() => []),
+  loadArchivedEncounter: vi.fn(() => ({ records: [], names: {}, truncated: false, hasRecords: false })),
+  archiveEntryLabel: (e) => (e.hasRecords ? e.label : `${e.label} (no structured data)`),
+}));
+vi.mock("../scripts/dungeon-runner.mjs", () => ({ getRunState: vi.fn(() => null) }));
+
 const priorFoundry = globalThis.foundry;
 const priorGame = globalThis.game;
 const priorCanvas = globalThis.canvas;
@@ -27,6 +35,8 @@ const {
   aiLogCombat,
   panToLogToken,
 } = await import("../scripts/ui/ai-action-log-app.mjs");
+const store = await import("../scripts/ai-history-store.mjs");
+const { refreshAiActionLogHistory, openAiActionLog } = await import("../scripts/ui/ai-action-log-app.mjs");
 const { buildAiLogView } = await import("../scripts/ui/ai-action-log-view.mjs");
 
 afterAll(() => {
@@ -426,5 +436,166 @@ describe("template round groups (#1003)", () => {
 
   it("defines the new lang keys", () => {
     for (const k of ["NoRound", "ActionCount", "NewBadge"]) expect(lang[`PF2EDC.AiActionLog.${k}`]).toBeTruthy();
+  });
+});
+
+describe("History mode (#1013)", () => {
+  const entries = [
+    { combatId: "c2", label: "Room 2", recordedAt: 200, pageUuid: "u2", hasRecords: true, truncated: false },
+    { combatId: "c1", label: "Room 1", recordedAt: 100, pageUuid: "u1", hasRecords: true, truncated: false },
+  ];
+  const pages = {
+    u2: { records: [record({ round: 1 }), record({ combatantId: "c2", round: 2 })], names: { c1: "Wolf", c2: "Valeros" } },
+    u1: { records: [record({ summary: "Old" })], names: {} },
+  };
+
+  beforeEach(() => {
+    setup();
+    globalThis.canvas = { scene: { id: "s1" } };
+    store.historyIdForScene.mockReset().mockReturnValue("h1");
+    store.listArchivedEncounters.mockReset().mockReturnValue(entries);
+    store.loadArchivedEncounter.mockReset().mockImplementation((uuid) => ({
+      records: pages[uuid].records,
+      names: pages[uuid].names,
+      truncated: false,
+      hasRecords: true,
+    }));
+  });
+
+  async function historyApp() {
+    const app = new AiActionLogApp();
+    app.setMode("history");
+    return app;
+  }
+
+  it("lists encounters newest first, selects the newest, builds rows from loaded records", async () => {
+    const ctx = await (await historyApp())._prepareContext();
+    expect(ctx).toMatchObject({ mode: "history", isHistory: true, canPan: false, hasCombat: true });
+    expect(ctx.encounters.map((e) => [e.combatId, e.selected])).toEqual([["c2", true], ["c1", false]]);
+    expect(ctx.rows).toHaveLength(2);
+    expect(ctx.groups.length).toBeGreaterThan(0);
+    expect(store.loadArchivedEncounter).toHaveBeenCalledWith("u2");
+  });
+
+  it("a player never sees GM-only rows or fields even if the page held them", async () => {
+    setup({ isGM: false });
+    pages.u2.records = [record(), record({ combatantId: "c3", visibility: "gm", summary: "Secret" })];
+    const ctx = await (await historyApp())._prepareContext();
+    expect(JSON.stringify(ctx.groups)).not.toContain("Secret");
+    expect(JSON.stringify(ctx.rows)).not.toContain("Closest foe.");
+    expect(store.listArchivedEncounters.mock.calls[0][0].isGM).toBe(false);
+  });
+
+  it("filters narrow the archived rows; setEncounter clears them", async () => {
+    pages.u2.records = [record({ round: 1 }), record({ combatantId: "c2", round: 2 })];
+    const app = await historyApp();
+    app.setFilters({ combatantId: "c2" });
+    expect((await app._prepareContext()).rows.map((r) => r.combatantId)).toEqual(["c2"]);
+    app.setFilters({ combatantId: "", round: 1 });
+    expect((await app._prepareContext()).rows.map((r) => r.round)).toEqual([1]);
+    app.setEncounter("c1");
+    expect(app.filters).toEqual({ combatantId: null, round: null });
+    const ctx = await app._prepareContext();
+    expect(ctx.encounters.find((e) => e.selected).combatId).toBe("c1");
+  });
+
+  it("History rows carry no pan flag and the template guards selectRow", () => {
+    const tpl = readFileSync(new URL("../templates/ai-action-log.hbs", import.meta.url), "utf8");
+    expect(tpl).toMatch(/\{\{#if @root\.canPan\}\}data-action="selectRow" \{\{\/if\}\}/);
+    expect(tpl).not.toMatch(/(?<!\{\{#if @root\.canPan\}\})data-action="selectRow"/);
+  });
+
+  it("uses the stored names; a missing name is Unknown", async () => {
+    pages.u2.records = [record({ combatantId: "c1" }), record({ combatantId: "zz" })];
+    const ctx = await (await historyApp())._prepareContext();
+    expect(ctx.rows.map((r) => r.combatantName)).toEqual(["Wolf", "Unknown"]);
+    expect(ctx.rows.every((r) => !r.img)).toBe(true);
+  });
+
+  it("a changed history id resets to Current", async () => {
+    const app = await historyApp();
+    await app._prepareContext();
+    store.historyIdForScene.mockReturnValue("h2");
+    const ctx = await app._prepareContext();
+    expect(app.mode).toBe("current");
+    expect(ctx.mode).toBe("current");
+  });
+
+  it("onLiveChange renders only in Current; refreshAiActionLogWindow falls back for stubs", async () => {
+    const app = new AiActionLogApp();
+    const render = vi.spyOn(app, "render").mockImplementation(() => {});
+    app.onLiveChange();
+    expect(render).toHaveBeenCalledTimes(1);
+    app.setMode("history");
+    app.onLiveChange();
+    expect(render).toHaveBeenCalledTimes(1);
+    const instances = new Map([["pf2edc-ai-action-log-app", app]]);
+    refreshAiActionLogWindow(instances);
+    expect(render).toHaveBeenCalledTimes(1);
+    const stub = { render: vi.fn() };
+    refreshAiActionLogWindow(new Map([["pf2edc-ai-action-log-app", stub]]));
+    expect(stub.render).toHaveBeenCalledTimes(1);
+  });
+
+  it("onArchiveChange renders only in History for the same run and keeps the selection", async () => {
+    const app = new AiActionLogApp();
+    const render = vi.spyOn(app, "render").mockImplementation(() => {});
+    app.onArchiveChange("h1");
+    expect(render).not.toHaveBeenCalled();
+    app.setMode("history");
+    app.setEncounter("c1");
+    app.onArchiveChange("other");
+    expect(render).not.toHaveBeenCalled();
+    app.onArchiveChange("h1");
+    expect(render).toHaveBeenCalledTimes(1);
+    const ctx = await app._prepareContext();
+    expect(ctx.encounters.find((e) => e.selected).combatId).toBe("c1");
+  });
+
+  it("refreshAiActionLogHistory ignores pages without an aiHistory combatId", () => {
+    const app = { onArchiveChange: vi.fn() };
+    const instances = new Map([["pf2edc-ai-action-log-app", app]]);
+    expect(refreshAiActionLogHistory({ flags: {} }, instances)).toBe(false);
+    expect(refreshAiActionLogHistory({ flags: { [MODULE_ID]: { aiHistory: { kind: "gm" } } } }, instances)).toBe(false);
+    expect(app.onArchiveChange).not.toHaveBeenCalled();
+    const page = {
+      flags: { [MODULE_ID]: { aiHistory: { combatId: "c9" } } },
+      parent: { getFlag: () => ({ historyId: "h1" }) },
+    };
+    expect(refreshAiActionLogHistory(page, instances)).toBe(true);
+    expect(app.onArchiveChange).toHaveBeenCalledWith("h1");
+  });
+
+  it("notice flags: empty archive, no structured data, truncated", async () => {
+    store.listArchivedEncounters.mockReturnValue([]);
+    let ctx = await (await historyApp())._prepareContext();
+    expect(ctx).toMatchObject({ historyEmpty: true, noStructuredData: false, truncated: false });
+    store.listArchivedEncounters.mockReturnValue([{ ...entries[0], hasRecords: false, truncated: true }]);
+    store.loadArchivedEncounter.mockReturnValue({ records: [], names: {}, truncated: false, hasRecords: false });
+    ctx = await (await historyApp())._prepareContext();
+    expect(ctx).toMatchObject({ historyEmpty: false, noStructuredData: true, truncated: true });
+    expect(ctx.rows).toEqual([]);
+  });
+
+  it("openAiActionLog opens History on a combat, and a plain link on a History window goes to Current", () => {
+    const app = new AiActionLogApp();
+    vi.spyOn(app, "render").mockImplementation(() => {});
+    const instances = new Map([["pf2edc-ai-action-log-app", app]]);
+    openAiActionLog({ mode: "history", combatId: "c1" }, { instances, tab: null });
+    expect(app.mode).toBe("history");
+    return app._prepareContext().then((ctx) => {
+      expect(ctx.encounters.find((e) => e.selected).combatId).toBe("c1");
+      openAiActionLog({ combatantId: "x" }, { instances, tab: null });
+      expect(app.mode).toBe("current");
+      expect(app.filters.combatantId).toBe("x");
+    });
+  });
+
+  it("lang has the six new keys and module.mjs registers the hook", () => {
+    const lang = JSON.parse(readFileSync(new URL("../lang/en.json", import.meta.url), "utf8"));
+    for (const k of ["Current", "EncounterFilter", "History", "NoArchive", "NoStructuredData", "Truncated"])
+      expect(typeof lang[`PF2EDC.AiActionLog.${k}`]).toBe("string");
+    const src = readFileSync(new URL("../scripts/module.mjs", import.meta.url), "utf8");
+    expect(src).toMatch(/Hooks\.on\("createJournalEntryPage",[^\n]*refreshAiActionLogHistory/);
   });
 });

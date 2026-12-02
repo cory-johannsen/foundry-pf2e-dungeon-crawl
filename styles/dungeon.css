@@ -108,6 +108,11 @@
 .pf2edc-ai-action-log .pf2edc-agent-result-failure { background: rgba(170, 40, 40, 0.18); }
 .pf2edc-ai-action-log .pf2edc-agent-result-neutral { background: rgba(120, 120, 120, 0.15); }
 .pf2edc-ai-action-log-gm { font-size: 0.9em; opacity: 0.85; margin-left: 2em; white-space: pre-line; }
+.pf2edc-ai-action-log-modes { display: flex; gap: 0.3rem; flex: 0 0 auto; }
+.pf2edc-ai-action-log-modes button { flex: 1; }
+.pf2edc-ai-action-log-modes button[aria-pressed="true"] { background: rgba(60, 110, 200, 0.3); }
+.pf2edc-ai-action-log-notice { margin: 0; font-size: 0.85em; opacity: 0.8; }
+.pf2edc-ai-action-log-history .pf2edc-ai-action-log-row { cursor: default; }
 .pf2edc-agent-turn .pf2edc-agent-log-link { float: right; font-size: 0.85em; cursor: pointer; }
 
 /* #1302: Generate Encounter dialog stays within the viewport and scrolls. */

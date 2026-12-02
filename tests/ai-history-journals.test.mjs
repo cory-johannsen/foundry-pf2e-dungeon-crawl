@@ -104,12 +104,12 @@ describe("archiveAiLogToJournals (#953)", () => {
     expect(pubPage.name).toBe("Room 2 — Combat");
     expect(pubPage.type).toBe("text");
     expect(pubPage.text.format).toBe(1);
-    expect(pubPage.getFlag(MODULE_ID, "aiHistory")).toEqual({ combatId: "combat1" });
+    expect(pubPage.getFlag(MODULE_ID, "aiHistory")).toMatchObject({ combatId: "combat1", kind: "public" });
     expect(pubPage.text.content).toContain("Dagger vs Fighter");
     expect(pubPage.text.content).not.toContain("Claw vs Fighter");
     expect(pubPage.text.content).not.toContain("Closest.");
     expect(pubPage.text.content).not.toContain("Lurker");
-    expect(gmPage.getFlag(MODULE_ID, "aiHistory")).toEqual({ combatId: "combat1" });
+    expect(gmPage.getFlag(MODULE_ID, "aiHistory")).toMatchObject({ combatId: "combat1", kind: "gm" });
     expect(gmPage.text.content).toContain("Claw vs Fighter");
     expect(gmPage.text.content).toContain("Closest.");
     expect(gmPage.text.content).toContain("Lurker");
