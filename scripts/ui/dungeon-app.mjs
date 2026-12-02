@@ -40,6 +40,7 @@ import { rollSkillChallengeAttempt } from "../skill-challenge.mjs";
 import { rollPuzzleStageAttempt } from "../puzzle.mjs";
 import { dcForAttempt } from "../skill-challenge-mechanics.mjs";
 import { makeLevelsBlock, clampLevelCount } from "../dungeon-levels.mjs";
+import { addLevelStairs } from "../dungeon-stairs.mjs";
 import {
   traitFieldHtml,
   wireTraitPickerButtons,
@@ -497,6 +498,7 @@ export async function startDungeonRun({
           parentSceneId: level?.parentSceneId ?? null,
           originSceneId: level?.originSceneId ?? previousSceneId ?? null,
           partyLevel: await makeFoundryApi().partyLevel(),
+          roomCount,
         })
       : null;
   const setpieces = await loadDungeonSetpieces();
@@ -687,6 +689,15 @@ export async function startDungeonRun({
       hiddenChildId: hiddenEdges['room-entry']?.[0] ?? null,
       unlock: false,
     });
+  }
+  // #95: stairs go in once every room and door of this level exists, so the
+  // tiles can keep clear of every door cell. Never aborts the run.
+  if (levelsBlock) {
+    try {
+      await addLevelStairs(scene, state);
+    } catch (err) {
+      console.error(`${MODULE_ID} | adding level stairs failed`, err);
+    }
   }
   const entryChildIds = edges['room-entry'] ?? [];
   const entryHiddenChildIds = hiddenEdges['room-entry'] ?? [];

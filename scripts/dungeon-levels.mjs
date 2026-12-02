@@ -33,6 +33,7 @@ export function makeLevelsBlock({
   parentSceneId = null,
   originSceneId = null,
   partyLevel,
+  roomCount = null,
 }) {
   return {
     levelIndex,
@@ -42,6 +43,9 @@ export function makeLevelsBlock({
     originSceneId,
     goalResolved: false,
     partyLevel,
+    // N, so a lazily built lower level has the same room count (null on a
+    // block built without one).
+    roomCount,
   };
 }
 

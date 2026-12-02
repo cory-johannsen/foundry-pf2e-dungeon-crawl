@@ -97,6 +97,9 @@ export const WIDENED_ACTIONS = new Set([
   // #852: reordering the marching order from the standalone window. The
   // handler re-validates the payload is a pure permutation (setMarchingOrder).
   "setMarchingOrder",
+  // #95: taking the stairs between levels of a multi-level dungeon. useStairs
+  // re-validates eligibility (goal resolved / level links) GM-side.
+  "useStairs",
 ]);
 
 /**

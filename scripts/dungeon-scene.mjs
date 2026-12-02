@@ -55,7 +55,7 @@ import {
   routingForLayout,
 } from "./dungeon-layout.mjs";
 import { runPartyLevel } from "./dungeon-levels.mjs";
-import { freeSpotInRect, footprint } from "./placement.mjs";
+import { freeSpotInRect, freeSpot, footprint } from "./placement.mjs";
 import {
   buildRoomFeatureTokenActorData,
   hasRoomFeatureToken,
@@ -1589,6 +1589,33 @@ export async function placePartyInRoom(scene, roomId, rank, col, partyMembers, s
     const [created] = await scene.createEmbeddedDocuments("Token", [
       td.toObject(),
     ]);
+    createdIds.push(created.id);
+  }
+  return createdIds;
+}
+
+/**
+ * #95: place the party in `rect` as close as possible to grid cell `cell`
+ * (the matching stairs), never on the stairs cell itself. Removes each
+ * member's token from every scene first, like placePartyInRoom.
+ */
+export async function placePartyNearCell(scene, rect, cell, partyMembers) {
+  const occupied = [{ gx: cell.gx, gy: cell.gy, gw: 1, gh: 1 }];
+  const inRect = (spot) =>
+    spot.gx >= rect.gx && spot.gy >= rect.gy &&
+    spot.gx < rect.gx + rect.gw && spot.gy < rect.gy + rect.gh;
+  const createdIds = [];
+  for (const actor of partyMembers) {
+    await removeActorTokensFromAllScenes(actor.id);
+    const spot = freeSpot({ occupied, gx: cell.gx, gy: cell.gy, accept: inRect }) ?? {
+      gx: rect.gx,
+      gy: rect.gy,
+      gw: 1,
+      gh: 1,
+    };
+    occupied.push(spot);
+    const td = await actor.getTokenDocument({ x: toPixels(spot.gx), y: toPixels(spot.gy) });
+    const [created] = await scene.createEmbeddedDocuments("Token", [td.toObject()]);
     createdIds.push(created.id);
   }
   return createdIds;

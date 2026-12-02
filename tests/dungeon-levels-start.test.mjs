@@ -5,7 +5,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const createRun = vi.fn(async (args) => ({ ...args, seed: "s", rooms: [] }));
 const placePartyInRoom = vi.fn(async () => {});
-const scene = { id: "new-scene", activate: vi.fn(async () => {}) };
+const scene = { id: "new-scene", activate: vi.fn(async () => {}), walls: [], createEmbeddedDocuments: vi.fn(async () => {}) };
 
 vi.mock("../scripts/dungeon-runner.mjs", async (orig) => ({
   ...(await orig()),
@@ -28,10 +28,10 @@ vi.mock("../scripts/dungeon-reseed.mjs", async (orig) => ({
   chooseRunLayout: vi.fn(async () => ({
     seed: "final", seedOrigin: "x", reseedTries: 0, ms: 0,
     layout: {
-      rooms: { "room-entry": { id: "room-entry" } },
+      rooms: { "room-entry": { id: "room-entry" }, g: { id: "g", isGoal: true } },
       edges: { "room-entry": [] }, stubEdges: null, walledEdges: [], layoutEdges: {},
       hiddenRooms: [], hiddenEdges: {}, hiddenIncomingByRoomId: {},
-      layoutPositionByRoomId: { "room-entry": { rank: 0, col: 0 } },
+      layoutPositionByRoomId: { "room-entry": { rank: 0, col: 0 }, g: { rank: 2, col: 0 } },
       incomingFaceByRoomId: {}, maxRank: 0, maxCol: 0,
     },
   })),
@@ -72,19 +72,25 @@ beforeEach(async () => {
   createRun.mockClear();
   placePartyInRoom.mockClear();
   scene.activate.mockClear();
+  scene.createEmbeddedDocuments.mockClear();
   ({ startDungeonRun } = await import("../scripts/ui/dungeon-app.mjs"));
 });
 
 const base = { roomCount: 4, traits: [], excludeTraits: [], previousSceneId: "origin", hostUserId: null, difficulty: "moderate", environment: null };
+
+const MODULE_ID = "pf2e-dungeon-crawl";
 
 describe("startDungeonRun levels (#95)", () => {
   it("levelCount 3 stores a level-1 levels block with the captured party level", async () => {
     const out = await startDungeonRun({ ...base, levelCount: 3 });
     expect(createRun.mock.calls[0][0].levels).toEqual({
       levelIndex: 0, levelCount: 3, parentSceneId: null, childSceneId: null,
-      originSceneId: "origin", goalResolved: false, partyLevel: 6,
+      originSceneId: "origin", goalResolved: false, partyLevel: 6, roomCount: 4,
     });
     expect(out).toBe(scene);
+    // level 1 of 3 gets down-stairs only
+    const stairs = scene.createEmbeddedDocuments.mock.calls.at(-1)[1];
+    expect(stairs.map((t) => t.flags[MODULE_ID].dungeonStairs.direction)).toEqual(["down"]);
     expect(placePartyInRoom).toHaveBeenCalledTimes(1);
     expect(scene.activate).toHaveBeenCalledTimes(1);
   });
@@ -94,6 +100,7 @@ describe("startDungeonRun levels (#95)", () => {
     await startDungeonRun({ ...base });
     expect(createRun.mock.calls[0][0].levels).toBeNull();
     expect(createRun.mock.calls[1][0].levels).toBeNull();
+    expect(scene.createEmbeddedDocuments).not.toHaveBeenCalled();
   });
 
   it("a lower level carries its index and links, and does not place or activate", async () => {

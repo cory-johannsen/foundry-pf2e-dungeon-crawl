@@ -40,7 +40,7 @@ describe("makeLevelsBlock", () => {
     const b = makeLevelsBlock({ levelIndex: 0, levelCount: 3, originSceneId: "o", partyLevel: 4 });
     expect(b).toEqual({
       levelIndex: 0, levelCount: 3, parentSceneId: null, childSceneId: null,
-      originSceneId: "o", goalResolved: false, partyLevel: 4,
+      originSceneId: "o", goalResolved: false, partyLevel: 4, roomCount: null,
     });
   });
 });

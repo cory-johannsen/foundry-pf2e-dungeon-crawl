@@ -21,6 +21,7 @@ import {
   shouldRefreshAiActionLog,
 } from "./ui/ai-action-log-app.mjs";
 import { retreatCardActionFor } from "./dungeon-retreat.mjs";
+import { useStairs } from "./dungeon-stairs.mjs";
 import { registerPlayerInitiativeHooks } from "./player-initiative-hooks.mjs";
 import { reactionConfirmActionFor } from "./npc-reactions.mjs";
 import { bindReactionPromptCard } from "./player-reactions.mjs"; // #1386
@@ -630,6 +631,22 @@ async function triggerTrapDisableClick(doc) {
   }
 }
 
+/** #95: a click on a stairs tile. The GM acts directly; anyone else relays
+ * `useStairs` (authorized by WIDENED_ACTIONS + party ownership). */
+async function triggerStairsClick(doc) {
+  const sceneId = doc.parent?.id;
+  const direction = doc.flags?.[MODULE_ID]?.dungeonStairs?.direction;
+  if (!sceneId || !direction) return;
+  if (game.user.isGM) {
+    const r = await useStairs(sceneId, direction);
+    if (r.status === "locked") {
+      ui.notifications.warn(game.i18n.localize("PF2EDC.Dungeon.Stairs.Locked"));
+    }
+    return;
+  }
+  await requestDungeonAction("useStairs", { sceneId, direction }, { timeoutMs: 60_000 });
+}
+
 function syncRoomFeatureControls() {
   clearRoomFeatureControls();
   const layer = canvas?.controls;
@@ -667,9 +684,41 @@ function syncRoomFeatureControls() {
     layer.addChild(control);
     roomFeatureControls.push(control);
   }
+  // #95: stairs tiles are clickable for every player, like the props above.
+  for (const doc of scene.tiles ?? []) {
+    if (!doc.flags?.[MODULE_ID]?.dungeonStairs) continue;
+    const control = new PIXI.Graphics();
+    const w = doc.width || size;
+    const h = doc.height || size;
+    control.beginFill(0xffffff, 0.001);
+    control.drawRect(0, 0, w, h);
+    control.endFill();
+    control.hitArea = new PIXI.Rectangle(0, 0, w, h);
+    control.position.set(doc.x, doc.y);
+    control.eventMode = "static";
+    control.cursor = "pointer";
+    control.on("pointerdown", (event) => {
+      if (event?.button !== undefined && event.button !== 0) return;
+      event.stopPropagation?.();
+      triggerStairsClick(doc).catch((err) =>
+        console.error(`${MODULE_ID} | stairs click failed`, err),
+      );
+    });
+    layer.addChild(control);
+    roomFeatureControls.push(control);
+  }
 }
 
 Hooks.on("canvasReady", syncRoomFeatureControls);
+for (const hook of ["createTile", "deleteTile"]) {
+  Hooks.on(hook, (doc) => {
+    if (
+      doc?.parent?.id === canvas?.scene?.id &&
+      doc?.flags?.[MODULE_ID]?.dungeonStairs
+    )
+      syncRoomFeatureControls();
+  });
+}
 Hooks.on("canvasTearDown", clearRoomFeatureControls);
 for (const hook of ["createToken", "updateToken", "deleteToken"]) {
   Hooks.on(hook, (doc) => {
