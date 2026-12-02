@@ -632,13 +632,17 @@ export function extractTargetFilter(plainText) {
   // #1349: "a creature ... that can't breathe water" (Drown). PF2e: aquatic
   // creatures breathe water, amphibious ones both air and water -- so those
   // traits are outside the ability's targets.
+  // #1395: plus any target whose own data says it doesn't breathe at all
+  // (npcAbilityExcludesTarget / actorDoesNotBreathe) -- never by creature type.
+  let needsBreath = false;
   if (/\bthat can['’]t breathe water\b/i.test(text)) {
     for (const t of ["aquatic", "amphibious"]) if (!excludeTraits.includes(t)) excludeTraits.push(t);
+    needsBreath = true;
   }
   if (/\bliving or\b/i.test(text)) return undefined;
   const livingOnly = /\bliving (?:creatures?|targets?|foes?|enem(?:y|ies))\b/i.test(text);
   if (!excludeTraits.length && !excludeNames.length && !livingOnly) return null;
-  return { excludeTraits, excludeNames, livingOnly };
+  return { excludeTraits, excludeNames, livingOnly, ...(needsBreath ? { needsBreath } : {}) };
 }
 
 const SAVE_CHECK = String.raw`@Check\[[^\]]+\](?:\{[^}]*\})?\s+(?:save|saving throw)`;
@@ -1052,9 +1056,27 @@ export function parseSaveAbility(item) {
  * non-boggard", "each living creature"). The actor's own traits are the
  * system's (`actor.traits`, ancestry traits included for a PC); "living"
  * is the system's own `modeOfBeing`. */
+/** #1395: whether `actor`'s own data explicitly says it doesn't breathe: the
+ * glossary ability "No Breath" (slug `no-breath`) or an immunity to
+ * suffocation. Explicit data only -- never inferred from creature type
+ * (undead vary), so a creature with neither entry is treated as breathing. */
+export function actorDoesNotBreathe(actor) {
+  if (!actor) return false;
+  const items = actor.items?.contents ?? (Array.isArray(actor.items) ? actor.items : []);
+  const noBreathItem = items.some(
+    (i) => i?.slug === "no-breath" || /^no breath$/i.test(String(i?.name ?? "").trim()),
+  );
+  if (noBreathItem) return true;
+  const immunities = actor.system?.attributes?.immunities ?? [];
+  return immunities.some((im) =>
+    [im?.type, im?.label].some((v) => /^suffocation$/i.test(String(v ?? "").trim())),
+  );
+}
+
 export function npcAbilityExcludesTarget(descriptor, actor) {
   const filter = descriptor?.targetFilter;
   if (!filter || !actor) return false;
+  if (filter.needsBreath && actorDoesNotBreathe(actor)) return true;
   const traits = actor.traits instanceof Set ? actor.traits : new Set(actor.system?.traits?.value ?? []);
   if ((filter.excludeTraits ?? []).some((t) => traits.has(t))) return true;
   const name = String(actor.name ?? "").toLowerCase();
