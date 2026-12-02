@@ -203,6 +203,7 @@ import {
   degreeOfSuccess,
   parseCrumbleDepthFeet,
 } from "./npc-reactions.mjs";
+import { counteractRank, rollCounteract, parseCounteractStats } from "./counteract.mjs";
 import {
   ferocityOffered,
   parseFerocityRider,
@@ -3581,6 +3582,55 @@ export async function executeCrumble(combat, reactor, item) {
   } catch (err) {
     console.error(`${MODULE_ID} | #1027: ${reactor?.name}'s Crumble failed:`, err?.message ?? err);
     return { burrowed: false, reason: "error" };
+  }
+}
+
+/**
+ * #1027: Overwhelming Light -- "attempts to counteract the magical darkness
+ * (counteract rank 7, counteract modifier +23)" through the RAW counteract
+ * helper (#1021). The reactor's own rank and modifier are read from its item
+ * text (`parseCounteractStats`), falling back to the registry row's reviewed
+ * numbers. `darknessEffect` is `{ name?, rank | level, dc }` -- the darkness
+ * spell's counteract rank (or half its level, rounded up) and the DC to beat
+ * (the caster's spell DC); the caller that recognizes magical darkness owns
+ * both. Without a DC nothing is rolled or spent. `remove` (optional) deletes
+ * the darkness effect/template on success; a failing removal is reported to
+ * the GM, never thrown. Returns the roll plus `{ counteracted, removed }`.
+ */
+export async function executeOverwhelmingLight(combat, reactor, darknessEffect, { rng, item = null, remove = null } = {}) {
+  try {
+    const def = reactionDefById("overwhelming-light");
+    const dc = Number(darknessEffect?.dc);
+    if (!Number.isFinite(dc)) return { counteracted: false, reason: "no-dc" };
+    const stats = parseCounteractStats(item?.system?.description?.value);
+    const rank = stats.rank ?? def.counteract.rank;
+    const modifier = stats.modifier ?? def.counteract.modifier;
+    const targetRank = counteractRank(darknessEffect);
+    await markReactionUsed(combat, reactor.id, combat.round);
+    const roll = rollCounteract({ modifier, dc, counteractorRank: rank, targetRank, rng });
+    let removed = false;
+    let removalNote = "";
+    if (roll.counteracted && typeof remove === "function") {
+      try {
+        await remove();
+        removed = true;
+      } catch (err) {
+        removalNote = " The darkness effect could not be removed automatically: remove it by hand.";
+        console.error(`${MODULE_ID} | #1027: removing the counteracted darkness failed:`, err?.message ?? err);
+      }
+    }
+    const darkness = darknessEffect?.name ? `the ${darknessEffect.name}` : "the magical darkness";
+    const detail = `Counteract rank ${rank}: ${roll.total} vs DC ${dc} (${roll.degree}) against rank ${targetRank}.${removalNote}`;
+    await postSelfReactionChat(
+      reactor,
+      def,
+      roll.counteracted ? `dispels ${darkness} with overwhelming light!` : `fails to overcome ${darkness}.`,
+      detail,
+    );
+    return { ...roll, removed };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1027: ${reactor?.name}'s Overwhelming Light failed:`, err?.message ?? err);
+    return { counteracted: false, reason: "error" };
   }
 }
 
