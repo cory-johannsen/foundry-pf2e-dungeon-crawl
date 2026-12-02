@@ -63,11 +63,11 @@
 **Interfaces:**
 - Produces: `decideReaction(options, { reactorId, requestDecision, timeoutMs, describe, requestPlayerDecision = null })`. When `requestPlayerDecision` is a function it is used for ANY option count (including one): it receives `{ candidates }` (the same candidate list shape, ids `reactionCandidateId(def.id, reactorId)`, plus the `decline` candidate) and resolves `{ choiceId: string | null, source }`. Result: a known id -> `{ choice: option, source: "player", rationale: null }`; `null`/`"decline"` -> `{ choice: null, source: "declined" }`; `source: "timeout"` or a thrown/rejected request or an unknown id -> `{ choice: null, source: "timeout" | "declined" }`. It NEVER falls back to `fallbackReaction` or `safePolicy` for a player reactor. Without `requestPlayerDecision` the function is byte-for-byte today's.
 
-- [ ] **Step 1: Write failing tests:** one option + Use returns that option with `source:"player"`; one option + decline returns `choice: null`; several options + a specific id returns that option; timeout source returns `choice: null` `source: "timeout"`; a rejected request returns `choice: null` (not a fallback); unknown id returns `choice: null`; with `requestPlayerDecision` absent the existing single-option policy and multi-option fallback behaviors are unchanged (existing tests stay green).
-- [ ] **Step 2: Run** the new file — expect FAIL.
-- [ ] **Step 3: Implement.** Do not call `withTimeout` here: the registry owns the timeout.
-- [ ] **Step 4: Run** the new file, `npx vitest run tests/npc-reactions*.test.mjs` and the full suite — expect PASS.
-- [ ] **Step 5: Commit** `#1386: decideReaction player decision source`.
+- [x] **Step 1: Write failing tests:** one option + Use returns that option with `source:"player"`; one option + decline returns `choice: null`; several options + a specific id returns that option; timeout source returns `choice: null` `source: "timeout"`; a rejected request returns `choice: null` (not a fallback); unknown id returns `choice: null`; with `requestPlayerDecision` absent the existing single-option policy and multi-option fallback behaviors are unchanged (existing tests stay green).
+- [x] **Step 2: Run** the new file — expect FAIL.
+- [x] **Step 3: Implement.** Do not call `withTimeout` here: the registry owns the timeout.
+- [x] **Step 4: Run** the new file, `npx vitest run tests/npc-reactions*.test.mjs` and the full suite — expect PASS.
+- [x] **Step 5: Commit** `#1386: decideReaction player decision source`.
 
 ### Task 3: Widen the collectors and the dispatcher
 
