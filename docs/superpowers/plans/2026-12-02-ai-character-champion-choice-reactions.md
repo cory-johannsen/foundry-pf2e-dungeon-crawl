@@ -50,11 +50,11 @@
 - `ironCommandEnemyPolicy({ level, mentalImmune, mentalResistant, unable }) -> "kneel"|"refuse"`: `unable` -> `"refuse"`; expected = `ironCommandDice(level) * 3.5` (halved if resistant, 0 if immune); `"kneel"` iff expected > `ENEMY_CHOICE_SCORES.ironCommandKneelPenalty`, else `"refuse"`.
 - `chooseEnemyOutcomeByPolicy({ reaction, ...inputs }) -> { choice, source: "policy" }` dispatching on `reaction` (`"glimpse-of-redemption"` | `"iron-command"`).
 
-- [ ] **Step 1: Write failing tests** with exact values: `unableToChoose` for mindless trait, each of the three conditions, and a normal enemy; `ironCommandDice` for levels 1, 4, 5, 8, 9, 11, 12, 15, 16, 18, 19, 20 and junk; extra damage for 1, 8, 9, 15, 16, 20; Glimpse: damage 5 -> repent, 6 -> refuse (boundary), unable -> refuse; Iron Command: level 1 (3.5 expected) -> refuse (3.5 <= 5), level 5 (7) -> kneel, level 5 resistant (3.5) -> refuse, level 5 immune (0) -> refuse, level 19 -> kneel, unable -> refuse; `chooseEnemyOutcomeByPolicy` returns `{choice, source:"policy"}` for both reactions and throws nothing on an unknown reaction (returns `{ choice: "refuse", source: "policy" }`).
-- [ ] **Step 2: Run** `npx vitest run tests/enemy-choice.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** it. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests** with exact values: `unableToChoose` for mindless trait, each of the three conditions, and a normal enemy; `ironCommandDice` for levels 1, 4, 5, 8, 9, 11, 12, 15, 16, 18, 19, 20 and junk; extra damage for 1, 8, 9, 15, 16, 20; Glimpse: damage 5 -> repent, 6 -> refuse (boundary), unable -> refuse; Iron Command: level 1 (3.5 expected) -> refuse (3.5 <= 5), level 5 (7) -> kneel, level 5 resistant (3.5) -> refuse, level 5 immune (0) -> refuse, level 19 -> kneel, unable -> refuse; `chooseEnemyOutcomeByPolicy` returns `{choice, source:"policy"}` for both reactions and throws nothing on an unknown reaction (returns `{ choice: "refuse", source: "policy" }`).
+- [x] **Step 2: Run** `npx vitest run tests/enemy-choice.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** it. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/enemy-choice.mjs tests/enemy-choice.test.mjs
 git commit -m "#1030: enemy-choice policy tables for champion choice reactions"
