@@ -7,6 +7,7 @@ import {
   listArchivedEncounters,
   loadArchivedEncounter,
 } from "../ai-history-store.mjs";
+import { downloadAiHistory } from "../ai-history-download.mjs";
 import { getRunState } from "../dungeon-runner.mjs";
 
 export { isScrolledToBottom, aiLogCombat, panToLogToken } from "./ai-action-log-core.mjs";
@@ -84,7 +85,7 @@ export class AiActionLogApp extends AiActionLogViewMixin(HandlebarsApplicationMi
     window: { title: "PF2EDC.AiActionLog.Title", icon: "fa-solid fa-scroll", resizable: true },
     position: { width: 480, height: 460 },
     // Foundry merges parent options; spelled out so the options object is complete standalone.
-    actions: { ...super.DEFAULT_OPTIONS.actions, setMode: onSetMode },
+    actions: { ...super.DEFAULT_OPTIONS.actions, setMode: onSetMode, downloadHistory: onDownloadHistory },
   };
 
   // #1013: History mode -- the current run's archived encounters (#953's
@@ -201,6 +202,11 @@ export class AiActionLogApp extends AiActionLogViewMixin(HandlebarsApplicationMi
       this.render();
     });
   }
+}
+
+/** #1014: Download menu button; downloadAiHistory never throws. */
+function onDownloadHistory(event, target) {
+  return downloadAiHistory({ format: target?.dataset?.format });
 }
 
 function onSetMode(event, target) {

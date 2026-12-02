@@ -22,6 +22,7 @@ import {
   shouldRefreshAiActionLog,
 } from "./ui/ai-action-log-app.mjs";
 import { registerAiActionLogTab } from "./ui/ai-action-log-tab.mjs";
+import { downloadAiHistory } from "./ai-history-download.mjs";
 import { retreatCardActionFor } from "./dungeon-retreat.mjs";
 import { useStairs } from "./dungeon-stairs.mjs";
 import { registerPlayerInitiativeHooks } from "./player-initiative-hooks.mjs";
@@ -271,6 +272,8 @@ Hooks.once("ready", async () => {
     // #950: the AI Action Log window, optionally pre-filtered
     // ({combatantId?, round?}); open to every user.
     openAiActionLog: (filters) => openAiActionLog(filters),
+    // #1014: save the run's archived AI action history ({format: "md"|"json"}).
+    downloadAiHistory: (opts) => downloadAiHistory(opts),
     openDungeon: () => {
       const decision = decideOpenDungeon(findActiveHostedRun());
       if (decision.action === "warnAlreadyHosted") {
