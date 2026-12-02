@@ -30,6 +30,12 @@ describe("clearForceDecorations (#1083)", () => {
     expect(t.update).toHaveBeenCalledWith({ name: "G", "ring.enabled": true, "ring.colors.ring": "#123456" });
   });
 
+  it("restores the prior ring subject scale (#1328)", async () => {
+    const t = tok({ forceId: "u", originalName: "G", ringBefore: { enabled: false, ring: null, subjectScale: 1 } });
+    await clearForceDecorations(combatOf([t]));
+    expect(t.update).toHaveBeenCalledWith({ name: "G", "ring.enabled": false, "ring.colors.ring": null, "ring.subject.scale": 1 });
+  });
+
   it("disables with a null color when ringBefore was empty", async () => {
     const t = tok({ forceId: "u", originalName: "G", ringBefore: {} });
     await clearForceDecorations(combatOf([t]));
