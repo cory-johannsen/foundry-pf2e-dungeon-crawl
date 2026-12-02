@@ -71,10 +71,10 @@
 **Interfaces:**
 - Consumes: Task 1 parser.
 
-- [ ] **Step 1: Run** `npx vitest run tests/npc-move-parse-coverage.test.mjs` — Expected: the snapshot test FAILS listing exactly six mismatches (`Daeodon: Daeodon Charge`, `Rhinoceros: Rhinoceros Charge`, `Woolly Rhinoceros: Rhinoceros Charge`, `Unicorn: Powerful Charge`, `Sabosan: Powerful Charge`, `Skeletal Hulk: Massive Rush`), each `null -> move`. If the list differs, stop and investigate before editing the fixture (the grammar is accepting or rejecting something the spec did not intend).
-- [ ] **Step 2:** In the fixture, set `"expected": "move"` on those six entries only (edit by script keyed on actor and name, not by hand, so no other row moves).
-- [ ] **Step 3:** Update the count test to `{ move: 71, teleport: 8, none: 266 }` and its title to `71 move / 8 teleport / 266 not offered`.
-- [ ] **Step 4: Run** `npx vitest run tests/npc-move-parse-coverage.test.mjs` — Expected: PASS.
+- [x] **Step 1: Run** `npx vitest run tests/npc-move-parse-coverage.test.mjs` — Expected: the snapshot test FAILS listing exactly six mismatches (`Daeodon: Daeodon Charge`, `Rhinoceros: Rhinoceros Charge`, `Woolly Rhinoceros: Rhinoceros Charge`, `Unicorn: Powerful Charge`, `Sabosan: Powerful Charge`, `Skeletal Hulk: Massive Rush`), each `null -> move`. If the list differs, stop and investigate before editing the fixture (the grammar is accepting or rejecting something the spec did not intend).
+- [x] **Step 2:** In the fixture, set `"expected": "move"` on those six entries only (edit by script keyed on actor and name, not by hand, so no other row moves).
+- [x] **Step 3:** Update the count test to `{ move: 71, teleport: 8, none: 266 }` and its title to `71 move / 8 teleport / 266 not offered`.
+- [x] **Step 4: Run** `npx vitest run tests/npc-move-parse-coverage.test.mjs` — Expected: PASS.
 - [ ] **Step 5: Commit** `#1345: audit fixture — six more movement abilities offered`.
 
 ### Task 3: Post-hit save and damage bonus logic (pure, in trailing module)

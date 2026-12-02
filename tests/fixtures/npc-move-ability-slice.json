@@ -3025,7 +3025,7 @@
      }
     }
    },
-   "expected": null
+   "expected": "move"
   },
   {
    "pack": "pathfinder-monster-core",
@@ -5096,7 +5096,7 @@
      }
     }
    },
-   "expected": null
+   "expected": "move"
   },
   {
    "pack": "pathfinder-monster-core",
@@ -5323,7 +5323,7 @@
      }
     }
    },
-   "expected": null
+   "expected": "move"
   },
   {
    "pack": "pathfinder-monster-core",
@@ -5549,7 +5549,7 @@
      }
     }
    },
-   "expected": null
+   "expected": "move"
   },
   {
    "pack": "pathfinder-monster-core",
@@ -5825,7 +5825,7 @@
      }
     }
    },
-   "expected": null
+   "expected": "move"
   },
   {
    "pack": "pathfinder-monster-core",
@@ -7625,7 +7625,7 @@
      }
     }
    },
-   "expected": null
+   "expected": "move"
   },
   {
    "pack": "pathfinder-monster-core-2",
