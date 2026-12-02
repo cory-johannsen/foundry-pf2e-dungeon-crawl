@@ -1,28 +1,52 @@
-import { describe, it, expect, beforeEach } from "vitest";
-import { collectProximityReactionOptions } from "../scripts/dungeon-combat.mjs";
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import {
+  collectProximityReactionOptions,
+  resolveProximityTurnReactions,
+  runProximityTurnReactions,
+  strideByPosture,
+} from "../scripts/dungeon-combat.mjs";
 
-// #1344: collectProximityReactionOptions -- which AI reactors a proximity
-// trigger (approach / end of turn / start of turn) offers a counter-Strike to.
+// #1344: proximity reactions -- the collector (which AI reactors a proximity
+// trigger offers a counter-Strike to) and the emitters (approach during an AI
+// Stride, end/start of turn from the updateCombat handler and the Stride seam).
 
-const MODULE = "pf2e-dungeon-crawl";
 const GRID = 100;
 const FT = 5;
 
 function installStubs() {
-  globalThis.foundry = { utils: { randomID: () => "rid" } };
+  globalThis.foundry = { utils: { randomID: () => "rid" }, audio: { AudioHelper: { play: async () => {} } } };
   globalThis.CONST = {
     WALL_MOVEMENT_TYPES: { NONE: 0, NORMAL: 20 },
     WALL_DOOR_TYPES: { NONE: 0, DOOR: 1, SECRET: 2 },
     WALL_DOOR_STATES: { CLOSED: 0, OPEN: 1, LOCKED: 2 },
   };
-  globalThis.ChatMessage = { create: async () => {}, getWhisperRecipients: () => [] };
+  globalThis.ChatMessage = {
+    calls: [],
+    create: async (data) => {
+      ChatMessage.calls.push(data);
+      return { id: `msg${ChatMessage.calls.length}`, ...data };
+    },
+    getWhisperRecipients: () => [{ id: "gm1" }],
+  };
   globalThis.game = {
-    user: { isGM: true, flags: { pf2e: { settings: {} } }, update: async () => {} },
+    user: { id: "gm1", isGM: true, flags: { pf2e: { settings: {} } }, update: async () => {} },
     users: { activeGM: { isSelf: true } },
-    i18n: { format: (k) => k, localize: (k) => k },
-    messages: { contents: [] },
-    combats: { contents: [] },
-    settings: { get: () => "" },
+    i18n: { format: (k, d) => `${k}|${JSON.stringify(d)}`, localize: (k) => k },
+    messages: {
+      contents: [],
+      get(id) {
+        return this.contents.find((m) => m.id === id) ?? null;
+      },
+    },
+    combats: {
+      contents: [],
+      get(id) {
+        return this.contents.find((c) => c.id === id) ?? null;
+      },
+    },
+    settings: { get: (_m, key) => (key === "movementStepDelayMs" ? 0 : "") },
+    pf2e: { Modifier: class { constructor(d) { Object.assign(this, d); } } },
   };
 }
 
@@ -36,11 +60,13 @@ const TAIL_LASH =
   "<p><strong>Trigger</strong> A creature within reach of the dragon's tail takes an action to Strike or attempt a skill check</p><hr /><p><strong>Effect</strong> The dragon Strikes with its tail at the triggering creature at a -2 penalty.</p>";
 
 let itemId = 0;
+let combatSeq = 0;
 function reactionItem(name, html) {
   return { id: `it${++itemId}`, type: "action", name, system: { actionType: { value: "reaction" }, rules: [], description: { value: html } } };
 }
 
-function strike(slug, reachFt) {
+function strike(slug, reachFt, { outcome = "success" } = {}) {
+  const rollCalls = [];
   return {
     type: "strike",
     ready: true,
@@ -48,31 +74,52 @@ function strike(slug, reachFt) {
     label: slug.replace(/-/g, " "),
     traits: reachFt ? [{ name: `reach-${reachFt}` }] : [],
     item: { slug, isRanged: false, system: { attackEffects: { value: [] } } },
+    rollCalls,
+    variants: [
+      {
+        roll: async (args) => {
+          rollCalls.push(args);
+          game.messages.contents.push({
+            id: `atk${game.messages.contents.length}`,
+            flags: { pf2e: { context: { type: "attack-roll", action: "strike", outcome, dc: { value: 20 }, options: ["melee"] } } },
+            rolls: [{ total: 25, dice: [{ faces: 20, results: [{ result: 10, active: true }] }] }],
+          });
+        },
+      },
+    ],
+    damage: async () => ({ total: 6 }),
   };
 }
 
-/** Positions are in squares. */
-function creature(id, gx, gy, { disposition = 1, html = null, name = "Reaction", limb = null, reachFt = null, agent = true, defeated = false } = {}) {
+/** Positions are in squares. `reactions` overrides `html`/`name` with several
+ * `[name, html]` reaction items. */
+function creature(id, gx, gy, { disposition = 1, html = null, name = "Reaction", reactions = null, limb = null, reachFt = null, agent = true, defeated = false } = {}) {
   const flags = { agentControlled: agent };
+  const items = (reactions ?? (html ? [[name, html]] : [])).map(([n, h]) => reactionItem(n, h));
   return {
     id,
     name: id,
     isDefeated: defeated,
-    token: { id: `${id}-t`, x: gx * GRID, y: gy * GRID, width: 1, height: 1, disposition },
+    tokenId: `${id}-t`,
+    token: { id: `${id}-t`, x: gx * GRID, y: gy * GRID, width: 1, height: 1, disposition, move: async function (c) { Object.assign(this, c); } },
     getFlag: (_m, key) => flags[key],
     actor: {
       id: `${id}-a`,
+      uuid: `Actor.${id}`,
       type: "npc",
-      items: html ? [reactionItem(name, html)] : [],
-      system: { actions: limb ? [strike(limb, reachFt)] : [] },
+      items,
+      attributes: { shield: null },
+      system: { actions: limb ? [strike(limb, reachFt)] : [], attributes: { hp: { value: 30 } }, movement: { speeds: { land: { value: 30 } } } },
+      applyDamage: async () => {},
     },
   };
 }
 
 function makeCombat(combatants, { detection = null, walls = [], round = 2 } = {}) {
-  const flags = { detection };
+  const flags = { detection, dungeonSlot: 1 };
   return {
-    id: "combat1",
+    // Unique per combat: the end-of-turn dedupe map is module-level state.
+    id: `combat${++combatSeq}`,
     round,
     combatants: Object.assign([...combatants], { get: (id) => combatants.find((c) => c.id === id) }),
     turns: combatants,
@@ -222,5 +269,263 @@ describe("collectProximityReactionOptions: shared gates", () => {
     const pc = creature("pc", 1, 0, { disposition: -1 });
     const combat = makeCombat([medusa("m1", 0, 0), medusa("m2", 2, 0), pc]);
     expect(collect(combat, pc, event).map((o) => o.reactor.id).sort()).toEqual(["m1", "m2"]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Emitters
+// ---------------------------------------------------------------------------
+
+const rolls = (c) => c.actor.system.actions[0].rollCalls;
+
+describe("approach emitter (AI Stride)", () => {
+  beforeEach(installStubs);
+  const poltergeist = (x, y) =>
+    creature("poltergeist", x, y, { html: TELEKINETIC_DEFENSE, name: "Telekinetic Defense", limb: "telekinetic-object", reachFt: 10 });
+
+  it("fires Telekinetic Defense once at the entering square and the walk then continues", async () => {
+    const poltergeistC = poltergeist(0, 0);
+    const goblin = creature("goblin", 6, 0, { disposition: -1 });
+    const combat = makeCombat([goblin, poltergeistC]);
+
+    const result = await strideByPosture(combat, goblin, "approach", { token: { x: 0, y: 200 } });
+
+    expect(result).toBe("moved");
+    expect(rolls(poltergeistC)).toHaveLength(1);
+    expect(combat.flags.reactionUsed).toEqual({ poltergeist: 2 });
+    // The walk went on past the entering square.
+    expect(goblin.token.x).toBeLessThan(400);
+  });
+
+  it("fires nothing when the move starts within range", async () => {
+    const poltergeistC = poltergeist(0, 0);
+    const goblin = creature("goblin", 2, 0, { disposition: -1 });
+    const combat = makeCombat([goblin, poltergeistC]);
+
+    await strideByPosture(combat, goblin, "approach", { token: { x: 0, y: 400 } });
+
+    expect(rolls(poltergeistC)).toHaveLength(0);
+    expect(combat.flags.reactionUsed).toBeUndefined();
+  });
+
+  it("a registry reaction still routes to the disruption-aware Strike executor in the same walk", async () => {
+    // Twisting Tail (registry, reach covers the origin) fires at index 0 and its
+    // hit disrupts the move, even with a poltergeist's approach options in the
+    // same option list. (A derived counter-Strike result carries no `disrupted`.)
+    const poltergeistC = poltergeist(6, 2);
+    const dragon = creature("dragon", 3, 0, { reactions: [["Twisting Tail", ""]], limb: "tail", reachFt: 15 });
+    const goblin = creature("goblin", 1, 0, { disposition: -1 });
+    const combat = makeCombat([goblin, poltergeistC, dragon]);
+
+    const result = await strideByPosture(combat, goblin, "approach", { token: { x: 1200, y: 0 } });
+
+    expect(result).toBe("disrupted");
+    expect(goblin.token.x).toBe(100);
+    expect(rolls(dragon)).toHaveLength(1);
+    expect(rolls(poltergeistC)).toHaveLength(0);
+    expect(combat.flags.reactionUsed).toEqual({ dragon: 2 });
+  });
+});
+
+describe("resolveProximityTurnReactions", () => {
+  beforeEach(installStubs);
+  const medusa = (id, x, y, over = {}) =>
+    creature(id, x, y, { html: BITING_SNAKES, name: "Biting Snakes", limb: "snake-fangs", ...over });
+  const endTurn = (combat, subject, extra = {}) => resolveProximityTurnReactions(combat, subject, { trigger: "proximityEndTurn", ...extra });
+  const declineAll = () => async () => ({ candidateId: "decline" });
+  // Two reaction items on one reactor make the hybrid decision ask the (stubbed) service.
+  const twoItems = (id, x, y) =>
+    creature(id, x, y, { reactions: [["Biting Snakes", BITING_SNAKES], ["More Snakes", BITING_SNAKES]], limb: "snake-fangs" });
+
+  it("an adjacent reactor fires once", async () => {
+    const m = medusa("m", 0, 0);
+    const pc = creature("pc", 1, 0, { disposition: -1 });
+    const combat = makeCombat([m, pc]);
+    await endTurn(combat, pc);
+    expect(rolls(m)).toHaveLength(1);
+    expect(combat.flags.reactionUsed).toEqual({ m: 2 });
+  });
+
+  it("a second call for the same subject and turn does not re-offer the reactor, including after a decline", async () => {
+    const m = twoItems("m", 0, 0);
+    const pc = creature("pc", 1, 0, { disposition: -1 });
+    const combat = makeCombat([m, pc]);
+    await endTurn(combat, pc, { requestDecisionFor: declineAll });
+    expect(rolls(m)).toHaveLength(0);
+    expect(combat.flags.reactionUsed).toBeUndefined();
+
+    // Same turn (Stride end, then turn end): the declined reactor is not re-offered.
+    await endTurn(combat, pc);
+    expect(rolls(m)).toHaveLength(0);
+  });
+
+  it("the dedupe set is cleared on the next turn", async () => {
+    const m = twoItems("m", 0, 0);
+    const pc = creature("pc", 1, 0, { disposition: -1 });
+    const combat = makeCombat([m, pc]);
+    combat.combatant = pc;
+    await endTurn(combat, pc, { requestDecisionFor: declineAll });
+    await runProximityTurnReactions(combat, { turn: 1 }); // turn change clears the set
+    await endTurn(combat, pc);
+    expect(rolls(m)).toHaveLength(1);
+  });
+
+  it("two adjacent reactors resolve in initiative order, one reaction each", async () => {
+    const order = [];
+    const m1 = medusa("m1", 0, 0);
+    const m2 = medusa("m2", 2, 0);
+    for (const m of [m1, m2]) {
+      const action = m.actor.system.actions[0];
+      const roll = action.variants[0].roll;
+      action.variants[0].roll = async (args) => {
+        order.push(m.id);
+        return roll(args);
+      };
+    }
+    const pc = creature("pc", 1, 0, { disposition: -1 });
+    const combat = makeCombat([m2, m1, pc]); // initiative: m2 first
+    await endTurn(combat, pc);
+    expect(order).toEqual(["m2", "m1"]);
+    expect(combat.flags.reactionUsed).toEqual({ m1: 2, m2: 2 });
+  });
+
+  it("the economy blocks a reactor that already reacted this round", async () => {
+    const m = medusa("m", 0, 0);
+    const pc = creature("pc", 1, 0, { disposition: -1 });
+    const combat = makeCombat([m, pc]);
+    combat.flags.reactionUsed = { m: 2 };
+    await endTurn(combat, pc);
+    expect(rolls(m)).toHaveLength(0);
+  });
+
+  it("a subject defeated by the first reactor ends the event", async () => {
+    const m1 = medusa("m1", 0, 0);
+    const m2 = medusa("m2", 2, 0);
+    const pc = creature("pc", 1, 0, { disposition: -1 });
+    const roll = m1.actor.system.actions[0].variants[0].roll;
+    m1.actor.system.actions[0].variants[0].roll = async (args) => {
+      await roll(args);
+      pc.isDefeated = true;
+    };
+    const combat = makeCombat([m1, m2, pc]);
+    await endTurn(combat, pc);
+    expect(rolls(m1)).toHaveLength(1);
+    expect(rolls(m2)).toHaveLength(0);
+  });
+
+  it("a Stride that ends adjacent fires the end-of-turn trigger from the Stride-end seam, and the turn end adds none", async () => {
+    const m = medusa("m", 0, 0);
+    const goblin = creature("goblin", 4, 0, { disposition: -1 });
+    const combat = makeCombat([goblin, m]);
+
+    const result = await strideByPosture(combat, goblin, "approach", m);
+
+    expect(result).toBe("moved");
+    expect(rolls(m)).toHaveLength(1);
+    await endTurn(combat, goblin);
+    expect(rolls(m)).toHaveLength(1);
+  });
+
+  it("start of turn: a seen subject in range fires; an unseen one does not", async () => {
+    const watcher = () => creature("w", 0, 0, { html: PETRIFY_START, name: "Petrify", limb: "snake-fangs", reachFt: 30 });
+    const pc = creature("pc", 4, 0, { disposition: -1 });
+    const seen = watcher();
+    await resolveProximityTurnReactions(makeCombat([seen, pc]), pc, { trigger: "proximityStartTurn" });
+    expect(rolls(seen)).toHaveLength(1);
+
+    const blind = watcher();
+    await resolveProximityTurnReactions(makeCombat([blind, pc], { walls: WALL }), pc, { trigger: "proximityStartTurn" });
+    expect(rolls(blind)).toHaveLength(0);
+  });
+});
+
+describe("runProximityTurnReactions (updateCombat addition)", () => {
+  beforeEach(() => {
+    installStubs();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+  const medusa = (id, x, y) => creature(id, x, y, { html: BITING_SNAKES, name: "Biting Snakes", limb: "snake-fangs" });
+  const watcher = (id, x, y) => creature(id, x, y, { html: PETRIFY_START, name: "Petrify", limb: "snake-fangs", reachFt: 30 });
+
+  it("derives the previous combatant from combat.previous: its end of turn fires, then the current one's start of turn", async () => {
+    const m = medusa("m", 0, 0);
+    const w = watcher("w", 8, 0);
+    const prev = creature("prev", 1, 0, { disposition: -1 });
+    const cur = creature("cur", 4, 0, { disposition: -1 });
+    const combat = makeCombat([m, w, prev, cur]);
+    combat.previous = { combatantId: "prev" };
+    combat.combatant = cur;
+
+    await runProximityTurnReactions(combat, { turn: 1 });
+
+    expect(rolls(m)).toHaveLength(1); // adjacent to prev at its turn end
+    expect(rolls(w)).toHaveLength(1); // cur starts its turn within 30 ft
+  });
+
+  it("falls back to the combatant it saw as current after the previous turn change when combat.previous is missing", async () => {
+    const m = medusa("m", 0, 0);
+    const a = creature("a", 1, 0, { disposition: -1 });
+    const b = creature("b", 6, 0, { disposition: -1 });
+    const combat = makeCombat([m, a, b]);
+    combat.combatant = a;
+    await runProximityTurnReactions(combat, { turn: 0 }); // first change: nothing known about a previous turn
+    expect(rolls(m)).toHaveLength(0);
+
+    combat.combatant = b;
+    await runProximityTurnReactions(combat, { turn: 1 }); // a's turn ended adjacent to the medusa
+    expect(rolls(m)).toHaveLength(1);
+  });
+
+  it("does nothing when neither turn nor round changed", async () => {
+    const m = medusa("m", 0, 0);
+    const prev = creature("prev", 1, 0, { disposition: -1 });
+    const combat = makeCombat([m, prev]);
+    combat.previous = { combatantId: "prev" };
+    await runProximityTurnReactions(combat, { active: true });
+    expect(rolls(m)).toHaveLength(0);
+  });
+
+  it("runs only on the active GM", async () => {
+    const m = medusa("m", 0, 0);
+    const prev = creature("prev", 1, 0, { disposition: -1 });
+    const combat = makeCombat([m, prev]);
+    combat.previous = { combatantId: "prev" };
+    game.users.activeGM = { isSelf: false };
+    await runProximityTurnReactions(combat, { turn: 1 });
+    expect(rolls(m)).toHaveLength(0);
+  });
+
+  it("runs only for module combats", async () => {
+    const m = medusa("m", 0, 0);
+    const prev = creature("prev", 1, 0, { disposition: -1 });
+    const combat = makeCombat([m, prev]);
+    combat.previous = { combatantId: "prev" };
+    delete combat.flags.dungeonSlot;
+    await runProximityTurnReactions(combat, { turn: 1 });
+    expect(rolls(m)).toHaveLength(0);
+  });
+
+  it("a throwing collector is logged and does not throw out of the handler", async () => {
+    const m = medusa("m", 0, 0);
+    const prev = creature("prev", 1, 0, { disposition: -1 });
+    const combat = makeCombat([m, prev]);
+    combat.previous = { combatantId: "prev" };
+    const getFlag = combat.getFlag;
+    combat.getFlag = (mod, key) => {
+      if (key === "detection") throw new Error("boom");
+      return getFlag(mod, key);
+    };
+    combat.combatant = prev;
+    await expect(runProximityTurnReactions(combat, { turn: 1 })).resolves.toBeUndefined();
+    expect(console.error).toHaveBeenCalled();
+    expect(String(console.error.mock.calls[0][0])).toContain("#1344");
+  });
+
+  it("module.mjs runs it before autoPlayCombatantTurnIfDue in the updateCombat handler", () => {
+    const src = readFileSync(new URL("../scripts/module.mjs", import.meta.url), "utf8");
+    const run = src.indexOf("await runProximityTurnReactions(combat, changes)");
+    const play = src.indexOf("autoPlayCombatantTurnIfDue(combat);");
+    expect(run).toBeGreaterThan(0);
+    expect(play).toBeGreaterThan(run);
   });
 });

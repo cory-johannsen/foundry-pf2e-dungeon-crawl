@@ -75,6 +75,7 @@ import {
   maybeResolveCombat,
   maybeResolveCombatForCombatant,
   autoPlayCombatantTurnIfDue,
+  runProximityTurnReactions,
   applyErosionAuraTurnStart,
   sweepExpiredManeuverRiders,
   sweepExpiredNpcAbilityConditions,
@@ -929,6 +930,9 @@ Hooks.on("updateCombat", async (combat, changes) => {
   await applyErosionAuraTurnStart(combat).catch((err) =>
     console.error("pf2e-dungeon-crawl | #979: Erosion Aura failed:", err.message),
   );
+  // #1344: proximity reactions (previous combatant's end of turn, current
+  // combatant's start of turn) resolve before the next AI turn plays.
+  await runProximityTurnReactions(combat, changes);
   autoPlayCombatantTurnIfDue(combat);
 });
 

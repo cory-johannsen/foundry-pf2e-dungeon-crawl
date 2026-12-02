@@ -2839,6 +2839,86 @@ export function collectProximityReactionOptions(combat, subject, event, gridSize
   return options;
 }
 
+/** #1344: reactors already offered the end-of-turn trigger for a subject this
+ * turn (`${combat.id}:${subject.id}` -> Set of reactor ids), so a Stride that
+ * ends adjacent and a turn end that follows never offer the same reactor
+ * twice -- even when it declined the first time. Cleared at each turn change. */
+const proximityEndTurnOffered = new Map();
+
+/** #1344: the combatant whose turn was current after the last turn change
+ * (combat id -> combatant id); the previous-combatant fallback when
+ * `combat.previous` is missing. */
+const lastTurnCombatantId = new Map();
+
+function clearProximityEndTurnOffered(combat) {
+  const prefix = `${combat.id}:`;
+  for (const key of [...proximityEndTurnOffered.keys()]) {
+    if (key.startsWith(prefix)) proximityEndTurnOffered.delete(key);
+  }
+}
+
+/**
+ * #1344: offers and resolves the end-of-turn / start-of-turn proximity
+ * counter-Strikes for `subject` (`trigger` is `proximityEndTurn` or
+ * `proximityStartTurn`; the Stride-end seam also calls it with the former).
+ * End-of-turn is deduplicated per subject per turn (see
+ * `proximityEndTurnOffered`). Never throws. Returns what ran.
+ */
+export async function resolveProximityTurnReactions(combat, subject, { trigger, requestDecisionFor = null } = {}) {
+  try {
+    if (!subject || subject.isDefeated || !subject.token || !isModuleCombat(combat)) return [];
+    const gridSize = combat.scene?.grid?.size ?? 100;
+    const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+    let options = collectProximityReactionOptions(combat, subject, { trigger }, gridSize, gridDistanceFt);
+    let offered = null;
+    if (trigger === "proximityEndTurn") {
+      const key = `${combat.id}:${subject.id}`;
+      offered = proximityEndTurnOffered.get(key) ?? new Set();
+      options = options.filter((o) => !offered.has(o.reactor.id));
+      for (const o of options) offered.add(o.reactor.id);
+      if (options.length) proximityEndTurnOffered.set(key, offered);
+    }
+    if (!options.length) return [];
+    return await resolveReactions(
+      combat,
+      { trigger, mover: subject, options },
+      (chosen, decision) => executeCounterStrikeReaction(combat, chosen, subject, decision),
+      { requestDecisionFor },
+    );
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1344: proximity reaction check failed:`, err?.message ?? err);
+    return [];
+  }
+}
+
+/**
+ * #1344: the `updateCombat` addition. On a turn/round change (active GM, module
+ * combats only): the previous combatant's end-of-turn trigger, then the new
+ * current combatant's start-of-turn trigger -- before the next AI turn plays.
+ *
+ * The previous combatant is `combat.previous.combatantId` (Foundry sets it
+ * from the turn state before the change, and vicious-swing.mjs already relies
+ * on it); when that is missing, the combatant this function saw as current
+ * after the last turn change (`lastTurnCombatantId`) stands in. Never throws.
+ */
+export async function runProximityTurnReactions(combat, changes) {
+  if (!combat || (changes?.turn === undefined && changes?.round === undefined)) return;
+  const current = combat.combatant ?? null;
+  try {
+    if (!(game.users?.activeGM?.isSelf ?? game.user?.isGM)) return;
+    if (!isModuleCombat(combat)) return;
+    const previousId = combat.previous?.combatantId ?? lastTurnCombatantId.get(combat.id) ?? null;
+    const previous = previousId ? combat.combatants?.get?.(previousId) ?? null : null;
+    if (previous) await resolveProximityTurnReactions(combat, previous, { trigger: "proximityEndTurn" });
+    clearProximityEndTurnOffered(combat);
+    if (current) await resolveProximityTurnReactions(combat, current, { trigger: "proximityStartTurn" });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1344: proximity turn reactions failed:`, err?.message ?? err);
+  } finally {
+    if (current?.id) lastTurnCombatantId.set(combat.id, current.id);
+  }
+}
+
 /** #931: the combatants' initiative order (`combat.turns`), falling back to
  * the combatant collection's own order. */
 function initiativeIndexOf(combat) {
@@ -6478,18 +6558,30 @@ async function walkWithMoveReactions(combat, mover, startCell, steps, gridSize, 
   let options = [];
   try {
     if (isModuleCombat(combat)) {
+      const path = [startCell, ...steps].map(toPosition);
+      const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
       options = collectStrikeReactionOptions(
         combat,
         mover,
         {
           trigger: "move",
-          path: [startCell, ...steps].map(toPosition),
+          path,
           onlyDisrupting,
           skipReactorIds,
           allowPlayers: true, // #1386: the module owns AI movement and awaits this
         },
         gridSize,
-        combat.scene?.grid?.distance ?? 5,
+        gridDistanceFt,
+      );
+      // #1344: "a creature approaches within N feet" counter-Strikes.
+      options.push(
+        ...collectProximityReactionOptions(
+          combat,
+          mover,
+          { trigger: "proximityApproach", path, skipReactorIds },
+          gridSize,
+          gridDistanceFt,
+        ),
       );
     }
   } catch (err) {
@@ -6503,8 +6595,12 @@ async function walkWithMoveReactions(combat, mover, startCell, steps, gridSize, 
   const atTrigger = options.filter((o) => o.ctx.triggerIndex === firstIndex);
   const before = steps.slice(0, firstIndex);
   if (before.length && (await walkStepsOnTerrain(combat, mover, before, gridSize)).stopped) return { disrupted: true };
+  // #1344: derived (actor-item) counter-Strikes run through the counter-Strike
+  // executor; registry rows keep the disruption-aware Strike executor.
   const ran = await resolveReactions(combat, { trigger: "move", mover, options: atTrigger }, (chosen, decision) =>
-    executeStrikeReaction(combat, chosen, mover, decision),
+    chosen.def.derived
+      ? executeCounterStrikeReaction(combat, chosen, mover, decision)
+      : executeStrikeReaction(combat, chosen, mover, decision),
   );
   if (ran.some((r) => r.result?.disrupted) || mover.isDefeated) {
     await postMoveDisruptedNote(mover, ran.find((r) => r.result?.disrupted) ?? null);
@@ -6607,6 +6703,9 @@ export async function stepToward(combat, combatant, target, distanceSquares) {
     gridSize,
   });
   await offerReactiveStrikesAgainst(combat, combatant, { trigger: "strideEnd", allowPlayers: true });
+  // #1344: a Stride that ends adjacent also offers the end-of-turn trigger
+  // (deduplicated against the turn end that follows).
+  await resolveProximityTurnReactions(combat, combatant, { trigger: "proximityEndTurn" });
   return walk.disrupted ? "disrupted" : "moved";
 }
 
@@ -9464,6 +9563,8 @@ export async function strideByPosture(combat, combatant, posture, target) {
     gridSize,
   });
   await offerReactiveStrikesAgainst(combat, combatant, { trigger: "strideEnd", allowPlayers: true });
+  // #1344: see stepToward -- end-of-turn proximity trigger, deduplicated.
+  await resolveProximityTurnReactions(combat, combatant, { trigger: "proximityEndTurn" });
   return walk.disrupted ? "disrupted" : "moved";
 }
 
