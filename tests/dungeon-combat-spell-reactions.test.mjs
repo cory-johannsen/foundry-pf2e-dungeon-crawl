@@ -4,6 +4,8 @@ import {
   castSpellAndApplySave,
   castAreaSpellAndApplySaves,
   getReactionUsed,
+  collectPlayerSpellReactionOptions,
+  commitPlayerSpellReaction,
 } from "../scripts/dungeon-combat.mjs";
 
 const GRID = 100;
@@ -404,5 +406,38 @@ describe("Capture Spell and Reflect Spell on the save seam (#1021)", () => {
     const combat2 = makeCombat([mageWith(fireball()), d2]);
     await rollSaveWithReactions(combat2, null, d2, "reflex", 20, { spell: fireball() });
     expect(getReactionUsed(combat2, "silver2", 1)).toBe(false);
+  });
+});
+
+describe("player-cast spell reactions (#1391)", () => {
+  const setup = () => {
+    hot();
+    const dragonStat = saveStat([]);
+    const dragon = creature({ id: "dragon", items: [reactionItem("Canceling Rune", { description: RUNE_TEXT })], saves: saves(dragonStat) });
+    const spell = fireball();
+    const caster = mageWith(spell, { id: "pc" });
+    caster.actor.type = "character";
+    const combat = makeCombat([caster, dragon]);
+    return { dragon, spell, caster, combat };
+  };
+
+  it("collects the reactor's option for a player's casting, then commits only the marked reactors", async () => {
+    const { dragon, spell, caster, combat } = setup();
+    const options = collectPlayerSpellReactionOptions(combat, caster, [dragon], spell, 20, { tradition: "arcane", requiresSave: true });
+    expect(options.map((o) => o.reactor.id)).toEqual(["dragon"]);
+    // a marker naming nobody commits nothing
+    await commitPlayerSpellReaction(combat, { casterId: "pc", targetIds: ["dragon"], reactorIds: [], dc: 20, tradition: "arcane", requiresSave: true }, spell);
+    expect(getReactionUsed(combat, "dragon", 1)).toBe(false);
+    const out = await commitPlayerSpellReaction(combat, { casterId: "pc", targetIds: ["dragon"], reactorIds: ["dragon"], dc: 20, tradition: "arcane", requiresSave: true }, spell);
+    expect(out.cancelledFor.has("dragon")).toBe(true);
+    expect(getReactionUsed(combat, "dragon", 1)).toBe(true);
+    expect(ChatMessage.calls.some((c) => c.content.includes("SpellReactionChat"))).toBe(true);
+  });
+
+  it("an unknown caster or missing spell commits nothing", async () => {
+    const { spell, combat, dragon } = setup();
+    await commitPlayerSpellReaction(combat, { casterId: "nobody", targetIds: ["dragon"], reactorIds: ["dragon"], dc: 20 }, spell);
+    await commitPlayerSpellReaction(combat, { casterId: "pc", targetIds: ["dragon"], reactorIds: ["dragon"], dc: 20 }, null);
+    expect(getReactionUsed(combat, dragon.id, 1)).toBe(false);
   });
 });
