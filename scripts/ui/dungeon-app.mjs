@@ -39,6 +39,8 @@ import { minutesForRoomResolution, advanceGameTime } from "../game-clock.mjs";
 import { rollSkillChallengeAttempt } from "../skill-challenge.mjs";
 import { rollPuzzleStageAttempt } from "../puzzle.mjs";
 import { dcForAttempt } from "../skill-challenge-mechanics.mjs";
+import { makeLevelsBlock, clampLevelCount, levelLabel } from "../dungeon-levels.mjs";
+import { addLevelStairs } from "../dungeon-stairs.mjs";
 import {
   traitFieldHtml,
   wireTraitPickerButtons,
@@ -52,13 +54,14 @@ import {
   retreatToFork,
   announceNoWayForward,
   focusCameraOnRoom,
-  teardownDungeonRun,
+  teardownDungeonChain,
   buildPopulateAndUnlockGraphNode,
   resizeSceneForLayout,
   unlockDoorsFromRoom,
   sweepCompletedDungeonScene,
   unsealHiddenDoorFromRoom,
   applyRoomFeatureUsedArtForScene,
+  levelAdjustedPartyLevel,
 } from "../dungeon-scene.mjs";
 import {
   startCombatForRoom,
@@ -380,7 +383,7 @@ async function applyRoomEffect(
   switch (effectKey) {
     case "treasure": {
       if (!game.actors.party) return;
-      const partyLevel = await api.partyLevel();
+      const partyLevel = await levelAdjustedPartyLevel(getRunState(scene?.id));
       await grantTreasureReward(api, {
         partyLevel,
         rank,
@@ -430,7 +433,7 @@ async function applyRoomEffect(
       return;
     }
     case "friendly_aid": {
-      const partyLevel = await api.partyLevel();
+      const partyLevel = await levelAdjustedPartyLevel(getRunState(scene?.id));
       const maxLevel = Math.max(-1, partyLevel + FRIENDLY_AID_LEVEL_OFFSET);
       const candidates = await api.findCreatures({ minLevel: -1, maxLevel });
       if (!candidates.length) {
@@ -479,8 +482,25 @@ export async function startDungeonRun({
   hostUserId,
   difficulty,
   environment,
+  // #95: total levels for this run (1 = today's single-level run), and, only
+  // when building a lower level lazily, { levelIndex, parentSceneId,
+  // originSceneId }. A lower level is built but not entered: the stairs
+  // transition places the party and activates the scene.
+  levelCount = 1,
+  level = null,
 }) {
   const scene = await createDungeonScene();
+  const levelsBlock =
+    level || levelCount > 1
+      ? makeLevelsBlock({
+          levelIndex: level?.levelIndex ?? 0,
+          levelCount,
+          parentSceneId: level?.parentSceneId ?? null,
+          originSceneId: level?.originSceneId ?? previousSceneId ?? null,
+          partyLevel: await makeFoundryApi().partyLevel(),
+          roomCount,
+        })
+      : null;
   const setpieces = await loadDungeonSetpieces();
   // #32/#165: same per-kind pool filtering as resolveCurrentRoom's own
   // markRoomOutcome call — see its comment. Hoisted into locals (#93) so
@@ -504,6 +524,7 @@ export async function startDungeonRun({
       hostUserId,
       difficulty,
       environment,
+      levels: levelsBlock,
     },
     {
       puzzleSetpieceIds,
@@ -669,6 +690,15 @@ export async function startDungeonRun({
       unlock: false,
     });
   }
+  // #95: stairs go in once every room and door of this level exists, so the
+  // tiles can keep clear of every door cell. Never aborts the run.
+  if (levelsBlock) {
+    try {
+      await addLevelStairs(scene, state);
+    } catch (err) {
+      console.error(`${MODULE_ID} | adding level stairs failed`, err);
+    }
+  }
   const entryChildIds = edges['room-entry'] ?? [];
   const entryHiddenChildIds = hiddenEdges['room-entry'] ?? [];
   for (const childId of [...entryChildIds, ...entryHiddenChildIds]) {
@@ -685,14 +715,16 @@ export async function startDungeonRun({
   }
   await unlockDoorsFromRoom(scene, 'room-entry', entryChildIds, entryHiddenChildIds);
 
-  const partyMembers = (game.actors?.party?.members ?? []).filter(
-    (m) => m.type === 'character',
-  );
-  await placePartyInRoom(scene, 'room-entry', entryRank, entryCol, partyMembers, state.seed);
-  await scene.activate();
-  unpauseIfGmLessRun(scene.id);
-  await new Promise((r) => setTimeout(r, 400));
-  focusCameraOnRoom(scene, 'room-entry', entryRank, entryCol, state.seed);
+  if (!level) {
+    const partyMembers = (game.actors?.party?.members ?? []).filter(
+      (m) => m.type === 'character',
+    );
+    await placePartyInRoom(scene, 'room-entry', entryRank, entryCol, partyMembers, state.seed);
+    await scene.activate();
+    unpauseIfGmLessRun(scene.id);
+    await new Promise((r) => setTimeout(r, 400));
+    focusCameraOnRoom(scene, 'room-entry', entryRank, entryCol, state.seed);
+  }
 
   // #93 fix round 1: fire-and-forget, mirroring the old (deleted) ITEM-11
   // manual-population call site's own "never delay room population or
@@ -701,6 +733,7 @@ export async function startDungeonRun({
   // fulfillPendingCustomizations (dungeon-customization-fulfillment.mjs)
   // drains every pending room per kind, not just the first.
   fulfillPendingCustomizations(scene.id);
+  return scene;
 }
 
 export async function recordSkillChallengeOutcome(sceneId, roomId, outcome) {
@@ -775,7 +808,7 @@ export async function claimTreasureFor(sceneId) {
   if (!currentRoom) return;
   if (game.actors.party) {
     const api = makeFoundryApi();
-    const partyLevel = await api.partyLevel();
+    const partyLevel = await levelAdjustedPartyLevel(state);
     const { rank } = state.layoutPositionByRoomId[currentRoom.id];
     const isGoal = currentRoom.isGoal;
     await grantTreasureReward(api, {
@@ -853,12 +886,13 @@ export async function retreatFromCard(sceneId) {
 
 export async function abandonDungeonRun(sceneId) {
   const scene = game.scenes.get(sceneId);
-  const state = getRunState(sceneId);
-  await abandonRun({ sceneId });
-  if (scene)
-    await teardownDungeonRun(scene, {
-      previousSceneId: state?.previousSceneId ?? null,
-    });
+  // #95: tears down every level of a multi-level run (and, for a
+  // single-level run, behaves exactly as before).
+  if (scene) {
+    await teardownDungeonChain(sceneId);
+  } else {
+    await abandonRun({ sceneId });
+  }
 }
 
 /**
@@ -969,7 +1003,7 @@ export async function attemptSkillChallengeFor(
   attemptsInFlight.add(key);
   try {
     const dc = dcForAttempt({
-      partyLevel: await makeFoundryApi().partyLevel(),
+      partyLevel: await levelAdjustedPartyLevel(state),
       difficulty: state.difficulty,
     });
     const result = await rollSkillChallengeAttempt(actor, skill, dc);
@@ -1307,6 +1341,8 @@ export class DungeonApp extends HandlebarsApplicationMixin(ApplicationV2) {
       currentRoomRank: currentRoom ? state.layoutPositionByRoomId[currentRoom.id]?.rank : null,
       currentRoomCol: currentRoom ? state.layoutPositionByRoomId[currentRoom.id]?.col : null,
       seed: state.seed,
+      // #95: { n, total } for a multi-level run, else null.
+      levelLabel: levelLabel(state),
       completed: state.completed,
       // #93: neither the entry nor a mid-dungeon rest room (ITEM-5) counts
       // toward the room total — same exclusion as before, now counted via the
@@ -1476,6 +1512,10 @@ export class DungeonApp extends HandlebarsApplicationMixin(ApplicationV2) {
       2,
       parseInt(form?.querySelector('[name="roomCount"]')?.value ?? "20", 10),
     );
+    // #95: how many levels (separate N-room dungeons joined by stairs).
+    const levelCount = clampLevelCount(
+      form?.querySelector('[name="levelCount"]')?.value ?? "1",
+    );
     const traits = readTraitField(this.element, "traits");
     const excludeTraits = readTraitField(this.element, "excludeTraits");
     const difficulty =
@@ -1503,6 +1543,7 @@ export class DungeonApp extends HandlebarsApplicationMixin(ApplicationV2) {
           hostUserId: null,
           difficulty,
           environment,
+          levelCount,
         });
       } else {
         await requestDungeonAction(
@@ -1514,6 +1555,7 @@ export class DungeonApp extends HandlebarsApplicationMixin(ApplicationV2) {
             previousSceneId,
             difficulty,
             environment,
+            levelCount,
           },
           { timeoutMs: 60_000 },
         );

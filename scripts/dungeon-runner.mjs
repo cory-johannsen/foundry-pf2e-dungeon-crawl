@@ -19,6 +19,7 @@
  */
 import { getGenerator } from "./generator-registry.mjs";
 import { normalizeDifficulty } from "./dungeon-deck.mjs";
+import { goalEndsRun, withChild, withGoalResolved } from "./dungeon-levels.mjs";
 import {
   resolveRunEnvironment,
   buildEnvironmentLookup,
@@ -237,6 +238,9 @@ export async function createRun(
     hostUserId = null,
     difficulty = null,
     environment = null,
+    // #95: level link block (dungeon-levels.mjs makeLevelsBlock) for a run that
+    // is one level of a multi-level dungeon; absent for a single-level run.
+    levels = null,
   },
   {
     environmentLookup = null,
@@ -332,7 +336,29 @@ export async function createRun(
     // writer.
     marchingOrder: [...aiControlledActorIds],
   };
+  if (levels) state.levels = levels;
   return persist(sceneId, state, settingsRef);
+}
+
+/** #95: the whole dungeonRuns map (sceneId -> run state). */
+export function getAllRunStates({ settingsRef = defaultSettingsRef() } = {}) {
+  return settingsRef.get(MODULE_ID, "dungeonRuns") ?? {};
+}
+
+/**
+ * #95: record the child level's scene id on a level's link block. A no-op
+ * (returns null) when the scene has no run state or no `levels` block.
+ */
+export async function setChildScene(
+  sceneId,
+  childSceneId,
+  { settingsRef = defaultSettingsRef() } = {},
+) {
+  const state = getRunState(sceneId, { settingsRef });
+  if (!state?.levels) return null;
+  const newState = withChild(state, childSceneId);
+  await persist(sceneId, newState, settingsRef);
+  return newState;
 }
 
 /**
@@ -417,11 +443,16 @@ export async function markRoomOutcome(
 
   if (room.isGoal) {
     const effectKey = succeeded ? "goal_cleared" : "goal_failed";
-    const newState = {
+    // #95: a non-final level's goal only unlocks its down-stairs; just the
+    // last level (or a single-level run) completes the run.
+    const ended = goalEndsRun(state);
+    const resolved = {
       ...state,
-      completed: true,
       history: [...state.history, { ...base, effectKey }],
     };
+    const newState = ended
+      ? { ...resolved, completed: true }
+      : withGoalResolved(resolved);
     await persist(sceneId, newState, settingsRef);
     return { state: newState, effectKey };
   }

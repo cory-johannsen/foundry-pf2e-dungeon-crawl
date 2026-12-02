@@ -64,11 +64,11 @@
   - `withChild(state, childSceneId)` and `withGoalResolved(state)`: return new state objects, never mutate.
   - `levelChain(stateBySceneId: (id) => state|null, anySceneId): string[]` — all scene ids in the chain, top level first, found by walking `parentSceneId` up then `childSceneId` down, tolerant of a missing scene or state (stops, never throws, never loops on a cycle).
 
-- [ ] **Step 1: Write the failing tests** in `tests/dungeon-levels.test.mjs`: `clampLevelCount` cases (`"abc"`→1, 0→1, 99→10, 3.7→3); `runPartyLevel` for level 1 offset 0, level 3 (`levelIndex: 2`) with captured `partyLevel: 5` and live 9 → 7; no block → live level; `stairsFor` for L=1, level 1 of 3, level 2 of 3, level 3 of 3; `canUseStairs` down false until `goalResolved`, up true on level 2; `goalEndsRun` on last vs non-final; `withChild`/`withGoalResolved` leave the input untouched; `levelChain` from the middle scene returns all three in order, from a scene whose child state is missing returns what it can, and a cycle terminates.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-levels.test.mjs` — Expected: FAIL (module missing).
-- [ ] **Step 3: Implement** the module per the signatures above.
-- [ ] **Step 4: Run** the same command — Expected: PASS.
-- [ ] **Step 5: Commit** `#95: pure multi-level run logic`.
+- [x] **Step 1: Write the failing tests** in `tests/dungeon-levels.test.mjs`: `clampLevelCount` cases (`"abc"`→1, 0→1, 99→10, 3.7→3); `runPartyLevel` for level 1 offset 0, level 3 (`levelIndex: 2`) with captured `partyLevel: 5` and live 9 → 7; no block → live level; `stairsFor` for L=1, level 1 of 3, level 2 of 3, level 3 of 3; `canUseStairs` down false until `goalResolved`, up true on level 2; `goalEndsRun` on last vs non-final; `withChild`/`withGoalResolved` leave the input untouched; `levelChain` from the middle scene returns all three in order, from a scene whose child state is missing returns what it can, and a cycle terminates.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-levels.test.mjs` — Expected: FAIL (module missing).
+- [x] **Step 3: Implement** the module per the signatures above.
+- [x] **Step 4: Run** the same command — Expected: PASS.
+- [x] **Step 5: Commit** `#95: pure multi-level run logic`.
 
 ### Task 2: Thread the level offset through every difficulty call site
 
@@ -80,12 +80,12 @@
 - Consumes: `runPartyLevel`, `levelOffset` (Task 1).
 - Produces: `async function levelAdjustedPartyLevel(state): Promise<number>` exported from `scripts/dungeon-scene.mjs` (reads `makeFoundryApi().partyLevel()` and returns `runPartyLevel(state, live)`); `generateEncounter({ ..., partyLevelOverride = null })` and `populateSlotEncounter(scene, roomId, { ..., partyLevelOverride })` where a non-null override replaces `api.partyLevel()` for the roster and nothing else.
 
-- [ ] **Step 1: Write the ratchet test** `tests/dungeon-levels-call-sites.test.mjs`: read every `scripts/**/*.mjs` source as text and assert the set of files containing `partyLevel()` (the call, not the word) equals exactly an allowlist: `foundry-api.mjs` (definition), `dungeon-scene.mjs` (`levelAdjustedPartyLevel` only), `encounter-generator.mjs` (the live fallback), `dungeon-combat.mjs` (combat XP), `ui/dungeon-app.mjs` (trap XP only). Count occurrences per file so a new unadjusted site fails the test. Run it now and record the real counts as the starting allowlist, so the test passes on today's code and tightens as sites move.
-- [ ] **Step 2: Write failing unit tests**: `levelAdjustedPartyLevel` with a state at `levelIndex: 1, partyLevel: 4` returns 5 whatever the live level; with no `levels` block returns the live level. `generateEncounter` with `partyLevelOverride: 7` hands 7 to the roster generator (use the existing stubbed `getGenerator` seam in the encounter-generator tests) and still awards XP against the real level.
-- [ ] **Step 3: Run** both files — Expected: FAIL.
-- [ ] **Step 4: Implement** `levelAdjustedPartyLevel`; switch each non-XP site in the audit table above to it (`state` is already in scope at every dungeon-scene site; in `dungeon-app.mjs` use the run state for the room's scene). Add `partyLevelOverride` through `populateSlotEncounter` → `generateEncounter`, used where `partyLevel` is read for the roster and the XP-budget cap (the roster's own `levelOffsetBias` is the depth bias and is untouched). Leave the trap XP and combat XP reads alone.
-- [ ] **Step 5: Run** `npx vitest run` for the changed and ratchet tests, then the full suite — Expected: PASS, no existing test changes.
-- [ ] **Step 6: Commit** `#95: thread level offset through difficulty call sites`.
+- [x] **Step 1: Write the ratchet test** `tests/dungeon-levels-call-sites.test.mjs`: read every `scripts/**/*.mjs` source as text and assert the set of files containing `partyLevel()` (the call, not the word) equals exactly an allowlist: `foundry-api.mjs` (definition), `dungeon-scene.mjs` (`levelAdjustedPartyLevel` only), `encounter-generator.mjs` (the live fallback), `dungeon-combat.mjs` (combat XP), `ui/dungeon-app.mjs` (trap XP only). Count occurrences per file so a new unadjusted site fails the test. Run it now and record the real counts as the starting allowlist, so the test passes on today's code and tightens as sites move.
+- [x] **Step 2: Write failing unit tests**: `levelAdjustedPartyLevel` with a state at `levelIndex: 1, partyLevel: 4` returns 5 whatever the live level; with no `levels` block returns the live level. `generateEncounter` with `partyLevelOverride: 7` hands 7 to the roster generator (use the existing stubbed `getGenerator` seam in the encounter-generator tests) and still awards XP against the real level.
+- [x] **Step 3: Run** both files — Expected: FAIL.
+- [x] **Step 4: Implement** `levelAdjustedPartyLevel`; switch each non-XP site in the audit table above to it (`state` is already in scope at every dungeon-scene site; in `dungeon-app.mjs` use the run state for the room's scene). Add `partyLevelOverride` through `populateSlotEncounter` → `generateEncounter`, used where `partyLevel` is read for the roster and the XP-budget cap (the roster's own `levelOffsetBias` is the depth bias and is untouched). Leave the trap XP and combat XP reads alone.
+- [x] **Step 5: Run** `npx vitest run` for the changed and ratchet tests, then the full suite — Expected: PASS, no existing test changes.
+- [x] **Step 6: Commit** `#95: thread level offset through difficulty call sites`.
 
 ### Task 3: Run state — link block, `goalResolved`, child link
 
@@ -97,11 +97,11 @@
 - Consumes: `makeLevelsBlock`, `goalEndsRun`, `withChild`, `withGoalResolved` (Task 1).
 - Produces: `createRun({ ..., levels = null })` stores `state.levels` when given (absent otherwise); `export async function setChildScene(sceneId, childSceneId, { settingsRef })` persists `levels.childSceneId`.
 
-- [ ] **Step 1: Write failing tests**: `createRun` with a `levels` block stores it, and without one the state has no `levels` key; `markRoomOutcome` on the goal of a single-level run sets `completed: true` as before; on the goal of a non-final level (success and failure) sets `levels.goalResolved: true`, leaves `completed: false`, and appends the history entry with `effectKey` `goal_cleared` / `goal_failed`; on the goal of the last level completes the run; a second `markRoomOutcome` on the same goal does not double-record (the existing history guard); `setChildScene` stores the id and is a no-op error-free when the state is missing.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-runner.test.mjs` — Expected: new tests FAIL.
-- [ ] **Step 3: Implement** the `createRun` parameter and the `markRoomOutcome` goal branch (`goalEndsRun(state) ? completed : goalResolved`), and `setChildScene`.
-- [ ] **Step 4: Run** the same file — Expected: PASS.
-- [ ] **Step 5: Commit** `#95: level link block and non-final goal resolution`.
+- [x] **Step 1: Write failing tests**: `createRun` with a `levels` block stores it, and without one the state has no `levels` key; `markRoomOutcome` on the goal of a single-level run sets `completed: true` as before; on the goal of a non-final level (success and failure) sets `levels.goalResolved: true`, leaves `completed: false`, and appends the history entry with `effectKey` `goal_cleared` / `goal_failed`; on the goal of the last level completes the run; a second `markRoomOutcome` on the same goal does not double-record (the existing history guard); `setChildScene` stores the id and is a no-op error-free when the state is missing.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-runner.test.mjs` — Expected: new tests FAIL.
+- [x] **Step 3: Implement** the `createRun` parameter and the `markRoomOutcome` goal branch (`goalEndsRun(state) ? completed : goalResolved`), and `setChildScene`.
+- [x] **Step 4: Run** the same file — Expected: PASS.
+- [x] **Step 5: Commit** `#95: level link block and non-final goal resolution`.
 
 ### Task 4: Levels in Start Dungeon and a parameterized level build
 
@@ -113,11 +113,11 @@
 - Consumes: `clampLevelCount`, `makeLevelsBlock` (Task 1), `createRun({ levels })` (Task 3).
 - Produces: `startDungeonRun({ ..., levelCount = 1, level = null })` where `level` is `{ levelIndex, parentSceneId, originSceneId }`, set only when building a lower level. It returns the new `scene`. When `level` is null the run is level 1 and `levels` is stored only if `levelCount > 1`. `levels.partyLevel` is captured from `makeFoundryApi().partyLevel()` at this call. The party-placement and `scene.activate()` tail is skipped when `level` is set (Task 5 places the party).
 
-- [ ] **Step 1: Write failing tests**: a pure `readLevelCount(formValue)` helper (exported from `dungeon-levels.mjs` as `clampLevelCount`) is exercised through `#onStart`'s form reader in the existing stub style; `startDungeonRun` with `levelCount: 3` stores a `levels` block `{ levelIndex: 0, levelCount: 3, parentSceneId: null, originSceneId: previousSceneId, childSceneId: null, goalResolved: false, partyLevel }`; with `levelCount: 1` stores none; the `startRun` relay passes `levelCount` through to `startDungeonRun`.
-- [ ] **Step 2: Run** — Expected: FAIL.
-- [ ] **Step 3: Implement.** Add a Levels number input (`name="levelCount"`, min 1, max 10, default 1, label key `PF2EDC.Dungeon.LevelsLabel`) beside rooms-per-level; `#onStart` reads it through `clampLevelCount` and passes it in the direct call and in the `startRun` payload; the relay handler forwards it. In `startDungeonRun` add the two parameters and the `levels` block (read the function's tail first to find where the party is placed and the scene activated, and gate only that tail on `level == null`).
-- [ ] **Step 4: Run** the new file and `tests/dungeon-runner.test.mjs` — Expected: PASS.
-- [ ] **Step 5: Commit** `#95: Levels field and parameterized level build`.
+- [x] **Step 1: Write failing tests**: a pure `readLevelCount(formValue)` helper (exported from `dungeon-levels.mjs` as `clampLevelCount`) is exercised through `#onStart`'s form reader in the existing stub style; `startDungeonRun` with `levelCount: 3` stores a `levels` block `{ levelIndex: 0, levelCount: 3, parentSceneId: null, originSceneId: previousSceneId, childSceneId: null, goalResolved: false, partyLevel }`; with `levelCount: 1` stores none; the `startRun` relay passes `levelCount` through to `startDungeonRun`.
+- [x] **Step 2: Run** — Expected: FAIL.
+- [x] **Step 3: Implement.** Add a Levels number input (`name="levelCount"`, min 1, max 10, default 1, label key `PF2EDC.Dungeon.LevelsLabel`) beside rooms-per-level; `#onStart` reads it through `clampLevelCount` and passes it in the direct call and in the `startRun` payload; the relay handler forwards it. In `startDungeonRun` add the two parameters and the `levels` block (read the function's tail first to find where the party is placed and the scene activated, and gate only that tail on `level == null`).
+- [x] **Step 4: Run** the new file and `tests/dungeon-runner.test.mjs` — Expected: PASS.
+- [x] **Step 5: Commit** `#95: Levels field and parameterized level build`.
 
 ### Task 5: Stairs tiles, click handling and the level transition
 
@@ -132,11 +132,11 @@
   - Pure: `pickStairsCell(room rect, doorCells: {gx,gy}[], seed: string): {gx, gy}` — a free cell not on or adjacent to a door cell, deterministic for a seed; falls back to the first free cell when none qualifies. `stairsTileData(direction, cell): TileData` carrying the `dungeonStairs` flag.
   - Glue: `async function useStairs(sceneId, direction, { deps }): Promise<{ status: "moved" | "locked" | "missing" | "busy", sceneId?: string }>` with injectable `deps` (`getRunState`, `startDungeonRun`, `setChildScene`, `placePartyInRoom`, `activateScene`, `notify`). Down: refuse with `locked` unless `canUseStairs`; if `childSceneId` is set and the scene exists, reuse it; if set but the scene is gone, return `missing` and `notify` the GM; otherwise build the child (`level: { levelIndex + 1, parentSceneId, originSceneId }`, same N, traits, exclude-traits, difficulty, environment) behind an in-flight flag keyed on the parent scene id (a second call while building returns `busy`), then `setChildScene`. Arrival: down places the party in the child's entry room beside its up-stairs; up places the party in the parent's goal room beside its down-stairs; then activate the destination scene.
 
-- [ ] **Step 1: Write failing tests** with all deps stubbed: down-stairs refused before `goalResolved`; first descent calls `startDungeonRun` once and stores the child id; a second descent calls it zero more times; two concurrent first descents (start both before awaiting) build once and the loser gets `busy`; ascent never calls `startDungeonRun`; a stored child id whose scene is gone returns `missing`, calls `notify`, builds nothing; `pickStairsCell` is deterministic, never lands on a door cell, and handles a room with no free cell; `stairsTileData` carries `flags[MODULE_ID].dungeonStairs.direction`; a non-party relayed user is refused by the permission check and a party-owning player is accepted.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-stairs.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** the pure helpers and `useStairs`. Place the down-stairs tile in the level's goal room and the up-stairs tile in its entry room at build time, only when `stairsFor(state)` says so (the build seam is where each room's content is created in `dungeon-scene.mjs`; stairs go in the goal and entry rooms of the level being built). Add the canvas click control by following `syncRoomFeatureControls` in `module.mjs`: a GM calls `useStairs` directly, anyone else relays `useStairs` through `requestDungeonAction`, and `WIDENED_ACTIONS` plus the existing party-ownership rule authorize it.
-- [ ] **Step 4: Run** the new file plus `tests/dungeon-permissions*.test.mjs` — Expected: PASS.
-- [ ] **Step 5: Commit** `#95: interactive stairs and level transition`.
+- [x] **Step 1: Write failing tests** with all deps stubbed: down-stairs refused before `goalResolved`; first descent calls `startDungeonRun` once and stores the child id; a second descent calls it zero more times; two concurrent first descents (start both before awaiting) build once and the loser gets `busy`; ascent never calls `startDungeonRun`; a stored child id whose scene is gone returns `missing`, calls `notify`, builds nothing; `pickStairsCell` is deterministic, never lands on a door cell, and handles a room with no free cell; `stairsTileData` carries `flags[MODULE_ID].dungeonStairs.direction`; a non-party relayed user is refused by the permission check and a party-owning player is accepted.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-stairs.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** the pure helpers and `useStairs`. Place the down-stairs tile in the level's goal room and the up-stairs tile in its entry room at build time, only when `stairsFor(state)` says so (the build seam is where each room's content is created in `dungeon-scene.mjs`; stairs go in the goal and entry rooms of the level being built). Add the canvas click control by following `syncRoomFeatureControls` in `module.mjs`: a GM calls `useStairs` directly, anyone else relays `useStairs` through `requestDungeonAction`, and `WIDENED_ACTIONS` plus the existing party-ownership rule authorize it.
+- [x] **Step 4: Run** the new file plus `tests/dungeon-permissions*.test.mjs` — Expected: PASS.
+- [x] **Step 5: Commit** `#95: interactive stairs and level transition`.
 
 ### Task 6: Chain teardown and abandon
 
@@ -148,11 +148,11 @@
 - Consumes: `levelChain` (Task 1).
 - Produces: `async function teardownDungeonChain(sceneId, { deps })` in `dungeon-scene.mjs`: resolves `levelChain` for `sceneId`, takes `originSceneId` from any level's state (they all carry it), sweeps each level's NPC actors and prunes its `dungeonRuns` entry, returns the party to `originSceneId` once, then deletes every level scene (deepest first, current scene last so the party is never on a deleted scene). A single-level run takes the unchanged `teardownDungeonRun` path.
 
-- [ ] **Step 1: Write failing tests** (stubbed scenes): chain of three torn down from the middle deletes all three, places the party once, and returns to `originSceneId`; a level never built (null child) is skipped without error; one level's scene already deleted by hand does not stop the rest; a single-level run behaves as today; the `deleteScene` hook on one level scene of a live chain still sweeps that level's actors.
-- [ ] **Step 2: Run** — Expected: FAIL.
-- [ ] **Step 3: Implement** `teardownDungeonChain`; call it from `abandonDungeonRun`, the `resetDungeon` macro API, and the GM path that ends a completed run, in place of the direct `teardownDungeonRun` calls (the existing `previousSceneId` reads become `levels?.originSceneId ?? previousSceneId`). Keep the `deleteScene` hook's behavior; it must not recurse into the chain.
-- [ ] **Step 4: Run** the new file and `tests/dungeon-runner.test.mjs` — Expected: PASS.
-- [ ] **Step 5: Commit** `#95: tear down the whole level chain`.
+- [x] **Step 1: Write failing tests** (stubbed scenes): chain of three torn down from the middle deletes all three, places the party once, and returns to `originSceneId`; a level never built (null child) is skipped without error; one level's scene already deleted by hand does not stop the rest; a single-level run behaves as today; the `deleteScene` hook on one level scene of a live chain still sweeps that level's actors.
+- [x] **Step 2: Run** — Expected: FAIL.
+- [x] **Step 3: Implement** `teardownDungeonChain`; call it from `abandonDungeonRun`, the `resetDungeon` macro API, and the GM path that ends a completed run, in place of the direct `teardownDungeonRun` calls (the existing `previousSceneId` reads become `levels?.originSceneId ?? previousSceneId`). Keep the `deleteScene` hook's behavior; it must not recurse into the chain.
+- [x] **Step 4: Run** the new file and `tests/dungeon-runner.test.mjs` — Expected: PASS.
+- [x] **Step 5: Commit** `#95: tear down the whole level chain`.
 
 ### Task 7: Tracker shows the level
 
@@ -160,17 +160,17 @@
 - Modify: `templates/dungeon-tracker.hbs` (header near `currentRoom`), `scripts/ui/dungeon-app.mjs` (`_prepareContext`), `lang/en.json`
 - Test: `tests/dungeon-levels-tracker.test.mjs`
 
-- [ ] **Step 1: Write failing tests** for a pure `levelLabel(state): string|null` added to `dungeon-levels.mjs` (null when `levelCount <= 1` or no block; otherwise the count pair) and for the `_prepareContext` field in the existing context-test style.
-- [ ] **Step 2: Run** — Expected: FAIL.
-- [ ] **Step 3: Implement** the helper, the context field `levelLabel`, and the template line using the lang key `PF2EDC.Dungeon.LevelOfCount` ("Level {n} of {total}").
-- [ ] **Step 4: Run** the new file — Expected: PASS.
-- [ ] **Step 5: Commit** `#95: tracker shows Level N of L`.
+- [x] **Step 1: Write failing tests** for a pure `levelLabel(state): string|null` added to `dungeon-levels.mjs` (null when `levelCount <= 1` or no block; otherwise the count pair) and for the `_prepareContext` field in the existing context-test style.
+- [x] **Step 2: Run** — Expected: FAIL.
+- [x] **Step 3: Implement** the helper, the context field `levelLabel`, and the template line using the lang key `PF2EDC.Dungeon.LevelOfCount` ("Level {n} of {total}").
+- [x] **Step 4: Run** the new file — Expected: PASS.
+- [x] **Step 5: Commit** `#95: tracker shows Level N of L`.
 
 ### Task 8: Docs, version and ship
 
 **Files:**
 - Modify: `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1:** Run the `update-architecture-docs` skill: add `dungeon-levels.mjs` and `dungeon-stairs.mjs` to the dependency diagram, and describe the `levels` link block, the level-transition path (stairs → `useStairs` → `startDungeonRun({ level })`) and chain teardown in the Run state & UI subsystem prose.
-- [ ] **Step 2: Run** `npx vitest run` — Expected: whole suite PASS.
+- [x] **Step 1:** Run the `update-architecture-docs` skill: add `dungeon-levels.mjs` and `dungeon-stairs.mjs` to the dependency diagram, and describe the `levels` link block, the level-transition path (stairs → `useStairs` → `startDungeonRun({ level })`) and chain teardown in the Run state & UI subsystem prose.
+- [x] **Step 2: Run** `npx vitest run` — Expected: whole suite PASS.
 - [ ] **Step 3:** Bump `module.json` `version` by one patch from the `origin/main` value read right before committing. Merge with an explicit `--subject/--body` and no closing keyword, then apply `verification` per CLAUDE.md. Live check: 3-level run; clear the level 1 goal; down-stairs appear and work; level 2 is one level harder (enemies and treasure); go back up to find level 1 as left; descend again with no regeneration; abandon and confirm all level scenes are deleted and the party returns to the origin scene.

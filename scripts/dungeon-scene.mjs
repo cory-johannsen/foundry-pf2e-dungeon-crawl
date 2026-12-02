@@ -54,7 +54,8 @@ import {
   planStubGeometries,
   routingForLayout,
 } from "./dungeon-layout.mjs";
-import { freeSpotInRect, footprint } from "./placement.mjs";
+import { runPartyLevel, levelChain, chainWithOrphans } from "./dungeon-levels.mjs";
+import { freeSpotInRect, freeSpot, footprint } from "./placement.mjs";
 import {
   buildRoomFeatureTokenActorData,
   hasRoomFeatureToken,
@@ -76,6 +77,8 @@ import {
   retreatTo,
   markStubOpened,
   recordCorridorLengthFeet,
+  abandonRun,
+  getAllRunStates,
 } from "./dungeon-runner.mjs";
 import {
   corridorLengthFeetFromSegments,
@@ -1250,6 +1253,16 @@ export function isSlotBuilt(scene, roomId) {
  * is needed to know this room's own actual size, for the encounter's
  * spawn-placement area.
  */
+/**
+ * #95: the party level difficulty is derived from for a run's rooms: the real
+ * party level for a single-level run, else the level captured when this level
+ * was built plus its level index. XP never uses this (it stays relative to the
+ * real party).
+ */
+export async function levelAdjustedPartyLevel(state) {
+  return runPartyLevel(state, await makeFoundryApi().partyLevel());
+}
+
 export async function populateSlotEncounter(
   scene,
   roomId,
@@ -1264,10 +1277,12 @@ export async function populateSlotEncounter(
     seed = "",
     isBoss = false,
     environment = null,
+    partyLevelOverride = null,
   } = {},
 ) {
   await generateEncounter({
     environment,
+    partyLevelOverride,
     prefillTraits,
     prefillExcludeTraits,
     levelOffsetBias,
@@ -1582,6 +1597,33 @@ export async function placePartyInRoom(scene, roomId, rank, col, partyMembers, s
 }
 
 /**
+ * #95: place the party in `rect` as close as possible to grid cell `cell`
+ * (the matching stairs), never on the stairs cell itself. Removes each
+ * member's token from every scene first, like placePartyInRoom.
+ */
+export async function placePartyNearCell(scene, rect, cell, partyMembers) {
+  const occupied = [{ gx: cell.gx, gy: cell.gy, gw: 1, gh: 1 }];
+  const inRect = (spot) =>
+    spot.gx >= rect.gx && spot.gy >= rect.gy &&
+    spot.gx < rect.gx + rect.gw && spot.gy < rect.gy + rect.gh;
+  const createdIds = [];
+  for (const actor of partyMembers) {
+    await removeActorTokensFromAllScenes(actor.id);
+    const spot = freeSpot({ occupied, gx: cell.gx, gy: cell.gy, accept: inRect }) ?? {
+      gx: rect.gx,
+      gy: rect.gy,
+      gw: 1,
+      gh: 1,
+    };
+    occupied.push(spot);
+    const td = await actor.getTokenDocument({ x: toPixels(spot.gx), y: toPixels(spot.gy) });
+    const [created] = await scene.createEmbeddedDocuments("Token", [td.toObject()]);
+    createdIds.push(created.id);
+  }
+  return createdIds;
+}
+
+/**
  * End-of-run return trip (ITEM-18's teardownDungeonRun): cluster the party
  * near a scene's own center, in that scene's own grid units rather than this
  * module's fixed GRID_SIZE — `destScene` is an arbitrary scene this module
@@ -1744,6 +1786,78 @@ export async function teardownDungeonRun(
     destSceneId: destScene?.id ?? null,
     deletedNpcActorCount,
   };
+}
+
+/**
+ * #95: tear down a whole multi-level run from any one of its level scenes.
+ * Resolves every level scene in the chain (links first, then any level
+ * stranded by a hand-deleted scene), prunes each level's run entry and
+ * sweeps its NPC actors, deletes every other level scene deepest first, and
+ * finally runs the ordinary teardown on `sceneId` itself, which returns the
+ * party to the origin scene once and deletes it last so the party is never
+ * on a deleted scene. A level that was never built, or whose scene is
+ * already gone, is skipped. A single-level run takes the unchanged
+ * teardownDungeonRun path.
+ */
+export async function teardownDungeonChain(sceneId, { deps = {} } = {}) {
+  const d = {
+    getRunState,
+    getAllRunStates,
+    getScene: (id) => game.scenes.get(id),
+    abandonRun,
+    sweepNpcActors: sweepLooseNpcActors,
+    teardownOne: teardownDungeonRun,
+    ...deps,
+  };
+  const state = d.getRunState(sceneId);
+  const allRuns = d.getAllRunStates();
+  const chain = state?.levels
+    ? chainWithOrphans(levelChain((id) => allRuns[id] ?? null, sceneId), allRuns)
+    : [sceneId];
+  const origin =
+    chain.map((id) => allRuns[id]?.levels?.originSceneId).find(Boolean) ??
+    state?.previousSceneId ??
+    null;
+
+  // Prune every run entry first so the deleteScene hook finds nothing to do.
+  for (const id of chain) await d.abandonRun({ sceneId: id });
+
+  for (const id of [...chain].reverse()) {
+    if (id === sceneId) continue;
+    const other = d.getScene(id);
+    if (!other) continue;
+    try {
+      await d.sweepNpcActors(other);
+      await other.delete();
+    } catch (err) {
+      console.error(`${MODULE_ID} | tearing down level scene ${id} failed`, err);
+    }
+  }
+
+  const current = d.getScene(sceneId);
+  if (!current) return { destSceneId: null, deletedNpcActorCount: 0 };
+  return d.teardownOne(current, { previousSceneId: origin });
+}
+
+/**
+ * #14/#95: the `deleteScene` hook's body. A dungeon level scene deleted
+ * outside the tracker still has its NPC actors swept and its own run entry
+ * pruned. It touches only that one level: it never recurses into the chain
+ * (the siblings stay playable; teardownDungeonChain later cleans up strays
+ * through the surviving links).
+ */
+export async function cleanupDeletedDungeonScene(scene, { deps = {} } = {}) {
+  const d = {
+    isGM: () => !!game.user?.isGM,
+    getRunState,
+    abandonRun,
+    sweepNpcActors: sweepLooseNpcActors,
+    ...deps,
+  };
+  if (!d.isGM() || !d.getRunState(scene.id)) return false;
+  await d.sweepNpcActors(scene, { deleteTokens: false });
+  await d.abandonRun({ sceneId: scene.id });
+  return true;
 }
 
 /** Move already-placed tokens into roomId — for undo, stepping the party
@@ -2061,7 +2175,7 @@ export async function buildPopulateAndUnlockGraphNode(
         const trapCell = trapCandidates[Math.floor(pickRand() * trapCandidates.length)];
         await populateSlotTrap(scene, edgeId, {
           rect: { gx: trapCell.gx, gy: trapCell.gy, gw: 1, gh: 1 },
-          partyLevel: await makeFoundryApi().partyLevel(),
+          partyLevel: await levelAdjustedPartyLevel(state),
           levelOffsetBias: effectiveRoomBias({
             rank,
             maxRank: state.maxRank,
@@ -2123,6 +2237,7 @@ export async function buildPopulateAndUnlockGraphNode(
         seed: state.seed,
         isBoss: room.isGoal,
         environment: state.environment ?? null,
+        partyLevelOverride: await levelAdjustedPartyLevel(state),
       });
     }
     // Only unlock once monsters are actually in place — a failed population
@@ -2185,7 +2300,7 @@ export async function buildPopulateAndUnlockGraphNode(
       await ensurePuzzleState(scene.id, room.id, {
         hintChecks: setpiece.hintChecks,
         requiredSuccesses: setpiece.requiredSuccesses ?? null,
-        partyLevel: await makeFoundryApi().partyLevel(),
+        partyLevel: await levelAdjustedPartyLevel(state),
         name: setpiece.name ?? null,
         summary: setpiece.summary ?? null,
         playerDescription: setpiece.playerDescription ?? null,
@@ -2269,7 +2384,7 @@ export async function buildPopulateAndUnlockGraphNode(
   ) {
     await populateSlotTrap(scene, room.id, {
       rect,
-      partyLevel: await makeFoundryApi().partyLevel(),
+      partyLevel: await levelAdjustedPartyLevel(state),
       levelOffsetBias: effectiveRoomBias({
         rank,
         maxRank: state.maxRank,

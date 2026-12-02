@@ -43,7 +43,7 @@ unit test that would mostly just be testing the mock.
 ## Subsystems
 
 **Dungeon generation / sequencing** (`dungeon-deck.mjs`,
-`dungeon-layout.mjs`, `dungeon-reseed.mjs`, `dungeon-stub-oracle.mjs`, `dungeon-retreat.mjs`, `corridor-pieces.mjs`, `prng.mjs`) — the abstract room sequence (kind,
+`dungeon-layout.mjs`, `dungeon-reseed.mjs`, `dungeon-stub-oracle.mjs`, `dungeon-retreat.mjs`, `dungeon-levels.mjs`, `corridor-pieces.mjs`, `prng.mjs`) — the abstract room sequence (kind,
 order, which setpiece each room draws) and the grid-unit room geometry,
 both fully deterministic from a seed, both Foundry-free. (`dungeon-reseed.mjs`, #490, is the exception: it builds
 each new run's layout and, if the goal is unreachable, retries seeds `<seed>~r1..r20` by checking a scratch scene
@@ -356,7 +356,7 @@ reconstructed route (`extendTrail`/`findTrailMove` in
 `dungeon-follow.mjs`) instead of the nearest free cell near the one ahead,
 falling back to that chain-following whenever the trail can't place it.
 
-**Run state & UI** (`dungeon-runner.mjs`, `module.mjs`,
+**Run state & UI** (`dungeon-runner.mjs`, `dungeon-stairs.mjs`, `module.mjs`,
 `scripts/ui/dungeon-app.mjs`, `scripts/ui/sound-preview-app.mjs`,
 `scripts/ui/marching-order-app.mjs`, `scripts/ui/ai-action-log-app.mjs`,
 `scripts/ui/ai-action-log-view.mjs`, `scripts/ui/ai-action-detail.mjs`,
@@ -374,6 +374,26 @@ world macros in place by matching on their own `flags.<MODULE_ID>.generated`
 marker rather than by (renameable) name — small and isolated enough from
 the rest of `module.mjs`'s heavy import graph to carry real unit test
 coverage despite touching `game.macros`/`Macro`.
+
+`dungeon-levels.mjs` and `dungeon-stairs.mjs` (#95) add multi-level dungeons. Each
+level is an ordinary per-scene run in `dungeonRuns`; an optional `levels` link
+block (`levelIndex`, `levelCount`, `parentSceneId`, `childSceneId`,
+`originSceneId`, `goalResolved`, the captured `partyLevel`, `roomCount`) ties
+them together, and a run with no block is a single-level run, unchanged.
+`dungeon-levels.mjs` is pure (offset, `runPartyLevel`, stairs eligibility, the
+link block and chain walk, `levelLabel`). Every difficulty derivation reads
+`levelAdjustedPartyLevel` (`dungeon-scene.mjs`: the party level captured when
+that level was built plus its index); XP stays on the real party level, and a
+ratchet test pins every remaining direct `partyLevel()` read. A non-final
+level's goal sets `levels.goalResolved` (win or lose) instead of completing the
+run, which unlocks its down-stairs. The transition path: a click on a stairs
+Tile (`flags.<MODULE_ID>.dungeonStairs`, a canvas control in `module.mjs`; a
+non-GM relays the widened `useStairs` action) -> `dungeon-stairs.mjs`'s
+`useStairs` -> `startDungeonRun({ level })` the first time (lazy, one build
+behind an in-flight guard, linked with `setChildScene`), or the existing child
+scene afterwards -> `placePartyNearCell` and `activateScene`. Abandon and
+`resetDungeon` call `dungeon-scene.mjs`'s `teardownDungeonChain`, which walks
+the links to delete every level scene and return the party to the origin scene.
 
 `game-clock.mjs` (#785) owns the time math for advancing `game.time`: corridor
 feet to minutes at the party's slowest land speed, and the per-room-kind
@@ -597,6 +617,7 @@ graph LR
     scripts_corridor_pieces_mjs["corridor-pieces.mjs"]
     scripts_dungeon_deck_mjs["dungeon-deck.mjs"]
     scripts_dungeon_layout_mjs["dungeon-layout.mjs"]
+    scripts_dungeon_levels_mjs["dungeon-levels.mjs"]
     scripts_dungeon_reseed_mjs["dungeon-reseed.mjs"]
     scripts_dungeon_retreat_mjs["dungeon-retreat.mjs"]
     scripts_dungeon_stub_oracle_mjs["dungeon-stub-oracle.mjs"]
@@ -615,6 +636,7 @@ graph LR
     scripts_ai_history_journals_mjs["ai-history-journals.mjs"]
     scripts_ai_history_pages_mjs["ai-history-pages.mjs"]
     scripts_dungeon_runner_mjs["dungeon-runner.mjs"]
+    scripts_dungeon_stairs_mjs["dungeon-stairs.mjs"]
     scripts_game_clock_mjs["game-clock.mjs"]
     scripts_module_mjs["module.mjs"]
     scripts_ui_ai_action_detail_mjs["ui/ai-action-detail.mjs"]
@@ -744,6 +766,8 @@ graph LR
   scripts_dungeon_remote_mjs --> scripts_room_description_mjs
   scripts_dungeon_remote_mjs --> scripts_ui_dungeon_app_mjs
   scripts_dungeon_remote_mjs --> scripts_dungeon_scene_mjs
+  scripts_dungeon_remote_mjs --> scripts_dungeon_levels_mjs
+  scripts_dungeon_remote_mjs --> scripts_dungeon_stairs_mjs
   scripts_dungeon_remote_mjs --> scripts_trap_combat_mjs
   scripts_dungeon_remote_mjs --> scripts_dungeon_follow_mjs
   scripts_dungeon_reseed_mjs --> scripts_dungeon_layout_mjs
@@ -752,6 +776,7 @@ graph LR
   scripts_dungeon_reseed_mjs --> scripts_dungeon_retreat_mjs
   scripts_dungeon_runner_mjs --> scripts_generator_registry_mjs
   scripts_dungeon_runner_mjs --> scripts_dungeon_deck_mjs
+  scripts_dungeon_runner_mjs --> scripts_dungeon_levels_mjs
   scripts_dungeon_runner_mjs --> scripts_environments_mjs
   scripts_dungeon_runner_mjs --> scripts_data_loader_mjs
   scripts_dungeon_runner_mjs --> scripts_dungeon_retreat_mjs
@@ -759,6 +784,7 @@ graph LR
   scripts_dungeon_runner_mjs --> scripts_puzzle_mechanics_mjs
   scripts_dungeon_runner_mjs --> scripts_ai_history_journals_mjs
   scripts_dungeon_scene_mjs --> scripts_dungeon_layout_mjs
+  scripts_dungeon_scene_mjs --> scripts_dungeon_levels_mjs
   scripts_dungeon_scene_mjs --> scripts_placement_mjs
   scripts_dungeon_scene_mjs --> scripts_room_feature_tokens_mjs
   scripts_dungeon_scene_mjs --> scripts_encounter_generator_mjs
@@ -780,6 +806,12 @@ graph LR
   scripts_dungeon_scene_mjs --> scripts_prng_mjs
   scripts_dungeon_scene_mjs --> scripts_corridor_pieces_mjs
   scripts_dungeon_sound_mjs --> scripts_audio_mjs
+  scripts_dungeon_stairs_mjs --> scripts_dungeon_levels_mjs
+  scripts_dungeon_stairs_mjs --> scripts_dungeon_layout_mjs
+  scripts_dungeon_stairs_mjs --> scripts_prng_mjs
+  scripts_dungeon_stairs_mjs --> scripts_dungeon_runner_mjs
+  scripts_dungeon_stairs_mjs --> scripts_dungeon_scene_mjs
+  scripts_dungeon_stairs_mjs --> scripts_ui_dungeon_app_mjs
   scripts_dungeon_stub_oracle_mjs --> scripts_dungeon_layout_mjs
   scripts_encounter_deck_mjs --> scripts_prng_mjs
   scripts_encounter_forces_dialog_mjs --> scripts_trait_picker_mjs
@@ -827,6 +859,7 @@ graph LR
   scripts_module_mjs --> scripts_ui_marching_order_app_mjs
   scripts_module_mjs --> scripts_ui_ai_action_log_app_mjs
   scripts_module_mjs --> scripts_dungeon_retreat_mjs
+  scripts_module_mjs --> scripts_dungeon_stairs_mjs
   scripts_module_mjs --> scripts_player_initiative_hooks_mjs
   scripts_module_mjs --> scripts_npc_reactions_mjs
   scripts_module_mjs --> scripts_player_reactions_mjs
@@ -941,6 +974,8 @@ graph LR
   scripts_ui_dungeon_app_mjs --> scripts_skill_challenge_mjs
   scripts_ui_dungeon_app_mjs --> scripts_puzzle_mjs
   scripts_ui_dungeon_app_mjs --> scripts_skill_challenge_mechanics_mjs
+  scripts_ui_dungeon_app_mjs --> scripts_dungeon_levels_mjs
+  scripts_ui_dungeon_app_mjs --> scripts_dungeon_stairs_mjs
   scripts_ui_dungeon_app_mjs --> scripts_trait_picker_mjs
   scripts_ui_dungeon_app_mjs --> scripts_dungeon_scene_mjs
   scripts_ui_dungeon_app_mjs --> scripts_dungeon_combat_mjs
@@ -1002,16 +1037,19 @@ via the `foundry-rest` relay; now Foundry's own client-side code reaches
 *out* to the self-hosted service it configures via the `agentServiceUrl`/
 `agentServiceApiKey` module settings.
 
-### Two intentional circular imports
+### Three intentional circular imports
 
-`dungeon-follow.mjs` ⟷ `dungeon-remote.mjs` and `scripts/ui/dungeon-app.mjs`
-⟷ `dungeon-remote.mjs` both import each other. This is deliberate, not a
+`dungeon-follow.mjs` ⟷ `dungeon-remote.mjs`, `scripts/ui/dungeon-app.mjs`
+⟷ `dungeon-remote.mjs`, and (#95) `dungeon-stairs.mjs` ⟷ `scripts/ui/dungeon-app.mjs`
+all import each other (`dungeon-stairs.mjs` needs `startDungeonRun`;
+`dungeon-app.mjs` calls its `addLevelStairs`; `dungeon-remote.mjs` relays
+`useStairs`). This is deliberate, not a
 mistake: `dungeon-remote.mjs`'s relay needs to call back into the actual
 action functions it dispatches to (`dungeon-app.mjs`'s room-resolution
 handlers, `dungeon-follow.mjs`'s `runFollowMoveNow`), while those same
 files need `dungeon-remote.mjs`'s `requestDungeonAction` to ask a
-GM-privileged client to run one of those actions on their behalf. Both
-pairs work correctly under this codebase's ESM/Vitest setup because all
+GM-privileged client to run one of those actions on their behalf. All
+three work correctly under this codebase's ESM/Vitest setup because all
 circular usage happens inside function bodies, never at module-evaluation
 time.
 

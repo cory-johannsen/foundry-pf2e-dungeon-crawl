@@ -450,6 +450,10 @@ export async function generateEncounter({
   scene: sceneOverride = null,
   isBoss = false,
   environment = null,
+  // #95: a multi-level dungeon builds each level against its own level-adjusted
+  // party level. Replaces api.partyLevel() for the roster only; XP is awarded
+  // elsewhere against the real party level.
+  partyLevelOverride = null,
 } = {}) {
   const scene = sceneOverride ?? canvas?.scene;
   if (!scene) {
@@ -462,7 +466,7 @@ export async function generateEncounter({
   }
   const api = makeFoundryApi(scene);
   const creatureArt = await loadCreatureArt();
-  const partyLevel = await api.partyLevel();
+  const partyLevel = partyLevelOverride ?? (await api.partyLevel());
   const partyMembers = (game.actors?.party?.members ?? []).filter(
     (m) => m.type === "character",
   );

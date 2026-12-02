@@ -41,6 +41,8 @@ import {
   claimTreasureFor,
 } from "./ui/dungeon-app.mjs";
 import { undoRoomEntry, retreatToFork, applyRoomFeatureUsedArtForScene } from "./dungeon-scene.mjs";
+import { clampLevelCount } from "./dungeon-levels.mjs";
+import { useStairs } from "./dungeon-stairs.mjs";
 import { attemptTrapDisableForScene } from "./trap-combat.mjs";
 import { runFollowMoveNow, resnapTokenNow } from "./dungeon-follow.mjs";
 
@@ -55,8 +57,14 @@ const pending = new Map();
  * `requestingUserId` (only `startRun` uses it — to set the new run's
  * `hostUserId` to whoever actually asked, not to this client's own id). */
 export const DUNGEON_ACTIONS = {
-  startRun: (args) =>
-    startDungeonRun({ ...args, hostUserId: args.requestingUserId }),
+  // #95: `level` (the lower-level build parameter) is never accepted from a
+  // relayed payload; only the Levels count is, clamped.
+  startRun: ({ level: _level, ...args }) =>
+    startDungeonRun({
+      ...args,
+      levelCount: clampLevelCount(args.levelCount),
+      hostUserId: args.requestingUserId,
+    }),
   resolveRoom: (args) =>
     resolveCurrentRoom(args.succeeded, {
       scene: game.scenes.get(args.sceneId),
@@ -137,6 +145,12 @@ export const DUNGEON_ACTIONS = {
   followMove: (args) => runFollowMoveNow(args.sceneId),
   // #141: same #65 pattern, for resnapDriftedTokens's own self-heal write.
   resnapToken: (args) => resnapTokenNow(args.sceneId, args.tokenId),
+  // #95: stairs click relayed from a player; useStairs re-checks eligibility
+  // (canUseStairs) and reports a refusal by throwing so the ack is false.
+  useStairs: async (args) => {
+    const r = await useStairs(args.sceneId, args.direction);
+    if (r.status !== "moved") throw new Error(`stairs not taken: ${r.status}`);
+  },
   // #181/#852: a non-GM host or party-character owner reordering the AI
   // followers; setMarchingOrder re-validates the list is a pure permutation.
   setMarchingOrder: (args) =>
