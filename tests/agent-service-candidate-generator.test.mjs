@@ -1,14 +1,16 @@
 // tests/agent-service-candidate-generator.test.mjs
 import { describe, it, expect, vi } from "vitest";
 
-const { generateCombatCandidates } = await import("../tools/agent-service/candidate-generator.mjs");
+const { generateCombatCandidates, generateCombatCandidatesWithMeta } = await import("../tools/agent-service/candidate-generator.mjs");
 
-function fakeFetch(toolArgs, { ok = true, status = 200 } = {}) {
+function fakeFetch(toolArgs, { ok = true, status = 200, usage, headers } = {}) {
   return vi.fn().mockResolvedValue({
     ok,
     status,
+    headers: headers ? { get: (name) => headers[name.toLowerCase()] ?? null } : undefined,
     text: async () => JSON.stringify({ error: "boom" }),
     json: async () => ({
+      ...(usage ? { usage } : {}),
       choices: [
         { message: { tool_calls: [{ function: { name: "propose_candidates", arguments: JSON.stringify(toolArgs) } }] } },
       ],
@@ -206,5 +208,45 @@ describe("generateCombatCandidates", () => {
     await expect(generateCombatCandidates(context, vocabulary, { ...OPTS, fetchImpl })).rejects.toThrow(
       /not valid JSON/,
     );
+  });
+});
+
+describe("generateCombatCandidatesWithMeta (#1009)", () => {
+  const args = { picks: [{ type: "maneuver", slug: "trip", targetId: "opp1", rationale: "r" }] };
+
+  it("returns the tool args as result and a meta with model, tier, latency, usage and cost", async () => {
+    const fetchImpl = fakeFetch(args, {
+      usage: { prompt_tokens: 4210, completion_tokens: 182, total_tokens: 4392, cost: 0.021 },
+    });
+    const { result, meta } = await generateCombatCandidatesWithMeta(context, vocabulary, { ...OPTS, fetchImpl });
+    expect(result).toEqual(args);
+    expect(meta).toEqual({
+      provider: "litellm",
+      model: "reasoning",
+      tier: "reasoning",
+      serverMs: expect.any(Number),
+      usage: { promptTokens: 4210, completionTokens: 182, totalTokens: 4392 },
+      costUsd: 0.021,
+    });
+  });
+
+  it("omits usage and costUsd when the service reports neither", async () => {
+    const { meta } = await generateCombatCandidatesWithMeta(context, vocabulary, { ...OPTS, fetchImpl: fakeFetch(args) });
+    expect(meta).not.toHaveProperty("usage");
+    expect(meta).not.toHaveProperty("costUsd");
+    expect(meta.provider).toBe("litellm");
+  });
+
+  it("falls back to the cost header when the payload carries no cost", async () => {
+    const fetchImpl = fakeFetch(args, { headers: { "x-litellm-response-cost": "0.5" } });
+    const { meta } = await generateCombatCandidatesWithMeta(context, vocabulary, { ...OPTS, fetchImpl });
+    expect(meta.costUsd).toBe(0.5);
+  });
+
+  it("attaches meta to a rejection", async () => {
+    const fetchImpl = fakeFetch({}, { ok: false, status: 500 });
+    const err = await generateCombatCandidatesWithMeta(context, vocabulary, { ...OPTS, fetchImpl }).catch((e) => e);
+    expect(err.message).toMatch(/request failed \(500\)/);
+    expect(err.meta).toEqual({ provider: "litellm", serverMs: expect.any(Number) });
   });
 });

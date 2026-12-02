@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { EventEmitter } from 'node:events';
 import { createServer } from '../tools/agent-service/server.mjs';
 import { resolveProvider } from '../tools/agent-service/providers/index.mjs';
-import { generateCombatCandidates } from '../tools/agent-service/candidate-generator.mjs';
+import { generateCombatCandidatesWithMeta } from '../tools/agent-service/candidate-generator.mjs';
 
 // Wraps the real resolveProvider so every existing test (which relies on
 // the real litellm.mjs decide() — see the 502 test's real-network-failure
@@ -23,7 +23,7 @@ vi.mock('../tools/agent-service/candidate-generator.mjs', async (importOriginal)
   const actual = await importOriginal();
   return {
     ...actual,
-    generateCombatCandidates: vi.fn(actual.generateCombatCandidates)
+    generateCombatCandidatesWithMeta: vi.fn(actual.generateCombatCandidatesWithMeta)
   };
 });
 
@@ -362,19 +362,32 @@ describe('POST /v1/combat-candidates', () => {
     expect(res.status).toBe(401);
   });
 
-  it('returns 200 with the generator result, splitting vocabulary from the rest of the body as context', async () => {
+  it('returns 200 with the generator result plus meta, splitting vocabulary from the rest of the body as context', async () => {
     const picks = { picks: [{ type: 'maneuver', slug: 'trip', targetId: 'opp1', rationale: 'r' }] };
-    generateCombatCandidates.mockResolvedValueOnce(picks);
+    const meta = { provider: 'litellm', model: 'reasoning', tier: 'reasoning', serverMs: 12 };
+    generateCombatCandidatesWithMeta.mockResolvedValueOnce({ result: picks, meta });
     const res = await post({ self: { id: 'atk' }, roundNumber: 2, vocabulary });
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual(picks);
-    expect(generateCombatCandidates).toHaveBeenLastCalledWith({ self: { id: 'atk' }, roundNumber: 2 }, vocabulary);
+    expect(await res.json()).toEqual({ ...picks, meta });
+    expect(generateCombatCandidatesWithMeta).toHaveBeenLastCalledWith({ self: { id: 'atk' }, roundNumber: 2 }, vocabulary);
   });
 
   it('returns 502 when the generator throws', async () => {
-    generateCombatCandidates.mockRejectedValueOnce(new Error('boom'));
+    generateCombatCandidatesWithMeta.mockRejectedValueOnce(new Error('boom'));
     const res = await post({ self: {}, vocabulary });
     expect(res.status).toBe(502);
-    expect((await res.json()).error).toMatch(/combat-candidates: generation failed: boom/);
+    const body = await res.json();
+    expect(body.error).toMatch(/combat-candidates: generation failed: boom/);
+    expect(body).not.toHaveProperty('meta');
+  });
+
+  it('puts the failure meta in the 502 body when the rejection carries one', async () => {
+    const err = Object.assign(new Error('boom'), { meta: { provider: 'litellm', serverMs: 7 } });
+    generateCombatCandidatesWithMeta.mockRejectedValueOnce(err);
+    const res = await post({ self: {}, vocabulary });
+    expect(res.status).toBe(502);
+    const body = await res.json();
+    expect(body.error).toMatch(/boom/);
+    expect(body.meta).toEqual({ provider: 'litellm', serverMs: 7 });
   });
 });

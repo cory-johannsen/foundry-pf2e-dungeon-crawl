@@ -37,3 +37,14 @@ export function usageMeta(usage, { fallbackCost } = {}) {
   if (costUsd !== undefined) out.costUsd = costUsd;
   return out;
 }
+
+/** #952: a response header's value, or undefined (a test double may carry
+ * no `headers` at all). */
+export function headerValue(headers, name) {
+  try {
+    const value = headers?.get?.(name);
+    return value === null || value === "" ? undefined : value;
+  } catch {
+    return undefined;
+  }
+}

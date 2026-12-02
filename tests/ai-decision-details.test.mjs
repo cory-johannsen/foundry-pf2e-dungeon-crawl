@@ -181,3 +181,74 @@ describe("renderDecisionDetailsHtml (#952)", () => {
     expect(html).toContain("&lt;script&gt;x");
   });
 });
+
+describe("candidate stage block (#1009)", () => {
+  const stage = {
+    meta: { provider: "litellm", model: "reasoning", tier: "reasoning", serverMs: 3120, clientMs: 3300, usage: { totalTokens: 4392 }, costUsd: 0.021 },
+    vocabulary: { total: 31, byType: { maneuver: 6, feat: 9, npcAbility: 2 }, ids: ["maneuver:trip:opp1"], moreCount: 30 },
+    picks: {
+      returned: 8,
+      accepted: 6,
+      dropped: [
+        { id: "maneuver:shove:opp9", reason: "wrong-target" },
+        { id: "feat:nope", reason: "unknown-id" },
+      ],
+      droppedMore: 0,
+    },
+  };
+
+  it("builds the stage lines for a GM", () => {
+    const d = buildDecisionDetails({ candidateStage: stage }, { isGM: true });
+    expect(d.stage.lines).toEqual([
+      "Candidate stage: 31 options → 8 picks (6 accepted, 2 dropped)",
+      "Provider: litellm · Model: reasoning · 3.3 s (server 3.1 s)",
+      "Tokens: 4,392 (≈ $0.021)",
+      "Vocabulary: maneuver 6, feat 9, npcAbility 2",
+      "Dropped: maneuver:shove:opp9 (wrong target)",
+      "Dropped: feat:nope (not in the offered options)",
+    ]);
+  });
+
+  it("is null for a non-GM", () => {
+    expect(buildDecisionDetails({ candidateStage: stage }, { isGM: false })).toBeNull();
+  });
+
+  it("returns details for a record carrying only a candidateStage, and stage null otherwise", () => {
+    expect(buildDecisionDetails({ candidateStage: stage }, { isGM: true })).not.toBeNull();
+    const d = buildDecisionDetails({ alternatives: [{ summary: "x", chosen: true }] }, { isGM: true });
+    expect(d.stage).toBeNull();
+  });
+
+  it("shows no Model/Tokens lines when meta is missing", () => {
+    const d = buildDecisionDetails({ candidateStage: { vocabulary: stage.vocabulary, picks: stage.picks } }, { isGM: true });
+    expect(d.stage.lines.some((l) => /Model|Tokens|Cost/.test(l))).toBe(false);
+    expect(d.stage.lines.join("\n")).not.toMatch(/undefined|NaN/);
+  });
+
+  it.each([["junk"], [[]], [{}]])("treats candidateStage %j as no stage", (candidateStage) => {
+    expect(buildDecisionDetails({ candidateStage, alternatives: [{ summary: "x" }] }, { isGM: true }).stage).toBeNull();
+    expect(buildDecisionDetails({ candidateStage }, { isGM: true })).toBeNull();
+  });
+
+  it("escapes HTML in ids and reasons", () => {
+    const hostile = { picks: { returned: 1, accepted: 0, dropped: [{ id: "<img onerror=x>", reason: "<b>" }], droppedMore: 0 } };
+    const html = renderDecisionDetailsHtml(buildDecisionDetails({ candidateStage: hostile }, { isGM: true }));
+    expect(html).not.toContain("<img");
+    expect(html).not.toContain("<b>");
+    expect(html).toContain("&lt;img onerror=x&gt;");
+  });
+
+  it("bounds a hand-edited oversized dropped list to 12 lines plus a more line", () => {
+    const dropped = Array.from({ length: 30 }, (_, i) => ({ id: `feat:f${i}`, reason: "duplicate" }));
+    const d = buildDecisionDetails({ candidateStage: { picks: { returned: 30, accepted: 0, dropped, droppedMore: 0 } } }, { isGM: true });
+    expect(d.stage.lines.filter((l) => l.startsWith("Dropped:"))).toHaveLength(12);
+    expect(d.stage.lines.at(-1)).toBe("+18 more dropped");
+  });
+
+  it("renders the block exactly once with a stage and not at all without", () => {
+    const withStage = renderDecisionDetailsHtml(buildDecisionDetails({ candidateStage: stage }, { isGM: true }));
+    expect(withStage.split("pf2edc-ai-candidate-stage").length - 1).toBe(1);
+    const without = renderDecisionDetailsHtml(buildDecisionDetails({ alternatives: [{ summary: "x" }] }, { isGM: true }));
+    expect(without).not.toContain("pf2edc-ai-candidate-stage");
+  });
+});

@@ -58,6 +58,7 @@ import {
   lastActionTypeOf,
   recordLastAction,
   liveExtraActions,
+  buildCandidateStageInfo,
 } from "./agent-candidates.mjs";
 import { evaluateRandomTableRoll, announceRandomTableRoll } from "./npc-random-table.mjs";
 import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget } from "./npc-ability-parse.mjs";
@@ -1673,6 +1674,9 @@ export async function runAgentDecisionLoop(
   }
 
   let pending = await getPending(combat);
+  // #1009: the candidate-stage block, handed to the turn's first applied
+  // action only (loop-local: a mid-turn reload simply loses it).
+  let candidateStage = null;
   while (pending) {
     // #616: an unaware hostile has nothing to decide; end its turn now rather
     // than asking the agent service (or waiting out the fallback timeout).
@@ -1706,22 +1710,30 @@ export async function runAgentDecisionLoop(
       const turnState = getAgentTurnState(combat, pending.combatantId);
       if (turnState.maneuverPicks === null) {
         let picks = [];
+        const candidateVocabulary = [
+          ...(pending.maneuverVocabulary ?? []),
+          ...(pending.featVocabulary ?? []),
+          ...(pending.npcAbilityVocabulary ?? []),
+          ...(pending.npcMoveVocabulary ?? []),
+          ...(pending.npcStrikeVocabulary ?? []),
+          ...(pending.npcSelfVocabulary ?? []),
+          ...(pending.npcSummonVocabulary ?? []),
+        ];
+        const candidatesStartedAt = performance.now();
         try {
           const response = await fetchCandidates({
             baseUrl,
             apiKey,
             context: pending.context,
-            vocabulary: [
-              ...(pending.maneuverVocabulary ?? []),
-              ...(pending.featVocabulary ?? []),
-              ...(pending.npcAbilityVocabulary ?? []),
-              ...(pending.npcMoveVocabulary ?? []),
-              ...(pending.npcStrikeVocabulary ?? []),
-              ...(pending.npcSelfVocabulary ?? []),
-              ...(pending.npcSummonVocabulary ?? []),
-            ],
+            vocabulary: candidateVocabulary,
           });
           picks = Array.isArray(response?.picks) ? response.picks : [];
+          candidateStage = buildCandidateStageInfo({
+            meta: response?.meta,
+            clientMs: Math.round(performance.now() - candidatesStartedAt),
+            vocabulary: candidateVocabulary,
+            picks,
+          });
         } catch (err) {
           console.error("agent-service: combat-candidates call failed:", err.message);
         }
@@ -1765,8 +1777,9 @@ export async function runAgentDecisionLoop(
         pending.combatantId,
         decision.candidateId,
         decision.rationale,
-        { source: "model", meta: { ...serviceMeta, clientMs } },
+        { source: "model", meta: { ...serviceMeta, clientMs }, ...(candidateStage ? { candidateStage } : {}) },
       );
+      candidateStage = null;
     } catch (err) {
       console.error("agent-service: applyAgentDecision failed:", err.message);
       noteAgentFallbackReason(combat, pending.combatantId, "apply-error");
@@ -15812,7 +15825,7 @@ function agentDisplayName(combat, id) {
 /** #952: the record fields for `decisionInfo` = `{alternatives?,
  * moreCount?, meta?, fallbackReason?}`; absent ones are left off the record
  * entirely, so an old-style record and a details-free one look the same. */
-function decisionDetailFields(decisionInfo) {
+export function decisionDetailFields(decisionInfo) {
   if (!decisionInfo || typeof decisionInfo !== "object") return {};
   const out = {};
   if (Array.isArray(decisionInfo.alternatives) && decisionInfo.alternatives.length) {
@@ -15823,6 +15836,11 @@ function decisionDetailFields(decisionInfo) {
   if (meta && typeof meta === "object" && !Array.isArray(meta) && Object.keys(meta).length) out.meta = meta;
   if (typeof decisionInfo.fallbackReason === "string" && decisionInfo.fallbackReason) {
     out.fallbackReason = decisionInfo.fallbackReason;
+  }
+  // #1009: the turn's candidate-stage block, on its first record only.
+  const stage = decisionInfo.candidateStage;
+  if (stage && typeof stage === "object" && !Array.isArray(stage) && Object.keys(stage).length) {
+    out.candidateStage = stage;
   }
   return out;
 }
@@ -15895,7 +15913,12 @@ export async function applyAgentDecision(
   // runAgentDecisionLoop's {source: "model", meta}; an external caller
   // (module.api) passes none and gets the alternatives alone.
   const { alternatives, moreCount } = buildDecisionAlternatives(pending.candidates, candidateId);
-  const recordInfo = { alternatives, moreCount, meta: decisionInfo?.meta ?? null };
+  const recordInfo = {
+    alternatives,
+    moreCount,
+    meta: decisionInfo?.meta ?? null,
+    candidateStage: decisionInfo?.candidateStage ?? null,
+  };
 
   const combatant = combat.combatant;
   // #925: whatever this candidate's executor returned, for the AI turn card
