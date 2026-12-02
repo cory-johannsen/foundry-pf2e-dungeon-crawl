@@ -90,11 +90,12 @@ function makeCombatant(spell) {
   };
 }
 
-function makeTarget() {
+function makeTarget({ immunities = [] } = {}) {
   const applyDamageCalls = [];
   return {
     token: {},
     actor: {
+      attributes: { immunities },
       applyDamage: async (args) => applyDamageCalls.push(args),
     },
     applyDamageCalls,
@@ -111,6 +112,24 @@ function makeDamageRoll(alterCalls) {
 }
 
 describe("castAttackSpellAndApplyRoll critical-deck damage multiplier (#75)", () => {
+  it("draws no card and applies the unscaled roll against a target immune to critical hits (#1294)", async () => {
+    installFoundryStubs();
+    let packReads = 0;
+    game.packs = { get: () => { packReads++; return undefined; } };
+    const alterCalls = [];
+    const spell = makeSpell({ damageType: "acid", damageRoll: makeDamageRoll(alterCalls) });
+    const combatant = makeCombatant(spell);
+    const target = makeTarget({ immunities: [{ type: "critical-hits" }] });
+
+    await castAttackSpellAndApplyRoll(combatant, target, "spell1", "entry1");
+
+    expect(packReads).toBe(0);
+    expect(alterCalls).toEqual([]);
+    expect(target.applyDamageCalls).toHaveLength(1);
+    expect(target.applyDamageCalls[0].damage).toMatchObject({ total: 4 });
+    expect(target.applyDamageCalls[0].damage.altered).toBeUndefined();
+  });
+
   it("applies a flat-triple card's multiplier to the spell damage roll", async () => {
     installFoundryStubs();
     installCriticalDeckPack([makeDoc("Critical Hit Deck #10", HIT_DECK_DISEMBOWEL)]);

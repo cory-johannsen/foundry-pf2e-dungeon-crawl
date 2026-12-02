@@ -357,7 +357,7 @@ function makeFullCombat({ round = 1, combatants = [], sceneId = "scene1" } = {})
 // The struck target (not the reactor) is who rollAndApplyStrikeAtVariant's
 // `target.actor.applyDamage` and `applyDefeatIfReducedToZero` read — this
 // double stands in for the mover/attacker being reacted against.
-function makeMoverTarget({ id = "mover1", x = 0, y = 0, disposition = -1, name = "Test Mover" } = {}) {
+function makeMoverTarget({ id = "mover1", x = 0, y = 0, disposition = -1, name = "Test Mover", immunities = [] } = {}) {
   const applyDamageCalls = [];
   return {
     id,
@@ -369,6 +369,7 @@ function makeMoverTarget({ id = "mover1", x = 0, y = 0, disposition = -1, name =
       applyDamage: async (args) => {
         applyDamageCalls.push(args);
       },
+      attributes: { immunities },
       system: { attributes: { hp: { value: 10 } } },
     },
     applyDamageCalls,
@@ -447,6 +448,33 @@ describe("offerReactiveStrikesAgainst", () => {
     expect(alterCalls).toEqual([{ multiplier: 1.5, addend: 0 }]);
     expect(mover.applyDamageCalls).toHaveLength(1);
     expect(mover.applyDamageCalls[0].damage).toBe(altered);
+  });
+
+  it("draws no card and leaves the crit roll unscaled against a target immune to critical hits (#1294)", async () => {
+    installFoundryStubs();
+    let packReads = 0;
+    globalThis.game.packs = { get: () => { packReads++; return undefined; } };
+    const alterCalls = [];
+    const strike = makeStrikeAction({ outcome: "criticalSuccess" });
+    strike.item.system.damage = { damageType: "slashing" };
+    const rolled = {
+      total: 4,
+      alter: async (multiplier, addend) => {
+        alterCalls.push({ multiplier, addend });
+        return { total: 99, altered: true };
+      },
+    };
+    strike.damage = async () => rolled;
+    const mover = makeMoverTarget({ immunities: [{ type: "critical-hits" }] });
+    const reactor = makeFullReactor({ id: "r1", x: 100, y: 0, strike });
+    const combat = makeFullCombat({ combatants: [mover, reactor] });
+
+    await offerReactiveStrikesAgainst(combat, mover);
+
+    expect(packReads).toBe(0);
+    expect(alterCalls).toEqual([]);
+    expect(mover.applyDamageCalls).toHaveLength(1);
+    expect(mover.applyDamageCalls[0].damage).toBe(rolled);
   });
 
   it("draws no card on a 10+-margin crit (natural 19), leaving PF2e's own crit damage untouched (#976)", async () => {
