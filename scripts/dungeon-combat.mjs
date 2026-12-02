@@ -713,6 +713,7 @@ export async function clearForceDecorations(combat) {
       if (before) {
         payload["ring.enabled"] = before.enabled ?? false;
         payload["ring.colors.ring"] = before.ring ?? null;
+        if (before.subjectScale != null) payload["ring.subject.scale"] = before.subjectScale;
       } else {
         payload["ring.enabled"] = false;
       }

@@ -176,7 +176,18 @@ export function rarityAtLeast(rarity, min) {
  * ring state in `flags[MODULE_ID].ringBefore` so cleanup can restore it.
  * Pure: returns a new object.
  */
-export function applyForceRing(tokenData, ringColor, moduleId = MODULE_ID) {
+/** #1328: the ring frame is drawn at the token's edge, so the art must be
+ * shrunk inside it. This is applied on top of the token's own texture scale
+ * (a Small creature already renders at 0.8); a Medium creature at 1 would
+ * otherwise fill the whole cell and hide the ring. */
+export const RING_SUBJECT_FACTOR = 0.85;
+export function ringSubjectScale(textureScale = 1) {
+  const s = Number(textureScale);
+  const base = Number.isFinite(s) && s > 0 ? s : 1;
+  return Math.round(base * RING_SUBJECT_FACTOR * 1000) / 1000;
+}
+
+export function applyForceRing(tokenData, ringColor, moduleId = MODULE_ID, { textureScale } = {}) {
   const ring = tokenData?.ring ?? {};
   const flags = tokenData?.flags ?? {};
   return {
@@ -185,12 +196,13 @@ export function applyForceRing(tokenData, ringColor, moduleId = MODULE_ID) {
       ...ring,
       enabled: true,
       colors: { ...(ring.colors ?? {}), ring: ringColor },
+      subject: { ...(ring.subject ?? {}), scale: ringSubjectScale(textureScale ?? tokenData?.texture?.scaleX) },
     },
     flags: {
       ...flags,
       [moduleId]: {
         ...(flags[moduleId] ?? {}),
-        ringBefore: { enabled: ring.enabled, ring: ring.colors?.ring },
+        ringBefore: { enabled: ring.enabled, ring: ring.colors?.ring, subjectScale: ring.subject?.scale },
       },
     },
   };
@@ -1020,7 +1032,7 @@ export function makeFoundryApi(sceneRef = null) {
           if (ambush)
             obj.flags = foundry.utils.mergeObject(obj.flags ?? {}, { [MODULE_ID]: { [AMBUSH_FLAG]: ambush } });
         }
-        if (ringColor) Object.assign(obj, applyForceRing(obj, ringColor));
+        if (ringColor) Object.assign(obj, applyForceRing(obj, ringColor, MODULE_ID, { textureScale: td.texture?.scaleX }));
         if (nameSuffix) {
           obj.flags = foundry.utils.mergeObject(obj.flags ?? {}, {
             [MODULE_ID]: { originalName: obj.name },
