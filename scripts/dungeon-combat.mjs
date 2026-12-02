@@ -230,7 +230,7 @@ import {
   allyResistanceEffectSource,
 } from "./npc-reactions-ally.mjs"; // #962
 import { saveReactionApplies, runSaveReaction, saveTraits, isHarmfulCondition } from "./npc-reactions-saves.mjs";
-import { interceptAiCastSpell, NO_INTERCEPTION } from "./spell-intercept.mjs"; // #1021
+import { interceptAiCastSpell, collectSpellCastReactionOptions, NO_INTERCEPTION } from "./spell-intercept.mjs"; // #1021
 import { castRank } from "./npc-reactions-spells.mjs"; // #1021
 import {
   playerReactionOwners,
@@ -7726,6 +7726,37 @@ export async function interceptSpellCasting(combat, casterCombatant, targets, sp
   if (!combat || !casterCombatant || !spell) return NO_INTERCEPTION;
   const entryTradition = tradition ?? spell.spellcasting?.tradition ?? spell.spellcasting?.system?.tradition?.value ?? null;
   return interceptAiCastSpell(combat, casterCombatant, { spell, dc, tradition: entryTradition, requiresSave }, targets, spellInterceptDeps(autoRedirect));
+}
+
+/**
+ * #1391: the `spellCast` reaction options for a PLAYER's casting, read
+ * synchronously by reaction-intercept.mjs's `preCreateChatMessage` branch.
+ * `targets` are combatants. Same gates as the AI-cast path.
+ */
+export function collectPlayerSpellReactionOptions(combat, casterCombatant, targets, spell, dc, { tradition = null, requiresSave = true } = {}) {
+  return collectSpellCastReactionOptions(combat, casterCombatant, { spell, dc, tradition, requiresSave }, targets, spellInterceptDeps(false));
+}
+
+/**
+ * #1391: the GM-side commit of a marked player cast. Re-collects the options
+ * against the authoritative state, restricted to the reactors the marker
+ * named, and resolves them like an AI cast (counteract roll, reaction used,
+ * announcement). The card has already resolved for the table, so
+ * `autoRedirect` is off: the announcement tells the GM to apply a cancel or
+ * redirect by hand. Never throws.
+ */
+export async function commitPlayerSpellReaction(combat, decision, spell) {
+  const members = Array.from(combat?.combatants ?? []);
+  const caster = members.find((c) => c.id === decision?.casterId);
+  if (!caster || !spell) return NO_INTERCEPTION;
+  const targets = members.filter((c) => (decision.targetIds ?? []).includes(c.id));
+  return interceptAiCastSpell(
+    combat,
+    caster,
+    { spell, dc: decision.dc, tradition: decision.tradition ?? null, requiresSave: decision.requiresSave !== false, onlyReactors: new Set(decision.reactorIds ?? []) },
+    targets,
+    spellInterceptDeps(false),
+  );
 }
 
 /** #1021: Retune / Reflect Spell (portal eater) turned a spell back on its

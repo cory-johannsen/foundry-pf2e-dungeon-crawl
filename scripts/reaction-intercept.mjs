@@ -11,6 +11,9 @@
  *    handler commits it (reaction used, announcement, the paired damage roll
  *    skipped) -- the flag on the message is the relay, no socket needed, and
  *    the commit re-checks the authoritative reaction-used state.
+ *  - the same pair of hooks for a player's spell-cast card (#1391): the
+ *    `spellCast` reactions of #1021 are decided on the casting client and
+ *    committed by the GM from a `spellReaction` flag.
  *  - `preCreateItem` (GM client only): a harmful condition is cancelled before
  *    it exists (Slough Skin); the commit runs on that same GM client.
  *  - `ActorPF2e#applyDamage` wrapper (GM client only): Shield Block is
@@ -24,12 +27,15 @@
 import { decideAcBonus, decideConditionNegation, decideShieldBlock } from "./reaction-intercept-core.mjs";
 import { patchDegreeInFlavor } from "./reaction-intercept-html.mjs";
 import { isHitOutcome } from "./npc-reactions.mjs";
+import { markSpellReactionForPlayerCast } from "./spell-intercept.mjs";
 import {
   attackReactionContext,
   attackReactionsInFlight,
   collectConditionReactionOptions,
   collectDefensiveReactionOptions,
+  collectPlayerSpellReactionOptions,
   collectSaveReactionOptions,
+  commitPlayerSpellReaction,
   commitSaveRerollReaction,
   executeAcBonusReaction,
   executeConditionReaction,
@@ -52,11 +58,11 @@ const SETTING = "reactionInterception";
 export const VERIFIED_INTERCEPT_PF2E_VERSIONS = Object.freeze(["8.5.0"]);
 
 const HOLD_SETTING = "reactionHoldTimeoutMs";
-const PHASES = ["attackCard", "createCondition", "applyDamage", "saveReroll"];
+const PHASES = ["attackCard", "createCondition", "applyDamage", "saveReroll", "spellCast"];
 const MAX_PHASE_ERRORS = 3;
 
 let versionVerified = false;
-const phaseErrors = { attackCard: 0, createCondition: 0, applyDamage: 0, saveReroll: 0 };
+const phaseErrors = { attackCard: 0, createCondition: 0, applyDamage: 0, saveReroll: 0, spellCast: 0 };
 /** `reactorId:round` pairs this client already committed, covering the gap
  * before the (async) authoritative flag write lands. */
 const spentLocally = new Set();
@@ -263,7 +269,88 @@ export async function commitInterceptedAttack(message) {
   }
 }
 
-// --- createChatMessage: a reroll reaction on a system-rolled save (#1035) ----
+// --- preCreateChatMessage / createChatMessage: a player's spell cast (#1391) --
+
+/**
+ * Synchronous; never throws or cancels. A human-driven caster's spell-cast
+ * card is checked for `spellCast` reactions (Counterspell, Canceling Rune,
+ * Retune, Alter Dweomer, Reflect Spell) by agent-controlled reactors; when
+ * one is eligible the card is stamped with `flags.<module>.spellReaction`
+ * (via #1021's `markSpellReactionForPlayerCast`) and the ACTIVE GM commits it
+ * on `createChatMessage`. The targets are the casting user's current targets:
+ * `preCreateChatMessage` only runs on the creating client, so they are live.
+ */
+export function interceptSpellMessage(message) {
+  try {
+    if (!interceptionEnabled("spellCast")) return;
+    const origin = message?.flags?.pf2e?.origin;
+    if (origin?.type !== "spell") return;
+    const contextType = message.flags.pf2e.context?.type;
+    if (contextType && contextType !== "spell-cast") return; // an attack/save/damage roll, not the cast card
+    if (message.flags?.[MODULE_ID]?.spellReaction) return;
+    const sceneId = message.speaker?.scene;
+    const casterTokenId = message.speaker?.token;
+    if (!sceneId || !casterTokenId) return;
+    const combat = game.combats?.contents?.find((c) => c.scene?.id === sceneId && isModuleCombat(c));
+    if (!combat) return;
+    const members = Array.from(combat.combatants ?? []);
+    const caster = members.find((c) => c.tokenId === casterTokenId);
+    if (!caster || caster.isDefeated) return;
+    // Only a human-driven caster: AI casts resolve their own reactions inline (#1021).
+    if (!isExcludedFromAutoPlay(caster, partyActorIds())) return;
+    const spell = message.item;
+    const dc = Number(spell?.spellcasting?.statistic?.dc?.value);
+    if (!spell || !Number.isFinite(dc)) return;
+    const targetTokenIds = Array.from(game.user?.targets ?? []).map((t) => t?.document?.id ?? t?.id);
+    const targets = members.filter((c) => c.id !== caster.id && targetTokenIds.includes(c.tokenId));
+    const tradition = message.flags.pf2e.casting?.tradition ?? spell.spellcasting?.tradition ?? null;
+    const requiresSave = !!spell.system?.defense?.save;
+    const options = collectPlayerSpellReactionOptions(combat, caster, targets, spell, dc, { tradition, requiresSave }).filter(
+      (o) => !spentLocally.has(spentKey(o.reactor, combat)),
+    );
+    if (!options.length) return;
+    const reactorIds = [...new Set(options.map((o) => o.reactor.id))];
+    for (const o of options) spentLocally.add(spentKey(o.reactor, combat));
+    const decision = {
+      commitId: foundry.utils.randomID(),
+      combatId: combat.id,
+      casterId: caster.id,
+      round: combat.round,
+      targetIds: targets.map((t) => t.id),
+      reactorIds,
+      dc,
+      tradition,
+      requiresSave,
+    };
+    const marked = markSpellReactionForPlayerCast({ flags: message.flags }, decision);
+    message.updateSource({ flags: { [MODULE_ID]: marked.flags[MODULE_ID] } });
+  } catch (err) {
+    recordError("spellCast", err);
+  }
+}
+
+/**
+ * createChatMessage, ACTIVE GM only: commits a marked spell cast -- the
+ * reactors' counteract rolls run now against the authoritative reaction
+ * state. Idempotent per `commitId`; a stale round is skipped. The cast card
+ * has already resolved for the table, so the outcome is announced for the GM
+ * to apply by hand (no automatic redirect). Never throws.
+ */
+export async function commitInterceptedSpell(message) {
+  try {
+    if (!isActiveGmClient()) return;
+    const c = message?.flags?.[MODULE_ID]?.spellReaction;
+    if (!c?.commitId || committedIds.has(c.commitId)) return;
+    committedIds.add(c.commitId);
+    const combat = game.combats?.get?.(c.combatId);
+    if (!combat || combat.round !== c.round) return;
+    await commitPlayerSpellReaction(combat, c, message.item);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1391: spell-reaction commit failed:`, err?.message ?? err);
+  }
+}
+
+// --- createChatMessage: a reroll reaction on a system-rolled save (#1035) ---- ----
 
 /**
  * createChatMessage, ACTIVE GM only: commits a Cat's Luck / Shift Fate /
@@ -474,8 +561,10 @@ export function registerReactionInterception() {
   });
   Hooks.on("preCreateChatMessage", (message, data) => {
     interceptChatMessage(message, data);
+    interceptSpellMessage(message);
   });
   Hooks.on("createChatMessage", commitInterceptedAttack);
+  Hooks.on("createChatMessage", commitInterceptedSpell);
   Hooks.on("createChatMessage", commitSaveReroll);
   Hooks.on("preCreateItem", (item, data) => interceptCreateItem(item, data));
   Hooks.once("ready", onReady);

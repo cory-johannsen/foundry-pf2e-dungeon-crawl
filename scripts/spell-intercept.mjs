@@ -246,7 +246,9 @@ export async function interceptAiCastSpell(combat, caster, ctx, targets, deps, {
   const state = { cancelledFor: new Set(), cancelledCasting: false, redirects: [], preEffects: [] };
   try {
     if (!combat || !caster || !ctx?.spell || castRank(ctx.spell) == null || !Number.isFinite(Number(ctx.dc))) return state;
-    const options = collectSpellCastReactionOptions(combat, caster, ctx, targets, deps);
+    let options = collectSpellCastReactionOptions(combat, caster, ctx, targets, deps);
+    // #1391: a player cast's commit only runs the reactors its marker named.
+    if (ctx.onlyReactors) options = options.filter((o) => ctx.onlyReactors.has(o.reactor.id));
     if (!options.length) return state;
     await deps.resolveReactions(combat, { trigger: "spellCast", mover: caster, options }, (chosen, decision) =>
       executeSpellCastReaction(combat, chosen, decision, state, deps, rng),
@@ -258,9 +260,9 @@ export async function interceptAiCastSpell(combat, caster, ctx, targets, deps, {
 }
 
 /**
- * The player-cast-spell path's decide-and-mark half, for #963's
- * `preCreateChatMessage` hook to call once that plan lands (#963 is still
- * plan-only: nothing calls this yet). It only stamps the decision on a copy
+ * The player-cast-spell path's decide-and-mark half, called by #963's
+ * `preCreateChatMessage` hook (reaction-intercept.mjs `interceptSpellMessage`,
+ * #1391). It only stamps the decision on a copy
  * of the message data (`flags.pf2e-dungeon-crawl.spellReaction`); the
  * cancel/redirect itself is committed asynchronously on the GM client.
  */

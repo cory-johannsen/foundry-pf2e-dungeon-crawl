@@ -183,8 +183,10 @@ message whose flag the active GM's `reaction-intercept.mjs` hook commits; held f
 player Strike's hit into a miss when an AC-bonus reaction applies (committed by the active GM's
 `createChatMessage`), `preCreateItem` cancels a negated condition and a guarded `applyDamage`
 wrapper commits Shield Block first (both GM clients only); `reaction-intercept-core.mjs` holds the
-pure decisions and `reaction-intercept-html.mjs` patches the degree markup in a card's flavor. It
-imports `dungeon-combat.mjs` and is kill-switched by the `reactionInterception` setting.
+pure decisions and `reaction-intercept-html.mjs` patches the degree markup in a card's flavor. A
+player's spell-cast card (#1391) is marked the same way (`spell-intercept.mjs`'s
+`markSpellReactionForPlayerCast`) and the active GM's `createChatMessage` commits the `spellCast`
+reactions. It imports `dungeon-combat.mjs` and is kill-switched by the `reactionInterception` setting.
 `dungeon-combat.mjs` owns the gates (reach, line of sight, detection, one
 reaction per round), the trigger paths (AI Strides mid-walk, a player's
 `moveToken` move, ranged Strikes, attack-roll and damage-roll chat
@@ -943,6 +945,7 @@ graph LR
   scripts_reaction_intercept_mjs --> scripts_reaction_intercept_core_mjs
   scripts_reaction_intercept_mjs --> scripts_reaction_intercept_html_mjs
   scripts_reaction_intercept_mjs --> scripts_npc_reactions_mjs
+  scripts_reaction_intercept_mjs --> scripts_spell_intercept_mjs
   scripts_reaction_intercept_mjs --> scripts_dungeon_combat_mjs
   scripts_reaction_intercept_mjs --> scripts_dungeon_critical_deck_mjs
   scripts_room_description_mjs --> scripts_player_choice_mjs
