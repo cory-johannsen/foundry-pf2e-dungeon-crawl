@@ -1,6 +1,6 @@
 # AI Action Log: Collapsible Round Groups Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** The AI Action Log window groups rows under per-round headers that collapse/expand, with "+N new" badges for rows arriving in collapsed rounds.
 
@@ -45,7 +45,7 @@
   - `roundCounts(records, isGM): Map<number|null, number>`: row counts per round over `visibleRecords(records, isGM)`, ignoring combatant/round filters.
   - `advanceRoundState(state, counts): { expanded: Set, unread: Map, seen: Map }` where `state` is `{ expanded: Set|null, unread: Map, seen: Map }` (or `null` for first render) and `counts` is a `roundCounts` result.
 
-- [ ] **Step 1: Write failing tests** in `tests/ai-action-log-view.test.mjs` (reuse the file's existing `record()` helper):
+- [x] **Step 1: Write failing tests** in `tests/ai-action-log-view.test.mjs` (reuse the file's existing `record()` helper):
   - `groups buckets filtered rows by round, ascending, null round first`: records in rounds 2, 1, `null`, 2 → `groups.map(g => g.round)` equals `[null, 1, 2]`, counts `[1,1,2]`, and group 2's rows keep log order.
   - `default expansion: highest round expanded, earlier collapsed` (`expandedRounds` omitted): `groups.map(g => g.expanded)` equals `[false, true]` for rounds 1, 2. With only a null-round record, that group is expanded.
   - `expandedRounds and unreadByRound are copied in`: pass `new Set([1])` and `new Map([[1, 0], [2, 3]])` → group 1 `expanded: true, unread: 0`; group 2 `expanded: false, unread: 3`.
@@ -59,10 +59,10 @@
     - a round absent from `seen` (new round) is added to `expanded` with no unread, previous expansion untouched;
     - a count that falls or a round that vanishes drops stale `unread`/`expanded`/`seen` entries (combat log cleared);
     - with only a `null` round on first call, `expanded` equals `Set{null}`.
-- [ ] **Step 2: Run** `npx vitest run tests/ai-action-log-view.test.mjs`. Expected: FAIL (missing exports / `groups` undefined).
-- [ ] **Step 3: Implement** the four exports above in `scripts/ui/ai-action-log-view.mjs`. `groups` is bucketed from the already-built filtered `rows` (so redaction is inherited), Map-keyed by `round`. Default expanded set when `expandedRounds` is null: the maximum numeric round, else `{null}` if only the no-round group exists. When `selectedRound !== null`, force `expanded: true` and report `unread: 0` is NOT forced (copy as given). `advanceRoundState` never mutates its input; return fresh collections.
-- [ ] **Step 4: Run** the same command. Expected: PASS; also `npx vitest run tests/ai-action-log-app.test.mjs tests/ai-action-log-entry-points.test.mjs` still PASS (`rows` unchanged).
-- [ ] **Step 5: Commit**
+- [x] **Step 2: Run** `npx vitest run tests/ai-action-log-view.test.mjs`. Expected: FAIL (missing exports / `groups` undefined).
+- [x] **Step 3: Implement** the four exports above in `scripts/ui/ai-action-log-view.mjs`. `groups` is bucketed from the already-built filtered `rows` (so redaction is inherited), Map-keyed by `round`. Default expanded set when `expandedRounds` is null: the maximum numeric round, else `{null}` if only the no-round group exists. When `selectedRound !== null`, force `expanded: true` and report `unread: 0` is NOT forced (copy as given). `advanceRoundState` never mutates its input; return fresh collections.
+- [x] **Step 4: Run** the same command. Expected: PASS; also `npx vitest run tests/ai-action-log-app.test.mjs tests/ai-action-log-entry-points.test.mjs` still PASS (`rows` unchanged).
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/ui/ai-action-log-view.mjs tests/ai-action-log-view.test.mjs
 git commit -m "#1003: group AI action log rows by round (view + state helper)"
@@ -78,7 +78,7 @@ git commit -m "#1003: group AI action log rows by round (view + state helper)"
 - Consumes: Task 1's `buildAiLogView` (`expandedRounds`, `unreadByRound`), `roundCounts`, `advanceRoundState`, `parseRoundKey`.
 - Produces: `AiActionLogApp` private state `#roundState` (`{expanded, unread, seen}` or `null`); `actions.toggleRound`; `_prepareContext()` now also returns `groups` (from the view). Exposed for tests: `AiActionLogApp#toggleRound(key: string): boolean` is reached via a public method `toggleRound(key)` returning `true` if the state changed (so tests need not simulate DOM events); the static action handler calls it and then `this.render()`.
 
-- [ ] **Step 1: Write failing tests** in `tests/ai-action-log-app.test.mjs` (use `setup`, `makeCombat`, `record`):
+- [x] **Step 1: Write failing tests** in `tests/ai-action-log-app.test.mjs` (use `setup`, `makeCombat`, `record`):
   - `context carries groups with the latest round expanded` (log in rounds 1 and 2).
   - `toggleRound expands a collapsed round and clears its badge`: after a second `_prepareContext` with a new round-1 row (round 1 collapsed), group 1 has `unread: 1`; `app.toggleRound("1")` returns `true`; next context shows `expanded: true, unread: 0`.
   - `a new row in a collapsed round raises the badge without expanding it`.
@@ -89,10 +89,10 @@ git commit -m "#1003: group AI action log rows by round (view + state helper)"
   - `state resets when the combat changes` (switch `game.combat` to one with different `id`: expanded is `{latest}` again).
   - `toggleRound ignores an unknown round key` (`"99"`, `"bogus"`) returning `false`; `toggleRound("none")` works when a no-round group exists.
   - `the toggleRound action is registered` (`AiActionLogApp.DEFAULT_OPTIONS.actions.toggleRound` is a function).
-- [ ] **Step 2: Run** `npx vitest run tests/ai-action-log-app.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** in `ai-action-log-app.mjs`: add `#roundState = null` and reset it to `null` alongside the filters when `#combatId` changes. In `_prepareContext`, after the combat-change reset and before `buildAiLogView`, compute `counts = roundCounts(log, isGM)`, set `#roundState = advanceRoundState(#roundState, counts)`, and pass `expandedRounds: #roundState.expanded, unreadByRound: #roundState.unread` to `buildAiLogView`. `toggleRound(key)`: `parseRoundKey`; return `false` if `undefined` or the round is not in `#roundState.seen`; otherwise flip membership in `expanded`, delete its `unread` entry, return `true`. Static `#onToggleRound(event, target)` calls `this.toggleRound(target.dataset.round)` and `this.render()` (a full re-render of the single `main` part; filters live on the instance so nothing is lost). Auto-scroll: no change; toggling must not scroll-to-bottom, so `_preRender`'s existing "was at bottom" logic stays as is.
-- [ ] **Step 4: Run** the app, view and entry-point tests. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 2: Run** `npx vitest run tests/ai-action-log-app.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** in `ai-action-log-app.mjs`: add `#roundState = null` and reset it to `null` alongside the filters when `#combatId` changes. In `_prepareContext`, after the combat-change reset and before `buildAiLogView`, compute `counts = roundCounts(log, isGM)`, set `#roundState = advanceRoundState(#roundState, counts)`, and pass `expandedRounds: #roundState.expanded, unreadByRound: #roundState.unread` to `buildAiLogView`. `toggleRound(key)`: `parseRoundKey`; return `false` if `undefined` or the round is not in `#roundState.seen`; otherwise flip membership in `expanded`, delete its `unread` entry, return `true`. Static `#onToggleRound(event, target)` calls `this.toggleRound(target.dataset.round)` and `this.render()` (a full re-render of the single `main` part; filters live on the instance so nothing is lost). Auto-scroll: no change; toggling must not scroll-to-bottom, so `_preRender`'s existing "was at bottom" logic stays as is.
+- [x] **Step 4: Run** the app, view and entry-point tests. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/ui/ai-action-log-app.mjs tests/ai-action-log-app.test.mjs
 git commit -m "#1003: track expanded rounds and unread badges in the action log app"
@@ -109,11 +109,11 @@ git commit -m "#1003: track expanded rounds and unread badges in the action log 
 - Produces: markup contract: `<section class="pf2edc-ai-action-log-group">` per group containing `<button class="pf2edc-ai-action-log-group-header" data-action="toggleRound" data-round="{{key}}" aria-expanded="…" aria-controls="…">` (chevron, title, count, optional `.pf2edc-ai-action-log-unread` badge) and an `<ol class="pf2edc-ai-action-log-rows" id="…" {{#unless expanded}}hidden{{/unless}}>` holding the existing row `<li>` markup unchanged.
 - New lang keys (alphabetical in `lang/en.json`): `PF2EDC.AiActionLog.NoRound` = "No round", `PF2EDC.AiActionLog.ActionCount` = "{count} actions" (via `{{localize ... count=this.count}}`), `PF2EDC.AiActionLog.NewBadge` = "+{count} new".
 
-- [ ] **Step 1: Write failing tests** (template read as text, like the existing template tests): the template contains `data-action="toggleRound"`, `aria-expanded`, `{{#each groups}}`, `hidden`, and the `selectRow` row markup still appears exactly once (rows not duplicated); `lang/en.json` defines the three new keys; no `{{#each rows}}` remains. Also a `JSON.parse` of `lang/en.json` succeeds.
-- [ ] **Step 2: Run** `npx vitest run tests/ai-action-log-app.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Edit** the template: replace the single `<ol>…{{#each rows}}` block with `{{#each groups}}` sections as in the Interfaces block (header title is "Round N" via the existing `PF2EDC.AiActionLog.Round` key, or `NoRound` when `round` is null; the `{{#if rows.length}}` empty-state guard stays outside the groups loop, keyed on `groups.length`). Give each `<ol>` a unique id (`pf2edc-ai-log-round-{{key}}`). CSS: header button full-width flex row, chevron rotates via `[aria-expanded="true"]`, badge pill, `.pf2edc-ai-action-log-rows[hidden] { display: none; }`; the scroll container moves from the single `<ol>` to a new wrapper `<div class="pf2edc-ai-action-log-groups">` (flex 1, `overflow-y: auto`), and `_preRender`/`_onRender` in the app must query `.pf2edc-ai-action-log-groups` instead of `.pf2edc-ai-action-log-rows` (update both selectors and the existing auto-scroll tests that name the old class). Bump `module.json` `version` (patch) after re-reading `origin/main`'s version.
+- [x] **Step 1: Write failing tests** (template read as text, like the existing template tests): the template contains `data-action="toggleRound"`, `aria-expanded`, `{{#each groups}}`, `hidden`, and the `selectRow` row markup still appears exactly once (rows not duplicated); `lang/en.json` defines the three new keys; no `{{#each rows}}` remains. Also a `JSON.parse` of `lang/en.json` succeeds.
+- [x] **Step 2: Run** `npx vitest run tests/ai-action-log-app.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Edit** the template: replace the single `<ol>…{{#each rows}}` block with `{{#each groups}}` sections as in the Interfaces block (header title is "Round N" via the existing `PF2EDC.AiActionLog.Round` key, or `NoRound` when `round` is null; the `{{#if rows.length}}` empty-state guard stays outside the groups loop, keyed on `groups.length`). Give each `<ol>` a unique id (`pf2edc-ai-log-round-{{key}}`). CSS: header button full-width flex row, chevron rotates via `[aria-expanded="true"]`, badge pill, `.pf2edc-ai-action-log-rows[hidden] { display: none; }`; the scroll container moves from the single `<ol>` to a new wrapper `<div class="pf2edc-ai-action-log-groups">` (flex 1, `overflow-y: auto`), and `_preRender`/`_onRender` in the app must query `.pf2edc-ai-action-log-groups` instead of `.pf2edc-ai-action-log-rows` (update both selectors and the existing auto-scroll tests that name the old class). Bump `module.json` `version` (patch) after re-reading `origin/main`'s version.
 - [ ] **Step 4: Run** `npx vitest run` (full suite). Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 ```bash
 git add templates/ai-action-log.hbs styles/dungeon.css lang/en.json module.json tests/ai-action-log-app.test.mjs scripts/ui/ai-action-log-app.mjs
 git commit -m "#1003: render collapsible round groups in the AI action log"

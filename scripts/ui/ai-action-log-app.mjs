@@ -1,4 +1,10 @@
-import { buildAiLogView, logCombatantLabel } from "./ai-action-log-view.mjs";
+import {
+  advanceRoundState,
+  buildAiLogView,
+  logCombatantLabel,
+  parseRoundKey,
+  roundCounts,
+} from "./ai-action-log-view.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const APP_ID = "pf2edc-ai-action-log-app";
@@ -93,6 +99,7 @@ export class AiActionLogApp extends HandlebarsApplicationMixin(ApplicationV2) {
     position: { width: 480, height: 460 },
     actions: {
       selectRow: AiActionLogApp.#onSelectRow,
+      toggleRound: AiActionLogApp.#onToggleRound,
     },
   };
 
@@ -104,6 +111,21 @@ export class AiActionLogApp extends HandlebarsApplicationMixin(ApplicationV2) {
   #combatantId = null;
   #round = null;
   #wasAtBottom = true;
+  #roundState = null;
+
+  /** #1003: flips a round group's expansion (key from `data-round`) and
+   * clears its unread badge. False for an unknown/unparseable round. */
+  toggleRound(key) {
+    const round = parseRoundKey(key);
+    if (round === undefined || !this.#roundState?.seen.has(round)) return false;
+    const expanded = new Set(this.#roundState.expanded);
+    if (expanded.has(round)) expanded.delete(round);
+    else expanded.add(round);
+    const unread = new Map(this.#roundState.unread);
+    unread.delete(round);
+    this.#roundState = { ...this.#roundState, expanded, unread };
+    return true;
+  }
 
   /** Sets the filters: `undefined` keeps one, null/"" clears it. Doesn't
    * render; callers render once afterwards. */
@@ -119,35 +141,40 @@ export class AiActionLogApp extends HandlebarsApplicationMixin(ApplicationV2) {
   async _prepareContext() {
     const combat = aiLogCombat(game.combat);
     if (!combat) {
-      return { hasCombat: false, rows: [], combatants: [], rounds: [], roundOptions: [] };
+      return { hasCombat: false, rows: [], groups: [], combatants: [], rounds: [], roundOptions: [] };
     }
     // Filters belong to the combat they were chosen in.
     if (this.#combatId !== combat.id) {
       if (this.#combatId !== null) {
         this.#combatantId = null;
         this.#round = null;
+        this.#roundState = null;
       }
       this.#combatId = combat.id;
     }
     const isGM = game.user?.isGM === true;
-    const view = buildAiLogView(combat.getFlag(MODULE_ID, "agentLog"), combatantInfo(combat, isGM), {
+    const log = combat.getFlag(MODULE_ID, "agentLog");
+    this.#roundState = advanceRoundState(this.#roundState, roundCounts(log, isGM));
+    const view = buildAiLogView(log, combatantInfo(combat, isGM), {
       combatantId: this.#combatantId,
       round: this.#round,
       isGM,
+      expandedRounds: this.#roundState.expanded,
+      unreadByRound: this.#roundState.unread,
     });
     return { hasCombat: true, isGM, ...view };
   }
 
   async _preRender(context, options) {
     await super._preRender?.(context, options);
-    const list = this.element?.querySelector?.(".pf2edc-ai-action-log-rows");
+    const list = this.element?.querySelector?.(".pf2edc-ai-action-log-groups");
     this.#wasAtBottom = list ? isScrolledToBottom(list) : true;
   }
 
   async _onRender(context, options) {
     await super._onRender?.(context, options);
     const root = this.element;
-    const list = root?.querySelector?.(".pf2edc-ai-action-log-rows");
+    const list = root?.querySelector?.(".pf2edc-ai-action-log-groups");
     if (list && this.#wasAtBottom) list.scrollTop = list.scrollHeight;
     root?.querySelector?.('select[data-pf2edc-filter="combatant"]')?.addEventListener("change", (event) => {
       this.setFilters({ combatantId: event.currentTarget.value });
@@ -157,6 +184,10 @@ export class AiActionLogApp extends HandlebarsApplicationMixin(ApplicationV2) {
       this.setFilters({ round: event.currentTarget.value });
       this.render();
     });
+  }
+
+  static #onToggleRound(event, target) {
+    if (this.toggleRound(target?.dataset?.round)) this.render();
   }
 
   static #onSelectRow(event, target) {

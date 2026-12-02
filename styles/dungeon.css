@@ -86,7 +86,15 @@
 .pf2edc-ai-action-log { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; gap: 0.4rem; }
 .pf2edc-ai-action-log-filters { display: flex; gap: 0.4rem; flex: 0 0 auto; }
 .pf2edc-ai-action-log-filters select { flex: 1; min-width: 0; }
-.pf2edc-ai-action-log-rows { list-style: none; margin: 0; padding: 0; flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.pf2edc-ai-action-log-groups { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.pf2edc-ai-action-log-group-header { display: flex; align-items: center; gap: 0.4em; width: 100%; padding: 0.25em 0.3em; text-align: left; cursor: pointer; }
+.pf2edc-ai-action-log-chevron { transition: transform 0.15s; }
+.pf2edc-ai-action-log-group-header[aria-expanded="true"] .pf2edc-ai-action-log-chevron { transform: rotate(90deg); }
+.pf2edc-ai-action-log-group-title { font-weight: 600; }
+.pf2edc-ai-action-log-group-count { margin-left: auto; font-size: 0.85em; opacity: 0.7; }
+.pf2edc-ai-action-log-unread { border-radius: 999px; padding: 0 0.5em; font-size: 0.8em; background: rgba(60, 110, 200, 0.3); }
+.pf2edc-ai-action-log-rows { list-style: none; margin: 0; padding: 0; }
+.pf2edc-ai-action-log-rows[hidden] { display: none; }
 .pf2edc-ai-action-log-row { padding: 0.25em 0.3em; border-bottom: 1px solid rgba(120, 120, 120, 0.25); cursor: pointer; }
 .pf2edc-ai-action-log-row:hover { background: rgba(120, 120, 120, 0.12); }
 .pf2edc-ai-action-log-gm-only { border-left: 3px solid rgba(120, 60, 160, 0.6); }

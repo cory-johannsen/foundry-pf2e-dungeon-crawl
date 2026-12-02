@@ -173,7 +173,7 @@ describe("auto-scroll across a re-render (#950)", () => {
   function appWith(list) {
     const app = new AiActionLogApp();
     Object.defineProperty(app, "element", {
-      value: { querySelector: (sel) => (sel === ".pf2edc-ai-action-log-rows" ? list : null) },
+      value: { querySelector: (sel) => (sel === ".pf2edc-ai-action-log-groups" ? list : null) },
     });
     return app;
   }
@@ -319,7 +319,7 @@ describe("templates/ai-action-log.hbs (#950)", () => {
   it("reads only fields buildAiLogView's rows actually carry (no raw-record access)", () => {
     const view = buildAiLogView([record()], { c1: { name: "Wolf", img: "w" } }, { isGM: true });
     const rowKeys = new Set(Object.keys(view.rows[0]));
-    const rowsBlock = template.slice(template.indexOf("{{#each rows}}"), template.indexOf("{{/each}}", template.indexOf("{{#each rows}}")));
+    const rowsBlock = template.slice(template.indexOf("{{#each this.rows}}") + 20, template.indexOf("{{/each}}", template.indexOf("{{#each this.rows}}")));
     const used = [...rowsBlock.matchAll(/this\.(\w+)/g)].map((m) => m[1]);
     expect(used.length).toBeGreaterThan(0);
     for (const field of used) expect(rowKeys.has(field), field).toBe(true);
@@ -334,5 +334,97 @@ describe("templates/ai-action-log.hbs (#950)", () => {
   it("rows carry the click-to-pan action and token id", () => {
     expect(template).toContain('data-action="selectRow"');
     expect(template).toContain('data-token-id="{{this.tokenId}}"');
+  });
+});
+
+describe("round groups in the app (#1003)", () => {
+  const log = (...rounds) => rounds.map((round) => record({ round }));
+  const ids = (ctx) => ctx.groups.map((g) => [g.round, g.expanded, g.unread]);
+
+  it("context carries groups with the latest round expanded", async () => {
+    setup({ combat: makeCombat({ agentLog: log(1, 2) }) });
+    const ctx = await new AiActionLogApp()._prepareContext();
+    expect(ids(ctx)).toEqual([[1, false, 0], [2, true, 0]]);
+  });
+
+  it("a new row in a collapsed round raises the badge; toggleRound expands and clears it", async () => {
+    const app = new AiActionLogApp();
+    setup({ combat: makeCombat({ agentLog: log(1, 2) }) });
+    await app._prepareContext();
+    setup({ combat: makeCombat({ agentLog: log(1, 2, 1) }) });
+    expect(ids(await app._prepareContext())).toEqual([[1, false, 1], [2, true, 0]]);
+    expect(app.toggleRound("1")).toBe(true);
+    expect(ids(await app._prepareContext())).toEqual([[1, true, 0], [2, true, 0]]);
+    expect(app.toggleRound("1")).toBe(true);
+    expect(ids(await app._prepareContext())).toEqual([[1, false, 0], [2, true, 0]]);
+  });
+
+  it("a new round expands itself and leaves earlier rounds as the user left them", async () => {
+    const app = new AiActionLogApp();
+    setup({ combat: makeCombat({ agentLog: log(1, 2) }) });
+    await app._prepareContext();
+    setup({ combat: makeCombat({ agentLog: log(1, 2, 3) }) });
+    expect(ids(await app._prepareContext())).toEqual([[1, false, 0], [2, true, 0], [3, true, 0]]);
+  });
+
+  it("a combatant filter change raises no badges", async () => {
+    const app = new AiActionLogApp();
+    const full = [record({ round: 1 }), record({ round: 1, combatantId: "c2" }), record({ round: 2 })];
+    setup({ combat: makeCombat({ agentLog: full }) });
+    await app._prepareContext();
+    app.setFilters({ combatantId: "c2" });
+    expect((await app._prepareContext()).groups.every((g) => g.unread === 0)).toBe(true);
+    app.setFilters({ combatantId: null });
+    expect((await app._prepareContext()).groups.every((g) => g.unread === 0)).toBe(true);
+  });
+
+  it("a player's unread excludes GM-only rows", async () => {
+    const app = new AiActionLogApp();
+    setup({ isGM: false, combat: makeCombat({ agentLog: log(1, 2) }) });
+    await app._prepareContext();
+    setup({ isGM: false, combat: makeCombat({ agentLog: [...log(1, 2), record({ round: 1, visibility: "gm" })] }) });
+    expect(ids(await app._prepareContext())).toEqual([[1, false, 0], [2, true, 0]]);
+  });
+
+  it("state resets when the combat changes", async () => {
+    const app = new AiActionLogApp();
+    setup({ combat: makeCombat({ agentLog: log(1, 2) }) });
+    await app._prepareContext();
+    app.toggleRound("1");
+    setup({ combat: makeCombat({ id: "combat2", agentLog: log(1, 2) }) });
+    expect(ids(await app._prepareContext())).toEqual([[1, false, 0], [2, true, 0]]);
+  });
+
+  it("toggleRound ignores unknown keys; \"none\" works with a no-round group", async () => {
+    const app = new AiActionLogApp();
+    setup({ combat: makeCombat({ agentLog: [record({ round: null }), record({ round: 1 })] }) });
+    expect(app.toggleRound("1")).toBe(false); // before any context
+    await app._prepareContext();
+    expect(app.toggleRound("99")).toBe(false);
+    expect(app.toggleRound("bogus")).toBe(false);
+    expect(app.toggleRound("none")).toBe(true);
+    expect((await app._prepareContext()).groups[0]).toMatchObject({ round: null, expanded: true });
+  });
+
+  it("the toggleRound action is registered", () => {
+    expect(typeof AiActionLogApp.DEFAULT_OPTIONS.actions.toggleRound).toBe("function");
+  });
+});
+
+describe("template round groups (#1003)", () => {
+  const template = readFileSync(new URL("../templates/ai-action-log.hbs", import.meta.url), "utf8");
+  const lang = JSON.parse(readFileSync(new URL("../lang/en.json", import.meta.url), "utf8"));
+
+  it("renders collapsible groups once, with the row markup not duplicated", () => {
+    for (const s of ['data-action="toggleRound"', "aria-expanded", "{{#each groups}}", "hidden"]) {
+      expect(template).toContain(s);
+    }
+    expect(template.match(/data-action="selectRow"/g)).toHaveLength(1);
+    expect(template).not.toContain("{{#each rows}}");
+    expect(template).toContain("pf2edc-ai-action-log-groups");
+  });
+
+  it("defines the new lang keys", () => {
+    for (const k of ["NoRound", "ActionCount", "NewBadge"]) expect(lang[`PF2EDC.AiActionLog.${k}`]).toBeTruthy();
   });
 });
