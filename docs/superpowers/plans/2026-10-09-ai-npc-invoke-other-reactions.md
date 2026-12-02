@@ -39,7 +39,7 @@
 **Files:**
 - Modify: `scripts/npc-reactions.mjs`
 
-- [ ] **Step 1: Add the two registry rows (Fast Swallow deliberately excluded)**
+- [x] **Step 1: Add the two registry rows (Fast Swallow deliberately excluded)**
 
 ```js
 // scripts/npc-reactions.mjs -- append to REACTION_DEFS. Both reuse #961's
@@ -63,7 +63,7 @@ Object.freeze({
 }),
 ```
 
-- [ ] **Step 2: Commit**
+- [x] **Step 2: Commit**
 
 ```bash
 git add scripts/npc-reactions.mjs
