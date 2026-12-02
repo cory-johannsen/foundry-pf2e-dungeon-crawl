@@ -149,11 +149,11 @@ describe("macro (#950)", () => {
 describe("module.mjs live-update wiring (#950)", () => {
   it("an updateCombat refreshes only when shouldRefreshAiActionLog says so", () => {
     expect(moduleSrc).toMatch(
-      /Hooks\.on\("updateCombat", \(combat, changes\) => \{\s*if \(shouldRefreshAiActionLog\(changes\)\) refreshAiActionLogWindow\(foundry\.applications\.instances\);/,
+      /Hooks\.on\("updateCombat", \(combat, changes\) => \{\s*if \(shouldRefreshAiActionLog\(changes\)\) refreshAiActionLogViews\(foundry\.applications\.instances\);/,
     );
   });
   it("createCombat, deleteCombat and canvasReady refresh an open window", () => {
-    expect(moduleSrc).toContain('for (const hook of ["createCombat", "deleteCombat", "canvasReady"]) {\n  Hooks.on(hook, () => refreshAiActionLogWindow(foundry.applications.instances));');
+    expect(moduleSrc).toContain('for (const hook of ["createCombat", "deleteCombat", "canvasReady"]) {\n  Hooks.on(hook, () => refreshAiActionLogViews(foundry.applications.instances));');
   });
 });
 

@@ -10,6 +10,7 @@
   "PF2EDC.AiActionLog.OpenLink": "Open in log",
   "PF2EDC.AiActionLog.Round": "Round",
   "PF2EDC.AiActionLog.RoundFilter": "Filter by round",
+  "PF2EDC.AiActionLog.Tab": "AI Log",
   "PF2EDC.AiActionLog.Title": "AI Action Log",
   "PF2EDC.Choice.NoAnswer": "{user} did not answer in time — the choice falls to you.",
   "PF2EDC.Choice.Waiting": "Waiting for {user} to choose for {card}…",

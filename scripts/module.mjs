@@ -17,9 +17,10 @@ import {
   aiActionLogSceneTool,
   bindAiActionLogCardLink,
   openAiActionLog,
-  refreshAiActionLogWindow,
+  refreshAiActionLogViews,
   shouldRefreshAiActionLog,
 } from "./ui/ai-action-log-app.mjs";
+import { registerAiActionLogTab } from "./ui/ai-action-log-tab.mjs";
 import { retreatCardActionFor } from "./dungeon-retreat.mjs";
 import { useStairs } from "./dungeon-stairs.mjs";
 import { registerPlayerInitiativeHooks } from "./player-initiative-hooks.mjs";
@@ -155,6 +156,8 @@ import {
 const MODULE_ID = "pf2e-dungeon-crawl";
 
 Hooks.once("init", () => {
+  // #1004: the always-available AI Log sidebar tab (never throws; warns and falls back to the window).
+  registerAiActionLogTab();
   // #973: the module's Terrain Region behavior (kind vocabulary for terrain-aware movement).
   try {
     registerTerrainRegionBehavior();
@@ -993,10 +996,10 @@ registerProseZoneHooks(Hooks);
  * (every client -- the flag replicates), a combat starting/ending, and a
  * scene change (the viewed combat is per scene). */
 Hooks.on("updateCombat", (combat, changes) => {
-  if (shouldRefreshAiActionLog(changes)) refreshAiActionLogWindow(foundry.applications.instances);
+  if (shouldRefreshAiActionLog(changes)) refreshAiActionLogViews(foundry.applications.instances);
 });
 for (const hook of ["createCombat", "deleteCombat", "canvasReady"]) {
-  Hooks.on(hook, () => refreshAiActionLogWindow(foundry.applications.instances));
+  Hooks.on(hook, () => refreshAiActionLogViews(foundry.applications.instances));
 }
 
 /** #20: moves AI-controlled party actors' tokens toward the run's leader

@@ -83,6 +83,7 @@
 
 /* #950: AI Action Log window. */
 #pf2edc-ai-action-log-app .window-content { display: flex; flex-direction: column; overflow: hidden; }
+.pf2edc-ai-action-log-tab { display: flex; flex-direction: column; overflow: hidden; }
 .pf2edc-ai-action-log { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; gap: 0.4rem; }
 .pf2edc-ai-action-log-filters { display: flex; gap: 0.4rem; flex: 0 0 auto; }
 .pf2edc-ai-action-log-filters select { flex: 1; min-width: 0; }
