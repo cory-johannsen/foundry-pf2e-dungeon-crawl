@@ -64,11 +64,11 @@
   - `withChild(state, childSceneId)` and `withGoalResolved(state)`: return new state objects, never mutate.
   - `levelChain(stateBySceneId: (id) => state|null, anySceneId): string[]` — all scene ids in the chain, top level first, found by walking `parentSceneId` up then `childSceneId` down, tolerant of a missing scene or state (stops, never throws, never loops on a cycle).
 
-- [ ] **Step 1: Write the failing tests** in `tests/dungeon-levels.test.mjs`: `clampLevelCount` cases (`"abc"`→1, 0→1, 99→10, 3.7→3); `runPartyLevel` for level 1 offset 0, level 3 (`levelIndex: 2`) with captured `partyLevel: 5` and live 9 → 7; no block → live level; `stairsFor` for L=1, level 1 of 3, level 2 of 3, level 3 of 3; `canUseStairs` down false until `goalResolved`, up true on level 2; `goalEndsRun` on last vs non-final; `withChild`/`withGoalResolved` leave the input untouched; `levelChain` from the middle scene returns all three in order, from a scene whose child state is missing returns what it can, and a cycle terminates.
+- [x] **Step 1: Write the failing tests** in `tests/dungeon-levels.test.mjs`: `clampLevelCount` cases (`"abc"`→1, 0→1, 99→10, 3.7→3); `runPartyLevel` for level 1 offset 0, level 3 (`levelIndex: 2`) with captured `partyLevel: 5` and live 9 → 7; no block → live level; `stairsFor` for L=1, level 1 of 3, level 2 of 3, level 3 of 3; `canUseStairs` down false until `goalResolved`, up true on level 2; `goalEndsRun` on last vs non-final; `withChild`/`withGoalResolved` leave the input untouched; `levelChain` from the middle scene returns all three in order, from a scene whose child state is missing returns what it can, and a cycle terminates.
 - [ ] **Step 2: Run** `npx vitest run tests/dungeon-levels.test.mjs` — Expected: FAIL (module missing).
-- [ ] **Step 3: Implement** the module per the signatures above.
+- [x] **Step 3: Implement** the module per the signatures above.
 - [ ] **Step 4: Run** the same command — Expected: PASS.
-- [ ] **Step 5: Commit** `#95: pure multi-level run logic`.
+- [x] **Step 5: Commit** `#95: pure multi-level run logic`.
 
 ### Task 2: Thread the level offset through every difficulty call site
 
@@ -81,9 +81,9 @@
 - Produces: `async function levelAdjustedPartyLevel(state): Promise<number>` exported from `scripts/dungeon-scene.mjs` (reads `makeFoundryApi().partyLevel()` and returns `runPartyLevel(state, live)`); `generateEncounter({ ..., partyLevelOverride = null })` and `populateSlotEncounter(scene, roomId, { ..., partyLevelOverride })` where a non-null override replaces `api.partyLevel()` for the roster and nothing else.
 
 - [ ] **Step 1: Write the ratchet test** `tests/dungeon-levels-call-sites.test.mjs`: read every `scripts/**/*.mjs` source as text and assert the set of files containing `partyLevel()` (the call, not the word) equals exactly an allowlist: `foundry-api.mjs` (definition), `dungeon-scene.mjs` (`levelAdjustedPartyLevel` only), `encounter-generator.mjs` (the live fallback), `dungeon-combat.mjs` (combat XP), `ui/dungeon-app.mjs` (trap XP only). Count occurrences per file so a new unadjusted site fails the test. Run it now and record the real counts as the starting allowlist, so the test passes on today's code and tightens as sites move.
-- [ ] **Step 2: Write failing unit tests**: `levelAdjustedPartyLevel` with a state at `levelIndex: 1, partyLevel: 4` returns 5 whatever the live level; with no `levels` block returns the live level. `generateEncounter` with `partyLevelOverride: 7` hands 7 to the roster generator (use the existing stubbed `getGenerator` seam in the encounter-generator tests) and still awards XP against the real level.
+- [x] **Step 2: Write failing unit tests**: `levelAdjustedPartyLevel` with a state at `levelIndex: 1, partyLevel: 4` returns 5 whatever the live level; with no `levels` block returns the live level. `generateEncounter` with `partyLevelOverride: 7` hands 7 to the roster generator (use the existing stubbed `getGenerator` seam in the encounter-generator tests) and still awards XP against the real level.
 - [ ] **Step 3: Run** both files — Expected: FAIL.
-- [ ] **Step 4: Implement** `levelAdjustedPartyLevel`; switch each non-XP site in the audit table above to it (`state` is already in scope at every dungeon-scene site; in `dungeon-app.mjs` use the run state for the room's scene). Add `partyLevelOverride` through `populateSlotEncounter` → `generateEncounter`, used where `partyLevel` is read for the roster and the XP-budget cap (the roster's own `levelOffsetBias` is the depth bias and is untouched). Leave the trap XP and combat XP reads alone.
+- [x] **Step 4: Implement** `levelAdjustedPartyLevel`; switch each non-XP site in the audit table above to it (`state` is already in scope at every dungeon-scene site; in `dungeon-app.mjs` use the run state for the room's scene). Add `partyLevelOverride` through `populateSlotEncounter` → `generateEncounter`, used where `partyLevel` is read for the roster and the XP-budget cap (the roster's own `levelOffsetBias` is the depth bias and is untouched). Leave the trap XP and combat XP reads alone.
 - [ ] **Step 5: Run** `npx vitest run` for the changed and ratchet tests, then the full suite — Expected: PASS, no existing test changes.
 - [ ] **Step 6: Commit** `#95: thread level offset through difficulty call sites`.
 
