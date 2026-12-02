@@ -4932,6 +4932,16 @@ export function immuneToDemoralize(targetActor) {
   );
 }
 
+/** #1294: PF2e RAW -- a creature immune to critical hits takes normal damage
+ * from a crit, so the crit deck is skipped against it. Reads the same derived
+ * `actor.attributes.immunities` list the system's own applyIWR reads (entries
+ * of `type: "critical-hits"`). */
+export function immuneToCriticalHits(targetActor) {
+  return (targetActor?.attributes?.immunities ?? []).some(
+    (i) => i?.type === "critical-hits",
+  );
+}
+
 /** #914: at most this many self-effect entries are sent per turn (spec
  * Decision 5), most tactically relevant first. */
 const SELF_EFFECT_VOCABULARY_CAP = 12;
@@ -8414,6 +8424,8 @@ async function drawCriticalCardForStrike(
 ) {
   const kind = criticalCardKindFor(outcome, natural);
   if (kind === "hit") {
+    // #1294: no crit card against a creature immune to critical hits.
+    if (immuneToCriticalHits(target?.actor)) return 1;
     return drawHitCardMultiplier(hitDeckCategory(soundContext.damageType), {
       combatant,
       target,
@@ -12606,8 +12618,11 @@ export async function castAttackSpellAndApplyRoll(
       outcome,
       naturalD20(attackMessage?.rolls?.[0]),
     );
-    let damageMultiplier = outcome === "criticalSuccess" ? 1 : null;
-    if (cardKind === "hit") {
+    // #1294: immune to critical hits -- no card, and no crit doubling either
+    // (spell.rollDamage() never pre-doubles), so a crit deals normal damage.
+    const critImmune = immuneToCriticalHits(target.actor);
+    let damageMultiplier = outcome === "criticalSuccess" && !critImmune ? 1 : null;
+    if (cardKind === "hit" && !critImmune) {
       // Takes the first system.damage entry's own type as "the" spell's
       // damage type for a conditional card's (Corrosive/Combustion) own
       // acid/fire check -- correct for the common single-damage-instance
