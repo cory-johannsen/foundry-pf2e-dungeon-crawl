@@ -54,7 +54,7 @@ import {
   planStubGeometries,
   routingForLayout,
 } from "./dungeon-layout.mjs";
-import { runPartyLevel } from "./dungeon-levels.mjs";
+import { runPartyLevel, levelChain, chainWithOrphans } from "./dungeon-levels.mjs";
 import { freeSpotInRect, freeSpot, footprint } from "./placement.mjs";
 import {
   buildRoomFeatureTokenActorData,
@@ -77,6 +77,8 @@ import {
   retreatTo,
   markStubOpened,
   recordCorridorLengthFeet,
+  abandonRun,
+  getAllRunStates,
 } from "./dungeon-runner.mjs";
 import {
   corridorLengthFeetFromSegments,
@@ -1784,6 +1786,78 @@ export async function teardownDungeonRun(
     destSceneId: destScene?.id ?? null,
     deletedNpcActorCount,
   };
+}
+
+/**
+ * #95: tear down a whole multi-level run from any one of its level scenes.
+ * Resolves every level scene in the chain (links first, then any level
+ * stranded by a hand-deleted scene), prunes each level's run entry and
+ * sweeps its NPC actors, deletes every other level scene deepest first, and
+ * finally runs the ordinary teardown on `sceneId` itself, which returns the
+ * party to the origin scene once and deletes it last so the party is never
+ * on a deleted scene. A level that was never built, or whose scene is
+ * already gone, is skipped. A single-level run takes the unchanged
+ * teardownDungeonRun path.
+ */
+export async function teardownDungeonChain(sceneId, { deps = {} } = {}) {
+  const d = {
+    getRunState,
+    getAllRunStates,
+    getScene: (id) => game.scenes.get(id),
+    abandonRun,
+    sweepNpcActors: sweepLooseNpcActors,
+    teardownOne: teardownDungeonRun,
+    ...deps,
+  };
+  const state = d.getRunState(sceneId);
+  const allRuns = d.getAllRunStates();
+  const chain = state?.levels
+    ? chainWithOrphans(levelChain((id) => allRuns[id] ?? null, sceneId), allRuns)
+    : [sceneId];
+  const origin =
+    chain.map((id) => allRuns[id]?.levels?.originSceneId).find(Boolean) ??
+    state?.previousSceneId ??
+    null;
+
+  // Prune every run entry first so the deleteScene hook finds nothing to do.
+  for (const id of chain) await d.abandonRun({ sceneId: id });
+
+  for (const id of [...chain].reverse()) {
+    if (id === sceneId) continue;
+    const other = d.getScene(id);
+    if (!other) continue;
+    try {
+      await d.sweepNpcActors(other);
+      await other.delete();
+    } catch (err) {
+      console.error(`${MODULE_ID} | tearing down level scene ${id} failed`, err);
+    }
+  }
+
+  const current = d.getScene(sceneId);
+  if (!current) return { destSceneId: null, deletedNpcActorCount: 0 };
+  return d.teardownOne(current, { previousSceneId: origin });
+}
+
+/**
+ * #14/#95: the `deleteScene` hook's body. A dungeon level scene deleted
+ * outside the tracker still has its NPC actors swept and its own run entry
+ * pruned. It touches only that one level: it never recurses into the chain
+ * (the siblings stay playable; teardownDungeonChain later cleans up strays
+ * through the surviving links).
+ */
+export async function cleanupDeletedDungeonScene(scene, { deps = {} } = {}) {
+  const d = {
+    isGM: () => !!game.user?.isGM,
+    getRunState,
+    abandonRun,
+    sweepNpcActors: sweepLooseNpcActors,
+    ...deps,
+  };
+  if (!d.isGM() || !d.getRunState(scene.id)) return false;
+  await d.sweepNpcActors(scene, { deleteTokens: false });
+  await d.abandonRun({ sceneId: scene.id });
+  return true;
 }
 
 /** Move already-placed tokens into roomId — for undo, stepping the party

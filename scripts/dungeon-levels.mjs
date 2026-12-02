@@ -116,3 +116,29 @@ export function levelLabel(state) {
   if (!l || !(l.levelCount > 1)) return null;
   return { n: l.levelIndex + 1, total: l.levelCount };
 }
+
+/**
+ * `chain` plus any run whose parent/child link points into it, repeated to a
+ * fixed point. Catches levels stranded by a level scene deleted by hand (its
+ * run entry is pruned, so the link walk stops there but a deeper level still
+ * points at the missing scene). `allRuns` is the dungeonRuns map.
+ */
+export function chainWithOrphans(chain, allRuns) {
+  const known = new Set(chain);
+  const out = [...chain];
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const [id, st] of Object.entries(allRuns ?? {})) {
+      if (known.has(id)) continue;
+      const l = st?.levels;
+      if (!l) continue;
+      if ((l.parentSceneId && known.has(l.parentSceneId)) || (l.childSceneId && known.has(l.childSceneId))) {
+        known.add(id);
+        out.push(id);
+        grew = true;
+      }
+    }
+  }
+  return out;
+}

@@ -54,7 +54,7 @@ import {
   retreatToFork,
   announceNoWayForward,
   focusCameraOnRoom,
-  teardownDungeonRun,
+  teardownDungeonChain,
   buildPopulateAndUnlockGraphNode,
   resizeSceneForLayout,
   unlockDoorsFromRoom,
@@ -886,12 +886,13 @@ export async function retreatFromCard(sceneId) {
 
 export async function abandonDungeonRun(sceneId) {
   const scene = game.scenes.get(sceneId);
-  const state = getRunState(sceneId);
-  await abandonRun({ sceneId });
-  if (scene)
-    await teardownDungeonRun(scene, {
-      previousSceneId: state?.previousSceneId ?? null,
-    });
+  // #95: tears down every level of a multi-level run (and, for a
+  // single-level run, behaves exactly as before).
+  if (scene) {
+    await teardownDungeonChain(sceneId);
+  } else {
+    await abandonRun({ sceneId });
+  }
 }
 
 /**

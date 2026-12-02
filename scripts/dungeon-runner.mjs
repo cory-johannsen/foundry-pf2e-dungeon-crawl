@@ -340,6 +340,11 @@ export async function createRun(
   return persist(sceneId, state, settingsRef);
 }
 
+/** #95: the whole dungeonRuns map (sceneId -> run state). */
+export function getAllRunStates({ settingsRef = defaultSettingsRef() } = {}) {
+  return settingsRef.get(MODULE_ID, "dungeonRuns") ?? {};
+}
+
 /**
  * #95: record the child level's scene id on a level's link block. A no-op
  * (returns null) when the scene has no run state or no `levels` block.

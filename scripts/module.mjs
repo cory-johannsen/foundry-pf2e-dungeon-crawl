@@ -62,8 +62,8 @@ import {
 import {
   handleDungeonDoorOpened,
   roomKindAllowsTrackerAutoOpen,
-  teardownDungeonRun,
-  sweepLooseNpcActors,
+  teardownDungeonChain,
+  cleanupDeletedDungeonScene,
   applyRoomFeatureUsedArtForScene,
 } from "./dungeon-scene.mjs";
 import {
@@ -287,12 +287,10 @@ Hooks.once("ready", async () => {
       const targetSceneId = sceneId ?? canvas?.scene?.id;
       if (!targetSceneId) return;
       const scene = game.scenes.get(targetSceneId);
-      const state = getRunState(targetSceneId);
-      await abandonRun({ sceneId: targetSceneId });
-      if (scene)
-        await teardownDungeonRun(scene, {
-          previousSceneId: state?.previousSceneId ?? null,
-        });
+      // #95: every level of a multi-level run goes; a single-level run is
+      // torn down exactly as before.
+      if (scene) await teardownDungeonChain(targetSceneId);
+      else await abandonRun({ sceneId: targetSceneId });
     },
     getPendingAgentTurn: async (combatId) => {
       if (!game.user.isGM)
@@ -856,11 +854,7 @@ Hooks.on("canvasReady", () => syncGmLessDungeonBroadcast());
  * Actor.deleteDocuments is a GM-only operation; every connected client sees
  * this hook, but only the GM(s) among them can act on it.
  */
-Hooks.on("deleteScene", async (scene) => {
-  if (!game.user.isGM || !getRunState(scene.id)) return;
-  await sweepLooseNpcActors(scene, { deleteTokens: false });
-  await abandonRun({ sceneId: scene.id });
-});
+Hooks.on("deleteScene", (scene) => cleanupDeletedDungeonScene(scene));
 
 /** Advances a dungeon room the instant its Combat auto-resolves. */
 async function onCombatAutoResolved(result) {
