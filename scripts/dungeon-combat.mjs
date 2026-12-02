@@ -1115,7 +1115,7 @@ export async function archiveCombatAiLog(combat, { settingsRef, journalDeps } = 
       ? runDisplayName(scene?.name, runState.createdAt)
       : (scene?.name ?? "Encounters");
     return await archiveAiLogToJournals(
-      { records, combatId: combat.id, historyId, sceneId, displayName, label, publicNames, gmNames },
+      { records, combatId: combat.id, historyId, sceneId, displayName, label, publicNames, gmNames, round: combat.round ?? null },
       journalDeps,
     );
   } catch (err) {

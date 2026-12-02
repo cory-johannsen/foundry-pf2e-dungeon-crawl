@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { archiveCombatAiLog, resolveSlotCombat } from "../scripts/dungeon-combat.mjs";
+import { trimArchivedRecords, AI_HISTORY_RECORDS_CAP } from "../scripts/ai-history-journals.mjs";
 import { makeFakeJournalWorld } from "./helpers/fake-journal-world.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -83,7 +84,7 @@ describe("archiveCombatAiLog (#953)", () => {
     const [pubPage] = pub.pages.contents;
     const [gmPage] = gm.pages.contents;
     expect(pubPage.name).toBe("Room 2 — Combat");
-    expect(pubPage.getFlag(MODULE_ID, "aiHistory")).toEqual({ combatId: "combat1" });
+    expect(pubPage.getFlag(MODULE_ID, "aiHistory")).toMatchObject({ combatId: "combat1", kind: "public" });
     expect(pubPage.text.content).toContain("Goblin Warrior");
     expect(pubPage.text.content).toContain("Claw vs Valeros");
     for (const secret of ["Sneak", "Lurker", "Weakest AC.", "Stay hidden.", "Stride", "litellm"])
@@ -206,5 +207,69 @@ describe("resolveCombat archives before deleting the combat (#953)", () => {
     expect(grants).toHaveLength(1);
     expect(order).toEqual(["delete (journals: 0)"]);
     expect(err).toHaveBeenCalled();
+  });
+});
+
+describe("structured records on archive pages (#1013)", () => {
+  const archive = async (extra = {}) => {
+    const settingsRef = fakeSettingsRef({ scene1: runState() });
+    const combat = { ...makeCombat({ flags: { agentLog: LOG, dungeonSlot: "r2" }, combatants: [goblin, lurker] }), round: 3, ...extra };
+    await archiveCombatAiLog(combat, { settingsRef, journalDeps: world.deps });
+    const flagOf = (kind) =>
+      world.journals.find((j) => j.getFlag(MODULE_ID, "aiHistory").kind === kind).pages.contents[0].getFlag(MODULE_ID, "aiHistory");
+    return { pub: flagOf("public"), gm: flagOf("gm"), settingsRef };
+  };
+
+  it("public page holds only player-visible, stripped records; GM page holds all", async () => {
+    const { pub, gm } = await archive();
+    expect(pub.records).toHaveLength(1);
+    expect(pub.records[0].summary).toBe("Claw vs Valeros");
+    for (const key of ["rationale", "gmNote", "alternatives", "meta", "fallbackReason"])
+      for (const r of pub.records) expect(r).not.toHaveProperty(key);
+    expect(gm.records).toEqual(LOG);
+  });
+
+  it("both flags carry the identifying metadata", async () => {
+    const { pub, gm } = await archive();
+    for (const [flag, kind] of [[pub, "public"], [gm, "gm"]]) {
+      expect(flag).toMatchObject({ combatId: "combat1", kind, label: "Room 2 — Combat", round: 3, truncated: false });
+      expect(Number.isFinite(flag.recordedAt)).toBe(true);
+      expect(flag.historyId).toBeTruthy();
+    }
+    expect(pub.names.cb1).toBe("Goblin Warrior");
+    expect(gm.names.cb2).toBe("Lurker");
+  });
+
+  it("is idempotent: one page per journal, flag not rewritten", async () => {
+    const settingsRef = fakeSettingsRef({ scene1: runState() });
+    const combat = makeCombat({ flags: { agentLog: LOG, dungeonSlot: "r2" }, combatants: [goblin] });
+    await archiveCombatAiLog(combat, { settingsRef, journalDeps: world.deps });
+    await archiveCombatAiLog(combat, { settingsRef, journalDeps: world.deps });
+    for (const j of world.journals) {
+      expect(j.pages.contents).toHaveLength(1);
+      expect(j.createEmbeddedDocuments).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  describe("trimArchivedRecords", () => {
+    it("keeps the newest cap records and flags truncation", () => {
+      const recs = Array.from({ length: 450 }, (_, i) => ({ i }));
+      const out = trimArchivedRecords(recs);
+      expect(AI_HISTORY_RECORDS_CAP).toBe(400);
+      expect(out.records).toHaveLength(400);
+      expect(out.records[0].i).toBe(50);
+      expect(out.truncated).toBe(true);
+    });
+    it("drops oldest until the JSON fits the byte budget", () => {
+      const recs = Array.from({ length: 20 }, (_, i) => ({ i, pad: "x".repeat(50) }));
+      const out = trimArchivedRecords(recs, { byteBudget: 400 });
+      expect(JSON.stringify(out.records).length).toBeLessThanOrEqual(400);
+      expect(out.records.at(-1).i).toBe(19);
+      expect(out.truncated).toBe(true);
+    });
+    it("leaves a small list alone and tolerates non-arrays", () => {
+      expect(trimArchivedRecords([{ a: 1 }])).toEqual({ records: [{ a: 1 }], truncated: false });
+      expect(trimArchivedRecords("x")).toEqual({ records: [], truncated: false });
+    });
   });
 });
