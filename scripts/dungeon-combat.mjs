@@ -3002,6 +3002,30 @@ export async function requestPlayerReactionDecision(combat, reactor, owners, { c
   }
 }
 
+/**
+ * #1386: answers a pending prompt (GM client, where the registry lives).
+ * The registry enforces owner-or-GM, the option list and first-answer-wins;
+ * returns true only for the answer that settled it.
+ */
+export function answerPlayerReactionPrompt(promptId, choiceId, user) {
+  try {
+    return playerReactionRegistry.answer(promptId, choiceId ?? null, user);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1386: answering a reaction prompt failed:`, err?.message ?? err);
+    return false;
+  }
+}
+
+/** #1386: resolves a combat's pending prompts as a cancel (combat deleted). */
+export function cancelPlayerReactionPrompts(combatId, reason = "combat-ended") {
+  return playerReactionRegistry.cancelWhere((p) => p.combatId === combatId, reason);
+}
+
+/** #1386: resolves the pending prompts of one reactor (defeated/removed). */
+export function cancelPlayerReactionPromptsForReactor(combatId, reactorId, reason = "reactor-defeated") {
+  return playerReactionRegistry.cancelWhere((p) => p.combatId === combatId && p.reactorId === reactorId, reason);
+}
+
 /** Edits a prompt card to its final, button-less state. Never throws. */
 async function closePromptCard(card, combat, promptId, reactor, ownerIds, result, byId, t) {
   try {

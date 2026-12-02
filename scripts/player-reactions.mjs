@@ -142,3 +142,48 @@ export function reactionPromptActionFor(message, { userId, isGM = false, ownerId
   const may = !!isGM || (Array.isArray(owners) && owners.includes(userId));
   return { combatId: card.combatId, promptId: card.promptId, enabled: may && !card.resolved };
 }
+
+/**
+ * Binds the Use / Decline buttons of a prompt card (renderChatMessageHTML).
+ * Buttons are enabled only for an owner of the reactor or a GM while the card
+ * is unresolved; a click disables every button first, then a GM client tries
+ * the local registry (`answerLocal`) and anything unanswered is relayed to the
+ * GM client over the socket (`relay`). A failure re-enables the buttons.
+ */
+export function bindReactionPromptCard(message, html, { userId, isGM = false, answerLocal, relay, log = console } = {}) {
+  const action = reactionPromptActionFor(message, { userId, isGM });
+  if (!action) return;
+  const buttons = Array.from(html?.querySelectorAll?.("button[data-pf2edc-prompt-choice]") ?? []);
+  for (const button of buttons) {
+    button.disabled = !action.enabled;
+    button.addEventListener("click", async (event) => {
+      event.preventDefault?.();
+      if (button.disabled) return;
+      for (const b of buttons) b.disabled = true;
+      const raw = button.getAttribute("data-pf2edc-prompt-choice");
+      const choiceId = raw === "decline" ? null : raw;
+      try {
+        let answered = false;
+        if (isGM && typeof answerLocal === "function") answered = await answerLocal(action.promptId, choiceId);
+        if (!answered) await relay({ promptId: action.promptId, choiceId });
+      } catch (err) {
+        log.error?.("pf2e-dungeon-crawl | #1386: answering the reaction prompt failed", err);
+        for (const b of buttons) b.disabled = false;
+      }
+    });
+  }
+}
+
+/**
+ * GM-side handling of a relayed prompt answer. The answering user is the
+ * socket-authenticated `senderId`; a `msg.userId` that disagrees with it is
+ * a forgery and dropped. Ignored entirely on a non-GM client.
+ */
+export function relayReactionPromptAnswer(msg, senderId, { isGM, getUser, answer }) {
+  if (!isGM) return false;
+  if (!senderId || (msg?.userId !== undefined && msg.userId !== senderId)) return false;
+  const user = getUser(senderId);
+  if (!user || typeof msg?.promptId !== "string") return false;
+  const choiceId = msg.choiceId == null ? null : String(msg.choiceId);
+  return !!answer(msg.promptId, choiceId, user);
+}

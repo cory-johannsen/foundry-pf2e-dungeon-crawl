@@ -122,11 +122,11 @@
   - Click binding: `reactionPromptActionFor(message, { userId, isGM, ownerIds })` decides whether buttons are enabled; a click on `button[data-pf2edc-prompt-choice]` disables all buttons, then: GM client -> `answerPlayerReactionPrompt` directly; player client -> `game.socket.emit(SOCKET, { type: "reaction-prompt-answer", promptId, choiceId, userId: game.user.id })`. The GM-side socket handler ignores messages when `!game.user.isGM`, resolves the user from `msg.userId` (never trusts a client-supplied permission claim) and calls `answerPlayerReactionPrompt`. Following the existing dungeon-remote pattern: handler is registered once, guards `msg?.type`, errors are caught and logged.
   - `cancelPlayerReactionPrompts(combatId, reason)` — `registry.cancelWhere(p => p.combatId === combatId, reason)`; called from the `deleteCombat` hook and from the `updateCombatant` handler when a combatant becomes defeated (cancels prompts whose `reactorId` is that combatant).
 
-- [ ] **Step 1: Write failing tests:** `answerPlayerReactionPrompt` accepts the owner and a GM, rejects another player and an unknown prompt id, and is idempotent; a socket message with a forged `userId` that does not own the reactor is rejected; `cancelPlayerReactionPrompts("c1")` resolves only that combat's prompts as `cancelled` and closes their cards; a defeated reactor cancels only its own prompt; the click binding disables buttons after one click (stub DOM like `tests/reaction-intercept-html.test.mjs`).
-- [ ] **Step 2: Run** — expect FAIL.
-- [ ] **Step 3: Implement.** Confirm the socket channel owner by reading `player-choice.mjs`'s `registerChoiceSocket` and `dungeon-remote.mjs`'s `registerDungeonActionSocket`; extend the one that fits and register nothing twice.
-- [ ] **Step 4: Run** the file and the full suite — expect PASS.
-- [ ] **Step 5: Commit** `#1386: answer, relay and cleanup for reaction prompts`.
+- [x] **Step 1: Write failing tests:** `answerPlayerReactionPrompt` accepts the owner and a GM, rejects another player and an unknown prompt id, and is idempotent; a socket message with a forged `userId` that does not own the reactor is rejected; `cancelPlayerReactionPrompts("c1")` resolves only that combat's prompts as `cancelled` and closes their cards; a defeated reactor cancels only its own prompt; the click binding disables buttons after one click (stub DOM like `tests/reaction-intercept-html.test.mjs`).
+- [x] **Step 2: Run** — expect FAIL.
+- [x] **Step 3: Implement.** Confirm the socket channel owner by reading `player-choice.mjs`'s `registerChoiceSocket` and `dungeon-remote.mjs`'s `registerDungeonActionSocket`; extend the one that fits and register nothing twice.
+- [x] **Step 4: Run** the file and the full suite — expect PASS.
+- [x] **Step 5: Commit** `#1386: answer, relay and cleanup for reaction prompts`.
 
 ### Task 6: Architecture docs, version bump, ship and verification
 

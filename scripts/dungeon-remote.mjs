@@ -10,6 +10,8 @@
  * discriminated by `type`.
  */
 import { SOCKET } from "./player-choice.mjs";
+import { answerPlayerReactionPrompt } from "./dungeon-combat.mjs"; // #1386
+import { relayReactionPromptAnswer } from "./player-reactions.mjs"; // #1386
 import {
   getRunState,
   findActiveHostedRun,
@@ -188,8 +190,29 @@ export function requestDungeonAction(
  * it — game.user.isGM alone answers "am I allowed to act," not "should I
  * honor THIS ask."
  */
+/**
+ * #1386: a player's click on a reaction prompt card, relayed to the GM
+ * client that holds the pending prompt. The answering user is the
+ * socket-authenticated `senderId`, never a client-supplied id.
+ */
+export function handleReactionPromptAnswer(msg, senderId) {
+  return relayReactionPromptAnswer(msg, senderId, {
+    isGM: !!game.user?.isGM,
+    getUser: (id) => game.users?.get?.(id),
+    answer: answerPlayerReactionPrompt,
+  });
+}
+
 export function registerDungeonActionSocket() {
-  game.socket.on(SOCKET, async (msg) => {
+  game.socket.on(SOCKET, async (msg, senderId) => {
+    if (msg?.type === "reaction-prompt-answer") {
+      try {
+        handleReactionPromptAnswer(msg, senderId);
+      } catch (e) {
+        console.error(`${MODULE_ID} | #1386: reaction prompt relay failed`, e);
+      }
+      return;
+    }
     if (msg?.type === "dungeon-action-ack") {
       pending.get(msg.id)?.done(!!msg.ok);
       return;
