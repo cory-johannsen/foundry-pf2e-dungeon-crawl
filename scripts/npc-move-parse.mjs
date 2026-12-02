@@ -36,7 +36,7 @@
  */
 
 import { parseSaveAbility } from "./npc-ability-parse.mjs";
-import { parseTrample, describeTrample } from "./npc-trample.mjs";
+import { parseTrample, describeTrample, SIZE_WORDS } from "./npc-trample.mjs";
 
 const PRON = "(?:its|their|his|her)";
 // The acting creature's name ("The giant short-faced bear", "Bun the
@@ -74,6 +74,7 @@ const MOVE_SENTENCE = new RegExp(
     `(?<straight>\\s+in a straight line)?` +
     `(?:,?\\s+(?<elevation>(?:descending|ascending) at least \\d+ feet),?)?` +
     `(?:,?\\s+(?:and|then|and then)\\s+(?:makes|attempts)\\s+(?:a|an|one)\\s+(?:(?<melee>melee)\\s+|(?<limb>[a-z]+(?:\\s+or\\s+[a-z]+)?)\\s+)?Strike` +
+    `(?:\\s+with a \\+(?<strikeBonus>\\d+) (?<strikeBonusType>circumstance|status) bonus to damage)?` +
     `(?:\\s+(?<timing>${STRIKE_TIMING}))?)?` +
     `\\.?$`,
 );
@@ -165,7 +166,7 @@ const RIDER_TABLE = Object.freeze([
     // #1038: Impaling Charge (narwhal) -- an EXTRA damage term on top of the
     // Strike's own damage (not an override), same distance gate as a charge.
     id: "charge-extra-damage",
-    re: /^(?:As long as|If) (?:it|they|he|she|the [\w'’ -]+?) moved at least (\d+) feet(?: (?:away )?(from (?:its|their|his|her) starting position))?, (?:it|they|he|she|the [\w'’ -]+?) deals? an extra (\d+d\d+(?:\s*[+-]\s*\d+)?)(?: (?!damage\b)([a-z]+))? damage on (?:this|the) Strike\.?$/,
+    re: /^(?:As long as|If) (?:it|they|he|she|the [\w'’ -]+?) moved at least (\d+) feet(?: (?:away )?(from (?:its|their|his|her) starting position))?, (?:it|they|he|she|the [\w'’ -]+?) deals? an? (?:extra|additional) (\d+d\d+(?:\s*[+-]\s*\d+)?)(?: (?!damage\b)([a-z]+))? damage on (?:this Strike|the Strike|a hit)\.?$/,
     apply: (plan, match) => {
       plan.charge = {
         minFeet: Number(match[1]),
@@ -183,6 +184,21 @@ const RIDER_TABLE = Object.freeze([
     re: /^A target damaged by [\w'’ -]+? is Grabbed until the start of (?:its|their|the [\w'’ -]+?['’]s) next turn unless (?:it|they) Escapes? before then \(DC (\d+)\)\.?$/,
     apply: (plan, match) => {
       plan.grabOnHit = { escapeDc: Number(match[1]), untilNextTurn: true };
+    },
+  },
+  {
+    // #1345: Daeodon / Rhinoceros Charge -- a save after a hit, with an
+    // optional shove, ending in Prone; capped by the target's size.
+    id: "post-hit-save",
+    re: /^An? (Tiny|Small|Medium|Large|Huge|Gargantuan) or smaller creature struck by this attack must succeed at an? @Check\[(reflex|fortitude|will)\|dc:(\d+)[^\]]*\] save or be (?:automatically Shoved back (\d+) feet and )?knocked Prone(?: by the force of the blow)?\.?$/i,
+    apply: (plan, match) => {
+      plan.postHitSave = {
+        save: match[2].toLowerCase(),
+        dc: Number(match[3]),
+        maxSize: SIZE_WORDS[match[1].toLowerCase()],
+        shoveFeet: match[4] ? Number(match[4]) : null,
+        conditions: ["prone"],
+      };
     },
   },
   {
@@ -214,7 +230,7 @@ const RIDER_TABLE = Object.freeze([
 ]);
 
 const STRIDE_RIDERS = new Set(["stride-strike-crit-fail-ends"]);
-const STRIKE_RIDERS = new Set(["charge", "charge-extra-damage", "push-on-hit", "pounce-hidden", "grab-on-hit"]);
+const STRIKE_RIDERS = new Set(["charge", "charge-extra-damage", "push-on-hit", "pounce-hidden", "grab-on-hit", "post-hit-save"]);
 
 // #1037: path-damage movement. Grounded against the compendium text:
 //   Flaming Strafe: "They deal @Damage[6d6[fire]] damage to each creature
@@ -422,6 +438,7 @@ function parseMoveSentence(sentence) {
     straightLine: !!g.straight,
     elevationNote: g.elevation ?? null,
     strike,
+    strikeDamageBonus: g.strikeBonus ? { amount: Number(g.strikeBonus), type: g.strikeBonusType } : null,
     jump,
   };
 }
@@ -502,7 +519,7 @@ function parseMovementAbilityUnsafe(item) {
   } else {
     const move = parseMoveSentence(sentences[0]);
     if (!move) return null;
-    plan = { kind: "move", ...move, suppressReactions: false, charge: null, pushOnHit: null, pounceHidden: false, postMoveSave: null, pathDamage: null, grabOnHit: null, strideStrikes: null };
+    plan = { kind: "move", strikeDamageBonus: null, ...move, suppressReactions: false, charge: null, pushOnHit: null, pounceHidden: false, postMoveSave: null, pathDamage: null, grabOnHit: null, strideStrikes: null, postHitSave: null };
   }
 
   const rest = sentences.slice(1);
@@ -631,6 +648,11 @@ export function describeNpcMove(plan, { mode = null, feet = null, posture = null
   if (plan.charge?.extraDamage) riders.push(`+${plan.charge.extraDamage.formula} damage if it moves ${plan.charge.minFeet}+ ft`);
   if (plan.grabOnHit) riders.push(`grabs the target on a hit until its next turn (Escape DC ${plan.grabOnHit.escapeDc})`);
   if (plan.pushOnHit) riders.push(`pushes the target ${plan.pushOnHit.feet} ft on a hit`);
+  if (plan.strikeDamageBonus) riders.push(`+${plan.strikeDamageBonus.amount} damage on the Strike`);
+  if (plan.postHitSave) {
+    const { save, dc, shoveFeet } = plan.postHitSave;
+    riders.push(`${save[0].toUpperCase()}${save.slice(1)} DC ${dc} save on a hit or ${shoveFeet ? `shoved ${shoveFeet} ft and ` : ""}Prone`);
+  }
   if (plan.pounceHidden) riders.push("stays hidden until the Strike");
   if (plan.pathDamage) {
     const { feet: reach, formula, type, save, dc } = plan.pathDamage;

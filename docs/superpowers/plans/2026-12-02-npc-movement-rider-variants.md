@@ -38,7 +38,7 @@
 **Interfaces:**
 - Produces: `plan.charge.extraDamage = { formula, type }` also from "an additional XdY [type] damage on a hit"; `plan.strikeDamageBonus: { amount: number, type: "circumstance"|"status" } | null`; `plan.postHitSave: { save: "reflex"|"fortitude"|"will", dc: number, maxSize: "tiny"|"sm"|"med"|"lg"|"huge"|"grg", shoveFeet: number|null, conditions: ["prone"] } | null`. Both new fields default to `null` in the `kind: "move"` literal. `post-hit-save` is added to `STRIKE_RIDERS`.
 
-- [ ] **Step 1: Write failing tests** in `tests/npc-move-parse.test.mjs`, one `it` each, using the real item text from the fixture (build the item the way the file's other tests do):
+- [x] **Step 1: Write failing tests** in `tests/npc-move-parse.test.mjs`, one `it` each, using the real item text from the fixture (build the item the way the file's other tests do):
   - `parses "on a hit" extra damage (Unicorn)`: `plan.charge` equals `{ minFeet: 20, measure: "pathLength", attackBonus: null, damageOverride: null, extraDamage: { formula: "2d6", type: null } }`.
   - `parses "on a hit" extra damage with a type (Sabosan)`: `extraDamage` is `{ formula: "1d6", type: "slashing" }`, and `plan.modes` contains `"fly"`.
   - `parses a Strike damage bonus (Massive Rush)`: `plan.strikeDamageBonus` equals `{ amount: 4, type: "circumstance" }`, `plan.pushOnHit` equals `{ feet: 10, automatic: true }`.
@@ -48,20 +48,20 @@
   - `still rejects an unrecognized trailing sentence`: Rhinoceros text plus "It also sings." returns `null`.
   - `describeNpcMove mentions the new riders`: output contains `+4 damage` for Massive Rush and `Reflex DC 21` plus `Prone` for Rhinoceros.
 
-- [ ] **Step 2: Run** `npx vitest run tests/npc-move-parse.test.mjs` — Expected: the new tests FAIL.
+- [x] **Step 2: Run** `npx vitest run tests/npc-move-parse.test.mjs` — Expected: the new tests FAIL.
 
-- [ ] **Step 3: Widen `charge-extra-damage`'s regex** so "an extra" becomes `an? (?:extra|additional)` and the ending becomes `damage on (?:this|the) Strike|damage on a hit`. Everything else (distance gate, `apply` shape) is unchanged. Confirm the existing narwhal test still passes.
+- [x] **Step 3: Widen `charge-extra-damage`'s regex** so "an extra" becomes `an? (?:extra|additional)` and the ending becomes `damage on (?:this|the) Strike|damage on a hit`. Everything else (distance gate, `apply` shape) is unchanged. Confirm the existing narwhal test still passes.
 
-- [ ] **Step 4: Add the damage bonus to `MOVE_SENTENCE`.** After the `Strike` / `timing` group, accept `(?:\s+with a \+(?<strikeBonus>\d+) (?<strikeBonusType>circumstance|status) bonus to damage)?` (inside the optional Strike group). `parseMoveSentence` returns `strikeDamageBonus: { amount, type }` or `null`; add `strikeDamageBonus: null, postHitSave: null` to the `kind: "move"` plan literal (the spread already carries the value).
+- [x] **Step 4: Add the damage bonus to `MOVE_SENTENCE`.** After the `Strike` / `timing` group, accept `(?:\s+with a \+(?<strikeBonus>\d+) (?<strikeBonusType>circumstance|status) bonus to damage)?` (inside the optional Strike group). `parseMoveSentence` returns `strikeDamageBonus: { amount, type }` or `null`; add `strikeDamageBonus: null, postHitSave: null` to the `kind: "move"` plan literal (the spread already carries the value).
 
-- [ ] **Step 5: Add the `post-hit-save` rider** to `RIDER_TABLE` and `"post-hit-save"` to `STRIKE_RIDERS`. Regex over the flattened sentence (`plainText` leaves `@Check[...]` intact and reduces `@UUID[...]{Shoved}` to `Shoved`, `@UUID[...Prone]` to `Prone`):
+- [x] **Step 5: Add the `post-hit-save` rider** to `RIDER_TABLE` and `"post-hit-save"` to `STRIKE_RIDERS`. Regex over the flattened sentence (`plainText` leaves `@Check[...]` intact and reduces `@UUID[...]{Shoved}` to `Shoved`, `@UUID[...Prone]` to `Prone`):
   `^An? (Tiny|Small|Medium|Large|Huge|Gargantuan) or smaller creature struck by this attack must succeed at an? @Check\[(reflex|fortitude|will)\|dc:(\d+)[^\]]*\] save or be (?:automatically Shoved back (\d+) feet and )?knocked Prone(?: by the force of the blow)?\.?$` (case-insensitive on the size). `apply` sets `plan.postHitSave`, mapping the size word through the `SIZE_WORDS` table in `scripts/npc-trample.mjs` (export it if it is not already, rather than duplicating).
 
-- [ ] **Step 6: Extend `describeNpcMove`**: `+<amount> damage` for `strikeDamageBonus`; `<Save> DC <dc> save on a hit or Prone` (add `, shoved <n> ft` when set) for `postHitSave`.
+- [x] **Step 6: Extend `describeNpcMove`**: `+<amount> damage` for `strikeDamageBonus`; `<Save> DC <dc> save on a hit or Prone` (add `, shoved <n> ft` when set) for `postHitSave`.
 
-- [ ] **Step 7: Run** `npx vitest run tests/npc-move-parse.test.mjs tests/npc-move-trailing.test.mjs` — Expected: PASS.
+- [x] **Step 7: Run** `npx vitest run tests/npc-move-parse.test.mjs tests/npc-move-trailing.test.mjs` — Expected: PASS.
 
-- [ ] **Step 8: Commit** (`git add scripts/npc-move-parse.mjs scripts/npc-trample.mjs tests/npc-move-parse.test.mjs`, message `#1345: parse on-hit extra damage, Strike damage bonus, post-hit save`, with the `Co-Authored-By` trailer).
+- [x] **Step 8: Commit** (`git add scripts/npc-move-parse.mjs scripts/npc-trample.mjs tests/npc-move-parse.test.mjs`, message `#1345: parse on-hit extra damage, Strike damage bonus, post-hit save`, with the `Co-Authored-By` trailer).
 
 ### Task 2: Audit fixture — six abilities become offered
 

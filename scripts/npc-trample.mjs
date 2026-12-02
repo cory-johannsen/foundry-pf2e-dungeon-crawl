@@ -20,7 +20,7 @@
 /** PF2e size ordering, smallest first. */
 export const SIZE_ORDER = Object.freeze(["tiny", "sm", "med", "lg", "huge", "grg"]);
 
-const SIZE_WORDS = Object.freeze({
+export const SIZE_WORDS = Object.freeze({
   tiny: "tiny",
   small: "sm",
   medium: "med",

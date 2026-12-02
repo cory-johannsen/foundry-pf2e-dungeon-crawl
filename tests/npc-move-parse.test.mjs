@@ -255,9 +255,9 @@ describe('movement riders (#972)', () => {
     expect(parseMovementAbility(it).plan.charge.damageOverride).toEqual({ formula: '3d8+6', type: 'piercing' });
   });
 
-  it('does not offer a charge with an extra rider sentence this module does not model (Rhinoceros: Shove + Prone)', () => {
-    expect(parse('Rhinoceros', 'Rhinoceros Charge')).toBeNull();
-    expect(parse('Daeodon', 'Daeodon Charge')).toBeNull();
+  it('(#1345: Rhinoceros and Daeodon are now offered; an unmodeled sentence still is not)', () => {
+    expect(parse('Rhinoceros', 'Rhinoceros Charge')).not.toBeNull();
+    expect(parse('Daeodon', 'Daeodon Charge')).not.toBeNull();
   });
 
   const strikeMove = (extra) => ({
@@ -431,5 +431,61 @@ describe('affectedCreaturesAlongPath (#1037)', () => {
     expect(affectedCreaturesAlongPath(combat, mover, [], { feet: 20, gridSize, gridDistanceFt })).toEqual([]);
     expect(affectedCreaturesAlongPath(combat, mover, null, { feet: 20, gridSize, gridDistanceFt })).toEqual([]);
     expect(affectedCreaturesAlongPath(combat, mover, [null, { gx: 'a' }], { feet: 20, gridSize, gridDistanceFt })).toEqual([]);
+  });
+});
+
+describe('movement rider variants (#1345)', () => {
+  // The fixture still records these as not-offered until Task 2 flips them,
+  // so read the item text directly.
+  it('parses "on a hit" extra damage (Unicorn)', () => {
+    expect(parse('Unicorn', 'Powerful Charge').plan.charge).toEqual({
+      minFeet: 20, measure: 'pathLength', attackBonus: null, damageOverride: null, extraDamage: { formula: '2d6', type: null },
+    });
+  });
+
+  it('parses "on a hit" extra damage with a type (Sabosan)', () => {
+    const plan = parse('Sabosan', 'Powerful Charge').plan;
+    expect(plan.charge.extraDamage).toEqual({ formula: '1d6', type: 'slashing' });
+    expect(plan.modes).toContain('fly');
+  });
+
+  it('parses a Strike damage bonus (Massive Rush)', () => {
+    const plan = parse('Skeletal Hulk', 'Massive Rush').plan;
+    expect(plan.strikeDamageBonus).toEqual({ amount: 4, type: 'circumstance' });
+    expect(plan.pushOnHit).toEqual({ feet: 10, automatic: true });
+    expect(plan.charge).toBeNull();
+  });
+
+  it('parses a post-hit save with shove (Rhinoceros, Woolly Rhinoceros)', () => {
+    const plan = parse('Rhinoceros', 'Rhinoceros Charge').plan;
+    expect(plan.postHitSave).toEqual({ save: 'reflex', dc: 21, maxSize: 'med', shoveFeet: 5, conditions: ['prone'] });
+    expect(plan.charge.damageOverride).toEqual({ formula: '3d8+6', type: 'piercing' });
+    expect(parse('Woolly Rhinoceros', 'Rhinoceros Charge').plan.postHitSave.dc).toBe(24);
+  });
+
+  it('parses a post-hit save without shove (Daeodon)', () => {
+    const plan = parse('Daeodon', 'Daeodon Charge').plan;
+    expect(plan.postHitSave).toEqual({ save: 'reflex', dc: 19, maxSize: 'med', shoveFeet: null, conditions: ['prone'] });
+    expect(plan.charge.attackBonus).toBe(2);
+  });
+
+  it('rejects a post-hit save with no Strike', () => {
+    const saveSentence = 'A Medium or smaller creature struck by this attack must succeed at a @Check[reflex|dc:19] save or be knocked @UUID[Compendium.pf2e.conditionitems.Item.Prone] by the force of the blow.';
+    const it2 = { type: 'action', system: { actionType: { value: 'action' }, actions: { value: 2 }, traits: { value: [] }, frequency: null, description: { value: `<p>The daeodon Strides twice. ${saveSentence}</p>` } } };
+    expect(parseMovementAbility(it2)).toBeNull();
+  });
+
+  it('still rejects an unrecognized trailing sentence', () => {
+    const base = item('Rhinoceros', 'Rhinoceros Charge');
+    const withExtra = structuredClone(base);
+    withExtra.system.description.value = withExtra.system.description.value.replace('</p>', ' It also sings.</p>');
+    expect(parseMovementAbility(withExtra)).toBeNull();
+  });
+
+  it('describeNpcMove mentions the new riders', () => {
+    expect(describeNpcMove(parse('Skeletal Hulk', 'Massive Rush').plan)).toContain('+4 damage');
+    const text = describeNpcMove(parse('Rhinoceros', 'Rhinoceros Charge').plan);
+    expect(text).toContain('Reflex DC 21');
+    expect(text).toContain('Prone');
   });
 });
