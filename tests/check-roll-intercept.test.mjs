@@ -85,6 +85,39 @@ describe("installCheckRollWrapper (#1034)", () => {
   });
 });
 
+describe("GM kill switch (#1375)", () => {
+  it("goes straight to the original, skipping intercept and decider, while disabled", async () => {
+    const original = vi.fn().mockResolvedValue("rolled");
+    const checkClass = { roll: original };
+    const intercept = vi.fn(() => ({ dc: 99 }));
+    const rerollDecider = vi.fn();
+    let on = false;
+    installCheckRollWrapper({ checkClass, intercept, rerollDecider, enabled: () => on });
+    const ctx = { dc: { value: 15 } };
+    expect(await checkClass.roll({}, ctx)).toBe("rolled");
+    expect(intercept).not.toHaveBeenCalled();
+    expect(rerollDecider).not.toHaveBeenCalled();
+    expect(original.mock.calls[0][1]).toBe(ctx);
+    on = true; // read on every roll, never cached
+    await checkClass.roll({}, ctx);
+    expect(intercept).toHaveBeenCalledTimes(1);
+  });
+
+  it("fails open: a throwing enabled() leaves interception on", async () => {
+    const checkClass = { roll: vi.fn().mockResolvedValue("r") };
+    const intercept = vi.fn(() => null);
+    installCheckRollWrapper({
+      checkClass,
+      intercept,
+      enabled: () => {
+        throw new Error("settings not ready");
+      },
+    });
+    await checkClass.roll({}, {});
+    expect(intercept).toHaveBeenCalled();
+  });
+});
+
 describe("version gate (#1034)", () => {
   it("does not install on an unverified system version", () => {
     const original = vi.fn();

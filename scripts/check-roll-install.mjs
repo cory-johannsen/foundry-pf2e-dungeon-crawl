@@ -19,6 +19,7 @@ import { acBonusIntercept, installCheckRollWrapperIfVerified, rerollDeciderFor }
 import { collectDefensiveReactionOptions, isModuleCombat, isModuleRollingSave, markReactionUsed } from "./dungeon-combat.mjs";
 import {
   collectSaveRerollOptions,
+  reactionInterceptionSettingOn,
   recordSaveRerollError,
   reserveSaveRerollReactor,
   saveRerollHoldMs,
@@ -73,6 +74,7 @@ export function installCheckRollInterception() {
         : () => null,
       rerollDecider: liveRerollDecider,
       holdTimeoutMs: saveRerollHoldMs,
+      enabled: reactionInterceptionSettingOn,
     });
   } catch (err) {
     console.error(`${MODULE_ID} | #1034: installing the Check.roll wrapper failed:`, err?.message ?? err);

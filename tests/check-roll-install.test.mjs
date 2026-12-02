@@ -17,6 +17,7 @@ vi.mock("../scripts/reaction-intercept.mjs", () => ({
   recordSaveRerollError: vi.fn(),
   reserveSaveRerollReactor: vi.fn(),
   saveRerollHoldMs: mocks.holdMs,
+  reactionInterceptionSettingOn: () => true,
 }));
 
 const { installCheckRollInterception } = await import("../scripts/check-roll-install.mjs");
