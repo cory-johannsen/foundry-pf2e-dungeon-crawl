@@ -81,7 +81,7 @@ git commit -m "feat(#1027): registry rows for Slink, Crumble, Overwhelming Light
 **Interfaces:**
 - Produces: the extended `strideByPosture(combat, combatant, posture, target, {maxSquares} = {})`; `executeEscapeMove(combat, reactor, attacker, def)`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/npc-invoke-other-reactions.test.mjs
@@ -123,12 +123,12 @@ describe('executeEscapeMove (#1027)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/npc-invoke-other-reactions.test.mjs`
 Expected: FAIL with "executeEscapeMove is not exported" (and the `maxSquares` smoke test fails since the option is ignored)
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```js
 // scripts/dungeon-combat.mjs -- strideByPosture, extended (backward
@@ -160,7 +160,7 @@ export async function executeEscapeMove(combat, reactor, attacker, def, { stride
 }
 ```
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-invoke-other-reactions.test.mjs`
 Expected: PASS
@@ -170,7 +170,7 @@ Expected: PASS
 Run: `npx vitest run`
 Expected: PASS (no regressions — every existing `strideByPosture` call site is unaffected by the new optional parameter)
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add scripts/dungeon-combat.mjs tests/npc-invoke-other-reactions.test.mjs
