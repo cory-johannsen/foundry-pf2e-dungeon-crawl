@@ -61,11 +61,11 @@
   - `withinFeet(distanceSquares, rangeFeet, gridDistanceFt): boolean` — `distanceSquares * gridDistanceFt <= rangeFeet`.
   - `isAdjacentSquares(distanceSquares): boolean` — `distanceSquares <= 1`.
 
-- [ ] **Step 1: Write failing tests:** `approachTriggerIndex([false,false,true,true])` is `2`; `[true,true]` is `-1`; `[false,false]` is `-1`; leaves and re-enters `[false,true,false,true]` is `1`; `[]` is `-1`. `withinFeet(2, 10, 5)` true, `(3, 10, 5)` false, `(2, 10, 10)` false. `isAdjacentSquares(1)` true (diagonal is distance 1 under Chebyshev), `(2)` false, `(0)` true.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-reaction-proximity.test.mjs` — expect FAIL.
-- [ ] **Step 3: Implement** the three pure functions.
-- [ ] **Step 4: Run** the file and the full suite — expect PASS.
-- [ ] **Step 5: Commit** `#1344: proximity geometry helpers`.
+- [x] **Step 1: Write failing tests:** `approachTriggerIndex([false,false,true,true])` is `2`; `[true,true]` is `-1`; `[false,false]` is `-1`; leaves and re-enters `[false,true,false,true]` is `1`; `[]` is `-1`. `withinFeet(2, 10, 5)` true, `(3, 10, 5)` false, `(2, 10, 10)` false. `isAdjacentSquares(1)` true (diagonal is distance 1 under Chebyshev), `(2)` false, `(0)` true.
+- [x] **Step 2: Run** `npx vitest run tests/npc-reaction-proximity.test.mjs` — expect FAIL.
+- [x] **Step 3: Implement** the three pure functions.
+- [x] **Step 4: Run** the file and the full suite — expect PASS.
+- [x] **Step 5: Commit** `#1344: proximity geometry helpers`.
 
 ### Task 3: `collectProximityReactionOptions`
 

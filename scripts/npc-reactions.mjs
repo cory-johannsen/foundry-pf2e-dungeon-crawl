@@ -563,6 +563,25 @@ export function moveTriggerIndex(moveTrigger, inReach) {
   return -1;
 }
 
+/** #1344: the index into `inRange` (one boolean per path position) at which a
+ * `proximityApproach` reaction fires: the FIRST in-range position, or -1 when
+ * the move started within range (index 0) or never gets within range. */
+export function approachTriggerIndex(inRange) {
+  const points = Array.isArray(inRange) ? inRange : [];
+  if (!points.length || points[0]) return -1;
+  return points.indexOf(true);
+}
+
+/** #1344: `distanceSquares` squares is within `rangeFeet` feet. */
+export function withinFeet(distanceSquares, rangeFeet, gridDistanceFt) {
+  return distanceSquares * gridDistanceFt <= rangeFeet;
+}
+
+/** #1344: adjacent under Chebyshev distance (diagonals count). */
+export function isAdjacentSquares(distanceSquares) {
+  return distanceSquares <= 1;
+}
+
 const DEGREES = ["criticalFailure", "failure", "success", "criticalSuccess"];
 
 /** PF2e's degree of success for `total` against `dc` (+/-10 for a
