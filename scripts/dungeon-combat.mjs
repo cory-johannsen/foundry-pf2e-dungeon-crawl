@@ -189,6 +189,9 @@ import {
   REACTION_DECISION_TIMEOUT_MS,
   reactionItemsFor,
   moveTriggerIndex,
+  approachTriggerIndex,
+  withinFeet,
+  isAdjacentSquares,
   decideReaction,
   isHitOutcome,
   defensiveReactionMode,
@@ -2769,6 +2772,66 @@ function collectStrikeReactionOptions(combat, mover, event, gridSize, gridDistan
         continue;
       }
       const matched = strikeReactionAt(reactor, restriction, point, gridSize, gridDistanceFt);
+      if (!matched) continue;
+      options.push({ reactor, def, ctx: { item, actionSlug: matched.slug, triggerIndex, point } });
+    }
+  }
+  return options;
+}
+
+/**
+ * #1344: the actor-derived counter-Strikes (`proximityApproach`,
+ * `proximityEndTurn`, `proximityStartTurn`) that `subject`'s movement or turn
+ * boundary triggers. Same gates as `collectOtherTriggeredOptions`: an
+ * agent-controlled, not-defeated opponent that OBSERVED the subject, reaction
+ * unused this round, line of sight, and a ready melee Strike (the def's limb)
+ * in reach of `point`.
+ *
+ * `event = { trigger, path?, skipReactorIds? }`. Approach: `path` is the
+ * subject's positions (origin first); fires at the FIRST in-range square only
+ * when the origin was beyond range. End of turn: the subject is adjacent
+ * (Chebyshev <= 1 square). Start of turn: the subject is within `rangeFeet`.
+ * `ctx` carries `{ item, actionSlug, triggerIndex, point }` (`triggerIndex`
+ * is null for the two turn kinds).
+ */
+export function collectProximityReactionOptions(combat, subject, event, gridSize, gridDistanceFt) {
+  const matrix = combat.getFlag?.(MODULE_ID, "detection");
+  const skip = event.skipReactorIds ?? null;
+  const options = [];
+  for (const reactor of combatantOpponents(combat, subject)) {
+    if (reactor.id === subject.id || reactor.isDefeated || !reactor.actor || !reactor.token) continue;
+    if (skip?.has(reactor.id)) continue;
+    if (isDownedCharacter(reactor)) continue;
+    if (!reactor.getFlag?.(MODULE_ID, "agentControlled")) continue;
+    if (getReactionUsed(combat, reactor.id, combat.round)) continue;
+    if (!canTargetState(stateFor(matrix, subject.id, reactor.id))) continue;
+    for (const { def, item } of reactionItemsFor(reactor.actor)) {
+      if (!def.derived || def.triggers[0] !== event.trigger) continue;
+      const params = def.triggerParams ?? {};
+      let point = subject.token;
+      let triggerIndex = null;
+      if (event.trigger === "proximityApproach") {
+        const path = event.path ?? [];
+        const inRange = path.map(
+          (pos) =>
+            withinFeet(chebyshevSquares(reactor.token, pos, gridSize), params.rangeFeet, gridDistanceFt) &&
+            hasLineOfSight(combat, reactor.token, pos),
+        );
+        triggerIndex = approachTriggerIndex(inRange);
+        if (triggerIndex < 0) continue;
+        point = path[triggerIndex];
+      } else {
+        const squares = chebyshevSquares(reactor.token, subject.token, gridSize);
+        if (event.trigger === "proximityEndTurn") {
+          if (!isAdjacentSquares(squares)) continue;
+        } else if (event.trigger === "proximityStartTurn") {
+          if (!withinFeet(squares, params.rangeFeet, gridDistanceFt)) continue;
+        } else {
+          continue;
+        }
+        if (!hasLineOfSight(combat, reactor.token, subject.token)) continue;
+      }
+      const matched = strikeReactionAt(reactor, def.limb, point, gridSize, gridDistanceFt);
       if (!matched) continue;
       options.push({ reactor, def, ctx: { item, actionSlug: matched.slug, triggerIndex, point } });
     }
