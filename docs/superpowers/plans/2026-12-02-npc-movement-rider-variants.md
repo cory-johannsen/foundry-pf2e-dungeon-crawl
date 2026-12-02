@@ -117,7 +117,7 @@
 - [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-move-riders.test.mjs` — Expected: FAIL.
 - [x] **Step 3: Implement.** In the existing try/catch after the Strike (the `#1038` block), after `applyGrabOnHit`, call `applyStrikeDamageBonus` (strike's damage type via the same `strikeDamageType(strikeObj)` lookup the extra-damage branch uses) and then `applyPostHitSave`. Build the save descriptor as `{ save, dc, traits: [], rollOptions: [] }` and call `rollNpcAbilitySave(combatant, target, candidate.item, descriptor)` (confirm against the function's parameter use at ~L15213 that nothing else is required); Prone goes through `applyNpcAbilityDegree(combat, combatant, candidate.item, target, { conditions: [{ slug: "prone" }] })`; shove goes through `pushTokenAway(combat, combatant, target, squares)`. `targetSize` reads `target.actor.system.traits.size.value`. Push the returned notes into `riders`. Order after the Strike: charge extra damage, grab, damage bonus, post-hit save, then the existing push-on-hit (so Massive Rush damages before it pushes).
 - [x] **Step 4: Run** the riders test file plus `tests/dungeon-combat-npc-move-execution.test.mjs` — Expected: PASS.
-- [ ] **Step 5: Commit** `#1345: execute post-hit save and Strike damage bonus`.
+- [x] **Step 5: Commit** `#1345: execute post-hit save and Strike damage bonus`.
 
 ### Task 5: Post-move save hits allies
 
@@ -125,14 +125,14 @@
 - Modify: `scripts/dungeon-combat.mjs` (`executePostMoveSave` ~L10406; its doc comment)
 - Test: `tests/dungeon-combat-npc-move-riders.test.mjs` (existing post-move-save tests live here or beside it; extend them)
 
-- [ ] **Step 1: Write failing tests** (stubbed combat, like the existing `executePostMoveSave` tests):
+- [x] **Step 1: Write failing tests** (stubbed combat, like the existing `executePostMoveSave` tests):
   - `includes an adjacent ally`: an ally combatant within reach is in `results`.
   - `excludes the mover`.
   - `excludes a defeated creature`.
   - `still honors immunity` (an adjacent ally inside its immunity window gets `"immune"`).
   - `still skips combatants without a token`.
-- [ ] **Step 2: Run** — Expected: the ally test FAILS.
-- [ ] **Step 3: Implement.** Replace `detectableOpponents(combat, combatant)` in `executePostMoveSave` with `[...combat.combatants].filter((c) => c.id !== combatant.id)`, keeping the existing `!t.isDefeated && t.token && chebyshevSquares(...) <= MELEE_REACH_SQUARES + REACH_EPSILON` filter. Update the doc comment ("Opponents only") to say every adjacent creature. Do not touch `rollNpcAbilitySave` or any other save path.
+- [x] **Step 2: Run** — Expected: the ally test FAILS.
+- [x] **Step 3: Implement.** Replace `detectableOpponents(combat, combatant)` in `executePostMoveSave` with `[...combat.combatants].filter((c) => c.id !== combatant.id)`, keeping the existing `!t.isDefeated && t.token && chebyshevSquares(...) <= MELEE_REACH_SQUARES + REACH_EPSILON` filter. Update the doc comment ("Opponents only") to say every adjacent creature. Do not touch `rollNpcAbilitySave` or any other save path.
 - [ ] **Step 4: Run** the riders tests — Expected: PASS.
 - [ ] **Step 5: Commit** `#1345: post-move save affects adjacent allies`.
 

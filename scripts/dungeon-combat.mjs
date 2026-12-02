@@ -10399,8 +10399,7 @@ export async function clearPounceDeferral(combat, combatant) {
 /** #972: Intimidating Display -- after the move, every creature adjacent to
  * the mover's final square rolls the save (#915's roller) and takes that
  * degree's outcome (#915's applier), and the ability's own immunity window is
- * written. Opponents only (this module never targets allies with an NPC's
- * effect); creatures inside an immunity window or immune to the ability are
+ * written. Every adjacent creature (allies included, per "each adjacent creature"; #1345) except the mover; creatures inside an immunity window or immune to the ability are
  * skipped. One creature's failure never stops the others. Returns
  * `{ results: [{ targetId, text }], lines }`. */
 export async function executePostMoveSave(combat, combatant, item, descriptor) {
@@ -10408,8 +10407,9 @@ export async function executePostMoveSave(combat, combatant, item, descriptor) {
   const worldTime = globalThis.game?.time?.worldTime ?? 0;
   const results = [];
   const lines = [];
-  const adjacent = detectableOpponents(combat, combatant).filter(
-    (t) => !t.isDefeated && t.token && chebyshevSquares(combatant.token, t.token, gridSize) <= MELEE_REACH_SQUARES + REACH_EPSILON,
+  // #1345: "each adjacent creature" -- allies included, the mover excluded.
+  const adjacent = Array.from(combat.combatants ?? []).filter(
+    (t) => t.id !== combatant.id && !t.isDefeated && t.token && chebyshevSquares(combatant.token, t.token, gridSize) <= MELEE_REACH_SQUARES + REACH_EPSILON,
   );
   for (const target of adjacent) {
     try {

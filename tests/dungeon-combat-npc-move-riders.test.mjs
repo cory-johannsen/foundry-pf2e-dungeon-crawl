@@ -7,6 +7,7 @@ import {
   rollStrikeDamageOverride,
   applyPushOnHit,
   applyPounceHidden,
+  executePostMoveSave,
   clearPounceDeferral,
 } from "../scripts/dungeon-combat.mjs";
 import { G, installGlobals, makeCombatant, makeCombat, makeStrike, makeWeapon, turnState } from "./helpers/feat-execution-fixture.mjs";
@@ -410,5 +411,68 @@ describe("movement rider variants end to end (#1345)", () => {
     expect(goblin.actor.saves.reflex.roll).toHaveBeenCalledTimes(1);
     expect(goblin.actor.increaseCondition).toHaveBeenCalledWith("prone");
     expect(result.text).not.toContain("shoved");
+  });
+});
+
+describe("executePostMoveSave targets every adjacent creature (#1345)", () => {
+  const descriptor = { save: "will", dc: 21, traits: [], rollOptions: [], immuneSeconds: 60, degrees: { failure: { conditions: [{ slug: "frightened", value: 2 }] }, criticalFailure: { conditions: [{ slug: "frightened", value: 3 }] }, success: { none: true, conditions: [] }, criticalSuccess: { none: true, conditions: [] } } };
+  const item = ability({ name: "Intimidating Display", description: DISPLAY });
+  const saves = (degree = 0) => ({ will: { roll: vi.fn(async () => ({ degreeOfSuccess: degree })) } });
+  const build = (others) => {
+    const mover = makeCombatant({ id: "npc", gx: 4, gy: 1, disposition: -1 });
+    mover.actor.saves = saves();
+    const combat = makeCombat(mover, others, { width: 20, actionsRemaining: 3, mapIncrement: 0 });
+    combat.turns = [mover, ...others];
+    return { mover, combat };
+  };
+
+  it("includes an adjacent ally (same disposition) as well as an opponent", async () => {
+    const ally = makeCombatant({ id: "ally", gx: 5, gy: 1, disposition: -1 });
+    const foe = makeCombatant({ id: "foe", gx: 3, gy: 1, disposition: 1 });
+    ally.actor.saves = saves();
+    foe.actor.saves = saves();
+    const { mover, combat } = build([ally, foe]);
+    const out = await executePostMoveSave(combat, mover, item, descriptor);
+    expect(out.results.map((r) => r.targetId).sort()).toEqual(["ally", "foe"]);
+    expect(ally.actor.saves.will.roll).toHaveBeenCalledTimes(1);
+  });
+
+  it("never makes the mover save against itself", async () => {
+    const ally = makeCombatant({ id: "ally", gx: 5, gy: 1, disposition: -1 });
+    ally.actor.saves = saves();
+    const { mover, combat } = build([ally]);
+    await executePostMoveSave(combat, mover, item, descriptor);
+    expect(mover.actor.saves.will.roll).not.toHaveBeenCalled();
+  });
+
+  it("skips a defeated adjacent ally", async () => {
+    const ally = makeCombatant({ id: "ally", gx: 5, gy: 1, disposition: -1 });
+    ally.actor.saves = saves();
+    ally.isDefeated = true;
+    const { mover, combat } = build([ally]);
+    const out = await executePostMoveSave(combat, mover, item, descriptor);
+    expect(out.results).toEqual([]);
+    expect(ally.actor.saves.will.roll).not.toHaveBeenCalled();
+  });
+
+  it("still honors immunity for an ally inside its window", async () => {
+    const ally = makeCombatant({ id: "ally", gx: 5, gy: 1, disposition: -1 });
+    ally.actor.saves = saves();
+    const { mover, combat } = build([ally]);
+    await combat.setFlag("pf2e-dungeon-crawl", "npcAbilityImmunity", { ab1: { ally: 1000 + 600 } });
+    const out = await executePostMoveSave(combat, mover, item, descriptor);
+    expect(out.results).toEqual([{ targetId: "ally", text: "immune" }]);
+    expect(ally.actor.saves.will.roll).not.toHaveBeenCalled();
+  });
+
+  it("still skips combatants without a token and ones out of reach", async () => {
+    const tokenless = makeCombatant({ id: "nt", gx: 5, gy: 1, disposition: -1 });
+    tokenless.token = null;
+    const far = makeCombatant({ id: "far", gx: 9, gy: 1, disposition: -1 });
+    far.actor.saves = saves();
+    const { mover, combat } = build([tokenless, far]);
+    const out = await executePostMoveSave(combat, mover, item, descriptor);
+    expect(out.results).toEqual([]);
+    expect(far.actor.saves.will.roll).not.toHaveBeenCalled();
   });
 });
