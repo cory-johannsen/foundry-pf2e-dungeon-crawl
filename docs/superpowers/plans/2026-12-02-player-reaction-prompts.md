@@ -133,8 +133,8 @@
 **Files:**
 - Modify: `docs/architecture.md` (via `update-architecture-docs`), `module.json`
 
-- [ ] **Step 1: Run** the `update-architecture-docs` skill (new module `player-reactions.mjs` and its importers) and commit the regenerated `docs/architecture.md`.
-- [ ] **Step 2: Bump** `module.json` `version` by one patch from the value on current `origin/main`.
-- [ ] **Step 3: Run** `npx vitest run` — expect PASS.
+- [x] **Step 1: Run** the `update-architecture-docs` skill (new module `player-reactions.mjs` and its importers) and commit the regenerated `docs/architecture.md`.
+- [x] **Step 2: Bump** `module.json` `version` by one patch from the value on current `origin/main`.
+- [x] **Step 3: Run** `npx vitest run` — expect PASS.
 - [ ] **Step 4: PR** with an explicit `gh pr merge --squash --subject/--body` and no closing keyword. After merge: apply `verification`, remove `in progress` and `claimed`, keep #1386 open.
 - [ ] **Step 5: Live check** (Foundry, a connected player owning a party actor): an AI actor moves out of the player's reach and the player is offered Reactive Strike; an AI actor attacks and the player is offered Shield Block before damage is applied; **Decline** and a 30 s timeout both let the AI proceed and leave the reaction unused; a second owner or the GM clicking after the answer does nothing; an offline owner's actor is not prompted and does not react; an AI-controlled party actor still reacts on its own; deleting the combat mid-prompt closes the card. Close #1386 only after this passes.
