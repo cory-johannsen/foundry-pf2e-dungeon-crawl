@@ -99,7 +99,7 @@
 - [x] **Step 2: Run** `npx vitest run tests/npc-move-trailing.test.mjs` — Expected: FAIL (functions not exported).
 - [x] **Step 3: Implement** both functions. Hit means `success` or `criticalSuccess` (the module's existing `HIT` set). A cap check uses `sizeAtMost(deps.targetSize(target), plan.postHitSave.maxSize)`. Effect order: shove, then Prone, per the ability text. The note is one line, e.g. `Reflex DC 21: failed — shoved 5 ft and knocked Prone`.
 - [x] **Step 4: Run** the same file — Expected: PASS.
-- [ ] **Step 5: Commit** `#1345: post-hit save and Strike damage bonus helpers`.
+- [x] **Step 5: Commit** `#1345: post-hit save and Strike damage bonus helpers`.
 
 ### Task 4: Wire into `executeNpcMoveStrike`
 
@@ -110,13 +110,13 @@
 **Interfaces:**
 - Consumes: `applyPostHitSave`, `applyStrikeDamageBonus` (Task 3), `rollNpcAbilitySave`, `applyNpcAbilityDegree`, `pushTokenAway`.
 
-- [ ] **Step 1: Write failing tests** in the riders test file, following its existing harness for `executeNpcMoveStrike`:
+- [x] **Step 1: Write failing tests** in the riders test file, following its existing harness for `executeNpcMoveStrike`:
   - `Massive Rush adds the damage bonus with no distance gate`: plan with `strikeDamageBonus`, no `charge`; a hit adds the bonus note to `result.riders`.
   - `a post-hit save rider note lands in result.riders on a hit` and is absent on a miss.
   - `a throwing post-hit save becomes "trailing effect failed" and the move still completes`.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-move-riders.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement.** In the existing try/catch after the Strike (the `#1038` block), after `applyGrabOnHit`, call `applyStrikeDamageBonus` (strike's damage type via the same `strikeDamageType(strikeObj)` lookup the extra-damage branch uses) and then `applyPostHitSave`. Build the save descriptor as `{ save, dc, traits: [], rollOptions: [] }` and call `rollNpcAbilitySave(combatant, target, candidate.item, descriptor)` (confirm against the function's parameter use at ~L15213 that nothing else is required); Prone goes through `applyNpcAbilityDegree(combat, combatant, candidate.item, target, { conditions: [{ slug: "prone" }] })`; shove goes through `pushTokenAway(combat, combatant, target, squares)`. `targetSize` reads `target.actor.system.traits.size.value`. Push the returned notes into `riders`. Order after the Strike: charge extra damage, grab, damage bonus, post-hit save, then the existing push-on-hit (so Massive Rush damages before it pushes).
-- [ ] **Step 4: Run** the riders test file plus `tests/dungeon-combat-npc-move-execution.test.mjs` — Expected: PASS.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-move-riders.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement.** In the existing try/catch after the Strike (the `#1038` block), after `applyGrabOnHit`, call `applyStrikeDamageBonus` (strike's damage type via the same `strikeDamageType(strikeObj)` lookup the extra-damage branch uses) and then `applyPostHitSave`. Build the save descriptor as `{ save, dc, traits: [], rollOptions: [] }` and call `rollNpcAbilitySave(combatant, target, candidate.item, descriptor)` (confirm against the function's parameter use at ~L15213 that nothing else is required); Prone goes through `applyNpcAbilityDegree(combat, combatant, candidate.item, target, { conditions: [{ slug: "prone" }] })`; shove goes through `pushTokenAway(combat, combatant, target, squares)`. `targetSize` reads `target.actor.system.traits.size.value`. Push the returned notes into `riders`. Order after the Strike: charge extra damage, grab, damage bonus, post-hit save, then the existing push-on-hit (so Massive Rush damages before it pushes).
+- [x] **Step 4: Run** the riders test file plus `tests/dungeon-combat-npc-move-execution.test.mjs` — Expected: PASS.
 - [ ] **Step 5: Commit** `#1345: execute post-hit save and Strike damage bonus`.
 
 ### Task 5: Post-move save hits allies

@@ -22,6 +22,10 @@ const IMPALING_CHARGE = "<p>The narwhal Swims twice and makes a tusk Strike. If 
 const SKITTERING_ASSAULT = "<p>The gogiteth Strides three times. Once per Stride, it can attempt a leg Strike against a creature in its reach at any point during the Stride; it must make each attack against a different creature, but it doesn't apply its multiple attack penalty until after making all its Strikes. If any of the Strikes result in a critical failure, Skittering Assault ends.</p>";
 const DISPLAY = "<p>The giant frilled lizard Strides. If it ends that Stride adjacent to at least one other creature, it suddenly displays its colorful neck frills and issues a frightening hiss. Each adjacent creature must succeed at a @Check[will|dc:21] save or become @UUID[Compendium.pf2e.conditionitems.Item.Frightened]{Frightened 2} (or @UUID[Compendium.pf2e.conditionitems.Item.Frightened]{Frightened 3} on a critical failure).</p>\n<p>The creature is then temporarily immune to Intimidating Display for 1 minute.</p>";
 
+const MASSIVE_RUSH = "<p>The hulk Strides and makes a claw Strike with a +4 circumstance bonus to damage. If the strike hits, the hulk automatically pushes the target 10 feet.</p>";
+const RHINO_CHARGE = "<p>The rhinoceros Strides twice, then makes a horn Strike. As long as the rhinoceros moved at least 20 feet, the Strike's damage increases to @Damage[(3d8+6)[piercing]] damage. A Medium or smaller creature struck by this attack must succeed at a @Check[reflex|dc:21] save or be automatically @UUID[Compendium.pf2e.actionspf2e.Item.Shove]{Shoved} back 5 feet and knocked @UUID[Compendium.pf2e.conditionitems.Item.Prone] by the force of the blow.</p>";
+const DAEODON_CHARGE = "<p>The daeodon Strides twice and then makes a tusk Strike. As long as it moved at least 20 feet, it gains a +2 circumstance bonus to its attack roll. A Medium or smaller creature struck by this attack must succeed at a @Check[reflex|dc:19] save or be knocked @UUID[Compendium.pf2e.conditionitems.Item.Prone] by the force of the blow.</p>";
+
 function ability({ id = "ab1", name, description, cost = 2 }) {
   return {
     id,
@@ -281,5 +285,130 @@ describe("npcMove riders end to end", () => {
     expect(near.actor.increaseCondition).toHaveBeenCalledWith("frightened", { value: 3 });
     expect(combat.getFlag("pf2e-dungeon-crawl", "npcAbilityImmunity").ab1.near).toBe(1000 + 60);
     expect(turnState(combat).actionsRemaining).toBe(1);
+  });
+});
+
+describe("movement rider variants end to end (#1345)", () => {
+  const dmgRolls = () => {
+    const evaluated = [];
+    globalThis.CONFIG.Dice.rolls = [
+      class DamageRoll {
+        constructor(formula) { this.formula = formula; evaluated.push(this); }
+        async evaluate() { this.total = 4; return this; }
+        async alter() { this.total = 8; return this; }
+        toMessage = vi.fn(async () => {});
+      },
+    ];
+    return evaluated;
+  };
+  const reflex = (degree) => ({ reflex: { roll: vi.fn(async () => ({ degreeOfSuccess: degree })) } });
+  const run = async (combat, slug, id = "gob") => {
+    await applyAgentDecision(combat, "npc", `npcMove:ab1:approach:${id}`, "r");
+    return combat.getFlag("pf2e-dungeon-crawl", "agentLog").at(-1).result;
+  };
+
+  it("Massive Rush adds the +4 damage on a hit with no distance gate, and still pushes", async () => {
+    const claw = strikeWithOutcome("claw", "success");
+    const item = ability({ name: "Massive Rush", description: MASSIVE_RUSH, cost: 2 });
+    const goblin = makeCombatant({ id: "gob", gx: 3, gy: 1, disposition: 1 });
+    const { combat } = setup({ item, opponents: [goblin], strikes: [claw], picks: [{ type: "npcMove", slug: "massive-rush", targetId: "gob" }] });
+    const evaluated = dmgRolls();
+    const result = await run(combat);
+    expect(evaluated.map((r) => r.formula)).toContain("(4)[untyped]");
+    expect(result.text).toContain("bonus damage");
+    expect(result.text).toContain("pushed gob 10 ft");
+  });
+
+  it("Massive Rush on a critical hit doubles the bonus; on a miss adds nothing", async () => {
+    for (const [outcome, count] of [["criticalSuccess", 1], ["failure", 0]]) {
+      const claw = strikeWithOutcome("claw", outcome);
+      const item = ability({ name: "Massive Rush", description: MASSIVE_RUSH });
+      const goblin = makeCombatant({ id: "gob", gx: 3, gy: 1, disposition: 1 });
+      const { combat } = setup({ item, opponents: [goblin], strikes: [claw], picks: [{ type: "npcMove", slug: "massive-rush", targetId: "gob" }] });
+      const evaluated = dmgRolls();
+      const result = await run(combat);
+      expect(evaluated.filter((r) => r.formula === "(4)[untyped]")).toHaveLength(count);
+      if (count) expect(result.text).toContain("+8 bonus damage");
+    }
+  });
+
+  it("Rhinoceros Charge: a hit on a Medium target that fails the Reflex save is shoved and knocked Prone", async () => {
+    const horn = strikeWithOutcome("horn", "success");
+    const item = ability({ name: "Rhinoceros Charge", description: RHINO_CHARGE });
+    const goblin = makeCombatant({ id: "gob", gx: 6, gy: 1, disposition: 1 });
+    goblin.actor.saves = reflex(0);
+    const { combat } = setup({ item, opponents: [goblin], strikes: [horn], picks: [{ type: "npcMove", slug: "rhinoceros-charge", targetId: "gob" }] });
+    dmgRolls();
+    const result = await run(combat);
+    expect(goblin.actor.saves.reflex.roll).toHaveBeenCalledTimes(1);
+    expect(goblin.actor.saves.reflex.roll.mock.calls[0][0].dc).toEqual({ value: 21 });
+    expect(goblin.actor.increaseCondition).toHaveBeenCalledWith("prone");
+    expect(result.text).toContain("Reflex DC 21: failed");
+    expect(goblin.token.x).toBeGreaterThan(6 * G);
+  });
+
+  it("Rhinoceros Charge: a miss rolls no save, no Prone", async () => {
+    for (const outcome of ["failure", "criticalFailure"]) {
+      const horn = strikeWithOutcome("horn", outcome);
+      const item = ability({ name: "Rhinoceros Charge", description: RHINO_CHARGE });
+      const goblin = makeCombatant({ id: "gob", gx: 6, gy: 1, disposition: 1 });
+      goblin.actor.saves = reflex(0);
+      const { combat } = setup({ item, opponents: [goblin], strikes: [horn], picks: [{ type: "npcMove", slug: "rhinoceros-charge", targetId: "gob" }] });
+      dmgRolls();
+      await run(combat);
+      expect(goblin.actor.saves.reflex.roll).not.toHaveBeenCalled();
+      expect(goblin.actor.increaseCondition).not.toHaveBeenCalled();
+    }
+  });
+
+  it("Rhinoceros Charge: a Large target gets no save and the note says too large", async () => {
+    const horn = strikeWithOutcome("horn", "success");
+    const item = ability({ name: "Rhinoceros Charge", description: RHINO_CHARGE });
+    const goblin = makeCombatant({ id: "gob", gx: 6, gy: 1, disposition: 1 });
+    goblin.actor.system.traits.size = { value: "lg" };
+    goblin.actor.saves = reflex(0);
+    const { combat } = setup({ item, opponents: [goblin], strikes: [horn], picks: [{ type: "npcMove", slug: "rhinoceros-charge", targetId: "gob" }] });
+    dmgRolls();
+    const result = await run(combat);
+    expect(goblin.actor.saves.reflex.roll).not.toHaveBeenCalled();
+    expect(result.text).toContain("too large");
+  });
+
+  it("Rhinoceros Charge: an already-Prone target and a throwing condition never break the move", async () => {
+    const horn = strikeWithOutcome("horn", "success");
+    const item = ability({ name: "Rhinoceros Charge", description: RHINO_CHARGE });
+    const goblin = makeCombatant({ id: "gob", gx: 6, gy: 1, disposition: 1 });
+    goblin.actor.saves = reflex(1);
+    goblin.actor.increaseCondition = vi.fn(async () => { throw new Error("boom"); });
+    const { combat } = setup({ item, opponents: [goblin], strikes: [horn], picks: [{ type: "npcMove", slug: "rhinoceros-charge", targetId: "gob" }] });
+    dmgRolls();
+    const result = await run(combat);
+    expect(result.text).toMatch(/^moved; hit/);
+  });
+
+  it("a throwing post-hit save becomes 'trailing effect failed' and the move completes", async () => {
+    const horn = strikeWithOutcome("horn", "success");
+    const item = ability({ name: "Rhinoceros Charge", description: RHINO_CHARGE });
+    const goblin = makeCombatant({ id: "gob", gx: 6, gy: 1, disposition: 1 });
+    goblin.actor.saves = { reflex: { roll: vi.fn(async () => { throw new Error("no dice"); }) } };
+    const { combat } = setup({ item, opponents: [goblin], strikes: [horn], picks: [{ type: "npcMove", slug: "rhinoceros-charge", targetId: "gob" }] });
+    dmgRolls();
+    const result = await run(combat);
+    expect(result.text).toMatch(/^moved; hit/);
+    expect(result.text).toContain("trailing effect failed");
+  });
+
+  it("Daeodon Charge: charge not met (under 20 ft) still rolls the post-hit save on a hit", async () => {
+    const tusk = strikeWithOutcome("tusk", "success");
+    const item = ability({ name: "Daeodon Charge", description: DAEODON_CHARGE });
+    const goblin = makeCombatant({ id: "gob", gx: 3, gy: 1, disposition: 1 });
+    goblin.actor.saves = reflex(0);
+    const { combat } = setup({ item, opponents: [goblin], strikes: [tusk], picks: [{ type: "npcMove", slug: "daeodon-charge", targetId: "gob" }] });
+    dmgRolls();
+    const result = await run(combat);
+    expect(result.text).toContain("charge not met");
+    expect(goblin.actor.saves.reflex.roll).toHaveBeenCalledTimes(1);
+    expect(goblin.actor.increaseCondition).toHaveBeenCalledWith("prone");
+    expect(result.text).not.toContain("shoved");
   });
 });
