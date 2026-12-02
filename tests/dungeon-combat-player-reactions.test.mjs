@@ -1,0 +1,294 @@
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import { readFileSync, readdirSync } from "node:fs";
+import {
+  isReactionActor,
+  collectDefensiveReactionOptions,
+  collectAllyProtectionOptions,
+  resolveReactions,
+  offerReactiveStrikesAgainst,
+} from "../scripts/dungeon-combat.mjs";
+
+// ---- stubs (modelled on tests/dungeon-combat-npc-reactions.test.mjs) ----
+
+function installStubs({ users = [], members = ["pc-actor"] } = {}) {
+  globalThis.foundry = { utils: { randomID: () => "rid" } };
+  globalThis.ChatMessage = { calls: [], create: async (d) => (ChatMessage.calls.push(d), { id: "m", ...d }), getWhisperRecipients: () => [{ id: "gm1" }] };
+  globalThis.game = {
+    user: { id: "gm1", isGM: true },
+    users: Object.assign([...users], { activeGM: { isSelf: true } }),
+    i18n: { format: (k, d) => `${k}|${JSON.stringify(d)}`, localize: (k) => k },
+    messages: { contents: [], get: () => null },
+    combats: { contents: [], get: () => null },
+    settings: { get: (_m, key) => ({ dungeonRuns: {}, movementStepDelayMs: 0 })[key] },
+    actors: { party: { members: members.map((id) => ({ id })) } },
+  };
+}
+
+const owner = { id: "p1", active: true, isGM: false };
+
+function combatant({ id, ai, shield = null, items = [], actorId = `${id}-actor`, owned = true, x = 0, y = 0, disposition = 1 }) {
+  const flags = { agentControlled: ai };
+  return {
+    id,
+    name: id,
+    isDefeated: false,
+    token: { id: `${id}-t`, x, y, width: 1, height: 1, disposition },
+    getFlag: (_m, k) => flags[k],
+    actor: {
+      id: actorId,
+      type: ai ? "npc" : "character",
+      items,
+      attributes: { shield },
+      system: { actions: [], attributes: { hp: { value: 20 } } },
+      testUserPermission: (u, lvl) => owned && lvl === "OWNER" && u.id === "p1",
+    },
+  };
+}
+
+const shieldItem = { type: "action", name: "Shield Block", system: { actionType: { value: "reaction" }, rules: [] } };
+const SHIELD = { raised: true, broken: false, destroyed: false, hardness: 5, name: "Shield" };
+
+function makeCombat(combatants) {
+  const flags = {};
+  return {
+    id: "c1",
+    round: 1,
+    started: true,
+    combatants: Object.assign([...combatants], { get: (id) => combatants.find((c) => c.id === id) }),
+    scene: { id: "s1", grid: { size: 100, distance: 5 }, tokens: [] },
+    getFlag: (_m, k) => flags[k],
+    setFlag: async (_m, k, v) => void (flags[k] = v),
+    flags,
+  };
+}
+
+describe("isReactionActor (#1386)", () => {
+  beforeEach(() => installStubs({ users: [owner] }));
+  it("an AI-controlled combatant is always a reaction actor", () => {
+    expect(isReactionActor(combatant({ id: "m", ai: true }))).toBe(true);
+  });
+  it("a party combatant with a connected owner only with allowPlayers and an AI source", () => {
+    const pc = combatant({ id: "pc", ai: false, actorId: "pc-actor" });
+    expect(isReactionActor(pc)).toBe(false);
+    expect(isReactionActor(pc, { allowPlayers: true })).toBe(true);
+    expect(isReactionActor(pc, { allowPlayers: true, sourceIsAi: false })).toBe(false);
+  });
+  it("an offline-owner party combatant is false", () => {
+    installStubs({ users: [{ ...owner, active: false }] });
+    expect(isReactionActor(combatant({ id: "pc", ai: false, actorId: "pc-actor" }), { allowPlayers: true })).toBe(false);
+  });
+  it("a non-party non-agent combatant is false", () => {
+    expect(isReactionActor(combatant({ id: "x", ai: false, actorId: "other" }), { allowPlayers: true })).toBe(false);
+  });
+});
+
+describe("collectors with player reactors (#1386)", () => {
+  beforeEach(() => installStubs({ users: [owner] }));
+  const ctx = { incomingDamage: 10, damageTypes: ["slashing"] };
+
+  it("Shield Block: included for an AI attacker with allowPlayers; excluded for a player attacker and when omitted", () => {
+    const pc = combatant({ id: "pc", ai: false, actorId: "pc-actor", shield: SHIELD, items: [shieldItem] });
+    const goblin = combatant({ id: "gob", ai: true, disposition: -1 });
+    const pcAttacker = combatant({ id: "pc2", ai: false, actorId: "other" });
+    const combat = makeCombat([pc, goblin, pcAttacker]);
+    expect(collectDefensiveReactionOptions(combat, pc, goblin, "damageIncoming", { ...ctx, allowPlayers: true }).map((o) => o.def.id)).toEqual(["shield-block"]);
+    expect(collectDefensiveReactionOptions(combat, pc, pcAttacker, "damageIncoming", { ...ctx, allowPlayers: true })).toEqual([]);
+    expect(collectDefensiveReactionOptions(combat, pc, goblin, "damageIncoming", ctx)).toEqual([]);
+  });
+  it("allowPlayers does not leak into the option ctx", () => {
+    const pc = combatant({ id: "pc", ai: false, actorId: "pc-actor", shield: SHIELD, items: [shieldItem] });
+    const goblin = combatant({ id: "gob", ai: true, disposition: -1 });
+    const [o] = collectDefensiveReactionOptions(makeCombat([pc, goblin]), pc, goblin, "damageIncoming", { ...ctx, allowPlayers: true });
+    expect("allowPlayers" in o.ctx).toBe(false);
+  });
+  it("a player actor without the reaction item is never included", () => {
+    const pc = combatant({ id: "pc", ai: false, actorId: "pc-actor", shield: SHIELD, items: [] });
+    const goblin = combatant({ id: "gob", ai: true, disposition: -1 });
+    expect(collectDefensiveReactionOptions(makeCombat([pc, goblin]), pc, goblin, "damageIncoming", { ...ctx, allowPlayers: true })).toEqual([]);
+  });
+  it("an AI-controlled party actor behaves as today (no allowPlayers needed)", () => {
+    const ally = combatant({ id: "ally", ai: true, actorId: "pc-actor", shield: SHIELD, items: [shieldItem] });
+    const goblin = combatant({ id: "gob", ai: true, disposition: -1 });
+    expect(collectDefensiveReactionOptions(makeCombat([ally, goblin]), ally, goblin, "damageIncoming", ctx)).toHaveLength(1);
+  });
+  it("an offline owner is never offered a reaction", () => {
+    installStubs({ users: [{ ...owner, active: false }] });
+    const pc = combatant({ id: "pc", ai: false, actorId: "pc-actor", shield: SHIELD, items: [shieldItem] });
+    const goblin = combatant({ id: "gob", ai: true, disposition: -1 });
+    expect(collectDefensiveReactionOptions(makeCombat([pc, goblin]), pc, goblin, "damageIncoming", { ...ctx, allowPlayers: true })).toEqual([]);
+  });
+  it("ally-protection collector keeps player champions out unless allowPlayers", () => {
+    const pc = combatant({ id: "pc", ai: false, actorId: "pc-actor" });
+    const goblin = combatant({ id: "gob", ai: true, disposition: -1 });
+    const combat = makeCombat([pc, goblin]);
+    expect(collectAllyProtectionOptions(combat, goblin, pc)).toEqual([]);
+  });
+});
+
+describe("resolveReactions with a player reactor (#1386)", () => {
+  beforeEach(() => installStubs({ users: [owner] }));
+  const def = { id: "shield-block", label: "Shield Block", priority: 1, policy: () => true };
+  const setup = () => {
+    const pc = combatant({ id: "pc", ai: false, actorId: "pc-actor" });
+    const goblin = combatant({ id: "gob", ai: true, disposition: -1 });
+    return { pc, goblin, combat: makeCombat([pc, goblin]) };
+  };
+
+  it("routes a player reactor through the injected source and executes only on Use", async () => {
+    const { pc, goblin, combat } = setup();
+    const execute = vi.fn(async () => ({ ok: true }));
+    const request = vi.fn(async ({ candidates }) => ({ choiceId: candidates[0].id, source: "player" }));
+    const ran = await resolveReactions(combat, { trigger: "damageIncoming", mover: goblin, options: [{ reactor: pc, def, ctx: {} }] }, execute, {
+      requestPlayerDecisionFor: (c, r, owners, args) => request(args),
+      ownersFor: () => [owner],
+    });
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(execute).toHaveBeenCalledTimes(1);
+    expect(ran).toHaveLength(1);
+  });
+  it("Decline and timeout never execute and leave the reaction unused", async () => {
+    for (const source of ["declined", "timeout"]) {
+      const { pc, goblin, combat } = setup();
+      const execute = vi.fn();
+      await resolveReactions(combat, { trigger: "damageIncoming", mover: goblin, options: [{ reactor: pc, def, ctx: {} }] }, execute, {
+        requestPlayerDecisionFor: async () => ({ choiceId: null, source }),
+        ownersFor: () => [owner],
+      });
+      expect(execute).not.toHaveBeenCalled();
+      expect(combat.flags.reactionUsed).toBeUndefined();
+    }
+  });
+  it("no owners: not prompted and never auto-reacts", async () => {
+    const { pc, goblin, combat } = setup();
+    const execute = vi.fn();
+    const request = vi.fn();
+    await resolveReactions(combat, { trigger: "damageIncoming", mover: goblin, options: [{ reactor: pc, def, ctx: {} }] }, execute, {
+      requestPlayerDecisionFor: request,
+      ownersFor: () => [],
+    });
+    expect(request).not.toHaveBeenCalled();
+    expect(execute).not.toHaveBeenCalled();
+  });
+  it("re-checks the economy after a slow answer", async () => {
+    const { pc, goblin, combat } = setup();
+    const execute = vi.fn();
+    await resolveReactions(combat, { trigger: "damageIncoming", mover: goblin, options: [{ reactor: pc, def, ctx: {} }] }, execute, {
+      requestPlayerDecisionFor: async (_c, _r, _o, { candidates }) => {
+        combat.flags.reactionUsed = { pc: 1 };
+        return { choiceId: candidates[0].id, source: "player" };
+      },
+      ownersFor: () => [owner],
+    });
+    expect(execute).not.toHaveBeenCalled();
+  });
+  it("an AI reactor still takes the agent/policy path, never the player source", async () => {
+    const goblin = combatant({ id: "gob", ai: true, disposition: -1 });
+    const guard = combatant({ id: "guard", ai: true });
+    const combat = makeCombat([goblin, guard]);
+    const execute = vi.fn(async () => ({}));
+    const request = vi.fn();
+    await resolveReactions(combat, { trigger: "damageIncoming", mover: goblin, options: [{ reactor: guard, def, ctx: {} }] }, execute, {
+      requestPlayerDecisionFor: request,
+    });
+    expect(request).not.toHaveBeenCalled();
+    expect(execute).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("offerReactiveStrikesAgainst keeps players out by default (#1386)", () => {
+  it("a manual check never prompts a player reactor", async () => {
+    installStubs({ users: [owner] });
+    const pc = combatant({ id: "pc", ai: false, actorId: "pc-actor" });
+    const goblin = combatant({ id: "gob", ai: true, disposition: -1 });
+    const combat = makeCombat([pc, goblin]);
+    combat.flags.dungeonSlot = 1;
+    await offerReactiveStrikesAgainst(combat, goblin);
+    expect(ChatMessage.calls).toEqual([]);
+  });
+});
+
+// ---- ratchet ----------------------------------------------------------
+//
+// Audit of every collector call site (#1386). "await" = an async path the AI
+// action awaits, trigger source is an AI action: allowPlayers: true.
+// "sync" / "player source" = never passes allowPlayers.
+//
+//  collectStrikeReactionOptions
+//    walkWithMoveReactions (AI Stride/NPC movement)      await  -> true
+//    resolveStrikeReactions <- offerReactiveStrikesAgainst
+//       strideEnd (AI Stride x2)                           await  -> true
+//       manual (module.mjs GM check), rangedAttack
+//         (createChatMessage hook)                         hook/GM -> false
+//    handleTokenMoveForReactions (player move)           player source -> false
+//  collectDefensiveReactionOptions
+//    resolveShieldBlockForHit (AI strike damage, x2)      await  -> true
+//    resolvePlayerShieldBlock / handleAttackRollForReactions
+//       (player attacker; createChatMessage)              player source -> false
+//    applyTargetedByAttackReactions (AC bonus inline)     left false (plan: AC-bonus
+//       reactions on an incoming attack are not prompted; #963 interception owns them)
+//    reaction-intercept.mjs, check-roll-install.mjs,
+//       spell-intercept.mjs (preCreate* hooks)            sync   -> false
+//  collectOtherTriggeredOptions
+//    applyOtherTriggeredReactions (AI strike)             await  -> true
+//    handleAttackRollForOtherReactions (player attacker)  player source -> false
+//  collectAllyProtectionOptions
+//    resolveAllyProtection from the AI strike flows (x2)  await  -> true
+//    resolveAllyProtection from the player-damage flow
+//       and reaction-intercept.mjs                        false
+//  collectDeathReactionOptions / collectOtherDeathReactionOptions /
+//  collectSaveReactionOptions / collectConditionReactionOptions
+//    no AI-origin awaitable trigger source for a player reactor; NPC-ability
+//    registry rows. Not widened                           false
+//
+// The list below is every `allowPlayers: true` literal in the scanned files,
+// keyed by its enclosing function. A new one fails this test on purpose.
+const SCANNED = [
+  "scripts/dungeon-combat.mjs",
+  "scripts/check-roll-install.mjs",
+  "scripts/spell-intercept.mjs",
+  ...readdirSync("scripts").filter((f) => /^reaction-intercept.*\.mjs$/.test(f)).map((f) => `scripts/${f}`),
+];
+const EXPECTED_SITES = [
+  "scripts/dungeon-combat.mjs :: applyOtherTriggeredReactions",
+  "scripts/dungeon-combat.mjs :: resolveShieldBlockForHit",
+  "scripts/dungeon-combat.mjs :: walkWithMoveReactions",
+  "scripts/dungeon-combat.mjs :: <stride-end>",
+  "scripts/dungeon-combat.mjs :: <stride-end>",
+  "scripts/dungeon-combat.mjs :: <ally-protection>",
+  "scripts/dungeon-combat.mjs :: <ally-protection>",
+].sort();
+
+function siteList() {
+  const sites = [];
+  for (const file of SCANNED) {
+    const lines = readFileSync(file, "utf8").split("\n");
+    lines.forEach((line, i) => {
+      if (!/allowPlayers:\s*true/.test(line)) return;
+      let label;
+      if (/trigger:\s*"strideEnd"/.test(line)) label = "<stride-end>";
+      else if (/resolveAllyProtection\(/.test(line)) label = "<ally-protection>";
+      else {
+        for (let j = i; j >= 0; j--) {
+          const m = lines[j].match(/^(?:export\s+)?(?:async\s+)?function\s+(\w+)/);
+          if (m) {
+            label = m[1];
+            break;
+          }
+        }
+      }
+      sites.push(`${file} :: ${label}`);
+    });
+  }
+  return sites.sort();
+}
+
+describe("allowPlayers ratchet (#1386)", () => {
+  it("only the audited awaitable AI-origin sites pass allowPlayers: true", () => {
+    expect(siteList()).toEqual(EXPECTED_SITES);
+  });
+  it("no synchronous hook module mentions allowPlayers at all", () => {
+    for (const f of SCANNED.filter((f) => f !== "scripts/dungeon-combat.mjs")) {
+      expect(readFileSync(f, "utf8")).not.toMatch(/allowPlayers/);
+    }
+  });
+});
