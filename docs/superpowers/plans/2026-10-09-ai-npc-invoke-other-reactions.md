@@ -165,7 +165,7 @@ export async function executeEscapeMove(combat, reactor, attacker, def, { stride
 Run: `npx vitest run tests/npc-invoke-other-reactions.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Run the full suite**
+- [x] **Step 5: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions — every existing `strideByPosture` call site is unaffected by the new optional parameter)
@@ -243,7 +243,7 @@ export async function executeOverwhelmingLight(combat, reactor, darknessEffect, 
 Run: `npx vitest run tests/npc-invoke-other-reactions.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Run the full suite**
+- [x] **Step 5: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions)
