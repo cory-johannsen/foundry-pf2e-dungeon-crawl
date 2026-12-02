@@ -244,6 +244,8 @@ const GROUPS = [
         "scripts/ui/sound-preview-app.mjs",
         "scripts/ui/marching-order-app.mjs",
         "scripts/ui/ai-action-log-app.mjs",
+        "scripts/ui/ai-action-log-core.mjs",
+        "scripts/ui/ai-action-log-tab.mjs",
         "scripts/ui/ai-action-log-view.mjs",
         "scripts/ui/ai-action-detail.mjs",
         "scripts/ai-action-digest.mjs",

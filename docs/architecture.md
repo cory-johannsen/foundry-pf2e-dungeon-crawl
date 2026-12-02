@@ -359,7 +359,8 @@ falling back to that chain-following whenever the trail can't place it.
 **Run state & UI** (`dungeon-runner.mjs`, `dungeon-stairs.mjs`, `module.mjs`,
 `scripts/ui/dungeon-app.mjs`, `scripts/ui/sound-preview-app.mjs`,
 `scripts/ui/marching-order-app.mjs`, `scripts/ui/ai-action-log-app.mjs`,
-`scripts/ui/ai-action-log-view.mjs`, `scripts/ui/ai-action-detail.mjs`,
+`scripts/ui/ai-action-log-view.mjs`, `scripts/ui/ai-action-log-core.mjs`,
+`scripts/ui/ai-action-log-tab.mjs`, `scripts/ui/ai-action-detail.mjs`,
 `ai-action-digest.mjs`, `scripts/ui/ai-decision-details.mjs`,
 `ai-history-pages.mjs`, `ai-history-journals.mjs`, `world-macros.mjs`,
 `game-clock.mjs`) — `dungeon-runner.mjs`
@@ -418,7 +419,11 @@ as a pure permutation in `dungeon-runner.mjs`.
 `ui/ai-action-log-app.mjs` (#950) is the AI Action Log window: every AI action
 recorded in the viewed combat's `agentLog` flag (written by `dungeon-combat.mjs`'s
 `recordAgentAction`, #925), with combatant/round filters, auto-scroll and
-click-to-pan. It imports nothing but its pure sibling `ui/ai-action-log-view.mjs`
+click-to-pan. Its view logic lives in `ui/ai-action-log-core.mjs`'s
+`AiActionLogViewMixin` (#1004), shared by the window and the always-available
+"AI Log" sidebar tab (`ui/ai-action-log-tab.mjs`, registered in `module.mjs`'s
+`init` hook; `refreshAiActionLogViews` re-renders the tab only while active).
+The core imports nothing but its pure sibling `ui/ai-action-log-view.mjs`
 (`buildAiLogView`), whose `visibleRecords` helper is the one rule for what a
 viewer sees -- GM-only rows (`visibility: "gm"`) and the rationale/GM
 note/fallback tag are dropped for non-GMs. `module.mjs` registers its scene-control tool (every user), the
@@ -641,6 +646,8 @@ graph LR
     scripts_module_mjs["module.mjs"]
     scripts_ui_ai_action_detail_mjs["ui/ai-action-detail.mjs"]
     scripts_ui_ai_action_log_app_mjs["ui/ai-action-log-app.mjs"]
+    scripts_ui_ai_action_log_core_mjs["ui/ai-action-log-core.mjs"]
+    scripts_ui_ai_action_log_tab_mjs["ui/ai-action-log-tab.mjs"]
     scripts_ui_ai_action_log_view_mjs["ui/ai-action-log-view.mjs"]
     scripts_ui_ai_decision_details_mjs["ui/ai-decision-details.mjs"]
     scripts_ui_dungeon_app_mjs["ui/dungeon-app.mjs"]
@@ -859,6 +866,7 @@ graph LR
   scripts_module_mjs --> scripts_ui_sound_preview_app_mjs
   scripts_module_mjs --> scripts_ui_marching_order_app_mjs
   scripts_module_mjs --> scripts_ui_ai_action_log_app_mjs
+  scripts_module_mjs --> scripts_ui_ai_action_log_tab_mjs
   scripts_module_mjs --> scripts_dungeon_retreat_mjs
   scripts_module_mjs --> scripts_dungeon_stairs_mjs
   scripts_module_mjs --> scripts_player_initiative_hooks_mjs
@@ -959,7 +967,10 @@ graph LR
   scripts_ui_ai_action_detail_mjs --> scripts_ai_action_digest_mjs
   scripts_ui_ai_action_detail_mjs --> scripts_agent_action_display_mjs
   scripts_ui_ai_action_detail_mjs --> scripts_ui_ai_action_log_view_mjs
-  scripts_ui_ai_action_log_app_mjs --> scripts_ui_ai_action_log_view_mjs
+  scripts_ui_ai_action_log_app_mjs --> scripts_ui_ai_action_log_core_mjs
+  scripts_ui_ai_action_log_app_mjs --> scripts_ui_ai_action_log_tab_mjs
+  scripts_ui_ai_action_log_core_mjs --> scripts_ui_ai_action_log_view_mjs
+  scripts_ui_ai_action_log_tab_mjs --> scripts_ui_ai_action_log_core_mjs
   scripts_ui_ai_action_log_view_mjs --> scripts_ui_ai_decision_details_mjs
   scripts_ui_dungeon_app_mjs --> scripts_data_loader_mjs
   scripts_ui_dungeon_app_mjs --> scripts_dungeon_runner_mjs

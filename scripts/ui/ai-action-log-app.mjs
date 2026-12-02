@@ -1,11 +1,12 @@
 import { AiActionLogViewMixin, MODULE_ID } from "./ai-action-log-core.mjs";
+import { AI_LOG_TAB_ID } from "./ai-action-log-tab.mjs";
 
 export { isScrolledToBottom, aiLogCombat, panToLogToken } from "./ai-action-log-core.mjs";
 
 const APP_ID = "pf2edc-ai-action-log-app";
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
-/** #950: re-renders an open AiActionLogApp window (module.mjs's combat
+/** #950: re-renders an open AiActionLogApp window (the window half of #1004's refreshAiActionLogViews) (module.mjs's combat
  * hooks). `instances` is `foundry.applications.instances`, injectable for
  * tests, same convention as #852's refreshMarchingOrderWindow. Never
  * throws into the combat pipeline. */
@@ -14,6 +15,18 @@ export function refreshAiActionLogWindow(instances) {
     instances?.get?.(APP_ID)?.render();
   } catch (err) {
     console.error(`${MODULE_ID} | #950: refreshing the AI action log failed:`, err?.message);
+  }
+}
+
+/** #1004: re-renders the open window and, only while it is the active
+ * sidebar tab, the AI Log tab (an inactive tab renders on activation).
+ * Never throws into the combat pipeline. */
+export function refreshAiActionLogViews(instances, uiRef = globalThis.ui) {
+  refreshAiActionLogWindow(instances);
+  try {
+    if (uiRef?.sidebar?.tabGroups?.primary === AI_LOG_TAB_ID) uiRef[AI_LOG_TAB_ID]?.render();
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1004: refreshing the AI Log tab failed:`, err?.message);
   }
 }
 
@@ -51,11 +64,17 @@ export class AiActionLogApp extends AiActionLogViewMixin(HandlebarsApplicationMi
  * also used by the scene tool, the chat-card link and the macro. */
 export function openAiActionLog(
   { combatantId, round } = {},
-  { instances = foundry.applications.instances, create = () => new AiActionLogApp() } = {},
+  {
+    instances = foundry.applications.instances,
+    create = () => new AiActionLogApp(),
+    tab = globalThis.ui?.[AI_LOG_TAB_ID],
+  } = {},
 ) {
   const existing = instances?.get?.(APP_ID);
   const app = existing ?? create();
   app.setFilters({ combatantId, round });
+  // #1004: the sidebar tab shares the filter but is neither rendered nor switched to.
+  tab?.setFilters?.({ combatantId, round });
   app.render({ force: true });
   if (existing) existing.bringToFront?.();
   return app;
