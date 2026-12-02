@@ -116,3 +116,18 @@ describe("startRun relay levels (#95)", () => {
     expect(startDungeonRun.mock.calls[1][0].levelCount).toBe(3);
   });
 });
+
+describe("useStairs relay action (#95)", () => {
+  it("dispatches to useStairs and throws (so the ack is false) unless the party moved", async () => {
+    vi.resetModules();
+    const useStairs = vi.fn(async () => ({ status: "locked" }));
+    vi.doMock("../scripts/ui/dungeon-app.mjs", () => ({ startDungeonRun: vi.fn() }));
+    vi.doMock("../scripts/dungeon-stairs.mjs", () => ({ useStairs }));
+    const { DUNGEON_ACTIONS } = await import("../scripts/dungeon-remote.mjs");
+    await expect(DUNGEON_ACTIONS.useStairs({ sceneId: "s", direction: "down" })).rejects.toThrow(/locked/);
+    expect(useStairs).toHaveBeenCalledWith("s", "down");
+    useStairs.mockResolvedValueOnce({ status: "moved", sceneId: "c" });
+    await expect(DUNGEON_ACTIONS.useStairs({ sceneId: "s", direction: "down" })).resolves.toBeUndefined();
+    vi.doUnmock("../scripts/dungeon-stairs.mjs");
+  });
+});

@@ -94,3 +94,14 @@ describe("setChildScene (#95)", () => {
     await expect(setChildScene("s", "c", { settingsRef })).resolves.toBeNull();
   });
 });
+
+describe("captured party level (#95)", () => {
+  it("linking a child leaves the parent's captured party level untouched", async () => {
+    const settingsRef = makeSettingsStub();
+    await createRun({ sceneId: "s", roomCount: 2, levels: block(0, 3) }, { settingsRef });
+    await setChildScene("s", "child", { settingsRef });
+    const l = getRunState("s", { settingsRef }).levels;
+    expect(l.partyLevel).toBe(3);
+    expect(l.levelIndex).toBe(0);
+  });
+});
