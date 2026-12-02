@@ -5,6 +5,7 @@ import {
   playHeuristicTurn,
   takeAgentFallbackReason,
   noteAgentFallbackReason,
+  decisionDetailFields,
   AGENT_TIMEOUT_MS,
 } from "../scripts/dungeon-combat.mjs";
 
@@ -286,5 +287,16 @@ describe("playHeuristicTurn onAction (#952)", () => {
 
     expect(strike).toHaveBeenCalled();
     expect(combat.nextTurn).toHaveBeenCalled();
+  });
+});
+
+describe("decisionDetailFields candidateStage (#1009)", () => {
+  it("copies a populated candidateStage onto the record fields verbatim", () => {
+    const candidateStage = { vocabulary: { total: 1 }, picks: { returned: 1 } };
+    expect(decisionDetailFields({ candidateStage }).candidateStage).toBe(candidateStage);
+  });
+
+  it.each([[undefined], [null], [[]], [{}], ["junk"]])("omits the key for %j", (candidateStage) => {
+    expect(decisionDetailFields({ candidateStage })).not.toHaveProperty("candidateStage");
   });
 });

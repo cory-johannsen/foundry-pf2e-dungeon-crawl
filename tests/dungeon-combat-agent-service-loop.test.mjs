@@ -189,6 +189,66 @@ describe('runAgentDecisionLoop maneuver-candidate augmentation', () => {
     );
   });
 
+  describe('candidate stage details (#1009)', () => {
+    const vocabulary = [{ type: 'maneuver', slug: 'trip', targetId: 'opp1' }];
+    function setup(fetchCandidates, vocab = vocabulary) {
+      installGameStub();
+      const pendingTurn = {
+        combatId: 'combat-1', combatantId: 'atk',
+        context: { candidates: [], roundNumber: 1 }, candidates: [],
+        maneuverVocabulary: vocab,
+      };
+      const stubCombat = combatWithFlagStore();
+      return {
+        stubCombat,
+        deps: {
+          fetchCandidates,
+          fetchDecision: vi.fn().mockResolvedValue({ candidateId: 'endTurn' }),
+          getPending: vi.fn().mockResolvedValue(pendingTurn),
+          applyDecision: vi.fn().mockResolvedValueOnce(pendingTurn).mockResolvedValueOnce(null),
+          armTimeout: vi.fn(),
+        },
+      };
+    }
+
+    it('passes the stage block to the first applyDecision only', async () => {
+      const good = { type: 'maneuver', slug: 'trip', targetId: 'opp1', rationale: 'r' };
+      const unknown = { type: 'maneuver', slug: 'shove', targetId: 'opp1', rationale: 'r' };
+      const fetchCandidates = vi.fn().mockResolvedValue({ picks: [good, unknown], meta: { model: 'reasoning', serverMs: 3120 } });
+      const { stubCombat, deps } = setup(fetchCandidates);
+      vi.useFakeTimers();
+      const loopPromise = runAgentDecisionLoop(stubCombat, combatant, deps);
+      await vi.runAllTimersAsync();
+      await loopPromise;
+      expect(deps.applyDecision).toHaveBeenCalledTimes(2);
+      const first = deps.applyDecision.mock.calls[0][4];
+      expect(first.candidateStage.picks).toEqual({
+        returned: 2, accepted: 1, dropped: [{ id: 'maneuver:shove:opp1', reason: 'unknown-id' }], droppedMore: 0,
+      });
+      expect(first.candidateStage.meta).toMatchObject({ model: 'reasoning', serverMs: 3120, clientMs: expect.any(Number) });
+      expect(first.candidateStage.vocabulary.total).toBe(vocabulary.length);
+      expect(deps.applyDecision.mock.calls[1][4]).not.toHaveProperty('candidateStage');
+    });
+
+    it('records no stage when the call fails', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const { stubCombat, deps } = setup(vi.fn().mockRejectedValue(new Error('network error')));
+      deps.applyDecision = vi.fn().mockResolvedValue(null);
+      await runAgentDecisionLoop(stubCombat, combatant, deps);
+      for (const call of deps.applyDecision.mock.calls) expect(call[4]).not.toHaveProperty('candidateStage');
+      expect(stubCombat.getFlag('pf2e-dungeon-crawl', 'agentTurnState').maneuverPicks).toEqual([]);
+    });
+
+    it('makes no call and records no stage for an empty vocabulary', async () => {
+      const fetchCandidates = vi.fn();
+      const { stubCombat, deps } = setup(fetchCandidates, []);
+      deps.applyDecision = vi.fn().mockResolvedValue(null);
+      await runAgentDecisionLoop(stubCombat, combatant, deps);
+      expect(fetchCandidates).not.toHaveBeenCalled();
+      for (const call of deps.applyDecision.mock.calls) expect(call[4]).not.toHaveProperty('candidateStage');
+    });
+  });
+
   it('never calls fetchCandidates when maneuverVocabulary is empty', async () => {
     installGameStub();
     const pendingTurn = { combatId: 'combat-1', combatantId: 'atk', context: { candidates: [] }, candidates: [], maneuverVocabulary: [] };
