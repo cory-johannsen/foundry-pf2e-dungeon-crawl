@@ -160,11 +160,11 @@
 - Modify: `templates/dungeon-tracker.hbs` (header near `currentRoom`), `scripts/ui/dungeon-app.mjs` (`_prepareContext`), `lang/en.json`
 - Test: `tests/dungeon-levels-tracker.test.mjs`
 
-- [ ] **Step 1: Write failing tests** for a pure `levelLabel(state): string|null` added to `dungeon-levels.mjs` (null when `levelCount <= 1` or no block; otherwise the count pair) and for the `_prepareContext` field in the existing context-test style.
-- [ ] **Step 2: Run** — Expected: FAIL.
-- [ ] **Step 3: Implement** the helper, the context field `levelLabel`, and the template line using the lang key `PF2EDC.Dungeon.LevelOfCount` ("Level {n} of {total}").
-- [ ] **Step 4: Run** the new file — Expected: PASS.
-- [ ] **Step 5: Commit** `#95: tracker shows Level N of L`.
+- [x] **Step 1: Write failing tests** for a pure `levelLabel(state): string|null` added to `dungeon-levels.mjs` (null when `levelCount <= 1` or no block; otherwise the count pair) and for the `_prepareContext` field in the existing context-test style.
+- [x] **Step 2: Run** — Expected: FAIL.
+- [x] **Step 3: Implement** the helper, the context field `levelLabel`, and the template line using the lang key `PF2EDC.Dungeon.LevelOfCount` ("Level {n} of {total}").
+- [x] **Step 4: Run** the new file — Expected: PASS.
+- [x] **Step 5: Commit** `#95: tracker shows Level N of L`.
 
 ### Task 8: Docs, version and ship
 

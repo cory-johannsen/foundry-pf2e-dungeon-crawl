@@ -39,7 +39,7 @@ import { minutesForRoomResolution, advanceGameTime } from "../game-clock.mjs";
 import { rollSkillChallengeAttempt } from "../skill-challenge.mjs";
 import { rollPuzzleStageAttempt } from "../puzzle.mjs";
 import { dcForAttempt } from "../skill-challenge-mechanics.mjs";
-import { makeLevelsBlock, clampLevelCount } from "../dungeon-levels.mjs";
+import { makeLevelsBlock, clampLevelCount, levelLabel } from "../dungeon-levels.mjs";
 import { addLevelStairs } from "../dungeon-stairs.mjs";
 import {
   traitFieldHtml,
@@ -1341,6 +1341,8 @@ export class DungeonApp extends HandlebarsApplicationMixin(ApplicationV2) {
       currentRoomRank: currentRoom ? state.layoutPositionByRoomId[currentRoom.id]?.rank : null,
       currentRoomCol: currentRoom ? state.layoutPositionByRoomId[currentRoom.id]?.col : null,
       seed: state.seed,
+      // #95: { n, total } for a multi-level run, else null.
+      levelLabel: levelLabel(state),
       completed: state.completed,
       // #93: neither the entry nor a mid-dungeon rest room (ITEM-5) counts
       // toward the room total — same exclusion as before, now counted via the

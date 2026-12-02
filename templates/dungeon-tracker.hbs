@@ -4,6 +4,13 @@
       {{#unless interactive}}
         <p class="hint">{{localize "PF2EDC.Dungeon.ReadOnlyHint" host=hostName}}</p>
       {{/unless}}
+      {{#if levelLabel}}
+        <div class="pf2edc-dungeon__level">{{localize
+            "PF2EDC.Dungeon.LevelOfCount"
+            n=levelLabel.n
+            total=levelLabel.total
+          }}</div>
+      {{/if}}
       <div class="pf2edc-dungeon__progress">
         {{#if completed}}
           {{localize "PF2EDC.Dungeon.Completed"}}

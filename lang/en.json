@@ -190,6 +190,7 @@
   "PF2EDC.Dungeon.Stairs.Locked": "The way down opens once this level's goal room is resolved.",
   "PF2EDC.Dungeon.Stairs.Generating": "Generating the next level...",
   "PF2EDC.Dungeon.Stairs.LevelMissing": "That level's scene no longer exists, so the stairs lead nowhere. It will not be rebuilt automatically.",
+  "PF2EDC.Dungeon.LevelOfCount": "Level {n} of {total}",
   "PF2EDC.Dungeon.RoomCountLabel": "Number of rooms (including the goal room)",
   "PF2EDC.Dungeon.DifficultyLabel": "Difficulty",
   "PF2EDC.Dungeon.Difficulty.Trivial": "Trivial (much easier rooms and checks)",
