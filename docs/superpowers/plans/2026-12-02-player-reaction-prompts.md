@@ -48,11 +48,11 @@
   - `reactionPromptHtml({ reactorName, triggerText, options: [{ id, label, effect }], timeoutSeconds, esc, format })`: pure HTML with one `<button data-pf2edc-prompt-choice="<optionId>">` per option plus `<button data-pf2edc-prompt-choice="decline">`; all interpolated text escaped.
   - `reactionPromptActionFor(message, { userId, isGM, ownerIds })`: `{ combatId, promptId, enabled }` from `flags[MODULE_ID].reactionPrompt`, or `null`.
 
-- [ ] **Step 1: Write failing tests:** `playerReactionOwners` — connected owner returns it; offline owner `[]`; GM-only owner `[]`; AI-controlled party actor `[]`; non-party actor `[]`; `sourceIsAi: false` `[]`; GM-less run with a connected owner still returns it; two connected owners both returned. Registry with fake timers — an authorized answer resolves `{choiceId, source:"player"}` and a second answer returns false; `null` answer resolves `declined`; a choice id not in `optionIds` is rejected (returns false, prompt still pending); an unauthorized user is rejected; advancing the timer resolves `timeout` with `choiceId: null` and a late answer returns false; `cancel` resolves `cancelled` with `choiceId: null`; `cancelWhere` cancels only matching prompts; the timer is cleared on a normal answer. `reactionPromptHtml` escapes a `<script>` reactor name and renders N+1 buttons. `reactionPromptActionFor` enabled for an owner and a GM, disabled for others, `null` without the flag, disabled once `resolved`.
-- [ ] **Step 2: Run** `npx vitest run tests/player-reactions.test.mjs` — expect FAIL.
-- [ ] **Step 3: Implement** the module (pure; imports nothing from `dungeon-combat.mjs`).
-- [ ] **Step 4: Run** the file and the full suite — expect PASS.
-- [ ] **Step 5: Commit** `#1386: player reaction prompt core`.
+- [x] **Step 1: Write failing tests:** `playerReactionOwners` — connected owner returns it; offline owner `[]`; GM-only owner `[]`; AI-controlled party actor `[]`; non-party actor `[]`; `sourceIsAi: false` `[]`; GM-less run with a connected owner still returns it; two connected owners both returned. Registry with fake timers — an authorized answer resolves `{choiceId, source:"player"}` and a second answer returns false; `null` answer resolves `declined`; a choice id not in `optionIds` is rejected (returns false, prompt still pending); an unauthorized user is rejected; advancing the timer resolves `timeout` with `choiceId: null` and a late answer returns false; `cancel` resolves `cancelled` with `choiceId: null`; `cancelWhere` cancels only matching prompts; the timer is cleared on a normal answer. `reactionPromptHtml` escapes a `<script>` reactor name and renders N+1 buttons. `reactionPromptActionFor` enabled for an owner and a GM, disabled for others, `null` without the flag, disabled once `resolved`.
+- [x] **Step 2: Run** `npx vitest run tests/player-reactions.test.mjs` — expect FAIL.
+- [x] **Step 3: Implement** the module (pure; imports nothing from `dungeon-combat.mjs`).
+- [x] **Step 4: Run** the file and the full suite — expect PASS.
+- [x] **Step 5: Commit** `#1386: player reaction prompt core`.
 
 ### Task 2: `decideReaction` player source
 
