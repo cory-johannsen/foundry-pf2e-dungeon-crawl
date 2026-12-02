@@ -123,10 +123,10 @@ git commit -m "#1013: History mode in the AI action log window"
 **Files:**
 - Modify: `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1:** Run the `update-architecture-docs` skill: regenerate the import graph (`npm run architecture:graph`) so `ai-history-store.mjs` and the new imports (`ai-history-journals.mjs` -> `ui/ai-action-log-view.mjs`, `ai-action-log-app.mjs` -> `ai-history-store.mjs` / `dungeon-runner.mjs`) appear, and update the #950 AI action log paragraph (~line 419) and the #953 history paragraph to mention History mode and the `records` flag on archive pages.
-- [ ] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 4: Commit**
+- [x] **Step 1:** Run the `update-architecture-docs` skill: regenerate the import graph (`npm run architecture:graph`) so `ai-history-store.mjs` and the new imports (`ai-history-journals.mjs` -> `ui/ai-action-log-view.mjs`, `ai-action-log-app.mjs` -> `ai-history-store.mjs` / `dungeon-runner.mjs`) appear, and update the #950 AI action log paragraph (~line 419) and the #953 history paragraph to mention History mode and the `records` flag on archive pages.
+- [x] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 4: Commit**
 ```bash
 git add docs/architecture.md module.json
 git commit -m "#1013: architecture docs and version for AI log History mode"

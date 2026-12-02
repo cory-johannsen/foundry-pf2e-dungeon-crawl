@@ -1038,6 +1038,7 @@ graph LR
   scripts_vicious_swing_mjs --> scripts_vicious_swing_logic_mjs
   tools_agent_service_candidate_generator_mjs --> tools_agent_service_node_fetch_mjs
   tools_agent_service_candidate_generator_mjs --> tools_agent_service_env_mjs
+  tools_agent_service_candidate_generator_mjs --> tools_agent_service_providers_decision_meta_mjs
   tools_agent_service_customization_generator_mjs --> tools_agent_service_node_fetch_mjs
   tools_agent_service_customization_generator_mjs --> tools_agent_service_env_mjs
   tools_agent_service_customization_generator_mjs --> tools_agent_service_tier_selection_mjs
