@@ -193,6 +193,16 @@ Hooks.once("init", () => {
     type: String,
     default: "",
   });
+  // #1386: how long an AI action waits on a player's reaction prompt card.
+  game.settings.register(MODULE_ID, "playerReactionTimeoutSeconds", {
+    name: "PF2EDC.Settings.PlayerReactionTimeout.Name",
+    hint: "PF2EDC.Settings.PlayerReactionTimeout.Hint",
+    scope: "world",
+    config: true,
+    type: Number,
+    range: { min: 5, max: 300, step: 1 },
+    default: 30,
+  });
   // #439: at a dead end, turn back to the last fork without a button press.
   game.settings.register(MODULE_ID, "autoRetreat", {
     name: "PF2EDC.Settings.AutoRetreat.Name",

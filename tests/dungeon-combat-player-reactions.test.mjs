@@ -6,7 +6,10 @@ import {
   collectAllyProtectionOptions,
   resolveReactions,
   offerReactiveStrikesAgainst,
+  requestPlayerReactionDecision,
+  playerReactionRegistry,
 } from "../scripts/dungeon-combat.mjs";
+import { playerReactionTimeoutMs } from "../scripts/player-reactions.mjs";
 
 // ---- stubs (modelled on tests/dungeon-combat-npc-reactions.test.mjs) ----
 
@@ -204,6 +207,99 @@ describe("offerReactiveStrikesAgainst keeps players out by default (#1386)", () 
     combat.flags.dungeonSlot = 1;
     await offerReactiveStrikesAgainst(combat, goblin);
     expect(ChatMessage.calls).toEqual([]);
+  });
+});
+
+describe("playerReactionTimeoutMs (#1386)", () => {
+  it("defaults to 30 s, floors at 5 s, falls back on bad input", () => {
+    expect(playerReactionTimeoutMs(30)).toBe(30000);
+    expect(playerReactionTimeoutMs(1)).toBe(5000);
+    expect(playerReactionTimeoutMs(60)).toBe(60000);
+    expect(playerReactionTimeoutMs("abc")).toBe(30000);
+    expect(playerReactionTimeoutMs(undefined)).toBe(30000);
+    expect(playerReactionTimeoutMs(null)).toBe(30000);
+  });
+});
+
+describe("requestPlayerReactionDecision (#1386)", () => {
+  const gm = { id: "gm1" };
+  let cards;
+  beforeEach(() => {
+    installStubs({ users: [owner] });
+    cards = [];
+    ChatMessage.getWhisperRecipients = () => [gm];
+    ChatMessage.create = async (d) => {
+      const card = { id: `card${cards.length}`, ...d, updates: [], update: async (u) => void card.updates.push(u) };
+      cards.push(card);
+      return card;
+    };
+    game.settings.get = (_m, k) => (k === "playerReactionTimeoutSeconds" ? 30 : undefined);
+  });
+  const rig = () => {
+    const pc = combatant({ id: "pc", ai: false, actorId: "pc-actor" });
+    const goblin = combatant({ id: "gob", ai: true, disposition: -1 });
+    const def = { id: "shield-block", label: "Shield Block", kind: "damageReduction", priority: 1, policy: () => true };
+    const id = `reaction:shield-block:pc`;
+    return {
+      pc,
+      combat: makeCombat([pc, goblin]),
+      args: { candidates: [{ id, summary: "x" }, { id: "decline", summary: "d" }], trigger: "damageIncoming", mover: goblin, options: [{ reactor: pc, def, ctx: { incomingDamage: 9, shieldName: "Shield", shieldHardness: 5 } }] },
+      id,
+    };
+  };
+
+  it("posts one card to the owners and the GMs with the prompt flag, and resolves Use", async () => {
+    const { pc, combat, args, id } = rig();
+    const p = requestPlayerReactionDecision(combat, pc, [owner], args);
+    await vi.waitFor(() => expect(cards).toHaveLength(1));
+    const flag = cards[0].flags["pf2e-dungeon-crawl"].reactionPrompt;
+    expect(cards[0].whisper.sort()).toEqual(["gm1", "p1"]);
+    expect(flag).toMatchObject({ combatId: "c1", reactorId: "pc", ownerIds: ["p1"] });
+    expect(cards[0].content).toContain('data-pf2edc-prompt-choice="decline"');
+    expect(playerReactionRegistry.answer(flag.promptId, id, owner)).toBe(true);
+    await expect(p).resolves.toMatchObject({ choiceId: id, source: "player" });
+    expect(cards[0].updates.at(-1).flags["pf2e-dungeon-crawl"].reactionPrompt.resolved).toBe(true);
+    expect(cards[0].updates.at(-1).content).not.toContain("<button");
+    expect(cards).toHaveLength(1);
+  });
+  it("times out as a decline and edits the card to the timed-out state", async () => {
+    vi.useFakeTimers();
+    try {
+      const { pc, combat, args } = rig();
+      const p = requestPlayerReactionDecision(combat, pc, [owner], args);
+      await vi.advanceTimersByTimeAsync(30000);
+      await expect(p).resolves.toEqual({ choiceId: null, source: "timeout" });
+      expect(cards[0].updates.at(-1).content).toContain("ReactionPromptTimedOut");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it("a ChatMessage.create rejection resolves a decline without throwing and leaves nothing pending", async () => {
+    const { pc, combat, args } = rig();
+    ChatMessage.create = async () => {
+      throw new Error("no card");
+    };
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    await expect(requestPlayerReactionDecision(combat, pc, [owner], args)).resolves.toEqual({ choiceId: null, source: "declined" });
+    expect(spy.mock.calls[0][0]).toContain("#1386");
+    spy.mockRestore();
+    expect(playerReactionRegistry.cancelWhere((p) => p.combatId === "c1")).toBe(0);
+  });
+  it("an AI strideEnd with allowPlayers reaches the player card path for a Reactive Strike", async () => {
+    // collector -> dispatcher -> card: the move's AI source prompts the owner
+    const reactive = { type: "action", name: "Reactive Strike", system: { actionType: { value: "reaction" }, rules: [] } };
+    const pc = combatant({ id: "pc", ai: false, actorId: "pc-actor", items: [reactive], x: 100 });
+    pc.actor.system.actions = [{ type: "strike", ready: true, slug: "sword", label: "Sword", traits: [], item: { slug: "sword", isRanged: false, system: { attackEffects: { value: [] } } }, variants: [] }];
+    const goblin = combatant({ id: "gob", ai: true, disposition: -1 });
+    const combat = makeCombat([pc, goblin]);
+    combat.flags.dungeonSlot = 1;
+    game.combats.contents.push(combat);
+    const p = offerReactiveStrikesAgainst(combat, goblin, { trigger: "strideEnd", allowPlayers: true });
+    await vi.waitFor(() => expect(cards).toHaveLength(1));
+    const flag = cards[0].flags["pf2e-dungeon-crawl"].reactionPrompt;
+    playerReactionRegistry.answer(flag.promptId, null, owner);
+    await p;
+    expect(combat.flags.reactionUsed).toBeUndefined();
   });
 });
 

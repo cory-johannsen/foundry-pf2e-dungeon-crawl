@@ -102,11 +102,11 @@
   - `requestPlayerReactionDecision(combat, reactor, owners, { candidates, trigger, mover, effectLines })`: opens a registry prompt (timeout from the setting), posts ONE chat card (`ChatMessage.create`) whispered to the owners and every GM, with `flags[MODULE_ID].reactionPrompt = { combatId, promptId, reactorId, ownerIds }`, built with `reactionPromptHtml` (reaction label, triggering creature, one-line effect per option from the existing `describe` / the confirm-card effect text, timeout note), awaits the registry promise, then edits the card to its final state (`flags...reactionPrompt.resolved = true`, buttons removed, outcome line: used / declined / timed out / cancelled). Returns the `{ choiceId, source }` that `decideReaction` consumes. Never throws (a card failure resolves as a decline and logs `console.error("pf2e-dungeon-crawl | #1386: ...")`).
   - Lang keys under `PF2EDC.Dungeon.Combat.`: `ReactionPromptCard`, `ReactionPromptUse`, `ReactionPromptDecline`, `ReactionPromptTimeoutNote`, `ReactionPromptUsed`, `ReactionPromptDeclined`, `ReactionPromptTimedOut`, `ReactionPromptCancelled`.
 
-- [ ] **Step 1: Write failing tests:** `playerReactionTimeoutMs` (default, 5 s floor, bad input); `requestPlayerReactionDecision` with a stubbed `ChatMessage`/registry: posts exactly one card with the right whisper recipients (owners + GMs) and flags, resolves `{choiceId: "reaction:shield-block:<id>", source:"player"}` when the stub answers, resolves a decline on timeout and edits the card to the timed-out state, and a `ChatMessage.create` rejection resolves a decline without throwing.
-- [ ] **Step 2: Run** — expect FAIL.
-- [ ] **Step 3: Implement** and wire `requestPlayerReactionDecision` into the `resolveReactions` branch added in Task 3 (`requestPlayerDecision: ({ candidates }) => requestPlayerReactionDecision(combat, reactor, owners, { candidates, trigger: event.trigger, mover: event.mover ?? event.subject })`).
-- [ ] **Step 4: Run** the file and the full suite — expect PASS.
-- [ ] **Step 5: Commit** `#1386: reaction prompt card and timeout setting`.
+- [x] **Step 1: Write failing tests:** `playerReactionTimeoutMs` (default, 5 s floor, bad input); `requestPlayerReactionDecision` with a stubbed `ChatMessage`/registry: posts exactly one card with the right whisper recipients (owners + GMs) and flags, resolves `{choiceId: "reaction:shield-block:<id>", source:"player"}` when the stub answers, resolves a decline on timeout and edits the card to the timed-out state, and a `ChatMessage.create` rejection resolves a decline without throwing.
+- [x] **Step 2: Run** — expect FAIL.
+- [x] **Step 3: Implement** and wire `requestPlayerReactionDecision` into the `resolveReactions` branch added in Task 3 (`requestPlayerDecision: ({ candidates }) => requestPlayerReactionDecision(combat, reactor, owners, { candidates, trigger: event.trigger, mover: event.mover ?? event.subject })`).
+- [x] **Step 4: Run** the file and the full suite — expect PASS.
+- [x] **Step 5: Commit** `#1386: reaction prompt card and timeout setting`.
 
 ### Task 5: Answering, relay and cleanup
 

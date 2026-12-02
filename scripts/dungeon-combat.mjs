@@ -196,6 +196,7 @@ import {
   reactionGmNoteHtml,
   escapeReactionHtml,
   reactionDefById,
+  reactionCandidateId,
   degreeOfSuccess,
 } from "./npc-reactions.mjs";
 import {
@@ -225,7 +226,13 @@ import {
 import { saveReactionApplies, runSaveReaction, saveTraits, isHarmfulCondition } from "./npc-reactions-saves.mjs";
 import { interceptAiCastSpell, NO_INTERCEPTION } from "./spell-intercept.mjs"; // #1021
 import { castRank } from "./npc-reactions-spells.mjs"; // #1021
-import { playerReactionOwners, createPromptRegistry, canAnswerReactionPrompt, reactionPromptHtml } from "./player-reactions.mjs"; // #1386
+import {
+  playerReactionOwners,
+  createPromptRegistry,
+  canAnswerReactionPrompt,
+  reactionPromptHtml,
+  playerReactionTimeoutMs,
+} from "./player-reactions.mjs"; // #1386
 import {
   executeSoulFeast,
   executeResponsiveRecovery,
@@ -2915,9 +2922,104 @@ export async function resolveReactions(
   return ran;
 }
 
-/** #1386 (task 3 placeholder, replaced by the card flow): declines. */
-async function requestPlayerReactionDecision() {
-  return { choiceId: null, source: "declined" };
+/** #1386: the module's pending player reaction prompts (GM client). Timers
+ * go through `globalThis` at call time so tests can fake them. */
+export const playerReactionRegistry = createPromptRegistry({
+  setTimeout: (...a) => globalThis.setTimeout(...a),
+  clearTimeout: (...a) => globalThis.clearTimeout(...a),
+  randomId: () => foundry.utils.randomID(),
+});
+
+/** One-line effect text for a reaction option on a prompt card. */
+function promptEffectText(option) {
+  const { def, ctx } = option;
+  if (def.kind === "acBonus") return `+${def.acBonus} circumstance bonus to AC against this attack.`;
+  if (def.kind === "damageReduction") {
+    return `Block ${ctx?.incomingDamage ?? "the"} damage with ${ctx?.shieldName ?? "your shield"} (Hardness ${ctx?.shieldHardness ?? "?"}).`;
+  }
+  return "";
+}
+
+/**
+ * #1386: asks a player to Use or Decline a reaction an AI action triggered.
+ * Opens a registry prompt (timeout from the world setting), posts ONE card
+ * whispered to the owners and every GM, awaits the answer, then edits the
+ * card to its final state. Resolves the `{ choiceId, source }` that
+ * `decideReaction` consumes. Never throws: a card failure is a decline.
+ */
+export async function requestPlayerReactionDecision(combat, reactor, owners, { candidates = [], trigger = null, mover = null, options = [] } = {}) {
+  let prompt = null;
+  let card = null;
+  const esc = (s) => foundry.utils.escapeHTML?.(String(s)) ?? String(s);
+  const t = (key, data) => game.i18n.format(`PF2EDC.Dungeon.Combat.${key}`, data);
+  try {
+    let raw;
+    try {
+      raw = game.settings.get(MODULE_ID, "playerReactionTimeoutSeconds");
+    } catch {
+      raw = null;
+    }
+    const timeoutMs = playerReactionTimeoutMs(raw);
+    const byId = new Map(options.map((o) => [reactionCandidateId(o.def.id, reactor.id), o]));
+    const optionIds = candidates.map((c) => c.id).filter((id) => id !== "decline");
+    const ownerIds = owners.map((u) => u.id);
+    prompt = playerReactionRegistry.open({ combatId: combat.id, reactorId: reactor.id, ownerIds, optionIds, timeoutMs });
+    const html = reactionPromptHtml({
+      reactorName: reactor.name,
+      triggerText: trigger,
+      options: optionIds.map((id) => {
+        const o = byId.get(id);
+        return { id, label: o?.def.label ?? id, effect: o ? promptEffectText(o) : "" };
+      }),
+      timeoutSeconds: Math.round(timeoutMs / 1000),
+      esc,
+      format: () => t("ReactionPromptCard", { name: reactor.name, mover: mover?.name ?? "the attacker", trigger }),
+      labels: {
+        use: game.i18n.localize("PF2EDC.Dungeon.Combat.ReactionPromptUse"),
+        decline: game.i18n.localize("PF2EDC.Dungeon.Combat.ReactionPromptDecline"),
+        timeoutNote: game.i18n.localize("PF2EDC.Dungeon.Combat.ReactionPromptTimeoutNote"),
+      },
+    });
+    const whisper = [
+      ...new Set([...ownerIds, ...ChatMessage.getWhisperRecipients("GM").map((u) => u.id)]),
+    ];
+    card = await ChatMessage.create({
+      content: html,
+      whisper,
+      flags: {
+        [MODULE_ID]: {
+          reactionPrompt: { combatId: combat.id, promptId: prompt.promptId, reactorId: reactor.id, ownerIds },
+        },
+      },
+    });
+    const result = await prompt.promise;
+    await closePromptCard(card, combat, prompt.promptId, reactor, ownerIds, result, byId, t);
+    return { choiceId: result.choiceId, source: result.source };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1386: player reaction prompt failed:`, err?.message ?? err);
+    if (prompt) playerReactionRegistry.cancel(prompt.promptId, "error");
+    return { choiceId: null, source: "declined" };
+  }
+}
+
+/** Edits a prompt card to its final, button-less state. Never throws. */
+async function closePromptCard(card, combat, promptId, reactor, ownerIds, result, byId, t) {
+  try {
+    if (typeof card?.update !== "function") return;
+    const esc = (s) => foundry.utils.escapeHTML?.(String(s)) ?? String(s);
+    let line;
+    if (result.source === "timeout") line = t("ReactionPromptTimedOut", { name: reactor.name });
+    else if (result.source === "cancelled") line = t("ReactionPromptCancelled", { name: reactor.name });
+    else if (result.choiceId) {
+      line = t("ReactionPromptUsed", { name: reactor.name, reaction: byId.get(result.choiceId)?.def.label ?? "a reaction" });
+    } else line = t("ReactionPromptDeclined", { name: reactor.name });
+    await card.update({
+      content: `<p><em>${esc(line)}</em></p>`,
+      flags: { [MODULE_ID]: { reactionPrompt: { combatId: combat.id, promptId, reactorId: reactor.id, ownerIds, resolved: true } } },
+    });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1386: closing the reaction prompt card failed:`, err?.message ?? err);
+  }
 }
 
 /** #931: the GM-only "why" of a reaction -- the model's rationale or the

@@ -26,6 +26,17 @@ export function playerReactionOwners(
   return list.filter((u) => u?.active && !u.isGM && actor.testUserPermission?.(u, "OWNER"));
 }
 
+export const DEFAULT_PLAYER_REACTION_TIMEOUT_S = 30;
+export const MIN_PLAYER_REACTION_TIMEOUT_S = 5;
+
+/** The prompt timeout in ms from the raw world setting: at least 5 s, 30 s
+ * on a non-number. */
+export function playerReactionTimeoutMs(raw) {
+  const n = Number(raw);
+  const seconds = Number.isFinite(n) && raw !== null && raw !== "" ? n : DEFAULT_PLAYER_REACTION_TIMEOUT_S;
+  return Math.max(MIN_PLAYER_REACTION_TIMEOUT_S, seconds) * 1000;
+}
+
 /** Only an owner of the reactor, or a GM, may answer. */
 export function canAnswerReactionPrompt(user, ownerIds = []) {
   if (!user) return false;
@@ -37,8 +48,8 @@ export function canAnswerReactionPrompt(user, ownerIds = []) {
  * fake clocks. Every prompt settles exactly once; settled prompts are removed.
  */
 export function createPromptRegistry({
-  setTimeout: setT = globalThis.setTimeout,
-  clearTimeout: clearT = globalThis.clearTimeout,
+  setTimeout: setT = (...a) => globalThis.setTimeout(...a),
+  clearTimeout: clearT = (...a) => globalThis.clearTimeout(...a),
   randomId = () => Math.random().toString(36).slice(2, 12),
 } = {}) {
   const pending = new Map();
@@ -104,14 +115,14 @@ export function reactionPromptHtml({
   format = null,
   labels = {},
 } = {}) {
-  const use = labels.use ?? "Use";
+  const useTpl = labels.use ?? "Use {reaction}";
   const decline = labels.decline ?? "Decline";
-  const note = labels.timeoutNote ?? `Auto-declines in ${timeoutSeconds} s.`;
+  const note = (labels.timeoutNote ?? "Auto-declines in {seconds} s.").replace("{seconds}", String(timeoutSeconds));
   const head = format ? format(reactorName, triggerText) : `${reactorName} may react: ${triggerText}`;
   const rows = options
     .map(
       (o) =>
-        `<div class="pf2edc-prompt-option"><button type="button" data-pf2edc-prompt-choice="${esc(o.id)}">${esc(use)}: ${esc(o.label)}</button>` +
+        `<div class="pf2edc-prompt-option"><button type="button" data-pf2edc-prompt-choice="${esc(o.id)}">${esc(useTpl.replace("{reaction}", o.label))}</button>` +
         (o.effect ? ` <span class="pf2edc-prompt-effect">${esc(o.effect)}</span>` : "") +
         `</div>`,
     )
