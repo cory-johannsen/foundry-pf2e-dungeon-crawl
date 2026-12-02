@@ -732,6 +732,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_feat_action_shapes_mjs
   scripts_dungeon_combat_mjs --> scripts_antagonize_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_reactions_mjs
+  scripts_dungeon_combat_mjs --> scripts_counteract_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_reactions_death_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_reactions_bespoke_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_reactions_ally_mjs
@@ -917,6 +918,7 @@ graph LR
   scripts_npc_reactions_spells_mjs --> scripts_counteract_mjs
   scripts_npc_reactions_spells_mjs --> scripts_agent_candidates_mjs
   scripts_npc_reactions_mjs --> scripts_npc_reaction_triggers_mjs
+  scripts_npc_reactions_mjs --> scripts_npc_reaction_text_mjs
   scripts_npc_self_parse_mjs --> scripts_npc_ability_parse_mjs
   scripts_npc_strike_shapes_mjs --> scripts_npc_ability_parse_mjs
   scripts_npc_summon_parse_mjs --> scripts_npc_self_parse_mjs

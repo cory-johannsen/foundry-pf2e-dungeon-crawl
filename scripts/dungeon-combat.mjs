@@ -201,7 +201,9 @@ import {
   reactionDefById,
   reactionCandidateId,
   degreeOfSuccess,
+  parseCrumbleDepthFeet,
 } from "./npc-reactions.mjs";
+import { counteractRank, rollCounteract, parseCounteractStats } from "./counteract.mjs";
 import {
   ferocityOffered,
   parseFerocityRider,
@@ -3504,6 +3506,132 @@ async function executeCounterStrikeReaction(combat, chosen, attacker, decision) 
   }
   await postReactionChat(reactor, attacker, def, reactionDecisionNote(decision, notes.join(" ")));
   return { outcome, turnedToMiss, newOutcome };
+}
+
+/** The public announcement for a reaction whose effect is on the reactor
+ * itself (no "against <target>" phrasing), plus the GM-only note. */
+async function postSelfReactionChat(reactor, def, text, note = "") {
+  const esc = (v) => foundry.utils?.escapeHTML?.(String(v)) ?? String(v);
+  await ChatMessage.create({
+    content: `<p><strong>${esc(reactor.name)}</strong> uses <strong>${esc(def.label)}</strong>: ${esc(text)}</p>${reactionGmNoteHtml(note)}`,
+  });
+}
+
+/**
+ * #1027: Slink -- "The viper Strides, Climbs, or Swims up to 10 feet (or up to
+ * the relevant Speed, if that Speed is less than 10 feet). It must end its
+ * movement in a location that isn't within 5 feet of a foe. This movement
+ * doesn't trigger reactions." A capped retreat from `attacker` (the creature
+ * that ended its movement beside the reactor) through the real movement
+ * pipeline, using the first mode listed that the reactor has a Speed for
+ * (Stride, then Climb, then Swim). The reaction is spent only when the reactor
+ * actually moved: with no Speed or no legal square it is simply not used.
+ * Returns `{ moved }`. Never throws.
+ */
+export async function executeEscapeMove(combat, reactor, attacker, def, { strideByPosture: strideFn = strideByPosture } = {}) {
+  try {
+    const move = def.move;
+    const speeds = moverSpeedsOf(reactor.actor);
+    const mode = (move.modes ?? ["land"]).find((m) => speeds[m] > 0);
+    if (!mode) return { moved: false, reason: "no-speed" };
+    const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+    const result = await strideFn(combat, reactor, "retreat", attacker, {
+      maxSquares: Math.floor(move.maxFeet / gridDistanceFt),
+      mode,
+      suppressReactions: move.suppressReactions === true,
+      endFoeFreeSquares: Math.floor((move.endsFoeFreeFeet ?? 0) / gridDistanceFt),
+    });
+    if (result !== "moved" && result !== "disrupted") return { moved: false, reason: result };
+    await markReactionUsed(combat, reactor.id, combat.round);
+    const verb = mode === "land" ? "Strides" : mode === "climb" ? "Climbs" : "Swims";
+    await postSelfReactionChat(reactor, def, `${verb} away from ${attacker?.name ?? "the creature"}; this movement triggers no reactions.`);
+    return { moved: true, mode };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1027: ${reactor?.name}'s ${def?.label} failed:`, err?.message ?? err);
+    return { moved: false, reason: "error" };
+  }
+}
+
+/**
+ * #1027: Crumble -- "crumbles into the ground, Burrowing down N feet. This
+ * Burrowing does not trigger reactions." (N is the item's own: 10, 15 or 20.)
+ * Burrowing down is vertical: the token does not change squares. It is hidden
+ * and flagged `burrowed: { depthFeet, round }` (surfacing is not modeled
+ * yet). Recharge: "can't Crumble again for 1d4 rounds" through the shared
+ * `abilityRecharge` store. A same-named item that is not the burrowing
+ * reaction (`parseCrumbleDepthFeet` is null) never runs, and a failed write
+ * aborts before the reaction is spent. Returns `{ burrowed, depthFeet? }`.
+ */
+export async function executeCrumble(combat, reactor, item) {
+  try {
+    const depthFeet = parseCrumbleDepthFeet(item);
+    if (depthFeet == null) return { burrowed: false, reason: "not-crumble" };
+    const slug = actionItemSlug(item);
+    if (!isAbilityRecharged(combat, reactor.id, slug)) return { burrowed: false, reason: "recharging" };
+    await reactor.token.update({ hidden: true, [`flags.${MODULE_ID}.burrowed`]: { depthFeet, round: combat.round } });
+    await markReactionUsed(combat, reactor.id, combat.round);
+    const formula = /\[\[\/gmr (\d+d\d+) #Recharge/.exec(item?.system?.description?.value ?? "")?.[1] ?? "1d4";
+    await setAbilityRecharge(combat, reactor.id, slug, formula);
+    await postSelfReactionChat(
+      reactor,
+      reactionDefById("crumble"),
+      `crumbles into the ground, Burrowing down ${depthFeet} feet.`,
+      "Burrowed: the token is hidden until the GM surfaces it (automatic surfacing is not modeled).",
+    );
+    return { burrowed: true, depthFeet };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1027: ${reactor?.name}'s Crumble failed:`, err?.message ?? err);
+    return { burrowed: false, reason: "error" };
+  }
+}
+
+/**
+ * #1027: Overwhelming Light -- "attempts to counteract the magical darkness
+ * (counteract rank 7, counteract modifier +23)" through the RAW counteract
+ * helper (#1021). The reactor's own rank and modifier are read from its item
+ * text (`parseCounteractStats`), falling back to the registry row's reviewed
+ * numbers. `darknessEffect` is `{ name?, rank | level, dc }` -- the darkness
+ * spell's counteract rank (or half its level, rounded up) and the DC to beat
+ * (the caster's spell DC); the caller that recognizes magical darkness owns
+ * both. Without a DC nothing is rolled or spent. `remove` (optional) deletes
+ * the darkness effect/template on success; a failing removal is reported to
+ * the GM, never thrown. Returns the roll plus `{ counteracted, removed }`.
+ */
+export async function executeOverwhelmingLight(combat, reactor, darknessEffect, { rng, item = null, remove = null } = {}) {
+  try {
+    const def = reactionDefById("overwhelming-light");
+    const dc = Number(darknessEffect?.dc);
+    if (!Number.isFinite(dc)) return { counteracted: false, reason: "no-dc" };
+    const stats = parseCounteractStats(item?.system?.description?.value);
+    const rank = stats.rank ?? def.counteract.rank;
+    const modifier = stats.modifier ?? def.counteract.modifier;
+    const targetRank = counteractRank(darknessEffect);
+    await markReactionUsed(combat, reactor.id, combat.round);
+    const roll = rollCounteract({ modifier, dc, counteractorRank: rank, targetRank, rng });
+    let removed = false;
+    let removalNote = "";
+    if (roll.counteracted && typeof remove === "function") {
+      try {
+        await remove();
+        removed = true;
+      } catch (err) {
+        removalNote = " The darkness effect could not be removed automatically: remove it by hand.";
+        console.error(`${MODULE_ID} | #1027: removing the counteracted darkness failed:`, err?.message ?? err);
+      }
+    }
+    const darkness = darknessEffect?.name ? `the ${darknessEffect.name}` : "the magical darkness";
+    const detail = `Counteract rank ${rank}: ${roll.total} vs DC ${dc} (${roll.degree}) against rank ${targetRank}.${removalNote}`;
+    await postSelfReactionChat(
+      reactor,
+      def,
+      roll.counteracted ? `dispels ${darkness} with overwhelming light!` : `fails to overcome ${darkness}.`,
+      detail,
+    );
+    return { ...roll, removed };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1027: ${reactor?.name}'s Overwhelming Light failed:`, err?.message ?? err);
+    return { counteracted: false, reason: "error" };
+  }
 }
 
 /**
@@ -9521,7 +9649,13 @@ async function computeNpcAbilityVocabulary(
  * progressively-shorter-distance fallback. A no-op beyond `snapTokenToGrid`'s
  * own possible correction (#86) if already at the desired distance, with no
  * speed to move, or if no usable path exists. */
-export async function strideByPosture(combat, combatant, posture, target) {
+export async function strideByPosture(
+  combat,
+  combatant,
+  posture,
+  target,
+  { maxSquares = null, mode = "land", suppressReactions = false, endFoeFreeSquares = 0 } = {},
+) {
   const gridSize = combat.scene?.grid?.size ?? 100;
   const preSnap = rawPosition(combatant.token);
   await snapTokenToGrid(combatant.token, gridSize);
@@ -9534,18 +9668,31 @@ export async function strideByPosture(combat, combatant, posture, target) {
     target,
   );
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-  const speedFt = combatant.actor?.system?.movement?.speeds?.land?.value ?? 0;
-  const speedSquares = Math.floor(speedFt / gridDistanceFt);
+  const speedFt = combatant.actor?.system?.movement?.speeds?.[mode]?.value ?? 0;
+  let speedSquares = Math.floor(speedFt / gridDistanceFt);
+  // #1027: a capped move ("Stride up to 10 feet") never beats the creature's
+  // own Speed -- "or up to the relevant Speed, if that Speed is less".
+  if (maxSquares != null) speedSquares = Math.min(speedSquares, maxSquares);
   if (speedSquares <= 0 || !target) return "no-speed";
 
-  const plan = planPostureWalk(combat, combatant, posture, target, speedSquares);
+  let plan = planPostureWalk(combat, combatant, posture, target, speedSquares, { mode });
   if (plan.status !== "ok") return plan.status;
+  // #1027: "must end its movement in a location that isn't within 5 feet of a
+  // foe" -- stop on the last square of the walk that qualifies.
+  if (endFoeFreeSquares > 0 && plan.waypoint.steps?.length) {
+    const trimmed = trimStepsToFoeFreeEnd(combat, combatant, plan, endFoeFreeSquares, gridSize);
+    if (!trimmed) return "no-clear-square";
+    plan = trimmed;
+  }
   // #933: RAW, moving ends a grab the mover holds.
   if (plan.waypoint.steps?.length) await releaseGrab(combat, combatant);
   // #973: a Stride is a land move -- a flyer lands before it starts.
-  if (plan.waypoint.steps?.length) await setMoverElevation(combatant, "land");
-  // #931: Twisting Tail / Wing Rebuff fire mid-move and can stop it.
-  const walk = await walkWithMoveReactions(combat, combatant, plan.start, plan.waypoint.steps, gridSize);
+  if (plan.waypoint.steps?.length) await setMoverElevation(combatant, mode);
+  // #931: Twisting Tail / Wing Rebuff fire mid-move and can stop it. #1027: a
+  // move that "doesn't trigger reactions" (Slink) walks with none checked.
+  const walk = suppressReactions
+    ? await walkNpcMoveSteps(combat, combatant, plan.start, plan.waypoint.steps, gridSize, { suppressReactions: true })
+    : await walkWithMoveReactions(combat, combatant, plan.start, plan.waypoint.steps, gridSize);
   if (!preReported && !walk.disrupted)
   await reportMoveOverlap({
     combat,
@@ -9562,10 +9709,30 @@ export async function strideByPosture(combat, combatant, posture, target) {
     stopWithin: plan.stopWithin,
     gridSize,
   });
-  await offerReactiveStrikesAgainst(combat, combatant, { trigger: "strideEnd", allowPlayers: true });
-  // #1344: see stepToward -- end-of-turn proximity trigger, deduplicated.
-  await resolveProximityTurnReactions(combat, combatant, { trigger: "proximityEndTurn" });
+  if (!suppressReactions) {
+    await offerReactiveStrikesAgainst(combat, combatant, { trigger: "strideEnd", allowPlayers: true });
+    // #1344: see stepToward -- end-of-turn proximity trigger, deduplicated.
+    await resolveProximityTurnReactions(combat, combatant, { trigger: "proximityEndTurn" });
+  }
   return walk.disrupted ? "disrupted" : "moved";
+}
+
+/**
+ * #1027: `plan` cut back to its last step that ends more than `squares` from
+ * every foe (Chebyshev, footprint-aware) and is not occupied, or `null` when
+ * no step qualifies. Moves nothing.
+ */
+function trimStepsToFoeFreeEnd(combat, combatant, plan, squares, gridSize) {
+  const foes = combatantOpponents(combat, combatant);
+  const moverFootprint = footprint(combatant.token, gridSize);
+  const steps = plan.waypoint.steps;
+  for (let i = steps.length - 1; i >= 0; i -= 1) {
+    const at = positionAt(steps[i], combatant.token, gridSize);
+    if (cellOccupied(steps[i], plan.occupants, moverFootprint)) continue;
+    if (foes.some((f) => chebyshevSquares(at, f.token, gridSize) <= squares)) continue;
+    return { ...plan, waypoint: { ...plan.waypoint, steps: steps.slice(0, i + 1), cell: steps[i] } };
+  }
+  return null;
 }
 
 // --- #973: terrain- and elevation-aware movement ---------------------------

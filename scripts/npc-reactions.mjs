@@ -32,6 +32,7 @@
  */
 
 import { buildDerivedReactionDefs } from "./npc-reaction-triggers.mjs";
+import { stripHtml } from "./npc-reaction-text.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -91,6 +92,12 @@ export const REACTION_TRIGGERS = Object.freeze([
   "rolledInitiativeWithStealth",
   "touchedWebBeforeInitiative",
   "walkedOverBuriedBeforeInitiative",
+  // #1027: the reactor takes damage from a hostile source while atop rock or
+  // earth (Crumble) / enters or begins its turn in magical darkness
+  // (Overwhelming Light). No emitter yet: the rows below exist so the items
+  // are recognized and their executors are callable.
+  "damagedAtopTerrain",
+  "enteredOrBeganInDarkness",
 ]);
 
 const always = () => true;
@@ -495,7 +502,72 @@ export const REACTION_DEFS = Object.freeze([
     priority: 1,
     policy: always,
   }),
+  // #1027: reactions whose effect moves the reactor or counteracts. Fast
+  // Swallow ("uses Swallow Whole") is deliberately NOT here: Swallow Whole has
+  // no executor anywhere in the module, so there is nothing to invoke.
+  // Slink (viper; Monster Core): "A creature ends its movement adjacent to the
+  // viper or within the viper's space" -> the viper Strides, Climbs or Swims up
+  // to 10 feet (or its relevant Speed if less), ending more than 5 feet from
+  // every foe; "This movement doesn't trigger reactions."
+  Object.freeze({
+    id: "slink",
+    label: "Slink",
+    match: /^Slink\b/i,
+    triggers: ["proximityEndTurn"],
+    kind: "escapeMove",
+    priority: 5,
+    policy: always,
+    move: Object.freeze({
+      maxFeet: 10,
+      modes: Object.freeze(["land", "climb", "swim"]),
+      suppressReactions: true,
+      endsFoeFreeFeet: 5,
+    }),
+  }),
+  // Crumble (living landslide, elemental avalanche, stone mauler; Monster
+  // Core): "takes damage from a hostile source while atop rock or earth" ->
+  // "crumbles into the ground, Burrowing down N feet" (N is per creature: 10,
+  // 15 or 20 -- see parseCrumbleDepthFeet), no reactions triggered, and "can't
+  // Crumble again for 1d4 rounds". Burrowing DOWN is vertical, not a horizontal
+  // move. Unrelated same-named items (the ash skeleton's, a trap's) never
+  // parse a depth and are never executed.
+  Object.freeze({
+    id: "crumble",
+    label: "Crumble",
+    match: /^Crumble\b/i,
+    triggers: ["damagedAtopTerrain"],
+    kind: "burrowAway",
+    priority: 5,
+    policy: always,
+  }),
+  // Overwhelming Light (shining child; Monster Core): "enters an area of
+  // magical darkness or begins its turn in an area of magical darkness" ->
+  // "attempts to counteract the magical darkness (counteract rank 7,
+  // counteract modifier +23)". The numbers here are the item's own; the
+  // executor prefers the item's text (parseCounteractStats).
+  Object.freeze({
+    id: "overwhelming-light",
+    label: "Overwhelming Light",
+    match: /^Overwhelming Light\b/i,
+    triggers: ["enteredOrBeganInDarkness"],
+    kind: "counteractEffect",
+    priority: 5,
+    policy: always,
+    counteract: Object.freeze({ rank: 7, modifier: 23 }),
+  }),
 ]);
+
+/** #1027: the "Burrowing down N feet" depth of a Crumble reaction item, or
+ * `null` when the item is not the burrowing reaction (the name is shared by
+ * the ash skeleton's critical-hit reaction, a trap and an unrelated action).
+ * Both halves must be present: the hostile-damage-atop-rock trigger and the
+ * burrow depth. */
+export function parseCrumbleDepthFeet(item) {
+  const text = stripHtml(item?.system?.description?.value);
+  if (!/takes damage from a hostile source while atop rock or earth/i.test(text)) return null;
+  const depth = /Burrowing down (\d+) feet/i.exec(text)?.[1];
+  return depth ? Number(depth) : null;
+}
 
 export function reactionDefById(id) {
   return REACTION_DEFS.find((d) => d.id === id) ?? null;

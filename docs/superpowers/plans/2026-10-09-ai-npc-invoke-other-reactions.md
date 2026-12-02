@@ -39,7 +39,7 @@
 **Files:**
 - Modify: `scripts/npc-reactions.mjs`
 
-- [ ] **Step 1: Add the two registry rows (Fast Swallow deliberately excluded)**
+- [x] **Step 1: Add the two registry rows (Fast Swallow deliberately excluded)**
 
 ```js
 // scripts/npc-reactions.mjs -- append to REACTION_DEFS. Both reuse #961's
@@ -63,7 +63,7 @@ Object.freeze({
 }),
 ```
 
-- [ ] **Step 2: Commit**
+- [x] **Step 2: Commit**
 
 ```bash
 git add scripts/npc-reactions.mjs
@@ -81,7 +81,7 @@ git commit -m "feat(#1027): registry rows for Slink, Crumble, Overwhelming Light
 **Interfaces:**
 - Produces: the extended `strideByPosture(combat, combatant, posture, target, {maxSquares} = {})`; `executeEscapeMove(combat, reactor, attacker, def)`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/npc-invoke-other-reactions.test.mjs
@@ -123,12 +123,12 @@ describe('executeEscapeMove (#1027)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/npc-invoke-other-reactions.test.mjs`
 Expected: FAIL with "executeEscapeMove is not exported" (and the `maxSquares` smoke test fails since the option is ignored)
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```js
 // scripts/dungeon-combat.mjs -- strideByPosture, extended (backward
@@ -160,17 +160,17 @@ export async function executeEscapeMove(combat, reactor, attacker, def, { stride
 }
 ```
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-invoke-other-reactions.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Run the full suite**
+- [x] **Step 5: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions — every existing `strideByPosture` call site is unaffected by the new optional parameter)
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add scripts/dungeon-combat.mjs tests/npc-invoke-other-reactions.test.mjs
@@ -189,7 +189,7 @@ git commit -m "feat(#1027): executeEscapeMove for Slink/Crumble, extending strid
 - Consumes: `rollCounteract` (real, `scripts/counteract.mjs`, #1021).
 - Produces: `executeOverwhelmingLight(combat, reactor, darknessEffect)`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```js
 // tests/npc-invoke-other-reactions.test.mjs (append)
@@ -204,12 +204,12 @@ describe('executeOverwhelmingLight (#1027)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the test to verify it fails**
+- [x] **Step 2: Run the test to verify it fails**
 
 Run: `npx vitest run tests/npc-invoke-other-reactions.test.mjs`
 Expected: FAIL with "executeOverwhelmingLight is not exported"
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```js
 // scripts/dungeon-combat.mjs -- new
@@ -238,17 +238,17 @@ export async function executeOverwhelmingLight(combat, reactor, darknessEffect, 
 }
 ```
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-invoke-other-reactions.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Run the full suite**
+- [x] **Step 5: Run the full suite**
 
 Run: `npx vitest run`
 Expected: PASS (no regressions)
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add scripts/dungeon-combat.mjs tests/npc-invoke-other-reactions.test.mjs
@@ -264,7 +264,7 @@ git commit -m "feat(#1027): Overwhelming Light counteract executor"
 - Modify: `docs/architecture.md`
 - Modify: `module.json`
 
-- [ ] **Step 1: Add the fixture-match tests**
+- [x] **Step 1: Add the fixture-match tests**
 
 ```js
 // tests/npc-invoke-other-reactions.test.mjs (append)
@@ -281,12 +281,12 @@ describe('fixture matches (#1027)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they pass**
+- [x] **Step 2: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-invoke-other-reactions.test.mjs`
 Expected: PASS
 
-- [ ] **Step 3: Run the `update-architecture-docs` skill**
+- [x] **Step 3: Run the `update-architecture-docs` skill**
 
 New exports on `scripts/dungeon-combat.mjs` (`executeEscapeMove`, `executeOverwhelmingLight`, the extended `strideByPosture`). Run the skill and commit any update it produces alongside this task's own commit.
 
