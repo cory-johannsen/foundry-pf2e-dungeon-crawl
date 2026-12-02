@@ -13,7 +13,7 @@
    "proximityApproach": 1,
    "reactorDamaged": 2
   },
-  "offered": 15,
+  "offered": 19,
   "withParsedTrigger": 77
  },
  "rows": [
@@ -413,8 +413,8 @@
    "creature": "Medusa",
    "reaction": "Biting Snakes",
    "trigger": "proximityEndTurn",
-   "effect": null,
-   "offered": false,
+   "effect": "counterStrike",
+   "offered": true,
    "html": "<p><strong>Trigger</strong> A creature ends its turn adjacent to the medusa.</p>\n<hr />\n<p><strong>Effect</strong> The medusa makes a snake fangs Strike against the creature.</p>"
   },
   {
@@ -461,8 +461,8 @@
    "creature": "Phomandala",
    "reaction": "Biting Snakes",
    "trigger": "proximityEndTurn",
-   "effect": null,
-   "offered": false,
+   "effect": "counterStrike",
+   "offered": true,
    "html": "<p><strong>Trigger</strong> A creature ends its turn adjacent to the medusa.</p>\n<hr />\n<p><strong>Effect</strong> The medusa makes a snake fangs Strike against the creature.</p>"
   },
   {
@@ -478,7 +478,7 @@
    "reaction": "Telekinetic Defense",
    "trigger": "proximityApproach",
    "effect": "counterStrike",
-   "offered": false,
+   "offered": true,
    "html": "<p><strong>Trigger</strong> A creature approaches within 10 feet of the poltergeist</p>\n<hr />\n<p><strong>Effect</strong> The poltergeist makes a telekinetic object Strike against the triggering creature.</p>"
   },
   {
@@ -605,8 +605,8 @@
    "creature": "Whispering Way Medusa",
    "reaction": "Biting Snakes",
    "trigger": "proximityEndTurn",
-   "effect": null,
-   "offered": false,
+   "effect": "counterStrike",
+   "offered": true,
    "html": "<p><strong>Trigger</strong> A creature ends its turn adjacent to the medusa.</p>\n<hr />\n<p><strong>Effect</strong> The medusa makes a snake fangs Strike against the creature.</p>"
   },
   {

@@ -20,7 +20,15 @@ import { stripHtml } from "./npc-reaction-text.mjs";
 export { stripHtml };
 
 /** Trigger kinds the module emits events for (dungeon-combat.mjs). */
-export const WIRED_TRIGGERS = Object.freeze(["allyAttacked", "attackedInReach", "reactorHit"]);
+export const WIRED_TRIGGERS = Object.freeze([
+  "allyAttacked",
+  "attackedInReach",
+  "reactorHit",
+  // #1344: proximity (approach / end of turn / start of turn)
+  "proximityApproach",
+  "proximityEndTurn",
+  "proximityStartTurn",
+]);
 
 /** Effect shapes the module can execute. */
 export const EXECUTABLE_SHAPES = Object.freeze(["counterStrike"]);
@@ -103,14 +111,15 @@ export function parseReactionTrigger(item) {
   return null;
 }
 
-const TARGET = String.raw`(?:the )?(?:triggering creature|triggering opponent|attacker|attacking creature|that creature)`;
+const TARGET = String.raw`(?:the )?(?:triggering creature|triggering opponent|attacker|attacking creature|that creature|creature)`;
 const RETRO_RE = /^If it hits, the creature takes a (-\d+) (status|circumstance) penalty to the triggering roll$/i;
 
 /**
  * The Effect text as a recognized shape, or `null`. Today only
  * `counterStrike` is recognized: "<Reactor> makes a <limb> Strike against
  * the triggering creature", or "<Reactor> Strikes with its <limb> at the
- * triggering creature [at a -N penalty]" optionally followed by "If it hits,
+ * triggering creature [at a -N penalty]" (#1344: "against the creature" is
+ * accepted too -- Biting Snakes' wording), optionally followed by "If it hits,
  * the creature takes a -N circumstance penalty to the triggering roll" (Tail
  * Lash). Effects that carry a save/damage block, invoke another ability or
  * have any other sentence are `null`.

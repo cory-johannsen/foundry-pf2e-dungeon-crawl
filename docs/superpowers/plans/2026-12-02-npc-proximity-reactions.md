@@ -43,11 +43,11 @@
 **Interfaces:**
 - Produces: `REACTION_TRIGGERS` gains `"proximityApproach"`, `"proximityEndTurn"`, `"proximityStartTurn"`; `WIRED_TRIGGERS` gains the same three; `TARGET` also accepts `the creature` (exactly that phrase, as the final noun phrase of the Strike sentence). `parseReactionEffect` of the Biting Snakes text yields `{ shape: "counterStrike", params: { limb: "snake fangs", penalty: null, onHitRetroactivePenalty: null } }`.
 
-- [ ] **Step 1: Write failing tests** in `tests/npc-reaction-triggers.test.mjs`: the three kinds are in `WIRED_TRIGGERS` and `REACTION_TRIGGERS`; `classifyReactionItem` of a Biting Snakes item (trigger "A creature ends its turn adjacent to the medusa.", effect "The medusa makes a snake fangs Strike against the creature.") is `executable` with limb `snake fangs`; Telekinetic Defense ("...approaches within 10 feet of the poltergeist" / "...telekinetic object Strike against the triggering creature.") is `executable` with limb `telekinetic object`; Slink and Petrifying Glance remain NOT executable; an effect sentence "The X makes a Strike against the creature and then Strides" stays `null` (all-or-nothing). Update the existing "wired triggers" assertions that listed exactly three kinds.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-reaction-triggers.test.mjs` — expect FAIL.
-- [ ] **Step 3: Implement** the three list additions and the `TARGET` widening. Then regenerate the audit fixture: re-run the parser over the fixture's own `html` rows (the fixture holds real text) with a small throwaway script in the scratchpad that rewrites each row's `trigger`/`effect`/`offered` and `counts`; commit only the fixture, not the script. Confirm by diff that exactly four rows changed (Medusa, Phomandala, Whispering Way Medusa Biting Snakes -> effect `counterStrike`, offered; Poltergeist Telekinetic Defense -> offered) and `counts.offered` is 19. Update `tests/npc-reaction-other-coverage.test.mjs`: `MIN_OFFERED = 19`, and the "only wired triggers" allowed list includes the three proximity kinds.
-- [ ] **Step 4: Run** both test files and the full suite — expect PASS.
-- [ ] **Step 5: Commit** `#1344: wire proximity triggers and widen counter-Strike grammar`.
+- [x] **Step 1: Write failing tests** in `tests/npc-reaction-triggers.test.mjs`: the three kinds are in `WIRED_TRIGGERS` and `REACTION_TRIGGERS`; `classifyReactionItem` of a Biting Snakes item (trigger "A creature ends its turn adjacent to the medusa.", effect "The medusa makes a snake fangs Strike against the creature.") is `executable` with limb `snake fangs`; Telekinetic Defense ("...approaches within 10 feet of the poltergeist" / "...telekinetic object Strike against the triggering creature.") is `executable` with limb `telekinetic object`; Slink and Petrifying Glance remain NOT executable; an effect sentence "The X makes a Strike against the creature and then Strides" stays `null` (all-or-nothing). Update the existing "wired triggers" assertions that listed exactly three kinds.
+- [x] **Step 2: Run** `npx vitest run tests/npc-reaction-triggers.test.mjs` — expect FAIL.
+- [x] **Step 3: Implement** the three list additions and the `TARGET` widening. Then regenerate the audit fixture: re-run the parser over the fixture's own `html` rows (the fixture holds real text) with a small throwaway script in the scratchpad that rewrites each row's `trigger`/`effect`/`offered` and `counts`; commit only the fixture, not the script. Confirm by diff that exactly four rows changed (Medusa, Phomandala, Whispering Way Medusa Biting Snakes -> effect `counterStrike`, offered; Poltergeist Telekinetic Defense -> offered) and `counts.offered` is 19. Update `tests/npc-reaction-other-coverage.test.mjs`: `MIN_OFFERED = 19`, and the "only wired triggers" allowed list includes the three proximity kinds.
+- [x] **Step 4: Run** both test files and the full suite — expect PASS.
+- [x] **Step 5: Commit** `#1344: wire proximity triggers and widen counter-Strike grammar`.
 
 ### Task 2: Pure geometry helpers
 
@@ -61,11 +61,11 @@
   - `withinFeet(distanceSquares, rangeFeet, gridDistanceFt): boolean` — `distanceSquares * gridDistanceFt <= rangeFeet`.
   - `isAdjacentSquares(distanceSquares): boolean` — `distanceSquares <= 1`.
 
-- [ ] **Step 1: Write failing tests:** `approachTriggerIndex([false,false,true,true])` is `2`; `[true,true]` is `-1`; `[false,false]` is `-1`; leaves and re-enters `[false,true,false,true]` is `1`; `[]` is `-1`. `withinFeet(2, 10, 5)` true, `(3, 10, 5)` false, `(2, 10, 10)` false. `isAdjacentSquares(1)` true (diagonal is distance 1 under Chebyshev), `(2)` false, `(0)` true.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-reaction-proximity.test.mjs` — expect FAIL.
-- [ ] **Step 3: Implement** the three pure functions.
-- [ ] **Step 4: Run** the file and the full suite — expect PASS.
-- [ ] **Step 5: Commit** `#1344: proximity geometry helpers`.
+- [x] **Step 1: Write failing tests:** `approachTriggerIndex([false,false,true,true])` is `2`; `[true,true]` is `-1`; `[false,false]` is `-1`; leaves and re-enters `[false,true,false,true]` is `1`; `[]` is `-1`. `withinFeet(2, 10, 5)` true, `(3, 10, 5)` false, `(2, 10, 10)` false. `isAdjacentSquares(1)` true (diagonal is distance 1 under Chebyshev), `(2)` false, `(0)` true.
+- [x] **Step 2: Run** `npx vitest run tests/npc-reaction-proximity.test.mjs` — expect FAIL.
+- [x] **Step 3: Implement** the three pure functions.
+- [x] **Step 4: Run** the file and the full suite — expect PASS.
+- [x] **Step 5: Commit** `#1344: proximity geometry helpers`.
 
 ### Task 3: `collectProximityReactionOptions`
 
@@ -80,11 +80,11 @@
   - `proximityStartTurn`: `point = subject.token`; require `withinFeet(..., params.rangeFeet, ...)` and line of sight (the parser's "can see" is the sight gate).
   - then `matched = strikeReactionAt(reactor, def.limb, point, gridSize, gridDistanceFt)`; skip when null; push `{ reactor, def, ctx: { item, actionSlug: matched.slug, triggerIndex, point } }` (`triggerIndex` is `null` for the two turn kinds).
 
-- [ ] **Step 1: Write failing tests:** approach — path starting beyond range and entering fires with the right `triggerIndex`; path starting within range does not fire; leaves-and-re-enters fires once at the first crossing; no line of sight at the entering square does not fire. End of turn — adjacent (orthogonal and diagonal) fires; two squares away does not. Start of turn — in range and seen fires; in range with no line of sight does not; out of range does not. Shared gates — reaction already used this round, defeated reactor, non-agent reactor, reactor that has not observed the subject, and a reactor whose limb Strike does not reach `point` each yield no option; a def with a different trigger kind (`attackedInReach`) never appears; `skipReactorIds` is honored. Two reactors both qualify and both are returned.
-- [ ] **Step 2: Run** — expect FAIL.
-- [ ] **Step 3: Implement.** Reuse `strikeReactionAt`, `canTargetState`, `stateFor`, `hasLineOfSight`, `chebyshevSquares`, `combatantOpponents`, `isDownedCharacter` exactly as `collectStrikeReactionOptions` and `collectOtherTriggeredOptions` do. Before finishing, read the real Poltergeist `Telekinetic Defense` strike in the installed pf2e pack (`PF2E_SYSTEM_PACKS_DIR`, see README) and confirm its "telekinetic object" Strike is a melee action whose reach covers 10 ft; if it is ranged or short-reach, leave the collector as is and comment on #1344 with the finding (the item then simply never matches `strikeReactionAt`).
-- [ ] **Step 4: Run** the file and the full suite — expect PASS.
-- [ ] **Step 5: Commit** `#1344: proximity reaction collector`.
+- [x] **Step 1: Write failing tests:** approach — path starting beyond range and entering fires with the right `triggerIndex`; path starting within range does not fire; leaves-and-re-enters fires once at the first crossing; no line of sight at the entering square does not fire. End of turn — adjacent (orthogonal and diagonal) fires; two squares away does not. Start of turn — in range and seen fires; in range with no line of sight does not; out of range does not. Shared gates — reaction already used this round, defeated reactor, non-agent reactor, reactor that has not observed the subject, and a reactor whose limb Strike does not reach `point` each yield no option; a def with a different trigger kind (`attackedInReach`) never appears; `skipReactorIds` is honored. Two reactors both qualify and both are returned.
+- [x] **Step 2: Run** — expect FAIL.
+- [x] **Step 3: Implement.** Reuse `strikeReactionAt`, `canTargetState`, `stateFor`, `hasLineOfSight`, `chebyshevSquares`, `combatantOpponents`, `isDownedCharacter` exactly as `collectStrikeReactionOptions` and `collectOtherTriggeredOptions` do. Before finishing, read the real Poltergeist `Telekinetic Defense` strike in the installed pf2e pack (`PF2E_SYSTEM_PACKS_DIR`, see README) and confirm its "telekinetic object" Strike is a melee action whose reach covers 10 ft; if it is ranged or short-reach, leave the collector as is and comment on #1344 with the finding (the item then simply never matches `strikeReactionAt`).
+- [x] **Step 4: Run** the file and the full suite — expect PASS.
+- [x] **Step 5: Commit** `#1344: proximity reaction collector`.
 
 ### Task 4: Emitters
 
@@ -101,11 +101,11 @@
   - **Start of turn:** in the same `updateCombat` handler, after the end-of-turn pass, `resolveProximityTurnReactions(combat, combat.combatant, { trigger: "proximityStartTurn" })`, skipped for a defeated or missing combatant.
   - All emitters guarded by `isModuleCombat(combat)` and the active-GM check; the whole handler addition wrapped in `try/catch`.
 
-- [ ] **Step 1: Write failing tests:** approach emitter — a stubbed walk whose path enters a Biting-Snakes-free poltergeist's 10 ft fires `executeCounterStrikeReaction` once at the entering square and the walk then continues; a path starting inside range fires nothing; a registry Reactive Strike still routes to `executeStrikeReaction`. `resolveProximityTurnReactions` end-of-turn — adjacent reactor fires once; the second call for the same subject/turn (Stride end then turn end) does not re-offer the reactor, including after a decline; the dedupe set is cleared on the next turn; two adjacent reactors resolve in initiative order, one reaction each; the economy blocks a reactor that already reacted this round; a defeated subject (killed by the first reactor) ends the event. Start-of-turn — seen and in range fires; unseen does not. Handler wiring — the `updateCombat` addition runs only on the active GM, only for module combats, and before `autoPlayCombatantTurnIfDue` (assert call order with spies); a throwing collector is logged and does not break the rest of the handler.
-- [ ] **Step 2: Run** — expect FAIL.
-- [ ] **Step 3: Implement.** Keep the `module.mjs` change to a few lines that call one exported function (`runProximityTurnReactions(combat, changes)`) so the previous-combatant logic is unit-testable in `dungeon-combat.mjs`.
-- [ ] **Step 4: Run** the file and the full suite — expect PASS (including `tests/dungeon-combat-npc-other-reactions.test.mjs`, `tests/dungeon-combat-npc-reactions.test.mjs`, `tests/npc-reaction*.test.mjs`).
-- [ ] **Step 5: Commit** `#1344: emit proximity reaction triggers`.
+- [x] **Step 1: Write failing tests:** approach emitter — a stubbed walk whose path enters a Biting-Snakes-free poltergeist's 10 ft fires `executeCounterStrikeReaction` once at the entering square and the walk then continues; a path starting inside range fires nothing; a registry Reactive Strike still routes to `executeStrikeReaction`. `resolveProximityTurnReactions` end-of-turn — adjacent reactor fires once; the second call for the same subject/turn (Stride end then turn end) does not re-offer the reactor, including after a decline; the dedupe set is cleared on the next turn; two adjacent reactors resolve in initiative order, one reaction each; the economy blocks a reactor that already reacted this round; a defeated subject (killed by the first reactor) ends the event. Start-of-turn — seen and in range fires; unseen does not. Handler wiring — the `updateCombat` addition runs only on the active GM, only for module combats, and before `autoPlayCombatantTurnIfDue` (assert call order with spies); a throwing collector is logged and does not break the rest of the handler.
+- [x] **Step 2: Run** — expect FAIL.
+- [x] **Step 3: Implement.** Keep the `module.mjs` change to a few lines that call one exported function (`runProximityTurnReactions(combat, changes)`) so the previous-combatant logic is unit-testable in `dungeon-combat.mjs`.
+- [x] **Step 4: Run** the file and the full suite — expect PASS (including `tests/dungeon-combat-npc-other-reactions.test.mjs`, `tests/dungeon-combat-npc-reactions.test.mjs`, `tests/npc-reaction*.test.mjs`).
+- [x] **Step 5: Commit** `#1344: emit proximity reaction triggers`.
 
 ### Task 5: Version bump, ship and verification
 
