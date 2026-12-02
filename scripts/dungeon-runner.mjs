@@ -690,14 +690,32 @@ export async function abandonRun(
  * other client (#109). At most one should ever exist in practice, since
  * openDungeon() itself refuses to start a second one.
  */
-export function findActiveHostedRun({ settingsRef = defaultSettingsRef() } = {}) {
+export function findActiveHostedRun({
+  settingsRef = defaultSettingsRef(),
+  activeSceneId = defaultActiveSceneId(),
+} = {}) {
   const all = settingsRef.get(MODULE_ID, "dungeonRuns") ?? {};
+  return pickHostedRun(all, (state) => state && !state.completed && state.hostUserId, activeSceneId);
+}
+
+/** #1418: the scene the party is on (Foundry's active scene), or null. */
+function defaultActiveSceneId() {
+  return globalThis.game?.scenes?.active?.id ?? null;
+}
+
+/**
+ * #1418: first run passing `isHosted`, but a multi-level dungeon has one
+ * hosted entry per level (level 1 first), so prefer the entry for the
+ * scene the party is currently on; fall back to the first match.
+ */
+function pickHostedRun(all, isHosted, activeSceneId) {
+  let first = null;
   for (const [sceneId, state] of Object.entries(all)) {
-    if (state && !state.completed && state.hostUserId) {
-      return { sceneId, hostUserId: state.hostUserId };
-    }
+    if (!isHosted(state)) continue;
+    if (sceneId === activeSceneId) return { sceneId, hostUserId: state.hostUserId };
+    first ??= { sceneId, hostUserId: state.hostUserId };
   }
-  return null;
+  return first;
 }
 
 /**
@@ -711,12 +729,12 @@ export function findActiveHostedRun({ settingsRef = defaultSettingsRef() } = {})
  * different host already running something" collision check, where a
  * finished run shouldn't block a fresh start).
  */
-export function findHostedRunForBroadcast({ settingsRef = defaultSettingsRef() } = {}) {
+export function findHostedRunForBroadcast({
+  settingsRef = defaultSettingsRef(),
+  activeSceneId = defaultActiveSceneId(),
+} = {}) {
   const all = settingsRef.get(MODULE_ID, "dungeonRuns") ?? {};
-  for (const [sceneId, state] of Object.entries(all)) {
-    if (state?.hostUserId) return { sceneId, hostUserId: state.hostUserId };
-  }
-  return null;
+  return pickHostedRun(all, (state) => state?.hostUserId, activeSceneId);
 }
 
 /**

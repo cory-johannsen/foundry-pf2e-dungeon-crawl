@@ -434,6 +434,43 @@ describe("findHostedRunForBroadcast", () => {
   });
 });
 
+describe("#1418: multi-level hosted run follows the party's level", () => {
+  async function twoLevels() {
+    const settingsRef = makeSettingsStub();
+    await createRun(
+      { sceneId: "L1", roomCount: 5, hostUserId: "player-1" },
+      { settingsRef },
+    );
+    await createRun(
+      { sceneId: "L2", roomCount: 5, hostUserId: "player-1" },
+      { settingsRef },
+    );
+    return settingsRef;
+  }
+
+  it("findHostedRunForBroadcast returns the entry for the active scene, not always level 1", async () => {
+    const settingsRef = await twoLevels();
+    expect(findHostedRunForBroadcast({ settingsRef, activeSceneId: "L2" })).toEqual({
+      sceneId: "L2",
+      hostUserId: "player-1",
+    });
+  });
+
+  it("findActiveHostedRun returns the entry for the active scene", async () => {
+    const settingsRef = await twoLevels();
+    expect(findActiveHostedRun({ settingsRef, activeSceneId: "L2" })).toEqual({
+      sceneId: "L2",
+      hostUserId: "player-1",
+    });
+  });
+
+  it("falls back to the first hosted entry when the active scene has no hosted run", async () => {
+    const settingsRef = await twoLevels();
+    expect(findHostedRunForBroadcast({ settingsRef, activeSceneId: "other" }).sceneId).toBe("L1");
+    expect(findActiveHostedRun({ settingsRef, activeSceneId: null }).sceneId).toBe("L1");
+  });
+});
+
 describe("markRoomOutcome", () => {
   it("is a no-op on the safe entry room — nothing to resolve, no crash on a null outcome slot", async () => {
     const settingsRef = makeSettingsStub();
