@@ -101,3 +101,18 @@ describe("startRun relay", () => {
     );
   });
 });
+
+describe("startRun relay levels (#95)", () => {
+  it("clamps levelCount and never accepts a relayed `level`", async () => {
+    vi.resetModules();
+    const startDungeonRun = vi.fn(async () => {});
+    vi.doMock("../scripts/ui/dungeon-app.mjs", () => ({ startDungeonRun }));
+    const { DUNGEON_ACTIONS } = await import("../scripts/dungeon-remote.mjs");
+    await DUNGEON_ACTIONS.startRun({ roomCount: 5, levelCount: 99, level: { levelIndex: 4 }, requestingUserId: "u1" });
+    const arg = startDungeonRun.mock.calls[0][0];
+    expect(arg.levelCount).toBe(10);
+    expect("level" in arg).toBe(false);
+    await DUNGEON_ACTIONS.startRun({ roomCount: 5, levelCount: 3, requestingUserId: "u1" });
+    expect(startDungeonRun.mock.calls[1][0].levelCount).toBe(3);
+  });
+});

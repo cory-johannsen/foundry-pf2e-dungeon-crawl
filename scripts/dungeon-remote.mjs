@@ -41,6 +41,7 @@ import {
   claimTreasureFor,
 } from "./ui/dungeon-app.mjs";
 import { undoRoomEntry, retreatToFork, applyRoomFeatureUsedArtForScene } from "./dungeon-scene.mjs";
+import { clampLevelCount } from "./dungeon-levels.mjs";
 import { attemptTrapDisableForScene } from "./trap-combat.mjs";
 import { runFollowMoveNow, resnapTokenNow } from "./dungeon-follow.mjs";
 
@@ -55,8 +56,14 @@ const pending = new Map();
  * `requestingUserId` (only `startRun` uses it — to set the new run's
  * `hostUserId` to whoever actually asked, not to this client's own id). */
 export const DUNGEON_ACTIONS = {
-  startRun: (args) =>
-    startDungeonRun({ ...args, hostUserId: args.requestingUserId }),
+  // #95: `level` (the lower-level build parameter) is never accepted from a
+  // relayed payload; only the Levels count is, clamped.
+  startRun: ({ level: _level, ...args }) =>
+    startDungeonRun({
+      ...args,
+      levelCount: clampLevelCount(args.levelCount),
+      hostUserId: args.requestingUserId,
+    }),
   resolveRoom: (args) =>
     resolveCurrentRoom(args.succeeded, {
       scene: game.scenes.get(args.sceneId),

@@ -39,6 +39,7 @@ import { minutesForRoomResolution, advanceGameTime } from "../game-clock.mjs";
 import { rollSkillChallengeAttempt } from "../skill-challenge.mjs";
 import { rollPuzzleStageAttempt } from "../puzzle.mjs";
 import { dcForAttempt } from "../skill-challenge-mechanics.mjs";
+import { makeLevelsBlock, clampLevelCount } from "../dungeon-levels.mjs";
 import {
   traitFieldHtml,
   wireTraitPickerButtons,
@@ -480,8 +481,24 @@ export async function startDungeonRun({
   hostUserId,
   difficulty,
   environment,
+  // #95: total levels for this run (1 = today's single-level run), and, only
+  // when building a lower level lazily, { levelIndex, parentSceneId,
+  // originSceneId }. A lower level is built but not entered: the stairs
+  // transition places the party and activates the scene.
+  levelCount = 1,
+  level = null,
 }) {
   const scene = await createDungeonScene();
+  const levelsBlock =
+    level || levelCount > 1
+      ? makeLevelsBlock({
+          levelIndex: level?.levelIndex ?? 0,
+          levelCount,
+          parentSceneId: level?.parentSceneId ?? null,
+          originSceneId: level?.originSceneId ?? previousSceneId ?? null,
+          partyLevel: await makeFoundryApi().partyLevel(),
+        })
+      : null;
   const setpieces = await loadDungeonSetpieces();
   // #32/#165: same per-kind pool filtering as resolveCurrentRoom's own
   // markRoomOutcome call — see its comment. Hoisted into locals (#93) so
@@ -505,6 +522,7 @@ export async function startDungeonRun({
       hostUserId,
       difficulty,
       environment,
+      levels: levelsBlock,
     },
     {
       puzzleSetpieceIds,
@@ -686,14 +704,16 @@ export async function startDungeonRun({
   }
   await unlockDoorsFromRoom(scene, 'room-entry', entryChildIds, entryHiddenChildIds);
 
-  const partyMembers = (game.actors?.party?.members ?? []).filter(
-    (m) => m.type === 'character',
-  );
-  await placePartyInRoom(scene, 'room-entry', entryRank, entryCol, partyMembers, state.seed);
-  await scene.activate();
-  unpauseIfGmLessRun(scene.id);
-  await new Promise((r) => setTimeout(r, 400));
-  focusCameraOnRoom(scene, 'room-entry', entryRank, entryCol, state.seed);
+  if (!level) {
+    const partyMembers = (game.actors?.party?.members ?? []).filter(
+      (m) => m.type === 'character',
+    );
+    await placePartyInRoom(scene, 'room-entry', entryRank, entryCol, partyMembers, state.seed);
+    await scene.activate();
+    unpauseIfGmLessRun(scene.id);
+    await new Promise((r) => setTimeout(r, 400));
+    focusCameraOnRoom(scene, 'room-entry', entryRank, entryCol, state.seed);
+  }
 
   // #93 fix round 1: fire-and-forget, mirroring the old (deleted) ITEM-11
   // manual-population call site's own "never delay room population or
@@ -702,6 +722,7 @@ export async function startDungeonRun({
   // fulfillPendingCustomizations (dungeon-customization-fulfillment.mjs)
   // drains every pending room per kind, not just the first.
   fulfillPendingCustomizations(scene.id);
+  return scene;
 }
 
 export async function recordSkillChallengeOutcome(sceneId, roomId, outcome) {
@@ -1477,6 +1498,10 @@ export class DungeonApp extends HandlebarsApplicationMixin(ApplicationV2) {
       2,
       parseInt(form?.querySelector('[name="roomCount"]')?.value ?? "20", 10),
     );
+    // #95: how many levels (separate N-room dungeons joined by stairs).
+    const levelCount = clampLevelCount(
+      form?.querySelector('[name="levelCount"]')?.value ?? "1",
+    );
     const traits = readTraitField(this.element, "traits");
     const excludeTraits = readTraitField(this.element, "excludeTraits");
     const difficulty =
@@ -1504,6 +1529,7 @@ export class DungeonApp extends HandlebarsApplicationMixin(ApplicationV2) {
           hostUserId: null,
           difficulty,
           environment,
+          levelCount,
         });
       } else {
         await requestDungeonAction(
@@ -1515,6 +1541,7 @@ export class DungeonApp extends HandlebarsApplicationMixin(ApplicationV2) {
             previousSceneId,
             difficulty,
             environment,
+            levelCount,
           },
           { timeoutMs: 60_000 },
         );

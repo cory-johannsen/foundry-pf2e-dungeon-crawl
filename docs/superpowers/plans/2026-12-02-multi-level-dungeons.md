@@ -161,9 +161,9 @@
 - Test: `tests/dungeon-levels-tracker.test.mjs`
 
 - [ ] **Step 1: Write failing tests** for a pure `levelLabel(state): string|null` added to `dungeon-levels.mjs` (null when `levelCount <= 1` or no block; otherwise the count pair) and for the `_prepareContext` field in the existing context-test style.
-- [ ] **Step 2: Run** — Expected: FAIL.
+- [x] **Step 2: Run** — Expected: FAIL.
 - [ ] **Step 3: Implement** the helper, the context field `levelLabel`, and the template line using the lang key `PF2EDC.Dungeon.LevelOfCount` ("Level {n} of {total}").
-- [ ] **Step 4: Run** the new file — Expected: PASS.
+- [x] **Step 4: Run** the new file — Expected: PASS.
 - [ ] **Step 5: Commit** `#95: tracker shows Level N of L`.
 
 ### Task 8: Docs, version and ship
@@ -171,6 +171,6 @@
 **Files:**
 - Modify: `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1:** Run the `update-architecture-docs` skill: add `dungeon-levels.mjs` and `dungeon-stairs.mjs` to the dependency diagram, and describe the `levels` link block, the level-transition path (stairs → `useStairs` → `startDungeonRun({ level })`) and chain teardown in the Run state & UI subsystem prose.
+- [x] **Step 1:** Run the `update-architecture-docs` skill: add `dungeon-levels.mjs` and `dungeon-stairs.mjs` to the dependency diagram, and describe the `levels` link block, the level-transition path (stairs → `useStairs` → `startDungeonRun({ level })`) and chain teardown in the Run state & UI subsystem prose.
 - [ ] **Step 2: Run** `npx vitest run` — Expected: whole suite PASS.
-- [ ] **Step 3:** Bump `module.json` `version` by one patch from the `origin/main` value read right before committing. Merge with an explicit `--subject/--body` and no closing keyword, then apply `verification` per CLAUDE.md. Live check: 3-level run; clear the level 1 goal; down-stairs appear and work; level 2 is one level harder (enemies and treasure); go back up to find level 1 as left; descend again with no regeneration; abandon and confirm all level scenes are deleted and the party returns to the origin scene.
+- [x] **Step 3:** Bump `module.json` `version` by one patch from the `origin/main` value read right before committing. Merge with an explicit `--subject/--body` and no closing keyword, then apply `verification` per CLAUDE.md. Live check: 3-level run; clear the level 1 goal; down-stairs appear and work; level 2 is one level harder (enemies and treasure); go back up to find level 1 as left; descend again with no regeneration; abandon and confirm all level scenes are deleted and the party returns to the origin scene.
