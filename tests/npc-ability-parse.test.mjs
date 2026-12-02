@@ -594,10 +594,39 @@ describe('"that can\'t breathe water" target filter (#1349)', () => {
   it('Drown targets only creatures that can\'t breathe water: aquatic and amphibious are excluded (real text)', () => {
     const d = parseSaveAbility(fixtureItem('Sarglagon', 'Drown'));
     expect(d.mode).toBe('auto');
-    expect(d.targetFilter).toEqual({ excludeTraits: ['aquatic', 'amphibious'], excludeNames: [], livingOnly: false });
+    expect(d.targetFilter).toEqual({ excludeTraits: ['aquatic', 'amphibious'], excludeNames: [], livingOnly: false, needsBreath: true });
     expect(npcAbilityExcludesTarget(d, { traits: new Set(['aquatic']) })).toBe(true);
     expect(npcAbilityExcludesTarget(d, { traits: new Set(['amphibious']) })).toBe(true);
     expect(npcAbilityExcludesTarget(d, { traits: new Set(['humanoid']) })).toBe(false);
     expect(describeNpcAbility(d)).toContain('non-aquatic');
+  });
+});
+
+describe('Drown excludes explicitly non-breathing targets, by data only (#1395)', () => {
+  const d = () => parseSaveAbility(fixtureItem('Sarglagon', 'Drown'));
+  const withItems = (items, extra = {}) => ({ traits: new Set(['humanoid']), items: { contents: items }, ...extra });
+
+  it('a "No Breath" ability item excludes the target (by slug or name)', () => {
+    expect(npcAbilityExcludesTarget(d(), withItems([{ slug: 'no-breath', name: 'No Breath' }]))).toBe(true);
+    expect(npcAbilityExcludesTarget(d(), withItems([{ name: 'No Breath' }]))).toBe(true);
+  });
+
+  it('a suffocation immunity excludes the target', () => {
+    expect(npcAbilityExcludesTarget(d(), withItems([], { system: { attributes: { immunities: [{ type: 'suffocation' }] } } }))).toBe(true);
+  });
+
+  it('creature type alone never excludes: undead/construct with no explicit data are still targeted', () => {
+    expect(npcAbilityExcludesTarget(d(), withItems([], { traits: new Set(['undead']) }))).toBe(false);
+    expect(npcAbilityExcludesTarget(d(), withItems([], { traits: new Set(['construct']) }))).toBe(false);
+  });
+
+  it('with no explicit data the existing aquatic/amphibious exclusion is unchanged', () => {
+    expect(npcAbilityExcludesTarget(d(), withItems([{ name: 'Darkvision' }]))).toBe(false);
+    expect(npcAbilityExcludesTarget(d(), { traits: new Set(['aquatic']) })).toBe(true);
+  });
+
+  it('the no-breath data only matters for abilities that need breath', () => {
+    const living = { targetFilter: { excludeTraits: [], excludeNames: [], livingOnly: false } };
+    expect(npcAbilityExcludesTarget(living, withItems([{ slug: 'no-breath' }]))).toBe(false);
   });
 });
