@@ -75,7 +75,7 @@
 - [x] **Step 2:** In the fixture, set `"expected": "move"` on those six entries only (edit by script keyed on actor and name, not by hand, so no other row moves).
 - [x] **Step 3:** Update the count test to `{ move: 71, teleport: 8, none: 266 }` and its title to `71 move / 8 teleport / 266 not offered`.
 - [x] **Step 4: Run** `npx vitest run tests/npc-move-parse-coverage.test.mjs` — Expected: PASS.
-- [ ] **Step 5: Commit** `#1345: audit fixture — six more movement abilities offered`.
+- [x] **Step 5: Commit** `#1345: audit fixture — six more movement abilities offered`.
 
 ### Task 3: Post-hit save and damage bonus logic (pure, in trailing module)
 
@@ -87,7 +87,7 @@
 - Consumes: `plan.postHitSave`, `plan.strikeDamageBonus` (Task 1); `sizeAtMost` from `scripts/npc-trample.mjs`.
 - Produces: `export async function applyPostHitSave(combat, combatant, target, outcome, plan, gridDistanceFt, deps)` returning `{ note: string|null }`. `deps` (all injectable): `rollSave(descriptor) -> degree string|null`, `shove(squares) -> Promise`, `applyProne() -> Promise<string>`, `targetSize(target) -> string`. And `export async function applyStrikeDamageBonus(target, bonus, outcome, fallbackType, deps)` returning the note or `null`, reusing `applyChargeExtraDamage` with `{ formula: String(amount), type: null }`.
 
-- [ ] **Step 1: Write failing tests**, with all deps stubbed:
+- [x] **Step 1: Write failing tests**, with all deps stubbed:
   - `post-hit save is skipped on a miss and a critical miss` (rollSave never called, `note` is `null`).
   - `post-hit save is skipped above the size cap` (target size `lg`, cap `med`): rollSave not called, note contains `too large`.
   - `post-hit save failure shoves then applies Prone`: record call order `["shove", "prone"]`, shove called with `shoveFeet / gridDistanceFt` squares (5 ft on a 5 ft grid is 1).
@@ -96,9 +96,9 @@
   - `no shoveFeet means no shove` (Daeodon).
   - `a thrown shove still applies Prone`: shove rejects, prone still called, note mentions the shove failed.
   - `damage bonus applies on a hit and doubles on a crit`: stub `DamageRoll` through `deps.DamageRoll`; formula `4`; crit calls `alter(2, 0)`; miss returns `null` and never rolls.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-move-trailing.test.mjs` — Expected: FAIL (functions not exported).
-- [ ] **Step 3: Implement** both functions. Hit means `success` or `criticalSuccess` (the module's existing `HIT` set). A cap check uses `sizeAtMost(deps.targetSize(target), plan.postHitSave.maxSize)`. Effect order: shove, then Prone, per the ability text. The note is one line, e.g. `Reflex DC 21: failed — shoved 5 ft and knocked Prone`.
-- [ ] **Step 4: Run** the same file — Expected: PASS.
+- [x] **Step 2: Run** `npx vitest run tests/npc-move-trailing.test.mjs` — Expected: FAIL (functions not exported).
+- [x] **Step 3: Implement** both functions. Hit means `success` or `criticalSuccess` (the module's existing `HIT` set). A cap check uses `sizeAtMost(deps.targetSize(target), plan.postHitSave.maxSize)`. Effect order: shove, then Prone, per the ability text. The note is one line, e.g. `Reflex DC 21: failed — shoved 5 ft and knocked Prone`.
+- [x] **Step 4: Run** the same file — Expected: PASS.
 - [ ] **Step 5: Commit** `#1345: post-hit save and Strike damage bonus helpers`.
 
 ### Task 4: Wire into `executeNpcMoveStrike`
