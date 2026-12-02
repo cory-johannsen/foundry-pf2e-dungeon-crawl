@@ -10,6 +10,7 @@ vi.mock("../scripts/ai-history-store.mjs", () => ({
   loadArchivedEncounter: vi.fn(() => ({ records: [], names: {}, truncated: false, hasRecords: false })),
   archiveEntryLabel: (e) => (e.hasRecords ? e.label : `${e.label} (no structured data)`),
 }));
+vi.mock("../scripts/ai-history-download.mjs", () => ({ downloadAiHistory: vi.fn(async () => ({ ok: true })) }));
 vi.mock("../scripts/dungeon-runner.mjs", () => ({ getRunState: vi.fn(() => null) }));
 
 const priorFoundry = globalThis.foundry;
@@ -597,5 +598,33 @@ describe("History mode (#1013)", () => {
       expect(typeof lang[`PF2EDC.AiActionLog.${k}`]).toBe("string");
     const src = readFileSync(new URL("../scripts/module.mjs", import.meta.url), "utf8");
     expect(src).toMatch(/Hooks\.on\("createJournalEntryPage",[^\n]*refreshAiActionLogHistory/);
+  });
+});
+
+describe("Download control (#1014)", () => {
+  const tpl = readFileSync(new URL("../templates/ai-action-log.hbs", import.meta.url), "utf8");
+  it("template has md and json buttons inside the History-only block, disabled when empty", () => {
+    expect(tpl).toContain('data-action="downloadHistory"');
+    expect(tpl).toContain('data-format="md"');
+    expect(tpl).toContain('data-format="json"');
+    const start = tpl.indexOf("pf2edc-ai-action-log-download");
+    const before = tpl.slice(0, start);
+    expect(before.lastIndexOf("{{#if isHistory}}")).toBeGreaterThan(before.lastIndexOf("{{/if}}"));
+    const block = tpl.slice(start, tpl.indexOf("</details>", start));
+    expect(block).toMatch(/\{\{#unless encounters\.length\}\}disabled/);
+    expect(block).toContain("PF2EDC.AiActionLog.DownloadNone");
+  });
+  it("the action calls downloadAiHistory with the clicked format", async () => {
+    const { downloadAiHistory } = await import("../scripts/ai-history-download.mjs");
+    const handler = AiActionLogApp.DEFAULT_OPTIONS.actions.downloadHistory;
+    const app = new AiActionLogApp();
+    await handler.call(app, {}, { dataset: { format: "json" } });
+    expect(downloadAiHistory).toHaveBeenLastCalledWith({ format: "json" });
+    await handler.call(app, {}, { dataset: { format: "md" } });
+    expect(downloadAiHistory).toHaveBeenLastCalledWith({ format: "md" });
+  });
+  it("only History renders the control (context mode)", async () => {
+    const app = new AiActionLogApp();
+    expect((await app._prepareContext()).isHistory).toBe(false);
   });
 });
