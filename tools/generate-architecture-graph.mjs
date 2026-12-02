@@ -212,6 +212,7 @@ const GROUPS = [
       [
         "scripts/dungeon-deck.mjs",
         "scripts/dungeon-retreat.mjs",
+        "scripts/dungeon-levels.mjs",
         "scripts/dungeon-layout.mjs",
         "scripts/dungeon-reseed.mjs",
         "scripts/corridor-pieces.mjs",
@@ -236,6 +237,7 @@ const GROUPS = [
     match: (p) =>
       [
         "scripts/dungeon-runner.mjs",
+        "scripts/dungeon-stairs.mjs",
         "scripts/game-clock.mjs",
         "scripts/module.mjs",
         "scripts/ui/dungeon-app.mjs",
