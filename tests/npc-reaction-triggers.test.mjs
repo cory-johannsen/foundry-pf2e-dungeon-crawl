@@ -145,3 +145,43 @@ describe("derived defs and the registry merge point (#961)", () => {
     for (const t of WIRED_TRIGGERS) expect(REACTION_TRIGGERS).toContain(t);
   });
 });
+
+// #1344: proximity triggers and the "against the creature" counter-Strike wording.
+const BITING_SNAKES =
+  "<p><strong>Trigger</strong> A creature ends its turn adjacent to the medusa.</p>\n<hr />\n<p><strong>Effect</strong> The medusa makes a snake fangs Strike against the creature.</p>";
+const TELEKINETIC_DEFENSE =
+  "<p><strong>Trigger</strong> A creature approaches within 10 feet of the poltergeist</p>\n<hr />\n<p><strong>Effect</strong> The poltergeist makes a telekinetic object Strike against the triggering creature.</p>";
+const SLINK =
+  "<p><strong>Trigger</strong> A creature ends its movement adjacent to the viper or within the viper's space.</p>\n<hr />\n<p><strong>Effect</strong> The viper Strides, Climbs, or Swims up to 10 feet (or up to the relevant Speed, if that Speed is less than 10 feet). It must end its movement adjacent to the creature.</p>";
+const PETRIFYING_GLANCE =
+  "<p>30 feet.</p>\n<p><strong>Trigger</strong> A creature within 30 feet that the basilisk can see starts its turn.</p>\n<hr />\n<p><strong>Effect</strong> The target must attempt a @Check[fortitude|dc:20] save. If it fails, it's @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} for 1 minute as its body slowly stiffens.</p>";
+
+describe("proximity triggers wired (#1344)", () => {
+  const PROXIMITY = ["proximityApproach", "proximityEndTurn", "proximityStartTurn"];
+  it("the three kinds are wired and in the registry vocabulary", () => {
+    for (const t of PROXIMITY) {
+      expect(WIRED_TRIGGERS).toContain(t);
+      expect(REACTION_TRIGGERS).toContain(t);
+    }
+  });
+  it("Biting Snakes is executable with the snake fangs limb", () => {
+    const c = classifyReactionItem(reaction("Biting Snakes", BITING_SNAKES));
+    expect(c.executable).toBe(true);
+    expect(c.trigger.kind).toBe("proximityEndTurn");
+    expect(c.effect).toEqual({ shape: "counterStrike", params: { limb: "snake fangs", penalty: null, onHitRetroactivePenalty: null } });
+  });
+  it("Telekinetic Defense is executable with the telekinetic object limb", () => {
+    const c = classifyReactionItem(reaction("Telekinetic Defense", TELEKINETIC_DEFENSE));
+    expect(c.executable).toBe(true);
+    expect(c.trigger.kind).toBe("proximityApproach");
+    expect(c.effect.params.limb).toBe("telekinetic object");
+  });
+  it("Slink and Petrifying Glance stay not offered", () => {
+    expect(classifyReactionItem(reaction("Slink", SLINK)).executable).toBe(false);
+    expect(classifyReactionItem(reaction("Petrifying Glance", PETRIFYING_GLANCE)).executable).toBe(false);
+  });
+  it("an effect with a second action after the Strike stays null (all-or-nothing)", () => {
+    const html = "<p><strong>Trigger</strong> A creature ends its turn adjacent to the medusa.</p>\n<hr />\n<p><strong>Effect</strong> The medusa makes a Strike against the creature and then Strides.</p>";
+    expect(parseReactionEffect(reaction("X", html), { kind: "proximityEndTurn", params: { adjacent: true } })).toBeNull();
+  });
+});

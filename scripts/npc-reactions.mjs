@@ -69,6 +69,11 @@ export const REACTION_TRIGGERS = Object.freeze([
   "allyAttacked",
   "attackedInReach",
   "reactorHit",
+  // #1344: proximity triggers (approach within range / ends its turn adjacent /
+  // starts its turn in range); see collectProximityReactionOptions.
+  "proximityApproach",
+  "proximityEndTurn",
+  "proximityStartTurn",
   // #960: a save was rolled (the saver's own reaction, or another creature's
   // save modifier) / a harmful condition is about to be applied.
   "saveRolled",
