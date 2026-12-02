@@ -264,7 +264,7 @@ git commit -m "feat(#1027): Overwhelming Light counteract executor"
 - Modify: `docs/architecture.md`
 - Modify: `module.json`
 
-- [ ] **Step 1: Add the fixture-match tests**
+- [x] **Step 1: Add the fixture-match tests**
 
 ```js
 // tests/npc-invoke-other-reactions.test.mjs (append)
@@ -281,12 +281,12 @@ describe('fixture matches (#1027)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they pass**
+- [x] **Step 2: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-invoke-other-reactions.test.mjs`
 Expected: PASS
 
-- [ ] **Step 3: Run the `update-architecture-docs` skill**
+- [x] **Step 3: Run the `update-architecture-docs` skill**
 
 New exports on `scripts/dungeon-combat.mjs` (`executeEscapeMove`, `executeOverwhelmingLight`, the extended `strideByPosture`). Run the skill and commit any update it produces alongside this task's own commit.
 
