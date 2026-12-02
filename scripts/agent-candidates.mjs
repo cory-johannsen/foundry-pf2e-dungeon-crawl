@@ -1114,6 +1114,77 @@ export function buildManeuverVocabulary({ attacker, opponents }) {
   return vocabulary;
 }
 
+/** #1009: bounds for the GM-only candidate-stage details record. */
+export const CANDIDATE_STAGE_ID_CAP = 12;
+export const CANDIDATE_STAGE_DROPPED_CAP = 12;
+
+function stageEntryId(entry) {
+  const slug = entry.slug ?? entry.baseSlug ?? entry.name;
+  return `${entry.type}:${slug}${entry.targetId ? ':' + entry.targetId : ''}`;
+}
+
+/** #1009: compact summary of the vocabulary sent to the reasoning model. */
+export function summarizeVocabulary(vocabulary) {
+  if (!Array.isArray(vocabulary)) return { total: 0, byType: {}, ids: [], moreCount: 0 };
+  const entries = vocabulary.filter((v) => v && typeof v === 'object');
+  const byType = {};
+  for (const v of entries) byType[v.type] = (byType[v.type] ?? 0) + 1;
+  const ids = entries.slice(0, CANDIDATE_STAGE_ID_CAP).map(stageEntryId);
+  return { total: entries.length, byType, ids, moreCount: Math.max(0, entries.length - ids.length) };
+}
+
+/**
+ * #1009: classifies the model's raw picks against the vocabulary it was
+ * offered -- accepted, or dropped with one of unknown-id / wrong-target /
+ * not-legal / duplicate. Pure; never throws on junk picks.
+ */
+export function classifyPicks(picks, vocabulary) {
+  if (!Array.isArray(picks)) return { returned: 0, accepted: 0, dropped: [], droppedMore: 0 };
+  const vocab = Array.isArray(vocabulary) ? vocabulary.filter((v) => v && typeof v === 'object') : [];
+  const seen = new Set();
+  const dropped = [];
+  let accepted = 0;
+  for (const pick of picks) {
+    if (!pick || typeof pick !== 'object' || !pick.slug) {
+      dropped.push({ id: '?', reason: 'not-legal' });
+      continue;
+    }
+    const target = pick.targetId || null;
+    const id = stageEntryId({ ...pick, targetId: target });
+    const key = `${pick.type}\u0000${pick.slug}\u0000${target}`;
+    if (seen.has(key)) {
+      dropped.push({ id, reason: 'duplicate' });
+      continue;
+    }
+    seen.add(key);
+    const sameSlug = vocab.filter((v) => v.type === pick.type && v.slug === pick.slug);
+    if (!sameSlug.length) {
+      dropped.push({ id, reason: 'unknown-id' });
+    } else if (!sameSlug.some((v) => !v.targetId || v.targetId === target)) {
+      dropped.push({ id, reason: 'wrong-target' });
+    } else {
+      accepted += 1;
+    }
+  }
+  return {
+    returned: picks.length,
+    accepted,
+    dropped: dropped.slice(0, CANDIDATE_STAGE_DROPPED_CAP),
+    droppedMore: Math.max(0, dropped.length - CANDIDATE_STAGE_DROPPED_CAP),
+  };
+}
+
+/** #1009: assembles the `candidateStage` object recorded on a turn's first action. */
+export function buildCandidateStageInfo({ meta, clientMs, vocabulary, picks }) {
+  const merged = meta && typeof meta === 'object' && !Array.isArray(meta) ? { ...meta } : {};
+  if (Number.isFinite(clientMs)) merged.clientMs = clientMs;
+  return {
+    ...(Object.keys(merged).length ? { meta: merged } : {}),
+    vocabulary: summarizeVocabulary(vocabulary),
+    picks: classifyPicks(picks, vocabulary),
+  };
+}
+
 /**
  * Validates `maneuverPicks` (the agent service's own reasoning-model
  * response, persisted once per turn onto agentTurnState by
