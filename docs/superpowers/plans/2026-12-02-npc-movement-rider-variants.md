@@ -141,6 +141,6 @@
 **Files:**
 - Modify: `module.json`
 
-- [ ] **Step 1: Run** `npx vitest run` — Expected: whole suite PASS.
+- [x] **Step 1: Run** `npx vitest run` — Expected: whole suite PASS.
 - [ ] **Step 2:** Bump `module.json` `version` by one patch from the current `origin/main` value (re-read it right before; never reuse a number). Open the PR with an explicit `--subject/--body` squash merge and no closing keyword (the issue stays open for the live check: Rhinoceros charge on a Medium PC then a Large target, Massive Rush damage and push, Unicorn charge 2d6 only when it moved 20+ ft, Intimidating Display hitting an adjacent ally). Apply `verification` per CLAUDE.md after merge.
-- [ ] **Step 3:** Skip `update-architecture-docs` unless a new `scripts/` module or import rewiring was added.
+- [x] **Step 3:** (a new import edge npc-move-trailing -> npc-trample was added, so the diagram was regenerated) `update-architecture-docs` unless a new `scripts/` module or import rewiring was added.
