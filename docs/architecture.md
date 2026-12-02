@@ -864,6 +864,7 @@ graph LR
   scripts_npc_ability_parse_mjs --> scripts_npc_save_outcome_parse_mjs
   scripts_npc_move_parse_mjs --> scripts_npc_ability_parse_mjs
   scripts_npc_move_parse_mjs --> scripts_npc_trample_mjs
+  scripts_npc_move_trailing_mjs --> scripts_npc_trample_mjs
   scripts_npc_move_trailing_mjs --> scripts_dungeon_strike_riders_mjs
   scripts_npc_prose_abilities_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_prose_abilities_mjs --> scripts_npc_prose_toggle_mjs

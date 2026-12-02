@@ -18,6 +18,7 @@
  * moves.
  */
 
+import { sizeAtMost } from "./npc-trample.mjs";
 import { recordGrab } from "./dungeon-strike-riders.mjs";
 
 const HIT = new Set(["success", "criticalSuccess"]);
@@ -79,6 +80,55 @@ export async function applyChargeExtraDamage(target, extra, outcome, fallbackTyp
   await target.actor.applyDamage({ damage: final, token: target.token, outcome });
   await deps.afterDamage?.(target);
   return `+${final.total ?? extra.formula} extra damage`;
+}
+
+/**
+ * #1345: "+N circumstance bonus to damage" on a movement Strike (Massive
+ * Rush). Rolled as one more flat damage roll after the Strike, hits only, in
+ * the Strike's own damage type; a critical hit doubles it (PF2e doubles all
+ * damage on a critical hit, circumstance bonuses included). Reuses
+ * applyChargeExtraDamage. Returns the report line or null.
+ */
+export async function applyStrikeDamageBonus(target, bonus, outcome, fallbackType, deps = {}) {
+  if (!bonus?.amount) return null;
+  const note = await applyChargeExtraDamage(target, { formula: String(bonus.amount), type: null }, outcome, fallbackType, deps);
+  return note ? note.replace("extra damage", "bonus damage") : null;
+}
+
+/**
+ * #1345: the save after a hit (Daeodon / Rhinoceros Charge): "A Medium or
+ * smaller creature struck by this attack must succeed at a Reflex save or be
+ * [automatically Shoved back 5 feet and] knocked Prone". Only on a hit
+ * (success or critical success), never above the size cap (no save, noted).
+ * The text does not separate failure from critical failure, so both get the
+ * effect. Order: shove, then Prone. A throwing shove never blocks Prone.
+ * Deps (all injectable): rollSave(descriptor) -> degree|null, shove(squares),
+ * applyProne() -> string, targetSize(target) -> size slug.
+ * Returns `{ note }` (null when the rider did not come into play).
+ */
+export async function applyPostHitSave(combat, combatant, target, outcome, plan, gridDistanceFt, deps) {
+  const rider = plan?.postHitSave;
+  if (!rider || !HIT.has(outcome) || !target?.actor || target.isDefeated) return { note: null };
+  const label = `${rider.save[0].toUpperCase()}${rider.save.slice(1)} DC ${rider.dc}`;
+  if (!sizeAtMost(deps.targetSize(target), rider.maxSize)) {
+    return { note: `${target.name ?? "target"} is too large for the ${label} save` };
+  }
+  const degree = await deps.rollSave({ save: rider.save, dc: rider.dc, traits: [], rollOptions: [] });
+  if (!degree) return { note: null };
+  if (degree === "success" || degree === "criticalSuccess") return { note: `${label}: resisted` };
+  const effects = [];
+  if (rider.shoveFeet) {
+    try {
+      await deps.shove(rider.shoveFeet / (gridDistanceFt || 5));
+      effects.push(`shoved ${rider.shoveFeet} ft`);
+    } catch (err) {
+      console.error("pf2e-dungeon-crawl | #1345: post-hit shove failed:", err?.message);
+      effects.push("shove failed");
+    }
+  }
+  await deps.applyProne();
+  effects.push("knocked Prone");
+  return { note: `${label}: failed — ${effects.join(" and ")}` };
 }
 
 /**

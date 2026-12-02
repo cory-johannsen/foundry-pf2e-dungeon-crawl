@@ -62,7 +62,7 @@ import {
 import { evaluateRandomTableRoll, announceRandomTableRoll } from "./npc-random-table.mjs";
 import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreaturesAlongPath } from "./npc-move-parse.mjs";
-import { applyGrabOnHit, applyChargeExtraDamage, releaseExpiredGrab, splitStrides, runStrideStrikes } from "./npc-move-trailing.mjs";
+import { applyGrabOnHit, applyChargeExtraDamage, applyStrikeDamageBonus, applyPostHitSave, releaseExpiredGrab, splitStrides, runStrideStrikes } from "./npc-move-trailing.mjs";
 import { makeTerrainContext } from "./terrain.mjs";
 import { unevenZoneFor, walkStepsBalanced } from "./terrain-balance.mjs";
 import { buildCellCost } from "./terrain-modes.mjs";
@@ -10399,8 +10399,7 @@ export async function clearPounceDeferral(combat, combatant) {
 /** #972: Intimidating Display -- after the move, every creature adjacent to
  * the mover's final square rolls the save (#915's roller) and takes that
  * degree's outcome (#915's applier), and the ability's own immunity window is
- * written. Opponents only (this module never targets allies with an NPC's
- * effect); creatures inside an immunity window or immune to the ability are
+ * written. Every adjacent creature (allies included, per "each adjacent creature"; #1345) except the mover; creatures inside an immunity window or immune to the ability are
  * skipped. One creature's failure never stops the others. Returns
  * `{ results: [{ targetId, text }], lines }`. */
 export async function executePostMoveSave(combat, combatant, item, descriptor) {
@@ -10408,8 +10407,9 @@ export async function executePostMoveSave(combat, combatant, item, descriptor) {
   const worldTime = globalThis.game?.time?.worldTime ?? 0;
   const results = [];
   const lines = [];
-  const adjacent = detectableOpponents(combat, combatant).filter(
-    (t) => !t.isDefeated && t.token && chebyshevSquares(combatant.token, t.token, gridSize) <= MELEE_REACH_SQUARES + REACH_EPSILON,
+  // #1345: "each adjacent creature" -- allies included, the mover excluded.
+  const adjacent = Array.from(combat.combatants ?? []).filter(
+    (t) => t.id !== combatant.id && !t.isDefeated && t.token && chebyshevSquares(combatant.token, t.token, gridSize) <= MELEE_REACH_SQUARES + REACH_EPSILON,
   );
   for (const target of adjacent) {
     try {
@@ -10695,6 +10695,24 @@ async function executeNpcMoveStrike(combat, combatant, candidate, planned, plan,
     if (grab.note) {
       riders.push(grab.note);
       result.gmNote = [result.gmNote, `Impaling grab: Escape DC ${plan.grabOnHit.escapeDc}; it ends at the start of ${combatant.name}'s next turn.`].filter(Boolean).join("\n");
+    }
+    // #1345: Massive Rush's damage bonus, then Daeodon / Rhinoceros Charge's
+    // save-or-Prone, both only on a hit (the helpers check the outcome).
+    if (plan.strikeDamageBonus) {
+      const strikeObj = (combatant.actor?.system?.actions ?? []).find((a) => a.type === "strike" && (a.item?.slug ?? a.slug ?? a.label) === action.slug);
+      const bonus = await applyStrikeDamageBonus(target, plan.strikeDamageBonus, outcome, strikeDamageType(strikeObj), {
+        afterDamage: applyDefeatIfReducedToZero,
+      });
+      if (bonus) riders.push(bonus);
+    }
+    if (plan.postHitSave) {
+      const saved = await applyPostHitSave(combat, combatant, target, outcome, plan, gridDistanceFt, {
+        rollSave: (descriptor) => rollNpcAbilitySave(combatant, target, candidate.item, descriptor),
+        shove: (squares) => pushTokenAway(combat, combatant, target, Math.max(1, Math.round(squares))),
+        applyProne: () => applyNpcAbilityDegree(combat, combatant, candidate.item, target, { conditions: [{ slug: "prone" }] }),
+        targetSize: (t) => t.actor?.system?.traits?.size?.value,
+      });
+      if (saved.note) riders.push(saved.note);
     }
   } catch (err) {
     console.error(`${MODULE_ID} | #1038: trailing effects failed:`, err.message);

@@ -1,6 +1,6 @@
 // tests/npc-move-trailing.test.mjs
 import { describe, it, expect, vi } from 'vitest';
-import { applyGrabOnHit, applyChargeExtraDamage, releaseExpiredGrab, splitStrides, runStrideStrikes } from '../scripts/npc-move-trailing.mjs';
+import { applyGrabOnHit, applyChargeExtraDamage, releaseExpiredGrab, splitStrides, runStrideStrikes, applyPostHitSave, applyStrikeDamageBonus } from '../scripts/npc-move-trailing.mjs';
 
 // #1038: Impaling Charge's grab and extra damage (real compendium text,
 // Narwhal), plus the grab's expiry at the start of the grabber's turn.
@@ -204,5 +204,141 @@ describe('runStrideStrikes (#1038, Skittering Assault)', () => {
     deps.isDown = () => down;
     const result = await run([cells(1, 3), cells(4, 6)], [foe('a', 2), foe('b', 5)], deps);
     expect(result.attacks).toBe(1);
+  });
+});
+
+describe('applyPostHitSave (#1345)', () => {
+  const rhino = { postHitSave: { save: 'reflex', dc: 21, maxSize: 'med', shoveFeet: 5, conditions: ['prone'] } };
+  const daeodon = { postHitSave: { save: 'reflex', dc: 19, maxSize: 'med', shoveFeet: null, conditions: ['prone'] } };
+  const target = { name: 'Rogue', actor: {}, token: {} };
+  function mkDeps(degree, size = 'med') {
+    const calls = [];
+    return {
+      calls,
+      deps: {
+        rollSave: vi.fn(async () => degree),
+        shove: vi.fn(async (n) => { calls.push(['shove', n]); }),
+        applyProne: vi.fn(async () => { calls.push(['prone']); return 'Prone'; }),
+        targetSize: () => size,
+      },
+    };
+  }
+
+  it('is skipped on a miss and a critical miss', async () => {
+    for (const outcome of ['failure', 'criticalFailure']) {
+      const { deps } = mkDeps('failure');
+      expect(await applyPostHitSave({}, {}, target, outcome, rhino, 5, deps)).toEqual({ note: null });
+      expect(deps.rollSave).not.toHaveBeenCalled();
+    }
+  });
+
+  it('is skipped above the size cap with a "too large" note', async () => {
+    const { deps } = mkDeps('failure', 'lg');
+    const { note } = await applyPostHitSave({}, {}, target, 'success', rhino, 5, deps);
+    expect(note).toContain('too large');
+    expect(deps.rollSave).not.toHaveBeenCalled();
+  });
+
+  it('also applies to a critical hit', async () => {
+    const { deps, calls } = mkDeps('failure');
+    await applyPostHitSave({}, {}, target, 'criticalSuccess', rhino, 5, deps);
+    expect(calls).toEqual([['shove', 1], ['prone']]);
+  });
+
+  it('a failed save shoves (feet / grid distance squares) then applies Prone', async () => {
+    const { deps, calls } = mkDeps('failure');
+    const { note } = await applyPostHitSave({}, {}, target, 'success', rhino, 5, deps);
+    expect(calls).toEqual([['shove', 1], ['prone']]);
+    expect(note).toContain('Reflex DC 21');
+    expect(note).toContain('shoved 5 ft');
+    expect(deps.rollSave).toHaveBeenCalledWith({ save: 'reflex', dc: 21, traits: [], rollOptions: [] });
+  });
+
+  it('scales the shove to the grid distance', async () => {
+    const { deps, calls } = mkDeps('failure');
+    await applyPostHitSave({}, {}, target, 'success', rhino, 10, deps);
+    expect(calls[0]).toEqual(['shove', 0.5]);
+  });
+
+  it('a critical failure has the same effect as a failure', async () => {
+    const { deps, calls } = mkDeps('criticalFailure');
+    await applyPostHitSave({}, {}, target, 'success', rhino, 5, deps);
+    expect(calls).toEqual([['shove', 1], ['prone']]);
+  });
+
+  it('a success or critical success applies nothing', async () => {
+    for (const degree of ['success', 'criticalSuccess']) {
+      const { deps, calls } = mkDeps(degree);
+      const { note } = await applyPostHitSave({}, {}, target, 'success', rhino, 5, deps);
+      expect(calls).toEqual([]);
+      expect(note).toContain('resisted');
+    }
+  });
+
+  it('no shoveFeet means no shove (Daeodon)', async () => {
+    const { deps, calls } = mkDeps('failure');
+    await applyPostHitSave({}, {}, target, 'success', daeodon, 5, deps);
+    expect(calls).toEqual([['prone']]);
+    expect(deps.shove).not.toHaveBeenCalled();
+  });
+
+  it('a thrown shove still applies Prone and the note says the shove failed', async () => {
+    const { deps, calls } = mkDeps('failure');
+    deps.shove = vi.fn(async () => { throw new Error('blocked'); });
+    const { note } = await applyPostHitSave({}, {}, target, 'success', rhino, 5, deps);
+    expect(calls).toEqual([['prone']]);
+    expect(note).toContain('shove failed');
+  });
+
+  it('does nothing without the rider, a token, or when the target is defeated', async () => {
+    const { deps } = mkDeps('failure');
+    expect(await applyPostHitSave({}, {}, target, 'success', {}, 5, deps)).toEqual({ note: null });
+    expect(await applyPostHitSave({}, {}, { ...target, isDefeated: true }, 'success', rhino, 5, deps)).toEqual({ note: null });
+    expect(await applyPostHitSave({}, {}, { name: 'x' }, 'success', rhino, 5, deps)).toEqual({ note: null });
+    expect(deps.rollSave).not.toHaveBeenCalled();
+  });
+
+  it('a null save result (no roll made) applies nothing', async () => {
+    const { deps, calls } = mkDeps(null);
+    const { note } = await applyPostHitSave({}, {}, target, 'success', rhino, 5, deps);
+    expect(calls).toEqual([]);
+    expect(note).toBeNull();
+  });
+});
+
+describe('applyStrikeDamageBonus (#1345)', () => {
+  function rollClass(log) {
+    return class {
+      constructor(formula) { this.formula = formula; this.total = 4; log.push(formula); }
+      async evaluate() {}
+      async alter(mult, add) { log.push(`alter(${mult},${add})`); return { total: 8 }; }
+    };
+  }
+  const makeT = () => ({ name: 'Rogue', actor: { applyDamage: vi.fn().mockResolvedValue(undefined) }, token: {} });
+
+  it('applies the bonus on a hit in the Strike type', async () => {
+    const log = [];
+    const t = makeT();
+    const note = await applyStrikeDamageBonus(t, { amount: 4, type: 'circumstance' }, 'success', 'slashing', { DamageRoll: rollClass(log) });
+    expect(log).toEqual(['(4)[slashing]']);
+    expect(t.actor.applyDamage).toHaveBeenCalledTimes(1);
+    expect(note).toContain('+4');
+  });
+
+  it('doubles on a critical hit', async () => {
+    const log = [];
+    const t = makeT();
+    const note = await applyStrikeDamageBonus(t, { amount: 4, type: 'circumstance' }, 'criticalSuccess', 'slashing', { DamageRoll: rollClass(log) });
+    expect(log).toEqual(['(4)[slashing]', 'alter(2,0)']);
+    expect(note).toContain('+8');
+  });
+
+  it('does nothing on a miss or without a bonus', async () => {
+    const log = [];
+    const t = makeT();
+    expect(await applyStrikeDamageBonus(t, { amount: 4, type: 'circumstance' }, 'failure', 'slashing', { DamageRoll: rollClass(log) })).toBeNull();
+    expect(await applyStrikeDamageBonus(t, null, 'success', 'slashing', { DamageRoll: rollClass(log) })).toBeNull();
+    expect(log).toEqual([]);
+    expect(t.actor.applyDamage).not.toHaveBeenCalled();
   });
 });
