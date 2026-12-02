@@ -60,6 +60,7 @@
 .pf2edc-ai-details .pf2edc-ai-alternative { opacity: 0.8; }
 .pf2edc-ai-details .pf2edc-ai-alternative-chosen { opacity: 1; }
 .pf2edc-ai-details .pf2edc-ai-alternative-more { list-style: none; opacity: 0.6; }
+.pf2edc-ai-details .pf2edc-ai-candidate-stage { margin-top: 0.3rem; opacity: 0.8; font-family: var(--font-mono, monospace); font-size: 0.95em; word-break: break-word; }
 .pf2edc-ai-details .pf2edc-ai-decision-meta { opacity: 0.8; font-family: var(--font-mono, monospace); font-size: 0.95em; word-break: break-word; }
 
 /* #1006: collapsible "AI actions" section in the right-click Token HUD. */

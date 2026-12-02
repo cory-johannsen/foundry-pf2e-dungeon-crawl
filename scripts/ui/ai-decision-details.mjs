@@ -75,34 +75,52 @@ function costText(costUsd) {
   return `≈ $${costUsd.toFixed(3)}`;
 }
 
-/** The metadata lines, one per field present -- an absent field adds no
- * line (never "undefined"). */
-function metadataLines(record) {
-  const meta = record?.meta && typeof record.meta === "object" && !Array.isArray(record.meta) ? record.meta : {};
-  const lines = [];
-  const provider = typeof meta.provider === "string" && meta.provider ? meta.provider : null;
+const plainObject = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
+
+/** "Provider: x · Model: y (z tier)" -- parts present only; null when none. */
+function modelText(meta, { provider = true } = {}) {
+  const providerName = typeof meta.provider === "string" && meta.provider ? meta.provider : null;
   const model = typeof meta.model === "string" && meta.model ? meta.model : null;
   const tier = typeof meta.tier === "string" && meta.tier ? meta.tier : null;
   const parts = [];
-  if (provider) parts.push(`Provider: ${provider}`);
+  if (provider && providerName) parts.push(`Provider: ${providerName}`);
   if (model) parts.push(`Model: ${model}${tier && tier !== model ? ` (${tier} tier)` : ""}`);
   else if (tier) parts.push(`Tier: ${tier}`);
-  if (parts.length) lines.push(parts.join(" · "));
+  return parts.length ? parts.join(" · ") : null;
+}
 
+/** "3.3 s (server 3.1 s)" / "3.3 s" / "server 3.1 s"; null when neither. */
+function latencyText(meta) {
   const clientMs = isFiniteNumber(meta.clientMs) ? meta.clientMs : null;
   const serverMs = isFiniteNumber(meta.serverMs) ? meta.serverMs : null;
-  if (clientMs !== null && serverMs !== null) lines.push(`Latency: ${seconds(clientMs)} (server ${seconds(serverMs)})`);
-  else if (clientMs !== null) lines.push(`Latency: ${seconds(clientMs)}`);
-  else if (serverMs !== null) lines.push(`Latency: server ${seconds(serverMs)}`);
+  if (clientMs !== null && serverMs !== null) return `${seconds(clientMs)} (server ${seconds(serverMs)})`;
+  if (clientMs !== null) return seconds(clientMs);
+  if (serverMs !== null) return `server ${seconds(serverMs)}`;
+  return null;
+}
 
+/** "Tokens: 4,392 (≈ $0.021)" / "Cost: ..."; null when neither. */
+function usageText(meta) {
   const total = isFiniteNumber(meta.usage?.totalTokens) ? meta.usage.totalTokens : null;
   const cost = isFiniteNumber(meta.costUsd) ? meta.costUsd : null;
   if (total !== null) {
     const tokens = total.toLocaleString("en-US");
-    lines.push(cost !== null ? `Tokens: ${tokens} (${costText(cost)})` : `Tokens: ${tokens}`);
-  } else if (cost !== null) {
-    lines.push(`Cost: ${costText(cost)}`);
+    return cost !== null ? `Tokens: ${tokens} (${costText(cost)})` : `Tokens: ${tokens}`;
   }
+  return cost !== null ? `Cost: ${costText(cost)}` : null;
+}
+
+/** The metadata lines, one per field present -- an absent field adds no
+ * line (never "undefined"). */
+function metadataLines(record) {
+  const meta = plainObject(record?.meta);
+  const lines = [];
+  const model = modelText(meta);
+  if (model) lines.push(model);
+  const latency = latencyText(meta);
+  if (latency) lines.push(`Latency: ${latency}`);
+  const usage = usageText(meta);
+  if (usage) lines.push(usage);
 
   const reason = typeof record?.fallbackReason === "string" && record.fallbackReason ? record.fallbackReason : null;
   if (reason) {
@@ -113,11 +131,74 @@ function metadataLines(record) {
   return lines;
 }
 
+// #1009: kept local (this module imports nothing) -- mirrors
+// agent-candidates.mjs's CANDIDATE_STAGE_DROPPED_CAP.
+const STAGE_DROPPED_RENDER_CAP = 12;
+
+const DROP_REASON_LABELS = Object.freeze({
+  "unknown-id": "not in the offered options",
+  "wrong-target": "wrong target",
+  "not-legal": "not legal",
+  duplicate: "duplicate",
+});
+
+const count = (v) => (Number.isInteger(v) && v >= 0 ? v : null);
+
+/** #1009: the "Candidate stage" lines for a record's `candidateStage`, or
+ * null when it is absent/unusable. Every line is present only when its
+ * fields exist; dropped entries are re-bounded here for a hand-edited flag. */
+function candidateStageLines(stage) {
+  if (!stage || typeof stage !== "object" || Array.isArray(stage)) return null;
+  const vocab = plainObject(stage.vocabulary);
+  const picks = plainObject(stage.picks);
+  const meta = plainObject(stage.meta);
+  const lines = [];
+
+  const total = count(vocab.total);
+  const returned = count(picks.returned);
+  const accepted = count(picks.accepted);
+  const droppedList = Array.isArray(picks.dropped) ? picks.dropped.filter((d) => d && typeof d === "object") : [];
+  const droppedMore = count(picks.droppedMore) ?? 0;
+  const droppedCount = droppedList.length + droppedMore;
+  const head = [];
+  if (total !== null) head.push(`${total} options`);
+  if (returned !== null) {
+    let t = `${returned} picks`;
+    if (accepted !== null) t += ` (${accepted} accepted${droppedCount ? `, ${droppedCount} dropped` : ""})`;
+    head.push(t);
+  }
+  if (head.length) lines.push(`Candidate stage: ${head.join(" → ")}`);
+
+  const model = modelText(meta);
+  const latency = latencyText(meta);
+  const modelLine = [model, latency].filter(Boolean).join(" · ");
+  if (modelLine) lines.push(modelLine);
+  const usage = usageText(meta);
+  if (usage) lines.push(usage);
+
+  const byType = plainObject(vocab.byType);
+  const typeParts = Object.entries(byType)
+    .filter(([, n]) => count(n) !== null)
+    .map(([type, n]) => `${type} ${n}`);
+  if (typeParts.length) lines.push(`Vocabulary: ${typeParts.join(", ")}`);
+
+  for (const d of droppedList.slice(0, STAGE_DROPPED_RENDER_CAP)) {
+    const reason = typeof d.reason === "string" ? d.reason : "";
+    const label = DROP_REASON_LABELS[reason] ?? reason;
+    lines.push(`Dropped: ${truncate(d.id ?? "?")}${label ? ` (${label})` : ""}`);
+  }
+  const hidden = droppedMore + Math.max(0, droppedList.length - STAGE_DROPPED_RENDER_CAP);
+  if (hidden > 0) lines.push(`+${hidden} more dropped`);
+
+  return lines.length ? { lines } : null;
+}
+
 /**
  * `record` an agentLog record; returns null for a non-GM (strictly null, so
  * a template that forgets the check renders nothing rather than an empty
  * disclosure) or when the record has nothing to show; otherwise
- * `{alternatives: [{summary, chosen}], moreCount, lines}`.
+ * `{alternatives: [{summary, chosen}], moreCount, lines, stage}` where
+ * `stage` is `{lines}` (#1009's candidate-stage block) or null.
  */
 export function buildDecisionDetails(record, { isGM } = {}) {
   if (isGM !== true) return null;
@@ -128,9 +209,10 @@ export function buildDecisionDetails(record, { isGM } = {}) {
         .map((a) => ({ summary: truncate(a.summary || a.id || "Action"), chosen: a.chosen === true }))
     : [];
   const lines = metadataLines(record);
-  if (!alternatives.length && !lines.length) return null;
+  const stage = candidateStageLines(record.candidateStage);
+  if (!alternatives.length && !lines.length && !stage) return null;
   const moreCount = Number.isInteger(record.moreCount) && record.moreCount > 0 ? record.moreCount : 0;
-  return { alternatives, moreCount, lines };
+  return { alternatives, moreCount, lines, stage };
 }
 
 /**
@@ -158,9 +240,14 @@ export function renderDecisionDetailsHtml(details, { gmVisibility = false } = {}
   const lines = details.lines.length
     ? `<div class="pf2edc-ai-decision-meta">${details.lines.map((l) => `<div>${escapeHtml(l)}</div>`).join("")}</div>`
     : "";
+  const stage = details.stage?.lines?.length
+    ? `<div class="pf2edc-ai-candidate-stage"><div class="pf2edc-ai-alternatives-label">Candidate stage</div>` +
+      details.stage.lines.map((l) => `<div>${escapeHtml(l)}</div>`).join("") +
+      `</div>`
+    : "";
   const heading = details.alternatives.length ? `<div class="pf2edc-ai-alternatives-label">Alternatives considered</div>` : "";
   return (
     `<details class="pf2edc-ai-details"${gmVisibility ? ` data-visibility="gm"` : ""}>` +
-    `<summary>Details</summary>${heading}${alternatives}${lines}</details>`
+    `<summary>Details</summary>${heading}${alternatives}${lines}${stage}</details>`
   );
 }

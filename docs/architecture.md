@@ -453,7 +453,10 @@ model/tier, latency, usage/cost) and the heuristic `fallbackReason` on each
 `data-visibility="gm"`), `ui/ai-action-log-view.mjs` (window) and
 `ai-action-digest.mjs` (tracker rows) render it through `buildDecisionDetails`
 + `renderDecisionDetailsHtml`. `visibleRecords` never copies those fields
-for a non-GM.
+for a non-GM. (#1009) The same Details block also carries a "Candidate stage"
+section (vocabulary summary, picks accepted/dropped with reasons, latency,
+tokens/cost) from `candidateStage`, recorded on the turn's first action by
+`runAgentDecisionLoop` from `/v1/combat-candidates`' `meta`.
 
 `ai-history-journals.mjs` and `ai-history-pages.mjs` (#953) keep the AI action
 log past the end of its combat. `dungeon-combat.mjs`'s `resolveCombat` calls
