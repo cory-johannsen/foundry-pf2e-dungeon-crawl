@@ -62,7 +62,7 @@ import {
 import { evaluateRandomTableRoll, announceRandomTableRoll } from "./npc-random-table.mjs";
 import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreaturesAlongPath } from "./npc-move-parse.mjs";
-import { applyGrabOnHit, applyChargeExtraDamage, applyStrikeDamageBonus, applyPostHitSave, releaseExpiredGrab, splitStrides, runStrideStrikes } from "./npc-move-trailing.mjs";
+import { immuneToCriticalHits, doubleOnCrit, applyGrabOnHit, applyChargeExtraDamage, applyStrikeDamageBonus, applyPostHitSave, releaseExpiredGrab, splitStrides, runStrideStrikes } from "./npc-move-trailing.mjs";
 import { makeTerrainContext } from "./terrain.mjs";
 import { unevenZoneFor, walkStepsBalanced } from "./terrain-balance.mjs";
 import { buildCellCost } from "./terrain-modes.mjs";
@@ -4936,11 +4936,7 @@ export function immuneToDemoralize(targetActor) {
  * from a crit, so the crit deck is skipped against it. Reads the same derived
  * `actor.attributes.immunities` list the system's own applyIWR reads (entries
  * of `type: "critical-hits"`). */
-export function immuneToCriticalHits(targetActor) {
-  return (targetActor?.attributes?.immunities ?? []).some(
-    (i) => i?.type === "critical-hits",
-  );
-}
+export { immuneToCriticalHits };
 
 /** #914: at most this many self-effect entries are sent per turn (spec
  * Decision 5), most tactically relevant first. */
@@ -10493,13 +10489,13 @@ function strikeDamageType(strike) {
  * on a critical hit. Replaces -- never adds to -- the Strike's own damage
  * (rollAndApplyStrikeAtVariant skips strike.damage() when it gets one).
  * `null` when the system's DamageRoll class is missing. */
-export async function rollStrikeDamageOverride(strike, override, outcome, combatant = null) {
+export async function rollStrikeDamageOverride(strike, override, outcome, combatant = null, target = null) {
   const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
   if (!DamageRollClass) return null;
   const type = override.type ?? strikeDamageType(strike) ?? "untyped";
   const roll = new DamageRollClass(`(${override.formula})[${type}]`);
   await roll.evaluate();
-  const final = outcome === "criticalSuccess" ? await roll.alter(2, 0) : roll;
+  const final = await doubleOnCrit(roll, outcome, target?.actor);
   try {
     await final.toMessage?.({
       flavor: `<strong>${strike.label ?? "Strike"}</strong> (charge damage${outcome === "criticalSuccess" ? ", critical hit" : ""})`,
@@ -11946,7 +11942,7 @@ async function executeStrikeWithAreaSave(combat, combatant, item, descriptor, ta
         const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
         const roll = new DamageRollClass(params.onHit.extraDamage);
         await roll.evaluate();
-        const dealt = outcomes[0] === "criticalSuccess" ? await roll.alter(2, 0) : roll;
+        const dealt = await doubleOnCrit(roll, outcomes[0], target.actor);
         await target.actor.applyDamage({ damage: dealt, token: target.token, outcome: "success" });
         await applyDefeatIfReducedToZero(target);
         strikeText.push(`+${dealt.total ?? params.onHit.extraDamage} damage`);
@@ -12235,7 +12231,7 @@ async function rollAndApplyStrikeAtVariant(
         // the Strike's own damage roll (rolled once, here, never both).
         let dealtRoll = null;
         const damageRoll = extras?.damageOverride
-          ? ((await rollStrikeDamageOverride(strike, extras.damageOverride, outcome, combatant)) ??
+          ? ((await rollStrikeDamageOverride(strike, extras.damageOverride, outcome, combatant, target)) ??
             (await rollStrikeDamage(strike, { target: targetRef, outcome, createMessage: true })))
           : await rollStrikeDamage(strike, {
               target: targetRef,
