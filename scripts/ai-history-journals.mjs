@@ -27,6 +27,7 @@
  * need GM permission): resolveCombat and abandonRun already only run there.
  */
 import { buildPublicPageHtml, buildGmPageHtml, publicJournalName, gmJournalName } from "./ai-history-pages.mjs";
+import { visibleRecords } from "./ui/ai-action-log-view.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const AI_HISTORY_FOLDER_NAME = "AI Action History";
@@ -36,6 +37,21 @@ export const GM_JOURNAL_OWNERSHIP = Object.freeze({ default: 0 });
 const PAGE_SORT_STEP = 100000;
 /** CONST.JOURNAL_ENTRY_PAGE_FORMATS.HTML (live-checked on 14.368). */
 const PAGE_FORMAT_HTML = 1;
+/** #1013: per-page caps on the structured `records` kept in the page flag. */
+export const AI_HISTORY_RECORDS_CAP = 400;
+export const AI_HISTORY_RECORDS_BYTE_BUDGET = 200000;
+
+/** #1013: keeps the newest `cap` records, then drops the oldest while the
+ * JSON length exceeds `byteBudget`. `truncated` is true if anything went. */
+export function trimArchivedRecords(
+  records,
+  { cap = AI_HISTORY_RECORDS_CAP, byteBudget = AI_HISTORY_RECORDS_BYTE_BUDGET } = {},
+) {
+  if (!Array.isArray(records)) return { records: [], truncated: false };
+  let kept = records.length > cap ? records.slice(records.length - cap) : records;
+  while (kept.length && JSON.stringify(kept).length > byteBudget) kept = kept.slice(1);
+  return { records: kept, truncated: kept.length < records.length };
+}
 
 function defaultDeps() {
   return {
@@ -129,7 +145,7 @@ function nextPageSort(journal) {
   return (sorts.length ? Math.max(...sorts) : 0) + PAGE_SORT_STEP;
 }
 
-async function addPage(journal, { combatId, label, html }) {
+async function addPage(journal, { combatId, historyId, kind, label, html, round, recordedAt, records, names, truncated }) {
   if (pageForCombat(journal, combatId)) return false;
   await journal.createEmbeddedDocuments("JournalEntryPage", [
     {
@@ -137,7 +153,11 @@ async function addPage(journal, { combatId, label, html }) {
       type: "text",
       sort: nextPageSort(journal),
       text: { content: html, format: PAGE_FORMAT_HTML },
-      flags: { [MODULE_ID]: { aiHistory: { combatId } } },
+      flags: {
+        [MODULE_ID]: {
+          aiHistory: { combatId, historyId, kind, label, round, recordedAt, records, names, truncated },
+        },
+      },
     },
   ]);
   return true;
@@ -155,7 +175,7 @@ async function addPage(journal, { combatId, label, html }) {
  * Returns `{publicPage, gmPage}` booleans (whether each page was written).
  */
 export async function archiveAiLogToJournals(
-  { records, combatId, historyId, sceneId = null, displayName, label, publicNames = {}, gmNames = {} },
+  { records, combatId, historyId, sceneId = null, displayName, label, publicNames = {}, gmNames = {}, round = null, recordedAt = Date.now() },
   deps,
 ) {
   const none = { publicPage: false, gmPage: false };
@@ -164,8 +184,27 @@ export async function archiveAiLogToJournals(
   const publicHtml = buildPublicPageHtml(log, { names: publicNames });
   const hasPublicRows = log.some((r) => r.visibility !== "gm");
   const { publicJournal, gmJournal } = await findOrCreateRunJournals({ historyId, sceneId, displayName }, deps);
-  const gmPage = await addPage(gmJournal, { combatId, label, html: buildGmPageHtml(log, { names: gmNames }) });
-  const publicPage = hasPublicRows ? await addPage(publicJournal, { combatId, label, html: publicHtml }) : false;
+  const common = { combatId, historyId, label, round, recordedAt };
+  const gmTrim = trimArchivedRecords(log);
+  const gmPage = await addPage(gmJournal, {
+    ...common,
+    kind: "gm",
+    html: buildGmPageHtml(log, { names: gmNames }),
+    records: gmTrim.records,
+    truncated: gmTrim.truncated,
+    names: gmNames,
+  });
+  const pubTrim = trimArchivedRecords(visibleRecords(log, false));
+  const publicPage = hasPublicRows
+    ? await addPage(publicJournal, {
+        ...common,
+        kind: "public",
+        html: publicHtml,
+        records: pubTrim.records,
+        truncated: pubTrim.truncated,
+        names: publicNames,
+      })
+    : false;
   return { publicPage, gmPage };
 }
 

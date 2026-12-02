@@ -49,11 +49,11 @@
   - `archiveAiLogToJournals({ ..., round = null, recordedAt = Date.now() }, deps)`: each created page's flag becomes `aiHistory = { combatId, historyId, kind, label, round, recordedAt, records, names, truncated }` where `kind` is `"public"|"gm"`, `names` is that page's `publicNames`/`gmNames`, and `records`/`truncated` come from `trimArchivedRecords` of `visibleRecords(log, false)` (public) or `log` (gm). `addPage(journal, { combatId, historyId, kind, label, html, round, recordedAt, records, names, truncated })` writes that flag; the idempotence check (`pageForCombat`) and the HTML are unchanged.
 - `archiveCombatAiLog` passes `round: combat.round ?? null`.
 
-- [ ] **Step 1: Write failing tests** (extend `tests/ai-history-archive.test.mjs` using its existing fake journals): (a) public page flag `records` contains only non-`gm` visibility records and no GM fields (`rationale`, `gmNote`, `alternatives`, `meta`, `fallbackReason` absent from every public record -- build the input with those set and assert `visibleRecords` stripped them), GM page `records` equals all input records; (b) both flags carry `combatId`, `historyId`, `kind`, `label`, `round`, `recordedAt`, `names`, and `truncated:false`; (c) `trimArchivedRecords` with 450 small records and default cap returns 400 (the newest, by input order) and `truncated:true`; with a tiny `byteBudget` drops oldest until `JSON.stringify(...).length <= byteBudget`; a non-array input -> empty; (d) the page `text.content` HTML equals what `buildPublicPageHtml`/`buildGmPageHtml` produced before (unchanged); (e) archiving the same combat twice still writes one page per journal (idempotent) and does not rewrite the flag.
-- [ ] **Step 2: Run** `npx vitest run tests/ai-history-archive.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/ai-history-archive.test.mjs tests/ai-history-pages.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests** (extend `tests/ai-history-archive.test.mjs` using its existing fake journals): (a) public page flag `records` contains only non-`gm` visibility records and no GM fields (`rationale`, `gmNote`, `alternatives`, `meta`, `fallbackReason` absent from every public record -- build the input with those set and assert `visibleRecords` stripped them), GM page `records` equals all input records; (b) both flags carry `combatId`, `historyId`, `kind`, `label`, `round`, `recordedAt`, `names`, and `truncated:false`; (c) `trimArchivedRecords` with 450 small records and default cap returns 400 (the newest, by input order) and `truncated:true`; with a tiny `byteBudget` drops oldest until `JSON.stringify(...).length <= byteBudget`; a non-array input -> empty; (d) the page `text.content` HTML equals what `buildPublicPageHtml`/`buildGmPageHtml` produced before (unchanged); (e) archiving the same combat twice still writes one page per journal (idempotent) and does not rewrite the flag.
+- [x] **Step 2: Run** `npx vitest run tests/ai-history-archive.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/ai-history-archive.test.mjs tests/ai-history-pages.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/ai-history-journals.mjs scripts/dungeon-combat.mjs tests/ai-history-archive.test.mjs
 git commit -m "#1013: store structured AI log records on the archive pages"
@@ -75,11 +75,11 @@ git commit -m "#1013: store structured AI log records on the archive pages"
   - `archiveEntryLabel(entry) -> string`: `entry.label` or `"Encounter"`, plus `" (no structured data)"` when `!hasRecords` -- pure.
 - Consumes: `findRunJournal` from `./ai-history-journals.mjs`.
 
-- [ ] **Step 1: Write failing tests** with fake journals (objects with `pages` arrays and `flags`): newest-first ordering with a page lacking `recordedAt` last; GM sees the `gm` journal, a non-GM the `public` one (a GM-only page never appears for non-GM); legacy page -> `hasRecords:false`; malformed `records` (string) -> `hasRecords:false` and `loadArchivedEncounter` returns `[]`; `loadArchivedEncounter` returns `names`/`truncated`; filtering junk entries out of `records`; `historyIdForScene` for a run, no run, and null scene; every function swallows a throwing dep.
-- [ ] **Step 2: Run** `npx vitest run tests/ai-history-store.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** it. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests** with fake journals (objects with `pages` arrays and `flags`): newest-first ordering with a page lacking `recordedAt` last; GM sees the `gm` journal, a non-GM the `public` one (a GM-only page never appears for non-GM); legacy page -> `hasRecords:false`; malformed `records` (string) -> `hasRecords:false` and `loadArchivedEncounter` returns `[]`; `loadArchivedEncounter` returns `names`/`truncated`; filtering junk entries out of `records`; `historyIdForScene` for a run, no run, and null scene; every function swallows a throwing dep.
+- [x] **Step 2: Run** `npx vitest run tests/ai-history-store.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** it. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/ai-history-store.mjs tests/ai-history-store.test.mjs
 git commit -m "#1013: store for listing and loading archived AI encounters"
@@ -106,11 +106,11 @@ git commit -m "#1013: store for listing and loading archived AI encounters"
   - `module.mjs`: `api.openAiActionLog` already forwards its argument; add `Hooks.on("createJournalEntryPage", (page) => { const f = page?.flags?.["pf2e-dungeon-crawl"]?.aiHistory; if (f?.combatId) foundry.applications.instances.get(<window id>)?.onArchiveChange?.(page.parent?.getFlag?.("pf2e-dungeon-crawl","aiHistory")?.historyId); })` implemented as an exported `refreshAiActionLogHistory(page, instances)` in the app file (exported for testing) and called from the hook.
 - Template `templates/ai-action-log.hbs`: add above the filters a `<nav class="pf2edc-ai-action-log-modes">` with two `<button type="button" data-action="setMode" data-mode="current|history" aria-pressed="...">`; in History an encounter `<select data-pf2edc-filter="encounter">` plus the notices; row `<li>` gets `data-action="selectRow"` only when the context flag `canPan` is true (true in Current, false in History; the template reads it with `{{#if @root.canPan}}`) so History rows have no `data-action` and the `.pf2edc-ai-action-log-row` pointer cursor is removed via a `.pf2edc-ai-action-log-history .pf2edc-ai-action-log-row { cursor: default; }` rule. New lang keys (alphabetical): `PF2EDC.AiActionLog.Current` "Current", `.EncounterFilter` "Archived encounter", `.History` "History", `.NoArchive` "No archived encounters for this run.", `.NoStructuredData` "This encounter has no structured data -- open the journal page.", `.Truncated` "Older actions were trimmed from this archive.".
 
-- [ ] **Step 1: Write failing tests** (mocked `game`/`canvas`/Foundry globals as `ai-action-log-app.test.mjs` does; inject a fake store via module-level `vi.mock("../scripts/ai-history-store.mjs")`): (a) `setMode("history")` then `_prepareContext()` returns `mode:"history"` with `encounters` newest first, newest selected by default, and `rows`/`groups` built from the loaded records; (b) as non-GM with a store returning only public records, no GM-only field or row appears in any group; (c) combatant and round filters narrow the archived rows (`setFilters({combatantId, round})`); (d) the context for a history row has no pan flag (`canPan === false`) and `selectRow` is not wired in History (template text assertion: `data-action="selectRow"` is guarded); (e) `setEncounter` clears filters; (f) a changed history id on the next prepare resets to Current; (g) `onLiveChange` renders in Current and not in History; `refreshAiActionLogWindow` still renders a stub without `onLiveChange`; (h) `onArchiveChange` renders only in History for the matching run and leaves `#encounterId` unchanged, and `refreshAiActionLogHistory` ignores pages with no `aiHistory.combatId`; (i) `noStructuredData`, `truncated` and `historyEmpty` flags; a missing name -> "Unknown"; (j) `openAiActionLog({ mode: "history", combatId: "c2" })` opens History on `c2`, `openAiActionLog({ combatantId: "x" })` on a History window switches to Current; (k) `lang/en.json` has the six new keys and parses; (l) `module.mjs` source registers `createJournalEntryPage` with `refreshAiActionLogHistory`.
-- [ ] **Step 2: Run** `npx vitest run tests/ai-action-log-app.test.mjs tests/ai-action-log-entry-points.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces (template, CSS in `styles/dungeon.css`, lang keys, app, module hook).
-- [ ] **Step 4: Run** `npx vitest run tests/ai-action-log-app.test.mjs tests/ai-action-log-entry-points.test.mjs tests/ai-action-log-view.test.mjs tests/ai-history-store.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests** (mocked `game`/`canvas`/Foundry globals as `ai-action-log-app.test.mjs` does; inject a fake store via module-level `vi.mock("../scripts/ai-history-store.mjs")`): (a) `setMode("history")` then `_prepareContext()` returns `mode:"history"` with `encounters` newest first, newest selected by default, and `rows`/`groups` built from the loaded records; (b) as non-GM with a store returning only public records, no GM-only field or row appears in any group; (c) combatant and round filters narrow the archived rows (`setFilters({combatantId, round})`); (d) the context for a history row has no pan flag (`canPan === false`) and `selectRow` is not wired in History (template text assertion: `data-action="selectRow"` is guarded); (e) `setEncounter` clears filters; (f) a changed history id on the next prepare resets to Current; (g) `onLiveChange` renders in Current and not in History; `refreshAiActionLogWindow` still renders a stub without `onLiveChange`; (h) `onArchiveChange` renders only in History for the matching run and leaves `#encounterId` unchanged, and `refreshAiActionLogHistory` ignores pages with no `aiHistory.combatId`; (i) `noStructuredData`, `truncated` and `historyEmpty` flags; a missing name -> "Unknown"; (j) `openAiActionLog({ mode: "history", combatId: "c2" })` opens History on `c2`, `openAiActionLog({ combatantId: "x" })` on a History window switches to Current; (k) `lang/en.json` has the six new keys and parses; (l) `module.mjs` source registers `createJournalEntryPage` with `refreshAiActionLogHistory`.
+- [x] **Step 2: Run** `npx vitest run tests/ai-action-log-app.test.mjs tests/ai-action-log-entry-points.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces (template, CSS in `styles/dungeon.css`, lang keys, app, module hook).
+- [x] **Step 4: Run** `npx vitest run tests/ai-action-log-app.test.mjs tests/ai-action-log-entry-points.test.mjs tests/ai-action-log-view.test.mjs tests/ai-history-store.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/ui/ai-action-log-app.mjs scripts/module.mjs templates/ai-action-log.hbs styles/dungeon.css lang/en.json tests/ai-action-log-app.test.mjs tests/ai-action-log-entry-points.test.mjs
 git commit -m "#1013: History mode in the AI action log window"
@@ -123,10 +123,10 @@ git commit -m "#1013: History mode in the AI action log window"
 **Files:**
 - Modify: `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1:** Run the `update-architecture-docs` skill: regenerate the import graph (`npm run architecture:graph`) so `ai-history-store.mjs` and the new imports (`ai-history-journals.mjs` -> `ui/ai-action-log-view.mjs`, `ai-action-log-app.mjs` -> `ai-history-store.mjs` / `dungeon-runner.mjs`) appear, and update the #950 AI action log paragraph (~line 419) and the #953 history paragraph to mention History mode and the `records` flag on archive pages.
-- [ ] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 4: Commit**
+- [x] **Step 1:** Run the `update-architecture-docs` skill: regenerate the import graph (`npm run architecture:graph`) so `ai-history-store.mjs` and the new imports (`ai-history-journals.mjs` -> `ui/ai-action-log-view.mjs`, `ai-action-log-app.mjs` -> `ai-history-store.mjs` / `dungeon-runner.mjs`) appear, and update the #950 AI action log paragraph (~line 419) and the #953 history paragraph to mention History mode and the `records` flag on archive pages.
+- [x] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 4: Commit**
 ```bash
 git add docs/architecture.md module.json
 git commit -m "#1013: architecture docs and version for AI log History mode"

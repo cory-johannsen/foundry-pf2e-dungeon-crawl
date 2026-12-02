@@ -86,7 +86,7 @@ describe("buildAiLogContext", () => {
       expandedRounds: rs.expanded,
       unreadByRound: rs.unread,
     });
-    expect(context).toEqual({ hasCombat: true, isGM: true, ...view });
+    expect(context).toEqual({ hasCombat: true, canPan: true, isGM: true, ...view });
     expect(state.combatId).toBe("combat1");
   });
 

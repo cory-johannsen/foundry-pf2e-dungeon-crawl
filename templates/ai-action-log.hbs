@@ -1,5 +1,18 @@
-<section class="pf2edc-ai-action-log">
+<section class="pf2edc-ai-action-log{{#if isHistory}} pf2edc-ai-action-log-history{{/if}}">
+  {{#if showModes}}
+    <nav class="pf2edc-ai-action-log-modes">
+      <button type="button" data-action="setMode" data-mode="current" aria-pressed="{{#if isHistory}}false{{else}}true{{/if}}">{{localize "PF2EDC.AiActionLog.Current"}}</button>
+      <button type="button" data-action="setMode" data-mode="history" aria-pressed="{{#if isHistory}}true{{else}}false{{/if}}">{{localize "PF2EDC.AiActionLog.History"}}</button>
+    </nav>
+  {{/if}}
   {{#if hasCombat}}
+    {{#if encounters.length}}
+      <select data-pf2edc-filter="encounter" aria-label="{{localize "PF2EDC.AiActionLog.EncounterFilter"}}">
+        {{#each encounters}}<option value="{{this.combatId}}" {{#if this.selected}}selected{{/if}}>{{this.label}}</option>{{/each}}
+      </select>
+    {{/if}}
+    {{#if noStructuredData}}<p class="pf2edc-ai-action-log-notice">{{localize "PF2EDC.AiActionLog.NoStructuredData"}}</p>{{/if}}
+    {{#if truncated}}<p class="pf2edc-ai-action-log-notice">{{localize "PF2EDC.AiActionLog.Truncated"}}</p>{{/if}}
     <header class="pf2edc-ai-action-log-filters">
       <select data-pf2edc-filter="combatant" aria-label="{{localize "PF2EDC.AiActionLog.CombatantFilter"}}">
         <option value="">{{localize "PF2EDC.AiActionLog.AllCombatants"}}</option>
@@ -22,7 +35,7 @@
             </button>
             <ol class="pf2edc-ai-action-log-rows" id="pf2edc-ai-log-round-{{this.key}}" {{#unless this.expanded}}hidden{{/unless}}>
               {{#each this.rows}}
-                <li class="pf2edc-ai-action-log-row{{#if this.gmOnly}} pf2edc-ai-action-log-gm-only{{/if}}" data-action="selectRow" data-token-id="{{this.tokenId}}">
+                <li class="pf2edc-ai-action-log-row{{#if this.gmOnly}} pf2edc-ai-action-log-gm-only{{/if}}" {{#if @root.canPan}}data-action="selectRow" {{/if}}data-token-id="{{this.tokenId}}">
                   <div class="pf2edc-ai-action-log-line">
                     <span class="pf2edc-ai-action-log-round">R{{this.round}}</span>
                     {{#if this.img}}<img class="pf2edc-ai-action-log-portrait" src="{{this.img}}" alt="">{{/if}}
@@ -43,7 +56,7 @@
         {{/each}}
       </div>
     {{else}}
-      <p class="pf2edc-ai-action-log-empty">{{localize "PF2EDC.AiActionLog.Empty"}}</p>
+      <p class="pf2edc-ai-action-log-empty">{{#if historyEmpty}}{{localize "PF2EDC.AiActionLog.NoArchive"}}{{else}}{{localize "PF2EDC.AiActionLog.Empty"}}{{/if}}</p>
     {{/if}}
   {{else}}
     <p class="pf2edc-ai-action-log-empty">{{localize "PF2EDC.AiActionLog.Empty"}}</p>
