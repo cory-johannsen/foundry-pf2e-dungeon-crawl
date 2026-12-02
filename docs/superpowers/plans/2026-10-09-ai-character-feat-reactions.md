@@ -69,7 +69,7 @@ git commit -m "docs(#962): amend #931's plan -- the five character reaction rows
 - Consumes: nothing new.
 - Produces: `isReactiveStrikeInScope` (real, module-private) now accepts `feat`-type items too.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```js
 // append to #202's existing isReactiveStrikeInScope test file
@@ -91,12 +91,12 @@ it('still rejects an unrelated feat sharing no name match', () => {
 });
 ```
 
-- [ ] **Step 2: Run the test to verify it fails**
+- [x] **Step 2: Run the test to verify it fails**
 
 Run: `npx vitest run tests/dungeon-combat-reactive-strike.test.mjs -t "#962"`
 Expected: FAIL (the feat-type item is excluded today)
 
-- [ ] **Step 3: Widen the real check**
+- [x] **Step 3: Widen the real check**
 
 ```js
 // scripts/dungeon-combat.mjs -- isReactiveStrikeInScope (line 1916-1920),
@@ -110,7 +110,7 @@ function isReactiveStrikeInScope(item) {
 
 Find and widen any call site that only ever scanned `actor.itemTypes.action` for this check (confirm `findReactiveStrikeOpportunities`'s own real item-collection step before finalizing this task — it must now also scan `actor.itemTypes.feat`, mirroring the `[...(actor.itemTypes?.action ?? []), ...(actor.itemTypes?.feat ?? [])]` pattern this file's own `findFeatItem` already uses elsewhere).
 
-- [ ] **Step 4: Run the test to verify it passes**
+- [x] **Step 4: Run the test to verify it passes**
 
 Run: `npx vitest run tests/dungeon-combat-reactive-strike.test.mjs`
 Expected: PASS (all tests, including every pre-existing #202 test — the NPC action-item form must keep working identically)
@@ -120,7 +120,7 @@ Expected: PASS (all tests, including every pre-existing #202 test — the NPC ac
 Run: `npx vitest run`
 Expected: PASS (no regressions)
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add scripts/dungeon-combat.mjs tests/dungeon-combat-reactive-strike.test.mjs
@@ -139,7 +139,7 @@ git commit -m "fix(#962): recognize the character class-feat form of Reactive St
 - Consumes: `markReactionUsed` (real), `Actor#applyDamage` (real PF2e API, `shieldBlockRequest` confirmed during #931's own investigation).
 - Produces: `executeShieldBlock(combat, reactor)` → `{applied: boolean}`, called from the module's damage seam ahead of applying damage to an `agentControlled` character.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/npc-reactions-shield-block.test.mjs
@@ -176,12 +176,12 @@ describe('executeShieldBlock (#962)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/npc-reactions-shield-block.test.mjs`
 Expected: FAIL with "executeShieldBlock is not exported"
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```js
 // scripts/dungeon-combat.mjs -- new, near the other reaction executors
@@ -204,12 +204,12 @@ export async function executeShieldBlock(combat, reactor) {
 
 Wire the damage seam (the module's existing call sites that apply AI-rolled damage to a character target) to call `executeShieldBlock` first and pass `shieldBlockRequest: true` into its own `applyDamage` call when it reports `requested: true` — the same seam #931's own `acBonus` retroactive check already sits beside, confirmed against that plan once landed.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-reactions-shield-block.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/dungeon-combat.mjs tests/npc-reactions-shield-block.test.mjs
@@ -228,7 +228,7 @@ git commit -m "feat(#962): Shield Block eligibility and the shieldBlockRequest w
 - Consumes: `markReactionUsed`.
 - Produces: `evaluateNimbleDodge(attackTotal, baseAc)` → `{used: boolean, newDegree?}` (pure-ish, no Foundry reads beyond its own plain inputs).
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/npc-reactions-nimble-dodge.test.mjs
@@ -249,12 +249,12 @@ describe('evaluateNimbleDodge (#962)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/npc-reactions-nimble-dodge.test.mjs`
 Expected: FAIL with "Cannot find module" / not exported
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```js
 // scripts/dungeon-combat.mjs -- new
@@ -273,12 +273,12 @@ export function evaluateNimbleDodge(attackTotal, baseAc) {
 }
 ```
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-reactions-nimble-dodge.test.mjs`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/dungeon-combat.mjs tests/npc-reactions-nimble-dodge.test.mjs
@@ -297,7 +297,7 @@ git commit -m "feat(#962): Nimble Dodge's retroactive +2 AC re-evaluation"
 - Consumes: `rollAndApplyStrikeAtVariant` (real), #910's effect-creation pattern (real, `executeSelfEffectFeat`'s own shape, generalized to a target other than the actor).
 - Produces: `championAllyResistance(level)` → `number`; `executeRetributiveStrike`/`executeFlashOfGrandeur(combat, reactor, ally, attacker, triggeringDamage)`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/npc-reactions-champion.test.mjs
@@ -321,12 +321,12 @@ describe('executeRetributiveStrike (#962)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run tests/npc-reactions-champion.test.mjs`
 Expected: FAIL (nothing exported yet)
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```js
 // scripts/dungeon-combat.mjs -- new
@@ -346,7 +346,7 @@ export async function executeRetributiveStrike(combat, reactor, ally, attacker, 
 
 (`executeFlashOfGrandeur` mirrors this exactly, substituting #910's own self-effect-creation pattern — generalized to target `attacker` rather than the reactor's own actor — for the Strike step; write it following that function's real, confirmed shape once #910's own code is re-read for the exact `createEmbeddedDocuments` call this needs.)
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `npx vitest run tests/npc-reactions-champion.test.mjs`
 Expected: PASS
@@ -356,7 +356,7 @@ Expected: PASS
 Run: `npx vitest run`
 Expected: PASS (no regressions)
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add scripts/dungeon-combat.mjs tests/npc-reactions-champion.test.mjs
@@ -370,9 +370,9 @@ git commit -m "feat(#962): Retributive Strike and Flash of Grandeur -- ally resi
 **Files:**
 - Modify: `module.json`
 
-- [ ] **Step 1: Run the `update-architecture-docs` skill** (no new files this plan creates — only real-file modifications — so this step mainly confirms no import-edge changes are missed)
-- [ ] **Step 2: Bump `module.json`'s version** (minor — check `main`'s current version first)
-- [ ] **Step 3: Commit**
+- [x] **Step 1: Run the `update-architecture-docs` skill** (no new files this plan creates — only real-file modifications — so this step mainly confirms no import-edge changes are missed)
+- [x] **Step 2: Bump `module.json`'s version** (minor — check `main`'s current version first)
+- [x] **Step 3: Commit**
 
 ```bash
 git add module.json docs/architecture.md

@@ -215,6 +215,13 @@ import {
   sceneIsShadowPlane,
 } from "./npc-reactions-death.mjs";
 import { executeElectricReflexes, damageTypesInclude } from "./npc-reactions-bespoke.mjs";
+import {
+  allyInChampionAura,
+  championAllyResistance,
+  championAuraFeet,
+  isEncumbered,
+  allyResistanceEffectSource,
+} from "./npc-reactions-ally.mjs"; // #962
 import { saveReactionApplies, runSaveReaction, saveTraits, isHarmfulCondition } from "./npc-reactions-saves.mjs";
 import { interceptAiCastSpell, NO_INTERCEPTION } from "./spell-intercept.mjs"; // #1021
 import { castRank } from "./npc-reactions-spells.mjs"; // #1021
@@ -2567,7 +2574,8 @@ export function computeReadyNpcAbilities(combat, combatant, targets = []) {
  * too varied to parse generally, hence the narrow v1 scope).
  */
 function isReactiveStrikeInScope(item) {
-  if (item.type !== "action") return false;
+  // #962: a character's Reactive Strike is a class feat; an NPC's is an action.
+  if (item.type !== "action" && item.type !== "feat") return false;
   if (item.system.actionType?.value !== "reaction") return false;
   return /^(Reactive Strike|Attack of Opportunity)\b/i.test(item.name ?? "");
 }
@@ -2944,6 +2952,8 @@ export function collectDefensiveReactionOptions(combat, reactor, attacker, trigg
   for (const { def, item } of reactionItemsFor(reactor.actor)) {
     if (!def.triggers.includes(trigger)) continue;
     if (def.requiresPhysicalRanged && !ctxBase.isPhysicalRanged) continue;
+    // #962: Nimble Dodge's requirement -- "you are not encumbered".
+    if (def.requiresNotEncumbered && isEncumbered(reactor.actor)) continue;
     const ctx = { ...ctxBase, item };
     if (def.kind === "damageReduction") {
       const shield = reactor.actor.attributes?.shield;
@@ -3244,6 +3254,189 @@ export async function executeShieldBlock(combat, chosen, attacker, decision) {
   return { shieldBlock: true };
 }
 
+/**
+ * #962: the champion ally-protection reactions (Retributive Strike, Flash of
+ * Grandeur) available when `attacker` is about to damage `target`: every
+ * agent-controlled, not-defeated champion on the target's side, other than
+ * the target, with an unused reaction, who observed the attacker, with the
+ * target inside the champion's aura (and itself within it). A Strike-bearing
+ * row (`counterStrike`) carries the ready melee Strike in reach as
+ * `ctx.actionSlug` (absent when the enemy is out of reach -- the resistance
+ * still applies).
+ */
+export function collectAllyProtectionOptions(combat, attacker, target) {
+  if (!attacker?.token || !target?.token || attacker.id === target.id) return [];
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const matrix = combat.getFlag?.(MODULE_ID, "detection");
+  const options = [];
+  for (const reactor of combatantAllies(combat, target)) {
+    if (reactor.id === attacker.id || reactor.isDefeated || !reactor.actor || !reactor.token) continue;
+    // #962 scope: AI-controlled party CHARACTERS only (an NPC champion's own
+    // ally protection is not wired).
+    if (reactor.actor.type !== "character") continue;
+    if (isDownedCharacter(reactor)) continue;
+    if (!reactor.getFlag?.(MODULE_ID, "agentControlled")) continue;
+    if (getReactionUsed(combat, reactor.id, combat.round)) continue;
+    if (!canTargetState(stateFor(matrix, attacker.id, reactor.id))) continue;
+    const rows = reactionItemsFor(reactor.actor).filter(({ def }) => def.triggers.includes("enemyDamagesAlly"));
+    if (!rows.length) continue;
+    const feet = pf2eDistanceFeet(reactor.token, target.token, gridSize, gridDistanceFt);
+    if (!allyInChampionAura(feet, championAuraFeet(reactor.actor))) continue;
+    for (const { def, item } of rows) {
+      const ctx = { item, actionSlug: null };
+      if (def.counterStrike && hasLineOfSight(combat, reactor.token, attacker.token)) {
+        const matched = strikeReactionAt(reactor, null, attacker.token, gridSize, gridDistanceFt);
+        if (matched) ctx.actionSlug = matched.slug;
+      }
+      options.push({ reactor, def, ctx });
+    }
+  }
+  return options;
+}
+
+/** #962: Flash of Grandeur's linked effect -- "the attacker is affected by
+ * Revealing Light until the end of your next turn": a timed effect on the
+ * attacker (origin: the champion) granting the Dazzled condition, which
+ * PF2e removes with the effect. Returns whether it was created. */
+async function applyRevealingLight(reactor, attacker, item) {
+  try {
+    const pack = game.packs?.get?.("pf2e.conditionitems");
+    const index = await pack?.getIndex?.();
+    const dazzled = Array.from(index ?? []).find((e) => e.name === "Dazzled");
+    if (!dazzled) return false;
+    const source = {
+      name: "Revealing Light (Flash of Grandeur)",
+      type: "effect",
+      img: item?.img ?? "icons/svg/light.svg",
+      system: {
+        slug: "effect-revealing-light-flash-of-grandeur",
+        description: { value: "<p>Dazzled by Flash of Grandeur's Revealing Light until the end of the champion's next turn.</p>" },
+        duration: { value: 1, unit: "rounds", expiry: "turn-end", sustained: false },
+        level: { value: reactor.actor?.level ?? 0 },
+        rules: [
+          {
+            key: "GrantItem",
+            uuid: `Compendium.pf2e.conditionitems.Item.${dazzled._id}`,
+            onDeleteActions: { grantee: "cascade" },
+          },
+        ],
+        tokenIcon: { show: true },
+        traits: { value: [] },
+        context: {
+          origin: { actor: reactor.actor?.uuid ?? null, token: reactor.token?.uuid ?? null, item: item?.uuid ?? null, spellcasting: null, rollOptions: [] },
+          target: { actor: attacker.actor?.uuid ?? null, token: attacker.token?.uuid ?? null },
+          roll: null,
+        },
+      },
+      flags: { [MODULE_ID]: { championRevealingLight: true } },
+    };
+    await attacker.actor.createEmbeddedDocuments("Item", [source]);
+    return true;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #962: Revealing Light failed:`, err?.message ?? err);
+    return false;
+  }
+}
+
+/**
+ * #962: executes Retributive Strike / Flash of Grandeur -- records the
+ * reaction first, then the counter-effect (Retributive Strike's melee Strike
+ * at the enemy when in reach; Flash of Grandeur's Revealing Light), then
+ * announces it. The ally's resistance (2 + the champion's level) is NOT
+ * applied here: it reduces only the triggering damage, which the caller
+ * applies once with the returned `resistance`. Returns `{ resistance }`.
+ */
+export async function executeAllyProtection(combat, chosen, attacker, target, decision) {
+  const { reactor, def, ctx } = chosen;
+  await markReactionUsed(combat, reactor.id, combat.round);
+  const resistance = championAllyResistance(reactor.actor?.system?.details?.level?.value ?? reactor.actor?.level);
+  const notes = [`${target.name} resists ${resistance} against the triggering damage.`];
+  if (def.counterStrike && ctx.actionSlug) {
+    try {
+      const variant = combat.combatant?.id === reactor.id ? getAgentTurnState(combat, reactor.id).mapIncrement : 0;
+      const outcome = await rollAndApplyStrikeAtVariant(combat, reactor, attacker, ctx.actionSlug, variant, { report: {} });
+      notes.push(`Strike: ${outcome ?? "no result"}.`);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #962: ${def.label} Strike failed:`, err?.message ?? err);
+    }
+  }
+  if (def.revealingLight) {
+    const ok = await applyRevealingLight(reactor, attacker, ctx.item);
+    notes.push(ok ? `${attacker.name} is dazzled by Revealing Light.` : "Revealing Light could not be applied -- apply Dazzled manually.");
+  }
+  const esc = (s) => foundry.utils.escapeHTML?.(String(s)) ?? String(s);
+  const content = game.i18n.format("PF2EDC.Dungeon.Combat.ReactionChat", {
+    name: esc(reactor.name),
+    reaction: esc(def.label),
+    target: esc(attacker.name ?? "the attacker"),
+  });
+  await ChatMessage.create({ content: content + reactionGmNoteHtml(reactionDecisionNote(decision, notes.join(" "))) });
+  return { resistance };
+}
+
+/**
+ * #962: resolves ally protection for damage `attacker` is about to deal to
+ * `target`. Resistances to the same damage do not stack, so only the first
+ * reaction that runs counts (the reactor's reaction is spent either way, but
+ * a second protector is never consulted once one has run). Returns
+ * `{ resistance }` (0 when nothing reacted). Never throws.
+ */
+export async function resolveAllyProtection(combat, attacker, target) {
+  try {
+    if (!isModuleCombat(combat)) return { resistance: 0 };
+    const options = collectAllyProtectionOptions(combat, attacker, target);
+    if (!options.length) return { resistance: 0 };
+    let resistance = 0;
+    const ran = [];
+    await resolveReactions(
+      combat,
+      { trigger: "enemyDamagesAlly", mover: attacker, options },
+      async (chosen, decision) => {
+        if (ran.length) return { skipped: true };
+        ran.push(chosen);
+        const result = await executeAllyProtection(combat, chosen, attacker, target, decision);
+        resistance = result.resistance;
+        return result;
+      },
+    );
+    return { resistance };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #962: ally protection check failed:`, err?.message ?? err);
+    return { resistance: 0 };
+  }
+}
+
+/**
+ * #962: `actor.applyDamage(args)` with the ally-protection resistance (all
+ * damage, against THIS damage only) in force: a temporary PF2e effect carries
+ * a Resistance rule element for the one call and is removed afterwards, so the
+ * ally's own weaknesses/resistances combine per RAW and persistent damage
+ * still attaches. With no resistance it is a plain applyDamage. If the effect
+ * cannot be created the damage is applied unreduced (never lost).
+ */
+export async function applyDamageWithAllyResistance(actor, args, resistance) {
+  if (!resistance || typeof actor?.createEmbeddedDocuments !== "function") return actor.applyDamage(args);
+  let ids = [];
+  try {
+    const created = await actor.createEmbeddedDocuments("Item", [allyResistanceEffectSource(resistance)]);
+    ids = Array.from(created ?? []).map((d) => d?.id).filter(Boolean);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #962: ally resistance effect failed:`, err?.message ?? err);
+  }
+  try {
+    return await actor.applyDamage(args);
+  } finally {
+    if (ids.length) {
+      try {
+        await actor.deleteEmbeddedDocuments("Item", ids);
+      } catch (err) {
+        console.error(`${MODULE_ID} | #962: ally resistance effect cleanup failed:`, err?.message ?? err);
+      }
+    }
+  }
+}
+
 /** #1022: the damage types of a PF2e DamageRoll (`instances[].type`). */
 function damageRollTypes(roll) {
   try {
@@ -3518,12 +3711,13 @@ async function applyManualStrikeDamage(combat, message, attacker, target, { shie
   const context = message.flags?.pf2e?.context ?? {};
   const damageRoll = message.rolls?.[0];
   if (!damageRoll || !target?.actor) return;
-  await target.actor.applyDamage({
+  const protection = await resolveAllyProtection(combat, attacker, target); // #962
+  await applyDamageWithAllyResistance(target.actor, {
     damage: damageRoll,
     token: target.token,
     outcome: context.outcome,
     ...(shieldBlock ? { shieldBlockRequest: true } : {}),
-  });
+  }, protection.resistance);
   await applyDefeatIfReducedToZero(target);
 
   // #92: a player's own manual Strike goes through this hook instead of
@@ -7844,12 +8038,13 @@ export async function rollAndApplyStrike(combat, combatant, target) {
           const finalRoll = damageMultiplier === 3 ? await damageRoll.alter(1.5, 0) : damageRoll;
           // #931: Shield Block -- the system applies Hardness itself.
           const shieldBlock = await resolveShieldBlockForHit(combat, combatant, target, finalRoll);
-          await target.actor.applyDamage({
+          const protection = await resolveAllyProtection(combat, combatant, target); // #962
+          await applyDamageWithAllyResistance(target.actor, {
             damage: finalRoll,
             token: target.token,
             outcome,
             ...(shieldBlock ? { shieldBlockRequest: true } : {}),
-          });
+          }, protection.resistance);
           await applyDefeatIfReducedToZero(target);
           // Critical specialization's own Note (#36) only ever lands on the
           // DAMAGE message strike.damage() just created above, not the
@@ -11495,12 +11690,13 @@ async function rollAndApplyStrikeAtVariant(
           if (!redirected) {
             // #931: Shield Block -- the system applies Hardness itself.
             const shieldBlock = await resolveShieldBlockForHit(combat, combatant, target, finalRoll);
-            await target.actor.applyDamage({
+            const protection = await resolveAllyProtection(combat, combatant, target); // #962
+            await applyDamageWithAllyResistance(target.actor, {
               damage: finalRoll,
               token: target.token,
               outcome,
               ...(shieldBlock ? { shieldBlockRequest: true } : {}),
-            });
+            }, protection.resistance);
             await applyDefeatIfReducedToZero(target);
           }
           // See rollAndApplyStrike's identical comment -- the crit-spec

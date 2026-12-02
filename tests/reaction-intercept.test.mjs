@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   applyingCondition: vi.fn(() => false),
   collectSave: vi.fn(() => []),
   commitReroll: vi.fn(async () => true),
+  allyProtection: vi.fn(async () => ({ resistance: 0 })),
 }));
 vi.mock("../scripts/dungeon-combat.mjs", () => ({
   attackReactionContext: (msg, outcome) => ({
@@ -37,6 +38,8 @@ vi.mock("../scripts/dungeon-combat.mjs", () => ({
   isModuleApplyingCondition: mocks.applyingCondition,
   isModuleCombat: () => true,
   partyActorIds: () => new Set(),
+  resolveAllyProtection: mocks.allyProtection, // #962
+  applyDamageWithAllyResistance: vi.fn(async (actor, args) => actor.applyDamage(args)),
 }));
 vi.mock("../scripts/dungeon-critical-deck.mjs", () => ({ naturalD20: () => 12 }));
 

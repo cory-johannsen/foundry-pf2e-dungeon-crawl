@@ -40,6 +40,8 @@ import {
   isModuleApplyingCondition,
   isModuleCombat,
   partyActorIds,
+  applyDamageWithAllyResistance,
+  resolveAllyProtection,
 } from "./dungeon-combat.mjs";
 import { naturalD20 } from "./dungeon-critical-deck.mjs";
 
@@ -369,11 +371,19 @@ export async function interceptDamage(actor, args) {
       incomingDamage: total,
       damageTypes,
     }).filter((o) => !spentLocally.has(spentKey(o.reactor, combat)));
+    let adjusted = null;
     const chosen = decideShieldBlock(options, { itemType: item.type, damageTypes, incomingDamage: total });
-    if (!chosen) return null;
-    spentLocally.add(spentKey(chosen.reactor, combat));
-    await executeShieldBlock(combat, chosen, attacker, { source: "policy", rationale: null });
-    return { ...args, shieldBlockRequest: true };
+    if (chosen) {
+      spentLocally.add(spentKey(chosen.reactor, combat));
+      await executeShieldBlock(combat, chosen, attacker, { source: "policy", rationale: null });
+      adjusted = { ...args, shieldBlockRequest: true };
+    }
+    // #962: a champion's Retributive Strike / Flash of Grandeur for the damaged ally.
+    const protection = await resolveAllyProtection(combat, attacker, target);
+    if (protection.resistance) {
+      adjusted = { ...(adjusted ?? args), __allyResistance: protection.resistance };
+    }
+    return adjusted;
   } catch (err) {
     recordError("applyDamage", err);
     return null;
@@ -404,6 +414,16 @@ export function installApplyDamageWrapper({ documentClass = globalThis.CONFIG?.A
       } finally {
         inIntercept = false;
       }
+    }
+    // #962: ally protection rides along as a marker -- strip it before PF2e
+    // sees the args and apply the resistance for this one call.
+    if (adjusted?.__allyResistance) {
+      const { __allyResistance: allyResistance, ...clean } = adjusted;
+      return applyDamageWithAllyResistance(
+        { createEmbeddedDocuments: (...a) => this.createEmbeddedDocuments(...a), deleteEmbeddedDocuments: (...a) => this.deleteEmbeddedDocuments(...a), applyDamage: (a) => original.call(this, a, ...rest) },
+        clean,
+        allyResistance,
+      );
     }
     return original.call(this, adjusted, ...rest);
   }
