@@ -59,6 +59,7 @@ import {
   sweepCompletedDungeonScene,
   unsealHiddenDoorFromRoom,
   applyRoomFeatureUsedArtForScene,
+  levelAdjustedPartyLevel,
 } from "../dungeon-scene.mjs";
 import {
   startCombatForRoom,
@@ -380,7 +381,7 @@ async function applyRoomEffect(
   switch (effectKey) {
     case "treasure": {
       if (!game.actors.party) return;
-      const partyLevel = await api.partyLevel();
+      const partyLevel = await levelAdjustedPartyLevel(getRunState(scene?.id));
       await grantTreasureReward(api, {
         partyLevel,
         rank,
@@ -430,7 +431,7 @@ async function applyRoomEffect(
       return;
     }
     case "friendly_aid": {
-      const partyLevel = await api.partyLevel();
+      const partyLevel = await levelAdjustedPartyLevel(getRunState(scene?.id));
       const maxLevel = Math.max(-1, partyLevel + FRIENDLY_AID_LEVEL_OFFSET);
       const candidates = await api.findCreatures({ minLevel: -1, maxLevel });
       if (!candidates.length) {
@@ -775,7 +776,7 @@ export async function claimTreasureFor(sceneId) {
   if (!currentRoom) return;
   if (game.actors.party) {
     const api = makeFoundryApi();
-    const partyLevel = await api.partyLevel();
+    const partyLevel = await levelAdjustedPartyLevel(state);
     const { rank } = state.layoutPositionByRoomId[currentRoom.id];
     const isGoal = currentRoom.isGoal;
     await grantTreasureReward(api, {
@@ -969,7 +970,7 @@ export async function attemptSkillChallengeFor(
   attemptsInFlight.add(key);
   try {
     const dc = dcForAttempt({
-      partyLevel: await makeFoundryApi().partyLevel(),
+      partyLevel: await levelAdjustedPartyLevel(state),
       difficulty: state.difficulty,
     });
     const result = await rollSkillChallengeAttempt(actor, skill, dc);

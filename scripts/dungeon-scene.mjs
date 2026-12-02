@@ -54,6 +54,7 @@ import {
   planStubGeometries,
   routingForLayout,
 } from "./dungeon-layout.mjs";
+import { runPartyLevel } from "./dungeon-levels.mjs";
 import { freeSpotInRect, footprint } from "./placement.mjs";
 import {
   buildRoomFeatureTokenActorData,
@@ -1250,6 +1251,16 @@ export function isSlotBuilt(scene, roomId) {
  * is needed to know this room's own actual size, for the encounter's
  * spawn-placement area.
  */
+/**
+ * #95: the party level difficulty is derived from for a run's rooms: the real
+ * party level for a single-level run, else the level captured when this level
+ * was built plus its level index. XP never uses this (it stays relative to the
+ * real party).
+ */
+export async function levelAdjustedPartyLevel(state) {
+  return runPartyLevel(state, await makeFoundryApi().partyLevel());
+}
+
 export async function populateSlotEncounter(
   scene,
   roomId,
@@ -1264,10 +1275,12 @@ export async function populateSlotEncounter(
     seed = "",
     isBoss = false,
     environment = null,
+    partyLevelOverride = null,
   } = {},
 ) {
   await generateEncounter({
     environment,
+    partyLevelOverride,
     prefillTraits,
     prefillExcludeTraits,
     levelOffsetBias,
@@ -2061,7 +2074,7 @@ export async function buildPopulateAndUnlockGraphNode(
         const trapCell = trapCandidates[Math.floor(pickRand() * trapCandidates.length)];
         await populateSlotTrap(scene, edgeId, {
           rect: { gx: trapCell.gx, gy: trapCell.gy, gw: 1, gh: 1 },
-          partyLevel: await makeFoundryApi().partyLevel(),
+          partyLevel: await levelAdjustedPartyLevel(state),
           levelOffsetBias: effectiveRoomBias({
             rank,
             maxRank: state.maxRank,
@@ -2123,6 +2136,7 @@ export async function buildPopulateAndUnlockGraphNode(
         seed: state.seed,
         isBoss: room.isGoal,
         environment: state.environment ?? null,
+        partyLevelOverride: await levelAdjustedPartyLevel(state),
       });
     }
     // Only unlock once monsters are actually in place — a failed population
@@ -2185,7 +2199,7 @@ export async function buildPopulateAndUnlockGraphNode(
       await ensurePuzzleState(scene.id, room.id, {
         hintChecks: setpiece.hintChecks,
         requiredSuccesses: setpiece.requiredSuccesses ?? null,
-        partyLevel: await makeFoundryApi().partyLevel(),
+        partyLevel: await levelAdjustedPartyLevel(state),
         name: setpiece.name ?? null,
         summary: setpiece.summary ?? null,
         playerDescription: setpiece.playerDescription ?? null,
@@ -2269,7 +2283,7 @@ export async function buildPopulateAndUnlockGraphNode(
   ) {
     await populateSlotTrap(scene, room.id, {
       rect,
-      partyLevel: await makeFoundryApi().partyLevel(),
+      partyLevel: await levelAdjustedPartyLevel(state),
       levelOffsetBias: effectiveRoomBias({
         rank,
         maxRank: state.maxRank,
