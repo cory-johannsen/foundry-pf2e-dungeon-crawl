@@ -75,11 +75,11 @@ git commit -m "#1013: store structured AI log records on the archive pages"
   - `archiveEntryLabel(entry) -> string`: `entry.label` or `"Encounter"`, plus `" (no structured data)"` when `!hasRecords` -- pure.
 - Consumes: `findRunJournal` from `./ai-history-journals.mjs`.
 
-- [ ] **Step 1: Write failing tests** with fake journals (objects with `pages` arrays and `flags`): newest-first ordering with a page lacking `recordedAt` last; GM sees the `gm` journal, a non-GM the `public` one (a GM-only page never appears for non-GM); legacy page -> `hasRecords:false`; malformed `records` (string) -> `hasRecords:false` and `loadArchivedEncounter` returns `[]`; `loadArchivedEncounter` returns `names`/`truncated`; filtering junk entries out of `records`; `historyIdForScene` for a run, no run, and null scene; every function swallows a throwing dep.
-- [ ] **Step 2: Run** `npx vitest run tests/ai-history-store.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** it. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests** with fake journals (objects with `pages` arrays and `flags`): newest-first ordering with a page lacking `recordedAt` last; GM sees the `gm` journal, a non-GM the `public` one (a GM-only page never appears for non-GM); legacy page -> `hasRecords:false`; malformed `records` (string) -> `hasRecords:false` and `loadArchivedEncounter` returns `[]`; `loadArchivedEncounter` returns `names`/`truncated`; filtering junk entries out of `records`; `historyIdForScene` for a run, no run, and null scene; every function swallows a throwing dep.
+- [x] **Step 2: Run** `npx vitest run tests/ai-history-store.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** it. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/ai-history-store.mjs tests/ai-history-store.test.mjs
 git commit -m "#1013: store for listing and loading archived AI encounters"
