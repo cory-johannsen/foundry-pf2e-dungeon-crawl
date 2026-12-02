@@ -39,7 +39,7 @@ vi.mock("../scripts/dungeon-combat.mjs", () => ({
   isModuleCombat: () => true,
   partyActorIds: () => new Set(),
   resolveAllyProtection: mocks.allyProtection, // #962
-  resistedDamageArg: (damage, resistance) => (resistance ? Math.max(0, Number(damage?.total ?? damage) - resistance) : damage),
+  applyDamageWithAllyResistance: vi.fn(async (actor, args) => actor.applyDamage(args)),
 }));
 vi.mock("../scripts/dungeon-critical-deck.mjs", () => ({ naturalD20: () => 12 }));
 

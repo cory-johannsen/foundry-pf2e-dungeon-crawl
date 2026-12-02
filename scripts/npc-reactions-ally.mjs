@@ -22,11 +22,25 @@ export function championAllyResistance(level) {
   return 2 + (Number.isFinite(n) ? n : 0);
 }
 
-/** `total` damage after `resistance`, never below 0. */
-export function resistedDamageTotal(total, resistance) {
-  const t = Number(total);
-  if (!Number.isFinite(t)) return 0;
-  return Math.max(0, t - Math.max(0, Number(resistance) || 0));
+/** A throwaway PF2e effect granting resistance to all damage, created on the
+ * ally for the duration of ONE applyDamage call. PF2e then applies it with
+ * the ally's own weaknesses and resistances (highest applicable resistance
+ * wins, per RAW) and the damage roll stays a roll, so persistent-damage
+ * conditions still attach. */
+export function allyResistanceEffectSource(resistance, label = "Ally protection") {
+  return {
+    type: "effect",
+    name: `${label} (triggering damage)`,
+    img: "icons/svg/shield.svg",
+    system: {
+      slug: "pf2edc-ally-protection",
+      description: { value: "" },
+      duration: { value: -1, unit: "unlimited", expiry: null, sustained: false },
+      rules: [{ key: "Resistance", type: "all-damage", value: Number(resistance) || 0 }],
+      tokenIcon: { show: false },
+    },
+    flags: { "pf2e-dungeon-crawl": { allyProtectionTemp: true } },
+  };
 }
 
 /** The champion's aura radius in feet: the largest `Aura` rule-element radius

@@ -220,7 +220,7 @@ import {
   championAllyResistance,
   championAuraFeet,
   isEncumbered,
-  resistedDamageTotal,
+  allyResistanceEffectSource,
 } from "./npc-reactions-ally.mjs"; // #962
 import { saveReactionApplies, runSaveReaction, saveTraits, isHarmfulCondition } from "./npc-reactions-saves.mjs";
 import { interceptAiCastSpell, NO_INTERCEPTION } from "./spell-intercept.mjs"; // #1021
@@ -3407,12 +3407,34 @@ export async function resolveAllyProtection(combat, attacker, target) {
   }
 }
 
-/** #962: the `applyDamage` `damage` argument once `resistance` is taken off
- * the triggering damage -- the roll untouched when there is none, else the
- * reduced total (floored at 0). */
-export function resistedDamageArg(damageRoll, resistance) {
-  if (!resistance) return damageRoll;
-  return resistedDamageTotal(Number(damageRoll?.total ?? damageRoll), resistance);
+/**
+ * #962: `actor.applyDamage(args)` with the ally-protection resistance (all
+ * damage, against THIS damage only) in force: a temporary PF2e effect carries
+ * a Resistance rule element for the one call and is removed afterwards, so the
+ * ally's own weaknesses/resistances combine per RAW and persistent damage
+ * still attaches. With no resistance it is a plain applyDamage. If the effect
+ * cannot be created the damage is applied unreduced (never lost).
+ */
+export async function applyDamageWithAllyResistance(actor, args, resistance) {
+  if (!resistance || typeof actor?.createEmbeddedDocuments !== "function") return actor.applyDamage(args);
+  let ids = [];
+  try {
+    const created = await actor.createEmbeddedDocuments("Item", [allyResistanceEffectSource(resistance)]);
+    ids = Array.from(created ?? []).map((d) => d?.id).filter(Boolean);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #962: ally resistance effect failed:`, err?.message ?? err);
+  }
+  try {
+    return await actor.applyDamage(args);
+  } finally {
+    if (ids.length) {
+      try {
+        await actor.deleteEmbeddedDocuments("Item", ids);
+      } catch (err) {
+        console.error(`${MODULE_ID} | #962: ally resistance effect cleanup failed:`, err?.message ?? err);
+      }
+    }
+  }
 }
 
 /** #1022: the damage types of a PF2e DamageRoll (`instances[].type`). */
@@ -3690,12 +3712,12 @@ async function applyManualStrikeDamage(combat, message, attacker, target, { shie
   const damageRoll = message.rolls?.[0];
   if (!damageRoll || !target?.actor) return;
   const protection = await resolveAllyProtection(combat, attacker, target); // #962
-  await target.actor.applyDamage({
-    damage: resistedDamageArg(damageRoll, protection.resistance),
+  await applyDamageWithAllyResistance(target.actor, {
+    damage: damageRoll,
     token: target.token,
     outcome: context.outcome,
     ...(shieldBlock ? { shieldBlockRequest: true } : {}),
-  });
+  }, protection.resistance);
   await applyDefeatIfReducedToZero(target);
 
   // #92: a player's own manual Strike goes through this hook instead of
@@ -8017,12 +8039,12 @@ export async function rollAndApplyStrike(combat, combatant, target) {
           // #931: Shield Block -- the system applies Hardness itself.
           const shieldBlock = await resolveShieldBlockForHit(combat, combatant, target, finalRoll);
           const protection = await resolveAllyProtection(combat, combatant, target); // #962
-          await target.actor.applyDamage({
-            damage: resistedDamageArg(finalRoll, protection.resistance),
+          await applyDamageWithAllyResistance(target.actor, {
+            damage: finalRoll,
             token: target.token,
             outcome,
             ...(shieldBlock ? { shieldBlockRequest: true } : {}),
-          });
+          }, protection.resistance);
           await applyDefeatIfReducedToZero(target);
           // Critical specialization's own Note (#36) only ever lands on the
           // DAMAGE message strike.damage() just created above, not the
@@ -11669,12 +11691,12 @@ async function rollAndApplyStrikeAtVariant(
             // #931: Shield Block -- the system applies Hardness itself.
             const shieldBlock = await resolveShieldBlockForHit(combat, combatant, target, finalRoll);
             const protection = await resolveAllyProtection(combat, combatant, target); // #962
-            await target.actor.applyDamage({
-              damage: resistedDamageArg(finalRoll, protection.resistance),
+            await applyDamageWithAllyResistance(target.actor, {
+              damage: finalRoll,
               token: target.token,
               outcome,
               ...(shieldBlock ? { shieldBlockRequest: true } : {}),
-            });
+            }, protection.resistance);
             await applyDefeatIfReducedToZero(target);
           }
           // See rollAndApplyStrike's identical comment -- the crit-spec

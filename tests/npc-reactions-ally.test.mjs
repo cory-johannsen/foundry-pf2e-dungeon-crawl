@@ -4,7 +4,7 @@ import {
   championAllyResistance,
   championAuraFeet,
   isEncumbered,
-  resistedDamageTotal,
+  allyResistanceEffectSource,
   DEFAULT_CHAMPION_AURA_FEET,
 } from "../scripts/npc-reactions-ally.mjs";
 
@@ -15,10 +15,10 @@ describe("npc-reactions-ally (#962)", () => {
     expect(championAllyResistance(undefined)).toBe(2);
   });
 
-  it("resisted damage never drops below 0, including damage smaller than the resistance", () => {
-    expect(resistedDamageTotal(10, 7)).toBe(3);
-    expect(resistedDamageTotal(4, 7)).toBe(0);
-    expect(resistedDamageTotal("x", 7)).toBe(0);
+  it("builds a temporary all-damage Resistance effect", () => {
+    const src = allyResistanceEffectSource(7);
+    expect(src.type).toBe("effect");
+    expect(src.system.rules).toEqual([{ key: "Resistance", type: "all-damage", value: 7 }]);
   });
 
   it("the aura defaults to 15 feet and reads a champion Aura rule's radius", () => {

@@ -1,9 +1,9 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import {
   collectAllyProtectionOptions,
   collectDefensiveReactionOptions,
   offerReactiveStrikesAgainst,
-  resistedDamageArg,
+  applyDamageWithAllyResistance,
   resolveAllyProtection,
 } from "../scripts/dungeon-combat.mjs";
 import { acBonusTurnsHitToMiss } from "../scripts/npc-reactions.mjs";
@@ -194,8 +194,6 @@ describe("#962 champion ally protection", () => {
     expect(resistance).toBe(7);
     expect(sword.rollCalls).toHaveLength(1);
     expect(combat.flags.reactionUsed).toEqual({ paladin: 1 });
-    expect(resistedDamageArg({ total: 10 }, resistance)).toBe(3);
-    expect(resistedDamageArg({ total: 4 }, resistance)).toBe(0);
   });
 
   it("the resistance covers one damage instance only -- the spent reaction gives nothing against the next hit", async () => {
@@ -204,7 +202,9 @@ describe("#962 champion ally protection", () => {
     await resolveAllyProtection(combat, orc, ally);
     const second = await resolveAllyProtection(combat, orc, ally);
     expect(second.resistance).toBe(0);
-    expect(resistedDamageArg({ total: 10 }, 0)).toEqual({ total: 10 });
+    const plain = { applyDamage: vi.fn(async () => "ok") };
+    await applyDamageWithAllyResistance(plain, { damage: { total: 10 } }, 0);
+    expect(plain.applyDamage).toHaveBeenCalledWith({ damage: { total: 10 } });
   });
 
   it("no Strike when the enemy is out of reach, but the ally still resists", async () => {
@@ -251,5 +251,30 @@ describe("#962 champion ally protection", () => {
     const { resistance } = await resolveAllyProtection(combat, orc, ally);
     expect(resistance).toBe(7);
     expect(orc.created).toHaveLength(0);
+  });
+});
+
+describe("applyDamageWithAllyResistance (#962)", () => {
+  it("applies the untouched roll with a temporary Resistance effect, then removes it", async () => {
+    const calls = [];
+    const actor = {
+      createEmbeddedDocuments: vi.fn(async (_t, src) => { calls.push(["create", src[0].system.rules[0].value]); return [{ id: "e1" }]; }),
+      applyDamage: vi.fn(async () => { calls.push(["apply"]); }),
+      deleteEmbeddedDocuments: vi.fn(async (_t, ids) => { calls.push(["delete", ids]); }),
+    };
+    const roll = { total: 10 };
+    await applyDamageWithAllyResistance(actor, { damage: roll }, 7);
+    expect(calls).toEqual([["create", 7], ["apply"], ["delete", ["e1"]]]);
+    expect(actor.applyDamage).toHaveBeenCalledWith({ damage: roll });
+  });
+  it("still applies damage (and cleans up) when creating the effect fails", async () => {
+    const actor = {
+      createEmbeddedDocuments: vi.fn(async () => { throw new Error("no"); }),
+      applyDamage: vi.fn(async () => {}),
+      deleteEmbeddedDocuments: vi.fn(),
+    };
+    await applyDamageWithAllyResistance(actor, { damage: { total: 3 } }, 5);
+    expect(actor.applyDamage).toHaveBeenCalled();
+    expect(actor.deleteEmbeddedDocuments).not.toHaveBeenCalled();
   });
 });
