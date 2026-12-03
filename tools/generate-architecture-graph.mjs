@@ -71,6 +71,7 @@ const GROUPS = [
         "scripts/dungeon-permissions.mjs",
         "scripts/player-choice.mjs",
         "scripts/choice-prompts.mjs",
+        "scripts/agent-seat.mjs",
       ].includes(p),
   },
   {
