@@ -38,6 +38,7 @@ import { recognizeAllyHeal, describeAllyHeal } from "./npc-ally-heal-parse.mjs";
 import { recognizeAreaHeal, describeAreaHeal } from "./npc-area-heal.mjs";
 import { recognizeCollectBrain, describeCorpseCollect, describeBrainSecure } from "./npc-brain-collect.mjs";
 import { recognizeCorpseTargeting, describeCorpseTargeting } from "./npc-corpse-targeting-parse.mjs";
+import { recognizeDyingAbility, describeDyingAbility } from "./npc-dying-abilities.mjs";
 
 const CONDITION_SET = new Set(KNOWN_CONDITION_SLUGS);
 
@@ -607,6 +608,25 @@ function parseUnsafe(item) {
       params: collectBrain.params,
     };
   }
+  // #1064: Drain Soul / Trap Soul act on a dying creature; the family models
+  // the "adjacent dying creature" requirement itself. Trap Soul's once-per-day
+  // item frequency is really once per gem, so it is reported as none and the
+  // gems are tracked on a flag instead.
+  const dying = recognizeDyingAbility(item, { splitAbilityBlocks });
+  if (dying) {
+    return {
+      family: dying.family,
+      cost,
+      frequency: null,
+      requirements: [],
+      rechargeFormula: null,
+      crossRecharge: null,
+      glowRider: false,
+      corpse: null,
+      conditions: [],
+      params: dying.params,
+    };
+  }
   // #1063: Necro Puppeteer, Font of Death and Ravenous Repast have their own
   // closed prose (with corpse words, templates and saves), recognized before
   // the corpse-word and template screens below.
@@ -704,7 +724,9 @@ function parseUnsafe(item) {
  * -- it never reads the ability's prose. Effect families get the linked
  * effect's own #914 summary when the caller has one; a heal states its
  * formula and the creature's current HP percentage. */
-export function describeNpcSelfAbility(descriptor, { hpFraction = null, effectSummary = null, durationLabel = null, allyNames = [], corpse = null, targetHp = null, blast = null } = {}) {
+export function describeNpcSelfAbility(descriptor, { hpFraction = null, effectSummary = null, durationLabel = null, allyNames = [], corpse = null, targetHp = null, blast = null, targetName = null, side = null, dying = null } = {}) {
+  // #1064: the dying-creature families describe one dying target.
+  if (descriptor.family === "dyingDrain" || descriptor.family === "dyingTrap") return describeDyingAbility(descriptor, { targetName: targetName ?? undefined, side: side ?? undefined, dying: dying ?? undefined });
   // #1063: the corpse-targeting families describe themselves.
   const targeting = describeCorpseTargeting(descriptor, { blast });
   if (targeting) return targeting;

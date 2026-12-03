@@ -51,11 +51,11 @@
 - `describeNpcSelfAbility` for both families (with `targetName`, `side`, `stakes`).
 - Fixture: the Drain Soul row and the Trap Soul rows (DC 38 and DC 43) copied from the audit file.
 
-- [ ] **Step 1: Write failing tests**: each fixture row parses with its own DC; edited rows (extra sentence, `Doomed 4` degree, a different window, level cap 18 text, a missing "turns to dust" sentence) -> `null`; Trap Soul reports `frequency: null`; the coverage test updated.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-dying-abilities.test.mjs tests/npc-corpse-coverage.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the recognizer and wiring.
-- [ ] **Step 4: Run** `npx vitest run tests/npc-dying-abilities.test.mjs tests/npc-corpse*.test.mjs tests/npc-self-parse*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: each fixture row parses with its own DC; edited rows (extra sentence, `Doomed 4` degree, a different window, level cap 18 text, a missing "turns to dust" sentence) -> `null`; Trap Soul reports `frequency: null`; the coverage test updated.
+- [x] **Step 2: Run** `npx vitest run tests/npc-dying-abilities.test.mjs tests/npc-corpse-coverage.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the recognizer and wiring.
+- [x] **Step 4: Run** `npx vitest run tests/npc-dying-abilities.test.mjs tests/npc-corpse*.test.mjs tests/npc-self-parse*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/npc-dying-abilities.mjs scripts/npc-self-parse.mjs tests
 git commit -m "#1064: recognize Drain Soul and Trap Soul"

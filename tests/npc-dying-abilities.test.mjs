@@ -1,0 +1,88 @@
+// tests/npc-dying-abilities.test.mjs
+import { readFileSync } from 'node:fs';
+import { describe, it, expect } from 'vitest';
+import { recognizeDyingAbility, describeDyingAbility } from '../scripts/npc-dying-abilities.mjs';
+import { parseSelfAbility, describeNpcSelfAbility, splitAbilityBlocks } from '../scripts/npc-self-parse.mjs';
+
+// #1064: real compiled text of the soul eater's Drain Soul and the demilich's
+// / Teyam Ishtori's Trap Soul (read from the pf2e packs via the #982 audit).
+const slice = JSON.parse(readFileSync(new URL('./fixtures/npc-dying-abilities-slice.json', import.meta.url), 'utf8'));
+const withText = (item, html) => ({ ...item, system: { ...item.system, description: { value: html } } });
+const html = (item) => item.system.description.value;
+const recognize = (item) => recognizeDyingAbility(item, { splitAbilityBlocks });
+
+describe('Drain Soul (#1064)', () => {
+  const item = slice['Drain Soul'][0].item;
+  it('parses the soul eater text with its own numbers', () => {
+    expect(recognize(item)).toEqual({
+      family: 'dyingDrain',
+      params: {
+        save: 'will', dc: 25, adjacentFeet: 5,
+        doomedByDegree: { criticalSuccess: 0, success: 1, failure: 2, criticalFailure: 3 },
+        restrictRank: 8, soulReturn: { feet: 100, seconds: 60 },
+      },
+    });
+    expect(parseSelfAbility(item)).toMatchObject({ family: 'dyingDrain', cost: 3, frequency: null, requirements: [], corpse: null, params: { dc: 25 } });
+  });
+  it('is null for edited text', () => {
+    const t = html(item);
+    for (const edited of [
+      t.replace('</p>', ' It also heals.</p>'),
+      t.replace('Doomed 3}', 'Doomed 4}'),
+      t.replace('1 minute', '1 hour'),
+      t.replace('8th rank', 'banana rank'),
+      t.replace('100 feet', 'a mile'),
+      t.replace('@Check[will', '@Check[fortitude'),
+      t.replace('adjacent to a', 'within 30 feet of a'),
+      t.replace('creature</p>', 'creature or a corpse</p>'),
+      t.replace(', or increases its doomed value by 1 if it was already doomed', ''),
+    ]) expect(recognize(withText(item, edited))).toBeNull();
+  });
+  it('reads a changed DC and window from the text', () => {
+    const r = recognize(withText(item, html(item).replace('dc:25', 'dc:30').replace('1 minute', '2 minutes')));
+    expect(r.params.dc).toBe(30);
+    expect(r.params.soulReturn.seconds).toBe(120);
+  });
+});
+
+describe('Trap Soul (#1064)', () => {
+  it.each([['Demilich', 38], ['Teyam Ishtori', 43]])('%s parses with its own DC and reports no frequency', (sample, dc) => {
+    const row = slice['Trap Soul'].find((r) => r.sample === sample);
+    expect(recognize(row.item)).toEqual({
+      family: 'dyingTrap',
+      params: { save: 'fortitude', dc, drained: 2, levelCap: 17, gems: 10 },
+    });
+    // the generic once-per-day gate would block the whole ability after one gem
+    expect(row.item.system.frequency).toMatchObject({ max: 1, per: 'day' });
+    expect(parseSelfAbility(row.item)).toMatchObject({ family: 'dyingTrap', cost: 1, frequency: null, requirements: [], params: { dc, gems: 10 } });
+  });
+  const item = slice['Trap Soul'][0].item;
+  it('is null for edited text', () => {
+    const t = html(item);
+    for (const edited of [
+      t.replace(' When the soul of a creature gets trapped, the creature\'s body swiftly turns to dust.', ''),
+      t.replace('</p>', ' It also heals.</p>'),
+      t.replace('@Check[fortitude', '@Check[reflex'),
+      t.replace('up to 17th level', 'up to level eighteen'),
+      t.replace('Ten blight', 'Many blight'),
+      t.replace('Drained 2}', 'Drained 5}'),
+      t.replace('once per day per gem', 'once per hour'),
+    ]) expect(recognize(withText(item, edited))).toBeNull();
+  });
+  it('reads a changed level cap and gem count from the text', () => {
+    const r = recognize(withText(item, html(item).replace('17th level', '18th level').replace('Ten blight', 'Twelve blight')));
+    expect(r.params.levelCap).toBe(18);
+    expect(r.params.gems).toBe(12);
+  });
+});
+
+describe('describe (#1064)', () => {
+  it('states the target, side and stakes', () => {
+    const drain = { family: 'dyingDrain', params: { dc: 25 } };
+    const trap = { family: 'dyingTrap', params: { dc: 38 } };
+    expect(describeDyingAbility(drain, { targetName: 'Seoni', side: 'party member', dying: 2 }))
+      .toBe('devour the soul of Seoni (party member, dying 2): raises Doomed (death risk) and may cause an unrestorable death');
+    expect(describeNpcSelfAbility(trap, { targetName: 'Orc', side: 'enemy', dying: 1 }))
+      .toBe('trap the soul of Orc (enemy, dying 1): traps the soul; body turns to dust (Fort DC 38)');
+  });
+});
