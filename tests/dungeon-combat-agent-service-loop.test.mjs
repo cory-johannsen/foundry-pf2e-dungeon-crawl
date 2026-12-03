@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { runAgentDecisionLoop } from '../scripts/dungeon-combat.mjs';
+import { runAgentDecisionLoop, CANDIDATES_TIMEOUT_MS } from '../scripts/dungeon-combat.mjs';
 
 // #479: a failing assertion mid-test must not leak fake timers or a
 // setTimeout spy into the next test.
@@ -175,7 +175,7 @@ describe('runAgentDecisionLoop maneuver-candidate augmentation', () => {
 
     expect(fetchCandidates).toHaveBeenCalledWith({
       baseUrl: 'https://agent.example', apiKey: 'test-key',
-      context: pendingBeforeFetch.context, vocabulary,
+      context: pendingBeforeFetch.context, vocabulary, timeoutMs: CANDIDATES_TIMEOUT_MS,
     });
     expect(getPending).toHaveBeenCalledTimes(2);
     expect(stubCombat.getFlag('pf2e-dungeon-crawl', 'agentTurnState').maneuverPicks).toEqual([
@@ -187,6 +187,49 @@ describe('runAgentDecisionLoop maneuver-candidate augmentation', () => {
     expect(fetchDecision).toHaveBeenCalledWith(
       expect.objectContaining({ context: expect.objectContaining(pendingAfterFetch.context) }),
     );
+  });
+
+  describe('candidates call cutoff (#1204)', () => {
+    const vocabulary = [{ type: 'maneuver', slug: 'trip', targetId: 'opp1' }];
+    function setupTimeout(rejection) {
+      installGameStub();
+      const pendingTurn = { combatId: 'combat-1', combatantId: 'atk', context: { candidates: [] }, candidates: [], maneuverVocabulary: vocabulary };
+      const stubCombat = combatWithFlagStore();
+      const fetchCandidates = vi.fn().mockRejectedValue(rejection);
+      const fetchDecision = vi.fn().mockResolvedValue({ candidateId: 'strike' });
+      const applyDecision = vi.fn()
+        .mockResolvedValueOnce(pendingTurn).mockResolvedValueOnce(pendingTurn).mockResolvedValue(null);
+      const deps = { fetchDecision, fetchCandidates, getPending: vi.fn().mockResolvedValue(pendingTurn), applyDecision, armTimeout: vi.fn() };
+      return { stubCombat, deps, fetchCandidates, fetchDecision };
+    }
+
+    it('exports a 20 s cap', () => {
+      expect(CANDIDATES_TIMEOUT_MS).toBe(20000);
+    });
+
+    it('logs the cutoff, persists empty picks, reaches the decision call, and calls candidates once per turn on a TimeoutError', async () => {
+      const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const err = new DOMException('The operation was aborted due to timeout', 'TimeoutError');
+      const { stubCombat, deps, fetchCandidates, fetchDecision } = setupTimeout(err);
+      vi.useFakeTimers();
+      const p = runAgentDecisionLoop(stubCombat, combatant, deps);
+      await vi.runAllTimersAsync();
+      await p;
+      expect(errSpy).toHaveBeenCalledWith(expect.stringContaining('timed out after 20 s'));
+      expect(stubCombat.getFlag('pf2e-dungeon-crawl', 'agentTurnState').maneuverPicks).toEqual([]);
+      expect(fetchDecision.mock.calls.length).toBeGreaterThanOrEqual(2);
+      expect(fetchCandidates).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the old log text for a non-timeout failure', async () => {
+      const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const { stubCombat, deps } = setupTimeout(new Error('HTTP 500'));
+      vi.useFakeTimers();
+      const p = runAgentDecisionLoop(stubCombat, combatant, deps);
+      await vi.runAllTimersAsync();
+      await p;
+      expect(errSpy).toHaveBeenCalledWith('agent-service: combat-candidates call failed:', 'HTTP 500');
+    });
   });
 
   describe('candidate stage details (#1009)', () => {

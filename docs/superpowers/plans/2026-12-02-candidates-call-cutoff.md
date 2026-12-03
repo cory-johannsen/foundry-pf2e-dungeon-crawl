@@ -38,11 +38,11 @@
 **Interfaces:**
 - `fetchCombatCandidates({ ..., timeoutMs })`; `export const CANDIDATES_TIMEOUT_MS`.
 
-- [ ] **Step 1: Write failing tests**: client forwards `timeoutMs` to the abort signal (stub `fetchImpl` and spy on `AbortSignal.timeout`) and uses 35000 without it; the loop passes `timeoutMs: CANDIDATES_TIMEOUT_MS` to the injected `fetchCandidates`; a rejecting `TimeoutError` logs "timed out after 20 s", persists `maneuverPicks: []`, reaches the decision call, and the candidates call runs once per turn; other errors keep the old log text.
-- [ ] **Step 2: Run** the two test files. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** `npx vitest run tests/agent-service-client.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: client forwards `timeoutMs` to the abort signal (stub `fetchImpl` and spy on `AbortSignal.timeout`) and uses 35000 without it; the loop passes `timeoutMs: CANDIDATES_TIMEOUT_MS` to the injected `fetchCandidates`; a rejecting `TimeoutError` logs "timed out after 20 s", persists `maneuverPicks: []`, reaches the decision call, and the candidates call runs once per turn; other errors keep the old log text.
+- [x] **Step 2: Run** the two test files. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** `npx vitest run tests/agent-service-client.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1204: cap the candidates call at 20 s"
@@ -55,10 +55,10 @@ git commit -m "#1204: cap the candidates call at 20 s"
 **Files:**
 - Modify: `module.json`; `scripts/ai-decision-details.mjs` or wherever #1148's `classifyCandidateStage` lives, **only if** it merged with a hard-coded 35
 
-- [ ] **Step 1:** `grep -rn "35 s" scripts tests`; replace any candidates-timeout text with `CANDIDATES_TIMEOUT_MS / 1000` and update its test.
-- [ ] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 4: Commit**
+- [x] **Step 1:** `grep -rn "35 s" scripts tests`; replace any candidates-timeout text with `CANDIDATES_TIMEOUT_MS / 1000` and update its test.
+- [x] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 4: Commit**
 ```bash
 git add module.json scripts tests
 git commit -m "#1204: version and candidates timeout text"

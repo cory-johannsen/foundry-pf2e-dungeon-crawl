@@ -113,3 +113,32 @@ describe('fetchCombatDecision timeout override (#931)', () => {
     }
   });
 });
+
+describe('fetchCombatCandidates timeout override (#1204)', () => {
+  it('calls AbortSignal.timeout with the given timeoutMs', async () => {
+    const spy = vi.spyOn(AbortSignal, 'timeout');
+    try {
+      const fetchImpl = fakeFetch(200, { picks: [] });
+      await fetchCombatCandidates({
+        baseUrl: 'https://agent.example', apiKey: 'k', context: {}, vocabulary: [], fetchImpl, timeoutMs: 20000,
+      });
+      expect(spy).toHaveBeenCalledWith(20000);
+      expect(spy).not.toHaveBeenCalledWith(35000);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('keeps the 35s default when timeoutMs is omitted', async () => {
+    const spy = vi.spyOn(AbortSignal, 'timeout');
+    try {
+      const fetchImpl = fakeFetch(200, { picks: [] });
+      await fetchCombatCandidates({
+        baseUrl: 'https://agent.example', apiKey: 'k', context: {}, vocabulary: [], fetchImpl,
+      });
+      expect(spy).toHaveBeenCalledWith(35000);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+});
