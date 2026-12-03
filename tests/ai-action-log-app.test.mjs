@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 vi.mock("../scripts/ai-history-store.mjs", () => ({
   historyIdForScene: vi.fn(() => "h1"),
   listArchivedEncounters: vi.fn(() => []),
+  listArchivedRuns: vi.fn(() => []),
   loadArchivedEncounter: vi.fn(() => ({ records: [], names: {}, truncated: false, hasRecords: false })),
   archiveEntryLabel: (e) => (e.hasRecords ? e.label : `${e.label} (no structured data)`),
 }));
@@ -626,5 +627,162 @@ describe("Download control (#1014)", () => {
   it("only History renders the control (context mode)", async () => {
     const app = new AiActionLogApp();
     expect((await app._prepareContext()).isHistory).toBe(false);
+  });
+});
+
+describe("Run selector (#1150)", () => {
+  const runs = [
+    { historyId: "h1", label: "Crypt · 2 encounters (current)", dungeonName: "Crypt", createdTime: 300, encounterCount: 2, hasRecords: true, isCurrent: true, journalUuid: "JournalEntry.j1", kind: "gm" },
+    { historyId: "h0", label: "Old Keep · 1 encounter", dungeonName: "Old Keep", createdTime: 200, encounterCount: 1, hasRecords: true, isCurrent: false, journalUuid: "JournalEntry.j0", kind: "gm" },
+    { historyId: "hL", label: "Legacy · 1 encounter", dungeonName: "Legacy", createdTime: 100, encounterCount: 1, hasRecords: false, isCurrent: false, journalUuid: "JournalEntry.jL", kind: "gm" },
+  ];
+  const encByRun = {
+    h1: [{ combatId: "c2", label: "Room 2", recordedAt: 200, pageUuid: "u2", hasRecords: true, truncated: false }],
+    h0: [
+      { combatId: "o2", label: "Old 2", recordedAt: 20, pageUuid: "uo2", hasRecords: true, truncated: false },
+      { combatId: "o1", label: "Old 1", recordedAt: 10, pageUuid: "uo1", hasRecords: true, truncated: false },
+    ],
+    hL: [{ combatId: "l1", label: "Legacy 1", recordedAt: 1, pageUuid: "ul1", hasRecords: false, truncated: false }],
+  };
+  const pages = {
+    u2: { records: [record({ round: 1 })], names: {} },
+    uo2: { records: [record({ round: 3, summary: "Old two" })], names: {} },
+    uo1: { records: [record({ round: 1 })], names: {} },
+    ul1: { records: [], names: {}, hasRecords: false },
+  };
+  let currentRuns;
+  beforeEach(() => {
+    setup();
+    globalThis.canvas = { scene: { id: "s1" } };
+    currentRuns = runs;
+    store.historyIdForScene.mockReset().mockReturnValue("h1");
+    store.listArchivedRuns.mockReset().mockImplementation(() => currentRuns);
+    store.listArchivedEncounters.mockReset().mockImplementation(({ historyId }) => encByRun[historyId] ?? []);
+    store.loadArchivedEncounter.mockReset().mockImplementation((uuid) => ({
+      records: pages[uuid].records, names: pages[uuid].names, truncated: false, hasRecords: pages[uuid].hasRecords ?? true,
+    }));
+  });
+  const histApp = () => {
+    const app = new AiActionLogApp();
+    app.setMode("history");
+    return app;
+  };
+
+  it("History shows the run select with the current run selected, newest first; Current has none", async () => {
+    const ctx = await histApp()._prepareContext();
+    expect(ctx.runs.map((r) => [r.historyId, r.selected])).toEqual([["h1", true], ["h0", false], ["hL", false]]);
+    expect(store.listArchivedEncounters).toHaveBeenLastCalledWith({ historyId: "h1", isGM: true });
+    expect((await new AiActionLogApp()._prepareContext()).runs).toBeUndefined();
+    const tpl = readFileSync(new URL("../templates/ai-action-log.hbs", import.meta.url), "utf8");
+    expect(tpl).toContain('data-pf2edc-filter="run"');
+    expect(tpl.indexOf('data-pf2edc-filter="run"')).toBeLessThan(tpl.indexOf('data-pf2edc-filter="encounter"'));
+    expect(tpl).toContain("PF2EDC.AiActionLog.RunFilter");
+  });
+
+  it("setRun repopulates encounters from that run and resets the encounter, round state and filters", async () => {
+    const app = histApp();
+    app.setFilters({ combatantId: "c2", round: 1 });
+    app.setRun("h0");
+    expect(app.filters).toEqual({ combatantId: null, round: null });
+    const ctx = await app._prepareContext();
+    expect(ctx.runs.find((r) => r.selected).historyId).toBe("h0");
+    expect(ctx.encounters.map((e) => [e.combatId, e.selected])).toEqual([["o2", true], ["o1", false]]);
+    expect(store.listArchivedEncounters).toHaveBeenLastCalledWith({ historyId: "h0", isGM: true });
+    expect(ctx.rows.map((r) => r.round)).toEqual([3]);
+  });
+
+  it("an empty run shows the empty state", async () => {
+    currentRuns = [{ ...runs[0], encounterCount: 0, hasRecords: false, journalUuid: null }];
+    store.listArchivedEncounters.mockReturnValue([]);
+    const ctx = await histApp()._prepareContext();
+    expect(ctx).toMatchObject({ historyEmpty: true, runNoStructuredData: false, noRuns: false });
+    expect(ctx.runs).toHaveLength(1);
+  });
+
+  it("a run with no structured data is selectable, with the note and journal link", async () => {
+    const app = histApp();
+    app.setRun("hL");
+    const ctx = await app._prepareContext();
+    expect(ctx).toMatchObject({ runNoStructuredData: true, runJournalUuid: "JournalEntry.jL" });
+    expect(ctx.rows).toEqual([]);
+    const tpl = readFileSync(new URL("../templates/ai-action-log.hbs", import.meta.url), "utf8");
+    expect(tpl).toContain('data-action="openRunJournal"');
+    expect(tpl).toContain("PF2EDC.AiActionLog.RunNoStructuredData");
+    expect(typeof AiActionLogApp.DEFAULT_OPTIONS.actions.openRunJournal).toBe("function");
+  });
+
+  it("openRunJournal opens the journal sheet", async () => {
+    const render = vi.fn();
+    globalThis.fromUuid = vi.fn(async () => ({ sheet: { render } }));
+    await AiActionLogApp.DEFAULT_OPTIONS.actions.openRunJournal.call(new AiActionLogApp(), {}, { dataset: { uuid: "JournalEntry.jL" } });
+    expect(globalThis.fromUuid).toHaveBeenCalledWith("JournalEntry.jL");
+    expect(render).toHaveBeenCalledWith(true);
+    delete globalThis.fromUuid;
+  });
+
+  it("the current run changing while an earlier run is viewed resets to Current and clears the viewed run", async () => {
+    const app = histApp();
+    app.setRun("h0");
+    await app._prepareContext();
+    store.historyIdForScene.mockReturnValue("h2");
+    expect((await app._prepareContext()).mode).toBe("current");
+    app.setMode("history");
+    store.listArchivedRuns.mockImplementation(() => [{ ...runs[0], historyId: "h2" }, ...runs.slice(1)]);
+    const ctx = await app._prepareContext();
+    expect(ctx.runs.find((r) => r.selected).historyId).toBe("h2");
+  });
+
+  it("a viewed run whose journal disappears falls back to the current run", async () => {
+    const app = histApp();
+    app.setRun("h0");
+    currentRuns = [runs[0], runs[2]];
+    const ctx = await app._prepareContext();
+    expect(ctx.runs.find((r) => r.selected).historyId).toBe("h1");
+    expect(ctx.encounters[0].combatId).toBe("c2");
+  });
+
+  it("close/reopen (setMode) resets the viewed run", async () => {
+    const app = histApp();
+    app.setRun("h0");
+    app.setMode("current");
+    app.setMode("history");
+    expect((await app._prepareContext()).runs.find((r) => r.selected).historyId).toBe("h1");
+  });
+
+  it("openAiActionLog history + combatId still selects within the current run", async () => {
+    const app = new AiActionLogApp();
+    vi.spyOn(app, "render").mockImplementation(() => {});
+    const instances = new Map([["pf2edc-ai-action-log-app", app]]);
+    store.listArchivedEncounters.mockImplementation(({ historyId }) => (historyId === "h1" ? [...encByRun.h1, { ...encByRun.h1[0], combatId: "c1", pageUuid: "u2" }] : []));
+    openAiActionLog({ mode: "history", combatId: "c1" }, { instances, tab: null });
+    const ctx = await app._prepareContext();
+    expect(ctx.runs.find((r) => r.selected).historyId).toBe("h1");
+    expect(ctx.encounters.find((e) => e.selected).combatId).toBe("c1");
+    expect(ctx.canPan).toBe(false);
+  });
+
+  it("no runs at all (no current run) renders without throwing", async () => {
+    currentRuns = [];
+    store.historyIdForScene.mockReturnValue(null);
+    store.listArchivedEncounters.mockReturnValue([]);
+    const ctx = await histApp()._prepareContext();
+    expect(ctx).toMatchObject({ noRuns: true, historyEmpty: true });
+  });
+
+  it("lang has the new keys", () => {
+    const lang = JSON.parse(readFileSync(new URL("../lang/en.json", import.meta.url), "utf8"));
+    for (const k of ["RunFilter", "NoRuns", "RunNoStructuredData"]) expect(typeof lang[`PF2EDC.AiActionLog.${k}`]).toBe("string");
+  });
+
+  it("onRunsChange re-renders History only, without moving the selection", async () => {
+    const app = new AiActionLogApp();
+    const render = vi.spyOn(app, "render").mockImplementation(() => {});
+    app.onRunsChange();
+    expect(render).not.toHaveBeenCalled();
+    app.setMode("history");
+    app.setRun("h0");
+    app.onRunsChange();
+    expect(render).toHaveBeenCalledTimes(1);
+    expect((await app._prepareContext()).runs.find((r) => r.selected).historyId).toBe("h0");
   });
 });

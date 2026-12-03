@@ -65,11 +65,11 @@ git commit -m "#1150: list the archived AI-history runs a user can open"
 **Interfaces:**
 - `AiActionLogApp#setRun(historyId)`, `AiActionLogApp#onRunsChange()`, context additions `runs: [{ historyId, label, selected, hasRecords }]`, `noRuns`, `runJournalUuid`, `runNoStructuredData`.
 
-- [ ] **Step 1: Write failing tests** (mocked DOM/`deps` as the existing History tests do): the run select appears in History only (not in Current) with the current run selected by default and runs in newest-first order; `setRun` repopulates encounters/combatants/rounds from that run and resets the encounter, round state and filters; the empty run shows the empty-state text; a legacy run shows the note and journal link and cannot be filtered; the current run changing resets to Current and clears the viewed run; a viewed run whose journal disappears falls back to the current run; window close/reopen resets; `openAiActionLog({ mode: "history", combatId })` still selects the encounter within the **current** run (backward compatible); row click-to-pan still disabled; **regression**: #1013 History for the current run (no run change) and Current mode render identically to before.
-- [ ] **Step 2: Run** `npx vitest run tests/ai-action-log-app.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** `npx vitest run tests/ai-action-log*.test.mjs tests/ai-history*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests** (mocked DOM/`deps` as the existing History tests do): the run select appears in History only (not in Current) with the current run selected by default and runs in newest-first order; `setRun` repopulates encounters/combatants/rounds from that run and resets the encounter, round state and filters; the empty run shows the empty-state text; a legacy run shows the note and journal link and cannot be filtered; the current run changing resets to Current and clears the viewed run; a viewed run whose journal disappears falls back to the current run; window close/reopen resets; `openAiActionLog({ mode: "history", combatId })` still selects the encounter within the **current** run (backward compatible); row click-to-pan still disabled; **regression**: #1013 History for the current run (no run change) and Current mode render identically to before.
+- [x] **Step 2: Run** `npx vitest run tests/ai-action-log-app.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** `npx vitest run tests/ai-action-log*.test.mjs tests/ai-history*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts templates lang tests
 git commit -m "#1150: run selector in the AI action log's History mode"

@@ -6,6 +6,15 @@
     </nav>
   {{/if}}
   {{#if hasCombat}}
+    {{#if isHistory}}
+      {{#if runs.length}}
+        <select data-pf2edc-filter="run" aria-label="{{localize "PF2EDC.AiActionLog.RunFilter"}}">
+          {{#each runs}}<option value="{{this.historyId}}" {{#if this.selected}}selected{{/if}}>{{this.label}}</option>{{/each}}
+        </select>
+      {{else}}
+        <p class="pf2edc-ai-action-log-notice">{{localize "PF2EDC.AiActionLog.NoRuns"}}</p>
+      {{/if}}
+    {{/if}}
     {{#if encounters.length}}
       <select data-pf2edc-filter="encounter" aria-label="{{localize "PF2EDC.AiActionLog.EncounterFilter"}}">
         {{#each encounters}}<option value="{{this.combatId}}" {{#if this.selected}}selected{{/if}}>{{this.label}}</option>{{/each}}
@@ -19,6 +28,7 @@
       </details>
     {{/if}}
     {{#if noStructuredData}}<p class="pf2edc-ai-action-log-notice">{{localize "PF2EDC.AiActionLog.NoStructuredData"}}</p>{{/if}}
+    {{#if runNoStructuredData}}<p class="pf2edc-ai-action-log-notice"><button type="button" data-action="openRunJournal" data-uuid="{{runJournalUuid}}">{{localize "PF2EDC.AiActionLog.RunNoStructuredData"}}</button></p>{{/if}}
     {{#if truncated}}<p class="pf2edc-ai-action-log-notice">{{localize "PF2EDC.AiActionLog.Truncated"}}</p>{{/if}}
     <header class="pf2edc-ai-action-log-filters">
       <select data-pf2edc-filter="combatant" aria-label="{{localize "PF2EDC.AiActionLog.CombatantFilter"}}">
