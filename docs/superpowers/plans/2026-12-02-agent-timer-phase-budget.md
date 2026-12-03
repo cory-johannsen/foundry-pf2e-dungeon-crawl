@@ -42,11 +42,11 @@
 **Interfaces:**
 - Produces `noteAgentPhase(combat, combatantId, phase)`, `takeAgentPhase(combat, combatantId) -> string|null`, `nextAgentTimerGeneration(combat, combatantId) -> number`, `isLatestAgentTimer(combat, combatantId, gen) -> boolean`.
 
-- [ ] **Step 1: Write failing tests**: re-arm supersedes the earlier timer (fake timers, no counter bump); existing counter/round/turn/combatant checks still bail; only one heuristic play; maps bounded at their max; keys isolate turns; `takeAgentPhase` consumes; invalid phase names ignored.
-- [ ] **Step 2: Run** `npx vitest run tests/agent-timeout-phase.test.mjs` plus the existing `armAgentTimeout` test file. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** the same files. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: re-arm supersedes the earlier timer (fake timers, no counter bump); existing counter/round/turn/combatant checks still bail; only one heuristic play; maps bounded at their max; keys isolate turns; `takeAgentPhase` consumes; invalid phase names ignored.
+- [x] **Step 2: Run** `npx vitest run tests/agent-timeout-phase.test.mjs` plus the existing `armAgentTimeout` test file. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** the same files. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1205: per-turn timer generation and phase tracking"
@@ -63,11 +63,11 @@ git commit -m "#1205: per-turn timer generation and phase tracking"
 **Interfaces:**
 - Consumes: Task 1. Produces `timeoutPhase` on the fallback record and the phase-aware messages.
 
-- [ ] **Step 1: Write failing tests (fake timers, injected `fetchCandidates`/`fetchDecision`/`armTimeout`)**: hang in each phase fires 45 s after that phase began with the right `timeoutPhase`; a no-candidates turn skips the candidates phase and re-arms at the decision boundary; null phase keeps today's text and omits `timeoutPhase`; `fallbackReason` stays `"timeout"`; warning/chat include the localized phase label; existing tests unchanged.
-- [ ] **Step 2: Run** the test files. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** `npx vitest run tests/agent-timeout*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests (fake timers, injected `fetchCandidates`/`fetchDecision`/`armTimeout`)**: hang in each phase fires 45 s after that phase began with the right `timeoutPhase`; a no-candidates turn skips the candidates phase and re-arms at the decision boundary; null phase keeps today's text and omits `timeoutPhase`; `fallbackReason` stays `"timeout"`; warning/chat include the localized phase label; existing tests unchanged.
+- [x] **Step 2: Run** the test files. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** `npx vitest run tests/agent-timeout*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts lang tests
 git commit -m "#1205: re-arm the fallback timer per phase and report the pending phase"
@@ -80,9 +80,9 @@ git commit -m "#1205: re-arm the fallback timer per phase and report the pending
 **Files:**
 - Modify: `module.json`
 
-- [ ] **Step 1:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 2: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 3: Commit**
+- [x] **Step 1:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 2: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 3: Commit**
 ```bash
 git add module.json
 git commit -m "#1205: version bump"

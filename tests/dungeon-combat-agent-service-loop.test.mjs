@@ -32,7 +32,7 @@ describe('runAgentDecisionLoop', () => {
     const fetchDecision = vi.fn().mockResolvedValue({ candidateId: 'endTurn', rationale: 'Nothing worth doing.' });
     const applyDecision = vi.fn().mockResolvedValue(null);
 
-    await runAgentDecisionLoop(combat, combatant, { fetchDecision, getPending, applyDecision });
+    await runAgentDecisionLoop(combat, combatant, { fetchDecision, getPending, applyDecision, armTimeout: vi.fn() });
 
     expect(fetchDecision).toHaveBeenCalledWith({
       baseUrl: 'https://agent.example',
@@ -56,7 +56,7 @@ describe('runAgentDecisionLoop', () => {
       .mockResolvedValueOnce({ candidateId: 'endTurn' });
     const applyDecision = vi.fn().mockResolvedValueOnce(secondPending).mockResolvedValueOnce(null);
 
-    await runAgentDecisionLoop(combat, combatant, { fetchDecision, getPending, applyDecision });
+    await runAgentDecisionLoop(combat, combatant, { fetchDecision, getPending, applyDecision, armTimeout: vi.fn() });
 
     expect(fetchDecision).toHaveBeenCalledTimes(2);
     expect(applyDecision).toHaveBeenNthCalledWith(2, combat, 'atk', 'endTurn', undefined, expect.objectContaining({ source: 'model' }));
@@ -75,7 +75,7 @@ describe('runAgentDecisionLoop', () => {
     vi.useFakeTimers();
     const setTimeoutSpy = vi.spyOn(globalThis, 'setTimeout');
 
-    const loopPromise = runAgentDecisionLoop(combat, combatant, { fetchDecision, getPending, applyDecision });
+    const loopPromise = runAgentDecisionLoop(combat, combatant, { fetchDecision, getPending, applyDecision, armTimeout: vi.fn() });
     await vi.runAllTimersAsync();
     await loopPromise;
 
@@ -94,7 +94,7 @@ describe('runAgentDecisionLoop', () => {
     const applyDecision = vi.fn().mockResolvedValue(null);
     const setTimeoutSpy = vi.spyOn(globalThis, 'setTimeout');
 
-    await runAgentDecisionLoop(combat, combatant, { fetchDecision, getPending, applyDecision });
+    await runAgentDecisionLoop(combat, combatant, { fetchDecision, getPending, applyDecision, armTimeout: vi.fn() });
 
     expect(setTimeoutSpy.mock.calls.filter((call) => call[1] === 1200)).toHaveLength(0);
   });
@@ -119,7 +119,7 @@ describe('runAgentDecisionLoop', () => {
     const applyDecision = vi.fn();
 
     await expect(
-      runAgentDecisionLoop(combat, combatant, { fetchDecision, getPending, applyDecision }),
+      runAgentDecisionLoop(combat, combatant, { fetchDecision, getPending, applyDecision, armTimeout: vi.fn() }),
     ).resolves.toBeUndefined();
     expect(applyDecision).not.toHaveBeenCalled();
   });
@@ -132,7 +132,7 @@ describe('runAgentDecisionLoop', () => {
     const applyDecision = vi.fn().mockRejectedValue(new Error('boom'));
 
     await expect(
-      runAgentDecisionLoop(combat, combatant, { fetchDecision, getPending, applyDecision }),
+      runAgentDecisionLoop(combat, combatant, { fetchDecision, getPending, applyDecision, armTimeout: vi.fn() }),
     ).resolves.toBeUndefined();
   });
 });
@@ -304,7 +304,8 @@ describe('runAgentDecisionLoop maneuver-candidate augmentation', () => {
     await runAgentDecisionLoop({ id: 'combat-1' }, combatant, { fetchDecision, fetchCandidates, getPending, applyDecision, armTimeout });
 
     expect(fetchCandidates).not.toHaveBeenCalled();
-    expect(armTimeout).not.toHaveBeenCalled();
+    // #1205: no candidates stage -> one re-arm at the decision boundary, none for candidates.
+    expect(armTimeout).toHaveBeenCalledTimes(1);
   });
 
   it('never calls fetchCandidates when maneuverVocabulary is absent entirely (existing pendingTurn shape, no regression)', async () => {

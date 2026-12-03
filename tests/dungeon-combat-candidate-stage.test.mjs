@@ -156,7 +156,7 @@ describe("candidate stage link to the decision-stage fallback (#1148)", () => {
     globalThis.game = {
       ...globalThis.game,
       combats: { has: () => true },
-      i18n: { format: (key) => key },
+      i18n: { format: (key) => key, localize: (key) => key },
       messages: { get: (id) => messages.get(id) },
     };
     globalThis.foundry = { utils: {} };

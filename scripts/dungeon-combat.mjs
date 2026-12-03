@@ -1676,6 +1676,57 @@ export function takeCandidateStageInfo(combat, combatantId) {
   return info;
 }
 
+// #1205: the phase of the turn the fallback timer is currently watching
+// ("setup" | "candidates" | "decision"), kept beside the fallback reasons
+// (same turn key, bounded, consumed when the timer fires). A turn resumed
+// after a reload has none, and the fallback then reads as it always did.
+const AGENT_PHASES = new Set(["setup", "candidates", "decision"]);
+const AGENT_PHASE_MAX = 200;
+const agentPhases = new Map();
+
+export function noteAgentPhase(combat, combatantId, phase) {
+  if (!AGENT_PHASES.has(phase)) return;
+  const key = agentTurnKey(combat, combatantId);
+  agentPhases.delete(key);
+  agentPhases.set(key, phase);
+  while (agentPhases.size > AGENT_PHASE_MAX) {
+    agentPhases.delete(agentPhases.keys().next().value);
+  }
+}
+
+/** #1205: the phase noted for this exact turn, consumed; null when none. */
+export function takeAgentPhase(combat, combatantId) {
+  const key = agentTurnKey(combat, combatantId);
+  const phase = agentPhases.get(key) ?? null;
+  agentPhases.delete(key);
+  return phase;
+}
+
+// #1205: each arm of the fallback timer takes a fresh generation for its
+// turn; a timer fires only while it is still the latest, so a re-arm at a
+// phase boundary supersedes the earlier timer without a turn-state write
+// (which would bump the write counter). The value comes from one monotonic
+// counter so an evicted-then-reused key can never collide with an old one.
+const agentTimerGenerations = new Map();
+let agentTimerGenerationSeq = 0;
+
+export function nextAgentTimerGeneration(combat, combatantId) {
+  const key = agentTurnKey(combat, combatantId);
+  agentTimerGenerationSeq += 1;
+  agentTimerGenerations.delete(key);
+  agentTimerGenerations.set(key, agentTimerGenerationSeq);
+  while (agentTimerGenerations.size > AGENT_PHASE_MAX) {
+    agentTimerGenerations.delete(agentTimerGenerations.keys().next().value);
+  }
+  return agentTimerGenerationSeq;
+}
+
+/** True while `gen` is this turn's latest arm (or its entry was evicted, so a
+ * live timer fails open rather than silently dying). */
+export function isLatestAgentTimer(combat, combatantId, gen) {
+  return (agentTimerGenerations.get(agentTurnKey(combat, combatantId)) ?? gen) === gen;
+}
+
 function isTimeoutError(err) {
   try {
     return err?.kind === "timeout" || err?.name === "TimeoutError" || err?.name === "AbortError";
@@ -1704,19 +1755,33 @@ export async function armAgentTimeout(combat, combatant, { playHeuristic = playH
   const armedTurn = combat.turn;
   const armedCounter =
     currentStoredAgentTurnState(combat, combatant.id)?.counter ?? 0;
+  const armedGeneration = nextAgentTimerGeneration(combat, combatant.id);
   await new Promise((resolve) => setTimeout(resolve, AGENT_TIMEOUT_MS));
   if (!game.combats.has(combat.id) || combat.combatant?.id !== combatant.id)
     return;
+  // #1205: a later arm for this turn (a phase boundary) supersedes this one.
+  if (!isLatestAgentTimer(combat, combatant.id, armedGeneration)) return;
   if (combat.round !== armedRound || combat.turn !== armedTurn) return;
   const currentCounter =
     currentStoredAgentTurnState(combat, combatant.id)?.counter ?? 0;
   if (currentCounter !== armedCounter) return;
-  const warningKey = "PF2EDC.Dungeon.Combat.AgentTimeoutWarning";
-  const chatKey = "PF2EDC.Dungeon.Combat.AgentTimeoutChat";
-  ui.notifications.warn(game.i18n.format(warningKey, { name: combatant.name }));
+  // #1205: the phase that was pending (null for a turn resumed after a reload,
+  // which then reads as it always did).
+  const timeoutPhase = takeAgentPhase(combat, combatant.id);
+  const phaseLabel = timeoutPhase
+    ? game.i18n.localize(`PF2EDC.Dungeon.Combat.AgentPhase.${timeoutPhase}`)
+    : null;
+  const warningKey = timeoutPhase
+    ? "PF2EDC.Dungeon.Combat.AgentTimeoutWarningPhase"
+    : "PF2EDC.Dungeon.Combat.AgentTimeoutWarning";
+  const chatKey = timeoutPhase
+    ? "PF2EDC.Dungeon.Combat.AgentTimeoutChatPhase"
+    : "PF2EDC.Dungeon.Combat.AgentTimeoutChat";
+  const msgData = { name: combatant.name, ...(timeoutPhase ? { phase: phaseLabel } : {}) };
+  ui.notifications.warn(game.i18n.format(warningKey, msgData));
   const gmIds = ChatMessage.getWhisperRecipients("GM").map((u) => u.id);
   await ChatMessage.create({
-    content: game.i18n.format(chatKey, { name: combatant.name }),
+    content: game.i18n.format(chatKey, msgData),
     whisper: gmIds,
   });
   // #952: the heuristic's actions go on the AI turn card / agentLog as
@@ -1725,7 +1790,12 @@ export async function armAgentTimeout(combat, combatant, { playHeuristic = playH
   const decisionInfo = {
     source: "fallback",
     fallbackReason,
-    meta: { provider: "heuristic", ...(fallbackReason === "timeout" ? { timeoutMs: AGENT_TIMEOUT_MS } : {}) },
+    meta: {
+      provider: "heuristic",
+      ...(fallbackReason === "timeout"
+        ? { timeoutMs: AGENT_TIMEOUT_MS, ...(timeoutPhase ? { timeoutPhase } : {}) }
+        : {}),
+    },
   };
   // #1148: the candidate-stage block rides on the first fallback record only.
   let stageInfo = takeCandidateStageInfo(combat, combatant.id);
@@ -1772,6 +1842,7 @@ export async function runAgentDecisionLoop(
 
   // #1207: time the turn's first getPending call only; the summary rides on
   // the turn's first applied action (loop-local: a mid-turn reload loses it).
+  noteAgentPhase(combat, combatant.id, "setup");
   let setupTimer = null;
   try {
     setupTimer = makeSetupTimer();
@@ -1795,6 +1866,7 @@ export async function runAgentDecisionLoop(
   // #1009: the candidate-stage block, handed to the turn's first applied
   // action only (loop-local: a mid-turn reload simply loses it).
   let candidateStage = null;
+  let armedForDecision = false;
   while (pending) {
     // #616: an unaware hostile has nothing to decide; end its turn now rather
     // than asking the agent service (or waiting out the fallback timeout).
@@ -1837,6 +1909,9 @@ export async function runAgentDecisionLoop(
           ...(pending.npcSelfVocabulary ?? []),
           ...(pending.npcSummonVocabulary ?? []),
         ];
+        // #1205: the candidates call gets its own full fallback budget.
+        noteAgentPhase(combat, pending.combatantId, "candidates");
+        armTimeout(combat, combatant);
         const candidatesStartedAt = performance.now();
         let response = null;
         let callError = null;
@@ -1884,11 +1959,22 @@ export async function runAgentDecisionLoop(
         // fallback timer armed at turn start -- re-arm it (same as
         // applyAgentDecision after every action) so a later failure here
         // still falls back to the heuristic instead of stalling the turn.
+        noteAgentPhase(combat, pending.combatantId, "decision");
         armTimeout(combat, combatant);
+        armedForDecision = true;
         pending = await getPending(combat);
         if (!pending) return;
       }
     }
+    // #1205: a turn with no candidates stage still gets a fresh budget for its
+    // first decision call. Later calls follow applyAgentDecision's own re-arm,
+    // and the picks-write re-arm above already covers the stage path.
+    if (!armedForDecision) {
+      noteAgentPhase(combat, pending.combatantId, "decision");
+      armTimeout(combat, combatant);
+    }
+    armedForDecision = true;
+    noteAgentPhase(combat, pending.combatantId, "decision");
     let decision;
     // #952: the full client-side round trip, monotonic clock.
     const startedAt = performance.now();
@@ -10275,6 +10361,7 @@ export async function autoPlayCombatantTurnIfDue(combat) {
     // that loop never resolves in time (unconfigured service, slow/failed
     // fetch, etc.) — it races runAgentDecisionLoop rather than depending on
     // it.
+    noteAgentPhase(combat, combatant.id, "setup");
     armAgentTimeout(combat, combatant);
     runAgentDecisionLoop(combat, combatant);
     return;
@@ -17690,6 +17777,7 @@ async function skipUnperformedFeat(combat, combatant, candidate, rationale = nul
     `<p><strong>${esc(candidate.name ?? candidate.slug)} (${esc(combatant.name)}):</strong> could not be used -- no action spent.</p>` +
       (rationale ? `<p><em>${esc(rationale)}</em></p>` : ""),
   );
+  noteAgentPhase(combat, combatant.id, "decision");
   armAgentTimeout(combat, combatant);
   return getPendingAgentTurn(combat);
 }
@@ -18931,6 +19019,7 @@ export async function applyAgentDecision(
   }
   // Actions remain — re-arm the timeout for the next decision rather than
   // leaving this turn permanently unwatched after one action.
+  noteAgentPhase(combat, combatant.id, "decision");
   armAgentTimeout(combat, combatant);
   return getPendingAgentTurn(combat);
 }
