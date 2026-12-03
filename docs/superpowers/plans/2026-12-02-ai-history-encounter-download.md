@@ -46,11 +46,11 @@
 **Interfaces:**
 - `slugify(text, { max, fallback }) -> string`; `exportFilename({ dungeonName, format, now, encounterLabel?, recordedAt? }) -> string`; `buildHistoryJson(encounters, { ..., scope })`, `buildHistoryMarkdown(encounters, { ..., scope })`.
 
-- [ ] **Step 1: Write failing tests**: slug rules (case, punctuation, non-ASCII, 60-char cap with trailing-dash re-trim, empty -> `encounter`), recorded-time stamp vs export-time fallback (missing and `NaN`), run filename unchanged (golden string), dungeon slug unchanged (40 chars, `run`); JSON `scope` field for both scopes with one `encounters` entry and `schemaVersion: 1`, deep-equal regression of the run output minus `scope`; Markdown single-encounter title and `Scope: encounter` line, run output identical to today; GM-only content absent for `isGM: false`; truncated and legacy encounters follow #1014's notes.
-- [ ] **Step 2: Run** `npx vitest run tests/ai-history-export.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: slug rules (case, punctuation, non-ASCII, 60-char cap with trailing-dash re-trim, empty -> `encounter`), recorded-time stamp vs export-time fallback (missing and `NaN`), run filename unchanged (golden string), dungeon slug unchanged (40 chars, `run`); JSON `scope` field for both scopes with one `encounters` entry and `schemaVersion: 1`, deep-equal regression of the run output minus `scope`; Markdown single-encounter title and `Scope: encounter` line, run output identical to today; GM-only content absent for `isGM: false`; truncated and legacy encounters follow #1014's notes.
+- [x] **Step 2: Run** `npx vitest run tests/ai-history-export.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1153: scope-aware history builders and encounter filenames"
@@ -67,11 +67,11 @@ git commit -m "#1153: scope-aware history builders and encounter filenames"
 **Interfaces:**
 - `downloadAiHistory({ format, historyId?, dungeonName?, scope?, combatId? }, deps)`, `downloadEncounterHistory({ historyId, combatId, format, dungeonName }, deps)`; reasons `"gone"`, `"no-data"` added to the result.
 
-- [ ] **Step 1: Write failing tests** (existing stub pattern: `collect`, `saveDataToFile`, `ui`): `scope: "run"` unchanged; `scope: "encounter"` passes a one-element array and names the file with the encounter slug and recorded stamp; unknown `combatId` -> notification, `{ ok: false, reason: "gone" }`, no save; legacy encounter: Markdown saves with the note, JSON refused with `"no-data"`; API without `combatId` picks the newest of the current run and the notification includes the label; API with `combatId`; no encounters -> existing "none"; the alias equals the scoped call; a player (`isGM: false`) export holds only public rows; save failure -> `{ ok: false, reason: "error" }`.
-- [ ] **Step 2: Run** `npx vitest run tests/ai-history-download.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** `npx vitest run tests/ai-history*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests** (existing stub pattern: `collect`, `saveDataToFile`, `ui`): `scope: "run"` unchanged; `scope: "encounter"` passes a one-element array and names the file with the encounter slug and recorded stamp; unknown `combatId` -> notification, `{ ok: false, reason: "gone" }`, no save; legacy encounter: Markdown saves with the note, JSON refused with `"no-data"`; API without `combatId` picks the newest of the current run and the notification includes the label; API with `combatId`; no encounters -> existing "none"; the alias equals the scoped call; a player (`isGM: false`) export holds only public rows; save failure -> `{ ok: false, reason: "error" }`.
+- [x] **Step 2: Run** `npx vitest run tests/ai-history-download.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** `npx vitest run tests/ai-history*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts lang tests
 git commit -m "#1153: single-encounter scope in the shared download handler and API"
@@ -88,13 +88,13 @@ git commit -m "#1153: single-encounter scope in the shared download handler and 
 **Interfaces:**
 - `AiActionLogApp#selectedEncounterId`; `resolveViewedEncounter(sheet) -> { combatId, historyId } | null` (injectable `deps.viewedPage`); `buildJournalDownloadControls` returns four entries.
 
-- [ ] **Step 1: Discovery**: confirm in Foundry 14.368 how the journal entry sheet exposes its current page (record in the module comment).
-- [ ] **Step 2: Write failing tests**: the window renders four buttons with `data-scope`/`data-format`, the encounter buttons disabled (with title) when there is no encounter or no structured data, enabled otherwise; clicking "This encounter as JSON" calls `downloadAiHistory` with `{ scope: "encounter", combatId: <selected>, historyId: <viewed run>, format: "json" }`, and changing the encounter select or the run select changes the arguments; run entries unchanged; the sheet shows four entries with the preferred format first per scope, the encounter entries resolve the viewed page at click time (paging changes the `combatId`), no page / no `combatId` -> tooltip notification and no call; a hook error never breaks the sheet; **regression**: #1152's entries/behavior and #1014's window Download for the run scope.
-- [ ] **Step 3: Run** `npx vitest run tests/ai-action-log-app.test.mjs tests/ai-history-journal-controls.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** per Global Constraints.
-- [ ] **Step 5:** Run the `update-architecture-docs` import-graph check and refresh `docs/architecture.md` only if an edge changed; bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 6: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 7: Commit**
+- [x] **Step 1: Discovery**: confirm in Foundry 14.368 how the journal entry sheet exposes its current page (record in the module comment).
+- [x] **Step 2: Write failing tests**: the window renders four buttons with `data-scope`/`data-format`, the encounter buttons disabled (with title) when there is no encounter or no structured data, enabled otherwise; clicking "This encounter as JSON" calls `downloadAiHistory` with `{ scope: "encounter", combatId: <selected>, historyId: <viewed run>, format: "json" }`, and changing the encounter select or the run select changes the arguments; run entries unchanged; the sheet shows four entries with the preferred format first per scope, the encounter entries resolve the viewed page at click time (paging changes the `combatId`), no page / no `combatId` -> tooltip notification and no call; a hook error never breaks the sheet; **regression**: #1152's entries/behavior and #1014's window Download for the run scope.
+- [x] **Step 3: Run** `npx vitest run tests/ai-action-log-app.test.mjs tests/ai-history-journal-controls.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** per Global Constraints.
+- [x] **Step 5:** Run the `update-architecture-docs` import-graph check and refresh `docs/architecture.md` only if an edge changed; bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 6: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 7: Commit**
 ```bash
 git add scripts templates docs module.json tests
 git commit -m "#1153: run/encounter download entries in the window and journal sheet"

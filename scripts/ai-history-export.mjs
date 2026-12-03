@@ -29,20 +29,30 @@ export function sortEncountersOldestFirst(encounters) {
     .map(({ e }) => e);
 }
 
-export function exportFilename({ dungeonName, format, now = new Date() } = {}) {
-  const slug =
-    String(dungeonName ?? "")
+/** Lowercase `[a-z0-9-]` slug, trimmed, capped at `max` (re-trimmed), else `fallback`. */
+export function slugify(text, { max = 40, fallback = "" } = {}) {
+  return (
+    String(text ?? "")
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-+|-+$/g, "")
-      .slice(0, 40)
-      .replace(/-+$/g, "") || "run";
-  const p = (n) => String(n).padStart(2, "0");
-  const stamp = `${now.getFullYear()}${p(now.getMonth() + 1)}${p(now.getDate())}-${p(now.getHours())}${p(now.getMinutes())}`;
-  return `ai-history-${slug}-${stamp}.${format === "json" ? "json" : "md"}`;
+      .slice(0, max)
+      .replace(/-+$/g, "") || fallback
+  );
 }
 
-export function buildHistoryJson(encounters, { isGM, dungeonName, historyId, exportedAt } = {}) {
+/** #1153: with `encounterLabel` the name carries the encounter slug and its `recordedAt` time. */
+export function exportFilename({ dungeonName, format, now = new Date(), encounterLabel, recordedAt } = {}) {
+  const slug = slugify(dungeonName, { max: 40, fallback: "run" });
+  const single = encounterLabel !== undefined && encounterLabel !== null;
+  const when = single && Number.isFinite(recordedAt) ? new Date(recordedAt) : now;
+  const p = (n) => String(n).padStart(2, "0");
+  const stamp = `${when.getFullYear()}${p(when.getMonth() + 1)}${p(when.getDate())}-${p(when.getHours())}${p(when.getMinutes())}`;
+  const mid = single ? `${slug}-${slugify(encounterLabel, { max: 60, fallback: "encounter" })}` : slug;
+  return `ai-history-${mid}-${stamp}.${format === "json" ? "json" : "md"}`;
+}
+
+export function buildHistoryJson(encounters, { isGM, dungeonName, historyId, exportedAt, scope } = {}) {
   const gm = isGM === true;
   const list = sortEncountersOldestFirst(encounters);
   const structured = list.filter((e) => e?.hasRecords === true);
@@ -51,6 +61,7 @@ export function buildHistoryJson(encounters, { isGM, dungeonName, historyId, exp
     module: "pf2e-dungeon-crawl",
     run: { dungeonName, historyId },
     exportedAt,
+    scope: scope === "encounter" ? "encounter" : "run",
     audience: gm ? "gm" : "public",
     legacyOmitted: list.length - structured.length,
     encounters: structured.map((e) => ({
@@ -122,14 +133,17 @@ function encounterMarkdown(e, gm) {
   return out;
 }
 
-export function buildHistoryMarkdown(encounters, { isGM, dungeonName, exportedAt } = {}) {
+export function buildHistoryMarkdown(encounters, { isGM, dungeonName, exportedAt, scope } = {}) {
   const gm = isGM === true;
   const list = sortEncountersOldestFirst(encounters);
+  const single = scope === "encounter";
+  const title = single ? `${dungeonName ?? "run"} -- ${list[0]?.label || "Encounter"}` : (dungeonName ?? "run");
   const lines = [
-    `# AI Action History -- ${escapeMarkdown(dungeonName ?? "run")}`,
+    `# AI Action History -- ${escapeMarkdown(title)}`,
     "",
     `Exported: ${escapeMarkdown(exportedAt ?? "")}`,
     "",
+    ...(single ? ["Scope: encounter", ""] : []),
     `Audience: ${gm ? "GM" : "Public"}`,
     "",
     `Encounters: ${list.length}`,

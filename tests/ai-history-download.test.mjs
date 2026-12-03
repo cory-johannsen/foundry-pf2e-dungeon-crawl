@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import { downloadAiHistory, collectArchivedEncounters } from "../scripts/ai-history-download.mjs";
+import { downloadAiHistory, downloadEncounterHistory, collectArchivedEncounters } from "../scripts/ai-history-download.mjs";
 
 const enc = (over = {}) => ({
   combatId: "e1", label: "Room 1 - Combat", recordedAt: 100, hasRecords: true, truncated: false,
@@ -150,5 +150,105 @@ describe("downloadAiHistory follows a chosen run (#1150)", () => {
     const { deps, saveDataToFile } = setup();
     await downloadAiHistory({ format: "json", historyId: "x" }, deps);
     expect(JSON.parse(saveDataToFile.mock.calls[0][0]).run.dungeonName).toBe("The Crypt");
+  });
+});
+
+describe("#1153 single-encounter scope", () => {
+  const e1 = enc({ combatId: "e1", label: "Room 1 - Combat", recordedAt: new Date(2026, 8, 1, 7, 3).getTime() });
+  const e2 = enc({ combatId: "e2", label: "Room 2", recordedAt: 200 });
+  it("scope run is unchanged", async () => {
+    const { deps, saveDataToFile } = setup({ encounters: [e2, e1] });
+    await downloadAiHistory({ format: "md", scope: "run" }, deps);
+    const [text, , filename] = saveDataToFile.mock.calls[0];
+    expect(filename).toBe("ai-history-the-crypt-20261009-1805.md");
+    expect(text).toContain("Room 1 - Combat");
+    expect(text).toContain("Room 2");
+  });
+  it("an unknown scope behaves as run", async () => {
+    const { deps, saveDataToFile } = setup({ encounters: [e2, e1] });
+    await downloadAiHistory({ format: "json", scope: "bogus" }, deps);
+    expect(JSON.parse(saveDataToFile.mock.calls[0][0]).encounters).toHaveLength(2);
+  });
+  it("encounter scope exports one encounter named after it", async () => {
+    const { deps, saveDataToFile } = setup({ encounters: [e2, e1] });
+    const r = await downloadAiHistory({ format: "json", scope: "encounter", combatId: "e1" }, deps);
+    const [text, , filename] = saveDataToFile.mock.calls[0];
+    const json = JSON.parse(text);
+    expect(json.scope).toBe("encounter");
+    expect(json.encounters.map((e) => e.combatId)).toEqual(["e1"]);
+    expect(filename).toBe("ai-history-the-crypt-room-1-combat-20260901-0703.json");
+    expect(r).toMatchObject({ ok: true, filename });
+  });
+  it("unknown combatId notifies and saves nothing", async () => {
+    const { deps, notes, saveDataToFile } = setup({ encounters: [e1] });
+    const r = await downloadAiHistory({ format: "md", scope: "encounter", combatId: "nope" }, deps);
+    expect(r).toEqual({ ok: false, reason: "gone" });
+    expect(saveDataToFile).not.toHaveBeenCalled();
+    expect(notes.warn).toHaveBeenCalledWith("PF2EDC.AiActionLog.EncounterGone");
+  });
+  it("a legacy encounter saves as Markdown with the note", async () => {
+    const legacy = enc({ combatId: "L", hasRecords: false, records: [] });
+    const { deps, saveDataToFile } = setup({ encounters: [legacy] });
+    const r = await downloadAiHistory({ format: "md", scope: "encounter", combatId: "L" }, deps);
+    expect(r.ok).toBe(true);
+    expect(saveDataToFile.mock.calls[0][0]).toContain("(no structured data)");
+  });
+  it("a legacy encounter as JSON is refused", async () => {
+    const legacy = enc({ combatId: "L", hasRecords: false, records: [] });
+    const { deps, notes, saveDataToFile } = setup({ encounters: [legacy] });
+    const r = await downloadAiHistory({ format: "json", scope: "encounter", combatId: "L" }, deps);
+    expect(r).toEqual({ ok: false, reason: "no-data" });
+    expect(saveDataToFile).not.toHaveBeenCalled();
+    expect(notes.warn).toHaveBeenCalledWith("PF2EDC.AiActionLog.EncounterNoData");
+  });
+  it("without combatId uses the newest of the current run and names it", async () => {
+    const { deps, notes, saveDataToFile } = setup({ encounters: [e2, e1] });
+    const r = await downloadAiHistory({ format: "md", scope: "encounter" }, deps);
+    expect(deps.collect).toHaveBeenCalledWith({ historyId: "h1", isGM: true });
+    expect(saveDataToFile.mock.calls[0][0]).not.toContain("Room 1 - Combat");
+    expect(saveDataToFile.mock.calls[0][0]).toContain("Room 2");
+    expect(notes.info).toHaveBeenCalledWith(expect.stringContaining("DownloadDoneEncounter"));
+    expect(notes.info.mock.calls[0][0]).toContain("Room 2");
+    expect(r.ok).toBe(true);
+  });
+  it("no encounters still warns none", async () => {
+    const { deps, notes } = setup({ encounters: [] });
+    const r = await downloadAiHistory({ scope: "encounter" }, deps);
+    expect(r).toEqual({ ok: false, reason: "none" });
+    expect(notes.warn).toHaveBeenCalledWith("PF2EDC.AiActionLog.DownloadNone");
+  });
+  it("alias equals the scoped call", async () => {
+    const a = setup({ encounters: [e2, e1] });
+    const b = setup({ encounters: [e2, e1] });
+    await downloadEncounterHistory({ historyId: "h1", combatId: "e1", format: "md" }, a.deps);
+    await downloadAiHistory({ historyId: "h1", combatId: "e1", format: "md", scope: "encounter" }, b.deps);
+    expect(a.saveDataToFile.mock.calls[0]).toEqual(b.saveDataToFile.mock.calls[0]);
+  });
+  it("a player export holds only public rows", async () => {
+    const mixed = enc({
+      combatId: "e1",
+      records: [
+        { combatantId: "c1", round: 1, summary: "PUBLIC-ROW", result: { text: "hit", tone: "success" }, visibility: "all" },
+        { combatantId: "c1", round: 1, summary: "GM-ONLY-ROW", result: { text: "hit", tone: "success" }, visibility: "gm" },
+      ],
+    });
+    const { deps, saveDataToFile } = setup({ isGM: false, encounters: [mixed] });
+    await downloadAiHistory({ format: "md", scope: "encounter", combatId: "e1" }, deps);
+    const text = saveDataToFile.mock.calls[0][0];
+    expect(text).toContain("PUBLIC-ROW");
+    expect(text).not.toContain("GM-ONLY-ROW");
+  });
+  it("save failure reports error", async () => {
+    const { deps, notes } = setup({ encounters: [e1] });
+    deps.saveDataToFile = () => { throw new Error("boom"); };
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await downloadAiHistory({ scope: "encounter", combatId: "e1" }, deps)).toEqual({ ok: false, reason: "error" });
+    expect(notes.error).toHaveBeenCalled();
+  });
+  it("lang has the new keys", () => {
+    const lang = JSON.parse(readFileSync(new URL("../lang/en.json", import.meta.url), "utf8"));
+    for (const k of ["EncounterGone", "EncounterNoData", "DownloadDoneEncounter"]) {
+      expect(lang[`PF2EDC.AiActionLog.${k}`], k).toBeTruthy();
+    }
   });
 });

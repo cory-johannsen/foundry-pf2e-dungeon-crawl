@@ -311,6 +311,7 @@ Hooks.once("ready", async () => {
     // ({combatantId?, round?}); open to every user.
     openAiActionLog: (filters) => openAiActionLog(filters),
     // #1014: save the run's archived AI action history ({format: "md"|"json"}).
+    // #1153: also {scope: "run"|"encounter", combatId?}.
     downloadAiHistory: (opts) => downloadAiHistory(opts),
     openDungeon: () => {
       const decision = decideOpenDungeon(findActiveHostedRun());

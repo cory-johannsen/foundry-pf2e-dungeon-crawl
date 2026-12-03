@@ -3,6 +3,7 @@ import {
   escapeMarkdown,
   sortEncountersOldestFirst,
   exportFilename,
+  slugify,
   buildHistoryJson,
   buildHistoryMarkdown,
 } from "../scripts/ai-history-export.mjs";
@@ -133,5 +134,87 @@ describe("buildHistoryMarkdown", () => {
     expect(md).toContain("(truncated -- older actions trimmed)");
     expect(md).toMatch(/## Bad\n[\s\S]*\(no records\)/);
     expect(md.indexOf("### No round")).toBeLessThan(md.indexOf("### Round 2"));
+  });
+});
+
+describe("#1153 slugify", () => {
+  it("lowercases, reduces to [a-z0-9-], trims and caps", () => {
+    expect(slugify("Room 4 -- Combat!", { max: 60, fallback: "encounter" })).toBe("room-4-combat");
+    expect(slugify("Caf\u00e9 \u00dcber", { max: 60, fallback: "encounter" })).toBe("caf-ber");
+    expect(slugify("a".repeat(59) + " b", { max: 60, fallback: "x" })).toBe("a".repeat(59));
+    expect(slugify("", { max: 60, fallback: "encounter" })).toBe("encounter");
+    expect(slugify("!!!", { max: 60, fallback: "encounter" })).toBe("encounter");
+    expect(slugify(undefined, { max: 40, fallback: "run" })).toBe("run");
+  });
+});
+
+describe("#1153 exportFilename encounter variant", () => {
+  const now = new Date(2026, 9, 9, 18, 5);
+  const at = new Date(2026, 8, 1, 7, 3).getTime();
+  it("run filename is unchanged", () => {
+    expect(exportFilename({ dungeonName: "The Sunken Crypt!", format: "md", now })).toBe("ai-history-the-sunken-crypt-20261009-1805.md");
+    expect(exportFilename({ dungeonName: "a".repeat(100), format: "json", now })).toBe(`ai-history-${"a".repeat(40)}-20261009-1805.json`);
+    expect(exportFilename({ dungeonName: "", format: "md", now })).toBe("ai-history-run-20261009-1805.md");
+  });
+  it("names the encounter and its recorded time", () => {
+    expect(exportFilename({ dungeonName: "Crypt", format: "md", now, encounterLabel: "Room 4 - Combat", recordedAt: at }))
+      .toBe("ai-history-crypt-room-4-combat-20260901-0703.md");
+  });
+  it("falls back to now for missing or non-finite recordedAt", () => {
+    for (const recordedAt of [undefined, NaN]) {
+      expect(exportFilename({ dungeonName: "Crypt", format: "json", now, encounterLabel: "R", recordedAt }))
+        .toBe("ai-history-crypt-r-20261009-1805.json");
+    }
+  });
+  it("caps the encounter slug at 60 and falls back to encounter", () => {
+    const f = exportFilename({ dungeonName: "Crypt", format: "md", now, encounterLabel: "a".repeat(59) + "-b".repeat(10), recordedAt: at });
+    expect(f).toBe(`ai-history-crypt-${"a".repeat(59)}-20260901-0703.md`);
+    expect(exportFilename({ dungeonName: "Crypt", format: "md", now, encounterLabel: "???", recordedAt: at }))
+      .toBe("ai-history-crypt-encounter-20260901-0703.md");
+  });
+});
+
+describe("#1153 builders scope", () => {
+  it("JSON run output is unchanged apart from scope", () => {
+    const out = buildHistoryJson([enc(), enc({ combatId: "e2", recordedAt: 200 })], { isGM: true, ...opts });
+    const { scope, ...rest } = out;
+    expect(scope).toBe("run");
+    expect(Object.keys(rest)).toEqual(["schemaVersion", "module", "run", "exportedAt", "audience", "legacyOmitted", "encounters"]);
+    expect(rest.schemaVersion).toBe(1);
+    expect(rest.encounters).toHaveLength(2);
+  });
+  it("JSON encounter scope has scope field and one encounter", () => {
+    const out = buildHistoryJson([enc()], { isGM: true, scope: "encounter", ...opts });
+    expect(out.scope).toBe("encounter");
+    expect(out.schemaVersion).toBe(1);
+    expect(out.encounters).toHaveLength(1);
+  });
+  it("JSON encounter scope for a player has no GM-only rows", () => {
+    const text = JSON.stringify(buildHistoryJson([enc()], { isGM: false, scope: "encounter", ...opts }));
+    expect(text).not.toContain("GM-ONLY-ROW");
+    expect(text).not.toContain("SECRET");
+  });
+  it("Markdown run title unchanged and has no Scope line", () => {
+    const md = buildHistoryMarkdown([enc()], { isGM: true, ...opts });
+    expect(md.split("\n")[0]).toBe("# AI Action History -- Crypt");
+    expect(md).not.toContain("Scope:");
+  });
+  it("Markdown encounter title uses the label and a Scope line", () => {
+    const md = buildHistoryMarkdown([enc()], { isGM: true, scope: "encounter", ...opts });
+    expect(md.split("\n")[0]).toBe("# AI Action History -- Crypt -- Room 1 - Combat");
+    expect(md).toContain("Scope: encounter");
+  });
+  it("Markdown encounter scope for a player omits GM content", () => {
+    const md = buildHistoryMarkdown([enc()], { isGM: false, scope: "encounter", ...opts });
+    expect(md).not.toContain("GM-ONLY-ROW");
+    expect(md).not.toContain("SECRET");
+  });
+  it("legacy encounter Markdown keeps the no-structured-data note", () => {
+    const md = buildHistoryMarkdown([enc({ hasRecords: false, records: [] })], { isGM: true, scope: "encounter", ...opts });
+    expect(md).toContain("(no structured data)");
+  });
+  it("truncated encounter keeps its note", () => {
+    const md = buildHistoryMarkdown([enc({ truncated: true })], { isGM: true, scope: "encounter", ...opts });
+    expect(md).toContain("(truncated");
   });
 });
