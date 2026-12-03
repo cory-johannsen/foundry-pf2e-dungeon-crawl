@@ -103,6 +103,7 @@ floors themselves live in an actor flag that chat-message, turn-change,
 `deleteItem` and `deleteCombat` hooks create and clear. `combatant-flag-guard.mjs` (#1212, pure, imported by `module.mjs`'s `preUpdateCombatant` hook) keeps this module's combatant flags (`agentControlled`) when a third-party module's non-recursive update would replace the whole `flags` object. `combatant-write-relay.mjs` (#1254, imported by `module.mjs`) lets a player client's PF2E Automated Action Tracker queue-flag writes (`pendingDamageQueue`, `pendingAttackQueue`) reach the Combatant: a `preUpdateCombatant` hook, registered ahead of the #1212 guard, cancels the server-rejected update and relays it over the module socket to the active GM, who validates the authenticated sender id and actor ownership before `setFlag`. `defensive-advance-logic.mjs` (#1278, pure) and `defensive-advance.mjs` (Foundry glue, imported by `module.mjs`, which calls `registerDefensiveAdvanceHooks()`) automate the Defensive Advance feat for players: the feat chat card raises the shield and arms a per-token pending Strike, and the first qualifying `moveToken` of the armed token spends the pending Strike, and the Strike rolls (through the normal PF2e pipeline) only if the targeted enemy is then in melee reach; turn/round changes and `deleteCombat` clear unspent state. `vicious-swing-logic.mjs` (#1281, pure) and `vicious-swing.mjs` (Foundry glue, imported by `module.mjs`, which calls `registerViciousSwingHooks()`; reuses `defensive-advance-logic.mjs`'s helpers and `defensive-advance.mjs`'s tracker-wait and dialog-suppression helpers) automate the Vicious Swing feat for players: the feat chat card triggers a melee Strike whose damage roll carries the extra weapon dice (a short-lived Effect with a roll-option-gated `DamageDice` rule), and the tracker log is corrected through its GM-side `editAction` socket call so the swing costs 2 actions and counts as 2 attacks. `strike-damage.mjs` (#1284, pure, zero imports; imported by `dungeon-combat.mjs`, `trap-combat.mjs`, `defensive-advance.mjs`) is the one place that rolls a Strike's damage: `rollStrikeDamage` calls `strike.critical()` on a critical hit and `strike.damage()` otherwise, never forwarding `outcome`, which PF2e ignores. `flanking-indicator.mjs` (#769) is separate from
 that turn-taking path: a client-side, write-nothing "Flanked" badge drawn
 on flanked tokens in a started combat, using PF2e's own `Token#isFlanking`.
+`cover-calc.mjs` (#1441, pure; imports `cover-items.mjs`'s `lineCells`) is the one cover calculator (`coverBetween`: lesser/standard/greater/no-line-of-effect from creatures, cover items and a Take Cover effect), shared by `dungeon-combat.mjs`'s `withCoverBonus` (which applies the PF2e "Effect: Cover" at the computed level for one roll) and `cover-indicator.mjs` (client-side, write-nothing cover badges, registered by `module.mjs`), so the canvas and the AC never disagree.
 Every action `applyAgentDecision` executes is appended to the Combat's
 `agentLog` flag and shown on one consolidated chat card per AI combatant
 per round (#925): `agent-action-display.mjs` (pure) turns each executor's
@@ -602,6 +603,8 @@ graph LR
     scripts_condition_timers_mjs["condition-timers.mjs"]
     scripts_corpses_mjs["corpses.mjs"]
     scripts_counteract_mjs["counteract.mjs"]
+    scripts_cover_calc_mjs["cover-calc.mjs"]
+    scripts_cover_indicator_mjs["cover-indicator.mjs"]
     scripts_defensive_advance_logic_mjs["defensive-advance-logic.mjs"]
     scripts_defensive_advance_mjs["defensive-advance.mjs"]
     scripts_dungeon_combat_mjs["dungeon-combat.mjs"]
@@ -786,6 +789,11 @@ graph LR
   scripts_check_roll_intercept_mjs --> scripts_npc_reactions_saves_mjs
   scripts_combat_rewards_mjs --> scripts_encounter_roster_mjs
   scripts_counteract_mjs --> scripts_npc_reactions_mjs
+  scripts_cover_calc_mjs --> scripts_cover_items_mjs
+  scripts_cover_indicator_mjs --> scripts_placement_mjs
+  scripts_cover_indicator_mjs --> scripts_force_hostility_mjs
+  scripts_cover_indicator_mjs --> scripts_cover_calc_mjs
+  scripts_cover_indicator_mjs --> scripts_dungeon_combat_mjs
   scripts_cover_items_mjs --> scripts_prng_mjs
   scripts_data_loader_mjs --> scripts_encounter_maps_mjs
   scripts_default_generator_mjs --> scripts_dungeon_deck_mjs
@@ -835,6 +843,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_treasure_mjs
   scripts_dungeon_combat_mjs --> scripts_encounter_scene_mjs
   scripts_dungeon_combat_mjs --> scripts_cover_items_mjs
+  scripts_dungeon_combat_mjs --> scripts_cover_calc_mjs
   scripts_dungeon_combat_mjs --> scripts_dungeon_sound_mjs
   scripts_dungeon_combat_mjs --> scripts_dungeon_strike_riders_mjs
   scripts_dungeon_combat_mjs --> scripts_dungeon_critical_deck_mjs
@@ -1011,6 +1020,7 @@ graph LR
   scripts_module_mjs --> scripts_dungeon_follow_mjs
   scripts_module_mjs --> scripts_trap_combat_mjs
   scripts_module_mjs --> scripts_flanking_indicator_mjs
+  scripts_module_mjs --> scripts_cover_indicator_mjs
   scripts_module_mjs --> scripts_ui_ai_action_detail_mjs
   scripts_module_mjs --> scripts_ui_trap_disable_dialog_mjs
   scripts_module_mjs --> scripts_ui_puzzle_stage_dialog_mjs
@@ -1176,6 +1186,7 @@ graph LR
   tools_agent_service_validate_decision_model_mjs --> tools_agent_service_providers_index_mjs
   tools_agent_service_validate_decision_model_mjs --> tools_agent_service_env_mjs
 ```
+
 
 
 Notably, `tools/agent-service/*` never imports anything from `scripts/`,

@@ -174,6 +174,8 @@ const GROUPS = [
         "scripts/dungeon-strike-riders.mjs",
         "scripts/dungeon-critical-deck.mjs",
         "scripts/flanking-indicator.mjs",
+        "scripts/cover-calc.mjs",
+        "scripts/cover-indicator.mjs",
         "scripts/dungeon-leveling.mjs",
       ].includes(p),
   },
