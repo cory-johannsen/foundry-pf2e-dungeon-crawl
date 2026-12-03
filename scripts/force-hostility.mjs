@@ -147,3 +147,98 @@ export async function recordAttack(combat, attacker, victim) {
     console.error(`${MODULE_ID} | #1083: recording retaliation failed:`, err?.message ?? err);
   }
 }
+
+// ---- #1224: GM edits to the force table mid-combat -------------------------
+
+const HOSTILITY_MODES = ["players", "all"];
+const isTable = (t) => !!t && typeof t === "object" && !Array.isArray(t);
+const isEntry = (e) => !!e && typeof e === "object" && !Array.isArray(e);
+
+/** Non-party force ids in the table (well-formed entries only). */
+export function listNonPartyForces(forces) {
+  if (!isTable(forces)) return [];
+  return Object.keys(forces).filter((id) => id !== PARTY_FORCE && isEntry(forces[id]));
+}
+
+/** A pair cannot be edited while either force is hostile to everyone. */
+export function isPairLocked(forces, a, b) {
+  return forces?.[a]?.hostility === "all" || forces?.[b]?.hostility === "all";
+}
+
+/** GM-only, and only when the combat has a table with two or more non-party forces. */
+export function canEditForceHostility(combat, user) {
+  return !!user?.isGM && listNonPartyForces(readForces(combat)).length >= 2;
+}
+
+/**
+ * Pure: apply the GM's `{ modes, pairs }` edit to a force table. Never mutates
+ * the input; preserves every other per-force field (e.g. `retaliation`).
+ * Pair edits naming a force that is `all` (after the mode edits) are skipped
+ * and reported as `locked`. Returns `{ forces, changes }`; a malformed table
+ * is returned unchanged with no changes.
+ */
+export function applyHostilityEdit(forces, edit) {
+  const { modes, pairs } = edit ?? {};
+  if (!isTable(forces)) return { forces, changes: [] };
+  const next = structuredClone(forces);
+  const changes = [];
+  const live = (id) => id !== PARTY_FORCE && Object.hasOwn(next, id) && isEntry(next[id]);
+
+  if (isTable(modes)) {
+    for (const [id, mode] of Object.entries(modes)) {
+      if (!live(id) || !HOSTILITY_MODES.includes(mode) || next[id].hostility === mode) continue;
+      next[id].hostility = mode;
+      changes.push({ kind: "mode", id, mode });
+    }
+  }
+
+  const edges = (id) => (Array.isArray(next[id].hostileTo) ? next[id].hostileTo : (next[id].hostileTo = []));
+  for (const p of Array.isArray(pairs) ? pairs : []) {
+    const { a, b, hostile } = p ?? {};
+    if (typeof hostile !== "boolean" || a === b || !live(a) || !live(b)) continue;
+    if (isPairLocked(next, a, b)) {
+      changes.push({ kind: "locked", a, b });
+      continue;
+    }
+    const current = edges(a).includes(b) || edges(b).includes(a);
+    if (current === hostile) continue;
+    if (hostile) {
+      if (!edges(a).includes(b)) edges(a).push(b);
+      if (!edges(b).includes(a)) edges(b).push(a);
+    } else {
+      next[a].hostileTo = edges(a).filter((x) => x !== b);
+      next[b].hostileTo = edges(b).filter((x) => x !== a);
+    }
+    changes.push({ kind: "pair", a, b, hostile });
+  }
+
+  for (const id of Object.keys(next)) {
+    if (id === PARTY_FORCE || !isEntry(next[id]) || !Array.isArray(next[id].hostileTo)) continue;
+    next[id].hostileTo = [...new Set(next[id].hostileTo)].filter(
+      (x) => x !== id && x !== PARTY_FORCE && Object.hasOwn(next, x),
+    );
+  }
+  return { forces: next, changes };
+}
+
+const DEFAULT_CHANGE_LABELS = {
+  partyOnly: "Party only",
+  everyone: "Everyone",
+  nowHostile: "now hostile",
+  nowPeace: "now at peace",
+  skipped: "skipped (locked)",
+};
+
+/** Pure: one-line GM record of `changes` (labels are localizable). */
+export function describeHostilityChanges(changes, nameOf = (id) => id, labels = {}) {
+  const L = { ...DEFAULT_CHANGE_LABELS, ...labels };
+  const parts = [];
+  const locked = [];
+  for (const c of changes ?? []) {
+    if (c.kind === "mode") parts.push(`${nameOf(c.id)} -> ${c.mode === "all" ? L.everyone : L.partyOnly}`);
+    else if (c.kind === "pair") parts.push(`${nameOf(c.a)}-${nameOf(c.b)} ${c.hostile ? L.nowHostile : L.nowPeace}`);
+    else if (c.kind === "locked") locked.push(`${nameOf(c.a)}-${nameOf(c.b)}`);
+  }
+  if (locked.length) parts.push(`${L.skipped}: ${locked.join(", ")}`);
+  return parts.join("; ");
+}

@@ -4,6 +4,7 @@ import { returnAfterHandDeletedCombat } from "./encounter-scene.mjs";
 import { EMPTY_LIBRARY, FORCE_PRESETS_SETTING } from "./force-presets.mjs";
 import { AGENT_USER_SETTING, agentUserChoices, installToastGate, refreshAgentUserChoices } from "./agent-seat.mjs"; // #1269
 import { generateEncounter } from "./encounter-generator.mjs";
+import { forceHostilityMenuItem } from "./force-hostility-dialog.mjs"; // #1224
 import {
   DungeonApp,
   resolveCurrentRoom,
@@ -1269,6 +1270,7 @@ Hooks.on("getCombatTrackerEntryContext", (html, menuItems) => {
       if (combatant && game.user?.isGM) toggleAgentControlled(combatant);
     },
   });
+  menuItems.push(forceHostilityMenuItem({ onResolved: onCombatAutoResolved })); // #1224
   menuItems.push({
     name: "PF2EDC.Dungeon.Combat.ReactiveStrikeCheckLabel",
     icon: '<i class="fa-solid fa-bolt"></i>',

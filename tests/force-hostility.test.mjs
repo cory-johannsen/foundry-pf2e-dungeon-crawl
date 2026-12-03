@@ -333,3 +333,180 @@ describe("recordAttack per victim-force retaliation (#1225)", () => {
     expect(c.setFlag).not.toHaveBeenCalled();
   });
 });
+
+// ---- #1224: GM hostility edit helpers --------------------------------------
+import {
+  applyHostilityEdit, isPairLocked, listNonPartyForces, describeHostilityChanges, canEditForceHostility,
+} from "../scripts/force-hostility.mjs";
+
+describe("#1224 applyHostilityEdit", () => {
+  const base = () => ({
+    undead: { hostility: "all", hostileTo: [] },
+    gob: { hostility: "players", hostileTo: [] },
+    ban: { hostility: "players", hostileTo: [] },
+  });
+
+  it("flips modes; ignores invalid values and unknown ids", () => {
+    const { forces, changes } = applyHostilityEdit(base(), { modes: { undead: "players", gob: "bogus", nope: "all" } });
+    expect(forces.undead.hostility).toBe("players");
+    expect(forces.gob.hostility).toBe("players");
+    expect(forces).not.toHaveProperty("nope");
+    expect(changes).toEqual([{ kind: "mode", id: "undead", mode: "players" }]);
+  });
+
+  it("adds a pair symmetrically and removes it in both directions", () => {
+    const added = applyHostilityEdit(base(), { pairs: [{ a: "gob", b: "ban", hostile: true }] });
+    expect(added.forces.gob.hostileTo).toEqual(["ban"]);
+    expect(added.forces.ban.hostileTo).toEqual(["gob"]);
+    expect(areHostileForces(added.forces, "gob", "ban")).toBe(true);
+    const removed = applyHostilityEdit(added.forces, { pairs: [{ a: "ban", b: "gob", hostile: false }] });
+    expect(removed.forces.gob.hostileTo).toEqual([]);
+    expect(removed.forces.ban.hostileTo).toEqual([]);
+    expect(areHostileForces(removed.forces, "gob", "ban")).toBe(false);
+    expect(removed.changes).toEqual([{ kind: "pair", a: "ban", b: "gob", hostile: false }]);
+  });
+
+  it("undoes a one-directional retaliation pairing", () => {
+    const f = base();
+    f.gob.hostileTo = ["ban"];
+    const { forces } = applyHostilityEdit(f, { pairs: [{ a: "gob", b: "ban", hostile: false }] });
+    expect(areHostileForces(forces, "gob", "ban")).toBe(false);
+  });
+
+  it("reports a pair with an `all` force as locked and leaves it unchanged", () => {
+    const { forces, changes } = applyHostilityEdit(base(), { pairs: [{ a: "undead", b: "gob", hostile: false }] });
+    expect(forces).toEqual(base());
+    expect(changes).toEqual([{ kind: "locked", a: "undead", b: "gob" }]);
+  });
+
+  it("locks a pair when a force is switched to all in the same edit", () => {
+    const { forces, changes } = applyHostilityEdit(base(), {
+      modes: { gob: "all" }, pairs: [{ a: "gob", b: "ban", hostile: true }],
+    });
+    expect(forces.gob.hostility).toBe("all");
+    expect(forces.gob.hostileTo).toEqual([]);
+    expect(changes).toContainEqual({ kind: "locked", a: "gob", b: "ban" });
+  });
+
+  it("unlocks a pair when the all force is switched to players in the same edit", () => {
+    const { forces } = applyHostilityEdit(base(), {
+      modes: { undead: "players" }, pairs: [{ a: "undead", b: "gob", hostile: true }],
+    });
+    expect(areHostileForces(forces, "undead", "gob")).toBe(true);
+  });
+
+  it("ignores party, self and unknown pairs; a no-op edit emits no change", () => {
+    const { forces, changes } = applyHostilityEdit(base(), {
+      pairs: [{ a: "party", b: "gob", hostile: true }, { a: "gob", b: "gob", hostile: true }, { a: "gob", b: "zzz", hostile: true }, { a: "gob", b: "ban", hostile: false }],
+    });
+    expect(forces).toEqual(base());
+    expect(changes).toEqual([]);
+  });
+
+  it("normalizes hostileTo, preserves extra fields, never mutates the input", () => {
+    const f = base();
+    f.gob = { hostility: "players", hostileTo: ["ban", "ban", "gob", "ghost"], retaliation: "attackerOnly" };
+    const frozen = structuredClone(f);
+    const { forces } = applyHostilityEdit(f, { modes: { ban: "all" } });
+    expect(f).toEqual(frozen);
+    expect(forces.gob.hostileTo).toEqual(["ban"]);
+    expect(forces.gob.retaliation).toBe("attackerOnly");
+  });
+
+  it("merges with a concurrent retaliation pairing already in the table", () => {
+    const live = base();
+    live.gob.hostileTo = ["ban"];
+    live.ban.hostileTo = ["gob"];
+    const { forces } = applyHostilityEdit(live, { modes: { undead: "players" } });
+    expect(forces.gob.hostileTo).toEqual(["ban"]);
+    expect(forces.ban.hostileTo).toEqual(["gob"]);
+  });
+
+  it("is a no-op on a malformed or missing table", () => {
+    for (const bad of [null, undefined, [], "x", 3]) {
+      expect(applyHostilityEdit(bad, { modes: { a: "all" }, pairs: [{ a: "a", b: "b", hostile: true }] })).toEqual({ forces: bad, changes: [] });
+    }
+    expect(() => applyHostilityEdit(base(), null)).not.toThrow();
+    expect(() => applyHostilityEdit(base(), { modes: null, pairs: "x" })).not.toThrow();
+  });
+
+  it("areHostile reflects an edit immediately (peace, mode flip)", () => {
+    const f = base();
+    f.gob.hostileTo = ["ban"];
+    const a = mk("a", -1, "gob");
+    const b = mk("b", -1, "ban");
+    expect(areHostile(combatWith(f), a, b)).toBe(true);
+    const peace = applyHostilityEdit(f, { pairs: [{ a: "gob", b: "ban", hostile: false }] }).forces;
+    expect(areHostile(combatWith(peace), a, b)).toBe(false);
+    const flipped = applyHostilityEdit(peace, { modes: { ban: "all" } }).forces;
+    expect(areHostile(combatWith(flipped), a, b)).toBe(true);
+  });
+});
+
+describe("#1224 retaliation and grudges survive an edit", () => {
+  it("keeps each force's retaliation field", () => {
+    const f = {
+      a: { hostility: "players", hostileTo: [], retaliation: "victimOnly" },
+      b: { hostility: "players", hostileTo: ["a"], retaliation: "attackerOnly" },
+    };
+    const { forces } = applyHostilityEdit(f, { pairs: [{ a: "a", b: "b", hostile: false }], modes: { a: "all" } });
+    expect(forces.a.retaliation).toBe("victimOnly");
+    expect(forces.b.retaliation).toBe("attackerOnly");
+    expect(retaliationFor(forces, "b")).toBe("attackerOnly");
+  });
+
+  it("a grudge still makes a pair hostile after the pair is set to peace (grudges are a separate flag)", () => {
+    const f = { a: { hostility: "players", hostileTo: ["b"] }, b: { hostility: "players", hostileTo: ["a"] } };
+    const peace = applyHostilityEdit(f, { pairs: [{ a: "a", b: "b", hostile: false }] }).forces;
+    const x = { ...mk("x", -1, "a"), token: { id: "tx", disposition: -1, flags: { [M]: { forceId: "a" } } } };
+    const y = { ...mk("y", -1, "b"), token: { id: "ty", disposition: -1, flags: { [M]: { forceId: "b" } } } };
+    const grudges = [["token:tx", "token:ty"]];
+    const combat = { getFlag: (m, k) => (k === "forces" ? peace : k === "grudges" ? grudges : undefined) };
+    expect(areHostile(combat, x, y)).toBe(true);
+    expect(grudges).toEqual([["token:tx", "token:ty"]]);
+  });
+});
+
+describe("#1224 isPairLocked / listNonPartyForces", () => {
+  it("is locked when either force is all", () => {
+    const t = (a, b) => ({ a: { hostility: a, hostileTo: [] }, b: { hostility: b, hostileTo: [] } });
+    expect(isPairLocked(t("players", "players"), "a", "b")).toBe(false);
+    expect(isPairLocked(t("all", "players"), "a", "b")).toBe(true);
+    expect(isPairLocked(t("players", "all"), "a", "b")).toBe(true);
+    expect(isPairLocked(t("all", "all"), "a", "b")).toBe(true);
+  });
+  it("lists non-party forces only", () => {
+    expect(listNonPartyForces({ party: {}, a: {}, b: {} })).toEqual(["a", "b"]);
+    expect(listNonPartyForces(null)).toEqual([]);
+    expect(listNonPartyForces([1])).toEqual([]);
+  });
+});
+
+describe("#1224 describeHostilityChanges", () => {
+  const nameOf = (id) => ({ u: "Undead", g: "Goblins", b: "Bandits" })[id] ?? id;
+  it("renders modes, pairs and skipped locks", () => {
+    expect(describeHostilityChanges([
+      { kind: "mode", id: "u", mode: "players" },
+      { kind: "pair", a: "g", b: "b", hostile: true },
+      { kind: "pair", a: "g", b: "u", hostile: false },
+      { kind: "locked", a: "u", b: "b" },
+    ], nameOf)).toBe("Undead -> Party only; Goblins-Bandits now hostile; Goblins-Undead now at peace; skipped (locked): Undead-Bandits");
+  });
+  it("renders everyone mode and empty list", () => {
+    expect(describeHostilityChanges([{ kind: "mode", id: "g", mode: "all" }], nameOf)).toBe("Goblins -> Everyone");
+    expect(describeHostilityChanges([], nameOf)).toBe("");
+  });
+});
+
+describe("#1224 canEditForceHostility", () => {
+  const two = { a: { hostility: "players", hostileTo: [] }, b: { hostility: "players", hostileTo: [] } };
+  it("needs a GM, a table and two non-party forces", () => {
+    expect(canEditForceHostility(combatWith(two), { isGM: true })).toBe(true);
+    expect(canEditForceHostility(combatWith(two), { isGM: false })).toBe(false);
+    expect(canEditForceHostility(combatWith(two), null)).toBe(false);
+    expect(canEditForceHostility(combatWith(null), { isGM: true })).toBe(false);
+    expect(canEditForceHostility(combatWith({ a: two.a }), { isGM: true })).toBe(false);
+    expect(canEditForceHostility(combatWith({ a: two.a, party: {} }), { isGM: true })).toBe(false);
+    expect(canEditForceHostility(null, { isGM: true })).toBe(false);
+  });
+});

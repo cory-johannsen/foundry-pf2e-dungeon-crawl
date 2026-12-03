@@ -45,11 +45,11 @@
 **Interfaces:**
 - As listed in Global Constraints.
 
-- [ ] **Step 1: Write failing tests**: mode flips (valid, invalid, unknown id); pair add/remove with symmetry; locked pairs rejected when either force is `all`, including after a mode edit in the same call; normalization (duplicates, self-pairing, unknown ids, preserved extra fields like `retaliation`); input not mutated; merge with a concurrent retaliation pairing (edit applied to a table that already gained a pair); `changes` records and `describeHostilityChanges` text (including locked entries); `isPairLocked` for all four mode combinations; `listNonPartyForces`; `canEditForceHostility` (GM/non-GM, no table, 1 force, 2 forces); `areHostileForces` before/after each scenario (peace, undo retaliation, mode flip); malformed/null table -> no-op.
-- [ ] **Step 2: Run** `npx vitest run tests/force-hostility.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: mode flips (valid, invalid, unknown id); pair add/remove with symmetry; locked pairs rejected when either force is `all`, including after a mode edit in the same call; normalization (duplicates, self-pairing, unknown ids, preserved extra fields like `retaliation`); input not mutated; merge with a concurrent retaliation pairing (edit applied to a table that already gained a pair); `changes` records and `describeHostilityChanges` text (including locked entries); `isPairLocked` for all four mode combinations; `listNonPartyForces`; `canEditForceHostility` (GM/non-GM, no table, 1 force, 2 forces); `areHostileForces` before/after each scenario (peace, undo retaliation, mode flip); malformed/null table -> no-op.
+- [x] **Step 2: Run** `npx vitest run tests/force-hostility.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1224: pure hostility edit helpers"
@@ -67,11 +67,11 @@ git commit -m "#1224: pure hostility edit helpers"
 **Interfaces:**
 - `applyHostilityEditToCombat(combat, edit, deps) -> Promise<{ ok, reason?, changes? }>`, `wouldEndCombat(combat) -> boolean`, `hostilityFormHtml(args) -> string`, `readHostilityForm(root, forces) -> { modes, pairs }`.
 
-- [ ] **Step 1: Write failing tests (stub combat/flags/chat/dialog)**: the form HTML marks locked cells with the explanation and checks existing pairs; `readHostilityForm` emits only changed modes/pairs; apply re-reads the live table and applies only the GM's edits (a pair added by retaliation meanwhile survives); one `setFlag` write, none when nothing changed; the whisper text; the combat-end check runs after a successful write (stub returns a decided combat and the result reaches the caller), not after a failed write; `setFlag` rejection notifies and leaves everything untouched; `wouldEndCombat` mirrors `combatSideStatus`; entry `condition` honors GM/table/force-count rules; HTML-escaping of force names; the dialog Cancel returns null and writes nothing.
-- [ ] **Step 2: Run** `npx vitest run tests/force-hostility-dialog.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** `npx vitest run tests/force-hostility*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests (stub combat/flags/chat/dialog)**: the form HTML marks locked cells with the explanation and checks existing pairs; `readHostilityForm` emits only changed modes/pairs; apply re-reads the live table and applies only the GM's edits (a pair added by retaliation meanwhile survives); one `setFlag` write, none when nothing changed; the whisper text; the combat-end check runs after a successful write (stub returns a decided combat and the result reaches the caller), not after a failed write; `setFlag` rejection notifies and leaves everything untouched; `wouldEndCombat` mirrors `combatSideStatus`; entry `condition` honors GM/table/force-count rules; HTML-escaping of force names; the dialog Cancel returns null and writes nothing.
+- [x] **Step 2: Run** `npx vitest run tests/force-hostility-dialog.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** `npx vitest run tests/force-hostility*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts lang styles tests
 git commit -m "#1224: GM force hostility dialog and context-menu entry"
@@ -84,10 +84,10 @@ git commit -m "#1224: GM force hostility dialog and context-menu entry"
 **Files:**
 - Modify: `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1:** Run the `update-architecture-docs` skill (new file and its edges).
-- [ ] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 4: Commit**
+- [x] **Step 1:** Run the `update-architecture-docs` skill (new file and its edges).
+- [x] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 4: Commit**
 ```bash
 git add docs/architecture.md module.json
 git commit -m "#1224: docs and version for mid-combat force hostility"
