@@ -79,11 +79,136 @@ export function mountSpotAccept({ summoner, isBlocked = () => false, bounds = nu
   };
 }
 
+/** The combatant ids of `combatant`'s mount (when it is a rider) or rider
+ * (when it is a mount); empty when unmounted. Read from the flags. */
+export function mountPartnerIds(combatant) {
+  if (!combatant) return [];
+  const ids = [];
+  const state = combatant.actor?.getFlag?.(MODULE_ID, "mount");
+  if (state?.riderCombatantId === combatant.id && state.mountCombatantId) ids.push(state.mountCombatantId);
+  const rider = combatant.getFlag?.(MODULE_ID, "mountOf");
+  if (rider) ids.push(rider);
+  return ids;
+}
+
+/** The mount's token document (a combatant's `token`, else looked up by id). */
+function mountTokenOf(combat, mountCombatant) {
+  return mountCombatant?.token ?? combat?.scene?.tokens?.get?.(mountCombatant?.tokenId) ?? null;
+}
+
+async function moveToken(token, x, y) {
+  if (typeof token.move === "function") await token.move({ x, y, action: "displace" });
+  else await token.update({ x, y }, { teleport: true });
+}
+
+/** The rider's speed effect. PF2e's BaseSpeed rule element takes the highest
+ * candidate unless `force: true`, in which case the forced value wins -- so
+ * `force` makes the rider's Speed exactly the mount's, whether higher or lower
+ * than its own (verified in pf2e 8.5 BaseSpeedRuleElement / prepareMovementData).
+ * Tagged `agentSelfEffect` so the existing combat-end cleanup also removes it. */
+export function mountSpeedEffectSource(stats, steedName = "steed") {
+  const rules = [{ key: "BaseSpeed", selector: "land", value: stats.speeds.land, force: true }];
+  if (stats.speeds.fly) rules.push({ key: "BaseSpeed", selector: "fly", value: stats.speeds.fly, force: true });
+  return {
+    type: "effect",
+    name: `Mounted on ${steedName}`,
+    img: "systems/pf2e/icons/default-icons/effect.svg",
+    system: {
+      description: { value: `<p>Rides ${steedName}: uses its Speed.</p>` },
+      duration: { value: -1, unit: "unlimited", expiry: null, sustained: false },
+      tokenIcon: { show: false },
+      rules,
+    },
+    flags: { [MODULE_ID]: { agentSelfEffect: true, mountEffect: true } },
+  };
+}
+
 /**
- * Mounts `rider` on `mountCombatant` (enlarge, co-locate, speed effect, flags).
- * Implemented in the next change of #1069; until then it reports failure so a
- * summon rolls back cleanly.
+ * Mounts `rider` on `mountCombatant`: (1) enlarges the rider's token to the
+ * mount's footprint, (2) displaces it onto the mount's top-left square, (3)
+ * adds the speed effect, (4) writes the flags (rider actor `mount`, mount
+ * combatant `mountOf`). Fully reversible on failure -- nothing partial is
+ * left behind. Resolves `{ mounted: true }` or `{ mounted: false, reason }`.
  */
-export async function mountRider(_combat, _rider, _mountCombatant, _stats) {
-  return { mounted: false, reason: "mounting is not implemented yet" };
+export async function mountRider(combat, rider, mountCombatant, stats) {
+  const riderToken = rider?.token;
+  const mountToken = mountTokenOf(combat, mountCombatant);
+  const actor = rider?.actor;
+  if (!riderToken || !mountToken || !actor) return { mounted: false, reason: "missing rider or mount token" };
+  if (actor.getFlag?.(MODULE_ID, "mount")) return { mounted: false, reason: "already mounted" };
+  const original = { width: riderToken.width ?? 1, height: riderToken.height ?? 1, x: riderToken.x, y: riderToken.y };
+  const done = { resized: false, moved: false, effectId: null, actorFlag: false, mountFlag: false };
+  try {
+    await riderToken.update({ width: mountToken.width ?? 2, height: mountToken.height ?? 2 });
+    done.resized = true;
+    await moveToken(riderToken, mountToken.x, mountToken.y);
+    done.moved = true;
+    const [effect] = await actor.createEmbeddedDocuments("Item", [mountSpeedEffectSource(stats, mountCombatant.name ?? "its steed")]);
+    done.effectId = effect?.id ?? null;
+    await actor.setFlag(MODULE_ID, "mount", {
+      riderCombatantId: rider.id,
+      mountCombatantId: mountCombatant.id,
+      mountTokenId: mountToken.id ?? mountCombatant.tokenId ?? null,
+      riderOriginal: { width: original.width, height: original.height },
+      speedEffectId: done.effectId,
+    });
+    done.actorFlag = true;
+    await mountCombatant.setFlag(MODULE_ID, "mountOf", rider.id);
+    done.mountFlag = true;
+    return { mounted: true };
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1069: mounting failed, rolling back:`, err?.message);
+    await rollbackMount(riderToken, actor, mountCombatant, original, done);
+    return { mounted: false, reason: err?.message ?? "mounting failed" };
+  }
+}
+
+/** Undoes whatever `mountRider` had done; each step is independent and never throws. */
+async function rollbackMount(riderToken, actor, mountCombatant, original, done) {
+  const attempt = async (fn, what) => {
+    try { await fn(); } catch (err) { console.warn(`${MODULE_ID} | #1069: mount rollback (${what}) failed:`, err?.message); }
+  };
+  if (done.mountFlag) await attempt(() => mountCombatant.unsetFlag(MODULE_ID, "mountOf"), "mountOf flag");
+  if (done.actorFlag) await attempt(() => actor.unsetFlag(MODULE_ID, "mount"), "mount flag");
+  if (done.effectId) await attempt(() => actor.deleteEmbeddedDocuments("Item", [done.effectId]), "speed effect");
+  if (done.moved) await attempt(() => moveToken(riderToken, original.x, original.y), "position");
+  if (done.resized) await attempt(() => riderToken.update({ width: original.width, height: original.height }), "size");
+}
+
+/** Rider token ids whose follower sync is running (the mount's own move fires
+ * updateToken again; this keeps that from recursing). */
+const syncing = new Set();
+
+/**
+ * The `updateToken` hook body: when a mounted rider's token moved, the mount's
+ * token is displaced onto the rider's square. Runs on the active GM's client
+ * only; ignores unmounted tokens, non-position changes and a mount that is
+ * already there.
+ */
+export async function syncMountToRider(riderToken, changes) {
+  try {
+    if (!riderToken || (changes?.x === undefined && changes?.y === undefined)) return;
+    if (globalThis.game?.users?.activeGM && !game.users.activeGM.isSelf) return;
+    const state = riderToken.actor?.getFlag?.(MODULE_ID, "mount");
+    if (!state?.mountTokenId || syncing.has(riderToken.id)) return;
+    const mountToken = riderToken.parent?.tokens?.get?.(state.mountTokenId);
+    if (!mountToken) return;
+    const x = changes.x ?? riderToken.x;
+    const y = changes.y ?? riderToken.y;
+    if (mountToken.x === x && mountToken.y === y) return;
+    syncing.add(riderToken.id);
+    try {
+      await moveToken(mountToken, x, y);
+    } finally {
+      syncing.delete(riderToken.id);
+    }
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1069: moving the mount with its rider failed:`, err?.message);
+  }
+}
+
+/** Registers the mount hooks (one call from module.mjs, so later mount hooks
+ * need no further module.mjs edits). */
+export function registerMountHooks(hooks) {
+  hooks.on("updateToken", (tokenDoc, changes) => syncMountToRider(tokenDoc, changes ?? {}));
 }

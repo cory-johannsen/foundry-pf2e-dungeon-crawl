@@ -104,6 +104,7 @@ import {
   findMountSpot,
   mountSpotAccept,
   mountRider,
+  mountPartnerIds,
 } from "./mount.mjs";
 import { loadProseAbilityTable } from "./npc-prose-table.mjs";
 import { buildNpcProseVocabulary } from "./npc-prose-abilities.mjs";
@@ -5889,6 +5890,9 @@ function isUnsafeSelfEffectForNpc(rules, duration, { stance = false } = {}) {
 }
 
 export const __test__isUnsafeSelfEffectForNpc = isUnsafeSelfEffectForNpc;
+// #1069: movement-occupancy seams for the mounted-rider tests.
+export const __test__otherCombatantFootprints = (...args) => otherCombatantFootprints(...args);
+export const __test__movementBlockedEdges = (...args) => movementBlockedEdges(...args);
 
 /** #914: PF2e `frequency.per` values (ISO-8601 durations or plain units)
  * as words the reasoning model can read. Unknown values pass through. */
@@ -7067,6 +7071,8 @@ export async function computeNpcSummonEntries(combat, combatant, actionsRemainin
   if (actionsRemaining >= 1) {
     const grouped = new Map();
     for (const minion of liveMinionsOf(combat, combatant.id)) {
+      // #1069: a ridden steed takes no turn of its own and is never commanded.
+      if (minion.getFlag?.(MODULE_ID, "mountOf")) continue;
       const record = summonRecordOf(minion);
       const d = record ? parsedByItemId.get(record.itemId) : null;
       const name = minion.name ?? minion.actor?.name ?? minion.id;
@@ -7715,7 +7721,9 @@ export function hasLineOfSight(combat, attackerToken, targetToken) {
  * landing check (see otherCombatantFootprints below) already guarantees the
  * mover never actually ends up standing there. */
 function hostileFootprints(combat, combatant, gridSize, excludeCell = null) {
+  const partners = new Set(mountPartnerIds(combatant)); // #1069: never its own mount
   return combatantOpponents(combat, combatant)
+    .filter((c) => !partners.has(c.id))
     .map((c) => footprint(c.token, gridSize))
     .filter(
       (f) =>
@@ -7733,11 +7741,16 @@ function hostileFootprints(combat, combatant, gridSize, excludeCell = null) {
  * edge-blocking (which only cares about hostiles, via hostileFootprints
  * above). */
 function otherCombatantFootprints(combat, combatant, gridSize) {
+  // #1069: a mounted rider is never blocked by its own mount (and vice versa);
+  // every other creature still blocks. Empty for an unmounted combatant.
+  const partners = new Set(mountPartnerIds(combatant));
   return [
     ...[
       ...combatantOpponents(combat, combatant),
       ...combatantAllies(combat, combatant),
-    ].map((c) => footprint(c.token, gridSize)),
+    ]
+      .filter((c) => !partners.has(c.id))
+      .map((c) => footprint(c.token, gridSize)),
     // #567: a mover also never ends on a living cover item (non-combatant).
     ...livingCoverFootprints(combat, gridSize),
   ];
@@ -7839,8 +7852,9 @@ export async function reportMoveOverlap({
   try {
     const grid = gridSize ?? combat.scene?.grid?.size ?? 100;
     const mine = footprint(combatant.token, grid);
+    const partners = new Set(mountPartnerIds(combatant)); // #1069
     const liveOthers = combat.combatants
-      .filter((c) => c.id !== combatant.id && c.token)
+      .filter((c) => c.id !== combatant.id && c.token && !partners.has(c.id))
       .map((c) => {
         const fp = footprint(c.token, grid);
         return {
@@ -12008,7 +12022,8 @@ function trampleParties(combat, combatant, maxSize, gridSize) {
     if (hostile && sizeAtMost(c.actor?.system?.traits?.size?.value, maxSize)) eligible.push({ id: c.id, footprint: fp });
     else blockers.push(fp);
   }
-  for (const c of combatantAllies(combat, combatant)) blockers.push(footprint(c.token, gridSize));
+  const partners = new Set(mountPartnerIds(combatant)); // #1069: not its own mount
+  for (const c of combatantAllies(combat, combatant)) if (!partners.has(c.id)) blockers.push(footprint(c.token, gridSize));
   return { eligible, blockers };
 }
 
@@ -17569,7 +17584,7 @@ export async function playMinionCommand(
 export async function executeCommandMinionCandidate(combat, combatant, candidate, deps = {}) {
   const minions = (candidate.minionIds ?? [])
     .map((id) => combatantById(combat, id))
-    .filter((c) => c && c.getFlag?.(MODULE_ID, "minionOf") === combatant.id && isLiveMinion(c));
+    .filter((c) => c && c.getFlag?.(MODULE_ID, "minionOf") === combatant.id && isLiveMinion(c) && !c.getFlag?.(MODULE_ID, "mountOf"));
   if (!minions.length) return { performed: false };
   const parts = [];
   for (const minion of minions) {

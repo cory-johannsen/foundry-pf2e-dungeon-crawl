@@ -119,11 +119,11 @@ git commit -m "#1069: summon the derived steed with gates and derived statistics
 - `mountPartnerIds(combatant) -> string[]`: the combatant ids of its mount or rider (empty when unmounted), read from the flags.
 - `syncMountToRider(combat, riderToken, changes)`: the hook body; moves the mount token when the rider's `x`/`y` changed, `displace`, re-entrancy guarded, ignores non-mounted tokens.
 
-- [ ] **Step 1: Write failing tests**: `mountRider` enlarges, co-locates, creates the speed effect with the mount's land/fly speeds, writes both flags, is atomic on a failing update (nothing left changed); `mountPartnerIds` both directions; occupancy tests: the rider's footprints exclude its mount but still include another creature; `syncMountToRider` moves the mount on a rider move and ignores an unmounted token and a re-entrant call; the command vocabulary excludes the mount combatant.
-- [ ] **Step 2: Run** `npx vitest run tests/mount.test.mjs tests/dungeon-combat-mount-movement.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces (discover the `BaseSpeed` behavior and each occupancy call site as Global Constraints say).
-- [ ] **Step 4: Run** `npx vitest run tests/mount*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: `mountRider` enlarges, co-locates, creates the speed effect with the mount's land/fly speeds, writes both flags, is atomic on a failing update (nothing left changed); `mountPartnerIds` both directions; occupancy tests: the rider's footprints exclude its mount but still include another creature; `syncMountToRider` moves the mount on a rider move and ignores an unmounted token and a re-entrant call; the command vocabulary excludes the mount combatant.
+- [x] **Step 2: Run** `npx vitest run tests/mount.test.mjs tests/dungeon-combat-mount-movement.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces (discover the `BaseSpeed` behavior and each occupancy call site as Global Constraints say).
+- [x] **Step 4: Run** `npx vitest run tests/mount*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1069: mounted rider takes the mount's footprint and Speed; the mount follows"
