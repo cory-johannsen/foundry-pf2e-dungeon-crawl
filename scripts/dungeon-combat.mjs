@@ -258,6 +258,7 @@ import {
   HOWL_IMMUNITY_FLAG,
 } from "./npc-ambush.mjs";
 import { splitmix32, seedFromString } from "./prng.mjs";
+import { unableToChoose, chooseEnemyOutcomeByPolicy } from "./enemy-choice.mjs"; // #1030
 import {
   DETECTION,
   applySeekOutcome,
@@ -3204,6 +3205,148 @@ async function closePromptCard(card, combat, promptId, reactor, ownerIds, result
   } catch (err) {
     console.error(`${MODULE_ID} | #1386: closing the reaction prompt card failed:`, err?.message ?? err);
   }
+}
+
+/** #1030: the plain `{ traits, conditions }` snapshot `unableToChoose` reads. */
+function enemyChoiceSnapshot(enemy) {
+  const actor = enemy?.actor;
+  const traits = [];
+  try {
+    const t = actor?.traits ?? actor?.system?.traits?.value ?? [];
+    for (const x of Array.from(t)) traits.push(String(x?.slug ?? x));
+  } catch {
+    // unreadable traits count as none
+  }
+  const conditions = ["unconscious", "paralyzed", "dead"].filter((slug) => {
+    try {
+      return !!actor?.hasCondition?.(slug) || Array.from(actor?.conditions ?? []).some((c) => c?.slug === slug);
+    } catch {
+      return false;
+    }
+  });
+  return { traits, conditions };
+}
+
+/**
+ * #1030: posts the whispered two-button card (reusing #1386's prompt registry,
+ * card flag and click/socket relay unchanged) and resolves the registry's
+ * `{ choiceId, source }`. The Decline button, a timeout, a cancel (combat
+ * deleted) all resolve `choiceId: null`; a card failure is a decline.
+ */
+async function requestEnemyChoiceCard({ combat, reaction, reactor, enemy, options, owners, ownerIds = owners.map((u) => u.id) }) {
+  let prompt = null;
+  let card = null;
+  const esc = (s) => foundry.utils.escapeHTML?.(String(s)) ?? String(s);
+  try {
+    let raw;
+    try {
+      raw = game.settings.get(MODULE_ID, "playerReactionTimeoutSeconds");
+    } catch {
+      raw = null;
+    }
+    const timeoutMs = playerReactionTimeoutMs(raw);
+    prompt = playerReactionRegistry.open({
+      combatId: combat.id,
+      reactorId: enemy.id,
+      ownerIds,
+      optionIds: options.map((o) => o.id),
+      timeoutMs,
+    });
+    const html = reactionPromptHtml({
+      reactorName: enemy.name,
+      triggerText: reaction,
+      options: options.map((o) => ({ id: o.id, label: o.label, effect: "" })),
+      timeoutSeconds: Math.round(timeoutMs / 1000),
+      esc,
+      format: () =>
+        game.i18n.format("PF2EDC.Dungeon.Combat.EnemyChoiceCard", {
+          reactor: reactor.name,
+          reaction: reactionLabelFor(reaction),
+          enemy: enemy.name,
+        }),
+      labels: {
+        // The buttons are the options themselves ("Repent"), not "Use ...".
+        use: "{reaction}",
+        decline: game.i18n.localize("PF2EDC.Dungeon.Combat.ReactionPromptDecline"),
+        timeoutNote: game.i18n.localize("PF2EDC.Dungeon.Combat.ReactionPromptTimeoutNote"),
+      },
+    });
+    const whisper = [...new Set([...ownerIds, ...ChatMessage.getWhisperRecipients("GM").map((u) => u.id)])];
+    card = await ChatMessage.create({
+      content: html,
+      whisper,
+      flags: { [MODULE_ID]: { reactionPrompt: { combatId: combat.id, promptId: prompt.promptId, reactorId: enemy.id, ownerIds } } },
+    });
+    const result = await prompt.promise;
+    try {
+      await card?.update?.({
+        content: `<p><em>${esc(game.i18n.format("PF2EDC.Dungeon.Combat.EnemyChoiceCard", { reactor: reactor.name, reaction: reactionLabelFor(reaction), enemy: enemy.name }))}</em></p>`,
+        flags: { [MODULE_ID]: { reactionPrompt: { combatId: combat.id, promptId: prompt.promptId, reactorId: enemy.id, ownerIds, resolved: true } } },
+      });
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1030: closing the enemy choice card failed:`, err?.message ?? err);
+    }
+    return { choiceId: result.choiceId, source: result.source };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1030: enemy choice card failed:`, err?.message ?? err);
+    if (prompt) playerReactionRegistry.cancel(prompt.promptId, "error");
+    return { choiceId: null, source: "declined" };
+  }
+}
+
+function reactionLabelFor(reaction) {
+  return reactionDefById(reaction)?.label ?? reaction;
+}
+
+/**
+ * #1030: the damaging enemy's choice for Glimpse of Redemption (Repent /
+ * Refuse) or Iron Command (Kneel / Refuse). A creature that cannot choose
+ * (mindless, unconscious, paralyzed, dead) and every AI-controlled enemy get
+ * the deterministic policy (`enemy-choice.mjs`); a human-controlled enemy
+ * with a live owner gets a whispered two-button card, answered by a click or
+ * -- on timeout, decline, cancel, no owner, GM-less mode, or any failure -- by
+ * the same policy. Posts one public result line ("<enemy> repents", with
+ * "(auto)" when the policy chose). Never throws.
+ *
+ * `inputs` are the policy inputs (`forfeitedDamage`, `level`, `mentalImmune`,
+ * `mentalResistant`); `deps` overrides `owners`, `gmLess`, `request`, `chat`
+ * for tests.
+ */
+export async function chooseEnemyOutcome({ combat, reaction, reactor, enemy, ally = null, options, inputs = {} }, deps = {}) {
+  void ally;
+  const unable = unableToChoose(enemyChoiceSnapshot(enemy));
+  const byPolicy = () => chooseEnemyOutcomeByPolicy({ reaction, ...inputs, unable });
+  let result;
+  try {
+    if (unable || isAiSource(enemy)) {
+      result = byPolicy();
+    } else {
+      // The champion's reaction is an AI action, so the enemy PC is prompted
+      // as an AI-origin trigger target (`sourceIsAi: true`).
+      const owners = (deps.owners ?? livePlayerReactionOwners)(enemy, { sourceIsAi: true });
+      const gmLess = deps.gmLess ?? isGmLessCombat(combat);
+      if (!owners.length || gmLess) {
+        result = byPolicy();
+      } else {
+        const answer = await (deps.request ?? requestEnemyChoiceCard)({ combat, reaction, reactor, enemy, options, owners });
+        result = options.some((o) => o.id === answer?.choiceId) ? { choice: answer.choiceId, source: "player" } : byPolicy();
+      }
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1030: enemy choice failed, using the policy:`, err?.message ?? err);
+    result = byPolicy();
+  }
+  try {
+    const t = (key, data) => game.i18n.format(`PF2EDC.Dungeon.Combat.${key}`, data);
+    const verbKey = { repent: "EnemyChoiceRepents", refuse: "EnemyChoiceRefuses", kneel: "EnemyChoiceKneels" }[result.choice];
+    const verb = verbKey ? game.i18n.localize(`PF2EDC.Dungeon.Combat.${verbKey}`) : result.choice;
+    const esc = (s) => foundry.utils.escapeHTML?.(String(s)) ?? String(s);
+    const content = `<p>${esc(t("EnemyChoiceResult", { enemy: enemy?.name ?? "The enemy", verb, auto: result.source === "policy" ? " (auto)" : "" }))}</p>`;
+    await (deps.chat ?? ((data) => ChatMessage.create(data)))({ content });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1030: enemy choice result line failed:`, err?.message ?? err);
+  }
+  return result;
 }
 
 /** #931: the GM-only "why" of a reaction -- the model's rationale or the
