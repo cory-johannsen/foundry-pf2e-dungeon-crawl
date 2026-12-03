@@ -83,7 +83,7 @@ import { transformCombatant } from "./combatant-transform.mjs";
 import { standardArmorClass } from "./npc-corpse-targeting-parse.mjs";
 import { readBrainState, emptyBlisters, writeBrainState, syncBrainStupefied, clearHeldBrain, SECURE_BRAIN_SLUG } from "./npc-brain-collect.mjs";
 import { auraRadiusFeet, averageHealFormula } from "./npc-area-heal.mjs";
-import { dyingStakes, readTrapSoulGems, dyingTargetScore, soulReturnCandidates, useTrapSoulGem } from "./npc-dying-abilities.mjs";
+import { dyingStakes, readTrapSoulGems, dyingTargetScore, soulReturnCandidates, useTrapSoulGem, soulAbilityPolicy, targetIsPc, readSoulMode, readSoulTimeoutS, SOUL_ALWAYS_ALLOWED_FLAG } from "./npc-dying-abilities.mjs";
 import { isPcDead, writePcCorpseRecords, recordCorpseConsumed } from "./pc-corpses.mjs";
 import { corpseDisplayName, writeCorpseRecord, readCorpseRecord, corpsesNear, isConsumedBy, markConsumed, describeCorpseAge } from "./corpses.mjs";
 import { applyOutcomeEffects, createTimedEffectFromRules, timedEffectDuration, startSuffocating } from "./save-outcome-effects.mjs";
@@ -6587,19 +6587,62 @@ export function resolveDyingTargets(combat, combatant, descriptor, { cap = DYING
     .slice(0, cap);
 }
 
+/** #1188: the live soul-ability world settings, read through `game.settings`
+ * (a missing or unregistered setting reads as `automatic` / 120 s). */
+const soulSetting = (key) => globalThis.game?.settings?.get?.(MODULE_ID, key);
+export const soulModeNow = () => readSoulMode(soulSetting);
+export const soulTimeoutNow = () => readSoulTimeoutS(soulSetting);
+
+/**
+ * #1188: `"offer" | "confirm" | "hide"` for one (ability, target actor) pair
+ * against the LIVE setting. `gmPresent` is `!isGmLessCombat(combat)` (the
+ * hosted run's always-connected Agent account is a GM user, so the user list
+ * cannot tell -- #931's rule) and an active GM user; `alwaysAllowed` is the
+ * combat's "allow for the rest of this combat" flag for this ability slug.
+ * The `automatic` mode short-circuits before anything else is read.
+ */
+export function soulPolicyFor(combat, targetActor, abilitySlug) {
+  const mode = soulModeNow();
+  if (mode === "automatic") return "offer";
+  let isPc = false;
+  try {
+    isPc = targetIsPc(targetActor, globalThis.game?.actors?.party?.members);
+  } catch {
+    isPc = false;
+  }
+  let alwaysAllowed = false;
+  try {
+    alwaysAllowed = combat.getFlag?.(MODULE_ID, SOUL_ALWAYS_ALLOWED_FLAG)?.[abilitySlug] === true;
+  } catch {
+    alwaysAllowed = false;
+  }
+  const gmPresent = !isGmLessCombat(combat) && !!globalThis.game?.users?.activeGM;
+  return soulAbilityPolicy({ mode, targetIsPc: isPc, gmPresent, alwaysAllowed });
+}
+
 /** #1064: the Drain Soul / Trap Soul entries (one per eligible dying target);
- * Trap Soul additionally needs an unspent gem. */
+ * Trap Soul additionally needs an unspent gem. #1188: each (ability, target)
+ * pair goes through the soul-ability policy -- `hide` drops it, `confirm`
+ * keeps it marked `needsConfirm` (the executor holds it for a GM card). */
 function dyingEntries(combat, combatant, descriptor, base) {
   if (descriptor.family === "dyingTrap" && !(readTrapSoulGems(combatant.actor, globalThis.game?.time?.worldTime, descriptor.params.gems).used < descriptor.params.gems)) return [];
-  return resolveDyingTargets(combat, combatant, descriptor).map((t) => ({
-    ...base,
-    family: descriptor.family,
-    targetId: t.combatant.id,
-    affectedIds: [t.combatant.id],
-    stakes: dyingStakes(descriptor),
-    dyingScore: dyingTargetScore(t.dying, t.doomed),
-    summary: describeNpcSelfAbility(descriptor, { targetName: t.combatant.name ?? t.combatant.actor?.name ?? t.combatant.id, side: t.side, dying: t.dying }),
-  }));
+  const entries = [];
+  for (const t of resolveDyingTargets(combat, combatant, descriptor)) {
+    const policy = soulPolicyFor(combat, t.combatant.actor, base.slug);
+    if (policy === "hide") continue;
+    const summary = describeNpcSelfAbility(descriptor, { targetName: t.combatant.name ?? t.combatant.actor?.name ?? t.combatant.id, side: t.side, dying: t.dying });
+    entries.push({
+      ...base,
+      family: descriptor.family,
+      targetId: t.combatant.id,
+      affectedIds: [t.combatant.id],
+      stakes: dyingStakes(descriptor),
+      dyingScore: dyingTargetScore(t.dying, t.doomed),
+      summary: policy === "confirm" ? `${summary} -- requires GM confirmation` : summary,
+      ...(policy === "confirm" ? { needsConfirm: true } : {}),
+    });
+  }
+  return entries;
 }
 
 const EIGHT_DIRECTIONS = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];

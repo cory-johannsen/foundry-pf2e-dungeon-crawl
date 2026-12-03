@@ -49,11 +49,11 @@
 **Interfaces:**
 - `soulAbilityPolicy({ mode, targetIsPc, gmPresent, alwaysAllowed }) -> "offer"|"confirm"|"hide"`, `targetIsPc(actor, partyMembers) -> boolean`, `readSoulMode(getSetting) -> "automatic"|"confirm"|"never"`.
 
-- [ ] **Step 1: Write failing tests**: every row of the policy table (including `alwaysAllowed`, GM-less, non-PC, unknown mode); `targetIsPc` for human-owned and AI-controlled party characters, NPC allies, monsters and non-party characters; settings registered with the right defaults/ranges/choices; `readSoulMode`/timeout read fallbacks; the vocabulary: `hide` removes entries, `confirm` marks `needsConfirm` and annotates the summary, `automatic` output **identical** to #1064's (deep-equal against the pre-change fixture), non-PC targets untouched in all modes.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-dying-abilities.test.mjs tests/dungeon-combat-dying-abilities*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: every row of the policy table (including `alwaysAllowed`, GM-less, non-PC, unknown mode); `targetIsPc` for human-owned and AI-controlled party characters, NPC allies, monsters and non-party characters; settings registered with the right defaults/ranges/choices; `readSoulMode`/timeout read fallbacks; the vocabulary: `hide` removes entries, `confirm` marks `needsConfirm` and annotates the summary, `automatic` output **identical** to #1064's (deep-equal against the pre-change fixture), non-PC targets untouched in all modes.
+- [x] **Step 2: Run** `npx vitest run tests/npc-dying-abilities.test.mjs tests/dungeon-combat-dying-abilities*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts lang tests
 git commit -m "#1188: soul-ability setting, policy and vocabulary gate"

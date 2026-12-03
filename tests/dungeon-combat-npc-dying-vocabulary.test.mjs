@@ -175,3 +175,98 @@ describe('vocabulary pass-through (#1064)', () => {
     expect(vocab[0]).toMatchObject({ type: 'npcSelf', family: 'dyingDrain', stakes: DRAIN_STAKES, affectedIds: ['d3'] });
   });
 });
+
+// #1188: the soul-ability policy gate on the vocabulary entries.
+describe('soul-ability policy gate (#1188)', () => {
+  /** World settings + party for one test. `party` lists the party member actors' ids. */
+  function world({ mode, party = [], gmLess = false } = {}) {
+    const values = { dungeonRuns: gmLess ? { s1: { hostUserId: 'host' } } : {} };
+    if (mode !== undefined) values.soulAbilitiesOnPcs = mode;
+    globalThis.game = {
+      ...globalThis.game,
+      settings: { get: vi.fn((m, k) => values[k]) },
+      actors: { party: { members: party.map((id) => ({ id, type: 'character', uuid: `Actor.${id}` })) } },
+    };
+  }
+  const withScene = (s) => { s.combat.scene.id = 's1'; return s; };
+  const pc = (id, gx = 6, gy = 5) => { const c = creature(id, gx, gy, { type: 'character', disposition: 1, dying: 2 }); c.actor.id = id; return c; };
+  const npc = (id, gx, gy) => { const c = creature(id, gx, gy, { dying: 1 }); c.actor.id = id; return c; };
+
+  it('automatic (and an unreadable/missing setting) produces entries identical to the pre-change output', async () => {
+    const s = eater('drain', { others: [pc('pc'), npc('orc', 4, 5)] });
+    world({ party: ['pc'] }); // no setting value at all
+    const baseline = await computeNpcSelfEntries(s.combat, s.me, 3);
+    world({ mode: 'automatic', party: ['pc'] });
+    expect(await computeNpcSelfEntries(s.combat, s.me, 3)).toEqual(baseline);
+    globalThis.game = { ...globalThis.game, settings: { get: () => { throw new Error('unregistered'); } }, actors: undefined };
+    expect(await computeNpcSelfEntries(s.combat, s.me, 3)).toEqual(baseline);
+    expect(baseline).toHaveLength(2);
+    for (const e of baseline) {
+      expect(e).not.toHaveProperty('needsConfirm');
+      expect(e.summary).not.toMatch(/requires GM confirmation/);
+    }
+  });
+
+  it('confirm with a GM keeps a PC target, marks needsConfirm and annotates the summary; a monster target is untouched', async () => {
+    const s = eater('drain', { others: [pc('pc'), npc('orc', 4, 5)] });
+    world({ mode: 'confirm', party: ['pc'] });
+    const entries = await computeNpcSelfEntries(s.combat, s.me, 3);
+    const byTarget = Object.fromEntries(entries.map((e) => [e.targetId, e]));
+    expect(byTarget.pc.needsConfirm).toBe(true);
+    expect(byTarget.pc.summary).toBe(`devour the soul of pc (party member, dying 2): ${DRAIN_STAKES} -- requires GM confirmation`);
+    expect(byTarget.orc).not.toHaveProperty('needsConfirm');
+    expect(byTarget.orc.summary).not.toMatch(/GM confirmation/);
+  });
+
+  it('confirm GM-less hides the PC entries but still offers non-PC dying targets', async () => {
+    const s = withScene(eater('drain', { others: [pc('pc'), npc('orc', 4, 5)] }));
+    world({ mode: 'confirm', party: ['pc'], gmLess: true });
+    const entries = await computeNpcSelfEntries(s.combat, s.me, 3);
+    expect(entries.map((e) => e.targetId)).toEqual(['orc']);
+  });
+
+  it('never hides PC entries (GM or not) and keeps non-PC dying targets', async () => {
+    const s = withScene(eater('drain', { others: [pc('pc'), npc('orc', 4, 5)] }));
+    world({ mode: 'never', party: ['pc'] });
+    expect((await computeNpcSelfEntries(s.combat, s.me, 3)).map((e) => e.targetId)).toEqual(['orc']);
+    world({ mode: 'never', party: ['pc'], gmLess: true });
+    expect((await computeNpcSelfEntries(s.combat, s.me, 3)).map((e) => e.targetId)).toEqual(['orc']);
+  });
+
+  it('an AI-controlled party member counts as a PC; a character outside the party and an NPC ally do not', async () => {
+    const ally = creature('ally', 4, 5, { type: 'npc', disposition: -1, dying: 1 }); ally.actor.id = 'ally';
+    const stranger = pc('stranger', 5, 6);
+    const aiPc = pc('aipc', 5, 4);
+    const s = eater('drain', { others: [aiPc, stranger, ally] });
+    world({ mode: 'never', party: ['aipc', 'ally'] }); // an NPC in the party list is still not type character
+    const ids = (await computeNpcSelfEntries(s.combat, s.me, 3)).map((e) => e.targetId).sort();
+    expect(ids).toEqual(['ally', 'stranger']);
+  });
+
+  it('an always-allowed ability for this combat is offered without confirmation', async () => {
+    const s = eater('drain', { others: [pc('pc')] });
+    s.combat.getFlag = (m, k) => (k === 'soulAlwaysAllowed' ? { 'drain-soul': true } : undefined);
+    world({ mode: 'confirm', party: ['pc'] });
+    const [e] = await computeNpcSelfEntries(s.combat, s.me, 3);
+    expect(e).not.toHaveProperty('needsConfirm');
+    expect(e.summary).not.toMatch(/GM confirmation/);
+  });
+
+  it('gates Trap Soul the same way', async () => {
+    const s = eater('trap', { others: [pc('pc', 9, 5)] });
+    world({ mode: 'confirm', party: ['pc'] });
+    const [e] = await computeNpcSelfEntries(s.combat, s.me, 3);
+    expect(e).toMatchObject({ family: 'dyingTrap', targetId: 'pc', needsConfirm: true });
+    expect(e.summary).toMatch(/ -- requires GM confirmation$/);
+    world({ mode: 'never', party: ['pc'] });
+    expect(await computeNpcSelfEntries(s.combat, s.me, 3)).toEqual([]);
+  });
+
+  it('buildNpcSelfVocabulary carries needsConfirm through to the model-facing entry', () => {
+    const vocab = buildNpcSelfVocabulary({
+      npcSelfEntries: [{ family: 'dyingDrain', itemId: 'i', slug: 'drain-soul', name: 'Drain Soul', cost: 3, targetId: 'pc', affectedIds: ['pc'], traits: [], summary: 's', needsConfirm: true, dyingScore: 20 }],
+      turnState: {},
+    });
+    expect(vocab[0].needsConfirm).toBe(true);
+  });
+});

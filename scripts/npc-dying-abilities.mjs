@@ -174,3 +174,58 @@ export function soulReturnCandidates(records, soulEaterId, soulEaterPos, now, pa
     return rectDistanceFeet(r.position, soulEaterPos, params.gridSize, params.gridDistanceFt) <= params.feet;
   });
 }
+
+// --- #1188: GM confirmation policy for dying player characters ---------------
+
+export const SOUL_MODE_SETTING = "soulAbilitiesOnPcs";
+export const SOUL_TIMEOUT_SETTING = "soulAbilityConfirmTimeoutS";
+export const SOUL_ALWAYS_ALLOWED_FLAG = "soulAlwaysAllowed";
+const SOUL_MODES = new Set(["automatic", "confirm", "never"]);
+export const SOUL_TIMEOUT_DEFAULT_S = 120;
+export const SOUL_TIMEOUT_MIN_S = 15;
+export const SOUL_TIMEOUT_MAX_S = 900;
+
+/**
+ * Whether one (ability, target) pair is `"offer"`ed, held for a GM card
+ * (`"confirm"`) or `"hide"`den. A non-PC target is never gated; an unknown
+ * mode reads as `automatic` (today's behavior).
+ */
+export function soulAbilityPolicy({ mode, targetIsPc: isPc, gmPresent, alwaysAllowed } = {}) {
+  if (!isPc) return "offer";
+  if (mode === "never") return "hide";
+  if (mode === "confirm") {
+    if (!gmPresent) return "hide";
+    return alwaysAllowed ? "offer" : "confirm";
+  }
+  return "offer";
+}
+
+/** A player character: a character-type actor in the party (human- or AI-controlled). */
+export function targetIsPc(actor, partyMembers) {
+  if (!actor || actor.type !== "character" || !partyMembers) return false;
+  return Array.from(partyMembers).some(
+    (m) => m === actor || (m?.id != null && m.id === actor.id) || (m?.uuid != null && m.uuid === actor.uuid),
+  );
+}
+
+/** The `soulAbilitiesOnPcs` mode through `getSetting(key)`; anything invalid reads as `automatic`. */
+export function readSoulMode(getSetting) {
+  try {
+    const v = getSetting?.(SOUL_MODE_SETTING);
+    return SOUL_MODES.has(v) ? v : "automatic";
+  } catch {
+    return "automatic";
+  }
+}
+
+/** The `soulAbilityConfirmTimeoutS` seconds, clamped to 15-900; invalid reads as 120. */
+export function readSoulTimeoutS(getSetting) {
+  try {
+    const raw = getSetting?.(SOUL_TIMEOUT_SETTING);
+    const n = Number(raw);
+    if (raw == null || raw === "" || !Number.isFinite(n)) return SOUL_TIMEOUT_DEFAULT_S;
+    return Math.min(SOUL_TIMEOUT_MAX_S, Math.max(SOUL_TIMEOUT_MIN_S, n));
+  } catch {
+    return SOUL_TIMEOUT_DEFAULT_S;
+  }
+}

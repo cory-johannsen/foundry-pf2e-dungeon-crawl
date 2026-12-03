@@ -1736,6 +1736,8 @@ export function buildNpcSelfVocabulary({ npcSelfEntries = [], turnState = null }
         ...(entry.pending ? { pending: entry.pending } : {}),
         // #1064: the consequences of a dying-creature ability, stated to the model.
         ...(entry.stakes ? { stakes: entry.stakes } : {}),
+        // #1188: a dying-PC target needs the GM's confirmation card first.
+        ...(entry.needsConfirm ? { needsConfirm: true } : {}),
         ...(entry.frequencyLabel ? { frequencyLabel: entry.frequencyLabel } : {}),
         // #984: a prose-table ability's toggle direction and table key.
         ...(entry.entryKey ? { entryKey: entry.entryKey, mode: entry.mode } : {}),
@@ -1774,6 +1776,7 @@ export function buildNpcSelfCandidates({ npcSelfVocabulary = [], picks = null })
         ...(match.affectedIds ? { affectedIds: match.affectedIds } : {}),
         ...(match.effect ? { effect: match.effect } : {}),
         ...(match.entryKey ? { entryKey: match.entryKey, mode: match.mode } : {}),
+        ...(match.needsConfirm ? { needsConfirm: true } : {}),
         summary: pick.rationale ? `${label} — ${pick.rationale}` : label,
       });
     }
