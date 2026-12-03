@@ -83,11 +83,11 @@ git commit -m "#1206: one log line per agent-service request"
 **Files:**
 - Modify: `tools/agent-service/README.md`, `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1:** Add the line format and outcome meanings to the README's log-checking notes.
-- [ ] **Step 2:** Run the `update-architecture-docs` skill (new edge `server.mjs` -> `request-log.mjs`).
-- [ ] **Step 3:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 4: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1:** Add the line format and outcome meanings to the README's log-checking notes.
+- [x] **Step 2:** Run the `update-architecture-docs` skill (new edge `server.mjs` -> `request-log.mjs`).
+- [x] **Step 3:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 4: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add tools docs module.json
 git commit -m "#1206: README, architecture docs and version"
