@@ -1,6 +1,13 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect, afterEach } from "vitest";
-import { ARCHETYPE_MYTHIC_ALLOWLIST, FEAT_ALLOWLIST } from "../scripts/feat-action-allowlist.mjs";
+import {
+  ARCHETYPE_MYTHIC_ALLOWLIST,
+  FEAT_ALLOWLIST,
+  MYTHIC_FEAT_META,
+  mythicFeatMeta,
+  parseMythicSpend,
+  mythicSpendLevels,
+} from "../scripts/feat-action-allowlist.mjs";
 import { parseTargetedFeat, explainTargetedFeat } from "../scripts/feat-action-shapes.mjs";
 
 const AUDIT = JSON.parse(readFileSync(new URL("./fixtures/archetype-mythic-feat-audit.json", import.meta.url), "utf8"));
@@ -38,7 +45,7 @@ describe("parseTargetedFeat, allowlist widening (#998)", () => {
     expect(explainTargetedFeat(item).reason).toBe("outside the first-slice classes");
   });
 
-  it("an allowlisted feat that spends Mythic Points is still not offered, but a mythic-trait feat that spends none is", () => {
+  it("an allowlisted feat that spends Mythic Points is not offered without mythicCost metadata (#1117 gate), but a mythic-trait feat that spends none is", () => {
     ARCHETYPE_MYTHIC_ALLOWLIST.add("test-archetype-strike");
     const spends = feat({ slug: "test-archetype-strike", traits: ["mythic"], description: "<p>Spend a Mythic Point. " + STRIKE_TEXT.slice(3) });
     expect(explainTargetedFeat(spends).reason).toBe("spends Mythic Points");
@@ -100,5 +107,101 @@ describe("parseTargetedFeat, second gate widening (#999)", () => {
     FEAT_ALLOWLIST.caster.add("test-caster-strike");
     const req = feat({ slug: "test-caster-strike", traits: ["wizard"], description: "<p><strong>Requirements</strong> You are in a stance</p><hr />" + STRIKE_TEXT });
     expect(parseTargetedFeat(req)).toBeNull();
+  });
+});
+
+describe("point-spending metadata (#1117)", () => {
+  afterEach(() => {
+    ARCHETYPE_MYTHIC_ALLOWLIST.delete("test-mythic-strike");
+    delete MYTHIC_FEAT_META["test-mythic-strike"];
+  });
+  const SPEND = "<p>Spend a Mythic Point. " + STRIKE_TEXT.slice(3);
+
+  it("ships with no point-spending slug approved: the allowlist and its metadata are empty", () => {
+    expect([...ARCHETYPE_MYTHIC_ALLOWLIST]).toEqual([]);
+    expect(MYTHIC_FEAT_META).toEqual({});
+  });
+
+  it("every allowlisted slug that spends Mythic Points carries a numeric mythicCost, and every meta slug is allowlisted and parses", () => {
+    for (const slug of ARCHETYPE_MYTHIC_ALLOWLIST) {
+      const row = AUDIT.entries.find((r) => r.slug === slug);
+      if (row?.spendsMythicPoints) expect(mythicFeatMeta(slug)?.mythicCost).toBeGreaterThanOrEqual(1);
+    }
+    for (const slug of Object.keys(MYTHIC_FEAT_META)) {
+      expect(ARCHETYPE_MYTHIC_ALLOWLIST.has(slug)).toBe(true);
+      expect(AUDIT.entries.find((r) => r.slug === slug)?.outcome).toBe("parses");
+    }
+  });
+
+  it("a point-referencing feat is offered only when allowlisted WITH mythicCost metadata", () => {
+    const item = feat({ slug: "test-mythic-strike", traits: ["mythic"], description: SPEND });
+    ARCHETYPE_MYTHIC_ALLOWLIST.add("test-mythic-strike");
+    expect(explainTargetedFeat(item).reason).toBe("spends Mythic Points");
+    MYTHIC_FEAT_META["test-mythic-strike"] = { mythicCost: 1 };
+    const d = parseTargetedFeat(item);
+    expect(d?.shape).toBe("strikePlus");
+    expect(d.mythic).toEqual({ mythicCost: 1 });
+    delete MYTHIC_FEAT_META["test-mythic-strike"];
+    expect(explainTargetedFeat(item).reason).toBe("spends Mythic Points");
+  });
+
+  it("metadata alone (slug not allowlisted) never offers a feat", () => {
+    MYTHIC_FEAT_META["test-mythic-strike"] = { mythicCost: 1 };
+    const item = feat({ slug: "test-mythic-strike", traits: ["mythic"], description: SPEND });
+    expect(parseTargetedFeat(item)).toBeNull();
+  });
+
+  it("an allowlisted+meta feat whose text references points beyond its cost phrases is rejected (all-or-nothing)", () => {
+    ARCHETYPE_MYTHIC_ALLOWLIST.add("test-mythic-strike");
+    MYTHIC_FEAT_META["test-mythic-strike"] = { mythicCost: 1 };
+    const item = feat({ slug: "test-mythic-strike", traits: ["mythic"], description: SPEND + "<p>If you have no Mythic Points remaining you are fatigued.</p>" });
+    expect(parseTargetedFeat(item)).toBeNull();
+  });
+
+  it("regression: a non-mythic feat has no mythic descriptor field", () => {
+    expect(parseTargetedFeat(feat({ slug: "ordinary", traits: ["fighter"], description: STRIKE_TEXT }))).not.toHaveProperty("mythic");
+  });
+});
+
+describe("parseMythicSpend (#1117)", () => {
+  it("reads a base cost from the two closed phrases", () => {
+    expect(parseMythicSpend("<p>Spend a Mythic Point. Make a Strike.</p>")).toEqual({ mythicCost: 1 });
+    expect(parseMythicSpend("<p>Spend 1 Mythic Point.</p><p>Make a Strike.</p>")).toEqual({ mythicCost: 1 });
+  });
+
+  it("reads 'spend one or more additional Mythic Points' with its weapon-die effect as extraSpend", () => {
+    expect(
+      parseMythicSpend(
+        "<p>Spend a Mythic Point. Make a Strike. You can spend one or more additional Mythic Points, each adds one extra die of weapon damage.</p>",
+      ),
+    ).toEqual({ mythicCost: 1, extraSpend: { max: 2, per: "weaponDamageDie" } });
+  });
+
+  it("is null for anything the closed phrases do not fully consume", () => {
+    expect(parseMythicSpend("<p>Make a Strike.</p>")).toBeNull();
+    expect(parseMythicSpend("<p>Spend a Mythic Point, and choose one opponent.</p>")).toBeNull();
+    expect(parseMythicSpend("<p>You expend 1 Mythic Point and survive.</p>")).toBeNull();
+    expect(parseMythicSpend("<p>Spend a Mythic Point. If you have no Mythic Points remaining you are fatigued.</p>")).toBeNull();
+    expect(parseMythicSpend("<p>Spend a Mythic Point. Spend a Mythic Point.</p>")).toBeNull();
+    expect(parseMythicSpend("<p>Spend a Mythic Point. You can spend one or more additional Mythic Points to make it louder.</p>")).toBeNull();
+    expect(parseMythicSpend("")).toBeNull();
+    expect(parseMythicSpend(null)).toBeNull();
+  });
+});
+
+describe("mythicSpendLevels (#1117)", () => {
+  const meta = { mythicCost: 1, extraSpend: { max: 2, per: "weaponDamageDie" } };
+  it("lists one level per affordable spend from mythicCost to min(points, cost + extra.max)", () => {
+    expect(mythicSpendLevels({ meta, points: 3 })).toEqual([1, 2, 3]);
+    expect(mythicSpendLevels({ meta, points: 2 })).toEqual([1, 2]);
+    expect(mythicSpendLevels({ meta, points: 1 })).toEqual([1]);
+    expect(mythicSpendLevels({ meta: { mythicCost: 2, extraSpend: { max: 1, per: "weaponDamageDie" } }, points: 3 })).toEqual([2, 3]);
+  });
+  it("is empty when unaffordable, without meta, or at zero points; extra is dropped when not allowed", () => {
+    expect(mythicSpendLevels({ meta: { mythicCost: 2 }, points: 1 })).toEqual([]);
+    expect(mythicSpendLevels({ meta: { mythicCost: 1 }, points: 0 })).toEqual([]);
+    expect(mythicSpendLevels({ meta: null, points: 3 })).toEqual([]);
+    expect(mythicSpendLevels({ meta: { mythicCost: 1 }, points: 3 })).toEqual([1]);
+    expect(mythicSpendLevels({ meta, points: 3, extraAllowed: false })).toEqual([1]);
   });
 });

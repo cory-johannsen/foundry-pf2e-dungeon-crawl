@@ -5,9 +5,32 @@
  * slug here must classify `parses` in tests/fixtures/archetype-mythic-feat-audit.json
  * (tools/audit-archetype-feats.mjs), enforced by tests/feat-action-allowlist.test.mjs.
  * Feats needing a bespoke override are #1118; Mythic-Point-spending feats
- * are #1117.
+ * are #1117: such a slug must ALSO carry MYTHIC_FEAT_META (its `mythicCost`),
+ * and is only ever added after the owner approves it from the audit's ranked
+ * point-spending rows. Empty today -- no point-spending slug is approved.
  */
 export const ARCHETYPE_MYTHIC_ALLOWLIST = new Set([]);
+
+/**
+ * #1117: `{ [slug]: { mythicCost, extraSpend?: { max, per } } }` for the
+ * allowlisted feats that spend Mythic Points. `mythicCost` is the base number
+ * of points; `extraSpend.max` the most additional points that buy `per`
+ * (only "weaponDamageDie": one extra die of weapon damage per point, which a
+ * strikePlus shape applies). Parallel to the Set so `.has(slug)` keeps
+ * working for every existing caller.
+ */
+export const MYTHIC_FEAT_META = {};
+
+/** The reviewed point-spending metadata for `slug`, or null (also null when
+ * the slug is not allowlisted or has no numeric `mythicCost`). */
+export function mythicFeatMeta(slug) {
+  if (!ARCHETYPE_MYTHIC_ALLOWLIST.has(slug)) return null;
+  const meta = MYTHIC_FEAT_META[slug];
+  return meta && Number.isInteger(meta.mythicCost) && meta.mythicCost >= 1 ? meta : null;
+}
+
+/** A character holds at most 3 Mythic Points (system `mythicPoints.max`). */
+export const MYTHIC_POOL_MAX = 3;
 
 /**
  * #999: the reviewed allowlist for kineticist impulses, caster-class feats
@@ -39,4 +62,58 @@ export function isInFeatAllowlist(slug) {
  * a mythic feat that spends none stays eligible. */
 export function spendsMythicPoints(description) {
   return /\bmythic points?\b/i.test(String(description ?? "").replace(/<[^>]*>/g, " "));
+}
+
+const BASE_SPEND_RE = /^spend (?:a|1) mythic point\.?$/i;
+const EXTRA_SPEND_RE =
+  /^you can spend one or more additional mythic points[,;:]? (?:each|for each additional point,?) (?:adds?|to add|to deal) (?:one |an )?extra (?:die|dice) of weapon damage\.?$/i;
+
+/** True when a sentence is one of the closed Mythic-Point-spend phrases
+ * (the base "Spend a Mythic Point." or the extra-spend sentence) -- the
+ * sentences a point-spending feat's shape need not consume. */
+export function isMythicSpendSentence(sentence) {
+  const t = String(sentence ?? "").trim();
+  return BASE_SPEND_RE.test(t) || EXTRA_SPEND_RE.test(t);
+}
+
+/**
+ * #1117: the closed-phrase parse of a feat's Mythic Point spend: `{ mythicCost,
+ * extraSpend? }`, or null. The base phrase ("Spend a Mythic Point." / "Spend 1
+ * Mythic Point.") must appear exactly once as its own sentence, and EVERY
+ * other sentence mentioning Mythic Points must be the closed extra-spend
+ * sentence ("You can spend one or more additional Mythic Points, each adds one
+ * extra die of weapon damage."): any other reference (a regain, a "no Mythic
+ * Points remaining" rider, a spend folded into a longer sentence) leaves the
+ * feat unparsed. `extraSpend.max` is the pool cap minus the base cost.
+ */
+export function parseMythicSpend(description) {
+  const text = String(description ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  if (!text) return null;
+  const sentences = text.split(/(?<=[.!?])\s+(?=[A-Z(])/).map((x) => x.trim()).filter(Boolean);
+  let base = 0;
+  let extra = 0;
+  for (const sentence of sentences) {
+    if (!/\bmythic points?\b/i.test(sentence)) continue;
+    if (BASE_SPEND_RE.test(sentence)) base++;
+    else if (EXTRA_SPEND_RE.test(sentence)) extra++;
+    else return null;
+  }
+  if (base !== 1 || extra > 1) return null;
+  return extra ? { mythicCost: 1, extraSpend: { max: MYTHIC_POOL_MAX - 1, per: "weaponDamageDie" } } : { mythicCost: 1 };
+}
+
+/**
+ * One spend level per affordable total `k`, from `mythicCost` to
+ * `min(points, mythicCost + extraSpend.max)`; `[]` when unaffordable or
+ * without meta. `extraAllowed: false` keeps only the base cost (a shape that
+ * cannot apply the extra effect).
+ */
+export function mythicSpendLevels({ meta, points, extraAllowed = true }) {
+  const cost = meta?.mythicCost;
+  if (!Number.isInteger(cost) || cost < 1 || !Number.isFinite(points) || points < cost) return [];
+  const extra = extraAllowed && meta.extraSpend ? Math.max(0, Math.floor(meta.extraSpend.max ?? 0)) : 0;
+  const top = Math.min(Math.floor(points), cost + extra);
+  const levels = [];
+  for (let k = cost; k <= top; k++) levels.push(k);
+  return levels;
 }

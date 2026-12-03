@@ -208,3 +208,21 @@ describe("Strategic Assessment in the history pages (#1109)", () => {
     expect(buildGmPageHtml(records, { names })).not.toContain("Strategic Assessment");
   });
 });
+
+describe("Mythic Points in the history pages (#1117)", () => {
+  const base = { combatantId: "c1", round: 1, turn: 0, index: 0, summary: "Telling Blow", target: { id: "c2", name: "Foe" },
+    result: { text: "hit", tone: "success" }, source: "model", visibility: "all" };
+  const withPoints = [{ ...base, mythicSpent: 2, mythicBefore: 3, mythicAfter: 1 }];
+  const without = [{ ...base }];
+  it("the GM page shows the full clause", () => {
+    expect(buildGmPageHtml(withPoints, { names: { c1: "Hero" } })).toContain("(spent 2 mythic points, 1 left)");
+  });
+  it("the public page is byte-identical to the same record without points", () => {
+    expect(buildPublicPageHtml(withPoints, { names: { c1: "Hero" } })).toBe(buildPublicPageHtml(without, { names: { c1: "Hero" } }));
+    expect(buildPublicPageHtml(withPoints, { names: { c1: "Hero" } })).not.toMatch(/mythic/i);
+  });
+  it("records without points are unchanged on the GM page", () => {
+    expect(buildGmPageHtml(without, { names: { c1: "Hero" } })).not.toMatch(/mythic points/);
+  });
+});
+

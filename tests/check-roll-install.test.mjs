@@ -5,12 +5,14 @@ const mocks = vi.hoisted(() => ({
   rolling: vi.fn(() => false),
   collect: vi.fn(() => []),
   holdMs: vi.fn(() => 3000),
+  recordEvent: vi.fn(async () => {}),
 }));
 vi.mock("../scripts/dungeon-combat.mjs", () => ({
   collectDefensiveReactionOptions: vi.fn(() => []),
   isModuleCombat: mocks.moduleCombat,
   isModuleRollingSave: mocks.rolling,
   markReactionUsed: vi.fn(),
+  recordMythicEvent: mocks.recordEvent,
 }));
 vi.mock("../scripts/reaction-intercept.mjs", () => ({
   collectSaveRerollOptions: mocks.collect,
@@ -86,3 +88,122 @@ describe("installCheckRollInterception (#1035)", () => {
     expect(original).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("installCheckRollInterception: Rewrite Fate for AI mythic actors (#1117)", () => {
+  const makeActor = (value = 2) => {
+    const a = {
+      id: "a-ai",
+      type: "character",
+      level: 10,
+      system: { resources: { mythicPoints: { value, max: 3 } } },
+      itemTypes: { action: [{ slug: "rewrite-fate" }], feat: [] },
+      update: vi.fn(async (patch) => {
+        a.system.resources.mythicPoints.value = patch["system.resources.mythicPoints.value"];
+      }),
+    };
+    return a;
+  };
+  const makeCheck = () => {
+    const modifiers = [{ slug: "proficiency", type: "proficiency", modifier: 15, enabled: true, label: "Expert" }];
+    const check = {
+      slug: "reflex",
+      get modifiers() {
+        return [...modifiers];
+      },
+      totalModifier: 15,
+      calculateTotal: vi.fn(() => {
+        check.totalModifier = modifiers.filter((m) => m.enabled).reduce((n, m) => n + m.modifier, 0);
+      }),
+    };
+    return check;
+  };
+  let actor;
+  const aiCtx = (over = {}) => ({ type: "saving-throw", token: { id: "t-ai" }, dc: { value: 24 }, domains: ["reflex"], damaging: true, options: new Set(["damaging-effect"]), createMessage: true, ...over });
+  beforeEach(() => {
+    mocks.collect.mockReturnValue([]);
+    actor = makeActor();
+    const totals = [];
+    original = vi.fn(async (check, ctx, _e, cb) => {
+      totals.push(check.totalModifier);
+      const message = { toObject: () => ({ n: ctx.isReroll ? 2 : 1 }), updateSource: vi.fn(), flavor: "" };
+      const roll = { total: ctx.isReroll ? 28 : 6, degreeOfSuccess: ctx.isReroll ? 2 : 0, dice: [] };
+      await cb?.(roll, ctx.isReroll ? "success" : "criticalFailure", message);
+      return roll;
+    });
+    original.totals = totals;
+    combat.combatants = [{ id: "ai", tokenId: "t-ai", isDefeated: false, actor, getFlag: (_m, k) => (k === "agentControlled" ? true : undefined) }];
+    globalThis.game = {
+      user: { isGM: true },
+      system: { version: "8.5.0" },
+      pf2e: { Check: { roll: original }, settings: { variants: { pwol: { enabled: false } } } },
+      combat,
+    };
+  });
+
+  it("on a GM client, rerolls an AI mythic actor's critically failed save at mythic proficiency, spending one point and posting one card", async () => {
+    installCheckRollInterception();
+    const check = makeCheck();
+    const result = await game.pf2e.Check.roll(check, aiCtx());
+    expect(original).toHaveBeenCalledTimes(2);
+    expect(original.totals).toEqual([15, 20]);
+    expect(result.total).toBe(28);
+    expect(ChatMessage.create).toHaveBeenCalledTimes(1);
+    expect(ChatMessage.create.mock.calls[0][0]).toEqual({ n: 2 });
+    expect(actor.system.resources.mythicPoints.value).toBe(1);
+    expect(check.totalModifier).toBe(15);
+  });
+
+  it("also applies while the module is rolling the save itself (its caller reads the winning roll)", async () => {
+    mocks.rolling.mockReturnValue(true);
+    mocks.collect.mockReturnValue([catOption]);
+    installCheckRollInterception();
+    const result = await game.pf2e.Check.roll(makeCheck(), aiCtx());
+    expect(result.total).toBe(28);
+    expect(actor.system.resources.mythicPoints.value).toBe(1);
+  });
+
+  it("records the Rewrite Fate spend in the AI history after the card", async () => {
+    installCheckRollInterception();
+    await game.pf2e.Check.roll(makeCheck(), aiCtx());
+    expect(mocks.recordEvent).toHaveBeenCalledTimes(1);
+    const [combatArg, combatantArg, event] = mocks.recordEvent.mock.calls[0];
+    expect(combatArg).toBe(combat);
+    expect(combatantArg.id).toBe("ai");
+    expect(event).toMatchObject({ kind: "rewriteFate", summary: "Rewrite Fate", spent: 1, before: 2, after: 1 });
+  });
+
+  it("proficiency-without-level makes mythic proficiency 10", async () => {
+    game.pf2e.settings.variants.pwol.enabled = true;
+    installCheckRollInterception();
+    await game.pf2e.Check.roll(makeCheck(), aiCtx());
+    expect(original.totals).toEqual([15, 10]);
+  });
+
+  it("never on a player client", async () => {
+    game.user.isGM = false;
+    installCheckRollInterception();
+    await game.pf2e.Check.roll(makeCheck(), aiCtx());
+    expect(original).toHaveBeenCalledTimes(1);
+    expect(actor.update).not.toHaveBeenCalled();
+  });
+
+  it("never for a combatant that is not AI-controlled, or outside a module combat", async () => {
+    combat.combatants[0].getFlag = () => false;
+    installCheckRollInterception();
+    await game.pf2e.Check.roll(makeCheck(), aiCtx());
+    expect(original).toHaveBeenCalledTimes(1);
+    combat.combatants[0].getFlag = () => true;
+    mocks.moduleCombat.mockReturnValue(false);
+    await game.pf2e.Check.roll(makeCheck(), aiCtx());
+    expect(original).toHaveBeenCalledTimes(2);
+    expect(actor.update).not.toHaveBeenCalled();
+  });
+
+  it("an actor with no points left rolls once", async () => {
+    actor.system.resources.mythicPoints.value = 0;
+    installCheckRollInterception();
+    await game.pf2e.Check.roll(makeCheck(), aiCtx());
+    expect(original).toHaveBeenCalledTimes(1);
+  });
+});
+

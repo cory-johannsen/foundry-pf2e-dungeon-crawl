@@ -1,0 +1,24 @@
+{
+  "_provenance": "Hand-built from the pf2e 8.5.0 source, NOT a live capture (no live-world access in #1117). `Check.roll(check, context, event, callback)` reads `context.type`, `context.options` (Array or Set), `context.action`, `context.damaging`, `context.dc`, `context.isReroll` and the CheckModifier's `modifiers` (each a Modifier with `type`, `enabled`, `modifier`, `label`); the d20 total uses `check.totalModifier`. A reroll (`isReroll: true`) skips `calculateTotal(options)`, so a mutated proficiency modifier survives into the second roll. Mythic proficiency is 10 + level (10 under proficiency-without-level), per Check.rerollFromMessage. Rewrite Fate is `Compendium.pf2e.actionspf2e` slug `rewrite-fate` (free, fortune/mythic): 'You expend a Mythic Point and reroll the check or save with mythic proficiency, taking the new result.' NEEDS LIVE VERIFICATION: that a real AI save/skill roll carries these fields, and that mutating the proficiency Modifier then calculateTotal() changes the second roll.",
+  "contexts": {
+    "saveDamagingArea": { "type": "saving-throw", "isReroll": false, "damaging": true, "options": ["damaging-effect", "area-effect", "saving-throw"], "dc": { "value": 24, "slug": "reflex" }, "domains": ["reflex", "saving-throw", "all"] },
+    "saveIncapacitation": { "type": "saving-throw", "isReroll": false, "options": ["item:trait:incapacitation", "saving-throw"], "dc": { "value": 24, "slug": "will" }, "domains": ["will", "saving-throw", "all"] },
+    "saveHarmless": { "type": "saving-throw", "isReroll": false, "options": ["saving-throw"], "dc": { "value": 14, "slug": "will" }, "domains": ["will", "saving-throw", "all"] },
+    "skillAction": { "type": "skill-check", "action": "escape", "isReroll": false, "options": ["action:escape", "skill-check"], "dc": { "value": 22 }, "domains": ["acrobatics", "skill-check", "all"] },
+    "skillPlain": { "type": "skill-check", "isReroll": false, "options": ["skill-check"], "dc": { "value": 22 }, "domains": ["athletics", "skill-check", "all"] },
+    "attackRoll": { "type": "attack-roll", "isReroll": false, "options": ["attack"], "dc": { "value": 24 } },
+    "perceptionCheck": { "type": "perception-check", "isReroll": false, "options": [], "dc": { "value": 24 } }
+  },
+  "modifiers": {
+    "expertSave": [
+      { "slug": "dex", "type": "ability", "modifier": 2, "enabled": true, "label": "Dexterity" },
+      { "slug": "proficiency", "type": "proficiency", "modifier": 15, "enabled": true, "label": "Expert" }
+    ],
+    "masterSkill": [
+      { "slug": "str", "type": "ability", "modifier": 4, "enabled": true, "label": "Strength" },
+      { "slug": "proficiency", "type": "proficiency", "modifier": 17, "enabled": true, "label": "Master" }
+    ],
+    "noProficiency": [{ "slug": "dex", "type": "ability", "modifier": 2, "enabled": true, "label": "Dexterity" }],
+    "disabledProficiency": [{ "slug": "proficiency", "type": "proficiency", "modifier": 15, "enabled": false, "label": "Expert" }]
+  }
+}

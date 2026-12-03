@@ -308,3 +308,19 @@ describe("renderAgentTurnCardHtml", () => {
     expect(html).toContain("Fallback: timed out after 45 s");
   });
 });
+
+describe("renderAgentTurnCardHtml Mythic Points (#1117)", () => {
+  const record = (over = {}) => ({
+    index: 0, cost: 1, summary: "Dagger", target: { id: "t1", name: "Goblin" },
+    result: { text: "hit", tone: "success" }, gmNote: null, rationale: null, source: "model", visibility: "all",
+    ...over,
+  });
+  it("shows the spend as a GM-only line; the public row text is unchanged", () => {
+    const withPoints = renderAgentTurnCardHtml({ round: 1, records: [record({ index: 0, summary: "Telling Blow", mythicSpent: 2, mythicBefore: 3, mythicAfter: 1 })] });
+    expect(withPoints).toContain('<div data-visibility="gm" class="pf2edc-agent-note">(spent 2 mythic points, 1 left)</div>');
+    const without = renderAgentTurnCardHtml({ round: 1, records: [record({ index: 0, summary: "Telling Blow" })] });
+    expect(without).not.toMatch(/mythic/i);
+    expect(withPoints.replace(/<div data-visibility="gm" class="pf2edc-agent-note">\(spent[^<]*<\/div>/, "")).toBe(without);
+  });
+});
+

@@ -48,11 +48,11 @@
 **Interfaces:**
 - `mythicPoints`, `canSpendMythic`, `spendMythic`, `gainMythic` (as in Global Constraints), `isMythicCharacter(actor) -> boolean`.
 
-- [ ] **Step 1: Write failing tests**: read value/max for a mythic character; null for NPCs, non-mythic characters and `max === 0`; spend clamps at 0 and rejects overspend (`canSpendMythic` false); gain clamps at `max`; write failure throws and leaves the value unchanged in the caller's view; refund idempotence by `useId`; no-op for non-mythic actors.
-- [ ] **Step 2: Run** `npx vitest run tests/mythic-points.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: read value/max for a mythic character; null for NPCs, non-mythic characters and `max === 0`; spend clamps at 0 and rejects overspend (`canSpendMythic` false); gain clamps at `max`; write failure throws and leaves the value unchanged in the caller's view; refund idempotence by `useId`; no-op for non-mythic actors.
+- [x] **Step 2: Run** `npx vitest run tests/mythic-points.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/mythic-points.mjs tests/mythic-points.test.mjs
 git commit -m "#1117: mythic point read/spend/gain helpers over the system resource"
@@ -69,11 +69,11 @@ git commit -m "#1117: mythic point read/spend/gain helpers over the system resou
 **Interfaces:**
 - `parseMythicSpend(description) -> { mythicCost, extraSpend? } | null`, `mythicSpendLevels({ meta, points }) -> number[]`, candidate id `feat:<slug>:<targetId>:spend<k>`.
 
-- [ ] **Step 1: Write failing tests**: `parseMythicSpend` on the three closed phrases (a base cost, a base plus "one or more additional" with its extra effect) and `null` for anything else; the allowlist test asserts every slug (fixture slugs in the test) parses and carries `mythicCost`; a point-referencing non-allowlisted feat stays not offered; one candidate per affordable level, none when unaffordable, summaries naming points; execution with mocked Foundry: points spent before the effect, refunded on shape failure with the action unspent, extra units applied to the shape, descriptor `{ spent, before, after }`, rejected when no longer affordable; **regression**: non-mythic feats unchanged.
-- [ ] **Step 2: Run** `npx vitest run tests/feat-action-allowlist.test.mjs tests/mythic-feat-actions.test.mjs tests/audit-archetype-feats*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces; run the audit (`PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs archetype-mythic`), then **post the ranked point-spending rows on #1117 and stop for the owner's slug approval** (Global Constraints); add approved slugs to the allowlist only after approval.
-- [ ] **Step 4: Run** `npx vitest run tests/feat-action*.test.mjs tests/mythic*.test.mjs tests/dungeon-combat*.test.mjs tests/audit*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: `parseMythicSpend` on the three closed phrases (a base cost, a base plus "one or more additional" with its extra effect) and `null` for anything else; the allowlist test asserts every slug (fixture slugs in the test) parses and carries `mythicCost`; a point-referencing non-allowlisted feat stays not offered; one candidate per affordable level, none when unaffordable, summaries naming points; execution with mocked Foundry: points spent before the effect, refunded on shape failure with the action unspent, extra units applied to the shape, descriptor `{ spent, before, after }`, rejected when no longer affordable; **regression**: non-mythic feats unchanged.
+- [x] **Step 2: Run** `npx vitest run tests/feat-action-allowlist.test.mjs tests/mythic-feat-actions.test.mjs tests/audit-archetype-feats*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces; run the audit (`PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs archetype-mythic`), then **post the ranked point-spending rows on #1117 and stop for the owner's slug approval** (Global Constraints); add approved slugs to the allowlist only after approval.
+- [x] **Step 4: Run** `npx vitest run tests/feat-action*.test.mjs tests/mythic*.test.mjs tests/dungeon-combat*.test.mjs tests/audit*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tools tests
 git commit -m "#1117: offer point-spending mythic feats per affordable spend level"
@@ -91,12 +91,12 @@ git commit -m "#1117: offer point-spending mythic feats per affordable spend lev
 **Interfaces:**
 - `rewriteFateEligible({ actor, rollContext }) -> boolean`, `decideRewriteFate(rollContext, actor) -> boolean`, `commitRewriteFate({ actor, message, deps }) -> Promise<{ rerolled }>`.
 
-- [ ] **Step 1: Discovery**: capture a mythic-proficiency save/check message (fixture) and the system's mythic-point reroll call; note the fields used.
-- [ ] **Step 2: Write failing tests**: eligibility matrix (mythic character, points, Rewrite Fate item, mythic proficiency; each missing piece blocks); accept on a critical failure always, on a failure only when it matters, never on a success; one reroll per roll; commit spends exactly one point and calls the system reroll with the mythic resource; timeout/decider error posts the original roll; **regression**: hero-point and reaction-reroll paths and AC-bonus interception unchanged.
-- [ ] **Step 3: Run** `npx vitest run tests/mythic-rewrite-fate.test.mjs tests/check-roll-intercept*.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** per Interfaces.
-- [ ] **Step 5: Run** `npx vitest run tests/mythic*.test.mjs tests/check-roll*.test.mjs tests/reaction*.test.mjs`. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Discovery**: capture a mythic-proficiency save/check message (fixture) and the system's mythic-point reroll call; note the fields used.
+- [x] **Step 2: Write failing tests**: eligibility matrix (mythic character, points, Rewrite Fate item, mythic proficiency; each missing piece blocks); accept on a critical failure always, on a failure only when it matters, never on a success; one reroll per roll; commit spends exactly one point and calls the system reroll with the mythic resource; timeout/decider error posts the original roll; **regression**: hero-point and reaction-reroll paths and AC-bonus interception unchanged.
+- [x] **Step 3: Run** `npx vitest run tests/mythic-rewrite-fate.test.mjs tests/check-roll-intercept*.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** per Interfaces.
+- [x] **Step 5: Run** `npx vitest run tests/mythic*.test.mjs tests/check-roll*.test.mjs tests/reaction*.test.mjs`. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1117: Rewrite Fate rerolls for AI mythic actors"
@@ -114,11 +114,11 @@ git commit -m "#1117: Rewrite Fate rerolls for AI mythic actors"
 **Interfaces:**
 - `loadGainTable(raw) -> entries` (validates), `evaluateGain({ actor, message, table, now }) -> { slug, amount } | null`, `handleOutcomeMessage(message, deps) -> Promise<void>` (never throws).
 
-- [ ] **Step 1: Write failing tests**: a first critical failure of the day grants 1 point (clamped at max), a second the same day does not (window flag), the window clears via the rest flag; a different slug or a non-matching degree or `kind` is ignored; an actor without the feat is ignored; a malformed table entry is rejected; the hook never throws; the seeded table validates against the schema.
-- [ ] **Step 2: Run** `npx vitest run tests/mythic-point-gains.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces (verify the seed entry's text against the system feats pack first).
-- [ ] **Step 4: Run** `npx vitest run tests/mythic*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: a first critical failure of the day grants 1 point (clamped at max), a second the same day does not (window flag), the window clears via the rest flag; a different slug or a non-matching degree or `kind` is ignored; an actor without the feat is ignored; a malformed table entry is rejected; the hook never throws; the seeded table validates against the schema.
+- [x] **Step 2: Run** `npx vitest run tests/mythic-point-gains.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces (verify the seed entry's text against the system feats pack first).
+- [x] **Step 4: Run** `npx vitest run tests/mythic*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts data tests
 git commit -m "#1117: table-driven mythic point gain triggers"
@@ -135,11 +135,11 @@ git commit -m "#1117: table-driven mythic point gain triggers"
 **Interfaces:**
 - `callingStartValue(actor) -> { value, source: "calling" | "max" }`, `refillMythicPoints(actors, deps) -> Promise<{ refilled, notes }>`.
 
-- [ ] **Step 1: Write failing tests**: refill restores to the calling's start value when readable, else to `max` with a GM note; clears the gain-window flags; leaves non-mythic actors alone; not run when `restForTheNight` rejects; AI-history record fields `{ mythicSpent, mythicBefore, mythicAfter }` and the formatter clause "(spent N mythic points, M left)"; public pages unchanged for records without points; **regression**: existing rest tests.
-- [ ] **Step 2: Run** `npx vitest run tests/mythic-refill.test.mjs tests/ai-history*.test.mjs tests/dungeon-scene*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces (run the calling-data discovery).
-- [ ] **Step 4: Run** `npx vitest run tests/mythic*.test.mjs tests/ai-history*.test.mjs tests/dungeon-scene*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: refill restores to the calling's start value when readable, else to `max` with a GM note; clears the gain-window flags; leaves non-mythic actors alone; not run when `restForTheNight` rejects; AI-history record fields `{ mythicSpent, mythicBefore, mythicAfter }` and the formatter clause "(spent N mythic points, M left)"; public pages unchanged for records without points; **regression**: existing rest tests.
+- [x] **Step 2: Run** `npx vitest run tests/mythic-refill.test.mjs tests/ai-history*.test.mjs tests/dungeon-scene*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces (run the calling-data discovery).
+- [x] **Step 4: Run** `npx vitest run tests/mythic*.test.mjs tests/ai-history*.test.mjs tests/dungeon-scene*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1117: refill mythic points on rest and record spends in the AI history"
@@ -152,10 +152,10 @@ git commit -m "#1117: refill mythic points on rest and record spends in the AI h
 **Files:**
 - Modify: `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1:** Run the `update-architecture-docs` skill (new `mythic-points.mjs`, data table, and the changed imports); add one sentence on mythic point tracking to the feat-action paragraph.
-- [ ] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 4: Commit**
+- [x] **Step 1:** Run the `update-architecture-docs` skill (new `mythic-points.mjs`, data table, and the changed imports); add one sentence on mythic point tracking to the feat-action paragraph.
+- [x] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 4: Commit**
 ```bash
 git add docs/architecture.md module.json
 git commit -m "#1117: docs and version for mythic point tracking"
@@ -170,3 +170,10 @@ Merge with an explicit `--subject/--body` (no closing keyword). An AI mythic cha
 - Spec coverage: counter helpers (Task 1); audit, allowlist metadata, relaxed gate, spend-level vocabulary, spend-before-effect/refund (Task 2); Rewrite Fate (Task 3); gain triggers (Task 4); daily refill and AI history (Task 5); error handling in every task.
 - Deviations (planning-time): the allowlist stays **empty until the owner approves slugs** from the audit (explicit checkpoint in Task 2; the machinery ships tested with fixture slugs); the seeded gain table holds at most one entry, verified against the system text; Rewrite Fate extends `rerollDeciderFor` rather than adding a second wrapper.
 - Names consistent: `mythic-points.mjs`, `mythicPoints`, `canSpendMythic`, `spendMythic`, `gainMythic`, `isMythicCharacter`, `parseMythicSpend`, `mythicSpendLevels`, `mythicCost`, `extraSpend`, `rewriteFateEligible`, `decideRewriteFate`, `commitRewriteFate`, `loadGainTable`, `evaluateGain`, `handleOutcomeMessage`, `callingStartValue`, `refillMythicPoints`, `mythicGainUsed`, `mythicSpent/mythicBefore/mythicAfter`.
+
+## Implementation notes (deviations)
+
+- Owner checkpoint: the point-spending feat allowlist (`MYTHIC_FEAT_META`) ships EMPTY; machinery is tested with fixture slugs only. Ranked audit rows were delivered out of band.
+- Daily refill restores to the pool maximum (pf2e stores no per-calling start value; the GM Screen journal says "3 at the start of a session, 3 maximum").
+- Rewrite Fate runs through the #1035 held-roll path (roll twice, new roll wins), not the system's `rerollFromMessage`.
+- Needs live verification: second roll honours the mutated proficiency modifier; damaging-save roll options; DamageDice extra-die effect uses the weapon die; real AI roll contexts; reroll vs hero-point interaction for the Avenger gain; `agentControlled` gating.

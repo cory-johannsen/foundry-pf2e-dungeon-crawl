@@ -1,0 +1,9 @@
+{
+  "_provenance": "Real pf2e 8.5.0 text, read from Compendium.pf2e.feats-srd (Pathfinder #220: Crypt of Runes, ORC licence) while implementing #1117. One entry per reviewed gain-table slug.",
+  "avenger-of-envy": {
+    "name": "Avenger of Envy",
+    "traits": ["mythic"],
+    "actionType": "passive",
+    "description": "<p>You've become the champion of the runelords of envy. Their support gives you a heightened awareness of your own failings, but you can call their spirits to your side to protect you from harm. The first time each day you critically fail a skill check or saving throw, you gain 1 Mythic Point. You gain the @UUID[Compendium.pf2e.actionspf2e.Item.OHzBFzMQp7MLlk5W]{Aegis of Envy} activity.</p>"
+  }
+}

@@ -7,6 +7,7 @@
  * calls the original, with the caller's own context object left untouched.
  */
 import { REROLL_DEF_IDS, better, degreeFor, saveReactionApplies, saveTraits, worse } from "./npc-reactions-saves.mjs";
+import { rollContextFromCheck } from "./mythic-points.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -50,6 +51,7 @@ async function rollWithReaction(original, checkClass, check, context, rest, deci
   const requested = context.createMessage ?? true;
   const quiet = { ...context, createMessage: false };
   let first = null;
+  let rerolling = false;
   async function post(entry) {
     let created = null;
     if (entry.message?.toObject && globalThis.ChatMessage?.create) {
@@ -68,8 +70,16 @@ async function rollWithReaction(original, checkClass, check, context, rest, deci
     first.roll = firstRoll;
     if (decision.shouldReroll && !(await decision.shouldReroll(firstRoll, first.outcome))) return await post(first);
     await decision.onReroll?.(firstRoll);
+    rerolling = true;
     held.length = 0;
-    const secondRoll = await original.call(checkClass, check, { ...quiet, isReroll: true }, event, capture);
+    // #1117: Rewrite Fate raises the check's proficiency to mythic for the second roll only.
+    const restore = decision.prepareReroll?.(check) ?? null;
+    let secondRoll;
+    try {
+      secondRoll = await original.call(checkClass, check, { ...quiet, isReroll: true }, event, capture);
+    } finally {
+      restore?.();
+    }
     const second = { roll: secondRoll, ...(held.find((h) => h.roll === secondRoll) ?? held[0] ?? {}) };
     second.roll = secondRoll;
     const winner = decision.pick(firstRoll, secondRoll) === secondRoll ? second : first;
@@ -77,9 +87,24 @@ async function rollWithReaction(original, checkClass, check, context, rest, deci
     const note = decision.describe?.(firstRoll, secondRoll, winner.roll);
     if (note && winner.message) patch.flavor = `${winner.message.flavor ?? ""}${note}`;
     if (Object.keys(patch).length && winner.message?.updateSource) winner.message.updateSource(patch);
-    return await post(winner);
+    const posted = await post(winner);
+    // #1117: best-effort bookkeeping after the card is out; never affects the roll.
+    try {
+      await decision.onPosted?.(firstRoll, secondRoll, winner.roll);
+    } catch (postErr) {
+      console.error(`${MODULE_ID} | #1117: recording the reroll failed:`, postErr?.message ?? postErr);
+    }
+    return posted;
   } catch (err) {
     console.error(`${MODULE_ID} | #1035: held reroll failed, posting the first roll:`, err?.message ?? err);
+    // #1117: whatever the reroll cost (a Mythic Point) is returned when it did not complete.
+    if (rerolling) {
+      try {
+        await decision.onError?.(err);
+      } catch (refundErr) {
+        console.error(`${MODULE_ID} | #1117: undoing the failed reroll's cost failed:`, refundErr?.message ?? refundErr);
+      }
+    }
     if (first?.roll) return post(first);
     return original.call(checkClass, check, context, ...rest);
   }
@@ -90,8 +115,9 @@ async function rollWithReaction(original, checkClass, check, context, rest, deci
  * `intercept(check, context)` returns `null` (no change) or a partial context
  * merged onto a FRESH copy of `context`. `rerollDecider(check, context)`
  * (#1035) returns `null` or `{ reroll: true, pick(first, second), shouldReroll?
- * (first), onReroll?(first), flags?, describe?(first, second, winner) }`;
- * see `rollWithReaction`. It is bounded by `holdTimeoutMs` (a number or a
+ * (first), onReroll?(first), prepareReroll?(check) -> restore, onError?(err),
+ * onPosted?(first, second, winner) (best effort, after the card),
+ * flags?, describe?(first, second, winner) }`; see `rollWithReaction`. It is bounded by `holdTimeoutMs` (a number or a
  * function; 0 disables it) and a throw/timeout falls back to one normal roll.
  * Idempotent (`__pf2edcWrapped`). Returns true when the wrapper is (already)
  * installed.
@@ -267,20 +293,29 @@ const fmt = (n) => (Number.isFinite(Number(n)) ? Number(n) : "?");
  *  - `randomId()` -> the commit's idempotency key.
  * Returns null (one normal roll) unless a reroll reaction applies.
  */
-export function rerollDeciderFor(combat, { collectOptions, reserve = () => {}, randomId = () => Math.random().toString(36).slice(2) } = {}) {
+export function rerollDeciderFor(
+  combat,
+  { collectOptions, reserve = () => {}, randomId = () => Math.random().toString(36).slice(2), rewriteFate = null } = {},
+) {
   return (check, context) => {
-    if (!combat || typeof collectOptions !== "function" || context?.type !== "saving-throw") return null;
-    const saveSlug = SAVE_SLUGS.find((s) => s === check?.slug || (context.domains ?? []).includes(s)) ?? null;
-    if (!saveSlug) return null;
+    if (!combat) return null;
+    // #1117: Rewrite Fate also covers a skill check; the reaction rows below are saves only.
+    const isSave = context?.type === "saving-throw";
+    if (!isSave && !(rewriteFate && context?.type === "skill-check")) return null;
+    const saveSlug = isSave ? SAVE_SLUGS.find((s) => s === check?.slug || (context.domains ?? []).includes(s)) ?? null : null;
+    if (isSave && !saveSlug && typeof collectOptions === "function") return null;
     const tokenId = idOf(context.token);
     const actorId = context.actor?.id ?? null;
     const saver = Array.from(combat.combatants ?? []).find((c) => (tokenId && c.tokenId === tokenId) || (!tokenId && actorId && c.actor?.id === actorId));
     if (!saver || saver.isDefeated) return null;
+    const reactionRows = isSave && saveSlug && typeof collectOptions === "function";
+    const rewrite = () => (rewriteFate ? rewriteFateDecision(combat, saver, check, context, rewriteFate, randomId) : null);
+    if (!reactionRows) return rewrite();
     const dc = Number(context.dc?.value);
     const traits = saveTraits(context.options ? Array.from(context.options) : []);
     const event = { outcome: "failure", total: null, natural: null, dc: Number.isFinite(dc) ? dc : undefined, saveSlug, traits, owned: true };
     const chosen = chooseRerollOption(collectOptions(combat, saver, event).filter((o) => REROLL_DEF_IDS.has(o.def.id)));
-    if (!chosen) return null;
+    if (!chosen) return rewrite();
     const { reactor, def, ctx } = chosen;
     const ally = !!ctx?.saverIsAllyOfReactor;
     const pick =
@@ -320,5 +355,47 @@ export function rerollDeciderFor(combat, { collectOptions, reserve = () => {}, r
         return `<p class="pf2edc-reroll-note"><em>${def.label}: ${how} (${fmt(first.total)} / ${fmt(second.total)} \u2192 ${fmt(winner.total)}).</em></p>`;
       },
     };
+  };
+}
+
+/**
+ * #1117: the Rewrite Fate decision for an AI-controlled mythic combatant's
+ * skill check or save, or null. Held BEFORE the first roll (the outcome is not
+ * known yet) only when Rewrite Fate could apply to a critical failure;
+ * `shouldReroll` then judges the REAL first roll (`decide`), so a roll that does
+ * not qualify posts alone, with nothing spent. The new roll always wins
+ * ("taking the new result"); the point is spent only when the reroll happens
+ * (`onReroll`), the second roll is made at mythic proficiency
+ * (`prepareReroll`), and a failed reroll refunds it (`onError`).
+ * `rewriteFate` = `{ isAi(combatant), decide(rollContext, actor), spend(actor),
+ * refund(actor, useId), prepare(check, actor) }`.
+ */
+function rewriteFateDecision(combat, combatant, check, context, rewriteFate, randomId) {
+  const actor = combatant.actor;
+  if (!actor || !rewriteFate.isAi(combatant)) return null;
+  if (!rewriteFate.decide(rollContextFromCheck(context, check, "criticalFailure"), actor)) return null;
+  const dc = Number(context.dc?.value);
+  const commitId = randomId();
+  let spent = null;
+  return {
+    reroll: true,
+    pick: (_first, second) => second,
+    shouldReroll: (first, outcome) => {
+      const degree = outcome ?? degreeOfRoll(first, dc);
+      return !!rewriteFate.decide(rollContextFromCheck(context, check, degree), actor);
+    },
+    onReroll: async () => {
+      spent = await rewriteFate.spend(actor);
+    },
+    onPosted: async (first, second, winner) => {
+      await rewriteFate.record?.({ actor, combatant, spent, first, second, winner });
+    },
+    prepareReroll: (c) => rewriteFate.prepare(c, actor),
+    onError: () => rewriteFate.refund(actor, commitId),
+    flags: {
+      [`flags.${MODULE_ID}.rewriteFate`]: { commitId, combatId: combat.id, actorId: actor.id, round: combat.round },
+    },
+    describe: (first, second, winner) =>
+      `<p class="pf2edc-reroll-note"><em>Rewrite Fate: rerolled with mythic proficiency, the new result applies (${fmt(first.total)} / ${fmt(second.total)} \u2192 ${fmt(winner.total)}).</em></p>`,
   };
 }

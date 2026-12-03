@@ -135,11 +135,13 @@ import {
   dismissSummonsOfDefeatedSummoner,
   isSummonRemovalRunning,
   registerChampionGrabReactions,
+  recordMythicEvent,
 } from "./dungeon-combat.mjs";
 import { registerProseZoneHooks } from "./prose-zones.mjs";
 import { subtractXpOnLevelUp } from "./dungeon-leveling.mjs";
 import { preserveCombatantFlagNamespaces } from "./combatant-flag-guard.mjs";
 import { installCheckRollInterception } from "./check-roll-install.mjs";
+import { registerMythicGainHooks } from "./mythic-points.mjs";
 import { registerReactionInterception } from "./reaction-intercept.mjs";
 import { onPreUpdateCombatantRelay, registerCombatantWriteRelay } from "./combatant-write-relay.mjs";
 import { registerDefensiveAdvanceHooks } from "./defensive-advance.mjs";
@@ -1174,6 +1176,9 @@ registerMountHooks(Hooks);
 /** #769: client-side, write-nothing "Flanked" badge on flanked tokens in combat. */
 registerFlankedIndicator();
 registerCoverIndicator(); // #1441
+
+/** #1117: AI mythic characters' calling-specific Mythic Point gains (mythic-points.mjs). */
+registerMythicGainHooks(Hooks, { recordEvent: recordMythicEvent });
 
 /** #951: an AI combatant's latest action under its Combat Tracker row
  * (click to expand) and in a tooltip over its hovered token -- every

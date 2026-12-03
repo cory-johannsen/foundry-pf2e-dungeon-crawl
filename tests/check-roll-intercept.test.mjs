@@ -6,6 +6,7 @@ import {
   CHECK_ROLL_ADJUSTED,
   rerollDeciderFor,
 } from "../scripts/check-roll-intercept.mjs";
+import { applyMythicProficiency, commitRewriteFate, decideRewriteFate, refundRewriteFate } from "../scripts/mythic-points.mjs";
 
 describe("installCheckRollWrapper (#1034)", () => {
   it("calls through to the original when no adjustment applies", async () => {
@@ -506,3 +507,264 @@ describe("rerollDeciderFor (#1035)", () => {
     expect(d.describe({ total: 10 }, { total: 18 }, { total: 10 })).toContain("10 / 18");
   });
 });
+
+describe("Rewrite Fate through the #1035 hold (#1117)", () => {
+  const level = 10;
+  const mythicActor = (value = 2) => ({
+    id: "a-ai",
+    type: "character",
+    level,
+    system: { resources: { mythicPoints: { value, max: 3 } } },
+    itemTypes: { action: [{ slug: "rewrite-fate" }], feat: [] },
+    update: vi.fn(async (patch) => {
+      mythicActor.last.system.resources.mythicPoints.value = patch["system.resources.mythicPoints.value"];
+    }),
+  });
+  const makeCheck = () => {
+    const modifiers = [
+      { slug: "dex", type: "ability", modifier: 2, enabled: true, label: "Dexterity" },
+      { slug: "proficiency", type: "proficiency", modifier: 15, enabled: true, label: "Expert" },
+    ];
+    const check = {
+      slug: "reflex",
+      get modifiers() {
+        return [...modifiers];
+      },
+      totalModifier: 17,
+      calculateTotal: vi.fn(() => {
+        check.totalModifier = modifiers.filter((m) => m.enabled).reduce((n, m) => n + m.modifier, 0);
+      }),
+    };
+    return check;
+  };
+  const withActor = (value) => {
+    const a = mythicActor(value);
+    mythicActor.last = a;
+    return a;
+  };
+  const combatOf = (a, agent = true) => ({
+    id: "cmb",
+    round: 2,
+    combatants: [{ id: "cb", tokenId: "tok", isDefeated: false, actor: a, getFlag: (_m, k) => (k === "agentControlled" ? agent : undefined) }],
+  });
+  const rewriteFate = (over = {}) => ({
+    isAi: (c) => c.getFlag("pf2e-dungeon-crawl", "agentControlled") === true,
+    decide: decideRewriteFate,
+    spend: (actor) => commitRewriteFate({ actor }),
+    refund: (actor, useId) => refundRewriteFate({ actor, useId }),
+    prepare: (check, actor) => applyMythicProficiency({ check, actor }),
+    record: async () => {},
+    ...over,
+  });
+  const ctxOf = (over = {}) => ({ type: "saving-throw", token: { id: "tok" }, dc: { value: 24 }, domains: ["reflex"], damaging: true, options: new Set(["damaging-effect"]), createMessage: true, ...over });
+  const decide = (a, { agent = true, deps = {}, check = makeCheck(), over = {} } = {}) =>
+    rerollDeciderFor(combatOf(a, agent), { collectOptions: () => [], rewriteFate: rewriteFate(deps), randomId: () => "rid" })(check, ctxOf(over));
+
+  it("holds a mythic AI actor's save: rolls twice, shouldReroll judges the REAL first roll, the NEW roll always wins", () => {
+    const d = decide(withActor());
+    expect(d.reroll).toBe(true);
+    expect(d.pick({ total: 30 }, { total: 5 })).toEqual({ total: 5 });
+    expect(d.shouldReroll({ total: 8 }, "failure")).toBe(true);
+    expect(d.shouldReroll({ total: 8 }, "criticalFailure")).toBe(true);
+    expect(d.shouldReroll({ total: 30 }, "success")).toBe(false);
+    expect(d.shouldReroll({ total: 30 }, "criticalSuccess")).toBe(false);
+  });
+
+  it("also holds a skill check made for a deliberate action", () => {
+    const d = decide(withActor(), { over: { type: "skill-check", damaging: false, options: new Set(["action:escape"]), action: "escape", domains: ["acrobatics"] } });
+    expect(d.reroll).toBe(true);
+    expect(d.shouldReroll({}, "failure")).toBe(true);
+  });
+
+  it("does not hold a harmless failed save (judged on the real first roll)", () => {
+    const d = decide(withActor(), { over: { damaging: false, options: new Set(["saving-throw"]) } });
+    expect(d.shouldReroll({}, "failure")).toBe(false);
+    expect(d.shouldReroll({}, "criticalFailure")).toBe(true);
+  });
+
+  it("returns null (one normal roll) unless a mythic AI actor with a point, the ability and a proficiency modifier rolls a skill check or save", () => {
+    expect(decide(withActor(0))).toBeNull();
+    expect(decide(withActor(), { agent: false })).toBeNull();
+    const noAbility = withActor();
+    noAbility.itemTypes.action = [];
+    expect(decide(noAbility)).toBeNull();
+    expect(decide(withActor(), { over: { type: "attack-roll" } })).toBeNull();
+    expect(decide(withActor(), { over: { type: "perception-check" } })).toBeNull();
+    expect(decide(withActor(), { over: { isReroll: true } })).toBeNull();
+    const bare = makeCheck();
+    bare.modifiers.splice(0);
+    const noProf = { ...bare, get modifiers() { return [{ slug: "dex", type: "ability", modifier: 2, enabled: true }]; } };
+    expect(decide(withActor(), { check: noProf })).toBeNull();
+    const npc = withActor();
+    npc.type = "npc";
+    expect(decide(npc)).toBeNull();
+  });
+
+  it("regression: a skill check is never held without the rewriteFate dependency, and saves behave as before", () => {
+    const a = withActor();
+    expect(rerollDeciderFor(combatOf(a), { collectOptions: () => [] })(makeCheck(), ctxOf({ type: "skill-check" }))).toBeNull();
+    expect(rerollDeciderFor(combatOf(a), { collectOptions: () => [] })(makeCheck(), ctxOf())).toBeNull();
+  });
+
+  it("a Cat's Luck / Shift Fate reaction row outranks Rewrite Fate (one reroll per roll)", () => {
+    const a = withActor();
+    const opt = { reactor: { id: "r1" }, def: { id: "shift-fate", label: "Shift Fate", priority: 5 }, ctx: { item: {}, saverIsAllyOfReactor: false } };
+    const d = rerollDeciderFor(combatOf(a), { collectOptions: () => [opt], rewriteFate: rewriteFate() })(makeCheck(), ctxOf());
+    expect(d.flags).toHaveProperty(["flags.pf2e-dungeon-crawl.saveRerollReaction"]);
+    expect(d.flags).not.toHaveProperty(["flags.pf2e-dungeon-crawl.rewriteFate"]);
+  });
+
+  it("spends one point only when it actually rerolls, and prepares mythic proficiency for the second roll", async () => {
+    const a = withActor(2);
+    const check = makeCheck();
+    const d = decide(a, { check });
+    expect(a.update).not.toHaveBeenCalled();
+    await d.onReroll({});
+    expect(a.system.resources.mythicPoints.value).toBe(1);
+    const restore = d.prepareReroll(check);
+    expect(check.totalModifier).toBe(2 + 10 + level);
+    restore();
+    expect(check.totalModifier).toBe(17);
+  });
+
+  it("records the event after the card is posted: first/second/winner and the spend", async () => {
+    const a = withActor(2);
+    const record = vi.fn(async () => {});
+    const d = decide(a, { deps: { record } });
+    await d.onReroll({});
+    expect(record).not.toHaveBeenCalled();
+    await d.onPosted({ total: 8 }, { total: 26 }, { total: 26 });
+    expect(record).toHaveBeenCalledWith(
+      expect.objectContaining({ actor: a, combatant: expect.objectContaining({ id: "cb" }), spent: { before: 2, after: 1 }, first: { total: 8 }, second: { total: 26 }, winner: { total: 26 } }),
+    );
+  });
+
+  it("flags the card and describes the reroll", () => {
+    const d = decide(withActor());
+    expect(d.flags["flags.pf2e-dungeon-crawl.rewriteFate"]).toMatchObject({ combatId: "cmb", actorId: "a-ai", commitId: "rid" });
+    expect(d.describe({ total: 9 }, { total: 31 }, { total: 31 })).toContain("Rewrite Fate");
+    expect(d.describe({ total: 9 }, { total: 31 }, { total: 31 })).toContain("9 / 31");
+  });
+
+  describe("installCheckRollWrapper integration", () => {
+    const heldRoll = (total) => ({
+      roll: { total, toMessage: vi.fn() },
+      message: { updateSource: vi.fn(), toObject: () => ({ total }), flavor: "" },
+    });
+    beforeEach(() => {
+      globalThis.ChatMessage = { create: vi.fn(async (d) => ({ id: "m", ...d })) };
+    });
+
+    it("rolls the first quietly, a mythic-proficiency second, restores the check, posts ONE card with the new roll and spends once", async () => {
+      const a = withActor(2);
+      const check = makeCheck();
+      const totals = [];
+      const queue = [heldRoll(8), heldRoll(26)];
+      const original = vi.fn(async (c, _ctx, ev, cb) => {
+        totals.push(c.totalModifier);
+        const next = queue.shift();
+        await cb?.(next.roll, "failure", next.message, ev);
+        return next.roll;
+      });
+      const checkClass = { roll: original };
+      installCheckRollWrapper({ checkClass, rerollDecider: (c, ctx) => decide(a, { check: c, over: ctx }) });
+      const result = await checkClass.roll(check, ctxOf());
+      expect(totals).toEqual([17, 22]); // second roll made at 10 + level 10 = 20 proficiency
+      expect(check.totalModifier).toBe(17); // restored
+      expect(original.mock.calls[1][1]).toMatchObject({ isReroll: true, createMessage: false });
+      expect(result.total).toBe(26);
+      expect(ChatMessage.create).toHaveBeenCalledTimes(1);
+      expect(a.system.resources.mythicPoints.value).toBe(1);
+    });
+
+    it("a first roll that does not qualify is posted alone: one roll, no point spent, no mutation", async () => {
+      const a = withActor(2);
+      const check = makeCheck();
+      const original = vi.fn(async (_c, _ctx, ev, cb) => {
+        const h = heldRoll(30);
+        await cb?.(h.roll, "success", h.message, ev);
+        return h.roll;
+      });
+      const checkClass = { roll: original };
+      installCheckRollWrapper({ checkClass, rerollDecider: (c, ctx) => decide(a, { check: c, over: ctx }) });
+      await checkClass.roll(check, ctxOf());
+      expect(original).toHaveBeenCalledTimes(1);
+      expect(a.update).not.toHaveBeenCalled();
+      expect(ChatMessage.create).toHaveBeenCalledTimes(1);
+    });
+
+    it("a failing history record never affects the posted roll", async () => {
+      const a = withActor(2);
+      const check = makeCheck();
+      const queue = [heldRoll(8), heldRoll(26)];
+      const original = vi.fn(async (_c, _ctx, ev, cb) => {
+        const next = queue.shift();
+        await cb?.(next.roll, "failure", next.message, ev);
+        return next.roll;
+      });
+      const checkClass = { roll: original };
+      const err = vi.spyOn(console, "error").mockImplementation(() => {});
+      const record = vi.fn(async () => {
+        throw new Error("log failed");
+      });
+      installCheckRollWrapper({ checkClass, rerollDecider: (c, ctx) => decide(a, { check: c, over: ctx, deps: { record } }) });
+      const result = await checkClass.roll(check, ctxOf());
+      err.mockRestore();
+      expect(result.total).toBe(26);
+      expect(record).toHaveBeenCalledTimes(1);
+      expect(ChatMessage.create).toHaveBeenCalledTimes(1);
+    });
+
+    it("refunds the point and posts the FIRST roll when the second roll throws", async () => {
+      const a = withActor(2);
+      const check = makeCheck();
+      const first = heldRoll(8);
+      let n = 0;
+      const original = vi.fn(async (_c, _ctx, ev, cb) => {
+        if (n++ === 0) {
+          await cb?.(first.roll, "failure", first.message, ev);
+          return first.roll;
+        }
+        throw new Error("dice exploded");
+      });
+      const checkClass = { roll: original };
+      const err = vi.spyOn(console, "error").mockImplementation(() => {});
+      installCheckRollWrapper({ checkClass, rerollDecider: (c, ctx) => decide(a, { check: c, over: ctx }) });
+      const result = await checkClass.roll(check, ctxOf());
+      err.mockRestore();
+      expect(result).toBe(first.roll);
+      expect(a.system.resources.mythicPoints.value).toBe(2);
+      expect(check.totalModifier).toBe(17);
+      expect(ChatMessage.create).toHaveBeenCalledTimes(1);
+    });
+
+    it("a decision that outlives the hold timeout falls back to one normal roll", async () => {
+      const a = withActor(2);
+      const original = vi.fn().mockResolvedValue("rolled");
+      const checkClass = { roll: original };
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      installCheckRollWrapper({
+        checkClass,
+        holdTimeoutMs: 10,
+        rerollDecider: () => new Promise((resolve) => setTimeout(() => resolve(decide(a)), 200)),
+      });
+      expect(await checkClass.roll(makeCheck(), ctxOf())).toBe("rolled");
+      expect(original).toHaveBeenCalledTimes(1);
+      warn.mockRestore();
+    });
+
+    it("regression: hero-point-style reaction rerolls still pick via their own decision and need no prepareReroll", async () => {
+      const queue = [heldRoll(8), heldRoll(18)];
+      const original = vi.fn(async (_c, _ctx, ev, cb) => {
+        const next = queue.shift();
+        await cb?.(next.roll, "failure", next.message, ev);
+        return next.roll;
+      });
+      const checkClass = { roll: original };
+      installCheckRollWrapper({ checkClass, rerollDecider: () => ({ reroll: true, pick: (a, b) => (b.total > a.total ? b : a) }) });
+      expect((await checkClass.roll(makeCheck(), ctxOf())).total).toBe(18);
+      expect(ChatMessage.create).toHaveBeenCalledTimes(1);
+    });
+  });
+});
+

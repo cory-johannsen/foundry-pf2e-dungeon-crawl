@@ -206,6 +206,8 @@ import {
 } from "./feat-effect-choices.mjs";
 import { rollStrikeDamage } from "./strike-damage.mjs";
 import { parseTargetedFeat, summarizeTargetedFeat } from "./feat-action-shapes.mjs";
+import { mythicSpendLevels } from "./feat-action-allowlist.mjs";
+import { canSpendMythic, gainMythic, mythicPoints, spendMythic } from "./mythic-points.mjs";
 import {
   ANTAGONIZE_FEAT_SLUG,
   readAntagonizeMap,
@@ -7799,6 +7801,15 @@ function targetEffectMarkedTokens(actor, item) {
     .filter(Boolean);
 }
 
+/** #1117: "2 Mythic Points: <summary>; +1 extra weapon damage die" -- the
+ * deterministic summary of a point-spending feat at spend level `k`. */
+function mythicSpendSummary(descriptor, targetName, k) {
+  const extra = k - descriptor.mythic.mythicCost;
+  const points = `${k} Mythic Point${k === 1 ? "" : "s"}`;
+  const rider = extra > 0 ? `; +${extra} extra weapon damage ${extra === 1 ? "die" : "dice"}` : "";
+  return `${points}: ${summarizeTargetedFeat(descriptor, targetName)}${rider}`;
+}
+
 /** #947: the targeted-action vocabulary (character actors only): every
  * action/feat item feat-action-shapes.mjs recognizes (Intimidating Strike,
  * Vicious Evisceration, Resounding Blow, Unbalancing Finisher, Instant
@@ -7822,6 +7833,16 @@ export function computeTargetedActionVocabularyEntries(actor, opponents, turnSta
       if (!descriptor) continue;
       if (!targetedActionUsable(actor, item, descriptor, turnState)) continue;
       const marked = descriptor.shape === "targetEffect" ? targetEffectMarkedTokens(actor, item) : [];
+      // #1117: a Mythic-Point-spending feat is offered once per affordable
+      // spend level; a non-mythic actor, or an unaffordable feat, never.
+      const spendLevels = descriptor.mythic
+        ? mythicSpendLevels({
+            meta: descriptor.mythic,
+            points: mythicPoints(actor)?.value ?? 0,
+            extraAllowed: descriptor.shape === "strikePlus",
+          })
+        : [null];
+      if (!spendLevels.length) continue;
       for (const o of opponents ?? []) {
         if (descriptor.shape === "strikePlus") {
           if (o.hasLineOfSight === false) continue;
@@ -7831,16 +7852,19 @@ export function computeTargetedActionVocabularyEntries(actor, opponents, turnSta
           if (!(o.distanceFeet <= descriptor.params.rangeFeet)) continue;
           if (descriptor.params.senseChoice && !senseTraitAgainst(o.actor)) continue;
         }
-        entries.push({
-          itemId: item.id,
-          slug: item.slug,
-          name: item.name,
-          cost: descriptor.cost,
-          targetId: o.id,
-          traits: featGatingTraits(item),
-          attack: descriptor.shape === "strikePlus",
-          effectSummary: summarizeTargetedFeat(descriptor, o.name),
-        });
+        for (const k of spendLevels) {
+          entries.push({
+            itemId: item.id,
+            slug: k ? `${item.slug}:spend${k}` : item.slug,
+            ...(k ? { baseSlug: item.slug, mythicSpend: k, mythicCost: descriptor.mythic.mythicCost } : {}),
+            name: item.name,
+            cost: descriptor.cost,
+            targetId: o.id,
+            traits: featGatingTraits(item),
+            attack: descriptor.shape === "strikePlus",
+            effectSummary: k ? mythicSpendSummary(descriptor, o.name, k) : summarizeTargetedFeat(descriptor, o.name),
+          });
+        }
       }
     } catch (err) {
       console.warn(`#947: skipping unreadable targeted action ${item?.name ?? item?.id}:`, err.message);
@@ -18503,7 +18527,8 @@ async function skipUnperformedFeat(combat, combatant, candidate, rationale = nul
     (p) =>
       !(
         p?.type === candidate.type &&
-        p.slug === candidate.slug &&
+        // #1117: a Mythic Point spend pick is `<slug>:spend<k>`.
+        (p.slug === candidate.slug || (candidate.mythicSpend && p.slug === `${candidate.slug}:spend${candidate.mythicSpend}`)) &&
         (p.targetId || null) === candidate.targetId
       ),
   );
@@ -18626,6 +18651,44 @@ async function spendTargetedFeatUse(item) {
   }
 }
 
+/** #1117: a temporary effect granting `dice` extra dice of weapon damage on
+ * the actor's Strikes (the system's DamageDice rule element with no `dieSize`,
+ * so the dice take the weapon's own die size -- needs live verification).
+ * Returns the created item id, or null when it could not be created. */
+async function createMythicExtraDiceEffect(actor, item, dice) {
+  try {
+    const [created] =
+      (await actor.createEmbeddedDocuments("Item", [
+        {
+          name: `Effect: ${item.name} (Mythic Points)`,
+          type: "effect",
+          img: item.img ?? "icons/svg/downgrade.svg",
+          system: {
+            slug: `effect-${item.slug}-mythic-extra-dice`,
+            description: { value: `<p>${dice} extra ${dice === 1 ? "die" : "dice"} of weapon damage from Mythic Points spent on ${item.name}.</p>` },
+            duration: { value: -1, unit: "unlimited", expiry: null, sustained: false },
+            level: { value: actor.level ?? 0 },
+            rules: [{ key: "DamageDice", selector: ["strike-damage"], diceNumber: dice, label: `${item.name} (Mythic Points)` }],
+            tokenIcon: { show: false },
+          },
+          flags: { [MODULE_ID]: { agentSelfEffect: true, mythicExtraDice: true } },
+        },
+      ])) ?? [];
+    return created?.id ?? null;
+  } catch (err) {
+    console.error(`#1117: creating ${item.name}'s extra-dice effect failed:`, err.message);
+    return null;
+  }
+}
+
+async function removeMythicExtraDiceEffect(actor, effectId) {
+  try {
+    await actor.deleteEmbeddedDocuments("Item", [effectId]);
+  } catch (err) {
+    console.error("#1117: removing the Mythic extra-dice effect failed:", err.message);
+  }
+}
+
 /** #947: a `strikePlus` feat -- "Make a [melee] Strike. If you hit and
  * deal damage, the target is <condition> ...". Uses the best ready strike
  * the feat allows (targetedStrikeActionFor), rolled at the turn's current
@@ -18637,7 +18700,7 @@ async function spendTargetedFeatUse(item) {
  * degree's own condition/duration through #915's condition helper, and
  * never on a target immune to the feat (its fear/mental/emotion traits) or
  * to the condition. No usable strike at execution time: nothing spent. */
-async function executeTargetedStrikeFeat(combat, combatant, item, descriptor, target) {
+async function executeTargetedStrikeFeat(combat, combatant, item, descriptor, target, { extraDice = 0 } = {}) {
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   if (!hasLineOfSight(combat, combatant.token, target.token)) return { performed: false };
@@ -18647,6 +18710,16 @@ async function executeTargetedStrikeFeat(combat, combatant, item, descriptor, ta
   const finisher = (descriptor.traits ?? []).includes("finisher") ? finisherRollOption(item) : null;
   if ((descriptor.traits ?? []).includes("finisher") && !finisher) return { performed: false };
 
+  // #1117: extra Mythic Point spend units become extra dice of weapon damage
+  // for this one Strike -- a temporary effect carrying the system's own
+  // DamageDice rule on `strike-damage`, removed once the Strike resolves. A
+  // failure to create it happens before anything is spent: nothing performed
+  // (the caller refunds the points).
+  let extraDiceEffectId = null;
+  if (extraDice > 0) {
+    extraDiceEffectId = await createMythicExtraDiceEffect(combatant.actor, item, extraDice);
+    if (!extraDiceEffectId) return { performed: false };
+  }
   await spendTargetedFeatUse(item);
   const actor = combatant.actor;
   const actionSlug = action.item?.slug ?? action.slug ?? action.label;
@@ -18658,6 +18731,7 @@ async function executeTargetedStrikeFeat(combat, combatant, item, descriptor, ta
     outcome = await rollAndApplyStrikeAtVariant(combat, combatant, target, actionSlug, mapIncrement);
   } finally {
     if (finisher) await actor.toggleRollOption("all", "finisher", item.id, false);
+    if (extraDiceEffectId) await removeMythicExtraDiceEffect(actor, extraDiceEffectId);
   }
   const gmLines = [];
   if (finisher) {
@@ -18804,15 +18878,67 @@ async function executeTargetEffectFeat(combat, combatant, item, descriptor, targ
  * every executor uses; the turn gates were re-checked when
  * applyAgentDecision rebuilt the vocabulary. Returns `{ performed, attacks,
  * ... }` like every feat executor. */
-async function executeTargetedActionFeat(combat, combatant, candidate) {
+export async function executeTargetedActionFeat(combat, combatant, candidate) {
   const item = findFeatItem(combatant.actor, candidate.itemId);
   const descriptor = item ? parseTargetedFeat(item) : null;
   if (!descriptor) return { performed: false };
   const target = resolveOpponentForTurn(combat, combatant, candidate.targetId);
   if (!target) return { performed: false };
-  if (descriptor.shape === "strikePlus") return executeTargetedStrikeFeat(combat, combatant, item, descriptor, target);
-  if (descriptor.shape === "targetEffect") return executeTargetEffectFeat(combat, combatant, item, descriptor, target);
-  return { performed: false };
+  const run = (extraDice = 0) => {
+    if (descriptor.shape === "strikePlus") return executeTargetedStrikeFeat(combat, combatant, item, descriptor, target, { extraDice });
+    if (descriptor.shape === "targetEffect") return executeTargetEffectFeat(combat, combatant, item, descriptor, target);
+    return { performed: false };
+  };
+  // #1117: a feat with reviewed Mythic Point metadata only runs at a spend
+  // level it offered; a feat without it never runs at one.
+  if (!descriptor.mythic) return candidate.mythicSpend ? { performed: false } : run();
+  return executeMythicSpendFeat(combatant, candidate, descriptor, run);
+}
+
+/** #1117: runs `run(extraDice)` after spending `candidate.mythicSpend` points.
+ * The level is validated against the feat's own metadata (a forged level
+ * never runs) and re-checked against the points on hand NOW -- a reaction may
+ * have spent one since the list was built; either failure leaves the action
+ * unspent. The points are spent BEFORE the effect and refunded exactly once
+ * (gainMythic by use id) when the effect did not happen. A failed write
+ * leaves everything untouched and reports to the GM. */
+async function executeMythicSpendFeat(combatant, candidate, descriptor, run) {
+  const actor = combatant.actor;
+  const k = candidate.mythicSpend;
+  const levels = mythicSpendLevels({
+    meta: descriptor.mythic,
+    points: Number.MAX_SAFE_INTEGER,
+    extraAllowed: descriptor.shape === "strikePlus",
+  });
+  if (!Number.isInteger(k) || !levels.includes(k)) return { performed: false };
+  if (!canSpendMythic(actor, k)) return { performed: false };
+  const useId = `${candidate.id ?? candidate.itemId}:${foundry.utils.randomID?.() ?? Math.random().toString(36).slice(2)}`;
+  let spent;
+  try {
+    spent = await spendMythic(actor, k, { reason: candidate.name ?? candidate.slug, useId });
+  } catch (err) {
+    console.error(`#1117: spending ${k} Mythic Point(s) for ${candidate.name} failed:`, err.message);
+    await whisperGmContent(`<p><strong>${candidate.name} (${combatant.name}):</strong> the Mythic Point write failed -- nothing was spent.</p>`);
+    return { performed: false };
+  }
+  if (!spent) return { performed: false };
+  let result;
+  try {
+    result = await run(k - descriptor.mythic.mythicCost);
+  } catch (err) {
+    console.error(`#1117: ${candidate.name} failed after spending its Mythic Points:`, err.message);
+    result = { performed: false };
+  }
+  if (!result?.performed) {
+    try {
+      await gainMythic(actor, k, { reason: `refund ${candidate.name}`, useId });
+    } catch (err) {
+      console.error(`#1117: refunding ${k} Mythic Point(s) for ${candidate.name} failed:`, err.message);
+      await whisperGmContent(`<p><strong>${candidate.name} (${combatant.name}):</strong> could not be used, and the ${k} Mythic Point(s) could not be refunded -- restore them by hand.</p>`);
+    }
+    return { performed: false };
+  }
+  return { ...result, mythic: { spent: k, before: spent.before, after: spent.after } };
 }
 
 /** #910: dispatches a feat candidate to its executor. Every executor
@@ -19341,8 +19467,50 @@ async function recordAgentAction(
     // these to a non-GM).
     ...decisionDetailFields(decisionInfo),
     ...(assessment ? { assessment } : {}),
+    // #1117: Mythic Points this action spent (GM-only fields).
+    ...(Number.isInteger(executionResult?.mythic?.spent)
+      ? { mythicSpent: executionResult.mythic.spent, mythicBefore: executionResult.mythic.before, mythicAfter: executionResult.mythic.after }
+      : {}),
   });
   if (stored) await renderAgentTurnCard(combat, combatant.id, round);
+}
+
+/**
+ * #1117: appends a Mythic Point event that is not an agent decision (Rewrite
+ * Fate on a roll, a gain trigger) to the AI history, so the GM sees what a
+ * point was spent on or earned by. `event` = `{ kind, summary, text, spent,
+ * before, after }` (`spent` negative for a gain). The row is public unless the
+ * token is hidden; the point fields are GM-only (see ui/ai-action-log-view).
+ * Never throws.
+ */
+export async function recordMythicEvent(combat, combatant, event) {
+  try {
+    if (!combat || !combatant || !event) return;
+    const round = combat.round ?? 0;
+    const stored = await appendAgentActionRecord(combat, {
+      combatantId: combatant.id,
+      tokenId: combatant.token?.id ?? combatant.tokenId ?? null,
+      round,
+      turn: combat.turn ?? 0,
+      candidateId: null,
+      type: "mythic",
+      kind: event.kind ?? null,
+      cost: null,
+      summary: event.summary,
+      target: null,
+      result: { text: event.text, tone: "neutral" },
+      gmNote: null,
+      rationale: null,
+      source: "model",
+      visibility: combatant.token?.hidden === true ? "gm" : "all",
+      mythicSpent: event.spent,
+      mythicBefore: event.before,
+      mythicAfter: event.after,
+    });
+    if (stored) await renderAgentTurnCard(combat, combatant.id, round);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1117: recording the Mythic Point event failed:`, err?.message ?? err);
+  }
 }
 
 /**

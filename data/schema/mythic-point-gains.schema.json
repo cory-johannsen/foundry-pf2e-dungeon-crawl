@@ -1,0 +1,26 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "mythic-point-gains.json (#1117)",
+  "type": "object",
+  "required": ["version", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "integer", "const": 1 },
+    "note": { "type": "string" },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["slug", "trigger", "amount", "kind", "sourceText"],
+        "additionalProperties": false,
+        "properties": {
+          "slug": { "type": "string", "minLength": 1 },
+          "trigger": { "enum": ["firstCritFailPerDay"] },
+          "amount": { "type": "integer", "minimum": 1, "maximum": 3 },
+          "kind": { "enum": ["check", "save", "check|save"] },
+          "sourceText": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  }
+}
