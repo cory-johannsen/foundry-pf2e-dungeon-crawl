@@ -47,11 +47,11 @@
   - `snapshotItem` unchanged. New `resolveEquipmentTargets(actor) -> Candidate[]` where `Candidate = { role: "armor" | "shield" | "weapon" | "other", snapshot }` (snapshot from `snapshotItem(live)`; items with no readable HP are skipped): worn armor (`actor.wornArmor`), held shield (`actor.heldShield`, raised or not), weapons with `system.equipped.carryType === "held"`, and other physical items (`type` in `equipment | consumable`-excluded -- use `equipment`, `weapon`, `armor`, `shield` item types) with `carryType` `worn` or `held` that are not one of the three already listed; a broken-or-destroyed item is still listed (the applier reports "already broken").
   - `chooseEquipmentTarget(candidates, { targeting, isMetal }) -> Candidate | null`: `targeting: "metalItem"` keeps only candidates whose `isMetal(snapshot.live)` holds, then the fixed priority armor > shield > weapon > other, ties inside a role by `snapshot.max` desc then `snapshot.live.name` asc; `"armor"` returns the armor candidate only; `"weapon"` the metal-agnostic best held weapon (highest max HP, then name); `isMetal` is injected so this file keeps no imports (callers pass `isMetalItem`).
 
-- [ ] **Step 1: Write failing tests**: `chooseEquipmentTarget` priority (armor beats everything, shield beats weapon, weapon beats other, non-metal skipped, all-non-metal -> `null`, ties by max HP then name), `"armor"` and `"weapon"` targeting; `resolveEquipmentTargets` with fake actors: includes worn armor, held shield (raised and lowered), a held weapon, a worn amulet-like item, and excludes a `carryType: "stowed"` item and an item with no HP; the metal table review fixture assertions described above.
-- [ ] **Step 2: Run** `npx vitest run tests/equipment-damage.test.mjs tests/metal-items.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces; produce the review fixture from the packs.
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/strike-equipment-riders-passive.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: `chooseEquipmentTarget` priority (armor beats everything, shield beats weapon, weapon beats other, non-metal skipped, all-non-metal -> `null`, ties by max HP then name), `"armor"` and `"weapon"` targeting; `resolveEquipmentTargets` with fake actors: includes worn armor, held shield (raised and lowered), a held weapon, a worn amulet-like item, and excludes a `carryType: "stowed"` item and an item with no HP; the metal table review fixture assertions described above.
+- [x] **Step 2: Run** `npx vitest run tests/equipment-damage.test.mjs tests/metal-items.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces; produce the review fixture from the packs.
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/strike-equipment-riders-passive.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/metal-items.mjs scripts/equipment-damage.mjs tests/equipment-damage.test.mjs tests/metal-items.test.mjs tests/fixtures/metal-base-items-review.json
 git commit -m "#1051: metal weapons/tools, equipment candidate resolution and selection"

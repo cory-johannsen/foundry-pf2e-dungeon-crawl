@@ -74,3 +74,51 @@ export function resolveEquipmentTarget(actor, { anyShield = false } = {}) {
     shield: shield && (anyShield || shield.isRaised) ? snapshotItem(shield) : null,
   };
 }
+
+const ROLE_ORDER = { armor: 0, shield: 1, weapon: 2, other: 3 };
+const PHYSICAL_TYPES = new Set(["equipment", "weapon", "armor", "shield"]);
+
+/** #1051: every item the actor is wearing or holding that has readable HP,
+ * as `{ role, snapshot }` candidates (role: armor | shield | weapon | other).
+ * Items merely carried/stowed (backpack) are not attended and never listed.
+ * A broken or destroyed item is still listed (the applier reports it). */
+export function resolveEquipmentTargets(actor) {
+  if (!actor) return [];
+  const out = [];
+  const seen = new Set();
+  const add = (role, live) => {
+    if (!live || seen.has(live)) return;
+    const snapshot = snapshotItem(live);
+    if (!snapshot) return;
+    seen.add(live);
+    out.push({ role, snapshot });
+  };
+  add("armor", actor.wornArmor);
+  add("shield", actor.heldShield);
+  const items = [...(actor.items ?? [])];
+  const attended = (i) => {
+    const carry = i?.system?.equipped?.carryType;
+    return carry === "worn" || carry === "held";
+  };
+  for (const i of items) if (i?.type === "weapon" && i.system?.equipped?.carryType === "held") add("weapon", i);
+  for (const i of items) if (PHYSICAL_TYPES.has(i?.type) && attended(i)) add("other", i);
+  return out;
+}
+
+/** #1051: pick one candidate. `targeting`: "metalItem" (metal only, priority
+ * armor > shield > weapon > other), "armor" (the armor candidate only) or
+ * "weapon" (best held weapon, metal-agnostic). Ties inside a role: highest
+ * max HP, then name ascending. `isMetal` is injected (no imports here). */
+export function chooseEquipmentTarget(candidates, { targeting = "metalItem", isMetal = () => false } = {}) {
+  let pool = (candidates ?? []).filter(Boolean);
+  if (targeting === "armor") pool = pool.filter((c) => c.role === "armor");
+  else if (targeting === "weapon") pool = pool.filter((c) => c.role === "weapon");
+  else pool = pool.filter((c) => isMetal(c.snapshot?.live));
+  pool.sort(
+    (a, b) =>
+      (ROLE_ORDER[a.role] ?? 9) - (ROLE_ORDER[b.role] ?? 9) ||
+      (b.snapshot.max ?? 0) - (a.snapshot.max ?? 0) ||
+      String(a.snapshot.live?.name ?? "").localeCompare(String(b.snapshot.live?.name ?? "")),
+  );
+  return pool[0] ?? null;
+}

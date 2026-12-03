@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { itemDamage, itemBreak, resolveEquipmentTarget } from "../scripts/equipment-damage.mjs";
+import { itemDamage, itemBreak, resolveEquipmentTarget, resolveEquipmentTargets, chooseEquipmentTarget } from "../scripts/equipment-damage.mjs";
 
 const item = (over = {}) => ({ hp: 10, max: 20, hardness: 5, brokenThreshold: 10, broken: false, destroyed: false, ...over });
 
@@ -68,5 +68,77 @@ describe("resolveEquipmentTarget (#979)", () => {
   it("reads broken and destroyed state from the live item", () => {
     const armor = live(5, 5, { isBroken: true, isDestroyed: false });
     expect(resolveEquipmentTarget({ wornArmor: armor }).armor).toMatchObject({ broken: true, destroyed: false });
+  });
+});
+
+describe("resolveEquipmentTargets (#1051)", () => {
+  const live = (name, over = {}) => ({
+    name,
+    type: "weapon",
+    isBroken: false,
+    isDestroyed: false,
+    system: { hp: { value: 10, max: 20 }, hardness: 0, equipped: { carryType: "held" }, baseItem: "x" },
+    ...over,
+  });
+  const noHp = (name) => live(name, { system: { hp: { value: 0, max: 0 }, equipped: { carryType: "worn" } } });
+  const actor = (over = {}) => ({ wornArmor: null, heldShield: null, items: [], ...over });
+
+  it("lists worn armor, a raised and a lowered held shield, a held weapon and a worn item", () => {
+    const armor = live("Plate", { type: "armor", system: { hp: { value: 40, max: 40 }, equipped: { carryType: "worn" } } });
+    const sword = live("Sword");
+    const amulet = live("Amulet", { type: "equipment", system: { hp: { value: 5, max: 5 }, equipped: { carryType: "worn" } } });
+    for (const raised of [true, false]) {
+      const shield = live("Shield", { type: "shield", isRaised: raised, system: { hp: { value: 20, max: 20 }, equipped: { carryType: "held" } } });
+      const out = resolveEquipmentTargets(actor({ wornArmor: armor, heldShield: shield, items: [armor, shield, sword, amulet] }));
+      expect(out.map((c) => [c.role, c.snapshot.live.name])).toEqual([["armor", "Plate"], ["shield", "Shield"], ["weapon", "Sword"], ["other", "Amulet"]]);
+    }
+  });
+  it("excludes stowed/carried items and items with no readable HP", () => {
+    const stowed = live("Backpack dagger", { system: { hp: { value: 10, max: 10 }, equipped: { carryType: "stowed" } } });
+    const carried = live("Carried", { system: { hp: { value: 10, max: 10 }, equipped: { carryType: "carried" } } });
+    const out = resolveEquipmentTargets(actor({ items: [stowed, carried, noHp("Cloth")] }));
+    expect(out).toEqual([]);
+  });
+  it("still lists a broken item (the applier reports already broken)", () => {
+    const sword = live("Sword", { isBroken: true });
+    const out = resolveEquipmentTargets(actor({ items: [sword] }));
+    expect(out).toHaveLength(1);
+    expect(out[0].snapshot.broken).toBe(true);
+  });
+  it("ignores consumables and tolerates a missing actor", () => {
+    const potion = live("Potion", { type: "consumable" });
+    expect(resolveEquipmentTargets(actor({ items: [potion] }))).toEqual([]);
+    expect(resolveEquipmentTargets(null)).toEqual([]);
+  });
+});
+
+describe("chooseEquipmentTarget (#1051)", () => {
+  const cand = (role, name, max = 10, metal = true) => ({ role, snapshot: { live: { name, metal }, max, hp: max } });
+  const isMetal = (l) => l.metal === true;
+  const pick = (cs, targeting = "metalItem") => chooseEquipmentTarget(cs, { targeting, isMetal })?.snapshot.live.name ?? null;
+
+  it("priority armor > shield > weapon > other", () => {
+    const all = [cand("other", "Amulet"), cand("weapon", "Sword"), cand("shield", "Shield"), cand("armor", "Plate")];
+    expect(pick(all)).toBe("Plate");
+    expect(pick(all.filter((c) => c.role !== "armor"))).toBe("Shield");
+    expect(pick(all.filter((c) => c.role === "weapon" || c.role === "other"))).toBe("Sword");
+    expect(pick(all.filter((c) => c.role === "other"))).toBe("Amulet");
+  });
+  it("skips non-metal candidates and returns null when none are metal", () => {
+    expect(pick([cand("armor", "Leather", 10, false), cand("weapon", "Sword")])).toBe("Sword");
+    expect(pick([cand("armor", "Leather", 10, false), cand("shield", "Wood", 10, false)])).toBeNull();
+    expect(pick([])).toBeNull();
+  });
+  it("breaks ties by highest max HP then name ascending", () => {
+    expect(pick([cand("weapon", "B", 10), cand("weapon", "A", 10), cand("weapon", "C", 30)])).toBe("C");
+    expect(pick([cand("weapon", "B", 10), cand("weapon", "A", 10)])).toBe("A");
+  });
+  it('"armor" targeting returns the armor only', () => {
+    expect(pick([cand("shield", "S"), cand("weapon", "W")], "armor")).toBeNull();
+    expect(pick([cand("shield", "S"), cand("armor", "P", 10, false)], "armor")).toBe("P");
+  });
+  it('"weapon" targeting returns the best held weapon regardless of metal', () => {
+    expect(pick([cand("armor", "P"), cand("weapon", "Club", 10, false), cand("weapon", "Maul", 30, false)], "weapon")).toBe("Maul");
+    expect(pick([cand("armor", "P")], "weapon")).toBeNull();
   });
 });

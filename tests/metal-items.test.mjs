@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
 import { isMetalItem, METAL_BASE_ITEMS } from "../scripts/metal-items.mjs";
 
@@ -30,5 +31,26 @@ describe("isMetalItem (#979)", () => {
   });
   it("classifies every reviewed base item as metal", () => {
     for (const base of METAL_BASE_ITEMS) expect(isMetalItem(item(base))).toBe(true);
+  });
+});
+
+describe("metal base-item review fixture (#1051)", () => {
+  const review = JSON.parse(readFileSync(new URL("./fixtures/metal-base-items-review.json", import.meta.url), "utf8"));
+  it("every table entry has a metal:true review row", () => {
+    const metalRows = new Set(review.rows.filter((r) => r.metal).map((r) => r.slug));
+    for (const base of METAL_BASE_ITEMS) expect(metalRows.has(base), base).toBe(true);
+  });
+  it("every metal:false review row is absent from the table", () => {
+    for (const r of review.rows.filter((r) => !r.metal)) expect(METAL_BASE_ITEMS.has(r.slug), r.slug).toBe(false);
+  });
+  it("every metal:true row is in the table and has a reason", () => {
+    for (const r of review.rows.filter((r) => r.metal)) {
+      expect(METAL_BASE_ITEMS.has(r.slug), r.slug).toBe(true);
+      expect(r.reason.length).toBeGreaterThan(0);
+    }
+  });
+  it("classifies weapons: blades and metal-headed arms metal; bows, staves, clubs not", () => {
+    for (const b of ["longsword", "dagger", "battle-axe", "warhammer", "mace", "gauntlet"]) expect(isMetalItem(item(b)), b).toBe(true);
+    for (const b of ["longbow", "club", "staff", "sling", "whip", "javelin", "flintlock-pistol"]) expect(isMetalItem(item(b)), b).toBe(false);
   });
 });
