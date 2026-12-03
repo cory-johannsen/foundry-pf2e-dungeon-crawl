@@ -154,6 +154,8 @@ const GROUPS = [
         "scripts/spell-intercept.mjs",
         "scripts/counteract.mjs",
         "scripts/npc-reaction-triggers.mjs",
+        "scripts/character-reaction-feats.mjs",
+        "scripts/character-reaction-overrides.mjs",
         "scripts/npc-reaction-overrides.mjs",
         "scripts/npc-reaction-text.mjs",
         "scripts/check-roll-intercept.mjs",

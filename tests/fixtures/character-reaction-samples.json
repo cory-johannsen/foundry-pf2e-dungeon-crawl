@@ -1,0 +1,85 @@
+{
+  "furiousVengeance": {
+    "name": "Furious Vengeance",
+    "type": "feat",
+    "system": {
+      "slug": null,
+      "category": "class",
+      "actionType": {
+        "value": "reaction"
+      },
+      "traits": {
+        "value": [
+          "barbarian",
+          "rage"
+        ]
+      },
+      "description": {
+        "value": "<p><strong>Trigger</strong> An enemy within your melee reach critically hits you with a melee Strike.</p><hr /><p>Your enemy's blow fuels your rage and provokes your immediate retaliation. Make a melee Strike against the triggering enemy.</p>"
+      }
+    }
+  },
+  "leshySuperstition": {
+    "name": "Leshy Superstition",
+    "type": "feat",
+    "system": {
+      "slug": null,
+      "category": "ancestry",
+      "actionType": {
+        "value": "reaction"
+      },
+      "traits": {
+        "value": [
+          "leshy"
+        ]
+      },
+      "description": {
+        "value": "<p><strong>Trigger</strong> You attempt a saving throw against a spell or magical effect, but haven't rolled yet.</p>\n<hr />\n<p>You notice spirits that inhabit objects, learning which bring good fortune and which are unlucky. You focus on the power of a lucky object, granting you a +1 circumstance bonus to your saving throw against the triggering effect.</p>"
+      }
+    }
+  },
+  "stormRetribution": {
+    "name": "Storm Retribution",
+    "type": "feat",
+    "system": {
+      "slug": null,
+      "category": "class",
+      "actionType": {
+        "value": "reaction"
+      },
+      "traits": {
+        "value": [
+          "druid"
+        ]
+      },
+      "description": {
+        "value": "<p><strong>Trigger</strong> An opponent adjacent to you critically hits you with a melee weapon or melee unarmed attack.</p>\n<p><strong>Requirements</strong> You have at least 1 available Focus Point.</p>\n<hr />\n<p>You lash out, directing a burst of storming fury toward a creature that has harmed you. You cast @UUID[Compendium.pf2e.spells-srd.Item.Tempest Surge] on the triggering opponent and push that creature, moving it 5 feet away from you if it fails its Reflex save, or 10 feet if it critically fails. This movement is forced movement.</p>"
+      }
+    }
+  },
+  "reactiveStrike": {
+    "name": "Reactive Strike",
+    "type": "feat",
+    "system": {
+      "slug": null,
+      "category": "class",
+      "actionType": {
+        "value": "reaction"
+      },
+      "traits": {
+        "value": [
+          "barbarian",
+          "champion",
+          "commander",
+          "exemplar",
+          "guardian",
+          "magus",
+          "swashbuckler"
+        ]
+      },
+      "description": {
+        "value": "<p><strong>Trigger</strong> A creature within your reach uses a manipulate action or a move action, makes a ranged attack, or leaves a square during a move action it's using.</p>\n<hr />\n<p>You swat a foe that leaves an opening. Make a melee Strike against the triggering creature. If your attack is a critical hit and the trigger was a manipulate action, you disrupt that action. This Strike doesn't count toward your multiple attack penalty, and your multiple attack penalty doesn't apply to this Strike.</p>"
+      }
+    }
+  }
+}
