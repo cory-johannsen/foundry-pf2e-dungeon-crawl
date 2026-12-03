@@ -110,12 +110,12 @@ git commit -m "#1188: hold soul abilities for GM confirmation and re-decide on d
 - Modify: the AI history record builder and formatters (**find**: `recordAgentAction`/`decisionDetailFields` region of `dungeon-combat.mjs`, `ai-history-pages.mjs`, `ui/ai-action-log-view.mjs`), `docs/architecture.md`, `module.json`
 - Test: `tests/ai-history*.test.mjs` / `tests/ai-action-log*.test.mjs` (extend)
 
-- [ ] **Step 1: Write failing tests**: the `confirmation` field is recorded for each answer, the formatter clauses ("GM allowed", "GM declined -- re-decided"), the GM journal page shows the full record, a declined record shows the excluded `(ability, target)`, public/non-GM views show none of it, records without `confirmation` render as before.
-- [ ] **Step 2: Run** `npx vitest run tests/ai-history*.test.mjs tests/ai-action-log*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4:** Run the `update-architecture-docs` skill (new module and edges); bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 5: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Write failing tests**: the `confirmation` field is recorded for each answer, the formatter clauses ("GM allowed", "GM declined -- re-decided"), the GM journal page shows the full record, a declined record shows the excluded `(ability, target)`, public/non-GM views show none of it, records without `confirmation` render as before.
+- [x] **Step 2: Run** `npx vitest run tests/ai-history*.test.mjs tests/ai-action-log*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4:** Run the `update-architecture-docs` skill (new module and edges); bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 5: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts docs module.json tests
 git commit -m "#1188: record soul-ability confirmations in the AI history"

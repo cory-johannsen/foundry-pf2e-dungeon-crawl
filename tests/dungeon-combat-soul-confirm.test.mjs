@@ -493,3 +493,48 @@ describe("isExcluded and the candidate join point (#1188)", () => {
     expect(filtered).toContain("npcSelf:i:pc2");
   });
 });
+
+describe("AI history records the confirmation (#1188)", () => {
+  const log = (combat) => combat.getFlag(MODULE_ID, "agentLog") ?? [];
+  async function held() {
+    const s = setup();
+    await getPendingAgentTurn(s.combat);
+    await applyAgentDecision(s.combat, "eater", CAND, "feed", { source: "model", meta: { m: 1 } });
+    return s;
+  }
+  it("Allow: the executed action's record carries confirmation {requested, answer, answeredBy, ms}", async () => {
+    const { combat } = await held();
+    vi.setSystemTime(1_000_000 + 4_000);
+    await answerSoulConfirm("combat-1", "conf1", "allow", { cardMessage: cardMessage(), resume: vi.fn() });
+    const record = log(combat).at(-1);
+    expect(record).toMatchObject({ type: "npcSelf", summary: "Drain Soul", confirmation: { requested: true, answer: "allowed", ms: 4000 } });
+    expect(record.visibility).toBe("all");
+  });
+  it("Allow for the combat records alwaysAllowed", async () => {
+    const { combat } = await held();
+    await answerSoulConfirm("combat-1", "conf1", "always", { cardMessage: cardMessage(), resume: vi.fn() });
+    expect(log(combat).at(-1).confirmation.answer).toBe("alwaysAllowed");
+  });
+  it("Decline leaves a GM-only record naming the excluded (ability, target); nothing public", async () => {
+    const { combat } = await held();
+    vi.setSystemTime(1_000_000 + 9_000);
+    await answerSoulConfirm("combat-1", "conf1", "decline", { cardMessage: cardMessage(), resume: vi.fn() });
+    const record = log(combat).at(-1);
+    expect(record).toMatchObject({
+      visibility: "gm", type: "npcSelf",
+      confirmation: { requested: true, answer: "declined", ms: 9000, excluded: { abilitySlug: "drain-soul", targetId: "pc", abilityName: "Drain Soul", targetName: "pc" } },
+    });
+    expect(turnState(combat).actionsRemaining).toBe(3);
+  });
+  it("a timeout records timedOut", async () => {
+    const { combat } = await held();
+    await resolveSoulConfirmTimeout(combat, "conf1", { resume: vi.fn() });
+    expect(log(combat).at(-1)).toMatchObject({ visibility: "gm", confirmation: { answer: "timedOut" } });
+  });
+  it("automatic mode records no confirmation field", async () => {
+    world({ mode: "automatic" });
+    const { combat } = setup();
+    await applyAgentDecision(combat, "eater", CAND, "feed");
+    expect(log(combat).at(-1)).not.toHaveProperty("confirmation");
+  });
+});

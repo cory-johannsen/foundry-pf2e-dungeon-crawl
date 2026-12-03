@@ -19,7 +19,7 @@
  * em/strong and <details> markup below survives a JournalEntryPage write
  * unchanged, while a <script> is stripped server-side anyway).
  */
-import { visibleRecords, assessmentClause } from "./ui/ai-action-log-view.mjs";
+import { visibleRecords, assessmentClause, confirmationClause } from "./ui/ai-action-log-view.mjs";
 import { buildDecisionDetails, renderDecisionDetailsHtml } from "./ui/ai-decision-details.mjs";
 
 const TONES = new Set(["success", "failure", "neutral"]);
@@ -127,6 +127,8 @@ export function buildGmPageHtml(records, { names = {} } = {}) {
           if (r.gmNote) extras.push(`<p><strong>GM note:</strong> ${escapeHtml(r.gmNote).replace(/\n/g, "<br>")}</p>`);
           const learned = assessmentClause(r);
           if (learned) extras.push(`<p><strong>Strategic Assessment:</strong> ${escapeHtml(learned)}</p>`);
+          const confirmed = confirmationClause(r);
+          if (confirmed) extras.push(`<p><strong>GM confirmation:</strong> ${escapeHtml(confirmed)}</p>`);
           const details = renderDecisionDetailsHtml(buildDecisionDetails(r, { isGM: true }));
           if (details) extras.push(details);
           return `<tr>${rowCells(r, names)}</tr>` + (extras.length ? `<tr><td colspan="4">${extras.join("")}</td></tr>` : "");

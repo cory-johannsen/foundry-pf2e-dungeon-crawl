@@ -5663,6 +5663,37 @@ function soulStaleReason(combat, combatant, rec) {
   return found ? null : "the target is no longer dying or in reach";
 }
 
+/** #1188: the AI-history `confirmation` block for `outcome`. */
+function soulConfirmationRecord(rec, outcome, extra = {}) {
+  const answeredBy = outcome === "timedOut" || outcome === "expired" ? null : (game.user?.name ?? game.user?.id ?? null);
+  return {
+    requested: true,
+    answer: outcome === "aborted" ? "declined" : outcome,
+    ...(answeredBy ? { answeredBy } : {}),
+    ms: Math.max(0, Date.now() - Number(rec.postedAt ?? Date.now())),
+    ...extra,
+  };
+}
+
+/** #1188: logs a declined / timed-out / stale soul-ability card as a GM-only
+ * record naming the excluded (ability, target); never throws. */
+async function recordSoulDeclined(combat, combatant, rec, outcome, candidate) {
+  try {
+    const item = actorActionItems(combatant.actor).find((i) => actionItemSlug(i) === rec.abilitySlug);
+    const target = combatantById(combat, rec.targetId);
+    const abilityName = item?.name ?? rec.abilitySlug;
+    const targetName = target?.name ?? target?.actor?.name ?? rec.targetId;
+    const stub = { id: rec.candidateId, type: "npcSelf", family: "dyingDrain", slug: rec.abilitySlug, name: abilityName, targetId: rec.targetId, cost: null };
+    const text = outcome === "timedOut" ? "GM did not answer -- not used" : outcome === "expired" ? "confirmation expired -- not used" : outcome === "aborted" ? "no longer possible -- not used" : "declined by the GM -- not used";
+    await recordAgentAction(combat, combatant, stub, { performed: false, text, tone: "neutral" }, rec.rationale ?? null, "model", {
+      gmOnly: true,
+      confirmation: soulConfirmationRecord(rec, outcome, { excluded: { abilitySlug: candidate.slug, abilityName, targetId: candidate.targetId, targetName } }),
+    });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1188: recording the declined soul ability failed:`, err?.message);
+  }
+}
+
 /**
  * #1188: settles a pending soul-ability card. `answer` is `allow`, `decline`,
  * `always` (the GM's click) or `timedOut` (the watcher). Allow runs the stored
@@ -5717,6 +5748,11 @@ async function settleSoulConfirm(combat, confirmId, answer, { cardMessage = null
     }
   }
   if (!current || !combatant) return outcome;
+  if (!run) {
+    // The declined (or timed-out / stale) pair leaves a GM-only record -- the
+    // action was not taken, so nothing about it is public.
+    await recordSoulDeclined(combat, combatant, rec, outcome, candidate);
+  }
   const resumeTurn = () => {
     try {
       const p = doResume(combat, combatant);
@@ -5734,7 +5770,7 @@ async function settleSoulConfirm(combat, confirmId, answer, { cardMessage = null
       source: "model",
       meta: rec.meta ?? null,
       confirmed: true,
-      confirmation: { requested: true, answer: outcome, answeredBy: game.user?.id ?? null, ms: Date.now() - Number(rec.postedAt ?? Date.now()) },
+      confirmation: soulConfirmationRecord(rec, outcome),
     });
     const stillCurrent = combat.combatant?.id === rec.actorId && combat.round === rec.round && combat.turn === rec.turn;
     if (next || (stillCurrent && getAgentTurnState(combat, rec.actorId).actionsRemaining > 0)) resumeTurn();
@@ -19226,6 +19262,8 @@ function agentDisplayName(combat, id) {
   return c.token?.name ?? c.name ?? null;
 }
 
+const SOUL_CONFIRMATION_ANSWERS = new Set(["allowed", "alwaysAllowed", "declined", "timedOut", "expired"]);
+
 /** #952: the record fields for `decisionInfo` = `{alternatives?,
  * moreCount?, meta?, fallbackReason?}`; absent ones are left off the record
  * entirely, so an old-style record and a details-free one look the same. */
@@ -19245,6 +19283,11 @@ export function decisionDetailFields(decisionInfo) {
   const stage = decisionInfo.candidateStage;
   if (stage && typeof stage === "object" && !Array.isArray(stage) && Object.keys(stage).length) {
     out.candidateStage = stage;
+  }
+  // #1188: the GM's answer on a soul-ability confirmation card.
+  const c = decisionInfo.confirmation;
+  if (c && typeof c === "object" && !Array.isArray(c) && c.requested === true && SOUL_CONFIRMATION_ANSWERS.has(c.answer)) {
+    out.confirmation = c;
   }
   return out;
 }
@@ -19292,7 +19335,8 @@ async function recordAgentAction(
     gmNote: display.gmNote,
     rationale: rationale || null,
     source,
-    visibility: combatant.token?.hidden === true ? "gm" : "all",
+    // #1188: a declined soul-ability record is GM-only (nothing was done).
+    visibility: combatant.token?.hidden === true || decisionInfo?.gmOnly === true ? "gm" : "all",
     // #952: GM-only decision details (#950's visibleRecords never passes
     // these to a non-GM).
     ...decisionDetailFields(decisionInfo),
@@ -19332,6 +19376,7 @@ export async function applyAgentDecision(
     moreCount,
     meta: decisionInfo?.meta ?? null,
     candidateStage: decisionInfo?.candidateStage ?? null,
+    confirmation: decisionInfo?.confirmation ?? null, // #1188
   };
 
   const combatant = combat.combatant;

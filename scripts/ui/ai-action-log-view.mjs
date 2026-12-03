@@ -13,7 +13,9 @@
  * field can only reach a non-GM template by being added here on purpose.
  */
 
-import { buildDecisionDetails, renderDecisionDetailsHtml } from "./ai-decision-details.mjs";
+import { buildDecisionDetails, renderDecisionDetailsHtml, confirmationClause } from "./ai-decision-details.mjs";
+
+export { confirmationClause };
 
 const TONES = new Set(["success", "failure", "neutral"]);
 
@@ -125,6 +127,8 @@ export function buildAiLogView(
       gmNote: isGM ? (r.gmNote || null) : null,
       // #1109: GM-only, like the note beside it.
       assessmentText: isGM ? assessmentClause(r) : null,
+      // #1188: GM-only "GM allowed / declined" clause.
+      confirmationText: isGM ? confirmationClause(r) : null,
       fallback: isGM && r.source === "fallback",
       gmOnly: isGM && r.visibility === "gm",
       // #952: the GM-only "Details" disclosure, pre-escaped HTML ("" when
