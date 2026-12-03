@@ -66,11 +66,11 @@ git commit -m "#1206: pure request-log formatter"
 **Interfaces:**
 - Consumes: Task 1. Produces `createServer({ ..., log })`.
 
-- [ ] **Step 1: Write failing tests (injected `log`)**: exactly one line per request for ok decision, ok candidates, upstream-error (stub provider throwing `request failed (429)`), upstream-timeout (`TimeoutError`), 400, 401, 404, health; client disconnect mid-request -> `client-abort`; the captured output never contains the bearer key, a request-body marker or an error-body marker; a throwing `log` leaves the response intact; OPTIONS preflight logs nothing.
-- [ ] **Step 2: Run** `npx vitest run tests/agent-service-server.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** `npx vitest run tests/agent-service*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests (injected `log`)**: exactly one line per request for ok decision, ok candidates, upstream-error (stub provider throwing `request failed (429)`), upstream-timeout (`TimeoutError`), 400, 401, 404, health; client disconnect mid-request -> `client-abort`; the captured output never contains the bearer key, a request-body marker or an error-body marker; a throwing `log` leaves the response intact; OPTIONS preflight logs nothing.
+- [x] **Step 2: Run** `npx vitest run tests/agent-service-server.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** `npx vitest run tests/agent-service*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add tools tests
 git commit -m "#1206: one log line per agent-service request"
