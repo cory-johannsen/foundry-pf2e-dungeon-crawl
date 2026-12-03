@@ -35,10 +35,13 @@ export function initAgentTurnState() {
   // starts exactly one round later, so per-turn tracking is exact).
   // #947: finisherUsed -- "Once you use a finisher, you can't use actions
   // that have the attack trait for the rest of your turn."
+  // #1188: excludedCandidates ({ abilitySlug, targetId } pairs a GM declined
+  // this turn) and pendingConfirm (the confirmId of a soul-ability card still
+  // waiting for the GM; the loop stops deciding while it is set).
   // #978: lastAction (the immediately preceding action this turn, for
   // last-action-gated follow-ups) and extraActions (restricted extra actions,
   // Quickened for Strike/Stride only) are per-turn too.
-  return { actionsRemaining: MAX_ACTIONS_PER_TURN, mapIncrement: 0, maneuverPicks: null, flourishUsed: false, stanceUsed: false, finisherUsed: false, lastAction: null, extraActions: [], commanded: [], divineSlotCastThisTurn: false };
+  return { actionsRemaining: MAX_ACTIONS_PER_TURN, mapIncrement: 0, maneuverPicks: null, flourishUsed: false, stanceUsed: false, finisherUsed: false, lastAction: null, extraActions: [], commanded: [], divineSlotCastThisTurn: false, excludedCandidates: [], pendingConfirm: null };
 }
 
 const HIT_OUTCOMES = new Set(['success', 'criticalSuccess']);
@@ -1817,6 +1820,13 @@ function candidatesFromExtraActions(turnState, rebuild) {
   );
 }
 
+/** #1188: whether `candidate` is an (ability, target) pair the GM declined this turn. */
+export function isExcluded(candidate, excluded) {
+  if (!candidate || !Array.isArray(excluded) || !excluded.length) return false;
+  if (typeof candidate.slug !== 'string' || candidate.targetId == null) return false;
+  return excluded.some((e) => e?.abilitySlug === candidate.slug && e?.targetId === candidate.targetId);
+}
+
 /** Full candidate list for one decision iteration. */
 export function buildCandidateList({ opponents, readyActions, readySpells = [], readyAreaSpells = [], readyAttackSpells = [], readyDebuffSpells = [], readyBreathWeapons = [], readyMultiStrikeBundles = [], readyChainSpells = [], readyHealSpells = [], readyBuffSpells = [], readyTierScalingAreaSpells = [], readyDualNatureSpells = [], readyTargetCountSpells = [], readyAutoHitAreaSpells = [], allies = [], seekTargets = [], turnState, hazard = null, hasRangedOrReach = false, maneuverVocabulary = [], maneuverPicks = null, featVocabulary = [], npcAbilityVocabulary = [], npcMoveVocabulary = [], npcStrikeVocabulary = [], npcSelfVocabulary = [], npcSummonVocabulary = [] }) {
   // #978: with no normal action left, only a live restricted extra action
@@ -1850,7 +1860,10 @@ export function buildCandidateList({ opponents, readyActions, readySpells = [], 
   ];
   // #947: "Once you use a finisher, you can't use actions that have the
   // attack trait for the rest of your turn."
-  return turnState.finisherUsed ? candidates.filter((c) => !isAttackCandidate(c)) : candidates;
+  // #1188: the one join point every builder passes through -- drop a pair the
+  // GM declined (or the setting forbids) earlier this turn.
+  const offered = candidates.filter((c) => !isExcluded(c, turnState.excludedCandidates));
+  return turnState.finisherUsed ? offered.filter((c) => !isAttackCandidate(c)) : offered;
 }
 
 /** New turn state after applying `candidate` — a pure transition, no side effects. */

@@ -39,3 +39,14 @@ describe("#1188 soul-ability settings", () => {
     expect(lang["PF2EDC.Settings.SoulAbilityConfirmTimeoutS.Hint"]).toBe("How long the GM confirmation card waits before counting as a decline.");
   });
 });
+
+describe("#1188 module wiring", () => {
+  it("binds the soul card buttons with answerSoulConfirm on renderChatMessageHTML", () => {
+    expect(src).toMatch(/bindSoulConfirmCard\(message, html, \{[^}]*answer: answerSoulConfirm/);
+    expect(src).toMatch(/from "\.\/soul-confirm\.mjs"/);
+  });
+  it("expires pending soul cards when a combat is deleted", () => {
+    const hook = src.match(/Hooks\.on\("deleteCombat", async \(combat\) => \{[\s\S]*?\n\}\);/)[0];
+    expect(hook).toContain("expireSoulConfirmsForCombat(combat)");
+  });
+});

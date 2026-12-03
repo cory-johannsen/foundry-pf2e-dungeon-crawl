@@ -126,6 +126,7 @@
   "PF2EDC.Dungeon.Combat.SoulConfirmDeclined": "Declined -- the action was not spent.",
   "PF2EDC.Dungeon.Combat.SoulConfirmTimedOut": "Timed out -- counted as a decline; the action was not spent.",
   "PF2EDC.Dungeon.Combat.SoulConfirmExpired": "Expired -- the combat ended or the turn moved on; nothing was used.",
+  "PF2EDC.Dungeon.Combat.SoulConfirmClosed": "That confirmation is no longer open.",
   "PF2EDC.Dungeon.Combat.SoulConfirmStale": "Not used: {reason}. The action was not spent.",
   "PF2EDC.Dungeon.Combat.StartCombatButton": "Start Combat",
   "PF2EDC.Dungeon.Combat.StealthCoverNote": " (+{bonus} cover vs {hostile})",

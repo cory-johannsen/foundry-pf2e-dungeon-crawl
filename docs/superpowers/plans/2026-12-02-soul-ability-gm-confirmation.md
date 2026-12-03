@@ -92,11 +92,11 @@ git commit -m "#1188: GM confirmation card for soul abilities"
 **Interfaces:**
 - `requestSoulConfirm(combat, combatant, candidate) -> Promise<{ confirmPending: true, confirmId } | { proceed: true } | { excluded: true }>`, `answerSoulConfirm(combatId, confirmId, answer, { cardMessage }) -> Promise<"allowed"|"declined"|"timedOut"|"alwaysAllowed"|"expired"|null>`, `isExcluded(candidate, excluded) -> boolean`.
 
-- [ ] **Step 1: Write failing tests (mocked loop, fake timers)**: a `needsConfirm` candidate posts the card and holds (action unspent, no save rolled, `pendingConfirm` stored); Allow runs #1064's execution once (with `confirmed`), Decline excludes the pair and re-decides with the action unspent, timeout behaves as Decline; Allow-for-combat sets the flag, stops further prompts for that ability this combat and is gone with the combat; the 45 s fallback does not fire while pending and does after the record is closed; non-GM click ignored, closed/unknown id ignored with a notice; setting changed mid-wait honored; target no longer dying aborts unspent; card post failure excludes the pair; combat end expires pending cards; the three turn-state points default `excludedCandidates: []`/`pendingConfirm: null` and stored state from before this change reads those defaults; **regression**: `automatic` mode never posts a card and #931's reaction cards, `answerReactionConfirm` and the fallback timer behave as before.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-soul-confirm.test.mjs tests/agent-candidates*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/agent*.test.mjs tests/soul-confirm.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests (mocked loop, fake timers)**: a `needsConfirm` candidate posts the card and holds (action unspent, no save rolled, `pendingConfirm` stored); Allow runs #1064's execution once (with `confirmed`), Decline excludes the pair and re-decides with the action unspent, timeout behaves as Decline; Allow-for-combat sets the flag, stops further prompts for that ability this combat and is gone with the combat; the 45 s fallback does not fire while pending and does after the record is closed; non-GM click ignored, closed/unknown id ignored with a notice; setting changed mid-wait honored; target no longer dying aborts unspent; card post failure excludes the pair; combat end expires pending cards; the three turn-state points default `excludedCandidates: []`/`pendingConfirm: null` and stored state from before this change reads those defaults; **regression**: `automatic` mode never posts a card and #931's reaction cards, `answerReactionConfirm` and the fallback timer behave as before.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-soul-confirm.test.mjs tests/agent-candidates*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/agent*.test.mjs tests/soul-confirm.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1188: hold soul abilities for GM confirmation and re-decide on decline"

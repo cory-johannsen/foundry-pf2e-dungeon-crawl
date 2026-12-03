@@ -65,7 +65,7 @@ describe("soulConfirmRecord (#1188)", () => {
   it("is the pending kind:soulAbility record with expiresAt from the timeout", () => {
     expect(soulConfirmRecord({ abilitySlug: "drain-soul", actorId: "a", targetId: "p", candidateId: "npcSelf:i:p", round: 3, turn: 1, timeoutS: 120, now: 1_000 })).toEqual({
       kind: "soulAbility", abilitySlug: "drain-soul", actorId: "a", targetId: "p", candidateId: "npcSelf:i:p",
-      round: 3, turn: 1, status: "pending", expiresAt: 121_000,
+      round: 3, turn: 1, status: "pending", postedAt: 1_000, expiresAt: 121_000,
     });
   });
   it("carries the decision context the resume needs", () => {
