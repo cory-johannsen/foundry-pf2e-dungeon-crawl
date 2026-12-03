@@ -224,3 +224,19 @@ function summarizeRun(historyId, journal, { scenes, formatDate, currentHistoryId
     kind: flag.kind,
   };
 }
+
+/**
+ * #1236: which run History should open on. Returns the remembered `stored.viewed`
+ * only when it was stored under the same current run (a new run resets) and the
+ * run still exists in `runs` (entries `{ historyId }` or plain ids); otherwise the
+ * current run, else the newest run, else null. Pure; never throws or mutates.
+ */
+export function resolveRememberedRun({ stored, currentHistoryId = null, runs } = {}) {
+  const list = Array.isArray(runs) ? runs : [];
+  const idOf = (r) => (typeof r === "string" ? r : r?.historyId);
+  const fallback = currentHistoryId || (list.length ? idOf(list[0]) ?? null : null);
+  if (!stored || typeof stored !== "object" || Array.isArray(stored)) return fallback;
+  if (typeof stored.viewed !== "string" || !stored.viewed) return fallback;
+  if ((stored.current ?? null) !== (currentHistoryId ?? null)) return fallback;
+  return list.some((r) => idOf(r) === stored.viewed) ? stored.viewed : fallback;
+}
