@@ -45,11 +45,11 @@
 **Interfaces:**
 - Produces `formatRequestLine(fields) -> string`, `parseUpstreamStatus(error) -> number | null`, `classifyOutcome({ status, errName, finished }) -> string`.
 
-- [ ] **Step 1: Write failing tests**: the four example lines byte-exact; unknown fields omitted; whitespace/newline/`=` stripped and truncation at 64; `parseUpstreamStatus` for `request failed (502): body` -> 502, other text/null/non-string -> null, never message text; `classifyOutcome` truth table incl. client-abort and TimeoutError.
-- [ ] **Step 2: Run** `npx vitest run tests/agent-service-request-log.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints (no imports; pure).
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: the four example lines byte-exact; unknown fields omitted; whitespace/newline/`=` stripped and truncation at 64; `parseUpstreamStatus` for `request failed (502): body` -> 502, other text/null/non-string -> null, never message text; `classifyOutcome` truth table incl. client-abort and TimeoutError.
+- [x] **Step 2: Run** `npx vitest run tests/agent-service-request-log.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints (no imports; pure).
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add tools tests
 git commit -m "#1206: pure request-log formatter"
@@ -66,11 +66,11 @@ git commit -m "#1206: pure request-log formatter"
 **Interfaces:**
 - Consumes: Task 1. Produces `createServer({ ..., log })`.
 
-- [ ] **Step 1: Write failing tests (injected `log`)**: exactly one line per request for ok decision, ok candidates, upstream-error (stub provider throwing `request failed (429)`), upstream-timeout (`TimeoutError`), 400, 401, 404, health; client disconnect mid-request -> `client-abort`; the captured output never contains the bearer key, a request-body marker or an error-body marker; a throwing `log` leaves the response intact; OPTIONS preflight logs nothing.
-- [ ] **Step 2: Run** `npx vitest run tests/agent-service-server.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** `npx vitest run tests/agent-service*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests (injected `log`)**: exactly one line per request for ok decision, ok candidates, upstream-error (stub provider throwing `request failed (429)`), upstream-timeout (`TimeoutError`), 400, 401, 404, health; client disconnect mid-request -> `client-abort`; the captured output never contains the bearer key, a request-body marker or an error-body marker; a throwing `log` leaves the response intact; OPTIONS preflight logs nothing.
+- [x] **Step 2: Run** `npx vitest run tests/agent-service-server.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** `npx vitest run tests/agent-service*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add tools tests
 git commit -m "#1206: one log line per agent-service request"
@@ -83,11 +83,11 @@ git commit -m "#1206: one log line per agent-service request"
 **Files:**
 - Modify: `tools/agent-service/README.md`, `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1:** Add the line format and outcome meanings to the README's log-checking notes.
-- [ ] **Step 2:** Run the `update-architecture-docs` skill (new edge `server.mjs` -> `request-log.mjs`).
-- [ ] **Step 3:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 4: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1:** Add the line format and outcome meanings to the README's log-checking notes.
+- [x] **Step 2:** Run the `update-architecture-docs` skill (new edge `server.mjs` -> `request-log.mjs`).
+- [x] **Step 3:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 4: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add tools docs module.json
 git commit -m "#1206: README, architecture docs and version"

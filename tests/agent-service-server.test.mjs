@@ -3,6 +3,8 @@ import { EventEmitter } from 'node:events';
 import { createServer } from '../tools/agent-service/server.mjs';
 import { resolveProvider } from '../tools/agent-service/providers/index.mjs';
 import { generateCombatCandidatesWithMeta } from '../tools/agent-service/candidate-generator.mjs';
+import { generateCustomization } from '../tools/agent-service/customization-generator.mjs';
+import http from 'node:http';
 
 // Wraps the real resolveProvider so every existing test (which relies on
 // the real litellm.mjs decide() — see the 502 test's real-network-failure
@@ -24,6 +26,16 @@ vi.mock('../tools/agent-service/candidate-generator.mjs', async (importOriginal)
   return {
     ...actual,
     generateCombatCandidatesWithMeta: vi.fn(actual.generateCombatCandidatesWithMeta)
+  };
+});
+
+// #1206: same wrap-the-real-thing approach, so the request-log tests can stub
+// a single customization call.
+vi.mock('../tools/agent-service/customization-generator.mjs', async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    generateCustomization: vi.fn(actual.generateCustomization)
   };
 });
 
@@ -389,5 +401,201 @@ describe('POST /v1/combat-candidates', () => {
     const body = await res.json();
     expect(body.error).toMatch(/boom/);
     expect(body.meta).toEqual({ provider: 'litellm', serverMs: 7 });
+  });
+});
+
+// #1206: exactly one key=value log line per request, never any secret/body/error text.
+describe('agent-service request log (#1206)', () => {
+  const KEY = 'SECRET-BEARER-KEY-123';
+  const BODY_MARKER = 'REQUEST-BODY-MARKER-XYZ';
+  const ERR_MARKER = 'ERROR-BODY-MARKER-QRS';
+  const FORBIDDEN = [KEY, BODY_MARKER, ERR_MARKER, 'Bearer', 'Authorization', 'rationale', 'prompt'];
+  let server;
+  let baseUrl;
+  let lines;
+  const originalProvider = process.env.PF2EDC_AGENT_PROVIDER;
+
+  beforeEach(async () => {
+    process.env.PF2EDC_AGENT_PROVIDER = 'litellm';
+    lines = [];
+    server = createServer({ apiKey: KEY, log: (line) => lines.push(line) });
+    await new Promise((resolve) => server.listen(0, resolve));
+    baseUrl = `http://127.0.0.1:${server.address().port}`;
+  });
+
+  afterEach(async () => {
+    server.closeAllConnections?.();
+    await new Promise((resolve) => server.close(resolve));
+    if (originalProvider === undefined) delete process.env.PF2EDC_AGENT_PROVIDER;
+    else process.env.PF2EDC_AGENT_PROVIDER = originalProvider;
+  });
+
+  const post = (path, body, token = KEY) =>
+    fetch(`${baseUrl}${path}`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: typeof body === 'string' ? body : JSON.stringify(body)
+    });
+  const decisionBody = { note: BODY_MARKER, self: {}, opponents: [], candidates: [{ id: 'endTurn', summary: BODY_MARKER }], roundNumber: 1 };
+  const oneLine = async () => {
+    await vi.waitFor(() => expect(lines.length).toBeGreaterThan(0));
+    await new Promise((r) => setTimeout(r, 30));
+    expect(lines).toHaveLength(1);
+    expect(lines[0].split('\n')).toHaveLength(1);
+    for (const bad of FORBIDDEN) expect(lines[0]).not.toContain(bad);
+    return lines[0];
+  };
+
+  it('logs one ok line for a decision, with provider and upstreamMs from meta', async () => {
+    resolveProvider.mockReturnValueOnce(async () => ({
+      candidateId: 'endTurn', rationale: 'rationale text',
+      meta: { model: 'fast', tier: 'quick', usage: { total_tokens: 99 }, cost: 0.5 }
+    }));
+    const res = await post('/v1/combat-decision', decisionBody);
+    expect(res.status).toBe(200);
+    const line = await oneLine();
+    expect(line).toMatch(/^agent-service: POST \/v1\/combat-decision status=200 ms=\d+ upstreamMs=\d+ provider=litellm tier=quick model=fast outcome=ok$/);
+    expect(line).not.toMatch(/usage|cost|token/i);
+  });
+
+  it('logs one ok line for candidates with provider/tier/model/upstreamMs from meta', async () => {
+    generateCombatCandidatesWithMeta.mockResolvedValueOnce({
+      result: { picks: [{ rationale: 'rationale text' }] },
+      meta: { provider: 'litellm', model: 'reasoning', tier: 'reasoning', serverMs: 18102 }
+    });
+    const res = await post('/v1/combat-candidates', { vocabulary: [{ slug: BODY_MARKER }] });
+    expect(res.status).toBe(200);
+    const line = await oneLine();
+    expect(line).toMatch(/^agent-service: POST \/v1\/combat-candidates status=200 ms=\d+ upstreamMs=18102 provider=litellm tier=reasoning model=reasoning outcome=ok$/);
+  });
+
+  it('logs upstream-error with only the parsed status when the error text holds the bearer key and bodies', async () => {
+    resolveProvider.mockReturnValueOnce(async () => {
+      throw new Error(`litellm: request failed (429): ${ERR_MARKER} Bearer ${KEY} prompt ${BODY_MARKER}`);
+    });
+    const res = await post('/v1/combat-decision', decisionBody);
+    expect(res.status).toBe(502);
+    const line = await oneLine();
+    expect(line).toMatch(/^agent-service: POST \/v1\/combat-decision status=502 ms=\d+ provider=litellm upstreamStatus=429 outcome=upstream-error$/);
+  });
+
+  it('logs upstream-timeout for a TimeoutError on candidates, using err.meta', async () => {
+    const err = new Error(`request failed (502): ${ERR_MARKER} ${KEY}`);
+    err.name = 'TimeoutError';
+    err.meta = { provider: 'litellm', serverMs: 30004 };
+    generateCombatCandidatesWithMeta.mockRejectedValueOnce(err);
+    const res = await post('/v1/combat-candidates', { vocabulary: [{ slug: 'x' }] });
+    expect(res.status).toBe(502);
+    const line = await oneLine();
+    expect(line).toMatch(/^agent-service: POST \/v1\/combat-candidates status=502 ms=\d+ upstreamMs=30004 provider=litellm upstreamStatus=502 outcome=upstream-timeout$/);
+  });
+
+  it('logs one line for customization success and failure', async () => {
+    generateCustomization.mockResolvedValueOnce({ name: BODY_MARKER });
+    expect((await post('/v1/flavor-customization', { kind: 'trap' })).status).toBe(200);
+    await vi.waitFor(() => expect(lines).toHaveLength(1));
+    expect(lines[0]).toMatch(/^agent-service: POST \/v1\/flavor-customization status=200 ms=\d+ outcome=ok$/);
+    lines.length = 0;
+    const err = new Error(`request failed (503): ${ERR_MARKER} ${KEY}`);
+    generateCustomization.mockRejectedValueOnce(err);
+    expect((await post('/v1/flavor-customization', { kind: 'trap' })).status).toBe(502);
+    const line = await oneLine();
+    expect(line).toMatch(/^agent-service: POST \/v1\/flavor-customization status=502 ms=\d+ upstreamStatus=503 outcome=upstream-error$/);
+  });
+
+  it('logs one line when the provider cannot be resolved (500 before any provider call)', async () => {
+    resolveProvider.mockImplementationOnce(() => { throw new Error(`no provider ${ERR_MARKER} ${KEY}`); });
+    const res = await post('/v1/combat-decision', decisionBody);
+    expect(res.status).toBe(500);
+    const line = await oneLine();
+    expect(line).toMatch(/^agent-service: POST \/v1\/combat-decision status=500 ms=\d+ outcome=upstream-error$/);
+  });
+
+  it('logs one invalid line for 400 (missing candidates), 400 (bad JSON), 401 and 404', async () => {
+    const cases = [
+      [() => post('/v1/combat-decision', { note: BODY_MARKER }), /POST \/v1\/combat-decision status=400 ms=\d+ outcome=invalid$/],
+      [() => post('/v1/combat-decision', `{ not json ${BODY_MARKER}`), /POST \/v1\/combat-decision status=400 ms=\d+ outcome=invalid$/],
+      [() => post('/v1/combat-decision', decisionBody, 'wrong-token-ABC'), /POST \/v1\/combat-decision status=401 ms=\d+ outcome=invalid$/],
+      [() => fetch(`${baseUrl}/v1/nope?x=${KEY}`), /GET \/v1\/nope status=404 ms=\d+ outcome=invalid$/]
+    ];
+    for (const [run, pattern] of cases) {
+      lines.length = 0;
+      await run();
+      const line = await oneLine();
+      expect(line).toMatch(pattern);
+      expect(line).not.toContain('wrong-token-ABC');
+    }
+  });
+
+  it('logs one ok line for GET /v1/health', async () => {
+    await fetch(`${baseUrl}/v1/health`);
+    const line = await oneLine();
+    expect(line).toMatch(/^agent-service: GET \/v1\/health status=200 ms=\d+ outcome=ok$/);
+  });
+
+  it('logs nothing for a CORS preflight OPTIONS', async () => {
+    const res = await fetch(`${baseUrl}/v1/combat-decision`, { method: 'OPTIONS' });
+    expect(res.status).toBe(204);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(lines).toEqual([]);
+  });
+
+  it('logs one client-abort line (status -) when the client hangs up mid-request, and no second line later', async () => {
+    let release;
+    const gate = new Promise((r) => { release = r; });
+    resolveProvider.mockReturnValueOnce(async () => {
+      await gate;
+      return { candidateId: 'endTurn', rationale: 'rationale text' };
+    });
+    const payload = JSON.stringify(decisionBody);
+    const clientReq = http.request(`${baseUrl}/v1/combat-decision`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(payload) }
+    });
+    clientReq.on('error', () => {});
+    clientReq.end(payload);
+    await new Promise((r) => setTimeout(r, 100));
+    clientReq.destroy();
+    await vi.waitFor(() => expect(lines.length).toBeGreaterThan(0));
+    release();
+    await new Promise((r) => setTimeout(r, 100));
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatch(/^agent-service: POST \/v1\/combat-decision status=- ms=\d+ outcome=client-abort$/);
+    for (const bad of FORBIDDEN) expect(lines[0]).not.toContain(bad);
+  });
+
+  it('writes one line even when both finish and close fire (never two)', async () => {
+    await post('/v1/combat-candidates', { vocabulary: 'not-an-array' });
+    await new Promise((r) => setTimeout(r, 100));
+    expect(lines).toHaveLength(1);
+  });
+
+  it('a throwing log function never changes the response', async () => {
+    const noisy = createServer({ apiKey: KEY, log: () => { throw new Error('log sink down'); } });
+    await new Promise((resolve) => noisy.listen(0, resolve));
+    try {
+      const res = await fetch(`http://127.0.0.1:${noisy.address().port}/v1/health`);
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ ok: true });
+      const missing = await fetch(`http://127.0.0.1:${noisy.address().port}/v1/nope`);
+      expect(missing.status).toBe(404);
+    } finally {
+      noisy.closeAllConnections?.();
+      await new Promise((resolve) => noisy.close(resolve));
+    }
+  });
+
+  it('defaults log to console.log', async () => {
+    const spy = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const def = createServer({ apiKey: KEY });
+    await new Promise((resolve) => def.listen(0, resolve));
+    try {
+      await fetch(`http://127.0.0.1:${def.address().port}/v1/health`);
+      await vi.waitFor(() => expect(spy).toHaveBeenCalledWith(expect.stringMatching(/^agent-service: GET \/v1\/health status=200 /)));
+    } finally {
+      spy.mockRestore();
+      def.closeAllConnections?.();
+      await new Promise((resolve) => def.close(resolve));
+    }
   });
 });

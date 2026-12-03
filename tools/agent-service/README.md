@@ -357,6 +357,25 @@ different surface than `/v1/predict`).
   customization call to the service fails, the room or trap silently
   keeps its original template content — it never blocks reveal or
   discovery, but you also won't get an error in Foundry itself.
+- **Per-request log line (#1206):** the service writes exactly one
+  `key=value` line per request, when the response finishes or the client
+  hangs up:
+
+  ```
+  agent-service: <METHOD> <path> status=<n|-> ms=<total> [upstreamMs=<n>] [provider=<s>] [tier=<s>] [model=<s>] [upstreamStatus=<n>] outcome=<...>
+  ```
+
+  `ms` is request received to finish/disconnect; `upstreamMs` is the time
+  spent in the upstream call (so `ms - upstreamMs` is the service's own
+  overhead). `status=-` means no response was sent. `outcome` is one of:
+  `ok`; `upstream-error` (the upstream/provider call failed, or a 5xx --
+  `upstreamStatus` shows its HTTP status when known); `upstream-timeout`
+  (a timeout cap aborted the upstream call -- `upstreamMs` is near the
+  cap); `invalid` (400/401/404: bad body, bad token, unknown route);
+  `client-abort` (the caller hung up first, e.g. the module's client
+  timeout). Unknown fields are omitted. CORS preflight `OPTIONS /v1/*`
+  requests are not logged. The line never contains headers, the API key,
+  request/response bodies, prompts, error messages, token usage or cost.
 - **Either way**, check the service's own logs for the underlying error:
 
   ```bash

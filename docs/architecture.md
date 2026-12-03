@@ -267,6 +267,8 @@ the `providers/litellm.mjs`/`providers/laya.mjs`/`providers/openrouter-decisions
 adapters -- which report model/usage/cost through the shared
 `providers/decision-meta.mjs` normalizer into `/v1/combat-decision`'s
 optional `meta` (#952) --
+and logs one `key=value` line per request through the pure `request-log.mjs`
+formatter (#1206; `server.mjs` -> `request-log.mjs`, no other imports) --
 `customization-generator.mjs`, and `candidate-generator.mjs`) that talks to a sidecar `litellm` proxy
 (deployed alongside it via `docker-compose.yml`) rather than any model
 provider directly. `providers/litellm.mjs` and `customization-generator.mjs`
@@ -655,6 +657,7 @@ graph LR
     tools_agent_service_providers_laya_mjs["agent-service/providers/laya.mjs"]
     tools_agent_service_providers_litellm_mjs["agent-service/providers/litellm.mjs"]
     tools_agent_service_providers_openrouter_decisions_mjs["agent-service/providers/openrouter-decisions.mjs"]
+    tools_agent_service_request_log_mjs["agent-service/request-log.mjs"]
     tools_agent_service_server_mjs["agent-service/server.mjs"]
     tools_agent_service_tier_selection_mjs["agent-service/tier-selection.mjs"]
     tools_agent_service_validate_decision_model_mjs["agent-service/validate-decision-model.mjs"]
@@ -1324,6 +1327,7 @@ graph LR
   tools_agent_service_server_mjs --> tools_agent_service_customization_generator_mjs
   tools_agent_service_server_mjs --> tools_agent_service_candidate_generator_mjs
   tools_agent_service_server_mjs --> tools_agent_service_env_mjs
+  tools_agent_service_server_mjs --> tools_agent_service_request_log_mjs
   tools_agent_service_tier_selection_mjs --> tools_agent_service_env_mjs
   tools_agent_service_validate_decision_model_mjs --> tools_agent_service_providers_litellm_mjs
   tools_agent_service_validate_decision_model_mjs --> tools_agent_service_providers_index_mjs
