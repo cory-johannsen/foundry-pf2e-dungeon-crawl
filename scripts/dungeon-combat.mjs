@@ -83,6 +83,7 @@ import {
   onCombatantTurnEnd as saveOutcomeTurnEnd,
   restrictCandidates,
   executeEscapeSave,
+  restrictionFor,
 } from "./save-outcome-hooks.mjs";
 import { parseSummonAbility, describeNpcSummon, SUMMON_SPELL_TABLE, SUMMON_RESTRICTIONS } from "./npc-summon-parse.mjs";
 import { buildNpcSummonVocabulary } from "./npc-summon-vocabulary.mjs";
@@ -132,6 +133,7 @@ import {
   currentGrabTarget,
   releaseGrab,
   grabRecordOf,
+  onGrabRecorded,
   GRAB_CONDITION_SLUGS,
   handleGrabConditionRemoved,
 } from "./dungeon-strike-riders.mjs";
@@ -258,6 +260,8 @@ import {
   HOWL_IMMUNITY_FLAG,
 } from "./npc-ambush.mjs";
 import { splitmix32, seedFromString } from "./prng.mjs";
+import { unableToChoose, chooseEnemyOutcomeByPolicy, ironCommandDice, ironCommandExtraSpiritDamage } from "./enemy-choice.mjs"; // #1030
+import { scheduleConditionRemoval } from "./condition-timers.mjs"; // #1030
 import {
   DETECTION,
   applySeekOutcome,
@@ -3206,6 +3210,148 @@ async function closePromptCard(card, combat, promptId, reactor, ownerIds, result
   }
 }
 
+/** #1030: the plain `{ traits, conditions }` snapshot `unableToChoose` reads. */
+function enemyChoiceSnapshot(enemy) {
+  const actor = enemy?.actor;
+  const traits = [];
+  try {
+    const t = actor?.traits ?? actor?.system?.traits?.value ?? [];
+    for (const x of Array.from(t)) traits.push(String(x?.slug ?? x));
+  } catch {
+    // unreadable traits count as none
+  }
+  const conditions = ["unconscious", "paralyzed", "dead"].filter((slug) => {
+    try {
+      return !!actor?.hasCondition?.(slug) || Array.from(actor?.conditions ?? []).some((c) => c?.slug === slug);
+    } catch {
+      return false;
+    }
+  });
+  return { traits, conditions };
+}
+
+/**
+ * #1030: posts the whispered two-button card (reusing #1386's prompt registry,
+ * card flag and click/socket relay unchanged) and resolves the registry's
+ * `{ choiceId, source }`. The Decline button, a timeout, a cancel (combat
+ * deleted) all resolve `choiceId: null`; a card failure is a decline.
+ */
+async function requestEnemyChoiceCard({ combat, reaction, reactor, enemy, options, owners, ownerIds = owners.map((u) => u.id) }) {
+  let prompt = null;
+  let card = null;
+  const esc = (s) => foundry.utils.escapeHTML?.(String(s)) ?? String(s);
+  try {
+    let raw;
+    try {
+      raw = game.settings.get(MODULE_ID, "playerReactionTimeoutSeconds");
+    } catch {
+      raw = null;
+    }
+    const timeoutMs = playerReactionTimeoutMs(raw);
+    prompt = playerReactionRegistry.open({
+      combatId: combat.id,
+      reactorId: enemy.id,
+      ownerIds,
+      optionIds: options.map((o) => o.id),
+      timeoutMs,
+    });
+    const html = reactionPromptHtml({
+      reactorName: enemy.name,
+      triggerText: reaction,
+      options: options.map((o) => ({ id: o.id, label: o.label, effect: "" })),
+      timeoutSeconds: Math.round(timeoutMs / 1000),
+      esc,
+      format: () =>
+        game.i18n.format("PF2EDC.Dungeon.Combat.EnemyChoiceCard", {
+          reactor: reactor.name,
+          reaction: reactionLabelFor(reaction),
+          enemy: enemy.name,
+        }),
+      labels: {
+        // The buttons are the options themselves ("Repent"), not "Use ...".
+        use: "{reaction}",
+        decline: game.i18n.localize("PF2EDC.Dungeon.Combat.ReactionPromptDecline"),
+        timeoutNote: game.i18n.localize("PF2EDC.Dungeon.Combat.ReactionPromptTimeoutNote"),
+      },
+    });
+    const whisper = [...new Set([...ownerIds, ...ChatMessage.getWhisperRecipients("GM").map((u) => u.id)])];
+    card = await ChatMessage.create({
+      content: html,
+      whisper,
+      flags: { [MODULE_ID]: { reactionPrompt: { combatId: combat.id, promptId: prompt.promptId, reactorId: enemy.id, ownerIds } } },
+    });
+    const result = await prompt.promise;
+    try {
+      await card?.update?.({
+        content: `<p><em>${esc(game.i18n.format("PF2EDC.Dungeon.Combat.EnemyChoiceCard", { reactor: reactor.name, reaction: reactionLabelFor(reaction), enemy: enemy.name }))}</em></p>`,
+        flags: { [MODULE_ID]: { reactionPrompt: { combatId: combat.id, promptId: prompt.promptId, reactorId: enemy.id, ownerIds, resolved: true } } },
+      });
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1030: closing the enemy choice card failed:`, err?.message ?? err);
+    }
+    return { choiceId: result.choiceId, source: result.source };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1030: enemy choice card failed:`, err?.message ?? err);
+    if (prompt) playerReactionRegistry.cancel(prompt.promptId, "error");
+    return { choiceId: null, source: "declined" };
+  }
+}
+
+function reactionLabelFor(reaction) {
+  return reactionDefById(reaction)?.label ?? reaction;
+}
+
+/**
+ * #1030: the damaging enemy's choice for Glimpse of Redemption (Repent /
+ * Refuse) or Iron Command (Kneel / Refuse). A creature that cannot choose
+ * (mindless, unconscious, paralyzed, dead) and every AI-controlled enemy get
+ * the deterministic policy (`enemy-choice.mjs`); a human-controlled enemy
+ * with a live owner gets a whispered two-button card, answered by a click or
+ * -- on timeout, decline, cancel, no owner, GM-less mode, or any failure -- by
+ * the same policy. Posts one public result line ("<enemy> repents", with
+ * "(auto)" when the policy chose). Never throws.
+ *
+ * `inputs` are the policy inputs (`forfeitedDamage`, `level`, `mentalImmune`,
+ * `mentalResistant`); `deps` overrides `owners`, `gmLess`, `request`, `chat`
+ * for tests.
+ */
+export async function chooseEnemyOutcome({ combat, reaction, reactor, enemy, ally = null, options, inputs = {} }, deps = {}) {
+  void ally;
+  const unable = unableToChoose(enemyChoiceSnapshot(enemy));
+  const byPolicy = () => chooseEnemyOutcomeByPolicy({ reaction, ...inputs, unable });
+  let result;
+  try {
+    if (unable || isAiSource(enemy)) {
+      result = byPolicy();
+    } else {
+      // The champion's reaction is an AI action, so the enemy PC is prompted
+      // as an AI-origin trigger target (`sourceIsAi: true`).
+      const owners = (deps.owners ?? livePlayerReactionOwners)(enemy, { sourceIsAi: true });
+      const gmLess = deps.gmLess ?? isGmLessCombat(combat);
+      if (!owners.length || gmLess) {
+        result = byPolicy();
+      } else {
+        const answer = await (deps.request ?? requestEnemyChoiceCard)({ combat, reaction, reactor, enemy, options, owners });
+        result = options.some((o) => o.id === answer?.choiceId) ? { choice: answer.choiceId, source: "player" } : byPolicy();
+      }
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1030: enemy choice failed, using the policy:`, err?.message ?? err);
+    result = byPolicy();
+  }
+  try {
+    const t = (key, data) => game.i18n.format(`PF2EDC.Dungeon.Combat.${key}`, data);
+    const verbKey = { repent: "EnemyChoiceRepents", refuse: "EnemyChoiceRefuses", kneel: "EnemyChoiceKneels" }[result.choice];
+    const verb = verbKey ? game.i18n.localize(`PF2EDC.Dungeon.Combat.${verbKey}`) : result.choice;
+    const esc = (s) => foundry.utils.escapeHTML?.(String(s)) ?? String(s);
+    const content = `<p>${esc(t("EnemyChoiceResult", { enemy: enemy?.name ?? "The enemy", verb, auto: result.source === "policy" ? " (auto)" : "" }))}</p>`;
+    await (deps.chat ?? ((data) => ChatMessage.create(data)))({ content });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1030: enemy choice result line failed:`, err?.message ?? err);
+  }
+  return result;
+}
+
 /** #931: the GM-only "why" of a reaction -- the model's rationale or the
  * fallback's reason; deterministic single-option reactions carry none. */
 function reactionDecisionNote(decision, extra = null) {
@@ -3754,12 +3900,54 @@ export async function executeShieldBlock(combat, chosen, attacker, decision) {
  * still applies).
  */
 export function collectAllyProtectionOptions(combat, attacker, target, { allowPlayers = false } = {}) {
+  // #1030: the damaged target itself is a candidate for the self-trigger rows
+  // (Iron Command) only; every other reactor for the ally rows.
+  return collectChampionOptions(combat, attacker, target, { allowPlayers, trigger: "enemyDamagesAlly", includeSelf: true });
+}
+
+/** #1030: the conditions that leave an ally something for Liberating Step to
+ * free it from (the reaction is not worth spending otherwise). */
+const FREEABLE_CONDITION_SLUGS = Object.freeze(["grabbed", "restrained", "immobilized", "paralyzed"]);
+
+function actorHasAnyConditionOf(actor, slugs) {
+  try {
+    if (typeof actor?.hasCondition === "function" && slugs.some((s) => actor.hasCondition(s))) return true;
+  } catch {
+    // fall through to the collection scan
+  }
+  try {
+    return Array.from(actor?.conditions ?? []).some((c) => slugs.includes(c?.slug));
+  } catch {
+    return false;
+  }
+}
+
+/** #1030: Liberating Step's grab/restrain trigger -- the same gates as the
+ * damage collector, rows listing `enemyGrabsAlly` only, and the ally is
+ * freeable by definition (the grab was just recorded). */
+export function collectAllyGrabOptions(combat, grabber, target, { allowPlayers = false } = {}) {
+  return collectChampionOptions(combat, grabber, target, { allowPlayers, trigger: "enemyGrabsAlly" });
+}
+
+/**
+ * #1030: the shared collector behind the champion reactions at the damage /
+ * grab seams. `trigger` is `enemyDamagesAlly` (Retributive Strike, Flash of
+ * Grandeur, Glimpse of Redemption, Liberating Step on damage) or
+ * `enemyGrabsAlly` (Liberating Step on a fresh grab). With `includeSelf` the
+ * damaged `target` is also a candidate, for `enemyDamagesSelf` rows only
+ * (Iron Command), where the *enemy* -- not an ally -- must be in the
+ * champion's aura. Rows are filtered per case.
+ */
+function collectChampionOptions(combat, attacker, target, { allowPlayers = false, trigger = "enemyDamagesAlly", includeSelf = false } = {}) {
   if (!attacker?.token || !target?.token || attacker.id === target.id) return [];
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   const matrix = combat.getFlag?.(MODULE_ID, "detection");
   const options = [];
-  for (const reactor of combatantAllies(combat, target)) {
+  const allyFreeable = trigger === "enemyGrabsAlly" || actorHasAnyConditionOf(target.actor, FREEABLE_CONDITION_SLUGS);
+  const candidates = combatantAllies(combat, target).map((reactor) => ({ reactor, self: false }));
+  if (includeSelf) candidates.push({ reactor: target, self: true });
+  for (const { reactor, self } of candidates) {
     if (reactor.id === attacker.id || reactor.isDefeated || !reactor.actor || !reactor.token) continue;
     // #962 scope: AI-controlled party CHARACTERS only (an NPC champion's own
     // ally protection is not wired).
@@ -3768,12 +3956,15 @@ export function collectAllyProtectionOptions(combat, attacker, target, { allowPl
     if (!isReactionActor(reactor, { allowPlayers, sourceIsAi: isAiSource(attacker) })) continue;
     if (getReactionUsed(combat, reactor.id, combat.round)) continue;
     if (!canTargetState(stateFor(matrix, attacker.id, reactor.id))) continue;
-    const rows = reactionItemsFor(reactor.actor).filter(({ def }) => def.triggers.includes("enemyDamagesAlly"));
+    const wanted = self ? "enemyDamagesSelf" : trigger;
+    const rows = reactionItemsFor(reactor.actor).filter(({ def }) => def.triggers.includes(wanted));
     if (!rows.length) continue;
-    const feet = pf2eDistanceFeet(reactor.token, target.token, gridSize, gridDistanceFt);
+    // Ally cases: the damaged/grabbed ally must be in the champion's aura.
+    // Self case (Iron Command): the damaging ENEMY must be.
+    const feet = pf2eDistanceFeet(reactor.token, (self ? attacker : target).token, gridSize, gridDistanceFt);
     if (!allyInChampionAura(feet, championAuraFeet(reactor.actor))) continue;
     for (const { def, item } of rows) {
-      const ctx = { item, actionSlug: null };
+      const ctx = { item, actionSlug: null, allyFreeable: self ? false : allyFreeable, trigger: trigger === "enemyGrabsAlly" ? "grab" : "damage" };
       if (def.counterStrike && hasLineOfSight(combat, reactor.token, attacker.token)) {
         const matched = strikeReactionAt(reactor, null, attacker.token, gridSize, gridDistanceFt);
         if (matched) ctx.actionSlug = matched.slug;
@@ -3828,6 +4019,325 @@ async function applyRevealingLight(reactor, attacker, item) {
   }
 }
 
+/** The pf2e compendium's own Effect: Champion's Extra Damage (granted by
+ * Destructive Vengeance, Iron Command and Selfish Shield): a `TokenMark`
+ * (`champions-extra-damage`) plus the level-scaled spirit FlatModifier
+ * (predicated on the mark, doubled for an Iniquity champion), duration 1
+ * round to the end of the champion's next turn. */
+const CHAMPIONS_EXTRA_DAMAGE_EFFECT_UUID = "Compendium.pf2e.feat-effects.Item.2a6fuugiPpICe3Li";
+
+/**
+ * #1030: Iron Command's linked effect -- "your Strikes against [the enemy]
+ * deal 1 extra spirit damage until the end of your next turn" (2 at level 9,
+ * 3 at 16), whichever option the enemy chose. Created on the champion from
+ * the compendium effect with its `TokenMark` bound to the enemy's token (the
+ * system's own marked-target rule, the same binding #946/#922 use); if the
+ * compendium effect cannot be read, a hand-built equivalent is used. Returns
+ * whether the effect was created; never throws.
+ */
+async function applyIronCommandExtraDamage(reactor, enemy, item) {
+  try {
+    const tokenUuid = enemy?.token?.uuid ?? enemy?.token?.document?.uuid;
+    if (!tokenUuid || typeof reactor?.actor?.createEmbeddedDocuments !== "function") return false;
+    const level = reactor.actor?.system?.details?.level?.value ?? reactor.actor?.level;
+    let source = null;
+    try {
+      const effect = await fromUuid(CHAMPIONS_EXTRA_DAMAGE_EFFECT_UUID);
+      const raw = typeof effect?.toObject === "function" ? effect.toObject() : null;
+      source = raw ? bindTokenMarkEffect(raw, "champions-extra-damage", tokenUuid) : null;
+    } catch {
+      source = null;
+    }
+    if (!source) {
+      source = {
+        name: "Effect: Iron Command",
+        type: "effect",
+        img: item?.img ?? "icons/svg/aura.svg",
+        system: {
+          slug: "effect-iron-command",
+          description: { value: "<p>Your Strikes against the commanded enemy deal extra spirit damage until the end of your next turn.</p>" },
+          duration: { value: 1, unit: "rounds", expiry: "turn-end", sustained: false },
+          rules: [
+            { key: "TokenMark", slug: "iron-command", uuid: tokenUuid },
+            {
+              key: "FlatModifier",
+              selector: "strike-damage",
+              damageType: "spirit",
+              value: ironCommandExtraSpiritDamage(level),
+              predicate: ["target:mark:iron-command"],
+            },
+          ],
+          tokenIcon: { show: true },
+        },
+      };
+    }
+    const doc = {
+      ...source,
+      system: {
+        ...source.system,
+        level: { value: Number(level) || 0 },
+        context: {
+          origin: { actor: reactor.actor?.uuid ?? null, token: reactor.token?.uuid ?? null, item: item?.uuid ?? null, spellcasting: null, rollOptions: [] },
+          target: { actor: enemy.actor?.uuid ?? null, token: tokenUuid },
+          roll: null,
+        },
+      },
+      flags: { ...(source.flags ?? {}), [MODULE_ID]: { ...(source.flags?.[MODULE_ID] ?? {}), ironCommandEffect: true } },
+    };
+    delete doc._id;
+    await reactor.actor.createEmbeddedDocuments("Item", [doc]);
+    return true;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1030: Iron Command extra damage effect failed:`, err?.message ?? err);
+    return false;
+  }
+}
+
+/** #1030: whether `actor` is immune / resistant to mental damage. */
+function mentalDamageProfile(actor) {
+  let mentalImmune = false;
+  let mentalResistant = false;
+  try {
+    mentalImmune =
+      Array.from(actor?.attributes?.immunities ?? []).some((i) => i?.type === "mental") || actor?.isImmuneTo?.("mental") === true;
+    mentalResistant = Array.from(actor?.attributes?.resistances ?? []).some(
+      (r) => (r?.type === "mental" || r?.type === "all-damage") && Number(r?.value) > 0,
+    );
+  } catch {
+    // unreadable IWR data counts as none
+  }
+  return { mentalImmune, mentalResistant };
+}
+
+/**
+ * #1030: Iron Command. RAW: "An enemy in your champion's aura damages you."
+ * The enemy chooses Kneel (drops Prone as a free action) or Refuse (the
+ * champion deals it `ironCommandDice(level)`d6 mental damage, no save), and
+ * either way the champion's Strikes against it deal extra spirit damage until
+ * the end of the champion's next turn. The reaction is spent now; the
+ * choice, its effect and the extra-damage effect run in the returned `after`
+ * step, i.e. after the triggering damage applied (nothing about Iron Command
+ * changes that damage). A champion the damage dropped to 0 HP does not
+ * resolve it. The mental damage is applied with `actor.applyDamage` and no
+ * `item`, so the #963 wrapper ignores it (no champion reaction re-entry).
+ * A creature that cannot choose (mindless/unconscious/...) Refuses: Iron
+ * Command is silent on this, so the module applies Glimpse of Redemption's
+ * explicit rule to both.
+ */
+async function executeIronCommand(combat, chosen, attacker, decision, level) {
+  const { reactor, def, ctx } = chosen;
+  await markReactionUsed(combat, reactor.id, combat.round);
+  const after = async () => {
+    const hp = Number(reactor.actor?.system?.attributes?.hp?.value);
+    if (reactor.isDefeated || isDownedCharacter(reactor) || (Number.isFinite(hp) && hp <= 0)) return;
+    if (!attacker?.actor) return;
+    const notes = [];
+    const outcome = await chooseEnemyOutcome({
+      combat,
+      reaction: def.id,
+      reactor,
+      enemy: attacker,
+      options: [
+        { id: "kneel", label: game.i18n.localize("PF2EDC.Dungeon.Combat.EnemyChoiceKneel") },
+        { id: "refuse", label: game.i18n.localize("PF2EDC.Dungeon.Combat.EnemyChoiceRefuse") },
+      ],
+      inputs: { level, ...mentalDamageProfile(attacker.actor) },
+    });
+    if (outcome.choice === "kneel") {
+      try {
+        if (!attacker.actor.hasCondition?.("prone")) await attacker.actor.increaseCondition("prone");
+        notes.push(`${attacker.name} kneels (${outcome.source}) and drops Prone.`);
+      } catch (err) {
+        console.error(`${MODULE_ID} | #1030: Iron Command Kneel failed:`, err?.message ?? err);
+        notes.push(`${attacker.name} kneels (${outcome.source}); Prone could not be applied -- apply it manually.`);
+      }
+    } else {
+      try {
+        const dice = ironCommandDice(level);
+        const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
+        const roll = new DamageRollClass(`${dice}d6[mental]`);
+        await roll.evaluate();
+        await attacker.actor.applyDamage({ damage: roll, token: attacker.token });
+        await applyDefeatIfReducedToZero(attacker);
+        notes.push(`${attacker.name} refuses (${outcome.source}) and takes ${roll.total} mental damage (${dice}d6, no save).`);
+      } catch (err) {
+        console.error(`${MODULE_ID} | #1030: Iron Command mental damage failed:`, err?.message ?? err);
+        notes.push(`${attacker.name} refuses (${outcome.source}); the mental damage could not be applied -- apply it manually.`);
+      }
+    }
+    const marked = await applyIronCommandExtraDamage(reactor, attacker, ctx.item);
+    notes.push(
+      marked
+        ? `${reactor.name}'s Strikes against ${attacker.name} deal extra spirit damage until the end of their next turn.`
+        : "The extra spirit damage effect could not be applied -- apply the extra damage manually.",
+    );
+    const esc = (s) => foundry.utils.escapeHTML?.(String(s)) ?? String(s);
+    const content = game.i18n.format("PF2EDC.Dungeon.Combat.ReactionChat", {
+      name: esc(reactor.name),
+      reaction: esc(def.label),
+      target: esc(attacker.name ?? "the attacker"),
+    });
+    await ChatMessage.create({ content: content + reactionGmNoteHtml(reactionDecisionNote(decision, notes.join(" "))) });
+  };
+  return { resistance: 0, negate: false, after };
+}
+
+const IMMOBILIZING_CONDITION_SLUGS = Object.freeze(["grabbed", "restrained", "immobilized", "paralyzed"]);
+
+/** #1030: the grab record (plus its `grabberId`) holding `ally`, preferring
+ * `preferGrabberId`'s own record, or null. */
+function grabHolding(combat, ally, preferGrabberId = null) {
+  const grabs = combat?.getFlag?.(MODULE_ID, "grabs");
+  if (!grabs || typeof grabs !== "object") return null;
+  const preferred = preferGrabberId ? grabs[preferGrabberId] : null;
+  if (preferred?.targetId === ally.id) return { ...preferred, grabberId: preferGrabberId };
+  const hit = Object.entries(grabs).find(([, g]) => g?.targetId === ally.id);
+  return hit ? { ...hit[1], grabberId: hit[0] } : null;
+}
+
+/**
+ * #1030: Liberating Step's "break free" -- ONE effect, save first. If the ally
+ * carries a module-recorded save-bearing restriction (the `restrictActions`
+ * marker of #987, the only save-outcome store with a save descriptor) a new
+ * save is rolled against it and a success removes the marker; otherwise the
+ * ally attempts to Escape the `grab` as a free action: the better of
+ * Athletics and Acrobatics against the grab's own Escape DC, else the
+ * grabber's Athletics DC. A success releases exactly that grab (record and
+ * Grabbed/Restrained). Anything else (Paralyzed, Immobilized by an effect
+ * the module does not track) is not modeled: nothing is attempted and the
+ * text says so. `deps`: `rollSave`, `rollSkill` for tests. Never throws.
+ * Returns `{ freed, text }`.
+ */
+export async function attemptEscapeFromGrab(combat, ally, grab, deps = {}) {
+  try {
+    const restriction = restrictionFor(ally.actor);
+    if (restriction?.dc != null) {
+      const rollSave = deps.rollSave ?? rollSaveWithReactions;
+      const outcome = await rollSave(combat, ally, ally, restriction.save, restriction.dc);
+      if (outcome === "success" || outcome === "criticalSuccess") {
+        await ally.actor.deleteEmbeddedDocuments("Item", [restriction.effectId]);
+        return { freed: true, text: `${ally.name} breaks free of ${restriction.abilityName} (${restriction.save} save, ${outcome}).` };
+      }
+      return { freed: false, text: `${ally.name} is still held by ${restriction.abilityName} (${restriction.save} save, ${outcome ?? "no result"}).` };
+    }
+    if (!grab) {
+      return { freed: false, text: `${ally.name} is held by an effect the module does not track; nothing was attempted -- resolve the escape manually.` };
+    }
+    const grabber = Array.from(combat.combatants ?? []).find((c) => c.id === grab.grabberId) ?? null;
+    let dc = Number(grab.escapeDc);
+    if (!Number.isFinite(dc)) {
+      const stat = grabber?.actor?.getStatistic?.("athletics") ?? grabber?.actor?.skills?.athletics ?? null;
+      dc = Number(stat?.dc?.value);
+      if (!Number.isFinite(dc) && Number.isFinite(Number(stat?.mod))) dc = 10 + Number(stat.mod);
+    }
+    if (!Number.isFinite(dc)) {
+      return { freed: false, text: `${ally.name}'s Escape DC could not be determined -- resolve the escape manually.` };
+    }
+    const skills = ["athletics", "acrobatics"]
+      .map((slug) => ({ slug, stat: ally.actor?.skills?.[slug] }))
+      .filter((s) => s.stat);
+    skills.sort((a, b) => Number(b.stat.mod ?? b.stat.check?.mod ?? 0) - Number(a.stat.mod ?? a.stat.check?.mod ?? 0));
+    const best = skills[0];
+    if (!best) return { freed: false, text: `${ally.name} has no Athletics or Acrobatics to Escape with.` };
+    let outcome;
+    if (deps.rollSkill) outcome = await deps.rollSkill(ally, best.slug, dc);
+    else {
+      await best.stat.roll({ dc: { value: dc }, createMessage: true });
+      outcome = game.messages.contents.at(-1)?.flags?.pf2e?.context?.outcome ?? null;
+    }
+    if (outcome === "success" || outcome === "criticalSuccess") {
+      await releaseGrab(combat, { id: grab.grabberId });
+      return { freed: true, text: `${ally.name} Escapes (${best.slug} vs DC ${dc}, ${outcome}).` };
+    }
+    return { freed: false, text: `${ally.name} fails to break free (${best.slug} vs DC ${dc}, ${outcome ?? "no result"}); still grabbed.` };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1030: Escape attempt failed:`, err?.message ?? err);
+    return { freed: false, text: `${ally.name}'s escape attempt failed to resolve -- resolve it manually.` };
+  }
+}
+
+/**
+ * #1030: executes Liberating Step. RAW: the ally breaks free (a new save
+ * against one effect that allows one, or Escape from one effect, as a free
+ * action), gains 2 + level resistance against the triggering damage when the
+ * trigger was damage, and -- if it can move -- Steps as a free action even if
+ * it did not need to escape. The Step is a 1-square retreat from the enemy
+ * (the same policy Slink uses: the legal square farthest from it; none ->
+ * stays) that triggers no reactions. A failed Escape or Step still spends the
+ * reaction and is reported. Returns `{ resistance, negate: false, after: null }`.
+ * `deps.strideFn` overrides the movement for tests. Never throws.
+ */
+export async function executeLiberatingStep(combat, chosen, attacker, target, decision, trigger = "damage", deps = {}) {
+  const { reactor, def } = chosen;
+  await markReactionUsed(combat, reactor.id, combat.round);
+  const level = reactor.actor?.system?.details?.level?.value ?? reactor.actor?.level;
+  const resistance = trigger === "damage" ? championAllyResistance(level) : 0;
+  const notes = [];
+  if (resistance) notes.push(`${target.name} resists ${resistance} against the triggering damage.`);
+  const freeing = await attemptEscapeFromGrab(combat, target, grabHolding(combat, target, attacker?.id), deps);
+  notes.push(freeing.text);
+  const stillHeld = actorHasAnyConditionOf(target.actor, IMMOBILIZING_CONDITION_SLUGS);
+  if (stillHeld) {
+    notes.push(`${target.name} cannot Step while still held.`);
+  } else if (!Object.keys(moverSpeedsOf(target.actor)).length) {
+    notes.push(`${target.name} has no Speed to Step with.`);
+  } else {
+    try {
+      const strideFn = deps.strideFn ?? strideByPosture;
+      const result = await strideFn(combat, target, "retreat", attacker, { maxSquares: 1, suppressReactions: true });
+      notes.push(result === "moved" || result === "disrupted" ? `${target.name} Steps away.` : `${target.name} has no legal square to Step to and stays put.`);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1030: Liberating Step's Step failed:`, err?.message ?? err);
+      notes.push(`${target.name}'s Step could not be resolved -- move them one square by hand.`);
+    }
+  }
+  try {
+    const esc = (s) => foundry.utils.escapeHTML?.(String(s)) ?? String(s);
+    const content = game.i18n.format("PF2EDC.Dungeon.Combat.ReactionChat", {
+      name: esc(reactor.name),
+      reaction: esc(def.label),
+      target: esc(attacker?.name ?? "the attacker"),
+    });
+    await ChatMessage.create({ content: content + reactionGmNoteHtml(reactionDecisionNote(decision, notes.join(" "))) });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1030: Liberating Step chat note failed:`, err?.message ?? err);
+  }
+  return { resistance, negate: false, after: null };
+}
+
+/**
+ * #1030: the grab trigger -- "an enemy grabs or restrains your ally" -- run
+ * from `recordGrab` through `onGrabRecorded` once the record is stored.
+ * Offers Liberating Step to the champions whose aura holds the ally (AI
+ * characters only), skipped when another champion reaction is already
+ * resolving. Never throws.
+ */
+export async function handleAllyGrabbed(combat, grabber, target, deps = {}) {
+  if (inChampionReaction) return;
+  inChampionReaction = true;
+  try {
+    if (!isModuleCombat(combat)) return;
+    const options = collectAllyGrabOptions(combat, grabber, target);
+    if (!options.length) return;
+    await resolveReactions(combat, { trigger: "enemyGrabsAlly", mover: grabber, options }, (chosen, decision) =>
+      executeLiberatingStep(combat, chosen, grabber, target, decision, "grab", deps),
+    );
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1030: grab reaction failed:`, err?.message ?? err);
+  } finally {
+    inChampionReaction = false;
+  }
+}
+
+/** #1030: wires `handleAllyGrabbed` to `recordGrab` (active GM client only);
+ * called once at `ready`. Returns the unsubscribe function. */
+export function registerChampionGrabReactions() {
+  return onGrabRecorded(async (combat, grabber, target) => {
+    if (!isActiveGmClient()) return;
+    await handleAllyGrabbed(combat, grabber, target);
+  });
+}
+
 /**
  * #962: executes Retributive Strike / Flash of Grandeur -- records the
  * reaction first, then the counter-effect (Retributive Strike's melee Strike
@@ -3837,10 +4347,81 @@ async function applyRevealingLight(reactor, attacker, item) {
  * applies once with the returned `resistance`. Returns `{ resistance }`.
  */
 export async function executeAllyProtection(combat, chosen, attacker, target, decision) {
+  // #1030: anything this reaction does (a Strike with a Grab rider, ...) must
+  // not start another champion reaction.
+  const outer = inChampionReaction;
+  inChampionReaction = true;
+  try {
+    return await executeAllyProtectionBody(combat, chosen, attacker, target, decision);
+  } finally {
+    inChampionReaction = outer;
+  }
+}
+
+/** #1030: set while a champion reaction (or the grab trigger) is resolving, so
+ * a reaction caused by one never starts another. */
+let inChampionReaction = false;
+
+async function executeAllyProtectionBody(combat, chosen, attacker, target, decision) {
   const { reactor, def, ctx } = chosen;
+  if (def.kind === "allyFree") return executeLiberatingStep(combat, chosen, attacker, target, decision, ctx.trigger ?? "damage");
   await markReactionUsed(combat, reactor.id, combat.round);
-  const resistance = championAllyResistance(reactor.actor?.system?.details?.level?.value ?? reactor.actor?.level);
+  const level = reactor.actor?.system?.details?.level?.value ?? reactor.actor?.level;
+  if (def.kind === "selfChoice") return executeIronCommand(combat, chosen, attacker, decision, level);
+  let resistance = championAllyResistance(level);
+  let negate = false;
+  let after = null;
   const notes = [`${target.name} resists ${resistance} against the triggering damage.`];
+  if (def.kind === "allyProtectChoice") {
+    // #1030: Glimpse of Redemption -- the enemy chooses. Repent: the ally is
+    // unharmed by the triggering damage (negated). Refuse: the usual 2 + level
+    // resistance and, once the damage has applied, Enfeebled 2 on the enemy
+    // until the end of its next turn.
+    const hp = target.actor?.system?.attributes?.hp;
+    const incoming = Number(ctx.incomingDamage) || 0;
+    const allyHp = Number(hp?.value);
+    // forfeitedDamage: the damage the enemy gives up by repenting -- capped by
+    // what the ally could actually lose. `incomingDamage` is 0 on a seam that
+    // cannot supply the damage total, which the policy treats as Repent.
+    const forfeitedDamage = Number.isFinite(allyHp) ? Math.min(incoming, allyHp + (Number(hp?.temp) || 0)) : incoming;
+    const choiceOutcome = await chooseEnemyOutcome({
+      combat,
+      reaction: def.id,
+      reactor,
+      enemy: attacker,
+      ally: target,
+      options: [
+        { id: "repent", label: game.i18n.localize("PF2EDC.Dungeon.Combat.EnemyChoiceRepent") },
+        { id: "refuse", label: game.i18n.localize("PF2EDC.Dungeon.Combat.EnemyChoiceRefuse") },
+      ],
+      inputs: { forfeitedDamage },
+    });
+    if (choiceOutcome.choice === "repent") {
+      resistance = 0;
+      negate = true;
+      notes.length = 0;
+      notes.push(`${attacker.name} repents (${choiceOutcome.source}): ${target.name} is unharmed by the triggering damage.`);
+    } else {
+      notes.length = 0;
+      notes.push(
+        `${attacker.name} refuses (${choiceOutcome.source}): ${target.name} resists ${resistance} against the triggering damage; ${attacker.name} becomes Enfeebled 2 until the end of its next turn.`,
+      );
+      after = async () => {
+        const applied = await applyNpcAbilityCondition(attacker.actor, { slug: "enfeebled", value: 2 });
+        // Only a condition this reaction raised is scheduled for removal; an
+        // already-higher Enfeebled is left alone.
+        if (applied) {
+          await scheduleConditionRemoval(
+            combat,
+            attacker,
+            "enfeebled",
+            { until: "endOfNextTurn", source: def.label },
+            { record: recordNpcAbilityExpiry, endOfNextTurn: endOfTargetsNextTurn },
+          );
+        }
+      };
+    }
+  }
   if (def.counterStrike && ctx.actionSlug) {
     try {
       const variant = combat.combatant?.id === reactor.id ? getAgentTurnState(combat, reactor.id).mapIncrement : 0;
@@ -3861,7 +4442,7 @@ export async function executeAllyProtection(combat, chosen, attacker, target, de
     target: esc(attacker.name ?? "the attacker"),
   });
   await ChatMessage.create({ content: content + reactionGmNoteHtml(reactionDecisionNote(decision, notes.join(" "))) });
-  return { resistance };
+  return { resistance, negate, after };
 }
 
 /**
@@ -3869,31 +4450,96 @@ export async function executeAllyProtection(combat, chosen, attacker, target, de
  * `target`. Resistances to the same damage do not stack, so only the first
  * reaction that runs counts (the reactor's reaction is spent either way, but
  * a second protector is never consulted once one has run). Returns
- * `{ resistance }` (0 when nothing reacted). Never throws.
+ * `{ resistance, negate, after }` (#1030): `negate` -- the damage must not be
+ * applied at all (Glimpse of Redemption's Repent); `after` -- an async step
+ * to run once the damage has applied (Enfeebled 2 after a Refuse). Nothing
+ * reacted, or an error: `{ resistance: 0, negate: false, after: null }`.
+ * `incomingDamage` is the damage total, for the enemy-choice policy (0 when a
+ * seam cannot supply it). Never throws.
  */
-export async function resolveAllyProtection(combat, attacker, target, { allowPlayers = false } = {}) {
+export async function resolveAllyProtection(combat, attacker, target, { allowPlayers = false, incomingDamage = 0 } = {}) {
+  const none = () => ({ resistance: 0, negate: false, after: null });
   try {
-    if (!isModuleCombat(combat)) return { resistance: 0 };
-    const options = collectAllyProtectionOptions(combat, attacker, target, { allowPlayers });
-    if (!options.length) return { resistance: 0 };
-    let resistance = 0;
+    if (!isModuleCombat(combat)) return none();
+    const all = collectAllyProtectionOptions(combat, attacker, target, { allowPlayers }).map((o) => ({
+      ...o,
+      ctx: { ...o.ctx, incomingDamage },
+    }));
+    // #1030: the damage-seam protectors share the one resistance slot; Iron
+    // Command (the champion itself was damaged) is a separate trigger.
+    const options = all.filter((o) => o.def.kind === "allyProtect" || o.def.kind === "allyProtectChoice" || o.def.kind === "allyFree");
+    const selfOptions = all.filter((o) => o.def.kind === "selfChoice");
+    let protection = none();
     const ran = [];
-    await resolveReactions(
-      combat,
-      { trigger: "enemyDamagesAlly", mover: attacker, options },
-      async (chosen, decision) => {
-        if (ran.length) return { skipped: true };
-        ran.push(chosen);
-        const result = await executeAllyProtection(combat, chosen, attacker, target, decision);
-        resistance = result.resistance;
-        return result;
-      },
-    );
-    return { resistance };
+    if (options.length) {
+      await resolveReactions(
+        combat,
+        { trigger: "enemyDamagesAlly", mover: attacker, options },
+        async (chosen, decision) => {
+          if (ran.length) return { skipped: true };
+          ran.push(chosen);
+          const result = await executeAllyProtection(combat, chosen, attacker, target, decision);
+          protection = { resistance: result.resistance ?? 0, negate: !!result.negate, after: result.after ?? null };
+          return result;
+        },
+      );
+    }
+    // A negated hit (Glimpse's Repent) did no damage, so "an enemy damages
+    // you" never happened: Iron Command is neither used nor spent.
+    if (selfOptions.length && !protection.negate) {
+      let selfAfter = null;
+      await resolveReactions(
+        combat,
+        { trigger: "enemyDamagesSelf", mover: attacker, options: selfOptions },
+        async (chosen, decision) => {
+          const result = await executeAllyProtection(combat, chosen, attacker, target, decision);
+          selfAfter = result.after ?? null;
+          return result;
+        },
+      );
+      if (selfAfter) {
+        const first = protection.after;
+        protection = {
+          ...protection,
+          after: first
+            ? async () => {
+                try {
+                  await first();
+                } catch (err) {
+                  console.error(`${MODULE_ID} | #1030: post-damage reaction step failed:`, err?.message ?? err);
+                }
+                await selfAfter();
+              }
+            : selfAfter,
+        };
+      }
+    }
+    return protection;
   } catch (err) {
     console.error(`${MODULE_ID} | #962: ally protection check failed:`, err?.message ?? err);
-    return { resistance: 0 };
+    return none();
   }
+}
+
+/**
+ * #1030: applies `args` to `actor` under a protection result. `negate`
+ * (Glimpse's Repent) skips the damage entirely and does not run `after`;
+ * otherwise the damage is applied with the protection's resistance in force
+ * and, only if that resolved without throwing, `protection.after` runs (its
+ * errors are logged and swallowed). Replaces `applyDamageWithAllyResistance`
+ * at every damage seam.
+ */
+export async function applyDamageWithProtection(actor, args, protection) {
+  if (protection?.negate) return undefined;
+  const outcome = await applyDamageWithAllyResistance(actor, args, protection?.resistance ?? 0);
+  if (typeof protection?.after === "function") {
+    try {
+      await protection.after();
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1030: post-damage reaction step failed:`, err?.message ?? err);
+    }
+  }
+  return outcome;
 }
 
 /**
@@ -4203,13 +4849,13 @@ async function applyManualStrikeDamage(combat, message, attacker, target, { shie
   const context = message.flags?.pf2e?.context ?? {};
   const damageRoll = message.rolls?.[0];
   if (!damageRoll || !target?.actor) return;
-  const protection = await resolveAllyProtection(combat, attacker, target); // #962
-  await applyDamageWithAllyResistance(target.actor, {
+  const protection = await resolveAllyProtection(combat, attacker, target, { incomingDamage: Number(damageRoll.total) || 0 }); // #962/#1030
+  await applyDamageWithProtection(target.actor, {
     damage: damageRoll,
     token: target.token,
     outcome: context.outcome,
     ...(shieldBlock ? { shieldBlockRequest: true } : {}),
-  }, protection.resistance);
+  }, protection);
   await applyDefeatIfReducedToZero(target);
 
   // #92: a player's own manual Strike goes through this hook instead of
@@ -8600,13 +9246,13 @@ export async function rollAndApplyStrike(combat, combatant, target) {
           const finalRoll = damageMultiplier === 3 ? await damageRoll.alter(1.5, 0) : damageRoll;
           // #931: Shield Block -- the system applies Hardness itself.
           const shieldBlock = await resolveShieldBlockForHit(combat, combatant, target, finalRoll);
-          const protection = await resolveAllyProtection(combat, combatant, target, { allowPlayers: true }); // #962/#1386 (AI attacker, awaitable)
-          await applyDamageWithAllyResistance(target.actor, {
+          const protection = await resolveAllyProtection(combat, combatant, target, { allowPlayers: true, incomingDamage: Number(finalRoll.total) || 0 }); // #962/#1386/#1030 (AI attacker, awaitable)
+          await applyDamageWithProtection(target.actor, {
             damage: finalRoll,
             token: target.token,
             outcome,
             ...(shieldBlock ? { shieldBlockRequest: true } : {}),
-          }, protection.resistance);
+          }, protection);
           await applyDefeatIfReducedToZero(target);
           // Critical specialization's own Note (#36) only ever lands on the
           // DAMAGE message strike.damage() just created above, not the
@@ -12389,13 +13035,13 @@ async function rollAndApplyStrikeAtVariant(
           if (!redirected) {
             // #931: Shield Block -- the system applies Hardness itself.
             const shieldBlock = await resolveShieldBlockForHit(combat, combatant, target, finalRoll);
-            const protection = await resolveAllyProtection(combat, combatant, target, { allowPlayers: true }); // #962/#1386 (AI attacker, awaitable)
-            await applyDamageWithAllyResistance(target.actor, {
+            const protection = await resolveAllyProtection(combat, combatant, target, { allowPlayers: true, incomingDamage: Number(finalRoll.total) || 0 }); // #962/#1386/#1030 (AI attacker, awaitable)
+            await applyDamageWithProtection(target.actor, {
               damage: finalRoll,
               token: target.token,
               outcome,
               ...(shieldBlock ? { shieldBlockRequest: true } : {}),
-            }, protection.resistance);
+            }, protection);
             await applyDefeatIfReducedToZero(target);
           }
           // See rollAndApplyStrike's identical comment -- the crit-spec

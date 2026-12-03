@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
   applyingCondition: vi.fn(() => false),
   collectSave: vi.fn(() => []),
   commitReroll: vi.fn(async () => true),
-  allyProtection: vi.fn(async () => ({ resistance: 0 })),
+  allyProtection: vi.fn(async () => ({ resistance: 0, negate: false, after: null })),
 }));
 vi.mock("../scripts/dungeon-combat.mjs", () => ({
   attackReactionContext: (msg, outcome) => ({
@@ -39,7 +39,12 @@ vi.mock("../scripts/dungeon-combat.mjs", () => ({
   isModuleCombat: () => true,
   partyActorIds: () => new Set(),
   resolveAllyProtection: mocks.allyProtection, // #962
-  applyDamageWithAllyResistance: vi.fn(async (actor, args) => actor.applyDamage(args)),
+  applyDamageWithProtection: vi.fn(async (actor, args, protection) => {
+    if (protection?.negate) return undefined;
+    const out = await actor.applyDamage(args);
+    await protection?.after?.();
+    return out;
+  }),
 }));
 vi.mock("../scripts/dungeon-critical-deck.mjs", () => ({ naturalD20: () => 12 }));
 
@@ -281,6 +286,38 @@ describe("interceptDamage and the applyDamage wrapper (#963)", () => {
     const args = dmgArgs();
     await expect(wrapped.call(reactor.actor, args)).resolves.toBe("ok");
     expect(original.mock.calls[1][0]).toBe(args);
+  });
+  describe("ally protection result (#1030)", () => {
+    const wrapAndRun = async (protection) => {
+      const original = vi.fn().mockResolvedValue("ok");
+      const documentClass = { prototype: { applyDamage: original } };
+      mod.installApplyDamageWrapper({ documentClass });
+      mocks.allyProtection.mockResolvedValue(protection);
+      const out = await documentClass.prototype.applyDamage.call(reactor.actor, dmgArgs());
+      return { original, out };
+    };
+    it("Repent (negate) never calls the original applyDamage and does not run after", async () => {
+      const after = vi.fn();
+      const { original } = await wrapAndRun({ resistance: 0, negate: true, after });
+      expect(original).not.toHaveBeenCalled();
+      expect(after).not.toHaveBeenCalled();
+    });
+    it("Refuse calls the original with clean args (no marker leaks), then runs after", async () => {
+      const after = vi.fn();
+      const { original } = await wrapAndRun({ resistance: 5, negate: false, after });
+      expect(original).toHaveBeenCalledTimes(1);
+      expect(Object.keys(original.mock.calls[0][0])).not.toContain("__allyProtection");
+      expect(Object.keys(original.mock.calls[0][0])).not.toContain("__allyResistance");
+      expect(after).toHaveBeenCalledTimes(1);
+    });
+    it("no protection leaves the args untouched", async () => {
+      const { original } = await wrapAndRun({ resistance: 0, negate: false, after: null });
+      expect(Object.keys(original.mock.calls[0][0])).not.toContain("__allyProtection");
+    });
+    it("hands the damage total to the protection seam", async () => {
+      await wrapAndRun({ resistance: 0, negate: false, after: null });
+      expect(mocks.allyProtection).toHaveBeenCalledWith(expect.anything(), expect.anything(), expect.anything(), { incomingDamage: 10 });
+    });
   });
   it("does not install without applyDamage", () => {
     const documentClass = { prototype: {} };

@@ -156,6 +156,19 @@ Alter Dweomer) before any save, with the dispatcher and geometry injected by
 the encumbered check Nimble Dodge needs); `dungeon-combat.mjs` collects the
 protecting champions (AI-controlled party characters only), executes them at the
 module's damage seams and `reaction-intercept.mjs`'s `applyDamage` wrapper.
+#1030 adds three more champion reactions at the same seam: Glimpse of Redemption
+(the damaging enemy chooses Repent / Refuse), Iron Command (the champion itself was
+damaged; the enemy chooses Kneel / Refuse) and Liberating Step (frees a held ally,
+free Step). The seam's result grew from `{ resistance }` to
+`{ resistance, negate, after }` -- `negate` skips the damage (Repent), `after` runs
+once it has applied (Glimpse's Enfeebled 2, all of Iron Command) -- and every damage
+site applies it through `applyDamageWithProtection`. `enemy-choice.mjs` (#1030, pure,
+no imports) holds the deterministic policy tables for the enemy's choice (AI enemies,
+and the fallback for a human enemy who times out or declines); a human-controlled
+enemy instead gets a whispered two-button card through #1386's prompt registry.
+Liberating Step's grab trigger hooks `recordGrab` through the small `onGrabRecorded`
+observer registry in `dungeon-strike-riders.mjs`, which `dungeon-combat.mjs`
+registers into at `ready` (no import edge from strike-riders back to the combat code).
 `player-reactions.mjs` (#1386, pure) is the player side of the same dispatcher: who may be
 prompted for a reaction an AI action triggered (`playerReactionOwners`: a connected non-GM owner
 of a non-AI party actor), the pending-prompt registry (open / answer / timeout / cancel, injected
@@ -561,6 +574,7 @@ graph LR
     scripts_dungeon_critical_deck_mjs["dungeon-critical-deck.mjs"]
     scripts_dungeon_leveling_mjs["dungeon-leveling.mjs"]
     scripts_dungeon_strike_riders_mjs["dungeon-strike-riders.mjs"]
+    scripts_enemy_choice_mjs["enemy-choice.mjs"]
     scripts_equipment_damage_mjs["equipment-damage.mjs"]
     scripts_feat_action_allowlist_mjs["feat-action-allowlist.mjs"]
     scripts_feat_action_overrides_mjs["feat-action-overrides.mjs"]
@@ -798,6 +812,8 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_reactions_other_death_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_ambush_mjs
   scripts_dungeon_combat_mjs --> scripts_prng_mjs
+  scripts_dungeon_combat_mjs --> scripts_enemy_choice_mjs
+  scripts_dungeon_combat_mjs --> scripts_condition_timers_mjs
   scripts_dungeon_combat_mjs --> scripts_stealth_detection_mjs
   scripts_dungeon_customization_fulfillment_mjs --> scripts_agent_service_client_mjs
   scripts_dungeon_customization_fulfillment_mjs --> scripts_trap_combat_mjs

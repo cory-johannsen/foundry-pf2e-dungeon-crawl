@@ -143,6 +143,7 @@ const GROUPS = [
         "scripts/vicious-swing.mjs",
         "scripts/npc-reactions.mjs",
         "scripts/player-reactions.mjs",
+        "scripts/enemy-choice.mjs",
         "scripts/npc-reactions-death.mjs",
         "scripts/npc-reactions-other-death.mjs",
         "scripts/npc-ambush.mjs",
