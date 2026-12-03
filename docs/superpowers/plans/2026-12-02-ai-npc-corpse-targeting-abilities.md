@@ -95,11 +95,11 @@ git commit -m "#1063: point-centered area save and Necro Puppeteer"
 - Infuse entry per corpse within reach, window 24 h, no existing valid infusion; executor writes the actor flag and token flag, announces, `markConsumed` is **not** used (the infusion lock, not `consumedBy`, prevents reuse; a corpse may be re-infused after release? no -- a released corpse gets `markConsumed(<actor>:font-of-death)` at release so it cannot be infused again).
 - Release entry: built when `readInfusedCorpse` is valid and `enemies - allies > 0` in the 15-ft burst around the corpse token; executor runs `executePointAreaSave` centered on the corpse, clears the actor and token flags, marks the corpse consumed.
 
-- [ ] **Step 1: Write failing tests**: the Review Focus cases (24 h boundary, already infused, second infusion locked, expiry at 3600 s, token deleted, defeat/combat-end cleanup); release not offered at score <= 0; release executes the burst with the parsed formula/DC and clears state; stale corpse at release (moved off-scene) -> cleared, `performed: false`; infuse of a non-flesh (undead) corpse allowed.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-corpse-font.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/agent-candidates*.test.mjs tests/npc-corpse*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: the Review Focus cases (24 h boundary, already infused, second infusion locked, expiry at 3600 s, token deleted, defeat/combat-end cleanup); release not offered at score <= 0; release executes the burst with the parsed formula/DC and clears state; stale corpse at release (moved off-scene) -> cleared, `performed: false`; infuse of a non-flesh (undead) corpse allowed.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-corpse-font.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/agent-candidates*.test.mjs tests/npc-corpse*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1063: Font of Death infusion, release and expiry"

@@ -86,13 +86,14 @@ function squaresBetween(a, b, gridSize) {
  * `withinFeet` over `gridDistanceFt`-foot squares. Age is `now -
  * diedAtWorldTime`, inclusive at `maxAgeSeconds`. A missing/malformed record
  * or an unreadable clock is never a corpse. Corpses with a NON_FLESH_TRAITS
- * trait are excluded. `measure(snapshot, from)` may replace the default
+ * trait are excluded unless `allowNonFlesh` (#1063: Font of Death takes any
+ * creature that died). `measure(snapshot, from)` may replace the default
  * square measurement.
  */
 export function corpsesNear(
   tokens,
   from,
-  { adjacent = false, withinFeet = null, maxAgeSeconds = Infinity, now, gridSize = 100, gridDistanceFt = 5, measure = null } = {},
+  { adjacent = false, withinFeet = null, maxAgeSeconds = Infinity, now, gridSize = 100, gridDistanceFt = 5, measure = null, allowNonFlesh = false } = {},
 ) {
   if (!Number.isFinite(now)) return [];
   const limitSquares = adjacent ? 1 : withinFeet != null ? withinFeet / gridDistanceFt : null;
@@ -101,7 +102,7 @@ export function corpsesNear(
   for (const token of tokens ?? []) {
     const record = readCorpseRecord(token);
     if (!record) continue;
-    if ((record.traits ?? []).some((t) => NON_FLESH_TRAITS.has(t))) continue;
+    if (!allowNonFlesh && (record.traits ?? []).some((t) => NON_FLESH_TRAITS.has(t))) continue;
     const age = now - record.diedAtWorldTime;
     if (age < 0 || age > maxAgeSeconds) continue;
     const snapshot = {

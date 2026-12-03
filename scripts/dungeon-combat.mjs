@@ -6316,6 +6316,93 @@ function puppeteerEntries(combat, combatant, descriptor, base) {
   }));
 }
 
+const INFUSED_FLAG = "infusedCorpse";
+const INFUSED_BY_FLAG = "infusedBy";
+
+/** #1063: best-effort removal of an actor's infusion flag and its corpse
+ * token's marker. Never throws. */
+async function clearInfusion(actor, scene, tokenId) {
+  try {
+    await actor?.unsetFlag?.(MODULE_ID, INFUSED_FLAG);
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1063: clearing the infusion flag failed:`, err?.message);
+  }
+  try {
+    const token = tokenId ? Array.from(scene?.tokens ?? []).find((t) => t.id === tokenId) : null;
+    await token?.unsetFlag?.(MODULE_ID, INFUSED_BY_FLAG);
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1063: clearing the infused corpse marker failed:`, err?.message);
+  }
+}
+
+/**
+ * #1063: `actor`'s live Font of Death infusion `{ tokenId, infusedAt,
+ * expiresAt }`, or `null`. Lazily expires: a malformed flag, one whose hour
+ * has elapsed (`now >= expiresAt`) or whose corpse token is no longer on
+ * `scene` is cleared (best effort) and reads as none.
+ */
+export function readInfusedCorpse(actor, scene, now) {
+  const raw = actor?.getFlag?.(MODULE_ID, INFUSED_FLAG);
+  if (!raw) return null;
+  const valid = typeof raw.tokenId === "string" && Number.isFinite(raw.infusedAt) && Number.isFinite(raw.expiresAt);
+  const onScene = valid && Array.from(scene?.tokens ?? []).some((t) => t.id === raw.tokenId);
+  if (valid && onScene && Number.isFinite(now) && now < raw.expiresAt) return raw;
+  void clearInfusion(actor, scene, valid ? raw.tokenId : null);
+  return null;
+}
+
+/** #1063: the corpses `combatant` could infuse right now (touch reach, died
+ * within the window, any creature kind, not already infused, not released
+ * through this ability before, never its own). Youngest first. */
+function eligibleFontCorpses(combat, combatant, descriptor, slug) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const eater = combatant.token?.uuid ?? combatant.actor?.uuid;
+  return corpsesNear(Array.from(combat.scene?.tokens ?? []), combatant.token, {
+    withinFeet: npcMeleeReachFeet(combatant.actor),
+    maxAgeSeconds: descriptor.params.windowSeconds,
+    now: globalThis.game?.time?.worldTime,
+    gridSize,
+    gridDistanceFt,
+    allowNonFlesh: true,
+    measure: (snapshot, from) => pf2eDistanceFeet(snapshot, from, gridSize, gridDistanceFt) / gridDistanceFt,
+  }).filter((c) => c.tokenId !== combatant.token?.id && !c.token.getFlag?.(MODULE_ID, INFUSED_BY_FLAG) && !isConsumedBy(c.record, eater, slug));
+}
+
+/** #1063: the enemies and allies a burst centered on `token` would catch
+ * (the actor itself counts as an ally). */
+function burstCounts(combat, combatant, token, feet) {
+  const enemyIds = new Set(combatantOpponents(combat, combatant).map((c) => c.id));
+  let enemies = 0;
+  let allies = 0;
+  for (const c of creaturesInShapeAt(combat, placedAt(token, token.x, token.y), { feet, exclude: [token.id] })) {
+    if (enemyIds.has(c.id)) enemies += 1;
+    else allies += 1;
+  }
+  return { enemies, allies };
+}
+
+/** #1063: Font of Death's entries -- the synthetic 1-action release while an
+ * infusion is live (offered only when the burst favors us), otherwise one
+ * infuse entry per eligible corpse (3 actions). */
+function fontEntries(combat, combatant, descriptor, item, base, actionsRemaining) {
+  const infusion = readInfusedCorpse(combatant.actor, combat.scene, globalThis.game?.time?.worldTime);
+  if (infusion) {
+    if (actionsRemaining < 1) return [];
+    const token = Array.from(combat.scene?.tokens ?? []).find((t) => t.id === infusion.tokenId);
+    const counts = burstCounts(combat, combatant, token, descriptor.params.area.feet);
+    if (!(counts.enemies - counts.allies > 0)) return [];
+    return [{
+      ...base, family: "corpseRelease", slug: `${base.slug}-release`, cost: 1, targetId: infusion.tokenId,
+      summary: describeNpcSelfAbility({ family: "corpseRelease", params: descriptor.params }, { blast: counts }),
+    }];
+  }
+  if (descriptor.cost > actionsRemaining) return [];
+  return eligibleFontCorpses(combat, combatant, descriptor, base.slug).map((corpse) => ({
+    ...base, family: "corpseInfuse", targetId: corpse.tokenId, summary: describeNpcSelfAbility(descriptor),
+  }));
+}
+
 /**
  * #934: the NPC self-buff/self-heal entries (npc-self-parse.mjs) `combatant`
  * can use right now -- the Foundry-touching half of the npcSelf vocabulary.
@@ -6346,7 +6433,8 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
     try {
       const descriptor = parseSelfAbility(item);
       if (!descriptor) continue;
-      if (descriptor.cost > actionsRemaining) continue;
+      // #1063: Font of Death's 1-action release is checked per entry.
+      if (descriptor.cost > actionsRemaining && descriptor.family !== "corpseInfuse") continue;
       const uses = descriptor.frequency?.value;
       if (descriptor.frequency && !(typeof uses === "number" && uses > 0)) continue;
       const slug = actionItemSlug(item);
@@ -6358,6 +6446,14 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
           itemId: item.id, slug, name: item.name, cost: descriptor.cost, traits: featGatingTraits(item),
           hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: null,
         }));
+        continue;
+      }
+      if (descriptor.family === "corpseInfuse") {
+        // #1063: Font of Death -- infuse entries, or the release while infused.
+        entries.push(...fontEntries(combat, combatant, descriptor, item, {
+          itemId: item.id, slug, name: item.name, cost: descriptor.cost, traits: featGatingTraits(item),
+          hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: null,
+        }, actionsRemaining));
         continue;
       }
       if (descriptor.family === "corpseMoveBlast") {
@@ -8097,6 +8193,9 @@ export async function applyDefeatIfReducedToZero(target) {
     await writeCorpseRecord(target);
     // #1062: a defeated jah-tohl drops the brain it was holding.
     await clearHeldBrain(target.actor);
+    // #1063: a defeated tomb giant's infusion ends with it.
+    const infusedFlag = target.actor?.getFlag?.(MODULE_ID, INFUSED_FLAG);
+    if (infusedFlag) await clearInfusion(target.actor, (target.parent ?? target.combat)?.scene, infusedFlag.tokenId);
     // #95: a party member going to 'dying' isn't death yet, per PF2e's own
     // rules (they can still be stabilized) — only an NPC actually defeated
     // here gets the death sound.
@@ -15824,6 +15923,88 @@ async function applyNpcCorpseMoveBlast(combat, combatant, item, descriptor, cand
 
 const nameOfCombatantId = (combat, id) => (combat.combatants ?? []).find((c) => c.id === id)?.name ?? id;
 
+/** #1063: Font of Death, step one -- re-validates the corpse and that no
+ * infusion is live, then records the infusion on the actor and the corpse. */
+async function applyNpcInfuseCorpse(combat, combatant, item, descriptor, candidate) {
+  const actor = combatant.actor;
+  const now = globalThis.game?.time?.worldTime;
+  if (readInfusedCorpse(actor, combat.scene, now)) return { performed: false };
+  const corpse = eligibleFontCorpses(combat, combatant, descriptor, actionItemSlug(item)).find((c) => c.tokenId === candidate.targetId);
+  if (!corpse) return { performed: false };
+  try {
+    await actor.setFlag(MODULE_ID, INFUSED_FLAG, { tokenId: corpse.tokenId, infusedAt: now, expiresAt: now + descriptor.params.releaseWindowSeconds });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1063: recording ${item.name}'s infusion failed:`, err?.message);
+    return { performed: false };
+  }
+  let gmNote;
+  try {
+    await corpse.token.setFlag(MODULE_ID, INFUSED_BY_FLAG, actor.uuid);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1063: marking the infused corpse failed:`, err?.message);
+    gmNote = `${item.name}: could not mark the corpse as infused.`;
+  }
+  const corpseName = corpse.record.name ?? "creature";
+  try {
+    const esc = (v) => foundry.utils.escapeHTML?.(String(v)) ?? String(v);
+    await ChatMessage.create({ content: `${esc(combatant.name ?? actor.name ?? "A creature")} infuses the ${esc(corpseName)} corpse with void energy.` });
+  } catch (err) {
+    console.warn("#1063: announcing the infusion failed:", err?.message);
+  }
+  return { performed: true, text: `infuses ${corpseName} with void energy`, tone: "neutral", ...(gmNote ? { gmNote } : {}) };
+}
+
+/** #1063: Font of Death, step two (the synthetic release) -- bursts the
+ * infused corpse, then clears the infusion and spends the corpse. */
+async function applyNpcReleaseCorpse(combat, combatant, item, descriptor) {
+  const actor = combatant.actor;
+  const infusion = readInfusedCorpse(actor, combat.scene, globalThis.game?.time?.worldTime);
+  if (!infusion) return { performed: false };
+  const token = Array.from(combat.scene?.tokens ?? []).find((t) => t.id === infusion.tokenId);
+  if (!token) return { performed: false };
+  const { params } = descriptor;
+  let area;
+  try {
+    area = await executePointAreaSave(combat, combatant, item, {
+      center: placedAt(token, token.x, token.y), shape: params.area.shape, feet: params.area.feet, formula: params.formula,
+      save: params.save, dc: params.dc, damageType: params.damageType, exclude: [token.id],
+    });
+  } finally {
+    await clearInfusion(actor, combat.scene, infusion.tokenId);
+  }
+  let gmNote = area.gmLines.length ? area.gmLines.join("\n") : undefined;
+  const corpseName = readCorpseRecord(token)?.name ?? "creature";
+  try {
+    const record = readCorpseRecord(token);
+    if (record) await token.setFlag(MODULE_ID, "corpse", markConsumed(record, combatant.token?.uuid ?? actor.uuid, actionItemSlug(item)));
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1063: marking the released corpse consumed failed:`, err?.message);
+    gmNote = [gmNote, `${item.name}: could not record the corpse as spent.`].filter(Boolean).join("\n");
+  }
+  try {
+    const esc = (v) => foundry.utils.escapeHTML?.(String(v)) ?? String(v);
+    await ChatMessage.create({ content: `The infused ${esc(corpseName)} corpse explodes in a burst of void energy.` });
+  } catch (err) {
+    console.warn("#1063: announcing the release failed:", err?.message);
+  }
+  const caught = area.results.map((r) => `${nameOfCombatantId(combat, r.targetId)}: ${r.text}`);
+  return {
+    performed: true,
+    text: `releases the infused corpse; the burst catches ${plural(area.results.length, "creature", "creatures")}${caught.length ? ` (${caught.join("; ")})` : ""}`,
+    tone: area.results.some((r) => r.tone === "success") ? "success" : "neutral",
+    results: area.results,
+    ...(gmNote ? { gmNote } : {}),
+  };
+}
+
+/** #1063: drops every live infusion on the combat's actors (combat end). */
+export async function clearInfusedCorpses(combat) {
+  for (const combatant of combat?.combatants ?? []) {
+    const raw = combatant?.actor?.getFlag?.(MODULE_ID, INFUSED_FLAG);
+    if (raw) await clearInfusion(combatant.actor, combat.scene, raw.tokenId);
+  }
+}
+
 /** #1062: drops every held brain on the combat's actors (combat end). */
 export async function clearBrainHeld(combat) {
   for (const combatant of combat?.combatants ?? []) await clearHeldBrain(combatant?.actor);
@@ -15848,6 +16029,11 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate) {
     if (descriptor?.family !== "corpseCollect") return { performed: false };
     return applyNpcSecureBrain(combatant, item, descriptor);
   }
+  // #1063: the release is a synthetic entry built from the Font of Death item.
+  if (candidate.family === "corpseRelease") {
+    if (descriptor?.family !== "corpseInfuse") return { performed: false };
+    return applyNpcReleaseCorpse(combat, combatant, item, descriptor);
+  }
   if (!descriptor || descriptor.family !== candidate.family) return { performed: false };
   if (descriptor.frequency && !(descriptor.frequency.value > 0)) return { performed: false };
 
@@ -15862,6 +16048,7 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate) {
   let result;
   if (descriptor.family === "selfHeal") result = await applyNpcSelfHeal(combatant, item, descriptor);
   else if (descriptor.family === "corpseCollect") result = await applyNpcCollectBrain(combat, combatant, item, descriptor, candidate);
+  else if (descriptor.family === "corpseInfuse") result = await applyNpcInfuseCorpse(combat, combatant, item, descriptor, candidate);
   else if (descriptor.family === "corpseMoveBlast") result = await applyNpcCorpseMoveBlast(combat, combatant, item, descriptor, candidate);
   else if (descriptor.family === "allyHeal") result = await applyNpcAllyHeal(combat, combatant, item, descriptor, candidate);
   else if (descriptor.family === "areaHeal") result = await applyNpcAreaHeal(combat, combatant, item, descriptor, candidate);
