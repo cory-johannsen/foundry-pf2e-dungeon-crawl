@@ -50,12 +50,12 @@
 - `TRACKER_ID = "pf2e-auto-action-tracker"`; `trackerShapeOk(flags) -> boolean`; `buildWastedEntry({ cost, label }) -> entry`; `remainingCapacity({ flags, actor }) -> number | null` (null when unreadable); `planWastedWrite({ flags, n, label, actor }) -> { skip: "duplicate" | "no-capacity" | "shape" } | { update: { "flags.pf2e-auto-action-tracker.log": [...], "flags.pf2e-auto-action-tracker.actionsSpent": number }, cost }`.
 - `appendWastedActions(combatant, { n, label }, { isGM, warn }) -> Promise<{ written: boolean, cost?: number, reason?: string }>`: GM-only; `planWastedWrite`, then one `combatant.update`; errors -> `{ written: false, reason: "write-failed" }`.
 
-- [ ] **Step 1: Discovery**: read the installed tracker's system-entry writer and slot/capacity code (Global Constraints), and note in a comment above the module the exact flag fields it uses and the tracker version verified.
-- [ ] **Step 2: Write failing tests**: entry shape equals the tracker's system-entry shape plus `isQuickenedEligible: false`; clamp under capacity 3, Quickened 4 and Slowed 1 (capacity read from fixtures of real flags), 0 remaining -> `no-capacity`; duplicate label skip; shape-drift cases (log not an array, `actionsSpent` a string); `appendWastedActions` calls `update` once with both keys, refuses on a non-GM, returns `write-failed` on a rejected update.
-- [ ] **Step 3: Run** `npx vitest run tests/action-tracker-log.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** per Interfaces.
-- [ ] **Step 5: Run** the same command. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Discovery**: read the installed tracker's system-entry writer and slot/capacity code (Global Constraints), and note in a comment above the module the exact flag fields it uses and the tracker version verified.
+- [x] **Step 2: Write failing tests**: entry shape equals the tracker's system-entry shape plus `isQuickenedEligible: false`; clamp under capacity 3, Quickened 4 and Slowed 1 (capacity read from fixtures of real flags), 0 remaining -> `no-capacity`; duplicate label skip; shape-drift cases (log not an array, `actionsSpent` a string); `appendWastedActions` calls `update` once with both keys, refuses on a non-GM, returns `write-failed` on a rejected update.
+- [x] **Step 3: Run** `npx vitest run tests/action-tracker-log.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** per Interfaces.
+- [x] **Step 5: Run** the same command. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts/action-tracker-log.mjs tests/action-tracker-log.test.mjs
 git commit -m "#1094: adapter that records wasted actions in the action tracker's log"
