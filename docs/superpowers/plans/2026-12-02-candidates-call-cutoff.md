@@ -38,11 +38,11 @@
 **Interfaces:**
 - `fetchCombatCandidates({ ..., timeoutMs })`; `export const CANDIDATES_TIMEOUT_MS`.
 
-- [ ] **Step 1: Write failing tests**: client forwards `timeoutMs` to the abort signal (stub `fetchImpl` and spy on `AbortSignal.timeout`) and uses 35000 without it; the loop passes `timeoutMs: CANDIDATES_TIMEOUT_MS` to the injected `fetchCandidates`; a rejecting `TimeoutError` logs "timed out after 20 s", persists `maneuverPicks: []`, reaches the decision call, and the candidates call runs once per turn; other errors keep the old log text.
-- [ ] **Step 2: Run** the two test files. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** `npx vitest run tests/agent-service-client.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: client forwards `timeoutMs` to the abort signal (stub `fetchImpl` and spy on `AbortSignal.timeout`) and uses 35000 without it; the loop passes `timeoutMs: CANDIDATES_TIMEOUT_MS` to the injected `fetchCandidates`; a rejecting `TimeoutError` logs "timed out after 20 s", persists `maneuverPicks: []`, reaches the decision call, and the candidates call runs once per turn; other errors keep the old log text.
+- [x] **Step 2: Run** the two test files. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** `npx vitest run tests/agent-service-client.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1204: cap the candidates call at 20 s"

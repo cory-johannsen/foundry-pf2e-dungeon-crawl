@@ -1605,6 +1605,9 @@ const actionPaceDelayMs = () =>
 // every applied action, not just once per turn, so a poller that stalls
 // mid-turn (rather than never starting at all) still recovers.
 export const AGENT_TIMEOUT_MS = 45000;
+/** #1204: cap on the once-per-turn candidates call; a slow call then costs only
+ * the maneuver/ability picks, not the turn. Reused by #1148's timeout text. */
+export const CANDIDATES_TIMEOUT_MS = 20000;
 
 // #952: why an agent-controlled turn's fallback fired, noted at the moment
 // the cause is known (runAgentDecisionLoop) and read when armAgentTimeout's
@@ -1781,6 +1784,7 @@ export async function runAgentDecisionLoop(
             apiKey,
             context: pending.context,
             vocabulary: candidateVocabulary,
+            timeoutMs: CANDIDATES_TIMEOUT_MS,
           });
           picks = Array.isArray(response?.picks) ? response.picks : [];
           candidateStage = buildCandidateStageInfo({
@@ -1790,7 +1794,11 @@ export async function runAgentDecisionLoop(
             picks,
           });
         } catch (err) {
-          console.error("agent-service: combat-candidates call failed:", err.message);
+          if (err?.name === "TimeoutError" || err?.name === "AbortError") {
+            console.error(`agent-service: combat-candidates call timed out after ${CANDIDATES_TIMEOUT_MS / 1000} s; continuing without picks`);
+          } else {
+            console.error("agent-service: combat-candidates call failed:", err.message);
+          }
         }
         await setAgentTurnState(combat, pending.combatantId, {
           ...turnState,
