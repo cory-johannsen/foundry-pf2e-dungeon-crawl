@@ -44,11 +44,11 @@
 **Interfaces:**
 - `listArchivedRuns({ isGM, currentHistoryId }, deps) -> Array<{ historyId, label, dungeonName, createdTime, encounterCount, hasRecords, isCurrent, journalUuid, kind }>` per Global Constraints; `dungeonNameFromJournalName(name) -> string | null` (inverse of `publicJournalName`/`gmJournalName`, null when neither pattern matches).
 
-- [ ] **Step 1: Write failing tests** (injected journals/scenes/`formatDate`/`canOpen`): grouping by `historyId`; newest-first order with missing `createdTime` last; GM gets the `gm` journal and falls back to `public`; non-GM gets `public` only and a GM-only run is absent; duplicates resolve to the oldest; label text ("Crypt of the Fallen · 2026-10-09 · 6 encounters", singular, no-date, "(current)"); dungeon name from the journal name, then scene name via `sceneId`, then "Unknown dungeon"; `encounterCount`/`hasRecords` from pages (a page with non-array `records` does not count; a legacy run gives `hasRecords: false`); the current run included when empty and absent when `currentHistoryId` is null; malformed flags/pages skipped; an unreadable collection returns `[]` without throwing; **regression**: `listArchivedEncounters`/`loadArchivedEncounter` output unchanged.
-- [ ] **Step 2: Run** `npx vitest run tests/ai-history-store.test.mjs tests/ai-history-pages.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests** (injected journals/scenes/`formatDate`/`canOpen`): grouping by `historyId`; newest-first order with missing `createdTime` last; GM gets the `gm` journal and falls back to `public`; non-GM gets `public` only and a GM-only run is absent; duplicates resolve to the oldest; label text ("Crypt of the Fallen · 2026-10-09 · 6 encounters", singular, no-date, "(current)"); dungeon name from the journal name, then scene name via `sceneId`, then "Unknown dungeon"; `encounterCount`/`hasRecords` from pages (a page with non-array `records` does not count; a legacy run gives `hasRecords: false`); the current run included when empty and absent when `currentHistoryId` is null; malformed flags/pages skipped; an unreadable collection returns `[]` without throwing; **regression**: `listArchivedEncounters`/`loadArchivedEncounter` output unchanged.
+- [x] **Step 2: Run** `npx vitest run tests/ai-history-store.test.mjs tests/ai-history-pages.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1150: list the archived AI-history runs a user can open"
@@ -65,11 +65,11 @@ git commit -m "#1150: list the archived AI-history runs a user can open"
 **Interfaces:**
 - `AiActionLogApp#setRun(historyId)`, `AiActionLogApp#onRunsChange()`, context additions `runs: [{ historyId, label, selected, hasRecords }]`, `noRuns`, `runJournalUuid`, `runNoStructuredData`.
 
-- [ ] **Step 1: Write failing tests** (mocked DOM/`deps` as the existing History tests do): the run select appears in History only (not in Current) with the current run selected by default and runs in newest-first order; `setRun` repopulates encounters/combatants/rounds from that run and resets the encounter, round state and filters; the empty run shows the empty-state text; a legacy run shows the note and journal link and cannot be filtered; the current run changing resets to Current and clears the viewed run; a viewed run whose journal disappears falls back to the current run; window close/reopen resets; `openAiActionLog({ mode: "history", combatId })` still selects the encounter within the **current** run (backward compatible); row click-to-pan still disabled; **regression**: #1013 History for the current run (no run change) and Current mode render identically to before.
-- [ ] **Step 2: Run** `npx vitest run tests/ai-action-log-app.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** `npx vitest run tests/ai-action-log*.test.mjs tests/ai-history*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests** (mocked DOM/`deps` as the existing History tests do): the run select appears in History only (not in Current) with the current run selected by default and runs in newest-first order; `setRun` repopulates encounters/combatants/rounds from that run and resets the encounter, round state and filters; the empty run shows the empty-state text; a legacy run shows the note and journal link and cannot be filtered; the current run changing resets to Current and clears the viewed run; a viewed run whose journal disappears falls back to the current run; window close/reopen resets; `openAiActionLog({ mode: "history", combatId })` still selects the encounter within the **current** run (backward compatible); row click-to-pan still disabled; **regression**: #1013 History for the current run (no run change) and Current mode render identically to before.
+- [x] **Step 2: Run** `npx vitest run tests/ai-action-log-app.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** `npx vitest run tests/ai-action-log*.test.mjs tests/ai-history*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts templates lang tests
 git commit -m "#1150: run selector in the AI action log's History mode"
@@ -86,11 +86,11 @@ git commit -m "#1150: run selector in the AI action log's History mode"
 **Interfaces:**
 - `downloadAiHistory({ format, historyId?, dungeonName? }, deps)`; `refreshAiActionLogRuns(entry, instances) -> boolean`.
 
-- [ ] **Step 1: Write failing tests**: Download from an earlier run collects that run's encounters (the `collect` stub receives the run's `historyId`), the filename and `dungeonName` use the run's name, the macro/API call without arguments still uses the scene's current run; a new page in the viewed run re-renders and keeps the selected encounter, a page in another run does not re-render; a new run journal re-renders the run select without moving the selection (and does nothing in Current); a non-flagged journal is ignored; hook handlers never throw.
-- [ ] **Step 2: Run** `npx vitest run tests/ai-history-download.test.mjs tests/ai-action-log-app.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** `npx vitest run tests/ai-history*.test.mjs tests/ai-action-log*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: Download from an earlier run collects that run's encounters (the `collect` stub receives the run's `historyId`), the filename and `dungeonName` use the run's name, the macro/API call without arguments still uses the scene's current run; a new page in the viewed run re-renders and keeps the selected encounter, a page in another run does not re-render; a new run journal re-renders the run select without moving the selection (and does nothing in Current); a non-flagged journal is ignored; hook handlers never throw.
+- [x] **Step 2: Run** `npx vitest run tests/ai-history-download.test.mjs tests/ai-action-log-app.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** `npx vitest run tests/ai-history*.test.mjs tests/ai-action-log*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1150: download and refresh follow the viewed run"
@@ -103,10 +103,10 @@ git commit -m "#1150: download and refresh follow the viewed run"
 **Files:**
 - Modify: `docs/architecture.md` (if the import graph changed), `module.json`
 
-- [ ] **Step 1:** Run the `update-architecture-docs` skill; refresh `docs/architecture.md` where the import graph changed.
-- [ ] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 4: Commit**
+- [x] **Step 1:** Run the `update-architecture-docs` skill; refresh `docs/architecture.md` where the import graph changed.
+- [x] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 4: Commit**
 ```bash
 git add docs module.json
 git commit -m "#1150: docs and version for the run selector"

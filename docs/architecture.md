@@ -541,6 +541,13 @@ have one source. The Foundry-side `ai-history-download.mjs` collects encounters
 through `ai-history-store.mjs`, saves the file and notifies; it is imported by
 `ui/ai-action-log-app.mjs` and `module.mjs`.
 
+#1150 adds a Run select above History's encounter select: `ai-history-store.mjs`'s
+`listArchivedRuns` groups the flagged journals by `historyId` (importing the
+journal-name constants/inverse from `ai-history-pages.mjs` and `createdTime`
+from `ai-history-journals.mjs`), the window's `setRun` picks the viewed run, and
+Download follows it. `module.mjs`'s `createJournalEntry`/`deleteJournalEntry`
+hooks call `refreshAiActionLogRuns` to refresh the select.
+
 `iwr-adjustments.mjs` (#1052, pure; imports no combat module) is the registry of temporary
 IWR adjustments (resistance reduction, Hardness reduction, immunity ignore, weakness add)
 derived at damage time from living aura bearers' passive items (Erosion Aura) plus timed
@@ -775,6 +782,7 @@ graph LR
   scripts_ai_history_pages_mjs --> scripts_ui_ai_action_log_view_mjs
   scripts_ai_history_pages_mjs --> scripts_ui_ai_decision_details_mjs
   scripts_ai_history_store_mjs --> scripts_ai_history_journals_mjs
+  scripts_ai_history_store_mjs --> scripts_ai_history_pages_mjs
   scripts_antagonize_mjs --> scripts_stealth_detection_mjs
   scripts_character_reaction_feats_mjs --> scripts_npc_reaction_triggers_mjs
   scripts_character_reaction_feats_mjs --> scripts_marked_target_requirements_mjs

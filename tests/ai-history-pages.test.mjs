@@ -6,6 +6,10 @@ import {
   runDisplayName,
   publicJournalName,
   gmJournalName,
+  dungeonNameFromJournalName,
+  PUBLIC_JOURNAL_PREFIX,
+  GM_JOURNAL_PREFIX,
+  GM_JOURNAL_SUFFIX,
   EMPTY_PAGE_HTML,
 } from "../scripts/ai-history-pages.mjs";
 
@@ -150,5 +154,25 @@ describe("journal names (#953)", () => {
   it("names the public and GM journals", () => {
     expect(publicJournalName("X")).toBe("AI Action History — X");
     expect(gmJournalName("X")).toBe("AI Action Details — X (GM)");
+  });
+});
+
+describe("dungeonNameFromJournalName (#1150)", () => {
+  it("inverts the public and GM journal names, dropping the run-date suffix", () => {
+    const name = runDisplayName("Crypt of the Fallen", new Date(2026, 9, 9, 14, 5).getTime());
+    expect(dungeonNameFromJournalName(publicJournalName(name))).toBe("Crypt of the Fallen");
+    expect(dungeonNameFromJournalName(gmJournalName(name))).toBe("Crypt of the Fallen");
+    expect(dungeonNameFromJournalName(publicJournalName("Plain"))).toBe("Plain");
+    expect(dungeonNameFromJournalName(gmJournalName("Plain"))).toBe("Plain");
+  });
+  it("returns null for foreign or empty names", () => {
+    expect(dungeonNameFromJournalName("Some other journal")).toBeNull();
+    expect(dungeonNameFromJournalName(undefined)).toBeNull();
+    expect(dungeonNameFromJournalName(publicJournalName(""))).toBeNull();
+  });
+  it("exports the name constants the builders use", () => {
+    expect(publicJournalName("x").startsWith(PUBLIC_JOURNAL_PREFIX)).toBe(true);
+    expect(gmJournalName("x").startsWith(GM_JOURNAL_PREFIX)).toBe(true);
+    expect(gmJournalName("x").endsWith(GM_JOURNAL_SUFFIX)).toBe(true);
   });
 });

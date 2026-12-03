@@ -6,7 +6,8 @@
  * receives GM-only records. No top-level Foundry access; reads are
  * injectable (`deps = { journals, fromUuidSync }`). Nothing here throws.
  */
-import { findRunJournal } from "./ai-history-journals.mjs";
+import { createdTime, findRunJournal } from "./ai-history-journals.mjs";
+import { dungeonNameFromJournalName } from "./ai-history-pages.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -95,4 +96,131 @@ export function loadArchivedEncounter(pageUuid, deps = {}) {
 export function archiveEntryLabel(entry) {
   const base = entry?.label || "Encounter";
   return entry?.hasRecords ? base : `${base} (no structured data)`;
+}
+
+function listOf(collection) {
+  if (!collection) return [];
+  if (Array.isArray(collection.contents)) return collection.contents;
+  return Array.from(collection);
+}
+
+function defaultFormatDate(ms) {
+  return new Intl.DateTimeFormat(globalThis.game?.i18n?.lang || undefined, { dateStyle: "medium" }).format(new Date(ms));
+}
+
+function journalUuidOf(journal) {
+  return journal.uuid ?? `JournalEntry.${journal.id}`;
+}
+
+/**
+ * #1150: every run whose AI-history journal this user can open, newest first.
+ * The current run is always present (so the selector has its default) unless
+ * `currentHistoryId` is null. A GM sees the `gm` journal (else the `public`
+ * one); anyone else only the `public` one -- a GM-only run is never returned
+ * to a non-GM. Never throws.
+ */
+export function listArchivedRuns({ isGM, currentHistoryId = null } = {}, deps = {}) {
+  try {
+    const journals = deps.journals ?? globalThis.game?.journal;
+    const scenes = deps.scenes ?? globalThis.game?.scenes;
+    const formatDate = deps.formatDate ?? defaultFormatDate;
+    const canOpen =
+      deps.canOpen ??
+      ((j) => (isGM === true ? true : typeof j.testUserPermission === "function" ? j.testUserPermission(globalThis.game?.user, "OBSERVER") : true));
+    const ids = [];
+    for (const j of listOf(journals)) {
+      const flag = aiHistoryFlag(j);
+      if (typeof flag?.historyId !== "string" || !flag.historyId) continue;
+      if (flag.kind !== "public" && flag.kind !== "gm") continue;
+      if (!ids.includes(flag.historyId)) ids.push(flag.historyId);
+    }
+    const runs = [];
+    for (const historyId of ids) {
+      let journal = null;
+      if (isGM === true) journal = findRunJournal(historyId, "gm", { journals });
+      if (journal && !canOpen(journal)) journal = null;
+      if (!journal) {
+        journal = findRunJournal(historyId, "public", { journals });
+        if (journal && !canOpen(journal)) journal = null;
+      }
+      if (!journal) continue;
+      runs.push(summarizeRun(historyId, journal, { scenes, formatDate, currentHistoryId }));
+    }
+    if (currentHistoryId && !runs.some((r) => r.historyId === currentHistoryId)) {
+      const dungeonName = deps.currentDungeonName ?? globalThis.canvas?.scene?.name ?? "Unknown dungeon";
+      runs.push({
+        historyId: currentHistoryId,
+        label: runLabel({ dungeonName, date: "", count: 0, current: true }),
+        dungeonName,
+        createdTime: null,
+        encounterCount: 0,
+        hasRecords: false,
+        isCurrent: true,
+        journalUuid: null,
+        kind: null,
+      });
+    }
+    return runs
+      .map((r, i) => ({ r, i }))
+      .sort((a, b) => {
+        const fa = Number.isFinite(a.r.createdTime);
+        const fb = Number.isFinite(b.r.createdTime);
+        if (fa !== fb) return fa ? -1 : 1;
+        if (fa && a.r.createdTime !== b.r.createdTime) return b.r.createdTime - a.r.createdTime;
+        return a.i - b.i;
+      })
+      .map(({ r }) => r);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1150: listing archived AI runs failed:`, err?.message);
+    return [];
+  }
+}
+
+function runLabel({ dungeonName, date, count, current }) {
+  const parts = [dungeonName];
+  if (date) parts.push(date);
+  parts.push(`${count} encounter${count === 1 ? "" : "s"}`);
+  return parts.join(" · ") + (current ? " (current)" : "");
+}
+
+function summarizeRun(historyId, journal, { scenes, formatDate, currentHistoryId }) {
+  const flag = aiHistoryFlag(journal);
+  let encounterCount = 0;
+  let hasRecords = false;
+  for (const page of pagesOf(journal)) {
+    try {
+      const pf = aiHistoryFlag(page);
+      if (!pf?.combatId) continue;
+      encounterCount += 1;
+      if (Array.isArray(pf.records)) hasRecords = true;
+    } catch {
+      /* skip malformed page */
+    }
+  }
+  const dungeonName =
+    dungeonNameFromJournalName(journal.name) ??
+    (flag?.sceneId ? scenes?.get?.(flag.sceneId)?.name : null) ??
+    "Unknown dungeon";
+  const time = createdTime(journal);
+  const known = time > 0;
+  let date = "";
+  if (known) {
+    try {
+      date = formatDate(time) ?? "";
+    } catch {
+      date = "";
+    }
+  }
+  const isCurrent = historyId === currentHistoryId;
+  return {
+    historyId,
+    label: runLabel({ dungeonName, date, count: encounterCount, current: isCurrent }),
+    dungeonName,
+    createdTime: known ? time : null,
+    encounterCount,
+    hasRecords,
+    isCurrent,
+    journalUuid: journalUuidOf(journal),
+    kind: flag.kind,
+  };
 }

@@ -40,7 +40,8 @@ export async function collectArchivedEncounters(
   return out;
 }
 
-export async function downloadAiHistory({ format = "md" } = {}, deps = {}) {
+/** `historyId`/`dungeonName` (#1150) pick another run than the scene's current one. */
+export async function downloadAiHistory({ format = "md", historyId: runId, dungeonName: runName } = {}, deps = {}) {
   const g = deps.game ?? globalThis.game;
   const ui = deps.ui ?? globalThis.ui;
   const cnv = deps.canvas ?? globalThis.canvas;
@@ -52,7 +53,7 @@ export async function downloadAiHistory({ format = "md" } = {}, deps = {}) {
     const fmt = format === "json" ? "json" : "md";
     const isGM = g?.user?.isGM === true;
     const scene = cnv?.scene;
-    const historyId = historyIdForScene(scene?.id, { getRunState: deps.getRunState ?? getRunState });
+    const historyId = runId || historyIdForScene(scene?.id, { getRunState: deps.getRunState ?? getRunState });
     const collect = deps.collect ?? collectArchivedEncounters;
     const encounters = await collect({ historyId, isGM });
     if (!encounters?.length) {
@@ -60,7 +61,7 @@ export async function downloadAiHistory({ format = "md" } = {}, deps = {}) {
       return { ok: false, reason: "none" };
     }
     const now = deps.now ?? (() => new Date());
-    const dungeonName = scene?.name ?? "run";
+    const dungeonName = runName || scene?.name || "run";
     const exportedAt = now().toISOString();
     const text =
       fmt === "json"

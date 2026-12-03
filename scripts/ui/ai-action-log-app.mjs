@@ -5,6 +5,7 @@ import {
   archiveEntryLabel,
   historyIdForScene,
   listArchivedEncounters,
+  listArchivedRuns,
   loadArchivedEncounter,
 } from "../ai-history-store.mjs";
 import { downloadAiHistory } from "../ai-history-download.mjs";
@@ -48,6 +49,20 @@ export function refreshAiActionLogHistory(page, instances) {
   }
 }
 
+/** #1150: a run journal was created or deleted: History's run select refreshes
+ * without moving the selection. Never throws. */
+export function refreshAiActionLogRuns(entry, instances) {
+  try {
+    const flag = entry?.flags?.[MODULE_ID]?.aiHistory ?? entry?.getFlag?.(MODULE_ID, "aiHistory");
+    if (!flag?.historyId) return false;
+    instances?.get?.(APP_ID)?.onRunsChange?.();
+    return true;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1150: refreshing the AI action log runs failed:`, err?.message);
+    return false;
+  }
+}
+
 /** #1004: re-renders the open window and, only while it is the active
  * sidebar tab, the AI Log tab (an inactive tab renders on activation).
  * Never throws into the combat pipeline. */
@@ -85,13 +100,16 @@ export class AiActionLogApp extends AiActionLogViewMixin(HandlebarsApplicationMi
     window: { title: "PF2EDC.AiActionLog.Title", icon: "fa-solid fa-scroll", resizable: true },
     position: { width: 480, height: 460 },
     // Foundry merges parent options; spelled out so the options object is complete standalone.
-    actions: { ...super.DEFAULT_OPTIONS.actions, setMode: onSetMode, downloadHistory: onDownloadHistory },
+    actions: { ...super.DEFAULT_OPTIONS.actions, setMode: onSetMode, downloadHistory: onDownloadHistory, openRunJournal: onOpenRunJournal },
   };
 
   // #1013: History mode -- the current run's archived encounters (#953's
   // pages carry the structured records). Window-only; the sidebar tab stays Current.
   #mode = "current";
   #historyId = null;
+  // #1150: the run being viewed (null = the current run, #historyId).
+  #historyRunId = null;
+  #viewedRun = null;
   #encounterId = null;
   #historyRoundState = null;
 
@@ -106,9 +124,29 @@ export class AiActionLogApp extends AiActionLogViewMixin(HandlebarsApplicationMi
     this.#mode = next;
     this.#historyId =
       next === "history" ? historyIdForScene(globalThis.canvas?.scene?.id, { getRunState }) ?? null : null;
+    this.#historyRunId = null;
+    this.#viewedRun = null;
     this.#encounterId = null;
     this.#historyRoundState = null;
     this.setFilters({ combatantId: null, round: null });
+  }
+
+  /** #1150: picks the archived run shown in History; clears the encounter and filters. */
+  setRun(historyId) {
+    this.#historyRunId = historyId || null;
+    this.#encounterId = null;
+    this.#historyRoundState = null;
+    this.setFilters({ combatantId: null, round: null });
+  }
+
+  /** #1150: the run History is showing, for Download. */
+  get viewedRun() {
+    return this.#mode === "history" ? this.#viewedRun : null;
+  }
+
+  /** #1150: a run journal appeared or went away: refresh History without moving the selection. */
+  onRunsChange() {
+    if (this.#mode === "history") this.render();
   }
 
   /** Picks the archived encounter (a combatId) shown in History; clears filters. */
@@ -127,7 +165,7 @@ export class AiActionLogApp extends AiActionLogViewMixin(HandlebarsApplicationMi
    * moving the selected encounter. */
   onArchiveChange(historyId) {
     if (this.#mode !== "history") return;
-    if (historyId && historyId !== this.#historyId) return;
+    if (historyId && historyId !== (this.#historyRunId ?? this.#historyId)) return;
     this.render();
   }
 
@@ -152,13 +190,25 @@ export class AiActionLogApp extends AiActionLogViewMixin(HandlebarsApplicationMi
       const isGM = game.user?.isGM === true;
       const historyId = historyIdForScene(globalThis.canvas?.scene?.id, { getRunState }) ?? null;
       if (historyId === this.#historyId) return this.#historyContext(historyId, isGM);
-      // The run changed under an open History view: back to Current.
+      // The run changed under an open History view: back to Current (setMode clears the viewed run).
       this.setMode("current");
     }
     return { ...(await super._prepareContext()), mode: "current", isHistory: false, showModes: true };
   }
 
-  #historyContext(historyId, isGM) {
+  #historyContext(currentId, isGM) {
+    const found = listArchivedRuns({ isGM, currentHistoryId: currentId });
+    const allRuns = Array.isArray(found) ? found : [];
+    let viewed = this.#historyRunId ? allRuns.find((r) => r.historyId === this.#historyRunId) : null;
+    // A viewed run whose journal disappeared falls back to the current run.
+    if (this.#historyRunId && !viewed) {
+      this.#historyRunId = null;
+      this.#encounterId = null;
+      this.#historyRoundState = null;
+    }
+    viewed ??= allRuns.find((r) => r.isCurrent) ?? allRuns[0] ?? null;
+    const historyId = viewed?.historyId ?? currentId;
+    this.#viewedRun = viewed ? { historyId, dungeonName: viewed.dungeonName } : null;
     const entries = listArchivedEncounters({ historyId, isGM });
     const selected = entries.find((e) => e.combatId === this.#encounterId) ?? entries[0] ?? null;
     const loaded = selected
@@ -183,6 +233,15 @@ export class AiActionLogApp extends AiActionLogViewMixin(HandlebarsApplicationMi
       showModes: true,
       canPan: false,
       isGM,
+      runs: allRuns.map((r) => ({
+        historyId: r.historyId,
+        label: r.label,
+        hasRecords: r.hasRecords,
+        selected: r.historyId === historyId,
+      })),
+      noRuns: allRuns.length === 0,
+      runNoStructuredData: !!viewed && !viewed.hasRecords && viewed.encounterCount > 0 && !!viewed.journalUuid,
+      runJournalUuid: viewed?.journalUuid ?? null,
       historyEmpty: entries.length === 0,
       noStructuredData: !!selected && !selected.hasRecords,
       truncated: !!selected && (selected.truncated || loaded.truncated),
@@ -197,6 +256,10 @@ export class AiActionLogApp extends AiActionLogViewMixin(HandlebarsApplicationMi
 
   async _onRender(context, options) {
     await super._onRender?.(context, options);
+    this.element?.querySelector?.('select[data-pf2edc-filter="run"]')?.addEventListener("change", (event) => {
+      this.setRun(event.currentTarget.value);
+      this.render();
+    });
     this.element?.querySelector?.('select[data-pf2edc-filter="encounter"]')?.addEventListener("change", (event) => {
       this.setEncounter(event.currentTarget.value);
       this.render();
@@ -206,7 +269,20 @@ export class AiActionLogApp extends AiActionLogViewMixin(HandlebarsApplicationMi
 
 /** #1014: Download menu button; downloadAiHistory never throws. */
 function onDownloadHistory(event, target) {
-  return downloadAiHistory({ format: target?.dataset?.format });
+  const format = target?.dataset?.format;
+  // #1150: Download follows the viewed run (and its dungeon's name).
+  const run = this?.viewedRun;
+  return downloadAiHistory(run ? { format, historyId: run.historyId, dungeonName: run.dungeonName } : { format });
+}
+
+/** #1150: opens the run's journal for a run without structured data. */
+async function onOpenRunJournal(event, target) {
+  try {
+    const doc = await globalThis.fromUuid?.(target?.dataset?.uuid);
+    doc?.sheet?.render(true);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1150: opening the run journal failed:`, err?.message);
+  }
 }
 
 function onSetMode(event, target) {
