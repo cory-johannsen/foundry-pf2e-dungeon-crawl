@@ -46,11 +46,11 @@
 - `rankRows(rows, { environments }) -> ranked[]` (pure): groups by `name`, adds `creaturesSharingAbilityName` (distinct actors), `encounterFrequency` (sum per Global Constraints) and `score`, sorts by `score` desc then `name` asc; every group's `family`/`reason` is its first row's.
 - CLI (same `fileURLToPath(import.meta.url) === process.argv[1]` guard as the other audit tools): reads the packs, loads `data/creature-environments.json`, writes the fixture `{ source, counts: { total, byFamily, byReason }, groups: [{ name, family, reason, creaturesSharingAbilityName, encounterFrequency, score, sample: <first row> }] }` (stable ordering, no timestamps) and prints a Markdown report (top 40 groups, per-family totals, how many groups per family have >= 5 members) to stdout.
 
-- [ ] **Step 1: Write failing tests** with 6 inline fake actors: (a) rows exclude abilities `parse` accepts and non-Strike actions; (b) family/reason detection for one example of each family built from real text snippets (Load Sachet's wording: "has at least one herbal sachet" requirement + loads it, an armor-damaging Strike rider, a one-off rider, a rejected Requirements clause); (c) `rankRows` ties and ordering (equal scores sorted by name), `encounterFrequency` for `["any"]`, a two-environment creature, and a creature missing from the data; (d) determinism: running twice yields deep-equal output and the groups array is sorted; (e) the CLI's report string contains the per-family counts line and the "groups with >= 5 members" line.
-- [ ] **Step 2: Run** `npx vitest run tests/audit-strike-long-tail.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the tool; run it against the local packs to generate the fixture; record the counts (total, by family, groups with >= 5 members per family) in the PR description and on the issue.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests** with 6 inline fake actors: (a) rows exclude abilities `parse` accepts and non-Strike actions; (b) family/reason detection for one example of each family built from real text snippets (Load Sachet's wording: "has at least one herbal sachet" requirement + loads it, an armor-damaging Strike rider, a one-off rider, a rejected Requirements clause); (c) `rankRows` ties and ordering (equal scores sorted by name), `encounterFrequency` for `["any"]`, a two-environment creature, and a creature missing from the data; (d) determinism: running twice yields deep-equal output and the groups array is sorted; (e) the CLI's report string contains the per-family counts line and the "groups with >= 5 members" line.
+- [x] **Step 2: Run** `npx vitest run tests/audit-strike-long-tail.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the tool; run it against the local packs to generate the fixture; record the counts (total, by family, groups with >= 5 members per family) in the PR description and on the issue.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add tools/audit-strike-long-tail.mjs tests/audit-strike-long-tail.test.mjs tests/fixtures/npc-strike-long-tail.json
 git commit -m "#1048: ranked audit of the strike-ability long tail"
