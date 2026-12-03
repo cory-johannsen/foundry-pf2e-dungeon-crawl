@@ -183,6 +183,15 @@ with `npc-reaction-overrides.mjs` as the reviewed override table and
 `npc-reaction-text.mjs` the shared text normalization; `npc-reactions.mjs`'s
 `reactionItemsFor` merges the per-actor derived defs after the static rows, and
 `dungeon-combat.mjs` runs the attack-triggered counter-Strikes.
+`character-reaction-feats.mjs` (#1031, pure) widens that to a character's reaction feats: a group
+gate (class / ancestry / reviewed-allowlist archetype / general-skill, each a world setting read
+per call), a Focus/Hero-Point cost gate, #961's grammar plus `character-reaction-overrides.mjs`'s
+reviewed table, closed-world Requirements (`parseFeatRequirements`), and one new executable shape,
+`saveBonus` (Leshy Superstition: a retroactive circumstance bonus to the actor's own magical save
+at #960's save seam). `npc-reactions.mjs`'s `reactionItemsFor` imports it (it imports only leaves,
+so there is no cycle) and appends the derived defs for `agentControlled` characters;
+`tools/audit-character-reactions.mjs` and `tests/fixtures/character-reaction-audit.json` are the
+coverage ratchet.
 `check-roll-intercept.mjs` (#1034, pure) wraps the PF2e system's static `Check.roll`
 (idempotent, version-gated, never throws) so an AC-bonus reaction raises the DC before
 the dice; `check-roll-install.mjs` wires it at `ready` (the AC-bonus intercept on GM clients
@@ -560,6 +569,8 @@ graph LR
     scripts_agent_candidates_mjs["agent-candidates.mjs"]
     scripts_agent_feature_state_mjs["agent-feature-state.mjs"]
     scripts_antagonize_mjs["antagonize.mjs"]
+    scripts_character_reaction_feats_mjs["character-reaction-feats.mjs"]
+    scripts_character_reaction_overrides_mjs["character-reaction-overrides.mjs"]
     scripts_check_roll_install_mjs["check-roll-install.mjs"]
     scripts_check_roll_intercept_mjs["check-roll-intercept.mjs"]
     scripts_combat_rewards_mjs["combat-rewards.mjs"]
@@ -732,6 +743,13 @@ graph LR
   scripts_ai_history_pages_mjs --> scripts_ui_ai_decision_details_mjs
   scripts_ai_history_store_mjs --> scripts_ai_history_journals_mjs
   scripts_antagonize_mjs --> scripts_stealth_detection_mjs
+  scripts_character_reaction_feats_mjs --> scripts_npc_reaction_triggers_mjs
+  scripts_character_reaction_feats_mjs --> scripts_marked_target_requirements_mjs
+  scripts_character_reaction_feats_mjs --> scripts_feat_requirement_predicates_mjs
+  scripts_character_reaction_feats_mjs --> scripts_feat_action_shapes_mjs
+  scripts_character_reaction_feats_mjs --> scripts_npc_reaction_text_mjs
+  scripts_character_reaction_feats_mjs --> scripts_character_reaction_overrides_mjs
+  scripts_character_reaction_overrides_mjs --> scripts_npc_reaction_text_mjs
   scripts_check_roll_install_mjs --> scripts_check_roll_intercept_mjs
   scripts_check_roll_install_mjs --> scripts_dungeon_combat_mjs
   scripts_check_roll_install_mjs --> scripts_reaction_intercept_mjs
@@ -805,6 +823,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_reactions_death_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_reactions_bespoke_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_reactions_ally_mjs
+  scripts_dungeon_combat_mjs --> scripts_character_reaction_feats_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_reactions_saves_mjs
   scripts_dungeon_combat_mjs --> scripts_spell_intercept_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_reactions_spells_mjs
@@ -992,6 +1011,7 @@ graph LR
   scripts_npc_reactions_spells_mjs --> scripts_agent_candidates_mjs
   scripts_npc_reactions_mjs --> scripts_npc_reaction_triggers_mjs
   scripts_npc_reactions_mjs --> scripts_npc_reaction_text_mjs
+  scripts_npc_reactions_mjs --> scripts_character_reaction_feats_mjs
   scripts_npc_self_parse_mjs --> scripts_npc_ability_parse_mjs
   scripts_npc_strike_shapes_mjs --> scripts_npc_ability_parse_mjs
   scripts_npc_summon_parse_mjs --> scripts_npc_self_parse_mjs

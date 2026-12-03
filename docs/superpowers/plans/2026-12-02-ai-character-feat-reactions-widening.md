@@ -119,7 +119,7 @@ git commit -m "#1031: register derived character reaction defs behind per-group 
 - [x] **Step 2: Run** `npx vitest run tests/character-reaction-save-bonus.test.mjs`. Expected: FAIL.
 - [x] **Step 3: Implement** the trigger emission at the save seam, the executor and the policy; wire `isExecutable` in `character-reaction-feats.mjs` to include `saveBonus` and `saveVsSpell`. Regenerate the Task 2 fixture (`node tools/audit-character-reactions.mjs`) and raise `MIN_OFFERED` to the new count in the same commit.
 - [x] **Step 4: Run** `npx vitest run` (full suite). Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests tools
 git commit -m "#1031: saveBonus reaction shape for Leshy Superstition and Call on Ancient Blood"
@@ -132,10 +132,10 @@ git commit -m "#1031: saveBonus reaction shape for Leshy Superstition and Call o
 **Files:**
 - Modify: `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1:** Run the `update-architecture-docs` skill: regenerate the import graph (`npm run architecture:graph`) so `character-reaction-feats.mjs` / `character-reaction-overrides.mjs` and the `npc-reactions.mjs -> character-reaction-feats.mjs` edge appear (and confirm there is **no** cycle), and add a paragraph near the #961/#962 reaction sections describing the character widening, the four group settings and the audit/ratchet.
-- [ ] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 4: Commit**
+- [x] **Step 1:** Run the `update-architecture-docs` skill: regenerate the import graph (`npm run architecture:graph`) so `character-reaction-feats.mjs` / `character-reaction-overrides.mjs` and the `npc-reactions.mjs -> character-reaction-feats.mjs` edge appear (and confirm there is **no** cycle), and add a paragraph near the #961/#962 reaction sections describing the character widening, the four group settings and the audit/ratchet.
+- [x] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 4: Commit**
 ```bash
 git add docs/architecture.md module.json
 git commit -m "#1031: architecture docs and version for widened character reactions"
