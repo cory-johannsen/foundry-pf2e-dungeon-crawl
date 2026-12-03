@@ -63,11 +63,11 @@ git commit -m "#1205: per-turn timer generation and phase tracking"
 **Interfaces:**
 - Consumes: Task 1. Produces `timeoutPhase` on the fallback record and the phase-aware messages.
 
-- [ ] **Step 1: Write failing tests (fake timers, injected `fetchCandidates`/`fetchDecision`/`armTimeout`)**: hang in each phase fires 45 s after that phase began with the right `timeoutPhase`; a no-candidates turn skips the candidates phase and re-arms at the decision boundary; null phase keeps today's text and omits `timeoutPhase`; `fallbackReason` stays `"timeout"`; warning/chat include the localized phase label; existing tests unchanged.
-- [ ] **Step 2: Run** the test files. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** `npx vitest run tests/agent-timeout*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests (fake timers, injected `fetchCandidates`/`fetchDecision`/`armTimeout`)**: hang in each phase fires 45 s after that phase began with the right `timeoutPhase`; a no-candidates turn skips the candidates phase and re-arms at the decision boundary; null phase keeps today's text and omits `timeoutPhase`; `fallbackReason` stays `"timeout"`; warning/chat include the localized phase label; existing tests unchanged.
+- [x] **Step 2: Run** the test files. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** `npx vitest run tests/agent-timeout*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts lang tests
 git commit -m "#1205: re-arm the fallback timer per phase and report the pending phase"

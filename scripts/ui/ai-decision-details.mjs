@@ -21,6 +21,7 @@
 export const DECISION_ALTERNATIVES_CAP = 12;
 const SUMMARY_MAX = 100;
 
+const TIMEOUT_PHASE_LABELS = { setup: "setup", candidates: "the candidates call", decision: "the decision call" };
 const FALLBACK_LABELS = Object.freeze({
   timeout: "timed out",
   error: "the decision call failed",
@@ -129,6 +130,8 @@ function metadataLines(record, failure = null) {
   if (reason) {
     let label = FALLBACK_LABELS[reason] ?? reason;
     if (reason === "timeout" && isFiniteNumber(meta.timeoutMs)) label = `timed out after ${Math.round(meta.timeoutMs / 1000)} s`;
+    // #1205: the phase the timer was watching when it fired.
+    if (reason === "timeout" && Object.hasOwn(TIMEOUT_PHASE_LABELS, meta.timeoutPhase)) label += ` while waiting on ${TIMEOUT_PHASE_LABELS[meta.timeoutPhase]}`;
     // #1148: both stages fell back in one turn -> one joined line.
     if (failure) {
       const when = failure.seconds ? `${failure.status}, ${failure.seconds}` : failure.status;

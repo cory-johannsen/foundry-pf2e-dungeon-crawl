@@ -148,6 +148,12 @@ describe("buildDecisionDetails (#952)", () => {
     const lines = (fallbackReason, meta = { provider: "heuristic" }) => buildDecisionDetails({ fallbackReason, meta }, { isGM: true }).lines;
     expect(lines("timeout", { provider: "heuristic", timeoutMs: 45000 })).toEqual(["Provider: heuristic", "Fallback: timed out after 45 s"]);
     expect(lines("timeout")).toContain("Fallback: timed out");
+    // #1205: the pending phase, when recorded.
+    expect(lines("timeout", { provider: "heuristic", timeoutMs: 45000, timeoutPhase: "candidates" })).toEqual([
+      "Provider: heuristic",
+      "Fallback: timed out after 45 s while waiting on the candidates call",
+    ]);
+    expect(lines("timeout", { provider: "heuristic", timeoutMs: 45000, timeoutPhase: "bogus" })).toContain("Fallback: timed out after 45 s");
     expect(lines("error")).toContain("Fallback: the decision call failed");
     expect(lines("apply-error")).toContain("Fallback: applying the decision failed");
     expect(lines("unconfigured")).toContain("Fallback: no agent service configured");
