@@ -127,12 +127,12 @@ git commit -m "#1109: persist reveals on the dungeon run state"
 - Modify: the AI history record builder and formatters (`scripts/ai-history-pages.mjs`, `scripts/ui/ai-action-log-view.mjs`, and the Strike record site in `dungeon-combat.mjs`), `docs/architecture.md`, `module.json`
 - Test: `tests/ai-history-pages*.test.mjs` / `tests/ai-action-log-view*.test.mjs` (extend)
 
-- [ ] **Step 1: Write failing tests**: the Strike record carries `assessment { kind, text }` when set; the public line is unchanged and the formatted line gains "learned `<text>` (Strategic Assessment)" where the GM sees it; the GM journal page shows the full text; records without it are unchanged.
-- [ ] **Step 2: Run** `npx vitest run tests/ai-history*.test.mjs tests/ai-action-log-view*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the record field and formatter changes (the public page must not leak the GM-only text -- test it).
-- [ ] **Step 4:** Run the `update-architecture-docs` skill; add one sentence on Strategic Assessment to the investigator/stratagem paragraph; bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 5: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Write failing tests**: the Strike record carries `assessment { kind, text }` when set; the public line is unchanged and the formatted line gains "learned `<text>` (Strategic Assessment)" where the GM sees it; the GM journal page shows the full text; records without it are unchanged.
+- [x] **Step 2: Run** `npx vitest run tests/ai-history*.test.mjs tests/ai-action-log-view*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the record field and formatter changes (the public page must not leak the GM-only text -- test it).
+- [x] **Step 4:** Run the `update-architecture-docs` skill; add one sentence on Strategic Assessment to the investigator/stratagem paragraph; bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 5: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts tests docs/architecture.md module.json
 git commit -m "#1109: record assessments in the AI history; docs and version"

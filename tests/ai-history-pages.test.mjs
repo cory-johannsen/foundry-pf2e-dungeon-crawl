@@ -188,3 +188,23 @@ describe("candidate-stage fallback badge in the journal page (#1148)", () => {
     expect(buildPublicPageHtml(recs, { names })).not.toMatch(/badge|fetch failed/);
   });
 });
+
+describe("Strategic Assessment in the history pages (#1109)", () => {
+  const withAssessment = [
+    { combatantId: "c1", round: 1, turn: 0, index: 0, summary: "Dagger vs Foe", target: { id: "c2", name: "Foe" },
+      result: { text: "hit", tone: "success" }, source: "model", visibility: "all",
+      assessment: { kind: "weakness", text: "highest weakness: fire 5" } },
+  ];
+  it("the GM page shows the full learned text", () => {
+    const html = buildGmPageHtml(withAssessment, { names: { c1: "Inv" } });
+    expect(html).toContain("learned highest weakness: fire 5 (Strategic Assessment)");
+  });
+  it("the public page does not leak it", () => {
+    const html = buildPublicPageHtml(withAssessment, { names: { c1: "Inv" } });
+    expect(html).not.toContain("fire 5");
+    expect(html).not.toContain("Strategic Assessment");
+  });
+  it("records without it are unchanged", () => {
+    expect(buildGmPageHtml(records, { names })).not.toContain("Strategic Assessment");
+  });
+});

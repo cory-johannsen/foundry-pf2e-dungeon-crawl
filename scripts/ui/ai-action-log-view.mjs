@@ -32,6 +32,13 @@ function toRound(value) {
   return Number.isFinite(n) ? n : null;
 }
 
+/** #1109: the GM-only "learned ..." clause for a Strike record that carried a
+ * Strategic Assessment reveal (`assessment: {kind, text}`), else null. */
+export function assessmentClause(record) {
+  const text = record?.assessment?.text;
+  return typeof text === "string" && text ? `learned ${text} (Strategic Assessment)` : null;
+}
+
 /** Fields of a record every viewer may see. */
 const PUBLIC_FIELDS = [
   "combatantId",
@@ -116,6 +123,8 @@ export function buildAiLogView(
       tone: TONES.has(r.result?.tone) ? r.result.tone : "neutral",
       rationale: isGM ? (r.rationale || null) : null,
       gmNote: isGM ? (r.gmNote || null) : null,
+      // #1109: GM-only, like the note beside it.
+      assessmentText: isGM ? assessmentClause(r) : null,
       fallback: isGM && r.source === "fallback",
       gmOnly: isGM && r.visibility === "gm",
       // #952: the GM-only "Details" disclosure, pre-escaped HTML ("" when

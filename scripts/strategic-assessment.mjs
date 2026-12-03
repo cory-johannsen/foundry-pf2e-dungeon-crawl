@@ -326,6 +326,33 @@ export async function handleStrikeMessage(message, deps) {
   }
 }
 
+// A reveal is made while the AI's Strike is still resolving; the AI action
+// record (#925/#953) is written right after. The listener registers its
+// (still running) handler here, synchronously, and the record builder awaits
+// it, so the record can never race the reveal.
+const TRACK_TTL_MS = 120000;
+const tracked = new Map();
+
+export function trackAssessment(investigatorUuid, promise, now = Date.now()) {
+  const safe = Promise.resolve(promise).then(
+    (r) => (r && r.kind ? r : null),
+    () => null,
+  );
+  const live = (tracked.get(investigatorUuid) ?? []).filter((e) => now - e.at < TRACK_TTL_MS);
+  live.push({ at: now, promise: safe });
+  tracked.set(investigatorUuid, live.slice(-4));
+}
+
+/** Settles and clears this investigator's tracked reveals; the first real
+ * one as `{ kind, text }` (the GM-only history field), else null. */
+export async function takeAssessment(investigatorUuid) {
+  const entries = tracked.get(investigatorUuid) ?? [];
+  tracked.delete(investigatorUuid);
+  const results = await Promise.all(entries.map((e) => e.promise));
+  const hit = results.find(Boolean);
+  return hit ? { kind: hit.kind, text: hit.text } : null;
+}
+
 /** The spread an AI decision context's opponent entry takes: `knownInfo`
  * (what the investigator learned about it) or nothing. */
 export function knownInfoField(runState, investigatorUuid, targetUuid) {
@@ -460,11 +487,14 @@ export function registerStrategicAssessment() {
   Hooks.on("createChatMessage", async (message) => {
     const deps = liveDeps();
     if (!deps.isActiveGM) return;
-    await handleStrikeMessage(message, {
+    const work = handleStrikeMessage(message, {
       ...deps,
       persistReveal: (req) => persistReveal(req, deps),
       deliver: (args) => deliverAssessment(args, deps),
     });
+    const attackerUuid = message?.flags?.pf2e?.context?.origin?.actor;
+    if (attackerUuid) trackAssessment(attackerUuid, work.then((r) => r?.assessment ?? null));
+    await work;
   });
 
   Hooks.on("renderChatMessageHTML", (message, html) => {

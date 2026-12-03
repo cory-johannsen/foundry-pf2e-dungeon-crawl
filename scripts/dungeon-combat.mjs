@@ -23,7 +23,7 @@ import {
   postInitiativePrompt,
 } from "./player-initiative.mjs";
 import { getRunState, ensureAiHistoryId } from "./dungeon-runner.mjs";
-import { knownInfoField } from "./strategic-assessment.mjs";
+import { knownInfoField, takeAssessment } from "./strategic-assessment.mjs";
 import { archiveAiLogToJournals } from "./ai-history-journals.mjs";
 import { encounterLabel, runDisplayName } from "./ai-history-pages.mjs";
 import { logCombatantLabel } from "./ui/ai-action-log-view.mjs";
@@ -18578,6 +18578,13 @@ async function recordAgentAction(
     return;
   }
   const round = combat.round ?? 0;
+  // #1109: a Strategic Assessment reveal this Strike made (GM-only field).
+  let assessment = null;
+  try {
+    assessment = await takeAssessment(combatant.actor?.uuid);
+  } catch {
+    assessment = null;
+  }
   const stored = await appendAgentActionRecord(combat, {
     combatantId: combatant.id,
     tokenId: combatant.token?.id ?? combatant.tokenId ?? null,
@@ -18597,6 +18604,7 @@ async function recordAgentAction(
     // #952: GM-only decision details (#950's visibleRecords never passes
     // these to a non-GM).
     ...decisionDetailFields(decisionInfo),
+    ...(assessment ? { assessment } : {}),
   });
   if (stored) await renderAgentTurnCard(combat, combatant.id, round);
 }

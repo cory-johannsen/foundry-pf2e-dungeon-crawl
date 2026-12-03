@@ -240,3 +240,29 @@ describe("knownInfoField (#1109)", () => {
     expect(knownInfoField(null, "Actor.inv", "Actor.foe")).toEqual({});
   });
 });
+
+describe("assessment tracker for the AI history (#1109)", () => {
+  it("hands the reveal of a Strike to the action record that follows it, once", async () => {
+    const { trackAssessment, takeAssessment } = await import("../scripts/strategic-assessment.mjs");
+    let resolve;
+    trackAssessment("Actor.inv", new Promise((r) => (resolve = r)));
+    const taken = takeAssessment("Actor.inv");
+    resolve({ kind: "weakness", key: "fire", text: "highest weakness: fire 5", label: "x" });
+    expect(await taken).toEqual({ kind: "weakness", text: "highest weakness: fire 5" });
+    expect(await takeAssessment("Actor.inv")).toBeNull();
+  });
+  it("is null with nothing tracked, a nothing-to-learn result or a failed handler", async () => {
+    const { trackAssessment, takeAssessment } = await import("../scripts/strategic-assessment.mjs");
+    expect(await takeAssessment("Actor.none")).toBeNull();
+    trackAssessment("Actor.b", Promise.resolve(null));
+    expect(await takeAssessment("Actor.b")).toBeNull();
+    trackAssessment("Actor.c", Promise.reject(new Error("x")));
+    expect(await takeAssessment("Actor.c")).toBeNull();
+  });
+  it("does not hand one investigator's reveal to another", async () => {
+    const { trackAssessment, takeAssessment } = await import("../scripts/strategic-assessment.mjs");
+    trackAssessment("Actor.a", Promise.resolve({ kind: "save", key: "will", text: "t" }));
+    expect(await takeAssessment("Actor.z")).toBeNull();
+    expect((await takeAssessment("Actor.a")).kind).toBe("save");
+  });
+});
