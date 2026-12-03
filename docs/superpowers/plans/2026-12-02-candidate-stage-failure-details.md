@@ -86,11 +86,11 @@ git commit -m "#1148: classify the candidate stage's outcome into a status and b
 **Interfaces:**
 - `noteCandidateStageInfo(combat, combatantId, info)`, `takeCandidateStageInfo(combat, combatantId) -> info | null` (bounded `Map`, consumed once), `decisionInfo.candidateStage` on the first fallback record only.
 
-- [ ] **Step 1: Write failing tests (mocked loop with the injected `fetchCandidates`)**: a throwing call persists `maneuverPicks: []`, records `status`/`reason`/`clientMs`/`deterministicUsed`, is not retried this turn and re-arms the timer; `ok-empty` records no fallback; success unchanged; a classification throw is swallowed and the turn continues; decision-stage failure after a candidate-stage failure stores the info so `armAgentTimeout`'s first heuristic record carries `candidateStage` and the second does not; a successful decision after a stage failure attaches the block to the first model record and clears the side store; the store is bounded and a hand-advanced turn leaves nothing behind that attaches to a later turn (key includes round/turn).
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-candidate-stage.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/agent*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests (mocked loop with the injected `fetchCandidates`)**: a throwing call persists `maneuverPicks: []`, records `status`/`reason`/`clientMs`/`deterministicUsed`, is not retried this turn and re-arms the timer; `ok-empty` records no fallback; success unchanged; a classification throw is swallowed and the turn continues; decision-stage failure after a candidate-stage failure stores the info so `armAgentTimeout`'s first heuristic record carries `candidateStage` and the second does not; a successful decision after a stage failure attaches the block to the first model record and clears the side store; the store is bounded and a hand-advanced turn leaves nothing behind that attaches to a later turn (key includes round/turn).
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-candidate-stage.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/agent*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1148: record candidate-stage failures and link them to the decision-stage fallback"

@@ -273,12 +273,12 @@ describe('runAgentDecisionLoop maneuver-candidate augmentation', () => {
       expect(deps.applyDecision.mock.calls[1][4]).not.toHaveProperty('candidateStage');
     });
 
-    it('records no stage when the call fails', async () => {
+    it('records a failed stage (#1148) when the call fails, on the first action only', async () => {
       vi.spyOn(console, 'error').mockImplementation(() => {});
       const { stubCombat, deps } = setup(vi.fn().mockRejectedValue(new Error('network error')));
       deps.applyDecision = vi.fn().mockResolvedValue(null);
       await runAgentDecisionLoop(stubCombat, combatant, deps);
-      for (const call of deps.applyDecision.mock.calls) expect(call[4]).not.toHaveProperty('candidateStage');
+      expect(deps.applyDecision.mock.calls[0][4].candidateStage).toMatchObject({ status: 'network', reason: 'Error: network error', fallback: true });
       expect(stubCombat.getFlag('pf2e-dungeon-crawl', 'agentTurnState').maneuverPicks).toEqual([]);
     });
 

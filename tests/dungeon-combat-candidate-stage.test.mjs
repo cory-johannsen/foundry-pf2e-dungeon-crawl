@@ -1,0 +1,214 @@
+import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
+import {
+  runAgentDecisionLoop,
+  armAgentTimeout,
+  noteCandidateStageInfo,
+  takeCandidateStageInfo,
+  AGENT_TIMEOUT_MS,
+  CANDIDATES_TIMEOUT_MS,
+} from "../scripts/dungeon-combat.mjs";
+import { AgentServiceError } from "../scripts/agent-service-client.mjs";
+
+// #1148: the candidate stage's failure is recorded (status/reason/clientMs)
+// without changing turn behavior, and linked to a decision-stage fallback.
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+beforeEach(() => vi.spyOn(console, "error").mockImplementation(() => {}));
+
+let seq = 0;
+function makeCombat(over = {}) {
+  seq += 1;
+  const flags = {};
+  return {
+    id: `cs-combat-${seq}`,
+    round: 1,
+    turn: 0,
+    flags,
+    getFlag: (_m, key) => flags[key],
+    setFlag: vi.fn(async (_m, key, value) => {
+      flags[key] = value;
+    }),
+    ...over,
+  };
+}
+function installGame(extra = {}) {
+  globalThis.game = {
+    settings: { get: (_m, key) => ({ agentServiceUrl: "https://agent.example", agentServiceApiKey: "k" })[key] },
+    ...extra,
+  };
+}
+const vocabulary = [{ type: "maneuver", slug: "trip", targetId: "opp1" }];
+const pendingTurn = (id = "cs") => ({
+  combatId: id, combatantId: "atk", context: { candidates: [], roundNumber: 1 }, candidates: [], maneuverVocabulary: vocabulary,
+});
+const combatant = { id: "atk", name: "Goblin", token: { id: "tok1", hidden: false, name: "Goblin" } };
+
+function loopDeps(over = {}) {
+  return {
+    fetchCandidates: vi.fn().mockResolvedValue({ picks: [] }),
+    fetchDecision: vi.fn().mockResolvedValue({ candidateId: "endTurn" }),
+    getPending: vi.fn().mockResolvedValue(pendingTurn()),
+    applyDecision: vi.fn().mockResolvedValueOnce(pendingTurn()).mockResolvedValueOnce(null),
+    armTimeout: vi.fn(),
+    ...over,
+  };
+}
+async function runLoop(combat, deps) {
+  vi.useFakeTimers();
+  const p = runAgentDecisionLoop(combat, combatant, deps);
+  await vi.runAllTimersAsync();
+  await p;
+  vi.useRealTimers();
+}
+
+describe("candidate stage failure capture (#1148)", () => {
+  it("a throwing call records status/reason/clientMs/deterministicUsed, persists [], never retries, re-arms the timer", async () => {
+    installGame();
+    const combat = makeCombat();
+    const err = new AgentServiceError("x", { kind: "http", status: 502, serviceMessage: "boom" });
+    const deps = loopDeps({ fetchCandidates: vi.fn().mockRejectedValue(err) });
+    await runLoop(combat, deps);
+
+    expect(combat.flags.agentTurnState.maneuverPicks).toEqual([]);
+    expect(deps.fetchCandidates).toHaveBeenCalledTimes(1);
+    expect(deps.armTimeout).toHaveBeenCalledWith(combat, combatant);
+    const stage = deps.applyDecision.mock.calls[0][4].candidateStage;
+    expect(stage).toMatchObject({
+      status: "http", reason: "boom", httpStatus: 502, fallback: true, deterministicUsed: true,
+      meta: { clientMs: expect.any(Number) },
+      picks: { returned: 0, accepted: 0, dropped: [], droppedMore: 0 },
+    });
+    expect(stage.vocabulary.total).toBe(1);
+    expect(deps.applyDecision.mock.calls[1][4]).not.toHaveProperty("candidateStage");
+  });
+
+  it("a timeout error uses CANDIDATES_TIMEOUT_MS for its text and keeps the log line", async () => {
+    installGame();
+    const combat = makeCombat();
+    const err = new AgentServiceError("agent-service-client: /v1/combat-candidates timeout: aborted", { kind: "timeout" });
+    const deps = loopDeps({ fetchCandidates: vi.fn().mockRejectedValue(err) });
+    await runLoop(combat, deps);
+    const stage = deps.applyDecision.mock.calls[0][4].candidateStage;
+    expect(stage.status).toBe("timeout");
+    expect(stage.reason).toBe(`no response after ${CANDIDATES_TIMEOUT_MS / 1000} s`);
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining("timed out after 20 s"));
+  });
+
+  it("ok-empty is recorded without a fallback", async () => {
+    installGame();
+    const combat = makeCombat();
+    const deps = loopDeps({ fetchCandidates: vi.fn().mockResolvedValue({ picks: [] }) });
+    await runLoop(combat, deps);
+    const stage = deps.applyDecision.mock.calls[0][4].candidateStage;
+    expect(stage).toMatchObject({ status: "ok-empty", fallback: false, deterministicUsed: false });
+  });
+
+  it("a non-array picks response is malformed and a fallback", async () => {
+    installGame();
+    const combat = makeCombat();
+    const deps = loopDeps({ fetchCandidates: vi.fn().mockResolvedValue({ nope: 1 }) });
+    await runLoop(combat, deps);
+    expect(deps.applyDecision.mock.calls[0][4].candidateStage).toMatchObject({ status: "malformed", fallback: true });
+  });
+
+  it("success keeps its picks and is status ok", async () => {
+    installGame();
+    const combat = makeCombat();
+    const good = { type: "maneuver", slug: "trip", targetId: "opp1", rationale: "r" };
+    const deps = loopDeps({ fetchCandidates: vi.fn().mockResolvedValue({ picks: [good], meta: { model: "m" } }) });
+    await runLoop(combat, deps);
+    expect(combat.flags.agentTurnState.maneuverPicks).toEqual([good]);
+    expect(deps.applyDecision.mock.calls[0][4].candidateStage).toMatchObject({
+      status: "ok", fallback: false, meta: { model: "m", clientMs: expect.any(Number) },
+    });
+  });
+
+  it("a classification throw is swallowed and the turn continues", async () => {
+    installGame();
+    const combat = makeCombat();
+    const hostile = new Error("bad");
+    Object.defineProperty(hostile, "kind", { get() { throw new Error("getter boom"); } });
+    const deps = loopDeps({ fetchCandidates: vi.fn().mockRejectedValue(hostile) });
+    await runLoop(combat, deps);
+    expect(combat.flags.agentTurnState.maneuverPicks).toEqual([]);
+    expect(deps.fetchDecision).toHaveBeenCalled();
+    expect(deps.applyDecision).toHaveBeenCalled();
+    expect(deps.applyDecision.mock.calls[0][4]).not.toHaveProperty("candidateStage");
+  });
+});
+
+describe("candidate stage link to the decision-stage fallback (#1148)", () => {
+  function armSetup(combat) {
+    const messages = new Map();
+    let n = 0;
+    globalThis.ChatMessage = {
+      create: vi.fn(async (data) => {
+        const m = { id: `m${++n}`, ...data, update: vi.fn() };
+        messages.set(m.id, m);
+        return m;
+      }),
+      getWhisperRecipients: () => [{ id: "gm1" }],
+    };
+    globalThis.ui = { notifications: { warn: vi.fn() } };
+    globalThis.game = {
+      ...globalThis.game,
+      combats: { has: () => true },
+      i18n: { format: (key) => key },
+      messages: { get: (id) => messages.get(id) },
+    };
+    globalThis.foundry = { utils: {} };
+    combat.combatant = combatant;
+    combat.combatants = [combatant];
+  }
+
+  it("decision failure after a stage failure: only the FIRST heuristic record carries candidateStage", async () => {
+    installGame();
+    const combat = makeCombat();
+    const deps = loopDeps({
+      fetchCandidates: vi.fn().mockRejectedValue(new AgentServiceError("x", { kind: "network" })),
+      fetchDecision: vi.fn().mockRejectedValue(new Error("decision down")),
+    });
+    await runLoop(combat, deps);
+    expect(deps.applyDecision).not.toHaveBeenCalled();
+
+    armSetup(combat);
+    const playHeuristic = vi.fn(async (_c, _cb, { onAction }) => {
+      await onAction({ id: "seek", type: "seek", summary: "Seek", cost: 1 }, []);
+      await onAction({ id: "seek2", type: "seek", summary: "Seek again", cost: 1 }, []);
+    });
+    vi.useFakeTimers();
+    const done = armAgentTimeout(combat, combatant, { playHeuristic });
+    await vi.advanceTimersByTimeAsync(AGENT_TIMEOUT_MS);
+    await done;
+
+    const [first, second] = combat.flags.agentLog;
+    expect(first).toMatchObject({ source: "fallback", fallbackReason: "error", candidateStage: { status: "network", fallback: true } });
+    expect(second).not.toHaveProperty("candidateStage");
+    expect(takeCandidateStageInfo(combat, "atk")).toBeNull();
+  });
+
+  it("a successful decision attaches the block to the first model record and clears the side store", async () => {
+    installGame();
+    const combat = makeCombat();
+    const deps = loopDeps({ fetchCandidates: vi.fn().mockRejectedValue(new AgentServiceError("x", { kind: "network" })) });
+    await runLoop(combat, deps);
+    expect(deps.applyDecision.mock.calls[0][4].candidateStage.status).toBe("network");
+    expect(takeCandidateStageInfo(combat, "atk")).toBeNull();
+  });
+
+  it("the side store is consumed once, keyed by round/turn, and bounded", () => {
+    const combat = makeCombat();
+    noteCandidateStageInfo(combat, "atk", { status: "http" });
+    expect(takeCandidateStageInfo({ ...combat, turn: 1 }, "atk")).toBeNull();
+    expect(takeCandidateStageInfo(combat, "atk")).toEqual({ status: "http" });
+    expect(takeCandidateStageInfo(combat, "atk")).toBeNull();
+
+    const first = makeCombat();
+    noteCandidateStageInfo(first, "atk", { status: "first" });
+    for (let i = 0; i < 250; i += 1) noteCandidateStageInfo(makeCombat(), "atk", { status: "x" });
+    expect(takeCandidateStageInfo(first, "atk")).toBeNull();
+  });
+});
