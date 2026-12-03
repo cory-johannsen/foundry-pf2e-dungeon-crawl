@@ -50,11 +50,11 @@
 - Fixture: the real ravener husk item(s) read from the packs plus the Font of Death / Necro Puppeteer rows copied from `npc-corpse-audit.json` (so this test does not depend on the audit file's later edits).
 - `describeNpcSelfAbility` entries for the three families and `corpseRelease`.
 
-- [ ] **Step 1: Write failing tests**: every Font of Death row (five variants) parses with its own formula/DC/feet (e.g. `10d12`, DC 40; `@Template[burst|distance:15]` and `[type:burst|distance:15]` both); every Necro Puppeteer row (`6d8`/DC 32 and `8d8`/DC 43); the Ravenous Repast row(s); rejections from edited rows: a changed window (`48 hours`), an extra sentence, a second `@Damage`, a different template shape, `descriptor` for the ravener missing the flat-check sentence.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-corpse-targeting-parse.test.mjs tests/npc-corpse-coverage.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the recognizer and wiring; update the coverage test's lists and ratchet.
-- [ ] **Step 4: Run** `npx vitest run tests/npc-corpse-targeting-parse.test.mjs tests/npc-corpse*.test.mjs tests/npc-self-parse*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: every Font of Death row (five variants) parses with its own formula/DC/feet (e.g. `10d12`, DC 40; `@Template[burst|distance:15]` and `[type:burst|distance:15]` both); every Necro Puppeteer row (`6d8`/DC 32 and `8d8`/DC 43); the Ravenous Repast row(s); rejections from edited rows: a changed window (`48 hours`), an extra sentence, a second `@Damage`, a different template shape, `descriptor` for the ravener missing the flat-check sentence.
+- [x] **Step 2: Run** `npx vitest run tests/npc-corpse-targeting-parse.test.mjs tests/npc-corpse-coverage.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the recognizer and wiring; update the coverage test's lists and ratchet.
+- [x] **Step 4: Run** `npx vitest run tests/npc-corpse-targeting-parse.test.mjs tests/npc-corpse*.test.mjs tests/npc-self-parse*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/npc-corpse-targeting-parse.mjs scripts/npc-self-parse.mjs tests
 git commit -m "#1063: recognize Necro Puppeteer, Font of Death and Ravenous Repast"
@@ -72,11 +72,11 @@ git commit -m "#1063: recognize Necro Puppeteer, Font of Death and Ravenous Repa
 - `creaturesInShapeAt(combat, center, { shape, feet, exclude = [] }) -> Combatant[]` and `executePointAreaSave` per Global Constraints; `center` = `{ x, y, width: 1, height: 1 }` (a token-like point).
 - Necro Puppeteer vocabulary: `resolvePuppeteerSubjects(combat, combatant, params) -> [{ subject: { kind: "undead"|"dying"|"corpse", id }, destination: {x,y}, enemies, allies, score }]`, top 3 by `score` then distance; entries `{ family: "corpseMoveBlast", targetId: subject.id, summary }`; executor `applyNpcCorpseMoveBlast` re-resolves, moves (teleport), runs the point-area save with `exclude: [subject id]`, announces, returns per-creature results.
 
-- [ ] **Step 1: Write failing tests**: `creaturesInShapeAt` (10-ft emanation / 15-ft burst boundaries, excluded and defeated omitted, LOS block); `executePointAreaSave` (one damage roll for three creatures, basic-save halving via `applyBasicSaveDamage`, a missing save result gives a GM line, one creature's throw does not stop others); puppeteer subject legality (undead ally ok, dying ok, corpse ok, living healthy no, dragon itself no, 61 ft no, no LOS no), destination ranking prefers 2 enemies/0 allies over 1/1, blocked path shortens, none legal -> nothing, the subject takes no damage, a corpse's token position updated, a stale subject at execution -> `performed: false`.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-point-area-save.test.mjs tests/dungeon-combat-npc-corpse-puppeteer.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/npc-corpse*.test.mjs tests/corpses*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: `creaturesInShapeAt` (10-ft emanation / 15-ft burst boundaries, excluded and defeated omitted, LOS block); `executePointAreaSave` (one damage roll for three creatures, basic-save halving via `applyBasicSaveDamage`, a missing save result gives a GM line, one creature's throw does not stop others); puppeteer subject legality (undead ally ok, dying ok, corpse ok, living healthy no, dragon itself no, 61 ft no, no LOS no), destination ranking prefers 2 enemies/0 allies over 1/1, blocked path shortens, none legal -> nothing, the subject takes no damage, a corpse's token position updated, a stale subject at execution -> `performed: false`.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-point-area-save.test.mjs tests/dungeon-combat-npc-corpse-puppeteer.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/npc-corpse*.test.mjs tests/corpses*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1063: point-centered area save and Necro Puppeteer"
@@ -95,11 +95,11 @@ git commit -m "#1063: point-centered area save and Necro Puppeteer"
 - Infuse entry per corpse within reach, window 24 h, no existing valid infusion; executor writes the actor flag and token flag, announces, `markConsumed` is **not** used (the infusion lock, not `consumedBy`, prevents reuse; a corpse may be re-infused after release? no -- a released corpse gets `markConsumed(<actor>:font-of-death)` at release so it cannot be infused again).
 - Release entry: built when `readInfusedCorpse` is valid and `enemies - allies > 0` in the 15-ft burst around the corpse token; executor runs `executePointAreaSave` centered on the corpse, clears the actor and token flags, marks the corpse consumed.
 
-- [ ] **Step 1: Write failing tests**: the Review Focus cases (24 h boundary, already infused, second infusion locked, expiry at 3600 s, token deleted, defeat/combat-end cleanup); release not offered at score <= 0; release executes the burst with the parsed formula/DC and clears state; stale corpse at release (moved off-scene) -> cleared, `performed: false`; infuse of a non-flesh (undead) corpse allowed.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-corpse-font.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/agent-candidates*.test.mjs tests/npc-corpse*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: the Review Focus cases (24 h boundary, already infused, second infusion locked, expiry at 3600 s, token deleted, defeat/combat-end cleanup); release not offered at score <= 0; release executes the burst with the parsed formula/DC and clears state; stale corpse at release (moved off-scene) -> cleared, `performed: false`; infuse of a non-flesh (undead) corpse allowed.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-corpse-font.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/agent-candidates*.test.mjs tests/npc-corpse*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1063: Font of Death infusion, release and expiry"
@@ -117,11 +117,11 @@ git commit -m "#1063: Font of Death infusion, release and expiry"
 - `corpseArmorClass(token, record) -> number`: `token.actor?.armorClass?.value` when the actor exists, else the GM Core standard AC for `record.level` (table constant, levels -1..24 verified against GM Core's Building Creatures table; the test asserts a few anchor values, e.g. level 15 -> 36).
 - Executor: re-validate (window, holy, level, not consumed, frequency); roll the jaws Strike's attack bonus from the husk's strike action (`npcStrikeActions(actor, "jaws", gridDistanceFt)`) vs the corpse AC (a plain d20 + modifier roll posted to chat; the module's Strike executor cannot target a non-combatant corpse -- implement as a small direct roll helper, not a new Strike path); flat check `1d20 >= 5`; on success `transformCombatant`; always `markConsumed` and spend the frequency use (existing post-success path of `executeNpcSelfCandidate`); result text lists hit/miss, flat check, transformation.
 
-- [ ] **Step 1: Write failing tests**: eligibility gates (holy, level 15 vs 14, 60 s vs 61 s, once-per-day spent, consumed); executor: flat roll 4 fails (no transform, consumed, frequency spent), 5 succeeds (transform called with `"Ravener"`), Strike hit/miss reported independent of the flat check; `corpseArmorClass` for an existing actor and for a missing one; transform failure reported as GM note.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-corpse-repast.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/npc-corpse*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: eligibility gates (holy, level 15 vs 14, 60 s vs 61 s, once-per-day spent, consumed); executor: flat roll 4 fails (no transform, consumed, frequency spent), 5 succeeds (transform called with `"Ravener"`), Strike hit/miss reported independent of the flat check; `corpseArmorClass` for an existing actor and for a missing one; transform failure reported as GM note.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-corpse-repast.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/npc-corpse*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1063: Ravenous Repast strike and flat check"
@@ -138,11 +138,11 @@ git commit -m "#1063: Ravenous Repast strike and flat check"
 **Interfaces:**
 - `transformCombatant(combat, combatant, actorName, { note = "" } = {}, deps = {}) -> Promise<{ transformed: boolean, reason?: string, actor?: Actor }>` per Global Constraints; `deps` injects `findActor(name)`, `importActor(pack, id)` and `ui.notifications.warn` for tests. Preserves combatant id, initiative, token position; updates `token.actorId` and the combatant's `actorId`; adds the soul-ward note effect (module-tagged so combat-end cleanup removes it); returns `{ transformed: false, reason }` without side effects on lookup failure.
 
-- [ ] **Step 1: Write failing tests** (mock documents): swap keeps ids/initiative/position and updates `actorId`; a world actor already present is reused (no second import); a missing compendium entry -> `transformed: false`, nothing updated, GM warned; the note effect created; a thrown `token.update` is reported and leaves no partial state (the combatant update is attempted second and rolled back on failure).
-- [ ] **Step 2: Run** `npx vitest run tests/combatant-transform.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces; wire Task 4's executor to call it.
-- [ ] **Step 4: Run** `npx vitest run tests/combatant-transform.test.mjs tests/dungeon-combat-npc-corpse-repast.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests** (mock documents): swap keeps ids/initiative/position and updates `actorId`; a world actor already present is reused (no second import); a missing compendium entry -> `transformed: false`, nothing updated, GM warned; the note effect created; a thrown `token.update` is reported and leaves no partial state (the combatant update is attempted second and rolled back on failure).
+- [x] **Step 2: Run** `npx vitest run tests/combatant-transform.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces; wire Task 4's executor to call it.
+- [x] **Step 4: Run** `npx vitest run tests/combatant-transform.test.mjs tests/dungeon-combat-npc-corpse-repast.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/combatant-transform.mjs tests/combatant-transform.test.mjs scripts/dungeon-combat.mjs
 git commit -m "#1063: combatant actor-swap helper for Ravenous Repast"
@@ -155,10 +155,10 @@ git commit -m "#1063: combatant actor-swap helper for Ravenous Repast"
 **Files:**
 - Modify: `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1:** Run the `update-architecture-docs` skill (new modules `npc-corpse-targeting-parse.mjs`, `combatant-transform.mjs` and their importers); add one sentence on the corpse-targeting families and the point-area save.
-- [ ] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 4: Commit**
+- [x] **Step 1:** Run the `update-architecture-docs` skill (new modules `npc-corpse-targeting-parse.mjs`, `combatant-transform.mjs` and their importers); add one sentence on the corpse-targeting families and the point-area save.
+- [x] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 4: Commit**
 ```bash
 git add docs/architecture.md module.json
 git commit -m "#1063: docs and version for corpse-targeting abilities"

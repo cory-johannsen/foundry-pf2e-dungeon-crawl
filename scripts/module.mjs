@@ -105,6 +105,7 @@ import {
   handleStealthBreakMessage,
   cleanupAgentSelfEffects,
   clearBrainHeld,
+  clearInfusedCorpses,
   runSaveOutcomeTurnStart,
   expireImpalingGrabs,
   runSaveOutcomeTurnEnd,
@@ -1102,6 +1103,10 @@ Hooks.on("deleteCombat", async (combat) => {
   // #1062: a held (not yet secured) brain does not outlive the fight.
   await clearBrainHeld(combat).catch((err) =>
     console.error("pf2e-dungeon-crawl | #1062: clearing held brains failed:", err.message),
+  );
+  // #1063: an infused (unreleased) corpse does not outlive the fight.
+  await clearInfusedCorpses(combat).catch((err) =>
+    console.error("pf2e-dungeon-crawl | #1063: clearing infused corpses failed:", err.message),
   );
   // #984: prose-table toggles (Go Dark, Conjure Storm) still on.
   await endProseTogglesAtCombatEnd(combat).catch((err) =>

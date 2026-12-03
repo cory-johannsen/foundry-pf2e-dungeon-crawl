@@ -76,9 +76,11 @@ import {
   auraHardnessReduction,
 } from "./strike-equipment-riders.mjs";
 import { parseSelfAbility, describeNpcSelfAbility } from "./npc-self-parse.mjs";
+import { transformCombatant } from "./combatant-transform.mjs";
+import { standardArmorClass } from "./npc-corpse-targeting-parse.mjs";
 import { readBrainState, emptyBlisters, writeBrainState, syncBrainStupefied, clearHeldBrain, SECURE_BRAIN_SLUG } from "./npc-brain-collect.mjs";
 import { auraRadiusFeet, averageHealFormula } from "./npc-area-heal.mjs";
-import { writeCorpseRecord, corpsesNear, isConsumedBy, markConsumed, describeCorpseAge } from "./corpses.mjs";
+import { writeCorpseRecord, readCorpseRecord, corpsesNear, isConsumedBy, markConsumed, describeCorpseAge } from "./corpses.mjs";
 import { applyOutcomeEffects, createTimedEffectFromRules, timedEffectDuration, startSuffocating } from "./save-outcome-effects.mjs";
 import {
   onCombatantTurnStart as saveOutcomeTurnStart,
@@ -6217,6 +6219,233 @@ function brainEntries(combat, combatant, descriptor, item, base) {
   }));
 }
 
+const EIGHT_DIRECTIONS = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
+const PUPPETEER_CAP = 3;
+
+/** #1063: a token-like rectangle for `token` placed at pixel (x, y). */
+const placedAt = (token, x, y) => ({ x, y, width: token.width ?? 1, height: token.height ?? 1 });
+
+/**
+ * #1063: Necro Puppeteer's legal subjects -- an undead creature (either
+ * side), a dying creature, or a #982 corpse token the dragon can see within
+ * range -- each with the straight-line destination (up to `moveFeet`, stopped
+ * short by walls, the map edge or another creature) whose emanation catches
+ * the best `enemies - allies` (the dragon itself counts as an ally; the
+ * subject is never hit by its own wave). Only a destination that catches more
+ * enemies than allies is kept; one entry per subject, best three by score
+ * then closeness to the dragon.
+ */
+export function resolvePuppeteerSubjects(combat, combatant, params) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const maxSteps = Math.floor(params.moveFeet / gridDistanceFt);
+  const isBlocked = sceneWallBlockedEdges(combat);
+  const bounds = sceneBounds(combat, gridSize);
+  const selfTokenId = combatant.token?.id;
+  const byTokenId = new Map();
+  for (const c of combat.combatants ?? []) if (c.token) byTokenId.set(c.token.id, { token: c.token, combatant: c });
+  for (const token of Array.from(combat.scene?.tokens ?? [])) {
+    if (!byTokenId.has(token.id)) byTokenId.set(token.id, { token, combatant: null });
+  }
+  const enemyIds = new Set(combatantOpponents(combat, combatant).map((c) => c.id));
+  const enemyScore = (center, excludeIds) => {
+    let enemies = 0;
+    let allies = 0;
+    for (const c of creaturesInShapeAt(combat, center, { feet: params.area.feet, exclude: excludeIds })) {
+      if (enemyIds.has(c.id)) enemies += 1;
+      else allies += 1;
+    }
+    return { enemies, allies };
+  };
+  const out = [];
+  for (const { token, combatant: subjectCombatant } of byTokenId.values()) {
+    if (token.id === selfTokenId) continue;
+    let kind = null;
+    if (subjectCombatant && Number(subjectCombatant.actor?.getCondition?.("dying")?.value ?? 0) > 0) kind = "dying";
+    else if (subjectCombatant && !subjectCombatant.isDefeated && isUndeadActor(subjectCombatant.actor)) kind = "undead";
+    else if (readCorpseRecord(token)) kind = "corpse";
+    if (!kind) continue;
+    if (pf2eDistanceFeet(combatant.token, token, gridSize, gridDistanceFt) > params.rangeFeet) continue;
+    if (!hasLineOfSight(combat, combatant.token, token)) continue;
+    const others = (combat.combatants ?? []).filter((c) => !c.isDefeated && c.token && c.token.id !== token.id);
+    const occupied = (cell) =>
+      others.some((c) => {
+        const o = tokenCell(c.token, gridSize);
+        return cell.gx >= o.gx && cell.gx < o.gx + (c.token.width ?? 1) && cell.gy >= o.gy && cell.gy < o.gy + (c.token.height ?? 1);
+      });
+    const start = tokenCell(token, gridSize);
+    let best = null;
+    for (const [dx, dy] of EIGHT_DIRECTIONS) {
+      let cell = start;
+      let steps = 0;
+      while (steps < maxSteps) {
+        const next = { gx: cell.gx + dx, gy: cell.gy + dy };
+        if (bounds && (next.gx < bounds.gx0 || next.gy < bounds.gy0 || next.gx > bounds.gx1 || next.gy > bounds.gy1)) break;
+        if (isBlocked(cell, next) || occupied(next)) break;
+        cell = next;
+        steps += 1;
+      }
+      if (!steps) continue;
+      const destination = { x: cell.gx * gridSize, y: cell.gy * gridSize };
+      const exclude = subjectCombatant ? [subjectCombatant.id, token.id] : [token.id];
+      const counts = enemyScore(placedAt(token, destination.x, destination.y), exclude);
+      const score = counts.enemies - counts.allies;
+      const distance = chebyshevSquares(combatant.token, placedAt(token, destination.x, destination.y), gridSize);
+      if (!best || score > best.score || (score === best.score && distance < best.distance)) best = { ...counts, score, distance, destination };
+    }
+    if (!best || !(best.score > 0)) continue;
+    out.push({ subject: { kind, id: token.id }, destination: best.destination, enemies: best.enemies, allies: best.allies, score: best.score, distance: best.distance });
+  }
+  return out
+    .sort((a, b) => b.score - a.score || a.distance - b.distance || String(a.subject.id).localeCompare(String(b.subject.id)))
+    .slice(0, PUPPETEER_CAP)
+    .map(({ distance: _distance, ...entry }) => entry);
+}
+
+function isUndeadActor(actor) {
+  if (!actor) return false;
+  if (actor.traits?.has?.("undead")) return true;
+  return (actor.system?.traits?.value ?? []).includes("undead");
+}
+
+/** #1063: the Necro Puppeteer entries (one per legal subject). */
+function puppeteerEntries(combat, combatant, descriptor, base) {
+  return resolvePuppeteerSubjects(combat, combatant, descriptor.params).map((r) => ({
+    ...base,
+    family: "corpseMoveBlast",
+    targetId: r.subject.id,
+    summary: describeNpcSelfAbility(descriptor, { blast: { enemies: r.enemies, allies: r.allies } }),
+  }));
+}
+
+/** #1063: the corpses `combatant` could Ravenous Repast right now: within
+ * its melee reach, dead no longer than the window, with the required trait
+ * and level in life, not already fed on by it, never its own, and only when
+ * it has the named Strike. Youngest first. */
+function eligibleRepastCorpses(combat, combatant, descriptor, slug) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const { params } = descriptor;
+  if (!npcStrikeActions(combatant.actor, params.strike, gridDistanceFt).length) return [];
+  const eater = combatant.token?.uuid ?? combatant.actor?.uuid;
+  return corpsesNear(Array.from(combat.scene?.tokens ?? []), combatant.token, {
+    withinFeet: npcMeleeReachFeet(combatant.actor),
+    maxAgeSeconds: params.windowSeconds,
+    now: globalThis.game?.time?.worldTime,
+    gridSize,
+    gridDistanceFt,
+    allowNonFlesh: true,
+    measure: (snapshot, from) => pf2eDistanceFeet(snapshot, from, gridSize, gridDistanceFt) / gridDistanceFt,
+  }).filter(
+    (c) =>
+      c.tokenId !== combatant.token?.id &&
+      (c.record.traits ?? []).includes(params.requiredTrait) &&
+      Number(c.record.level) >= params.minLevel &&
+      !isConsumedBy(c.record, eater, slug),
+  );
+}
+
+function repastEntries(combat, combatant, descriptor, base) {
+  return eligibleRepastCorpses(combat, combatant, descriptor, base.slug).map((corpse) => ({
+    ...base, family: "corpseStrikeTransform", targetId: corpse.tokenId, summary: describeNpcSelfAbility(descriptor),
+  }));
+}
+
+/** #1063: the AC a Strike against a corpse must beat -- the corpse actor's own
+ * AC while its token still has an actor, else the GM Core standard AC for the
+ * level recorded at death. */
+export function corpseArmorClass(token, record) {
+  const ac = token?.actor?.armorClass?.value;
+  return Number.isFinite(ac) ? ac : standardArmorClass(record?.level);
+}
+
+const INFUSED_FLAG = "infusedCorpse";
+const INFUSED_BY_FLAG = "infusedBy";
+
+/** #1063: best-effort removal of an actor's infusion flag and its corpse
+ * token's marker. Never throws. */
+async function clearInfusion(actor, scene, tokenId) {
+  try {
+    await actor?.unsetFlag?.(MODULE_ID, INFUSED_FLAG);
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1063: clearing the infusion flag failed:`, err?.message);
+  }
+  try {
+    const token = tokenId ? Array.from(scene?.tokens ?? []).find((t) => t.id === tokenId) : null;
+    await token?.unsetFlag?.(MODULE_ID, INFUSED_BY_FLAG);
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1063: clearing the infused corpse marker failed:`, err?.message);
+  }
+}
+
+/**
+ * #1063: `actor`'s live Font of Death infusion `{ tokenId, infusedAt,
+ * expiresAt }`, or `null`. Lazily expires: a malformed flag, one whose hour
+ * has elapsed (`now >= expiresAt`) or whose corpse token is no longer on
+ * `scene` is cleared (best effort) and reads as none.
+ */
+export function readInfusedCorpse(actor, scene, now) {
+  const raw = actor?.getFlag?.(MODULE_ID, INFUSED_FLAG);
+  if (!raw) return null;
+  const valid = typeof raw.tokenId === "string" && Number.isFinite(raw.infusedAt) && Number.isFinite(raw.expiresAt);
+  const onScene = valid && Array.from(scene?.tokens ?? []).some((t) => t.id === raw.tokenId);
+  if (valid && onScene && Number.isFinite(now) && now < raw.expiresAt) return raw;
+  void clearInfusion(actor, scene, valid ? raw.tokenId : null);
+  return null;
+}
+
+/** #1063: the corpses `combatant` could infuse right now (touch reach, died
+ * within the window, any creature kind, not already infused, not released
+ * through this ability before, never its own). Youngest first. */
+function eligibleFontCorpses(combat, combatant, descriptor, slug) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const eater = combatant.token?.uuid ?? combatant.actor?.uuid;
+  return corpsesNear(Array.from(combat.scene?.tokens ?? []), combatant.token, {
+    withinFeet: npcMeleeReachFeet(combatant.actor),
+    maxAgeSeconds: descriptor.params.windowSeconds,
+    now: globalThis.game?.time?.worldTime,
+    gridSize,
+    gridDistanceFt,
+    allowNonFlesh: true,
+    measure: (snapshot, from) => pf2eDistanceFeet(snapshot, from, gridSize, gridDistanceFt) / gridDistanceFt,
+  }).filter((c) => c.tokenId !== combatant.token?.id && !c.token.getFlag?.(MODULE_ID, INFUSED_BY_FLAG) && !isConsumedBy(c.record, eater, slug));
+}
+
+/** #1063: the enemies and allies a burst centered on `token` would catch
+ * (the actor itself counts as an ally). */
+function burstCounts(combat, combatant, token, feet) {
+  const enemyIds = new Set(combatantOpponents(combat, combatant).map((c) => c.id));
+  let enemies = 0;
+  let allies = 0;
+  for (const c of creaturesInShapeAt(combat, placedAt(token, token.x, token.y), { feet, exclude: [token.id] })) {
+    if (enemyIds.has(c.id)) enemies += 1;
+    else allies += 1;
+  }
+  return { enemies, allies };
+}
+
+/** #1063: Font of Death's entries -- the synthetic 1-action release while an
+ * infusion is live (offered only when the burst favors us), otherwise one
+ * infuse entry per eligible corpse (3 actions). */
+function fontEntries(combat, combatant, descriptor, item, base, actionsRemaining) {
+  const infusion = readInfusedCorpse(combatant.actor, combat.scene, globalThis.game?.time?.worldTime);
+  if (infusion) {
+    if (actionsRemaining < 1) return [];
+    const token = Array.from(combat.scene?.tokens ?? []).find((t) => t.id === infusion.tokenId);
+    const counts = burstCounts(combat, combatant, token, descriptor.params.area.feet);
+    if (!(counts.enemies - counts.allies > 0)) return [];
+    return [{
+      ...base, family: "corpseRelease", slug: `${base.slug}-release`, cost: 1, targetId: infusion.tokenId,
+      summary: describeNpcSelfAbility({ family: "corpseRelease", params: descriptor.params }, { blast: counts }),
+    }];
+  }
+  if (descriptor.cost > actionsRemaining) return [];
+  return eligibleFontCorpses(combat, combatant, descriptor, base.slug).map((corpse) => ({
+    ...base, family: "corpseInfuse", targetId: corpse.tokenId, summary: describeNpcSelfAbility(descriptor),
+  }));
+}
+
 /**
  * #934: the NPC self-buff/self-heal entries (npc-self-parse.mjs) `combatant`
  * can use right now -- the Foundry-touching half of the npcSelf vocabulary.
@@ -6247,7 +6476,8 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
     try {
       const descriptor = parseSelfAbility(item);
       if (!descriptor) continue;
-      if (descriptor.cost > actionsRemaining) continue;
+      // #1063: Font of Death's 1-action release is checked per entry.
+      if (descriptor.cost > actionsRemaining && descriptor.family !== "corpseInfuse") continue;
       const uses = descriptor.frequency?.value;
       if (descriptor.frequency && !(typeof uses === "number" && uses > 0)) continue;
       const slug = actionItemSlug(item);
@@ -6256,6 +6486,30 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
       if (descriptor.family === "corpseCollect") {
         // #1062: a two-step corpse ability; see brainEntries.
         entries.push(...brainEntries(combat, combatant, descriptor, item, {
+          itemId: item.id, slug, name: item.name, cost: descriptor.cost, traits: featGatingTraits(item),
+          hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: null,
+        }));
+        continue;
+      }
+      if (descriptor.family === "corpseStrikeTransform") {
+        // #1063: Ravenous Repast, one entry per eligible holy corpse.
+        entries.push(...repastEntries(combat, combatant, descriptor, {
+          itemId: item.id, slug, name: item.name, cost: descriptor.cost, traits: featGatingTraits(item),
+          hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: selfEffectFrequencyLabel(descriptor.frequency),
+        }));
+        continue;
+      }
+      if (descriptor.family === "corpseInfuse") {
+        // #1063: Font of Death -- infuse entries, or the release while infused.
+        entries.push(...fontEntries(combat, combatant, descriptor, item, {
+          itemId: item.id, slug, name: item.name, cost: descriptor.cost, traits: featGatingTraits(item),
+          hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: null,
+        }, actionsRemaining));
+        continue;
+      }
+      if (descriptor.family === "corpseMoveBlast") {
+        // #1063: Necro Puppeteer, one entry per legal subject.
+        entries.push(...puppeteerEntries(combat, combatant, descriptor, {
           itemId: item.id, slug, name: item.name, cost: descriptor.cost, traits: featGatingTraits(item),
           hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: null,
         }));
@@ -7990,6 +8244,9 @@ export async function applyDefeatIfReducedToZero(target) {
     await writeCorpseRecord(target);
     // #1062: a defeated jah-tohl drops the brain it was holding.
     await clearHeldBrain(target.actor);
+    // #1063: a defeated tomb giant's infusion ends with it.
+    const infusedFlag = target.actor?.getFlag?.(MODULE_ID, INFUSED_FLAG);
+    if (infusedFlag) await clearInfusion(target.actor, (target.parent ?? target.combat)?.scene, infusedFlag.tokenId);
     // #95: a party member going to 'dying' isn't death yet, per PF2e's own
     // rules (they can still be stabilized) — only an NPC actually defeated
     // here gets the death sound.
@@ -12091,6 +12348,76 @@ function creaturesInEmanation(combat, combatant, params) {
   );
 }
 
+/** #1063: the live creatures (friend or foe) whose footprint is within a
+ * burst/emanation of `feet` centered on `center` (a token-like `{x, y, width,
+ * height}` point), with a clear line from it, minus `exclude` (combatant or
+ * token ids). Measured edge to edge in squares like creaturesInEmanation. */
+export function creaturesInShapeAt(combat, center, { feet, exclude = [] }) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const squares = Math.floor(feet / gridDistanceFt);
+  const skip = new Set(exclude);
+  return Array.from(combat.combatants ?? []).filter(
+    (c) =>
+      !c.isDefeated &&
+      c.token &&
+      !skip.has(c.id) &&
+      !skip.has(c.token.id) &&
+      chebyshevSquares(center, c.token, gridSize) <= squares + REACH_EPSILON &&
+      hasLineOfSight(combat, center, c.token),
+  );
+}
+
+/**
+ * #1063: one damage roll and one save per creature caught in a point-centered
+ * burst/emanation (Necro Puppeteer's wave, Font of Death's release): each
+ * creature rolls its save against the ability's DC and takes basic-save
+ * damage. A creature that cannot roll, or whose handling throws, becomes a GM
+ * line without stopping the rest. Returns `{ results, gmLines }` with
+ * per-creature `{ targetId, text, tone }`.
+ */
+export async function executePointAreaSave(combat, combatant, item, { center, shape, feet, formula, save, dc, damageType, exclude = [] }) {
+  const results = [];
+  const gmLines = [];
+  const targets = creaturesInShapeAt(combat, center, { shape, feet, exclude });
+  if (!targets.length) return { results, gmLines };
+  const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
+  const roll = new DamageRollClass(`(${formula})[${damageType}]`);
+  await roll.evaluate();
+  try {
+    await roll.toMessage?.({ flavor: `${item.name}: ${formula} ${damageType}` });
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1063: posting ${item.name}'s damage roll failed:`, err?.message);
+  }
+  const enemyIds = new Set(combatantOpponents(combat, combatant).map((c) => c.id));
+  for (const creature of targets) {
+    try {
+      const outcome = await rollNpcAbilitySave(combatant, creature, item, {
+        save,
+        dc,
+        traits: [...(item.system?.traits?.value ?? [])],
+        rollOptions: ["area-effect"],
+      });
+      if (!outcome) {
+        results.push({ targetId: creature.id, text: `${save} DC ${dc}: no save result`, tone: "neutral" });
+        gmLines.push(`${creature.name}: ${save} DC ${dc}: no save result -- resolve by hand`);
+        continue;
+      }
+      await applyBasicSaveDamage(roll, outcome, creature);
+      const failed = outcome === "failure" || outcome === "criticalFailure";
+      results.push({
+        targetId: creature.id,
+        text: SAVE_OUTCOME_TEXT[outcome],
+        tone: enemyIds.has(creature.id) ? (failed ? "success" : "failure") : "neutral",
+      });
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1063: ${item.name}'s area save against ${creature.name} failed:`, err?.message);
+      gmLines.push(`${creature.name}: ${item.name}'s area effect failed (${err?.message}) -- apply by hand`);
+    }
+  }
+  return { results, gmLines };
+}
+
 /**
  * #933: the target groups a parsed Strike-plus ability (`descriptor`) can be
  * used against right now, as `[{ targetIds }]` (first id = primary target),
@@ -15605,6 +15932,212 @@ async function applyNpcSecureBrain(combatant, item, descriptor) {
   return { performed: true, healed, text: "secures the brain", tone: "success", attacks: 0 };
 }
 
+/** #1063: Necro Puppeteer -- re-resolves the subject and destination against
+ * the live board, moves the subject (a displace move, never a wall-collision
+ * stop) and runs the emanation's area save around it, sparing the subject. */
+async function applyNpcCorpseMoveBlast(combat, combatant, item, descriptor, candidate) {
+  const resolved = resolvePuppeteerSubjects(combat, combatant, descriptor.params).find((r) => r.subject.id === candidate.targetId);
+  if (!resolved) return { performed: false };
+  const token = Array.from(combat.scene?.tokens ?? []).find((t) => t.id === resolved.subject.id) ?? (combat.combatants ?? []).find((c) => c.token?.id === resolved.subject.id)?.token;
+  if (!token) return { performed: false };
+  const subjectCombatant = (combat.combatants ?? []).find((c) => c.token?.id === token.id) ?? null;
+  const subjectName = subjectCombatant?.name ?? readCorpseRecord(token)?.name ?? token.name ?? "a creature";
+  try {
+    if (typeof token.move === "function") await token.move({ x: resolved.destination.x, y: resolved.destination.y, action: "displace" });
+    else await token.update({ x: resolved.destination.x, y: resolved.destination.y }, { teleport: true });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1063: moving ${subjectName} failed:`, err?.message);
+    return { performed: false };
+  }
+  const { params } = descriptor;
+  const center = placedAt(token, resolved.destination.x, resolved.destination.y);
+  const area = await executePointAreaSave(combat, combatant, item, {
+    center, shape: params.area.shape, feet: params.area.feet, formula: params.formula, save: params.save,
+    dc: params.dc, damageType: params.damageType, exclude: subjectCombatant ? [subjectCombatant.id, token.id] : [token.id],
+  });
+  try {
+    const esc = (v) => foundry.utils.escapeHTML?.(String(v)) ?? String(v);
+    await ChatMessage.create({ content: `${esc(combatant.name ?? combatant.actor?.name ?? "A creature")} hurls ${esc(subjectName)} ${params.moveFeet} ft and it unleashes a wave of void energy.` });
+  } catch (err) {
+    console.warn("#1063: announcing Necro Puppeteer failed:", err?.message);
+  }
+  const caught = area.results.map((r) => `${nameOfCombatantId(combat, r.targetId)}: ${r.text}`);
+  const hitEnemy = area.results.some((r) => r.tone === "success");
+  return {
+    performed: true,
+    text: `moves ${subjectName} ${params.moveFeet} ft; the wave catches ${plural(area.results.length, "creature", "creatures")}${caught.length ? ` (${caught.join("; ")})` : ""}`,
+    tone: hitEnemy ? "success" : "neutral",
+    results: area.results,
+    ...(area.gmLines.length ? { gmNote: area.gmLines.join("\n") } : {}),
+  };
+}
+
+const nameOfCombatantId = (combat, id) => (combat.combatants ?? []).find((c) => c.id === id)?.name ?? id;
+
+/** A degree of success (0-3) of `total` against `dc`, shifted by a natural 20/1. */
+function degreeVsDc(total, dc, natural) {
+  let degree = total >= dc + 10 ? 3 : total >= dc ? 2 : total <= dc - 10 ? 0 : 1;
+  if (natural === 20) degree = Math.min(3, degree + 1);
+  else if (natural === 1) degree = Math.max(0, degree - 1);
+  return degree;
+}
+
+/** #1063: Ravenous Repast -- the jaws Strike against the corpse (a direct
+ * attack roll against its AC; no executor attacks a non-combatant), the flat
+ * check, the transformation on success. The corpse is always spent and the
+ * action/frequency are spent by the caller (a failed flat check still costs
+ * them). The Strike's hit does not gate the flat check. */
+async function applyNpcCorpseStrikeTransform(combat, combatant, item, descriptor, candidate) {
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const { params } = descriptor;
+  const slug = actionItemSlug(item);
+  const corpse = eligibleRepastCorpses(combat, combatant, descriptor, slug).find((c) => c.tokenId === candidate.targetId);
+  if (!corpse) return { performed: false };
+  const [strike] = npcStrikeActions(combatant.actor, params.strike, gridDistanceFt);
+  const gmLines = [];
+  const corpseName = corpse.record.name ?? "creature";
+  const parts = [];
+
+  // The jaws Strike, with the turn's multiple attack penalty.
+  const ac = corpseArmorClass(corpse.token, corpse.record);
+  const modifier = Number(strike.action?.totalModifier);
+  if (Number.isFinite(modifier)) {
+    const { mapIncrement } = getAgentTurnState(combat, combatant.id);
+    const map = -5 * Math.min(2, Math.max(0, mapIncrement ?? 0));
+    const sign = modifier + map < 0 ? "-" : "+";
+    try {
+      const roll = new Roll(`1d20 ${sign} ${Math.abs(modifier + map)}`);
+      await roll.evaluate();
+      await roll.toMessage?.({ flavor: `${item.name}: ${strike.label ?? params.strike} Strike against ${corpseName} (AC ${ac})` });
+      const degree = degreeVsDc(roll.total, ac, naturalD20(roll));
+      parts.push(`${strike.label ?? params.strike} ${degree === 3 ? "critical hit" : degree === 2 ? "hit" : degree === 1 ? "miss" : "critical miss"} against AC ${ac} (${roll.total})`);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1063: ${item.name}'s Strike roll failed:`, err?.message);
+      gmLines.push(`${item.name}: the Strike roll failed -- resolve by hand`);
+    }
+  } else {
+    gmLines.push(`${item.name}: the ${params.strike} attack modifier is unreadable -- resolve the Strike by hand`);
+  }
+
+  // The flat check.
+  let success = false;
+  try {
+    const flat = new Roll("1d20");
+    await flat.evaluate();
+    await flat.toMessage?.({ flavor: `${item.name}: flat check DC ${params.flatDc}` });
+    success = flat.total >= params.flatDc;
+    parts.push(`flat check ${flat.total} vs DC ${params.flatDc}: ${success ? "success" : "failure"}`);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1063: ${item.name}'s flat check failed:`, err?.message);
+    gmLines.push(`${item.name}: the flat check failed -- resolve by hand`);
+  }
+
+  // The transformation.
+  let transformed = false;
+  if (success) {
+    const out = await transformCombatant(combat, combatant, params.transformInto, { note: "1 Hit Point in their soul ward" });
+    transformed = Boolean(out?.transformed);
+    if (transformed) parts.push(`transforms into a ${params.transformInto}`);
+    else gmLines.push(`${item.name}: could not transform into a ${params.transformInto} (${out?.reason ?? "unknown"}) -- change the token by hand`);
+  }
+
+  // The corpse is spent either way.
+  try {
+    await corpse.token.setFlag(MODULE_ID, "corpse", markConsumed(corpse.record, combatant.token?.uuid ?? combatant.actor?.uuid, slug));
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1063: marking ${corpseName}'s corpse consumed failed:`, err?.message);
+    gmLines.push(`${item.name}: could not record the corpse as consumed.`);
+  }
+  return {
+    performed: true,
+    text: `feeds on ${corpseName}: ${parts.join("; ")}`,
+    tone: transformed ? "success" : "neutral",
+    ...(gmLines.length ? { gmNote: gmLines.join("\n") } : {}),
+  };
+}
+
+/** #1063: Font of Death, step one -- re-validates the corpse and that no
+ * infusion is live, then records the infusion on the actor and the corpse. */
+async function applyNpcInfuseCorpse(combat, combatant, item, descriptor, candidate) {
+  const actor = combatant.actor;
+  const now = globalThis.game?.time?.worldTime;
+  if (readInfusedCorpse(actor, combat.scene, now)) return { performed: false };
+  const corpse = eligibleFontCorpses(combat, combatant, descriptor, actionItemSlug(item)).find((c) => c.tokenId === candidate.targetId);
+  if (!corpse) return { performed: false };
+  try {
+    await actor.setFlag(MODULE_ID, INFUSED_FLAG, { tokenId: corpse.tokenId, infusedAt: now, expiresAt: now + descriptor.params.releaseWindowSeconds });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1063: recording ${item.name}'s infusion failed:`, err?.message);
+    return { performed: false };
+  }
+  let gmNote;
+  try {
+    await corpse.token.setFlag(MODULE_ID, INFUSED_BY_FLAG, actor.uuid);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1063: marking the infused corpse failed:`, err?.message);
+    gmNote = `${item.name}: could not mark the corpse as infused.`;
+  }
+  const corpseName = corpse.record.name ?? "creature";
+  try {
+    const esc = (v) => foundry.utils.escapeHTML?.(String(v)) ?? String(v);
+    await ChatMessage.create({ content: `${esc(combatant.name ?? actor.name ?? "A creature")} infuses the ${esc(corpseName)} corpse with void energy.` });
+  } catch (err) {
+    console.warn("#1063: announcing the infusion failed:", err?.message);
+  }
+  return { performed: true, text: `infuses ${corpseName} with void energy`, tone: "neutral", ...(gmNote ? { gmNote } : {}) };
+}
+
+/** #1063: Font of Death, step two (the synthetic release) -- bursts the
+ * infused corpse, then clears the infusion and spends the corpse. */
+async function applyNpcReleaseCorpse(combat, combatant, item, descriptor) {
+  const actor = combatant.actor;
+  const infusion = readInfusedCorpse(actor, combat.scene, globalThis.game?.time?.worldTime);
+  if (!infusion) return { performed: false };
+  const token = Array.from(combat.scene?.tokens ?? []).find((t) => t.id === infusion.tokenId);
+  if (!token) return { performed: false };
+  const { params } = descriptor;
+  let area;
+  try {
+    area = await executePointAreaSave(combat, combatant, item, {
+      center: placedAt(token, token.x, token.y), shape: params.area.shape, feet: params.area.feet, formula: params.formula,
+      save: params.save, dc: params.dc, damageType: params.damageType, exclude: [token.id],
+    });
+  } finally {
+    await clearInfusion(actor, combat.scene, infusion.tokenId);
+  }
+  let gmNote = area.gmLines.length ? area.gmLines.join("\n") : undefined;
+  const corpseName = readCorpseRecord(token)?.name ?? "creature";
+  try {
+    const record = readCorpseRecord(token);
+    if (record) await token.setFlag(MODULE_ID, "corpse", markConsumed(record, combatant.token?.uuid ?? actor.uuid, actionItemSlug(item)));
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1063: marking the released corpse consumed failed:`, err?.message);
+    gmNote = [gmNote, `${item.name}: could not record the corpse as spent.`].filter(Boolean).join("\n");
+  }
+  try {
+    const esc = (v) => foundry.utils.escapeHTML?.(String(v)) ?? String(v);
+    await ChatMessage.create({ content: `The infused ${esc(corpseName)} corpse explodes in a burst of void energy.` });
+  } catch (err) {
+    console.warn("#1063: announcing the release failed:", err?.message);
+  }
+  const caught = area.results.map((r) => `${nameOfCombatantId(combat, r.targetId)}: ${r.text}`);
+  return {
+    performed: true,
+    text: `releases the infused corpse; the burst catches ${plural(area.results.length, "creature", "creatures")}${caught.length ? ` (${caught.join("; ")})` : ""}`,
+    tone: area.results.some((r) => r.tone === "success") ? "success" : "neutral",
+    results: area.results,
+    ...(gmNote ? { gmNote } : {}),
+  };
+}
+
+/** #1063: drops every live infusion on the combat's actors (combat end). */
+export async function clearInfusedCorpses(combat) {
+  for (const combatant of combat?.combatants ?? []) {
+    const raw = combatant?.actor?.getFlag?.(MODULE_ID, INFUSED_FLAG);
+    if (raw) await clearInfusion(combatant.actor, combat.scene, raw.tokenId);
+  }
+}
+
 /** #1062: drops every held brain on the combat's actors (combat end). */
 export async function clearBrainHeld(combat) {
   for (const combatant of combat?.combatants ?? []) await clearHeldBrain(combatant?.actor);
@@ -15629,6 +16162,11 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate) {
     if (descriptor?.family !== "corpseCollect") return { performed: false };
     return applyNpcSecureBrain(combatant, item, descriptor);
   }
+  // #1063: the release is a synthetic entry built from the Font of Death item.
+  if (candidate.family === "corpseRelease") {
+    if (descriptor?.family !== "corpseInfuse") return { performed: false };
+    return applyNpcReleaseCorpse(combat, combatant, item, descriptor);
+  }
   if (!descriptor || descriptor.family !== candidate.family) return { performed: false };
   if (descriptor.frequency && !(descriptor.frequency.value > 0)) return { performed: false };
 
@@ -15643,6 +16181,9 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate) {
   let result;
   if (descriptor.family === "selfHeal") result = await applyNpcSelfHeal(combatant, item, descriptor);
   else if (descriptor.family === "corpseCollect") result = await applyNpcCollectBrain(combat, combatant, item, descriptor, candidate);
+  else if (descriptor.family === "corpseStrikeTransform") result = await applyNpcCorpseStrikeTransform(combat, combatant, item, descriptor, candidate);
+  else if (descriptor.family === "corpseInfuse") result = await applyNpcInfuseCorpse(combat, combatant, item, descriptor, candidate);
+  else if (descriptor.family === "corpseMoveBlast") result = await applyNpcCorpseMoveBlast(combat, combatant, item, descriptor, candidate);
   else if (descriptor.family === "allyHeal") result = await applyNpcAllyHeal(combat, combatant, item, descriptor, candidate);
   else if (descriptor.family === "areaHeal") result = await applyNpcAreaHeal(combat, combatant, item, descriptor, candidate);
   else if (ALLY_BUFF_FAMILIES.has(descriptor.family)) result = await applyNpcAllyEffect(combat, combatant, item, descriptor, candidate);

@@ -1,0 +1,227 @@
+{
+ "Font of Death": [
+  {
+   "sample": "Agorron Guard",
+   "item": {
+    "type": "action",
+    "name": "Font of Death",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "value": [
+       "divine",
+       "void"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The tomb giant turns the spiritual tide on a creature that has just died, temporarily transforming it into a volatile vessel of void energy. The tomb giant touches a creature that died in the past 24 hours, infusing its flesh and bone with void energy. Once during the next hour, the tomb giant can spend a single action (from any distance) to release this void energy from the corpse in an explosion that deals @Damage[10d10[void]|options:area-damage] damage energy in a @Template[burst|distance:15] (@Check[fortitude|dc:36|basic|options:area-effect] save); if not released before the end of the hour, the energy dissipates harmlessly. The tomb giant can't use Font of Death while a previous corpse remains infused.</p>"
+     }
+    }
+   }
+  },
+  {
+   "sample": "Graelar the Whisper",
+   "item": {
+    "type": "action",
+    "name": "Font of Death",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "value": [
+       "divine",
+       "void"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The tomb giant turns the spiritual tide on a creature that has just died, temporarily transforming it into a volatile vessel of void energy. The tomb giant touches a creature that died in the past 24 hours, infusing its flesh and bone with void energy. Once during the next hour, the tomb giant can spend a single action (from any distance) to release this void energy from the corpse in an explosion that deals @Damage[10d12[void]|options:area-damage] damage in a @Template[burst|distance:15] (@Check[fortitude|dc:40|basic|options:area-effect]); if not released before the end of the hour, the energy dissipates harmlessly. The tomb giant can't use Font of Death while a previous corpse remains infused.</p>"
+     }
+    }
+   }
+  },
+  {
+   "sample": "Kelganth",
+   "item": {
+    "type": "action",
+    "name": "Font of Death",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "value": [
+       "divine",
+       "void"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The tomb giant turns the spiritual tide on a creature that has just died, temporarily transforming it into a volatile vessel of void energy. The tomb giant touches a creature that died in the past 24 hours, infusing its flesh and bone with void energy. Once during the next hour, the tomb giant can spend a single action (from any distance) to release this void energy from the corpse in an explosion that deals @Damage[11d12[void]|options:area-damage] damage in a @Template[burst|distance:15] (@Check[fortitude|dc:41|basic|options:area-effect]); if not released before the end of the hour, the energy dissipates harmlessly. The tomb giant can't use Font of Death while a previous corpse remains infused.</p>"
+     }
+    }
+   }
+  },
+  {
+   "sample": "Sorvinaesen",
+   "item": {
+    "type": "action",
+    "name": "Font of Death",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "value": [
+       "divine",
+       "void"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The tomb giant turns the spiritual tide on a creature that has just died, temporarily transforming it into a volatile vessel of void energy. The tomb giant touches a creature that died in the past 24 hours, infusing its flesh and bone with void energy. Once during the next hour, the tomb giant can spend a single action (from any distance) to release this void energy from the corpse in an explosion that deals @Damage[10d12[void]|options:area-damage] damage energy in a @Template[burst|distance:15] (@Check[fortitude|dc:36|basic|options:area-effect] save); if not released before the end of the hour, the energy dissipates harmlessly. The tomb giant can't use Font of Death while a previous corpse remains infused.</p>"
+     }
+    }
+   }
+  },
+  {
+   "sample": "Tomb Giant",
+   "item": {
+    "type": "action",
+    "name": "Font of Death",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "value": [
+       "concentrate",
+       "unholy",
+       "void"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The tomb giant turns the spiritual tide on a creature that has just died, temporarily transforming it into a volatile vessel powered by the Void. The tomb giant touches a creature that died within the past 24 hours, infusing its flesh and bone with void energy. Once during the next hour, the tomb giant can spend a single action (from any distance) to release this void from the corpse in an explosion that deals @Damage[10d8[void]|options:area-damage] damage in a @Template[type:burst|distance:15] (@Check[fortitude|dc:32|basic] save); if not released before the end of the hour, the energy dissipates harmlessly. The tomb giant can't use Font of Death while a previous corpse remains infused.</p>"
+     }
+    }
+   }
+  }
+ ],
+ "Necro Puppeteer": [
+  {
+   "sample": "Resurrection Archdragon (Spellcaster)",
+   "item": {
+    "type": "action",
+    "name": "Necro Puppeteer",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "divine",
+       "void"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The dragon siphons energy into an undead creature, a dying creature, or a corpse they can see within 60 feet. The dragon moves the target creature 30 feet and causes it to unleash a wave of void energy in a @Template[type:emanation|distance:10], dealing @Damage[8d8[void]|options:area-damage] damage (@Check[reflex|dc:43|basic] save).</p>"
+     }
+    }
+   }
+  },
+  {
+   "sample": "Resurrection Dragon (Ancient, Spellcaster)",
+   "item": {
+    "type": "action",
+    "name": "Necro Puppeteer",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "divine",
+       "void"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The dragon siphons energy into an undead creature, a dying creature, or a corpse they can see within 60 feet. The dragon moves the target creature 30 feet and causes it to unleash a wave of void energy in a @Template[type:emanation|distance:10], dealing @Damage[6d8[void]|options:area-damage] damage (@Check[reflex|dc:32|basic|options:area-effect] save).</p>"
+     }
+    }
+   }
+  }
+ ],
+ "Ravenous Repast": [
+  {
+   "sample": "Ravener Husk",
+   "item": {
+    "type": "action",
+    "name": "Ravenous Repast",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "category": "offensive",
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per day</p><hr /><p><strong>Effect</strong> The ravener husk makes a jaws Strike against a deceased creature that has been dead no longer than 1 minute, was holy, and was at least level 15 in life. The ravener attempts a @Check[flat|dc:5]; if successful, they transform back into a ravener with 1 Hit Point in their soul ward.</p>"
+     },
+     "frequency": {
+      "max": 1,
+      "per": "day",
+      "value": 1
+     },
+     "publication": {
+      "license": "OGL",
+      "remaster": false,
+      "title": ""
+     },
+     "rules": [],
+     "slug": null,
+     "traits": {
+      "value": [
+       "divine"
+      ]
+     }
+    }
+   }
+  }
+ ]
+}

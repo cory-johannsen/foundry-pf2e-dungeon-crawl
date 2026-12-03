@@ -112,6 +112,8 @@ const GROUPS = [
         "scripts/npc-ally-heal-parse.mjs",
         "scripts/npc-area-heal.mjs",
         "scripts/npc-brain-collect.mjs",
+        "scripts/npc-corpse-targeting-parse.mjs",
+        "scripts/combatant-transform.mjs",
         "scripts/corpses.mjs",
         "scripts/npc-summon-parse.mjs",
         "scripts/npc-summon.mjs",
