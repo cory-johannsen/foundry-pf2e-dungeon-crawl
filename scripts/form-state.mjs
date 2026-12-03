@@ -99,6 +99,16 @@ function isRangedStrike(action) {
   return (action?.item?.system?.traits?.value ?? []).some((t) => String(t).startsWith("range-increment"));
 }
 
+/** The line the reasoning model sees while a form restricts Strikes, or null. */
+export function formNote(actor) {
+  const form = currentForm(actor);
+  const restricts = form?.restricts;
+  if (!Array.isArray(restricts) || !restricts.length) return null;
+  const both = restricts.includes("melee-attack") && restricts.includes("ranged-attack");
+  const what = both ? "cannot Strike" : restricts.includes("melee-attack") ? "cannot make melee Strikes" : "cannot make ranged Strikes";
+  return `in ${form.name ?? form.slug}: ${what}`;
+}
+
 /** Whether the actor's current form forbids this Strike action (melee and/or ranged). */
 export function formRestrictsStrike(actor, action) {
   if (action?.type !== "strike") return false;

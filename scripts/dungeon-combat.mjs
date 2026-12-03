@@ -113,6 +113,7 @@ import {
   riderOfMount,
 } from "./mount.mjs";
 import { loadProseAbilityTable } from "./npc-prose-table.mjs";
+import { formNote, formRestrictsStrike } from "./form-state.mjs";
 import { buildNpcProseVocabulary } from "./npc-prose-abilities.mjs";
 import { executeNpcProseCandidate, endProseToggles, endForms, onFormEffectDeleted } from "./npc-prose-execute.mjs";
 import {
@@ -7592,6 +7593,12 @@ function hasStratagemStrike(actor) {
   });
 }
 
+/** #1077: whether the actor's form forbids the Strike named `slug`. */
+function formBlocksStrikeSlug(actor, slug) {
+  const action = (actor?.system?.actions ?? []).find((a) => a.type === "strike" && (a.item?.slug ?? a.slug ?? a.label) === slug);
+  return !!action && formRestrictsStrike(actor, action);
+}
+
 /** #1051: a Strike the owner can actually make. PF2e leaves `ready` true for
  * a weapon that is broken or destroyed (it only checks equipped/hands), so
  * the module excludes them from every Strike candidate/vocabulary it builds. */
@@ -7602,7 +7609,9 @@ export function strikeUsable(action) {
     action.item?.isBroken !== true &&
     action.item?.isDestroyed !== true &&
     // #1156: the ostovite's bone spike needs its chariot.
-    strikeAvailable(action, chariotFlagState(action.item?.actor))
+    strikeAvailable(action, chariotFlagState(action.item?.actor)) &&
+    // #1077: a form that can't attack (Crystalline Dust Form) removes the Strike.
+    !formRestrictsStrike(action.item?.actor, action)
   );
 }
 
@@ -12166,6 +12175,8 @@ async function buildPendingAgentTurn(combat, timer) {
     conditions: Array.from(combatant.actor?.conditions ?? []).map(
       (c) => c.slug,
     ),
+    // #1077: e.g. "in Crystalline Dust Form: cannot Strike".
+    ...(formNote(combatant.actor) ? { formNote: formNote(combatant.actor) } : {}),
   };
 
   const seekTargets = seekableSneakerIds(combat, combatant).map((id) => ({
@@ -20199,6 +20210,9 @@ export async function applyAgentDecision(
       },
     });
     executionResult = seekRiders.length ? { seekResults, riders: seekRiders } : seekResults;
+  } else if (candidate.type === "strike" && formBlocksStrikeSlug(combatant.actor, candidate.actionSlug)) {
+    // #1077: the creature assumed a form earlier this turn that can't Strike.
+    executionResult = { skipped: "in a form that cannot Strike" };
   } else if (candidate.type === "strike") {
     const target = resolveOpponentForTurn(combat, combatant, candidate.targetId);
     if (target) {

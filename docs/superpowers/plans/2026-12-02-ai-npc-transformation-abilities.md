@@ -116,11 +116,11 @@ git commit -m "#1077: execute transformations, Dismiss entries, scraps and expir
 **Interfaces:**
 - A Strike candidate/vocabulary source filters out any action for which `formRestrictsStrike(actor, action)` holds; spells, movement and the creature's other abilities are unaffected; `formNote: "in <form name>: cannot Strike"` appears in the candidate context entry for the actor while the restriction is active.
 
-- [ ] **Step 1: Write failing tests**: in dust form (`restricts` both) no melee or ranged Strike candidates and a ready spell candidate remains; after `leaveForm` the Strikes return; melee-only restriction keeps ranged Strikes; the context note text.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-form-restriction.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces (discover every Strike-assembly site with `grep -n "strikeUsable\|a.type === \"strike\"" scripts/dungeon-combat.mjs`).
-- [ ] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/agent-candidates*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: in dust form (`restricts` both) no melee or ranged Strike candidates and a ready spell candidate remains; after `leaveForm` the Strikes return; melee-only restriction keeps ranged Strikes; the context note text.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-form-restriction.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces (discover every Strike-assembly site with `grep -n "strikeUsable\|a.type === \"strike\"" scripts/dungeon-combat.mjs`).
+- [x] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/agent-candidates*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1077: forms can restrict Strikes (dust form cannot attack)"
