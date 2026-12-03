@@ -1,3 +1,4 @@
+import { onPcDeadSignal, onPcReviveSignal } from "./pc-corpses.mjs";
 import { loadSpellEffectIndex } from "./npc-random-table.mjs";
 import { returnAfterHandDeletedCombat } from "./encounter-scene.mjs";
 import { generateEncounter } from "./encounter-generator.mjs";
@@ -904,10 +905,28 @@ async function onCombatAutoResolved(result) {
 
 Hooks.on("updateActor", async (actor, changes) => {
   await autoDefeatZeroHpNpcs(actor, changes);
+  // #1065: a party character raised above 0 HP is alive again; its corpse
+  // record goes (a dead one is written by autoDefeatZeroHpNpcs above).
+  if (typeof changes?.system?.attributes?.hp?.value === "number" && changes.system.attributes.hp.value > 0) {
+    await onPcReviveSignal(actor);
+  }
   onCombatAutoResolved(await maybeResolveCombatForActor(actor));
   // #853: this hook fires on every connected client; only the active GM
   // subtracts, so the carry-over is written once, not once per client.
   if (game.users?.activeGM?.isSelf) await subtractXpOnLevelUp(actor, changes);
+});
+/** #1065: the core `dead` status effect appearing on / leaving a party
+ * character (pf2e 8.5 marks death with it) writes / clears its corpse record. */
+Hooks.on("createActiveEffect", (effect) => {
+  if (effect?.statuses?.has?.("dead")) return onPcDeadSignal(effect.parent);
+});
+Hooks.on("deleteActiveEffect", (effect) => {
+  if (effect?.statuses?.has?.("dead")) return onPcReviveSignal(effect.parent);
+});
+/** #1065: a party character combatant marked (un)defeated. */
+Hooks.on("updateCombatant", (combatant, changes) => {
+  if (changes?.defeated === true) return onPcDeadSignal(combatant.actor, { assumeDead: true });
+  if (changes?.defeated === false) return onPcReviveSignal(combatant.actor);
 });
 Hooks.on("createItem", async (item) => {
   onCombatAutoResolved(await maybeResolveCombatForCondition(item));

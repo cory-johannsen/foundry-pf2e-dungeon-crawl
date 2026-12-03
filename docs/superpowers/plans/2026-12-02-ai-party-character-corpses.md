@@ -73,12 +73,12 @@ git commit -m "#1065: deadPcCorpses setting and PC-aware corpse records and quer
 - `clearPcCorpseRecords(actor) -> Promise<number>`: `token.unsetFlag` on every token carrying a `pc: true` record; returns the number cleared.
 - Hooks in `module.mjs` (GM client only): `createActiveEffect` (status `dead` on a character actor) -> write; `deleteActiveEffect` (status `dead`) -> clear; `updateCombatant` (`changes.defeated === true`, character) -> write (`defeated` false and not dead -> clear); `updateActor` (HP change on a character) -> write when `isPcDead`, clear when HP > 0 and not dead.
 
-- [ ] **Step 1: Discovery**: determine the dead signal (Global Constraints) and note the finding in a comment above `isPcDead`; if the real signal differs from the expected `dead` status, adjust the hook list accordingly (the hook set stays: seam + effect create/delete + combatant + actor).
-- [ ] **Step 2: Write failing tests** (fake actors/tokens): `isPcDead` for a `dead` status, for dying 4 with doomed 0, dying 3 with doomed 1, alive at 0 HP with dying 2 (false); `writePcCorpseRecords` writes once for two signals, keeps an existing record's `consumedBy`, writes to both scene tokens, none for a tokenless actor, nothing with the setting off; `clearPcCorpseRecords` removes only PC records; each hook handler (exported as pure-ish functions `onPcDeadSignal`, `onPcReviveSignal`) ignores NPC actors and non-GM clients; handler errors are swallowed and logged.
-- [ ] **Step 3: Run** `npx vitest run tests/pc-corpses.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** per Interfaces; register the hooks next to the existing `updateCombatant` hooks (~line 907) and wire the seam/fallback edits.
-- [ ] **Step 5: Run** `npx vitest run tests/pc-corpses.test.mjs tests/dungeon-combat*.test.mjs tests/corpses*.test.mjs`. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Discovery**: determine the dead signal (Global Constraints) and note the finding in a comment above `isPcDead`; if the real signal differs from the expected `dead` status, adjust the hook list accordingly (the hook set stays: seam + effect create/delete + combatant + actor).
+- [x] **Step 2: Write failing tests** (fake actors/tokens): `isPcDead` for a `dead` status, for dying 4 with doomed 0, dying 3 with doomed 1, alive at 0 HP with dying 2 (false); `writePcCorpseRecords` writes once for two signals, keeps an existing record's `consumedBy`, writes to both scene tokens, none for a tokenless actor, nothing with the setting off; `clearPcCorpseRecords` removes only PC records; each hook handler (exported as pure-ish functions `onPcDeadSignal`, `onPcReviveSignal`) ignores NPC actors and non-GM clients; handler errors are swallowed and logged.
+- [x] **Step 3: Run** `npx vitest run tests/pc-corpses.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** per Interfaces; register the hooks next to the existing `updateCombatant` hooks (~line 907) and wire the seam/fallback edits.
+- [x] **Step 5: Run** `npx vitest run tests/pc-corpses.test.mjs tests/dungeon-combat*.test.mjs tests/corpses*.test.mjs`. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts/pc-corpses.mjs scripts/module.mjs scripts/dungeon-combat.mjs tests/pc-corpses.test.mjs
 git commit -m "#1065: record dead party characters as corpses and clear them on revival"

@@ -81,6 +81,7 @@ import { standardArmorClass } from "./npc-corpse-targeting-parse.mjs";
 import { readBrainState, emptyBlisters, writeBrainState, syncBrainStupefied, clearHeldBrain, SECURE_BRAIN_SLUG } from "./npc-brain-collect.mjs";
 import { auraRadiusFeet, averageHealFormula } from "./npc-area-heal.mjs";
 import { dyingStakes, readTrapSoulGems, dyingTargetScore, soulReturnCandidates, useTrapSoulGem } from "./npc-dying-abilities.mjs";
+import { isPcDead, writePcCorpseRecords } from "./pc-corpses.mjs";
 import { writeCorpseRecord, readCorpseRecord, corpsesNear, isConsumedBy, markConsumed, describeCorpseAge } from "./corpses.mjs";
 import { applyOutcomeEffects, createTimedEffectFromRules, timedEffectDuration, startSuffocating } from "./save-outcome-effects.mjs";
 import {
@@ -1505,8 +1506,13 @@ export function maybeResolveCombatForCondition(item) {
  */
 export async function autoDefeatZeroHpNpcs(actor, changes = null) {
   if (!game.users?.activeGM?.isSelf) return;
-  if (!actor || actor.type === "character") return;
+  if (!actor) return;
   if ((actor.system?.attributes?.hp?.value ?? 1) > 0) return;
+  // #1065: a dead party character is let through to its corpse record only.
+  if (actor.type === "character") {
+    if (isPcDead(actor)) await writePcCorpseRecords(actor);
+    return;
+  }
   const combats = game.combats.filter(
     (c) =>
       isModuleCombat(c) && c.combatants.some((cb) => cb.actorId === actor.id),
@@ -8300,6 +8306,8 @@ export async function applyDefeatIfReducedToZero(target) {
   if (deathCombat && (await applyOtherDropReactionsAtSeam(deathCombat, target))) return;
   if (target.actor?.type === "character") {
     await target.actor.increaseCondition("dying");
+    // #1065: a party character that reaches its dying limit leaves a corpse.
+    if (isPcDead(target.actor)) await writePcCorpseRecords(target.actor);
   } else if (!target.isDefeated) {
     await target.toggleDefeated();
     // #982: a defeated NPC leaves a corpse record on its token.
