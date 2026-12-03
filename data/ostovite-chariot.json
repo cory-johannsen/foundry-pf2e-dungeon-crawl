@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "note": "#1156 reviewed definition of the ostovite's bone chariot, built from Monster Core 2 p. 245 (pf2e pack pathfinder-monster-core-2/ostovite.json, pf2e 8.5.0). Drift in the Bone Chariot item text disables the feature (see tests/ostovite-chariot.test.mjs).",
+  "definitions": [
+    {
+      "slug": "ostovite",
+      "name": "Ostovite",
+      "compendiumActorId": "A53wPFx58XRx0UZ7",
+      "chariotItem": {
+        "name": "Bone Chariot",
+        "descriptionHash": "0de0a76cb54180",
+        "rollOption": "bone-chariot",
+        "rollOptionDomain": "all"
+      },
+      "reactionItem": { "name": "Scuttle Away", "descriptionHash": "07097f6e281906" },
+      "chariotOnlyStrikes": ["bone-spike"],
+      "destroyed": {
+        "size": "tiny",
+        "weaknesses": [
+          { "type": "mental", "value": 5 },
+          { "type": "physical", "value": 5 },
+          { "type": "holy", "value": 5 }
+        ]
+      },
+      "art": { "destroyedVariant": null }
+    }
+  ]
+}

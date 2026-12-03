@@ -116,3 +116,34 @@ export async function executeMaterialLeap({ reactor, subject }, deps) {
   );
   return { performed: true, moved: false };
 }
+
+/**
+ * #1156 Scuttle Away: the ostovite Steps or Strides once its bone chariot is
+ * destroyed. The Foundry side is injected: `planScuttle(combat, reactor)`
+ * returns the chosen `{ cell, mode, steps, score }` or null (no legal cell),
+ * `walk(combat, reactor, plan)` moves it with no move-triggered reactions,
+ * `announce(reactor, "moved" | "blocked")` tells the table. With no legal
+ * cell the reaction is still spent, and announced (the rule's "can move").
+ * Never throws: a planning or walking failure is logged.
+ */
+export async function executeScuttleAway({ combat, reactor }, deps) {
+  let plan = null;
+  try {
+    plan = await deps.planScuttle(combat, reactor);
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1156: planning Scuttle Away failed:`, err?.message ?? err);
+    return { performed: true, moved: false, error: true };
+  }
+  if (!plan) {
+    await deps.announce(reactor, "blocked");
+    return { performed: true, moved: false };
+  }
+  try {
+    await deps.walk(combat, reactor, plan);
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1156: Scuttle Away's move failed:`, err?.message ?? err);
+    return { performed: true, moved: false, error: true };
+  }
+  await deps.announce(reactor, "moved");
+  return { performed: true, moved: true, cell: plan.cell, mode: plan.mode };
+}

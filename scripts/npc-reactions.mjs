@@ -53,6 +53,9 @@ export const REACTION_DECISION_TIMEOUT_MS = 5000;
  *    filter says which creature it answers. (#1019 also lets a row with a
  *    `subject` answer `reducedToZero` for a creature OTHER than the
  *    reactor.)
+ *  - `chariotDestroyed` (#1156): the reactor's own bone chariot was just
+ *    destroyed (the ostovite's Scuttle Away; a row with `subject:
+ *    { relation: "self" }` answers it, only for the reactor itself).
  *  - `allyAttacked` / `attackedInReach` / `reactorHit`: an attack roll
  *    resolved (#961) -- against one of the reactor's allies, by a creature
  *    within the reactor's reach, or hitting the reactor.
@@ -68,6 +71,7 @@ export const REACTION_TRIGGERS = Object.freeze([
   "damageIncoming",
   "reducedToZero",
   "died",
+  "chariotDestroyed",
   "allyAttacked",
   "attackedInReach",
   "reactorHit",
@@ -366,6 +370,19 @@ export const REACTION_DEFS = Object.freeze([
     priority: 1,
     policy: always,
     subject: Object.freeze({ relation: "any", perception: "sense", alive: true }),
+  }),
+  // #1156: the ostovite's Scuttle Away -- "the ostovite's bone chariot is
+  // destroyed" -> it Steps or Strides. `relation: "self"`: only the ostovite
+  // whose chariot it was is a reactor. Always automatic.
+  Object.freeze({
+    id: "scuttle-away",
+    label: "Scuttle Away",
+    match: /^Scuttle Away\b/i,
+    triggers: ["chariotDestroyed"],
+    kind: "scuttleAway",
+    priority: 10,
+    policy: always,
+    subject: Object.freeze({ relation: "self" }),
   }),
   // #960: save-triggered reactions. The collector (dungeon-combat.mjs)
   // decides eligibility with saveReactionApplies (npc-reactions-saves.mjs);

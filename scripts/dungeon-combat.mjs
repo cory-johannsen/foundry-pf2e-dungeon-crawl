@@ -273,9 +273,25 @@ import {
   executePreservePrey,
   executeReawaken,
   executeMaterialLeap,
+  executeScuttleAway,
   reawakenEligible,
   dueReawakens,
 } from "./npc-reactions-other-death.mjs";
+import {
+  strikeAvailable,
+  chariotFlagState,
+  applyChariotDestroyed,
+  detectChariotDamage,
+  stashHpBefore,
+  noteCriticalDamage,
+  clearCriticalHint,
+  awaitChariotTransition,
+  loadOstoviteTables,
+  cachedOstoviteTables,
+  scuttleCandidates,
+  scoreScuttleCell,
+  pickScuttleCell,
+} from "./ostovite-chariot.mjs";
 import {
   resolveAmbushReactions,
   applyInitiativeReactions,
@@ -1590,6 +1606,66 @@ export async function autoDefeatZeroHpNpcs(actor, changes = null) {
       await applyDefeatIfReducedToZero(combatant);
     }
   }
+}
+
+// --- #1156: the ostovite's bone chariot ---------------------------------
+
+/** Hook target for `preUpdateActor` -- module.mjs registers this. Remembers
+ * the HP before an update that touches it and warms the reviewed tables. */
+export function handleOstoviteActorPreUpdate(actor, changes, options) {
+  try {
+    if (typeof changes?.system?.attributes?.hp?.value !== "number") return;
+    stashHpBefore(actor, changes, options);
+    if (!cachedOstoviteTables()) void loadOstoviteTables();
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1156: preUpdateActor chariot stash failed:`, err?.message ?? err);
+  }
+}
+
+/** Hook target for `updateActor` -- module.mjs registers this ahead of the
+ * defeat work. Runs the chariot transition for an HP drop that destroyed an
+ * ostovite's chariot; a no-op for every other actor and update. `deps` is a
+ * test override of the Foundry-facing dependencies. */
+export async function handleOstoviteActorUpdate(actor, changes, options, deps = null) {
+  try {
+    if (typeof changes?.system?.attributes?.hp?.value !== "number") return { handled: false };
+    const tables = deps ?? cachedOstoviteTables() ?? (await loadOstoviteTables());
+    const table = deps?.table ?? tables.table;
+    return await detectChariotDamage({
+      actor,
+      changes,
+      options,
+      deps: {
+        table,
+        riderTable: deps?.riderTable ?? tables.riderTable,
+        isActiveGM: () => Boolean(game.users?.activeGM?.isSelf),
+        now: () => Date.now(),
+        messages: () => game.messages?.contents ?? [],
+        locate: (a) => locateChariotCombat(a),
+        applyTransition: (args) =>
+          applyChariotDestroyed(args, { table, postChat: postPublicChat, onDestroyed: emitChariotDestroyed }),
+        ...(deps ?? {}),
+      },
+    });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1156: chariot update handler failed:`, err?.message ?? err);
+    return { handled: false };
+  }
+}
+
+/** The module combat, combatant and token an actor is fighting in (token
+ * falls back to the actor's own active token). */
+function locateChariotCombat(actor) {
+  const combat = (game.combats?.contents ?? []).find(
+    (c) => isModuleCombat(c) && c.combatants.some((cb) => cb.actorId === actor.id),
+  );
+  const combatant = combat?.combatants.find((cb) => cb.actorId === actor.id) ?? null;
+  const token = combatant?.token ?? actor.getActiveTokens?.(false, true)?.[0] ?? null;
+  return { combat: combat ?? null, token };
+}
+
+async function postPublicChat(html) {
+  await ChatMessage.create({ content: html });
 }
 
 /** Hook target for `updateCombatant` — module.mjs registers this. */
@@ -4793,6 +4869,20 @@ export async function applyDamageWithProtection(actor, args, protection) {
  * cannot be created the damage is applied unreduced (never lost).
  */
 export async function applyDamageWithAllyResistance(actor, args, resistance) {
+  // #1156: a critical hit is not visible in the HP update itself; note it for
+  // the chariot detector for the duration of this one damage call.
+  if (args?.outcome === "criticalSuccess" && actor?.id) {
+    noteCriticalDamage(actor.id, { round: game.combat?.round ?? null, turn: game.combat?.turn ?? null });
+    try {
+      return await applyDamageWithAllyResistanceInner(actor, args, resistance);
+    } finally {
+      clearCriticalHint(actor.id);
+    }
+  }
+  return applyDamageWithAllyResistanceInner(actor, args, resistance);
+}
+
+async function applyDamageWithAllyResistanceInner(actor, args, resistance) {
   if (!resistance || typeof actor?.createEmbeddedDocuments !== "function") return actor.applyDamage(args);
   let ids = [];
   try {
@@ -7143,7 +7233,9 @@ export function strikeUsable(action) {
     action?.type === "strike" &&
     action.ready !== false &&
     action.item?.isBroken !== true &&
-    action.item?.isDestroyed !== true
+    action.item?.isDestroyed !== true &&
+    // #1156: the ostovite's bone spike needs its chariot.
+    strikeAvailable(action, chariotFlagState(action.item?.actor))
   );
 }
 
@@ -8594,6 +8686,9 @@ export async function executeForcedMoveOutcome(combat, combatant, target, effect
  */
 export async function applyDefeatIfReducedToZero(target) {
   if ((target.actor?.system?.attributes?.hp?.value ?? 1) > 0) return;
+  // #1156: a chariot destroyed by this same hit lands its transition (marker,
+  // stat changes) before the defeat; resolves at once when none is running.
+  if (target.actor?.id) await awaitChariotTransition(target.actor.id);
   // #959: an agent-controlled NPC's death-triggered reaction (Ferocity,
   // Strike before dying, Self-Destruct) runs BEFORE defeat is applied; a
   // cancelled defeat (Ferocity) skips it. `target` is a Combatant, so its
@@ -8847,15 +8942,21 @@ export function collectOtherDeathReactionOptions(combat, subject, trigger) {
   const subjectAlive = isLivingActor(subject.actor);
   for (const reactor of combat.combatants) {
     try {
-      if (reactor.id === subject.id || reactor.isDefeated || !reactor.token || !reactor.actor) continue;
+      if (reactor.isDefeated || !reactor.token || !reactor.actor) continue;
       if (!reactor.getFlag?.(MODULE_ID, "agentControlled")) continue;
       if (getReactionUsed(combat, reactor.id, combat.round)) continue;
-      const found = reactionItemsFor(reactor.actor).filter(({ def }) => def.subject && def.triggers.includes(trigger));
+      // #1156: a `self` row answers only its own creature's event; every
+      // other row never answers the subject itself (as before).
+      const isSelf = reactor.id === subject.id;
+      const found = reactionItemsFor(reactor.actor).filter(
+        ({ def }) => def.subject && def.triggers.includes(trigger) && (def.subject.relation === "self") === isSelf,
+      );
       if (!found.length) continue;
       const distanceFt = pf2eDistanceFeet(reactor.token, subject.token, gridSize, gridDistanceFt);
       const lifesense = lifesenseRangeFeet(reactor.actor);
       const sameSide = sameSideAs(combat, reactor, subject);
       const facts = {
+        isSelf,
         sameSide,
         subjectAlive,
         squares: chebyshevSquares(reactor.token, subject.token, gridSize),
@@ -8880,6 +8981,9 @@ export function collectOtherDeathReactionOptions(combat, subject, trigger) {
           if (!reawakenEligible({ subject, sameSide })) continue;
         } else if (def.kind === "planarLeap") {
           if (!sceneIsShadowPlane(combat.scene)) continue;
+        } else if (def.kind === "scuttleAway") {
+          // #1156: a creature at 0 HP cannot move.
+          if ((subject.actor?.system?.attributes?.hp?.value ?? 0) <= 0) continue;
         } else continue;
         options.push({ reactor, def, ctx });
       }
@@ -8899,6 +9003,7 @@ async function executeOtherDeathReaction(combat, chosen, decision) {
   if ((def.kind === "saveAlly" || def.kind === "preserveDowned") && standing) return {};
   if (def.kind === "preserveDowned" && subject.actor?.getFlag?.(MODULE_ID, "preservePrey")?.round === combat.round) return {};
   if (def.kind === "resurrect" && subject.token?.getFlag?.(MODULE_ID, "resurrected")) return {};
+  if (def.kind === "scuttleAway" && (!standing || subject.isDefeated)) return {};
   await markReactionUsed(combat, reactor.id, combat.round);
   const deps = {
     applyNpcSelfHeal,
@@ -8909,6 +9014,14 @@ async function executeOtherDeathReaction(combat, chosen, decision) {
     nextTurnStart: nextTurnStartOf,
   };
   const args = { combat, reactor, item: ctx.item, subject, heal: ctx.heal };
+  // #1156: Scuttle Away has no "target" to name; its own line announces it.
+  if (def.kind === "scuttleAway") {
+    return executeScuttleAway(args, {
+      planScuttle: planScuttleMove,
+      walk: walkScuttleMove,
+      announce: announceScuttle,
+    });
+  }
   await postReactionChat(reactor, subject, def, reactionDecisionNote(decision));
   if (def.kind === "healOnDeath") return executeSoulFeast(args, deps);
   if (def.kind === "saveAlly") return executeResponsiveRecovery(args, deps);
@@ -8916,6 +9029,77 @@ async function executeOtherDeathReaction(combat, chosen, decision) {
   if (def.kind === "resurrect") return executeReawaken(args, deps);
   if (def.kind === "planarLeap") return executeMaterialLeap(args, deps);
   return {};
+}
+
+// --- #1156: Scuttle Away ---------------------------------------------------
+
+/** Terrain kinds that make a Scuttle Away destination a hazard to avoid. */
+const SCUTTLE_HAZARD_KINDS = new Set(["uneven", "lava", "chasm", "water"]);
+
+/**
+ * The deterministic Scuttle Away destination for `combatant`: every Step
+ * (5 ft, ordinary ground) and Stride (up to its land Speed) cell the same
+ * wall-, occupancy- and terrain-aware pathing a Stride uses can reach, scored
+ * by ostovite-chariot's scoreScuttleCell, best Stride only past STRIDE_MARGIN.
+ * Returns `{ cell, mode, steps, score }` or null when no cell is legal.
+ */
+function planScuttleMove(combat, combatant) {
+  const token = combatant.token;
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const start = tokenCell(token, gridSize);
+  const fp = footprint(token, gridSize);
+  const speedFeet = combatant.actor?.system?.movement?.speeds?.land?.value ?? 0;
+  const bounds = sceneBounds(combat, gridSize);
+  const isBlocked = movementBlockedEdges(combat, combatant, null);
+  const cellCost = buildMoverCellCost(combat, combatant, "land");
+  const occupants = otherCombatantFootprints(combat, combatant, gridSize);
+  const walkable = (cell) => {
+    if (cellOccupied(cell, occupants, fp)) return null;
+    const path = findPath(start, cell, isBlocked, bounds, 3000, fp, cellCost);
+    if (!path || path.length < 2) return null;
+    const steps = path.slice(1);
+    const cost = cellCost ? steps.reduce((n, c) => n + stepCostOf(cellCost, c), 0) : steps.length;
+    return Number.isFinite(cost) ? { cost, steps } : null;
+  };
+  const candidates = scuttleCandidates({ origin: start, speedFeet, gridDistanceFt, walkable });
+  const opponents = combatantOpponents(combat, combatant).filter((o) => o.token).map((o) => footprint(o.token, gridSize));
+  const wallBlocked = sceneWallBlockedEdges(combat);
+  const terrain = makeTerrainContext(combat.scene, gridSize);
+  const hazardFn = terrain
+    ? (cell) => [...terrain.at(cell, 0, "land").kinds].some((k) => SCUTTLE_HAZARD_KINDS.has(k))
+    : null;
+  const coverFn = (cell, opp) => !sightLineClear(cell, { gx: opp.gx, gy: opp.gy }, wallBlocked);
+  return pickScuttleCell(candidates, (cell) => scoreScuttleCell(cell, { opponents, coverFn, hazardFn, footprint: fp }));
+}
+
+/** Walks the Scuttle Away route with no move-triggered reactions (the move is
+ * the reaction's own effect). */
+async function walkScuttleMove(combat, reactor, plan) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  await walkNpcMoveSteps(combat, reactor, tokenCell(reactor.token, gridSize), plan.steps, gridSize, { suppressReactions: true });
+}
+
+async function announceScuttle(reactor, outcome) {
+  const esc = (v) => foundry.utils.escapeHTML?.(String(v)) ?? String(v);
+  const key = outcome === "moved" ? "PF2EDC.Ostovite.Scuttles" : "PF2EDC.Ostovite.ScuttleBlocked";
+  await ChatMessage.create({ content: `<p>${game.i18n.format(key, { name: esc(reactor.name) })}</p>` });
+}
+
+/** The `chariotDestroyed` trigger: the transition just ran for `actor`.
+ * Offers the ostovite its Scuttle Away -- never for a lethal hit (a defeated
+ * creature cannot move). Never throws. */
+export async function emitChariotDestroyed({ actor, token = null, combat = null, lethal = false } = {}) {
+  try {
+    if (lethal || !combat || !actor) return;
+    const subject = Array.from(combat.combatants ?? []).find(
+      (c) => c.actorId === actor.id || (token && c.token?.id === token.id),
+    );
+    if (!subject) return;
+    await runOtherDeathReactions(combat, subject, "chariotDestroyed");
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1156: Scuttle Away failed:`, err?.message ?? err);
+  }
 }
 
 /** Runs the other-creature options for `trigger` about `subject` once per

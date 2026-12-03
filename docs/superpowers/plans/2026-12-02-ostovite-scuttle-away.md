@@ -46,11 +46,11 @@
 **Interfaces:**
 - `isOstovite(actor, table) -> boolean`, `chariotState(actor) -> "intact"|"destroyed"|"notOstovite"`, `chariotDestroyedBy(args) -> { destroyed, cause? }`, `isRiderTargeted(message, table) -> boolean`, `strikeAvailable(strike, state) -> boolean`, `scuttleCandidates(...)`, `scoreScuttleCell(...)`, `pickScuttleCell(...)`, exported constants `COVER_BONUS`, `ADJACENT_PENALTY`, `HAZARD_PENALTY`, `STRIDE_MARGIN`.
 
-- [ ] **Step 1: Write failing tests**: `chariotDestroyedBy` -- exactly at half (30/60: 30 not destroyed, 29 destroyed), odd max HP (31 max: 15 kept, 15.5 boundary), crit at full HP, crit that doesn't reduce HP, `targetedRider`, already destroyed, non-finite inputs, both triggers at once picks `critical`; `isOstovite` true only with the matching slug and pinned item text, false on drift; `chariotState` from the flag; `isRiderTargeted` false for the empty table and true for a seeded entry; `strikeAvailable` hides a `chariotOnly` Strike when destroyed and shows it when intact; `scuttleCandidates`/`scoreScuttleCell`/`pickScuttleCell`: distance, cover, adjacency, hazard scoring, Stride-vs-Step margin, deterministic tie-breaks (document the tie-break order in a test), no legal cell -> `null`.
-- [ ] **Step 2: Run** `npx vitest run tests/ostovite-chariot.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces (pin the real `Bone Chariot` item text from the installed bestiary with a hash in the definition).
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: `chariotDestroyedBy` -- exactly at half (30/60: 30 not destroyed, 29 destroyed), odd max HP (31 max: 15 kept, 15.5 boundary), crit at full HP, crit that doesn't reduce HP, `targetedRider`, already destroyed, non-finite inputs, both triggers at once picks `critical`; `isOstovite` true only with the matching slug and pinned item text, false on drift; `chariotState` from the flag; `isRiderTargeted` false for the empty table and true for a seeded entry; `strikeAvailable` hides a `chariotOnly` Strike when destroyed and shows it when intact; `scuttleCandidates`/`scoreScuttleCell`/`pickScuttleCell`: distance, cover, adjacency, hazard scoring, Stride-vs-Step margin, deterministic tie-breaks (document the tie-break order in a test), no legal cell -> `null`.
+- [x] **Step 2: Run** `npx vitest run tests/ostovite-chariot.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces (pin the real `Bone Chariot` item text from the installed bestiary with a hash in the definition).
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts data tests
 git commit -m "#1156: pure ostovite chariot rules and reviewed definition"
@@ -67,12 +67,12 @@ git commit -m "#1156: pure ostovite chariot rules and reviewed definition"
 **Interfaces:**
 - `applyChariotDestroyed({ actor, token, combat, cause }, deps) -> Promise<{ applied: boolean, steps: Record<string, "ok"|"skipped"|"failed"> }>`.
 
-- [ ] **Step 1: Discovery**: record (in the module comment) the native `Weakness`/`CreatureSize` rule-element shapes and whether a native override can remove immunities; pick the immunity route accordingly.
-- [ ] **Step 2: Write failing tests** (stubbed actor/token/chat): marker set first; the effect created once with weakness 5 mental+physical and Tiny, agent-tagged; immunities removed and originals stored (or the native override created); the Bone Spike item marked and its Strike absent from candidates only when destroyed; token resized and original art stored; a `destroyed` art variant swapped when present and left alone when missing; the chat line escaped; second call idempotent; one failing step leaves the others applied and returns it as `"failed"`; the `chariotDestroyed` trigger emitted once after the transition.
-- [ ] **Step 3: Run** `npx vitest run tests/ostovite-transition.test.mjs tests/agent-candidates*.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** per Global Constraints.
-- [ ] **Step 5: Run** the same command. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Discovery**: record (in the module comment) the native `Weakness`/`CreatureSize` rule-element shapes and whether a native override can remove immunities; pick the immunity route accordingly.
+- [x] **Step 2: Write failing tests** (stubbed actor/token/chat): marker set first; the effect created once with weakness 5 mental+physical and Tiny, agent-tagged; immunities removed and originals stored (or the native override created); the Bone Spike item marked and its Strike absent from candidates only when destroyed; token resized and original art stored; a `destroyed` art variant swapped when present and left alone when missing; the chat line escaped; second call idempotent; one failing step leaves the others applied and returns it as `"failed"`; the `chariotDestroyed` trigger emitted once after the transition.
+- [x] **Step 3: Run** `npx vitest run tests/ostovite-transition.test.mjs tests/agent-candidates*.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** per Global Constraints.
+- [x] **Step 5: Run** the same command. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts lang tests
 git commit -m "#1156: apply the destroyed-chariot transition"
@@ -89,11 +89,11 @@ git commit -m "#1156: apply the destroyed-chariot transition"
 **Interfaces:**
 - `detectChariotDamage({ actor, changes, options, deps }) -> Promise<{ handled: boolean, destroyed?: boolean }>`, `noteCriticalDamage(actorId, { round, turn }, now?)`, `takeCriticalHint(actorId, { now, messages }) -> boolean`.
 
-- [ ] **Step 1: Write failing tests**: the `preUpdateActor` stash only when `system.attributes.hp.value` changes; the detector runs only on the active GM and only for an intact ostovite; below-half and crit-hint destruction call the transition once; heal/increase/max-HP edit/no hint no-ops; the fallback reads `flags.pf2e.context.outcome` from a recent damage message (fixture from a real message) and ignores a stale one; a hint is consumed once and expires; ordering with the defeat path (the transition runs before `applyDefeatIfReducedToZero` for the same hit; a lethal hit offers no Scuttle Away); **regression**: non-ostovite damage, `autoDefeatZeroHpNpcs` and the existing `updateActor` handlers behave as before.
-- [ ] **Step 2: Run** `npx vitest run tests/ostovite-detector.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints; list in the PR any damage executor not given a critical hint.
-- [ ] **Step 4: Run** `npx vitest run tests/ostovite*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: the `preUpdateActor` stash only when `system.attributes.hp.value` changes; the detector runs only on the active GM and only for an intact ostovite; below-half and crit-hint destruction call the transition once; heal/increase/max-HP edit/no hint no-ops; the fallback reads `flags.pf2e.context.outcome` from a recent damage message (fixture from a real message) and ignores a stale one; a hint is consumed once and expires; ordering with the defeat path (the transition runs before `applyDefeatIfReducedToZero` for the same hit; a lethal hit offers no Scuttle Away); **regression**: non-ostovite damage, `autoDefeatZeroHpNpcs` and the existing `updateActor` handlers behave as before.
+- [x] **Step 2: Run** `npx vitest run tests/ostovite-detector.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints; list in the PR any damage executor not given a critical hint.
+- [x] **Step 4: Run** `npx vitest run tests/ostovite*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1156: detect chariot destruction from HP changes and critical hits"
@@ -110,13 +110,13 @@ git commit -m "#1156: detect chariot destruction from HP changes and critical hi
 **Interfaces:**
 - `executeScuttleAway({ combat, reactor, deps }) -> Promise<{ moved: boolean, cell?, mode?: "step"|"stride" }>`.
 
-- [ ] **Step 1: Write failing tests**: the registry row matches the real "Scuttle Away" item name and offers only for agent-controlled actors with the item, once per round; `markReactionUsed` happens before moving; Stride chosen only past `STRIDE_MARGIN`, else Step; no legal cell spends the reaction without moving and announces; movement uses `{ teleport: true }` and triggers no move-reactions; announcement text; not offered when the subject was defeated by the same hit; a throw before marking leaves the reaction unused; **regression**: #959/#1019 death and other-death reaction tests and the defeat seam unchanged.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-reactions-scuttle-away.test.mjs tests/npc-reactions*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** `npx vitest run tests/npc-reactions*.test.mjs tests/ostovite*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5:** Run the `update-architecture-docs` skill (new module, data files, changed imports); bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 6: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 7: Commit**
+- [x] **Step 1: Write failing tests**: the registry row matches the real "Scuttle Away" item name and offers only for agent-controlled actors with the item, once per round; `markReactionUsed` happens before moving; Stride chosen only past `STRIDE_MARGIN`, else Step; no legal cell spends the reaction without moving and announces; movement uses `{ teleport: true }` and triggers no move-reactions; announcement text; not offered when the subject was defeated by the same hit; a throw before marking leaves the reaction unused; **regression**: #959/#1019 death and other-death reaction tests and the defeat seam unchanged.
+- [x] **Step 2: Run** `npx vitest run tests/npc-reactions-scuttle-away.test.mjs tests/npc-reactions*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** `npx vitest run tests/npc-reactions*.test.mjs tests/ostovite*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5:** Run the `update-architecture-docs` skill (new module, data files, changed imports); bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 6: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 7: Commit**
 ```bash
 git add scripts docs module.json tests
 git commit -m "#1156: Scuttle Away reaction, docs and version"
