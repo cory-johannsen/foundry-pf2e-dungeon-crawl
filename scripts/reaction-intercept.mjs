@@ -50,6 +50,7 @@ import {
   resolveAllyProtection,
 } from "./dungeon-combat.mjs";
 import { naturalD20 } from "./dungeon-critical-deck.mjs";
+import { adjustmentsFor, describeChanges, getTimedAdjustments, withIwrAdjustments } from "./iwr-adjustments.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const SETTING = "reactionInterception";
@@ -74,6 +75,7 @@ export function resetInterceptionState({ verified = false } = {}) {
   for (const p of PHASES) phaseErrors[p] = 0;
   spentLocally.clear();
   committedIds.clear();
+  warnedIwr = false;
 }
 
 /** The GM kill switch, read on every call (never cached). */
@@ -436,6 +438,49 @@ const damageTypesOf = (damage) => {
   }
 };
 
+/** The module combat holding the damaged creature and its combatant, or null.
+ * The token id wins; the actor id is the fallback. */
+function moduleCombatFor(actor, args) {
+  const tokenId = args?.token?.id ?? args?.token?.document?.id ?? null;
+  const isTarget = (x) => (tokenId ? x.tokenId === tokenId : x.actor?.id === actor?.id);
+  const combat = (game.combats?.contents ?? []).find((c) => isModuleCombat(c) && Array.from(c.combatants ?? []).some(isTarget));
+  if (!combat) return null;
+  const target = Array.from(combat.combatants).find(isTarget);
+  return target ? { combat, target } : null;
+}
+
+/** One-time GM whisper per session when the IWR shape check fails. */
+let warnedIwr = false;
+
+/** #1052: the IWR adjustment context for one damage application; `{}` (no
+ * adjustment) when the layer is off, there is no module combat, or it throws. */
+function iwrContext(actor, args) {
+  try {
+    if (!interceptionEnabled("applyDamage")) return {};
+    const found = moduleCombatFor(actor, args);
+    if (!found) return {};
+    const { combat, target } = found;
+    const adjustments = adjustmentsFor(combat, target, { timed: getTimedAdjustments(combat) });
+    return {
+      adjustments,
+      onShapeBroken: () => {
+        if (warnedIwr) return;
+        warnedIwr = true;
+        whisperGm(`<p>IWR adjustments (#1052) were skipped: ${escapeHtml(actor?.name)}'s resistances, weaknesses or immunities have an unexpected shape. Apply any aura resistance change by hand.</p>`);
+      },
+      onChange: (changes) => {
+        const lines = describeChanges(target.name ?? actor?.name ?? "the target", changes, adjustments);
+        if (lines.length) whisperGm(lines.map((l) => `<p>${escapeHtml(l)}</p>`).join(""));
+      },
+    };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1052: resolving IWR adjustments failed:`, err?.message ?? err);
+    return {};
+  }
+}
+
+const escapeHtml = (v) => foundry.utils.escapeHTML?.(String(v ?? "")) ?? String(v ?? "");
+
 /**
  * Returns adjusted `applyDamage` args (`shieldBlockRequest: true`) after
  * committing Shield Block, or null for "no change". Only for damage whose
@@ -452,15 +497,10 @@ export async function interceptDamage(actor, args) {
     if (!attackerActor || !actor) return null;
     const total = damageTotal(args.damage);
     if (!Number.isFinite(total) || total <= 0) return null;
-    const tokenId = args.token?.id ?? args.token?.document?.id ?? null;
-    const combat = (game.combats?.contents ?? []).find(
-      (c) =>
-        isModuleCombat(c) &&
-        Array.from(c.combatants ?? []).some((x) => (tokenId ? x.tokenId === tokenId : x.actor?.id === actor.id)),
-    );
-    if (!combat) return null;
+    const found = moduleCombatFor(actor, args);
+    if (!found) return null;
+    const { combat, target } = found;
     const members = Array.from(combat.combatants);
-    const target = members.find((x) => (tokenId ? x.tokenId === tokenId : x.actor?.id === actor.id));
     const attacker = members.find((x) => x.actor?.id === attackerActor.id);
     if (!target || !attacker || target.id === attacker.id || attacker.isDefeated) return null;
     if (!isExcludedFromAutoPlay(attacker, partyActorIds())) return null;
@@ -502,6 +542,9 @@ export function installApplyDamageWrapper({ documentClass = globalThis.CONFIG?.A
   if (proto.applyDamage.__pf2edcWrapped) return true;
   const original = proto.applyDamage;
   async function wrapped(args, ...rest) {
+    // #1052: every call to the original goes through the IWR adjust-call-restore
+    // window (context resolved at call time; synchronous around the call).
+    const callOriginal = (a) => withIwrAdjustments(this, a, (b) => original.call(this, b, ...rest), iwrContext(this, a));
     let adjusted = args;
     if (!inIntercept) {
       inIntercept = true;
@@ -519,12 +562,12 @@ export function installApplyDamageWrapper({ documentClass = globalThis.CONFIG?.A
     if (adjusted?.__allyProtection) {
       const { __allyProtection: protection, ...clean } = adjusted;
       return applyDamageWithProtection(
-        { createEmbeddedDocuments: (...a) => this.createEmbeddedDocuments(...a), deleteEmbeddedDocuments: (...a) => this.deleteEmbeddedDocuments(...a), applyDamage: (a) => original.call(this, a, ...rest) },
+        { createEmbeddedDocuments: (...a) => this.createEmbeddedDocuments(...a), deleteEmbeddedDocuments: (...a) => this.deleteEmbeddedDocuments(...a), applyDamage: (a) => callOriginal(a) },
         clean,
         protection,
       );
     }
-    return original.call(this, adjusted, ...rest);
+    return callOriginal(adjusted);
   }
   wrapped.__pf2edcWrapped = true;
   wrapped.__pf2edcOriginal = original;

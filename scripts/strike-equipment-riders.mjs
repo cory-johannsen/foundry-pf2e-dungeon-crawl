@@ -16,6 +16,15 @@ import {
   unattendedCandidates,
 } from "./equipment-damage.mjs";
 import { isMetalItem } from "./metal-items.mjs";
+import {
+  EROSION_AURA,
+  EROSION_AURA_HARDNESS_REDUCTION,
+  parseErosionAura,
+  gapSquares,
+  adjustmentsFor,
+  getTimedAdjustments,
+  summarize,
+} from "./iwr-adjustments.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -266,38 +275,9 @@ export async function applyPassiveEquipmentRiders(combat, combatant, target, out
 
 // --- Erosion Aura ----------------------------------------------------------
 
-export const EROSION_AURA = "Erosion Aura";
-/** "Creatures and objects in the emanation ... have their Hardness ... reduced by 10." */
-export const EROSION_AURA_HARDNESS_REDUCTION = 10;
+// Moved to iwr-adjustments.mjs (#1052); re-exported so existing imports keep working.
+export { EROSION_AURA, EROSION_AURA_HARDNESS_REDUCTION, parseErosionAura };
 const DEFAULT_AURA_RADIUS_FEET = 120;
-
-/** `{ radiusFeet, damage, save, dc }` from the aura item's own text, or null
- * when the damage line is not the expected `@Damage` + basic `@Check`. The
- * radius defaults to 120 feet when the text does not state one. */
-export function parseErosionAura(item) {
-  const html = String(item?.system?.description?.value ?? "");
-  const radius = /^\s*(?:<p>)?\s*(\d+)\s*feet/i.exec(html);
-  const damage = /@Damage\[(\d+d\d+\[[a-z]+\])\]/.exec(html);
-  const check = /@Check\[(fortitude|reflex|will)\|dc:(\d+)\|basic\]/.exec(html);
-  if (!damage || !check) return null;
-  return {
-    radiusFeet: radius ? Number(radius[1]) : DEFAULT_AURA_RADIUS_FEET,
-    damage: damage[1],
-    save: check[1],
-    dc: Number(check[2]),
-  };
-}
-
-/** Edge-to-edge Chebyshev gap in squares (footprint-aware), the module's
- * convention for emanations (dungeon-combat.mjs creaturesInEmanation). */
-function gapSquares(a, b, gridSize) {
-  const axis = (aPos, aSize, bPos, bSize) => {
-    const aMin = aPos / gridSize;
-    const bMin = bPos / gridSize;
-    return Math.max(aMin - (bMin + ((bSize ?? 1) - 1)), bMin - (aMin + ((aSize ?? 1) - 1)), 0);
-  };
-  return Math.max(axis(a.x, a.width, b.x, b.width), axis(a.y, a.height, b.y, b.height));
-}
 
 /** The hardness reduction one living `bearer`'s aura gives `target` right
  * now: 10 within the radius, else 0. Always measured from the tokens'
@@ -325,11 +305,11 @@ export function erosionAuraBearers(combat, exceptId = null) {
   return out;
 }
 
-/** The Hardness reduction `target`'s equipment suffers right now from every
- * Erosion Aura in the combat (they do not stack). */
+/** The Hardness reduction `target`'s equipment suffers right now (#1052: from
+ * the IWR adjustment registry -- Erosion Auras, which do not stack with each
+ * other, plus any timed Hardness reduction). `target` is combatant-like
+ * (`{ id, token }`), also the loot-token wrapper for items on the ground. */
 export function hardnessReductionFor(combat, target) {
-  for (const { combatant, aura } of erosionAuraBearers(combat, target?.id ?? null)) {
-    if (auraHardnessReduction(combat, combatant, target, aura.radiusFeet) > 0) return EROSION_AURA_HARDNESS_REDUCTION;
-  }
-  return 0;
+  const adjustments = adjustmentsFor(combat, target, { timed: getTimedAdjustments(combat) });
+  return summarize(adjustments, "hardnessReduction", { targetKind: "objects" });
 }

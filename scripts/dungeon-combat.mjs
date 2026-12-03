@@ -9100,7 +9100,7 @@ export async function detonateDuePendingBlasts(combat) {
  * attempts the aura's basic save and takes the damage, announced publicly.
  * Once per turn start (guarded by a combat flag), GM client only; one
  * creature's or aura's failure never stops the rest. The aura's resistance
- * reduction is not modeled (#1052): the GM is told once per combat. */
+ * and Hardness reductions are applied by the IWR registry (#1052). */
 export async function applyErosionAuraTurnStart(combat) {
   if (!game.users?.activeGM?.isSelf || !combat || !isModuleCombat(combat)) return;
   const creature = combat.combatant;
@@ -9131,10 +9131,6 @@ export async function applyErosionAuraTurnStart(combat) {
       await ChatMessage.create({
         content: `<p>${esc(bearer.name)}'s ${esc(item.name)}: ${esc(creature.name)} ${esc(SAVE_OUTCOME_TEXT[outcome] ?? outcome)} on the ${esc(aura.save)} save (DC ${aura.dc}).</p>`,
       });
-      if (!combat.getFlag?.(MODULE_ID, "erosionAuraResistanceNoted")) {
-        await combat.setFlag?.(MODULE_ID, "erosionAuraResistanceNoted", true);
-        await whisperGmContent(`<p>${esc(item.name)} also reduces resistances by 10 in its emanation; the module models its Hardness reduction and damage only -- apply the resistance change by hand (#1052).</p>`);
-      }
     } catch (err) {
       console.error(`${MODULE_ID} | #979: ${item.name} against ${creature.name} failed:`, err?.message);
     }

@@ -91,6 +91,24 @@ describe("hardnessReductionFor and equipment effects (#979)", () => {
     expect(hardnessReductionFor(combatOf([bearerAt(0), bearerAt(200, { id: "guth2" }), target]), target)).toBe(10);
   });
 
+  it("adds a timed Hardness reduction to Erosion's 10 (#1052), and applies it without an aura", () => {
+    const target = { id: "pc", token: { ...tokenAt(100), id: "tok-pc" }, actor: {} };
+    const timed = [
+      { targetTokenId: "tok-pc", expiresAtWorldTime: null, adjustment: { source: "Curse", stackKey: "curse", kind: "hardnessReduction", amount: 5, types: "all" } },
+    ];
+    const withFlag = (c) => ({ ...c, getFlag: (_m, k) => (k === "iwrTimed" ? timed : undefined) });
+    expect(hardnessReductionFor(withFlag(combatOf([bearerAt(0), target])), target)).toBe(15);
+    expect(hardnessReductionFor(withFlag(combatOf([target])), target)).toBe(5);
+  });
+
+  it("measures an unattended loot token by its own position (#1051 wrapper)", () => {
+    const loot = { id: "loot-1", token: tokenAt(100) };
+    const combat = combatOf([bearerAt(0)]);
+    expect(hardnessReductionFor(combat, loot)).toBe(10);
+    loot.token.x = 100 * 60;
+    expect(hardnessReductionFor(combat, loot)).toBe(0);
+  });
+
   it("also lowers the Hardness limit of a break (Rending Mandibles)", async () => {
     const armor = armorOn(20);
     const target = { id: "pc", token: tokenAt(100), actor: { wornArmor: armor } };
@@ -175,7 +193,7 @@ describe("applyErosionAuraTurnStart (#979)", () => {
     expect(pc.actor.applyDamage).toHaveBeenCalledTimes(1);
   });
 
-  it("a critical success takes no damage; the resistance note is whispered once per combat", async () => {
+  it("a critical success takes no damage; no resistance note is whispered and no note flag is set (#1052)", async () => {
     const bearer = bearerAt(0);
     const a = creature("a", 300, "criticalSuccess");
     const b = creature("b", 400, "failure");
@@ -186,7 +204,8 @@ describe("applyErosionAuraTurnStart (#979)", () => {
     combat.turn = 2;
     await applyErosionAuraTurnStart(combat);
     expect(b.actor.applyDamage).toHaveBeenCalledTimes(1);
-    expect(created.filter((m) => m.whisper && m.content.includes("resistances"))).toHaveLength(1);
+    expect(created.filter((m) => m.whisper && m.content.includes("resistances"))).toHaveLength(0);
+    expect(flags.erosionAuraResistanceNoted).toBeUndefined();
   });
 
   it("one failing save does not stop the handler and is reported, never thrown", async () => {
