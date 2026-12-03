@@ -80,9 +80,9 @@ git commit -m "#1205: re-arm the fallback timer per phase and report the pending
 **Files:**
 - Modify: `module.json`
 
-- [ ] **Step 1:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 2: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 3: Commit**
+- [x] **Step 1:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 2: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 3: Commit**
 ```bash
 git add module.json
 git commit -m "#1205: version bump"
