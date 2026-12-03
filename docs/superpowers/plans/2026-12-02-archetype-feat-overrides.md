@@ -68,11 +68,11 @@ git commit -m "#1118: sequence shape schema with load-time validation"
 **Interfaces:**
 - `resolveFeatDC(actor, dcSpec) -> number | null`, `sequenceRequirementsHold({ requires, lastAction, target, actor }) -> boolean`.
 
-- [ ] **Step 1: Write failing tests**: `class`, `spell` (highest of several entries), `higherOfClassSpell` (both, only one, neither -> null), fixed number; `lastActionDealtDamage` true after a damaging Strike, false with no record, after a miss, after a non-damaging action, and (`target: "same"`) against a different creature; `lastActionWasStrike`; unknown requirement text keeps the feat not offered; **regression**: existing `lastActionSatisfies` predicates unchanged.
-- [ ] **Step 2: Run** `npx vitest run tests/feat-action-sequences-dc.test.mjs tests/npc-strike-shapes*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: `class`, `spell` (highest of several entries), `higherOfClassSpell` (both, only one, neither -> null), fixed number; `lastActionDealtDamage` true after a damaging Strike, false with no record, after a miss, after a non-damaging action, and (`target: "same"`) against a different creature; `lastActionWasStrike`; unknown requirement text keeps the feat not offered; **regression**: existing `lastActionSatisfies` predicates unchanged.
+- [x] **Step 2: Run** `npx vitest run tests/feat-action-sequences-dc.test.mjs tests/npc-strike-shapes*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1118: higher-of-class-or-spell DC resolver and last-action requirements"

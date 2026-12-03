@@ -18,6 +18,7 @@
  */
 
 import { KNOWN_CONDITION_SLUGS } from "./npc-ability-parse.mjs";
+import { lastActionSatisfies } from "./npc-strike-shapes.mjs";
 
 export const STEP_KINDS = Object.freeze(["stride", "skillCheck", "strike", "save", "applyEffect"]);
 
@@ -262,5 +263,76 @@ export function summarizeSequence(params, targetName, { dc = null } = {}) {
     return `${spend}${parts.join(", ")}`;
   } catch {
     return targetName;
+  }
+}
+
+// --- DC resolver and requirement predicates ---------------------------------
+
+const finiteDc = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+const maxOf = (values) => {
+  const nums = values.map(finiteDc).filter((v) => v !== null);
+  return nums.length ? Math.max(...nums) : null;
+};
+const listOf = (collection) => {
+  if (!collection) return [];
+  if (Array.isArray(collection.contents)) return collection.contents;
+  if (Array.isArray(collection)) return collection;
+  return Object.values(collection);
+};
+
+/** The actor's highest class DC. pf2e 8.5.0: `actor.classDC` is the primary
+ * class Statistic, `actor.classDCs` every one (the system's own "class-spell"
+ * DC takes the best of them); `system.attributes.classDC.dc` is the trace. */
+function classDcOf(actor) {
+  return maxOf([actor?.classDC?.dc?.value, ...listOf(actor?.classDCs).map((s) => s?.dc?.value), actor?.system?.attributes?.classDC?.dc]);
+}
+
+/** The highest spell DC across the actor's spellcasting entries. */
+function spellDcOf(actor) {
+  return maxOf(listOf(actor?.spellcasting).map((entry) => entry?.statistic?.dc?.value));
+}
+
+/**
+ * Resolves a sequence's `dc` spec against `actor`: "class", "spell",
+ * "higherOfClassSpell" (the higher of the two, whichever exists when only one
+ * does -- the system's own `class-spell` rule) or a fixed number. `null` when
+ * no source is available: the feat is then NOT offered rather than rolling
+ * against NaN.
+ */
+export function resolveFeatDC(actor, dcSpec) {
+  try {
+    if (dcSpec === "class") return classDcOf(actor);
+    if (dcSpec === "spell") return spellDcOf(actor);
+    if (dcSpec === "higherOfClassSpell") return maxOf([classDcOf(actor), spellDcOf(actor)]);
+    return isPosNum(dcSpec) ? dcSpec : null;
+  } catch {
+    return null;
+  }
+}
+
+const LAST_ACTION_TYPES = new Set(["lastActionDealtDamage", "lastActionWasStrike"]);
+
+/**
+ * Whether a sequence's `requires` hold. Last-action predicates read #978's
+ * `lastAction` record through lastActionSatisfies (so a missing or stale
+ * record is never assumed valid); `target: "same"` compares to `target.id`. A
+ * `weapon` predicate needs the caller's `weaponMatches(predicate)`; any
+ * predicate outside the closed set fails (unknown requirement text keeps the
+ * feat not offered).
+ */
+export function sequenceRequirementsHold({ requires, lastAction, target, weaponMatches = null } = {}) {
+  try {
+    for (const predicate of requires ?? []) {
+      if (LAST_ACTION_TYPES.has(predicate?.type)) {
+        if (!lastActionSatisfies(lastAction, [predicate], { targetId: target?.id ?? null })) return false;
+      } else if (predicate?.type === "weapon") {
+        if (typeof weaponMatches !== "function" || !weaponMatches(predicate)) return false;
+      } else {
+        return false;
+      }
+    }
+    return true;
+  } catch {
+    return false;
   }
 }
