@@ -136,6 +136,7 @@ const GROUPS = [
         "scripts/self-effect-summary.mjs",
         "scripts/feat-effect-choices.mjs",
         "scripts/targeted-feat-actions.mjs",
+        "scripts/strategic-assessment.mjs",
         "scripts/marked-target-requirements.mjs",
         "scripts/marked-toggle-effects.mjs",
         "scripts/feat-requirement-predicates.mjs",

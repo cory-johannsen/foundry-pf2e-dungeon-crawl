@@ -650,6 +650,31 @@ export async function ensureAiHistoryId(
 }
 
 /**
+ * #1109: what Strategic Assessment has revealed this run,
+ * `{[investigatorActorUuid]: {[targetActorUuid]: [{kind,key,text,at}]}}`
+ * (`state.assessmentReveals`). Lives on the run state, so abandoning or
+ * clearing the run drops it. `{}` for a scene with no run or no reveals.
+ */
+export function getAssessmentReveals(sceneId, { settingsRef = defaultSettingsRef() } = {}) {
+  const reveals = getRunState(sceneId, { settingsRef })?.assessmentReveals;
+  return reveals && typeof reveals === "object" && !Array.isArray(reveals) ? reveals : {};
+}
+
+/** #1109: replaces the run's `assessmentReveals` (GM client only, through
+ * the same `persist` seam as `aiHistoryId`); every other run field is kept.
+ * False (nothing written) for a scene with no run. */
+export async function setAssessmentReveals(
+  sceneId,
+  reveals,
+  { settingsRef = defaultSettingsRef() } = {},
+) {
+  const state = getRunState(sceneId, { settingsRef });
+  if (!state) return false;
+  await persist(sceneId, { ...state, assessmentReveals: reveals }, settingsRef);
+  return true;
+}
+
+/**
  * Deletes the run's entry (Abandon, reset, the stale-run clear, and a
  * dungeon scene deleted outside the tracker all come through here). #953:
  * an abandoned/reset run's AI action history journals go with it --

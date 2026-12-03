@@ -23,6 +23,7 @@ import {
   postInitiativePrompt,
 } from "./player-initiative.mjs";
 import { getRunState, ensureAiHistoryId } from "./dungeon-runner.mjs";
+import { knownInfoField, takeAssessment } from "./strategic-assessment.mjs";
 import { archiveAiLogToJournals } from "./ai-history-journals.mjs";
 import { encounterLabel, runDisplayName } from "./ai-history-pages.mjs";
 import { logCombatantLabel } from "./ui/ai-action-log-view.mjs";
@@ -10524,6 +10525,14 @@ async function buildPendingAgentTurn(combat, timer) {
   // Stratagem) bound to an opponent's token -- surfaced on that opponent
   // (and so on Strike summaries against it); absent when unmarked.
   const ownEffects = combatant.actor?.itemTypes?.effect ?? [];
+  // #1109: what Strategic Assessment taught this combatant about each opponent
+  // (run state, keyed by actor uuid); a missing run or a read failure is none.
+  let assessmentRun = null;
+  try {
+    assessmentRun = getRunState(combat.scene?.id);
+  } catch {
+    assessmentRun = null;
+  }
   const opponents = rawOpponents.map((c) => {
     const marks = findActiveMarkEffects(ownEffects, c.token?.uuid);
     const annotation = markAnnotation(marks);
@@ -10541,6 +10550,7 @@ async function buildPendingAgentTurn(combat, timer) {
       hasLineOfSight: canSee(c),
       ...(annotation ? { markAnnotation: annotation } : {}),
       ...(Object.keys(maneuverNotes).length ? { maneuverNotes } : {}),
+      ...knownInfoField(assessmentRun, combatant.actor?.uuid, c.actor?.uuid),
     };
   });
   const allies = rawAllies.map((c) => ({
@@ -18568,6 +18578,13 @@ async function recordAgentAction(
     return;
   }
   const round = combat.round ?? 0;
+  // #1109: a Strategic Assessment reveal this Strike made (GM-only field).
+  let assessment = null;
+  try {
+    assessment = await takeAssessment(combatant.actor?.uuid);
+  } catch {
+    assessment = null;
+  }
   const stored = await appendAgentActionRecord(combat, {
     combatantId: combatant.id,
     tokenId: combatant.token?.id ?? combatant.tokenId ?? null,
@@ -18587,6 +18604,7 @@ async function recordAgentAction(
     // #952: GM-only decision details (#950's visibleRecords never passes
     // these to a non-GM).
     ...decisionDetailFields(decisionInfo),
+    ...(assessment ? { assessment } : {}),
   });
   if (stored) await renderAgentTurnCard(combat, combatant.id, round);
 }

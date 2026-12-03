@@ -1963,3 +1963,11 @@ describe("Devise a Stratagem candidates (#990)", () => {
     expect(c.summary).toBe('Demoralize vs Orc (+1 Devise a Stratagem)');
   });
 });
+
+describe('buildDecisionContext knownInfo pass-through (#1109)', () => {
+  it('passes an opponent knownInfo line through untouched', () => {
+    const opponents = [{ id: 'o1', name: 'Foe', knownInfo: ['highest weakness: fire 5'] }];
+    const context = buildDecisionContext({ self: {}, opponents, candidates: [], roundNumber: 1 });
+    expect(context.opponents[0].knownInfo).toEqual(['highest weakness: fire 5']);
+  });
+});

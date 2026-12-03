@@ -79,6 +79,7 @@ function detailBullets(row, details) {
   if (row.rationale) out.push(`  - Rationale: ${escapeMarkdown(row.rationale)}`);
   if (row.fallback) out.push("  - Fallback heuristic");
   if (row.gmNote) out.push(`  - GM note: ${escapeMarkdown(row.gmNote)}`);
+  if (row.assessmentText) out.push(`  - ${escapeMarkdown(row.assessmentText)}`);
   if (details?.alternatives?.length) {
     out.push("  - Alternatives:");
     for (const a of details.alternatives) {

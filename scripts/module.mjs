@@ -152,6 +152,7 @@ import {
 import { registerFlankedIndicator } from "./flanking-indicator.mjs";
 import { registerCoverIndicator } from "./cover-indicator.mjs";
 import { registerAiActionDetail } from "./ui/ai-action-detail.mjs";
+import { registerStrategicAssessment } from "./strategic-assessment.mjs";
 import { promptTrapDisable } from "./ui/trap-disable-dialog.mjs";
 import { promptPuzzleStage } from "./ui/puzzle-stage-dialog.mjs";
 import { promptSkillChallenge } from "./ui/skill-challenge-dialog.mjs";
@@ -1134,6 +1135,9 @@ registerCoverIndicator(); // #1441
  * (click to expand) and in a tooltip over its hovered token -- every
  * client, read-only; the GM alone sees rationale and hidden actors. */
 registerAiActionDetail();
+
+/** #1109: Strategic Assessment reveals on a Devise-substituted Strike hit. */
+registerStrategicAssessment();
 
 /** #202: reactive/triggered NPC abilities (ranged-Strike-triggered Reactive
  * Strike/Attack of Opportunity). */

@@ -230,3 +230,13 @@ describe("candidate-stage fallback in the export (#1148)", () => {
     expect(pubMd).not.toMatch(/Badge|fell back|no response/);
   });
 });
+
+describe("Strategic Assessment in the export (#1109)", () => {
+  const records = [pub({ assessment: { kind: "save", text: "lowest saving throw: Will (+3)" } })];
+  it("gm markdown carries the learned clause; public markdown and json do not", () => {
+    const e = enc({ records });
+    expect(buildHistoryMarkdown([e], { isGM: true, ...opts })).toContain("learned lowest saving throw: Will (+3) (Strategic Assessment)");
+    expect(buildHistoryMarkdown([e], { isGM: false, ...opts })).not.toContain("Will (+3)");
+    expect(JSON.stringify(buildHistoryJson([e], { isGM: false, ...opts }))).not.toContain("Will (+3)");
+  });
+});

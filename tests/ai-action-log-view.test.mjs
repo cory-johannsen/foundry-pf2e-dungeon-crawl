@@ -394,3 +394,26 @@ describe("candidate-stage fallback badge (#1148)", () => {
     expect(visibleRecords(records, true)[0].candidateStage.status).toBe("network");
   });
 });
+
+describe("Strategic Assessment on a Strike record (#1109)", () => {
+  const assessed = rec({ summary: "Dagger vs Foe", assessment: { kind: "weakness", text: "highest weakness: fire 5" } });
+  const plain = rec({ summary: "Stride" });
+
+  it("gives the GM a learned clause on that row only", () => {
+    const view = buildAiLogView([assessed, plain], info, { ...ALL, isGM: true });
+    expect(view.rows[0].assessmentText).toBe("learned highest weakness: fire 5 (Strategic Assessment)");
+    expect(view.rows[1].assessmentText).toBeNull();
+  });
+
+  it("never reaches a non-GM", () => {
+    const view = buildAiLogView([assessed], info, { ...ALL, isGM: false });
+    expect(view.rows[0].assessmentText).toBeNull();
+    expect(JSON.stringify(view)).not.toContain("fire 5");
+    expect(visibleRecords([assessed], false)[0]).not.toHaveProperty("assessment");
+  });
+
+  it("ignores a malformed assessment field", () => {
+    const view = buildAiLogView([rec({ assessment: { kind: "weakness" } }), rec({ assessment: "x" })], info, { ...ALL, isGM: true });
+    expect(view.rows.map((r) => r.assessmentText)).toEqual([null, null]);
+  });
+});

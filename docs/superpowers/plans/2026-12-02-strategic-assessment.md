@@ -44,11 +44,11 @@
 **Interfaces:**
 - `listAssessments`, `chooseAssessment`, `recordReveal`, `revealedKeys(runState, investigatorUuid, targetUuid) -> string[]` (as `kind:key`).
 
-- [ ] **Step 1: Write failing tests**: highest weakness/resistance across several entries and ties (stable by type name); lowest save with the Fortitude/Reflex/Will tie-break; immunity stability (first by sorted type); categories missing omitted; unreadable blocks empty; `chooseAssessment` priority order, skipping revealed, repeating the top one when all are known, `null` when empty; `recordReveal` immutability and no consecutive duplicates.
-- [ ] **Step 2: Run** `npx vitest run tests/strategic-assessment.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: highest weakness/resistance across several entries and ties (stable by type name); lowest save with the Fortitude/Reflex/Will tie-break; immunity stability (first by sorted type); categories missing omitted; unreadable blocks empty; `chooseAssessment` priority order, skipping revealed, repeating the top one when all are known, `null` when empty; `recordReveal` immutability and no consecutive duplicates.
+- [x] **Step 2: Run** `npx vitest run tests/strategic-assessment.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/strategic-assessment.mjs tests/strategic-assessment.test.mjs
 git commit -m "#1109: pure Strategic Assessment picker and reveal record"
@@ -66,12 +66,12 @@ git commit -m "#1109: pure Strategic Assessment picker and reveal record"
 **Interfaces:**
 - `detectQualifyingHit(message, deps) -> { investigator, target, reason } | { skip: reason }` (pure over the message and injected lookups), `snapshotStratagem(message, deps)` (the fallback path).
 
-- [ ] **Step 1: Discovery**: capture a real Devise-substituted Strike message and a normal Strike message (fixtures; `foundry-rest` skill for a live capture) and decide the detection field versus the fallback; record the decision in a comment.
-- [ ] **Step 2: Write failing tests**: a substituted hit with the feat qualifies; a miss, a normal Strike, a non-attack roll, no feat, a non-`attack` suboption (`skill`/`defensive`) do not; the fallback path (field absent) qualifies only when the snapshot confirms; an unconfirmable case returns `skip` with a reason; non-GM-owned messages still evaluate on the GM client only.
-- [ ] **Step 3: Run** `npx vitest run tests/strategic-assessment-detect.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** per Interfaces.
-- [ ] **Step 5: Run** `npx vitest run tests/strategic-assessment*.test.mjs`. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Discovery**: capture a real Devise-substituted Strike message and a normal Strike message (fixtures; `foundry-rest` skill for a live capture) and decide the detection field versus the fallback; record the decision in a comment.
+- [x] **Step 2: Write failing tests**: a substituted hit with the feat qualifies; a miss, a normal Strike, a non-attack roll, no feat, a non-`attack` suboption (`skill`/`defensive`) do not; the fallback path (field absent) qualifies only when the snapshot confirms; an unconfirmable case returns `skip` with a reason; non-GM-owned messages still evaluate on the GM client only.
+- [x] **Step 3: Run** `npx vitest run tests/strategic-assessment-detect.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** per Interfaces.
+- [x] **Step 5: Run** `npx vitest run tests/strategic-assessment*.test.mjs`. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1109: detect a hit that used the Devise a Stratagem substitution"
@@ -88,11 +88,11 @@ git commit -m "#1109: detect a hit that used the Devise a Stratagem substitution
 **Interfaces:**
 - `deliverAssessment({ investigator, target, assessment, humanOwners, isAi }, deps) -> Promise`, `buildGmCard({ investigatorName, targetName, assessment, alternatives }) -> html`, `onSwapClick({ message, kind, key }, deps) -> Promise<"swapped" | "failed" | "stale">`, `knownInfoFor(runState, investigatorUuid, targetUuid) -> string[]`.
 
-- [ ] **Step 1: Write failing tests**: GM whisper text and one button per other available item; clicking a swap replaces the recorded reveal and sends a correction note to a human investigator; a failed swap keeps the pick and says so; a human investigator gets the player whisper immediately; an AI investigator gets no whisper but its opponent entry carries `knownInfo` on the next context build; a "nothing to learn" whisper for an empty target; hidden-identity names; a stale card click does nothing.
-- [ ] **Step 2: Run** `npx vitest run tests/strategic-assessment-deliver.test.mjs tests/agent-candidates*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/strategic-assessment*.test.mjs tests/agent-candidates*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: GM whisper text and one button per other available item; clicking a swap replaces the recorded reveal and sends a correction note to a human investigator; a failed swap keeps the pick and says so; a human investigator gets the player whisper immediately; an AI investigator gets no whisper but its opponent entry carries `knownInfo` on the next context build; a "nothing to learn" whisper for an empty target; hidden-identity names; a stale card click does nothing.
+- [x] **Step 2: Run** `npx vitest run tests/strategic-assessment-deliver.test.mjs tests/agent-candidates*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/strategic-assessment*.test.mjs tests/agent-candidates*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1109: deliver the assessment to the GM, the player and the AI's decision context"
@@ -109,11 +109,11 @@ git commit -m "#1109: deliver the assessment to the GM, the player and the AI's 
 **Interfaces:**
 - `getAssessmentReveals(sceneId, { settingsRef }) -> object`, `setAssessmentReveals(sceneId, reveals, { settingsRef }) -> Promise`, `persistReveal(...)` (GM writes directly; a non-GM emits `{ type: "assessment-reveal", sceneId, investigatorUuid, targetUuid, assessment }` for the active GM to apply).
 
-- [ ] **Step 1: Write failing tests**: a reveal recorded in one encounter is read in the next (same run, same target actor uuid); the run ending (clear/abandon) drops it; a non-GM client emits the socket message and does not write; the GM receiver validates and applies the message and ignores a malformed one; **regression**: `ensureAiHistoryId` and other run-state fields untouched by a write.
-- [ ] **Step 2: Run** `npx vitest run tests/strategic-assessment-persist.test.mjs tests/dungeon-runner*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/strategic-assessment*.test.mjs tests/dungeon-runner*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: a reveal recorded in one encounter is read in the next (same run, same target actor uuid); the run ending (clear/abandon) drops it; a non-GM client emits the socket message and does not write; the GM receiver validates and applies the message and ignores a malformed one; **regression**: `ensureAiHistoryId` and other run-state fields untouched by a write.
+- [x] **Step 2: Run** `npx vitest run tests/strategic-assessment-persist.test.mjs tests/dungeon-runner*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/strategic-assessment*.test.mjs tests/dungeon-runner*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1109: persist reveals on the dungeon run state"
@@ -127,12 +127,12 @@ git commit -m "#1109: persist reveals on the dungeon run state"
 - Modify: the AI history record builder and formatters (`scripts/ai-history-pages.mjs`, `scripts/ui/ai-action-log-view.mjs`, and the Strike record site in `dungeon-combat.mjs`), `docs/architecture.md`, `module.json`
 - Test: `tests/ai-history-pages*.test.mjs` / `tests/ai-action-log-view*.test.mjs` (extend)
 
-- [ ] **Step 1: Write failing tests**: the Strike record carries `assessment { kind, text }` when set; the public line is unchanged and the formatted line gains "learned `<text>` (Strategic Assessment)" where the GM sees it; the GM journal page shows the full text; records without it are unchanged.
-- [ ] **Step 2: Run** `npx vitest run tests/ai-history*.test.mjs tests/ai-action-log-view*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the record field and formatter changes (the public page must not leak the GM-only text -- test it).
-- [ ] **Step 4:** Run the `update-architecture-docs` skill; add one sentence on Strategic Assessment to the investigator/stratagem paragraph; bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 5: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Write failing tests**: the Strike record carries `assessment { kind, text }` when set; the public line is unchanged and the formatted line gains "learned `<text>` (Strategic Assessment)" where the GM sees it; the GM journal page shows the full text; records without it are unchanged.
+- [x] **Step 2: Run** `npx vitest run tests/ai-history*.test.mjs tests/ai-action-log-view*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the record field and formatter changes (the public page must not leak the GM-only text -- test it).
+- [x] **Step 4:** Run the `update-architecture-docs` skill; add one sentence on Strategic Assessment to the investigator/stratagem paragraph; bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 5: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts tests docs/architecture.md module.json
 git commit -m "#1109: record assessments in the AI history; docs and version"
