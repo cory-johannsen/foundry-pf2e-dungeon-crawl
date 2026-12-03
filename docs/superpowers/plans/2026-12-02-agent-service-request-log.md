@@ -45,11 +45,11 @@
 **Interfaces:**
 - Produces `formatRequestLine(fields) -> string`, `parseUpstreamStatus(error) -> number | null`, `classifyOutcome({ status, errName, finished }) -> string`.
 
-- [ ] **Step 1: Write failing tests**: the four example lines byte-exact; unknown fields omitted; whitespace/newline/`=` stripped and truncation at 64; `parseUpstreamStatus` for `request failed (502): body` -> 502, other text/null/non-string -> null, never message text; `classifyOutcome` truth table incl. client-abort and TimeoutError.
-- [ ] **Step 2: Run** `npx vitest run tests/agent-service-request-log.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints (no imports; pure).
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: the four example lines byte-exact; unknown fields omitted; whitespace/newline/`=` stripped and truncation at 64; `parseUpstreamStatus` for `request failed (502): body` -> 502, other text/null/non-string -> null, never message text; `classifyOutcome` truth table incl. client-abort and TimeoutError.
+- [x] **Step 2: Run** `npx vitest run tests/agent-service-request-log.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints (no imports; pure).
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add tools tests
 git commit -m "#1206: pure request-log formatter"
