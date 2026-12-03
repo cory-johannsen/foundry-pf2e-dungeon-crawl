@@ -108,6 +108,7 @@ const GROUPS = [
         "scripts/strike-equipment-riders.mjs",
         "scripts/metal-items.mjs",
         "scripts/npc-self-parse.mjs",
+        "scripts/npc-ally-heal-parse.mjs",
         "scripts/corpses.mjs",
         "scripts/npc-summon-parse.mjs",
         "scripts/npc-summon.mjs",
