@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { itemDamage, itemBreak, resolveEquipmentTarget, resolveEquipmentTargets, chooseEquipmentTarget } from "../scripts/equipment-damage.mjs";
+import { itemDamage, itemBreak, resolveEquipmentTarget, resolveEquipmentTargets, chooseEquipmentTarget, unattendedCandidates } from "../scripts/equipment-damage.mjs";
 
 const item = (over = {}) => ({ hp: 10, max: 20, hardness: 5, brokenThreshold: 10, broken: false, destroyed: false, ...over });
 
@@ -140,5 +140,31 @@ describe("chooseEquipmentTarget (#1051)", () => {
   it('"weapon" targeting returns the best held weapon regardless of metal', () => {
     expect(pick([cand("armor", "P"), cand("weapon", "Club", 10, false), cand("weapon", "Maul", 30, false)], "weapon")).toBe("Maul");
     expect(pick([cand("armor", "P")], "weapon")).toBeNull();
+  });
+});
+
+describe("unattendedCandidates (#1051)", () => {
+  const lootItem = (name, max, { metal = true, hp = max, type = "weapon" } = {}) => ({
+    name,
+    type,
+    metal,
+    isBroken: false,
+    isDestroyed: false,
+    system: { hp: { value: hp, max }, hardness: 0 },
+  });
+  const isMetal = (i) => i.metal === true;
+  const loot = (...items) => ({ type: "loot", items });
+
+  it("keeps only metal items with readable HP, tagged unattended with role other", () => {
+    const out = unattendedCandidates([loot(lootItem("Sword", 20), lootItem("Club", 20, { metal: false }), lootItem("Ring", 0))], { isMetal });
+    expect(out.map((c) => [c.role, c.unattended, c.snapshot.live.name])).toEqual([["other", true, "Sword"]]);
+  });
+  it("orders by max HP desc then name asc, across several loot actors", () => {
+    const out = unattendedCandidates([loot(lootItem("B", 10), lootItem("A", 10)), loot(lootItem("Z", 30))], { isMetal });
+    expect(out.map((c) => c.snapshot.live.name)).toEqual(["Z", "A", "B"]);
+  });
+  it("returns [] for no loot actors", () => {
+    expect(unattendedCandidates([], { isMetal })).toEqual([]);
+    expect(unattendedCandidates(null, { isMetal })).toEqual([]);
   });
 });

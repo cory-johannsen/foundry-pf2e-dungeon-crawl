@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { applyPassiveEquipmentRiders } from "../scripts/strike-equipment-riders.mjs";
+import { applyPassiveEquipmentRiders, collectUnattendedMetalItems } from "../scripts/strike-equipment-riders.mjs";
 
 let created;
 beforeEach(() => {
@@ -161,5 +161,43 @@ describe("seam robustness (#979)", () => {
     expect(Array.isArray(lines)).toBe(true);
     expect(armor.update).toHaveBeenCalledTimes(2);
     spy.mockRestore();
+  });
+});
+
+describe("collectUnattendedMetalItems (#1051)", () => {
+  const G = 100;
+  const lootItem = (name, max = 20, baseItem = "longsword") => ({
+    name,
+    type: "weapon",
+    isBroken: false,
+    isDestroyed: false,
+    system: { hp: { value: max, max }, hardness: 0, baseItem, material: { type: null } },
+  });
+  const tok = (gx, gy, actor) => ({ x: gx * G, y: gy * G, width: 1, height: 1, actor });
+  const lootTok = (gx, gy, ...items) => tok(gx, gy, { type: "loot", items });
+  const combatWith = (...tokens) => ({ scene: { grid: { size: G, distance: 5 }, tokens } });
+  const attacker = { token: tok(0, 0, { type: "npc" }) };
+  const dist = (a, b, g) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) / g;
+
+  it("returns only loot tokens within reach; a loot token two squares away is excluded at reach 1", () => {
+    const near = lootTok(1, 0, lootItem("Near Sword"));
+    const far = lootTok(2, 0, lootItem("Far Sword"));
+    const out = collectUnattendedMetalItems(combatWith(near, far), attacker, { reachSquares: 1, distanceSquares: dist });
+    expect(out.map((c) => c.snapshot.live.name)).toEqual(["Near Sword"]);
+    expect(out[0]).toMatchObject({ role: "other", unattended: true });
+  });
+  it("a longer reach includes the farther loot", () => {
+    const far = lootTok(2, 0, lootItem("Far Sword"));
+    const out = collectUnattendedMetalItems(combatWith(far), attacker, { reachSquares: 2, distanceSquares: dist });
+    expect(out).toHaveLength(1);
+  });
+  it("ignores non-loot actor tokens and non-metal loot", () => {
+    const pc = tok(1, 0, { type: "character", items: [lootItem("Held Sword")] });
+    const wood = lootTok(0, 1, lootItem("Club", 20, "club"));
+    expect(collectUnattendedMetalItems(combatWith(pc, wood), attacker, { distanceSquares: dist })).toEqual([]);
+  });
+  it("an empty scene or missing scene gives []", () => {
+    expect(collectUnattendedMetalItems(combatWith(), attacker, { distanceSquares: dist })).toEqual([]);
+    expect(collectUnattendedMetalItems({}, attacker, { distanceSquares: dist })).toEqual([]);
   });
 });

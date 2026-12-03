@@ -7,7 +7,14 @@
  * loss is table-visible. Nothing here imports dungeon-combat.mjs; the
  * combat module calls in.
  */
-import { itemDamage, itemBreak, resolveEquipmentTarget } from "./equipment-damage.mjs";
+import {
+  itemDamage,
+  itemBreak,
+  resolveEquipmentTarget,
+  resolveEquipmentTargets,
+  chooseEquipmentTarget,
+  unattendedCandidates,
+} from "./equipment-damage.mjs";
 import { isMetalItem } from "./metal-items.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -91,6 +98,31 @@ export async function applyEquipmentDamage(combat, attacker, target, op) {
     console.error(`${MODULE_ID} | #979: posting the equipment line failed:`, err?.message);
   }
   return { report: `${name}: ${state}`, applied: true, piece, result, name, wasBroken: result.wasBroken };
+}
+
+// --- unattended items (#1051) ------------------------------------------------
+
+/**
+ * Metal items on loot-type actor tokens (`actor.type === "loot"`, the
+ * module's corpse/loot tokens) on `combat.scene` within `reachSquares` of
+ * the attacker's token, as unattended candidates. `distanceSquares(a, b,
+ * gridSize)` is injected (the combat module's `chebyshevSquares`) so this
+ * file imports nothing from dungeon-combat.mjs; the default is the
+ * edge-to-edge Chebyshev gap plus one, which reads 1 for adjacent tokens.
+ */
+export function collectUnattendedMetalItems(combat, attacker, { reachSquares = 1, gridSize, distanceSquares } = {}) {
+  const origin = attacker?.token;
+  const scene = combat?.scene;
+  if (!origin || !scene) return [];
+  const size = gridSize ?? scene.grid?.size ?? 100;
+  const measure = distanceSquares ?? ((a, b, g) => gapSquares(a, b, g) + 1);
+  const loot = [];
+  for (const token of Array.from(scene.tokens ?? [])) {
+    const actor = token?.actor;
+    if (actor?.type !== "loot" || token === origin) continue;
+    if (measure(origin, token, size) <= reachSquares + 1e-6) loot.push(actor);
+  }
+  return unattendedCandidates(loot, { isMetal: isMetalItem });
 }
 
 // --- passive equipment riders ------------------------------------------------

@@ -91,11 +91,11 @@ git commit -m "#1051: applyEquipmentDamage takes any candidate; broken weapons a
 - `unattendedCandidates(lootActors, { isMetal }) -> Candidate[]` (pure): for each loot actor's physical items with readable HP and `isMetal(item)`, a candidate `{ role: "other", snapshot, unattended: true }`, ordered by `snapshot.max` desc then name.
 - `collectUnattendedMetalItems(combat, attacker, { reachSquares = 1, gridSize, gridDistanceFt }) -> Candidate[]` in `strike-equipment-riders.mjs`: loot tokens (`token.actor?.type === "loot"`) on `combat.scene` within `reachSquares` of the attacker's token (the module's existing `chebyshevSquares(tokenA, tokenB, gridSize)` helper -- import via a dependency parameter `distanceSquares` so this file still imports nothing from `dungeon-combat.mjs`), mapped through `unattendedCandidates`. The attacker's reach is the Rust Strike's reach (tongue Strike reach in feet / `gridDistanceFt`; fall back to 1 square).
 
-- [ ] **Step 1: Write failing tests**: `unattendedCandidates` filters non-metal and HP-less items and orders deterministically; the collector returns only loot tokens within reach (a loot token two squares away with reach 1 excluded; a non-loot actor token excluded); an empty scene -> `[]`.
-- [ ] **Step 2: Run** `npx vitest run tests/equipment-damage.test.mjs tests/strike-equipment-riders-passive.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: `unattendedCandidates` filters non-metal and HP-less items and orders deterministically; the collector returns only loot tokens within reach (a loot token two squares away with reach 1 excluded; a non-loot actor token excluded); an empty scene -> `[]`.
+- [x] **Step 2: Run** `npx vitest run tests/equipment-damage.test.mjs tests/strike-equipment-riders-passive.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/equipment-damage.mjs scripts/strike-equipment-riders.mjs tests
 git commit -m "#1051: unattended metal items in reach as equipment candidates"

@@ -122,3 +122,21 @@ export function chooseEquipmentTarget(candidates, { targeting = "metalItem", isM
   );
   return pool[0] ?? null;
 }
+
+/** #1051: the metal items on loot-type actors (corpse/loot tokens) as
+ * unattended candidates `{ role: "other", snapshot, unattended: true }`,
+ * ordered by max HP desc then name asc. Items without readable HP and
+ * non-metal items are dropped. */
+export function unattendedCandidates(lootActors, { isMetal = () => false } = {}) {
+  const out = [];
+  for (const actor of lootActors ?? []) {
+    for (const live of Array.from(actor?.items ?? [])) {
+      if (!PHYSICAL_TYPES.has(live?.type) || !isMetal(live)) continue;
+      const snapshot = snapshotItem(live);
+      if (snapshot) out.push({ role: "other", snapshot, unattended: true });
+    }
+  }
+  return out.sort(
+    (a, b) => b.snapshot.max - a.snapshot.max || String(a.snapshot.live.name ?? "").localeCompare(String(b.snapshot.live.name ?? "")),
+  );
+}
