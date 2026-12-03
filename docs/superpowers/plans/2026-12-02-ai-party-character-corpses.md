@@ -48,11 +48,11 @@
 - `corpsesNear(tokens, from, { ..., includePcs = pcCorpsesEnabled() })`: skips a record with `pc: true` when `includePcs` is false.
 - `corpseDisplayName(corpse) -> string` per Global Constraints.
 
-- [ ] **Step 1: Write failing tests**: `buildCorpseRecord` for a character combatant has `pc: true` and `creatureType: "humanoid"` (traits `["human","humanoid"]`), for an NPC `pc: false`; `corpsesNear` with `includePcs: false` skips a PC record and keeps a monster one, with `true` includes both; default follows a stubbed `game.settings.get`; the setting registers with default `true`, world scope, boolean; `corpseDisplayName` for PC and monster.
-- [ ] **Step 2: Run** `npx vitest run tests/corpses.test.mjs tests/pc-corpse-setting.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces; add the lang keys.
-- [ ] **Step 4: Run** `npx vitest run tests/corpses*.test.mjs tests/npc-corpse*.test.mjs tests/dungeon-combat-npc-*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: `buildCorpseRecord` for a character combatant has `pc: true` and `creatureType: "humanoid"` (traits `["human","humanoid"]`), for an NPC `pc: false`; `corpsesNear` with `includePcs: false` skips a PC record and keeps a monster one, with `true` includes both; default follows a stubbed `game.settings.get`; the setting registers with default `true`, world scope, boolean; `corpseDisplayName` for PC and monster.
+- [x] **Step 2: Run** `npx vitest run tests/corpses.test.mjs tests/pc-corpse-setting.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces; add the lang keys.
+- [x] **Step 4: Run** `npx vitest run tests/corpses*.test.mjs tests/npc-corpse*.test.mjs tests/dungeon-combat-npc-*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/corpses.mjs scripts/module.mjs lang/en.json tests
 git commit -m "#1065: deadPcCorpses setting and PC-aware corpse records and queries"
@@ -73,12 +73,12 @@ git commit -m "#1065: deadPcCorpses setting and PC-aware corpse records and quer
 - `clearPcCorpseRecords(actor) -> Promise<number>`: `token.unsetFlag` on every token carrying a `pc: true` record; returns the number cleared.
 - Hooks in `module.mjs` (GM client only): `createActiveEffect` (status `dead` on a character actor) -> write; `deleteActiveEffect` (status `dead`) -> clear; `updateCombatant` (`changes.defeated === true`, character) -> write (`defeated` false and not dead -> clear); `updateActor` (HP change on a character) -> write when `isPcDead`, clear when HP > 0 and not dead.
 
-- [ ] **Step 1: Discovery**: determine the dead signal (Global Constraints) and note the finding in a comment above `isPcDead`; if the real signal differs from the expected `dead` status, adjust the hook list accordingly (the hook set stays: seam + effect create/delete + combatant + actor).
-- [ ] **Step 2: Write failing tests** (fake actors/tokens): `isPcDead` for a `dead` status, for dying 4 with doomed 0, dying 3 with doomed 1, alive at 0 HP with dying 2 (false); `writePcCorpseRecords` writes once for two signals, keeps an existing record's `consumedBy`, writes to both scene tokens, none for a tokenless actor, nothing with the setting off; `clearPcCorpseRecords` removes only PC records; each hook handler (exported as pure-ish functions `onPcDeadSignal`, `onPcReviveSignal`) ignores NPC actors and non-GM clients; handler errors are swallowed and logged.
-- [ ] **Step 3: Run** `npx vitest run tests/pc-corpses.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** per Interfaces; register the hooks next to the existing `updateCombatant` hooks (~line 907) and wire the seam/fallback edits.
-- [ ] **Step 5: Run** `npx vitest run tests/pc-corpses.test.mjs tests/dungeon-combat*.test.mjs tests/corpses*.test.mjs`. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Discovery**: determine the dead signal (Global Constraints) and note the finding in a comment above `isPcDead`; if the real signal differs from the expected `dead` status, adjust the hook list accordingly (the hook set stays: seam + effect create/delete + combatant + actor).
+- [x] **Step 2: Write failing tests** (fake actors/tokens): `isPcDead` for a `dead` status, for dying 4 with doomed 0, dying 3 with doomed 1, alive at 0 HP with dying 2 (false); `writePcCorpseRecords` writes once for two signals, keeps an existing record's `consumedBy`, writes to both scene tokens, none for a tokenless actor, nothing with the setting off; `clearPcCorpseRecords` removes only PC records; each hook handler (exported as pure-ish functions `onPcDeadSignal`, `onPcReviveSignal`) ignores NPC actors and non-GM clients; handler errors are swallowed and logged.
+- [x] **Step 3: Run** `npx vitest run tests/pc-corpses.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** per Interfaces; register the hooks next to the existing `updateCombatant` hooks (~line 907) and wire the seam/fallback edits.
+- [x] **Step 5: Run** `npx vitest run tests/pc-corpses.test.mjs tests/dungeon-combat*.test.mjs tests/corpses*.test.mjs`. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts/pc-corpses.mjs scripts/module.mjs scripts/dungeon-combat.mjs tests/pc-corpses.test.mjs
 git commit -m "#1065: record dead party characters as corpses and clear them on revival"
@@ -95,11 +95,11 @@ git commit -m "#1065: record dead party characters as corpses and clear them on 
 **Interfaces:**
 - `recordCorpseConsumed(combat, combatant, corpse, abilitySlug, abilityName) -> Promise<{ gmNote?: string }>` exported from `scripts/pc-corpses.mjs` (pure of `dungeon-combat.mjs`; the combat module passes the corpse, the eater uuid is derived inside as `combatant.token?.uuid ?? combatant.actor?.uuid`). The three call sites keep their own result handling (they return `gmNote` upward exactly as now).
 
-- [ ] **Step 1: Write failing tests**: a Consume Flesh / Feed / Collect Brain entry against a PC corpse (setting on) is offered with "(a fallen party member)" in the summary and is not offered with the setting off; the executor against a PC corpse calls `recordCorpseConsumed`, posting one public line and one GM whisper and the consumed marker; against a monster corpse no PC lines; a flag-write failure returns `gmNote` and still posts the lines; a corpse revived before execution (record gone) -> `performed: false`, nothing spent.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-pc-corpse-abilities.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/npc-corpse*.test.mjs tests/npc-brain*.test.mjs tests/pc-corpses.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: a Consume Flesh / Feed / Collect Brain entry against a PC corpse (setting on) is offered with "(a fallen party member)" in the summary and is not offered with the setting off; the executor against a PC corpse calls `recordCorpseConsumed`, posting one public line and one GM whisper and the consumed marker; against a monster corpse no PC lines; a flag-write failure returns `gmNote` and still posts the lines; a corpse revived before execution (record gone) -> `performed: false`, nothing spent.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-pc-corpse-abilities.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/npc-corpse*.test.mjs tests/npc-brain*.test.mjs tests/pc-corpses.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1065: corpse abilities treat party-member corpses with announcements"
@@ -112,10 +112,10 @@ git commit -m "#1065: corpse abilities treat party-member corpses with announcem
 **Files:**
 - Modify: `docs/architecture.md`, `module.json`, `README.md` (settings list, if the README documents module settings: `grep -n "setting" README.md`)
 
-- [ ] **Step 1:** Run the `update-architecture-docs` skill (new module `pc-corpses.mjs`; new import edges from `module.mjs` and `dungeon-combat.mjs`); add one sentence on PC corpses and the setting.
-- [ ] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 4: Commit**
+- [x] **Step 1:** Run the `update-architecture-docs` skill (new module `pc-corpses.mjs`; new import edges from `module.mjs` and `dungeon-combat.mjs`); add one sentence on PC corpses and the setting.
+- [x] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 4: Commit**
 ```bash
 git add docs/architecture.md module.json README.md
 git commit -m "#1065: docs and version for party-character corpses"

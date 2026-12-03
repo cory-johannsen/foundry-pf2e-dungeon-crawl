@@ -317,7 +317,7 @@ predicate set; `dungeon-combat.mjs` checks the linked effect's rules and
 the requirements on the board; #982 adds a corpseNear requirement for Consume
 Flesh and Feed, resolved per corpse against the token-flag corpse records
 that the pure `corpses.mjs` writes at the defeat seam and queries by
-adjacency, age and once-per-corpse consumption; #1056 adds the `allyHeal` family -- Dero Medicine, "heals themself or an ally in reach" plus a linked 1-hour rider effect -- recognized by the pure `npc-ally-heal-parse.mjs`, one vocabulary entry per wounded eligible target, with a per-target `abilityImmunity` flag; #1057 adds the `areaHeal` family -- Halo Pulse, a choose-one-effect pulse on the bearer's aura -- recognized by the pure `npc-area-heal.mjs` (which also reads the aura radius), one vocabulary entry per usable effect ranked by net healing delivered, Restoration rolling the heal once for every creature in the aura and Repulsion pushing failing creatures out of it; #1062 adds the two-step `corpseCollect` family -- the jah-tohl's Collect Brain, recognized by the pure `npc-brain-collect.mjs`, which also holds the brain-blister state, the Stupefied helper and the Brain Loss accounting: Collect Brain records a held brain from a fresh corpse in reach, a synthetic Secure Brain entry then fills a blister and heals, and the `applyDamage` wrapper in `reaction-intercept.mjs` rolls Brain Loss saves; #1063 adds the corpse-targeting families -- Necro Puppeteer (`corpseMoveBlast`), Font of Death (`corpseInfuse` plus its synthetic `corpseRelease`) and Ravenous Repast (`corpseStrikeTransform`) -- recognized by the pure `npc-corpse-targeting-parse.mjs`, with a shared point-centered area save (`executePointAreaSave`) in `dungeon-combat.mjs` and the actor swap in `combatant-transform.mjs`; #1064 adds the dying-creature families -- Drain Soul (`dyingDrain`) and Trap Soul (`dyingTrap`) -- recognized by the pure `npc-dying-abilities.mjs`, which also holds the Trap Soul gem bookkeeping and the soul-return filter: one vocabulary entry per dying creature of either side, deliberately including dying player characters (owner decision on #1064, bypassing the #410 downed-PC targeting filter), Drain Soul raising Doomed by degree and flagging a death for the soul return in `applyDefeatIfReducedToZero`, Trap Soul spending a gem, applying Drained 2 or trapping the soul and removing the token) vocabulary, with a
+adjacency, age and once-per-corpse consumption (#1065: a dead party character leaves the same record, detected from the system's `dead` status by `pc-corpses.mjs` -- imported by `module.mjs` hooks and `dungeon-combat.mjs` -- and gated by the `deadPcCorpses` world setting; feeding on one posts a public line plus a GM-only resurrection note); #1056 adds the `allyHeal` family -- Dero Medicine, "heals themself or an ally in reach" plus a linked 1-hour rider effect -- recognized by the pure `npc-ally-heal-parse.mjs`, one vocabulary entry per wounded eligible target, with a per-target `abilityImmunity` flag; #1057 adds the `areaHeal` family -- Halo Pulse, a choose-one-effect pulse on the bearer's aura -- recognized by the pure `npc-area-heal.mjs` (which also reads the aura radius), one vocabulary entry per usable effect ranked by net healing delivered, Restoration rolling the heal once for every creature in the aura and Repulsion pushing failing creatures out of it; #1062 adds the two-step `corpseCollect` family -- the jah-tohl's Collect Brain, recognized by the pure `npc-brain-collect.mjs`, which also holds the brain-blister state, the Stupefied helper and the Brain Loss accounting: Collect Brain records a held brain from a fresh corpse in reach, a synthetic Secure Brain entry then fills a blister and heals, and the `applyDamage` wrapper in `reaction-intercept.mjs` rolls Brain Loss saves; #1063 adds the corpse-targeting families -- Necro Puppeteer (`corpseMoveBlast`), Font of Death (`corpseInfuse` plus its synthetic `corpseRelease`) and Ravenous Repast (`corpseStrikeTransform`) -- recognized by the pure `npc-corpse-targeting-parse.mjs`, with a shared point-centered area save (`executePointAreaSave`) in `dungeon-combat.mjs` and the actor swap in `combatant-transform.mjs`; #1064 adds the dying-creature families -- Drain Soul (`dyingDrain`) and Trap Soul (`dyingTrap`) -- recognized by the pure `npc-dying-abilities.mjs`, which also holds the Trap Soul gem bookkeeping and the soul-return filter: one vocabulary entry per dying creature of either side, deliberately including dying player characters (owner decision on #1064, bypassing the #410 downed-PC targeting filter), Drain Soul raising Doomed by degree and flagging a death for the soul return in `applyDefeatIfReducedToZero`, Trap Soul spending a gem, applying Drained 2 or trapping the soul and removing the token) vocabulary, with a
 response schema built per request from that vocabulary; Foundry
 re-validates every pick against it before it becomes a candidate. Exposes
 `GET /v1/health`, `POST /v1/combat-decision`, `POST /v1/flavor-customization`,
@@ -653,6 +653,7 @@ graph LR
     scripts_npc_summon_vocabulary_mjs["npc-summon-vocabulary.mjs"]
     scripts_npc_summon_mjs["npc-summon.mjs"]
     scripts_npc_trample_mjs["npc-trample.mjs"]
+    scripts_pc_corpses_mjs["pc-corpses.mjs"]
     scripts_player_initiative_hooks_mjs["player-initiative-hooks.mjs"]
     scripts_player_initiative_mjs["player-initiative.mjs"]
     scripts_player_reactions_mjs["player-reactions.mjs"]
@@ -818,6 +819,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_brain_collect_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_area_heal_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_dying_abilities_mjs
+  scripts_dungeon_combat_mjs --> scripts_pc_corpses_mjs
   scripts_dungeon_combat_mjs --> scripts_corpses_mjs
   scripts_dungeon_combat_mjs --> scripts_save_outcome_effects_mjs
   scripts_dungeon_combat_mjs --> scripts_save_outcome_hooks_mjs
@@ -975,6 +977,7 @@ graph LR
   scripts_foundry_api_mjs --> scripts_treasure_mjs
   scripts_foundry_api_mjs --> scripts_choice_set_mjs
   scripts_marked_target_requirements_mjs --> scripts_npc_self_parse_mjs
+  scripts_module_mjs --> scripts_pc_corpses_mjs
   scripts_module_mjs --> scripts_npc_random_table_mjs
   scripts_module_mjs --> scripts_encounter_scene_mjs
   scripts_module_mjs --> scripts_encounter_generator_mjs
@@ -1055,6 +1058,7 @@ graph LR
   scripts_npc_strike_shapes_mjs --> scripts_npc_ability_parse_mjs
   scripts_npc_summon_parse_mjs --> scripts_npc_self_parse_mjs
   scripts_npc_summon_mjs --> scripts_treasure_mjs
+  scripts_pc_corpses_mjs --> scripts_corpses_mjs
   scripts_player_choice_mjs --> scripts_choice_prompts_mjs
   scripts_player_initiative_hooks_mjs --> scripts_player_initiative_mjs
   scripts_player_initiative_hooks_mjs --> scripts_dungeon_combat_mjs

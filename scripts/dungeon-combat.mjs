@@ -81,7 +81,8 @@ import { standardArmorClass } from "./npc-corpse-targeting-parse.mjs";
 import { readBrainState, emptyBlisters, writeBrainState, syncBrainStupefied, clearHeldBrain, SECURE_BRAIN_SLUG } from "./npc-brain-collect.mjs";
 import { auraRadiusFeet, averageHealFormula } from "./npc-area-heal.mjs";
 import { dyingStakes, readTrapSoulGems, dyingTargetScore, soulReturnCandidates, useTrapSoulGem } from "./npc-dying-abilities.mjs";
-import { writeCorpseRecord, readCorpseRecord, corpsesNear, isConsumedBy, markConsumed, describeCorpseAge } from "./corpses.mjs";
+import { isPcDead, writePcCorpseRecords, recordCorpseConsumed } from "./pc-corpses.mjs";
+import { corpseDisplayName, writeCorpseRecord, readCorpseRecord, corpsesNear, isConsumedBy, markConsumed, describeCorpseAge } from "./corpses.mjs";
 import { applyOutcomeEffects, createTimedEffectFromRules, timedEffectDuration, startSuffocating } from "./save-outcome-effects.mjs";
 import {
   onCombatantTurnStart as saveOutcomeTurnStart,
@@ -1505,8 +1506,13 @@ export function maybeResolveCombatForCondition(item) {
  */
 export async function autoDefeatZeroHpNpcs(actor, changes = null) {
   if (!game.users?.activeGM?.isSelf) return;
-  if (!actor || actor.type === "character") return;
+  if (!actor) return;
   if ((actor.system?.attributes?.hp?.value ?? 1) > 0) return;
+  // #1065: a dead party character is let through to its corpse record only.
+  if (actor.type === "character") {
+    if (isPcDead(actor)) await writePcCorpseRecords(actor);
+    return;
+  }
   const combats = game.combats.filter(
     (c) =>
       isModuleCombat(c) && c.combatants.some((cb) => cb.actorId === actor.id),
@@ -6216,7 +6222,7 @@ function brainEntries(combat, combatant, descriptor, item, base) {
     ...base,
     family: "corpseCollect",
     targetId: corpse.tokenId,
-    summary: describeNpcSelfAbility(descriptor, { corpse: { name: corpse.record.name ?? "creature", ageLabel: describeCorpseAge(corpse.age) } }),
+    summary: describeNpcSelfAbility(descriptor, { corpse: { name: corpseDisplayName(corpse), ageLabel: describeCorpseAge(corpse.age) } }),
   }));
 }
 
@@ -6639,7 +6645,7 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
       if (descriptor.corpse) {
         // #982: one entry per eligible adjacent corpse, youngest first.
         for (const corpse of eligibleCorpsesFor(combat, combatant, descriptor, slug)) {
-          const corpseInfo = { name: corpse.record.name ?? "creature", ageLabel: describeCorpseAge(corpse.age) };
+          const corpseInfo = { name: corpseDisplayName(corpse), ageLabel: describeCorpseAge(corpse.age) };
           entries.push({
             ...base,
             targetId: corpse.tokenId,
@@ -8300,6 +8306,8 @@ export async function applyDefeatIfReducedToZero(target) {
   if (deathCombat && (await applyOtherDropReactionsAtSeam(deathCombat, target))) return;
   if (target.actor?.type === "character") {
     await target.actor.increaseCondition("dying");
+    // #1065: a party character that reaches its dying limit leaves a corpse.
+    if (isPcDead(target.actor)) await writePcCorpseRecords(target.actor);
   } else if (!target.isDefeated) {
     await target.toggleDefeated();
     // #982: a defeated NPC leaves a corpse record on its token.
@@ -15960,14 +15968,9 @@ async function applyNpcCollectBrain(combat, combatant, item, descriptor, candida
     console.error(`#1062: recording ${item.name}'s held brain failed:`, err.message);
     return { performed: false };
   }
-  let gmNote;
-  try {
-    const eater = combatant.token?.uuid ?? actor.uuid;
-    await corpse.token.setFlag(MODULE_ID, "corpse", markConsumed(corpse.record, eater, slug));
-  } catch (err) {
-    console.error(`#1062: marking ${corpseName}'s corpse consumed failed:`, err.message);
-    gmNote = `${item.name}: could not record the corpse as consumed; a brain may be collected from it again.`;
-  }
+  const { gmNote } = await recordCorpseConsumed(combat, combatant, corpse, slug, item.name, {
+    failureNote: `${item.name}: could not record the corpse as consumed; a brain may be collected from it again.`,
+  });
   try {
     const esc = (v) => foundry.utils.escapeHTML?.(String(v)) ?? String(v);
     await ChatMessage.create({ content: `${esc(combatant.name ?? actor.name ?? "A creature")} pries a brain free of ${esc(corpseName)}.` });
@@ -16111,12 +16114,10 @@ async function applyNpcCorpseStrikeTransform(combat, combatant, item, descriptor
   }
 
   // The corpse is spent either way.
-  try {
-    await corpse.token.setFlag(MODULE_ID, "corpse", markConsumed(corpse.record, combatant.token?.uuid ?? combatant.actor?.uuid, slug));
-  } catch (err) {
-    console.error(`${MODULE_ID} | #1063: marking ${corpseName}'s corpse consumed failed:`, err?.message);
-    gmLines.push(`${item.name}: could not record the corpse as consumed.`);
-  }
+  const consumed = await recordCorpseConsumed(combat, combatant, corpse, slug, item.name, {
+    failureNote: `${item.name}: could not record the corpse as consumed.`,
+  });
+  if (consumed.gmNote) gmLines.push(consumed.gmNote);
   return {
     performed: true,
     text: `feeds on ${corpseName}: ${parts.join("; ")}`,
@@ -16569,18 +16570,16 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate) {
 
   if (corpse) {
     // #982: the corpse is spent for this (eater, ability); the loot is untouched.
-    try {
-      const eater = combatant.token?.uuid ?? combatant.actor?.uuid;
-      await corpse.token.setFlag(MODULE_ID, "corpse", markConsumed(corpse.record, eater, actionItemSlug(item)));
-    } catch (err) {
-      console.error(`#982: marking ${corpse.record.name}'s corpse consumed failed:`, err.message);
-      result = { ...result, gmNote: `${item.name}: could not record the corpse as consumed; it may be eaten again.` };
-    }
-    try {
-      const esc = (v) => foundry.utils.escapeHTML?.(String(v)) ?? String(v);
-      await ChatMessage.create({ content: `${esc(combatant.name ?? combatant.actor?.name ?? "A creature")} devours part of the ${esc(corpse.record.name)} corpse.` });
-    } catch (err) {
-      console.warn("#982: announcing the corpse feeding failed:", err.message);
+    // #1065: a party character's corpse gets the shared PC announcements.
+    const consumed = await recordCorpseConsumed(combat, combatant, corpse, actionItemSlug(item), item.name);
+    if (consumed.gmNote) result = { ...result, gmNote: consumed.gmNote };
+    if (!consumed.announced) {
+      try {
+        const esc = (v) => foundry.utils.escapeHTML?.(String(v)) ?? String(v);
+        await ChatMessage.create({ content: `${esc(combatant.name ?? combatant.actor?.name ?? "A creature")} devours part of the ${esc(corpse.record.name)} corpse.` });
+      } catch (err) {
+        console.warn("#982: announcing the corpse feeding failed:", err.message);
+      }
     }
   }
 

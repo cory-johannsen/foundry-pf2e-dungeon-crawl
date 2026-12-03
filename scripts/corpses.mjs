@@ -22,7 +22,37 @@ export const NON_FLESH_TRAITS = new Set(["construct", "elemental", "incorporeal"
 const TIME_UNIT_SECONDS = { round: 6, minute: 60, hour: 3600, day: 86400 };
 export { TIME_UNIT_SECONDS };
 
-/** The record for a newly defeated NPC combatant (pure). */
+/** #1065: creature types a corpse record reports, in priority order (the
+ * first found among a creature's traits wins). */
+const CREATURE_TYPES = [
+  "humanoid", "animal", "beast", "fey", "fiend", "celestial", "dragon", "giant", "monitor",
+  "plant", "fungus", "aberration", "ooze", "construct", "elemental", "spirit", "undead",
+];
+
+/** The creature type among `traits`, or `null` (pure). */
+export function corpseCreatureType(traits) {
+  const have = new Set((traits ?? []).map(String));
+  return CREATURE_TYPES.find((t) => have.has(t)) ?? null;
+}
+
+/** #1065: whether dead party characters leave corpses (world setting
+ * `deadPcCorpses`). True when the setting or `game` is unavailable. */
+export function pcCorpsesEnabled() {
+  try {
+    const value = globalThis.game?.settings?.get?.(MODULE_ID, "deadPcCorpses");
+    return value === undefined || value === null ? true : !!value;
+  } catch {
+    return true;
+  }
+}
+
+/** #1065: the corpse's name for summaries; a party member's is marked. */
+export function corpseDisplayName(corpse) {
+  const name = corpse?.record?.name ?? "creature";
+  return corpse?.record?.pc ? `${name} (a fallen party member)` : name;
+}
+
+/** The record for a newly defeated combatant (pure). */
 export function buildCorpseRecord(combatant, { now, round = null } = {}) {
   const actor = combatant?.actor;
   const token = combatant?.token;
@@ -37,6 +67,8 @@ export function buildCorpseRecord(combatant, { now, round = null } = {}) {
     size: actor?.system?.traits?.size?.value ?? actor?.size ?? null,
     traits,
     consumedBy: [],
+    pc: actor?.type === "character",
+    creatureType: corpseCreatureType(traits),
   };
 }
 
@@ -93,7 +125,7 @@ function squaresBetween(a, b, gridSize) {
 export function corpsesNear(
   tokens,
   from,
-  { adjacent = false, withinFeet = null, maxAgeSeconds = Infinity, now, gridSize = 100, gridDistanceFt = 5, measure = null, allowNonFlesh = false } = {},
+  { adjacent = false, withinFeet = null, maxAgeSeconds = Infinity, now, gridSize = 100, gridDistanceFt = 5, measure = null, allowNonFlesh = false, includePcs = pcCorpsesEnabled() } = {},
 ) {
   if (!Number.isFinite(now)) return [];
   const limitSquares = adjacent ? 1 : withinFeet != null ? withinFeet / gridDistanceFt : null;
@@ -102,6 +134,7 @@ export function corpsesNear(
   for (const token of tokens ?? []) {
     const record = readCorpseRecord(token);
     if (!record) continue;
+    if (record.pc && !includePcs) continue;
     if (!allowNonFlesh && (record.traits ?? []).some((t) => NON_FLESH_TRAITS.has(t))) continue;
     const age = now - record.diedAtWorldTime;
     if (age < 0 || age > maxAgeSeconds) continue;
