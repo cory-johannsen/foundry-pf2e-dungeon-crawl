@@ -136,12 +136,12 @@ git commit -m "#1077: forms can restrict Strikes (dust form cannot attack)"
 
 **Interfaces:** three table entries per real text variant (a separate entry for each distinct description hash among the creatures that carry the ability), each `{ key, name, source, cost, requirements, steps, limitations, summary, reviewer, fixture: { name, cost, descriptionHash } }` with the steps from Global Constraints (`assumeForm`, `leaveForm` + `grantLinkedEffect`, `assumeForm` with inline `BaseSpeed fly 40` and `CreatureSize tiny`, `restricts: ["melee-attack","ranged-attack"]`, `dismissCost: 1`).
 
-- [ ] **Step 1: Read** the real items (Rushed Transformation across the six dragons, Revert Form, Crystalline Dust Form) from the audit fixture or the packs, list the distinct hashes, and record each entry's `reviewer` note (book, what was verified: the linked effect id, rule elements, durations).
-- [ ] **Step 2: Write failing tests**: every shipped transformation entry validates (both validators); each real item matches its entry by hash and a one-character-edited copy is stale; `limitations` records anything not modeled (e.g. Humanoid Form's other effects that the cloned spell effect covers, the "fits through tiny apertures" note beyond size).
-- [ ] **Step 3: Run** `npx vitest run tests/npc-transformation-entries.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** the data entries.
-- [ ] **Step 5: Run** `npx vitest run tests/npc-prose*.test.mjs tests/npc-transformation-entries.test.mjs`. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Read** the real items (Rushed Transformation across the six dragons, Revert Form, Crystalline Dust Form) from the audit fixture or the packs, list the distinct hashes, and record each entry's `reviewer` note (book, what was verified: the linked effect id, rule elements, durations).
+- [x] **Step 2: Write failing tests**: every shipped transformation entry validates (both validators); each real item matches its entry by hash and a one-character-edited copy is stale; `limitations` records anything not modeled (e.g. Humanoid Form's other effects that the cloned spell effect covers, the "fits through tiny apertures" note beyond size).
+- [x] **Step 3: Run** `npx vitest run tests/npc-transformation-entries.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** the data entries.
+- [x] **Step 5: Run** `npx vitest run tests/npc-prose*.test.mjs tests/npc-transformation-entries.test.mjs`. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add data/npc-prose-abilities.json tests/npc-transformation-entries.test.mjs
 git commit -m "#1077: Rushed Transformation, Revert Form and Crystalline Dust Form entries"

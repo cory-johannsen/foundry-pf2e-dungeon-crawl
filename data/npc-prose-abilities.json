@@ -60,5 +60,106 @@
     "offSummary": "Conjure Storm: end the storm",
     "reviewer": "Native toggleable RollOption conjure-storm + Aura (30 ft); the zone adds the difficult terrain for other flyers and swimmers, never the turtle itself.",
     "fixture": { "name": "Conjure Storm", "cost": 1, "descriptionHash": "1f69ebb40373d1" }
+  },
+  {
+    "key": "rushed-transformation|conspirator-dragon",
+    "name": "Rushed Transformation",
+    "source": "pathfinder-monster-core",
+    "cost": 3,
+    "requirements": ["notInForm"],
+    "steps": [
+      {
+        "op": "assumeForm",
+        "slug": "humanoid-form-rushed",
+        "name": "Humanoid Form (rushed)",
+        "base": { "pack": "pf2e.spell-effects", "name": "Spell Effect: Humanoid Form" },
+        "removeRules": [{ "key": "FlatModifier", "selector": "deception", "slug": "humanoid-form-status-bonus" }],
+        "selections": { "humanoidForm": "medium", "vision-type": "none" },
+        "durationSeconds": 60,
+        "dismissCost": 1,
+        "scraps": true
+      }
+    ],
+    "limitations": [
+      "The humanoid is always Medium (the item allows a generic humanoid figure; Small is never chosen)",
+      "Humanoid Form's untrained-proficiency Deception bonus is left in place (the item only removes the +4 status bonus); it only matters to a creature untrained in Deception",
+      "The scraps of conjured flesh are a public chat line, not a marker on the map"
+    ],
+    "summary": "Rushed Transformation: reshape into a generic humanoid figure for 1 minute (Humanoid Form without the +4 Deception bonus); can Dismiss, leaving scraps of conjured flesh when it ends",
+    "reviewer": "Read from the conspirator dragon family (pathfinder-monster-core; 8 stat blocks, one text). Effect: clones pf2e.spell-effects 'Spell Effect: Humanoid Form' (ChoiceSet humanoidForm pre-selected Medium, no darkvision/low-light choice), strips only the FlatModifier slug humanoid-form-status-bonus (+4 status, deception), tagged agentSelfEffect, 60 s. 3 actions, concentrate manipulate occult polymorph, once per hour (system.frequency per PT1H, spent by the prose executor). Dismiss is a generated entry (1 action); scraps are announced once per form when it ends (expiry, Dismiss, Revert, combat end).",
+    "fixture": { "name": "Rushed Transformation", "cost": 3, "descriptionHash": "14ce31b91679ee" }
+  },
+  {
+    "key": "rushed-transformation|vatumledor",
+    "name": "Rushed Transformation",
+    "source": "prey-for-death-bestiary",
+    "cost": 3,
+    "requirements": ["notInForm"],
+    "steps": [
+      {
+        "op": "assumeForm",
+        "slug": "humanoid-form-rushed",
+        "name": "Humanoid Form (rushed)",
+        "base": { "pack": "pf2e.spell-effects", "name": "Spell Effect: Humanoid Form" },
+        "removeRules": [{ "key": "FlatModifier", "selector": "deception", "slug": "humanoid-form-status-bonus" }],
+        "selections": { "humanoidForm": "medium", "vision-type": "none" },
+        "durationSeconds": 60,
+        "dismissCost": 1,
+        "scraps": true
+      }
+    ],
+    "limitations": [
+      "The humanoid is always Medium (the item allows a generic humanoid figure; Small is never chosen)",
+      "Humanoid Form's untrained-proficiency Deception bonus is left in place (the item only removes the +4 status bonus); it only matters to a creature untrained in Deception",
+      "The scraps of conjured flesh are a public chat line, not a marker on the map"
+    ],
+    "summary": "Rushed Transformation: reshape into a generic humanoid figure for 1 minute (Humanoid Form without the +4 Deception bonus); can Dismiss, leaving scraps of conjured flesh when it ends",
+    "reviewer": "Read from Vatumledor (prey-for-death-bestiary), a differently worded copy of the conspirator dragon text with the same mechanics (scales and plating as the crude mimicry; 'Vatumledor can Dismiss the effect'). Same effect, 60 s, Dismiss and scraps as the conspirator entry; once per hour via system.frequency.",
+    "fixture": { "name": "Rushed Transformation", "cost": 3, "descriptionHash": "0f00f82f83758a" }
+  },
+  {
+    "key": "revert-form|ugothol",
+    "name": "Revert Form",
+    "source": "shades-of-blood-bestiary",
+    "cost": 0,
+    "requirements": ["inForm"],
+    "steps": [
+      { "op": "leaveForm" },
+      { "op": "grantLinkedEffect", "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Revert Form" }
+    ],
+    "limitations": [
+      "Only a form the module recorded (an assumed-form ability in the prose table) counts as 'an assumed form'; a form assumed by any other means is not seen, so Revert Form is not offered then"
+    ],
+    "summary": "Revert Form: resume true form, and gain a +2 status bonus to attack rolls, damage rolls, saving throws and skill checks until the start of its next turn",
+    "reviewer": "Read from the ugothol, Danva and Glormungost (shades-of-blood-bestiary; one text, free action). Requirement 'in an assumed form' = inForm. Ends the recorded form (effect removed, record cleared) then creates pf2e.bestiary-effects 'Effect: Revert Form' (FlatModifier +2 status on attack, saving-throw, skill-check, damage; duration 1 round, expiry turn-start) tagged agentSelfEffect with the creature as origin, so it ends at the start of its next turn.",
+    "fixture": { "name": "Revert Form", "cost": 0, "descriptionHash": "04e939686b575d" }
+  },
+  {
+    "key": "crystalline-dust-form|axiomite",
+    "name": "Crystalline Dust Form",
+    "source": "pathfinder-monster-core",
+    "cost": 1,
+    "requirements": ["notInForm"],
+    "steps": [
+      {
+        "op": "assumeForm",
+        "slug": "crystalline-dust-form",
+        "name": "Crystalline Dust Form",
+        "rules": [
+          { "key": "BaseSpeed", "selector": "fly", "value": 40 },
+          { "key": "CreatureSize", "value": "tiny" }
+        ],
+        "dismissCost": 1,
+        "restricts": ["melee-attack", "ranged-attack"]
+      }
+    ],
+    "limitations": [
+      "'Can fit through even tiny apertures, similar to vapor form' is modeled only as the CreatureSize tiny rule element (the system's own bestiary effect carries just the fly Speed); wall squeezing is not otherwise automated",
+      "'Can cast spells but can't make melee or ranged attacks' removes every Strike; a spell attack roll is still allowed",
+      "Dismiss returns the creature to its humanoid (true) form"
+    ],
+    "summary": "Crystalline Dust Form: shift into a cloud of crystalline dust with a fly Speed of 40 feet; can cast spells but cannot Strike; can Dismiss to return to humanoid form",
+    "reviewer": "Read from the axiomite (pathfinder-monster-core, 1 action, polymorph). The system's own 'Effect: Crystalline Dust Form' is just BaseSpeed fly 40; this entry rebuilds it inline and adds CreatureSize tiny (the spec's squeeze handling). Records the form with restricts melee and ranged attacks (candidate builders drop every Strike while it lasts); no duration (until Dismissed or combat end).",
+    "fixture": { "name": "Crystalline Dust Form", "cost": 1, "descriptionHash": "1f88aa4fc9e428" }
   }
 ]
