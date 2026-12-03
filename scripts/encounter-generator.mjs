@@ -39,7 +39,15 @@ import { chooseCoverItemTypes } from "./cover-items.mjs";
 import { depthBiasForDifficultyTier, xpBudget, xpFor } from "./encounter-roster.mjs";
 import { normalizePins, pinnedXp, fillerCap, mergePinsIntoRoster } from "./encounter-pins.mjs";
 import { chooseEncounterForces } from "./encounter-forces-dialog.mjs";
-import { splitBudget, validateShares } from "./force-budget.mjs";
+import {
+  splitBudget,
+  validateShares,
+  perForceCaps,
+  combinedBudget,
+  tierForTotal,
+  normalizeBudgetMode,
+  TIERS,
+} from "./force-budget.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -75,10 +83,10 @@ const NEAR_PARTY_OFFSETS = [
   { dx: 4, dy: 4 },
 ];
 
-async function postEncounterChatCard(api, roster, force = null) {
+async function postEncounterChatCard(api, roster, force = null, extra = null) {
   const content = await renderTemplate(
     `modules/${MODULE_ID}/templates/encounter-chat.hbs`,
-    force ? { roster, force } : { roster },
+    force ? { roster, force, ...(extra ?? {}) } : { roster },
   );
   await api.postChatCard({ content, whisperGM: true });
 }
@@ -261,15 +269,24 @@ async function generateForces({
 }) {
   const { difficulty, forces } = chosen;
   const sceneOpts = chosen.scene?.enabled ? chosen.scene : null;
+  // #1226: "perForce" gives every force its own tier budget and skips the
+  // shares gate (shares stay in the data, unused); anything else is "split".
+  const perForce = normalizeBudgetMode(chosen.budgetMode) === "perForce";
   const shares = forces.map((f) => f.share);
-  const check = validateShares(shares);
-  if (!check.ok) {
-    ui.notifications.warn(
-      game.i18n.format("PF2EDC.Encounter.ForceSharesInvalid", { total: check.total }),
-    );
-    return;
+  let caps;
+  if (perForce) {
+    caps = perForceCaps(forces.map((f) => f.tier), partySize);
+  } else {
+    const check = validateShares(shares);
+    if (!check.ok) {
+      ui.notifications.warn(
+        game.i18n.format("PF2EDC.Encounter.ForceSharesInvalid", { total: check.total }),
+      );
+      return;
+    }
+    caps = splitBudget(xpBudget(difficulty, partySize), shares);
   }
-  const caps = splitBudget(xpBudget(difficulty, partySize), shares);
+  const capFor = (i) => caps[i]; // #1222 subtracts pinned XP from this per force
   const seed = freshSeed();
   const deckSlots = buildEncounterDeck({ seed });
 
@@ -304,8 +321,9 @@ async function generateForces({
     // generator only fills what is left (and is skipped when nothing is).
     const pins = normalizePins(force.pinned);
     const pinXp = pinnedXp(pins, partyLevel, xpFor);
-    const filler = pins.length ? fillerCap(caps[i], pinXp) : caps[i];
-    const skipGenerator = pins.length > 0 && filler === 0;
+    const filler = pins.length ? fillerCap(capFor(i), pinXp) : capFor(i);
+    // #1226: a perForce cap of 0 is an empty force (ForceEmpty), as in #1083.
+    const skipGenerator = (pins.length > 0 && filler === 0) || (perForce && capFor(i) <= 0 && !pins.length);
     const generated = skipGenerator
       ? { foes: [], friend: null, twins: null, lurker: null, warnings: [] }
       : await getGenerator().generateEncounterRoster({
@@ -328,7 +346,7 @@ async function generateForces({
     const roster = await mergePinsIntoRoster({ ...generated }, pins, {
       resolve: ({ pack, id }) => game.packs?.get(pack)?.getDocument(id),
       partyLevel,
-      cap: caps[i],
+      cap: capFor(i),
       xpFor,
       forceName: force.name || force.id,
       format: (k, d) => game.i18n.format(k, d),
@@ -361,6 +379,31 @@ async function generateForces({
     survivors.push({ force, roster, index: i });
   }
   if (!survivors.length) return;
+
+  // #1226: perForce cards state the force's tier and cap; the first card also
+  // carries the advisory combined line. Split-mode cards are unchanged.
+  const cardExtra = (index, force, first) => {
+    if (!perForce) return null;
+    const tier = TIERS.includes(force.tier) ? force.tier : "moderate";
+    const cap = capFor(index);
+    const tl = (t) => game.i18n.localize(`PF2EDC.Encounter.Tier.${t[0].toUpperCase()}${t.slice(1)}`);
+    const extra = {
+      budget: { tier, cap },
+      budgetLine: game.i18n.format("PF2EDC.Encounter.BudgetRow", { name: force.name || force.id, tier: tl(tier), cap }),
+    };
+    if (first) {
+      const total = combinedBudget(caps);
+      const pos = tierForTotal(total, partySize);
+      const position =
+        pos === "beyond"
+          ? game.i18n.format("PF2EDC.Encounter.BudgetBeyondExtreme", { n: xpBudget("extreme", partySize) })
+          : pos === "under"
+            ? game.i18n.localize("PF2EDC.Encounter.BudgetUnderTrivial")
+            : tl(pos);
+      extra.combinedLine = game.i18n.format("PF2EDC.Encounter.CombinedLine", { total, position });
+    }
+    return extra;
+  };
 
   const encounterId = freshSeed();
   let spawnApi = api;
@@ -408,7 +451,7 @@ async function generateForces({
         }),
       ];
     }
-    await postEncounterChatCard(spawnApi, roster, force);
+    await postEncounterChatCard(spawnApi, roster, force, cardExtra(index, force, survivors[0].index === index));
     const flags = foundry.utils.mergeObject(
       { [MODULE_ID]: { encounterId, forceId: force.id, forceName: force.name } },
       extraFlags ?? {},

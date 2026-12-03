@@ -66,11 +66,11 @@ git commit -m "#1226: per-force budget helpers and tier on the force model"
 **Interfaces:**
 - `generateEncounter` accepts `chosen.budgetMode` (default `"split"`).
 
-- [ ] **Step 1: Write failing tests (mocked generator)**: per-force caps reach `xpCapOverride`; `perForce` skips `validateShares` (a non-100 shares total does not warn or return); `split` identical to today (deep-equal args/warnings); pinned XP subtracts in both modes when #1222 is present (conditional test or a seam test on `capFor`); cap-0 force handled as `ForceEmpty` while the others proceed; chat card shows tier/cap per force and the combined line in `perForce` only.
-- [ ] **Step 2: Run** `npx vitest run tests/encounter-generator*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** `npx vitest run tests/encounter*.test.mjs tests/force-budget.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests (mocked generator)**: per-force caps reach `xpCapOverride`; `perForce` skips `validateShares` (a non-100 shares total does not warn or return); `split` identical to today (deep-equal args/warnings); pinned XP subtracts in both modes when #1222 is present (conditional test or a seam test on `capFor`); cap-0 force handled as `ForceEmpty` while the others proceed; chat card shows tier/cap per force and the combined line in `perForce` only.
+- [x] **Step 2: Run** `npx vitest run tests/encounter-generator*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** `npx vitest run tests/encounter*.test.mjs tests/force-budget.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts templates lang tests
 git commit -m "#1226: generate each force against its own tier budget"

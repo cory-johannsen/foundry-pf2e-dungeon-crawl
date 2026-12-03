@@ -69,6 +69,9 @@
     </ul>
   {{/if}}
 
+  {{#if budgetLine}}<div class="pf2edc-encounter__budget">{{budgetLine}}</div>{{/if}}
+  {{#if combinedLine}}<div class="pf2edc-encounter__combined">{{combinedLine}}</div>{{/if}}
+
   <div class="pf2edc-encounter__severity">
     {{localize "PF2EDC.Encounter.ApproxSeverity"}}: {{roster.approxXp}} XP
   </div>
