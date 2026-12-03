@@ -88,6 +88,7 @@ import {
   sweepExpiredNpcAbilityConditions,
   settleNpcAbilityConditionsAtCombatEnd,
   getPendingAgentTurn,
+  measureAgentSetup,
   applyAgentDecision,
   toggleAgentControlled,
   handleRangedAttackForReactiveStrike,
@@ -346,6 +347,8 @@ Hooks.once("ready", async () => {
       const combat = game.combats.get(combatId ?? game.combat?.id);
       return combat ? await getPendingAgentTurn(combat) : null;
     },
+    // #1207: GM-only benchmark of the AI turn setup (read-only).
+    measureAgentSetup: (combat, options) => measureAgentSetup(combat, options),
     applyAgentDecision: (
       combatId,
       combatantId,

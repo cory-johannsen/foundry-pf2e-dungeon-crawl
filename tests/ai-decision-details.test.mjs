@@ -108,6 +108,15 @@ describe("buildDecisionDetails (#952)", () => {
     ]);
   });
 
+  it("shows the setup time (#1207) beside the latency line, and no line when absent", () => {
+    const details = buildDecisionDetails(
+      { meta: { provider: "laya", clientMs: 2000, setup: { totalMs: 11234, top: [{ name: "npcAbility", ms: 7810 }] } } },
+      { isGM: true },
+    );
+    expect(details.lines).toEqual(["Provider: laya", "Latency: 2.0 s", "Setup: 11234 ms"]);
+    expect(buildDecisionDetails({ meta: { provider: "laya", setup: "junk" } }, { isGM: true }).lines).toEqual(["Provider: laya"]);
+  });
+
   it("names the model once when it is the tier alias itself", () => {
     const details = buildDecisionDetails({ meta: { provider: "litellm", model: "fast", tier: "fast" } }, { isGM: true });
     expect(details.lines).toEqual(["Provider: litellm · Model: fast"]);

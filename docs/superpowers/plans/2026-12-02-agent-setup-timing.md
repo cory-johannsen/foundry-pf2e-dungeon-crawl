@@ -45,11 +45,11 @@
 **Interfaces:**
 - Produces `createSetupTimer(now?)`, `NOOP_TIMER`, `summarizeSetup(report, { top = 5 }) -> { totalMs, top }`, `formatSetupLine(report) -> string | null` (null when `totalMs <= 2000`).
 
-- [ ] **Step 1: Write failing tests**: sync and async timing with a fake clock; sort order; rounding; accumulation of repeated names with `count`; `fn` errors propagate unchanged; a throwing clock is swallowed and the result returned; `NOOP_TIMER` records nothing; `summarizeSetup` top 5; `formatSetupLine` exact text for the spec example and null under threshold.
-- [ ] **Step 2: Run** `npx vitest run tests/setup-timing.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints (no imports; pure).
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: sync and async timing with a fake clock; sort order; rounding; accumulation of repeated names with `count`; `fn` errors propagate unchanged; a throwing clock is swallowed and the result returned; `NOOP_TIMER` records nothing; `summarizeSetup` top 5; `formatSetupLine` exact text for the spec example and null under threshold.
+- [x] **Step 2: Run** `npx vitest run tests/setup-timing.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints (no imports; pure).
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1207: setup timer helper"
@@ -66,11 +66,11 @@ git commit -m "#1207: setup timer helper"
 **Interfaces:**
 - Consumes: Task 1. Produces `getPendingAgentTurn(combat, { timer } = {})` and `decisionInfo.meta.setup`.
 
-- [ ] **Step 1: Write failing tests**: identical return value with and without a timer (use an existing fixture combat); builder names present in the report; a throwing builder rethrows identically; the loop passes a timer on the first `getPending` call only; `meta.setup` appears on the first applied action only and not on later ones; the console line appears above 2 s and not below; the sanitizer keeps `setup` through to the stored record.
-- [ ] **Step 2: Run** the test files. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** `npx vitest run tests/setup-timing.test.mjs tests/dungeon-combat*.test.mjs tests/ai-decision*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: identical return value with and without a timer (use an existing fixture combat); builder names present in the report; a throwing builder rethrows identically; the loop passes a timer on the first `getPending` call only; `meta.setup` appears on the first applied action only and not on later ones; the console line appears above 2 s and not below; the sanitizer keeps `setup` through to the stored record.
+- [x] **Step 2: Run** the test files. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** `npx vitest run tests/setup-timing.test.mjs tests/dungeon-combat*.test.mjs tests/ai-decision*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1207: time getPendingAgentTurn builders and record setup on the first record"
@@ -87,12 +87,12 @@ git commit -m "#1207: time getPendingAgentTurn builders and record setup on the 
 **Interfaces:**
 - Produces `measureAgentSetup(combat, { runs, resetCaches })` per Global Constraints.
 
-- [ ] **Step 1: Write failing tests**: run 1 labelled "first", rest "warm"; `runs` default 3 and clamped to 1..10; non-GM, no combat and non-NPC combatant return `{ ok: false, message }`; no turn-state or flag writes occur; one `console.table` per run; returned data equals what was printed.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-setup-timing.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints; add the README/dev-notes section.
-- [ ] **Step 4:** Run the `update-architecture-docs` skill (new edge); bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 5: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Write failing tests**: run 1 labelled "first", rest "warm"; `runs` default 3 and clamped to 1..10; non-GM, no combat and non-NPC combatant return `{ ok: false, message }`; no turn-state or flag writes occur; one `console.table` per run; returned data equals what was printed.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-setup-timing.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints; add the README/dev-notes section.
+- [x] **Step 4:** Run the `update-architecture-docs` skill (new edge); bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 5: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts docs README.md module.json tests
 git commit -m "#1207: measureAgentSetup benchmark, docs and version"

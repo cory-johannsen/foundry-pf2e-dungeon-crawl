@@ -119,6 +119,9 @@ function metadataLines(record, failure = null) {
   if (model) lines.push(model);
   const latency = latencyText(meta);
   if (latency) lines.push(`Latency: ${latency}`);
+  // #1207: getPendingAgentTurn's setup time, on the turn's first record only.
+  const setupMs = plainObject(meta.setup).totalMs;
+  if (isFiniteNumber(setupMs)) lines.push(`Setup: ${setupMs} ms`);
   const usage = usageText(meta);
   if (usage) lines.push(usage);
 
