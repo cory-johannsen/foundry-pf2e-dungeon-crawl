@@ -276,7 +276,18 @@ import {
   reawakenEligible,
   dueReawakens,
 } from "./npc-reactions-other-death.mjs";
-import { strikeAvailable, chariotFlagState } from "./ostovite-chariot.mjs";
+import {
+  strikeAvailable,
+  chariotFlagState,
+  applyChariotDestroyed,
+  detectChariotDamage,
+  stashHpBefore,
+  noteCriticalDamage,
+  clearCriticalHint,
+  awaitChariotTransition,
+  loadOstoviteTables,
+  cachedOstoviteTables,
+} from "./ostovite-chariot.mjs";
 import {
   resolveAmbushReactions,
   applyInitiativeReactions,
@@ -1591,6 +1602,66 @@ export async function autoDefeatZeroHpNpcs(actor, changes = null) {
       await applyDefeatIfReducedToZero(combatant);
     }
   }
+}
+
+// --- #1156: the ostovite's bone chariot ---------------------------------
+
+/** Hook target for `preUpdateActor` -- module.mjs registers this. Remembers
+ * the HP before an update that touches it and warms the reviewed tables. */
+export function handleOstoviteActorPreUpdate(actor, changes, options) {
+  try {
+    if (typeof changes?.system?.attributes?.hp?.value !== "number") return;
+    stashHpBefore(actor, changes, options);
+    if (!cachedOstoviteTables()) void loadOstoviteTables();
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1156: preUpdateActor chariot stash failed:`, err?.message ?? err);
+  }
+}
+
+/** Hook target for `updateActor` -- module.mjs registers this ahead of the
+ * defeat work. Runs the chariot transition for an HP drop that destroyed an
+ * ostovite's chariot; a no-op for every other actor and update. `deps` is a
+ * test override of the Foundry-facing dependencies. */
+export async function handleOstoviteActorUpdate(actor, changes, options, deps = null) {
+  try {
+    if (typeof changes?.system?.attributes?.hp?.value !== "number") return { handled: false };
+    const tables = deps ?? cachedOstoviteTables() ?? (await loadOstoviteTables());
+    const table = deps?.table ?? tables.table;
+    return await detectChariotDamage({
+      actor,
+      changes,
+      options,
+      deps: {
+        table,
+        riderTable: deps?.riderTable ?? tables.riderTable,
+        isActiveGM: () => Boolean(game.users?.activeGM?.isSelf),
+        now: () => Date.now(),
+        messages: () => game.messages?.contents ?? [],
+        locate: (a) => locateChariotCombat(a),
+        applyTransition: (args) =>
+          applyChariotDestroyed(args, { table, postChat: postPublicChat }),
+        ...(deps ?? {}),
+      },
+    });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1156: chariot update handler failed:`, err?.message ?? err);
+    return { handled: false };
+  }
+}
+
+/** The module combat, combatant and token an actor is fighting in (token
+ * falls back to the actor's own active token). */
+function locateChariotCombat(actor) {
+  const combat = (game.combats?.contents ?? []).find(
+    (c) => isModuleCombat(c) && c.combatants.some((cb) => cb.actorId === actor.id),
+  );
+  const combatant = combat?.combatants.find((cb) => cb.actorId === actor.id) ?? null;
+  const token = combatant?.token ?? actor.getActiveTokens?.(false, true)?.[0] ?? null;
+  return { combat: combat ?? null, token };
+}
+
+async function postPublicChat(html) {
+  await ChatMessage.create({ content: html });
 }
 
 /** Hook target for `updateCombatant` — module.mjs registers this. */
@@ -4794,6 +4865,20 @@ export async function applyDamageWithProtection(actor, args, protection) {
  * cannot be created the damage is applied unreduced (never lost).
  */
 export async function applyDamageWithAllyResistance(actor, args, resistance) {
+  // #1156: a critical hit is not visible in the HP update itself; note it for
+  // the chariot detector for the duration of this one damage call.
+  if (args?.outcome === "criticalSuccess" && actor?.id) {
+    noteCriticalDamage(actor.id, { round: game.combat?.round ?? null, turn: game.combat?.turn ?? null });
+    try {
+      return await applyDamageWithAllyResistanceInner(actor, args, resistance);
+    } finally {
+      clearCriticalHint(actor.id);
+    }
+  }
+  return applyDamageWithAllyResistanceInner(actor, args, resistance);
+}
+
+async function applyDamageWithAllyResistanceInner(actor, args, resistance) {
   if (!resistance || typeof actor?.createEmbeddedDocuments !== "function") return actor.applyDamage(args);
   let ids = [];
   try {
@@ -8597,6 +8682,9 @@ export async function executeForcedMoveOutcome(combat, combatant, target, effect
  */
 export async function applyDefeatIfReducedToZero(target) {
   if ((target.actor?.system?.attributes?.hp?.value ?? 1) > 0) return;
+  // #1156: a chariot destroyed by this same hit lands its transition (marker,
+  // stat changes) before the defeat; resolves at once when none is running.
+  if (target.actor?.id) await awaitChariotTransition(target.actor.id);
   // #959: an agent-controlled NPC's death-triggered reaction (Ferocity,
   // Strike before dying, Self-Destruct) runs BEFORE defeat is applied; a
   // cancelled defeat (Ferocity) skips it. `target` is a Combatant, so its

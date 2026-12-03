@@ -383,3 +383,177 @@ export async function applyChariotDestroyed({ actor, token = null, combat = null
   }
   return { applied: true, steps };
 }
+
+// --- the damage detector --------------------------------------------------
+//
+// One preUpdateActor/updateActor pair sees EVERY HP change, whichever path
+// applied the damage (the module's executors, a manual Apply click, the
+// system's own handlers), instead of ~15 call-site edits. The pair works on
+// `options`, which Foundry carries from preUpdateActor to every client's
+// updateActor. The critical-hit fact is not in the update, so it comes from
+// (1) a short-lived hint the module's own damage funnel notes just before it
+// applies critical damage, else (2) a recent critical-success chat message
+// targeting the actor (`flags.pf2e.context.outcome` / `.target`, the shape
+// this module already reads for manual damage, see dungeon-combat.mjs
+// handleManualStrikeDamage). Live-only unknown: whether `context.target.actor`
+// is set on a strike damage message (the token uuid, `context.target.token`,
+// is relied on elsewhere); both are accepted.
+
+/** How long a critical hint / critical message stays attributable (ms). */
+export const CRITICAL_HINT_TTL_MS = 10_000;
+
+const criticalHints = new Map();
+const usedMessageIds = new Set();
+const transitionsInFlight = new Map();
+
+/** Test/teardown helper: forgets every hint, used message and in-flight transition. */
+export function resetChariotDetectorState() {
+  criticalHints.clear();
+  usedMessageIds.clear();
+  transitionsInFlight.clear();
+  markerInFlight.clear();
+}
+
+/** Records that critical damage is about to be applied to `actorId`. */
+export function noteCriticalDamage(actorId, { round = null, turn = null } = {}, now = Date.now()) {
+  if (!actorId) return;
+  for (const [id, hint] of criticalHints) if (hint.expires <= now) criticalHints.delete(id);
+  criticalHints.set(actorId, { round, turn, expires: now + CRITICAL_HINT_TTL_MS });
+}
+
+/** Drops a pending hint (the funnel clears it once its damage call returns). */
+export function clearCriticalHint(actorId) {
+  criticalHints.delete(actorId);
+}
+
+function messageTargets(message, actorId, tokenIds) {
+  const target = message?.flags?.pf2e?.context?.target;
+  if (!target) return false;
+  const actorRef = typeof target.actor === "string" ? target.actor : null;
+  if (actorRef && (actorRef === `Actor.${actorId}` || actorRef.endsWith(`.Actor.${actorId}`))) return true;
+  const tokenRef = typeof target.token === "string" ? target.token : null;
+  return Boolean(tokenRef && tokenIds.some((t) => tokenRef === `Token.${t}` || tokenRef.endsWith(`.Token.${t}`)));
+}
+
+/**
+ * Whether the damage being applied to `actorId` came from a critical hit:
+ * a live (unexpired) hint, consumed once; else the newest unused
+ * critical-success chat message targeting the actor within the TTL (also
+ * consumed). Anything absent or unreadable is "not critical".
+ */
+export function takeCriticalHint(actorId, { now = Date.now(), messages = [], tokenIds = [] } = {}) {
+  const hint = criticalHints.get(actorId);
+  if (hint) {
+    criticalHints.delete(actorId);
+    if (hint.expires > now) return true;
+  }
+  const list = Array.from(messages ?? []);
+  for (let i = list.length - 1; i >= 0; i -= 1) {
+    const m = list[i];
+    if (!m || m.flags?.pf2e?.context?.outcome !== "criticalSuccess") continue;
+    if (m.id && usedMessageIds.has(m.id)) continue;
+    const stamp = Number(m.timestamp);
+    if (!Number.isFinite(stamp) || now - stamp > CRITICAL_HINT_TTL_MS) continue;
+    if (!messageTargets(m, actorId, tokenIds)) continue;
+    if (m.id) {
+      usedMessageIds.add(m.id);
+      if (usedMessageIds.size > 200) usedMessageIds.delete(usedMessageIds.values().next().value);
+    }
+    return true;
+  }
+  return false;
+}
+
+/** preUpdateActor: remembers the HP before an update that touches it. */
+export function stashHpBefore(actor, changes, options) {
+  if (!options || typeof changes?.system?.attributes?.hp?.value !== "number") return;
+  const hp = actor?.system?.attributes?.hp?.value;
+  if (isNum(hp)) options.pf2edcHpBefore = hp;
+}
+
+/** Resolves once any chariot transition running for `actorId` has finished
+ * (the defeat seam awaits it so the transition lands before the defeat). */
+export function awaitChariotTransition(actorId) {
+  return transitionsInFlight.get(actorId) ?? Promise.resolve();
+}
+
+/**
+ * updateActor: decides whether this HP change destroyed an intact chariot
+ * and, if so, runs `deps.applyTransition({ actor, token, combat, cause,
+ * lethal })` (registered as in flight). `deps`: table, riderTable,
+ * isActiveGM(), now(), messages(), locate(actor) -> { token, combat },
+ * applyTransition. Never throws.
+ */
+export async function detectChariotDamage({ actor, changes, options, deps }) {
+  const none = { handled: false };
+  let decision;
+  try {
+    if (!actor || !deps?.isActiveGM?.()) return none;
+    if (typeof changes?.system?.attributes?.hp?.value !== "number") return none;
+    const hpAfter = actor.system?.attributes?.hp?.value;
+    const maxHp = actor.system?.attributes?.hp?.max;
+    let hpBefore = options?.pf2edcHpBefore;
+    if (!isNum(hpBefore) && isNum(options?.damageTaken) && options.damageTaken > 0 && isNum(hpAfter)) {
+      hpBefore = hpAfter + options.damageTaken;
+    }
+    if (!isNum(hpBefore) || !isNum(hpAfter) || !isNum(maxHp) || hpAfter >= hpBefore) return none;
+    if (chariotState(actor, deps.table) !== "intact") return none;
+
+    const now = deps.now?.() ?? Date.now();
+    const messages = deps.messages?.() ?? [];
+    const tokenIds = Array.from(actor.getActiveTokens?.(false, true) ?? []).map((t) => t?.id).filter(Boolean);
+    const critical = takeCriticalHint(actor.id, { now, messages, tokenIds });
+    let targetedRider = false;
+    if (deps.riderTable?.entries?.length) {
+      const recent = Array.from(messages)
+        .filter((m) => messageTargets(m, actor.id, tokenIds) && now - Number(m.timestamp) <= CRITICAL_HINT_TTL_MS)
+        .at(-1);
+      targetedRider = isRiderTargeted(recent, deps.riderTable);
+    }
+    decision = chariotDestroyedBy({ hpBefore, hpAfter, maxHp, critical, targetedRider, alreadyDestroyed: false });
+    if (!decision.destroyed) return none;
+    const { token = null, combat = null } = deps.locate?.(actor) ?? {};
+    const work = (async () => {
+      try {
+        await deps.applyTransition({ actor, token, combat, cause: decision.cause, lethal: hpAfter <= 0 });
+      } catch (err) {
+        console.error(`${MODULE_ID} | #1156: the destroyed-chariot transition failed:`, err?.message ?? err);
+      }
+    })();
+    transitionsInFlight.set(actor.id, work);
+    try {
+      await work;
+    } finally {
+      if (transitionsInFlight.get(actor.id) === work) transitionsInFlight.delete(actor.id);
+    }
+    return { handled: true, destroyed: true, cause: decision.cause };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1156: chariot damage detection failed:`, err?.message ?? err);
+    return none;
+  }
+}
+
+let TABLES_CACHE = null;
+
+/** The cached reviewed tables, or null before they are loaded. */
+export const cachedOstoviteTables = () => TABLES_CACHE;
+
+/** Loads data/ostovite-chariot.json and data/ostovite-rider-targeting.json
+ * (cached on success). Never rejects: a failure logs and yields no
+ * definitions, which disables the feature. */
+export async function loadOstoviteTables() {
+  if (TABLES_CACHE) return TABLES_CACHE;
+  try {
+    const get = async (file) => {
+      const res = await fetch(`modules/${MODULE_ID}/data/${file}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    };
+    const [table, riderTable] = await Promise.all([get("ostovite-chariot.json"), get("ostovite-rider-targeting.json")]);
+    TABLES_CACHE = { table, riderTable };
+    return TABLES_CACHE;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1156: ostovite chariot data unavailable:`, err?.message ?? err);
+    return { table: { definitions: [] }, riderTable: { entries: [] } };
+  }
+}

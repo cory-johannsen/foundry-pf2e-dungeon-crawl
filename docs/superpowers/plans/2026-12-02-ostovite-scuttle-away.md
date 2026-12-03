@@ -89,11 +89,11 @@ git commit -m "#1156: apply the destroyed-chariot transition"
 **Interfaces:**
 - `detectChariotDamage({ actor, changes, options, deps }) -> Promise<{ handled: boolean, destroyed?: boolean }>`, `noteCriticalDamage(actorId, { round, turn }, now?)`, `takeCriticalHint(actorId, { now, messages }) -> boolean`.
 
-- [ ] **Step 1: Write failing tests**: the `preUpdateActor` stash only when `system.attributes.hp.value` changes; the detector runs only on the active GM and only for an intact ostovite; below-half and crit-hint destruction call the transition once; heal/increase/max-HP edit/no hint no-ops; the fallback reads `flags.pf2e.context.outcome` from a recent damage message (fixture from a real message) and ignores a stale one; a hint is consumed once and expires; ordering with the defeat path (the transition runs before `applyDefeatIfReducedToZero` for the same hit; a lethal hit offers no Scuttle Away); **regression**: non-ostovite damage, `autoDefeatZeroHpNpcs` and the existing `updateActor` handlers behave as before.
-- [ ] **Step 2: Run** `npx vitest run tests/ostovite-detector.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints; list in the PR any damage executor not given a critical hint.
-- [ ] **Step 4: Run** `npx vitest run tests/ostovite*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: the `preUpdateActor` stash only when `system.attributes.hp.value` changes; the detector runs only on the active GM and only for an intact ostovite; below-half and crit-hint destruction call the transition once; heal/increase/max-HP edit/no hint no-ops; the fallback reads `flags.pf2e.context.outcome` from a recent damage message (fixture from a real message) and ignores a stale one; a hint is consumed once and expires; ordering with the defeat path (the transition runs before `applyDefeatIfReducedToZero` for the same hit; a lethal hit offers no Scuttle Away); **regression**: non-ostovite damage, `autoDefeatZeroHpNpcs` and the existing `updateActor` handlers behave as before.
+- [x] **Step 2: Run** `npx vitest run tests/ostovite-detector.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints; list in the PR any damage executor not given a critical hint.
+- [x] **Step 4: Run** `npx vitest run tests/ostovite*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1156: detect chariot destruction from HP changes and critical hits"

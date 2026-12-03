@@ -79,6 +79,8 @@ import {
   maybeResolveCombatForActor,
   maybeResolveCombatForCondition,
   autoDefeatZeroHpNpcs,
+  handleOstoviteActorPreUpdate,
+  handleOstoviteActorUpdate,
   detonateDuePendingBlasts,
   applyDuePendingReawakens,
   handleSelfDestructCancelCheck,
@@ -957,7 +959,11 @@ async function onCombatAutoResolved(result) {
     });
 }
 
-Hooks.on("updateActor", async (actor, changes) => {
+// #1156: remember the HP before an update (for the ostovite chariot detector).
+Hooks.on("preUpdateActor", (actor, changes, options) => handleOstoviteActorPreUpdate(actor, changes, options));
+Hooks.on("updateActor", async (actor, changes, options) => {
+  // #1156: a destroyed bone chariot lands its transition before the defeat.
+  await handleOstoviteActorUpdate(actor, changes, options);
   await autoDefeatZeroHpNpcs(actor, changes);
   // #1065: a party character raised above 0 HP is alive again; its corpse
   // record goes (a dead one is written by autoDefeatZeroHpNpcs above).
