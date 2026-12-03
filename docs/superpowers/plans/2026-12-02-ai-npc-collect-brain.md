@@ -116,11 +116,11 @@ git commit -m "#1062: Collect Brain and Secure Brain executors with state cleanu
 - `applyBrainLoss(state, saveOutcomeFailed) -> newState` (pure accounting per Global Constraints).
 - Wrapper: after the original `applyDamage` resolves (and the target has the Brain Blisters passive and a module combat), call `afterDamageApplied`: compute trigger, roll `rollNpcAbilitySave` against DC 26 through the jah-tohl's own item, apply accounting, `syncBrainStupefied`, announce publicly; wrapped in try/catch (never fails the damage); guarded by `actor.id`+call counter so a re-entrant call cannot double-apply.
 
-- [ ] **Step 1: Write failing tests**: thresholds (30 critical triggers, 29 does not; 25 mental triggers, 24 does not; non-critical 40 does not); a mental + critical hit rolls two saves independently; accounting: filled 7 -> `filled 6, destroyed 1`, filled 0 destroyed 6 -> destroyed 7 cap, `filled + destroyed` never exceeds 7; wrapper integration with a fake `applyDamage`: no jah-tohl -> untouched; a thrown error in the hook still resolves the original promise; a success save changes nothing.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-brain-collect.test.mjs tests/reaction-intercept-brain-loss.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/reaction-intercept*.test.mjs tests/npc-brain-collect.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: thresholds (30 critical triggers, 29 does not; 25 mental triggers, 24 does not; non-critical 40 does not); a mental + critical hit rolls two saves independently; accounting: filled 7 -> `filled 6, destroyed 1`, filled 0 destroyed 6 -> destroyed 7 cap, `filled + destroyed` never exceeds 7; wrapper integration with a fake `applyDamage`: no jah-tohl -> untouched; a thrown error in the hook still resolves the original promise; a success save changes nothing.
+- [x] **Step 2: Run** `npx vitest run tests/npc-brain-collect.test.mjs tests/reaction-intercept-brain-loss.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/reaction-intercept*.test.mjs tests/npc-brain-collect.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1062: Brain Loss saves destroy blisters at the damage seam"

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, it, expect, vi } from 'vitest';
 import {
   BRAIN_BLISTER_MAX, readBrainState, emptyBlisters, writeBrainState, syncBrainStupefied,
-  recognizeCollectBrain, brainLossProfile,
+  recognizeCollectBrain, brainLossProfile, brainLossTrigger, applyBrainLoss, brainLossDamage,
 } from '../scripts/npc-brain-collect.mjs';
 import { parseSelfAbility, describeNpcSelfAbility } from '../scripts/npc-self-parse.mjs';
 
@@ -159,5 +159,56 @@ describe('syncBrainStupefied with a foreign Stupefied (#1062)', () => {
     warn.mockRestore();
     expect(actor.increaseCondition).not.toHaveBeenCalled();
     expect(actor.decreaseCondition).not.toHaveBeenCalled();
+  });
+});
+
+describe('brainLossTrigger (#1062)', () => {
+  const mental = (total) => [{ type: 'mental', total }];
+  it('a critical hit of 30 triggers a Fortitude save, 29 does not', () => {
+    expect(brainLossTrigger({ outcome: 'criticalSuccess', total: 30, damageTypes: [] })).toEqual(['fortitude']);
+    expect(brainLossTrigger({ outcome: 'criticalSuccess', total: 29, damageTypes: [] })).toEqual([]);
+  });
+  it('25 mental damage triggers a Will save, 24 does not', () => {
+    expect(brainLossTrigger({ outcome: 'success', total: 25, damageTypes: mental(25) })).toEqual(['will']);
+    expect(brainLossTrigger({ outcome: 'success', total: 24, damageTypes: mental(24) })).toEqual([]);
+  });
+  it('sums the mental instances only; other types do not count', () => {
+    expect(brainLossTrigger({ outcome: null, total: 40, damageTypes: [{ type: 'mental', total: 13 }, { type: 'mental', total: 12 }, { type: 'fire', total: 15 }] })).toEqual(['will']);
+    expect(brainLossTrigger({ outcome: null, total: 40, damageTypes: [{ type: 'mental', total: 10 }, { type: 'fire', total: 30 }] })).toEqual([]);
+  });
+  it('a non-critical hit of 40 does not trigger; healing never does', () => {
+    expect(brainLossTrigger({ outcome: 'success', total: 40, damageTypes: [] })).toEqual([]);
+    expect(brainLossTrigger({ outcome: 'criticalSuccess', total: -30, damageTypes: [] })).toEqual([]);
+  });
+  it('a critical mental hit rolls both saves independently', () => {
+    expect(brainLossTrigger({ outcome: 'criticalSuccess', total: 40, damageTypes: mental(30) })).toEqual(['fortitude', 'will']);
+  });
+});
+
+describe('brainLossDamage (#1062)', () => {
+  it('reads a number, or a damage roll with typed instances', () => {
+    expect(brainLossDamage({ damage: 12, outcome: 'success' })).toEqual({ outcome: 'success', total: 12, damageTypes: [] });
+    const roll = { total: 31, instances: [{ type: 'mental', total: 26 }, { type: 'fire', total: 5 }] };
+    expect(brainLossDamage({ damage: roll, outcome: 'criticalSuccess' })).toEqual({ outcome: 'criticalSuccess', total: 31, damageTypes: [{ type: 'mental', total: 26 }, { type: 'fire', total: 5 }] });
+    expect(brainLossDamage({})).toEqual({ outcome: null, total: 0, damageTypes: [] });
+  });
+});
+
+describe('applyBrainLoss accounting (#1062)', () => {
+  it('a failed save turns a filled blister into a destroyed one (7 filled -> 6 + 1 destroyed)', () => {
+    expect(applyBrainLoss({ filled: 7, destroyed: 0, heldBrain: null }, true)).toEqual({ filled: 6, destroyed: 1, heldBrain: null });
+  });
+  it('with no filled blister, an empty one is destroyed, capped at 7', () => {
+    expect(applyBrainLoss({ filled: 0, destroyed: 0, heldBrain: null }, true)).toEqual({ filled: 0, destroyed: 1, heldBrain: null });
+    expect(applyBrainLoss({ filled: 0, destroyed: 6, heldBrain: null }, true)).toEqual({ filled: 0, destroyed: 7, heldBrain: null });
+    expect(applyBrainLoss({ filled: 0, destroyed: 7, heldBrain: null }, true)).toEqual({ filled: 0, destroyed: 7, heldBrain: null });
+  });
+  it('a passed save changes nothing; filled + destroyed never exceeds 7; heldBrain is kept', () => {
+    const held = { fromCorpse: 'u', name: 'n', collectedAt: 1 };
+    const state = { filled: 3, destroyed: 2, heldBrain: held };
+    expect(applyBrainLoss(state, false)).toEqual(state);
+    let s = { filled: 7, destroyed: 0, heldBrain: held };
+    for (let i = 0; i < 12; i++) { s = applyBrainLoss(s, true); expect(s.filled + s.destroyed).toBeLessThanOrEqual(7); }
+    expect(s.heldBrain).toBe(held);
   });
 });

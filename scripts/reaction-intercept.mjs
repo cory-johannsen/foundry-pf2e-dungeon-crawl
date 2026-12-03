@@ -48,7 +48,9 @@ import {
   partyActorIds,
   applyDamageWithProtection,
   resolveAllyProtection,
+  rollNpcSelfSave,
 } from "./dungeon-combat.mjs";
+import { applyBrainLoss, brainLossDamage, brainLossProfile, brainLossTrigger, readBrainState, syncBrainStupefied, writeBrainState } from "./npc-brain-collect.mjs";
 import { naturalD20 } from "./dungeon-critical-deck.mjs";
 import { adjustmentsFor, describeChanges, getTimedAdjustments, withIwrAdjustments } from "./iwr-adjustments.mjs";
 
@@ -530,6 +532,57 @@ export async function interceptDamage(actor, args) {
 
 let inIntercept = false;
 
+/** #1062: damage rolls Brain Loss already handled (a repeated application of
+ * the same roll never destroys a second blister) and actors with a Brain Loss
+ * check in flight (plain-number damage has no roll to key on). */
+const brainLossSeen = new WeakSet();
+const brainLossInFlight = new Set();
+
+/**
+ * #1062: the post-damage step. When the target is a jah-tohl-style creature
+ * (Brain Blisters + Brain Loss passives) in a module combat and the damage
+ * crosses a Brain Loss threshold, it rolls the DC from its own passive and
+ * destroys a blister per failed save. Active GM client only; never throws, so
+ * it can never fail the damage application.
+ */
+async function afterDamageApplied(actor, args) {
+  try {
+    const profile = brainLossProfile(actor);
+    if (!profile || !isActiveGmClient()) return;
+    const found = moduleCombatFor(actor, args);
+    if (!found) return;
+    const saves = brainLossTrigger(brainLossDamage(args));
+    if (!saves.length) return;
+    const rollKey = args?.damage && typeof args.damage === "object" ? args.damage : null;
+    if (rollKey ? brainLossSeen.has(rollKey) : brainLossInFlight.has(actor.id)) return;
+    if (rollKey) brainLossSeen.add(rollKey);
+    brainLossInFlight.add(actor.id);
+    try {
+      const hp = actor.system?.attributes?.hp?.value;
+      if (typeof hp === "number" && hp <= 0) return;
+      const item = Array.from(actor.items ?? []).find((i) => i?.name === "Brain Loss") ?? null;
+      for (const save of saves) {
+        const outcome = await rollNpcSelfSave(found.target, save, profile.dc, item);
+        if (outcome !== "failure" && outcome !== "criticalFailure") continue;
+        const next = applyBrainLoss(readBrainState(actor), true);
+        await writeBrainState(actor, next);
+        await syncBrainStupefied(actor);
+        try {
+          await ChatMessage.create({
+            content: `<p>${escapeHtml(found.target.name ?? actor.name)} fails its DC ${profile.dc} ${save === "will" ? "Will" : "Fortitude"} save: a brain blister is destroyed (${next.destroyed} destroyed, ${next.filled} full).</p>`,
+          });
+        } catch (err) {
+          console.warn(`${MODULE_ID} | #1062: announcing Brain Loss failed:`, err?.message ?? err);
+        }
+      }
+    } finally {
+      brainLossInFlight.delete(actor.id);
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1062: Brain Loss failed:`, err?.message ?? err);
+  }
+}
+
 /**
  * Wraps `documentClass.prototype.applyDamage` exactly once (a marker on the
  * wrapper, so a repeat call never double-wraps). The original is ALWAYS
@@ -561,13 +614,17 @@ export function installApplyDamageWrapper({ documentClass = globalThis.CONFIG?.A
     // args. A negated (Repent) damage never reaches the original applyDamage.
     if (adjusted?.__allyProtection) {
       const { __allyProtection: protection, ...clean } = adjusted;
-      return applyDamageWithProtection(
+      const protectedResult = await applyDamageWithProtection(
         { createEmbeddedDocuments: (...a) => this.createEmbeddedDocuments(...a), deleteEmbeddedDocuments: (...a) => this.deleteEmbeddedDocuments(...a), applyDamage: (a) => callOriginal(a) },
         clean,
         protection,
       );
+      await afterDamageApplied(this, clean);
+      return protectedResult;
     }
-    return callOriginal(adjusted);
+    const result = await callOriginal(adjusted);
+    await afterDamageApplied(this, adjusted);
+    return result;
   }
   wrapped.__pf2edcWrapped = true;
   wrapped.__pf2edcOriginal = original;

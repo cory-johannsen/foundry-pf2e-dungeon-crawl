@@ -16674,6 +16674,12 @@ async function executeFeatCandidate(combat, combatant, candidate) {
 const NPC_ABILITY_SAVE_TIMEOUT_MS = 30000;
 const DEGREE_OUTCOMES = ["criticalFailure", "failure", "success", "criticalSuccess"];
 
+/** #1062: `combatant` rolls a save of its own (a flat DC, no origin) -- Brain
+ * Loss's Fortitude/Will save. The same path and timeout as rollNpcAbilitySave. */
+export async function rollNpcSelfSave(combatant, save, dc, item = null) {
+  return rollNpcAbilitySave(combatant, combatant, item, { save, dc, traits: [], rollOptions: [] });
+}
+
 /** #915: `target` rolls its save against the NPC ability the way the
  * system's own inline @Check button does (ChatLogPF2e's inline-check
  * handler, read in the installed pf2e.mjs): a numeric DC, the NPC as the

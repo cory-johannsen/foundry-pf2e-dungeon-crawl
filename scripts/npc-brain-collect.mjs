@@ -141,3 +141,43 @@ export async function clearHeldBrain(actor) {
     console.warn("#1062: clearing the held brain failed:", err?.message ?? err);
   }
 }
+
+export const BRAIN_LOSS_CRIT_DAMAGE = 30;
+export const BRAIN_LOSS_MENTAL_DAMAGE = 25;
+
+/** The pieces Brain Loss reads from `applyDamage` args: the critical degree
+ * (`args.outcome`, as the system's Apply button passes it), the total, and
+ * the typed instances of a damage roll (a plain number has none). */
+export function brainLossDamage(args) {
+  const damage = args?.damage;
+  const total = typeof damage === "number" ? damage : Number(damage?.total);
+  const instances = typeof damage === "object" && damage ? Array.from(damage.instances ?? []) : [];
+  return {
+    outcome: args?.outcome ?? null,
+    total: Number.isFinite(total) ? total : 0,
+    damageTypes: instances.map((i) => ({ type: String(i?.type ?? ""), total: Number(i?.total) || 0 })),
+  };
+}
+
+/**
+ * The saves one damage application forces: `"fortitude"` for 30+ damage from a
+ * critical hit, `"will"` for 25+ mental damage (summed over the mental
+ * instances); both when both hold; `[]` otherwise (healing never triggers).
+ */
+export function brainLossTrigger({ outcome, total, damageTypes = [] }) {
+  const saves = [];
+  if (outcome === "criticalSuccess" && total >= BRAIN_LOSS_CRIT_DAMAGE) saves.push("fortitude");
+  const mental = damageTypes.filter((d) => d.type === "mental").reduce((n, d) => n + d.total, 0);
+  if (mental >= BRAIN_LOSS_MENTAL_DAMAGE) saves.push("will");
+  return saves;
+}
+
+/** One failed Brain Loss save: a filled blister is lost before an empty one
+ * (filled -1, destroyed +1); with none filled an empty one is destroyed,
+ * never past 7 in total. A passed save returns the state unchanged. */
+export function applyBrainLoss(state, saveFailed) {
+  if (!saveFailed) return state;
+  if (state.filled > 0) return { ...state, filled: state.filled - 1, destroyed: state.destroyed + 1 };
+  if (state.filled + state.destroyed < BRAIN_BLISTER_MAX) return { ...state, destroyed: state.destroyed + 1 };
+  return state;
+}
