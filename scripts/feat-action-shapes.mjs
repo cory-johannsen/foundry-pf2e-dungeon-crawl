@@ -33,7 +33,14 @@
 import { renderPlain, splitAbilityBlocks } from "./npc-self-parse.mjs";
 import { KNOWN_CONDITION_SLUGS } from "./npc-ability-parse.mjs";
 import { findFeatActionOverride } from "./feat-action-overrides.mjs";
-import { ARCHETYPE_MYTHIC_ALLOWLIST, isInFeatAllowlist, spendsMythicPoints } from "./feat-action-allowlist.mjs";
+import {
+  ARCHETYPE_MYTHIC_ALLOWLIST,
+  isInFeatAllowlist,
+  isMythicSpendSentence,
+  mythicFeatMeta,
+  parseMythicSpend,
+  spendsMythicPoints,
+} from "./feat-action-allowlist.mjs";
 
 export const FEAT_ACTION_CLASS_SET = new Set([
   "fighter", "rogue", "champion", "swashbuckler", "monk", "ranger", "barbarian", "investigator", "thaumaturge",
@@ -223,15 +230,31 @@ function recognizeTargetEffect(lines) {
  * is `{ shape, cost, traits, requirements: { weapon }, params, source }`
  * (`source`: "shape" or "override") when the feat is offered, otherwise
  * null with a short `reason`. Never throws.
+ *
+ * #1117: a feat that spends Mythic Points is offered only when it is
+ * allowlisted WITH reviewed `mythicCost` metadata (mythicFeatMeta); its
+ * descriptor then carries `mythic: { mythicCost, extraSpend? }` and the closed
+ * spend sentences ("Spend a Mythic Point.") are consumed by that metadata
+ * rather than the shape grammar, which still consumes every other sentence.
+ * `opts.mythicMeta` is the audit's override (it measures the shapes with the
+ * allowlist and class gates bypassed).
  */
-export function explainTargetedFeat(item) {
+export function explainTargetedFeat(item, opts = {}) {
   try {
     if (item?.type !== "action" && item?.type !== "feat") return { descriptor: null, reason: "not a feat/action" };
     const traits = item.system?.traits?.value ?? [];
     const allowlisted = ARCHETYPE_MYTHIC_ALLOWLIST.has(item.slug) || isInFeatAllowlist(item.slug); // #998/#999
     if (!allowlisted && !traits.some((t) => FEAT_ACTION_CLASS_SET.has(t))) return { descriptor: null, reason: "outside the first-slice classes" };
-    // #998: a Mythic-Point-spending feat is never offered (the module does not track points, #1117).
-    if (allowlisted && spendsMythicPoints(item.system?.description?.value)) return { descriptor: null, reason: "spends Mythic Points" };
+    // #998/#1117: a Mythic-Point-spending feat is offered only with reviewed mythicCost metadata.
+    const mythic = opts.mythicMeta ?? mythicFeatMeta(item.slug);
+    if (allowlisted && !mythic && spendsMythicPoints(item.system?.description?.value)) return { descriptor: null, reason: "spends Mythic Points" };
+    // The reviewed metadata must agree with the text it was reviewed against.
+    if (mythic && !opts.mythicMeta && spendsMythicPoints(item.system?.description?.value)) {
+      const parsed = parseMythicSpend(item.system?.description?.value);
+      if (!parsed || parsed.mythicCost !== mythic.mythicCost || !!parsed.extraSpend !== !!mythic.extraSpend) {
+        return { descriptor: null, reason: "Mythic Point metadata disagrees with the feat text" };
+      }
+    }
     if (item.system?.selfEffect) return { descriptor: null, reason: "has a selfEffect (#910/#914/#922/#946)" };
     if (COMPOSITE_SLUGS.has(item.slug)) return { descriptor: null, reason: "#910 composite feat" };
     if (traits.some((t) => EXCLUDED_TRAITS.has(t))) return { descriptor: null, reason: "exploration/downtime" };
@@ -250,7 +273,9 @@ export function explainTargetedFeat(item) {
     if (!requirements) return { descriptor: null, reason: "requirement outside the closed set" };
     // An Access line, a trailing "Effect: <name>" link and degree blocks all
     // leave sentences the grammars below don't consume.
-    const lines = sentences(renderPlain(blocks.effect));
+    const allLines = sentences(renderPlain(blocks.effect));
+    // #1117: the closed spend sentences belong to the reviewed metadata, not the shape.
+    const lines = mythic ? allLines.filter((s) => !isMythicSpendSentence(s)) : allLines;
     if (!lines.length) return { descriptor: null, reason: "no text" };
 
     const strike = recognizeStrikePlus(lines);
@@ -264,7 +289,9 @@ export function explainTargetedFeat(item) {
     if (found.shape === "strikePlus" && requirements.weapon && !found.params.melee) {
       return { descriptor: null, reason: "weapon requirement on a non-melee Strike" };
     }
-    return { descriptor: { ...found, cost, traits, requirements, source: "shape" }, reason: null };
+    // #1117: extra spend buys extra weapon damage dice -- only a Strike has weapon damage.
+    if (mythic?.extraSpend && found.shape !== "strikePlus") return { descriptor: null, reason: "extra Mythic Point spend needs a Strike" };
+    return { descriptor: { ...found, cost, traits, requirements, source: "shape", ...(mythic ? { mythic } : {}) }, reason: null };
   } catch {
     return { descriptor: null, reason: "unreadable" };
   }

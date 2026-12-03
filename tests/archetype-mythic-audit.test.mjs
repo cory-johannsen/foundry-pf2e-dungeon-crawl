@@ -54,3 +54,57 @@ describe("audit-archetype-feats (#998)", () => {
     expect(AUDIT.entries.length).toBeGreaterThan(68);
   });
 });
+
+describe("audit-archetype-feats point-spending columns (#1117)", () => {
+  const base = { type: "feat", slug: "x", name: "X", actionType: "action", actions: 1, traits: ["mythic"], frequency: null, selfEffect: null };
+  const RIDER = "Make a melee Strike. If you hit and deal damage, the target is Frightened 1, or Frightened 2 on a critical hit.";
+
+  it("gives every audited row a spendsMythicPoints column, and mythicCost/extraSpend only where the closed phrases consume the text", () => {
+    for (const row of AUDIT.entries) {
+      expect(typeof row.spendsMythicPoints).toBe("boolean");
+      if (row.mythicCost !== undefined) {
+        expect(row.spendsMythicPoints).toBe(true);
+        expect(row.mythicCost).toBeGreaterThanOrEqual(1);
+      }
+      if (row.extraSpend !== undefined) expect(row.mythicCost).toBeDefined();
+    }
+    expect(AUDIT.entries.filter((r) => r.spendsMythicPoints).length).toBeGreaterThan(40);
+  });
+
+  it("a closed-phrase point-spending feat is measured against the shapes with the spend sentence consumed (parses)", () => {
+    const row = classifyEntry({ ...base, description: `<p>Spend a Mythic Point. ${RIDER}</p>` });
+    expect(row).toMatchObject({ outcome: "parses", shape: "strikePlus", spendsMythicPoints: true, mythicCost: 1 });
+    expect(row.extraSpend).toBeUndefined();
+  });
+
+  it("parses the 'one or more additional Mythic Points' phrase into extraSpend", () => {
+    const row = classifyEntry({
+      ...base,
+      description: `<p>Spend a Mythic Point. ${RIDER} You can spend one or more additional Mythic Points, each adds one extra die of weapon damage.</p>`,
+    });
+    expect(row).toMatchObject({ outcome: "parses", mythicCost: 1, extraSpend: { max: 2, per: "weaponDamageDie" } });
+  });
+
+  it("a closed-phrase feat whose rest the shapes do not model is partial/unsupported, never parses", () => {
+    const row = classifyEntry({ ...base, description: "<p>Spend a Mythic Point. You gain a +2 circumstance bonus to saves for 1 minute.</p>" });
+    expect(row.spendsMythicPoints).toBe(true);
+    expect(row.mythicCost).toBe(1);
+    expect(row.outcome).not.toBe("parses");
+  });
+
+  it("point text outside the closed phrases stays excluded (unsupported) and carries no cost", () => {
+    const row = classifyEntry({ ...base, description: "<p>Spend a Mythic Point, and choose one opponent. Make a Strike.</p>" });
+    expect(row).toMatchObject({ outcome: "mythicPointExcluded", spendsMythicPoints: true });
+    expect(row.mythicCost).toBeUndefined();
+  });
+
+  it("non-spending rows carry spendsMythicPoints false", () => {
+    expect(classifyEntry({ ...base, description: `<p>${RIDER}</p>` })).toMatchObject({ outcome: "parses", spendsMythicPoints: false });
+  });
+
+  it("runAudit rows carry the new columns", () => {
+    const [row] = runAudit([{ ...base, description: `<p>Spend a Mythic Point. ${RIDER}</p>` }]);
+    expect(row).toMatchObject({ spendsMythicPoints: true, mythicCost: 1 });
+  });
+});
+

@@ -4,7 +4,12 @@
 //   parses              -- parses through the existing shapes as written today
 //   partial             -- a shape recognizes some of it but not all
 //   unsupported         -- no shape applies
-//   mythicPointExcluded -- spends Mythic Points (#1117), checked first
+//   mythicPointExcluded -- spends Mythic Points in text the closed #1117 phrases
+//                          ("Spend a Mythic Point." / "Spend 1 Mythic Point." /
+//                          "spend one or more additional Mythic Points") do not
+//                          consume (never offered); a feat whose spend IS
+//                          consumed is measured against the shapes like any
+//                          other, with `mythicCost`/`extraSpend` recorded
 //   spellshape / impulse-state / noMechanicalOutcome -- #999 reason codes
 // Usage: node tools/audit-archetype-feats.mjs [archetype-mythic|kineticist|caster|ancestry-skill|magus-gunslinger]
 // and writes tests/fixtures/archetype-mythic-feat-audit.json. Only `parses`
@@ -15,7 +20,7 @@ import { join, basename, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { explainTargetedFeat } from "../scripts/feat-action-shapes.mjs";
-import { spendsMythicPoints } from "../scripts/feat-action-allowlist.mjs";
+import { parseMythicSpend, spendsMythicPoints } from "../scripts/feat-action-allowlist.mjs";
 
 export { spendsMythicPoints };
 
@@ -83,12 +88,23 @@ export function classifyEntry(entry, group = "archetype-mythic") {
   const legacy = group === "archetype-mythic";
   if (!legacy && (entry.traits ?? []).includes("spellshape")) return { outcome: "spellshape", reason: "modifies a following spell; needs pending-spellshape state (#1120)" };
   if (group === "kineticist" && hasImpulseState(entry.description)) return { outcome: "impulse-state", reason: "refers to the kinetic aura/gate/junction (#1120)" };
-  if (group === "archetype-mythic" && spendsMythicPoints(entry.description)) return { outcome: "mythicPointExcluded", reason: "spends Mythic Points (#1117)" };
-  const { descriptor, reason } = explainTargetedFeat(asItem(entry, true));
-  if (descriptor) return { outcome: "parses", shape: descriptor.shape, reason: null };
+  // #1117: the archetype-mythic group's rows carry the spend columns.
+  let mythicColumns = {};
+  let mythicMeta;
+  if (group === "archetype-mythic") {
+    const spends = spendsMythicPoints(entry.description);
+    mythicColumns = { spendsMythicPoints: spends };
+    if (spends) {
+      mythicMeta = parseMythicSpend(entry.description);
+      if (!mythicMeta) return { outcome: "mythicPointExcluded", reason: "spends Mythic Points outside the closed phrases (#1117)", ...mythicColumns };
+      mythicColumns = { ...mythicColumns, mythicCost: mythicMeta.mythicCost, ...(mythicMeta.extraSpend ? { extraSpend: mythicMeta.extraSpend } : {}) };
+    }
+  }
+  const { descriptor, reason } = explainTargetedFeat(asItem(entry, true), { mythicMeta });
+  if (descriptor) return { outcome: "parses", shape: descriptor.shape, reason: null, ...mythicColumns };
   if (!legacy && !hasMechanicalOutcome(entry.description)) return { outcome: "noMechanicalOutcome", reason: "no roll, condition, penalty or damage language" };
   const partial = /unmodeled|mechanics before|no rider|requirement outside|weapon requirement|unmodeled duration/.test(reason ?? "");
-  return { outcome: partial ? "partial" : "unsupported", reason };
+  return { outcome: partial ? "partial" : "unsupported", reason, ...mythicColumns };
 }
 
 const COST_RANK = { 0: 0, 1: 1, 2: 2, 3: 3 };

@@ -69,11 +69,11 @@ git commit -m "#1117: mythic point read/spend/gain helpers over the system resou
 **Interfaces:**
 - `parseMythicSpend(description) -> { mythicCost, extraSpend? } | null`, `mythicSpendLevels({ meta, points }) -> number[]`, candidate id `feat:<slug>:<targetId>:spend<k>`.
 
-- [ ] **Step 1: Write failing tests**: `parseMythicSpend` on the three closed phrases (a base cost, a base plus "one or more additional" with its extra effect) and `null` for anything else; the allowlist test asserts every slug (fixture slugs in the test) parses and carries `mythicCost`; a point-referencing non-allowlisted feat stays not offered; one candidate per affordable level, none when unaffordable, summaries naming points; execution with mocked Foundry: points spent before the effect, refunded on shape failure with the action unspent, extra units applied to the shape, descriptor `{ spent, before, after }`, rejected when no longer affordable; **regression**: non-mythic feats unchanged.
-- [ ] **Step 2: Run** `npx vitest run tests/feat-action-allowlist.test.mjs tests/mythic-feat-actions.test.mjs tests/audit-archetype-feats*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces; run the audit (`PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs archetype-mythic`), then **post the ranked point-spending rows on #1117 and stop for the owner's slug approval** (Global Constraints); add approved slugs to the allowlist only after approval.
-- [ ] **Step 4: Run** `npx vitest run tests/feat-action*.test.mjs tests/mythic*.test.mjs tests/dungeon-combat*.test.mjs tests/audit*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: `parseMythicSpend` on the three closed phrases (a base cost, a base plus "one or more additional" with its extra effect) and `null` for anything else; the allowlist test asserts every slug (fixture slugs in the test) parses and carries `mythicCost`; a point-referencing non-allowlisted feat stays not offered; one candidate per affordable level, none when unaffordable, summaries naming points; execution with mocked Foundry: points spent before the effect, refunded on shape failure with the action unspent, extra units applied to the shape, descriptor `{ spent, before, after }`, rejected when no longer affordable; **regression**: non-mythic feats unchanged.
+- [x] **Step 2: Run** `npx vitest run tests/feat-action-allowlist.test.mjs tests/mythic-feat-actions.test.mjs tests/audit-archetype-feats*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces; run the audit (`PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs archetype-mythic`), then **post the ranked point-spending rows on #1117 and stop for the owner's slug approval** (Global Constraints); add approved slugs to the allowlist only after approval.
+- [x] **Step 4: Run** `npx vitest run tests/feat-action*.test.mjs tests/mythic*.test.mjs tests/dungeon-combat*.test.mjs tests/audit*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tools tests
 git commit -m "#1117: offer point-spending mythic feats per affordable spend level"

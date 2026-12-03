@@ -1366,6 +1366,8 @@ export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries =
       itemId: entry.itemId, slug: entry.slug, name: entry.name, cost: entry.cost,
       targetId: entry.targetId, traits: entry.traits ?? [], attack: entry.attack === true,
       effectSummary: entry.effectSummary ?? null,
+      // #1117: one entry per affordable Mythic Point spend level.
+      ...(entry.mythicSpend ? { baseSlug: entry.baseSlug, mythicSpend: entry.mythicSpend, mythicCost: entry.mythicCost } : {}),
     });
   }
   return vocabulary;
@@ -1397,6 +1399,8 @@ export function buildFeatCandidates({ featVocabulary = [], picks = null, opponen
     if (match.stratagem) id = `${id}:${match.stratagem}`;
     // #991: one candidate per (item, choice).
     if (match.choice) id = `${id}:${match.choice.value}`;
+    // #1117: one candidate per (item, target, Mythic Point spend level).
+    if (match.mythicSpend) id = `${id}:spend${match.mythicSpend}`;
     if (seen.has(id)) continue;
     let label = match.name;
     // #914: a self-effect entry's own effect summary/duration, when known.
@@ -1418,6 +1422,7 @@ export function buildFeatCandidates({ featVocabulary = [], picks = null, opponen
     if (match.choice) candidate.choice = match.choice;
     if (match.kind === 'selfEffect') candidate.replacesStance = match.replacesStance ?? null;
     if (match.kind === 'targetedAction') candidate.attack = match.attack === true;
+    if (match.mythicSpend) candidate.mythicSpend = match.mythicSpend;
     candidate.traits = match.traits ?? [];
     candidate.summary = pick.rationale ? `${label} — ${pick.rationale}` : label;
     candidates.push(candidate);
