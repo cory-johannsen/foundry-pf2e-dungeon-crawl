@@ -38,10 +38,13 @@ export function initAgentTurnState() {
   // #1188: excludedCandidates ({ abilitySlug, targetId } pairs a GM declined
   // this turn) and pendingConfirm (the confirmId of a soul-ability card still
   // waiting for the GM; the loop stops deciding while it is set).
+  // #1120: pendingSpellshape ({ slug, modification, setAtAction } | null) -- a spellshape
+  // feat's modification waiting for the next spell cast this turn; cleared when that
+  // spell is cast or the turn ends unused.
   // #978: lastAction (the immediately preceding action this turn, for
   // last-action-gated follow-ups) and extraActions (restricted extra actions,
   // Quickened for Strike/Stride only) are per-turn too.
-  return { actionsRemaining: MAX_ACTIONS_PER_TURN, mapIncrement: 0, maneuverPicks: null, flourishUsed: false, stanceUsed: false, finisherUsed: false, lastAction: null, extraActions: [], commanded: [], divineSlotCastThisTurn: false, excludedCandidates: [], pendingConfirm: null };
+  return { actionsRemaining: MAX_ACTIONS_PER_TURN, mapIncrement: 0, maneuverPicks: null, flourishUsed: false, stanceUsed: false, finisherUsed: false, lastAction: null, extraActions: [], commanded: [], divineSlotCastThisTurn: false, excludedCandidates: [], pendingConfirm: null, pendingSpellshape: null };
 }
 
 const HIT_OUTCOMES = new Set(['success', 'criticalSuccess']);
@@ -1883,7 +1886,8 @@ export function buildCandidateList({ opponents, readyActions, readySpells = [], 
 
 /** New turn state after applying `candidate` — a pure transition, no side effects. */
 export function applyCandidateToTurnState(turnState, candidate) {
-  if (candidate.type === 'endTurn') return { ...turnState, actionsRemaining: 0 };
+  // #1120: an unused spellshape is lost with the turn.
+  if (candidate.type === 'endTurn') return { ...turnState, actionsRemaining: 0, ...(turnState.pendingSpellshape ? { pendingSpellshape: null } : {}) };
   // #909: spread turnState so per-turn data beyond the action budget (the
   // once-per-turn maneuverPicks) survives every transition.
   let mapIncrement = turnState.mapIncrement;

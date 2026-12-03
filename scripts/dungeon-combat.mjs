@@ -8152,6 +8152,8 @@ export function getAgentTurnState(combat, combatantId) {
         // #1188: state stored before this field existed reads the defaults.
         excludedCandidates: stored.excludedCandidates ?? [],
         pendingConfirm: stored.pendingConfirm ?? null,
+        // #1120: state stored before this field existed reads null.
+        pendingSpellshape: stored.pendingSpellshape ?? null,
       }
     : initAgentTurnState();
 }
@@ -8183,6 +8185,8 @@ export async function setAgentTurnState(combat, combatantId, turnState) {
     // #1188
     excludedCandidates: turnState.excludedCandidates ?? [],
     pendingConfirm: turnState.pendingConfirm ?? null,
+    // #1120
+    pendingSpellshape: turnState.pendingSpellshape ?? null,
     counter,
   });
 }

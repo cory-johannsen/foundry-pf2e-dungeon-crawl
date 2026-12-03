@@ -92,11 +92,11 @@ git commit -m "#1120: kinetic requirement predicates, Channel Elements and once-
 **Interfaces:**
 - `pendingSpellshape: null | { slug, modification, setAtAction }` round-trips through the three functions; missing in stored state reads as `null`.
 
-- [ ] **Step 1: Write failing tests**: init is `null`; set/get round-trip; a stored state from before this change (no field) reads `null`; the field is cleared when the turn ends; **regression**: every other field unchanged and the persisted flag shape otherwise identical.
-- [ ] **Step 2: Run** `npx vitest run tests/agent-turn-state-spellshape.test.mjs tests/agent-candidates*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the field in all three places.
-- [ ] **Step 4: Run** `npx vitest run tests/agent*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: init is `null`; set/get round-trip; a stored state from before this change (no field) reads `null`; the field is cleared when the turn ends; **regression**: every other field unchanged and the persisted flag shape otherwise identical.
+- [x] **Step 2: Run** `npx vitest run tests/agent-turn-state-spellshape.test.mjs tests/agent-candidates*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the field in all three places.
+- [x] **Step 4: Run** `npx vitest run tests/agent*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1120: pendingSpellshape in the per-turn agent state"

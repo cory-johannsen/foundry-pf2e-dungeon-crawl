@@ -24,7 +24,7 @@ import {
 describe('initAgentTurnState', () => {
   it('starts with a full action budget, no MAP penalty, no maneuver picks yet, and no flourish/stance/finisher used', () => {
     expect(initAgentTurnState()).toEqual({
-      actionsRemaining: MAX_ACTIONS_PER_TURN, mapIncrement: 0, maneuverPicks: null, flourishUsed: false, stanceUsed: false, finisherUsed: false, lastAction: null, extraActions: [], commanded: [], divineSlotCastThisTurn: false, excludedCandidates: [], pendingConfirm: null,
+      actionsRemaining: MAX_ACTIONS_PER_TURN, mapIncrement: 0, maneuverPicks: null, flourishUsed: false, stanceUsed: false, finisherUsed: false, lastAction: null, extraActions: [], commanded: [], divineSlotCastThisTurn: false, excludedCandidates: [], pendingConfirm: null, pendingSpellshape: null,
     });
   });
 });
