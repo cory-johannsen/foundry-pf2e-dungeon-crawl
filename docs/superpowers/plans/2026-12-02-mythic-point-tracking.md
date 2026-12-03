@@ -114,11 +114,11 @@ git commit -m "#1117: Rewrite Fate rerolls for AI mythic actors"
 **Interfaces:**
 - `loadGainTable(raw) -> entries` (validates), `evaluateGain({ actor, message, table, now }) -> { slug, amount } | null`, `handleOutcomeMessage(message, deps) -> Promise<void>` (never throws).
 
-- [ ] **Step 1: Write failing tests**: a first critical failure of the day grants 1 point (clamped at max), a second the same day does not (window flag), the window clears via the rest flag; a different slug or a non-matching degree or `kind` is ignored; an actor without the feat is ignored; a malformed table entry is rejected; the hook never throws; the seeded table validates against the schema.
-- [ ] **Step 2: Run** `npx vitest run tests/mythic-point-gains.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces (verify the seed entry's text against the system feats pack first).
-- [ ] **Step 4: Run** `npx vitest run tests/mythic*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: a first critical failure of the day grants 1 point (clamped at max), a second the same day does not (window flag), the window clears via the rest flag; a different slug or a non-matching degree or `kind` is ignored; an actor without the feat is ignored; a malformed table entry is rejected; the hook never throws; the seeded table validates against the schema.
+- [x] **Step 2: Run** `npx vitest run tests/mythic-point-gains.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces (verify the seed entry's text against the system feats pack first).
+- [x] **Step 4: Run** `npx vitest run tests/mythic*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts data tests
 git commit -m "#1117: table-driven mythic point gain triggers"

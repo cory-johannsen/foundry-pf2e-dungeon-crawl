@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "note": "#1117: reviewed in-play Mythic Point gain triggers, by feat slug. Only entries whose rule text was read from the installed pf2e 8.5.0 feats pack and pinned in tests/fixtures/mythic-point-gain-text.json belong here; unknown slugs are ignored at runtime. `firstCritFailPerDay`: the first time each day (until the module's rest flow clears the window) the actor critically fails a `kind` roll.",
+  "entries": [
+    {
+      "slug": "avenger-of-envy",
+      "trigger": "firstCritFailPerDay",
+      "amount": 1,
+      "kind": "check|save",
+      "sourceText": "The first time each day you critically fail a skill check or saving throw, you gain 1 Mythic Point."
+    }
+  ]
+}

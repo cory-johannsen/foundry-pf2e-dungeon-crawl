@@ -186,3 +186,126 @@ export function commitRewriteFate({ actor }) {
 export function refundRewriteFate({ actor, useId = null }) {
   return gainMythic(actor, 1, { reason: "Rewrite Fate refund", useId });
 }
+
+// --- Calling-specific point gains -------------------------------------------
+//
+// data/mythic-point-gains.json lists in-play gain triggers by feat slug; only
+// entries whose rule text was read from the installed pf2e feats pack are
+// seeded (avenger-of-envy: "The first time each day you critically fail a
+// skill check or saving throw, you gain 1 Mythic Point."). A `createChatMessage`
+// hook on the active GM client reads the outcome of check/save cards of
+// AI-controlled mythic actors and calls `gainMythic` once per trigger window.
+// The window (per actor and slug) is the actor flag
+// `flags.pf2e-dungeon-crawl.mythicGainUsed = { [slug]: <worldTime> }`, cleared
+// by the module's rest flow (`refillMythicPoints`).
+
+const GAIN_MODULE_ID = "pf2e-dungeon-crawl";
+const GAIN_TRIGGERS = new Set(["firstCritFailPerDay"]);
+const GAIN_KINDS = { check: ["skill-check"], save: ["saving-throw"], "check|save": ["skill-check", "saving-throw"] };
+export const MYTHIC_GAIN_FLAG = "mythicGainUsed";
+
+/** Validates the raw table and returns its entries; throws on any malformed entry. */
+export function loadGainTable(raw) {
+  if (!raw || !Array.isArray(raw.entries)) throw new Error("mythic gain table: `entries` must be an array");
+  const seen = new Set();
+  for (const entry of raw.entries) {
+    if (!entry || typeof entry !== "object") throw new Error("mythic gain table: entry is not an object");
+    if (typeof entry.slug !== "string" || !entry.slug) throw new Error("mythic gain table: entry needs a slug");
+    if (seen.has(entry.slug)) throw new Error(`mythic gain table: duplicate slug ${entry.slug}`);
+    seen.add(entry.slug);
+    if (!GAIN_TRIGGERS.has(entry.trigger)) throw new Error(`mythic gain table: unknown trigger ${entry.trigger} (${entry.slug})`);
+    if (!Number.isInteger(entry.amount) || entry.amount < 1) throw new Error(`mythic gain table: bad amount for ${entry.slug}`);
+    if (!(entry.kind in GAIN_KINDS)) throw new Error(`mythic gain table: unknown kind ${entry.kind} (${entry.slug})`);
+  }
+  return raw.entries;
+}
+
+const usedWindows = (actor) => actor?.getFlag?.(GAIN_MODULE_ID, MYTHIC_GAIN_FLAG) ?? {};
+/** `actorId:slug` windows reserved in memory while a gain is in flight / already granted. */
+const reservedWindows = new Set();
+
+/** Test seam (the rest flow clears reservations through `clearGainWindows`). */
+export function resetGainWindows() {
+  reservedWindows.clear();
+}
+
+/**
+ * The gain `{ slug, amount }` this check/save card earns `actor`, or null:
+ * a mythic character owning a table feat whose trigger matches the card's
+ * outcome and roll kind, with that day's window still unused.
+ */
+export function evaluateGain({ actor, message, table, now: _now }) {
+  if (!actor || !message || !Array.isArray(table) || !table.length || !isMythicCharacter(actor)) return null;
+  const context = message.flags?.pf2e?.context;
+  if (!context) return null;
+  const used = usedWindows(actor);
+  const owned = new Set([...(actor.itemTypes?.feat ?? []), ...(actor.itemTypes?.action ?? [])].map((i) => i?.slug));
+  for (const entry of table) {
+    if (!owned.has(entry.slug)) continue;
+    if (!GAIN_KINDS[entry.kind].includes(context.type)) continue;
+    if (entry.trigger === "firstCritFailPerDay" && context.outcome !== "criticalFailure") continue;
+    if (entry.slug in used || reservedWindows.has(`${actor.id}:${entry.slug}`)) continue;
+    return { slug: entry.slug, amount: entry.amount };
+  }
+  return null;
+}
+
+/**
+ * Handles one created chat message: grants the table's points once per
+ * window. `deps`: `table`, `actorOf(message)`, `isAiActor(actor)`,
+ * `isActiveGm()`, `now()`, `onGain({ actor, slug, amount, before, after })`.
+ * Never throws; a failed point write leaves the window open.
+ */
+export async function handleOutcomeMessage(message, deps = {}) {
+  try {
+    if (deps.isActiveGm && !deps.isActiveGm()) return;
+    if (!message?.flags?.pf2e?.context) return;
+    const actor = deps.actorOf?.(message) ?? null;
+    if (!actor || (deps.isAiActor && !deps.isAiActor(actor))) return;
+    const now = deps.now?.() ?? null;
+    const gain = evaluateGain({ actor, message, table: deps.table, now });
+    if (!gain) return;
+    const key = `${actor.id}:${gain.slug}`;
+    reservedWindows.add(key);
+    let result;
+    try {
+      result = await gainMythic(actor, gain.amount, { reason: `gain: ${gain.slug}` });
+      await actor.setFlag(GAIN_MODULE_ID, MYTHIC_GAIN_FLAG, { ...usedWindows(actor), [gain.slug]: now ?? true });
+    } catch (err) {
+      reservedWindows.delete(key);
+      throw err;
+    }
+    if (result) await deps.onGain?.({ actor, slug: gain.slug, amount: gain.amount, before: result.before, after: result.after });
+  } catch (err) {
+    console.error(`${GAIN_MODULE_ID} | #1117: mythic point gain failed:`, err?.message ?? err);
+  }
+}
+
+/**
+ * Registers the live gain hook (module.mjs, one line): loads the reviewed
+ * table on the GM client at `ready` and handles every created check/save card.
+ * AI-controlled = a combatant of the live combat flagged `agentControlled`.
+ */
+export function registerMythicGainHooks(hooks, g = globalThis) {
+  let table = [];
+  hooks.once("ready", async () => {
+    if (!g.game?.user?.isGM) return;
+    try {
+      const res = await g.fetch(`modules/${GAIN_MODULE_ID}/data/mythic-point-gains.json`);
+      table = loadGainTable(await res.json());
+    } catch (err) {
+      console.warn(`${GAIN_MODULE_ID} | #1117: the mythic point gain table could not be loaded; gains are off:`, err?.message ?? err);
+    }
+  });
+  hooks.on("createChatMessage", (message) => {
+    if (!table.length) return undefined;
+    return handleOutcomeMessage(message, {
+      table,
+      actorOf: (m) => m.actor ?? g.game?.actors?.get?.(m.speaker?.actor) ?? null,
+      isAiActor: (actor) =>
+        Array.from(g.game?.combat?.combatants ?? []).some((c) => c.actor?.id === actor.id && c.getFlag?.(GAIN_MODULE_ID, "agentControlled") === true),
+      isActiveGm: () => g.game?.users?.activeGM?.isSelf ?? g.game?.user?.isGM ?? false,
+      now: () => g.game?.time?.worldTime ?? null,
+    });
+  });
+}
