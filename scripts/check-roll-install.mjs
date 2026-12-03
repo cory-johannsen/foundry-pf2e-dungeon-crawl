@@ -16,6 +16,7 @@
  * stays GM-only since it commits inline.
  */
 import { acBonusIntercept, installCheckRollWrapperIfVerified, rerollDeciderFor } from "./check-roll-intercept.mjs";
+import { applyMythicProficiency, commitRewriteFate, decideRewriteFate, refundRewriteFate } from "./mythic-points.mjs";
 import { collectDefensiveReactionOptions, isModuleCombat, isModuleRollingSave, markReactionUsed } from "./dungeon-combat.mjs";
 import {
   collectSaveRerollOptions,
@@ -42,16 +43,33 @@ async function commitAcBonusReaction(combat, chosen, attacker) {
   });
 }
 
-/** #1035: the reroll decider for the live combat; null whenever the module
- * itself is rolling the save (applySaveReactions owns that path). */
+/** #1117: Rewrite Fate for an AI-controlled mythic combatant -- GM clients only
+ * (the point write needs the GM, and AI actors roll there). */
+function liveRewriteFate() {
+  if (!game.user?.isGM) return null;
+  return {
+    isAi: (combatant) => combatant.getFlag?.(MODULE_ID, "agentControlled") === true,
+    decide: decideRewriteFate,
+    spend: (actor) => commitRewriteFate({ actor }),
+    refund: (actor, useId) => refundRewriteFate({ actor, useId }),
+    prepare: (check, actor) => applyMythicProficiency({ check, actor, pwol: game.pf2e?.settings?.variants?.pwol?.enabled === true }),
+  };
+}
+
+/** #1035: the reroll decider for the live combat. The reaction rerolls stand
+ * down whenever the module itself is rolling the save (applySaveReactions owns
+ * that path); #1117's Rewrite Fate does not -- the held roll hands the module's
+ * caller the winning roll, so its outcome is the final one. */
 function liveRerollDecider(check, context) {
   const combat = game.combat;
-  if (!combat || !isModuleCombat(combat) || isModuleRollingSave()) return null;
+  if (!combat || !isModuleCombat(combat)) return null;
+  const moduleRolling = isModuleRollingSave();
   try {
     return rerollDeciderFor(combat, {
-      collectOptions: collectSaveRerollOptions,
+      collectOptions: moduleRolling ? () => [] : collectSaveRerollOptions,
       reserve: reserveSaveRerollReactor,
       randomId: () => foundry.utils.randomID(),
+      rewriteFate: liveRewriteFate(),
     })(check, context);
   } catch (err) {
     recordSaveRerollError(err);

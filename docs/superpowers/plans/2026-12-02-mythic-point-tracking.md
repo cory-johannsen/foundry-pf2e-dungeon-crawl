@@ -91,12 +91,12 @@ git commit -m "#1117: offer point-spending mythic feats per affordable spend lev
 **Interfaces:**
 - `rewriteFateEligible({ actor, rollContext }) -> boolean`, `decideRewriteFate(rollContext, actor) -> boolean`, `commitRewriteFate({ actor, message, deps }) -> Promise<{ rerolled }>`.
 
-- [ ] **Step 1: Discovery**: capture a mythic-proficiency save/check message (fixture) and the system's mythic-point reroll call; note the fields used.
-- [ ] **Step 2: Write failing tests**: eligibility matrix (mythic character, points, Rewrite Fate item, mythic proficiency; each missing piece blocks); accept on a critical failure always, on a failure only when it matters, never on a success; one reroll per roll; commit spends exactly one point and calls the system reroll with the mythic resource; timeout/decider error posts the original roll; **regression**: hero-point and reaction-reroll paths and AC-bonus interception unchanged.
-- [ ] **Step 3: Run** `npx vitest run tests/mythic-rewrite-fate.test.mjs tests/check-roll-intercept*.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** per Interfaces.
-- [ ] **Step 5: Run** `npx vitest run tests/mythic*.test.mjs tests/check-roll*.test.mjs tests/reaction*.test.mjs`. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Discovery**: capture a mythic-proficiency save/check message (fixture) and the system's mythic-point reroll call; note the fields used.
+- [x] **Step 2: Write failing tests**: eligibility matrix (mythic character, points, Rewrite Fate item, mythic proficiency; each missing piece blocks); accept on a critical failure always, on a failure only when it matters, never on a success; one reroll per roll; commit spends exactly one point and calls the system reroll with the mythic resource; timeout/decider error posts the original roll; **regression**: hero-point and reaction-reroll paths and AC-bonus interception unchanged.
+- [x] **Step 3: Run** `npx vitest run tests/mythic-rewrite-fate.test.mjs tests/check-roll-intercept*.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** per Interfaces.
+- [x] **Step 5: Run** `npx vitest run tests/mythic*.test.mjs tests/check-roll*.test.mjs tests/reaction*.test.mjs`. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1117: Rewrite Fate rerolls for AI mythic actors"
