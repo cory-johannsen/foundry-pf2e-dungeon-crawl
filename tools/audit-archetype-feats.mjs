@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // #998: ranked audit of the archetype/mythic targeted feats (action/free
 // action, no selfEffect) against #947's shapes. Classifies each as
+//   override            -- a reviewed hand-written entry in scripts/feat-action-overrides.mjs (#1118)
 //   parses              -- parses through the existing shapes as written today
 //   partial             -- a shape recognizes some of it but not all
 //   unsupported         -- no shape applies
@@ -88,6 +89,9 @@ export function classifyEntry(entry, group = "archetype-mythic") {
   const legacy = group === "archetype-mythic";
   if (!legacy && (entry.traits ?? []).includes("spellshape")) return { outcome: "spellshape", reason: "modifies a following spell; needs pending-spellshape state (#1120)" };
   if (group === "kineticist" && hasImpulseState(entry.description)) return { outcome: "impulse-state", reason: "refers to the kinetic aura/gate/junction (#1120)" };
+  // #1118: a hand-reviewed override entry is the whole answer for its feat.
+  const overridden = explainTargetedFeat(asItem(entry, true)).descriptor;
+  if (overridden?.source === "override") return { outcome: "override", shape: overridden.shape, reason: null };
   // #1117: the archetype-mythic group's rows carry the spend columns.
   let mythicColumns = {};
   let mythicMeta;
@@ -108,7 +112,7 @@ export function classifyEntry(entry, group = "archetype-mythic") {
 }
 
 const COST_RANK = { 0: 0, 1: 1, 2: 2, 3: 3 };
-const OUTCOME_RANK = { parses: 0, partial: 1, unsupported: 2, noMechanicalOutcome: 3, mythicPointExcluded: 4, "impulse-state": 4, spellshape: 5 };
+const OUTCOME_RANK = { override: 0, parses: 0, partial: 1, unsupported: 2, noMechanicalOutcome: 3, mythicPointExcluded: 4, "impulse-state": 4, spellshape: 5 };
 
 /** Rows ranked by outcome, then by cost (cheap first), then by slug --
  * deterministic. */

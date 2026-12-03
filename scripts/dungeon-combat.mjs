@@ -19014,7 +19014,7 @@ function sequenceStepExecutors(combat, combatant, item, descriptor) {
       return {
         started: true,
         outcome,
-        text: `${step.action === "feint" ? "Feint" : step.action === "demoralize" ? "Demoralize" : skill}: ${outcome}${applied ? ` (${applied})` : ""}`,
+        text: `${step.action === "feint" ? "Feint" : skill}: ${outcome}${applied ? ` (${applied})` : ""}`,
         ...(noteText ? { gmNote: `${item.name}: ${noteText}` } : {}),
       };
     },

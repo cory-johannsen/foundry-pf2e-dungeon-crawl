@@ -124,6 +124,8 @@ git commit -m "#1118: approximate results with removeFromPlay and GM notes"
 
 ### Task 5: Override entries, fixture pins, ratchet (owner checkpoint)
 
+> **Execution note (owner checkpoint):** the shipped `FEAT_ACTION_OVERRIDES` table stays EMPTY and no real feat is added to it or to an allowlist; the machinery (`verifiedText` pinning, load validation, `overrideAuditRows`, the golden file, `MIN_OVERRIDE_ENTRIES = 0`, the audit's `override` outcome) is tested with FIXTURE entries over the real compendium texts. The ranked proposal went to the owner out-of-band (not committed). An override is itself approval, so override slugs are NOT added to `ARCHETYPE_MYTHIC_ALLOWLIST` (that list is parses-only, enforced by `feat-action-allowlist.test.mjs`).
+
 **Files:**
 - Modify: `scripts/feat-action-overrides.mjs` (entries, `verifiedText` check, validation at load), `scripts/feat-action-allowlist.mjs` (override slugs join `ARCHETYPE_MYTHIC_ALLOWLIST`)
 - Create: `tests/fixtures/feat-action-override-audit.json`, `tests/feat-action-overrides.test.mjs`
@@ -132,12 +134,12 @@ git commit -m "#1118: approximate results with removeFromPlay and GM notes"
 **Interfaces:**
 - `FEAT_ACTION_OVERRIDES` entries `{ shape: "sequence", params, verifiedText[] }`; `overrideAuditRows() -> rows[]`; `MIN_OVERRIDE_ENTRIES`.
 
-- [ ] **Step 1: Owner checkpoint**: run the #998 audit (`PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs archetype-mythic`) and post on #1118 the proposed list (Scout's Charge, Imprison Foe, plus any further ranked rows expressible with the step kinds, each with its reason if excluded; Fated Duel excluded as above). Author **only** the entries the owner approves; if the owner has not replied, author the two named in this plan's proposal only after they are confirmed there.
-- [ ] **Step 2: Write failing tests**: each approved entry matches its real compendium item (fixture text) and the descriptor equals the expected one; a drifted text disables it and the parser path applies; each entry validates through `validateSequence`; each override slug is in the allowlist and offered with `source: "override"`; precedence over the parser; #910 composites unaffected; ratchet constant and the golden file agree.
-- [ ] **Step 3: Run** `npx vitest run tests/feat-action-overrides.test.mjs tests/feat-action-allowlist.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** the entries with reviewer comments and `verifiedText`, generate the golden file, set the ratchet.
-- [ ] **Step 5: Run** `npx vitest run tests/feat-action*.test.mjs tests/targeted*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Owner checkpoint**: run the #998 audit (`PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs archetype-mythic`) and post on #1118 the proposed list (Scout's Charge, Imprison Foe, plus any further ranked rows expressible with the step kinds, each with its reason if excluded; Fated Duel excluded as above). Author **only** the entries the owner approves; if the owner has not replied, author the two named in this plan's proposal only after they are confirmed there.
+- [x] **Step 2: Write failing tests**: each approved entry matches its real compendium item (fixture text) and the descriptor equals the expected one; a drifted text disables it and the parser path applies; each entry validates through `validateSequence`; each override slug is in the allowlist and offered with `source: "override"`; precedence over the parser; #910 composites unaffected; ratchet constant and the golden file agree.
+- [x] **Step 3: Run** `npx vitest run tests/feat-action-overrides.test.mjs tests/feat-action-allowlist.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** the entries with reviewer comments and `verifiedText`, generate the golden file, set the ratchet.
+- [x] **Step 5: Run** `npx vitest run tests/feat-action*.test.mjs tests/targeted*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1118: reviewed sequence overrides for archetype feats, fixture-pinned"

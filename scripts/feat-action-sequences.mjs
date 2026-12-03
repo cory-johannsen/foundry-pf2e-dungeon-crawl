@@ -29,8 +29,10 @@ const SKILLS = new Set([
 const SAVES = new Set(["fortitude", "reflex", "will"]);
 const DEGREES = ["criticalSuccess", "success", "failure", "criticalFailure"];
 /** The system's own skill-action macros a skillCheck step may run
- * (`game.pf2e.actions.<slug>`), so the action's roll options and notes apply. */
-const SKILL_ACTIONS = new Set(["feint", "demoralize"]);
+ * (`game.pf2e.actions.<slug>`), so the action's roll options and notes apply.
+ * Feint only: its DC is the Perception DC the step's `against` names; an action
+ * whose own DC differs (Demoralize: Will DC) needs a DC kind this set lacks. */
+const SKILL_ACTIONS = new Set(["feint"]);
 const DC_NAMES = new Set(["class", "spell", "higherOfClassSpell"]);
 const NAMED_DURATIONS = new Set(["actorNextTurnStart", "actorNextTurnEnd", "untilNextTurn"]);
 const CONDITION_SET = new Set(KNOWN_CONDITION_SLUGS);
@@ -252,7 +254,7 @@ export function summarizeSequence(params, targetName, { dc = null } = {}) {
           parts.push("Stride");
           break;
         case "skillCheck":
-          parts.push(`${step.action === "feint" ? "Feint" : step.action === "demoralize" ? "Demoralize" : `${step.skill} check on`} ${targetName}`);
+          parts.push(`${step.action === "feint" ? "Feint" : `${step.skill} check on`} ${targetName}`);
           break;
         case "strike":
           parts.push(`Strike ${targetName}`);
