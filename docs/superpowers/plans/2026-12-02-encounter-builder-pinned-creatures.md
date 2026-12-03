@@ -89,11 +89,11 @@ git commit -m "#1222: spawn pinned creatures and charge their XP to the force bu
 **Interfaces:**
 - `pickCreature({ api, partyLevel, initial }) -> Promise<{ pack, id, name, level } | null>`, `pinRowsHtml(force, labels) -> string`, `readPinsFromForm(fieldset) -> Pin[]`, `forceBudgetLine({ force, cap, partyLevel }) -> { pinnedXp, fillerXp, over }`.
 
-- [ ] **Step 1: Write failing tests (pure helpers + stubbed DOM)**: pin rows render and read back (including after a middle-row removal); the summary shows "+N pinned"; the per-force budget line reports pinned and filler XP and the over-budget flag; picker add / increment / remove; the picker search passes the right `findCreatures` arguments, caps results at 50, shows no-results, and a thrown `findCreatures` notifies and changes nothing; HTML-escaping of creature names; **regression**: `forceSectionHtml` without pins renders exactly as before.
-- [ ] **Step 2: Run** `npx vitest run tests/creature-picker-dialog.test.mjs tests/encounter-forces-dialog.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** `npx vitest run tests/encounter*.test.mjs tests/creature-picker-dialog.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests (pure helpers + stubbed DOM)**: pin rows render and read back (including after a middle-row removal); the summary shows "+N pinned"; the per-force budget line reports pinned and filler XP and the over-budget flag; picker add / increment / remove; the picker search passes the right `findCreatures` arguments, caps results at 50, shows no-results, and a thrown `findCreatures` notifies and changes nothing; HTML-escaping of creature names; **regression**: `forceSectionHtml` without pins renders exactly as before.
+- [x] **Step 2: Run** `npx vitest run tests/creature-picker-dialog.test.mjs tests/encounter-forces-dialog.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** `npx vitest run tests/encounter*.test.mjs tests/creature-picker-dialog.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts lang styles tests
 git commit -m "#1222: pin creatures from the builder dialog"

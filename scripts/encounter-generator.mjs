@@ -502,7 +502,7 @@ export async function generateEncounter({
   if (skipThemeDialog) {
     theme = { traits: prefillTraits, excludeTraits: prefillExcludeTraits };
   } else {
-    const chosen = await chooseEncounterForces({ api, scene, partySize });
+    const chosen = await chooseEncounterForces({ api, scene, partySize, partyLevel });
     if (!chosen || chosen === "cancel") return;
     if (Array.isArray(chosen.forces)) {
       return generateForces({
