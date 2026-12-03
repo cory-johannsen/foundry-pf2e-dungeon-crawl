@@ -130,3 +130,14 @@ export async function syncBrainStupefied(actor) {
     console.warn("#1062: syncing Stupefied for the brain blisters failed:", err?.message ?? err);
   }
 }
+
+/** Drops a held brain (combat end, the bearer's defeat); the blister counts
+ * persist. Writes nothing when none is held. Never throws. */
+export async function clearHeldBrain(actor) {
+  try {
+    if (!actor || !readBrainState(actor).heldBrain) return;
+    await writeBrainState(actor, { heldBrain: null });
+  } catch (err) {
+    console.warn("#1062: clearing the held brain failed:", err?.message ?? err);
+  }
+}

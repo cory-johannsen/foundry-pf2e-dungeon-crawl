@@ -104,6 +104,7 @@ import {
   clearForceDecorations,
   handleStealthBreakMessage,
   cleanupAgentSelfEffects,
+  clearBrainHeld,
   runSaveOutcomeTurnStart,
   expireImpalingGrabs,
   runSaveOutcomeTurnEnd,
@@ -1098,6 +1099,10 @@ Hooks.on("deleteCombat", async (combat) => {
   await clearForceDecorations(combat);
   // #914: agent-created self-effects with an unlimited duration.
   await cleanupAgentSelfEffects(combat);
+  // #1062: a held (not yet secured) brain does not outlive the fight.
+  await clearBrainHeld(combat).catch((err) =>
+    console.error("pf2e-dungeon-crawl | #1062: clearing held brains failed:", err.message),
+  );
   // #984: prose-table toggles (Go Dark, Conjure Storm) still on.
   await endProseTogglesAtCombatEnd(combat).catch((err) =>
     console.error("pf2e-dungeon-crawl | #984: ending prose toggles failed:", err.message),

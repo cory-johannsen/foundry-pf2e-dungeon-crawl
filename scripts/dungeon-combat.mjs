@@ -76,7 +76,7 @@ import {
   auraHardnessReduction,
 } from "./strike-equipment-riders.mjs";
 import { parseSelfAbility, describeNpcSelfAbility } from "./npc-self-parse.mjs";
-import { readBrainState, emptyBlisters, SECURE_BRAIN_SLUG } from "./npc-brain-collect.mjs";
+import { readBrainState, emptyBlisters, writeBrainState, syncBrainStupefied, clearHeldBrain, SECURE_BRAIN_SLUG } from "./npc-brain-collect.mjs";
 import { auraRadiusFeet, averageHealFormula } from "./npc-area-heal.mjs";
 import { writeCorpseRecord, corpsesNear, isConsumedBy, markConsumed, describeCorpseAge } from "./corpses.mjs";
 import { applyOutcomeEffects, createTimedEffectFromRules, timedEffectDuration, startSuffocating } from "./save-outcome-effects.mjs";
@@ -7988,6 +7988,8 @@ export async function applyDefeatIfReducedToZero(target) {
     await target.toggleDefeated();
     // #982: a defeated NPC leaves a corpse record on its token.
     await writeCorpseRecord(target);
+    // #1062: a defeated jah-tohl drops the brain it was holding.
+    await clearHeldBrain(target.actor);
     // #95: a party member going to 'dying' isn't death yet, per PF2e's own
     // rules (they can still be stabilized) — only an NPC actually defeated
     // here gets the death sound.
@@ -15543,6 +15545,71 @@ async function applyNpcAreaHeal(combat, combatant, item, descriptor, candidate) 
   };
 }
 
+/** #1062: Collect Brain, step one: re-validates the corpse (still present,
+ * within the window and reach, not collected from, no brain held, an empty
+ * blister), records the held brain and marks the corpse consumed. No heal. */
+async function applyNpcCollectBrain(combat, combatant, item, descriptor, candidate) {
+  const actor = combatant.actor;
+  const slug = actionItemSlug(item);
+  const corpse = eligibleBrainCorpses(combat, combatant, descriptor, slug).find((c) => c.tokenId === candidate.targetId);
+  if (!corpse) return { performed: false };
+  const state = readBrainState(actor);
+  if (state.heldBrain || emptyBlisters(state) <= 0) return { performed: false };
+  const corpseName = corpse.record.name ?? "creature";
+  try {
+    await writeBrainState(actor, {
+      heldBrain: { fromCorpse: corpse.token?.uuid ?? String(corpse.tokenId), name: corpseName, collectedAt: globalThis.game?.time?.worldTime },
+    });
+  } catch (err) {
+    console.error(`#1062: recording ${item.name}'s held brain failed:`, err.message);
+    return { performed: false };
+  }
+  let gmNote;
+  try {
+    const eater = combatant.token?.uuid ?? actor.uuid;
+    await corpse.token.setFlag(MODULE_ID, "corpse", markConsumed(corpse.record, eater, slug));
+  } catch (err) {
+    console.error(`#1062: marking ${corpseName}'s corpse consumed failed:`, err.message);
+    gmNote = `${item.name}: could not record the corpse as consumed; a brain may be collected from it again.`;
+  }
+  try {
+    const esc = (v) => foundry.utils.escapeHTML?.(String(v)) ?? String(v);
+    await ChatMessage.create({ content: `${esc(combatant.name ?? actor.name ?? "A creature")} pries a brain free of ${esc(corpseName)}.` });
+  } catch (err) {
+    console.warn("#1062: announcing the brain collection failed:", err.message);
+  }
+  return { performed: true, text: "collects a brain", tone: "neutral", ...(gmNote ? { gmNote } : {}) };
+}
+
+/** #1062: Collect Brain, step two (Secure Brain, the Interact): needs the held
+ * brain and an empty blister; heals (when the ability heals) before any state
+ * changes, then fills the blister, clears the held brain and refreshes
+ * Stupefied. */
+async function applyNpcSecureBrain(combatant, item, descriptor) {
+  const actor = combatant.actor;
+  const state = readBrainState(actor);
+  if (!state.heldBrain || emptyBlisters(state) <= 0) return { performed: false };
+  let healed = 0;
+  if (descriptor.params.heal) {
+    const heal = await applyNpcSelfHeal(combatant, item, { params: { formula: String(descriptor.params.heal) } });
+    if (!heal.performed) return { performed: false };
+    healed = heal.healed;
+  }
+  try {
+    await writeBrainState(actor, { filled: state.filled + 1, heldBrain: null });
+  } catch (err) {
+    console.error(`#1062: recording ${item.name}'s secured brain failed:`, err.message);
+    return { performed: false };
+  }
+  await syncBrainStupefied(actor);
+  return { performed: true, healed, text: "secures the brain", tone: "success", attacks: 0 };
+}
+
+/** #1062: drops every held brain on the combat's actors (combat end). */
+export async function clearBrainHeld(combat) {
+  for (const combatant of combat?.combatants ?? []) await clearHeldBrain(combatant?.actor);
+}
+
 /** #934: executes an npcSelf candidate. The item is re-read and re-parsed
  * (it may have changed since the vocabulary was built); a stale or spent
  * one returns `{performed: false}` (nothing spent). After the effect/heal
@@ -15557,6 +15624,11 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate) {
   const item = actorActionItems(actor).find((i) => i.id === candidate.itemId);
   if (!item) return { performed: false };
   const descriptor = parseSelfAbility(item);
+  // #1062: Secure Brain is a synthetic entry built from the Collect Brain item.
+  if (candidate.family === "brainSecure") {
+    if (descriptor?.family !== "corpseCollect") return { performed: false };
+    return applyNpcSecureBrain(combatant, item, descriptor);
+  }
   if (!descriptor || descriptor.family !== candidate.family) return { performed: false };
   if (descriptor.frequency && !(descriptor.frequency.value > 0)) return { performed: false };
 
@@ -15570,6 +15642,7 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate) {
 
   let result;
   if (descriptor.family === "selfHeal") result = await applyNpcSelfHeal(combatant, item, descriptor);
+  else if (descriptor.family === "corpseCollect") result = await applyNpcCollectBrain(combat, combatant, item, descriptor, candidate);
   else if (descriptor.family === "allyHeal") result = await applyNpcAllyHeal(combat, combatant, item, descriptor, candidate);
   else if (descriptor.family === "areaHeal") result = await applyNpcAreaHeal(combat, combatant, item, descriptor, candidate);
   else if (ALLY_BUFF_FAMILIES.has(descriptor.family)) result = await applyNpcAllyEffect(combat, combatant, item, descriptor, candidate);

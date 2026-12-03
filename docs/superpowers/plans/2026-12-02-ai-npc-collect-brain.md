@@ -93,11 +93,11 @@ git commit -m "#1062: offer Collect Brain per corpse and Secure Brain while a br
 - `applyNpcSecureBrain(...)`: re-read state; `filled + 1`; `applyNpcSelfHeal(combatant, item, { params: { formula: "20" } })` (reuse; report actual regained HP); `heldBrain: null`; `syncBrainStupefied`; `{ performed: true, healed, text: "secures the brain", tone: "success" }`.
 - `clearBrainHeld(combat)` at combat end and on the bearer's defeat/removal (state `heldBrain: null`; `filled/destroyed` persist on the actor).
 
-- [ ] **Step 1: Write failing tests**: Collect writes `heldBrain`, marks the corpse consumed, does not heal; stale corpse (died 70 s ago by now) -> `performed: false`; Secure increments `filled`, heals 20 capped at max (e.g. 10 HP below max reports 10), clears `heldBrain`, calls the Stupefied sync (3 -> 2); Secure without state -> `performed: false`; combat end clears `heldBrain`; the bearer's defeat clears it.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-brain-execute.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/npc-*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: Collect writes `heldBrain`, marks the corpse consumed, does not heal; stale corpse (died 70 s ago by now) -> `performed: false`; Secure increments `filled`, heals 20 capped at max (e.g. 10 HP below max reports 10), clears `heldBrain`, calls the Stupefied sync (3 -> 2); Secure without state -> `performed: false`; combat end clears `heldBrain`; the bearer's defeat clears it.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-brain-execute.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/npc-*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/dungeon-combat.mjs tests/dungeon-combat-npc-brain-execute.test.mjs
 git commit -m "#1062: Collect Brain and Secure Brain executors with state cleanup"
