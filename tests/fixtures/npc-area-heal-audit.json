@@ -1,0 +1,1992 @@
+{
+ "source": "pf2e packs: 55 bestiary packs, 5793 NPCs",
+ "rows": [
+  {
+   "creature": "Alchemist Ivy",
+   "ability": "Chemical Fertilizer",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Chemical Fertilizer",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": [
+       "alchemical",
+       "healing"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Trigger</strong> A creature within 10 feet of the alchemist ivy Activates or is hit by an item with the alchemical trait</p>\n<hr />\n<p><strong>Effect</strong> The alchemist ivy briefly extends tendrils toward the creature and absorbs some of the alchemical residue, regaining @Damage[2d8[healing]] Hit Points and gaining a +15-foot status bonus to its Speed until the end of its next turn.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Chemical Fertilizer]</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Alktherisa and Omprisgor",
+   "ability": "Burst of Creation",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Burst of Creation",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": [
+       "healing",
+       "vitality"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>When Alktherisa and Omprisgor die, they explode in a @Template[burst|distance:30], washing all creatures in the area with protean energy. These creatures are healed @Damage[20d6[healing]] Hit Points and must succeed at a @Check[fortitude|dc:38|options:area-effect] Save or be affected by a warpwave for 1 round.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Ancient Wisp",
+   "ability": "Feed on Fear",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Feed on Fear",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirement</strong> An enemy is under a fear effect or @UUID[Compendium.pf2e.conditionitems.Item.Dying] within 15 feet of the will-o'-wisp.</p>\n<hr />\n<p><strong>Effect</strong> The will-o'wisp feeds on the creature's terror. It regains @Damage[2d8[healing]] Hit Points, and if it has Gone Dark, its glow reignites.</p>\n<p>A will-o'-wisp can take this action only once per round.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Belimarius",
+   "ability": "Never Enough",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Never Enough",
+    "system": {
+     "actionType": {
+      "value": "reaction"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Never Enough",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Never Enough"
+     },
+     "description": {
+      "value": "<p><strong>Trigger</strong> A creature within 30 feet casts a spell with the air, earth, fire, metal, water, wood, or void trait that deals damage</p><hr /><p><strong>Effect</strong> Belimarius seethes with jealousy at another spellcaster's magical accomplishments. She regains @Damage[25[healing]] Hit Points, and until the end of her next turn, Belimarius's spell DC increases by 1, and her spell attacks gain a +1 circumstance bonus.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Clearwater Cleaner",
+   "ability": "Verdant Burst",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Verdant Burst",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>When a vine leshy dies, a burst of primal energy explodes from its body, restoring @Damage[1d4[healing]] Hit Points to each plant creature in a @Template[emanation|distance:30]. This area fills with tangling vines, becoming difficult terrain. If the terrain is not a viable environment for the vines, they wither after 24 hours.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Corpselight",
+   "ability": "Death Light",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Death Light",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "emotion",
+       "fear",
+       "mental",
+       "occult"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Prerequisites</strong> The corpselight is in a corpse</p>\n<hr />\n<p><strong>Effect</strong> The corpselight emits a sickly blue beam of light from its mouth and eyes in a @Template[cone|distance:20]. All living creatures in this area must attempt a @Check[fortitude|dc:18|options:area-effect,damaging-effect] saving throw. If at least 1 creature fails its save, the corpselight regains @Damage[2d6[healing]] Hit Points, gaining any that exceed its maximum as temporary Hit Points that last for 1 minute.</p>\n<p>The corpselight can't use again for [[/gmr 1d4 #Recharge Death Light]]{1d4 rounds}.</p>\n<hr />\n<p><strong>Critical Success</strong> The creature is unaffected.</p>\n<p><strong>Success</strong> The creature takes @Damage[1d6[void]|options:area-damage] damage.</p>\n<p><strong>Failure</strong> The creature takes @Damage[2d6[void]|options:area-damage] damage and is @UUID[Compendium.pf2e.conditionitems.Item.Frightened]{Frightened 1}.</p>\n<p><strong>Critical Failure</strong> The creature takes @Damage[4d6[void]|options:area-damage] damage and is @UUID[Compendium.pf2e.conditionitems.Item.Frightened]{Frightened 3}.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Corrupted Blade Spirit",
+   "ability": "Death Gaze",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Death Gaze",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "concentrate",
+       "divine",
+       "void"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The spirit targets a creature it can see within 30 feet, dealing to it @Damage[4d6[void]] damage (@Check[fortitude|dc:20|basic] save).</p>\n<p>A creature with @UUID[Compendium.pf2e.bestiary-ability-glossary-srd.Item.Void Healing] instead regains @Damage[4d6[healing]] Hit Points and is then temporarily immune for 10 minutes.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Darius",
+   "ability": "Spray Hot Wax",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Spray Hot Wax",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Darius sprays hot wax from his improvised wax sprayer in a @Template[cone|distance:15]. All creatures in the area must attempt a @Check[reflex|dc:20|options:area-effect,damaging-effect] save. Scented candle homonoculi in the area take no damage, instead healing @Damage[2d6[healing]] damage. After using the hot wax cannon, Darius can't use it again until he takes two Interact actions while adjacent to the cauldron of bubbling wax to reload the sprayer.</p><hr /><p><strong>Critical Success</strong> The creature takes no damage.</p>\n<p><strong>Success</strong> The creature takes @Damage[2d6[fire]|options:area-damage] damage.</p>\n<p><strong>Failure</strong> The creature takes @Damage[3d6[fire],1d6[persistent,fire]|options:area-damage]{3d6 fire damage plus 1d6 persistent fire damage}.</p>\n<p><strong>Critical Failure</strong> The creature takes @Damage[5d6[fire],2d6[persistent,fire]|options:area-damage]{5d6 fire damage plus 2d6 persistent fire damage}.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Debased Relic",
+   "ability": "Death Gaze",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Death Gaze",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "concentrate",
+       "divine",
+       "void"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The spirit targets a creature it can see within 30 feet, dealing to it @Damage[5d6[void]] damage (@Check[fortitude|dc:23|basic] save).</p>\n<p>A creature with void healing instead regains @Damage[5d6[healing]] Hit Points and is then temporarily immune for 10 minutes.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Deific Vessel of Urgathoa",
+   "ability": "Void Tendrils",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Void Tendrils",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": [
+       "aura",
+       "divine",
+       "void"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>30 feet.</p>\n<p>When a creature in the aura would be healed by a vitality effect, the healing is reduced by 15 and the deific vessel regains @Damage[15[healing]] Hit Points.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Dewey Daystar",
+   "ability": "Verdant Burst",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Verdant Burst",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>When Dewey Daystar dies, a burst of primal energy explodes from his body, restoring @Damage[2d8[healing]] to each plant creature in a @Template[emanation|distance:30]. This area fills with cacti, becoming difficult terrain. If the terrain is not a viable environment for the cacti, they wither after 24 hours.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Dread Wisp",
+   "ability": "Feed on Despair",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Feed on Despair",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "concentrate",
+       "occult",
+       "void"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "round",
+      "value": 1
+     },
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per round</p>\n<p><strong>Requirement</strong> An enemy within 15 feet of the dread wisp is under a fear effect, @UUID[Compendium.pf2e.conditionitems.Item.Drained], or @UUID[Compendium.pf2e.conditionitems.Item.Dying]</p>\n<hr />\n<p><strong>Effect</strong> The dread wisp feeds on the creature's despair. The dread wisp regains @Damage[2d8[healing]] Hit Points and deals @Damage[3d8[void]] damage to the creature (@Check[fortitude|dc:25|basic] save), and if the dread wisp has Gone Dark, their Dread Flickering reignites.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Empyreal Archdragon",
+   "ability": "Halo Pulse",
+   "parsed": "areaHeal",
+   "reason": "restriction-unmodeled",
+   "item": {
+    "type": "action",
+    "name": "Halo Pulse",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "concentrate",
+       "divine"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The dragon chooses one effect to impose on creatures in their inspiring presence aura.</p>\n<p>The dragon can't use Halo Pulse again for [[/gmr 1d4 #Recharge Halo Pulse]]{1d4 rounds}.</p><ul><li><strong>Repulsion</strong> Each creature must succeed at a @Check[fortitude|dc:46] save or be pushed until it's no longer in the aura.</li><li><strong>Restoration</strong> (healing, vitality) Each creature recovers @Damage[11d8[healing]]{11d8 Hit Points}.</li><li><strong>Restriction</strong> (incapacitation, mental) Creatures must succeed at a @Check[will|dc:46] save or be @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} (@UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 2} on a critical failure) while they remain within the aura. Regardless of the result, a creature is then temporarily immune to restriction for 1 minute.</li></ul>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Empyreal Archdragon (Spellcaster)",
+   "ability": "Halo Pulse",
+   "parsed": "areaHeal",
+   "reason": "restriction-unmodeled",
+   "item": {
+    "type": "action",
+    "name": "Halo Pulse",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "concentrate",
+       "divine"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The dragon chooses one effect to impose on creatures in their inspiring presence aura.</p>\n<p>The dragon can't use Halo Pulse again for [[/gmr 1d4 #Recharge Halo Pulse]]{1d4 rounds}.</p><ul><li><strong>Repulsion</strong> Each creature must succeed at a @Check[fortitude|dc:46] save or be pushed until it's no longer in the aura.</li><li><strong>Restoration</strong> (healing, vitality) Each creature recovers @Damage[11d8[healing]]{11d8 Hit Points}.</li><li><strong>Restriction</strong> (incapacitation, mental) Creatures must succeed at a @Check[will|dc:46] save or be @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} (@UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 2} on a critical failure) while they remain within the aura. Regardless of the result, a creature is then temporarily immune to restriction for 1 minute.</li></ul>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Empyreal Dragon (Adult)",
+   "ability": "Halo Pulse",
+   "parsed": "areaHeal",
+   "reason": "recognized",
+   "item": {
+    "type": "action",
+    "name": "Halo Pulse",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "concentrate",
+       "divine"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The dragon chooses one effect to impose on creatures in their inspiring presence aura.</p>\n<p>The dragon can't use Halo Pulse again for [[/gmr 1d4 #Recharge Halo Pulse]]{1d4 rounds}.</p>\n<ul>\n<li><strong>Repulsion</strong> Each creature must succeed at a @Check[fortitude|dc:34] save or be pushed until it's no longer in the aura.</li>\n<li><strong>Restoration</strong> (healing, vitality) Each creature recovers @Damage[7d8[healing]]{7d8 Hit Points}.</li>\n</ul>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Empyreal Dragon (Adult, Spellcaster)",
+   "ability": "Halo Pulse",
+   "parsed": "areaHeal",
+   "reason": "recognized",
+   "item": {
+    "type": "action",
+    "name": "Halo Pulse",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "concentrate",
+       "divine"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The dragon chooses one effect to impose on creatures in their inspiring presence aura.</p>\n<p>The dragon can't use Halo Pulse again for [[/gmr 1d4 #Recharge Halo Pulse]]{1d4 rounds}.</p>\n<ul>\n<li><strong>Repulsion</strong> Each creature must succeed at a @Check[fortitude|dc:34] save or be pushed until it's no longer in the aura.</li>\n<li><strong>Restoration</strong> (healing, vitality) Each creature recovers @Damage[7d8[healing]]{7d8 Hit Points}.</li>\n</ul>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Empyreal Dragon (Ancient)",
+   "ability": "Halo Pulse",
+   "parsed": "areaHeal",
+   "reason": "restriction-unmodeled",
+   "item": {
+    "type": "action",
+    "name": "Halo Pulse",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "concentrate",
+       "divine"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The dragon chooses one effect to impose on creatures in their inspiring presence aura.</p>\n<p>The dragon can't use Halo Pulse again for [[/gmr 1d4 #Recharge Halo Pulse]]{1d4 rounds}.</p>\n<ul>\n<li><strong>Repulsion</strong> Each creature must succeed at a @Check[fortitude|dc:41] save or be pushed until it's no longer in the aura.</li>\n<li><strong>Restoration</strong> (healing, vitality) Each creature recovers @Damage[9d8[healing]]{9d8 Hit Points}.</li>\n<li><strong>Restriction</strong> (incapacitation, mental) Creatures must succeed at a @Check[will|dc:41] save or be @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} (@UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 2} on a critical failure) while they remain within the aura. Regardless of the result, a creature is then temporarily immune to restriction for 1 minute.</li>\n</ul>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Empyreal Dragon (Ancient, Spellcaster)",
+   "ability": "Halo Pulse",
+   "parsed": "areaHeal",
+   "reason": "restriction-unmodeled",
+   "item": {
+    "type": "action",
+    "name": "Halo Pulse",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "concentrate",
+       "divine"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The dragon chooses one effect to impose on creatures in their inspiring presence aura.</p>\n<p>The dragon can't use Halo Pulse again for [[/gmr 1d4 #Recharge Halo Pulse]]{1d4 rounds}.</p>\n<ul>\n<li><strong>Repulsion</strong> Each creature must succeed at a @Check[fortitude|dc:41] save or be pushed until it's no longer in the aura.</li>\n<li><strong>Restoration</strong> (healing, vitality) Each creature recovers @Damage[9d8[healing]]{9d8 Hit Points}.</li>\n<li><strong>Restriction</strong> (incapacitation, mental) Creatures must succeed at a @Check[will|dc:41] save or be @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} (@UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 2} on a critical failure) while they remain within the aura. Regardless of the result, a creature is then temporarily immune to restriction for 1 minute.</li>\n</ul>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Empyreal Dragon (Young)",
+   "ability": "Halo Pulse",
+   "parsed": "areaHeal",
+   "reason": "recognized",
+   "item": {
+    "type": "action",
+    "name": "Halo Pulse",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "concentrate",
+       "divine"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The dragon chooses one effect to impose on creatures in their inspiring presence aura.</p>\n<p>The dragon can't use Halo Pulse again for [[/gmr 1d4 #Recharge Halo Pulse]]{1d4 rounds}.</p>\n<ul>\n<li><strong>Repulsion</strong> Each creature must succeed at a @Check[fortitude|dc:29] save or be pushed until it's no longer in the aura.</li>\n<li><strong>Restoration</strong> (healing, vitality) Each creature recovers @Damage[5d8[healing]]{5d8 Hit Points}.</li>\n</ul>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Empyreal Dragon (Young, Spellcaster)",
+   "ability": "Halo Pulse",
+   "parsed": "areaHeal",
+   "reason": "recognized",
+   "item": {
+    "type": "action",
+    "name": "Halo Pulse",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "concentrate",
+       "divine"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The dragon chooses one effect to impose on creatures in their inspiring presence aura.</p>\n<p>The dragon can't use Halo Pulse again for [[/gmr 1d4 #Recharge Halo Pulse]]{1d4 rounds}.</p>\n<ul>\n<li><strong>Repulsion</strong> Each creature must succeed at a @Check[fortitude|dc:29] save or be pushed until it's no longer in the aura.</li>\n<li><strong>Restoration</strong> (healing, vitality) Each creature recovers @Damage[5d8[healing]]{5d8 Hit Points}.</li>\n</ul>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Flickerwisp",
+   "ability": "Consume Confusion",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Consume Confusion",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "round",
+      "value": 1
+     },
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per round</p>\n<p><strong>Requirement</strong> A creature within 15 feet of the flickerwisp is @UUID[Compendium.pf2e.conditionitems.Item.Confused]</p>\n<hr />\n<p><strong>Effect</strong> The flickerwisp feeds on the creature's confusion, even as its flashing body and disjointed gyrations cause existing confusion effects to persist.</p>\n<p>It regains @Damage[1d4[healing]] Hit Points, and if the creature's confused condition has a limited duration, it lasts 1 additional round.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Follower of Shumfallow",
+   "ability": "Verdant Burst",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Verdant Burst",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "healing"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>When a follower of Shumfallow dies, a burst of primal energy explodes from its body, restoring @Damage[1d8[healing]] Hit Points to each fungus creature in a @Template[emanation|distance:30]. This area is filled with fungi, becoming difficult terrain. If the terrain is not a viable environment for this fungi, they wither after 24 hours.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Fungus Leshy",
+   "ability": "Verdant Burst",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Verdant Burst",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "healing",
+       "primal",
+       "vitality"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>When a fungus leshy dies, a burst of primal energy explodes from its body, restoring @Damage[2d8[healing]] Hit Points to each fungi creature in a @Template[emanation|distance:30]. This area is filled with fungi, becoming difficult terrain.</p>\n<p>If the terrain is not a viable environment for this fungi, they wither after 24 hours.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Gourd Leshy",
+   "ability": "Verdant Burst",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Verdant Burst",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "healing",
+       "primal",
+       "vitality"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>When a gourd leshy dies, a burst of primal energy explodes from their body, restoring @Damage[1d8[healing]]{1d8 Hit Points} to each plant creature in a @Template[emanation|distance:30]. This area is filled with gourds, becoming difficult terrain.</p>\n<p>If the terrain is not a viable environment for these gourds, they wither after 24 hours.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Groetan Candle",
+   "ability": "Feed on Fear",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Feed on Fear",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirement</strong> An enemy is under a fear effect or @UUID[Compendium.pf2e.conditionitems.Item.Dying] within 15 feet of the will-o'-wisp.</p>\n<hr />\n<p><strong>Effect</strong> The will-o'wisp feeds on the creature's terror. It regains @Damage[2d4[healing]] Hit Points, and if it has Gone Dark, its glow reignites.</p>\n<p>A will-o'-wisp can take this action only once per round.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Kalavakus",
+   "ability": "Enslave Soul",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Enslave Soul",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "arcane",
+       "mental"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The demon enslaves the soul of a living creature within 60 feet. The target can attempt to resist this enslavement with a @Check[will|dc:29] save.</p>\n<p>A slaver demon can have only one living soul enslaved with this ability at a time, and no more than one slaver demon can enslave the same soul. If a slaver demon kills a creature whose soul it has enslaved, the demon regains @Damage[20[healing]] HP and the soul is consigned to an eternity of toil in the Abyss, adding to the slaver demon's tally of souls and allowing the demon to enslave another.</p>\n<hr />\n<p><strong>Success</strong> The target avoids being enslaved and is temporarily immune for 24 hours.</p>\n<p><strong>Failure</strong> The target is enslaved and is @UUID[Compendium.pf2e.conditionitems.Item.Enfeebled]{Enfeebled 2} for 24 hours or until the slaver demon is slain, whichever comes first.</p>\n<p><strong>Critical Failure</strong> As failure, and the target also suffers the effects of a failed saving throw against @UUID[Compendium.pf2e.spells-srd.Item.Dominate].</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Kimenhul",
+   "ability": "Feed on Fear",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Feed on Fear",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The kimenhul regains @Damage[30[healing]] Hit Points at the start of its turn as long as any @UUID[Compendium.pf2e.conditionitems.Item.Frightened] creature is within @Template[emanation|distance:100]{100 feet} of it.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Leaf Leshy",
+   "ability": "Verdant Burst",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Verdant Burst",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "healing",
+       "primal",
+       "vitality"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>When a leaf leshy dies, a burst of primal energy explodes from their body, restoring @Damage[1d4[healing]]{1d4 Hit Points} to each plant creature in a @Template[emanation|distance:30]. This area is filled with tree saplings, becoming difficult terrain.</p>\n<p>If the terrain is not a viable environment for these trees, they wither after 24 hours.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Lightning Turtle",
+   "ability": "Healing Pulse",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Healing Pulse",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "value": [
+       "electricity",
+       "healing",
+       "primal"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The lightning turtle releases a pulse of low-intensity electricity from its body to promote healing. This restores @Damage[5d8[healing]] Hit Points to the turtle and each living ally within 10 feet, including creatures normally immune to electricity. The turtle can't use Healing Pulse again for 1 minute and is temporarily immune to the Healing Pulse of any lightning turtle for 1 minute.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Manifestation of Qxal (3-4)",
+   "ability": "Blood Siphon",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Blood Siphon",
+    "system": {
+     "actionType": {
+      "value": "reaction"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Trigger</strong> A creature within 60 feet takes @UUID[Compendium.pf2e.conditionitems.Item.Persistent Damage]{Persistent Bleed Damage}.</p>\n<hr />\n<p><strong>Effect</strong> The shed blood disperses into a fine mist that the manifestation siphons up with its proboscis. The manifestation regains @Damage[10[healing]] HP.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Manifestation of Qxal (5-6)",
+   "ability": "Blood Siphon",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Blood Siphon",
+    "system": {
+     "actionType": {
+      "value": "reaction"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Trigger</strong> A creature within 60 feet takes persistent bleed damage.</p>\n<hr />\n<p><strong>Effect</strong> The shed blood disperses into a fine mist that the manifestation siphons up with its proboscis. The manifestation regains @Damage[12[healing]] HP.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Meliosa's Leshy",
+   "ability": "Verdant Burst",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Verdant Burst",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "healing"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>When a leshy dies, a burst of primal energy explodes from its body, restoring @Damage[2d8[healing]] Hit Points to each plant creature within a @Template[emanation|distance:30]. This area is filled with plants of the same type as the leshy, becoming difficult terrain. If the terrain isn't a viable environment for these plants, they wither after 24 hours.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Meliosa's Leshy (Golden Bamboo Leshy)",
+   "ability": "Verdant Burst",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Verdant Burst",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "healing"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>When a leshy dies, a burst of primal energy explodes from its body, restoring @Damage[2d8[healing]] Hit Points to each plant creature within a @Template[emanation|distance:30]. This area is filled with plants of the same type as the leshy, becoming difficult terrain. If the terrain isn't a viable environment for these plants, they wither after 24 hours.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Meliosa's Leshy (Minkaian Honeysuckle Leshy)",
+   "ability": "Verdant Burst",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Verdant Burst",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "healing"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>When a leshy dies, a burst of primal energy explodes from its body, restoring @Damage[2d8[healing]] Hit Points to each plant creature within a @Template[emanation|distance:30]. This area is filled with plants of the same type as the leshy, becoming difficult terrain. If the terrain isn't a viable environment for these plants, they wither after 24 hours.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Meliosa's Leshy (Mint Leshy)",
+   "ability": "Verdant Burst",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Verdant Burst",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "healing"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>When a leshy dies, a burst of primal energy explodes from its body, restoring @Damage[2d8[healing]] Hit Points to each plant creature within a @Template[emanation|distance:30]. This area is filled with plants of the same type as the leshy, becoming difficult terrain. If the terrain isn't a viable environment for these plants, they wither after 24 hours.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Meliosa's Leshy (Wisteria Leshy)",
+   "ability": "Verdant Burst",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Verdant Burst",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "healing"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>When a leshy dies, a burst of primal energy explodes from its body, restoring @Damage[2d8[healing]] Hit Points to each plant creature within a @Template[emanation|distance:30]. This area is filled with plants of the same type as the leshy, becoming difficult terrain. If the terrain isn't a viable environment for these plants, they wither after 24 hours.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Mogaran",
+   "ability": "Soulfire Inhalation",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Soulfire Inhalation",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "divine",
+       "healing"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> Mogaran's last action was Soulfire Breath</p>\n<hr />\n<p><strong>Effect</strong> Mogaran inhales and regains @Damage[10[healing]] Hit Points for each creature damaged by his Soulfire Breath. Any excess healing is gained as temporary Hit Points, which remain for 1 minute.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Mulventok",
+   "ability": "Stay in the Fight",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Stay in the Fight",
+    "system": {
+     "actionType": {
+      "value": "reaction"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "healing",
+       "occult"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Trigger</strong> An allied creature within 30 feet reaches 0 HP</p>\n<hr />\n<p><strong>Effect</strong> The mulventok imparts some of its own energy to keep the ally fighting. The target creature gains @Damage[1[healing]] Hit Point, and the mulventok takes @Damage[2d6[mental]] damage.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Ndede",
+   "ability": "Feed on Sorrow",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Feed on Sorrow",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "concentrate",
+       "healing",
+       "occult",
+       "vitality"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "round",
+      "value": 1
+     },
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per round</p>\n<hr />\n<p><strong>Effect</strong> The popobawa draws strength from the suffering of others. It regains @Damage[10[healing]] Hit Points for each enemy within @Template[emanation|distance:30]{30 feet} feet that has one of the following conditions, to a maximum of 40 Hit Points: @UUID[Compendium.pf2e.conditionitems.Item.Confused], @UUID[Compendium.pf2e.conditionitems.Item.Doomed], @UUID[Compendium.pf2e.conditionitems.Item.Dying], @UUID[Compendium.pf2e.conditionitems.Item.Enfeebled], @UUID[Compendium.pf2e.conditionitems.Item.Fatigued], @UUID[Compendium.pf2e.conditionitems.Item.Frightened], @UUID[Compendium.pf2e.conditionitems.Item.Sickened], @UUID[Compendium.pf2e.conditionitems.Item.Slowed], @UUID[Compendium.pf2e.conditionitems.Item.Stunned], @UUID[Compendium.pf2e.conditionitems.Item.Stupefied], or @UUID[Compendium.pf2e.conditionitems.Item.Wounded].</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Nugrah",
+   "ability": "Survival of the Fittest",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Survival of the Fittest",
+    "system": {
+     "actionType": {
+      "value": "reaction"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Trigger</strong> A 1st- or higher-level animal summoned by Nugrah is killed within 30 feet of him</p>\n<hr />\n<p><strong>Effect</strong> Blood- red energy flows from the slain creature into Nugrah's mouth. He immediately heals @Damage[1d6[healing]] Hit Points per level of the slain animal, gaining any excess healing as temporary Hit Points that last for 10 minutes. As long as he possesses these temporary Hit Points, blood-red energy ripples across his flesh and his AC increases to 22.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Opkherab",
+   "ability": "Draining Peek",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Draining Peek",
+    "system": {
+     "actionType": {
+      "value": "reaction"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "death",
+       "occult",
+       "visual"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Trigger</strong> A living creature within 30 feet that Opkherab can perceive with his lifesense starts its turn</p>\n<hr />\n<p><strong>Effect</strong> The target must attempt a @Check[fortitude|dc:17] save. If it fails, Opkherab regains @Damage[3[healing]] Hit Points, and the target becomes @UUID[Compendium.pf2e.conditionitems.Item.Drained]{Drained 1}. Opkherab can't use Draining Peek for [[/gmr 1d4 #Recharge Draining Peek]]{1d4 rounds}.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Pelagastr Tail",
+   "ability": "Inflict Lesser Warpwave",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Inflict Lesser Warpwave",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "divine"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The pelagastr tail inflicts a lesser warpwave on a creature within 30 feet (@Check[fortitude|dc:20] save to resist).</p>\n<hr />\n<h2>[[/r 1d8 #Lesser Warpwave Effect]]{Lesser Warpwave Effect}</h2>\n<table class=\"pf2e\">\n<thead>\n<tr>\n<th>D8</th>\n<th>Lesser Warpwave Effect</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>1</td>\n<td>@UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 1}(@UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 2} on a critical failure)</td>\n</tr>\n<tr>\n<td>2</td>\n<td>@UUID[Compendium.pf2e.conditionitems.Item.Off-Guard] and gain @Damage[1d6[healing]] Hit Points</td>\n</tr>\n<tr>\n<td>3</td>\n<td>@UUID[Compendium.pf2e.conditionitems.Item.Dazzled]</td>\n</tr>\n<tr>\n<td>4</td>\n<td>@UUID[Compendium.pf2e.conditionitems.Item.Enfeebled]{Enfeebled 1}(@UUID[Compendium.pf2e.conditionitems.Item.Enfeebled]{Enfeebled 2} on a critical failure)</td>\n</tr>\n<tr>\n<td>5</td>\n<td>@UUID[Compendium.pf2e.conditionitems.Item.Immobilized] by filaments of energy</td>\n</tr>\n<tr>\n<td>6</td>\n<td>@UUID[Compendium.pf2e.conditionitems.Item.Quickened](Step, Stride, or Strike only)</td>\n</tr>\n<tr>\n<td>7</td>\n<td>@UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1}</td>\n</tr>\n<tr>\n<td>8</td>\n<td>@UUID[Compendium.pf2e.conditionitems.Item.Stupefied]{Stupefied 1}(@UUID[Compendium.pf2e.conditionitems.Item.Stupefied]{Stupefied 2} on a critical failure)</td>\n</tr>\n</tbody>\n</table>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Prairie Drake",
+   "ability": "Dirt Breath",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Dirt Breath",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "arcane",
+       "earth"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The prairie drake spits a ball of dirt that explodes into a shower of rocks and mud. The attack has a range of 30 feet and explodes in a @Template[burst|distance:5]. Creatures within the burst take @Damage[3d6[bludgeoning]|options:area-damage] damage (@Check[reflex|dc:16|basic|options:area-effect]). Plant creatures in the area take no damage on a successful save; regardless, once per day, plant creatures can spend 10 minutes in the area to absorb the nutrients and heal @Damage[1d8[healing]] Hit Points. The prairie drake can't use Dirt Breath again for [[/gmr 1d6 #Recharge Dirt Breath]]{1d6 rounds}.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Qxal, The Thorned Monarch",
+   "ability": "Blood Siphon",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Blood Siphon",
+    "system": {
+     "actionType": {
+      "value": "reaction"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Trigger</strong> A creature within 60 feet takes @UUID[Compendium.pf2e.conditionitems.Item.Persistent Damage]{Persistent Bleed Damage}.</p><hr /><p><strong>Effect</strong> The shed blood disperses into a fine mist that Qxal siphons up with their proboscis. Qxal regains @Damage[14[healing]] Hit Points.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Rain In Cloudy Day",
+   "ability": "Verdant Burst",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Verdant Burst",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "healing"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>When Rain in Cloudy Day dies, a burst of primal energy explodes from his body, restoring @Damage[2d8[healing]] Hit Points to each plant creature in a @Template[emanation|distance:30]. This area is filled with fungi, becoming difficult terrain. If the terrain is not a viable environment for this fungus, it withers after 24 hours.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Red Bishop",
+   "ability": "Extract Fear",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Extract Fear",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "divine",
+       "mental"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The Red Bishop reaches out with one hand toward a @UUID[Compendium.pf2e.conditionitems.Item.Frightened]{Frightened 1} creature he can see that's within 30 feet and makes a clutching motion to pull out the creature's fear and feed upon it. The Red Bishop restores @Damage[(7d8+8)[healing]] Hit Points to himself, and the target creature loses the frightened condition but must also attempt a @Check[will|dc:34] save as other emotions are drawn out of their mind as well to fade uselessly away, resulting in mental trauma and a strange numbness in the mind itself.</p>\n<hr />\n<p><strong>Critical Success</strong> The target is unaffected.</p>\n<p><strong>Success</strong> The target takes @Damage[3d6[mental]] damage.</p>\n<p><strong>Failure</strong> The target takes @Damage[6d6[mental]] damage and is @UUID[Compendium.pf2e.conditionitems.Item.Stupefied]{Stupefied 1} until the end of its next turn.</p>\n<p><strong>Critical Failure</strong> The target takes @Damage[12d6[mental]] damage and is stupefied 1 until the condition is removed via an effect like restoration.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Redwood Leshy",
+   "ability": "Verdant Burst",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Verdant Burst",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": [
+       "healing",
+       "primal",
+       "vitality"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>When a redwood leshy dies, a burst of primal energy explodes from their body, restoring @Damage[5d8[healing]]{5d8 Hit Points} to each plant creature in a @Template[emanation|distance:30]. This area is filled with saplings, becoming difficult terrain. If the environment isn't a viable environment for these trees, they wither after 24 hours.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Roxy",
+   "ability": "Dirt Breath",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Dirt Breath",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "arcane",
+       "earth"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The prairie drake spits a ball of dirt that explodes into a shower of rocks and mud. The attack has a range of 30 feet and explodes in a @Template[burst|distance:5]. Creatures within the burst take @Damage[3d6[bludgeoning]|options:area-damage] damage (@Check[reflex|dc:16|basic|options:area-effect]). Plant creatures in the area take no damage on a successful save; regardless, once per day, plant creatures can spend 10 minutes in the area to absorb the nutrients and heal @Damage[1d8[healing]] Hit Points. The prairie drake can't use Dirt Breath again for [[/gmr 1d6 #Recharge Dirt Breath]]{1d6 rounds}.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Sacuishu",
+   "ability": "Feed on Magic",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Feed on Magic",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirement</strong> A creature who can cast spells is within 15 feet of Sacuishu</p>\n<hr />\n<p><strong>Effect</strong> Sacuishu feeds on the creature's magic. Sacuishu regains @Damage[2d8[healing]] Hit Points, and the target must attempt a @Check[will|dc:28] save. The target is then temporarily immune for 1 hour.</p>\n<hr />\n<p><strong>Critical Success</strong> The target is unaffected.</p>\n<p><strong>Success</strong> The first time the target Casts a Spell before the start of the Sacuishu's next turn, the spell is disrupted unless the target succeeds at a @Check[flat|dc:15] check.</p>\n<p><strong>Failure</strong> As success, but the effect applies the first time the target Casts a Spell within the next minute.</p>\n<p><strong>Critical Failure</strong> As success, but the effect applies each time the target Casts a Spell within the next minute. In addition, Sacuishu doubles the Hit Points it regains</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Shimmerthief",
+   "ability": "Drain Light",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Drain Light",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "darkness",
+       "primal"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The shimmerthief targets a light source within 30 feet, then attempts to counteract it with a spell attack roll. If they succeed, the shimmerthief regains @Damage[(2d8+10)[healing]] Hit Points (@Damage[(4d8+20)[healing]] Hit Points on a critical success).</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Sié Goluo",
+   "ability": "Ancestral Response",
+   "parsed": null,
+   "reason": "recipients-allies-only",
+   "item": {
+    "type": "action",
+    "name": "Ancestral Response",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Trigger</strong> A creature on the Material Plane calls out for Sié Goluo</p>\n<hr />\n<p><strong>Effect</strong> Sié Goluo instantaneously appears in an unoccupied space within 30 feet of the triggering creature and heals @Damage[8d8[healing]] Hit Points on all allies that can see him within 60 feet. Allies healed this way gain a +2 circumstance bonus on saving throws for 1 minute.</p>\n<p>Creatures that receive these benefits become temporarily immune to them for 1 year.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Ancestral Response]</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Sojiruh",
+   "ability": "Stolen Scream",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Stolen Scream",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "auditory",
+       "emotion",
+       "fear",
+       "mental",
+       "occult"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The sojiruh targets a creature within 30 feet that it can see and then inhales, creating a sound identical to that of the target's scream. The targeted creature must attempt a @Check[fortitude|dc:21] save, after which they're temporarily immune to that sojiruh's Soul Scream for 24 hours. If the creature becomes frightened as a result of Stolen Scream and has had a past life, the sojiruh restores @Damage[(2d8+8)[healing]] Hit Points.</p>\n<hr />\n<p><strong>Critical Success</strong> The creature is unaffected.</p>\n<p><strong>Success</strong> The creature takes @Damage[2d6[mental]] damage.</p>\n<p><strong>Failure</strong> The creature takes @Damage[4d6[mental]] damage and is @UUID[Compendium.pf2e.conditionitems.Item.Frightened]{Frightened 1}.</p>\n<p><strong>Critical Failure</strong> The creature takes @Damage[8d6[mental]] damage and is @UUID[Compendium.pf2e.conditionitems.Item.Frightened]{Frightened 3}.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Spellvoid",
+   "ability": "Feed on Magic",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Feed on Magic",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirement</strong> A creature who can cast spells is within 15 feet of the spellvoid</p>\n<hr />\n<p><strong>Effect</strong> The spellvoid feeds on the creature's magic. The spellvoid regains @Damage[2d8[healing]] Hit Points, and the target must attempt a @Check[will|dc:24] save.</p>\n<p>The target is then temporarily immune for 1 hour.</p>\n<hr />\n<p><strong>Critical Success</strong> The target is unaffected.</p>\n<p><strong>Success</strong> The first time the target Casts a Spell before the start of the spellvoid's next turn, the spell is disrupted unless the target succeeds at a @Check[flat|dc:15] check.</p>\n<p><strong>Failure</strong> As success, but the effect applies the first time the target Casts a Spell within the next minute.</p>\n<p><strong>Critical Failure</strong> As success, but the effect applies each time the target Casts a Spell within the next minute. In addition, the spellvoid doubles the Hit Points it regains.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Spirit of Stisshak",
+   "ability": "Feed on Fear",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Feed on Fear",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirement</strong> An enemy is under a fear effect or @UUID[Compendium.pf2e.conditionitems.Item.Dying] within 15 feet of the will-o'-wisp.</p>\n<hr />\n<p><strong>Effect</strong> The will-o'wisp feeds on the creature's terror. It regains @Damage[2d4[healing]] Hit Points, and if it has Gone Dark, its glow reignites.</p>\n<p>A will-o'-wisp can take this action only once per round.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Svaryr Commander",
+   "ability": "Recall the Fallen",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Recall the Fallen",
+    "system": {
+     "actionType": {
+      "value": "reaction"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "divine",
+       "healing"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "day"
+     },
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per day</p>\n<p><strong>Trigger</strong> An allied creature within 60 feet who isn't a construct or undead is reduced to 0 Hit Points and their dying value is 2 or less</p>\n<hr />\n<p><strong>Effect</strong> The commander restores @Damage[8d10[healing]] Hit Points to the target.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Thick Pelagastr Tail",
+   "ability": "Inflict Lesser Warpwave",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Inflict Lesser Warpwave",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "divine"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The pelagastr tail inflicts a lesser warpwave on a creature within 30 feet (@Check[fortitude|dc:22] save to resist).</p>\n<hr />\n<h2>[[/r 1d8 #Lesser Warpwave Effect]]{Lesser Warpwave Effect}</h2>\n<table class=\"pf2e\">\n<thead>\n<tr>\n<th>D8</th>\n<th>Lesser Warpwave Effect</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>1</td>\n<td>@UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 1}(@UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 2} on a critical failure)</td>\n</tr>\n<tr>\n<td>2</td>\n<td>@UUID[Compendium.pf2e.conditionitems.Item.Off-Guard] and gain @Damage[1d6[healing]] Hit Points</td>\n</tr>\n<tr>\n<td>3</td>\n<td>@UUID[Compendium.pf2e.conditionitems.Item.Dazzled]</td>\n</tr>\n<tr>\n<td>4</td>\n<td>@UUID[Compendium.pf2e.conditionitems.Item.Enfeebled]{Enfeebled 1}(@UUID[Compendium.pf2e.conditionitems.Item.Enfeebled]{Enfeebled 2} on a critical failure)</td>\n</tr>\n<tr>\n<td>5</td>\n<td>@UUID[Compendium.pf2e.conditionitems.Item.Immobilized] by filaments of energy</td>\n</tr>\n<tr>\n<td>6</td>\n<td>@UUID[Compendium.pf2e.conditionitems.Item.Quickened](Step, Stride, or Strike only)</td>\n</tr>\n<tr>\n<td>7</td>\n<td>@UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1}</td>\n</tr>\n<tr>\n<td>8</td>\n<td>@UUID[Compendium.pf2e.conditionitems.Item.Stupefied]{Stupefied 1}(@UUID[Compendium.pf2e.conditionitems.Item.Stupefied]{Stupefied 2} on a critical failure)</td>\n</tr>\n</tbody>\n</table>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Unfeeling Empath",
+   "ability": "Drink Emotions",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Drink Emotions",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "emotion",
+       "healing",
+       "mental"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> An enemy is under an emotion effect within 20 feet of the unfeeling empath</p>\n<hr />\n<p><strong>Effect</strong> The unfeeling empath regains @Damage[1d4[healing]] Hit Points and becomes emotionally excited for 3 rounds. While excited, the unfeeling empath takes a –1 penalty to AC, gains a +1 status bonus to attack rolls, and deals an additional @Damage[1d4[mental]] damage with its melee Strikes.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Drink Emotions]</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Urbulinex",
+   "ability": "Ravenous Breath Weapon",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Ravenous Breath Weapon",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The ravener breathes in one of two ways. With either option, a creature that fails its save is also @UUID[Compendium.pf2e.conditionitems.Item.Drained]{Drained 1} (or @UUID[Compendium.pf2e.conditionitems.Item.Drained]{Drained 2} on a critical failure). If at least one creature is drained by the ravener's Ravenous Breath Weapon, the ravener's soul ward gains @Damage[5[healing]] HP. The ravener can't use Breath Weapon again for [[/gmr 1d4 #Recharge Breath Weapon]]{1d4 rounds}.</p>\n<ul>\n<li><strong>Void</strong> (necromancy, primal, void) The ravener breathes a blast of darkness in a @Template[cone|distance:40] that deals @Damage[17d6[void],4d6[persistent,void]|options:area-damage]{17d6 void damage plus 4d6 persistent void damage} (@Check[reflex|dc:39|basic|options:area-effect,inflicts:drained|traits:necromancy,primal,void] save). Undead creatures take @Damage[22d6[force]|options:area-damage] damage instead of the void damage.</li>\n<li><strong>Shadows</strong> (necromancy, primal, shadow) The ravener breathes a blast of shadows in a @Template[cone|distance:40]. Each creature within the cone must attempt a @Check[fortitude|dc:39|options:area-effect,inflicts:blinded,inflicts:drained,inflicts:enfeebled|traits:necromancy,primal,shadow] save.\n<p><strong>Critical Success</strong> The creature is unaffected.</p>\n<p><strong>Success</strong> The creature is @UUID[Compendium.pf2e.conditionitems.Item.Enfeebled]{Enfeebled 2} for 1 round.</p>\n<p><strong>Failure</strong> The creature is enfeebled 2 for 1 minute.</p>\n<p><strong>Critical Failure</strong> The creature is enfeebled 2 for 1 minute and @UUID[Compendium.pf2e.conditionitems.Item.Blinded] for 1 round.</p>\n</li>\n</ul>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Urkhas (3-4)",
+   "ability": "Feed on Fear",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Feed on Fear",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> An enemy is being affected by a fear effect or @UUID[Compendium.pf2e.conditionitems.Item.Dying] within 15 feet of the will-o'-wisp.</p><hr /><p><strong>Effect</strong> Urkhas feeds on the creature's terror. It regains @Damage[1d4[healing]] Hit Points, and if it has Gone Dark, its glow reignites.</p>\n<p>Urkhas can take this action only once per round.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Urkhas (5-6)",
+   "ability": "Feed on Fear",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Feed on Fear",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> An enemy is being affected by a fear effect or @UUID[Compendium.pf2e.conditionitems.Item.Dying] within 15 feet of the will-o'-wisp.</p><hr /><p><strong>Effect</strong> Urkhas feeds on the creature's terror. It regains @Damage[1d6[healing]] Hit Points, and if it has Gone Dark, its glow reignites.</p>\n<p>Urkhas can take this action only once per round.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Valkyrie",
+   "ability": "Recall the Fallen",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Recall the Fallen",
+    "system": {
+     "actionType": {
+      "value": "reaction"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": [
+       "divine",
+       "healing"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "day",
+      "value": 1
+     },
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per day</p>\n<p><strong>Trigger</strong> An allied creature within 60 feet who isn't a construct or undead is reduced to 0 Hit Points and their @UUID[Compendium.pf2e.conditionitems.Item.Dying] value is 2 or less</p><hr /><p><strong>Effect</strong> The valkyrie restores @Damage[5d10[healing]] Hit Points to the target.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Valkyrie of Gorum",
+   "ability": "Recall the Fallen",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Recall the Fallen",
+    "system": {
+     "actionType": {
+      "value": "reaction"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "divine",
+       "healing"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "day",
+      "value": 1
+     },
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per day</p>\n<p><strong>Trigger</strong> An allied creature within 60 feet who isn't a construct or undead is reduced to 0 Hit Points and their @UUID[Compendium.pf2e.conditionitems.Item.Dying] value is 2 or less</p>\n<hr />\n<p><strong>Effect</strong> The valkyrie restores @Damage[5d10[healing]] Hit Points to the target.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Vavakia",
+   "ability": "Soulfire Inhalation",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Soulfire Inhalation",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "divine",
+       "healing"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The vavakia's last action was Soulfire Breath</p>\n<hr />\n<p><strong>Effect</strong> The vavakia inhales and regains @Damage[10[healing]] Hit Points for each creature damaged by its Soulfire Breath. Any excess healing is gained as temporary Hit Points, which remain for 1 minute.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Voidglutton",
+   "ability": "Feed on Fear",
+   "parsed": "selfHeal",
+   "reason": "recognized",
+   "item": {
+    "type": "action",
+    "name": "Feed on Fear",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "round",
+      "value": 1
+     },
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per round</p>\n<p><strong>Requirement</strong> An enemy is affected by a fear effect or has the frightened or dying condition, and is within 25 feet of the voidglutton</p>\n<hr />\n<p><strong>Effect</strong> The voidglutton feeds on the creature's terror. It regains @Damage[3d4[healing]] Hit Points and its Glow reignites if it had been extinguished.</p>\n<p>It cannot use Consume Light again for [[/gmr 1d4 #Recharge Consume Light]]{1d4 rounds}, as it is too glutted on fear to suppress its Glow.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Weak Leaf Leshy (Q19)",
+   "ability": "Verdant Burst",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Verdant Burst",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "healing"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>When a leaf leshy dies, a burst of primal energy explodes from its body, restoring @Damage[1d4[healing]] Hit Points to each plant creature in a @Template[emanation|distance:30]. This area is filled with tree saplings, becoming difficult terrain. If the terrain is not a viable environment for these trees, they wither after 24 hours.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Will-o'-Wisp",
+   "ability": "Feed on Fear",
+   "parsed": "selfHeal",
+   "reason": "recognized",
+   "item": {
+    "type": "action",
+    "name": "Feed on Fear",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "round"
+     },
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per round</p>\n<p><strong>Requirements</strong> An enemy within 15 feet is under a fear effect or dying</p>\n<hr />\n<p><strong>Effect</strong> The will-o'-wisp feeds on the creature's terror. It regains @Damage[2d4[healing]]{2d4 Hit Points}, and if it has Gone Dark, its glow reignites.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Will-o'-the-Deep",
+   "ability": "Feed on Fear",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Feed on Fear",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirement</strong> An enemy is under a fear effect or @UUID[Compendium.pf2e.conditionitems.Item.Dying] within 15 feet of the will-o'-wisp.</p>\n<hr />\n<p><strong>Effect</strong> The will-o'wisp feeds on the creature's terror. It regains @Damage[2d4[healing]] Hit Points, and if it has Gone Dark, its glow reignites.</p>\n<p>A will-o'-wisp can take this action only once per round.</p>"
+     }
+    }
+   }
+  }
+ ]
+}

@@ -118,7 +118,7 @@ git commit -m "#1057: execute area heals with a single roll applied to every rec
 - [x] **Step 2: Run** the same test file. Expected: FAIL (new cases).
 - [x] **Step 3: Implement** per Interfaces.
 - [x] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/dungeon-combat.mjs tests/dungeon-combat-npc-area-heal-execute.test.mjs
 git commit -m "#1057: Repulsion pushes failing creatures out of the aura"
@@ -136,11 +136,11 @@ git commit -m "#1057: Repulsion pushes failing creatures out of the aura"
 - `auditAreaHeals(actors, { parse = parseSelfAbility }) -> row[]` (pure; the CLI adds file I/O like the other audit tools): every NPC action item whose plain text has a `[healing]` damage enricher **and** an area marker (`@Template`, "each creature", "each ally", "within N feet", "in the aura/emanation") yields `{ creature, ability, parsed: <family|null>, notOffered: reason | undefined }` sorted by creature then ability; `reason` is one of `"restriction-unmodeled" | "recipients-allies-only" | "unrecognized-text"`.
 - Coverage test: the fixture's parsed rows all classify with the current parser; `MIN_PARSED` (the generated count of parsed rows) never drops; a deliberate-regression check (`parse = () => null`) fails the ratchet.
 
-- [ ] **Step 1: Write failing tests**: pure `auditAreaHeals` over fake actors (Halo Pulse-like parsed, an "each ally" heal not offered with the right reason, a single-target heal ignored, deterministic ordering); the coverage test over the generated fixture.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-area-heal-coverage.test.mjs tests/audit-area-heals.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the tool, generate the fixture from the local packs, post the audit counts on the issue, set `MIN_PARSED`; clean rows beyond Halo Pulse that the recognizer already parses are enabled by it (no per-ability code).
-- [ ] **Step 4:** Run the `update-architecture-docs` skill (new edges: `npc-self-parse.mjs` -> `npc-area-heal.mjs`); add one sentence on the area-heal family; bump `module.json` `version` (patch) after re-reading `origin/main`'s; run the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: pure `auditAreaHeals` over fake actors (Halo Pulse-like parsed, an "each ally" heal not offered with the right reason, a single-target heal ignored, deterministic ordering); the coverage test over the generated fixture.
+- [x] **Step 2: Run** `npx vitest run tests/npc-area-heal-coverage.test.mjs tests/audit-area-heals.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the tool, generate the fixture from the local packs, post the audit counts on the issue, set `MIN_PARSED`; clean rows beyond Halo Pulse that the recognizer already parses are enabled by it (no per-ability code).
+- [x] **Step 4:** Run the `update-architecture-docs` skill (new edges: `npc-self-parse.mjs` -> `npc-area-heal.mjs`); add one sentence on the area-heal family; bump `module.json` `version` (patch) after re-reading `origin/main`'s; run the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add tools/audit-area-heals.mjs tests docs/architecture.md module.json
 git commit -m "#1057: area-heal audit and ratchet, docs and version"
