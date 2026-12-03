@@ -31,6 +31,7 @@ import {
   appendForces,
   FORCE_PRESETS_SETTING,
 } from "./force-presets.mjs";
+import { seatDialog } from "./agent-seat.mjs"; // #1269
 import { pickCreature } from "./creature-picker-dialog.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -509,10 +510,36 @@ function applyViewportFit(dialog) {
 }
 
 /**
+ * #1269: what an untouched dialog submits (one default force, Moderate, split
+ * budget, no environments, no custom scene) -- built with the submit-time
+ * normalizers so the shape is identical. The Agent seat gets this instead of
+ * a dialog nobody can answer.
+ */
+export function defaultEncounterResult() {
+  return {
+    difficulty: "moderate",
+    budgetMode: normalizeBudgetMode(undefined),
+    environments: [],
+    scene: normalizeSceneOptions({}),
+    forces: [normalizeForce(defaultForce(0), 0)],
+  };
+}
+
+/**
  * The multi-force Generate Encounter dialog. Resolves to
  * { difficulty, environments, scene: { enabled, mapId, start }, forces } or null if cancelled.
+ * On the GM-less Agent seat (#1269) it never opens and resolves to `defaultEncounterResult()`.
  */
 export async function chooseEncounterForces({ api, scene, partySize = 4, partyLevel = null } = {}) {
+  const result = await seatDialog(() => buildForcesDialogConfig({ api, scene, partySize, partyLevel }), {
+    autoResult: defaultEncounterResult(),
+    title: L("Title"),
+    render: (config) => foundry.applications.api.DialogV2.wait(config),
+  });
+  return result && typeof result === "object" ? result : null;
+}
+
+async function buildForcesDialogConfig({ api, scene, partySize, partyLevel }) {
   const { DialogV2 } = foundry.applications.api;
   const traits = await api.listCreatureTraits();
   const level = partyLevel ?? (await api.partyLevel?.()) ?? 1; // #1222: pinned-creature XP is relative to the party level
@@ -569,7 +596,7 @@ export async function chooseEncounterForces({ api, scene, partySize = 4, partyLe
       start: root.querySelector('[name="sceneStart"]')?.value,
     });
 
-  return DialogV2.wait({
+  return {
     ...encounterDialogWindow(L("Title")),
     content: `<form>${budgetModeHtml}${difficultyHtml}${environmentHtml}
       <div class="pf2edc-presets-host"></div><p class="pf2edc-presets-note"></p>
@@ -792,15 +819,23 @@ export async function chooseEncounterForces({ api, scene, partySize = 4, partyLe
             await game.settings.set(MODULE_ID, FORCE_PRESETS_SETTING, next);
             library = next;
           },
+          // #1269: these open only inside the forces dialog (never rendered on the Agent seat); still gated
+          // so no DialogV2 opens unguarded -- decline (null / false) if one ever did.
           prompt: async (title, value) =>
-            DialogV2.prompt({
-              window: { title },
-              content: `<input type="text" name="presetName" value="${esc(value)}" autofocus />`,
-              ok: { label: "OK", callback: (_e, button) => button.form.elements.presetName.value },
-              rejectClose: false,
-            }),
+            seatDialog(
+              {
+                window: { title },
+                content: `<input type="text" name="presetName" value="${esc(value)}" autofocus />`,
+                ok: { label: "OK", callback: (_e, button) => button.form.elements.presetName.value },
+                rejectClose: false,
+              },
+              { autoResult: null, render: (config) => DialogV2.prompt(config) },
+            ),
           confirm: async (text) =>
-            DialogV2.confirm({ window: { title: pl("Label") }, content: `<p>${esc(text)}</p>`, rejectClose: false }),
+            seatDialog(
+              { window: { title: pl("Label") }, content: `<p>${esc(text)}</p>`, rejectClose: false },
+              { autoResult: false, render: (config) => DialogV2.confirm(config) },
+            ),
           notify: ui.notifications,
           readForms: () => readForcesFromForm(root),
           labels: presetLabels,
@@ -841,5 +876,5 @@ export async function chooseEncounterForces({ api, scene, partySize = 4, partyLe
       { action: "cancel", label: "Cancel" },
     ],
     rejectClose: false,
-  }).then((r) => (r && typeof r === "object" ? r : null));
+  };
 }

@@ -4,7 +4,19 @@
  * Shared because either side of the table may be answering: the GM resolving a
  * card, or the player whose character it landed on, prompted across a socket.
  * Both must see the same question.
+ *
+ * #1269 audit (GM-less Agent seat): the socket only delivers a `choice-request`
+ * to the user it is addressed to (`player-choice.mjs`), so these four dialogs
+ * reach the automated Agent seat only when the seat user OWNS the card being
+ * resolved. Each goes through `seatDialog` so that case never waits on a
+ * screen nobody reads: choose-ability / choose-option / choose-many answer the
+ * first option(s) (logged); keep-one discards the other card, which is
+ * destructive, so it declines with `null` instead -- the existing "no choice"
+ * contract the GM-side asker already handles. Flagged for the owner; no new
+ * routing to players was invented.
  */
+import { seatDialog } from './agent-seat.mjs';
+
 const ABILITIES = [
   ['str', 'Strength'], ['dex', 'Dexterity'], ['con', 'Constitution'],
   ['int', 'Intelligence'], ['wis', 'Wisdom'], ['cha', 'Charisma']
@@ -12,10 +24,9 @@ const ABILITIES = [
 
 
 export async function promptChooseAbility(card, delta) {
-  const { DialogV2 } = foundry.applications.api;
   const options = ABILITIES
     .map(([k, label]) => `<option value="${k}">${label}</option>`).join('');
-  return DialogV2.wait({
+  return seatDialog({
     window: { title: card.name },
     content: `
       <form>
@@ -35,7 +46,7 @@ export async function promptChooseAbility(card, delta) {
       { action: 'cancel', label: game.i18n.localize('PF2EDC.GM.Cancel') }
     ],
     rejectClose: false
-  });
+  }, { autoResult: ABILITIES[0][0] });
 }
 
 /**
@@ -43,11 +54,10 @@ export async function promptChooseAbility(card, delta) {
  * The options come from the handler, so a new choice needs no new dialog.
  */
 export async function promptChooseOption(card, prompt, options) {
-  const { DialogV2 } = foundry.applications.api;
   const esc = (s) => foundry.utils.escapeHTML?.(String(s)) ?? String(s);
   const html = options
     .map((o) => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join('');
-  return DialogV2.wait({
+  return seatDialog({
     window: { title: card.name },
     content: `
       <form>
@@ -66,7 +76,7 @@ export async function promptChooseOption(card, prompt, options) {
       { action: 'cancel', label: game.i18n.localize('PF2EDC.GM.Cancel') }
     ],
     rejectClose: false
-  });
+  }, { autoResult: options[0]?.value ?? null });
 }
 
 
@@ -81,14 +91,13 @@ export async function promptChooseOption(card, prompt, options) {
  * an under- or over-filled answer cannot be submitted at all.
  */
 export async function promptChooseMany(card, prompt, options, count) {
-  const { DialogV2 } = foundry.applications.api;
   const esc = (s) => foundry.utils.escapeHTML?.(String(s)) ?? String(s);
   const boxes = options.map((o) => `
     <label style="display:block;padding:1px 0;">
       <input type="checkbox" name="pick" value="${esc(o.value)}"> ${esc(o.label)}
     </label>`).join('');
 
-  return DialogV2.wait({
+  return seatDialog({
     window: { title: card.name },
     position: { width: 420 },
     content: `
@@ -126,7 +135,7 @@ export async function promptChooseMany(card, prompt, options, count) {
       root.querySelectorAll('[name="pick"]').forEach((b) => b.addEventListener('change', sync));
       sync();
     }
-  });
+  }, { autoResult: options.slice(0, count).map((o) => o.value) });
 }
 
 /**
@@ -138,7 +147,6 @@ export async function promptChooseMany(card, prompt, options, count) {
  * worked out for it, so the choice is made on consequences rather than titles.
  */
 export async function promptKeepOne(card, prompt, options) {
-  const { DialogV2 } = foundry.applications.api;
   const esc = (s) => foundry.utils.escapeHTML?.(String(s ?? '')) ?? String(s ?? '');
   const panels = options.map((o) => `
     <label class="pf2edc-keep__panel" style="
@@ -151,7 +159,7 @@ export async function promptKeepOne(card, prompt, options) {
       <div style="font-size:0.9em; opacity:0.85;">${esc(o.detail)}</div>
     </label>`).join('');
 
-  return DialogV2.wait({
+  return seatDialog({
     window: { title: card.name },
     position: { width: 620 },
     content: `
@@ -184,5 +192,5 @@ export async function promptKeepOne(card, prompt, options) {
       root.querySelectorAll('[name="keep"]').forEach((r) => r.addEventListener('change', sync));
       sync();
     }
-  });
+  }, { autoResult: null });
 }

@@ -50,13 +50,15 @@ export function readTraitField(root, name) {
   return hidden?.value ? hidden.value.split(',').filter(Boolean) : [];
 }
 
+import { seatDialog } from './agent-seat.mjs';
+
 async function openTraitPickerDialog({ title, traits, selected }) {
-  const { DialogV2 } = foundry.applications.api;
   // `size="16"` alone doesn't reliably grow a multi-select's rendered height
   // in every browser — confirmed live it can render as a single 32px row
   // regardless of `size`. An explicit `!important` inline height is the only
   // thing that actually forced it to show more than one row.
-  return DialogV2.wait({
+  // #1269: on the Agent seat the picker is skipped and the current selection stands.
+  return seatDialog({
     window: { title },
     position: { width: 480 },
     content: `
@@ -76,7 +78,7 @@ async function openTraitPickerDialog({ title, traits, selected }) {
       { action: 'cancel', label: 'Cancel' }
     ],
     rejectClose: false
-  });
+  }, { autoResult: selected });
 }
 
 /** Wires every `.pf2edc-trait-choose` button under `root` to open the popup

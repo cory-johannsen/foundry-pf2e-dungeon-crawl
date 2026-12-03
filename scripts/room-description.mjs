@@ -10,6 +10,7 @@
  * `registerRoomDescriptionSocket`) defaults its collaborators to Foundry
  * globals but accepts injected ones for tests.
  */
+import { seatDialog } from "./agent-seat.mjs"; // #1269
 import { SOCKET } from "./player-choice.mjs";
 import {
   getRunState as defaultGetRunState,
@@ -152,6 +153,8 @@ export async function presentRoomDescription(
   }
 }
 
+const SEAT_SKIPPED = Symbol("agent-seat-skipped");
+
 /**
  * Renders the read-only popup from LOCAL state only (never from message
  * text). Not awaited by anyone; never throws.
@@ -174,7 +177,8 @@ export function showRoomDescriptionPopup({ sceneId, roomId, kind }, deps = {}) {
         const { DialogV2 } = foundry.applications.api;
         return new DialogV2(config).render({ force: true });
       });
-    render({
+    // #1269: information only -- not shown on the Agent seat (seatDialog skips the render).
+    const out = seatDialog({
       window: { title: d.localize("PF2EDC.Dungeon.RoomDescription.Title", { room: roomName }) },
       content: `<div class="pf2edc-room-description">${descriptionBlockHtml(description)}</div>`,
       buttons: [
@@ -185,8 +189,8 @@ export function showRoomDescriptionPopup({ sceneId, roomId, kind }, deps = {}) {
         },
       ],
       rejectClose: false,
-    });
-    return true;
+    }, { autoResult: SEAT_SKIPPED, render });
+    return out !== SEAT_SKIPPED;
   } catch (err) {
     console.warn("pf2e-dungeon-crawl | room description popup failed", err);
     return false;

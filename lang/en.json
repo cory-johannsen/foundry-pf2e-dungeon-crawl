@@ -465,5 +465,8 @@
   "PF2EDC.Settings.SoundPreview.Hint": "Audition this module's sound effects without triggering the game event each one is tied to.",
   "PF2EDC.Settings.SoundPreview.Label": "Open Sound Preview",
   "PF2EDC.SoundPreview.PlayButtonLabel": "Play",
-  "PF2EDC.SoundPreview.Title": "Sound Preview"
+  "PF2EDC.SoundPreview.Title": "Sound Preview",
+  "PF2EDC.Settings.AgentUserId.Name": "GM-less mode: Agent user",
+  "PF2EDC.Settings.AgentUserId.Hint": "The user whose screen is kept free of toasts and popups during a GM-less run (the automated Agent seat). Leave on the default to use the user named Agent. A human GM or player is never silenced.",
+  "PF2EDC.Settings.AgentUserId.Default": "The user named Agent"
 }

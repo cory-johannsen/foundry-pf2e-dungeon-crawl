@@ -382,7 +382,8 @@ interaction shows the description only inside the interactor's own attempt
 dialog.
 
 **GM-less relay & permissions** (`dungeon-remote.mjs`,
-`dungeon-permissions.mjs`, `player-choice.mjs`, `choice-prompts.mjs`) —
+`dungeon-permissions.mjs`, `player-choice.mjs`, `choice-prompts.mjs`,
+`agent-seat.mjs`) —
 every mutating dungeon-crawl action still only ever runs on a genuinely
 GM-privileged client (a human GM, or a client logged in as the world's
 "Agent" GM account). `dungeon-permissions.mjs` decides whether a client
@@ -393,6 +394,18 @@ socket-emits a request that only a GM-privileged client picks up,
 executes, and acks back. Nearly every mutating action in `dungeon-app.mjs`
 already routes through this. `dungeon-follow.mjs` didn't, until #65 fixed
 it today — see Party-follow below.
+
+`agent-seat.mjs` (#1269) keeps the automated Agent user's screen clean
+during a GM-less run. `isAgentSeat` is true only for the designated Agent
+user (the `agentUserId` world setting; empty means the user named "Agent")
+while a hosted run is active, and is evaluated at each call, never cached.
+`installToastGate` (installed at `ready` by `module.mjs`) wraps
+`ui.notifications.info/warn/error` so the seat's toasts are logged to the
+console instead of shown; `seatDialog` is the one wrapper the dialog files
+(`choice-prompts.mjs`, `encounter-forces-dialog.mjs`, `trait-picker.mjs`,
+`creature-picker-dialog.mjs`, `room-description.mjs`) open every `DialogV2`
+through, auto-resolving or skipping it on the seat. Off the seat it is
+exactly the original call. It imports nothing from those files (no cycle).
 
 **Party-follow** (`dungeon-follow.mjs`, `dungeon-follow-mechanics.mjs`,
 `token-walk.mjs`) —
@@ -604,6 +617,7 @@ graph LR
     tools_agent_service_validate_decision_model_mjs["agent-service/validate-decision-model.mjs"]
   end
   subgraph "GM-less relay & permissions"
+    scripts_agent_seat_mjs["agent-seat.mjs"]
     scripts_choice_prompts_mjs["choice-prompts.mjs"]
     scripts_dungeon_permissions_mjs["dungeon-permissions.mjs"]
     scripts_dungeon_remote_mjs["dungeon-remote.mjs"]
@@ -824,6 +838,7 @@ graph LR
   scripts_check_roll_install_mjs --> scripts_dungeon_combat_mjs
   scripts_check_roll_install_mjs --> scripts_reaction_intercept_mjs
   scripts_check_roll_intercept_mjs --> scripts_npc_reactions_saves_mjs
+  scripts_choice_prompts_mjs --> scripts_agent_seat_mjs
   scripts_combat_rewards_mjs --> scripts_encounter_roster_mjs
   scripts_counteract_mjs --> scripts_npc_reactions_mjs
   scripts_cover_calc_mjs --> scripts_cover_items_mjs
@@ -832,6 +847,7 @@ graph LR
   scripts_cover_indicator_mjs --> scripts_cover_calc_mjs
   scripts_cover_indicator_mjs --> scripts_dungeon_combat_mjs
   scripts_cover_items_mjs --> scripts_prng_mjs
+  scripts_creature_picker_dialog_mjs --> scripts_agent_seat_mjs
   scripts_creature_picker_dialog_mjs --> scripts_trait_picker_mjs
   scripts_data_loader_mjs --> scripts_encounter_maps_mjs
   scripts_default_generator_mjs --> scripts_dungeon_deck_mjs
@@ -1000,6 +1016,7 @@ graph LR
   scripts_encounter_forces_dialog_mjs --> scripts_data_loader_mjs
   scripts_encounter_forces_dialog_mjs --> scripts_encounter_pins_mjs
   scripts_encounter_forces_dialog_mjs --> scripts_force_presets_mjs
+  scripts_encounter_forces_dialog_mjs --> scripts_agent_seat_mjs
   scripts_encounter_forces_dialog_mjs --> scripts_creature_picker_dialog_mjs
   scripts_encounter_forces_dialog_mjs --> scripts_encounter_force_model_mjs
   scripts_encounter_generator_mjs --> scripts_foundry_api_mjs
@@ -1039,6 +1056,7 @@ graph LR
   scripts_module_mjs --> scripts_npc_random_table_mjs
   scripts_module_mjs --> scripts_encounter_scene_mjs
   scripts_module_mjs --> scripts_force_presets_mjs
+  scripts_module_mjs --> scripts_agent_seat_mjs
   scripts_module_mjs --> scripts_encounter_generator_mjs
   scripts_module_mjs --> scripts_ui_dungeon_app_mjs
   scripts_module_mjs --> scripts_dungeon_sound_mjs
@@ -1134,6 +1152,7 @@ graph LR
   scripts_reaction_intercept_mjs --> scripts_npc_brain_collect_mjs
   scripts_reaction_intercept_mjs --> scripts_dungeon_critical_deck_mjs
   scripts_reaction_intercept_mjs --> scripts_iwr_adjustments_mjs
+  scripts_room_description_mjs --> scripts_agent_seat_mjs
   scripts_room_description_mjs --> scripts_player_choice_mjs
   scripts_room_description_mjs --> scripts_dungeon_runner_mjs
   scripts_save_outcome_effects_mjs --> scripts_npc_save_outcome_parse_mjs
@@ -1150,6 +1169,7 @@ graph LR
   scripts_targeted_feat_actions_mjs --> scripts_marked_target_requirements_mjs
   scripts_targeted_feat_actions_mjs --> scripts_marked_toggle_effects_mjs
   scripts_terrain_region_behavior_mjs --> scripts_terrain_mjs
+  scripts_trait_picker_mjs --> scripts_agent_seat_mjs
   scripts_trap_combat_mjs --> scripts_trap_mechanics_mjs
   scripts_trap_combat_mjs --> scripts_stealth_detection_mjs
   scripts_trap_combat_mjs --> scripts_dungeon_runner_mjs
