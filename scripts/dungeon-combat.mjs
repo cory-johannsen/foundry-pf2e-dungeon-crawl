@@ -61,6 +61,7 @@ import {
   buildCandidateStageInfo,
   classifyCandidateStage,
 } from "./agent-candidates.mjs";
+import { NOOP_TIMER, createSetupTimer, summarizeSetup, formatSetupLine } from "./setup-timing.mjs";
 import { evaluateRandomTableRoll, announceRandomTableRoll } from "./npc-random-table.mjs";
 import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreaturesAlongPath } from "./npc-move-parse.mjs";
@@ -1758,6 +1759,7 @@ export async function runAgentDecisionLoop(
     getPending = getPendingAgentTurn,
     applyDecision = applyAgentDecision,
     armTimeout = armAgentTimeout,
+    makeSetupTimer = createSetupTimer,
   } = {},
 ) {
   const baseUrl = game.settings.get(MODULE_ID, "agentServiceUrl");
@@ -1768,7 +1770,28 @@ export async function runAgentDecisionLoop(
     return;
   }
 
-  let pending = await getPending(combat);
+  // #1207: time the turn's first getPending call only; the summary rides on
+  // the turn's first applied action (loop-local: a mid-turn reload loses it).
+  let setupTimer = null;
+  try {
+    setupTimer = makeSetupTimer();
+  } catch (err) {
+    console.error("agent-service: creating the setup timer failed:", err?.message);
+  }
+  let pending = await getPending(combat, setupTimer ? { timer: setupTimer } : undefined);
+  let setupInfo = null;
+  try {
+    if (setupTimer) {
+      const report = setupTimer.report();
+      // Nothing measured (e.g. an injected getPending that never times) -> no block.
+      setupInfo = report?.entries?.length ? summarizeSetup(report) : null;
+      const line = formatSetupLine(report);
+      if (line) console.log(line);
+    }
+  } catch (err) {
+    setupInfo = null;
+    console.error("agent-service: summarizing the setup timing failed:", err?.message);
+  }
   // #1009: the candidate-stage block, handed to the turn's first applied
   // action only (loop-local: a mid-turn reload simply loses it).
   let candidateStage = null;
@@ -1894,9 +1917,14 @@ export async function runAgentDecisionLoop(
         pending.combatantId,
         decision.candidateId,
         decision.rationale,
-        { source: "model", meta: { ...serviceMeta, clientMs }, ...(candidateStage ? { candidateStage } : {}) },
+        {
+          source: "model",
+          meta: { ...serviceMeta, clientMs, ...(setupInfo ? { setup: setupInfo } : {}) },
+          ...(candidateStage ? { candidateStage } : {}),
+        },
       );
       candidateStage = null;
+      setupInfo = null;
       // #1148: handed to the first model record; nothing left to attach later.
       takeCandidateStageInfo(combat, decidedCombatantId);
     } catch (err) {
@@ -10336,7 +10364,12 @@ export async function playHeuristicTurn(
  * *only* read surface `tools/agent-loop`'s poller uses — see module.mjs's
  * api.getPendingAgentTurn.
  */
-export async function getPendingAgentTurn(combat) {
+export async function getPendingAgentTurn(combat, { timer = NOOP_TIMER } = {}) {
+  // #1207: `timer` only measures; the result is identical with or without it.
+  return timer.time("total", () => buildPendingAgentTurn(combat, timer));
+}
+
+async function buildPendingAgentTurn(combat, timer) {
   if (!isModuleCombat(combat)) return null;
   const combatant = combat.combatant;
   if (
@@ -10429,10 +10462,12 @@ export async function getPendingAgentTurn(combat) {
         worldTime < getDemoralizeImmunityUntil(combat, combatant.id, o.id),
     };
   });
-  const maneuverVocabulary = buildManeuverVocabulary({
-    attacker: { maneuvers: maneuverAttackerProfile },
-    opponents: maneuverOpponents,
-  });
+  const maneuverVocabulary = timer.time("maneuvers", () =>
+    buildManeuverVocabulary({
+      attacker: { maneuvers: maneuverAttackerProfile },
+      opponents: maneuverOpponents,
+    }),
+  );
 
   // #910: the feat/class actions (self-effects, the composite Sudden
   // Charge/Lunge/Twin Feint allowlist and #922's targeted self-effects)
@@ -10451,51 +10486,60 @@ export async function getPendingAgentTurn(combat) {
     actor: c.actor,
   }));
   const featVocabulary = buildFeatVocabulary({
-    selfEffectEntries: await computeSelfEffectVocabularyEntries(
-      combatant.actor,
-      turnState.actionsRemaining,
+    selfEffectEntries: await timer.time("selfEffect", () =>
+      computeSelfEffectVocabularyEntries(combatant.actor, turnState.actionsRemaining),
     ),
-    compositeEntries: computeCompositeVocabularyEntries(
-      combatant.actor,
-      opponents,
-      turnState.actionsRemaining,
-      gridDistanceFt,
+    compositeEntries: timer.time("compositeFeats", () =>
+      computeCompositeVocabularyEntries(
+        combatant.actor,
+        opponents,
+        turnState.actionsRemaining,
+        gridDistanceFt,
+      ),
     ),
     // #922/#946: marked-target self-effects (Hunt Prey, Devise a
     // Stratagem, Smite, ...), one entry per legal target.
-    targetedSelfEffectEntries: await computeTargetedSelfEffectVocabularyEntries(
-      combatant.actor,
-      featTargetOpponents,
-      turnState.actionsRemaining,
-      featureContextFor(combat, combatant, turnState),
+    targetedSelfEffectEntries: await timer.time("targetedSelfEffect", () =>
+      computeTargetedSelfEffectVocabularyEntries(
+        combatant.actor,
+        featTargetOpponents,
+        turnState.actionsRemaining,
+        featureContextFor(combat, combatant, turnState),
+      ),
     ),
     // #947: targeted feats with no selfEffect (Intimidating Strike,
     // Unbalancing Finisher, Instant Opening, ...), one entry per legal target.
-    targetedActionEntries: computeTargetedActionVocabularyEntries(
-      combatant.actor,
-      featTargetOpponents,
-      turnState,
-      gridDistanceFt,
+    targetedActionEntries: timer.time("targetedActions", () =>
+      computeTargetedActionVocabularyEntries(
+        combatant.actor,
+        featTargetOpponents,
+        turnState,
+        gridDistanceFt,
+      ),
     ),
     turnState,
   });
 
   // #915: NPC save-based special abilities (Terrifying Display, Vanth's
   // Curse, ...), the third category sent to the same once-per-turn call.
-  const npcAbilityVocabulary = await computeNpcAbilityVocabulary(
-    combat,
-    combatant,
-    rawOpponents,
-    rawAllies,
-    opponents,
-    turnState.actionsRemaining,
-    gridSize,
+  const npcAbilityVocabulary = await timer.time("npcAbility", () =>
+    computeNpcAbilityVocabulary(
+      combat,
+      combatant,
+      rawOpponents,
+      rawAllies,
+      opponents,
+      turnState.actionsRemaining,
+      gridSize,
+    ),
   );
 
   // #932: NPC movement abilities (Gallop, Swift Leap, Swoop, Phase Jump,
   // ...), the fourth category in the same once-per-turn call.
   const npcMoveVocabulary = buildNpcMoveVocabulary({
-    npcMoveEntries: computeNpcMoveEntries(combat, combatant, rawOpponents, turnState.actionsRemaining),
+    npcMoveEntries: timer.time("npcMove", () =>
+      computeNpcMoveEntries(combat, combatant, rawOpponents, turnState.actionsRemaining),
+    ),
     opponents,
     hasRangedOrReach,
     turnState,
@@ -10507,7 +10551,9 @@ export async function getPendingAgentTurn(combat) {
   // Mangling Rend, Hurl Net, Rend, ...), the fifth category in the same
   // once-per-turn call.
   const npcStrikeVocabulary = buildNpcStrikeVocabulary({
-    npcStrikeEntries: computeNpcStrikeEntries(combat, combatant, rawOpponents, turnState.actionsRemaining),
+    npcStrikeEntries: timer.time("npcStrike", () =>
+      computeNpcStrikeEntries(combat, combatant, rawOpponents, turnState.actionsRemaining),
+    ),
     opponents,
     turnState,
     describe: (entry, targetNames) => describeStrikePlus(entry.descriptor, targetNames),
@@ -10518,9 +10564,9 @@ export async function getPendingAgentTurn(combat) {
   // once-per-turn call.
   const npcSelfVocabulary = buildNpcSelfVocabulary({
     npcSelfEntries: [
-      ...(await computeNpcSelfEntries(combat, combatant, turnState.actionsRemaining)),
+      ...(await timer.time("npcSelf", () => computeNpcSelfEntries(combat, combatant, turnState.actionsRemaining))),
       // #984: prose-table abilities (Go Dark, Belly Grease, Conjure Storm, ...).
-      ...(await computeNpcProseEntries(combat, combatant, turnState.actionsRemaining)),
+      ...(await timer.time("npcProse", () => computeNpcProseEntries(combat, combatant, turnState.actionsRemaining))),
     ],
     turnState,
   });
@@ -10528,7 +10574,9 @@ export async function getPendingAgentTurn(combat) {
   // #983: NPC summon/conjure abilities and commands to the summoner's own
   // minions, the seventh category in the same once-per-turn call.
   const npcSummonVocabulary = buildNpcSummonVocabulary({
-    npcSummonEntries: await computeNpcSummonEntries(combat, combatant, turnState.actionsRemaining),
+    npcSummonEntries: await timer.time("npcSummon", () =>
+      computeNpcSummonEntries(combat, combatant, turnState.actionsRemaining),
+    ),
     turnState,
   });
 
@@ -10602,12 +10650,8 @@ export async function getPendingAgentTurn(combat) {
               centerId: o.id,
               originToken: o.token,
             }));
-      const placements = await computeAreaPlacements(
-        combat,
-        centers,
-        rawOpponents,
-        rawAllies,
-        radiusFeet,
+      const placements = await timer.time("areaPlacements", () =>
+        computeAreaPlacements(combat, centers, rawOpponents, rawAllies, radiusFeet),
       );
       readyAreaSpells.push({
         id: spell.id,
@@ -10650,12 +10694,8 @@ export async function getPendingAgentTurn(combat) {
               originToken: o.token,
             }));
       for (const tier of Object.values(tiers)) {
-        const placements = await computeAreaPlacements(
-          combat,
-          centers,
-          rawOpponents,
-          rawAllies,
-          tier.radiusFeet,
+        const placements = await timer.time("areaPlacements", () =>
+          computeAreaPlacements(combat, centers, rawOpponents, rawAllies, tier.radiusFeet),
         );
         readyTierScalingAreaSpells.push({
           id: spell.id,
@@ -10726,12 +10766,8 @@ export async function getPendingAgentTurn(combat) {
             affectedAllies: withinRadiusAllies(center.token),
           }));
         } else {
-          placements = await computeAreaPlacements(
-            combat,
-            centers,
-            rawOpponents,
-            rawAllies,
-            tier.radiusFeet,
+          placements = await timer.time("areaPlacements", () =>
+            computeAreaPlacements(combat, centers, rawOpponents, rawAllies, tier.radiusFeet),
           );
         }
         readyAutoHitAreaSpells.push({
@@ -11087,11 +11123,8 @@ export async function getPendingAgentTurn(combat) {
     const effect = parseBreathWeaponEffect(
       item.system.description?.value ?? "",
     );
-    const placements = await computeConePlacements(
-      combat,
-      combatant.token,
-      rawOpponents,
-      effect.distanceFeet,
+    const placements = await timer.time("conePlacements", () =>
+      computeConePlacements(combat, combatant.token, rawOpponents, effect.distanceFeet),
     );
     readyBreathWeapons.push({
       itemId: item.id,

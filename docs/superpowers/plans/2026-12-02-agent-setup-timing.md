@@ -66,11 +66,11 @@ git commit -m "#1207: setup timer helper"
 **Interfaces:**
 - Consumes: Task 1. Produces `getPendingAgentTurn(combat, { timer } = {})` and `decisionInfo.meta.setup`.
 
-- [ ] **Step 1: Write failing tests**: identical return value with and without a timer (use an existing fixture combat); builder names present in the report; a throwing builder rethrows identically; the loop passes a timer on the first `getPending` call only; `meta.setup` appears on the first applied action only and not on later ones; the console line appears above 2 s and not below; the sanitizer keeps `setup` through to the stored record.
-- [ ] **Step 2: Run** the test files. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** `npx vitest run tests/setup-timing.test.mjs tests/dungeon-combat*.test.mjs tests/ai-decision*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: identical return value with and without a timer (use an existing fixture combat); builder names present in the report; a throwing builder rethrows identically; the loop passes a timer on the first `getPending` call only; `meta.setup` appears on the first applied action only and not on later ones; the console line appears above 2 s and not below; the sanitizer keeps `setup` through to the stored record.
+- [x] **Step 2: Run** the test files. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** `npx vitest run tests/setup-timing.test.mjs tests/dungeon-combat*.test.mjs tests/ai-decision*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1207: time getPendingAgentTurn builders and record setup on the first record"
