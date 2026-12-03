@@ -208,7 +208,7 @@ import { rollStrikeDamage } from "./strike-damage.mjs";
 import { parseTargetedFeat, summarizeTargetedFeat } from "./feat-action-shapes.mjs";
 import { mythicSpendLevels } from "./feat-action-allowlist.mjs";
 import { canSpendMythic, gainMythic, mythicPoints, spendMythic } from "./mythic-points.mjs";
-import { resolveFeatDC, runSequence, sequenceRequirementsHold } from "./feat-action-sequences.mjs";
+import { REMOVED_FROM_PLAY_FLAG, applyApproximate, resolveFeatDC, restoreFromPlay, runSequence, sequenceRequirementsHold } from "./feat-action-sequences.mjs";
 import {
   ANTAGONIZE_FEAT_SLUG,
   readAntagonizeMap,
@@ -18523,9 +18523,13 @@ async function cleanupAgentSelfEffectsPass(combat) {
         (e.system?.duration?.unit === "unlimited" ||
           !!e.flags?.[MODULE_ID]?.markTargetTokenUuid ||
           // #991: Come and Get Me ends with the rage, so with the encounter.
-          e.flags?.[MODULE_ID]?.endsWithCombat === true),
+          e.flags?.[MODULE_ID]?.endsWithCombat === true ||
+          // #1118: a creature removed from play returns when the encounter ends.
+          !!e.flags?.[MODULE_ID]?.[REMOVED_FROM_PLAY_FLAG]),
     );
     if (!toRemove.length) continue;
+    // #1118: show the tokens again first (the delete hook is idempotent with this).
+    await restoreFromPlay(actor, removedFromPlayDeps, { markers: toRemove.map((e) => e.flags?.[MODULE_ID]?.[REMOVED_FROM_PLAY_FLAG]).filter(Boolean) });
     try {
       await actor.deleteEmbeddedDocuments("Item", toRemove.map((e) => e.id));
     } catch (err) {
@@ -19062,6 +19066,64 @@ function sequenceStepExecutors(combat, combatant, item, descriptor) {
   };
 }
 
+/** #1118: the effects `applyApproximate` needs, bound to Foundry: a timed
+ * marker effect on the target (agent-tagged, so combat-end cleanup finds it)
+ * carrying the removeFromPlay flag, and the GM whisper. */
+function sequenceApproximateDeps(combatant, item) {
+  const esc = (v) => foundry.utils.escapeHTML?.(String(v)) ?? String(v);
+  return {
+    label: item.name,
+    createMarker: async ({ target, durationSeconds, restoreHidden }) => {
+      const [created] =
+        (await target.actor.createEmbeddedDocuments("Item", [
+          {
+            name: `Effect: ${item.name} (removed from play)`,
+            type: "effect",
+            img: item.img ?? "icons/svg/aura.svg",
+            system: {
+              slug: `effect-${item.slug}-removed-from-play`,
+              description: { value: `<p>${esc(target.name)} is removed from play by ${esc(combatant.name)}'s ${esc(item.name)}; its token returns when this effect ends.</p>` },
+              duration: timedEffectDuration(durationSeconds),
+              level: { value: combatant.actor?.level ?? 0 },
+              rules: [],
+              tokenIcon: { show: true },
+            },
+            flags: { [MODULE_ID]: { agentSelfEffect: true, [REMOVED_FROM_PLAY_FLAG]: { restoreHidden, tokenUuid: target.token?.uuid ?? null } } },
+          },
+        ])) ?? [];
+      if (!created) throw new Error("the marker effect was not created");
+      return created;
+    },
+    deleteMarker: (marker) => marker?.actor?.deleteEmbeddedDocuments?.("Item", [marker.id]) ?? null,
+    whisper: (text) => whisperGmContent(`<p><strong>${esc(item.name)} (${esc(combatant.name)}):</strong> ${esc(text)}</p>`),
+  };
+}
+
+/** #1118: the deps restoreFromPlay needs: a marker's token by uuid, and the
+ * removeFromPlay marker effects on an actor. */
+const removedFromPlayDeps = {
+  tokenOf: async (_subject, flag) => (flag?.tokenUuid ? await fromUuid(flag.tokenUuid) : null),
+  markers: (actor) =>
+    (actor?.itemTypes?.effect ?? [])
+      .filter((e) => e.flags?.[MODULE_ID]?.[REMOVED_FROM_PLAY_FLAG])
+      .map((e) => ({ id: e.id, flag: e.flags[MODULE_ID][REMOVED_FROM_PLAY_FLAG] })),
+  deleteMarkers: (actor, ids) => actor.deleteEmbeddedDocuments("Item", ids),
+};
+
+/** #1118: hook target for `deleteItem`: a removeFromPlay marker effect that
+ * expired, was removed by hand, or was cleaned up at combat end shows its
+ * creature's token again (restoreFromPlay is idempotent). Active GM only;
+ * never throws into the hook. */
+export async function handleRemovedFromPlayMarkerDeleted(item) {
+  const flag = item?.flags?.[MODULE_ID]?.[REMOVED_FROM_PLAY_FLAG];
+  if (!flag || !isActiveGmClient()) return;
+  try {
+    await restoreFromPlay(null, removedFromPlayDeps, { markers: [flag] });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1118: restoring ${item?.name ?? "a creature"} after its removal from play failed:`, err?.message);
+  }
+}
+
 /** #1118: a `sequence` override feat -- an ordered list of steps run through the
  * existing executors (feat-action-sequences.mjs runSequence owns the abort and
  * refund rules). The Mythic spend, the DC and the `requires` are re-checked
@@ -19086,17 +19148,10 @@ async function executeSequenceFeat(combat, combatant, item, descriptor, target) 
     spendMythic: (n) => spendMythic(actor, n, { reason: item.name, useId }),
     gainMythic: (n) => gainMythic(actor, n, { reason: `refund ${item.name}`, useId }),
     onFirstResolved: () => spendTargetedFeatUse(item),
+    applyApproximate: (args) => applyApproximate({ ...args, deps: sequenceApproximateDeps(combatant, item) }),
   };
-  const result = await runSequence({ descriptor: { ...descriptor, slug: item.slug }, combat, combatant, target, deps });
-  if (result.gmNote) {
-    try {
-      const esc = (v) => foundry.utils.escapeHTML?.(String(v)) ?? String(v);
-      await whisperGmContent(`<p><strong>${esc(item.name)} (${esc(combatant.name)}):</strong> ${esc(result.gmNote).replace(/\n/g, "<br>")}</p>`);
-    } catch {
-      // The note also travels on the result (the turn card); whispering is best-effort.
-    }
-  }
-  return result;
+  // The result's gmNote reaches the GM on the AI turn card (#925).
+  return runSequence({ descriptor: { ...descriptor, slug: item.slug }, combat, combatant, target, deps });
 }
 
 /** #947: a targeted feat with no selfEffect (feat-action-shapes.mjs).

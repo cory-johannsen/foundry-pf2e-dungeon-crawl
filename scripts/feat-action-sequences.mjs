@@ -474,3 +474,101 @@ export async function runSequence({ descriptor, combat, combatant, target, deps 
     return none(`sequence failed (${errText(err)})`);
   }
 }
+
+// --- approximate results ------------------------------------------------------
+
+/** The flag (under the module's namespace) a removeFromPlay marker effect
+ * carries: `{ restoreHidden, tokenUuid }`. */
+export const REMOVED_FROM_PLAY_FLAG = "removedFromPlay";
+
+/**
+ * Applies a reviewed entry's `approximate` list to `target`:
+ *  - `removeFromPlay { durationSeconds }`: creates the timed marker effect
+ *    FIRST (`deps.createMarker({ target, source, durationSeconds,
+ *    restoreHidden, label })`, which records whether the token was already
+ *    hidden), then hides the token; a failed marker leaves the token alone, a
+ *    failed hide takes the marker back out (`deps.deleteMarker`). The token is
+ *    shown again by restoreFromPlay on expiry, manual removal or combat end.
+ *  - `gmNote { text }`: `deps.whisper(text)`; the text is returned in `note`
+ *    only when the whisper itself failed.
+ * Returns `{ applied, note, text }` (`applied`: every piece took effect; `note`:
+ * GM-facing problems and fallbacks; `text`: the public one-liner). Never throws.
+ */
+export async function applyApproximate({ approximate, target, source, deps }) {
+  const notes = [];
+  const texts = [];
+  let applied = true;
+  for (const a of approximateList(approximate)) {
+    try {
+      if (a?.kind === "removeFromPlay") {
+        const token = target?.token;
+        if (!token) {
+          applied = false;
+          notes.push(`${target?.name ?? "The target"} has no token: remove it from play by hand for ${secondsLabel(a.durationSeconds)}`);
+          continue;
+        }
+        const restoreHidden = token.hidden === true;
+        let marker;
+        try {
+          marker = await deps.createMarker({ target, source, durationSeconds: a.durationSeconds, restoreHidden, label: deps.label ?? null });
+        } catch (err) {
+          applied = false;
+          notes.push(`could not mark ${target.name} as removed from play (${errText(err)}): remove it from play by hand for ${secondsLabel(a.durationSeconds)}`);
+          continue;
+        }
+        try {
+          if (!restoreHidden) await token.update({ hidden: true });
+        } catch (err) {
+          applied = false;
+          try {
+            await deps.deleteMarker?.(marker);
+          } catch {
+            // best effort: the marker's own expiry still restores a visible token
+          }
+          notes.push(`could not hide ${target.name}'s token (${errText(err)}): remove it from play by hand for ${secondsLabel(a.durationSeconds)}`);
+          continue;
+        }
+        texts.push(`removed from play ${secondsLabel(a.durationSeconds)}`);
+      } else if (a?.kind === "gmNote") {
+        try {
+          await deps.whisper(a.text);
+        } catch (err) {
+          notes.push(`${a.text} (the GM whisper failed: ${errText(err)})`);
+        }
+      }
+    } catch (err) {
+      applied = false;
+      notes.push(`approximate result failed (${errText(err)}) -- adjudicate by hand`);
+    }
+  }
+  return { applied, note: notes.join("\n"), text: texts.join(", ") };
+}
+
+/**
+ * Shows a removed creature's token again. `opts.markers` is the list of
+ * marker flags (`{ restoreHidden, tokenUuid }`) to restore from -- the
+ * deleteItem hook passes the deleted marker's own flag; without it
+ * `deps.markers(subject)` lists `{ id, flag }` and `deps.deleteMarkers(subject,
+ * ids)` removes them afterwards. A token that was already hidden before the
+ * removal (`restoreHidden`) stays hidden. Idempotent (a visible token is not
+ * written again) and never throws: a failure is logged and reported as
+ * `false`. Resolves true when a token was shown.
+ */
+export async function restoreFromPlay(subject, deps, { markers = null } = {}) {
+  try {
+    const entries = markers ? markers.map((flag) => ({ flag })) : ((await deps.markers?.(subject)) ?? []);
+    let restored = false;
+    for (const { flag } of entries) {
+      const token = await deps.tokenOf(subject, flag);
+      if (token && flag?.restoreHidden !== true && token.hidden === true) {
+        await token.update({ hidden: false });
+        restored = true;
+      }
+    }
+    if (!markers && entries.length) await deps.deleteMarkers?.(subject, entries.map((e) => e.id));
+    return restored;
+  } catch (err) {
+    console.error(`#1118: restoring a creature removed from play failed: ${errText(err)}`);
+    return false;
+  }
+}

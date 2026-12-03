@@ -110,11 +110,11 @@ git commit -m "#1118: run sequence feats through the existing executors with abo
 **Interfaces:**
 - `applyApproximate({ approximate, target, source, deps }) -> Promise<{ applied, note }>`, `restoreFromPlay(tokenOrActor, deps) -> Promise<boolean>` (idempotent).
 
-- [ ] **Step 1: Write failing tests**: `removeFromPlay` hides the token and applies the timed marker; expiry, combat end and manual marker removal each restore it (and a token that was already hidden before stays hidden); the GM note whispers the exact text; the summary marks approximated entries; an entry without `approximate` is all-or-nothing (a degree with an unmodelable effect rejects at load); hook failures are logged and never block the turn.
-- [ ] **Step 2: Run** `npx vitest run tests/feat-action-sequence-approximate.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces (run the cleanup-seam discovery from Global Constraints).
-- [ ] **Step 4: Run** `npx vitest run tests/feat-action*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: `removeFromPlay` hides the token and applies the timed marker; expiry, combat end and manual marker removal each restore it (and a token that was already hidden before stays hidden); the GM note whispers the exact text; the summary marks approximated entries; an entry without `approximate` is all-or-nothing (a degree with an unmodelable effect rejects at load); hook failures are logged and never block the turn.
+- [x] **Step 2: Run** `npx vitest run tests/feat-action-sequence-approximate.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces (run the cleanup-seam discovery from Global Constraints).
+- [x] **Step 4: Run** `npx vitest run tests/feat-action*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1118: approximate results with removeFromPlay and GM notes"

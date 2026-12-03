@@ -123,6 +123,7 @@ import {
   expireImpalingGrabs,
   runSaveOutcomeTurnEnd,
   endMarksOnCombatantGone,
+  handleRemovedFromPlayMarkerDeleted,
   decayFrightenedAtEndOfTurn,
   handleDemoralizeForAntagonize,
   handleAntagonizeHostileMessage,
@@ -1295,6 +1296,10 @@ Hooks.on("deleteItem", handleFrightenedRemovedForAntagonize);
  * GM, a release) ends the module's record of who grabbed it. Active GM
  * only, handled inside. */
 Hooks.on("deleteItem", handleGrabConditionRemovedForGrabState);
+
+/** #1118: a removeFromPlay marker effect that expired or was removed (by
+ * hand, or by combat-end cleanup) shows its creature's token again. */
+Hooks.on("deleteItem", handleRemovedFromPlayMarkerDeleted);
 
 Hooks.on("getSceneControlButtons", (controls) => {
   const tokenControl = findTokenControl(controls);
