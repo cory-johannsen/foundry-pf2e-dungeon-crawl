@@ -152,10 +152,10 @@ git commit -m "#1117: refill mythic points on rest and record spends in the AI h
 **Files:**
 - Modify: `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1:** Run the `update-architecture-docs` skill (new `mythic-points.mjs`, data table, and the changed imports); add one sentence on mythic point tracking to the feat-action paragraph.
-- [ ] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 4: Commit**
+- [x] **Step 1:** Run the `update-architecture-docs` skill (new `mythic-points.mjs`, data table, and the changed imports); add one sentence on mythic point tracking to the feat-action paragraph.
+- [x] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 4: Commit**
 ```bash
 git add docs/architecture.md module.json
 git commit -m "#1117: docs and version for mythic point tracking"
@@ -170,3 +170,10 @@ Merge with an explicit `--subject/--body` (no closing keyword). An AI mythic cha
 - Spec coverage: counter helpers (Task 1); audit, allowlist metadata, relaxed gate, spend-level vocabulary, spend-before-effect/refund (Task 2); Rewrite Fate (Task 3); gain triggers (Task 4); daily refill and AI history (Task 5); error handling in every task.
 - Deviations (planning-time): the allowlist stays **empty until the owner approves slugs** from the audit (explicit checkpoint in Task 2; the machinery ships tested with fixture slugs); the seeded gain table holds at most one entry, verified against the system text; Rewrite Fate extends `rerollDeciderFor` rather than adding a second wrapper.
 - Names consistent: `mythic-points.mjs`, `mythicPoints`, `canSpendMythic`, `spendMythic`, `gainMythic`, `isMythicCharacter`, `parseMythicSpend`, `mythicSpendLevels`, `mythicCost`, `extraSpend`, `rewriteFateEligible`, `decideRewriteFate`, `commitRewriteFate`, `loadGainTable`, `evaluateGain`, `handleOutcomeMessage`, `callingStartValue`, `refillMythicPoints`, `mythicGainUsed`, `mythicSpent/mythicBefore/mythicAfter`.
+
+## Implementation notes (deviations)
+
+- Owner checkpoint: the point-spending feat allowlist (`MYTHIC_FEAT_META`) ships EMPTY; machinery is tested with fixture slugs only. Ranked audit rows were delivered out of band.
+- Daily refill restores to the pool maximum (pf2e stores no per-calling start value; the GM Screen journal says "3 at the start of a session, 3 maximum").
+- Rewrite Fate runs through the #1035 held-roll path (roll twice, new roll wins), not the system's `rerollFromMessage`.
+- Needs live verification: second roll honours the mutated proficiency modifier; damaging-save roll options; DamageDice extra-die effect uses the weapon die; real AI roll contexts; reroll vs hero-point interaction for the Avenger gain; `agentControlled` gating.
