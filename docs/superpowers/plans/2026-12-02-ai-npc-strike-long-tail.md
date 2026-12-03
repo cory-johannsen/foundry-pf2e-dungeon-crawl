@@ -61,7 +61,7 @@ git commit -m "#1048: ranked audit of the strike-ability long tail"
 ### Task 2: Owner checkpoint (no code)
 
 - [ ] **Step 1:** Post the Markdown report from Task 1 as a comment on #1048 with: per-family counts, whether `interactThenStrike` and `strikeEquipment` each reach 5 groups' worth of fitting abilities (counting abilities, not groups -- the threshold is abilities), and the proposed top-30 override list (`table-fit` rows only: abilities whose whole text maps to existing executable vocabulary; write the proposed descriptor for each in the comment). Apply the `needs-input` label (create it if missing) and **stop work on this ticket** (keep it `claimed` + `in progress` per the project rules; do not start Tasks 3-5).
-- [ ] **Step 2:** Resume when the owner replies with the approved list and the shape go/no-go. If the owner answers "your call", proceed with the proposal as written and note that on the issue. Remove `needs-input` on resume.
+- [x] **Step 2:** Resume when the owner replies with the approved list and the shape go/no-go. If the owner answers "your call", proceed with the proposal as written and note that on the issue. Remove `needs-input` on resume.
 
 ---
 
@@ -89,7 +89,7 @@ git commit -m "#1048: interactThenStrike shape (load a consumable, next Strike c
 
 ---
 
-### Task 4 (only if the audit shows >= 5 `strikeEquipment` abilities that #979's shapes do not already parse, and the owner agrees): the `strikeEquipment` shape
+### Task 4 (SKIPPED 2026-12-02: 1 genuine equipment rider of 8 audited abilities, threshold 5; Task 3 NO-GO per owner) (only if the audit shows >= 5 `strikeEquipment` abilities that #979's shapes do not already parse, and the owner agrees): the `strikeEquipment` shape
 
 **Files:**
 - Modify: `scripts/npc-strike-shapes.mjs` (grammar), `scripts/dungeon-combat.mjs` (route to the existing armor-damage helpers)
@@ -118,11 +118,11 @@ git commit -m "#1048: strikeEquipment grammar for equipment-effect Strike riders
 
 **Interfaces:** each owner-approved ability becomes a frozen entry `{ name, text, review, descriptor }` appended to `NPC_STRIKE_OVERRIDES` exactly in the style of the existing "Pull Apart" entry (`text` is the minimal literal substring of the plain-text description that makes the entry apply; `review` names the book and what was verified; `descriptor` is `{ shape, params }` using only existing executable vocabulary). The coverage test mirrors `tests/npc-strike-shapes-978-coverage.test.mjs`: reads `tests/fixtures/npc-strike-long-tail.json`, and for every group's `sample.item` classifies with `parseStrikePlusAbility`, asserting (a) every approved override name now classifies to its descriptor's shape, (b) every group with `reason` still unmodeled classifies `null` (all-or-nothing, snapshot), (c) `MIN_OFFERED` ratchet (set to the number of approved overrides plus any shape-recognized abilities, from the regenerated fixture) never drops, (d) a deliberate-regression check (`parse = () => null`) fails the ratchet.
 
-- [ ] **Step 1: Write failing tests**: the coverage test above plus, per override entry, a unit assertion that `findStrikeOverride(item)` returns the entry for the real item and returns `null` for a copy whose description text is altered (compendium-change disable).
-- [ ] **Step 2: Run** `npx vitest run tests/npc-strike-long-tail-coverage.test.mjs tests/npc-strike-shapes-978-coverage.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the approved entries; regenerate the fixture (`node tools/audit-strike-long-tail.mjs`) so `shape`/`offered` snapshots reflect the new parser, and set `MIN_OFFERED`. Post the final summary line ("N of the ~170 now modeled; remaining by reason: ...") on the issue.
-- [ ] **Step 4: Run** `npx vitest run tests/npc-strike*.test.mjs tests/agent-candidates-npc-strike.test.mjs tests/dungeon-combat-npc-strike*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: the coverage test above plus, per override entry, a unit assertion that `findStrikeOverride(item)` returns the entry for the real item and returns `null` for a copy whose description text is altered (compendium-change disable).
+- [x] **Step 2: Run** `npx vitest run tests/npc-strike-long-tail-coverage.test.mjs tests/npc-strike-shapes-978-coverage.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the approved entries; regenerate the fixture (`node tools/audit-strike-long-tail.mjs`) so `shape`/`offered` snapshots reflect the new parser, and set `MIN_OFFERED`. Post the final summary line ("N of the ~170 now modeled; remaining by reason: ...") on the issue.
+- [x] **Step 4: Run** `npx vitest run tests/npc-strike*.test.mjs tests/agent-candidates-npc-strike.test.mjs tests/dungeon-combat-npc-strike*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/npc-strike-shapes.mjs tests/npc-strike-long-tail-coverage.test.mjs tests/fixtures/npc-strike-long-tail.json
 git commit -m "#1048: approved strike-ability overrides and the long-tail ratchet"

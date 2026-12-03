@@ -957,6 +957,42 @@ export const NPC_STRIKE_OVERRIDES = Object.freeze([
       }),
     }),
   }),
+  // #1048: long-tail entries -- whole ability text maps onto an existing shape.
+  Object.freeze({
+    name: "Twin Bites",
+    text: "makes a fangs Strike with each of its heads, each against a different target. Both Strikes count toward its multiple attack penalty, but the penalty doesn't increase until after it has made both attacks.",
+    review: "Monster Core 2, Amphisbaena: one fangs Strike per head (two), each against a different target, both at the deferred MAP.",
+    descriptor: Object.freeze({
+      shape: "multiStrikeVariant",
+      params: Object.freeze({
+        limb: "fangs",
+        count: 2,
+        limbMode: "same",
+        penalty: 0,
+        targetMode: "different",
+        mapRule: "deferredIncrease",
+        allHitRider: null,
+      }),
+    }),
+  }),
+  Object.freeze({
+    name: "Spike Storm",
+    text: "makes a spike Strike against each target within its reach. These attacks count toward the mithral golem's multiple attack penalty, but its multiple attack penalty doesn't increase until after all the attacks.",
+    review: "Bestiary 3, Mithral Golem: one spike Strike against each target in reach, MAP rises only after all of them.",
+    descriptor: Object.freeze({
+      shape: "eachInReach",
+      params: Object.freeze({ perLimbMax: Object.freeze({ spike: "any" }), mapRule: "deferredIncrease", perAttackPenalty: 0 }),
+    }),
+  }),
+  Object.freeze({
+    name: "Vine Lash",
+    text: "makes a vine Strike against each creature within reach. Its multiple attack penalty increases only after all the attacks.",
+    review: "Bestiary, Shambler: one vine Strike against each creature in reach, MAP rises only after all of them.",
+    descriptor: Object.freeze({
+      shape: "eachInReach",
+      params: Object.freeze({ perLimbMax: Object.freeze({ vine: "any" }), mapRule: "deferredIncrease", perAttackPenalty: 0 }),
+    }),
+  }),
 ]);
 
 /** The reviewed override whose name and text `item` still matches, or null. */

@@ -1,0 +1,59 @@
+// tests/npc-strike-long-tail-coverage.test.mjs
+import { readFileSync } from "node:fs";
+import { describe, it, expect } from "vitest";
+import { NPC_STRIKE_OVERRIDES, findStrikeOverride, parseStrikePlusAbility, describeStrikePlus } from "../scripts/npc-strike-shapes.mjs";
+
+// #1048: the strike-ability long tail. `npc-strike-long-tail.json` is every
+// active NPC Strike ability the parser does NOT offer (ranked); the approved
+// overrides' real items live in `npc-strike-long-tail-overrides.json`.
+const tail = JSON.parse(readFileSync(new URL("./fixtures/npc-strike-long-tail.json", import.meta.url), "utf8"));
+const { entries } = JSON.parse(readFileSync(new URL("./fixtures/npc-strike-long-tail-overrides.json", import.meta.url), "utf8"));
+
+const APPROVED = { "Twin Bites": "multiStrikeVariant", "Spike Storm": "eachInReach", "Vine Lash": "eachInReach" };
+const LONG_TAIL_OVERRIDES = NPC_STRIKE_OVERRIDES.filter((o) => o.name in APPROVED);
+
+// The ratchet: raise when more long-tail abilities are modeled, never lower.
+const MIN_OFFERED = 3;
+const offered = (parse) => entries.filter((e) => parse(e.item)).length;
+
+describe("#1048 long-tail overrides", () => {
+  it("has one override entry per approved ability", () => {
+    expect(LONG_TAIL_OVERRIDES.map((o) => o.name).sort()).toEqual(Object.keys(APPROVED).sort());
+    for (const o of LONG_TAIL_OVERRIDES) {
+      expect(o.review).toMatch(/Bestiary|Monster Core/);
+      expect(o.text.length).toBeGreaterThan(20);
+    }
+  });
+
+  for (const entry of entries) {
+    describe(entry.name, () => {
+      it("classifies to the descriptor's shape and executes through the existing shape vocabulary", () => {
+        const parsed = parseStrikePlusAbility(entry.item);
+        expect(parsed?.shape).toBe(APPROVED[entry.name]);
+        expect(parsed.params).toEqual(findStrikeOverride(entry.item).descriptor.params);
+        expect(describeStrikePlus(parsed, ["A", "B"])).not.toBe("");
+      });
+
+      it("is found by findStrikeOverride and disabled when the compendium text changes", () => {
+        expect(findStrikeOverride(entry.item)?.name).toBe(entry.name);
+        const changed = structuredClone(entry.item);
+        changed.system.description.value = changed.system.description.value.replace("Strike", "Strikes also");
+        expect(findStrikeOverride(changed)).toBeNull();
+        expect(() => parseStrikePlusAbility(changed)).not.toThrow();
+        expect(parseStrikePlusAbility(changed)).toBeNull();
+      });
+    });
+  }
+
+  it("the remaining long tail stays not offered (all-or-nothing) and excludes the modeled names", () => {
+    for (const group of tail.groups) {
+      expect(Object.keys(APPROVED)).not.toContain(group.name);
+      expect(parseStrikePlusAbility(group.sample.item)).toBeNull();
+    }
+  });
+
+  it("ratchet: the offered count never drops, and a regression is caught", () => {
+    expect(offered(parseStrikePlusAbility)).toBeGreaterThanOrEqual(MIN_OFFERED);
+    expect(offered(() => null)).toBeLessThan(MIN_OFFERED);
+  });
+});
