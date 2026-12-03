@@ -11,22 +11,54 @@
 // service itself is unresponsive.
 const CLIENT_TIMEOUT_MS = 35000;
 
+/** #1148: typed failure from the agent-service client. `kind` is one of
+ * "http" | "timeout" | "network" | "malformed"; `status`/`serviceMessage`
+ * are set for "http". The `http` message text is unchanged from the old
+ * plain Error so existing log lines and tests keep matching. */
+export class AgentServiceError extends Error {
+  constructor(message, { kind, status, serviceMessage, cause } = {}) {
+    super(message, cause === undefined ? undefined : { cause });
+    this.name = "AgentServiceError";
+    this.kind = kind;
+    if (status !== undefined) this.status = status;
+    if (serviceMessage !== undefined) this.serviceMessage = serviceMessage;
+  }
+}
+
 async function postJson(baseUrl, path, body, { apiKey, fetchImpl = fetch, timeoutMs = CLIENT_TIMEOUT_MS }) {
   // Strip one trailing slash so a configured "https://host/" doesn't yield
   // "https://host//v1/..." (which the service 404s).
   const url = `${baseUrl.replace(/\/$/, "")}${path}`;
-  const res = await fetchImpl(url, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(timeoutMs ?? CLIENT_TIMEOUT_MS),
-  });
-  const payload = await res.json();
+  let res;
+  try {
+    res = await fetchImpl(url, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(timeoutMs ?? CLIENT_TIMEOUT_MS),
+    });
+  } catch (error) {
+    const kind = error?.name === "TimeoutError" ? "timeout" : "network";
+    throw new AgentServiceError(`agent-service-client: ${path} ${kind}: ${error?.message ?? String(error)}`, { kind, cause: error });
+  }
+  let payload;
+  try {
+    payload = await res.json();
+  } catch (error) {
+    if (!res.ok) {
+      throw new AgentServiceError(`agent-service-client: ${path} failed (${res.status}): unknown error`, { kind: "http", status: res.status, serviceMessage: undefined, cause: error });
+    }
+    throw new AgentServiceError(`agent-service-client: ${path} malformed: ${error?.message ?? String(error)}`, { kind: "malformed", cause: error });
+  }
   if (!res.ok) {
-    throw new Error(`agent-service-client: ${path} failed (${res.status}): ${payload?.error ?? "unknown error"}`);
+    throw new AgentServiceError(`agent-service-client: ${path} failed (${res.status}): ${payload?.error ?? "unknown error"}`, {
+      kind: "http",
+      status: res.status,
+      serviceMessage: payload?.error,
+    });
   }
   return payload;
 }

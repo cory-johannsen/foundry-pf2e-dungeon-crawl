@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { fetchCombatDecision, fetchFlavorCustomization, fetchCombatCandidates } from '../scripts/agent-service-client.mjs';
+import { fetchCombatDecision, fetchFlavorCustomization, fetchCombatCandidates, AgentServiceError } from '../scripts/agent-service-client.mjs';
 
 function fakeFetch(status, body) {
   return vi.fn().mockResolvedValue({
@@ -140,5 +140,56 @@ describe('fetchCombatCandidates timeout override (#1204)', () => {
     } finally {
       spy.mockRestore();
     }
+  });
+});
+
+describe('AgentServiceError typing (#1148)', () => {
+  const args = (fetchImpl) => ({ baseUrl: 'https://a.example', apiKey: 'k', context: {}, vocabulary: [], fetchImpl });
+
+  it('non-OK response -> http kind, status, serviceMessage, unchanged message', async () => {
+    const err = await fetchCombatCandidates(args(fakeFetch(502, { error: 'boom' }))).catch((e) => e);
+    expect(err).toBeInstanceOf(AgentServiceError);
+    expect(err).toBeInstanceOf(Error);
+    expect(err.kind).toBe('http');
+    expect(err.status).toBe(502);
+    expect(err.serviceMessage).toBe('boom');
+    expect(err.message).toBe('agent-service-client: /v1/combat-candidates failed (502): boom');
+  });
+
+  it('non-OK without error field keeps the unknown error message', async () => {
+    const err = await fetchCombatCandidates(args(fakeFetch(500, {}))).catch((e) => e);
+    expect(err.kind).toBe('http');
+    expect(err.message).toBe('agent-service-client: /v1/combat-candidates failed (500): unknown error');
+  });
+
+  it('TimeoutError rejection -> timeout kind, keeps cause and original text', async () => {
+    const orig = Object.assign(new Error('The operation timed out'), { name: 'TimeoutError' });
+    const err = await fetchCombatCandidates(args(vi.fn().mockRejectedValue(orig))).catch((e) => e);
+    expect(err).toBeInstanceOf(AgentServiceError);
+    expect(err.kind).toBe('timeout');
+    expect(err.cause).toBe(orig);
+    expect(err.message).toContain('The operation timed out');
+  });
+
+  it('fetch TypeError -> network kind', async () => {
+    const orig = new TypeError('fetch failed');
+    const err = await fetchCombatCandidates(args(vi.fn().mockRejectedValue(orig))).catch((e) => e);
+    expect(err.kind).toBe('network');
+    expect(err.cause).toBe(orig);
+    expect(err.message).toContain('fetch failed');
+  });
+
+  it('non-JSON body -> malformed kind', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => { throw new SyntaxError('Unexpected token <'); } });
+    const err = await fetchCombatCandidates(args(fetchImpl)).catch((e) => e);
+    expect(err.kind).toBe('malformed');
+    expect(err.message).toContain('Unexpected token');
+  });
+
+  it('decision and flavor endpoints inherit the typing', async () => {
+    const e1 = await fetchCombatDecision({ baseUrl: 'https://a.example', apiKey: 'k', context: {}, fetchImpl: fakeFetch(500, { error: 'x' }) }).catch((e) => e);
+    const e2 = await fetchFlavorCustomization({ baseUrl: 'https://a.example', apiKey: 'k', kind: 'k', context: {}, fetchImpl: vi.fn().mockRejectedValue(new TypeError('down')) }).catch((e) => e);
+    expect(e1).toBeInstanceOf(AgentServiceError);
+    expect(e2.kind).toBe('network');
   });
 });

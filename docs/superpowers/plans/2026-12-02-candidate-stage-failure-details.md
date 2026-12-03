@@ -44,11 +44,11 @@
 **Interfaces:**
 - `export class AgentServiceError extends Error { kind, status?, serviceMessage? }`; `postJson` throws it per Global Constraints.
 
-- [ ] **Step 1: Write failing tests**: a non-OK response throws `AgentServiceError` with `kind: "http"`, `status`, `serviceMessage` and the **exact existing message** (`agent-service-client: /v1/combat-candidates failed (502): boom`, and the `unknown error` variant); an abort/`TimeoutError` rejection gives `kind: "timeout"`; a rejected `fetch` (`TypeError`) gives `kind: "network"`; a non-JSON body gives `kind: "malformed"`; `err instanceof Error` still holds; `fetchCombatDecision`/`fetchFlavorCustomization` inherit the typing.
-- [ ] **Step 2: Run** `npx vitest run tests/agent-service-client.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints (wrap fetch and json in try/catch inside `postJson`).
-- [ ] **Step 4: Run** `npx vitest run tests/agent-service-client.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: a non-OK response throws `AgentServiceError` with `kind: "http"`, `status`, `serviceMessage` and the **exact existing message** (`agent-service-client: /v1/combat-candidates failed (502): boom`, and the `unknown error` variant); an abort/`TimeoutError` rejection gives `kind: "timeout"`; a rejected `fetch` (`TypeError`) gives `kind: "network"`; a non-JSON body gives `kind: "malformed"`; `err instanceof Error` still holds; `fetchCombatDecision`/`fetchFlavorCustomization` inherit the typing.
+- [x] **Step 2: Run** `npx vitest run tests/agent-service-client.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints (wrap fetch and json in try/catch inside `postJson`).
+- [x] **Step 4: Run** `npx vitest run tests/agent-service-client.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/agent-service-client.mjs tests
 git commit -m "#1148: typed agent-service client errors"
