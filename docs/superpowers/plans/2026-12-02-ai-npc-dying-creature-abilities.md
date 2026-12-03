@@ -138,11 +138,11 @@ git commit -m "#1064: souls return when the soul eater is slain nearby"
 **Interfaces:**
 - `applyNpcTrapSoul(combat, combatant, item, descriptor, candidate)`: per Global Constraints; the token is deleted only after the announcement posts; `soulTrapped` appended on the demilich; the gem is consumed before the save.
 
-- [ ] **Step 1: Write failing tests**: critical success (no effect, gem still consumed), success (Drained 2, creature alive, token kept), failure and critical failure (dies, token deleted, `soulTrapped` entry written, announcement + GM whisper); stale target aborts with no gem used; gem arithmetic and reset; a thrown token delete is reported and the entry is still written.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-trap-soul.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/npc-*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: critical success (no effect, gem still consumed), success (Drained 2, creature alive, token kept), failure and critical failure (dies, token deleted, `soulTrapped` entry written, announcement + GM whisper); stale target aborts with no gem used; gem arithmetic and reset; a thrown token delete is reported and the entry is still written.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-trap-soul.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/npc-*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1064: Trap Soul executor with gems, Drained 2 and the soul record"

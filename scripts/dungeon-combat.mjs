@@ -80,7 +80,7 @@ import { transformCombatant } from "./combatant-transform.mjs";
 import { standardArmorClass } from "./npc-corpse-targeting-parse.mjs";
 import { readBrainState, emptyBlisters, writeBrainState, syncBrainStupefied, clearHeldBrain, SECURE_BRAIN_SLUG } from "./npc-brain-collect.mjs";
 import { auraRadiusFeet, averageHealFormula } from "./npc-area-heal.mjs";
-import { dyingStakes, readTrapSoulGems, dyingTargetScore, soulReturnCandidates } from "./npc-dying-abilities.mjs";
+import { dyingStakes, readTrapSoulGems, dyingTargetScore, soulReturnCandidates, useTrapSoulGem } from "./npc-dying-abilities.mjs";
 import { writeCorpseRecord, readCorpseRecord, corpsesNear, isConsumedBy, markConsumed, describeCorpseAge } from "./corpses.mjs";
 import { applyOutcomeEffects, createTimedEffectFromRules, timedEffectDuration, startSuffocating } from "./save-outcome-effects.mjs";
 import {
@@ -16403,6 +16403,95 @@ export async function returnDrainedSouls(combat, soulEater) {
   return restored;
 }
 
+
+const SOUL_TRAPPED_FLAG = "soulTrapped";
+
+/**
+ * #1064: Trap Soul -- re-resolves the dying target (healed, out of sight or
+ * above the gems' level cap aborts with nothing spent), consumes a gem BEFORE
+ * the save, rolls the target's Fortitude save, then: critical success nothing;
+ * success Drained 2 and it lives; failure or critical failure it dies, its soul
+ * is recorded on the demilich (`soulTrapped`, for a future Devour a Soul), the
+ * result is announced publicly and to the GM, and only then is its token
+ * removed ("the body swiftly turns to dust").
+ */
+async function applyNpcTrapSoul(combat, combatant, item, descriptor, candidate) {
+  const found = resolveDyingTargets(combat, combatant, descriptor, { cap: Infinity }).find((t) => t.combatant.id === candidate.targetId);
+  if (!found) return { performed: false };
+  const { params } = descriptor;
+  const now = globalThis.game?.time?.worldTime;
+  if (!(readTrapSoulGems(combatant.actor, now, params.gems).used < params.gems)) return { performed: false };
+  const target = found.combatant;
+  const name = combatant.name ?? combatant.actor?.name ?? "The demilich";
+  try {
+    await useTrapSoulGem(combatant.actor, now, params.gems);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1064: spending a Trap Soul gem failed:`, err?.message);
+    return { performed: false };
+  }
+  const outcome = await rollNpcAbilitySave(combatant, target, item, {
+    save: params.save, dc: params.dc, traits: [...(item.system?.traits?.value ?? [])], rollOptions: [],
+  });
+  const base = { ability: item.name, target: target.id, attacks: 0, trapped: false };
+  if (!outcome) {
+    return {
+      ...base, performed: true, tone: "neutral", degree: null,
+      text: `Fortitude DC ${params.dc}: no save result`,
+      gmNote: `${target.name}: ${item.name}'s Fortitude save produced no result -- resolve by hand`,
+    };
+  }
+  const opponent = isOpponentTarget(combat, combatant, target);
+  const esc = (v) => foundry.utils.escapeHTML?.(String(v)) ?? String(v);
+  if (outcome === "criticalSuccess") {
+    return { ...base, performed: true, degree: outcome, tone: "neutral", text: `${target.name} Fortitude DC ${params.dc}: critical success; unaffected` };
+  }
+  if (outcome === "success") {
+    let gmNote;
+    try {
+      await applyNpcAbilityCondition(target.actor, { slug: "drained", value: params.drained });
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1064: draining ${target.name} failed:`, err?.message);
+      gmNote = `${target.name}: could not apply Drained ${params.drained} (${err?.message}) -- apply it by hand`;
+    }
+    return {
+      ...base, performed: true, degree: outcome, drained: params.drained, tone: gmNote ? "neutral" : opponent ? "success" : "failure",
+      text: `${target.name} Fortitude DC ${params.dc}: success; survives, Drained ${params.drained}`,
+      ...(gmNote ? { gmNote } : {}),
+    };
+  }
+  // failure / critical failure: the soul is trapped.
+  const notes = [];
+  try {
+    await killCombatant(target);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1064: applying ${target.name}'s death failed:`, err?.message);
+    notes.push(`${target.name}: Trap Soul killed it but the death could not be applied (${err?.message}) -- mark it dead by hand`);
+  }
+  try {
+    const existing = combatant.actor.getFlag?.(MODULE_ID, SOUL_TRAPPED_FLAG);
+    const entry = { name: target.actor?.name ?? target.name, level: actorLevelOf(target.actor), uuid: target.actor?.uuid ?? null, atWorldTime: now };
+    await combatant.actor.setFlag(MODULE_ID, SOUL_TRAPPED_FLAG, [...(Array.isArray(existing) ? existing : []), entry]);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1064: recording the trapped soul failed:`, err?.message);
+    notes.push(`${name}: could not record ${target.name}'s trapped soul (${err?.message})`);
+  }
+  await announceAndWhisper(
+    `${esc(name)} traps the soul of ${esc(target.name)} in a gem; the body swiftly turns to dust.`,
+    `${esc(name)}'s Trap Soul trapped ${esc(target.name)}'s soul (Fortitude DC ${params.dc}, ${SAVE_OUTCOME_TEXT[outcome]}); gem ${readTrapSoulGems(combatant.actor, now, params.gems).used} of ${params.gems} used today.`,
+  );
+  try {
+    await target.token?.delete?.();
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1064: removing ${target.name}'s token failed:`, err?.message);
+    notes.push(`${target.name}: the token could not be removed (${err?.message}) -- delete the token by hand`);
+  }
+  return {
+    ...base, performed: true, degree: outcome, trapped: true, tone: opponent ? "success" : "failure",
+    text: `${target.name} Fortitude DC ${params.dc}: ${SAVE_OUTCOME_TEXT[outcome]}; the soul is trapped and the body turns to dust`,
+    ...(notes.length ? { gmNote: notes.join("\n") } : {}),
+  };
+}
+
 /** #1063: drops every live infusion on the combat's actors (combat end). */
 export async function clearInfusedCorpses(combat) {
   for (const combatant of combat?.combatants ?? []) {
@@ -16446,7 +16535,9 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate) {
   // #1064: the dying-creature abilities spend no item frequency (Trap Soul's is
   // per gem, tracked on a flag) and have no recharge; they post the usage card.
   if (descriptor.family === "dyingDrain" || descriptor.family === "dyingTrap") {
-    const dyingResult = descriptor.family === "dyingDrain" ? await applyNpcDrainSoul(combat, combatant, item, descriptor, candidate) : { performed: false };
+    const dyingResult = descriptor.family === "dyingDrain"
+      ? await applyNpcDrainSoul(combat, combatant, item, descriptor, candidate)
+      : await applyNpcTrapSoul(combat, combatant, item, descriptor, candidate);
     if (!dyingResult.performed) return dyingResult;
     try {
       await item.toMessage?.();
