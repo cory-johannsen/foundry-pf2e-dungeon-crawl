@@ -11,6 +11,13 @@
  * generic hook only and filter by the sheet's document flag. A control entry is
  * `{ icon, label, action, visible, onClick }`; `onClick` fires on click. Entries
  * are de-duplicated by `action`, so a re-render never stacks them.
+ *
+ * #1153 discovery (same caveat: client source not in this repo): the journal
+ * entry sheet (`JournalEntrySheet`, ApplicationV2) exposes the page it is
+ * showing as `sheet.pageIndex` (an index into the document's sorted pages;
+ * the visible page element also carries `data-page-id`). Both are read at
+ * click time, `deps.viewedPage(sheet)` overriding for tests. This needs a live
+ * confirmation in-game (ticket goes to verification).
  */
 import { downloadAiHistory } from "./ai-history-download.mjs";
 import { dungeonNameFromJournalName } from "./ai-history-pages.mjs";
@@ -20,9 +27,11 @@ const MODULE_ID = "pf2e-dungeon-crawl";
 export const FORMAT_SETTING = "aiHistoryDownloadFormat";
 export const NO_DATA_TEXT = "This run has no structured data to export";
 
+export const ENCOUNTER_HINT = "Open an encounter page to export just that encounter.";
+
 const FORMATS = {
-  md: { action: "aiHistoryDownloadMd", icon: "fa-solid fa-file-lines", label: "Download Markdown" },
-  json: { action: "aiHistoryDownloadJson", icon: "fa-solid fa-file-code", label: "Download JSON" },
+  md: { icon: "fa-solid fa-file-lines", name: "Markdown", run: "aiHistoryDownloadRunMd", encounter: "aiHistoryDownloadEncounterMd" },
+  json: { icon: "fa-solid fa-file-code", name: "JSON", run: "aiHistoryDownloadRunJson", encounter: "aiHistoryDownloadEncounterJson" },
 };
 
 /** The stored format preference; anything but "json" is Markdown. Never throws. */
@@ -46,8 +55,34 @@ function aiHistoryFlag(document) {
   return viaGetter ?? document.flags?.[MODULE_ID]?.aiHistory ?? null;
 }
 
+/**
+ * #1153: the encounter the sheet is showing, `{ combatId, historyId }`, or null
+ * (no page, no `combatId`, or any lookup failure). Called at click time.
+ */
+export function resolveViewedEncounter(sheet, deps = {}) {
+  try {
+    const document = sheet?.document;
+    const historyId = aiHistoryFlag(document)?.historyId;
+    let page = null;
+    if (typeof deps.viewedPage === "function") page = deps.viewedPage(sheet);
+    else {
+      const pages = document?.pages?.contents ?? (Array.isArray(document?.pages) ? document.pages : []);
+      const sorted = [...pages].sort((a, b) => (a?.sort ?? 0) - (b?.sort ?? 0));
+      const byIndex = Number.isInteger(sheet?.pageIndex) ? sorted[sheet.pageIndex] ?? pages[sheet.pageIndex] : null;
+      const domId = sheet?.element?.querySelector?.("[data-page-id]")?.dataset?.pageId;
+      page = byIndex ?? (domId ? document?.pages?.get?.(domId) : null) ?? null;
+    }
+    const combatId = aiHistoryFlag(page)?.combatId;
+    if (typeof combatId !== "string" || !combatId || typeof historyId !== "string" || !historyId) return null;
+    return { combatId, historyId };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1153: resolving the viewed encounter failed:`, err?.message);
+    return null;
+  }
+}
+
 /** Menu entries for a sheet's document; [] unless it is an AI-history journal. */
-export function buildJournalDownloadControls({ document, isGM = false, preference = "md", deps = {} } = {}) {
+export function buildJournalDownloadControls({ document, isGM = false, preference = "md", sheet, deps = {} } = {}) {
   const flag = aiHistoryFlag(document);
   const historyId = flag?.historyId;
   if (typeof historyId !== "string" || !historyId) return [];
@@ -59,12 +94,20 @@ export function buildJournalDownloadControls({ document, isGM = false, preferenc
   const structured = hasStructuredData(historyId, isGM, deps);
   const preferred = preference === "json" ? "json" : "md";
   const order = preferred === "json" ? ["json", "md"] : ["md", "json"];
-  return order.map((format) => {
+  const remember = async (format) => {
+    try {
+      await deps.onDownloaded?.(format);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1152: remembering the download format failed:`, err?.message);
+    }
+  };
+  const label = (format, text) => (format === preferred ? `✓ ${text}` : text);
+  const runEntries = order.map((format) => {
     const spec = FORMATS[format];
     const entry = {
-      action: spec.action,
+      action: spec.run,
       icon: spec.icon,
-      label: format === preferred ? `✓ ${spec.label}` : spec.label,
+      label: label(format, `Download run as ${spec.name}`),
       visible: true,
       onClick: async () => {
         if (!structured) {
@@ -72,18 +115,34 @@ export function buildJournalDownloadControls({ document, isGM = false, preferenc
           return;
         }
         const result = await download({ format, historyId, dungeonName });
-        if (result?.ok) {
-          try {
-            await deps.onDownloaded?.(format);
-          } catch (err) {
-            console.error(`${MODULE_ID} | #1152: remembering the download format failed:`, err?.message);
-          }
-        }
+        if (result?.ok) await remember(format);
       },
     };
     if (!structured) entry.tooltip = NO_DATA_TEXT;
     return entry;
   });
+  // #1153: the viewed page is resolved at click time so paging takes effect.
+  const encounterEntries = order.map((format) => {
+    const spec = FORMATS[format];
+    const entry = {
+      action: spec.encounter,
+      icon: spec.icon,
+      label: label(format, `Download this encounter as ${spec.name}`),
+      visible: true,
+      onClick: async () => {
+        const viewed = resolveViewedEncounter(sheet, deps);
+        if (!viewed) {
+          ui?.notifications?.info?.(ENCOUNTER_HINT);
+          return;
+        }
+        const result = await download({ format, scope: "encounter", combatId: viewed.combatId, historyId: viewed.historyId, dungeonName });
+        if (result?.ok) await remember(format);
+      },
+    };
+    if (!resolveViewedEncounter(sheet, deps)) entry.tooltip = ENCOUNTER_HINT;
+    return entry;
+  });
+  return [...runEntries, ...encounterEntries];
 }
 
 /**
@@ -103,6 +162,7 @@ export function registerJournalDownloadControls(Hooks, deps = {}) {
         document,
         isGM: isGMNow(),
         preference: readDownloadPreference(() => getSetting(FORMAT_SETTING)),
+        sheet: app,
         deps: { ...deps, onDownloaded: (format) => setSetting(FORMAT_SETTING, format) },
       });
       for (const entry of entries) {

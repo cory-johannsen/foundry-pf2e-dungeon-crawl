@@ -23,8 +23,14 @@
     {{#if isHistory}}
       <details class="pf2edc-ai-action-log-download">
         <summary>{{localize "PF2EDC.AiActionLog.Download"}}</summary>
-        <button type="button" data-action="downloadHistory" data-format="md" {{#unless encounters.length}}disabled title="{{localize "PF2EDC.AiActionLog.DownloadNone"}}"{{/unless}}>{{localize "PF2EDC.AiActionLog.DownloadMarkdown"}}</button>
-        <button type="button" data-action="downloadHistory" data-format="json" {{#unless encounters.length}}disabled title="{{localize "PF2EDC.AiActionLog.DownloadNone"}}"{{/unless}}>{{localize "PF2EDC.AiActionLog.DownloadJson"}}</button>
+        <div class="pf2edc-ai-action-log-download-scope"><span>{{localize "PF2EDC.AiActionLog.DownloadRun"}}</span>
+        <button type="button" data-action="downloadHistory" data-scope="run" data-format="md" {{#unless encounters.length}}disabled title="{{localize "PF2EDC.AiActionLog.DownloadNone"}}"{{/unless}}>{{localize "PF2EDC.AiActionLog.DownloadMarkdown"}}</button>
+        <button type="button" data-action="downloadHistory" data-scope="run" data-format="json" {{#unless encounters.length}}disabled title="{{localize "PF2EDC.AiActionLog.DownloadNone"}}"{{/unless}}>{{localize "PF2EDC.AiActionLog.DownloadJson"}}</button>
+        </div>
+        <div class="pf2edc-ai-action-log-download-scope"><span>{{localize "PF2EDC.AiActionLog.DownloadEncounter"}}</span>
+        <button type="button" data-action="downloadHistory" data-scope="encounter" data-format="md" {{#if encounterDownloadDisabled}}disabled title="{{localize "PF2EDC.AiActionLog.EncounterNoStructuredData"}}"{{/if}}>{{localize "PF2EDC.AiActionLog.DownloadMarkdown"}}</button>
+        <button type="button" data-action="downloadHistory" data-scope="encounter" data-format="json" {{#if encounterDownloadDisabled}}disabled title="{{localize "PF2EDC.AiActionLog.EncounterNoStructuredData"}}"{{/if}}>{{localize "PF2EDC.AiActionLog.DownloadJson"}}</button>
+        </div>
       </details>
     {{/if}}
     {{#if noStructuredData}}<p class="pf2edc-ai-action-log-notice">{{localize "PF2EDC.AiActionLog.NoStructuredData"}}</p>{{/if}}

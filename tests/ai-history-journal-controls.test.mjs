@@ -2,6 +2,8 @@ import { describe, it, expect, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { downloadAiHistory } from "../scripts/ai-history-download.mjs";
 import {
+  resolveViewedEncounter,
+  ENCOUNTER_HINT,
   buildJournalDownloadControls,
   readDownloadPreference,
   hasStructuredData,
@@ -53,19 +55,22 @@ describe("buildJournalDownloadControls", () => {
   it("returns two entries, preferred first with a check prefix", () => {
     const { deps } = setup();
     const c = buildJournalDownloadControls({ document: journal(), isGM: false, preference: "md", deps });
-    expect(c.map((e) => e.action)).toEqual(["aiHistoryDownloadMd", "aiHistoryDownloadJson"]);
-    expect(c[0].label).toBe("✓ Download Markdown");
-    expect(c[1].label).toBe("Download JSON");
+    expect(c.map((e) => e.action)).toEqual(["aiHistoryDownloadRunMd", "aiHistoryDownloadRunJson", "aiHistoryDownloadEncounterMd", "aiHistoryDownloadEncounterJson"]);
+    expect(c[0].label).toBe("✓ Download run as Markdown");
+    expect(c[1].label).toBe("Download run as JSON");
+    expect(c[2].label).toBe("✓ Download this encounter as Markdown");
+    expect(c[3].label).toBe("Download this encounter as JSON");
     expect(c[0].icon).toBe("fa-solid fa-file-lines");
     expect(c[1].icon).toBe("fa-solid fa-file-code");
     const j = buildJournalDownloadControls({ document: journal(), isGM: false, preference: "json", deps });
-    expect(j.map((e) => e.action)).toEqual(["aiHistoryDownloadJson", "aiHistoryDownloadMd"]);
-    expect(j[0].label).toBe("✓ Download JSON");
+    expect(j.map((e) => e.action)).toEqual(["aiHistoryDownloadRunJson", "aiHistoryDownloadRunMd", "aiHistoryDownloadEncounterJson", "aiHistoryDownloadEncounterMd"]);
+    expect(j[0].label).toBe("✓ Download run as JSON");
+    expect(j[2].label).toBe("✓ Download this encounter as JSON");
   });
   it("works for a GM journal", () => {
     const { deps } = setup();
     const doc = journal({ name: "AI Action Details — The Crypt (GM)", flags: { [MODULE_ID]: { aiHistory: { historyId: "h1", kind: "gm" } } } });
-    expect(buildJournalDownloadControls({ document: doc, isGM: true, preference: "md", deps })).toHaveLength(2);
+    expect(buildJournalDownloadControls({ document: doc, isGM: true, preference: "md", deps })).toHaveLength(4);
   });
   it("returns nothing for ordinary, flag-less or historyId-less documents", () => {
     const { deps } = setup();
@@ -79,7 +84,7 @@ describe("buildJournalDownloadControls", () => {
   it("reads the flag through getFlag when present", () => {
     const { deps } = setup();
     const doc = { name: "AI Action History — A", getFlag: (m, k) => (k === "aiHistory" ? { historyId: "h9" } : undefined), flags: {} };
-    expect(buildJournalDownloadControls({ document: doc, isGM: false, preference: "md", deps })).toHaveLength(2);
+    expect(buildJournalDownloadControls({ document: doc, isGM: false, preference: "md", deps })).toHaveLength(4);
   });
   it("clicking calls downloadAiHistory with the current user's role context and run", async () => {
     const { deps } = setup({ isGM: true });
@@ -100,7 +105,7 @@ describe("buildJournalDownloadControls", () => {
   it("explains and does not download when the run has no structured data", async () => {
     const { deps, ui } = setup({ encounters: [{ combatId: "e1", hasRecords: false }] });
     const c = buildJournalDownloadControls({ document: journal(), isGM: false, preference: "md", deps });
-    expect(c).toHaveLength(2);
+    expect(c).toHaveLength(4);
     expect(c[0].tooltip).toBe(NO_DATA_TEXT);
     expect(NO_DATA_TEXT).toBe("This run has no structured data to export");
     await c[0].onClick();
@@ -141,9 +146,9 @@ describe("registerJournalDownloadControls", () => {
     const cb = handlers.getHeaderControlsApplicationV2;
     const controls = [{ action: "other" }];
     cb(app(journal()), controls);
-    expect(controls.map((c) => c.action)).toEqual(["other", "aiHistoryDownloadJson", "aiHistoryDownloadMd"]);
+    expect(controls.map((c) => c.action)).toEqual(["other", "aiHistoryDownloadRunJson", "aiHistoryDownloadRunMd", "aiHistoryDownloadEncounterJson", "aiHistoryDownloadEncounterMd"]);
     cb(app(journal()), controls);
-    expect(controls).toHaveLength(3);
+    expect(controls).toHaveLength(5);
     const plain = [{ action: "other" }];
     cb(app({ name: "Notes", flags: {} }), plain);
     cb({}, plain);
@@ -162,7 +167,7 @@ describe("registerJournalDownloadControls", () => {
     const { handlers } = hookSetup({ getThrows: true });
     const controls = [];
     handlers.getHeaderControlsApplicationV2(app(journal()), controls);
-    expect(controls[0].action).toBe("aiHistoryDownloadMd");
+    expect(controls[0].action).toBe("aiHistoryDownloadRunMd");
   });
   it("uses the current user's role, not the journal's kind", async () => {
     const { handlers, deps } = hookSetup({ isGM: true });
@@ -230,5 +235,61 @@ describe("module wiring", () => {
   it("registers the hidden client setting and the controls", () => {
     expect(src).toMatch(/register\(MODULE_ID, "aiHistoryDownloadFormat", \{[^}]*scope: "client"[^}]*config: false/);
     expect(src).toContain("registerJournalDownloadControls");
+  });
+});
+
+describe("#1153 encounter entries", () => {
+  const pageWith = (combatId) => ({ flags: { [MODULE_ID]: { aiHistory: { combatId } } } });
+  const withSheet = (sheet) => {
+    const { deps } = setup();
+    return { deps, c: buildJournalDownloadControls({ document: journal(), isGM: false, preference: "md", sheet, deps }) };
+  };
+
+  it("resolveViewedEncounter reads the viewed page's combatId and the document's run", () => {
+    const doc = journal({ pages: { contents: [pageWith("a"), pageWith("b")] } });
+    expect(resolveViewedEncounter({ document: doc, pageIndex: 1 })).toEqual({ combatId: "b", historyId: "h1" });
+    expect(resolveViewedEncounter({ document: doc, pageIndex: 0 })).toEqual({ combatId: "a", historyId: "h1" });
+    expect(resolveViewedEncounter({ document: doc, pageIndex: 5 })).toBeNull();
+    expect(resolveViewedEncounter({ document: doc })).toBeNull();
+    expect(resolveViewedEncounter({ document: journal({ pages: { contents: [{ flags: {} }] } }), pageIndex: 0 })).toBeNull();
+    expect(resolveViewedEncounter(null)).toBeNull();
+  });
+  it("deps.viewedPage overrides discovery", () => {
+    expect(resolveViewedEncounter({ document: journal() }, { viewedPage: () => pageWith("z") })).toEqual({ combatId: "z", historyId: "h1" });
+  });
+  it("resolves the viewed page at click time: paging changes the combatId", async () => {
+    const sheet = { document: journal({ pages: { contents: [pageWith("a"), pageWith("b")] } }), pageIndex: 0 };
+    const { deps, c } = withSheet(sheet);
+    await c[2].onClick();
+    expect(deps.downloadAiHistory).toHaveBeenLastCalledWith({ format: "md", scope: "encounter", combatId: "a", historyId: "h1", dungeonName: "The Crypt" });
+    sheet.pageIndex = 1;
+    await c[3].onClick();
+    expect(deps.downloadAiHistory).toHaveBeenLastCalledWith({ format: "json", scope: "encounter", combatId: "b", historyId: "h1", dungeonName: "The Crypt" });
+  });
+  it("no page or no combatId: hint notification, no download, no tooltip lie", async () => {
+    const sheet = { document: journal({ pages: { contents: [{ flags: {} }] } }), pageIndex: 0 };
+    const { deps, c } = withSheet(sheet);
+    expect(ENCOUNTER_HINT).toBe("Open an encounter page to export just that encounter.");
+    expect(c[2].tooltip).toBe(ENCOUNTER_HINT);
+    await c[2].onClick();
+    expect(deps.ui.notifications.info).toHaveBeenCalledWith(ENCOUNTER_HINT);
+    expect(deps.downloadAiHistory).not.toHaveBeenCalled();
+    const none = withSheet(undefined);
+    await none.c[3].onClick();
+    expect(none.deps.downloadAiHistory).not.toHaveBeenCalled();
+  });
+  it("a throwing page lookup never breaks the click", async () => {
+    const sheet = { document: journal(), get pageIndex() { throw new Error("x"); } };
+    const { deps, c } = withSheet(sheet);
+    await expect(c[2].onClick()).resolves.toBeUndefined();
+    expect(deps.downloadAiHistory).not.toHaveBeenCalled();
+  });
+  it("a successful encounter download remembers the format", async () => {
+    const h = hookSetup();
+    const doc = journal({ pages: { contents: [pageWith("a")] } });
+    const controls = [];
+    h.handlers.getHeaderControlsApplicationV2({ document: doc, pageIndex: 0 }, controls);
+    await controls[3].onClick();
+    expect(h.setSetting).toHaveBeenCalledWith(FORMAT_SETTING, "json");
   });
 });

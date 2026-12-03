@@ -866,6 +866,65 @@ describe("Run selector (#1150)", () => {
     expect(downloadAiHistory).toHaveBeenLastCalledWith({ format: "json" });
   });
 
+  it("#1153 template has four scoped buttons; encounter ones disabled via encounterDownloadDisabled", () => {
+    const tpl = readFileSync(new URL("../templates/ai-action-log.hbs", import.meta.url), "utf8");
+    const start = tpl.indexOf("pf2edc-ai-action-log-download");
+    const block = tpl.slice(start, tpl.indexOf("</details>", start));
+    expect(block.match(/data-action="downloadHistory"/g)).toHaveLength(4);
+    for (const scope of ["run", "encounter"])
+      for (const fmt of ["md", "json"]) expect(block).toContain(`data-scope="${scope}" data-format="${fmt}"`);
+    expect(block).toContain("encounterDownloadDisabled");
+    expect(block).toContain("PF2EDC.AiActionLog.EncounterNoStructuredData");
+  });
+
+  it("#1153 encounterDownloadDisabled follows the selected encounter's structured data", async () => {
+    const app = histApp();
+    expect((await app._prepareContext()).encounterDownloadDisabled).toBe(false);
+    app.setRun("hL");
+    expect((await app._prepareContext()).encounterDownloadDisabled).toBe(true);
+    currentRuns = [runs[0], { ...runs[1], historyId: "hE" }];
+    app.setRun("hE");
+    expect((await app._prepareContext()).encounterDownloadDisabled).toBe(true);
+  });
+
+  it("#1153 selectedEncounterId follows the encounter select", async () => {
+    const app = histApp();
+    app.setRun("h0");
+    await app._prepareContext();
+    expect(app.selectedEncounterId).toBe("o2");
+    app.setEncounter("o1");
+    await app._prepareContext();
+    expect(app.selectedEncounterId).toBe("o1");
+  });
+
+  it("#1153 This encounter sends scope, the selected combatId and the viewed run; changing selects changes it", async () => {
+    const { downloadAiHistory } = await import("../scripts/ai-history-download.mjs");
+    const handler = AiActionLogApp.DEFAULT_OPTIONS.actions.downloadHistory;
+    const app = histApp();
+    app.setRun("h0");
+    await app._prepareContext();
+    await handler.call(app, {}, { dataset: { scope: "encounter", format: "json" } });
+    expect(downloadAiHistory).toHaveBeenLastCalledWith({ scope: "encounter", combatId: "o2", format: "json", historyId: "h0", dungeonName: "Old Keep" });
+    app.setEncounter("o1");
+    await app._prepareContext();
+    await handler.call(app, {}, { dataset: { scope: "encounter", format: "md" } });
+    expect(downloadAiHistory).toHaveBeenLastCalledWith({ scope: "encounter", combatId: "o1", format: "md", historyId: "h0", dungeonName: "Old Keep" });
+    app.setRun("h1");
+    await app._prepareContext();
+    await handler.call(app, {}, { dataset: { scope: "encounter", format: "md" } });
+    expect(downloadAiHistory).toHaveBeenLastCalledWith({ scope: "encounter", combatId: "c2", format: "md", historyId: "h1", dungeonName: "Crypt" });
+  });
+
+  it("#1153 the Run entries still send the run-scoped arguments only", async () => {
+    const { downloadAiHistory } = await import("../scripts/ai-history-download.mjs");
+    const handler = AiActionLogApp.DEFAULT_OPTIONS.actions.downloadHistory;
+    const app = histApp();
+    app.setRun("h0");
+    await app._prepareContext();
+    await handler.call(app, {}, { dataset: { scope: "run", format: "md" } });
+    expect(downloadAiHistory).toHaveBeenLastCalledWith({ format: "md", historyId: "h0", dungeonName: "Old Keep" });
+  });
+
   it("onArchiveChange compares against the viewed run", async () => {
     const app = new AiActionLogApp();
     const render = vi.spyOn(app, "render").mockImplementation(() => {});

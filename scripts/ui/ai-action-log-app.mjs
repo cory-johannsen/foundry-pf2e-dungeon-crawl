@@ -117,6 +117,8 @@ export class AiActionLogApp extends AiActionLogViewMixin(HandlebarsApplicationMi
   #historyId = null;
   // #1150: the run being viewed (null = the current run, #historyId).
   #historyRunId = null;
+  // #1153: the encounter History resolved as selected.
+  #selectedEncounterId = null;
   // #1236: injectable { readLastRun(), writeLastRun(value) }; failures are swallowed.
   lastRunStore = settingsLastRunStore;
   #viewedRun = null;
@@ -178,6 +180,11 @@ export class AiActionLogApp extends AiActionLogViewMixin(HandlebarsApplicationMi
   /** #1150: the run History is showing, for Download. */
   get viewedRun() {
     return this.#mode === "history" ? this.#viewedRun : null;
+  }
+
+  /** #1153: the combatId History resolved as the selected encounter (null when none). */
+  get selectedEncounterId() {
+    return this.#mode === "history" ? this.#selectedEncounterId : null;
   }
 
   /** #1150: a run journal appeared or went away: refresh History without moving the selection. */
@@ -247,6 +254,7 @@ export class AiActionLogApp extends AiActionLogViewMixin(HandlebarsApplicationMi
     this.#viewedRun = viewed ? { historyId, dungeonName: viewed.dungeonName } : null;
     const entries = listArchivedEncounters({ historyId, isGM });
     const selected = entries.find((e) => e.combatId === this.#encounterId) ?? entries[0] ?? null;
+    this.#selectedEncounterId = selected?.combatId ?? null;
     const loaded = selected
       ? loadArchivedEncounter(selected.pageUuid)
       : { records: [], names: {}, truncated: false, hasRecords: false };
@@ -280,6 +288,7 @@ export class AiActionLogApp extends AiActionLogViewMixin(HandlebarsApplicationMi
       runJournalUuid: viewed?.journalUuid ?? null,
       historyEmpty: entries.length === 0,
       noStructuredData: !!selected && !selected.hasRecords,
+      encounterDownloadDisabled: !selected || !selected.hasRecords,
       truncated: !!selected && (selected.truncated || loaded.truncated),
       encounters: entries.map((e) => ({
         combatId: e.combatId,
@@ -308,7 +317,10 @@ function onDownloadHistory(event, target) {
   const format = target?.dataset?.format;
   // #1150: Download follows the viewed run (and its dungeon's name).
   const run = this?.viewedRun;
-  return downloadAiHistory(run ? { format, historyId: run.historyId, dungeonName: run.dungeonName } : { format });
+  const base = run ? { format, historyId: run.historyId, dungeonName: run.dungeonName } : { format };
+  // #1153: "This encounter" sends the selected encounter; run scope is unchanged.
+  if (target?.dataset?.scope === "encounter") return downloadAiHistory({ scope: "encounter", combatId: this?.selectedEncounterId ?? null, ...base });
+  return downloadAiHistory(base);
 }
 
 /** #1150: opens the run's journal for a run without structured data. */

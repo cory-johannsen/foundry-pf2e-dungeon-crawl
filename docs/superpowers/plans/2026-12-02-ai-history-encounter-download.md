@@ -88,13 +88,13 @@ git commit -m "#1153: single-encounter scope in the shared download handler and 
 **Interfaces:**
 - `AiActionLogApp#selectedEncounterId`; `resolveViewedEncounter(sheet) -> { combatId, historyId } | null` (injectable `deps.viewedPage`); `buildJournalDownloadControls` returns four entries.
 
-- [ ] **Step 1: Discovery**: confirm in Foundry 14.368 how the journal entry sheet exposes its current page (record in the module comment).
-- [ ] **Step 2: Write failing tests**: the window renders four buttons with `data-scope`/`data-format`, the encounter buttons disabled (with title) when there is no encounter or no structured data, enabled otherwise; clicking "This encounter as JSON" calls `downloadAiHistory` with `{ scope: "encounter", combatId: <selected>, historyId: <viewed run>, format: "json" }`, and changing the encounter select or the run select changes the arguments; run entries unchanged; the sheet shows four entries with the preferred format first per scope, the encounter entries resolve the viewed page at click time (paging changes the `combatId`), no page / no `combatId` -> tooltip notification and no call; a hook error never breaks the sheet; **regression**: #1152's entries/behavior and #1014's window Download for the run scope.
-- [ ] **Step 3: Run** `npx vitest run tests/ai-action-log-app.test.mjs tests/ai-history-journal-controls.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** per Global Constraints.
-- [ ] **Step 5:** Run the `update-architecture-docs` import-graph check and refresh `docs/architecture.md` only if an edge changed; bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 6: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 7: Commit**
+- [x] **Step 1: Discovery**: confirm in Foundry 14.368 how the journal entry sheet exposes its current page (record in the module comment).
+- [x] **Step 2: Write failing tests**: the window renders four buttons with `data-scope`/`data-format`, the encounter buttons disabled (with title) when there is no encounter or no structured data, enabled otherwise; clicking "This encounter as JSON" calls `downloadAiHistory` with `{ scope: "encounter", combatId: <selected>, historyId: <viewed run>, format: "json" }`, and changing the encounter select or the run select changes the arguments; run entries unchanged; the sheet shows four entries with the preferred format first per scope, the encounter entries resolve the viewed page at click time (paging changes the `combatId`), no page / no `combatId` -> tooltip notification and no call; a hook error never breaks the sheet; **regression**: #1152's entries/behavior and #1014's window Download for the run scope.
+- [x] **Step 3: Run** `npx vitest run tests/ai-action-log-app.test.mjs tests/ai-history-journal-controls.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** per Global Constraints.
+- [x] **Step 5:** Run the `update-architecture-docs` import-graph check and refresh `docs/architecture.md` only if an edge changed; bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 6: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 7: Commit**
 ```bash
 git add scripts templates docs module.json tests
 git commit -m "#1153: run/encounter download entries in the window and journal sheet"
