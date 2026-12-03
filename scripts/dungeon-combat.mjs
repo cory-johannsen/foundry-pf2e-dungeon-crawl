@@ -80,7 +80,7 @@ import { transformCombatant } from "./combatant-transform.mjs";
 import { standardArmorClass } from "./npc-corpse-targeting-parse.mjs";
 import { readBrainState, emptyBlisters, writeBrainState, syncBrainStupefied, clearHeldBrain, SECURE_BRAIN_SLUG } from "./npc-brain-collect.mjs";
 import { auraRadiusFeet, averageHealFormula } from "./npc-area-heal.mjs";
-import { dyingStakes, readTrapSoulGems, dyingTargetScore } from "./npc-dying-abilities.mjs";
+import { dyingStakes, readTrapSoulGems, dyingTargetScore, soulReturnCandidates } from "./npc-dying-abilities.mjs";
 import { writeCorpseRecord, readCorpseRecord, corpsesNear, isConsumedBy, markConsumed, describeCorpseAge } from "./corpses.mjs";
 import { applyOutcomeEffects, createTimedEffectFromRules, timedEffectDuration, startSuffocating } from "./save-outcome-effects.mjs";
 import {
@@ -8306,6 +8306,8 @@ export async function applyDefeatIfReducedToZero(target) {
     await writeCorpseRecord(target);
     // #1062: a defeated jah-tohl drops the brain it was holding.
     await clearHeldBrain(target.actor);
+    // #1064: a slain soul eater's drained souls return.
+    if (deathCombat) await returnDrainedSouls(deathCombat, target);
     // #1063: a defeated tomb giant's infusion ends with it.
     const infusedFlag = target.actor?.getFlag?.(MODULE_ID, INFUSED_FLAG);
     if (infusedFlag) await clearInfusion(target.actor, (target.parent ?? target.combat)?.scene, infusedFlag.tokenId);
@@ -16201,6 +16203,10 @@ async function applyNpcReleaseCorpse(combat, combatant, item, descriptor) {
 // --- #1064: Drain Soul / Trap Soul -----------------------------------------
 
 const SOUL_DRAINED_FLAG = "soulDrained";
+// Fallback soul-return window (Drain Soul states 100 ft and 1 minute) for a
+// record written without one.
+const SOUL_RETURN_FEET = 100;
+const SOUL_RETURN_SECONDS = 60;
 /** PF2e: a creature dies when its dying value reaches 4 minus its doomed
  * value (pf2e.mjs prepareDerivedData: `dying.max = 4 - doomed.value`; the
  * Doomed condition text: "die upon reaching dying 3 instead of dying 4" at
@@ -16282,7 +16288,7 @@ async function applyNpcDrainSoul(combat, combatant, item, descriptor, candidate)
     }
   }
   if (died) {
-    const record = { by: combatant.id, byUuid: combatant.actor?.uuid ?? null, atWorldTime: globalThis.game?.time?.worldTime, restrictRank: params.restrictRank };
+    const record = { by: combatant.id, byUuid: combatant.actor?.uuid ?? null, atWorldTime: globalThis.game?.time?.worldTime, restrictRank: params.restrictRank, soulReturn: params.soulReturn };
     for (const doc of [target.token, target.actor]) {
       try {
         await doc?.setFlag?.(MODULE_ID, SOUL_DRAINED_FLAG, record);
@@ -16320,6 +16326,81 @@ async function applyNpcDrainSoul(combat, combatant, item, descriptor, candidate)
     text: `${target.name} Will DC ${params.dc}: ${SAVE_OUTCOME_TEXT[outcome]}${by > 0 ? `; Doomed ${doomed}` : "; unaffected"}${died ? `; dies, soul drained (${ordinal(params.restrictRank)}-rank restoration only)` : ""}`,
     ...(gmNote ? { gmNote } : {}),
   };
+}
+
+
+const SOUL_RETURN_DONE_FLAG = "soulReturnDone";
+
+/** Restores one drained creature: its dead state is removed, Doomed dropped,
+ * and it is left Unconscious and dying 1. A party member's Dead status is
+ * toggled off (the system never reverses it on its own); an NPC goes back
+ * through `Combatant#toggleDefeated({to:false})` -- which toggles the Dead
+ * overlay as well (pf2e.mjs CombatantPF2e#toggleDefeated) -- and loses its
+ * corpse record. Dying 1 is `increaseCondition("dying")` on a cleared Dying
+ * (the system cascades the rest). */
+async function restoreDrainedSoul(combat, token) {
+  const actor = token.actor;
+  if (actor?.type === "character") {
+    await actor.toggleStatusEffect?.("dead", { active: false, overlay: true });
+  } else {
+    const c = (combat.combatants ?? []).find((x) => x.token?.id === token.id);
+    if (c?.isDefeated) await c.toggleDefeated({ to: false });
+    await token.unsetFlag?.(MODULE_ID, "corpse");
+  }
+  await actor.decreaseCondition("doomed", { forceRemove: true });
+  await actor.decreaseCondition("dying", { forceRemove: true });
+  await actor.increaseCondition("dying");
+  if (!actor.getCondition?.("unconscious")) await actor.increaseCondition("unconscious");
+  for (const doc of [token, actor]) await doc?.unsetFlag?.(MODULE_ID, SOUL_DRAINED_FLAG);
+}
+
+/**
+ * #1064: at the soul eater's defeat, every creature it drained (`soulDrained.by`
+ * is its combatant id) that died no more than a minute ago and lies within 100
+ * ft of it comes back to life, announced publicly. Once per soul eater (a guard
+ * flag); a removed or unrestorable token is skipped without stopping the rest.
+ * Resolves to the restored names.
+ */
+export async function returnDrainedSouls(combat, soulEater) {
+  const actor = soulEater?.actor;
+  if (!actor || !combat || actor.getFlag?.(MODULE_ID, SOUL_RETURN_DONE_FLAG)) return [];
+  try {
+    await actor.setFlag?.(MODULE_ID, SOUL_RETURN_DONE_FLAG, true);
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1064: writing the soul-return guard failed:`, err?.message);
+  }
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const records = [];
+  for (const token of Array.from(combat.scene?.tokens ?? [])) {
+    if (token.id === soulEater.token?.id) continue;
+    const soulDrained = token.getFlag?.(MODULE_ID, SOUL_DRAINED_FLAG) ?? token.actor?.getFlag?.(MODULE_ID, SOUL_DRAINED_FLAG);
+    if (soulDrained) records.push({ token, soulDrained, position: { x: token.x, y: token.y, width: token.width, height: token.height } });
+  }
+  if (!records.length || !soulEater.token) return [];
+  const restored = [];
+  // Each record carries the window the Drain Soul text stated when it was used.
+  const candidates = records.filter((r) =>
+    soulReturnCandidates([r], soulEater.id, soulEater.token, globalThis.game?.time?.worldTime, {
+      feet: r.soulDrained.soulReturn?.feet ?? SOUL_RETURN_FEET,
+      seconds: r.soulDrained.soulReturn?.seconds ?? SOUL_RETURN_SECONDS,
+      gridSize,
+      gridDistanceFt,
+    }).length,
+  );
+  for (const { token } of candidates) {
+    const name = token.actor?.name ?? token.name ?? "creature";
+    try {
+      await restoreDrainedSoul(combat, token);
+      restored.push(name);
+      const esc = (v) => foundry.utils.escapeHTML?.(String(v)) ?? String(v);
+      await ChatMessage.create({ content: `${esc(soulEater.name ?? "The soul eater")} is slain, and the soul of ${esc(name)} returns to its body: restored to life, Unconscious and dying 1, no longer Doomed.` });
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1064: returning ${name}'s soul failed:`, err?.message);
+      await whisperGmContent(`Could not return ${foundry.utils.escapeHTML?.(String(name)) ?? name}'s soul (${err?.message}); restore them by hand.`).catch(() => {});
+    }
+  }
+  return restored;
 }
 
 /** #1063: drops every live infusion on the combat's actors (combat end). */

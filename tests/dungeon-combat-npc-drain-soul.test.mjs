@@ -144,7 +144,7 @@ describe('Drain Soul execution (#1064)', () => {
     const { combat, eater } = setup(t);
     const r = await executeNpcSelfCandidate(combat, eater, cand('pc'));
     expect(r).toMatchObject({ performed: true, doomed: 1, died: true });
-    const expected = { by: 'eater', byUuid: 'Actor.eater', atWorldTime: NOW, restrictRank: 8 };
+    const expected = { by: 'eater', byUuid: 'Actor.eater', atWorldTime: NOW, restrictRank: 8, soulReturn: { feet: 100, seconds: 60 } };
     expect(t.token.store.soulDrained).toEqual(expected);
     expect(t.actor.store.soulDrained).toEqual(expected);
     expect(t.actor.toggleStatusEffect).toHaveBeenCalledWith('dead', { active: true, overlay: true });

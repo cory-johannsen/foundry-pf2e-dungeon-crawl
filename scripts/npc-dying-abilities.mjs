@@ -140,3 +140,37 @@ export async function useTrapSoulGem(actor, now, max = 10) {
 /** Rank value of one dying target: higher dying first, a doomed condition
  * breaks ties (no preference by side). */
 export const dyingTargetScore = (dying, doomed) => Number(dying) * 10 + Math.min(Number(doomed) || 0, 9);
+
+// --- Soul return -------------------------------------------------------------
+
+/** PF2e distance in feet between two token-like rectangles (every second
+ * diagonal square counts double, edge to edge), as dungeon-combat's own
+ * pf2eDistanceFeet. */
+function rectDistanceFeet(a, b, gridSize, gridDistanceFt) {
+  const axis = (aPos, aSize, bPos, bSize) => {
+    const aMin = aPos / gridSize;
+    const bMin = bPos / gridSize;
+    return Math.max(aMin - (bMin + ((bSize ?? 1) - 1)), bMin - (aMin + ((aSize ?? 1) - 1)), 0);
+  };
+  const dx = axis(a.x, a.width, b.x, b.width);
+  const dy = axis(a.y, a.height, b.y, b.height);
+  const diagonal = Math.min(dx, dy);
+  return (Math.max(dx, dy) - diagonal + diagonal + Math.floor(diagonal / 2)) * gridDistanceFt;
+}
+
+/**
+ * The drained creatures that return when `soulEaterId` is slain at
+ * `soulEaterPos`: records `{ soulDrained: { by, atWorldTime }, position }`
+ * whose drainer is that soul eater, that died no more than `params.seconds`
+ * ago and whose body lies within `params.feet` of it. `params` also carries
+ * `gridSize` and `gridDistanceFt`. An unreadable clock or flag returns none.
+ */
+export function soulReturnCandidates(records, soulEaterId, soulEaterPos, now, params) {
+  if (!Number.isFinite(now)) return [];
+  return (records ?? []).filter((r) => {
+    const d = r?.soulDrained;
+    if (!d || d.by !== soulEaterId || !Number.isFinite(d.atWorldTime) || !r.position) return false;
+    if (now - d.atWorldTime > params.seconds) return false;
+    return rectDistanceFeet(r.position, soulEaterPos, params.gridSize, params.gridDistanceFt) <= params.feet;
+  });
+}

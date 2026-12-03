@@ -117,11 +117,11 @@ git commit -m "#1064: Drain Soul executor with Doomed by degree and the death fl
 **Interfaces:**
 - `returnDrainedSouls(combat, soulEater)`: guard flag `soulReturnDone` on the soul eater's actor; for each candidate token restore per Global Constraints; each restoration is try/catch isolated; announcement per creature.
 
-- [ ] **Step 1: Write failing tests**: pure filter (60 s ok, 61 s not, 100 ft ok, 101 ft not, other soul eater's victim not, no flag not); executor: PC restored to unconscious + dying 1 with Doomed removed and the flag cleared; NPC restored via `toggleDefeated`; removed/looted token skipped without failing the others; the guard prevents a second pass.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-dying-abilities.test.mjs tests/dungeon-combat-npc-soul-return.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces (restore operation per the discovery).
-- [ ] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: pure filter (60 s ok, 61 s not, 100 ft ok, 101 ft not, other soul eater's victim not, no flag not); executor: PC restored to unconscious + dying 1 with Doomed removed and the flag cleared; NPC restored via `toggleDefeated`; removed/looted token skipped without failing the others; the guard prevents a second pass.
+- [x] **Step 2: Run** `npx vitest run tests/npc-dying-abilities.test.mjs tests/dungeon-combat-npc-soul-return.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces (restore operation per the discovery).
+- [x] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1064: souls return when the soul eater is slain nearby"

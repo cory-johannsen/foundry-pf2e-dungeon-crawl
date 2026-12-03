@@ -1,7 +1,7 @@
 // tests/npc-dying-abilities.test.mjs
 import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
-import { recognizeDyingAbility, describeDyingAbility } from '../scripts/npc-dying-abilities.mjs';
+import { recognizeDyingAbility, describeDyingAbility, soulReturnCandidates, readTrapSoulGems, useTrapSoulGem } from '../scripts/npc-dying-abilities.mjs';
 import { parseSelfAbility, describeNpcSelfAbility, splitAbilityBlocks } from '../scripts/npc-self-parse.mjs';
 
 // #1064: real compiled text of the soul eater's Drain Soul and the demilich's
@@ -84,5 +84,44 @@ describe('describe (#1064)', () => {
       .toBe('devour the soul of Seoni (party member, dying 2): raises Doomed (death risk) and may cause an unrestorable death');
     expect(describeNpcSelfAbility(trap, { targetName: 'Orc', side: 'enemy', dying: 1 }))
       .toBe('trap the soul of Orc (enemy, dying 1): traps the soul; body turns to dust (Fort DC 38)');
+  });
+});
+
+describe('soulReturnCandidates (#1064 pure filter)', () => {
+  const params = { feet: 100, seconds: 60, gridSize: 100, gridDistanceFt: 5 };
+  const NOW = 10_000;
+  const rec = (over = {}) => ({ id: 'r', soulDrained: { by: 'eater', atWorldTime: NOW - 10 }, position: { x: 0, y: 0, width: 1, height: 1 }, ...over });
+  const eaterPos = (gx) => ({ x: gx * 100, y: 0, width: 1, height: 1 });
+  const run = (records, gx = 10) => soulReturnCandidates(records, 'eater', eaterPos(gx), NOW, params).map((r) => r.id);
+
+  it('keeps a creature dead 60 s but not 61 s', () => {
+    expect(run([rec({ soulDrained: { by: 'eater', atWorldTime: NOW - 60 } })])).toEqual(['r']);
+    expect(run([rec({ soulDrained: { by: 'eater', atWorldTime: NOW - 61 } })])).toEqual([]);
+  });
+  it('keeps a body 100 ft away (20 squares) but not 105 ft', () => {
+    expect(run([rec()], 20)).toEqual(['r']);
+    expect(run([rec()], 21)).toEqual([]);
+  });
+  it('ignores another soul eater\'s victim, a missing flag and an unreadable clock', () => {
+    expect(run([rec({ soulDrained: { by: 'other', atWorldTime: NOW - 5 } })])).toEqual([]);
+    expect(run([rec({ soulDrained: null })])).toEqual([]);
+    expect(run([rec({ soulDrained: { by: 'eater' } })])).toEqual([]);
+    expect(soulReturnCandidates([rec()], 'eater', eaterPos(1), undefined, params)).toEqual([]);
+  });
+});
+
+describe('Trap Soul gems (#1064)', () => {
+  const actorWith = (flag) => {
+    const store = { trapSoulGems: flag };
+    return { store, getFlag: (_m, k) => store[k], setFlag: async (_m, k, v) => { store[k] = v; } };
+  };
+  it('counts used gems until the daily reset', async () => {
+    const actor = actorWith(undefined);
+    expect(readTrapSoulGems(actor, 1000)).toEqual({ used: 0, max: 10, resetAt: null });
+    expect(await useTrapSoulGem(actor, 1000)).toEqual({ used: 1, max: 10, resetAt: 1000 + 86400 });
+    expect(await useTrapSoulGem(actor, 5000)).toEqual({ used: 2, max: 10, resetAt: 1000 + 86400 });
+    expect(readTrapSoulGems(actor, 1000 + 86399).used).toBe(2);
+    expect(readTrapSoulGems(actor, 1000 + 86400).used).toBe(0);
+    expect(await useTrapSoulGem(actor, 1000 + 86400)).toEqual({ used: 1, max: 10, resetAt: 1000 + 2 * 86400 });
   });
 });
