@@ -63,6 +63,7 @@ door) each room's actual spawned content.
 `encounter-roster.mjs`, `generator-registry.mjs`, `default-generator.mjs`,
 `creature-art.mjs`, `trait-picker.mjs`, `cover-items.mjs`, `force-budget.mjs`,
 `force-hostility.mjs`, `encounter-forces-dialog.mjs`, `encounter-pins.mjs`,
+`encounter-force-model.mjs`, `force-presets.mjs`,
 `creature-picker-dialog.mjs`, `environments.mjs` for the pure environment
 vocabulary, adjacency and fit logic, #1272) — the abstract
 Encounter Deck (level-relative math, no bestiary knowledge) resolved
@@ -77,7 +78,13 @@ retaliation, consumed by `dungeon-combat.mjs`), and `encounter-forces-dialog.mjs
 "required creatures" (#1222) add `encounter-pins.mjs` (pure pin model, budget
 math via `xpFor`, and the merge into a force's roster, used by the dialog and
 the generator) and `creature-picker-dialog.mjs` (the compendium search dialog
-behind "Pick creature…", opened from the forces dialog). Battle-map
+behind "Pick creature…", opened from the forces dialog). Force presets (#1223) add
+`encounter-force-model.mjs` (the force defaults, equal-share split and
+`normalizeForce`, split out of the dialog so presets do not import it; the dialog
+re-exports them) and `force-presets.mjs` (pure, tolerant per-world library of
+named force sets: save, rename, delete, replace and append). The dialog imports
+both for its Presets row; `module.mjs` registers the `encounterForcePresets`
+world setting from `force-presets.mjs`. Battle-map
 scenes (#1296) add `encounter-maps.mjs` (pure map catalogue lookup and
 seeded map choice, fed by `data-loader.mjs`, also used by the dialog) and
 `encounter-scene.mjs` (Foundry glue: temporary scene creation, party and
@@ -724,6 +731,7 @@ graph LR
     scripts_creature_picker_dialog_mjs["creature-picker-dialog.mjs"]
     scripts_default_generator_mjs["default-generator.mjs"]
     scripts_encounter_deck_mjs["encounter-deck.mjs"]
+    scripts_encounter_force_model_mjs["encounter-force-model.mjs"]
     scripts_encounter_forces_dialog_mjs["encounter-forces-dialog.mjs"]
     scripts_encounter_generator_mjs["encounter-generator.mjs"]
     scripts_encounter_maps_mjs["encounter-maps.mjs"]
@@ -733,6 +741,7 @@ graph LR
     scripts_environments_mjs["environments.mjs"]
     scripts_force_budget_mjs["force-budget.mjs"]
     scripts_force_hostility_mjs["force-hostility.mjs"]
+    scripts_force_presets_mjs["force-presets.mjs"]
     scripts_generator_registry_mjs["generator-registry.mjs"]
     scripts_trait_picker_mjs["trait-picker.mjs"]
   end
@@ -980,6 +989,9 @@ graph LR
   scripts_dungeon_stairs_mjs --> scripts_ui_dungeon_app_mjs
   scripts_dungeon_stub_oracle_mjs --> scripts_dungeon_layout_mjs
   scripts_encounter_deck_mjs --> scripts_prng_mjs
+  scripts_encounter_force_model_mjs --> scripts_force_budget_mjs
+  scripts_encounter_force_model_mjs --> scripts_environments_mjs
+  scripts_encounter_force_model_mjs --> scripts_encounter_pins_mjs
   scripts_encounter_forces_dialog_mjs --> scripts_trait_picker_mjs
   scripts_encounter_forces_dialog_mjs --> scripts_force_budget_mjs
   scripts_encounter_forces_dialog_mjs --> scripts_encounter_roster_mjs
@@ -987,7 +999,9 @@ graph LR
   scripts_encounter_forces_dialog_mjs --> scripts_encounter_maps_mjs
   scripts_encounter_forces_dialog_mjs --> scripts_data_loader_mjs
   scripts_encounter_forces_dialog_mjs --> scripts_encounter_pins_mjs
+  scripts_encounter_forces_dialog_mjs --> scripts_force_presets_mjs
   scripts_encounter_forces_dialog_mjs --> scripts_creature_picker_dialog_mjs
+  scripts_encounter_forces_dialog_mjs --> scripts_encounter_force_model_mjs
   scripts_encounter_generator_mjs --> scripts_foundry_api_mjs
   scripts_encounter_generator_mjs --> scripts_encounter_deck_mjs
   scripts_encounter_generator_mjs --> scripts_generator_registry_mjs
@@ -1011,6 +1025,7 @@ graph LR
   scripts_feat_action_shapes_mjs --> scripts_feat_action_allowlist_mjs
   scripts_flanking_indicator_mjs --> scripts_placement_mjs
   scripts_force_budget_mjs --> scripts_encounter_roster_mjs
+  scripts_force_presets_mjs --> scripts_encounter_force_model_mjs
   scripts_foundry_api_mjs --> scripts_placement_mjs
   scripts_foundry_api_mjs --> scripts_encounter_roster_mjs
   scripts_foundry_api_mjs --> scripts_prng_mjs
@@ -1023,6 +1038,7 @@ graph LR
   scripts_module_mjs --> scripts_pc_corpses_mjs
   scripts_module_mjs --> scripts_npc_random_table_mjs
   scripts_module_mjs --> scripts_encounter_scene_mjs
+  scripts_module_mjs --> scripts_force_presets_mjs
   scripts_module_mjs --> scripts_encounter_generator_mjs
   scripts_module_mjs --> scripts_ui_dungeon_app_mjs
   scripts_module_mjs --> scripts_dungeon_sound_mjs

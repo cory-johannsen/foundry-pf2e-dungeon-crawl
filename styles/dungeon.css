@@ -135,6 +135,10 @@
 .pf2edc-picker-result { width: 100%; text-align: left; }
 .pf2edc-picker-result.active { outline: 2px solid currentColor; }
 .pf2edc-force-collapse-all { margin: 6px 0; }
+.pf2edc-presets { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.pf2edc-presets select { flex: 1; min-width: 8em; }
+.pf2edc-presets button { width: auto; }
+.pf2edc-presets-note { opacity: .8; }
 .pf2edc-ai-action-log-download { margin-inline-start: auto; }
 
 /* #1226: budget modes. Split hides the per-force tier; perForce hides the overall difficulty and shares. */
