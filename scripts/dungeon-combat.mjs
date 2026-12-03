@@ -96,6 +96,7 @@ import {
   executeEscapeSave,
   restrictionFor,
 } from "./save-outcome-hooks.mjs";
+import { appendWastedActions, TRACKER_ID } from "./action-tracker-log.mjs";
 import { parseSummonAbility, describeNpcSummon, SUMMON_SPELL_TABLE, SUMMON_RESTRICTIONS } from "./npc-summon-parse.mjs";
 import { buildNpcSummonVocabulary } from "./npc-summon-vocabulary.mjs";
 import { deriveMountStats, summonerStatsOf } from "./summon-derive.mjs";
@@ -16336,6 +16337,20 @@ function saveOutcomeDeps() {
     setTurnState: setAgentTurnState,
     announce: (html) => ChatMessage.create({ content: html }),
     whisper: whisperGmContent,
+    // #1094: human-driven turn enforcement through the action tracker.
+    trackerActive: () => game.modules?.get(TRACKER_ID)?.active === true,
+    trackerVersion: () => game.modules?.get(TRACKER_ID)?.version ?? "unknown",
+    appendWastedActions: (c, args) =>
+      appendWastedActions(c, args, {
+        isGM: game.users?.activeGM?.isSelf === true,
+        warn: (m) => console.warn(`${MODULE_ID} | #1094: ${m}`),
+      }),
+    playerOwnersOf: (actor) => (game.users?.filter?.((u) => !u.isGM && actor.testUserPermission?.(u, "OWNER")) ?? []).map((u) => u.id),
+    whisperUsers: (ids, html) => ChatMessage.create({ content: html, whisper: ids }),
+    warn: (m) => {
+      console.warn(`${MODULE_ID} | #1094: ${m}`);
+      ui.notifications?.warn?.(m);
+    },
     attackedOrCast: attackedOrCastThisTurn,
     startSuffocating: (c) => startSuffocating({ combatant: c, item: null, target: c, dc: null }, null),
     rollSave,

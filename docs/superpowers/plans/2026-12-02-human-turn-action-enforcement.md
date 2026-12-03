@@ -73,11 +73,11 @@ git commit -m "#1094: adapter that records wasted actions in the action tracker'
 - For a human-driven combatant with `wasteActions`: if `deps.trackerActive()` then `appendWastedActions(...)` (label `Wasted: <ability names joined>`), on `written` delete the markers and whisper the owners (when any) "`<ability>` -- you must waste N action(s)"; on skip `duplicate` delete markers silently; on any other failure/absence post the public reminder card exactly as today and warn once (`warnOnce(key, message)` module-level `Set`). With no player owner, the card is posted even if the write succeeded (GM-run characters keep the card as spec says) -- the tracker write still happens.
 - `restrictActions` human branch: whisper the owners "`<ability>` -- the only action you can take is a `<save>` save (DC n)"; owners present -> no public card; none -> the existing card.
 
-- [ ] **Step 1: Write failing tests**: tracker active and write ok -> entry written once, marker deleted, owner whisper, no public card; repeated call -> no second entry; tracker inactive -> public card, one warning across two calls; write fails -> card + GM whisper; shape drift -> card + warning names the tracker version; AI-controlled path unchanged (regression); GM-run character (no owners) keeps the card; restrict prompt text.
-- [ ] **Step 2: Run** `npx vitest run tests/save-outcome-hooks-human.test.mjs tests/save-outcome*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/save-outcome*.test.mjs tests/action-tracker-log.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: tracker active and write ok -> entry written once, marker deleted, owner whisper, no public card; repeated call -> no second entry; tracker inactive -> public card, one warning across two calls; write fails -> card + GM whisper; shape drift -> card + warning names the tracker version; AI-controlled path unchanged (regression); GM-run character (no owners) keeps the card; restrict prompt text.
+- [x] **Step 2: Run** `npx vitest run tests/save-outcome-hooks-human.test.mjs tests/save-outcome*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/save-outcome*.test.mjs tests/action-tracker-log.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1094: waste actions in the tracker for human-driven turns, with a player prompt"
