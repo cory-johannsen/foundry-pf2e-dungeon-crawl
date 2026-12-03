@@ -35,6 +35,7 @@
 
 import { KNOWN_CONDITION_SLUGS } from "./npc-ability-parse.mjs";
 import { recognizeAllyHeal, describeAllyHeal } from "./npc-ally-heal-parse.mjs";
+import { recognizeAreaHeal, describeAreaHeal } from "./npc-area-heal.mjs";
 
 const CONDITION_SET = new Set(KNOWN_CONDITION_SLUGS);
 
@@ -587,6 +588,23 @@ function parseUnsafe(item) {
   if (blocks.trigger != null || blocks.other) return null;
   // A Frequency paragraph must also be the structured system.frequency.
   if (blocks.frequency != null && !item.system?.frequency) return null;
+  // #1057: a choose-one-effect aura pulse (Halo Pulse) carries its own
+  // saves and healing enrichers, so it is recognized before those guards.
+  const areaHeal = recognizeAreaHeal(blocks, item, { renderPlain, findHealingEnrichers, replaceHealingEnrichers, normalizeHealingFormula, extractRechargeRider });
+  if (areaHeal) {
+    return {
+      family: "areaHeal",
+      cost,
+      frequency: null,
+      requirements: [],
+      rechargeFormula: areaHeal.rechargeFormula,
+      crossRecharge: null,
+      glowRider: false,
+      corpse: null,
+      conditions: [],
+      params: areaHeal.params,
+    };
+  }
   // #981: an ally buff may carry its own emanation template.
   const allyRecognized = recognizeAllyEffect(blocks);
   // Inline saves, area templates and non-healing damage belong to #915 and
@@ -656,6 +674,7 @@ export function describeNpcSelfAbility(descriptor, { hpFraction = null, effectSu
 }
 
 function describeNpcSelfAbilityBase(descriptor, { hpFraction, effectSummary, durationLabel, allyNames, targetHp }) {
+  if (descriptor.family === "areaHeal") return describeAreaHeal(descriptor);
   if (descriptor.family === "allyHeal") return describeAllyHeal(descriptor, { targetName: allyNames[0] ?? null, targetHp: targetHp ?? null });
   if (descriptor.family === "allyEffectArea" || descriptor.family === "allyEffectSingle") {
     // #981: names the allies it would affect right now.

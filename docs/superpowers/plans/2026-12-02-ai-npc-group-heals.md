@@ -1,6 +1,6 @@
 # Group Heals (Halo Pulse) Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** The AI can use area abilities that heal every creature in an aura -- first Halo Pulse's *Restoration* (heal rolled once, applied to everyone in the dragon's Inspiring Presence aura, enemies included as written) and *Repulsion* (Fortitude save or be pushed out of the aura) -- ranked by net healing delivered, with a coverage audit and ratchet for other area heals.
 
@@ -48,10 +48,10 @@
 - `auraRadiusFeet(actor, auraName) -> number | null` exported from the same file (pure over `actor.items`): reads the radius from the item named `auraName`'s `Aura` rule (`rules.find(r => r.key === "Aura").radius`) or, failing that, from "within N feet" in its description; discover the real shape from the empyreal dragon data in the pf2e packs (record the finding in a code comment).
 - `describeNpcSelfAbility` for `areaHeal` (effect-level): see Global Constraints summary.
 
-- [ ] **Step 1: Write failing tests**: each fixture Halo Pulse row parses to `family: "areaHeal"` with Restoration's own formula (e.g. `7d8` for the Adult Spellcaster, `11d8` for the Archdragon) and Repulsion's DC; the Archdragon's Restriction is dropped while Restoration/Repulsion remain; rejections built from a real row: a second healing enricher, an unknown effect-only list (-> `null`), a Restoration with "each ally" wording (modeled: `recipients: "allies"` is **not** supported here -> that effect dropped); `auraRadiusFeet` from a real Inspiring Presence item and `null` for a creature without it.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-area-heal.test.mjs tests/npc-self-parse.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces; update the four fixture rows' `expected`.
-- [ ] **Step 4: Run** `npx vitest run tests/npc-area-heal.test.mjs tests/npc-self-parse*.test.mjs`. Expected: PASS.
+- [x] **Step 1: Write failing tests**: each fixture Halo Pulse row parses to `family: "areaHeal"` with Restoration's own formula (e.g. `7d8` for the Adult Spellcaster, `11d8` for the Archdragon) and Repulsion's DC; the Archdragon's Restriction is dropped while Restoration/Repulsion remain; rejections built from a real row: a second healing enricher, an unknown effect-only list (-> `null`), a Restoration with "each ally" wording (modeled: `recipients: "allies"` is **not** supported here -> that effect dropped); `auraRadiusFeet` from a real Inspiring Presence item and `null` for a creature without it.
+- [x] **Step 2: Run** `npx vitest run tests/npc-area-heal.test.mjs tests/npc-self-parse.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces; update the four fixture rows' `expected`.
+- [x] **Step 4: Run** `npx vitest run tests/npc-area-heal.test.mjs tests/npc-self-parse*.test.mjs`. Expected: PASS.
 - [ ] **Step 5: Commit**
 ```bash
 git add scripts/npc-area-heal.mjs scripts/npc-self-parse.mjs tests/npc-area-heal.test.mjs tests/npc-self-parse.test.mjs tests/fixtures/npc-self-ability-slice.json
