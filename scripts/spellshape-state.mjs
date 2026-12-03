@@ -117,3 +117,9 @@ export function classifySpellshape(entry) {
     return out("unreadable");
   }
 }
+
+// The runtime half lives in spellshape-pending.mjs (import-free, see its header).
+export * from "./spellshape-pending.mjs";
+import { modificationRunnable } from "./spellshape-pending.mjs";
+/** Strict: a well-formed closed modification (validateModification) the executors can honor. */
+export const modificationExecutable = (mod) => validateModification(mod) && modificationRunnable(mod);

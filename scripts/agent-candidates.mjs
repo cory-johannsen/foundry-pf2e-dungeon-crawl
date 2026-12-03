@@ -9,6 +9,7 @@
  */
 
 import { buildNpcSummonCandidates } from "./npc-summon-vocabulary.mjs";
+import { applyPendingSpellshape, isSpellCandidate, modificationExecutable, pendingRecord } from './spellshape-pending.mjs';
 
 export const MAX_ACTIONS_PER_TURN = 3;
 export const AGENT_MELEE_REACH_SQUARES = 1;
@@ -1311,7 +1312,7 @@ export function buildManeuverCandidates({ maneuverVocabulary = [], maneuverPicks
  * once this turn already spent a flourish/stance/finisher action, and after
  * a finisher no entry that makes a Strike is offered (#947).
  */
-export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries = [], targetedSelfEffectEntries = [], targetedActionEntries = [], kineticAuraEntries = [], turnState = null }) {
+export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries = [], targetedSelfEffectEntries = [], targetedActionEntries = [], kineticAuraEntries = [], spellshapeEntries = [], turnState = null }) {
   const blocked = (traits = []) =>
     (turnState?.flourishUsed && traits.includes('flourish')) ||
     (turnState?.stanceUsed && traits.includes('stance')) ||
@@ -1383,6 +1384,19 @@ export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries =
       targetId: null, traits: entry.traits ?? [], effectSummary: entry.effectSummary ?? null,
     });
   }
+  // #1120: an allowlisted spellshape feat sets the pending record; none is offered
+  // while one is pending (no stacking), and only a modification the cast executors
+  // can honor is ever offered.
+  if (!turnState?.pendingSpellshape) {
+    for (const entry of spellshapeEntries) {
+      if (blocked(entry.traits) || !modificationExecutable(entry.modification)) continue;
+      vocabulary.push({
+        type: 'feat', kind: 'spellshape',
+        itemId: entry.itemId, slug: entry.slug, name: entry.name, cost: entry.cost,
+        targetId: null, traits: entry.traits ?? [], effectSummary: entry.effectSummary ?? null, modification: entry.modification,
+      });
+    }
+  }
   return vocabulary;
 }
 
@@ -1435,6 +1449,7 @@ export function buildFeatCandidates({ featVocabulary = [], picks = null, opponen
     if (match.choice) candidate.choice = match.choice;
     if (match.kind === 'selfEffect') candidate.replacesStance = match.replacesStance ?? null;
     if (match.kind === 'targetedAction') candidate.attack = match.attack === true;
+    if (match.kind === 'spellshape') candidate.modification = match.modification;
     if (match.mythicSpend) candidate.mythicSpend = match.mythicSpend;
     candidate.traits = match.traits ?? [];
     candidate.summary = pick.rationale ? `${label} — ${pick.rationale}` : label;
@@ -1880,7 +1895,10 @@ export function buildCandidateList({ opponents, readyActions, readySpells = [], 
   // attack trait for the rest of your turn."
   // #1188: the one join point every builder passes through -- drop a pair the
   // GM declined (or the setting forbids) earlier this turn.
-  const offered = candidates.filter((c) => !isExcluded(c, turnState.excludedCandidates));
+  const unexcluded = candidates.filter((c) => !isExcluded(c, turnState.excludedCandidates));
+  // #1120: a pending spellshape modifies the spells it can and filters the ones it cannot
+  // (the same array comes back when nothing is pending).
+  const offered = applyPendingSpellshape(unexcluded, turnState.pendingSpellshape);
   return turnState.finisherUsed ? offered.filter((c) => !isAttackCandidate(c)) : offered;
 }
 
@@ -1912,6 +1930,9 @@ export function applyCandidateToTurnState(turnState, candidate) {
     mapIncrement,
     ...(turnState.extraActions ? { extraActions } : {}),
   };
+  // #1120: a spellshape feat sets the pending record; any spell cast spends it.
+  if (candidate.type === 'feat' && candidate.kind === 'spellshape') next.pendingSpellshape = pendingRecord(candidate, turnState, MAX_ACTIONS_PER_TURN);
+  else if (turnState.pendingSpellshape && isSpellCandidate(candidate)) next.pendingSpellshape = null;
   // #983: a command is issued once per minion per turn.
   if (candidate.type === "commandMinion") next.commanded = [...(turnState.commanded ?? []), ...(candidate.minionIds ?? [])];
   if (candidate.type === 'feat' || candidate.type === 'npcMove' || candidate.type === 'npcStrike' || candidate.type === 'npcSelf') {

@@ -206,6 +206,7 @@ import {
 } from "./feat-effect-choices.mjs";
 import { rollStrikeDamage } from "./strike-damage.mjs";
 import { parseTargetedFeat, summarizeTargetedFeat } from "./feat-action-shapes.mjs";
+import { applyModificationToCast, describeModification, sameModification, spellshapeCastFailed } from "./spellshape-state.mjs";
 import { mythicSpendLevels } from "./feat-action-allowlist.mjs";
 import {
   KINETIC_SLUGS,
@@ -7789,6 +7790,13 @@ function kineticImpulseRequirementsHold(actor, descriptor, { assumeAura = false,
   }
 }
 
+/** #1120: the executor options for a cast candidate carrying a spellshape, or null
+ * (an un-shaped cast, or a modification with no executor -- the latter never reaches
+ * here because applyPendingSpellshape filters it). */
+function spellshapeCastOptions(candidate) {
+  return candidate.spellshape ? applyModificationToCast({ candidate, modification: candidate.spellshape.modification }) : null;
+}
+
 /** #1120: the Channel Elements vocabulary entry, offered only when the aura is
  * down and bringing it up unlocks an allowlisted aura-dependent impulse that is
  * otherwise available (re-checked with one action fewer). Returns 0 or 1 entry
@@ -7812,6 +7820,32 @@ export function computeKineticAuraEntries(actor, opponents, turnState, gridDista
     console.warn("#1120: skipping Channel Elements:", err.message);
     return [];
   }
+}
+
+/** #1120: the allowlisted spellshape feats `actor` can use now (cost, frequency and
+ * trait gates as for every targeted feat; a spellcaster only). The spellshape
+ * descriptor already guarantees a reviewed modification that matches the feat text. */
+export function computeSpellshapeEntries(actor, turnState) {
+  if (actor?.type !== "character" || !(actor.spellcasting?.contents?.length > 0)) return [];
+  const entries = [];
+  for (const item of [...(actor.itemTypes?.action ?? []), ...(actor.itemTypes?.feat ?? [])]) {
+    try {
+      const descriptor = parseTargetedFeat(item);
+      if (descriptor?.shape !== "spellshape" || !targetedActionUsable(actor, item, descriptor, turnState)) continue;
+      entries.push({
+        itemId: item.id,
+        slug: item.slug,
+        name: item.name,
+        cost: descriptor.cost,
+        traits: featGatingTraits(item),
+        modification: descriptor.params.modification,
+        effectSummary: `your next spell gains ${describeModification(descriptor.params.modification)}`,
+      });
+    } catch (err) {
+      console.warn(`#1120: skipping unreadable spellshape ${item?.name ?? item?.id}:`, err.message);
+    }
+  }
+  return entries;
 }
 
 let kineticJunctionOverride = null;
@@ -7972,6 +8006,7 @@ export function computeTargetedActionVocabularyEntries(actor, opponents, turnSta
       // `assumeAura` evaluates them as if the aura were up -- Channel Elements'
       // "does it unlock something" check.
       if (descriptor.requires && !kineticImpulseRequirementsHold(actor, descriptor, { assumeAura })) continue;
+      if (descriptor.shape === "spellshape") continue; // #1120: offered by computeSpellshapeEntries
       if (descriptor.shape === "sequence") {
         entries.push(...sequenceVocabularyEntries(actor, item, descriptor, opponents, turnState, gridDistanceFt));
         continue;
@@ -11452,6 +11487,8 @@ async function buildPendingAgentTurn(combat, timer) {
         gridDistanceFt,
       ),
     ),
+    // #1120: allowlisted spellshape feats (set the pending record).
+    spellshapeEntries: computeSpellshapeEntries(combatant.actor, turnState),
     // #1120: Channel Elements, only when it unlocks an allowlisted impulse.
     kineticAuraEntries: timer.time("kineticAura", () =>
       computeKineticAuraEntries(combatant.actor, featTargetOpponents, turnState, gridDistanceFt),
@@ -15103,6 +15140,56 @@ export async function applyBasicSaveDamage(damageRoll, outcome, target) {
   await applyDefeatIfReducedToZero(target);
 }
 
+/** #1120: injectable deps for the spellshape rider (tests). */
+let spellshapeDeps = null;
+export function setSpellshapeDeps(deps) {
+  spellshapeDeps = deps;
+}
+
+/**
+ * #1120: applies a pending spellshape's effects for one target of a cast, after the
+ * spell's own damage. `cast` is `applyModificationToCast`'s result (null/absent: a
+ * no-op, so every un-shaped cast is byte-for-byte unchanged). Extra damage instances
+ * are rolled as their own DamageRoll and scaled exactly like the spell's own damage
+ * (basic save: half/none/double; attack: only on a hit, doubled on a critical hit via
+ * `damageMultiplier`). A rider applies its timed condition on a failed (or critically
+ * failed) save through the same timed-condition helper NPC abilities use. Never throws:
+ * a failure is logged and the spell's own result stands (the spell was already cast).
+ * Rider rules text (Dizzying Spell, "Stupefied 2 for 1 round if it fails its saving
+ * throw") is applied at the end of the round of the target's failure; the exact
+ * expiry timing is NEEDS LIVE VERIFICATION.
+ */
+export async function applySpellshapeEffects({ cast, combatant, target, spell, outcome, kind, damageMultiplier = null } = {}) {
+  if (!cast || !target) return;
+  try {
+    if (cast.extraDamage?.length) {
+      const hit = kind === "attack" ? outcome === "success" || outcome === "criticalSuccess" : outcome !== "criticalSuccess";
+      if (hit) {
+        const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll") ?? CONFIG.Dice.rolls[0];
+        const formula = cast.extraDamage.map((d) => `(${d.dice})[${d.damageType}]`).join(",");
+        const roll = new DamageRollClass(formula);
+        await roll.evaluate();
+        if (kind === "attack") {
+          const finalRoll = damageMultiplier != null ? await roll.alter(Math.max(damageMultiplier, 2), 0) : roll;
+          await target.actor.applyDamage({ damage: finalRoll, token: target.token, outcome });
+          await applyDefeatIfReducedToZero(target);
+        } else {
+          await applyBasicSaveDamage(roll, outcome, target);
+        }
+      }
+    }
+    if (cast.rider && kind === "save") {
+      const cond = outcome === "criticalFailure" ? (cast.rider.onCriticalFailure ?? cast.rider.onFailure) : outcome === "failure" ? cast.rider.onFailure : null;
+      if (cond) {
+        const apply = spellshapeDeps?.applyDegree ?? applyNpcAbilityDegree;
+        await apply(combatant?.combat, combatant, spell, target, { none: false, conditions: [cond], immuneSeconds: null, penalties: [] });
+      }
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1120: applying the spellshape (${cast.label}) failed:`, err?.message ?? err);
+  }
+}
+
 /**
  * Casts `spellId` (from spellcasting entry `entryId`) at `target`, rolls the
  * target's own save against the spell's DC, then rolls and applies damage —
@@ -15130,6 +15217,7 @@ export async function castSpellAndApplySave(
   spellId,
   entryId,
   save,
+  castOptions = null,
 ) {
   const entry = combatant.actor?.spellcasting?.contents?.find(
     (e) => e.id === entryId,
@@ -15159,6 +15247,7 @@ export async function castSpellAndApplySave(
       createMessage: true,
     });
     await applyBasicSaveDamage(damageRoll, outcome, target);
+    await applySpellshapeEffects({ cast: castOptions, combatant, target, spell, outcome, kind: "save" }); // #1120
     await applyRedirectedSpell(combatant, intercepted, spell, save, dc); // #1021
     return outcome;
   } finally {
@@ -15195,6 +15284,7 @@ export async function castAreaSpellAndApplySaves(
   entryId,
   save,
   areaCtx,
+  castOptions = null,
 ) {
   const entry = combatant.actor?.spellcasting?.contents?.find(
     (e) => e.id === entryId,
@@ -15226,6 +15316,7 @@ export async function castAreaSpellAndApplySaves(
         createMessage: true,
       });
       await applyBasicSaveDamage(damageRoll, outcome, target);
+      await applySpellshapeEffects({ cast: castOptions, combatant, target, spell, outcome, kind: "save" }); // #1120
       outcomes.push({ targetId: target.id, outcome });
     }
     await applyRedirectedSpell(combatant, intercepted, spell, save, dc); // #1021
@@ -15343,6 +15434,7 @@ export async function castAttackSpellAndApplyRoll(
   target,
   spellId,
   entryId,
+  castOptions = null,
 ) {
   const entry = combatant.actor?.spellcasting?.contents?.find(
     (e) => e.id === entryId,
@@ -15425,6 +15517,7 @@ export async function castAttackSpellAndApplyRoll(
           outcome,
         });
         await applyDefeatIfReducedToZero(target);
+        await applySpellshapeEffects({ cast: castOptions, combatant, target, spell, outcome, kind: "attack", damageMultiplier }); // #1120
       }
     }
     return outcome;
@@ -19334,6 +19427,18 @@ async function executeKineticAuraFeat(combat, combatant, candidate) {
   return { performed: true, attacks: 0, text: `Channel Elements: kinetic aura up (${state.elements.join("/")})`, tone: "success" };
 }
 
+/** #1120: a spellshape feat -- "if your next action is to Cast a Spell ...". Re-parses
+ * the item (the reviewed modification must still match its text) and posts the feat
+ * card; the PENDING RECORD is set by the turn-state transition once this reports
+ * `performed`. Nothing is rolled or applied here. */
+async function executeSpellshapeFeat(combat, combatant, candidate) {
+  const item = findFeatItem(combatant.actor, candidate.itemId);
+  const descriptor = item ? parseTargetedFeat(item) : null;
+  if (descriptor?.shape !== "spellshape" || !sameModification(descriptor.params.modification, candidate.modification)) return { performed: false };
+  await spendTargetedFeatUse(item);
+  return { performed: true, attacks: 0, text: `${item.name}: next spell gains ${describeModification(candidate.modification)}`, tone: "success" };
+}
+
 /** #1117: runs `run(extraDice)` after spending `candidate.mythicSpend` points.
  * The level is validated against the feat's own metadata (a forged level
  * never runs) and re-checked against the points on hand NOW -- a reaction may
@@ -19388,6 +19493,7 @@ async function executeFeatCandidate(combat, combatant, candidate) {
   if (candidate.kind === "targetedSelfEffect") return executeTargetedSelfEffectFeat(combat, combatant, candidate);
   if (candidate.kind === "targetedAction") return executeTargetedActionFeat(combat, combatant, candidate);
   if (candidate.kind === "kineticAura") return executeKineticAuraFeat(combat, combatant, candidate);
+  if (candidate.kind === "spellshape") return executeSpellshapeFeat(combat, combatant, candidate);
   if (candidate.kind !== "composite") return { performed: false };
   const target = resolveOpponentForTurn(combat, combatant, candidate.targetId);
   if (!target) return { performed: false };
@@ -20081,6 +20187,7 @@ export async function applyAgentDecision(
         candidate.spellId,
         candidate.entryId,
         candidate.save,
+        spellshapeCastOptions(candidate),
       );
   } else if (candidate.type === "castArea") {
     const targets = detectableOpponents(combat, combatant).filter((c) =>
@@ -20094,6 +20201,7 @@ export async function applyAgentDecision(
         candidate.entryId,
         candidate.save,
         { centerType: candidate.centerType, centerId: candidate.centerId },
+        spellshapeCastOptions(candidate),
       );
   } else if (candidate.type === "castAttack") {
     const target = resolveOpponentForTurn(combat, combatant, candidate.targetId);
@@ -20103,6 +20211,7 @@ export async function applyAgentDecision(
         target,
         candidate.spellId,
         candidate.entryId,
+        spellshapeCastOptions(candidate),
       );
   } else if (candidate.type === "castDebuff") {
     const target = resolveOpponentForTurn(combat, combatant, candidate.targetId);
@@ -20353,6 +20462,12 @@ export async function applyAgentDecision(
     // and Rend are no attacks).
     applied = { ...candidate, attacks: result.attacks ?? 0 };
     executionResult = result;
+  }
+
+  // #1120: a cast carrying a spellshape that never started (no target, no save stat, a
+  // stale spell) keeps the pending record and spends nothing.
+  if (spellshapeCastFailed(candidate, executionResult)) {
+    return skipUnperformedFeat(combat, combatant, { ...candidate, name: candidate.summary ?? candidate.id }, rationale);
   }
 
   // #933: the turn's Strikes, for Rend's "two consecutive Strikes".

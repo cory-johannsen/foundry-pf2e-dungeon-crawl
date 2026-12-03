@@ -114,11 +114,11 @@ git commit -m "#1120: pendingSpellshape in the per-turn agent state"
 **Interfaces:**
 - `MODIFICATION_KINDS` (frozen: `addDamageType`, `changeDamageType`, `extraTargets`, `extendRange`, `addRider`, `extraDice`), `validateModification(mod) -> boolean`, `applyPendingSpellshape(candidates, pending, deps) -> candidates`, `consumeSpellshape(turnState) -> turnState`, `applyModificationToCast({ candidate, modification }) -> castOptions`.
 
-- [ ] **Step 1: Write failing tests**: the record is set by an allowlisted spellshape feat (action spent, no other effect); each modification kind rewrites an applicable candidate with the summary suffix and a non-applicable one is filtered; non-spell candidates untouched; no pending record -> candidate list **identical** to today (deep-equal regression); a second spellshape is not offered; casting clears the record and passes the modification to the executor (damage type/extra dice/rider/extra target/range asserted per kind at the executor boundary with stubs); the turn ending clears an unused record; a cast that fails to start keeps it and does not spend the action; a candidate type not yet supported is filtered while pending.
-- [ ] **Step 2: Run** `npx vitest run tests/spellshape-state.test.mjs tests/dungeon-combat-spellshape.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/spellshape*.test.mjs tests/agent*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: the record is set by an allowlisted spellshape feat (action spent, no other effect); each modification kind rewrites an applicable candidate with the summary suffix and a non-applicable one is filtered; non-spell candidates untouched; no pending record -> candidate list **identical** to today (deep-equal regression); a second spellshape is not offered; casting clears the record and passes the modification to the executor (damage type/extra dice/rider/extra target/range asserted per kind at the executor boundary with stubs); the turn ending clears an unused record; a cast that fails to start keeps it and does not spend the action; a candidate type not yet supported is filtered while pending.
+- [x] **Step 2: Run** `npx vitest run tests/spellshape-state.test.mjs tests/dungeon-combat-spellshape.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/spellshape*.test.mjs tests/agent*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1120: pending spellshape record applied to the next spell cast"

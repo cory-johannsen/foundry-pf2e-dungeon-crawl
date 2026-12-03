@@ -35,6 +35,7 @@ import { KNOWN_CONDITION_SLUGS } from "./npc-ability-parse.mjs";
 import { findFeatActionOverride } from "./feat-action-overrides.mjs";
 import { summarizeSequence } from "./feat-action-sequences.mjs";
 import { KINETIC_STATE_TEXT_RE, parseStateRequirement } from "./kinetic-requires.mjs";
+import { classifySpellshape, modificationExecutable, sameModification } from "./spellshape-state.mjs";
 import {
   ARCHETYPE_MYTHIC_ALLOWLIST,
   featStateMeta,
@@ -269,6 +270,22 @@ export function explainTargetedFeat(item, opts = {}) {
     if (cost === null) return { descriptor: null, reason: "not an action or free action" };
 
     if (override) return { descriptor: { ...override, cost, traits, source: "override" }, reason: null };
+
+    // #1120: a spellshape feat is offered only when allowlisted WITH a reviewed
+    // modification that the feat's own text still reduces to (drift disables it).
+    const spellshapeMeta = traits.includes("spellshape") ? featStateMeta(item.slug) : null;
+    if (spellshapeMeta?.modification) {
+      const meta = spellshapeMeta;
+      const parsed = classifySpellshape({
+        actions: item.system?.actions?.value ?? null,
+        actionType: item.system?.actionType?.value ?? null,
+        description: item.system?.description?.value ?? "",
+      });
+      if (parsed.outcome !== "parses-with-modification" || !sameModification(parsed.modification, meta.modification) || !modificationExecutable(meta.modification)) {
+        return { descriptor: null, reason: "spellshape metadata disagrees with the feat text" };
+      }
+      return { descriptor: { shape: "spellshape", params: { modification: meta.modification }, cost, traits, requirements: { weapon: null }, source: "shape" }, reason: null };
+    }
 
     const html = String(item.system?.description?.value ?? "");
     const blocks = splitAbilityBlocks(html);
