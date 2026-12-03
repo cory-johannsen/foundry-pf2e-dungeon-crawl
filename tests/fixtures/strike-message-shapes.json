@@ -1,0 +1,33 @@
+{
+  "_note": "#1109: shapes of `message.flags.pf2e.context` for a Strike attack roll, derived from the PF2e 8.5.0 system source (StrikeAttackRoll builds the context with `substitutions: extractRollSubstitutions(...)`; the check roller stores it on the message as `flags.pf2e.context.substitutions`; each entry is a clone of the SubstituteRoll synthetic {slug,label,value,predicate,required,selected,effectType}). Derived from source, NOT captured from a live world -- see the 'needs live verification' note in scripts/strategic-assessment.mjs.",
+  "deviseSubstitutedHit": {
+    "type": "attack-roll",
+    "action": "strike",
+    "outcome": "success",
+    "origin": { "actor": "Actor.inv", "token": "Scene.s.Token.invTok" },
+    "target": { "actor": "Actor.foe", "token": "Scene.s.Token.foeTok" },
+    "options": ["devise-a-stratagem", "devise-a-stratagem:attack", "target:mark:devise-a-stratagem", "fortune"],
+    "substitutions": [
+      { "slug": "devise-a-stratagem", "label": "Effect: Devise a Stratagem", "value": 14, "required": true, "selected": true, "effectType": "fortune" }
+    ]
+  },
+  "normalStrike": {
+    "type": "attack-roll",
+    "action": "strike",
+    "outcome": "success",
+    "origin": { "actor": "Actor.inv", "token": "Scene.s.Token.invTok" },
+    "target": { "actor": "Actor.foe", "token": "Scene.s.Token.foeTok" },
+    "options": [],
+    "substitutions": []
+  },
+  "substitutionDeclined": {
+    "type": "attack-roll",
+    "action": "strike",
+    "outcome": "success",
+    "origin": { "actor": "Actor.inv", "token": "Scene.s.Token.invTok" },
+    "target": { "actor": "Actor.foe", "token": "Scene.s.Token.foeTok" },
+    "substitutions": [
+      { "slug": "devise-a-stratagem", "label": "Effect: Devise a Stratagem", "value": 14, "required": false, "selected": false, "effectType": "fortune" }
+    ]
+  }
+}

@@ -115,3 +115,48 @@ export function revealedKeys(runState, investigatorUuid, targetUuid) {
 export function knownInfoFor(runState, investigatorUuid, targetUuid) {
   return entriesOf(runState, investigatorUuid, targetUuid).map((e) => e.text);
 }
+
+// ---------------------------------------------------------------------------
+// Detection
+// ---------------------------------------------------------------------------
+
+export const DEVISE_SUBSTITUTION_SLUG = "devise-a-stratagem";
+const HIT_OUTCOMES = new Set(["success", "criticalSuccess"]);
+
+/**
+ * Whether `message` is a hit by an investigator with the feat on a Strike
+ * that used Devise a Stratagem's roll substitution.
+ *
+ * The substitution is read from the system's own record (PF2e 8.5.0): the
+ * attack roll's `flags.pf2e.context.substitutions` holds the clones of every
+ * applicable `SubstituteRoll` synthetic with `selected` set on the one that
+ * replaced the d20. Devise's effect names its Strike SubstituteRoll
+ * `devise-a-stratagem` (predicated on the `attack` suboption and the target
+ * mark), so a selected entry with that slug IS the attack stratagem applied
+ * -- no d20-value guessing and no pre-roll snapshot fallback needed.
+ *   NEEDS LIVE VERIFICATION: that the saved message really carries
+ *   `substitutions` (read from pf2e.mjs, not captured from a live message).
+ *   If it did not, nothing would be revealed (a false reveal is worse than a
+ *   missed one) and the `skip` reason below would say so.
+ *
+ * Returns `{ investigator, target, targetTokenUuid }` or `{ skip: reason }`.
+ * Pure over the message and the injected lookups.
+ */
+export function detectQualifyingHit(message, deps = {}) {
+  const { isActiveGM = false, actorFromUuid = () => null, hasFeat = () => false } = deps;
+  if (!isActiveGM) return { skip: "not the active GM client" };
+  const context = message?.flags?.pf2e?.context;
+  if (!context || typeof context !== "object") return { skip: "no roll context" };
+  if (context.type !== "attack-roll" || context.action !== "strike") return { skip: "not a Strike attack roll" };
+  if (!HIT_OUTCOMES.has(context.outcome)) return { skip: `not a hit (${context.outcome ?? "no outcome"})` };
+  const subs = Array.isArray(context.substitutions) ? context.substitutions : [];
+  if (!subs.some((s) => s?.selected === true && s.slug === DEVISE_SUBSTITUTION_SLUG)) {
+    return { skip: "no Devise a Stratagem substitution recorded on the roll" };
+  }
+  const investigator = context.origin?.actor ? actorFromUuid(context.origin.actor) : (message?.actor ?? null);
+  if (!investigator) return { skip: "attacker actor not found" };
+  if (!hasFeat(investigator, FEAT_SLUG)) return { skip: "attacker lacks the Strategic Assessment feat" };
+  const target = context.target?.actor ? actorFromUuid(context.target.actor) : null;
+  if (!target) return { skip: "target actor not found" };
+  return { investigator, target, targetTokenUuid: context.target?.token ?? null };
+}

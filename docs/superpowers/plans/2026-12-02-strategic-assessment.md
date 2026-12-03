@@ -66,12 +66,12 @@ git commit -m "#1109: pure Strategic Assessment picker and reveal record"
 **Interfaces:**
 - `detectQualifyingHit(message, deps) -> { investigator, target, reason } | { skip: reason }` (pure over the message and injected lookups), `snapshotStratagem(message, deps)` (the fallback path).
 
-- [ ] **Step 1: Discovery**: capture a real Devise-substituted Strike message and a normal Strike message (fixtures; `foundry-rest` skill for a live capture) and decide the detection field versus the fallback; record the decision in a comment.
-- [ ] **Step 2: Write failing tests**: a substituted hit with the feat qualifies; a miss, a normal Strike, a non-attack roll, no feat, a non-`attack` suboption (`skill`/`defensive`) do not; the fallback path (field absent) qualifies only when the snapshot confirms; an unconfirmable case returns `skip` with a reason; non-GM-owned messages still evaluate on the GM client only.
-- [ ] **Step 3: Run** `npx vitest run tests/strategic-assessment-detect.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** per Interfaces.
-- [ ] **Step 5: Run** `npx vitest run tests/strategic-assessment*.test.mjs`. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Discovery**: capture a real Devise-substituted Strike message and a normal Strike message (fixtures; `foundry-rest` skill for a live capture) and decide the detection field versus the fallback; record the decision in a comment.
+- [x] **Step 2: Write failing tests**: a substituted hit with the feat qualifies; a miss, a normal Strike, a non-attack roll, no feat, a non-`attack` suboption (`skill`/`defensive`) do not; the fallback path (field absent) qualifies only when the snapshot confirms; an unconfirmable case returns `skip` with a reason; non-GM-owned messages still evaluate on the GM client only.
+- [x] **Step 3: Run** `npx vitest run tests/strategic-assessment-detect.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** per Interfaces.
+- [x] **Step 5: Run** `npx vitest run tests/strategic-assessment*.test.mjs`. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1109: detect a hit that used the Devise a Stratagem substitution"
