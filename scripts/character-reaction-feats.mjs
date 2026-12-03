@@ -171,11 +171,12 @@ function actorIsRaging(actor) {
 }
 
 /** One registry-shaped def per offered reaction feat of a `character` actor. */
-export function buildCharacterDerivedReactionDefs(actor, { enabledGroups = new Set(CHARACTER_REACTION_GROUPS) } = {}) {
+export function buildCharacterDerivedReactionDefs(actor, { enabledGroups = new Set(CHARACTER_REACTION_GROUPS), claimed = null } = {}) {
   const defs = [];
   if (actor?.type !== "character") return defs;
   for (const item of Array.from(actor?.items ?? [])) {
     if (item?.type !== "feat" || item?.system?.actionType?.value !== "reaction") continue;
+    if (claimed?.has(item)) continue; // a curated #962 row already owns it
     let c;
     try {
       c = classifyCharacterReaction(item, { enabledGroups });

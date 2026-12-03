@@ -215,6 +215,23 @@ Hooks.once("init", () => {
     range: { min: 5, max: 300, step: 1 },
     default: 30,
   });
+  // #1031: which groups of character reaction feats AI-controlled party
+  // members may use (vocabulary only; #963's interception switch is separate).
+  for (const [key, group] of [
+    ["characterReactionsClass", "Class"],
+    ["characterReactionsAncestry", "Ancestry"],
+    ["characterReactionsArchetype", "Archetype"],
+    ["characterReactionsGeneralSkill", "GeneralSkill"],
+  ]) {
+    game.settings.register(MODULE_ID, key, {
+      name: `PF2EDC.Settings.CharacterReactions.${group}.Name`,
+      hint: `PF2EDC.Settings.CharacterReactions.${group}.Hint`,
+      scope: "world",
+      config: true,
+      type: Boolean,
+      default: true,
+    });
+  }
   // #439: at a dead end, turn back to the last fork without a button press.
   game.settings.register(MODULE_ID, "autoRetreat", {
     name: "PF2EDC.Settings.AutoRetreat.Name",

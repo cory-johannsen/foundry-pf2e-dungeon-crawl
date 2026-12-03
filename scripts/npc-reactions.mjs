@@ -33,6 +33,7 @@
 
 import { buildDerivedReactionDefs } from "./npc-reaction-triggers.mjs";
 import { stripHtml } from "./npc-reaction-text.mjs";
+import { buildCharacterDerivedReactionDefs, enabledCharacterReactionGroups } from "./character-reaction-feats.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -643,6 +644,17 @@ export function reactionItemsFor(actor) {
     if (item) {
       found.push({ def, item });
       claimed.add(item);
+    }
+  }
+  // #1031: a character's reaction feats the #961 grammar / reviewed overrides
+  // recognize, gated by the four per-group world settings (read per call).
+  if (actor?.type === "character") {
+    for (const def of buildCharacterDerivedReactionDefs(actor, { enabledGroups: enabledCharacterReactionGroups(), claimed })) {
+      const item = items.find((i) => i.id === def.itemId && !claimed.has(i));
+      if (item) {
+        found.push({ def, item });
+        claimed.add(item);
+      }
     }
   }
   return found;

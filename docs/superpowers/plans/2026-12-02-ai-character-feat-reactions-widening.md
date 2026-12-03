@@ -92,11 +92,11 @@ git commit -m "#1031: character reaction audit tool, golden file and coverage ra
 - Settings: the four Booleans from Global Constraints; lang keys `PF2EDC.Settings.CharacterReactions.{Class,Ancestry,Archetype,GeneralSkill}.{Name,Hint}` (alphabetical).
 - The existing collector/eligibility path is unchanged: `isReactionActor` still requires `agentControlled`, the per-round `getReactionUsed` gate applies, `def.policy(ctx)` decides.
 
-- [ ] **Step 1: Write failing tests**: (a) an `agentControlled`-flagged character with a derivable class counterStrike feat -> `reactionItemsFor` includes the derived def; the same actor with `characterReactionsClass` false -> excluded; (b) an NPC actor with the same item gets only #961's own derived defs, not character-derived ones; (c) the collector (existing `collectAllyProtectionOptions`/other collectors) with a human-controlled character (not `agentControlled`) offers nothing for the derived def; (d) a feat claimed by a curated #962 row (use Retributive Strike) appears exactly once; (e) settings reads are per call: flipping the setting between two `reactionItemsFor` calls changes the result; (f) `lang/en.json` has the eight keys and parses; (g) `module.mjs` source registers all four setting keys.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-reactions-character-derived.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/npc-reactions*.test.mjs tests/dungeon-combat*.test.mjs tests/character-reaction*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: (a) an `agentControlled`-flagged character with a derivable class counterStrike feat -> `reactionItemsFor` includes the derived def; the same actor with `characterReactionsClass` false -> excluded; (b) an NPC actor with the same item gets only #961's own derived defs, not character-derived ones; (c) the collector (existing `collectAllyProtectionOptions`/other collectors) with a human-controlled character (not `agentControlled`) offers nothing for the derived def; (d) a feat claimed by a curated #962 row (use Retributive Strike) appears exactly once; (e) settings reads are per call: flipping the setting between two `reactionItemsFor` calls changes the result; (f) `lang/en.json` has the eight keys and parses; (g) `module.mjs` source registers all four setting keys.
+- [x] **Step 2: Run** `npx vitest run tests/npc-reactions-character-derived.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/npc-reactions*.test.mjs tests/dungeon-combat*.test.mjs tests/character-reaction*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/npc-reactions.mjs scripts/module.mjs lang/en.json tests/npc-reactions-character-derived.test.mjs
 git commit -m "#1031: register derived character reaction defs behind per-group settings"
