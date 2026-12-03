@@ -1308,7 +1308,7 @@ export function buildManeuverCandidates({ maneuverVocabulary = [], maneuverPicks
  * once this turn already spent a flourish/stance/finisher action, and after
  * a finisher no entry that makes a Strike is offered (#947).
  */
-export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries = [], targetedSelfEffectEntries = [], targetedActionEntries = [], turnState = null }) {
+export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries = [], targetedSelfEffectEntries = [], targetedActionEntries = [], kineticAuraEntries = [], turnState = null }) {
   const blocked = (traits = []) =>
     (turnState?.flourishUsed && traits.includes('flourish')) ||
     (turnState?.stanceUsed && traits.includes('stance')) ||
@@ -1368,6 +1368,16 @@ export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries =
       effectSummary: entry.effectSummary ?? null,
       // #1117: one entry per affordable Mythic Point spend level.
       ...(entry.mythicSpend ? { baseSlug: entry.baseSlug, mythicSpend: entry.mythicSpend, mythicCost: entry.mythicCost } : {}),
+    });
+  }
+  // #1120: Channel Elements (the kinetic aura) -- a self-targeted action, offered
+  // only when it unlocks an allowlisted impulse (dungeon-combat.mjs).
+  for (const entry of kineticAuraEntries) {
+    if (blocked(entry.traits)) continue;
+    vocabulary.push({
+      type: 'feat', kind: 'kineticAura',
+      itemId: entry.itemId, slug: entry.slug, name: entry.name, cost: entry.cost,
+      targetId: null, traits: entry.traits ?? [], effectSummary: entry.effectSummary ?? null,
     });
   }
   return vocabulary;

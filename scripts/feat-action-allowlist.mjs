@@ -9,6 +9,9 @@
  * and is only ever added after the owner approves it from the audit's ranked
  * point-spending rows. Empty today -- no point-spending slug is approved.
  */
+import { validateKineticRequires } from "./kinetic-requires.mjs";
+import { validateModification } from "./spellshape-state.mjs";
+
 export const ARCHETYPE_MYTHIC_ALLOWLIST = new Set([]);
 
 /**
@@ -51,6 +54,31 @@ export const FEAT_ALLOWLIST = {
   // (Spellstrike/firearm state is not modeled; follow-up machinery is a new ticket).
   magusGunslinger: new Set([]),
 };
+
+/**
+ * #1120: reviewed state metadata for the allowlisted kineticist impulses and
+ * caster spellshapes, `{ [slug]: { requires?: [...kinetic predicates], modification?: {...} } }`.
+ * Parallel to MYTHIC_FEAT_META: `requires` (kinetic-requires.mjs) is what an
+ * impulse whose text mentions the aura/gate is gated on; `modification`
+ * (spellshape-state.mjs) is what an allowlisted spellshape sets as the pending
+ * record. A slug is only admitted to FEAT_ALLOWLIST with metadata after the owner
+ * approves it from the audit's parses-with-state / parses-with-modification rows.
+ * EMPTY today: no real impulse or spellshape slug is approved (the machinery ships
+ * tested against fixture slugs only).
+ */
+export const FEAT_STATE_META = {};
+
+/** The reviewed state metadata for `slug`, or null (not allowlisted, none, or
+ * malformed -- an unreadable entry never half-applies). */
+export function featStateMeta(slug) {
+  if (!isInFeatAllowlist(slug)) return null;
+  const meta = FEAT_STATE_META[slug];
+  if (!meta || typeof meta !== "object") return null;
+  if (meta.requires !== undefined && !validateKineticRequires(meta.requires)) return null;
+  if (meta.modification !== undefined && !validateModification(meta.modification)) return null;
+  if (meta.requires === undefined && meta.modification === undefined) return null;
+  return meta;
+}
 
 /** True when a slug is in any FEAT_ALLOWLIST group. */
 export function isInFeatAllowlist(slug) {

@@ -34,8 +34,10 @@ import { renderPlain, splitAbilityBlocks } from "./npc-self-parse.mjs";
 import { KNOWN_CONDITION_SLUGS } from "./npc-ability-parse.mjs";
 import { findFeatActionOverride } from "./feat-action-overrides.mjs";
 import { summarizeSequence } from "./feat-action-sequences.mjs";
+import { KINETIC_STATE_TEXT_RE, parseStateRequirement } from "./kinetic-requires.mjs";
 import {
   ARCHETYPE_MYTHIC_ALLOWLIST,
+  featStateMeta,
   isInFeatAllowlist,
   isMythicSpendSentence,
   mythicFeatMeta,
@@ -273,7 +275,22 @@ export function explainTargetedFeat(item, opts = {}) {
     if (blocks.trigger != null) return { descriptor: null, reason: "has a trigger" };
     if (blocks.frequency != null) return { descriptor: null, reason: "has a frequency" };
     if (blocks.other) return { descriptor: null, reason: "has a Special/other labelled block" };
-    const requirements = parseWeaponRequirement(blocks.requirements);
+    let requirements = parseWeaponRequirement(blocks.requirements);
+    // #1120: an allowlisted impulse with reviewed kinetic state metadata (FEAT_STATE_META)
+    // has its closed state Requirements phrase ("Your kinetic aura is active.") consumed by
+    // the metadata, which must agree with the text: every predicate the text states is
+    // declared, and no other kinetic aura/gate/junction text remains in the effect.
+    let stateRequires = null;
+    const stateMeta = override ? null : (opts.stateMeta !== undefined ? opts.stateMeta : featStateMeta(item.slug));
+    if (stateMeta?.requires) {
+      const fromText = blocks.requirements == null ? null : parseStateRequirement(renderPlain(blocks.requirements));
+      const declared = (p) => stateMeta.requires.some((q) => q.type === p.type && q.element === p.element);
+      if (!(fromText ?? []).every(declared) || KINETIC_STATE_TEXT_RE.test(renderPlain(blocks.effect))) {
+        return { descriptor: null, reason: "state metadata disagrees with the feat text" };
+      }
+      if (fromText) requirements = { weapon: null };
+      stateRequires = stateMeta.requires;
+    }
     if (!requirements) return { descriptor: null, reason: "requirement outside the closed set" };
     // An Access line, a trailing "Effect: <name>" link and degree blocks all
     // leave sentences the grammars below don't consume.
@@ -295,7 +312,7 @@ export function explainTargetedFeat(item, opts = {}) {
     }
     // #1117: extra spend buys extra weapon damage dice -- only a Strike has weapon damage.
     if (mythic?.extraSpend && found.shape !== "strikePlus") return { descriptor: null, reason: "extra Mythic Point spend needs a Strike" };
-    return { descriptor: { ...found, cost, traits, requirements, source: "shape", ...(mythic ? { mythic } : {}) }, reason: null };
+    return { descriptor: { ...found, cost, traits, requirements, source: "shape", ...(mythic ? { mythic } : {}), ...(stateRequires ? { requires: stateRequires } : {}) }, reason: null };
   } catch {
     return { descriptor: null, reason: "unreadable" };
   }

@@ -1,0 +1,41 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "kinetic-junctions.json (#1120)",
+  "type": "object",
+  "required": ["version", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "integer", "const": 1 },
+    "note": { "type": "string" },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["element", "reviewed", "textHash", "sourceText", "descriptor"],
+        "additionalProperties": false,
+        "properties": {
+          "element": { "enum": ["air", "earth", "fire", "metal", "water", "wood"] },
+          "reviewed": { "const": true },
+          "textHash": { "type": "string", "pattern": "^[0-9a-f]{8}$" },
+          "sourceText": { "type": "string", "minLength": 1 },
+          "note": { "type": "string" },
+          "descriptor": {
+            "oneOf": [
+              { "type": "null" },
+              {
+                "type": "object",
+                "required": ["kind", "effectSlug", "effectUuid"],
+                "additionalProperties": false,
+                "properties": {
+                  "kind": { "const": "applyEffect" },
+                  "effectSlug": { "type": "string", "minLength": 1 },
+                  "effectUuid": { "type": "string", "pattern": "^Compendium\\.pf2e\\.feat-effects\\.Item\\.[A-Za-z0-9]{16}$" }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

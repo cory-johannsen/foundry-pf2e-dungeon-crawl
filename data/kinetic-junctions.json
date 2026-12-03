@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "note": "#1120: reviewed impulse-junction descriptors per element, from the pf2e 8.5.0 Kinetic Gate class feature (single gate) and feat-effects packs. `descriptor` is a closed applyEffect (a self effect the module can create) or null (the junction is skipped with a GM note and still counts as the round's junction). `textHash` pins the sourceText (FNV-1a): a live Kinetic Gate item whose element paragraph no longer hashes to it disables that descriptor.",
+  "entries": [
+    {
+      "element": "air",
+      "reviewed": true,
+      "textHash": "9ca85193",
+      "sourceText": "Before or after the other effects of the impulse, you can either Stride up to half your Speed or Step. If you have a fly Speed, you can Fly up to half your fly Speed instead.",
+      "descriptor": null,
+      "note": "Stride or Step (or Fly) before/after the impulse -- movement the module does not run from a junction; the GM resolves it."
+    },
+    {
+      "element": "earth",
+      "reviewed": true,
+      "textHash": "713951a8",
+      "sourceText": "Fragments of stone float around you, granting you a +1 circumstance bonus to AC until the start of your next turn.",
+      "descriptor": {
+        "kind": "applyEffect",
+        "effectSlug": "effect-earth-impulse-junction",
+        "effectUuid": "Compendium.pf2e.feat-effects.Item.09oP0FBBAhXOS4JW"
+      }
+    },
+    {
+      "element": "fire",
+      "reviewed": true,
+      "textHash": "f13f03d2",
+      "sourceText": "Increase the damage die size of fire damage dealt by the impulse by one step.",
+      "descriptor": null,
+      "note": "Increases the damage die size of the impulse's fire damage -- the module cannot alter an executor's damage dice; the GM resolves it."
+    },
+    {
+      "element": "metal",
+      "reviewed": true,
+      "textHash": "9898fd55",
+      "sourceText": "Choose acid, electricity, or piercing. Until the start of your next turn, each time a creature touches you or damages you with an unarmed melee attack or nonreach melee weapon, it takes damage of the chosen type equal to half your level (minimum 1 damage).",
+      "descriptor": null,
+      "note": "Choose acid, electricity or piercing; a retaliation aura against touching creatures -- not modeled; the GM resolves it."
+    },
+    {
+      "element": "water",
+      "reviewed": true,
+      "textHash": "4707ae5f",
+      "sourceText": "After the impulse's other effects, you can move one creature targeted by the impulse or in its area 5 feet in any direction, or 10 feet if it's in a body of water. This can't move the creature into the air. You can choose only a creature that's willing to be moved, that failed its save against the impulse, or that you succeeded at an impulse attack roll against.",
+      "descriptor": null,
+      "note": "Moves one creature 5/10 feet after the impulse -- forced movement is not modeled; the GM resolves it."
+    },
+    {
+      "element": "wood",
+      "reviewed": true,
+      "textHash": "c5155098",
+      "sourceText": "You gain temporary Hit Points equal to your level that last until the start of your next turn.",
+      "descriptor": {
+        "kind": "applyEffect",
+        "effectSlug": "effect-wood-impulse-junction",
+        "effectUuid": "Compendium.pf2e.feat-effects.Item.rCsmv66TzQhte4Gp"
+      }
+    }
+  ]
+}

@@ -71,11 +71,11 @@ git commit -m "#1120: kinetic state reader and audit re-classification of state-
 **Interfaces:**
 - `evaluateKineticRequires(requires, { actor, round, actionCost, impulseElement }) -> boolean`, `kineticAuraEntry(actor, availableImpulses) -> entry | null`, `runJunction({ combatant, impulse, round, deps }) -> Promise<{ applied, note }>`, `loadJunctions(raw) -> map` (validates, stale `textHash` disables).
 
-- [ ] **Step 1: Write failing tests**: each predicate true/false (aura, element match, junction availability by action cost/round/single-gate, depth thresholds); an aura-dependent impulse listed only with the aura up; Channel Elements offered only when it unlocks an allowlisted available impulse, applies the aura effect, once per turn; junction fires **before** the impulse, once per round, skipped on the second use, GM note when no descriptor, failure logged without blocking the impulse; stale junction hash disables its descriptor; **regression**: non-kinetic feats unchanged.
-- [ ] **Step 2: Run** `npx vitest run tests/kinetic-predicates.test.mjs tests/kinetic-junction.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces (author the junction descriptors from the real texts).
-- [ ] **Step 4: Run** `npx vitest run tests/kinetic*.test.mjs tests/feat-action*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: each predicate true/false (aura, element match, junction availability by action cost/round/single-gate, depth thresholds); an aura-dependent impulse listed only with the aura up; Channel Elements offered only when it unlocks an allowlisted available impulse, applies the aura effect, once per turn; junction fires **before** the impulse, once per round, skipped on the second use, GM note when no descriptor, failure logged without blocking the impulse; stale junction hash disables its descriptor; **regression**: non-kinetic feats unchanged.
+- [x] **Step 2: Run** `npx vitest run tests/kinetic-predicates.test.mjs tests/kinetic-junction.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces (author the junction descriptors from the real texts).
+- [x] **Step 4: Run** `npx vitest run tests/kinetic*.test.mjs tests/feat-action*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts data tests
 git commit -m "#1120: kinetic requirement predicates, Channel Elements and once-per-round junctions"

@@ -207,6 +207,17 @@ import {
 import { rollStrikeDamage } from "./strike-damage.mjs";
 import { parseTargetedFeat, summarizeTargetedFeat } from "./feat-action-shapes.mjs";
 import { mythicSpendLevels } from "./feat-action-allowlist.mjs";
+import {
+  KINETIC_SLUGS,
+  auraEffectSource,
+  impulseElementOf,
+  kineticAuraEntry,
+  kineticRequiresHold,
+  kineticState,
+  loadJunctions,
+  markAuraChannelled,
+  runJunction,
+} from "./kinetic-state.mjs";
 import { canSpendMythic, gainMythic, mythicPoints, spendMythic } from "./mythic-points.mjs";
 import { REMOVED_FROM_PLAY_FLAG, applyApproximate, resolveFeatDC, restoreFromPlay, runSequence, sequenceRequirementsHold } from "./feat-action-sequences.mjs";
 import {
@@ -7766,6 +7777,68 @@ function targetedStrikeActionFor(actor, descriptor, distanceSquares, gridDistanc
  * press: only while a multiple attack penalty applies), and a `targetEffect`
  * needs an active token for its TokenMark. Flourish/stance are
  * buildFeatVocabulary's own gates. */
+/** #1120: whether a descriptor's kinetic `requires` hold for `actor` now
+ * (`assumeAura`: as if the aura were up). Closed-world -- never throws. */
+function kineticImpulseRequirementsHold(actor, descriptor, { assumeAura = false, round } = {}) {
+  try {
+    let state = kineticState(actor, { round });
+    if (assumeAura) state = { ...state, auraActive: true };
+    return kineticRequiresHold(descriptor.requires, { state, actionCost: descriptor.cost, impulseElement: impulseElementOf(descriptor.traits) });
+  } catch {
+    return false;
+  }
+}
+
+/** #1120: the Channel Elements vocabulary entry, offered only when the aura is
+ * down and bringing it up unlocks an allowlisted aura-dependent impulse that is
+ * otherwise available (re-checked with one action fewer). Returns 0 or 1 entry
+ * for buildFeatVocabulary's `kineticAuraEntries`. */
+export function computeKineticAuraEntries(actor, opponents, turnState, gridDistanceFt = 5) {
+  try {
+    if (actor?.type !== "character") return [];
+    const actionsRemaining = turnState?.actionsRemaining ?? 0;
+    const probe = kineticAuraEntry(actor, [{}], { actionsRemaining });
+    if (!probe) return [];
+    const unlocked = computeTargetedActionVocabularyEntries(
+      actor,
+      opponents,
+      { ...turnState, actionsRemaining: actionsRemaining - probe.cost },
+      gridDistanceFt,
+      { assumeAura: true },
+    ).filter((e) => e.requires?.some((p) => p.type === "auraActive"));
+    const entry = kineticAuraEntry(actor, unlocked, { actionsRemaining });
+    return entry ? [entry] : [];
+  } catch (err) {
+    console.warn("#1120: skipping Channel Elements:", err.message);
+    return [];
+  }
+}
+
+let kineticJunctionOverride = null;
+let kineticJunctionRaw;
+/** #1120 (tests): replaces the junction table (a Map from loadJunctions); null restores the module's data file. */
+export function setKineticJunctions(map) {
+  kineticJunctionOverride = map;
+}
+
+/** #1120: the reviewed junction table for `actor` -- data/kinetic-junctions.json,
+ * checked against the actor's own Kinetic Gate item text (a drifted element is
+ * disabled). Empty on any load failure (every junction is then skipped with a GM note). */
+async function resolveKineticJunctions(actor) {
+  if (kineticJunctionOverride) return kineticJunctionOverride;
+  if (kineticJunctionRaw === undefined) {
+    try {
+      const res = await globalThis.fetch(`modules/${MODULE_ID}/data/kinetic-junctions.json`);
+      kineticJunctionRaw = await res.json();
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #1120: the kinetic junction table could not be loaded:`, err?.message ?? err);
+      kineticJunctionRaw = null;
+    }
+  }
+  const gate = [...(actor?.itemTypes?.feat ?? [])].find((i) => i?.slug === KINETIC_SLUGS.gate);
+  return loadJunctions(kineticJunctionRaw, { gateDescription: gate?.system?.description?.value ?? null });
+}
+
 function targetedActionUsable(actor, item, descriptor, turnState) {
   if (descriptor.cost > (turnState?.actionsRemaining ?? 0)) return false;
   if (item.system?.frequency && !(item.system.frequency.value > 0)) return false;
@@ -7885,7 +7958,7 @@ function sequenceVocabularyEntries(actor, item, descriptor, opponents, turnState
  * distanceFeet, tokenUuid, actor}` (stealth matrix already applied).
  * Returns plain `{itemId, slug, name, cost, targetId, traits, attack,
  * effectSummary}` entries for buildFeatVocabulary. */
-export function computeTargetedActionVocabularyEntries(actor, opponents, turnState, gridDistanceFt = 5) {
+export function computeTargetedActionVocabularyEntries(actor, opponents, turnState, gridDistanceFt = 5, { assumeAura = false } = {}) {
   if (actor?.type !== "character") return [];
   const entries = [];
   const items = [...(actor.itemTypes?.action ?? []), ...(actor.itemTypes?.feat ?? [])];
@@ -7894,6 +7967,11 @@ export function computeTargetedActionVocabularyEntries(actor, opponents, turnSta
       const descriptor = parseTargetedFeat(item);
       if (!descriptor) continue;
       if (!targetedActionUsable(actor, item, descriptor, turnState)) continue;
+      // #1120: an allowlisted impulse gated on the kinetic aura/element/depth (its
+      // reviewed `requires`) is listed only while those predicates hold now.
+      // `assumeAura` evaluates them as if the aura were up -- Channel Elements'
+      // "does it unlock something" check.
+      if (descriptor.requires && !kineticImpulseRequirementsHold(actor, descriptor, { assumeAura })) continue;
       if (descriptor.shape === "sequence") {
         entries.push(...sequenceVocabularyEntries(actor, item, descriptor, opponents, turnState, gridDistanceFt));
         continue;
@@ -7929,6 +8007,7 @@ export function computeTargetedActionVocabularyEntries(actor, opponents, turnSta
             traits: featGatingTraits(item),
             attack: descriptor.shape === "strikePlus",
             effectSummary: k ? mythicSpendSummary(descriptor, o.name, k) : summarizeTargetedFeat(descriptor, o.name),
+            ...(descriptor.requires ? { requires: descriptor.requires } : {}),
           });
         }
       }
@@ -11368,6 +11447,10 @@ async function buildPendingAgentTurn(combat, timer) {
         turnState,
         gridDistanceFt,
       ),
+    ),
+    // #1120: Channel Elements, only when it unlocks an allowlisted impulse.
+    kineticAuraEntries: timer.time("kineticAura", () =>
+      computeKineticAuraEntries(combatant.actor, featTargetOpponents, turnState, gridDistanceFt),
     ),
     turnState,
   });
@@ -19165,7 +19248,22 @@ export async function executeTargetedActionFeat(combat, combatant, candidate) {
   if (!descriptor) return { performed: false };
   const target = resolveOpponentForTurn(combat, combatant, candidate.targetId);
   if (!target) return { performed: false };
-  const run = (extraDice = 0) => {
+  // #1120: the offer is re-checked against the live state (the aura may have gone
+  // down since the list was built); nothing is spent when it no longer holds.
+  if (descriptor.requires && !kineticImpulseRequirementsHold(combatant.actor, descriptor, { round: combat.round })) return { performed: false };
+  let junctionNote = null;
+  let junctionDone = false;
+  const run = async (extraDice = 0) => {
+    // #1120: the impulse junction resolves BEFORE the impulse's other effects, once.
+    if (descriptor.requires && !junctionDone) {
+      junctionDone = true;
+      const j = await runKineticJunctionStep(combat, combatant, item, descriptor);
+      junctionNote = j?.note ?? null;
+    }
+    const result = await runShape(extraDice);
+    return junctionNote && result ? { ...result, gmNote: [result.gmNote, junctionNote].filter(Boolean).join("\n") } : result;
+  };
+  const runShape = (extraDice = 0) => {
     if (descriptor.shape === "strikePlus") return executeTargetedStrikeFeat(combat, combatant, item, descriptor, target, { extraDice });
     if (descriptor.shape === "targetEffect") return executeTargetEffectFeat(combat, combatant, item, descriptor, target);
     if (descriptor.shape === "sequence") return executeSequenceFeat(combat, combatant, item, descriptor, target);
@@ -19175,6 +19273,61 @@ export async function executeTargetedActionFeat(combat, combatant, candidate) {
   // level it offered; a feat without it never runs at one.
   if (!descriptor.mythic) return candidate.mythicSpend ? { performed: false } : run();
   return executeMythicSpendFeat(combatant, candidate, descriptor, run);
+}
+
+/** #1120: the junction step for an impulse that is about to resolve -- never
+ * throws; a failure is logged and the impulse still resolves. */
+async function runKineticJunctionStep(combat, combatant, item, descriptor) {
+  try {
+    const junctions = await resolveKineticJunctions(combatant.actor);
+    return await runJunction({
+      combatant,
+      impulse: { element: impulseElementOf(descriptor.traits), cost: descriptor.cost },
+      round: combat.round,
+      deps: {
+        junctions,
+        applyEffect: async (d) => {
+          const effect = await fromUuid(d.effectUuid);
+          if (typeof effect?.toObject !== "function") return false;
+          await combatant.actor.createEmbeddedDocuments("Item", [agentSelfEffectSource(combatant, item, effect)]);
+          return true;
+        },
+      },
+    });
+  } catch (err) {
+    console.error("#1120: the junction step failed:", err.message);
+    return { applied: false };
+  }
+}
+
+/** #1120: Channel Elements -- applies the system's own Effect: Kinetic Aura (the
+ * effect the sheet's Channel Elements button applies through the action's
+ * selfEffect), with the aura-size choice pre-answered (10 ft, always legal), posts
+ * the action card and marks the round (once per round). The action's optional
+ * "also use a 1-action Elemental Blast or stance impulse" is not run (a separate
+ * candidate). A failed effect creation spends nothing. NEEDS LIVE VERIFICATION:
+ * that the system accepts the pre-chosen auraRadius selection (same mechanism as
+ * #991's choice effects) and that the Aura rule then registers the aura. */
+async function executeKineticAuraFeat(combat, combatant, candidate) {
+  const actor = combatant.actor;
+  const item = findFeatItem(actor, candidate.itemId);
+  const state = kineticState(actor, { round: combat.round });
+  if (!item || !state.isKineticist || state.auraActive) return { performed: false };
+  const effect = await fromUuid(item.system?.selfEffect?.uuid ?? KINETIC_SLUGS.auraEffectUuid);
+  if (typeof effect?.toObject !== "function") return { performed: false };
+  try {
+    await actor.createEmbeddedDocuments("Item", [auraEffectSource(agentSelfEffectSource(combatant, item, effect), 10)]);
+  } catch (err) {
+    console.error("#1120: applying the kinetic aura effect failed:", err.message);
+    return { performed: false };
+  }
+  try {
+    await item.toMessage?.();
+  } catch (err) {
+    console.warn("#1120: posting the Channel Elements card failed:", err.message);
+  }
+  await markAuraChannelled(actor, combat.round);
+  return { performed: true, attacks: 0, text: `Channel Elements: kinetic aura up (${state.elements.join("/")})`, tone: "success" };
 }
 
 /** #1117: runs `run(extraDice)` after spending `candidate.mythicSpend` points.
@@ -19230,6 +19383,7 @@ async function executeFeatCandidate(combat, combatant, candidate) {
   if (candidate.kind === "selfEffect") return executeSelfEffectFeat(combatant, candidate);
   if (candidate.kind === "targetedSelfEffect") return executeTargetedSelfEffectFeat(combat, combatant, candidate);
   if (candidate.kind === "targetedAction") return executeTargetedActionFeat(combat, combatant, candidate);
+  if (candidate.kind === "kineticAura") return executeKineticAuraFeat(combat, combatant, candidate);
   if (candidate.kind !== "composite") return { performed: false };
   const target = resolveOpponentForTurn(combat, combatant, candidate.targetId);
   if (!target) return { performed: false };
@@ -20225,6 +20379,9 @@ export async function applyAgentDecision(
   // that owns the feat) and the next decision re-reads a vocabulary that has it.
   const divineCast = divineSlotCastRecorded({ candidate, executionResult, actor: combatant.actor, turnState });
   nextTurnState.divineSlotCastThisTurn = divineCast.divineSlotCastThisTurn;
+  // #1120: Channel Elements puts the aura up, which unlocks impulses the turn's
+  // feat picks (fetched before it) never saw -- drop them so the next decision re-reads.
+  if (candidate.type === "feat" && candidate.kind === "kineticAura") nextTurnState.maneuverPicks = null;
   if (divineCast.offerChanged) {
     const feat = (combatant.actor?.itemTypes?.feat ?? combatant.actor?.items?.contents ?? []).find((i) => i.slug === "divine-weapon");
     if (feat && !actorAlreadyHasEffectFrom(combatant.actor, feat, null)) nextTurnState.maneuverPicks = null;

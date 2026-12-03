@@ -180,3 +180,193 @@ export function classifyImpulseState(entry) {
     return { outcome: "impulse-state", reason: "unreadable" };
   }
 }
+
+// --- Channel Elements / aura activation -----------------------------------------------------------
+
+/** The first element trait of an impulse's traits, or null. */
+export function impulseElementOf(traits) {
+  return (traits ?? []).find((t) => KINETIC_ELEMENTS.includes(t)) ?? null;
+}
+
+/**
+ * The `kineticAura` vocabulary entry for `actor`, or null: the actor is a
+ * kineticist with the aura DOWN, owns the Channel Elements action, can afford
+ * its cost, has not channelled this round, and `availableImpulses` (the
+ * allowlisted aura-dependent impulses that would be available once the aura is
+ * up, computed by the caller) is non-empty -- Channel Elements is only worth an
+ * action when it unlocks something.
+ */
+export function kineticAuraEntry(actor, availableImpulses, { actionsRemaining = 0, round } = {}) {
+  try {
+    const state = kineticState(actor, { round });
+    if (!state.isKineticist || state.auraActive || !availableImpulses?.length) return null;
+    const channel = [...(actor.itemTypes?.action ?? []), ...(actor.itemTypes?.feat ?? [])].find((i) => slugOf(i) === KINETIC_SLUGS.channelElements);
+    if (!channel) return null;
+    const cost = channel.system?.actions?.value ?? 1;
+    if (!Number.isInteger(cost) || cost < 1 || cost > actionsRemaining) return null;
+    const r = currentRound(actor, { round });
+    if (r !== null && auraChannelRoundOf(actor) === r) return null;
+    return {
+      itemId: channel.id, slug: KINETIC_SLUGS.channelElements, name: channel.name ?? "Channel Elements", cost,
+      traits: [],
+      effectSummary: `Channel Elements: kinetic aura up (${state.elements.join("/")})`,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** The round Channel Elements last ran for `actor`, or null. */
+export function auraChannelRoundOf(actor) {
+  try {
+    const stored = actor?.getFlag?.(MODULE_ID, "auraChannelRound") ?? actor?.flags?.[MODULE_ID]?.auraChannelRound;
+    return Number.isInteger(stored) ? stored : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Records that Channel Elements ran in `round` (never throws; true when written). */
+export async function markAuraChannelled(actor, round) {
+  try {
+    if (!Number.isInteger(round)) return false;
+    await actor.setFlag(MODULE_ID, "auraChannelRound", round);
+    return true;
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1120: could not record the aura channel round:`, err?.message ?? err);
+    return false;
+  }
+}
+
+/**
+ * `effectSource` (the Effect: Kinetic Aura source) with its aura-size ChoiceSet
+ * pre-answered to `radius` feet (10 is always a legal choice; the others need
+ * Aura Shaping) so the system never prompts -- the same mirroring
+ * feat-effect-choices.mjs does (rule `selection` + `flags.pf2e.rulesSelections`).
+ * Returns a copy; the input is untouched.
+ */
+export function auraEffectSource(effectSource, radius = 10) {
+  const source = JSON.parse(JSON.stringify(effectSource));
+  for (const rule of source.system?.rules ?? []) {
+    if (rule?.key === "ChoiceSet" && rule.flag === "auraRadius") rule.selection = radius;
+  }
+  source.flags = { ...source.flags, pf2e: { ...source.flags?.pf2e, rulesSelections: { ...source.flags?.pf2e?.rulesSelections, auraRadius: radius } } };
+  return source;
+}
+
+// --- junctions --------------------------------------------------------------------------------------
+
+const JUNCTION_ORDER = ["Air", "Earth", "Fire", "Metal", "Water", "Wood"];
+const JUNCTION_START = "described in full below.";
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** A short deterministic text hash (FNV-1a, 32-bit, hex) -- a drift pin, not security. */
+export function junctionTextHash(text) {
+  let h = 0x811c9dc5;
+  for (const ch of String(text ?? "").replace(/\s+/g, " ").trim()) {
+    h ^= ch.codePointAt(0);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h.toString(16).padStart(8, "0");
+}
+
+/**
+ * The per-element impulse-junction paragraph of the Kinetic Gate class feature's
+ * description ("Single Gate ... Air <text> Earth <text> ... Wood <text> Dual
+ * Gate"), plain text; null when the text is not in that shape (then no junction
+ * text is trusted).
+ */
+export function extractJunctionText(gateDescriptionHtml, element) {
+  try {
+    const text = renderPlain(String(gateDescriptionHtml ?? "")).replace(/\s+/g, " ").trim();
+    const start = text.indexOf(JUNCTION_START);
+    if (start < 0) return null;
+    const wanted = JUNCTION_ORDER.indexOf(cap(element));
+    if (wanted < 0) return null;
+    let cursor = start + JUNCTION_START.length;
+    const marks = [];
+    for (const name of JUNCTION_ORDER) {
+      const at = text.indexOf(` ${name} `, cursor);
+      if (at < 0) return null;
+      marks.push({ at, end: at + name.length + 2 });
+      cursor = at + name.length + 2;
+    }
+    const dual = text.indexOf(" Dual Gate ", cursor);
+    if (dual < 0) return null;
+    const from = marks[wanted].end;
+    const to = wanted + 1 < marks.length ? marks[wanted + 1].at : dual;
+    const out = text.slice(from, to).trim();
+    return out || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Validates data/kinetic-junctions.json into `Map<element, entry>` (empty on a
+ * malformed table, with a warning -- never throws). Every entry must be
+ * `reviewed: true`. With the live `gateDescription` (the actor's own Kinetic
+ * Gate item text), an element whose current junction text no longer hashes to
+ * its pinned `textHash` is DISABLED (`descriptor: null`, `disabled` reason):
+ * the compendium text changed since the descriptor was reviewed.
+ */
+export function loadJunctions(raw, { gateDescription = null } = {}) {
+  const out = new Map();
+  try {
+    if (!raw || raw.version !== 1 || !Array.isArray(raw.entries)) throw new Error("not a version-1 junction table");
+    for (const e of raw.entries) {
+      const okDescriptor = e?.descriptor === null || (e?.descriptor?.kind === "applyEffect" && typeof e.descriptor.effectUuid === "string" && typeof e.descriptor.effectSlug === "string");
+      if (!KINETIC_ELEMENTS.includes(e?.element) || e.reviewed !== true || typeof e.textHash !== "string" || typeof e.sourceText !== "string" || !okDescriptor) throw new Error(`bad entry ${JSON.stringify(e?.element)}`);
+    }
+    for (const e of raw.entries) {
+      let entry = { element: e.element, descriptor: e.descriptor, note: e.note ?? null, textHash: e.textHash };
+      if (gateDescription !== null) {
+        const live = extractJunctionText(gateDescription, e.element);
+        if (live === null || junctionTextHash(live) !== e.textHash) entry = { ...entry, descriptor: null, disabled: `junction text changed since it was reviewed (${e.element})` };
+      }
+      out.set(e.element, entry);
+    }
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1120: kinetic junction table rejected:`, err?.message ?? err);
+    return new Map();
+  }
+  return out;
+}
+
+/**
+ * The junction step for one resolving impulse, run BEFORE the impulse's other
+ * effects. `impulse` = `{ element, cost }`; `deps` = `{ junctions: Map, applyEffect(descriptor) }`.
+ * When the junction is available (kinetic-requires `junctionAvailable`: the
+ * impulse takes 2+ actions, its element has an impulse junction for this actor,
+ * none fired this round) the round is marked used FIRST (so a failure cannot
+ * grant a second junction), then the element's reviewed descriptor is applied;
+ * no/disabled descriptor -> not applied, with a GM note. Returns `{ applied,
+ * note?, skipped? }`; never throws -- a failure is logged and noted and the
+ * impulse still resolves.
+ */
+export async function runJunction({ combatant, impulse, round, deps = {} } = {}) {
+  try {
+    const actor = combatant?.actor;
+    const state = kineticState(actor, { round });
+    if (!kineticRequiresHold([{ type: "junctionAvailable" }], { state, actionCost: impulse?.cost, impulseElement: impulse?.element })) {
+      return { applied: false, skipped: "unavailable" };
+    }
+    await markJunctionUsed(actor, Number.isInteger(round) ? round : currentRound(actor, {}));
+    const entry = deps.junctions?.get?.(impulse.element) ?? null;
+    if (!entry?.descriptor) {
+      const why = entry?.disabled ?? entry?.note ?? "no reviewed descriptor";
+      return { applied: false, note: `${cap(impulse.element)} impulse junction not applied (${why}) -- adjudicate by hand` };
+    }
+    try {
+      const done = await deps.applyEffect(entry.descriptor);
+      if (done === false) return { applied: false, note: `${cap(impulse.element)} impulse junction could not be applied -- adjudicate by hand` };
+      return { applied: true };
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #1120: the ${impulse.element} impulse junction failed:`, err?.message ?? err);
+      return { applied: false, note: `${cap(impulse.element)} impulse junction failed (${err?.message ?? err}) -- adjudicate by hand` };
+    }
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1120: junction step failed:`, err?.message ?? err);
+    return { applied: false, note: "impulse junction step failed -- adjudicate by hand" };
+  }
+}
