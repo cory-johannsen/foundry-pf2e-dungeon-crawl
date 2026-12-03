@@ -1,0 +1,91 @@
+/**
+ * Shared, pure cover calculator (#1441). The attack-roll AC bonus
+ * (`withCoverBonus` in dungeon-combat.mjs) and the canvas cover badge
+ * (cover-indicator.mjs) both call `coverBetween`, so the number on the canvas
+ * and the AC used in the roll can never disagree. No Foundry globals here.
+ *
+ * Rules, read from the installed pf2e 8.5.0 data packs (not recalled):
+ *  - journals/gm-screen "Terrain and Cover" (Player Core pg. 423-424): draw a
+ *    line from the center of the attacker's space to the center of the
+ *    target's space. Lesser cover: +1 circumstance bonus to AC "if line passes
+ *    through creatures but no objects". Standard cover: +2. Greater cover: +4.
+ *  - other-effects/effect-cover ("Effect: Cover"): ChoiceSet flag `cover`
+ *    with choices lesser (bonus 1) / standard (2) / greater (4) / greater-prone.
+ *  - actions/basic/take-cover: "If you would have standard cover, you instead
+ *    gain greater cover ... Otherwise, you gain standard cover." Its
+ *    selfEffect IS "Effect: Cover", so an Effect: Cover already on the target
+ *    is the cover Take Cover granted: its level is a source at its OWN level
+ *    here (it is never stepped up a second time).
+ *  - NOT in the installed packs: "a creature at least two sizes larger than
+ *    both attacker and target gives standard cover"; that wording comes from
+ *    the issue #1441 spec (Archives of Nethys summary of Player Core).
+ * Walls give no bonus; a wall on the line is `noLineOfEffect`.
+ */
+import { lineCells } from "./cover-items.mjs";
+
+export const COVER_LEVELS = Object.freeze(["none", "lesser", "standard", "greater"]);
+export const COVER_BONUS = Object.freeze({ none: 0, lesser: 1, standard: 2, greater: 4 });
+const SIZE_ORDER = Object.freeze(["tiny", "sm", "med", "lg", "huge", "grg"]);
+
+const NONE = () => ({ level: "none", bonus: 0, source: "none" });
+
+/** Index of a PF2e size word in tiny..gargantuan, -1 if unknown. */
+export function sizeIndex(size) {
+  return SIZE_ORDER.indexOf(size);
+}
+
+/** The better of two cover levels (none < lesser < standard < greater). */
+export function higherCover(a, b) {
+  return COVER_LEVELS.indexOf(b) > COVER_LEVELS.indexOf(a) ? b : a;
+}
+
+const finiteCell = (c) => !!c && Number.isFinite(c.gx) && Number.isFinite(c.gy);
+
+/**
+ * @param {{attacker, target, creatures?, coverCells?, targetEffectLevel?, lineBlocked?}} input
+ *   attacker/target: {id, gx, gy, size}; creatures: other tokens
+ *   {id, gx, gy, size} (caller drops defeated/removed ones; allies count).
+ * @returns {{level: string, bonus: number, source: string}}
+ */
+export function coverBetween(input) {
+  try {
+    const { attacker, target, creatures, coverCells, targetEffectLevel, lineBlocked } = input ?? {};
+    if (!finiteCell(attacker) || !finiteCell(target)) return NONE();
+    if (lineBlocked) return { level: "noLineOfEffect", bonus: 0, source: "wall" };
+
+    let level = "none";
+    let source = "none";
+    const consider = (candidate, why) => {
+      if (COVER_LEVELS.indexOf(candidate) > COVER_LEVELS.indexOf(level)) {
+        level = candidate;
+        source = why;
+      }
+    };
+
+    // Compute the target's own effect first so an adjacent attacker (no cell
+    // strictly between) still faces it.
+    if (targetEffectLevel && targetEffectLevel !== "none" && COVER_LEVELS.includes(targetEffectLevel)) {
+      consider(targetEffectLevel, "takeCover");
+    }
+
+    const path = lineCells(attacker, target);
+    if (path.length > 2) {
+      const between = new Map(path.slice(1, -1).map((c) => [`${c.gx},${c.gy}`, c]));
+      const endpointSizes = [sizeIndex(attacker.size), sizeIndex(target.size)];
+      for (const c of Array.isArray(creatures) ? creatures : []) {
+        if (!finiteCell(c) || c.id === attacker.id || c.id === target.id) continue;
+        if (!between.has(`${c.gx},${c.gy}`)) continue;
+        const idx = sizeIndex(c.size);
+        const twoLarger = idx >= 0 && endpointSizes.every((e) => e >= 0 && idx >= e + 2);
+        if (twoLarger) consider("standard", "largeCreature");
+        else consider("lesser", "creature");
+      }
+      for (const c of Array.isArray(coverCells) ? coverCells : []) {
+        if (finiteCell(c) && between.has(`${c.gx},${c.gy}`)) consider("standard", "coverItem");
+      }
+    }
+    return { level, bonus: COVER_BONUS[level], source };
+  } catch {
+    return NONE();
+  }
+}

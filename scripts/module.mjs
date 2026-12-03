@@ -144,6 +144,7 @@ import {
   attemptTrapDisableForScene,
 } from "./trap-combat.mjs";
 import { registerFlankedIndicator } from "./flanking-indicator.mjs";
+import { registerCoverIndicator } from "./cover-indicator.mjs";
 import { registerAiActionDetail } from "./ui/ai-action-detail.mjs";
 import { promptTrapDisable } from "./ui/trap-disable-dialog.mjs";
 import { promptPuzzleStage } from "./ui/puzzle-stage-dialog.mjs";
@@ -1073,6 +1074,7 @@ Hooks.on("updateToken", (tokenDoc, changes) => handleTrapTokenMove(tokenDoc, cha
 
 /** #769: client-side, write-nothing "Flanked" badge on flanked tokens in combat. */
 registerFlankedIndicator();
+registerCoverIndicator(); // #1441
 
 /** #951: an AI combatant's latest action under its Combat Tracker row
  * (click to expand) and in a tooltip over its hovered token -- every

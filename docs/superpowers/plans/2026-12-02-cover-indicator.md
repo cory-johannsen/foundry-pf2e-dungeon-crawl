@@ -46,11 +46,11 @@
 **Interfaces:**
 - `coverBetween(input) -> { level, bonus, source }`, `COVER_BONUS`, `sizeIndex(size) -> number`, `higherCover(a, b) -> level`.
 
-- [ ] **Step 1: Write failing tests** (spec table): open ground; one creature in line (lesser); several creatures (still lesser); a creature two sizes larger than both (standard) vs only one size larger (lesser); a cover item (standard); creature + cover item (standard); Take Cover on the target (none->standard, lesser->standard, standard->greater, greater stays greater); the highest source wins and `source` names it; attacker/target excluded from `creatures`; allies counted; adjacent and same-cell; adjacent + Take Cover; `lineBlocked` -> `noLineOfEffect` over everything; diagonal and shallow-diagonal lines through creature cells (supercover); non-finite/missing input -> `none`.
-- [ ] **Step 2: Run** `npx vitest run tests/cover-calc.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints (verify and pin the Take Cover wording).
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests** (spec table): open ground; one creature in line (lesser); several creatures (still lesser); a creature two sizes larger than both (standard) vs only one size larger (lesser); a cover item (standard); creature + cover item (standard); Take Cover on the target (none->standard, lesser->standard, standard->greater, greater stays greater); the highest source wins and `source` names it; attacker/target excluded from `creatures`; allies counted; adjacent and same-cell; adjacent + Take Cover; `lineBlocked` -> `noLineOfEffect` over everything; diagonal and shallow-diagonal lines through creature cells (supercover); non-finite/missing input -> `none`.
+- [x] **Step 2: Run** `npx vitest run tests/cover-calc.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints (verify and pin the Take Cover wording).
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1441: shared cover calculator"
@@ -67,12 +67,12 @@ git commit -m "#1441: shared cover calculator"
 **Interfaces:**
 - `coverInputFor(combat, attacker, target) -> input` (impure helper building the calculator input), `coverFlatEffectData(level) -> effectData`, `withCoverBonus(combat, attacker, target, roll)` (unchanged signature).
 
-- [ ] **Step 1: Discovery**: resolve the "Effect: Cover" item and its `cover-level` selection mechanism; resolve the wall-collision call matching `hasLineOfSight`; record both in comments.
-- [ ] **Step 2: Write failing tests** (stubbed combat/actors): the right effect level is created per result (lesser/standard/greater) with the pinned selection shape; `none` and `noLineOfEffect` create nothing; an existing equal-or-higher effect on the target prevents a second copy and a lower one still gets the higher temp effect; the effect is deleted when the roll throws and when it resolves; a calculator failure (stub throws) falls back to no cover and the roll still runs; an unresolvable system item falls back to `coverFlatEffectData` with the right value (1/2/4); the three call sites still pass through (`withCoverBonus` signature unchanged); **regression**: a cover item between attacker and target still yields +2 (standard), an unobstructed attack is unchanged, `dungeon-combat-cover-blocks-movement` tests pass.
-- [ ] **Step 3: Run** `npx vitest run tests/dungeon-combat-cover-bonus.test.mjs tests/cover-items.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** per Global Constraints.
-- [ ] **Step 5: Run** `npx vitest run tests/cover*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Discovery**: resolve the "Effect: Cover" item and its `cover-level` selection mechanism; resolve the wall-collision call matching `hasLineOfSight`; record both in comments.
+- [x] **Step 2: Write failing tests** (stubbed combat/actors): the right effect level is created per result (lesser/standard/greater) with the pinned selection shape; `none` and `noLineOfEffect` create nothing; an existing equal-or-higher effect on the target prevents a second copy and a lower one still gets the higher temp effect; the effect is deleted when the roll throws and when it resolves; a calculator failure (stub throws) falls back to no cover and the roll still runs; an unresolvable system item falls back to `coverFlatEffectData` with the right value (1/2/4); the three call sites still pass through (`withCoverBonus` signature unchanged); **regression**: a cover item between attacker and target still yields +2 (standard), an unobstructed attack is unchanged, `dungeon-combat-cover-blocks-movement` tests pass.
+- [x] **Step 3: Run** `npx vitest run tests/dungeon-combat-cover-bonus.test.mjs tests/cover-items.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** per Global Constraints.
+- [x] **Step 5: Run** `npx vitest run tests/cover*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts lang tests
 git commit -m "#1441: attack rolls use the shared cover calculator and the system cover effect"
@@ -90,11 +90,11 @@ git commit -m "#1441: attack rolls use the shared cover calculator and the syste
 **Interfaces:**
 - `selectCoverBadges(args) -> Map<tokenId, { level, bonus }>`, `createCoverIndicator(deps) -> { refresh, schedule, clear, badgeCount }` (deps as the flanked indicator's plus `getMode`, `getAttacker`, `getHovered`, `getTargeted`, `canSee`, `compute`), `registerCoverIndicator() -> indicator`.
 
-- [ ] **Step 1: Write failing tests**: combat mode (current combatant is the attacker for every user; hostile tokens only; allies excluded; defeated excluded), out-of-combat mode (hovered/targeted from the selected token; no selection -> none; clears when hover/target ends), invisible tokens excluded, `none` shows nothing, cap and deterministic ordering, one token's compute failure skipped, manager creates/replaces/destroys badges as the selection changes (stub `createBadge`), `schedule()` coalesces and swallows errors through `onError`, `clear()` on combat end, a detached badge is recreated, wall result renders the no-line-of-effect badge, badge kinds map to distinct glyph/color/number (pure `badgeSpec(level)` returns `{ glyph, color, label }`).
-- [ ] **Step 2: Run** `npx vitest run tests/cover-indicator.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints (hook list above; localized strings).
-- [ ] **Step 4: Run** `npx vitest run tests/cover*.test.mjs tests/flanking-indicator.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: combat mode (current combatant is the attacker for every user; hostile tokens only; allies excluded; defeated excluded), out-of-combat mode (hovered/targeted from the selected token; no selection -> none; clears when hover/target ends), invisible tokens excluded, `none` shows nothing, cap and deterministic ordering, one token's compute failure skipped, manager creates/replaces/destroys badges as the selection changes (stub `createBadge`), `schedule()` coalesces and swallows errors through `onError`, `clear()` on combat end, a detached badge is recreated, wall result renders the no-line-of-effect badge, badge kinds map to distinct glyph/color/number (pure `badgeSpec(level)` returns `{ glyph, color, label }`).
+- [x] **Step 2: Run** `npx vitest run tests/cover-indicator.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints (hook list above; localized strings).
+- [x] **Step 4: Run** `npx vitest run tests/cover*.test.mjs tests/flanking-indicator.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts lang tests
 git commit -m "#1441: cover badges on the canvas"
@@ -107,10 +107,10 @@ git commit -m "#1441: cover badges on the canvas"
 **Files:**
 - Modify: `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1:** Run the `update-architecture-docs` skill (new modules and edges); add one sentence on the shared cover calculator.
-- [ ] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 4: Commit**
+- [x] **Step 1:** Run the `update-architecture-docs` skill (new modules and edges); add one sentence on the shared cover calculator.
+- [x] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 4: Commit**
 ```bash
 git add docs/architecture.md module.json
 git commit -m "#1441: docs and version for the cover indicator"

@@ -120,7 +120,8 @@ import { footprint, overlaps } from "./placement.mjs";
 import { readPacingSetting, walkTokenThroughSteps } from "./token-walk.mjs";
 import { LOOTABLE_ITEM_TYPES } from "./treasure.mjs";
 import { markResolving, clearResolving, returnFromEncounterScene } from "./encounter-scene.mjs";
-import { coverBlocksLineOfFire, COVER_EFFECT_DATA } from "./cover-items.mjs";
+import { coverFlatEffectData } from "./cover-items.mjs";
+import { coverBetween, COVER_BONUS } from "./cover-calc.mjs";
 import {
   playStrikeSound,
   playSpellSaveSound,
@@ -9578,31 +9579,116 @@ function livingCoverFootprints(combat, gridSize) {
   return livingCoverTokens(combat).map((t) => footprint(t, gridSize));
 }
 
-/**
- * Runs `roll` with a temporary +2 circumstance AC effect (#96,
- * COVER_EFFECT_DATA) applied to `target`'s actor if a cover item stands
- * between `attacker` and `target` — removed again immediately after, in a
- * `finally`, so the bonus applies to exactly this one roll and never
- * lingers on the actor afterward. PF2e's own FlatModifier rule element does
- * the real work of folding it into the attack roll's DC comparison; this
- * only decides whether it applies for this specific attacker/target pair
- * and cleans up after itself.
- */
-async function withCoverBonus(combat, attacker, target, roll) {
+/** The PF2e system's own "Effect: Cover" item (#1441): pack
+ * pf2e.other-effects, id I9lfZUiCwMiGogVi (also the Take Cover action's
+ * selfEffect). Its rules[0] is a ChoiceSet `{flag: "cover"}` whose choices are
+ * `{bonus, level}` objects; a rule source already carrying `selection` equal
+ * to one of them skips the prompt, and the system writes
+ * `flags.pf2e.rulesSelections.cover = {bonus, level}` on the created item. */
+export const COVER_EFFECT_UUID = "Compendium.pf2e.other-effects.Item.I9lfZUiCwMiGogVi";
+const COVER_EFFECT_SLUG = "effect-cover";
+
+let coverFallbackLogged = false;
+
+/** The cover level of an "Effect: Cover" already on `actor` (e.g. from Take
+ * Cover), or null. "greater-prone" is ignored: the system's own predicate
+ * limits it to ranged attacks against a prone target, which the calculator
+ * does not model. */
+function existingCoverLevel(actor) {
+  let best = null;
+  for (const item of actor?.items ?? []) {
+    if (item?.type !== "effect") continue;
+    const slug = item.slug ?? item.system?.slug;
+    const source = item.sourceId ?? item._stats?.compendiumSource ?? item.flags?.core?.sourceId;
+    if (slug !== COVER_EFFECT_SLUG && !String(source ?? "").endsWith("I9lfZUiCwMiGogVi")) continue;
+    const level = item.flags?.pf2e?.rulesSelections?.cover?.level;
+    if (!(level in COVER_BONUS) || level === "none") continue;
+    if (best === null || COVER_BONUS[level] > COVER_BONUS[best]) best = level;
+  }
+  return best;
+}
+
+/** Plain-value input for `coverBetween` (#1441) built from the live combat:
+ * every creature token on the scene (allies included) except the attacker,
+ * the target, cover items, hazards, corpses and defeated combatants. */
+export function coverInputFor(combat, attacker, target) {
   const gridSize = combat.scene?.grid?.size ?? 100;
-  const coverCells = activeCoverCells(combat);
-  const covered =
-    coverCells.length > 0 &&
-    coverBlocksLineOfFire(
-      tokenCell(attacker.token, gridSize),
-      tokenCell(target.token, gridSize),
-      coverCells,
-    );
+  const sizeOf = (token) => actorSizeOf(token?.actor);
+  const cellOf = (token) => ({ ...tokenCell(token, gridSize), id: token.id, size: sizeOf(token) });
+  const defeated = new Set(
+    Array.from(combat.combatants ?? [])
+      .filter((c) => c.isDefeated)
+      .map((c) => c.token?.id ?? c.tokenId),
+  );
+  const creatures = [];
+  for (const t of combat.scene?.tokens ?? []) {
+    if (t.id === attacker.token.id || t.id === target.token.id) continue;
+    if (t.getFlag?.(MODULE_ID, "coverItem") || readCorpseRecord(t)) continue;
+    if (defeated.has(t.id)) continue;
+    const type = t.actor?.type;
+    if (type !== "character" && type !== "npc" && type !== "familiar") continue;
+    creatures.push(cellOf(t));
+  }
+  return {
+    attacker: cellOf(attacker.token),
+    target: cellOf(target.token),
+    creatures,
+    coverCells: activeCoverCells(combat),
+    targetEffectLevel: existingCoverLevel(target.actor),
+    lineBlocked: !hasLineOfSight(combat, attacker.token, target.token),
+  };
+}
+
+/** The data to create the cover effect at `level`: the system's own
+ * "Effect: Cover" with its ChoiceSet preselected, else the flat fallback. */
+async function coverEffectData(level) {
+  const bonus = COVER_BONUS[level];
+  try {
+    const src = await fromUuid(COVER_EFFECT_UUID);
+    if (src) {
+      const data = src.toObject();
+      delete data._id;
+      const selection = { bonus, level };
+      const rule = data.system?.rules?.find((r) => r.key === "ChoiceSet" && r.flag === "cover");
+      if (rule) {
+        rule.selection = selection;
+        data.flags = { ...data.flags, pf2e: { ...data.flags?.pf2e, rulesSelections: { ...data.flags?.pf2e?.rulesSelections, cover: selection } } };
+        return data;
+      }
+    }
+  } catch (err) {
+    console.warn(`${MODULE_ID} | Effect: Cover lookup failed`, err);
+  }
+  if (!coverFallbackLogged) {
+    coverFallbackLogged = true;
+    console.warn(`${MODULE_ID} | system "Effect: Cover" unavailable; using the flat cover effect`);
+  }
+  return coverFlatEffectData(level);
+}
+
+/**
+ * Runs `roll` with a temporary PF2e "Effect: Cover" (#96, #1441) at the level
+ * the shared `coverBetween` calculator computes between `attacker` and
+ * `target` (lesser +1 from creatures in the line, standard +2 from cover items
+ * and much larger creatures, greater +4 from Take Cover) applied to `target`'s
+ * actor -- removed again immediately after, in a `finally`, so the bonus
+ * applies to exactly this one roll. Nothing is created when the target
+ * already has an equal-or-better cover effect (circumstance bonuses do not
+ * stack), or for none / no-line-of-effect. A calculator failure means no cover
+ * bonus and never blocks the attack.
+ */
+export async function withCoverBonus(combat, attacker, target, roll) {
   let effect = null;
-  if (covered) {
-    [effect] = await target.actor.createEmbeddedDocuments("Item", [
-      COVER_EFFECT_DATA,
-    ]);
+  try {
+    const input = coverInputFor(combat, attacker, target);
+    const result = coverBetween(input);
+    const existingBonus = COVER_BONUS[input.targetEffectLevel ?? "none"] ?? 0;
+    if (result.bonus > 0 && result.bonus > existingBonus) {
+      const data = await coverEffectData(result.level);
+      [effect] = await target.actor.createEmbeddedDocuments("Item", [data]);
+    }
+  } catch (err) {
+    console.warn(`${MODULE_ID} | cover calculation failed; no cover bonus`, err);
   }
   try {
     return await roll();
