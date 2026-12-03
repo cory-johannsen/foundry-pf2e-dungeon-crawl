@@ -985,8 +985,8 @@
    "creature": "Graveknight",
    "ability": "Phantom Mount",
    "pack": "pathfinder-monster-core",
-   "shape": null,
-   "reason": "spell-derived mount (#1069)",
+   "shape": "derivedMount",
+   "reason": "recognized",
    "item": {
     "type": "action",
     "name": "Phantom Mount",
@@ -1574,8 +1574,8 @@
    "creature": "Graveknight Warmaster",
    "ability": "Phantom Mount",
    "pack": "pathfinder-monster-core-2",
-   "shape": null,
-   "reason": "spell-derived mount (#1069)",
+   "shape": "derivedMount",
+   "reason": "recognized",
    "item": {
     "type": "action",
     "name": "Phantom Mount",

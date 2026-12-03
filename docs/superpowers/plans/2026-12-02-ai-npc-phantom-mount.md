@@ -71,11 +71,11 @@ git commit -m "#1069: derive a spell-derived mount's statistics from its summone
 - `recognizeDerivedMount(item) -> { shape: "derivedMount", cost: 3, frequency: null, params: { spellSlug: "marvelous-mount", rankRule: "halfLevel", acOffset: -4, saveOffset: -4, hpDivisor: 3, lockoutSeconds: 3600, base: PHANTOM_MOUNT_BASE } } | null` (parses the numbers from the text; strips the leading stat line before matching sentences; `frequency` from the item).
 - `describeNpcSummon` for `derivedMount` (with `{ stats }`): the Global Constraints summary.
 
-- [ ] **Step 1: Write failing tests**: both real rows parse with `acOffset: -4`, `hpDivisor: 3`, `lockoutSeconds: 3600`; edits -> `null` (offset 5, "one-half", "2 hours", an extra sentence, a missing lockout sentence, a different spell link); the generic parser still returns `null` for unrelated text; the audit fixture rows updated and its ratchet (`MIN` constants) raised by exactly 2.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-summon-derived-mount-parse.test.mjs tests/npc-summon*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/npc-summon*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: both real rows parse with `acOffset: -4`, `hpDivisor: 3`, `lockoutSeconds: 3600`; edits -> `null` (offset 5, "one-half", "2 hours", an extra sentence, a missing lockout sentence, a different spell link); the generic parser still returns `null` for unrelated text; the audit fixture rows updated and its ratchet (`MIN` constants) raised by exactly 2.
+- [x] **Step 2: Run** `npx vitest run tests/npc-summon-derived-mount-parse.test.mjs tests/npc-summon*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/npc-summon*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/npc-summon-parse.mjs tests
 git commit -m "#1069: recognize Phantom Mount as a derived-mount summon"

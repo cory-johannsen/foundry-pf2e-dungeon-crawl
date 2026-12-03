@@ -13,6 +13,15 @@
  * speeds (the clamp below); the steed's other statistics do not depend on rank.
  */
 
+/**
+ * The stock creature a Phantom Mount steed is built from: the bestiary's War
+ * Horse (a common Large animal, level 1, Speed 40; pf2e Monster Core), resolved
+ * by exact name at summon time. Every statistic is then overwritten with the
+ * derived values (HP, AC, saves, size, Speeds), so only its token art, its
+ * Strikes (never used: the mount takes no turn) and its skills survive.
+ */
+export const PHANTOM_MOUNT_BASE = Object.freeze({ pack: "pf2e.pathfinder-monster-core", name: "War Horse" });
+
 const MIN_RANK = 2;
 const MAX_RANK = 6;
 

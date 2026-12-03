@@ -11,7 +11,7 @@ import { parseSummonAbility } from '../scripts/npc-summon-parse.mjs';
 // grammar or compendium change an explicit diff; the offered count may only
 // go up.
 //
-// Measured result: the four genuine first-slice abilities parse (Summon
+// Measured result (#1069 adds the two graveknight Phantom Mount rows as derivedMount): the four genuine first-slice abilities parse (Summon
 // Steed, Spider Minions, Summon Aquatic Ally, Spirit Blades). Ritual Gate is
 // behind a kill requirement the module doesn't track, Phantom Mount is #1069,
 // and the rest are storms, visions, disguises, passives or summon-adjacent
@@ -21,7 +21,7 @@ const { entries } = JSON.parse(
 );
 
 const classify = (entry) => parseSummonAbility(entry.item)?.shape ?? null;
-const MIN_OFFERED = 4;
+const MIN_OFFERED = 6;
 const KNOWN_REASONS = new Set([
   'recognized',
   'spell-derived mount (#1069)',
@@ -62,7 +62,9 @@ describe('summon parser coverage audit (#983)', () => {
     expect(shapeOf('Summon Aquatic Ally')).toBe('summonSpell');
     expect(shapeOf('Spirit Blades')).toBe('conjuredObjects');
     expect(shapeOf('Ritual Gate')).toBeNull();
-    expect(shapeOf('Phantom Mount')).toBeNull();
+    // #1069: the two graveknight rows parse (derivedMount); Ripnugget's reworded variant does not.
+    const phantom = entries.filter((e) => e.ability === 'Phantom Mount');
+    expect(phantom.map((e) => e.shape)).toEqual(['derivedMount', 'derivedMount', null]);
   });
 
   it('never offers a storm, vision, boulder or debris summon', () => {
