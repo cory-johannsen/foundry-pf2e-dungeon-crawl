@@ -116,11 +116,11 @@ git commit -m "#1052: applyDamage wrapper applies IWR adjustments inside the syn
 - Remove the `erosionAuraResistanceNoted` note and flag from `applyErosionAuraTurnStart` and its doc comment ("not modeled (#1052)").
 - **Hazard / structure Hardness:** the system applies hazard Hardness inside `applyDamage` from `actor.system.attributes.hardness`. Discover whether that value is read synchronously before the first `await` (read `ActorPF2e#applyDamage` in the installed system); if yes, extend `applyViewAdjustments` to temporarily lower it by `summarize(..., "hardnessReduction")` for actors with `type === "hazard"` (restore exactly; `appliesTo: "objects" | "both"` only), with a test; if it is read elsewhere, leave hazards unchanged and note it in the PR and on the issue.
 
-- [ ] **Step 1: Write failing tests**: existing Erosion Aura Hardness tests pass unchanged; a second Erosion Aura does not stack; a timed `hardnessReduction` of 5 adds to Erosion's 10; the turn-start no longer whispers the resistance note and no longer sets `erosionAuraResistanceNoted`; (if hazard Hardness is system-read synchronously) hazard Hardness 10 inside the aura reads 0 during the call and 10 afterward.
-- [ ] **Step 2: Run** `npx vitest run tests/strike-equipment-riders-passive.test.mjs tests/equipment-damage-apply.test.mjs tests/dungeon-combat-equipment-seams.test.mjs`. Expected: FAIL (new assertions only).
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/strike-equipment*.test.mjs tests/equipment-damage*.test.mjs tests/iwr-adjustments*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: existing Erosion Aura Hardness tests pass unchanged; a second Erosion Aura does not stack; a timed `hardnessReduction` of 5 adds to Erosion's 10; the turn-start no longer whispers the resistance note and no longer sets `erosionAuraResistanceNoted`; (if hazard Hardness is system-read synchronously) hazard Hardness 10 inside the aura reads 0 during the call and 10 afterward.
+- [x] **Step 2: Run** `npx vitest run tests/strike-equipment-riders-passive.test.mjs tests/equipment-damage-apply.test.mjs tests/dungeon-combat-equipment-seams.test.mjs`. Expected: FAIL (new assertions only).
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/strike-equipment*.test.mjs tests/equipment-damage*.test.mjs tests/iwr-adjustments*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1052: Hardness reduction through the IWR registry; drop the not-modeled note"

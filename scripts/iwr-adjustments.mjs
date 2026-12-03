@@ -172,6 +172,12 @@ export async function pruneTimedAdjustments(combat, worldTime = worldTimeNow()) 
  * Weakness class is not exported, so a synthetic weakness is built through an
  * existing weakness's constructor when the actor has one, else as a duck-typed
  * object (`test` matches `damage:type:<type>`, or any damage for "all-damage").
+ *
+ * Hazard Hardness is NOT adjusted here: `ActorPF2e#applyDamage` reads
+ * `this.hardness` (`re = this.hardness`) only AFTER its first `await`
+ * (`await Promise.all(...)` of the extra damage dice), outside the synchronous
+ * window, so a temporary lowering would already be restored. Hazards keep
+ * their Hardness (#1052).
  */
 const IWR_KINDS = new Set(["resistanceReduction", "immunityIgnore", "weaknessAdd"]);
 

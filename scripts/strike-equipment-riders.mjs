@@ -16,7 +16,15 @@ import {
   unattendedCandidates,
 } from "./equipment-damage.mjs";
 import { isMetalItem } from "./metal-items.mjs";
-import { EROSION_AURA, EROSION_AURA_HARDNESS_REDUCTION, parseErosionAura, gapSquares } from "./iwr-adjustments.mjs";
+import {
+  EROSION_AURA,
+  EROSION_AURA_HARDNESS_REDUCTION,
+  parseErosionAura,
+  gapSquares,
+  adjustmentsFor,
+  getTimedAdjustments,
+  summarize,
+} from "./iwr-adjustments.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -297,11 +305,11 @@ export function erosionAuraBearers(combat, exceptId = null) {
   return out;
 }
 
-/** The Hardness reduction `target`'s equipment suffers right now from every
- * Erosion Aura in the combat (they do not stack). */
+/** The Hardness reduction `target`'s equipment suffers right now (#1052: from
+ * the IWR adjustment registry -- Erosion Auras, which do not stack with each
+ * other, plus any timed Hardness reduction). `target` is combatant-like
+ * (`{ id, token }`), also the loot-token wrapper for items on the ground. */
 export function hardnessReductionFor(combat, target) {
-  for (const { combatant, aura } of erosionAuraBearers(combat, target?.id ?? null)) {
-    if (auraHardnessReduction(combat, combatant, target, aura.radiusFeet) > 0) return EROSION_AURA_HARDNESS_REDUCTION;
-  }
-  return 0;
+  const adjustments = adjustmentsFor(combat, target, { timed: getTimedAdjustments(combat) });
+  return summarize(adjustments, "hardnessReduction", { targetKind: "objects" });
 }
