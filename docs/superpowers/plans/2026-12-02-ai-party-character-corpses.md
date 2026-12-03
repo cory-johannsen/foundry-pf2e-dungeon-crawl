@@ -95,11 +95,11 @@ git commit -m "#1065: record dead party characters as corpses and clear them on 
 **Interfaces:**
 - `recordCorpseConsumed(combat, combatant, corpse, abilitySlug, abilityName) -> Promise<{ gmNote?: string }>` exported from `scripts/pc-corpses.mjs` (pure of `dungeon-combat.mjs`; the combat module passes the corpse, the eater uuid is derived inside as `combatant.token?.uuid ?? combatant.actor?.uuid`). The three call sites keep their own result handling (they return `gmNote` upward exactly as now).
 
-- [ ] **Step 1: Write failing tests**: a Consume Flesh / Feed / Collect Brain entry against a PC corpse (setting on) is offered with "(a fallen party member)" in the summary and is not offered with the setting off; the executor against a PC corpse calls `recordCorpseConsumed`, posting one public line and one GM whisper and the consumed marker; against a monster corpse no PC lines; a flag-write failure returns `gmNote` and still posts the lines; a corpse revived before execution (record gone) -> `performed: false`, nothing spent.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-pc-corpse-abilities.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/npc-corpse*.test.mjs tests/npc-brain*.test.mjs tests/pc-corpses.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: a Consume Flesh / Feed / Collect Brain entry against a PC corpse (setting on) is offered with "(a fallen party member)" in the summary and is not offered with the setting off; the executor against a PC corpse calls `recordCorpseConsumed`, posting one public line and one GM whisper and the consumed marker; against a monster corpse no PC lines; a flag-write failure returns `gmNote` and still posts the lines; a corpse revived before execution (record gone) -> `performed: false`, nothing spent.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-pc-corpse-abilities.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/npc-corpse*.test.mjs tests/npc-brain*.test.mjs tests/pc-corpses.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1065: corpse abilities treat party-member corpses with announcements"
