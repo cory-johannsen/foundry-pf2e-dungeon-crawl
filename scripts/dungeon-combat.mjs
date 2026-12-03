@@ -165,7 +165,7 @@ import {
   dropRestrictedStrikes,
   stratagemManeuverNotes,
 } from "./targeted-feat-actions.mjs";
-import { toggleBeneficiaryHolds } from "./marked-toggle-effects.mjs";
+import { toggleBeneficiaryHolds, toggleEntryForEffect } from "./marked-toggle-effects.mjs";
 import { parseFeatRequirements } from "./marked-target-requirements.mjs";
 import { featRequirementsHold } from "./feat-requirement-predicates.mjs";
 import { buildFeatureContext, divineSlotCastRecorded, readFeatureState, recordOathInvoked, recordStrikeHarm } from "./agent-feature-state.mjs";
@@ -845,7 +845,7 @@ export async function refreshDisplayCondition(combat, sneakerCombatant, matrix, 
  * Returns [{ sneakerId, dc, outcome, from, to }].
  */
 export async function performSeek(combat, hostile, deps = {}) {
-  const d = { ...stealthDefaults, ...deps };
+  const d = { aroundRoll: (_sneakerId, run) => run(), ...stealthDefaults, ...deps };
   const results = [];
   const seekIds = seekableSneakerIds(combat, hostile);
   if (!seekIds.length) return results;
@@ -854,7 +854,8 @@ export async function performSeek(combat, hostile, deps = {}) {
     const sneaker = combat.combatants.find((c) => c.id === sneakerId);
     const dc = sneaker?.actor?.skills?.stealth?.dc?.value;
     if (dc === undefined || dc === null) continue;
-    const outcome = await d.rollPerception(hostile.actor, dc);
+    // #1046: lets the caller flip a marked-effect toggle around exactly this roll.
+    const outcome = await d.aroundRoll(sneakerId, () => d.rollPerception(hostile.actor, dc));
     const from = stateFor(matrix, sneakerId, hostile.id);
     const to = applySeekOutcome(from, outcome);
     results.push({ sneakerId, dc, outcome, from, to });
@@ -12198,6 +12199,83 @@ async function runPassiveEquipmentRiders(combat, combatant, target, outcome, str
   }
 }
 
+/** #1046: strips the compendium's "Effect: " prefix for rider text. */
+function markedToggleLabel(item) {
+  return String(item?.name ?? item?.slug ?? "effect").replace(/^Effect:\s*/, "");
+}
+
+/** #1046: GM-facing whisper for a toggle that could not be applied (the
+ * action still runs, the effect's standing penalty then applies as RAW). */
+async function defaultMarkedToggleGmNote(text) {
+  console.warn(`${MODULE_ID} | #1046: ${text}`);
+  try {
+    await ChatMessage.create({
+      content: `<p><em>${escHtml(text)}</em></p>`,
+      whisper: ChatMessage.getWhisperRecipients("GM").map((u) => u.id),
+    });
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1046: GM note failed:`, err?.message);
+  }
+}
+
+/**
+ * #1046: flips the PF2e toggle of every active marked-toggle effect
+ * (marked-toggle-effects.mjs) the actor holds for `action` against `target`,
+ * runs `run()` (the roll the toggle benefits), and always clears the toggle
+ * in `finally`. A toggle is set only when the roll's target is the creature
+ * the effect marks; a `firstPerRound` entry also only when its
+ * `markedToggleUsedRound` flag is not already this round, and that flag is
+ * written once `run()` resolves. A missing/failed toggleRollOption skips the
+ * toggle (GM note) -- the action still runs. Returns
+ * `{ result, riders }`; with no matching effect it is just `run()`.
+ */
+export async function withMarkedToggle(combat, combatant, target, action, run, deps = {}) {
+  const actor = combatant?.actor;
+  const targetUuid = target?.token?.uuid;
+  const matches = (actor?.itemTypes?.effect ?? []).filter((item) => {
+    if (item?.flags?.[MODULE_ID]?.agentSelfEffect !== true) return false;
+    const entry = toggleEntryForEffect(item.slug);
+    if (!entry || entry.action !== action) return false;
+    if (!targetUuid || item.flags[MODULE_ID].markTargetTokenUuid !== targetUuid) return false;
+    if (entry.scope === "firstPerRound" && item.flags[MODULE_ID].markedToggleUsedRound === combat?.round) return false;
+    return true;
+  });
+  if (!matches.length) return { result: await run(), riders: [] };
+  const gmNote = deps.gmNote ?? defaultMarkedToggleGmNote;
+  const applied = [];
+  for (const item of matches) {
+    const entry = toggleEntryForEffect(item.slug);
+    try {
+      if (typeof actor.toggleRollOption !== "function") throw new Error("actor.toggleRollOption is unavailable");
+      await actor.toggleRollOption(entry.domain, entry.option, item.id, true);
+      applied.push({ item, entry });
+    } catch (err) {
+      await gmNote(`${markedToggleLabel(item)}: could not set toggle "${entry.option}" (${err?.message}); the roll proceeds without it.`);
+    }
+  }
+  let result;
+  try {
+    result = await run();
+    for (const { item, entry } of applied) {
+      if (entry.scope !== "firstPerRound") continue;
+      try {
+        await item.setFlag(MODULE_ID, "markedToggleUsedRound", combat?.round);
+      } catch (err) {
+        console.warn(`${MODULE_ID} | #1046: could not record first-strike round:`, err?.message);
+      }
+    }
+  } finally {
+    for (const { item, entry } of applied) {
+      try {
+        await actor.toggleRollOption(entry.domain, entry.option, item.id, false);
+      } catch (err) {
+        console.warn(`${MODULE_ID} | #1046: could not clear toggle "${entry.option}":`, err?.message);
+      }
+    }
+  }
+  return { result, riders: applied.map(({ item }) => `${markedToggleLabel(item)} toggle applied`) };
+}
+
 /** Rolls one strike at a specific MAP `variantIndex` against `target` and
  * applies damage on a hit — the same dialog-suppression/roll/damage/
  * applyDamage sequence rollAndApplyStrike already uses, generalized to a
@@ -12230,7 +12308,8 @@ async function rollAndApplyStrikeAtVariant(
     "flags.pf2e.settings.showDamageDialogs": false,
   });
   try {
-    return await withCoverBonus(combat, combatant, target, async () => {
+    // #1046: the toggle spans the attack AND damage rolls (Nothing Personal's is a damage-domain toggle).
+    const toggled = await withMarkedToggle(combat, combatant, target, "strike", () => withCoverBonus(combat, combatant, target, async () => {
       const targetRef = { document: target.token };
       const variant =
         strike.variants[Math.min(variantIndex, strike.variants.length - 1)];
@@ -12328,7 +12407,9 @@ async function rollAndApplyStrikeAtVariant(
         await runPassiveEquipmentRiders(combat, combatant, target, outcome, strike, dealtRoll, extras?.report);
       }
       return outcome;
-    });
+    }));
+    if (extras && toggled.riders.length) extras.riders = [...(extras.riders ?? []), ...toggled.riders];
+    return toggled.result;
   } finally {
     await game.user.update({
       "flags.pf2e.settings.showCheckDialogs": prevShowCheck,
@@ -16003,7 +16084,17 @@ export async function applyAgentDecision(
   } else if (candidate.type === "seek") {
     // #616: matrix/conditions refresh inside performSeek, so the next
     // getPendingAgentTurn (below) rebuilds candidates from the new matrix.
-    executionResult = await performSeek(combat, combatant);
+    // #1046: flip a marked-effect Seek toggle (Harsh Judgement) around each roll.
+    const seekRiders = [];
+    const seekResults = await performSeek(combat, combatant, {
+      aroundRoll: async (sneakerId, run) => {
+        const sneaker = combat.combatants.find((c) => c.id === sneakerId);
+        const r = await withMarkedToggle(combat, combatant, sneaker, "seek", run);
+        seekRiders.push(...r.riders);
+        return r.result;
+      },
+    });
+    executionResult = seekRiders.length ? { seekResults, riders: seekRiders } : seekResults;
   } else if (candidate.type === "strike") {
     const target = resolveOpponentForTurn(combat, combatant, candidate.targetId);
     if (target) {

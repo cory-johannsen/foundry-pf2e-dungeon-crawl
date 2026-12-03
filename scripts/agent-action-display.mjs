@@ -207,11 +207,14 @@ function resultFor(candidate, executionResult, nameOf) {
     return stride ? { text: stride.text, tone: stride.tone } : null;
   }
   if (type === "seek") {
-    if (!Array.isArray(r)) return { text: "sought", tone: "neutral" };
-    const found = r.filter((s) => s && s.to !== s.from).length;
+    // #1046: { seekResults, riders } when a marked-effect toggle was applied.
+    const results = Array.isArray(r?.seekResults) ? r.seekResults : r;
+    if (!Array.isArray(results)) return { text: "sought", tone: "neutral" };
+    const riders = Array.isArray(r?.riders) && r.riders.length ? `; ${r.riders.join("; ")}` : "";
+    const found = results.filter((s) => s && s.to !== s.from).length;
     return found
-      ? { text: `${found} detection change${found === 1 ? "" : "s"}`, tone: "success" }
-      : { text: "found nothing new", tone: "neutral" };
+      ? { text: `${found} detection change${found === 1 ? "" : "s"}${riders}`, tone: "success" }
+      : { text: `found nothing new${riders}`, tone: "neutral" };
   }
   if (type === "maneuver") {
     if (!r || typeof r !== "object") return null;

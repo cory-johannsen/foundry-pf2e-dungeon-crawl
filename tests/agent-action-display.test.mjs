@@ -130,6 +130,13 @@ describe("describeAgentAction", () => {
     expect(describe2({ type: "seek" }, []).result).toEqual({ text: "found nothing new", tone: "neutral" });
   });
 
+  it("#1046: a Seek that applied a marked-effect toggle appends the rider", () => {
+    expect(describe2({ type: "seek" }, { seekResults: [{ from: "hidden", to: "observed" }], riders: ["Harsh Judgement toggle applied"] }).result)
+      .toEqual({ text: "1 detection change; Harsh Judgement toggle applied", tone: "success" });
+    expect(describe2({ type: "seek" }, { seekResults: [], riders: ["Harsh Judgement toggle applied"] }).result)
+      .toEqual({ text: "found nothing new; Harsh Judgement toggle applied", tone: "neutral" });
+  });
+
   it("describes a maneuver by its check outcome plus what applyManeuverOutcome returned", () => {
     const c = { type: "maneuver", slug: "trip", targetId: "t1", summary: "Trip vs Goblin — rationale" };
     const d = describe2(c, { outcome: "success", text: "target is Prone" });
