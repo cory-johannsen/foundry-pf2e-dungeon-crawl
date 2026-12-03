@@ -152,6 +152,25 @@ See `docs/superpowers/specs/2026-09-20-agent-bridge-combat-ai-design.md`
 in this repo for the GM-less combat-AI design, and the deck repo's split
 design doc (linked above) for the generator interface's full rationale.
 
+### Measuring AI turn setup
+
+`getPendingAgentTurn` builds the AI actor's vocabularies at the start of
+every AI turn. To see where that time goes (GM only, read-only, applies
+nothing): reload the world, start a combat, advance to the first NPC
+(AI-controlled) turn and run
+
+```js
+await game.modules.get('pf2e-dungeon-crawl').api.measureAgentSetup();
+// options: { runs: 3 (1..10), resetCaches: false (accepted, ignored: the
+// module owns no lookup caches) }
+```
+
+It prints one `console.table` per run, slowest builder first (run 1 is
+labelled `first`, the cold number right after a reload; the rest `warm`)
+and returns the same data. Real AI turns also store the top five builders
+as `meta.setup` on the turn's first record and log one console line when
+setup exceeds 2 s.
+
 ## Development
 
 ```bash

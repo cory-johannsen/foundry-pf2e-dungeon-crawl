@@ -10369,6 +10369,44 @@ export async function getPendingAgentTurn(combat, { timer = NOOP_TIMER } = {}) {
   return timer.time("total", () => buildPendingAgentTurn(combat, timer));
 }
 
+/**
+ * #1207: GM-only on-demand benchmark of getPendingAgentTurn for the CURRENT
+ * combatant. Runs it `runs` times (1..10, default 3), each with a fresh
+ * timer, prints one console.table per run and returns the same data. Run 1
+ * is labelled "first" (cold if the world was just reloaded), the rest
+ * "warm". Read-only: it never applies a decision or writes turn state.
+ * `resetCaches` is accepted but ignored -- the module owns no lookup caches
+ * (Foundry's own compendium caches cannot be cleared; reload the world for a
+ * cold number).
+ */
+export async function measureAgentSetup(
+  combat = globalThis.game?.combat,
+  { runs = 3, resetCaches = false } = {},
+) {
+  void resetCaches;
+  if (!globalThis.game?.user?.isGM) return { ok: false, message: "measureAgentSetup is GM only." };
+  if (!combat) return { ok: false, message: "No active combat to measure." };
+  const current = combat.combatant;
+  if (!current || current.actor?.type === "character") {
+    return { ok: false, message: "Advance to an NPC combatant's turn first; the current turn is not an NPC's." };
+  }
+  const count = Number.isFinite(Number(runs)) ? Math.min(10, Math.max(1, Math.trunc(Number(runs)))) : 3;
+  const results = [];
+  for (let i = 0; i < count; i++) {
+    const timer = createSetupTimer();
+    const pending = await getPendingAgentTurn(combat, { timer });
+    if (!pending) {
+      return { ok: false, message: "The current NPC is not an AI-controlled turn (no pending agent turn to measure)." };
+    }
+    const { totalMs, entries } = timer.report();
+    const label = i === 0 ? "first" : "warm";
+    console.log(`pf2e-dungeon-crawl: agent setup ${label} run: ${totalMs} ms`);
+    console.table(entries);
+    results.push({ label, totalMs, entries });
+  }
+  return { ok: true, runs: results };
+}
+
 async function buildPendingAgentTurn(combat, timer) {
   if (!isModuleCombat(combat)) return null;
   const combatant = combat.combatant;

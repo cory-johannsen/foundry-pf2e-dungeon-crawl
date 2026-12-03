@@ -87,12 +87,12 @@ git commit -m "#1207: time getPendingAgentTurn builders and record setup on the 
 **Interfaces:**
 - Produces `measureAgentSetup(combat, { runs, resetCaches })` per Global Constraints.
 
-- [ ] **Step 1: Write failing tests**: run 1 labelled "first", rest "warm"; `runs` default 3 and clamped to 1..10; non-GM, no combat and non-NPC combatant return `{ ok: false, message }`; no turn-state or flag writes occur; one `console.table` per run; returned data equals what was printed.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-setup-timing.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints; add the README/dev-notes section.
-- [ ] **Step 4:** Run the `update-architecture-docs` skill (new edge); bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 5: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Write failing tests**: run 1 labelled "first", rest "warm"; `runs` default 3 and clamped to 1..10; non-GM, no combat and non-NPC combatant return `{ ok: false, message }`; no turn-state or flag writes occur; one `console.table` per run; returned data equals what was printed.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-setup-timing.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints; add the README/dev-notes section.
+- [x] **Step 4:** Run the `update-architecture-docs` skill (new edge); bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 5: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts docs README.md module.json tests
 git commit -m "#1207: measureAgentSetup benchmark, docs and version"

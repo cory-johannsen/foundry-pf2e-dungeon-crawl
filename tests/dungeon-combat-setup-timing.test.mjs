@@ -3,6 +3,7 @@ import {
   getPendingAgentTurn,
   runAgentDecisionLoop,
   decisionDetailFields,
+  measureAgentSetup,
 } from "../scripts/dungeon-combat.mjs";
 import { createSetupTimer } from "../scripts/setup-timing.mjs";
 
@@ -250,5 +251,76 @@ describe("runAgentDecisionLoop setup recording (#1207)", () => {
     const setupInfo = { totalMs: 3000, top: [{ name: "a", ms: 3000 }] };
     const out = decisionDetailFields({ meta: { clientMs: 5, setup: setupInfo } });
     expect(out.meta.setup).toEqual(setupInfo);
+  });
+});
+
+describe("measureAgentSetup (#1207)", () => {
+  let table;
+  beforeEach(() => {
+    table = vi.spyOn(console, "table").mockImplementation(() => {});
+  });
+
+  it("labels run 1 first and the rest warm, defaulting to 3 runs, and prints one table per run", async () => {
+    const out = await measureAgentSetup(fixture());
+    expect(out.ok).toBe(true);
+    expect(out.runs.map((r) => r.label)).toEqual(["first", "warm", "warm"]);
+    for (const r of out.runs) {
+      expect(r.totalMs).toEqual(expect.any(Number));
+      expect(r.entries.length).toBeGreaterThan(0);
+    }
+    expect(table).toHaveBeenCalledTimes(3);
+  });
+
+  it("returns the same data it printed", async () => {
+    const out = await measureAgentSetup(fixture(), { runs: 2 });
+    expect(table).toHaveBeenCalledTimes(2);
+    const printed = table.mock.calls.map((c) => c[0]);
+    printed.forEach((rows, i) => expect(rows).toEqual(out.runs[i].entries));
+  });
+
+  it("clamps runs to 1..10", async () => {
+    expect((await measureAgentSetup(fixture(), { runs: 0 })).runs).toHaveLength(1);
+    expect((await measureAgentSetup(fixture(), { runs: 99 })).runs).toHaveLength(10);
+    expect((await measureAgentSetup(fixture(), { runs: "x" })).runs).toHaveLength(3);
+  });
+
+  it("does nothing for a non-GM", async () => {
+    game.user.isGM = false;
+    const out = await measureAgentSetup(fixture());
+    expect(out).toEqual({ ok: false, message: expect.any(String) });
+    expect(table).not.toHaveBeenCalled();
+  });
+
+  it("explains when there is no combat", async () => {
+    game.combat = null;
+    const out = await measureAgentSetup(undefined);
+    expect(out).toEqual({ ok: false, message: expect.any(String) });
+    expect(out.runs).toBeUndefined();
+  });
+
+  it("explains on a player-character turn or a non-AI combatant, with no data", async () => {
+    const pc = mk("pc", 0, 0, 1, { type: "character", agent: false });
+    const opp = mk("o", 1, 0, -1);
+    const out = await measureAgentSetup(mkCombat([pc, opp], pc));
+    expect(out.ok).toBe(false);
+    expect(out.runs).toBeUndefined();
+    const npcNotAi = mk("n", 0, 0, -1, { agent: false });
+    expect((await measureAgentSetup(mkCombat([npcNotAi, opp], npcNotAi))).ok).toBe(false);
+    expect(table).not.toHaveBeenCalled();
+  });
+
+  it("defaults to game.combat", async () => {
+    game.combat = fixture();
+    const out = await measureAgentSetup();
+    expect(out.ok).toBe(true);
+  });
+
+  it("never writes turn state or flags, and accepts resetCaches", async () => {
+    const combat = fixture();
+    const spy = vi.fn(combat.setFlag);
+    combat.setFlag = spy;
+    const out = await measureAgentSetup(combat, { runs: 2, resetCaches: true });
+    expect(out.ok).toBe(true);
+    expect(spy).not.toHaveBeenCalled();
   });
 });
