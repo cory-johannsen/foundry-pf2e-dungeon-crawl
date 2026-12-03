@@ -74,11 +74,11 @@ git commit -m "#1064: recognize Drain Soul and Trap Soul"
 - Entry: `{ family, targetId, affectedIds: [targetId], summary, stakes }`; `buildNpcSelfVocabulary` passes `stakes` through.
 - Trap Soul requires `readTrapSoulGems(actor).used < max` (helper in `npc-dying-abilities.mjs`, with the daily reset).
 
-- [ ] **Step 1: Write failing tests**: the Review Focus visibility cases (PC dying adjacent offered; conscious, defeated, non-adjacent not; the actor itself not); Trap Soul level 17 ok / 18 not, no LOS not, tenth gem ok / eleventh not, reset after 86400 s; ranking by dying value then doomed; side tags in summaries; stakes strings exact.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-dying-vocabulary.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/dungeon-combat-npc-*.test.mjs tests/agent-candidates*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: the Review Focus visibility cases (PC dying adjacent offered; conscious, defeated, non-adjacent not; the actor itself not); Trap Soul level 17 ok / 18 not, no LOS not, tenth gem ok / eleventh not, reset after 86400 s; ranking by dying value then doomed; side tags in summaries; stakes strings exact.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-dying-vocabulary.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/dungeon-combat-npc-*.test.mjs tests/agent-candidates*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1064: offer Drain Soul and Trap Soul against dying creatures"

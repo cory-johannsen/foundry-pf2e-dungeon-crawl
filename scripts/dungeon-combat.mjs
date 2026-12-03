@@ -80,6 +80,7 @@ import { transformCombatant } from "./combatant-transform.mjs";
 import { standardArmorClass } from "./npc-corpse-targeting-parse.mjs";
 import { readBrainState, emptyBlisters, writeBrainState, syncBrainStupefied, clearHeldBrain, SECURE_BRAIN_SLUG } from "./npc-brain-collect.mjs";
 import { auraRadiusFeet, averageHealFormula } from "./npc-area-heal.mjs";
+import { dyingStakes, readTrapSoulGems, dyingTargetScore } from "./npc-dying-abilities.mjs";
 import { writeCorpseRecord, readCorpseRecord, corpsesNear, isConsumedBy, markConsumed, describeCorpseAge } from "./corpses.mjs";
 import { applyOutcomeEffects, createTimedEffectFromRules, timedEffectDuration, startSuffocating } from "./save-outcome-effects.mjs";
 import {
@@ -6219,6 +6220,59 @@ function brainEntries(combat, combatant, descriptor, item, base) {
   }));
 }
 
+/** #1064: how many dying targets one Drain Soul / Trap Soul offers. */
+const DYING_TARGET_CAP = 3;
+
+const actorLevelOf = (actor) => Number(actor?.system?.details?.level?.value ?? actor?.level ?? 0) || 0;
+const conditionValue = (actor, slug) => Number(actor?.getCondition?.(slug)?.value ?? 0) || 0;
+
+/**
+ * #1064: the dying creatures `combatant` could target with Drain Soul
+ * (`dyingDrain`: adjacent, one square edge to edge) or Trap Soul (`dyingTrap`:
+ * line of sight, level at most the gems' cap), ranked (higher dying first, a
+ * doomed condition breaking ties) and capped at three. Owner decision on #1064:
+ * dying player characters are legal targets, so this reads the combatants
+ * directly -- it does NOT go through combatantTargets / isDownedCharacter
+ * (#410), which hide downed PCs from an AI's attacks. Any side qualifies; the
+ * actor itself, defeated and tokenless combatants never do.
+ */
+export function resolveDyingTargets(combat, combatant, descriptor) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const enemyIds = new Set(combatantOpponents(combat, combatant).map((c) => c.id));
+  const out = [];
+  for (const c of combat.combatants ?? []) {
+    if (c.id === combatant.id || c.isDefeated || !c.token) continue;
+    const dying = conditionValue(c.actor, "dying");
+    if (!(dying > 0)) continue;
+    if (descriptor.family === "dyingDrain") {
+      if (chebyshevSquares(combatant.token, c.token, gridSize) > Math.floor(descriptor.params.adjacentFeet / (combat.scene?.grid?.distance ?? 5))) continue;
+    } else {
+      if (actorLevelOf(c.actor) > descriptor.params.levelCap) continue;
+      if (!hasLineOfSight(combat, combatant.token, c.token)) continue;
+    }
+    const side = c.actor?.type === "character" ? "party member" : enemyIds.has(c.id) ? "enemy" : "ally";
+    out.push({ combatant: c, dying, doomed: conditionValue(c.actor, "doomed"), side });
+  }
+  return out
+    .sort((a, b) => dyingTargetScore(b.dying, b.doomed) - dyingTargetScore(a.dying, a.doomed) || String(a.combatant.id).localeCompare(String(b.combatant.id)))
+    .slice(0, DYING_TARGET_CAP);
+}
+
+/** #1064: the Drain Soul / Trap Soul entries (one per eligible dying target);
+ * Trap Soul additionally needs an unspent gem. */
+function dyingEntries(combat, combatant, descriptor, base) {
+  if (descriptor.family === "dyingTrap" && !(readTrapSoulGems(combatant.actor, globalThis.game?.time?.worldTime, descriptor.params.gems).used < descriptor.params.gems)) return [];
+  return resolveDyingTargets(combat, combatant, descriptor).map((t) => ({
+    ...base,
+    family: descriptor.family,
+    targetId: t.combatant.id,
+    affectedIds: [t.combatant.id],
+    stakes: dyingStakes(descriptor),
+    dyingScore: dyingTargetScore(t.dying, t.doomed),
+    summary: describeNpcSelfAbility(descriptor, { targetName: t.combatant.name ?? t.combatant.actor?.name ?? t.combatant.id, side: t.side, dying: t.dying }),
+  }));
+}
+
 const EIGHT_DIRECTIONS = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
 const PUPPETEER_CAP = 3;
 
@@ -6483,6 +6537,14 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
       const slug = actionItemSlug(item);
       if (!isAbilityRecharged(combat, combatant.id, slug)) continue;
       const traits = item.system?.traits?.value ?? [];
+      if (descriptor.family === "dyingDrain" || descriptor.family === "dyingTrap") {
+        // #1064: one entry per eligible dying creature (either side).
+        entries.push(...dyingEntries(combat, combatant, descriptor, {
+          itemId: item.id, slug, name: item.name, cost: descriptor.cost, traits: featGatingTraits(item),
+          hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: null,
+        }));
+        continue;
+      }
       if (descriptor.family === "corpseCollect") {
         // #1062: a two-step corpse ability; see brainEntries.
         entries.push(...brainEntries(combat, combatant, descriptor, item, {

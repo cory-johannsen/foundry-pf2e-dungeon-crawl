@@ -106,3 +106,37 @@ export function describeDyingAbility(descriptor, { targetName = "a creature", si
   const verb = descriptor.family === "dyingDrain" ? "devour the soul of" : "trap the soul of";
   return `${verb} ${targetName} (${side}, dying ${dying}): ${dyingStakes(descriptor)}`;
 }
+
+// --- Trap Soul gems ----------------------------------------------------------
+
+const MODULE_ID = "pf2e-dungeon-crawl";
+export const GEMS_FLAG = "trapSoulGems";
+const DAY_SECONDS = 86400;
+
+/**
+ * The demilich's gem usage `{ used, max, resetAt }` read from its actor flag.
+ * The item's own once-per-day frequency is really once per gem, so gems are
+ * tracked here: `used` counts gems spent since `resetAt - 86400`, and reads as
+ * 0 once the world clock has passed `resetAt` (the daily reset). An unreadable
+ * clock or flag reads as nothing spent.
+ */
+export function readTrapSoulGems(actor, now, max = 10) {
+  const raw = actor?.getFlag?.(MODULE_ID, GEMS_FLAG);
+  const used = Number(raw?.used);
+  const resetAt = Number(raw?.resetAt);
+  const live = raw && Number.isFinite(used) && used > 0 && Number.isFinite(resetAt) && Number.isFinite(now) && now < resetAt;
+  return { used: live ? used : 0, max, resetAt: live ? resetAt : null };
+}
+
+/** Spends one gem (the first use of a day starts the 24 h window). Returns the
+ * new `{ used, max, resetAt }`. */
+export async function useTrapSoulGem(actor, now, max = 10) {
+  const current = readTrapSoulGems(actor, now, max);
+  const next = { used: current.used + 1, max, resetAt: current.resetAt ?? now + DAY_SECONDS };
+  await actor.setFlag(MODULE_ID, GEMS_FLAG, next);
+  return next;
+}
+
+/** Rank value of one dying target: higher dying first, a doomed condition
+ * breaks ties (no preference by side). */
+export const dyingTargetScore = (dying, doomed) => Number(dying) * 10 + Math.min(Number(doomed) || 0, 9);
