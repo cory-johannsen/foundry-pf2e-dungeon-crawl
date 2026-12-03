@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import {
   DETECTION,
   avoidingNoticeActorIds,
@@ -236,5 +236,50 @@ describe("actorIdsWithExplorationActivity (#755)", () => {
     ];
     expect(actorIdsWithExplorationActivity(actors, "search")).toEqual(["a"]);
     expect(actorIdsWithExplorationActivity(actors, "avoid-notice")).toEqual(["c"]);
+  });
+});
+
+// #1452: per-pair cover bonus. Player Core's Terrain and Cover table (pf2e
+// 8.5.0 gm-screen journal): standard cover is +2 (greater +4) to "Stealth
+// checks to Hide or Sneak"; the bonus is computed per observer and added to the
+// sneaker's result for that (sneaker, hostile) pair.
+describe("initialDetection coverBonus (#1452)", () => {
+  const sneakers = [{ id: "s", result: 14 }];
+  const hostiles = [
+    { id: "behindCover", dc: 15 },
+    { id: "inTheOpen", dc: 15 },
+  ];
+
+  it("a per-pair bonus lets one hostile miss and another notice for the same result", () => {
+    const m = initialDetection({
+      sneakers,
+      hostiles,
+      coverBonus: (s, h) => (h === "behindCover" ? 2 : 0),
+    });
+    // behindCover: 14+2 >= 15 unnoticed; inTheOpen: 14 < 15 observed -> alarm turns the unnoticed pair undetected
+    expect(m.s).toEqual({ behindCover: "undetected", inTheOpen: "observed" });
+  });
+  it("with cover against every observer nobody notices", () => {
+    const m = initialDetection({ sneakers, hostiles, coverBonus: () => 2 });
+    expect(m.s).toEqual({ behindCover: "unnoticed", inTheOpen: "unnoticed" });
+  });
+  it("the default (and a zero bonus) reproduces today's matrix, alarm rule included", () => {
+    const base = initialDetection({ sneakers, hostiles });
+    expect(initialDetection({ sneakers, hostiles, coverBonus: () => 0 })).toEqual(base);
+    expect(base.s).toEqual({ behindCover: "observed", inTheOpen: "observed" });
+    expect(
+      initialDetection({ sneakers: [{ id: "s", result: 20 }], hostiles, hasObservedNonSneaker: true, coverBonus: () => 0 }).s,
+    ).toEqual({ behindCover: "undetected", inTheOpen: "undetected" });
+  });
+  it("the alarm rule still applies on top of cover", () => {
+    const m = initialDetection({ sneakers: [{ id: "s", result: 14 }], hostiles: [{ id: "h", dc: 15 }], hasObservedNonSneaker: true, coverBonus: () => 2 });
+    expect(m.s).toEqual({ h: "undetected" });
+  });
+  it("a non-finite bonus counts as 0 and the callback gets (sneakerId, hostileId)", () => {
+    const spy = vi.fn(() => NaN);
+    const m = initialDetection({ sneakers, hostiles: [{ id: "h", dc: 15 }], coverBonus: spy });
+    expect(spy).toHaveBeenCalledWith("s", "h");
+    expect(m.s).toEqual({ h: "observed" });
+    expect(initialDetection({ sneakers, hostiles: [{ id: "h", dc: 15 }], coverBonus: () => "2" }).s).toEqual({ h: "observed" });
   });
 });

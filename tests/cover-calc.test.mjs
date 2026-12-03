@@ -117,3 +117,51 @@ describe("coverBetween", () => {
     expect(run({ targetEffectLevel: "bogus" }).level).toBe("none");
   });
 });
+
+// #1452: saves and Stealth. Rules pinned from the installed pf2e 8.5.0 packs:
+//  - journals/gm-screen "Terrain and Cover": Lesser Cover is "+1 circumstance
+//    bonus to AC if line passes through creatures but no objects" and "Can
+//    Hide: No"; Cover (Standard) is "+2 ... AC, Reflex saves against area
+//    effects, and Stealth checks to Hide or Sneak"; Greater "As cover, but a
+//    +4 bonus". The line is drawn "from the center of the attacker's space OR
+//    BURST" to the target.
+//  - other-effects/effect-cover: lesser is only on the `ac` FlatModifier; the
+//    `reflex` modifier needs `area-effect`, the `stealth` one action:hide /
+//    action:sneak / avoid-detection; none is limited by cover level except
+//    greater-prone.
+//  - actions/basic/take-cover: "...+4 circumstance bonus to AC; to Reflex
+//    saves against area effects; and to Stealth checks".
+describe("coverBetween forRoll (#1452)", () => {
+  const run = (o = {}) =>
+    coverBetween({ attacker: A, target: T, creatures: [], coverCells: [], targetEffectLevel: null, lineBlocked: false, ...o });
+  const NONE = { level: "none", bonus: 0, source: "none" };
+
+  it("ac is the default and unchanged", () => {
+    const o = { creatures: [at("c", 2, 0)] };
+    expect(run({ ...o, forRoll: "ac" })).toEqual(run(o));
+    expect(run(o).level).toBe("lesser");
+  });
+  it.each(["save", "stealth"])("%s: lesser counts as none", (forRoll) => {
+    expect(run({ creatures: [at("c", 2, 0)], forRoll })).toEqual(NONE);
+    expect(run({ targetEffectLevel: "lesser", forRoll })).toEqual(NONE);
+  });
+  it.each(["save", "stealth"])("%s: standard and greater pass through", (forRoll) => {
+    expect(run({ coverCells: [{ gx: 2, gy: 0 }], forRoll })).toEqual({ level: "standard", bonus: 2, source: "coverItem" });
+    expect(run({ creatures: [at("c", 2, 0, "huge")], forRoll }).level).toBe("standard");
+    expect(run({ targetEffectLevel: "greater", forRoll })).toEqual({ level: "greater", bonus: 4, source: "takeCover" });
+  });
+  it.each(["save", "stealth"])("%s: a lesser creature does not hide a standard cover item", (forRoll) => {
+    expect(run({ creatures: [at("c", 1, 0)], coverCells: [{ gx: 2, gy: 0 }], forRoll }).level).toBe("standard");
+  });
+  it.each(["ac", "save", "stealth"])("%s: no line of effect wins", (forRoll) => {
+    expect(run({ lineBlocked: true, coverCells: [{ gx: 2, gy: 0 }], forRoll })).toEqual({ level: "noLineOfEffect", bonus: 0, source: "wall" });
+  });
+  it.each(["save", "stealth"])("%s: origin on the target or adjacent gives none", (forRoll) => {
+    expect(run({ attacker: at("a", 4, 0), forRoll })).toEqual(NONE);
+    expect(run({ attacker: at("a", 3, 0), coverCells: [{ gx: 2, gy: 0 }], creatures: [at("c", 3, 0)], forRoll })).toEqual(NONE);
+  });
+  it("an invalid forRoll reads as ac", () => {
+    expect(run({ creatures: [at("c", 2, 0)], forRoll: "bogus" }).level).toBe("lesser");
+    expect(run({ creatures: [at("c", 2, 0)], forRoll: null }).level).toBe("lesser");
+  });
+});

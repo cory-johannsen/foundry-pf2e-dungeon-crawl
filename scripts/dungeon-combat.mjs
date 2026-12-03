@@ -152,7 +152,7 @@ import {
   criticalCardKindFor,
 } from "./dungeon-critical-deck.mjs";
 import { fetchCombatDecision, fetchCombatCandidates } from "./agent-service-client.mjs";
-import { withDialogsSuppressed } from "./trap-combat.mjs";
+import { withDialogsSuppressed, setTrapSaveCover } from "./trap-combat.mjs";
 import { eligibilityModifiers, ridersFor, maneuverMapPenalty } from "./maneuver-feat-modifiers.mjs";
 import { SELF_EFFECT_DENYLIST } from "./self-effect-denylist.mjs";
 import { describeAgentAction, renderAgentTurnCardHtml } from "./agent-action-display.mjs";
@@ -685,6 +685,21 @@ export async function applyDetection(combat, combatants, rolled, deps, partyIds)
   const hasObservedNonSneaker = partyCombatants.some(
     (c) => !sneakerIds.has(c.id) && !c.isDefeated,
   );
+  // #1452: per-observer cover, computed once per (sneaker, hostile) pair.
+  const coverFn = d.coverBonus ?? ((sneaker, hostile) => stealthCoverBonus(combat, sneaker.token, hostile.token));
+  const coverBonuses = new Map();
+  for (const sn of sneakers) {
+    for (const h of hostiles) {
+      let bonus = 0;
+      try {
+        bonus = Number(coverFn(sn, h));
+      } catch (err) {
+        console.warn(`${MODULE_ID} | stealth cover failed for ${sn.name} vs ${h.name}; no bonus`, err);
+      }
+      coverBonuses.set(`${sn.id}|${h.id}`, Number.isFinite(bonus) ? bonus : 0);
+    }
+  }
+  const dcOf = (h) => h.actor?.perception?.dc?.value ?? Infinity;
   const matrix = initialDetection({
     hasObservedNonSneaker,
     sneakers: rolled.map((r) => ({ id: r.combatant.id, result: r.result })),
@@ -692,8 +707,9 @@ export async function applyDetection(combat, combatants, rolled, deps, partyIds)
       id: h.id,
       // A hostile with no readable Perception DC is treated as noticing
       // (safe: it can then fight instead of stalling the combat unaware).
-      dc: h.actor?.perception?.dc?.value ?? Infinity,
+      dc: dcOf(h),
     })),
+    coverBonus: (sneakerId, hostileId) => coverBonuses.get(`${sneakerId}|${hostileId}`) ?? 0,
   });
   await combat.setFlag(MODULE_ID, "detection", matrix);
 
@@ -712,16 +728,25 @@ export async function applyDetection(combat, combatants, rolled, deps, partyIds)
     const observers = hostiles
       .filter((h) => row[h.id] === DETECTION.OBSERVED)
       .map((h) => h.name);
+    // #1452: noted only where cover turned this pair's outcome (a miss became a hit).
+    const cover = stealthCoverClause(
+      hostiles
+        .map((h) => ({ h, bonus: coverBonuses.get(`${r.combatant.id}|${h.id}`) ?? 0 }))
+        .filter(({ h, bonus }) => bonus > 0 && r.result < dcOf(h) && r.result + bonus >= dcOf(h))
+        .map(({ h, bonus }) => ({ bonus, hostile: h.name })),
+    );
     if (observers.length) {
       await d.chat("PF2EDC.Dungeon.Combat.StealthNoticedChat", {
         name: r.combatant.name,
         result: r.result,
         observers: observers.join(", "),
+        cover,
       });
     } else if (hostiles.every((h) => row[h.id] === DETECTION.UNNOTICED)) {
       await d.chat("PF2EDC.Dungeon.Combat.StealthUnnoticedChat", {
         name: r.combatant.name,
         result: r.result,
+        cover,
       });
     } else {
       // The alarm rule (another party member was spotted) turned this
@@ -730,6 +755,7 @@ export async function applyDetection(combat, combatants, rolled, deps, partyIds)
       await d.chat("PF2EDC.Dungeon.Combat.StealthUndetectedChat", {
         name: r.combatant.name,
         result: r.result,
+        cover,
       });
     }
   }
@@ -864,8 +890,17 @@ export async function performSeek(combat, hostile, deps = {}) {
   let matrix = combat.getFlag?.(MODULE_ID, "detection") ?? {};
   for (const sneakerId of seekIds) {
     const sneaker = combat.combatants.find((c) => c.id === sneakerId);
-    const dc = sneaker?.actor?.skills?.stealth?.dc?.value;
-    if (dc === undefined || dc === null) continue;
+    const baseDc = sneaker?.actor?.skills?.stealth?.dc?.value;
+    if (baseDc === undefined || baseDc === null) continue;
+    // #1452: the sneaker's cover against THIS seeker raises the Stealth DC.
+    let coverBonus = 0;
+    try {
+      coverBonus = Number(d.coverBonus ? d.coverBonus(sneaker, hostile) : stealthCoverBonus(combat, sneaker.token, hostile.token));
+    } catch {
+      coverBonus = 0;
+    }
+    if (!Number.isFinite(coverBonus)) coverBonus = 0;
+    const dc = baseDc + coverBonus;
     // #1046: lets the caller flip a marked-effect toggle around exactly this roll.
     const outcome = await d.aroundRoll(sneakerId, () => d.rollPerception(hostile.actor, dc));
     const from = stateFor(matrix, sneakerId, hostile.id);
@@ -879,6 +914,7 @@ export async function performSeek(combat, hostile, deps = {}) {
       hostile: hostile.name,
       name: sneaker.name,
       state: to,
+      cover: coverBonus > 0 ? stealthCoverClause([{ bonus: coverBonus, hostile: hostile.name }]) : "",
     });
   }
   return results;
@@ -8920,7 +8956,16 @@ export async function rollSaveWithReactions(combat, caster, target, saveSlug, dc
   let roll;
   moduleSaveRollDepth++;
   try {
-    roll = await saveStat.roll({ dc: { value: dc }, createMessage: true });
+    // #1452: a Reflex save against an area effect carries `area-effect` (what
+    // Effect: Cover's reflex modifier is predicated on) and gets standard /
+    // greater cover from the area's origin. No `area` -> exactly the old roll.
+    const areaSave = options.area && saveSlug === "reflex";
+    const rollArgs = areaSave
+      ? { dc: { value: dc }, createMessage: true, extraRollOptions: ["area-effect"] }
+      : { dc: { value: dc }, createMessage: true };
+    roll = areaSave
+      ? await withSaveCover(combat ?? caster?.combat ?? globalThis.game?.combat ?? null, options.area, target, () => saveStat.roll(rollArgs))
+      : await saveStat.roll(rollArgs);
   } finally {
     moduleSaveRollDepth--;
   }
@@ -9641,7 +9686,7 @@ export function coverInputFor(combat, attacker, target) {
 
 /** The data to create the cover effect at `level`: the system's own
  * "Effect: Cover" with its ChoiceSet preselected, else the flat fallback. */
-async function coverEffectData(level) {
+async function coverEffectData(level, { selector = "ac" } = {}) {
   const bonus = COVER_BONUS[level];
   try {
     const src = await fromUuid(COVER_EFFECT_UUID);
@@ -9663,7 +9708,7 @@ async function coverEffectData(level) {
     coverFallbackLogged = true;
     console.warn(`${MODULE_ID} | system "Effect: Cover" unavailable; using the flat cover effect`);
   }
-  return coverFlatEffectData(level);
+  return coverFlatEffectData(level, { selector });
 }
 
 /**
@@ -9696,6 +9741,139 @@ export async function withCoverBonus(combat, attacker, target, roll) {
     if (effect) await effect.delete();
   }
 }
+
+const AREA_ORIGIN_TOKEN_ID = "__area-origin__";
+const AREA_SHAPES = new Set(["burst", "cone", "line", "emanation"]);
+const isCell = (c) => !!c && Number.isFinite(c.gx) && Number.isFinite(c.gy);
+
+/**
+ * #1452: where cover is measured from for an area effect. Player Core's
+ * Terrain and Cover table (gm-screen journal): "Draw a line from the center of
+ * the attacker's space or burst to the center of the target's space" -- a
+ * burst's origin is its center, a cone, line or emanation's the caster's own
+ * cell. An unknown shape or a missing cell is `null` (no area is passed, so no
+ * bonus). Pure.
+ */
+export function areaOriginFor(shape, { burstCenter, casterCell } = {}) {
+  if (shape === "burst") return isCell(burstCenter) ? { gx: burstCenter.gx, gy: burstCenter.gy } : null;
+  if (AREA_SHAPES.has(shape)) return isCell(casterCell) ? { gx: casterCell.gx, gy: casterCell.gy } : null;
+  return null;
+}
+
+/**
+ * Runs `roll` (one Reflex save against an area effect) with a temporary
+ * "Effect: Cover" on `target`'s actor at the standard/greater level
+ * `coverBetween(..., forRoll: "save")` computes from the area's origin cell
+ * (#1452). Rules (pf2e 8.5.0 packs): Effect: Cover's `reflex` FlatModifier has
+ * predicate `area-effect` and the same bonus as the effect (+2 standard, +4
+ * greater); lesser cover is AC-only so it yields nothing here. Same lifecycle
+ * as `withCoverBonus`: created only when it beats the target's own existing
+ * effect's bonus, deleted in a `finally`; a calculation failure logs and means
+ * no cover, never a blocked save. The caller's roll must carry the
+ * `area-effect` roll option for the effect to apply.
+ * @param {object} area `{ origin: {gx, gy}, shape }`
+ */
+export async function withSaveCover(combat, area, target, roll) {
+  let effect = null;
+  try {
+    if (combat && isCell(area?.origin) && target?.token && target?.actor && Number.isFinite(target.token.x) && Number.isFinite(target.token.y)) {
+      const gridSize = combat.scene?.grid?.size ?? 100;
+      const originToken = {
+        id: AREA_ORIGIN_TOKEN_ID,
+        x: area.origin.gx * gridSize,
+        y: area.origin.gy * gridSize,
+        width: 1,
+        height: 1,
+      };
+      const input = coverInputFor(combat, { token: originToken }, target);
+      const result = coverBetween({ ...input, forRoll: "save" });
+      const existingBonus = COVER_BONUS[input.targetEffectLevel ?? "none"] ?? 0;
+      if (result.bonus > 0 && result.bonus > existingBonus) {
+        const data = await coverEffectData(result.level, { selector: "reflex" });
+        [effect] = await target.actor.createEmbeddedDocuments("Item", [data]);
+      }
+    }
+  } catch (err) {
+    console.warn(`${MODULE_ID} | save cover calculation failed; no cover bonus`, err);
+  }
+  try {
+    return await roll();
+  } finally {
+    if (effect) await effect.delete();
+  }
+}
+
+/**
+ * #1452: the `{ origin, shape }` an area-effect call site passes as
+ * `options.area` / `descriptor.area`, or undefined (no bonus) when the shape
+ * is unknown or its origin cell cannot be found. `ctx` is the candidate's
+ * `{ centerType, centerId }`: a burst is centered on the combatant `centerId`.
+ */
+function saveAreaFor(combat, caster, shape, ctx) {
+  try {
+    const gridSize = combat?.scene?.grid?.size ?? 100;
+    const casterCell = caster?.token ? tokenCell(caster.token, gridSize) : null;
+    let burstCenter = null;
+    if (shape === "burst" && ctx?.centerId) {
+      const center = Array.from(combat?.combatants ?? []).find((c) => c.id === ctx.centerId);
+      if (center?.token) burstCenter = tokenCell(center.token, gridSize);
+    }
+    const origin = areaOriginFor(shape, { burstCenter, casterCell });
+    return origin ? { origin, shape } : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * #1452: the Stealth bonus `sneakerToken`'s cover gives against the observing
+ * `hostileToken`, as a number (0 when none). Rules (pf2e 8.5.0 packs): standard
+ * cover +2 / greater +4 to "Stealth checks to Hide or Sneak"; lesser cover
+ * "Can Hide: No", so `coverBetween(..., forRoll: "stealth")` maps it to none.
+ * The line runs from the observer to the sneaker. Never throws; any failure is
+ * 0 so detection always runs.
+ */
+export function stealthCoverBonus(combat, sneakerToken, hostileToken) {
+  try {
+    if (!combat || !sneakerToken || !hostileToken) return 0;
+    // A token without a real position (a bare stub, an unplaced token) has no
+    // line to draw; hasLineOfSight would walk NaN cells forever.
+    if (![sneakerToken.x, sneakerToken.y, hostileToken.x, hostileToken.y].every(Number.isFinite)) return 0;
+    const input = coverInputFor(
+      combat,
+      { token: hostileToken },
+      { token: sneakerToken, actor: sneakerToken.actor },
+    );
+    const bonus = coverBetween({ ...input, forRoll: "stealth" }).bonus;
+    return Number.isFinite(bonus) ? bonus : 0;
+  } catch (err) {
+    console.warn(`${MODULE_ID} | stealth cover calculation failed; no cover bonus`, err);
+    return 0;
+  }
+}
+
+/** #1452: the " (+N cover vs <hostile>)" clause appended to a Stealth chat
+ * line; "" for no notes. */
+function stealthCoverClause(notes) {
+  return notes
+    .map(({ bonus, hostile }) =>
+      globalThis.game?.i18n?.format?.("PF2EDC.Dungeon.Combat.StealthCoverNote", { bonus, hostile }) ??
+      ` (+${bonus} cover vs ${hostile})`,
+    )
+    .join("");
+}
+
+// #1452: trap-combat cannot import this file; it calls this wrapper for an
+// area trap's Reflex save. The trap's own cell is a burst's center.
+setTrapSaveCover(({ scene, hazardToken, target }, roll) => {
+  const gridSize = scene?.grid?.size ?? 100;
+  return withSaveCover(
+    { scene, combatants: [] },
+    { origin: tokenCell(hazardToken, gridSize), shape: "burst" },
+    target,
+    roll,
+  );
+});
 
 /**
  * The plain-value context playStrikeSound (dungeon-sound.mjs) needs to pick
@@ -12548,6 +12726,10 @@ export async function executePointAreaSave(combat, combatant, item, { center, sh
     console.warn(`${MODULE_ID} | #1063: posting ${item.name}'s damage roll failed:`, err?.message);
   }
   const enemyIds = new Set(combatantOpponents(combat, combatant).map((c) => c.id));
+  const pointCell = tokenCell(center, combat.scene?.grid?.size ?? 100);
+  const pointArea = AREA_SHAPES.has(shape)
+    ? { origin: areaOriginFor(shape, { burstCenter: pointCell, casterCell: pointCell }), shape }
+    : undefined;
   for (const creature of targets) {
     try {
       const outcome = await rollNpcAbilitySave(combatant, creature, item, {
@@ -12555,6 +12737,8 @@ export async function executePointAreaSave(combat, combatant, item, { center, sh
         dc,
         traits: [...(item.system?.traits?.value ?? [])],
         rollOptions: ["area-effect"],
+        // #1452: the point is a burst's center / an emanation's source.
+        area: pointArea,
       });
       if (!outcome) {
         results.push({ targetId: creature.id, text: `${save} DC ${dc}: no save result`, tone: "neutral" });
@@ -13414,6 +13598,8 @@ async function executeStrikeWithAreaSave(combat, combatant, item, descriptor, ta
           dc: params.dc,
           traits: [...(params.traits ?? []), ...(item.system?.traits?.value ?? [])],
           rollOptions: params.rollOptions ?? [],
+          // #1452: an emanation from the acting creature's own cell.
+          area: saveAreaFor(combat, combatant, "emanation"),
         });
         if (!outcome) {
           results.push({ targetId: creature.id, text: `${params.save} DC ${params.dc}: no save result`, tone: "neutral" });
@@ -13971,6 +14157,7 @@ export async function castAreaSpellAndApplySaves(
   spellId,
   entryId,
   save,
+  areaCtx,
 ) {
   const entry = combatant.actor?.spellcasting?.contents?.find(
     (e) => e.id === entryId,
@@ -13989,11 +14176,12 @@ export async function castAreaSpellAndApplySaves(
     const dc = entry.statistic?.dc?.value ?? 10;
     const intercepted = await interceptSpellCasting(combatant.combat, combatant, targets, spell, dc, { autoRedirect: true, tradition: entry.tradition }); // #1021
     const outcomes = [];
+    const area = saveAreaFor(combatant.combat, combatant, spell.system?.area?.type, areaCtx); // #1452
     for (const target of targets) {
       const saveStat = target.actor?.saves?.[save];
       if (!saveStat) continue;
       const targetRef = { document: target.token };
-      const outcome = await rollSaveWithReactions(combatant.combat, combatant, target, save, dc, { spell, intercepted });
+      const outcome = await rollSaveWithReactions(combatant.combat, combatant, target, save, dc, { spell, intercepted, area });
       playSpellSaveSound(outcome);
       const damageRoll = await spell.rollDamage?.({
         target: targetRef,
@@ -14029,13 +14217,14 @@ export async function castAreaSpellAndApplySaves(
  * with the roll's own `.alter(mult, 0)` for basic-save halving/doubling,
  * the same technique #123/#127 already use.
  */
-async function castTierScalingAreaSpellAndApplySaves(
+export async function castTierScalingAreaSpellAndApplySaves(
   combatant,
   targets,
   spellId,
   entryId,
   save,
   cost,
+  areaCtx,
 ) {
   const entry = combatant.actor?.spellcasting?.contents?.find(
     (e) => e.id === entryId,
@@ -14062,10 +14251,11 @@ async function castTierScalingAreaSpellAndApplySaves(
       .map((d) => `(${d.formula})[${d.type}]`)
       .join(",");
     const outcomes = [];
+    const area = saveAreaFor(combatant.combat, combatant, spell.system?.area?.type, areaCtx); // #1452
     for (const target of targets) {
       const saveStat = target.actor?.saves?.[save];
       if (!saveStat) continue;
-      const outcome = await rollSaveWithReactions(combatant.combat, combatant, target, save, dc, { spell, intercepted });
+      const outcome = await rollSaveWithReactions(combatant.combat, combatant, target, save, dc, { spell, intercepted, area });
       playSpellSaveSound(outcome);
       if (outcome !== "criticalSuccess") {
         const roll = new DamageRollClass(formula);
@@ -14511,6 +14701,7 @@ export async function castDualAreaAndApply(
   spellId,
   entryId,
   save,
+  areaCtx,
 ) {
   const entry = combatant.actor?.spellcasting?.contents?.find(
     (e) => e.id === entryId,
@@ -14528,11 +14719,12 @@ export async function castDualAreaAndApply(
     await entry.cast(spell, { createMessage: true });
     const dc = entry.statistic?.dc?.value ?? 10;
     const outcomes = [];
+    const area = saveAreaFor(combatant.combat, combatant, spell.system?.area?.type, areaCtx); // #1452
     for (const target of harmTargets) {
       const saveStat = target.actor?.saves?.[save];
       if (!saveStat) continue;
       const targetRef = { document: target.token };
-      const outcome = await rollSaveWithReactions(combatant.combat, combatant, target, save, dc, { spell });
+      const outcome = await rollSaveWithReactions(combatant.combat, combatant, target, save, dc, { spell, area });
       playSpellSaveSound(outcome);
       const damageRoll = await spell.rollDamage?.({
         target: targetRef,
@@ -14666,13 +14858,14 @@ export async function castTargetCountSpellAndApply(
  * fixed, non-dice amount) applied to every target with no save roll at
  * all, matching Force Rain's own "don't attempt a saving throw" text.
  */
-async function castAutoHitAreaSpellAndApplyDamage(
+export async function castAutoHitAreaSpellAndApplyDamage(
   combatant,
   targets,
   spellId,
   entryId,
   save,
   cost,
+  areaCtx,
 ) {
   const entry = combatant.actor?.spellcasting?.contents?.find(
     (e) => e.id === entryId,
@@ -14709,11 +14902,12 @@ async function castAutoHitAreaSpellAndApplyDamage(
       const formula = tier.damage
         .map((d) => `(${d.formula})[${d.type}]`)
         .join(",");
-      for (const target of targets) {
+      const area = saveAreaFor(combatant.combat, combatant, spell.system?.area?.type, areaCtx); // #1452
+    for (const target of targets) {
         const saveStat = target.actor?.saves?.[save];
         if (!saveStat) continue;
         const targetRef = { document: target.token };
-        const outcome = await rollSaveWithReactions(combatant.combat, combatant, target, save, dc, { spell });
+        const outcome = await rollSaveWithReactions(combatant.combat, combatant, target, save, dc, { spell, area });
         playSpellSaveSound(outcome);
         if (outcome !== "criticalSuccess") {
           const roll = new DamageRollClass(formula);
@@ -14759,7 +14953,7 @@ async function castAutoHitAreaSpellAndApplyDamage(
  * data, not just the top-level total, and rounds a half down exactly like
  * PF2e's own "half damage" rule).
  */
-async function castBreathWeaponAndApplyDamage(
+export async function castBreathWeaponAndApplyDamage(
   combat,
   combatant,
   targets,
@@ -14769,6 +14963,7 @@ async function castBreathWeaponAndApplyDamage(
   save,
   dc,
   rechargeFormula,
+  areaCtx,
 ) {
   const item = combatant.actor?.items?.get(itemId);
   if (!item) return null;
@@ -14782,11 +14977,14 @@ async function castBreathWeaponAndApplyDamage(
       (c) => c.name === "DamageRoll",
     );
     const outcomes = [];
+    // #1452: a breath weapon is a cone (or line) from the breather's own cell.
+    const area = saveAreaFor(combat, combatant, "cone", areaCtx);
     for (const target of targets) {
       const saveStat = target.actor?.saves?.[save];
       if (!saveStat) continue;
       const outcome = await rollSaveWithReactions(combat, combatant, target, save, dc, {
         traits: item.system?.traits?.value,
+        area,
       });
       if (outcome !== "criticalSuccess") {
         const roll = new DamageRollClass(`(${damageFormula})[${damageType}]`);
@@ -17698,11 +17896,15 @@ async function rollNpcAbilitySave(combatant, target, item, descriptor) {
   const statistic = target.actor?.saves?.[descriptor.save];
   if (!statistic) return null;
   const actionTraits = globalThis.CONFIG?.PF2E?.actionTraits ?? {};
+  // #1452: a Reflex save with `descriptor.area` is an area-effect save that
+  // gets standard/greater cover from the area's origin (withSaveCover).
+  const areaSave = !!descriptor.area && descriptor.save === "reflex";
   const extraRollOptions = [
     ...new Set([
       ...descriptor.traits,
       ...descriptor.traits.filter((t) => t in actionTraits).map((t) => `item:trait:${t}`),
       ...descriptor.rollOptions,
+      ...(areaSave ? ["area-effect"] : []),
     ]),
   ];
   let timer;
@@ -17714,7 +17916,7 @@ async function rollNpcAbilitySave(combatant, target, item, descriptor) {
   let roll;
   moduleSaveRollDepth++;
   try {
-    roll = await Promise.race([
+    const doRoll = () =>
       statistic.roll({
         dc: { value: descriptor.dc },
         origin: rollArgs.origin,
@@ -17722,7 +17924,9 @@ async function rollNpcAbilitySave(combatant, target, item, descriptor) {
         extraRollOptions,
         skipDialog: true,
         createMessage: true,
-      }),
+      });
+    roll = await Promise.race([
+      areaSave ? withSaveCover(combatant.combat ?? null, descriptor.area, target, doRoll) : doRoll(),
       timeout,
     ]);
     if (roll === undefined) return null;
@@ -18301,6 +18505,7 @@ export async function applyAgentDecision(
         candidate.spellId,
         candidate.entryId,
         candidate.save,
+        { centerType: candidate.centerType, centerId: candidate.centerId },
       );
   } else if (candidate.type === "castAttack") {
     const target = resolveOpponentForTurn(combat, combatant, candidate.targetId);
@@ -18337,6 +18542,7 @@ export async function applyAgentDecision(
         candidate.save,
         candidate.dc,
         candidate.rechargeFormula,
+        { centerType: candidate.centerType, centerId: candidate.centerId },
       );
   } else if (candidate.type === "multiStrike") {
     const target = resolveOpponentForTurn(combat, combatant, candidate.targetId);
@@ -18403,6 +18609,7 @@ export async function applyAgentDecision(
         candidate.entryId,
         candidate.save,
         candidate.cost,
+        { centerType: candidate.centerType, centerId: candidate.centerId },
       );
   } else if (candidate.type === "castDualHarm") {
     // The harm-direction effect only ever targets opponents (never an
@@ -18486,6 +18693,7 @@ export async function applyAgentDecision(
         candidate.entryId,
         candidate.save,
         candidate.cost,
+        { centerType: candidate.centerType, centerId: candidate.centerId },
       );
   } else if (candidate.type === "maneuver") {
     executionResult = await executeManeuverCandidate(combat, combatant, candidate);

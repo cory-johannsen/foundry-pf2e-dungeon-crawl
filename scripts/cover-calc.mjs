@@ -19,6 +19,14 @@
  *  - NOT in the installed packs: "a creature at least two sizes larger than
  *    both attacker and target gives standard cover"; that wording comes from
  *    the issue #1441 spec (Archives of Nethys summary of Player Core).
+ * #1452 (saves and Stealth), same sources: the gm-screen table gives Lesser
+ *  Cover only "+1 circumstance bonus to AC" and "Can Hide: No"; Standard
+ *  gives +2 to "AC, Reflex saves against area effects, and Stealth checks to
+ *  Hide or Sneak", Greater +4. Effect: Cover's `reflex` and `stealth`
+ *  FlatModifiers apply at any level, but Player Core says lesser cover "isn't
+ *  sufficient" to Hide, and the table lists lesser as AC-only, so for
+ *  `forRoll` "save"/"stealth" a lesser result counts as none. The table draws
+ *  the line "from the center of the attacker's space or burst".
  * Walls give no bonus; a wall on the line is `noLineOfEffect`.
  */
 import { lineCells } from "./cover-items.mjs";
@@ -42,12 +50,21 @@ export function higherCover(a, b) {
 const finiteCell = (c) => !!c && Number.isFinite(c.gx) && Number.isFinite(c.gy);
 
 /**
- * @param {{attacker, target, creatures?, coverCells?, targetEffectLevel?, lineBlocked?}} input
+ * @param {{attacker, target, creatures?, coverCells?, targetEffectLevel?, lineBlocked?, forRoll?}} input
+ *   forRoll: "ac" (default) | "save" | "stealth" (#1452: lesser -> none);
+ *   for a save `attacker` is the area's origin, for Stealth the observer.
  *   attacker/target: {id, gx, gy, size}; creatures: other tokens
  *   {id, gx, gy, size} (caller drops defeated/removed ones; allies count).
  * @returns {{level: string, bonus: number, source: string}}
  */
 export function coverBetween(input) {
+  const result = coverBetweenForAc(input);
+  const forRoll = input?.forRoll;
+  if ((forRoll === "save" || forRoll === "stealth") && result.level === "lesser") return NONE();
+  return result;
+}
+
+function coverBetweenForAc(input) {
   try {
     const { attacker, target, creatures, coverCells, targetEffectLevel, lineBlocked } = input ?? {};
     if (!finiteCell(attacker) || !finiteCell(target)) return NONE();

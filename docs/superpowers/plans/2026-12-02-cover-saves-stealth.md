@@ -45,11 +45,11 @@
 **Interfaces:**
 - `coverBetween({ ..., forRoll })` per Global Constraints.
 
-- [ ] **Step 1: Write failing tests**: `ac` unchanged for every existing case; `save`/`stealth` turn lesser into none and keep standard/greater; `noLineOfEffect` wins for all three; origin == target cell and adjacent origin -> none; invalid `forRoll` reads as `ac`.
-- [ ] **Step 2: Run** `npx vitest run tests/cover-calc.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: `ac` unchanged for every existing case; `save`/`stealth` turn lesser into none and keep standard/greater; `noLineOfEffect` wins for all three; origin == target cell and adjacent origin -> none; invalid `forRoll` reads as `ac`.
+- [x] **Step 2: Run** `npx vitest run tests/cover-calc.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1452: cover calculator for saves and stealth"
@@ -66,12 +66,12 @@ git commit -m "#1452: cover calculator for saves and stealth"
 **Interfaces:**
 - Consumes: Task 1; #1441's `coverInputFor`, effect application. Produces `areaOriginFor(shape, { burstCenter, casterCell }) -> { gx, gy } | null` (pure) and `withSaveCover(...)`.
 
-- [ ] **Step 1: Discovery**: confirm the "Effect: Cover" rule elements for `reflex` and the area-effect predicate/roll option (see Global Constraints); record in a code comment and pin the created-item shape in a stub test.
-- [ ] **Step 2: Write failing tests (stubs)**: standard/greater create the right-level effect on the target, lesser/none create nothing; effect deleted when the roll throws; no `area` -> no calculator call; calculator failure -> no cover and the save still rolls; `areaOriginFor` per shape; each classified area call site passes `area` with the right origin and each single-target caller does not (assert on stubbed `rollSaveWithReactions` args per caller); existing effect already at that level -> no second copy.
-- [ ] **Step 3: Run** `npx vitest run tests/dungeon-combat-save-cover.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** per Global Constraints.
-- [ ] **Step 5: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/cover*.test.mjs`. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Discovery**: confirm the "Effect: Cover" rule elements for `reflex` and the area-effect predicate/roll option (see Global Constraints); record in a code comment and pin the created-item shape in a stub test.
+- [x] **Step 2: Write failing tests (stubs)**: standard/greater create the right-level effect on the target, lesser/none create nothing; effect deleted when the roll throws; no `area` -> no calculator call; calculator failure -> no cover and the save still rolls; `areaOriginFor` per shape; each classified area call site passes `area` with the right origin and each single-target caller does not (assert on stubbed `rollSaveWithReactions` args per caller); existing effect already at that level -> no second copy.
+- [x] **Step 3: Run** `npx vitest run tests/dungeon-combat-save-cover.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** per Global Constraints.
+- [x] **Step 5: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/cover*.test.mjs`. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1452: cover bonus on area Reflex saves"
@@ -88,11 +88,11 @@ git commit -m "#1452: cover bonus on area Reflex saves"
 **Interfaces:**
 - Consumes: Task 1. Produces `stealthCoverBonus(combat, sneakerToken, hostileToken) -> number` and the `coverBonus` parameter.
 
-- [ ] **Step 1: Write failing tests**: per-pair bonus makes one hostile miss and another notice for the same Stealth result; default zero reproduces today's matrix (existing tests untouched) and the alarm rule still applies; `performSeek` adds the pair's bonus to the DC; chat note appears only when cover changed the outcome; wall -> 0; a throwing calculator -> 0 and detection still runs.
-- [ ] **Step 2: Run** `npx vitest run tests/stealth-detection.test.mjs tests/dungeon-combat-stealth-cover.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** `npx vitest run tests/stealth*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: per-pair bonus makes one hostile miss and another notice for the same Stealth result; default zero reproduces today's matrix (existing tests untouched) and the alarm rule still applies; `performSeek` adds the pair's bonus to the DC; chat note appears only when cover changed the outcome; wall -> 0; a throwing calculator -> 0 and detection still runs.
+- [x] **Step 2: Run** `npx vitest run tests/stealth-detection.test.mjs tests/dungeon-combat-stealth-cover.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** `npx vitest run tests/stealth*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts lang tests
 git commit -m "#1452: per-observer cover for Stealth detection"
@@ -105,10 +105,10 @@ git commit -m "#1452: per-observer cover for Stealth detection"
 **Files:**
 - Modify: `docs/architecture.md` (only if an edge changed), `module.json`
 
-- [ ] **Step 1:** Run the `update-architecture-docs` import-graph check.
-- [ ] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 4: Commit**
+- [x] **Step 1:** Run the `update-architecture-docs` import-graph check.
+- [x] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 4: Commit**
 ```bash
 git add docs module.json
 git commit -m "#1452: docs and version for save and stealth cover"
