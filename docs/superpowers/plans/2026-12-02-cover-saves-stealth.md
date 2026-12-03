@@ -88,11 +88,11 @@ git commit -m "#1452: cover bonus on area Reflex saves"
 **Interfaces:**
 - Consumes: Task 1. Produces `stealthCoverBonus(combat, sneakerToken, hostileToken) -> number` and the `coverBonus` parameter.
 
-- [ ] **Step 1: Write failing tests**: per-pair bonus makes one hostile miss and another notice for the same Stealth result; default zero reproduces today's matrix (existing tests untouched) and the alarm rule still applies; `performSeek` adds the pair's bonus to the DC; chat note appears only when cover changed the outcome; wall -> 0; a throwing calculator -> 0 and detection still runs.
-- [ ] **Step 2: Run** `npx vitest run tests/stealth-detection.test.mjs tests/dungeon-combat-stealth-cover.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** `npx vitest run tests/stealth*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: per-pair bonus makes one hostile miss and another notice for the same Stealth result; default zero reproduces today's matrix (existing tests untouched) and the alarm rule still applies; `performSeek` adds the pair's bonus to the DC; chat note appears only when cover changed the outcome; wall -> 0; a throwing calculator -> 0 and detection still runs.
+- [x] **Step 2: Run** `npx vitest run tests/stealth-detection.test.mjs tests/dungeon-combat-stealth-cover.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** `npx vitest run tests/stealth*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts lang tests
 git commit -m "#1452: per-observer cover for Stealth detection"

@@ -685,6 +685,21 @@ export async function applyDetection(combat, combatants, rolled, deps, partyIds)
   const hasObservedNonSneaker = partyCombatants.some(
     (c) => !sneakerIds.has(c.id) && !c.isDefeated,
   );
+  // #1452: per-observer cover, computed once per (sneaker, hostile) pair.
+  const coverFn = d.coverBonus ?? ((sneaker, hostile) => stealthCoverBonus(combat, sneaker.token, hostile.token));
+  const coverBonuses = new Map();
+  for (const sn of sneakers) {
+    for (const h of hostiles) {
+      let bonus = 0;
+      try {
+        bonus = Number(coverFn(sn, h));
+      } catch (err) {
+        console.warn(`${MODULE_ID} | stealth cover failed for ${sn.name} vs ${h.name}; no bonus`, err);
+      }
+      coverBonuses.set(`${sn.id}|${h.id}`, Number.isFinite(bonus) ? bonus : 0);
+    }
+  }
+  const dcOf = (h) => h.actor?.perception?.dc?.value ?? Infinity;
   const matrix = initialDetection({
     hasObservedNonSneaker,
     sneakers: rolled.map((r) => ({ id: r.combatant.id, result: r.result })),
@@ -692,8 +707,9 @@ export async function applyDetection(combat, combatants, rolled, deps, partyIds)
       id: h.id,
       // A hostile with no readable Perception DC is treated as noticing
       // (safe: it can then fight instead of stalling the combat unaware).
-      dc: h.actor?.perception?.dc?.value ?? Infinity,
+      dc: dcOf(h),
     })),
+    coverBonus: (sneakerId, hostileId) => coverBonuses.get(`${sneakerId}|${hostileId}`) ?? 0,
   });
   await combat.setFlag(MODULE_ID, "detection", matrix);
 
@@ -712,16 +728,25 @@ export async function applyDetection(combat, combatants, rolled, deps, partyIds)
     const observers = hostiles
       .filter((h) => row[h.id] === DETECTION.OBSERVED)
       .map((h) => h.name);
+    // #1452: noted only where cover turned this pair's outcome (a miss became a hit).
+    const cover = stealthCoverClause(
+      hostiles
+        .map((h) => ({ h, bonus: coverBonuses.get(`${r.combatant.id}|${h.id}`) ?? 0 }))
+        .filter(({ h, bonus }) => bonus > 0 && r.result < dcOf(h) && r.result + bonus >= dcOf(h))
+        .map(({ h, bonus }) => ({ bonus, hostile: h.name })),
+    );
     if (observers.length) {
       await d.chat("PF2EDC.Dungeon.Combat.StealthNoticedChat", {
         name: r.combatant.name,
         result: r.result,
         observers: observers.join(", "),
+        cover,
       });
     } else if (hostiles.every((h) => row[h.id] === DETECTION.UNNOTICED)) {
       await d.chat("PF2EDC.Dungeon.Combat.StealthUnnoticedChat", {
         name: r.combatant.name,
         result: r.result,
+        cover,
       });
     } else {
       // The alarm rule (another party member was spotted) turned this
@@ -730,6 +755,7 @@ export async function applyDetection(combat, combatants, rolled, deps, partyIds)
       await d.chat("PF2EDC.Dungeon.Combat.StealthUndetectedChat", {
         name: r.combatant.name,
         result: r.result,
+        cover,
       });
     }
   }
@@ -864,8 +890,17 @@ export async function performSeek(combat, hostile, deps = {}) {
   let matrix = combat.getFlag?.(MODULE_ID, "detection") ?? {};
   for (const sneakerId of seekIds) {
     const sneaker = combat.combatants.find((c) => c.id === sneakerId);
-    const dc = sneaker?.actor?.skills?.stealth?.dc?.value;
-    if (dc === undefined || dc === null) continue;
+    const baseDc = sneaker?.actor?.skills?.stealth?.dc?.value;
+    if (baseDc === undefined || baseDc === null) continue;
+    // #1452: the sneaker's cover against THIS seeker raises the Stealth DC.
+    let coverBonus = 0;
+    try {
+      coverBonus = Number(d.coverBonus ? d.coverBonus(sneaker, hostile) : stealthCoverBonus(combat, sneaker.token, hostile.token));
+    } catch {
+      coverBonus = 0;
+    }
+    if (!Number.isFinite(coverBonus)) coverBonus = 0;
+    const dc = baseDc + coverBonus;
     // #1046: lets the caller flip a marked-effect toggle around exactly this roll.
     const outcome = await d.aroundRoll(sneakerId, () => d.rollPerception(hostile.actor, dc));
     const from = stateFor(matrix, sneakerId, hostile.id);
@@ -879,6 +914,7 @@ export async function performSeek(combat, hostile, deps = {}) {
       hostile: hostile.name,
       name: sneaker.name,
       state: to,
+      cover: coverBonus > 0 ? stealthCoverClause([{ bonus: coverBonus, hostile: hostile.name }]) : "",
     });
   }
   return results;
@@ -9740,7 +9776,7 @@ export function areaOriginFor(shape, { burstCenter, casterCell } = {}) {
 export async function withSaveCover(combat, area, target, roll) {
   let effect = null;
   try {
-    if (combat && isCell(area?.origin) && target?.token && target?.actor) {
+    if (combat && isCell(area?.origin) && target?.token && target?.actor && Number.isFinite(target.token.x) && Number.isFinite(target.token.y)) {
       const gridSize = combat.scene?.grid?.size ?? 100;
       const originToken = {
         id: AREA_ORIGIN_TOKEN_ID,
@@ -9787,6 +9823,44 @@ function saveAreaFor(combat, caster, shape, ctx) {
   } catch {
     return undefined;
   }
+}
+
+/**
+ * #1452: the Stealth bonus `sneakerToken`'s cover gives against the observing
+ * `hostileToken`, as a number (0 when none). Rules (pf2e 8.5.0 packs): standard
+ * cover +2 / greater +4 to "Stealth checks to Hide or Sneak"; lesser cover
+ * "Can Hide: No", so `coverBetween(..., forRoll: "stealth")` maps it to none.
+ * The line runs from the observer to the sneaker. Never throws; any failure is
+ * 0 so detection always runs.
+ */
+export function stealthCoverBonus(combat, sneakerToken, hostileToken) {
+  try {
+    if (!combat || !sneakerToken || !hostileToken) return 0;
+    // A token without a real position (a bare stub, an unplaced token) has no
+    // line to draw; hasLineOfSight would walk NaN cells forever.
+    if (![sneakerToken.x, sneakerToken.y, hostileToken.x, hostileToken.y].every(Number.isFinite)) return 0;
+    const input = coverInputFor(
+      combat,
+      { token: hostileToken },
+      { token: sneakerToken, actor: sneakerToken.actor },
+    );
+    const bonus = coverBetween({ ...input, forRoll: "stealth" }).bonus;
+    return Number.isFinite(bonus) ? bonus : 0;
+  } catch (err) {
+    console.warn(`${MODULE_ID} | stealth cover calculation failed; no cover bonus`, err);
+    return 0;
+  }
+}
+
+/** #1452: the " (+N cover vs <hostile>)" clause appended to a Stealth chat
+ * line; "" for no notes. */
+function stealthCoverClause(notes) {
+  return notes
+    .map(({ bonus, hostile }) =>
+      globalThis.game?.i18n?.format?.("PF2EDC.Dungeon.Combat.StealthCoverNote", { bonus, hostile }) ??
+      ` (+${bonus} cover vs ${hostile})`,
+    )
+    .join("");
 }
 
 // #1452: trap-combat cannot import this file; it calls this wrapper for an

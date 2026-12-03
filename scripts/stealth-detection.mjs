@@ -45,15 +45,21 @@ export function avoidingNoticeActorIds(actors) {
  * (meets or exceeds = unnoticed). Alarm rule: if any pair is observed (or a
  * non-sneaking party member is, `hasObservedNonSneaker`), every
  * unnoticed pair becomes undetected.
+ *
+ * #1452: `coverBonus(sneakerId, hostileId)` is the circumstance bonus the
+ * sneaker's cover against THAT observer adds to its Stealth result (standard
+ * +2 / greater +4 per Player Core; the caller maps lesser to 0). A missing
+ * callback or a non-finite return counts 0, which reproduces the old matrix.
  */
-export function initialDetection({ sneakers, hostiles, hasObservedNonSneaker = false }) {
+export function initialDetection({ sneakers, hostiles, hasObservedNonSneaker = false, coverBonus = () => 0 }) {
   const matrix = {};
   // A party member who is not sneaking is always observed by every hostile.
   let anyObserved = Boolean(hasObservedNonSneaker) && (hostiles ?? []).length > 0;
   for (const sneaker of sneakers ?? []) {
     const row = {};
     for (const hostile of hostiles ?? []) {
-      if (sneaker.result >= hostile.dc) {
+      const bonus = coverBonus(sneaker.id, hostile.id);
+      if (sneaker.result + (Number.isFinite(bonus) ? bonus : 0) >= hostile.dc) {
         row[hostile.id] = DETECTION.UNNOTICED;
       } else {
         row[hostile.id] = DETECTION.OBSERVED;
