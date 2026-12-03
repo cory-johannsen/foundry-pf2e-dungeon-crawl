@@ -160,3 +160,173 @@ export function detectQualifyingHit(message, deps = {}) {
   if (!target) return { skip: "target actor not found" };
   return { investigator, target, targetTokenUuid: context.target?.token ?? null };
 }
+
+// ---------------------------------------------------------------------------
+// Delivery
+// ---------------------------------------------------------------------------
+
+const MODULE_FLAG = "pf2e-dungeon-crawl";
+
+const esc = (v) =>
+  String(v ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+
+/** The GM card: who learned what about whom, with one swap button per
+ * OTHER available item. */
+export function buildGmCard({ investigatorName, targetName, assessment, alternatives = [] }) {
+  const head = `<p>${esc(investigatorName)} learns about ${esc(targetName)} (Strategic Assessment): ${esc(assessment.text)}</p>`;
+  if (!alternatives.length) return head;
+  const buttons = alternatives
+    .map((a) => `<button type="button" data-pf2edc-assess="${esc(`${a.kind}:${a.key}`)}">${esc(a.label)}</button>`)
+    .join(" ");
+  return `${head}<p>Tell them something else instead: ${buttons}</p>`;
+}
+
+const playerLine = (investigatorName, displayName, text) =>
+  `<p>${esc(investigatorName)} learns about ${esc(displayName)} (Strategic Assessment): ${esc(text)}</p>`;
+
+/**
+ * Sends the reveal: the GM card (with swap buttons), plus -- for a
+ * human-driven investigator -- a whisper to the owning users at once (a GM
+ * swap follows with a correction note). An AI investigator gets no whisper;
+ * its copy is the run-state record read into its decision context.
+ * `assessment: null` means nothing to learn (GM only).
+ */
+export async function deliverAssessment(args, deps) {
+  const { investigator, target, targetName, displayName, assessment, alternatives = [], humanOwnerIds = [], isAi = false, sceneId = null } = args;
+  const investigatorName = investigator?.name ?? "The investigator";
+  const gmTargetName = targetName ?? target?.name ?? "the target";
+  if (!assessment) {
+    await deps.postGmCard({
+      content: `<p><strong>${esc(investigatorName)}</strong> hit <strong>${esc(gmTargetName)}</strong> (Strategic Assessment): nothing to learn about it.</p>`,
+      flags: null,
+    });
+    return;
+  }
+  await deps.postGmCard({
+    content: buildGmCard({ investigatorName, targetName: gmTargetName, assessment, alternatives }),
+    flags: {
+      sceneId,
+      investigatorUuid: investigator?.uuid,
+      investigatorName,
+      targetUuid: target?.uuid,
+      targetName: gmTargetName,
+      displayName: displayName ?? gmTargetName,
+      current: `${assessment.kind}:${assessment.key}`,
+      humanOwnerIds: isAi ? [] : humanOwnerIds,
+    },
+  });
+  if (!isAi && humanOwnerIds.length) {
+    await deps.whisperUsers(playerLine(investigatorName, displayName ?? gmTargetName, assessment.text), humanOwnerIds);
+  }
+}
+
+/**
+ * The GM clicked a swap button on a card. Resolves "swapped", "failed" (the
+ * module's pick stays, and the GM is told) or "stale" (the card is not the
+ * current pick any more, or the item is not available: nothing happens).
+ */
+export async function onSwapClick({ message, kind, key }, deps) {
+  const info = message?.flags?.[MODULE_FLAG]?.assessment;
+  if (!info) return "stale";
+  const wanted = `${kind}:${key}`;
+  if (wanted === info.current) return "stale";
+  const recorded = revealedKeys({ assessmentReveals: deps.getReveals(info.sceneId) }, info.investigatorUuid, info.targetUuid);
+  if (recorded.at(-1) !== info.current) return "stale";
+  const target = deps.actorFromUuid(info.targetUuid);
+  const available = listAssessments({ target });
+  const pick = available.find((a) => `${a.kind}:${a.key}` === wanted);
+  if (!pick) return "stale";
+  try {
+    await deps.persistReveal({
+      sceneId: info.sceneId,
+      investigatorUuid: info.investigatorUuid,
+      targetUuid: info.targetUuid,
+      assessment: pick,
+      replaceKey: info.current,
+    });
+  } catch (err) {
+    await deps.whisperGm(`<p>Strategic Assessment: the swap could not be applied (${esc(err?.message ?? err)}); the original pick was kept.</p>`);
+    return "failed";
+  }
+  const alternatives = available.filter((a) => a !== pick);
+  await message.update({
+    content: buildGmCard({ investigatorName: info.investigatorName, targetName: info.targetName, assessment: pick, alternatives }),
+    [`flags.${MODULE_FLAG}.assessment.current`]: wanted,
+  });
+  if (info.humanOwnerIds?.length) {
+    await deps.whisperUsers(
+      `<p>Correction -- ${esc(info.investigatorName)} instead learns about ${esc(info.displayName ?? info.targetName)} (Strategic Assessment): ${esc(pick.text)}</p>`,
+      info.humanOwnerIds,
+    );
+  }
+  return "swapped";
+}
+
+// ---------------------------------------------------------------------------
+// Orchestration
+// ---------------------------------------------------------------------------
+
+/**
+ * One attack-roll chat message, end to end. Never throws: a failure is
+ * logged and nothing blocks the roll, the damage or the turn.
+ *
+ * Feat text: "This applies only the first time you hit a given creature" --
+ * so an investigator who already has a reveal recorded for that target
+ * (this run) learns nothing more. Returns `{ assessment }` on a reveal
+ * (null = nothing to learn) or `{ skip: reason }`.
+ */
+export async function handleStrikeMessage(message, deps) {
+  const debug = deps.debug ?? (() => {});
+  try {
+    const hit = detectQualifyingHit(message, deps);
+    if (hit.skip) {
+      debug(`#1109 Strategic Assessment: no reveal -- ${hit.skip}`);
+      return { skip: hit.skip };
+    }
+    const sceneId = message?.speaker?.scene ?? null;
+    if (!sceneId || !deps.hasRun(sceneId)) {
+      debug("#1109 Strategic Assessment: no reveal -- no dungeon run to track reveals in");
+      return { skip: "no dungeon run to track reveals in" };
+    }
+    const { investigator, target, targetTokenUuid } = hit;
+    const state = { assessmentReveals: deps.getReveals(sceneId) ?? {} };
+    const revealed = revealedKeys(state, investigator.uuid, target.uuid);
+    if (revealed.length) {
+      const reason = "already assessed this creature (applies only the first time you hit it)";
+      debug(`#1109 Strategic Assessment: no reveal -- ${reason}`);
+      return { skip: `first hit only: ${reason}` };
+    }
+    const assessment = chooseAssessment({ target, revealed });
+    const alternatives = assessment ? listAssessments({ target }).filter((a) => a.kind !== assessment.kind || a.key !== assessment.key) : [];
+    const { humanOwnerIds = [], isAi = false } = deps.investigatorInfo(message, investigator) ?? {};
+    if (assessment) {
+      await deps.persistReveal({ sceneId, investigatorUuid: investigator.uuid, targetUuid: target.uuid, assessment });
+    }
+    await deps.deliver({
+      investigator,
+      target,
+      targetName: target.name,
+      displayName: deps.targetDisplayName?.(targetTokenUuid, target) ?? target.name,
+      assessment,
+      alternatives,
+      humanOwnerIds,
+      isAi,
+      sceneId,
+    });
+    return { assessment };
+  } catch (err) {
+    (deps.error ?? console.error)(`pf2e-dungeon-crawl | #1109: Strategic Assessment failed:`, err?.message ?? err);
+    return { skip: `error: ${err?.message ?? err}` };
+  }
+}
+
+/** The spread an AI decision context's opponent entry takes: `knownInfo`
+ * (what the investigator learned about it) or nothing. */
+export function knownInfoField(runState, investigatorUuid, targetUuid) {
+  const known = knownInfoFor(runState, investigatorUuid, targetUuid);
+  return known.length ? { knownInfo: known } : {};
+}

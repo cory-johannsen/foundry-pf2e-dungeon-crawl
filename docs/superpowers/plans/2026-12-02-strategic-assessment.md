@@ -88,11 +88,11 @@ git commit -m "#1109: detect a hit that used the Devise a Stratagem substitution
 **Interfaces:**
 - `deliverAssessment({ investigator, target, assessment, humanOwners, isAi }, deps) -> Promise`, `buildGmCard({ investigatorName, targetName, assessment, alternatives }) -> html`, `onSwapClick({ message, kind, key }, deps) -> Promise<"swapped" | "failed" | "stale">`, `knownInfoFor(runState, investigatorUuid, targetUuid) -> string[]`.
 
-- [ ] **Step 1: Write failing tests**: GM whisper text and one button per other available item; clicking a swap replaces the recorded reveal and sends a correction note to a human investigator; a failed swap keeps the pick and says so; a human investigator gets the player whisper immediately; an AI investigator gets no whisper but its opponent entry carries `knownInfo` on the next context build; a "nothing to learn" whisper for an empty target; hidden-identity names; a stale card click does nothing.
-- [ ] **Step 2: Run** `npx vitest run tests/strategic-assessment-deliver.test.mjs tests/agent-candidates*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/strategic-assessment*.test.mjs tests/agent-candidates*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: GM whisper text and one button per other available item; clicking a swap replaces the recorded reveal and sends a correction note to a human investigator; a failed swap keeps the pick and says so; a human investigator gets the player whisper immediately; an AI investigator gets no whisper but its opponent entry carries `knownInfo` on the next context build; a "nothing to learn" whisper for an empty target; hidden-identity names; a stale card click does nothing.
+- [x] **Step 2: Run** `npx vitest run tests/strategic-assessment-deliver.test.mjs tests/agent-candidates*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/strategic-assessment*.test.mjs tests/agent-candidates*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1109: deliver the assessment to the GM, the player and the AI's decision context"
