@@ -1,9 +1,13 @@
 import { describe, it, expect, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { downloadAiHistory } from "../scripts/ai-history-download.mjs";
 import {
   buildJournalDownloadControls,
   readDownloadPreference,
   hasStructuredData,
   NO_DATA_TEXT,
+  registerJournalDownloadControls,
+  FORMAT_SETTING,
 } from "../scripts/ai-history-journal-controls.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -107,5 +111,124 @@ describe("buildJournalDownloadControls", () => {
     const { deps } = setup();
     const c = buildJournalDownloadControls({ document: journal(), isGM: false, preference: "md", deps });
     expect(c[0].tooltip).toBeUndefined();
+  });
+});
+
+function hookSetup({ stored = undefined, download, isGM = false, setThrows = false, getThrows = false } = {}) {
+  const handlers = {};
+  const Hooks = { on: vi.fn((name, fn) => { handlers[name] = fn; }) };
+  const setSetting = vi.fn(async () => { if (setThrows) throw new Error("set"); });
+  const { deps } = setup({ download });
+  deps.getSetting = (key) => {
+    if (getThrows) throw new Error("get");
+    return key === FORMAT_SETTING ? stored : undefined;
+  };
+  deps.setSetting = setSetting;
+  deps.isGM = () => isGM;
+  registerJournalDownloadControls(Hooks, deps);
+  return { Hooks, handlers, deps, setSetting };
+}
+const app = (document) => ({ document });
+
+describe("registerJournalDownloadControls", () => {
+  it("registers on exactly one hook", () => {
+    const { Hooks } = hookSetup();
+    expect(Hooks.on).toHaveBeenCalledTimes(1);
+    expect(Hooks.on.mock.calls[0][0]).toBe("getHeaderControlsApplicationV2");
+  });
+  it("appends entries only for flagged documents, once per call, using the stored preference", () => {
+    const { handlers } = hookSetup({ stored: "json" });
+    const cb = handlers.getHeaderControlsApplicationV2;
+    const controls = [{ action: "other" }];
+    cb(app(journal()), controls);
+    expect(controls.map((c) => c.action)).toEqual(["other", "aiHistoryDownloadJson", "aiHistoryDownloadMd"]);
+    cb(app(journal()), controls);
+    expect(controls).toHaveLength(3);
+    const plain = [{ action: "other" }];
+    cb(app({ name: "Notes", flags: {} }), plain);
+    cb({}, plain);
+    cb(null, plain);
+    expect(plain).toHaveLength(1);
+  });
+  it("swallows a thrown error and logs it", () => {
+    const { handlers, deps } = hookSetup();
+    deps.listArchivedEncounters.mockImplementation(() => { throw new Error("boom"); });
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(() => handlers.getHeaderControlsApplicationV2(app(journal()), [])).not.toThrow();
+    expect(err.mock.calls[0][0]).toContain("pf2e-dungeon-crawl | #1152:");
+    err.mockRestore();
+  });
+  it("settings read failure falls back to md first", () => {
+    const { handlers } = hookSetup({ getThrows: true });
+    const controls = [];
+    handlers.getHeaderControlsApplicationV2(app(journal()), controls);
+    expect(controls[0].action).toBe("aiHistoryDownloadMd");
+  });
+  it("uses the current user's role, not the journal's kind", async () => {
+    const { handlers, deps } = hookSetup({ isGM: true });
+    const controls = [];
+    handlers.getHeaderControlsApplicationV2(app(journal()), controls);
+    expect(deps.listArchivedEncounters).toHaveBeenCalledWith({ historyId: "h1", isGM: true });
+  });
+  it("writes the preference after a successful download only", async () => {
+    const ok = hookSetup({ download: vi.fn(async () => ({ ok: true })) });
+    const c1 = [];
+    ok.handlers.getHeaderControlsApplicationV2(app(journal()), c1);
+    await c1[1].onClick();
+    expect(ok.setSetting).toHaveBeenCalledWith(FORMAT_SETTING, "json");
+
+    const bad = hookSetup({ download: vi.fn(async () => ({ ok: false, reason: "error" })) });
+    const c2 = [];
+    bad.handlers.getHeaderControlsApplicationV2(app(journal()), c2);
+    await c2[1].onClick();
+    expect(bad.setSetting).not.toHaveBeenCalled();
+  });
+  it("a failing preference write does not throw into the click", async () => {
+    const h = hookSetup({ setThrows: true });
+    const c = [];
+    h.handlers.getHeaderControlsApplicationV2(app(journal()), c);
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    await expect(c[0].onClick()).resolves.toBeUndefined();
+    err.mockRestore();
+  });
+  it("does not write the preference when the run has no structured data", async () => {
+    const h = hookSetup();
+    h.deps.listArchivedEncounters.mockImplementation(() => [{ hasRecords: false }]);
+    const c = [];
+    h.handlers.getHeaderControlsApplicationV2(app(journal()), c);
+    await c[0].onClick();
+    expect(h.setSetting).not.toHaveBeenCalled();
+  });
+  it("the journal download saves exactly what the window path saves for the same run", async () => {
+    const encounters = [{
+      combatId: "e1", label: "Room 1", recordedAt: 100, hasRecords: true, truncated: false,
+      records: [{ combatantId: "c1", round: 1, summary: "Strike", result: { text: "hit", tone: "success" }, visibility: "all" }],
+      names: { c1: "Goblin" },
+    }];
+    const saved = [];
+    const dl = {
+      game: { user: { isGM: true }, i18n: { localize: (k) => k, format: (k) => k } },
+      canvas: { scene: { id: "s1", name: "The Crypt" } },
+      ui: { notifications: { info() {}, warn() {}, error() {} } },
+      saveDataToFile: (...a) => saved.push(a),
+      now: () => new Date(2026, 9, 9, 18, 5),
+      collect: async () => encounters,
+    };
+    await downloadAiHistory({ format: "md", historyId: "h1", dungeonName: "The Crypt" }, dl);
+    const { handlers, deps } = hookSetup({ isGM: true, download: (args) => downloadAiHistory(args, dl) });
+    const controls = [];
+    handlers.getHeaderControlsApplicationV2(app(journal()), controls);
+    await controls[0].onClick();
+    await downloadAiHistory({ format: "md" }, { ...dl, getRunState: () => ({ aiHistoryId: "h1" }) });
+    expect(saved[1]).toEqual(saved[0]);
+    expect(saved[2]).toEqual(saved[0]);
+  });
+});
+
+describe("module wiring", () => {
+  const src = readFileSync(new URL("../scripts/module.mjs", import.meta.url), "utf8");
+  it("registers the hidden client setting and the controls", () => {
+    expect(src).toMatch(/register\(MODULE_ID, "aiHistoryDownloadFormat", \{[^}]*scope: "client"[^}]*config: false/);
+    expect(src).toContain("registerJournalDownloadControls");
   });
 });

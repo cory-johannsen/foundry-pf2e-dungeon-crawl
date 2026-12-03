@@ -25,6 +25,7 @@ import {
 } from "./ui/ai-action-log-app.mjs";
 import { registerAiActionLogTab } from "./ui/ai-action-log-tab.mjs";
 import { downloadAiHistory } from "./ai-history-download.mjs";
+import { registerJournalDownloadControls } from "./ai-history-journal-controls.mjs";
 import { retreatCardActionFor } from "./dungeon-retreat.mjs";
 import { useStairs } from "./dungeon-stairs.mjs";
 import { registerPlayerInitiativeHooks } from "./player-initiative-hooks.mjs";
@@ -180,6 +181,9 @@ Hooks.once("init", () => {
   });
   // #1236: the History window's last-viewed run (per browser, hidden).
   game.settings.register(MODULE_ID, "aiHistoryLastRun", { scope: "client", config: false, type: Object, default: {} });
+  // #1152: last-used journal-sheet download format (hidden, per browser).
+  game.settings.register(MODULE_ID, "aiHistoryDownloadFormat", { scope: "client", config: false, type: String, default: "md" });
+  registerJournalDownloadControls(Hooks);
   // #785: per-room-kind time-cost registry for the game clock. config:
   // false (no GM settings-menu UI) -- matches dungeonRuns's own
   // internal-only convention. Only ever written through

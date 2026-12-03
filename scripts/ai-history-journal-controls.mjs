@@ -71,10 +71,45 @@ export function buildJournalDownloadControls({ document, isGM = false, preferenc
           ui?.notifications?.info?.(NO_DATA_TEXT);
           return;
         }
-        await download({ format, historyId, dungeonName });
+        const result = await download({ format, historyId, dungeonName });
+        if (result?.ok) {
+          try {
+            await deps.onDownloaded?.(format);
+          } catch (err) {
+            console.error(`${MODULE_ID} | #1152: remembering the download format failed:`, err?.message);
+          }
+        }
       },
     };
     if (!structured) entry.tooltip = NO_DATA_TEXT;
     return entry;
+  });
+}
+
+/**
+ * Adds the download entries to every journal sheet's header controls. `deps`
+ * (all optional, for tests): getSetting(key), setSetting(key, value), isGM(),
+ * plus the builder's deps. The audience follows the current user's role.
+ */
+export function registerJournalDownloadControls(Hooks, deps = {}) {
+  const getSetting = deps.getSetting ?? ((key) => globalThis.game?.settings?.get?.(MODULE_ID, key));
+  const setSetting = deps.setSetting ?? ((key, value) => globalThis.game?.settings?.set?.(MODULE_ID, key, value));
+  const isGMNow = deps.isGM ?? (() => globalThis.game?.user?.isGM === true);
+  Hooks.on("getHeaderControlsApplicationV2", (app, controls) => {
+    try {
+      const document = app?.document;
+      if (!document || !Array.isArray(controls)) return;
+      const entries = buildJournalDownloadControls({
+        document,
+        isGM: isGMNow(),
+        preference: readDownloadPreference(() => getSetting(FORMAT_SETTING)),
+        deps: { ...deps, onDownloaded: (format) => setSetting(FORMAT_SETTING, format) },
+      });
+      for (const entry of entries) {
+        if (!controls.some((c) => c?.action === entry.action)) controls.push(entry);
+      }
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1152: adding the journal download entries failed:`, err?.message);
+    }
   });
 }

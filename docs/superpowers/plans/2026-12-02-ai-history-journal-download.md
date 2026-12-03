@@ -66,11 +66,11 @@ git commit -m "#1152: journal-sheet download entries for AI-history journals"
 **Interfaces:**
 - `downloadAiHistory({ format, historyId?, dungeonName? }, deps)` (additive), `registerJournalDownloadControls(Hooks, deps) -> void` (adds entries to the hook's `controls` array; wraps errors; registers on the one hook Task 1 verified).
 
-- [ ] **Step 1: Write failing tests**: `downloadAiHistory` with an explicit `historyId`/`dungeonName` collects that run and uses that name in the filename/document, while the no-argument call (window and `api.downloadAiHistory`) is **unchanged** (regression using the existing fixtures); the registered callback appends entries to the passed controls array only for flagged documents, once per call, and swallows a thrown error with a log; the preference is written after `ok: true` and **not** after `ok: false`; a settings read failure falls back to `md`; the same builder output for the same fixtures as the window path (Markdown and JSON text equal for a shared run fixture).
-- [ ] **Step 2: Run** `npx vitest run tests/ai-history-download.test.mjs tests/ai-history-journal-controls.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** `npx vitest run tests/ai-history*.test.mjs tests/ai-action-log*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: `downloadAiHistory` with an explicit `historyId`/`dungeonName` collects that run and uses that name in the filename/document, while the no-argument call (window and `api.downloadAiHistory`) is **unchanged** (regression using the existing fixtures); the registered callback appends entries to the passed controls array only for flagged documents, once per call, and swallows a thrown error with a log; the preference is written after `ok: true` and **not** after `ok: false`; a settings read failure falls back to `md`; the same builder output for the same fixtures as the window path (Markdown and JSON text equal for a shared run fixture).
+- [x] **Step 2: Run** `npx vitest run tests/ai-history-download.test.mjs tests/ai-history-journal-controls.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** `npx vitest run tests/ai-history*.test.mjs tests/ai-action-log*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1152: wire journal-sheet downloads to the shared handler and remember the format"
