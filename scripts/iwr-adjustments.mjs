@@ -286,3 +286,62 @@ export function applyViewAdjustments(actor, adjustments) {
   }
   return { restore, changes };
 }
+
+// --- The applyDamage seam ------------------------------------------------------
+
+/**
+ * Runs `callOriginal(args)` (the system's `applyDamage`) with `adjustments`
+ * applied to `actor`'s prepared IWR collections. The system reads them in
+ * `applyIWR` before `applyDamage`'s first `await`, so the adjust -> call ->
+ * restore sequence is SYNCHRONOUS (no await between adjust and restore) and the
+ * adjusted values are never visible to anything else. Bypassed (plain call)
+ * for plain-number damage, `skipIWR`/`final`, no relevant adjustment, or a
+ * shape-broken actor (`onShapeBroken` is told). Any failure while applying the
+ * view restores it and still calls the original with the original args.
+ * `onChange(changes)` receives what changed (fire-and-forget; errors ignored).
+ */
+export function withIwrAdjustments(actor, args, callOriginal, { adjustments, onChange, onShapeBroken } = {}) {
+  if (!args || typeof args.damage === "number" || !args.damage || args.skipIWR || args.final) return callOriginal(args);
+  if (!hasIwrRelevantAdjustments(adjustments)) return callOriginal(args);
+  if (!iwrShapeOk(actor)) {
+    try {
+      onShapeBroken?.();
+    } catch {
+      /* best effort */
+    }
+    return callOriginal(args);
+  }
+  let view;
+  try {
+    view = applyViewAdjustments(actor, adjustments);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1052: applying IWR adjustments failed:`, err?.message ?? err);
+    return callOriginal(args);
+  }
+  let promise;
+  try {
+    promise = callOriginal(args);
+  } finally {
+    view.restore();
+  }
+  if (view.changes.length) {
+    try {
+      onChange?.(view.changes);
+    } catch {
+      /* best effort */
+    }
+  }
+  return promise;
+}
+
+/** One human line per change, for the GM whisper (plain text; the caller
+ * escapes). Sources come from the adjustments of the matching kind. */
+export function describeChanges(targetName, changes, adjustments) {
+  const sourceOf = (kind) =>
+    [...new Set((adjustments ?? []).filter((a) => a.kind === kind).map((a) => a.source))].join(", ") || "An adjustment";
+  return (changes ?? []).map((c) => {
+    if (c.kind === "resistanceReduction") return `${sourceOf(c.kind)} reduced ${targetName}'s ${c.type} resistance ${c.from} -> ${c.to}`;
+    if (c.kind === "immunityIgnore") return `${sourceOf(c.kind)} ignored ${targetName}'s ${c.type} immunity`;
+    return `${sourceOf(c.kind)} gave ${targetName} weakness ${c.type} ${c.to}`;
+  });
+}

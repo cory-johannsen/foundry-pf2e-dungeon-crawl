@@ -92,11 +92,11 @@ git commit -m "#1052: temporary in-memory IWR view with exact restore"
 - In `installApplyDamageWrapper`, define `const callOriginal = (a) => withIwrAdjustments(this, a, (b) => original.call(this, b, ...rest), ctx)` where `ctx` resolves the module combat for the target (the same lookup `interceptDamage` does -- extract that lookup into a small helper `moduleCombatFor(actor, args)` and reuse it) and `adjustments = adjustmentsFor(combat, targetCombatant, { timed: getTimedAdjustments(combat) })`; use `callOriginal` in **both** return paths (the plain `original.call(this, adjusted, ...rest)` path and the `applyDamageWithProtection` `applyDamage: (a) => ...` lambda, so ally protection's own call is adjusted too). No combat / no module combat / interception disabled by the kill switch -> `callOriginal` degrades to the original call.
 - One-time GM whisper when the shape check fails (module-level `warnedIwr` flag), and the "reduced ... -> ..." line from `changes`.
 
-- [ ] **Step 1: Write failing tests**: fake original `applyDamage` that reads `actor.attributes.resistances` synchronously, then awaits, then reads again: the first read sees the adjusted values, the second (post-`await`) sees the original (proving the restore happened synchronously); the post-call actor state equals the pre-call state; interleaved calls on two targets never see each other's data; a thrown error from the adjust step still calls the original with the original args and restores; plain-number damage and `skipIWR` bypass; the shape-broken actor bypasses and whispers once across two calls; the ally-protection lambda path also runs inside the adjusted window; kill switch off -> original untouched.
-- [ ] **Step 2: Run** `npx vitest run tests/reaction-intercept-iwr.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/reaction-intercept*.test.mjs tests/iwr-adjustments*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: fake original `applyDamage` that reads `actor.attributes.resistances` synchronously, then awaits, then reads again: the first read sees the adjusted values, the second (post-`await`) sees the original (proving the restore happened synchronously); the post-call actor state equals the pre-call state; interleaved calls on two targets never see each other's data; a thrown error from the adjust step still calls the original with the original args and restores; plain-number damage and `skipIWR` bypass; the shape-broken actor bypasses and whispers once across two calls; the ally-protection lambda path also runs inside the adjusted window; kill switch off -> original untouched.
+- [x] **Step 2: Run** `npx vitest run tests/reaction-intercept-iwr.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/reaction-intercept*.test.mjs tests/iwr-adjustments*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/reaction-intercept.mjs scripts/iwr-adjustments.mjs tests/reaction-intercept-iwr.test.mjs
 git commit -m "#1052: applyDamage wrapper applies IWR adjustments inside the synchronous window"
