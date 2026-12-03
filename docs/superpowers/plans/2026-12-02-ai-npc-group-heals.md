@@ -97,7 +97,7 @@ git commit -m "#1057: area-heal recipients, ranking and vocabulary entries"
 - [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-area-heal-execute.test.mjs`. Expected: FAIL.
 - [x] **Step 3: Implement** per Interfaces.
 - [x] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/npc-*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/dungeon-combat.mjs tests/dungeon-combat-npc-area-heal-execute.test.mjs
 git commit -m "#1057: execute area heals with a single roll applied to every recipient"
@@ -114,10 +114,10 @@ git commit -m "#1057: execute area heals with a single roll applied to every rec
 **Interfaces:**
 - For a `pushOut` effect: for each recipient, `rollNpcAbilitySave(combatant, recipient, item, { save, dc, traits: [...], rollOptions: [] })`; on failure (failure or critical failure) `pushTokenAway(combat, combatant, recipient, squaresToLeave)` with `squaresToLeave = ceil((radiusFeet - distanceFeet) / gridDistanceFt) + 1` (never less than 1); result text lists who was pushed; a missing save result -> a GM whisper "apply by hand" line (as `applyErosionAuraTurnStart` does) and that recipient skipped.
 
-- [ ] **Step 1: Write failing tests**: failing recipient pushed by the computed squares (spy `pushTokenAway`), passing recipient not; critical failure also pushed; a recipient exactly at the radius pushed 1 square; no save result -> GM whisper and no push; allies are included (as written).
-- [ ] **Step 2: Run** the same test file. Expected: FAIL (new cases).
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 1: Write failing tests**: failing recipient pushed by the computed squares (spy `pushTokenAway`), passing recipient not; critical failure also pushed; a recipient exactly at the radius pushed 1 square; no save result -> GM whisper and no push; allies are included (as written).
+- [x] **Step 2: Run** the same test file. Expected: FAIL (new cases).
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs`. Expected: PASS.
 - [ ] **Step 5: Commit**
 ```bash
 git add scripts/dungeon-combat.mjs tests/dungeon-combat-npc-area-heal-execute.test.mjs

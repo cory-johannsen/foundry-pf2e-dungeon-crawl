@@ -1,6 +1,6 @@
 // tests/dungeon-combat-npc-area-heal-execute.test.mjs
 import { readFileSync } from 'node:fs';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { executeNpcSelfCandidate } from '../scripts/dungeon-combat.mjs';
 import { installGlobals, makeCombatant, makeCombat, MODULE_ID } from './helpers/feat-execution-fixture.mjs';
 
@@ -128,5 +128,88 @@ describe('applyNpcAreaHeal -- Restoration (#1057)', () => {
     await executeNpcSelfCandidate(combat, drg, restoration);
     expect(combat.getFlag(MODULE_ID, 'abilityRecharge')).toEqual({ drg: { 'halo-pulse': { availableAtRound: 1 + 12 } } });
     expect(item.toMessage).toHaveBeenCalledTimes(1);
+  });
+});
+
+// --- Task 4: Repulsion -------------------------------------------------------
+const DEGREES = ['criticalFailure', 'failure', 'success', 'criticalSuccess'];
+const repulsion = { type: 'npcSelf', family: 'areaHeal', itemId: 'hp1', effect: 'Repulsion', targetId: null };
+
+function withSave(c, outcome) {
+  c.actor.saves = { fortitude: { roll: vi.fn(async () => ({ degreeOfSuccess: DEGREES.indexOf(outcome) })) } };
+  return c;
+}
+/** dragon at (1,1); creatures on the same row so a push is a straight shove. */
+function pushSetup(spec) {
+  const item = pulse();
+  const drg = withHp(makeCombatant({ id: 'drg', gx: 1, gy: 1, disposition: -1 }), 100, 100);
+  drg.actor.items = [item, presence(40)];
+  drg.actor.itemTypes.action = drg.actor.items;
+  const others = spec.map(({ id, gx, gy = 1, side, outcome }) =>
+    withSave(withHp(makeCombatant({ id, gx, gy, disposition: side === 'enemy' ? 1 : -1 }), 30), outcome));
+  const combat = makeCombat(drg, others, { picks: [] });
+  combat.turns = [drg, ...others];
+  return { drg, others, combat };
+}
+
+// pushTokenAway paces its animation with timers; drive them with fake ones.
+async function runPush(combat, drg) {
+  const promise = executeNpcSelfCandidate(combat, drg, repulsion);
+  await vi.runAllTimersAsync();
+  return promise;
+}
+
+describe('applyNpcAreaHeal -- Repulsion (#1057)', () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('pushes a failing creature just out of the aura and leaves a passing one', async () => {
+    const { drg, others, combat } = pushSetup([
+      { id: 'e1', gx: 3, side: 'enemy', outcome: 'failure' },
+      { id: 'e2', gx: 4, side: 'enemy', outcome: 'success' },
+    ]);
+    const result = await runPush(combat, drg);
+    expect(result).toMatchObject({ performed: true, attacks: 0 });
+    const args = others[0].actor.saves.fortitude.roll.mock.calls[0][0];
+    expect(args.dc).toEqual({ value: 34 });
+    expect(others[0].token.x / 100).toBe(10); // gap 2 -> 7 squares -> gap 9 = 45 ft > 40
+    expect(others[1].token.x / 100).toBe(4);
+    expect(result.text).toBe('pushes e1 out of the aura');
+    expect(result.pushed).toEqual(['e1']);
+  });
+
+  it('also pushes on a critical failure and includes allies as written', async () => {
+    const { drg, others, combat } = pushSetup([
+      { id: 'e1', gx: 3, side: 'enemy', outcome: 'criticalFailure' },
+      { id: 'a1', gx: 2, side: 'ally', outcome: 'failure' },
+    ]);
+    const result = await runPush(combat, drg);
+    // Same row, so the second shove is stopped by the first creature.
+    expect(others[0].token.x / 100).toBeGreaterThan(3);
+    expect(others[1].token.x / 100).toBeGreaterThan(2);
+    expect(result.pushed.sort()).toEqual(['a1', 'e1']);
+  });
+
+  it('a creature exactly at the radius is pushed one square', async () => {
+    const { drg, others, combat } = pushSetup([{ id: 'e1', gx: 9, side: 'enemy', outcome: 'failure' }]);
+    await runPush(combat, drg);
+    expect(others[0].token.x / 100).toBe(10);
+  });
+
+  it('with no save result whispers the GM and pushes nobody', async () => {
+    const { drg, others, combat } = pushSetup([{ id: 'e1', gx: 3, side: 'enemy', outcome: 'failure' }]);
+    others[0].actor.saves.fortitude.roll = vi.fn(async () => { throw new Error('boom'); });
+    const result = await runPush(combat, drg);
+    expect(others[0].token.x / 100).toBe(3);
+    expect(ChatMessage.create).toHaveBeenCalledWith(expect.objectContaining({ content: expect.stringContaining('apply by hand') }));
+    expect(result.pushed ?? []).toEqual([]);
+  });
+
+  it('does not heal anybody and still records the recharge', async () => {
+    const { drg, others, combat } = pushSetup([{ id: 'e1', gx: 3, side: 'enemy', outcome: 'failure' }]);
+    await runPush(combat, drg);
+    expect(Roll.posted).toEqual([]);
+    expect(others[0].actor.applyDamage).not.toHaveBeenCalled();
+    expect(combat.getFlag(MODULE_ID, 'abilityRecharge').drg['halo-pulse']).toBeDefined();
   });
 });

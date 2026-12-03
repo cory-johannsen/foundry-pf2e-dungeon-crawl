@@ -15389,6 +15389,56 @@ async function applyNpcAllyHeal(combat, combatant, item, descriptor, candidate) 
   };
 }
 
+/** #1057: Repulsion -- every creature in the aura saves (the existing NPC
+ * save executor); a failure or critical failure is pushed straight away from
+ * the aura center by the squares needed to leave it (wall-limited by
+ * pushTokenAway itself). A creature with no save result is left for the GM. */
+async function applyNpcAreaPush(combat, combatant, item, effect, radius, recipients) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const esc = (v) => foundry.utils.escapeHTML?.(String(v)) ?? String(v);
+  const pushed = [];
+  for (const { c } of recipients) {
+    if (c.isDefeated) continue;
+    const name = c.name ?? c.actor?.name ?? c.id;
+    let outcome = null;
+    try {
+      outcome = await rollNpcAbilitySave(combatant, c, item, {
+        save: effect.save,
+        dc: effect.dc,
+        traits: [...(item.system?.traits?.value ?? [])],
+        rollOptions: [],
+      });
+    } catch (err) {
+      console.error(`#1057: ${name}'s save against ${item.name} failed:`, err.message);
+    }
+    if (!outcome) {
+      try {
+        await whisperGmContent(`<p>${esc(name)}: ${esc(item.name)} ${esc(effect.save)} DC ${effect.dc}: no save result -- apply by hand (pushed out of the aura on a failure).</p>`);
+      } catch (err) {
+        console.warn(`#1057: whispering the GM about ${name} failed:`, err.message);
+      }
+      continue;
+    }
+    if (outcome !== "failure" && outcome !== "criticalFailure") continue;
+    const distanceFeet = pf2eDistanceFeet(auraCenterOf(combatant), c.token, gridSize, gridDistanceFt);
+    const squares = Math.max(1, Math.ceil((radius - distanceFeet) / gridDistanceFt) + 1);
+    try {
+      await pushTokenAway(combat, combatant, c, squares);
+      pushed.push(c);
+    } catch (err) {
+      console.error(`#1057: pushing ${name} out of the aura failed:`, err.message);
+    }
+  }
+  const names = pushed.map((c) => c.name ?? c.actor?.name ?? c.id);
+  return {
+    performed: true,
+    text: names.length ? `pushes ${names.join(", ")} out of the aura` : "pushes nobody out of the aura",
+    pushed: pushed.map((c) => c.id),
+    tone: names.length ? "success" : "neutral",
+  };
+}
+
 /** #1057: an areaHeal npcSelf (Halo Pulse). The aura radius and recipients are
  * re-resolved from the live board (stale effect, unreadable aura or nobody
  * inside -> nothing spent). Restoration rolls the heal ONCE (posted to chat)
@@ -15404,6 +15454,7 @@ async function applyNpcAreaHeal(combat, combatant, item, descriptor, candidate) 
   const recipients = [...allies.map((c) => ({ c, side: "ally" })), ...enemies.map((c) => ({ c, side: "enemy" }))];
   if (!recipients.length) return { performed: false };
   const nameOf = (c) => c.name ?? c.actor?.name ?? c.id;
+  if (effect.kind === "pushOut") return applyNpcAreaPush(combat, combatant, item, effect, radius, recipients);
   if (effect.kind !== "heal") return { performed: false };
   const actor = combatant.actor;
   let total;
