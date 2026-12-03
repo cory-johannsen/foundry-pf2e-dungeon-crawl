@@ -6,6 +6,9 @@ import {
   summarizeVocabulary,
   classifyPicks,
   buildCandidateStageInfo,
+  classifyCandidateStage,
+  isFallbackStatus,
+  CANDIDATE_STAGE_MESSAGE_CAP,
 } from '../scripts/agent-candidates.mjs';
 
 function bigVocab() {
@@ -102,5 +105,75 @@ describe('buildCandidateStageInfo', () => {
   });
   it('keeps clientMs alone', () => {
     expect(buildCandidateStageInfo({ meta: 'x', clientMs: 4, vocabulary, picks }).meta).toEqual({ clientMs: 4 });
+  });
+});
+
+// ---- #1148: failure classification ----
+const err = (kind, extra = {}, message = 'm') => Object.assign(new Error(message), { kind, ...extra });
+
+describe('classifyCandidateStage (#1148)', () => {
+  it('timeout uses the supplied seconds', () => {
+    expect(classifyCandidateStage({ error: err('timeout'), timeoutSeconds: 20 })).toEqual({ status: 'timeout', message: 'no response after 20 s' });
+  });
+  it('network keeps the error text', () => {
+    expect(classifyCandidateStage({ error: err('network', {}, 'fetch failed') })).toEqual({ status: 'network', message: 'fetch failed' });
+  });
+  it('http with and without serviceMessage', () => {
+    expect(classifyCandidateStage({ error: err('http', { status: 502, serviceMessage: 'boom' }) })).toEqual({ status: 'http', message: 'boom', httpStatus: 502 });
+    expect(classifyCandidateStage({ error: err('http', { status: 500 }) })).toEqual({ status: 'http', message: 'unknown error', httpStatus: 500 });
+  });
+  it('malformed json', () => {
+    expect(classifyCandidateStage({ error: err('malformed') })).toEqual({ status: 'malformed', message: 'response was not JSON' });
+  });
+  it('other thrown values default to network and never throw', () => {
+    expect(classifyCandidateStage({ error: new Error('weird') })).toEqual({ status: 'network', message: 'Error: weird' });
+    expect(classifyCandidateStage({ error: 'str' })).toEqual({ status: 'network', message: 'str' });
+    expect(classifyCandidateStage({ error: { toString() { throw new Error('x'); } } }).status).toBe('network');
+  });
+  it('200 responses: non-array, empty, non-empty', () => {
+    expect(classifyCandidateStage({ response: { picks: 'x' } })).toEqual({ status: 'malformed', message: 'response had no picks array' });
+    expect(classifyCandidateStage({ response: {} })).toEqual({ status: 'malformed', message: 'response had no picks array' });
+    expect(classifyCandidateStage({ response: { picks: [] } })).toEqual({ status: 'ok-empty' });
+    expect(classifyCandidateStage({ response: { picks: [{}] } })).toEqual({ status: 'ok' });
+  });
+  it('ok-empty is never confused with malformed', () => {
+    expect(classifyCandidateStage({ response: { picks: [] } }).status).not.toBe('malformed');
+  });
+  it('messages collapse to one line and cap at 160 chars', () => {
+    expect(CANDIDATE_STAGE_MESSAGE_CAP).toBe(160);
+    const out = classifyCandidateStage({ error: err('http', { status: 500, serviceMessage: 'a\n\n  b\tc' }) });
+    expect(out.message).toBe('a b c');
+    const big = classifyCandidateStage({ error: err('network', {}, 'x'.repeat(500)) });
+    expect(big.message).toHaveLength(160);
+  });
+  it('isFallbackStatus is true exactly for timeout/network/http/malformed', () => {
+    for (const s of ['timeout', 'network', 'http', 'malformed']) expect(isFallbackStatus(s)).toBe(true);
+    for (const s of ['ok', 'ok-empty', undefined, 'bogus']) expect(isFallbackStatus(s)).toBe(false);
+  });
+});
+
+describe('buildCandidateStageInfo with classification (#1148)', () => {
+  const vocabulary = [{ type: 'maneuver', slug: 'trip', targetId: 'o1' }];
+  it('existing call shape is unchanged (no new fields)', () => {
+    const out = buildCandidateStageInfo({ meta: { a: 1 }, clientMs: 5, vocabulary, picks: [] });
+    expect(Object.keys(out).sort()).toEqual(['meta', 'picks', 'vocabulary']);
+  });
+  it('failure: meta is clientMs only, zero picks, vocabulary summarized, flags set', () => {
+    const out = buildCandidateStageInfo({
+      clientMs: 20000, vocabulary, picks: [],
+      classification: { status: 'http', message: 'boom', httpStatus: 502 },
+    });
+    expect(out.meta).toEqual({ clientMs: 20000 });
+    expect(out.picks).toEqual({ returned: 0, accepted: 0, dropped: [], droppedMore: 0 });
+    expect(out.vocabulary.total).toBe(1);
+    expect(out).toMatchObject({ status: 'http', reason: 'boom', httpStatus: 502, fallback: true, deterministicUsed: true });
+  });
+  it('ok-empty and ok are not fallbacks and null out missing fields', () => {
+    const out = buildCandidateStageInfo({ clientMs: 1, vocabulary, picks: [], classification: { status: 'ok-empty' } });
+    expect(out).toMatchObject({ status: 'ok-empty', reason: null, httpStatus: null, fallback: false, deterministicUsed: false });
+  });
+  it('merges response meta when present', () => {
+    const out = buildCandidateStageInfo({ meta: { model: 'm' }, clientMs: 3, vocabulary, picks: [], classification: { status: 'ok-empty' } });
+    expect(out.meta).toEqual({ model: 'm', clientMs: 3 });
   });
 });

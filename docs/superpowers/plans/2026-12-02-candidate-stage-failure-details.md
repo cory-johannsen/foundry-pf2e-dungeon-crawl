@@ -65,11 +65,11 @@ git commit -m "#1148: typed agent-service client errors"
 **Interfaces:**
 - `classifyCandidateStage({ error, response, timeoutSeconds }) -> { status, message?, httpStatus? }`, `isFallbackStatus(status) -> boolean`, `buildCandidateStageInfo({ meta, clientMs, vocabulary, picks, classification }) -> info` (new optional `classification`; the existing call shape keeps working).
 
-- [ ] **Step 1: Write failing tests**: every row of the spec table (timeout, network, http with and without `serviceMessage`, malformed JSON, other thrown value, non-array `picks`, empty `picks`, non-empty `picks`); messages collapsed to one line and capped at 160 chars; `fallback`/`deterministicUsed` flags; failure `meta = { clientMs }`, zero picks shape, vocabulary still summarized; success output unchanged byte-for-byte for the existing call shape (regression, #1009 tests untouched).
-- [ ] **Step 2: Run** `npx vitest run tests/agent-candidates-stage.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/agent-candidates*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: every row of the spec table (timeout, network, http with and without `serviceMessage`, malformed JSON, other thrown value, non-array `picks`, empty `picks`, non-empty `picks`); messages collapsed to one line and capped at 160 chars; `fallback`/`deterministicUsed` flags; failure `meta = { clientMs }`, zero picks shape, vocabulary still summarized; success output unchanged byte-for-byte for the existing call shape (regression, #1009 tests untouched).
+- [x] **Step 2: Run** `npx vitest run tests/agent-candidates-stage.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/agent-candidates*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/agent-candidates.mjs tests
 git commit -m "#1148: classify the candidate stage's outcome into a status and bounded reason"
