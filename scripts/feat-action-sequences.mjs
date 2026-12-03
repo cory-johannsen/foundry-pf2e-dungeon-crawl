@@ -1,0 +1,266 @@
+/**
+ * #1118: the `sequence` shape of #947's feat-action override table -- an
+ * ordered list of steps drawn from a CLOSED set of existing executors
+ * (stride, skill check, strike, save, apply effect), with an optional DC,
+ * last-action requirements and Mythic Point spend. Overrides are data, not
+ * code: dungeon-combat.mjs binds each step kind to the executor that already
+ * exists for it (movement #932, skill-check actions #909, Strike-plus #933,
+ * save outcomes #915/#935, timed conditions) and this module owns the pure
+ * parts: schema validation at load, the DC resolver, requirement predicates,
+ * the deterministic vocabulary summary and the runner's abort/refund rules.
+ * No Foundry API surface; every effect goes through the injected `deps`.
+ *
+ * Condition entries reuse the executors' own shape verbatim:
+ * `{ slug, value?, durationSeconds? }` (durationSeconds: seconds, null, or one
+ * of "actorNextTurnStart" / "actorNextTurnEnd" / "untilNextTurn"), and a save
+ * degree is the #935 degree block `{ none?, conditions, penalties?,
+ * immuneSeconds? }` plus an optional `approximate` list.
+ */
+
+import { KNOWN_CONDITION_SLUGS } from "./npc-ability-parse.mjs";
+
+export const STEP_KINDS = Object.freeze(["stride", "skillCheck", "strike", "save", "applyEffect"]);
+
+const SKILLS = new Set([
+  "acrobatics", "arcana", "athletics", "crafting", "deception", "diplomacy", "intimidation", "medicine",
+  "nature", "occultism", "performance", "religion", "society", "stealth", "survival", "thievery",
+]);
+const SAVES = new Set(["fortitude", "reflex", "will"]);
+const DEGREES = ["criticalSuccess", "success", "failure", "criticalFailure"];
+const DC_NAMES = new Set(["class", "spell", "higherOfClassSpell"]);
+const NAMED_DURATIONS = new Set(["actorNextTurnStart", "actorNextTurnEnd", "untilNextTurn"]);
+const CONDITION_SET = new Set(KNOWN_CONDITION_SLUGS);
+
+const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+const isPosInt = (v) => Number.isInteger(v) && v >= 1;
+const isPosNum = (v) => typeof v === "number" && Number.isFinite(v) && v > 0;
+
+/** Throws a message string on the first problem; validateSequence turns it
+ * into `{ ok: false, error }` with the slug. */
+class SequenceError extends Error {}
+const fail = (msg) => {
+  throw new SequenceError(msg);
+};
+
+function checkDuration(d, where) {
+  if (d == null || isPosNum(d) || NAMED_DURATIONS.has(d)) return;
+  fail(`${where}: bad durationSeconds ${JSON.stringify(d)}`);
+}
+
+function checkConditions(list, where) {
+  if (!Array.isArray(list)) fail(`${where}: conditions must be an array`);
+  for (const c of list) {
+    if (!isObj(c) || typeof c.slug !== "string" || !CONDITION_SET.has(c.slug)) fail(`${where}: unknown condition ${JSON.stringify(c?.slug)}`);
+    if (c.value != null && !isPosInt(c.value)) fail(`${where}: bad condition value for ${c.slug}`);
+    checkDuration(c.durationSeconds, `${where} ${c.slug}`);
+  }
+}
+
+/** `approximate` is an object or a list of objects, at most one per kind. */
+function approximateList(approximate) {
+  return Array.isArray(approximate) ? approximate : [approximate];
+}
+
+function checkApproximate(approximate, where, { gmNoteOnly = false } = {}) {
+  const seen = new Set();
+  for (const a of approximateList(approximate)) {
+    if (!isObj(a)) fail(`${where}: approximate must be an object`);
+    if (seen.has(a.kind)) fail(`${where}: duplicate approximate ${a.kind}`);
+    seen.add(a.kind);
+    if (a.kind === "removeFromPlay") {
+      if (gmNoteOnly) fail(`${where}: removeFromPlay is not allowed here`);
+      if (!isPosNum(a.durationSeconds)) fail(`${where}: removeFromPlay needs a positive durationSeconds`);
+    } else if (a.kind === "gmNote") {
+      if (typeof a.text !== "string" || !a.text.trim()) fail(`${where}: gmNote needs text`);
+    } else {
+      fail(`${where}: unknown approximate kind ${JSON.stringify(a.kind)}`);
+    }
+  }
+}
+
+const DEGREE_BLOCK_KEYS = new Set(["none", "conditions", "approximate", "penalties", "immuneSeconds"]);
+
+function checkDegreeBlock(block, where) {
+  if (!isObj(block)) fail(`${where}: a degree must be an object`);
+  for (const key of Object.keys(block)) if (!DEGREE_BLOCK_KEYS.has(key)) fail(`${where}: unknown field ${key}`);
+  checkConditions(block.conditions ?? [], where);
+  if (block.approximate !== undefined) checkApproximate(block.approximate, where);
+  if (block.none !== undefined && typeof block.none !== "boolean") fail(`${where}: none must be a boolean`);
+  if (block.immuneSeconds != null && !isPosNum(block.immuneSeconds)) fail(`${where}: bad immuneSeconds`);
+}
+
+function allowedKeys(step, allowed, where) {
+  for (const key of Object.keys(step)) if (!allowed.has(key)) fail(`${where}: unknown field ${key} (approximate is only allowed inside a save degree, applyEffect or a skillCheck's critical failure)`);
+}
+
+function checkWeaponRequirement(req, where) {
+  if (!isObj(req)) fail(`${where}: weaponRequirement must be an object`);
+  if (req.melee !== undefined && typeof req.melee !== "boolean") fail(`${where}: bad weaponRequirement.melee`);
+  if (req.damageType !== undefined && !["bludgeoning", "piercing", "slashing"].includes(req.damageType)) fail(`${where}: bad weaponRequirement.damageType`);
+}
+
+function checkStep(step, index, params) {
+  const where = `step ${index + 1}`;
+  if (!isObj(step)) fail(`${where}: must be an object`);
+  if (!STEP_KINDS.includes(step.kind)) fail(`${where}: unknown step kind ${JSON.stringify(step.kind)}`);
+  const hasDc = params.dc !== undefined;
+  switch (step.kind) {
+    case "stride":
+      allowedKeys(step, new Set(["kind", "toward", "maxFeet", "endAdjacent"]), where);
+      if (step.toward !== "target") fail(`${where}: stride needs toward: "target"`);
+      if (step.maxFeet !== undefined && !isPosNum(step.maxFeet)) fail(`${where}: bad maxFeet`);
+      if (step.endAdjacent !== undefined && typeof step.endAdjacent !== "boolean") fail(`${where}: bad endAdjacent`);
+      break;
+    case "skillCheck":
+      allowedKeys(step, new Set(["kind", "skill", "alternateSkill", "against", "onSuccess", "onCriticalSuccess", "onCriticalFailure"]), where);
+      if (!SKILLS.has(step.skill)) fail(`${where}: unknown skill ${JSON.stringify(step.skill)}`);
+      if (step.alternateSkill !== undefined && !SKILLS.has(step.alternateSkill)) fail(`${where}: unknown alternateSkill`);
+      if (step.against !== "perceptionDC" && step.against !== "dc") fail(`${where}: against must be "perceptionDC" or "dc"`);
+      if (step.against === "dc" && !hasDc) fail(`${where}: against "dc" needs the sequence's dc`);
+      checkConditions(step.onSuccess, `${where} onSuccess`);
+      if (step.onCriticalSuccess !== undefined) checkConditions(step.onCriticalSuccess, `${where} onCriticalSuccess`);
+      if (step.onCriticalFailure !== undefined) {
+        // The only approximated skill-check outcome: a gmNote for a backfire
+        // the module does not model (Feint's "you are off-guard against its
+        // melee attacks").
+        if (!isObj(step.onCriticalFailure) || Object.keys(step.onCriticalFailure).some((k) => k !== "approximate")) fail(`${where}: onCriticalFailure may only carry approximate`);
+        checkApproximate(step.onCriticalFailure.approximate, `${where} onCriticalFailure`, { gmNoteOnly: true });
+      }
+      break;
+    case "strike":
+      allowedKeys(step, new Set(["kind", "weaponRequirement", "mapIncrement", "extraDice", "onHit"]), where);
+      if (step.weaponRequirement !== undefined) checkWeaponRequirement(step.weaponRequirement, where);
+      if (step.mapIncrement !== undefined && !(Number.isInteger(step.mapIncrement) && step.mapIncrement >= 0)) fail(`${where}: bad mapIncrement`);
+      if (step.extraDice !== undefined && !isPosInt(step.extraDice)) fail(`${where}: bad extraDice`);
+      checkConditions(step.onHit, `${where} onHit`);
+      break;
+    case "save": {
+      allowedKeys(step, new Set(["kind", "save", "dc", "degrees", "immuneSeconds"]), where);
+      if (!SAVES.has(step.save)) fail(`${where}: unknown save ${JSON.stringify(step.save)}`);
+      if (step.dc === undefined ? !hasDc : !(DC_NAMES.has(step.dc) || isPosNum(step.dc))) fail(`${where}: save needs a valid dc`);
+      if (!isObj(step.degrees)) fail(`${where}: degrees must be an object`);
+      for (const key of Object.keys(step.degrees)) if (!DEGREES.includes(key)) fail(`${where}: unknown degree ${key}`);
+      for (const degree of DEGREES) if (step.degrees[degree] !== undefined) checkDegreeBlock(step.degrees[degree], `${where} ${degree}`);
+      if (step.immuneSeconds != null && !isPosNum(step.immuneSeconds)) fail(`${where}: bad immuneSeconds`);
+      break;
+    }
+    case "applyEffect":
+      allowedKeys(step, new Set(["kind", "conditions", "durationSeconds", "approximate"]), where);
+      checkConditions(step.conditions, `${where} conditions`);
+      if (!step.conditions.length && step.approximate === undefined) fail(`${where}: applyEffect needs conditions`);
+      if (!isPosNum(step.durationSeconds) && !NAMED_DURATIONS.has(step.durationSeconds)) fail(`${where}: applyEffect needs a durationSeconds`);
+      if (step.approximate !== undefined) checkApproximate(step.approximate, where);
+      break;
+    default:
+  }
+}
+
+function checkRequires(requires) {
+  if (!Array.isArray(requires)) fail("requires must be an array");
+  for (const p of requires) {
+    if (!isObj(p)) fail("requires: each predicate must be an object");
+    if (p.type === "lastActionDealtDamage") {
+      if (p.target !== undefined && p.target !== "same") fail('requires: lastActionDealtDamage target must be "same"');
+    } else if (p.type === "lastActionWasStrike") {
+      // no parameters
+    } else if (p.type === "weapon") {
+      checkWeaponRequirement(p, "requires weapon");
+    } else {
+      fail(`requires: unknown predicate ${JSON.stringify(p.type)}`);
+    }
+  }
+}
+
+/**
+ * Load-time validation of a `sequence` descriptor's `params`. Returns
+ * `{ ok: true }` or `{ ok: false, error }` (the error names `slug`). Pure and
+ * never throws: an entry that fails is rejected and never offered.
+ */
+export function validateSequence(params, { slug = "?" } = {}) {
+  try {
+    if (!isObj(params)) fail("params must be an object");
+    if (!Array.isArray(params.steps) || !params.steps.length) fail("steps must be a non-empty array");
+    if (params.dc !== undefined && !(DC_NAMES.has(params.dc) || isPosNum(params.dc))) fail(`bad dc ${JSON.stringify(params.dc)}`);
+    if (params.spend !== undefined) {
+      if (!isObj(params.spend) || Object.keys(params.spend).some((k) => k !== "mythic") || !isPosInt(params.spend.mythic)) fail("spend must be { mythic: positive integer }");
+    }
+    if (params.requires !== undefined) checkRequires(params.requires);
+    for (const key of Object.keys(params)) if (!["steps", "requires", "spend", "dc"].includes(key)) fail(`unknown field ${key}`);
+    params.steps.forEach((step, i) => checkStep(step, i, params));
+    return { ok: true };
+  } catch (err) {
+    const message = err instanceof SequenceError ? err.message : `unreadable sequence (${err?.message})`;
+    return { ok: false, error: `${slug}: ${message}` };
+  }
+}
+
+// --- deterministic vocabulary summary ---------------------------------------
+
+const DEGREE_LABELS = { criticalSuccess: "critical success", success: "success", failure: "failure", criticalFailure: "critical failure" };
+
+function secondsLabel(seconds) {
+  if (typeof seconds === "string") return seconds === "actorNextTurnStart" ? "until your next turn" : seconds === "actorNextTurnEnd" ? "until the end of your next turn" : seconds;
+  if (seconds == null) return null;
+  if (seconds % 60 === 0) return `${seconds / 60} min`;
+  return `${Math.ceil(seconds / 6)} rd`;
+}
+
+function conditionText(c) {
+  const name = c.value != null ? `${c.slug} ${c.value}` : c.slug;
+  const d = secondsLabel(c.durationSeconds);
+  return d ? `${name} ${d}` : name;
+}
+
+function approximateText(approximate) {
+  return approximateList(approximate)
+    .map((a) => (a.kind === "removeFromPlay" ? `removed from play ${secondsLabel(a.durationSeconds)}` : "GM adjudicates the rest"))
+    .join(", ");
+}
+
+function degreeText(block) {
+  const parts = [];
+  if (block?.none && !(block.conditions ?? []).length && block.approximate === undefined) return "unaffected";
+  for (const c of block?.conditions ?? []) parts.push(conditionText(c));
+  if (block?.approximate !== undefined) parts.push(`approximate: ${approximateText(block.approximate)}`);
+  return parts.join(", ") || "no effect";
+}
+
+/**
+ * The deterministic summary of a sequence against `targetName` (the
+ * reasoning model never reads feat prose): "Stride, Feint Goblin, Strike
+ * Goblin". `opts.dc` is the resolved DC, named in a save step ("Will DC 41
+ * Ogre"). Never throws.
+ */
+export function summarizeSequence(params, targetName, { dc = null } = {}) {
+  try {
+    const parts = [];
+    for (const step of params.steps) {
+      switch (step.kind) {
+        case "stride":
+          parts.push("Stride");
+          break;
+        case "skillCheck":
+          parts.push(`${step.skill === "deception" ? "Feint" : `${step.skill} check on`} ${targetName}`);
+          break;
+        case "strike":
+          parts.push(`Strike ${targetName}`);
+          break;
+        case "save": {
+          const label = `${step.save[0].toUpperCase()}${step.save.slice(1)}`;
+          const head = Number.isFinite(dc) ? `${label} DC ${dc} ${targetName}` : `${label} save ${targetName}`;
+          const degrees = DEGREES.filter((d) => step.degrees?.[d] !== undefined).map((d) => `${DEGREE_LABELS[d]}: ${degreeText(step.degrees[d])}`);
+          parts.push(degrees.length ? `${head}; ${degrees.join("; ")}` : head);
+          break;
+        }
+        case "applyEffect":
+          parts.push(`${step.conditions.map(conditionText).join(", ") || "effect"} on ${targetName}${step.approximate !== undefined ? ` (approximate: ${approximateText(step.approximate)})` : ""}`);
+          break;
+        default:
+      }
+    }
+    const spend = params.spend?.mythic ? `${params.spend.mythic} Mythic Point${params.spend.mythic === 1 ? "" : "s"}: ` : "";
+    return `${spend}${parts.join(", ")}`;
+  } catch {
+    return targetName;
+  }
+}

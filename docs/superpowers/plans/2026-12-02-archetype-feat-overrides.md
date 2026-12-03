@@ -47,11 +47,11 @@
 **Interfaces:**
 - `STEP_KINDS` (frozen), `validateSequence(params, { slug }) -> { ok: true } | { ok: false, error }`, `summarizeSequence(params, targetName) -> string` (deterministic).
 
-- [ ] **Step 1: Write failing tests**: each step kind accepted with its required params; unknown kind, missing required param, bad `dc`, `approximate` on a disallowed position, `spend.mythic` non-positive, `requires` unknown predicate all rejected with the slug in the message; the Scout's Charge and Imprison Foe example params validate; `summarizeSequence` output for both (including "approximate: removed from play 1 min" and the DC).
-- [ ] **Step 2: Run** `npx vitest run tests/feat-action-sequences.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces (reuse the existing `ConditionBlock`/degree-block validators from the executors where they exist).
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: each step kind accepted with its required params; unknown kind, missing required param, bad `dc`, `approximate` on a disallowed position, `spend.mythic` non-positive, `requires` unknown predicate all rejected with the slug in the message; the Scout's Charge and Imprison Foe example params validate; `summarizeSequence` output for both (including "approximate: removed from play 1 min" and the DC).
+- [x] **Step 2: Run** `npx vitest run tests/feat-action-sequences.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces (reuse the existing `ConditionBlock`/degree-block validators from the executors where they exist).
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/feat-action-sequences.mjs tests/feat-action-sequences.test.mjs
 git commit -m "#1118: sequence shape schema with load-time validation"
