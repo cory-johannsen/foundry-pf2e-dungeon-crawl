@@ -276,6 +276,7 @@ import {
   reawakenEligible,
   dueReawakens,
 } from "./npc-reactions-other-death.mjs";
+import { strikeAvailable, chariotFlagState } from "./ostovite-chariot.mjs";
 import {
   resolveAmbushReactions,
   applyInitiativeReactions,
@@ -7143,7 +7144,9 @@ export function strikeUsable(action) {
     action?.type === "strike" &&
     action.ready !== false &&
     action.item?.isBroken !== true &&
-    action.item?.isDestroyed !== true
+    action.item?.isDestroyed !== true &&
+    // #1156: the ostovite's bone spike needs its chariot.
+    strikeAvailable(action, chariotFlagState(action.item?.actor))
   );
 }
 

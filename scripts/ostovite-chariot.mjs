@@ -23,6 +23,7 @@
  */
 
 import { descriptionHash } from "./npc-prose-table.mjs";
+import { creatureArtPath } from "./creature-art.mjs";
 
 export const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -79,6 +80,12 @@ export function isOstovite(actor, table) {
 export function chariotState(actor, table) {
   if (!isOstovite(actor, table)) return "notOstovite";
   return actor.getFlag?.(MODULE_ID, CHARIOT_DESTROYED_FLAG) ? "destroyed" : "intact";
+}
+
+/** The marker alone, for hot paths that must stay synchronous and
+ * table-free (the Strike gate): "destroyed" once the flag is set, else "intact". */
+export function chariotFlagState(actor) {
+  return actor?.getFlag?.(MODULE_ID, CHARIOT_DESTROYED_FLAG) ? "destroyed" : "intact";
 }
 
 // --- destruction rule ------------------------------------------------------
@@ -217,4 +224,162 @@ export function pickScuttleCell({ step = [], stride = [] }, scoreOf) {
   if (!bestStep) return bestStride;
   if (bestStride && bestStride.score - bestStep.score >= STRIDE_MARGIN) return bestStride;
   return bestStep;
+}
+
+// --- the transition -------------------------------------------------------
+//
+// Discovery (pf2e 8.5.0 source + the pack's own Bone Chariot item):
+//  - The item carries the native rules the stat block describes:
+//      RollOption "bone-chariot" (toggleable, default on)
+//      CreatureSize small   [predicate: bone-chariot]
+//      Immunity bleed, death-effects, disease, doomed, drained, fatigued,
+//               healing, mental, nonlethal-attacks, paralyzed, poison,
+//               sickened, unconscious   [predicate: bone-chariot]
+//      Weakness mental/physical 5   [predicate: not bone-chariot]
+//    and the actor's base size is already Tiny. So destroying the chariot is
+//    switching that roll option off (`actor.toggleRollOption(domain, option,
+//    itemId, false)` -> RollOptionRuleElement#toggle writes the rule's
+//    `value` on the item): the immunities and the Small override stop
+//    applying and the weakness starts, with no source-data write. This
+//    replaces the spec's "store the original immunities and write []" route.
+//  - The item's prose also gives weakness 5 to holy damage, which the shipped
+//    rule element omits; the module's own effect carries mental, physical and
+//    holy (the Weakness rule element does not stack with itself, it takes the
+//    highest) plus a Tiny CreatureSize override, as a belt-and-braces layer.
+//    It is NOT tagged agentSelfEffect: that tag is swept at combat end, and
+//    the destroyed state is durable (healing never restores a chariot).
+//  - A placed token follows the actor's size only when `linkToActorSize`
+//    (TokenDocumentPF2e#_onRelatedUpdate, run by the active GM); an unlinked
+//    token is resized here. Tiny is 0.5 x 0.5 (ActorSizePF2e#tokenDimensions).
+
+const EFFECT_SLUG = "pf2edc-chariot-destroyed";
+const TOKEN_DIMENSIONS = { tiny: 0.5, sm: 1, med: 1, lg: 2, huge: 3, grg: 4 };
+
+const esc = (s) => globalThis.foundry?.utils?.escapeHTML?.(String(s)) ?? String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+/** The native effect the destroyed chariot adds: the missing weakness
+ * (mental, physical and holy, 5 each) and a Tiny size override. */
+export function chariotEffectSource(def) {
+  return {
+    type: "effect",
+    name: "Bone Chariot Destroyed",
+    img: "systems/pf2e/icons/default-icons/effect.svg",
+    system: {
+      slug: EFFECT_SLUG,
+      description: { value: "<p>The bone chariot is destroyed: no immunities, Tiny, weakness 5 to mental, physical and holy damage.</p>" },
+      duration: { value: -1, unit: "unlimited", expiry: null, sustained: false },
+      tokenIcon: { show: false },
+      rules: [
+        ...def.destroyed.weaknesses.map((w) => ({ key: "Weakness", type: w.type, value: w.value })),
+        { key: "CreatureSize", value: def.destroyed.size },
+      ],
+    },
+    flags: { [MODULE_ID]: { chariotEffect: true } },
+  };
+}
+
+/** Actor ids whose marker write is in flight (two paths firing for one hit
+ * must run the transition once). */
+const markerInFlight = new Set();
+
+/**
+ * The idempotent destroyed-chariot transition. Marker first (a failure there
+ * applies nothing, so the state is never half-recorded), then each step
+ * independently: a failing step is logged, reported as "failed" and never
+ * blocks the rest. `deps`: `table` (the reviewed definitions), `postChat(html)`,
+ * `onDestroyed(info)` (the chariotDestroyed reaction trigger, emitted once
+ * after the transition; its failure is logged and swallowed).
+ */
+export async function applyChariotDestroyed({ actor, token = null, combat = null, cause, lethal = false }, deps = {}) {
+  const def = ostoviteDefinition(actor, deps.table);
+  if (!def || actor.getFlag?.(MODULE_ID, CHARIOT_DESTROYED_FLAG) || markerInFlight.has(actor.id)) {
+    return { applied: false, steps: {} };
+  }
+  const steps = {};
+  const warn = (what, err) => console.warn(`${MODULE_ID} | #1156: ${what} failed:`, err?.message ?? err);
+  const step = async (key, fn) => {
+    try {
+      steps[key] = (await fn()) ?? "ok";
+    } catch (err) {
+      steps[key] = "failed";
+      warn(`chariot transition step "${key}"`, err);
+    }
+  };
+
+  markerInFlight.add(actor.id);
+  try {
+    await actor.setFlag(MODULE_ID, CHARIOT_DESTROYED_FLAG, { round: combat?.round ?? null, cause });
+    steps.marker = "ok";
+  } catch (err) {
+    steps.marker = "failed";
+    warn("recording the destroyed chariot", err);
+    return { applied: false, steps };
+  } finally {
+    markerInFlight.delete(actor.id);
+  }
+
+  await step("immunities", async () => {
+    const { name, rollOption, rollOptionDomain = "all" } = def.chariotItem;
+    const item = Array.from(actor.items ?? []).find((i) => i?.name === name);
+    if (!item) throw new Error("no Bone Chariot item");
+    let toggled = null;
+    try {
+      toggled = await actor.toggleRollOption(rollOptionDomain, rollOption, item.id, false);
+    } catch (err) {
+      warn("toggling the bone-chariot roll option", err);
+    }
+    if (toggled !== null && toggled !== undefined) return "ok";
+    // The toggle is exactly a rule-value write on the item; do that directly.
+    const rules = (item.system?.rules ?? []).map((r) => (r?.key === "RollOption" && r.option === rollOption ? { ...r, value: false } : r));
+    await item.update({ "system.rules": rules });
+  });
+
+  await step("effect", async () => {
+    const existing = Array.from(actor.items ?? []).some((i) => i?.system?.slug === EFFECT_SLUG);
+    if (existing) return "skipped";
+    await actor.createEmbeddedDocuments("Item", [chariotEffectSource(def)]);
+  });
+
+  await step("strike", async () => {
+    const spikes = Array.from(actor.items ?? []).filter((i) => def.chariotOnlyStrikes.includes(i?.slug ?? sluggify(i?.name)));
+    if (!spikes.length) return "skipped";
+    for (const spike of spikes) await spike.setFlag(MODULE_ID, CHARIOT_ONLY_FLAG, true);
+  });
+
+  let remembered = false;
+  const rememberToken = async () => {
+    if (remembered || !token) return;
+    await actor.setFlag(MODULE_ID, "chariotToken", { width: token.width ?? 1, height: token.height ?? 1, src: token.texture?.src ?? null });
+    remembered = true;
+  };
+
+  await step("tokenSize", async () => {
+    if (!token) return "skipped";
+    await rememberToken();
+    if (token.linkToActorSize) return "skipped";
+    const dim = TOKEN_DIMENSIONS[def.destroyed.size];
+    if (!dim || (token.width === dim && token.height === dim)) return "skipped";
+    await token.update({ width: dim, height: dim });
+  });
+
+  await step("art", async () => {
+    const variant = def.art?.destroyedVariant;
+    if (!variant || !token) return "skipped";
+    await rememberToken();
+    await token.update({ "texture.src": `modules/${MODULE_ID}/assets/${creatureArtPath(variant)}` });
+  });
+
+  await step("chat", async () => {
+    const line = globalThis.game?.i18n?.format?.("PF2EDC.Ostovite.ChariotDestroyed", { name: esc(actor.name) });
+    // Without the i18n table (tests, early load) the English default is used.
+    const html = line && line !== "PF2EDC.Ostovite.ChariotDestroyed" ? line : `${esc(actor.name)}'s bone chariot is destroyed!`;
+    await deps.postChat?.(`<p>${html}</p>`);
+  });
+
+  try {
+    await deps.onDestroyed?.({ actor, token, combat, cause, lethal });
+  } catch (err) {
+    warn("the chariotDestroyed reaction", err);
+  }
+  return { applied: true, steps };
 }

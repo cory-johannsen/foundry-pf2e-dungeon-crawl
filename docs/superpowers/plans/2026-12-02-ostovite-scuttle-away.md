@@ -67,12 +67,12 @@ git commit -m "#1156: pure ostovite chariot rules and reviewed definition"
 **Interfaces:**
 - `applyChariotDestroyed({ actor, token, combat, cause }, deps) -> Promise<{ applied: boolean, steps: Record<string, "ok"|"skipped"|"failed"> }>`.
 
-- [ ] **Step 1: Discovery**: record (in the module comment) the native `Weakness`/`CreatureSize` rule-element shapes and whether a native override can remove immunities; pick the immunity route accordingly.
-- [ ] **Step 2: Write failing tests** (stubbed actor/token/chat): marker set first; the effect created once with weakness 5 mental+physical and Tiny, agent-tagged; immunities removed and originals stored (or the native override created); the Bone Spike item marked and its Strike absent from candidates only when destroyed; token resized and original art stored; a `destroyed` art variant swapped when present and left alone when missing; the chat line escaped; second call idempotent; one failing step leaves the others applied and returns it as `"failed"`; the `chariotDestroyed` trigger emitted once after the transition.
-- [ ] **Step 3: Run** `npx vitest run tests/ostovite-transition.test.mjs tests/agent-candidates*.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** per Global Constraints.
-- [ ] **Step 5: Run** the same command. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Discovery**: record (in the module comment) the native `Weakness`/`CreatureSize` rule-element shapes and whether a native override can remove immunities; pick the immunity route accordingly.
+- [x] **Step 2: Write failing tests** (stubbed actor/token/chat): marker set first; the effect created once with weakness 5 mental+physical and Tiny, agent-tagged; immunities removed and originals stored (or the native override created); the Bone Spike item marked and its Strike absent from candidates only when destroyed; token resized and original art stored; a `destroyed` art variant swapped when present and left alone when missing; the chat line escaped; second call idempotent; one failing step leaves the others applied and returns it as `"failed"`; the `chariotDestroyed` trigger emitted once after the transition.
+- [x] **Step 3: Run** `npx vitest run tests/ostovite-transition.test.mjs tests/agent-candidates*.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** per Global Constraints.
+- [x] **Step 5: Run** the same command. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts lang tests
 git commit -m "#1156: apply the destroyed-chariot transition"
