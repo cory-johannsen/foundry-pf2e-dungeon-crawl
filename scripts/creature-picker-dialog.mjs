@@ -5,6 +5,7 @@
  * helpers are pure and unit-tested; the DialogV2 wrapper (pickCreature) is
  * covered by live verification.
  */
+import { seatDialog } from "./agent-seat.mjs"; // #1269
 import { traitFieldHtml, wireTraitPickerButtons, readTraitField } from "./trait-picker.mjs";
 
 /** Result rows shown at most; more matches ask the GM to refine the search. */
@@ -68,10 +69,10 @@ const L = (k) => game.i18n.localize(`PF2EDC.Encounter.${k}`);
  * Resolves to `{ pack, id, name, level }` or null when cancelled.
  */
 export async function pickCreature({ api, traits = [], initial = {} } = {}) {
-  const { DialogV2 } = foundry.applications.api;
   let results = [];
   let selected = null;
-  return DialogV2.wait({
+  // #1269: never opens on the Agent seat (nothing is picked: null).
+  return Promise.resolve(seatDialog({
     classes: ["pf2edc-encounter-dialog"],
     window: { title: L("PinSearchTitle"), resizable: true },
     position: { width: 480 },
@@ -133,5 +134,5 @@ export async function pickCreature({ api, traits = [], initial = {} } = {}) {
       { action: "cancel", label: "Cancel" },
     ],
     rejectClose: false,
-  }).then((r) => (r && typeof r === "object" ? r : null));
+  }, { autoResult: null })).then((r) => (r && typeof r === "object" ? r : null));
 }

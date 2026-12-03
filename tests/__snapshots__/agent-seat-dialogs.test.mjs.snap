@@ -1,0 +1,206 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`#1269 choice-prompts off the seat behave exactly as before > each dialog renders once via DialogV2.wait with an unchanged config and returns its result 1`] = `
+[
+  {
+    "buttons": [
+      {
+        "action": "apply",
+        "callback": [Function],
+        "default": true,
+        "label": "PF2EDC.GM.Apply",
+      },
+      {
+        "action": "cancel",
+        "label": "PF2EDC.GM.Cancel",
+      },
+    ],
+    "content": "
+      <form>
+        <p>PF2EDC.GM.ChooseAbility.Prompt</p>
+        <div class="form-group">
+          <label>PF2EDC.GM.ChooseAbility.Label</label>
+          <select name="ability" style="width:100%;"><option value="str">Strength</option><option value="dex">Dexterity</option><option value="con">Constitution</option><option value="int">Intelligence</option><option value="wis">Wisdom</option><option value="cha">Charisma</option></select>
+        </div>
+      </form>",
+    "rejectClose": false,
+    "window": {
+      "title": "The Tower",
+    },
+  },
+  {
+    "buttons": [
+      {
+        "action": "pick",
+        "callback": [Function],
+        "default": true,
+        "label": "PF2EDC.GM.Apply",
+      },
+      {
+        "action": "cancel",
+        "label": "PF2EDC.GM.Cancel",
+      },
+    ],
+    "content": "
+      <form>
+        <p>pick</p>
+        <div class="form-group">
+          <select name="choice" style="width:100%;"><option value="a">A</option><option value="b">B</option><option value="c">C</option></select>
+        </div>
+      </form>",
+    "rejectClose": false,
+    "window": {
+      "title": "The Tower",
+    },
+  },
+  {
+    "buttons": [
+      {
+        "action": "pick",
+        "callback": [Function],
+        "default": true,
+        "label": "PF2EDC.GM.Apply",
+      },
+      {
+        "action": "cancel",
+        "label": "PF2EDC.GM.Cancel",
+      },
+    ],
+    "content": "
+      <form>
+        <p>pick</p>
+        <p class="hint" data-counter>Chosen 0 of 2.</p>
+        <div style="max-height:320px;overflow-y:auto;border:1px solid var(--color-border-light-2);padding:4px;">
+          
+    <label style="display:block;padding:1px 0;">
+      <input type="checkbox" name="pick" value="a"> A
+    </label>
+    <label style="display:block;padding:1px 0;">
+      <input type="checkbox" name="pick" value="b"> B
+    </label>
+    <label style="display:block;padding:1px 0;">
+      <input type="checkbox" name="pick" value="c"> C
+    </label>
+        </div>
+      </form>",
+    "position": {
+      "width": 420,
+    },
+    "rejectClose": false,
+    "render": [Function],
+    "window": {
+      "title": "The Tower",
+    },
+  },
+  {
+    "buttons": [
+      {
+        "action": "pick",
+        "callback": [Function],
+        "default": true,
+        "label": "PF2EDC.GM.Apply",
+      },
+      {
+        "action": "cancel",
+        "label": "PF2EDC.GM.Cancel",
+      },
+    ],
+    "content": "
+      <form>
+        <p>pick</p>
+        <div style="display:flex; gap:0.6rem; align-items:stretch;">
+    <label class="pf2edc-keep__panel" style="
+        flex:1 1 0; display:flex; flex-direction:column; gap:0.4rem; cursor:pointer;
+        border:2px solid transparent; border-radius:6px; padding:0.4rem;">
+      <input type="radio" name="keep" value="a" style="align-self:center;">
+      
+      <strong style="text-align:center;">A</strong>
+      <div style="font-size:0.9em; opacity:0.85;">da</div>
+    </label>
+    <label class="pf2edc-keep__panel" style="
+        flex:1 1 0; display:flex; flex-direction:column; gap:0.4rem; cursor:pointer;
+        border:2px solid transparent; border-radius:6px; padding:0.4rem;">
+      <input type="radio" name="keep" value="b" style="align-self:center;">
+      
+      <strong style="text-align:center;">B</strong>
+      <div style="font-size:0.9em; opacity:0.85;">db</div>
+    </label>
+    <label class="pf2edc-keep__panel" style="
+        flex:1 1 0; display:flex; flex-direction:column; gap:0.4rem; cursor:pointer;
+        border:2px solid transparent; border-radius:6px; padding:0.4rem;">
+      <input type="radio" name="keep" value="c" style="align-self:center;">
+      
+      <strong style="text-align:center;">C</strong>
+      <div style="font-size:0.9em; opacity:0.85;">dc</div>
+    </label></div>
+      </form>",
+    "position": {
+      "width": 620,
+    },
+    "rejectClose": false,
+    "render": [Function],
+    "window": {
+      "title": "The Tower",
+    },
+  },
+]
+`;
+
+exports[`#1269 chooseEncounterForces > off the seat: opens the dialog as before and maps its result 1`] = `
+{
+  "buttons": [
+    "generate",
+    "cancel",
+  ],
+  "classes": [
+    "pf2edc-encounter-dialog",
+  ],
+  "content": "<form>
+    <div class="form-group pf2edc-budget-mode"><label>PF2EDC.Encounter.BudgetMode</label>
+      <label><input type="radio" name="budgetMode" value="split" checked /> PF2EDC.Encounter.BudgetModeSplit</label>
+      <label><input type="radio" name="budgetMode" value="perForce" /> PF2EDC.Encounter.BudgetModePerForce</label>
+    </div>
+    <label class="pf2edc-difficulty-field">
+      PF2EDC.Encounter.DifficultyLabel
+      <select name="difficulty">
+        <option value="trivial">PF2EDC.Encounter.Difficulty.Trivial</option>
+        <option value="low">PF2EDC.Encounter.Difficulty.Low</option>
+        <option value="moderate" selected>PF2EDC.Encounter.Difficulty.Moderate</option>
+        <option value="severe">PF2EDC.Encounter.Difficulty.Severe</option>
+        <option value="extreme">PF2EDC.Encounter.Difficulty.Extreme</option>
+      </select>
+    </label>
+    <div class="form-group"><label>PF2EDC.Environment.Label</label>
+      <label class="pf2edc-env-check"><input type="checkbox" name="environment" value="forest" /> PF2EDC.Environment.forest</label><label class="pf2edc-env-check"><input type="checkbox" name="environment" value="swamp" /> PF2EDC.Environment.swamp</label><label class="pf2edc-env-check"><input type="checkbox" name="environment" value="cave" /> PF2EDC.Environment.cave</label><label class="pf2edc-env-check"><input type="checkbox" name="environment" value="desert" /> PF2EDC.Environment.desert</label><label class="pf2edc-env-check"><input type="checkbox" name="environment" value="urban" /> PF2EDC.Environment.urban</label><label class="pf2edc-env-check"><input type="checkbox" name="environment" value="underwater" /> PF2EDC.Environment.underwater</label><label class="pf2edc-env-check"><input type="checkbox" name="environment" value="mountain" /> PF2EDC.Environment.mountain</label><label class="pf2edc-env-check"><input type="checkbox" name="environment" value="arctic" /> PF2EDC.Environment.arctic</label><label class="pf2edc-env-check"><input type="checkbox" name="environment" value="plains" /> PF2EDC.Environment.plains</label><label class="pf2edc-env-check"><input type="checkbox" name="environment" value="underground-ruin" /> PF2EDC.Environment.underground-ruin</label><label class="pf2edc-env-check"><input type="checkbox" name="environment" value="planar" /> PF2EDC.Environment.planar</label></div>
+    <label><input type="checkbox" name="sceneEnabled" /> PF2EDC.Encounter.CustomSceneLabel</label>
+    <div class="pf2edc-scene-options" style="display:none">
+      <label>PF2EDC.Encounter.SceneLabel
+        <select name="sceneMap">
+          <option value="" selected>PF2EDC.Encounter.SceneUseEnvironment</option>
+          
+        </select>
+      </label>
+      <label>PF2EDC.Encounter.StartLabel
+        <select name="sceneStart">
+          <option value="manual" selected>PF2EDC.Encounter.StartManual</option>
+          <option value="auto">PF2EDC.Encounter.StartAuto</option>
+        </select>
+      </label>
+    </div>
+    <p class="pf2edc-scene-warning"></p>
+      <div class="pf2edc-presets-host"></div><p class="pf2edc-presets-note"></p>
+      <button type="button" class="pf2edc-force-collapse-all"></button>
+      <div class="pf2edc-forces"></div>
+      <button type="button" class="pf2edc-force-add">PF2EDC.Encounter.ForceAddButton</button>
+      <p class="pf2edc-force-budget"></p><div class="pf2edc-force-budget-table"></div><p class="pf2edc-force-pin-budget"></p></form>",
+  "position": {
+    "width": 520,
+  },
+  "rejectClose": false,
+  "render": "function",
+  "window": {
+    "resizable": true,
+    "title": "PF2EDC.Encounter.Title",
+  },
+}
+`;

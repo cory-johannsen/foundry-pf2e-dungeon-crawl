@@ -65,11 +65,11 @@ git commit -m "#1269: agent seat test, toast gate and seat dialog wrapper"
 **Interfaces:**
 - Consumes: Task 1's `seatDialog`. Produces seat-aware dialog entry points with unchanged off-seat behavior.
 
-- [ ] **Step 1: Write failing tests (stub `game`, `foundry.applications.api.DialogV2`)**: on the seat `chooseEncounterForces` returns the default result shape without rendering; each of the four choice prompts returns its first option (choose-many first `count`); `trait-picker` returns its default; the room-description popup is not rendered on the seat and is rendered elsewhere; off the seat every site renders exactly as before (assert the `DialogV2` stub receives the same config); record the audit result (which flows are reachable) as a comment in `choice-prompts.mjs`.
-- [ ] **Step 2: Run** `npx vitest run tests/agent-seat-dialogs.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** `npx vitest run tests/agent-seat*.test.mjs tests/encounter-forces-dialog.test.mjs tests/choice-prompts*.test.mjs tests/room-description*.test.mjs tests/player-choice*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests (stub `game`, `foundry.applications.api.DialogV2`)**: on the seat `chooseEncounterForces` returns the default result shape without rendering; each of the four choice prompts returns its first option (choose-many first `count`); `trait-picker` returns its default; the room-description popup is not rendered on the seat and is rendered elsewhere; off the seat every site renders exactly as before (assert the `DialogV2` stub receives the same config); record the audit result (which flows are reachable) as a comment in `choice-prompts.mjs`.
+- [x] **Step 2: Run** `npx vitest run tests/agent-seat-dialogs.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** `npx vitest run tests/agent-seat*.test.mjs tests/encounter-forces-dialog.test.mjs tests/choice-prompts*.test.mjs tests/room-description*.test.mjs tests/player-choice*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1269: auto-resolve reachable dialogs on the agent seat"
