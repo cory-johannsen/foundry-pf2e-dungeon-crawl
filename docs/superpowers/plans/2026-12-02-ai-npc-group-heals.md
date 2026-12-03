@@ -1,6 +1,6 @@
 # Group Heals (Halo Pulse) Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** The AI can use area abilities that heal every creature in an aura -- first Halo Pulse's *Restoration* (heal rolled once, applied to everyone in the dragon's Inspiring Presence aura, enemies included as written) and *Repulsion* (Fortitude save or be pushed out of the aura) -- ranked by net healing delivered, with a coverage audit and ratchet for other area heals.
 
@@ -48,11 +48,11 @@
 - `auraRadiusFeet(actor, auraName) -> number | null` exported from the same file (pure over `actor.items`): reads the radius from the item named `auraName`'s `Aura` rule (`rules.find(r => r.key === "Aura").radius`) or, failing that, from "within N feet" in its description; discover the real shape from the empyreal dragon data in the pf2e packs (record the finding in a code comment).
 - `describeNpcSelfAbility` for `areaHeal` (effect-level): see Global Constraints summary.
 
-- [ ] **Step 1: Write failing tests**: each fixture Halo Pulse row parses to `family: "areaHeal"` with Restoration's own formula (e.g. `7d8` for the Adult Spellcaster, `11d8` for the Archdragon) and Repulsion's DC; the Archdragon's Restriction is dropped while Restoration/Repulsion remain; rejections built from a real row: a second healing enricher, an unknown effect-only list (-> `null`), a Restoration with "each ally" wording (modeled: `recipients: "allies"` is **not** supported here -> that effect dropped); `auraRadiusFeet` from a real Inspiring Presence item and `null` for a creature without it.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-area-heal.test.mjs tests/npc-self-parse.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces; update the four fixture rows' `expected`.
-- [ ] **Step 4: Run** `npx vitest run tests/npc-area-heal.test.mjs tests/npc-self-parse*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: each fixture Halo Pulse row parses to `family: "areaHeal"` with Restoration's own formula (e.g. `7d8` for the Adult Spellcaster, `11d8` for the Archdragon) and Repulsion's DC; the Archdragon's Restriction is dropped while Restoration/Repulsion remain; rejections built from a real row: a second healing enricher, an unknown effect-only list (-> `null`), a Restoration with "each ally" wording (modeled: `recipients: "allies"` is **not** supported here -> that effect dropped); `auraRadiusFeet` from a real Inspiring Presence item and `null` for a creature without it.
+- [x] **Step 2: Run** `npx vitest run tests/npc-area-heal.test.mjs tests/npc-self-parse.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces; update the four fixture rows' `expected`.
+- [x] **Step 4: Run** `npx vitest run tests/npc-area-heal.test.mjs tests/npc-self-parse*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/npc-area-heal.mjs scripts/npc-self-parse.mjs tests/npc-area-heal.test.mjs tests/npc-self-parse.test.mjs tests/fixtures/npc-self-ability-slice.json
 git commit -m "#1057: recognize Halo Pulse as an area-heal ability"
@@ -72,11 +72,11 @@ git commit -m "#1057: recognize Halo Pulse as an area-heal ability"
 - `rankAreaHealEntries(entries) -> entries` pure: score and drop rules from Global Constraints; entry fields `{ family: "areaHeal", effect, targetId: null, affectedIds, alliesHealed, enemiesHealed, healAmountEstimate, hpMissingAllies, score, summary }`.
 - Builder: for `areaHeal`, one entry per effect (Restoration, Repulsion with its own summary and the push gate), skipped when the ability is recharging, the aura radius is unreadable, or no recipients; the actor's own HP gate for `selfHeal` is not applied.
 
-- [ ] **Step 1: Write failing tests**: recipients exclude bearer/defeated/outside-radius and include dying allies; a 3-ally/1-enemy aura ranks positive and the summary names the counts and missing HP; enemy-heavy aura dropped; all-full-HP -> nothing; recharging -> nothing; unreadable radius -> nothing; Repulsion offered only when more enemies than allies would be pushed; tie ordering.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-area-heal-vocabulary.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/dungeon-combat-npc-*.test.mjs tests/agent-candidates*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: recipients exclude bearer/defeated/outside-radius and include dying allies; a 3-ally/1-enemy aura ranks positive and the summary names the counts and missing HP; enemy-heavy aura dropped; all-full-HP -> nothing; recharging -> nothing; unreadable radius -> nothing; Repulsion offered only when more enemies than allies would be pushed; tie ordering.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-area-heal-vocabulary.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/dungeon-combat-npc-*.test.mjs tests/agent-candidates*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/dungeon-combat.mjs scripts/agent-candidates.mjs tests/dungeon-combat-npc-area-heal-vocabulary.test.mjs
 git commit -m "#1057: area-heal recipients, ranking and vocabulary entries"
@@ -93,11 +93,11 @@ git commit -m "#1057: area-heal recipients, ranking and vocabulary entries"
 **Interfaces:**
 - `applyNpcAreaHeal(combat, combatant, item, descriptor, candidate) -> result`: re-parse (stale/changed -> `{ performed: false }`); re-resolve recipients from the current board; roll the effect's formula **once** (post to chat as `applyNpcSelfHeal` does); for each recipient `try { await recipient.actor.applyDamage({ damage: -total, token: recipient.token }); measure regained HP } catch { log; skip }`; return `{ performed: true, healed: <sum>, text: "heals <names with amounts>", perRecipient: [{ id, name, healed, side }], tone }`; `{ performed: false }` when there are no recipients or the roll fails (nothing spent). The recharge is recorded by the existing post-success path of `executeNpcSelfCandidate`.
 
-- [ ] **Step 1: Write failing tests** (mocked Foundry as in the `applyNpcSelfHeal` tests): one `Roll` for three recipients; per-recipient regained amounts capped by max HP; an enemy is healed too (as written); a recipient whose `applyDamage` throws is skipped, the others healed; a recipient defeated since enumeration skipped; no recipients -> `performed: false` and no roll; the recharge is recorded once.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-area-heal-execute.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/npc-*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests** (mocked Foundry as in the `applyNpcSelfHeal` tests): one `Roll` for three recipients; per-recipient regained amounts capped by max HP; an enemy is healed too (as written); a recipient whose `applyDamage` throws is skipped, the others healed; a recipient defeated since enumeration skipped; no recipients -> `performed: false` and no roll; the recharge is recorded once.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-area-heal-execute.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/npc-*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/dungeon-combat.mjs tests/dungeon-combat-npc-area-heal-execute.test.mjs
 git commit -m "#1057: execute area heals with a single roll applied to every recipient"
@@ -114,11 +114,11 @@ git commit -m "#1057: execute area heals with a single roll applied to every rec
 **Interfaces:**
 - For a `pushOut` effect: for each recipient, `rollNpcAbilitySave(combatant, recipient, item, { save, dc, traits: [...], rollOptions: [] })`; on failure (failure or critical failure) `pushTokenAway(combat, combatant, recipient, squaresToLeave)` with `squaresToLeave = ceil((radiusFeet - distanceFeet) / gridDistanceFt) + 1` (never less than 1); result text lists who was pushed; a missing save result -> a GM whisper "apply by hand" line (as `applyErosionAuraTurnStart` does) and that recipient skipped.
 
-- [ ] **Step 1: Write failing tests**: failing recipient pushed by the computed squares (spy `pushTokenAway`), passing recipient not; critical failure also pushed; a recipient exactly at the radius pushed 1 square; no save result -> GM whisper and no push; allies are included (as written).
-- [ ] **Step 2: Run** the same test file. Expected: FAIL (new cases).
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: failing recipient pushed by the computed squares (spy `pushTokenAway`), passing recipient not; critical failure also pushed; a recipient exactly at the radius pushed 1 square; no save result -> GM whisper and no push; allies are included (as written).
+- [x] **Step 2: Run** the same test file. Expected: FAIL (new cases).
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/dungeon-combat.mjs tests/dungeon-combat-npc-area-heal-execute.test.mjs
 git commit -m "#1057: Repulsion pushes failing creatures out of the aura"
@@ -136,11 +136,11 @@ git commit -m "#1057: Repulsion pushes failing creatures out of the aura"
 - `auditAreaHeals(actors, { parse = parseSelfAbility }) -> row[]` (pure; the CLI adds file I/O like the other audit tools): every NPC action item whose plain text has a `[healing]` damage enricher **and** an area marker (`@Template`, "each creature", "each ally", "within N feet", "in the aura/emanation") yields `{ creature, ability, parsed: <family|null>, notOffered: reason | undefined }` sorted by creature then ability; `reason` is one of `"restriction-unmodeled" | "recipients-allies-only" | "unrecognized-text"`.
 - Coverage test: the fixture's parsed rows all classify with the current parser; `MIN_PARSED` (the generated count of parsed rows) never drops; a deliberate-regression check (`parse = () => null`) fails the ratchet.
 
-- [ ] **Step 1: Write failing tests**: pure `auditAreaHeals` over fake actors (Halo Pulse-like parsed, an "each ally" heal not offered with the right reason, a single-target heal ignored, deterministic ordering); the coverage test over the generated fixture.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-area-heal-coverage.test.mjs tests/audit-area-heals.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the tool, generate the fixture from the local packs, post the audit counts on the issue, set `MIN_PARSED`; clean rows beyond Halo Pulse that the recognizer already parses are enabled by it (no per-ability code).
-- [ ] **Step 4:** Run the `update-architecture-docs` skill (new edges: `npc-self-parse.mjs` -> `npc-area-heal.mjs`); add one sentence on the area-heal family; bump `module.json` `version` (patch) after re-reading `origin/main`'s; run the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: pure `auditAreaHeals` over fake actors (Halo Pulse-like parsed, an "each ally" heal not offered with the right reason, a single-target heal ignored, deterministic ordering); the coverage test over the generated fixture.
+- [x] **Step 2: Run** `npx vitest run tests/npc-area-heal-coverage.test.mjs tests/audit-area-heals.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the tool, generate the fixture from the local packs, post the audit counts on the issue, set `MIN_PARSED`; clean rows beyond Halo Pulse that the recognizer already parses are enabled by it (no per-ability code).
+- [x] **Step 4:** Run the `update-architecture-docs` skill (new edges: `npc-self-parse.mjs` -> `npc-area-heal.mjs`); add one sentence on the area-heal family; bump `module.json` `version` (patch) after re-reading `origin/main`'s; run the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add tools/audit-area-heals.mjs tests docs/architecture.md module.json
 git commit -m "#1057: area-heal audit and ratchet, docs and version"

@@ -76,6 +76,7 @@ import {
   auraHardnessReduction,
 } from "./strike-equipment-riders.mjs";
 import { parseSelfAbility, describeNpcSelfAbility } from "./npc-self-parse.mjs";
+import { auraRadiusFeet, averageHealFormula } from "./npc-area-heal.mjs";
 import { writeCorpseRecord, corpsesNear, isConsumedBy, markConsumed, describeCorpseAge } from "./corpses.mjs";
 import { applyOutcomeEffects, createTimedEffectFromRules, timedEffectDuration, startSuffocating } from "./save-outcome-effects.mjs";
 import {
@@ -6062,6 +6063,98 @@ export function resolveAllyHealTargets(combat, combatant, descriptor, item, effe
     .map(({ c }) => c);
 }
 
+/** #1057: where an aura is centered -- the bearer's token today; the future
+ * movable halo ("Direct Halo") swaps this one seam. */
+export function auraCenterOf(combatant) {
+  return combatant.token;
+}
+
+/** #1057: every non-defeated combatant other than the bearer within
+ * `radiusFeet` of the aura center (edge to edge, PF2e distance; an aura needs
+ * no line of sight), split into the bearer's allies and everyone else. */
+export function resolveAreaHealRecipients(combat, combatant, radiusFeet) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const center = auraCenterOf(combatant);
+  const allyIds = new Set(combatantAllies(combat, combatant).map((c) => c.id));
+  const allies = [];
+  const enemies = [];
+  for (const c of Array.from(combat.combatants ?? [])) {
+    if (c.id === combatant.id || c.isDefeated || !c.token || !c.actor) continue;
+    if (pf2eDistanceFeet(center, c.token, gridSize, gridDistanceFt) > radiusFeet) continue;
+    (allyIds.has(c.id) ? allies : enemies).push(c);
+  }
+  return { allies, enemies };
+}
+
+/** #1057: orders area-heal entries: heal entries with a positive net score
+ * first (highest score, then fewer enemies healed, then effect name), then
+ * the non-heal effects. A non-positive heal is dropped. */
+export function rankAreaHealEntries(entries) {
+  const byName = (a, b) => String(a.effect).localeCompare(String(b.effect));
+  const heals = entries
+    .filter((e) => e.kind === "heal" && e.score > 0)
+    .sort((a, b) => b.score - a.score || (a.enemiesHealed ?? 0) - (b.enemiesHealed ?? 0) || byName(a, b));
+  const others = entries.filter((e) => e.kind !== "heal").sort(byName);
+  return [...heals, ...others];
+}
+
+const hpMissing = (c) => {
+  const hp = c.actor?.system?.attributes?.hp;
+  return hp && typeof hp.max === "number" && typeof hp.value === "number" ? Math.max(0, hp.max - hp.value) : 0;
+};
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+/** #1057: the vocabulary entries for one areaHeal ability, one per usable
+ * effect; empty when the aura radius is unreadable or nobody is in it. */
+function areaHealEntries(combat, combatant, descriptor, item, base) {
+  const radius = auraRadiusFeet(combatant.actor, descriptor.params.aura);
+  if (radius === null) return [];
+  const { allies, enemies } = resolveAreaHealRecipients(combat, combatant, radius);
+  if (!allies.length && !enemies.length) return [];
+  const out = [];
+  for (const effect of descriptor.params.effects) {
+    const slug = `${base.slug}-${effect.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+    const common = { ...base, slug, family: "areaHeal", effect: effect.name, targetId: null };
+    if (effect.kind === "heal") {
+      const avg = averageHealFormula(effect.formula);
+      if (avg === null) continue;
+      const hurtAllies = allies.filter((c) => hpMissing(c) > 0);
+      const hurtEnemies = enemies.filter((c) => hpMissing(c) > 0);
+      const sum = (list) => list.reduce((n, c) => n + hpMissing(c), 0);
+      const capped = (list) => list.reduce((n, c) => n + Math.min(hpMissing(c), avg), 0);
+      const parts = [];
+      if (hurtAllies.length) parts.push(`${plural(hurtAllies.length, "ally", "allies")} (missing ${sum(hurtAllies)} HP)`);
+      if (hurtEnemies.length) parts.push(`${plural(hurtEnemies.length, "enemy", "enemies")} (missing ${sum(hurtEnemies)} HP)`);
+      out.push({
+        ...common,
+        kind: "heal",
+        alliesHealed: hurtAllies.length,
+        enemiesHealed: hurtEnemies.length,
+        healAmountEstimate: avg,
+        hpMissingAllies: sum(hurtAllies),
+        score: capped(hurtAllies) - capped(hurtEnemies),
+        affectedIds: [...hurtAllies, ...hurtEnemies].map((c) => c.id),
+        summary: `${item.name} - ${effect.name}: heals ${effect.formula} (~${Math.round(avg)}) to ${parts.join(" and ")}`,
+      });
+    } else if (effect.kind === "pushOut") {
+      if (!(enemies.length > allies.length)) continue;
+      const names = [plural(enemies.length, "enemy", "enemies")];
+      if (allies.length) names.push(plural(allies.length, "ally", "allies"));
+      out.push({
+        ...common,
+        kind: "pushOut",
+        alliesPushed: allies.length,
+        enemiesPushed: enemies.length,
+        score: enemies.length - allies.length,
+        affectedIds: [...allies, ...enemies].map((c) => c.id),
+        summary: `${item.name} - ${effect.name}: pushes ${names.join(" and ")} out of the aura (Fortitude DC ${effect.dc})`,
+      });
+    }
+  }
+  return rankAreaHealEntries(out);
+}
+
 /**
  * #982: the corpses on the viewed scene `combatant` could feed on with
  * `descriptor` (a parsed corpse ability) RIGHT NOW: adjacent, within the
@@ -6119,6 +6212,14 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
       const slug = actionItemSlug(item);
       if (!isAbilityRecharged(combat, combatant.id, slug)) continue;
       const traits = item.system?.traits?.value ?? [];
+      if (descriptor.family === "areaHeal") {
+        // #1057: one entry per usable effect of a choose-one aura pulse.
+        entries.push(...areaHealEntries(combat, combatant, descriptor, item, {
+          itemId: item.id, slug, name: item.name, cost: descriptor.cost, traits: featGatingTraits(item),
+          hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: selfEffectFrequencyLabel(descriptor.frequency),
+        }));
+        continue;
+      }
       let effectInfo = { effectSummary: null, durationLabel: null, tier: 2 };
       let effectSlug = null;
       if (descriptor.family === "allyHeal") {
@@ -15288,6 +15389,115 @@ async function applyNpcAllyHeal(combat, combatant, item, descriptor, candidate) 
   };
 }
 
+/** #1057: Repulsion -- every creature in the aura saves (the existing NPC
+ * save executor); a failure or critical failure is pushed straight away from
+ * the aura center by the squares needed to leave it (wall-limited by
+ * pushTokenAway itself). A creature with no save result is left for the GM. */
+async function applyNpcAreaPush(combat, combatant, item, effect, radius, recipients) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const esc = (v) => foundry.utils.escapeHTML?.(String(v)) ?? String(v);
+  const pushed = [];
+  for (const { c } of recipients) {
+    if (c.isDefeated) continue;
+    const name = c.name ?? c.actor?.name ?? c.id;
+    let outcome = null;
+    try {
+      outcome = await rollNpcAbilitySave(combatant, c, item, {
+        save: effect.save,
+        dc: effect.dc,
+        traits: [...(item.system?.traits?.value ?? [])],
+        rollOptions: [],
+      });
+    } catch (err) {
+      console.error(`#1057: ${name}'s save against ${item.name} failed:`, err.message);
+    }
+    if (!outcome) {
+      try {
+        await whisperGmContent(`<p>${esc(name)}: ${esc(item.name)} ${esc(effect.save)} DC ${effect.dc}: no save result -- apply by hand (pushed out of the aura on a failure).</p>`);
+      } catch (err) {
+        console.warn(`#1057: whispering the GM about ${name} failed:`, err.message);
+      }
+      continue;
+    }
+    if (outcome !== "failure" && outcome !== "criticalFailure") continue;
+    const distanceFeet = pf2eDistanceFeet(auraCenterOf(combatant), c.token, gridSize, gridDistanceFt);
+    const squares = Math.max(1, Math.ceil((radius - distanceFeet) / gridDistanceFt) + 1);
+    try {
+      await pushTokenAway(combat, combatant, c, squares);
+      pushed.push(c);
+    } catch (err) {
+      console.error(`#1057: pushing ${name} out of the aura failed:`, err.message);
+    }
+  }
+  const names = pushed.map((c) => c.name ?? c.actor?.name ?? c.id);
+  return {
+    performed: true,
+    text: names.length ? `pushes ${names.join(", ")} out of the aura` : "pushes nobody out of the aura",
+    pushed: pushed.map((c) => c.id),
+    tone: names.length ? "success" : "neutral",
+  };
+}
+
+/** #1057: an areaHeal npcSelf (Halo Pulse). The aura radius and recipients are
+ * re-resolved from the live board (stale effect, unreadable aura or nobody
+ * inside -> nothing spent). Restoration rolls the heal ONCE (posted to chat)
+ * and applies the total to every recipient through the system's own
+ * `applyDamage` (negative damage, as applyNpcSelfHeal); a recipient that
+ * throws or is defeated meanwhile is skipped without failing the others. */
+async function applyNpcAreaHeal(combat, combatant, item, descriptor, candidate) {
+  const effect = descriptor.params.effects.find((e) => e.name === candidate.effect);
+  if (!effect) return { performed: false };
+  const radius = auraRadiusFeet(combatant.actor, descriptor.params.aura);
+  if (radius === null) return { performed: false };
+  const { allies, enemies } = resolveAreaHealRecipients(combat, combatant, radius);
+  const recipients = [...allies.map((c) => ({ c, side: "ally" })), ...enemies.map((c) => ({ c, side: "enemy" }))];
+  if (!recipients.length) return { performed: false };
+  const nameOf = (c) => c.name ?? c.actor?.name ?? c.id;
+  if (effect.kind === "pushOut") return applyNpcAreaPush(combat, combatant, item, effect, radius, recipients);
+  if (effect.kind !== "heal") return { performed: false };
+  const actor = combatant.actor;
+  let total;
+  try {
+    const roll = await new Roll(effect.formula, actor.getRollData?.() ?? {}).evaluate();
+    total = roll.total;
+    try {
+      await roll.toMessage?.({
+        speaker: typeof ChatMessage?.getSpeaker === "function" ? ChatMessage.getSpeaker({ actor, token: combatant.token }) : undefined,
+        flavor: `${item.name}: ${effect.name}`,
+      });
+    } catch (err) {
+      console.warn(`#1057: posting ${item.name}'s healing roll failed:`, err.message);
+    }
+  } catch (err) {
+    console.error(`#1057: rolling ${item.name}'s healing failed:`, err.message);
+    return { performed: false };
+  }
+  const perRecipient = [];
+  for (const { c, side } of recipients) {
+    if (c.isDefeated) continue;
+    const before = c.actor?.system?.attributes?.hp?.value;
+    try {
+      await c.actor.applyDamage({ damage: -total, token: c.token });
+    } catch (err) {
+      console.error(`#1057: applying ${item.name}'s healing to ${nameOf(c)} failed:`, err.message);
+      continue;
+    }
+    const after = c.actor?.system?.attributes?.hp?.value;
+    const healed = typeof before === "number" && typeof after === "number" ? Math.max(0, after - before) : 0;
+    perRecipient.push({ id: c.id, name: nameOf(c), healed, side });
+  }
+  if (!perRecipient.length) return { performed: false };
+  const healed = perRecipient.reduce((n, r) => n + r.healed, 0);
+  return {
+    performed: true,
+    healed,
+    text: `heals ${perRecipient.map((r) => `${r.name} for ${r.healed}`).join(", ")}`,
+    perRecipient,
+    tone: healed > 0 ? "success" : "neutral",
+  };
+}
+
 /** #934: executes an npcSelf candidate. The item is re-read and re-parsed
  * (it may have changed since the vocabulary was built); a stale or spent
  * one returns `{performed: false}` (nothing spent). After the effect/heal
@@ -15316,6 +15526,7 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate) {
   let result;
   if (descriptor.family === "selfHeal") result = await applyNpcSelfHeal(combatant, item, descriptor);
   else if (descriptor.family === "allyHeal") result = await applyNpcAllyHeal(combat, combatant, item, descriptor, candidate);
+  else if (descriptor.family === "areaHeal") result = await applyNpcAreaHeal(combat, combatant, item, descriptor, candidate);
   else if (ALLY_BUFF_FAMILIES.has(descriptor.family)) result = await applyNpcAllyEffect(combat, combatant, item, descriptor, candidate);
   else result = await applyNpcSelfEffect(combatant, item, descriptor);
   if (!result.performed) return result;
