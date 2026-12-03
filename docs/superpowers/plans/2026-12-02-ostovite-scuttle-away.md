@@ -110,10 +110,10 @@ git commit -m "#1156: detect chariot destruction from HP changes and critical hi
 **Interfaces:**
 - `executeScuttleAway({ combat, reactor, deps }) -> Promise<{ moved: boolean, cell?, mode?: "step"|"stride" }>`.
 
-- [ ] **Step 1: Write failing tests**: the registry row matches the real "Scuttle Away" item name and offers only for agent-controlled actors with the item, once per round; `markReactionUsed` happens before moving; Stride chosen only past `STRIDE_MARGIN`, else Step; no legal cell spends the reaction without moving and announces; movement uses `{ teleport: true }` and triggers no move-reactions; announcement text; not offered when the subject was defeated by the same hit; a throw before marking leaves the reaction unused; **regression**: #959/#1019 death and other-death reaction tests and the defeat seam unchanged.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-reactions-scuttle-away.test.mjs tests/npc-reactions*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** `npx vitest run tests/npc-reactions*.test.mjs tests/ostovite*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 1: Write failing tests**: the registry row matches the real "Scuttle Away" item name and offers only for agent-controlled actors with the item, once per round; `markReactionUsed` happens before moving; Stride chosen only past `STRIDE_MARGIN`, else Step; no legal cell spends the reaction without moving and announces; movement uses `{ teleport: true }` and triggers no move-reactions; announcement text; not offered when the subject was defeated by the same hit; a throw before marking leaves the reaction unused; **regression**: #959/#1019 death and other-death reaction tests and the defeat seam unchanged.
+- [x] **Step 2: Run** `npx vitest run tests/npc-reactions-scuttle-away.test.mjs tests/npc-reactions*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** `npx vitest run tests/npc-reactions*.test.mjs tests/ostovite*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
 - [ ] **Step 5:** Run the `update-architecture-docs` skill (new module, data files, changed imports); bump `module.json` `version` (patch) after re-reading `origin/main`'s.
 - [ ] **Step 6: Run** the full suite `npx vitest run`. Expected: PASS.
 - [ ] **Step 7: Commit**

@@ -158,11 +158,13 @@ export function isLivingActor(actor) {
 /**
  * Evaluates a registry row's `subject` filter against facts the caller has
  * already measured (no Foundry access here): `{ sameSide, subjectAlive,
- * squares, distanceFt, canSee, canSense }`. `perception: "sense"` needs
+ * squares, distanceFt, canSee, canSense, isSelf }`. `perception: "sense"` needs
  * `canSense` (the reactor's lifesense reaching the subject).
  */
 export function subjectMatches(filter, facts) {
   if (!filter) return false;
+  // #1156: `self` answers only the reactor's own event (facts.isSelf).
+  if (filter.relation === "self" && !facts.isSelf) return false;
   if (filter.relation === "ally" && !facts.sameSide) return false;
   if (filter.relation === "enemy" && facts.sameSide) return false;
   if (filter.alive && !facts.subjectAlive) return false;
