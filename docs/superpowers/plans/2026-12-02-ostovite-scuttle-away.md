@@ -114,9 +114,9 @@ git commit -m "#1156: detect chariot destruction from HP changes and critical hi
 - [x] **Step 2: Run** `npx vitest run tests/npc-reactions-scuttle-away.test.mjs tests/npc-reactions*.test.mjs`. Expected: FAIL.
 - [x] **Step 3: Implement** per Global Constraints.
 - [x] **Step 4: Run** `npx vitest run tests/npc-reactions*.test.mjs tests/ostovite*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5:** Run the `update-architecture-docs` skill (new module, data files, changed imports); bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 6: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 7: Commit**
+- [x] **Step 5:** Run the `update-architecture-docs` skill (new module, data files, changed imports); bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 6: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 7: Commit**
 ```bash
 git add scripts docs module.json tests
 git commit -m "#1156: Scuttle Away reaction, docs and version"
