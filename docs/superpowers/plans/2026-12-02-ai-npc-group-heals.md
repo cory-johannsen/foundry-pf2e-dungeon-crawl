@@ -52,7 +52,7 @@
 - [x] **Step 2: Run** `npx vitest run tests/npc-area-heal.test.mjs tests/npc-self-parse.test.mjs`. Expected: FAIL.
 - [x] **Step 3: Implement** per Interfaces; update the four fixture rows' `expected`.
 - [x] **Step 4: Run** `npx vitest run tests/npc-area-heal.test.mjs tests/npc-self-parse*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/npc-area-heal.mjs scripts/npc-self-parse.mjs tests/npc-area-heal.test.mjs tests/npc-self-parse.test.mjs tests/fixtures/npc-self-ability-slice.json
 git commit -m "#1057: recognize Halo Pulse as an area-heal ability"
@@ -72,10 +72,10 @@ git commit -m "#1057: recognize Halo Pulse as an area-heal ability"
 - `rankAreaHealEntries(entries) -> entries` pure: score and drop rules from Global Constraints; entry fields `{ family: "areaHeal", effect, targetId: null, affectedIds, alliesHealed, enemiesHealed, healAmountEstimate, hpMissingAllies, score, summary }`.
 - Builder: for `areaHeal`, one entry per effect (Restoration, Repulsion with its own summary and the push gate), skipped when the ability is recharging, the aura radius is unreadable, or no recipients; the actor's own HP gate for `selfHeal` is not applied.
 
-- [ ] **Step 1: Write failing tests**: recipients exclude bearer/defeated/outside-radius and include dying allies; a 3-ally/1-enemy aura ranks positive and the summary names the counts and missing HP; enemy-heavy aura dropped; all-full-HP -> nothing; recharging -> nothing; unreadable radius -> nothing; Repulsion offered only when more enemies than allies would be pushed; tie ordering.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-area-heal-vocabulary.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/dungeon-combat-npc-*.test.mjs tests/agent-candidates*.test.mjs`. Expected: PASS.
+- [x] **Step 1: Write failing tests**: recipients exclude bearer/defeated/outside-radius and include dying allies; a 3-ally/1-enemy aura ranks positive and the summary names the counts and missing HP; enemy-heavy aura dropped; all-full-HP -> nothing; recharging -> nothing; unreadable radius -> nothing; Repulsion offered only when more enemies than allies would be pushed; tie ordering.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-area-heal-vocabulary.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/dungeon-combat-npc-*.test.mjs tests/agent-candidates*.test.mjs`. Expected: PASS.
 - [ ] **Step 5: Commit**
 ```bash
 git add scripts/dungeon-combat.mjs scripts/agent-candidates.mjs tests/dungeon-combat-npc-area-heal-vocabulary.test.mjs

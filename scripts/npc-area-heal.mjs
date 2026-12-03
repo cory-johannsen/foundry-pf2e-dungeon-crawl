@@ -88,3 +88,17 @@ export function describeAreaHeal(descriptor) {
   const { aura, effects } = descriptor.params;
   return `area effect on the ${aura} aura: ${effects.map((e) => e.name).join(", ")}`;
 }
+
+/** Expected value of a plain dice/flat formula (`7d8`, `2d8+10`); null when
+ * the formula needs actor data (`@actor.level`) or functions. */
+export function averageHealFormula(formula) {
+  const text = String(formula).replace(/\s+/g, "");
+  if (!/^(?:\d+d\d+|\d+)(?:[+-](?:\d+d\d+|\d+))*$/.test(text)) return null;
+  let total = 0;
+  for (const [, sign, term] of text.matchAll(/([+-]?)(\d+d\d+|\d+)/g)) {
+    const [count, sides] = term.includes("d") ? term.split("d").map(Number) : [null, null];
+    const value = count === null ? Number(term) : (count * (sides + 1)) / 2;
+    total += sign === "-" ? -value : value;
+  }
+  return total;
+}

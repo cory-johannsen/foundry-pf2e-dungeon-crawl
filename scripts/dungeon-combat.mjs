@@ -76,6 +76,7 @@ import {
   auraHardnessReduction,
 } from "./strike-equipment-riders.mjs";
 import { parseSelfAbility, describeNpcSelfAbility } from "./npc-self-parse.mjs";
+import { auraRadiusFeet, averageHealFormula } from "./npc-area-heal.mjs";
 import { writeCorpseRecord, corpsesNear, isConsumedBy, markConsumed, describeCorpseAge } from "./corpses.mjs";
 import { applyOutcomeEffects, createTimedEffectFromRules, timedEffectDuration, startSuffocating } from "./save-outcome-effects.mjs";
 import {
@@ -6062,6 +6063,98 @@ export function resolveAllyHealTargets(combat, combatant, descriptor, item, effe
     .map(({ c }) => c);
 }
 
+/** #1057: where an aura is centered -- the bearer's token today; the future
+ * movable halo ("Direct Halo") swaps this one seam. */
+export function auraCenterOf(combatant) {
+  return combatant.token;
+}
+
+/** #1057: every non-defeated combatant other than the bearer within
+ * `radiusFeet` of the aura center (edge to edge, PF2e distance; an aura needs
+ * no line of sight), split into the bearer's allies and everyone else. */
+export function resolveAreaHealRecipients(combat, combatant, radiusFeet) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const center = auraCenterOf(combatant);
+  const allyIds = new Set(combatantAllies(combat, combatant).map((c) => c.id));
+  const allies = [];
+  const enemies = [];
+  for (const c of Array.from(combat.combatants ?? [])) {
+    if (c.id === combatant.id || c.isDefeated || !c.token || !c.actor) continue;
+    if (pf2eDistanceFeet(center, c.token, gridSize, gridDistanceFt) > radiusFeet) continue;
+    (allyIds.has(c.id) ? allies : enemies).push(c);
+  }
+  return { allies, enemies };
+}
+
+/** #1057: orders area-heal entries: heal entries with a positive net score
+ * first (highest score, then fewer enemies healed, then effect name), then
+ * the non-heal effects. A non-positive heal is dropped. */
+export function rankAreaHealEntries(entries) {
+  const byName = (a, b) => String(a.effect).localeCompare(String(b.effect));
+  const heals = entries
+    .filter((e) => e.kind === "heal" && e.score > 0)
+    .sort((a, b) => b.score - a.score || (a.enemiesHealed ?? 0) - (b.enemiesHealed ?? 0) || byName(a, b));
+  const others = entries.filter((e) => e.kind !== "heal").sort(byName);
+  return [...heals, ...others];
+}
+
+const hpMissing = (c) => {
+  const hp = c.actor?.system?.attributes?.hp;
+  return hp && typeof hp.max === "number" && typeof hp.value === "number" ? Math.max(0, hp.max - hp.value) : 0;
+};
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+/** #1057: the vocabulary entries for one areaHeal ability, one per usable
+ * effect; empty when the aura radius is unreadable or nobody is in it. */
+function areaHealEntries(combat, combatant, descriptor, item, base) {
+  const radius = auraRadiusFeet(combatant.actor, descriptor.params.aura);
+  if (radius === null) return [];
+  const { allies, enemies } = resolveAreaHealRecipients(combat, combatant, radius);
+  if (!allies.length && !enemies.length) return [];
+  const out = [];
+  for (const effect of descriptor.params.effects) {
+    const slug = `${base.slug}-${effect.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+    const common = { ...base, slug, family: "areaHeal", effect: effect.name, targetId: null };
+    if (effect.kind === "heal") {
+      const avg = averageHealFormula(effect.formula);
+      if (avg === null) continue;
+      const hurtAllies = allies.filter((c) => hpMissing(c) > 0);
+      const hurtEnemies = enemies.filter((c) => hpMissing(c) > 0);
+      const sum = (list) => list.reduce((n, c) => n + hpMissing(c), 0);
+      const capped = (list) => list.reduce((n, c) => n + Math.min(hpMissing(c), avg), 0);
+      const parts = [];
+      if (hurtAllies.length) parts.push(`${plural(hurtAllies.length, "ally", "allies")} (missing ${sum(hurtAllies)} HP)`);
+      if (hurtEnemies.length) parts.push(`${plural(hurtEnemies.length, "enemy", "enemies")} (missing ${sum(hurtEnemies)} HP)`);
+      out.push({
+        ...common,
+        kind: "heal",
+        alliesHealed: hurtAllies.length,
+        enemiesHealed: hurtEnemies.length,
+        healAmountEstimate: avg,
+        hpMissingAllies: sum(hurtAllies),
+        score: capped(hurtAllies) - capped(hurtEnemies),
+        affectedIds: [...hurtAllies, ...hurtEnemies].map((c) => c.id),
+        summary: `${item.name} - ${effect.name}: heals ${effect.formula} (~${Math.round(avg)}) to ${parts.join(" and ")}`,
+      });
+    } else if (effect.kind === "pushOut") {
+      if (!(enemies.length > allies.length)) continue;
+      const names = [plural(enemies.length, "enemy", "enemies")];
+      if (allies.length) names.push(plural(allies.length, "ally", "allies"));
+      out.push({
+        ...common,
+        kind: "pushOut",
+        alliesPushed: allies.length,
+        enemiesPushed: enemies.length,
+        score: enemies.length - allies.length,
+        affectedIds: [...allies, ...enemies].map((c) => c.id),
+        summary: `${item.name} - ${effect.name}: pushes ${names.join(" and ")} out of the aura (Fortitude DC ${effect.dc})`,
+      });
+    }
+  }
+  return rankAreaHealEntries(out);
+}
+
 /**
  * #982: the corpses on the viewed scene `combatant` could feed on with
  * `descriptor` (a parsed corpse ability) RIGHT NOW: adjacent, within the
@@ -6119,6 +6212,14 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
       const slug = actionItemSlug(item);
       if (!isAbilityRecharged(combat, combatant.id, slug)) continue;
       const traits = item.system?.traits?.value ?? [];
+      if (descriptor.family === "areaHeal") {
+        // #1057: one entry per usable effect of a choose-one aura pulse.
+        entries.push(...areaHealEntries(combat, combatant, descriptor, item, {
+          itemId: item.id, slug, name: item.name, cost: descriptor.cost, traits: featGatingTraits(item),
+          hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: selfEffectFrequencyLabel(descriptor.frequency),
+        }));
+        continue;
+      }
       let effectInfo = { effectSummary: null, durationLabel: null, tier: 2 };
       let effectSlug = null;
       if (descriptor.family === "allyHeal") {

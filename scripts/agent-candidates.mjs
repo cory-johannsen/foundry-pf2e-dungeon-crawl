@@ -1662,13 +1662,15 @@ export function buildNpcSelfVocabulary({ npcSelfEntries = [], turnState = null }
     .filter((entry) => !blocked(entry.traits))
     .map((entry, index) => ({
       index,
-      rank: entry.family === 'selfHeal' || entry.family === 'allyHeal' ? (entry.hpFraction ?? 1) : 1 + (entry.tier ?? 2),
+      rank: entry.family === 'areaHeal' ? -(entry.score ?? 0) : entry.family === 'selfHeal' || entry.family === 'allyHeal' ? (entry.hpFraction ?? 1) : 1 + (entry.tier ?? 2),
       entry: {
         type: 'npcSelf', family: entry.family, itemId: entry.itemId, slug: entry.slug, name: entry.name,
         cost: entry.cost, targetId: entry.targetId ?? null, traits: entry.traits ?? [], summary: entry.summary,
         // #981: an ally buff names who it would affect; one entry per
         // single-ally target (targetId), one per area (targetId null).
         ...(entry.affectedIds ? { affectedIds: entry.affectedIds } : {}),
+        // #1057: the chosen effect of a choose-one area ability.
+        ...(entry.effect ? { effect: entry.effect } : {}),
         ...(entry.frequencyLabel ? { frequencyLabel: entry.frequencyLabel } : {}),
         // #984: a prose-table ability's toggle direction and table key.
         ...(entry.entryKey ? { entryKey: entry.entryKey, mode: entry.mode } : {}),
@@ -1697,7 +1699,7 @@ export function buildNpcSelfCandidates({ npcSelfVocabulary = [], picks = null })
     // single-ally buff only the pick naming that ally.
     for (const match of npcSelfVocabulary.filter((v) => v.slug === pick.slug && (v.targetId == null || v.targetId === pick.targetId))) {
       if (pick.itemId !== undefined && pick.itemId !== match.itemId) continue;
-      const id = `npcSelf:${match.itemId}${match.targetId ? `:${match.targetId}` : ''}`;
+      const id = `npcSelf:${match.itemId}${match.effect ? `:${match.effect}` : ''}${match.targetId ? `:${match.targetId}` : ''}`;
       if (seen.has(id)) continue;
       seen.add(id);
       const label = `${match.name}: ${match.summary}`;
@@ -1705,6 +1707,7 @@ export function buildNpcSelfCandidates({ npcSelfVocabulary = [], picks = null })
         id, type: 'npcSelf', family: match.family, itemId: match.itemId, slug: match.slug, name: match.name,
         targetId: match.targetId ?? null, cost: match.cost, traits: match.traits ?? [],
         ...(match.affectedIds ? { affectedIds: match.affectedIds } : {}),
+        ...(match.effect ? { effect: match.effect } : {}),
         ...(match.entryKey ? { entryKey: match.entryKey, mode: match.mode } : {}),
         summary: pick.rationale ? `${label} — ${pick.rationale}` : label,
       });
