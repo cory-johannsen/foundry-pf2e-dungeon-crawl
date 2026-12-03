@@ -232,6 +232,7 @@ import {
   isEncumbered,
   allyResistanceEffectSource,
 } from "./npc-reactions-ally.mjs"; // #962
+import { isMagicalSave, saveBonusOutcome } from "./character-reaction-feats.mjs";
 import { saveReactionApplies, runSaveReaction, saveTraits, isHarmfulCondition } from "./npc-reactions-saves.mjs";
 import { interceptAiCastSpell, collectSpellCastReactionOptions, NO_INTERCEPTION } from "./spell-intercept.mjs"; // #1021
 import { castRank } from "./npc-reactions-spells.mjs"; // #1021
@@ -5163,7 +5164,7 @@ export async function answerReactionConfirm(combatId, confirmId, accept, { cardM
       if (use) await executeShieldBlock(combat, chosen, attacker, gmDecision);
       if (damageMessage && attacker && reactor) {
         await applyManualStrikeDamage(combat, damageMessage, attacker, reactor, { shieldBlock: use });
-      }    } else if (def?.kind === "ownSaveAdjust" || def?.kind === "otherSaveAdjust") {
+      }    } else if (def?.kind === "ownSaveAdjust" || def?.kind === "otherSaveAdjust" || def?.kind === "saveBonus") {
       await answerSaveReaction(combat, pending, reactor, def, use); // #960
     } else if (def?.kind === "conditionNegate") {
       await answerConditionReaction(combat, pending, reactor, def, use); // #960
@@ -8136,10 +8137,14 @@ export function collectSaveReactionOptions(combat, saver, event) {
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   for (const reactor of Array.from(combat.combatants)) {
     try {
-      if (reactor.isDefeated || !reactor.token || !reactor.actor || reactor.actor.type === "character") continue;
+      if (reactor.isDefeated || !reactor.token || !reactor.actor) continue;
       if (!reactor.getFlag?.(MODULE_ID, "agentControlled")) continue;
       if (getReactionUsed(combat, reactor.id, combat.round)) continue;
-      const found = reactionItemsFor(reactor.actor).filter(({ def }) => def.triggers.includes("saveRolled"));
+      // #1031: a character only reacts through its derived (character feat) defs.
+      const isCharacter = reactor.actor.type === "character";
+      const found = reactionItemsFor(reactor.actor).filter(
+        ({ def }) => def.triggers.includes("saveRolled") && (!isCharacter || def.characterDerived),
+      );
       if (!found.length) continue;
       const isSelf = reactor.id === saver.id;
       const sameSide = isSelf || sameSideAs(combat, reactor, saver);
@@ -8155,7 +8160,10 @@ export function collectSaveReactionOptions(combat, saver, event) {
           sees ??= hasLineOfSight(combat, reactor.token, saver.token);
           if (!sees) continue;
         }
-        if (!saveReactionApplies(def.id, event, item)) continue;
+        if (def.kind === "saveBonus") {
+          // #1031: the reactor's own magical save only (Leshy Superstition).
+          if (!isSelf || !isMagicalSave(event)) continue;
+        } else if (!saveReactionApplies(def.id, event, item)) continue;
         const frequency = item.system?.frequency;
         if (frequency && !(frequency.value > 0)) continue;
         if (def.id === "golden-luck" && !isAbilityRecharged(combat, reactor.id, actionItemSlug(item))) continue;
@@ -8225,8 +8233,16 @@ export async function commitSaveRerollReaction(combat, c) {
 async function executeSaveReaction(combat, chosen, decision, state, reroll) {
   const { reactor, def, ctx } = chosen;
   const event = { ...state.event, saverIsAllyOfReactor: ctx.saverIsAllyOfReactor };
-  if (!saveReactionApplies(def.id, event, ctx.item)) return {};
-  const result = await runSaveReaction(def.id, event, { reroll, item: ctx.item, actor: reactor.actor }); // #1021: item/actor for Capture Spell
+  let result;
+  if (def.kind === "saveBonus") {
+    // #1031: a retroactive circumstance bonus to the reactor's own magical save.
+    if (reactor.id !== ctx.subject?.id || !isMagicalSave(event)) return {};
+    const bonus = saveBonusOutcome(event, { bonus: def.bonus, type: def.bonusType });
+    result = bonus && { outcome: bonus.outcome, newRoll: { total: bonus.total, natural: bonus.natural }, note: bonus.note };
+  } else {
+    if (!saveReactionApplies(def.id, event, ctx.item)) return {};
+    result = await runSaveReaction(def.id, event, { reroll, item: ctx.item, actor: reactor.actor }); // #1021: item/actor for Capture Spell
+  }
   if (!result) return {};
   await markReactionUsed(combat, reactor.id, combat.round);
   try {

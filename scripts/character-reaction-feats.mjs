@@ -143,6 +143,29 @@ export function saveBonusPolicy(ctx, params = { bonus: 1 }) {
   return degreeIndex(total + bonus, dc, natural) > degreeIndex(total, dc, natural);
 }
 
+const MAGICAL_TRAITS = new Set(["spell", "magical", "arcane", "divine", "occult", "primal"]);
+
+/** Whether a rolled save (`event`: `{ spell, traits }`) is "against a spell
+ * or magical effect" (Leshy Superstition's trigger): the module cast a spell,
+ * or the save carries a magical or tradition trait. */
+export function isMagicalSave(event) {
+  if (event?.spell) return true;
+  return (event?.traits ?? []).some((t) => MAGICAL_TRAITS.has(String(t).toLowerCase()));
+}
+
+/** The result of adding the circumstance bonus to an already-rolled save:
+ * `{ outcome, total, natural, note }` when it improves the degree, else
+ * `null` (the reaction is not spent). `event`: `{ outcome, total, dc, natural }`. */
+export function saveBonusOutcome(event, params = { bonus: 1 }) {
+  if (!saveBonusPolicy(event, params)) return null;
+  const order = ["criticalFailure", "failure", "success", "criticalSuccess"];
+  const total = Number(event.total) + Number(params.bonus);
+  const natural = Number.isInteger(event.natural) ? event.natural : null;
+  const outcome = order[degreeIndex(total, Number(event.dc), natural)];
+  if (order.indexOf(outcome) <= order.indexOf(event.outcome)) return null;
+  return { outcome, total, natural, note: `+${params.bonus} ${params.type ?? "circumstance"} bonus: ${event.total} -> ${total} vs DC ${event.dc}.` };
+}
+
 function escapeRegExp(s) {
   return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
