@@ -85,3 +85,20 @@ export async function appendWastedActions(combatant, { n, label }, { isGM, warn 
     return { written: false, reason: "write-failed" };
   }
 }
+
+let trackerWarned = false;
+/** Test seam. */
+export function resetTrackerCheck() {
+  trackerWarned = false;
+}
+
+/** World-ready check: warns once per session (via `notify`) when the tracker is inactive. */
+export function checkActionTracker({ game, notify }) {
+  const mod = game?.modules?.get?.(TRACKER_ID);
+  const active = mod?.active === true;
+  if (!active && !trackerWarned) {
+    trackerWarned = true;
+    notify?.("PF2EDC.ActionTracker.Inactive");
+  }
+  return { active, version: mod?.version ?? null };
+}

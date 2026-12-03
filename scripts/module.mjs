@@ -145,6 +145,7 @@ import { installCheckRollInterception } from "./check-roll-install.mjs";
 import { registerMythicGainHooks } from "./mythic-points.mjs";
 import { registerReactionInterception } from "./reaction-intercept.mjs";
 import { installActionRestriction } from "./action-restriction-install.mjs";
+import { checkActionTracker } from "./action-tracker-log.mjs";
 import { onPreUpdateCombatantRelay, registerCombatantWriteRelay } from "./combatant-write-relay.mjs";
 import { registerDefensiveAdvanceHooks } from "./defensive-advance.mjs";
 import { registerViciousSwingHooks } from "./vicious-swing.mjs";
@@ -1363,4 +1364,10 @@ Hooks.on("getCombatTrackerEntryContext", (html, menuItems) => {
       if (combatant) offerReactiveStrikesAgainst(combat, combatant);
     },
   });
+});
+
+// #1094: one-time GM warning when the required action tracker module is inactive.
+Hooks.once("ready", () => {
+  if (!game.user?.isGM) return;
+  checkActionTracker({ game, notify: (key) => ui.notifications?.warn(game.i18n.localize(key)) });
 });

@@ -673,6 +673,16 @@
     }
   ],
   "relationships": {
+    "requires": [
+      {
+        "id": "pf2e-auto-action-tracker",
+        "type": "module",
+        "manifest": "https://github.com/soch0601/pf2e-auto-action-tracker/releases/download/v0.20.1/module.json",
+        "compatibility": {
+          "minimum": "0.19.1"
+        }
+      }
+    ],
     "systems": [
       {
         "id": "pf2e",

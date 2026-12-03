@@ -119,11 +119,11 @@ git commit -m "#1094: block disallowed rolls for restricted characters with a GM
 **Interfaces:**
 - `module.json` `relationships.requires: [{ "id": "pf2e-auto-action-tracker", "type": "module", "manifest": "<the tracker's manifest URL as published in its README>", "compatibility": { "minimum": "0.19.1" } }]`; `checkActionTracker({ game, notify }) -> { active, version }` warns once per session when inactive.
 
-- [ ] **Step 1: Write failing tests**: `module.json` parses and lists the requirement with a minimum version; `checkActionTracker` warns once when inactive, never when active; the warning key exists in `lang/en.json`.
-- [ ] **Step 2: Run** `npx vitest run tests/action-tracker-dependency.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces (look up the tracker's real manifest URL from its installed `module.json` and the README; do not guess a URL).
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/module-manifest*.test.mjs` if such a test exists (`ls tests | grep manifest`). Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: `module.json` parses and lists the requirement with a minimum version; `checkActionTracker` warns once when inactive, never when active; the warning key exists in `lang/en.json`.
+- [x] **Step 2: Run** `npx vitest run tests/action-tracker-dependency.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces (look up the tracker's real manifest URL from its installed `module.json` and the README; do not guess a URL).
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/module-manifest*.test.mjs` if such a test exists (`ls tests | grep manifest`). Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add module.json scripts/module.mjs lang/en.json README.md tests
 git commit -m "#1094: require the action tracker module and warn when it is inactive"
