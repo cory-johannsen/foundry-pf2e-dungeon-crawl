@@ -46,11 +46,11 @@
 **Interfaces:**
 - `RETALIATIONS`, `normalizeRetaliation(v) -> "force"|"attackerOnly"|"victimOnly"`, `retaliationFor(forces, forceId) -> string`, `readGrudges(combat) -> string[][]`, `grudgeMatches(grudges, a, b) -> boolean` (a, b are combatants), `addGrudge(grudges, sideA, sideB) -> string[][]` (de-duplicated, order-insensitive).
 
-- [ ] **Step 1: Write failing tests**: both pair kinds and both argument orders; the ogre/goblin case (goblin 1 hostile to ogre; goblins 2 and 3 not); `attackerOnly` (every goblin hostile to that ogre, not to ogre-mates); party and same-force never match; malformed pairs/flags skipped; `addGrudge` de-duplicates `[a,b]`/`[b,a]`; `areHostile` unchanged without grudges (existing tests) and a grudge makes the pair hostile; `retaliationFor` missing/unknown -> `force`.
-- [ ] **Step 2: Run** `npx vitest run tests/force-hostility.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: both pair kinds and both argument orders; the ogre/goblin case (goblin 1 hostile to ogre; goblins 2 and 3 not); `attackerOnly` (every goblin hostile to that ogre, not to ogre-mates); party and same-force never match; malformed pairs/flags skipped; `addGrudge` de-duplicates `[a,b]`/`[b,a]`; `areHostile` unchanged without grudges (existing tests) and a grudge makes the pair hostile; `retaliationFor` missing/unknown -> `force`.
+- [x] **Step 2: Run** `npx vitest run tests/force-hostility.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1225: grudge pairs in the hostility relation"
@@ -67,11 +67,11 @@ git commit -m "#1225: grudge pairs in the hostility relation"
 **Interfaces:**
 - `recordAttack(combat, attacker, victim)` unchanged signature; `buildForceTable(forces)` entries gain `retaliation`.
 
-- [ ] **Step 1: Write failing tests (stub combat with `getFlag`/`setFlag`)**: per mode the right pair is written (`attackerOnly` -> token/force pair, `victimOnly` -> token/token pair) and the `forces` flag is **not** modified by per-creature modes; `force` mode identical to today (deep-equal flag writes); de-duplication on repeat; a second victim adds a second pair; party/same-force/unknown-force/missing-token-id write nothing; an `all`-mode attacker writes nothing and does not throw; a `setFlag` rejection is logged and swallowed; a table entry without `retaliation` reads as `force`; `buildForceTable` includes `retaliation` (default `force`).
-- [ ] **Step 2: Run** `npx vitest run tests/force-hostility.test.mjs tests/encounter-generator*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** `npx vitest run tests/force-hostility.test.mjs tests/encounter*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests (stub combat with `getFlag`/`setFlag`)**: per mode the right pair is written (`attackerOnly` -> token/force pair, `victimOnly` -> token/token pair) and the `forces` flag is **not** modified by per-creature modes; `force` mode identical to today (deep-equal flag writes); de-duplication on repeat; a second victim adds a second pair; party/same-force/unknown-force/missing-token-id write nothing; an `all`-mode attacker writes nothing and does not throw; a `setFlag` rejection is logged and swallowed; a table entry without `retaliation` reads as `force`; `buildForceTable` includes `retaliation` (default `force`).
+- [x] **Step 2: Run** `npx vitest run tests/force-hostility.test.mjs tests/encounter-generator*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** `npx vitest run tests/force-hostility.test.mjs tests/encounter*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1225: record per-creature retaliation grudges"
@@ -85,12 +85,12 @@ git commit -m "#1225: record per-creature retaliation grudges"
 - Modify: `scripts/encounter-forces-dialog.mjs` (`defaultForce`, `normalizeForce`, `forceSectionHtml`, `readForcesFromForm`), `lang/en.json`, `docs/architecture.md` (only if an edge changed), `module.json`
 - Test: `tests/encounter-forces-dialog.test.mjs` (extend)
 
-- [ ] **Step 1: Write failing tests**: `defaultForce.retaliation === "force"`; `normalizeForce` coerces unknown values and keeps valid ones; the select renders with the three options and the current value selected and reads back through `readForcesFromForm`; **regression**: the other fields' markup unchanged and an old force object without `retaliation` normalizes to `force`.
-- [ ] **Step 2: Run** `npx vitest run tests/encounter-forces-dialog.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4:** Run the `update-architecture-docs` import-graph check (refresh `docs/architecture.md` only if an edge changed); bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 5: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Write failing tests**: `defaultForce.retaliation === "force"`; `normalizeForce` coerces unknown values and keeps valid ones; the select renders with the three options and the current value selected and reads back through `readForcesFromForm`; **regression**: the other fields' markup unchanged and an old force object without `retaliation` normalizes to `force`.
+- [x] **Step 2: Run** `npx vitest run tests/encounter-forces-dialog.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4:** Run the `update-architecture-docs` import-graph check (refresh `docs/architecture.md` only if an edge changed); bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 5: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts lang docs module.json tests
 git commit -m "#1225: per-force retaliation setting in the builder"

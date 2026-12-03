@@ -26,12 +26,15 @@ import { pickCreature } from "./creature-picker-dialog.mjs";
 
 const HOSTILITIES = ["players", "all"];
 const RARITIES = ["", "common", "uncommon", "rare", "unique"];
+// #1225: mirrors force-hostility's RETALIATIONS (kept local to avoid a new import edge).
+const RETALIATIONS = ["force", "attackerOnly", "victimOnly"];
 
 export function defaultForce(index, overrides = {}) {
   return {
     id: `f${index + 1}`,
     name: "",
     hostility: "players",
+    retaliation: "force", // #1225: how this force responds when another non-party force attacks it
     share: 100,
     tier: "moderate", // #1226: this force's own difficulty tier (perForce budget mode)
     filters: {
@@ -68,6 +71,7 @@ export function normalizeForce(raw = {}, index = 0) {
     id: raw.id ?? `f${index + 1}`,
     name: String(raw.name ?? "").trim(),
     hostility: HOSTILITIES.includes(raw.hostility) ? raw.hostility : "players",
+    retaliation: RETALIATIONS.includes(raw.retaliation) ? raw.retaliation : "force",
     share: Number(raw.share),
     tier: TIERS.includes(raw.tier) ? raw.tier : "moderate",
     filters: {
@@ -285,6 +289,12 @@ export function forceSectionHtml(force, index, labels = {}) {
     nameLabel = "Force name",
     hostilityLabel = "Hostile to",
     hostilityOptions = { players: "Party only", all: "Everyone" },
+    retaliationLabel = "When attacked by another force",
+    retaliationOptions = {
+      force: "Whole forces turn hostile",
+      attackerOnly: "Whole victim force vs that attacker",
+      victimOnly: "Only the creature hit",
+    },
     shareLabel = "Budget share (%)",
     levelMinLabel = "Min level offset",
     levelMaxLabel = "Max level offset",
@@ -314,6 +324,7 @@ export function forceSectionHtml(force, index, labels = {}) {
       <div class="pf2edc-force-body">
       <div class="form-group"><label>${nameLabel}</label><input type="text" name="force-${id}-name" value="${esc(force.name)}" /></div>
       <div class="form-group"><label>${hostilityLabel}</label><select name="force-${id}-hostility">${options(HOSTILITIES, force.hostility, hostilityOptions)}</select></div>
+      <div class="form-group"><label>${retaliationLabel}</label><select name="force-${id}-retaliation">${options(RETALIATIONS, force.retaliation, retaliationOptions)}</select></div>
       <div class="form-group"><label>${shareLabel}</label><input type="number" min="1" max="100" step="1" name="force-${id}-share" value="${force.share}" /></div>
       ${forceTierSelectHtml(force, labels)}
       ${traitFieldHtml({ name: `traits-${id}`, label: traitsLabel, buttonLabel: chooseLabel, selected: f.traits ?? [] })}
@@ -337,6 +348,7 @@ export function readForcesFromForm(root) {
         id,
         name: val(`force-${id}-name`),
         hostility: val(`force-${id}-hostility`),
+        retaliation: val(`force-${id}-retaliation`),
         share: val(`force-${id}-share`),
         tier: val(`force-${id}-tier`),
         filters: {
@@ -382,6 +394,12 @@ function sectionLabels(regions, partyLevel) {
     nameLabel: L("ForceNameLabel"),
     hostilityLabel: L("ForceHostilityLabel"),
     hostilityOptions: { players: L("ForceHostilityPlayers"), all: L("ForceHostilityAll") },
+    retaliationLabel: L("Retaliation"),
+    retaliationOptions: {
+      force: L("RetaliationForce"),
+      attackerOnly: L("RetaliationAttackerOnly"),
+      victimOnly: L("RetaliationVictimOnly"),
+    },
     shareLabel: L("ForceShareLabel"),
     tierLabel: L("ForceTier"),
     tierOptions: tierNames(),

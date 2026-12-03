@@ -75,6 +75,7 @@ const force = (id, over = {}) => ({
   id,
   name: over.name ?? id.toUpperCase(),
   hostility: over.hostility ?? "players",
+  ...(over.retaliation !== undefined ? { retaliation: over.retaliation } : {}),
   share: over.share ?? 50,
   filters: {
     traits: [],
@@ -126,9 +127,14 @@ describe("buildForceTable / ring colors", () => {
     expect(
       buildForceTable([force("f1", { hostility: "all" }), force("f2", { hostility: "players" })]),
     ).toEqual({
-      f1: { hostility: "all", hostileTo: [] },
-      f2: { hostility: "players", hostileTo: [] },
+      f1: { hostility: "all", hostileTo: [], retaliation: "force" },
+      f2: { hostility: "players", hostileTo: [], retaliation: "force" },
     });
+  });
+  it("copies a force's retaliation setting (#1225)", () => {
+    expect(
+      buildForceTable([force("f1", { retaliation: "victimOnly" }), force("f2", { retaliation: "attackerOnly" }), force("f3", { retaliation: "bogus" })]),
+    ).toMatchObject({ f1: { retaliation: "victimOnly" }, f2: { retaliation: "attackerOnly" }, f3: { retaliation: "force" } });
   });
   it("has at least six ring colors and wraps", () => {
     expect(FORCE_RING_COLORS.length).toBeGreaterThanOrEqual(6);
@@ -245,8 +251,8 @@ describe("generateEncounter multi-force (#1083)", () => {
     expect(startCombatForEncounterId).toHaveBeenCalledTimes(1);
     expect(startCombatForEncounterId.mock.calls[0][2]).toEqual({
       forces: {
-        f1: { hostility: "players", hostileTo: [] },
-        f2: { hostility: "all", hostileTo: [] },
+        f1: { hostility: "players", hostileTo: [], retaliation: "force" },
+        f2: { hostility: "all", hostileTo: [], retaliation: "force" },
       },
     });
   });

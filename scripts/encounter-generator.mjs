@@ -67,10 +67,13 @@ export const FORCE_RING_COLORS = [
 export const forceRingColor = (index) =>
   FORCE_RING_COLORS[index % FORCE_RING_COLORS.length];
 
+// #1225: mirrors force-hostility's RETALIATIONS (kept local to avoid a new import edge).
+const RETALIATION_MODES = ["force", "attackerOnly", "victimOnly"];
+
 /** #1083: the combat forces table for the surviving forces. */
 export function buildForceTable(forces) {
   return Object.fromEntries(
-    forces.map((f) => [f.id, { hostility: f.hostility, hostileTo: [] }]),
+    forces.map((f) => [f.id, { hostility: f.hostility, hostileTo: [], retaliation: RETALIATION_MODES.includes(f.retaliation) ? f.retaliation : "force" }]),
   );
 }
 
