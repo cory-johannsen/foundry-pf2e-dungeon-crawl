@@ -10,10 +10,12 @@ import {
   readTraitField,
 } from "./trait-picker.mjs";
 import { splitBudget, validateShares } from "./force-budget.mjs";
-import { xpBudget } from "./encounter-roster.mjs";
+import { xpBudget, xpFor } from "./encounter-roster.mjs";
 import { ENVIRONMENTS, normalizeEnvironmentList } from "./environments.mjs";
 import { environmentsWithMaps } from "./encounter-maps.mjs";
 import { loadEncounterMaps } from "./data-loader.mjs";
+import { normalizePins, addPin, pinnedXp, fillerCap, pinSummary } from "./encounter-pins.mjs";
+import { pickCreature } from "./creature-picker-dialog.mjs";
 
 const HOSTILITIES = ["players", "all"];
 const RARITIES = ["", "common", "uncommon", "rare", "unique"];
@@ -33,6 +35,7 @@ export function defaultForce(index, overrides = {}) {
       environments: [],
     },
     placement: { mode: "nearParty" },
+    pinned: [],
     ...overrides,
   };
 }
@@ -67,6 +70,7 @@ export function normalizeForce(raw = {}, index = 0) {
       environments: normalizeEnvironmentList(f.environments) ?? [],
     },
     placement: { mode: raw.placement?.mode || "nearParty" },
+    pinned: normalizePins(raw.pinned),
   };
 }
 
@@ -118,7 +122,56 @@ export function validateSceneChoice({ scene, environments } = {}) {
 export function forceSummaryText(force, labels = {}) {
   const opts = labels.hostilityOptions ?? { players: "Party only", all: "Everyone" };
   const label = opts[force.hostility] ?? opts.players ?? "Party only";
-  return `${label} · ${force.share}%`;
+  const base = `${label} · ${force.share}%`;
+  // #1222: counts total pinned creatures (not distinct entries), so two trolls read "+2 pinned".
+  const { total } = pinSummary(force.pinned);
+  if (!total) return base;
+  return `${base} · ${(labels.pinnedSummary ?? "+{n} pinned").replace("{n}", total)}`;
+}
+
+/** #1222: the pin rows of a force as a `<ul>`; pure, labels pre-localized. */
+export function pinRowsHtml(force, labels = {}) {
+  const { pinRemoveLabel = "Remove", pinXpLabel = "XP", pinCountLabel = "Count", pinContext = {} } = labels;
+  const id = force.id;
+  const partyLevel = pinContext.partyLevel;
+  const rows = normalizePins(force.pinned)
+    .map((p, i) => {
+      const n = `force-${id}-pin-${i}`;
+      const xp = Number.isFinite(partyLevel) ? ` <span class="pf2edc-pin-xp">${xpFor(p.level - partyLevel)} ${esc(pinXpLabel)}</span>` : "";
+      return `<li class="pf2edc-pin-row" data-pin-index="${i}"><span class="pf2edc-pin-name">${esc(p.name)}</span> <span class="pf2edc-pin-level">${p.level}</span>${xp} <input type="number" min="1" max="20" step="1" name="${n}-count" value="${p.count}" aria-label="${esc(pinCountLabel)}" /><input type="hidden" name="${n}-pack" value="${esc(p.pack)}" /><input type="hidden" name="${n}-id" value="${esc(p.id)}" /><input type="hidden" name="${n}-name" value="${esc(p.name)}" /><input type="hidden" name="${n}-level" value="${p.level}" /> <button type="button" class="pf2edc-pin-remove" data-force="${id}" data-pin-index="${i}">${esc(pinRemoveLabel)}</button></li>`;
+    })
+    .join("");
+  return `<ul class="pf2edc-force-pins">${rows}</ul>`;
+}
+
+/** #1222: the "Required creatures" group: label, row list and the pick button. */
+export function pinGroupHtml(force, labels = {}) {
+  const { pinsLabel = "Required creatures", pickCreatureLabel = "Pick creature…" } = labels;
+  return `<div class="form-group pf2edc-force-pins-group"><label>${esc(pinsLabel)}</label>${pinRowsHtml(force, labels)}<button type="button" class="pf2edc-pin-pick" data-action="pickCreature" data-force="${force.id}">${esc(pickCreatureLabel)}</button></div>`;
+}
+
+/**
+ * #1222: read a force fieldset's pin rows. Rows are read individually, so
+ * non-contiguous indexes (after removing a middle row) round-trip fine.
+ */
+export function readPinsFromForm(fieldset) {
+  const rows = Array.from(fieldset?.querySelectorAll?.("li[data-pin-index]") ?? []);
+  const field = (row, suffix) => row.querySelector(`input[name$="-${suffix}"]`)?.value ?? "";
+  return normalizePins(
+    rows.map((row) => ({
+      pack: field(row, "pack"),
+      id: field(row, "id"),
+      name: field(row, "name"),
+      level: field(row, "level"),
+      count: field(row, "count"),
+    })),
+  );
+}
+
+/** #1222: pinned XP, the filler budget left and the over-budget flag for one force. */
+export function forceBudgetLine({ force, cap, partyLevel }) {
+  const pinned = pinnedXp(force.pinned, partyLevel, xpFor);
+  return { pinnedXp: pinned, fillerXp: fillerCap(cap, pinned), over: pinned > cap };
 }
 
 /** Flip (or set, when `force` is given) `id` in the Set; returns whether it is now collapsed. */
@@ -185,6 +238,7 @@ export function forceSectionHtml(force, index, labels = {}) {
       <div class="form-group"><label>${levelMaxLabel}</label><input type="number" step="1" name="force-${id}-levelMax" value="${f.levelOffsetMax ?? ""}" /></div>
       <div class="form-group"><label>${rarityLabel}</label><select name="force-${id}-rarity">${options(RARITIES, f.rarity ?? "")}</select></div>
       <div class="form-group"><label>${environmentLabel}</label>${environmentCheckboxesHtml({ name: `force-${id}-environments`, selected: f.environments ?? [], labels: environmentOptions })}</div>
+      ${pinGroupHtml(force, labels)}
       <div class="form-group"><label>${placementLabel}</label><select name="force-${id}-placement">${placementOptions}</select></div>
       </div>
     </fieldset>`;
@@ -209,6 +263,7 @@ export function readForcesFromForm(root) {
           environments: readEnvironmentChecks(root, `force-${id}-environments`),
         },
         placement: { mode: val(`force-${id}-placement`) },
+        pinned: readPinsFromForm(fs),
       },
       i,
     );
@@ -223,8 +278,15 @@ function environmentLabels() {
   );
 }
 
-function sectionLabels(regions) {
+function sectionLabels(regions, partyLevel) {
   return {
+    pinContext: { partyLevel },
+    pinsLabel: L("PinsLabel"),
+    pickCreatureLabel: L("PickCreature"),
+    pinRemoveLabel: L("PinRemove"),
+    pinXpLabel: L("PinXp"),
+    pinCountLabel: L("PinCount"),
+    pinnedSummary: L("PinnedSummary"),
     traitsLabel: L("ThemeLabel"),
     excludeTraitsLabel: L("ExcludeTraitsLabel"),
     chooseLabel: L("ChooseTraitsButton"),
@@ -292,9 +354,10 @@ function applyViewportFit(dialog) {
  * The multi-force Generate Encounter dialog. Resolves to
  * { difficulty, environments, scene: { enabled, mapId, start }, forces } or null if cancelled.
  */
-export async function chooseEncounterForces({ api, scene, partySize = 4 } = {}) {
+export async function chooseEncounterForces({ api, scene, partySize = 4, partyLevel = null } = {}) {
   const { DialogV2 } = foundry.applications.api;
   const traits = await api.listCreatureTraits();
+  const level = partyLevel ?? (await api.partyLevel?.()) ?? 1; // #1222: pinned-creature XP is relative to the party level
   const catalogue = await loadEncounterMaps();
   const withMaps = new Set(environmentsWithMaps(catalogue));
   const noMap = ENVIRONMENTS.filter((e) => !withMaps.has(e));
@@ -348,11 +411,12 @@ export async function chooseEncounterForces({ api, scene, partySize = 4 } = {}) 
       <button type="button" class="pf2edc-force-collapse-all"></button>
       <div class="pf2edc-forces"></div>
       <button type="button" class="pf2edc-force-add">${L("ForceAddButton")}</button>
-      <p class="pf2edc-force-budget"></p></form>`,
+      <p class="pf2edc-force-budget"></p><p class="pf2edc-force-pin-budget"></p></form>`,
     render: (_event, dialog) => {
       const root = dialog.element;
       const list = root.querySelector(".pf2edc-forces");
       const budgetEl = root.querySelector(".pf2edc-force-budget");
+      const pinBudgetEl = root.querySelector(".pf2edc-force-pin-budget");
       const generate = root.querySelector('button[data-action="generate"]');
 
       const refreshBudget = () => {
@@ -364,6 +428,21 @@ export async function chooseEncounterForces({ api, scene, partySize = 4 } = {}) 
         budgetEl.textContent = ok
           ? `${L("ForceBudgetLabel")}: ${xpBudget(tier, partySize)} XP (${parts.join(" / ")})`
           : game.i18n.format("PF2EDC.Encounter.ForceSharesInvalid", { total });
+        // #1222: per-force pinned XP and the filler budget left; over-budget only warns.
+        pinBudgetEl.textContent = ok
+          ? current
+              .map((f, idx) => ({ f, idx, line: forceBudgetLine({ force: f, cap: parts[idx], partyLevel: level }) }))
+              .filter(({ f }) => f.pinned.length)
+              .map(({ f, idx, line }) =>
+                game.i18n.format(line.over ? "PF2EDC.Encounter.PinOverBudget" : "PF2EDC.Encounter.PinFillerBudget", {
+                  name: f.name || `#${idx + 1}`,
+                  xp: line.pinnedXp,
+                  cap: parts[idx],
+                  filler: line.fillerXp,
+                }),
+              )
+              .join(" ")
+          : "";
         const scene = readScene(root);
         root.querySelector(".pf2edc-scene-options").style.display = scene.enabled ? "" : "none";
         root.querySelectorAll('input[name="environment"]').forEach((el) => {
@@ -394,14 +473,47 @@ export async function chooseEncounterForces({ api, scene, partySize = 4 } = {}) 
         const name = q("-name").trim();
         fs.querySelector(".pf2edc-force-name").textContent = name || `#${fieldsets().indexOf(fs) + 1}`;
         fs.querySelector(".pf2edc-force-summary").textContent = forceSummaryText(
-          { hostility: q("-hostility"), share: q("-share") },
-          { hostilityOptions: sectionLabels(regions).hostilityOptions },
+          { hostility: q("-hostility"), share: q("-share"), pinned: readPinsFromForm(fs) },
+          { hostilityOptions: sectionLabels(regions, level).hostilityOptions, pinnedSummary: L("PinnedSummary") },
         );
       };
 
+      // #1222: re-render just one force's pin group (never the whole list, so
+      // other fields keep their unsaved edits) and re-wire its controls.
+      const rerenderPins = (fs, pinned) => {
+        const id = fs.dataset.force;
+        const group = fs.querySelector(".pf2edc-force-pins-group");
+        const tmp = document.createElement("div");
+        tmp.innerHTML = pinGroupHtml({ id, pinned }, sectionLabels(regions, level));
+        group.replaceWith(tmp.firstElementChild);
+        wirePins(fs);
+        refreshSummary(fs);
+        refreshBudget();
+      };
+      function wirePins(fs) {
+        fs.querySelectorAll(".pf2edc-pin-remove").forEach((b) =>
+          b.addEventListener("click", () => {
+            const row = b.closest("li[data-pin-index]");
+            const pos = Array.from(fs.querySelectorAll("li[data-pin-index]")).indexOf(row);
+            rerenderPins(fs, readPinsFromForm(fs).filter((_, i) => i !== pos));
+          }),
+        );
+        fs.querySelector(".pf2edc-pin-pick")?.addEventListener("click", async () => {
+          const entry = await pickCreature({ api, traits });
+          if (!entry) return; // cancelled or a failed search: pins stay as they were
+          rerenderPins(fs, addPin(readPinsFromForm(fs), entry));
+        });
+        fs.querySelectorAll('.pf2edc-force-pins input[type="number"]').forEach((el) =>
+          el.addEventListener("input", () => {
+            refreshSummary(fs);
+            refreshBudget();
+          }),
+        );
+      }
+
       const renderList = () => {
         list.innerHTML = forces
-          .map((f, i) => forceSectionHtml(f, i, { ...sectionLabels(regions), collapsed: collapsed.has(f.id) }))
+          .map((f, i) => forceSectionHtml(f, i, { ...sectionLabels(regions, level), collapsed: collapsed.has(f.id) }))
           .join("");
         wireTraitPickerButtons(list, traits);
         list.querySelectorAll(".pf2edc-force-remove").forEach((b) =>
@@ -426,6 +538,7 @@ export async function chooseEncounterForces({ api, scene, partySize = 4 } = {}) 
             refreshBudget();
           }),
         );
+        list.querySelectorAll("fieldset[data-force]").forEach(wirePins);
         refreshCollapseAll();
         refreshBudget();
       };

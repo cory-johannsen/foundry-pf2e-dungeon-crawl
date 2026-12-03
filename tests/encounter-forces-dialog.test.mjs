@@ -23,6 +23,7 @@ describe('defaultForce', () => {
       id: 'f1', name: '', hostility: 'players', share: 100,
       filters: { traits: [], excludeTraits: [], levelOffsetMin: null, levelOffsetMax: null, rarity: '', environments: [] },
       placement: { mode: 'nearParty' },
+      pinned: [],
     });
   });
   it('uses index+1 for the id and applies overrides', () => {
@@ -30,6 +31,19 @@ describe('defaultForce', () => {
     expect(f.id).toBe('f3');
     expect(f.name).toBe('Orcs');
     expect(f.share).toBe(40);
+  });
+});
+
+describe('force.pinned (#1222)', () => {
+  const troll = { pack: 'p', id: 't', name: 'Troll', level: 5, count: 2 };
+  it('defaultForce has pinned: []', () => {
+    expect(defaultForce(0).pinned).toEqual([]);
+  });
+  it('normalizeForce round-trips pins and sanitizes bad ones', () => {
+    expect(normalizeForce({ pinned: [troll] }, 0).pinned).toEqual([troll]);
+    expect(normalizeForce({ pinned: [{ pack: '', id: 'x', level: 1 }, troll] }, 0).pinned).toEqual([troll]);
+    expect(normalizeForce({}, 0).pinned).toEqual([]);
+    expect(normalizeForce({ pinned: 'nope' }, 0).pinned).toEqual([]);
   });
 });
 

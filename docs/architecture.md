@@ -62,7 +62,8 @@ door) each room's actual spawned content.
 **Encounter generation** (`encounter-generator.mjs`, `encounter-deck.mjs`,
 `encounter-roster.mjs`, `generator-registry.mjs`, `default-generator.mjs`,
 `creature-art.mjs`, `trait-picker.mjs`, `cover-items.mjs`, `force-budget.mjs`,
-`force-hostility.mjs`, `encounter-forces-dialog.mjs`, `environments.mjs` for the pure environment
+`force-hostility.mjs`, `encounter-forces-dialog.mjs`, `encounter-pins.mjs`,
+`creature-picker-dialog.mjs`, `environments.mjs` for the pure environment
 vocabulary, adjacency and fit logic, #1272) — the abstract
 Encounter Deck (level-relative math, no bestiary knowledge) resolved
 against the live PF2e bestiary into real creatures, behind a swappable
@@ -71,7 +72,11 @@ sequencing/roster logic without this one caring. Multi-force stand-alone
 encounters (#1083) add three files: `force-budget.mjs` (pure share/budget
 splitting), `force-hostility.mjs` (pure force-vs-force hostility relation and
 retaliation, consumed by `dungeon-combat.mjs`), and `encounter-forces-dialog.mjs`
-(the force-editing dialog, used by `encounter-generator.mjs`). Battle-map
+(the force-editing dialog, used by `encounter-generator.mjs`). Pinned
+"required creatures" (#1222) add `encounter-pins.mjs` (pure pin model, budget
+math via `xpFor`, and the merge into a force's roster, used by the dialog and
+the generator) and `creature-picker-dialog.mjs` (the compendium search dialog
+behind "Pick creature…", opened from the forces dialog). Battle-map
 scenes (#1296) add `encounter-maps.mjs` (pure map catalogue lookup and
 seeded map choice, fed by `data-loader.mjs`, also used by the dialog) and
 `encounter-scene.mjs` (Foundry glue: temporary scene creation, party and
@@ -715,11 +720,13 @@ graph LR
   subgraph "Encounter generation"
     scripts_cover_items_mjs["cover-items.mjs"]
     scripts_creature_art_mjs["creature-art.mjs"]
+    scripts_creature_picker_dialog_mjs["creature-picker-dialog.mjs"]
     scripts_default_generator_mjs["default-generator.mjs"]
     scripts_encounter_deck_mjs["encounter-deck.mjs"]
     scripts_encounter_forces_dialog_mjs["encounter-forces-dialog.mjs"]
     scripts_encounter_generator_mjs["encounter-generator.mjs"]
     scripts_encounter_maps_mjs["encounter-maps.mjs"]
+    scripts_encounter_pins_mjs["encounter-pins.mjs"]
     scripts_encounter_roster_mjs["encounter-roster.mjs"]
     scripts_encounter_scene_mjs["encounter-scene.mjs"]
     scripts_environments_mjs["environments.mjs"]
@@ -815,6 +822,7 @@ graph LR
   scripts_cover_indicator_mjs --> scripts_cover_calc_mjs
   scripts_cover_indicator_mjs --> scripts_dungeon_combat_mjs
   scripts_cover_items_mjs --> scripts_prng_mjs
+  scripts_creature_picker_dialog_mjs --> scripts_trait_picker_mjs
   scripts_data_loader_mjs --> scripts_encounter_maps_mjs
   scripts_default_generator_mjs --> scripts_dungeon_deck_mjs
   scripts_default_generator_mjs --> scripts_encounter_roster_mjs
@@ -977,6 +985,8 @@ graph LR
   scripts_encounter_forces_dialog_mjs --> scripts_environments_mjs
   scripts_encounter_forces_dialog_mjs --> scripts_encounter_maps_mjs
   scripts_encounter_forces_dialog_mjs --> scripts_data_loader_mjs
+  scripts_encounter_forces_dialog_mjs --> scripts_encounter_pins_mjs
+  scripts_encounter_forces_dialog_mjs --> scripts_creature_picker_dialog_mjs
   scripts_encounter_generator_mjs --> scripts_foundry_api_mjs
   scripts_encounter_generator_mjs --> scripts_encounter_deck_mjs
   scripts_encounter_generator_mjs --> scripts_generator_registry_mjs
@@ -988,6 +998,7 @@ graph LR
   scripts_encounter_generator_mjs --> scripts_dungeon_combat_mjs
   scripts_encounter_generator_mjs --> scripts_cover_items_mjs
   scripts_encounter_generator_mjs --> scripts_encounter_roster_mjs
+  scripts_encounter_generator_mjs --> scripts_encounter_pins_mjs
   scripts_encounter_generator_mjs --> scripts_encounter_forces_dialog_mjs
   scripts_encounter_generator_mjs --> scripts_force_budget_mjs
   scripts_encounter_maps_mjs --> scripts_environments_mjs

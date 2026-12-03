@@ -46,11 +46,11 @@
 **Interfaces:**
 - `MAX_PINS_PER_FORCE`, `normalizePins(raw) -> Pin[]`, `addPin(pins, entry) -> Pin[]`, `removePin(pins, key) -> Pin[]`, `setPinCount(pins, key, count) -> Pin[]`, `pinKey(pin) -> string`, `pinnedXp(pins, partyLevel, xpFor) -> number`, `fillerCap(cap, pinnedXpTotal) -> number`, `pinnedFoes(pins) -> foes[]`, `pinSummary(pins) -> { distinct, total }`.
 
-- [ ] **Step 1: Write failing tests**: `normalizePins` (defaults, bad entries, count clamping 1..20, duplicates merged, cap at `MAX_PINS_PER_FORCE`, non-array input); `addPin` new/increment/at-cap; `removePin`/`setPinCount`; `pinnedXp` with levels below -4 and above +4 (clamped through `xpFor`) and counts; `fillerCap` never negative; `pinnedFoes` shape with `pinned: true`; `defaultForce` has `pinned: []` and `normalizeForce` round-trips pins; **regression**: existing `defaultForce`/`normalizeForce` tests unchanged.
-- [ ] **Step 2: Run** `npx vitest run tests/encounter-pins.test.mjs tests/encounter-forces-dialog.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: `normalizePins` (defaults, bad entries, count clamping 1..20, duplicates merged, cap at `MAX_PINS_PER_FORCE`, non-array input); `addPin` new/increment/at-cap; `removePin`/`setPinCount`; `pinnedXp` with levels below -4 and above +4 (clamped through `xpFor`) and counts; `fillerCap` never negative; `pinnedFoes` shape with `pinned: true`; `defaultForce` has `pinned: []` and `normalizeForce` round-trips pins; **regression**: existing `defaultForce`/`normalizeForce` tests unchanged.
+- [x] **Step 2: Run** `npx vitest run tests/encounter-pins.test.mjs tests/encounter-forces-dialog.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1222: pinned-creature model and budget helpers"
@@ -67,11 +67,11 @@ git commit -m "#1222: pinned-creature model and budget helpers"
 **Interfaces:**
 - `generateEncounter` behavior per Global Constraints; no new exports besides any small pure helper (`mergePinsIntoRoster(roster, pins, { resolve, partyLevel, cap }) -> { roster, warnings }` in `encounter-pins.mjs`, testable without Foundry).
 
-- [ ] **Step 1: Write failing tests (mocked generator and `api`)**: `xpCapOverride` equals cap minus pinned XP; pinned creatures appear in the roster tagged `pinned` with the right `count`; generator **not called** when the filler cap is 0 and the force has pins; over-budget -> warning and spawn; unresolvable pin -> warning and skipped; pins bypass filters (generator still receives the force's filters unchanged); pinned tokens carry the force's `forceId`; Friend/Twins/Lurker only on force 1; all-forces-empty still aborts; chat card lists pinned creatures and the warning; **regression**: a force with no pins -> identical generator args and roster, `ForceEmpty` behavior unchanged.
-- [ ] **Step 2: Run** `npx vitest run tests/encounter-generator*.test.mjs tests/encounter-pins.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** `npx vitest run tests/encounter*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests (mocked generator and `api`)**: `xpCapOverride` equals cap minus pinned XP; pinned creatures appear in the roster tagged `pinned` with the right `count`; generator **not called** when the filler cap is 0 and the force has pins; over-budget -> warning and spawn; unresolvable pin -> warning and skipped; pins bypass filters (generator still receives the force's filters unchanged); pinned tokens carry the force's `forceId`; Friend/Twins/Lurker only on force 1; all-forces-empty still aborts; chat card lists pinned creatures and the warning; **regression**: a force with no pins -> identical generator args and roster, `ForceEmpty` behavior unchanged.
+- [x] **Step 2: Run** `npx vitest run tests/encounter-generator*.test.mjs tests/encounter-pins.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** `npx vitest run tests/encounter*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts templates lang tests
 git commit -m "#1222: spawn pinned creatures and charge their XP to the force budget"
@@ -89,11 +89,11 @@ git commit -m "#1222: spawn pinned creatures and charge their XP to the force bu
 **Interfaces:**
 - `pickCreature({ api, partyLevel, initial }) -> Promise<{ pack, id, name, level } | null>`, `pinRowsHtml(force, labels) -> string`, `readPinsFromForm(fieldset) -> Pin[]`, `forceBudgetLine({ force, cap, partyLevel }) -> { pinnedXp, fillerXp, over }`.
 
-- [ ] **Step 1: Write failing tests (pure helpers + stubbed DOM)**: pin rows render and read back (including after a middle-row removal); the summary shows "+N pinned"; the per-force budget line reports pinned and filler XP and the over-budget flag; picker add / increment / remove; the picker search passes the right `findCreatures` arguments, caps results at 50, shows no-results, and a thrown `findCreatures` notifies and changes nothing; HTML-escaping of creature names; **regression**: `forceSectionHtml` without pins renders exactly as before.
-- [ ] **Step 2: Run** `npx vitest run tests/creature-picker-dialog.test.mjs tests/encounter-forces-dialog.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** `npx vitest run tests/encounter*.test.mjs tests/creature-picker-dialog.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests (pure helpers + stubbed DOM)**: pin rows render and read back (including after a middle-row removal); the summary shows "+N pinned"; the per-force budget line reports pinned and filler XP and the over-budget flag; picker add / increment / remove; the picker search passes the right `findCreatures` arguments, caps results at 50, shows no-results, and a thrown `findCreatures` notifies and changes nothing; HTML-escaping of creature names; **regression**: `forceSectionHtml` without pins renders exactly as before.
+- [x] **Step 2: Run** `npx vitest run tests/creature-picker-dialog.test.mjs tests/encounter-forces-dialog.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** `npx vitest run tests/encounter*.test.mjs tests/creature-picker-dialog.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts lang styles tests
 git commit -m "#1222: pin creatures from the builder dialog"
@@ -106,10 +106,10 @@ git commit -m "#1222: pin creatures from the builder dialog"
 **Files:**
 - Modify: `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1:** Run the `update-architecture-docs` skill (two new files and their edges).
-- [ ] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 4: Commit**
+- [x] **Step 1:** Run the `update-architecture-docs` skill (two new files and their edges).
+- [x] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 4: Commit**
 ```bash
 git add docs/architecture.md module.json
 git commit -m "#1222: docs and version for pinned creatures"

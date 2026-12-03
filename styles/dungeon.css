@@ -125,5 +125,14 @@
 .pf2edc-force-summary { display: none; }
 .pf2edc-force-collapsed .pf2edc-force-summary { display: inline; opacity: .8; }
 .pf2edc-force-toggle { background: none; border: none; padding: 0 4px; cursor: pointer; color: inherit; font: inherit; width: auto; }
+.pf2edc-force-pins { list-style: none; margin: 0 0 4px; padding: 0; }
+.pf2edc-pin-row { display: flex; align-items: center; gap: 6px; margin-bottom: 2px; }
+.pf2edc-pin-row .pf2edc-pin-name { flex: 1; }
+.pf2edc-pin-row input[type="number"] { width: 4em; flex: none; }
+.pf2edc-pin-row .pf2edc-pin-remove, .pf2edc-pin-pick { width: auto; }
+.pf2edc-force-pin-budget { color: #b45309; }
+.pf2edc-picker-results { list-style: none; margin: 6px 0 0; padding: 0; max-height: 280px; overflow-y: auto; }
+.pf2edc-picker-result { width: 100%; text-align: left; }
+.pf2edc-picker-result.active { outline: 2px solid currentColor; }
 .pf2edc-force-collapse-all { margin: 6px 0; }
 .pf2edc-ai-action-log-download { margin-inline-start: auto; }

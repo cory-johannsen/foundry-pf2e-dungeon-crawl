@@ -18,6 +18,7 @@
             {{this.name}} ({{localize "PF2EDC.Encounter.LevelAbbrev"}} {{this.level}})
             {{#if (gt this.count 1)}}&times; {{this.count}}{{/if}}
             {{#if this.group}}<em>({{this.group}})</em>{{/if}}
+            {{#if this.pinned}}<em class="pf2edc-encounter__required">({{localize "PF2EDC.Encounter.PinRequired"}})</em>{{/if}}
           </li>
         {{/each}}
       </ul>
