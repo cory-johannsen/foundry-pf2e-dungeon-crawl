@@ -175,10 +175,10 @@ git commit -m "#1077: transformation audit, ranked growth and coverage ratchet"
 **Files:**
 - Modify: `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1:** Run the `update-architecture-docs` skill (new module `form-state.mjs` and its importers; the audit tool); add one sentence on the form record and the transform ops to the prose-table paragraph.
-- [ ] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 4: Commit**
+- [x] **Step 1:** Run the `update-architecture-docs` skill (new module `form-state.mjs` and its importers; the audit tool); add one sentence on the form record and the transform ops to the prose-table paragraph.
+- [ ] **Step 2:** (deferred to the caller) Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 4: Commit**
 ```bash
 git add docs/architecture.md module.json
 git commit -m "#1077: docs and version for transformation abilities"

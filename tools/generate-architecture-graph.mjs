@@ -130,6 +130,7 @@ const GROUPS = [
         "scripts/npc-prose-toggle.mjs",
         "scripts/npc-prose-abilities.mjs",
         "scripts/npc-prose-execute.mjs",
+        "scripts/form-state.mjs",
         "scripts/prose-zones.mjs",
         "scripts/terrain.mjs",
         "scripts/terrain-modes.mjs",
