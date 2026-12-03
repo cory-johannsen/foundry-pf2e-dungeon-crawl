@@ -44,11 +44,11 @@
 **Interfaces:**
 - Produces `isAgentSeat`, `isGmLessRunActive()`, `installToastGate`, `seatDialog`.
 
-- [ ] **Step 1: Write failing tests**: seat truth table (matching id, default name any case, human GM, player, no run, run starts later, empty/unknown id, no user); toast wrapper passes through off the seat, suppresses and logs on the seat for info/warn/error, idempotent install, gate failure falls through; `seatDialog` renders off the seat and returns `autoResult` on the seat with a log, and falls back to rendering on an internal error.
-- [ ] **Step 2: Run** `npx vitest run tests/agent-seat.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: seat truth table (matching id, default name any case, human GM, player, no run, run starts later, empty/unknown id, no user); toast wrapper passes through off the seat, suppresses and logs on the seat for info/warn/error, idempotent install, gate failure falls through; `seatDialog` renders off the seat and returns `autoResult` on the seat with a log, and falls back to rendering on an internal error.
+- [x] **Step 2: Run** `npx vitest run tests/agent-seat.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts lang tests
 git commit -m "#1269: agent seat test, toast gate and seat dialog wrapper"

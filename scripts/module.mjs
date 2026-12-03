@@ -2,6 +2,7 @@ import { onPcDeadSignal, onPcReviveSignal } from "./pc-corpses.mjs";
 import { loadSpellEffectIndex } from "./npc-random-table.mjs";
 import { returnAfterHandDeletedCombat } from "./encounter-scene.mjs";
 import { EMPTY_LIBRARY, FORCE_PRESETS_SETTING } from "./force-presets.mjs";
+import { AGENT_USER_SETTING, agentUserChoices, installToastGate, refreshAgentUserChoices } from "./agent-seat.mjs"; // #1269
 import { generateEncounter } from "./encounter-generator.mjs";
 import {
   DungeonApp,
@@ -188,6 +189,16 @@ Hooks.once("init", () => {
     restricted: true,
     type: Object,
     default: EMPTY_LIBRARY,
+  });
+  // #1269: the automated Agent user whose screen stays free of toasts/popups in a GM-less run.
+  game.settings.register(MODULE_ID, AGENT_USER_SETTING, {
+    name: "PF2EDC.Settings.AgentUserId.Name",
+    hint: "PF2EDC.Settings.AgentUserId.Hint",
+    scope: "world",
+    config: true,
+    type: String,
+    default: "",
+    choices: agentUserChoices(game.users, game.i18n.localize("PF2EDC.Settings.AgentUserId.Default")),
   });
   // #1236: the History window's last-viewed run (per browser, hidden).
   game.settings.register(MODULE_ID, "aiHistoryLastRun", { scope: "client", config: false, type: Object, default: {} });
@@ -528,6 +539,11 @@ Hooks.once("ready", registerChampionGrabReactions);
 // #963: player-flow reaction interception (kill switch: reactionInterception setting).
 Hooks.once("init", registerReactionInterception);
 Hooks.once("ready", registerRoomDescriptionSocket);
+// #1269: swallow toasts on the Agent seat during a GM-less run (every client installs; only the seat is gated).
+Hooks.once("ready", () => {
+  refreshAgentUserChoices();
+  installToastGate();
+});
 // #988: which spells have an effect item (random-table outcomes need one).
 Hooks.once("ready", loadSpellEffectIndex);
 
