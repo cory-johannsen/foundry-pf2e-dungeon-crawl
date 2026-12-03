@@ -286,7 +286,7 @@ export async function handleOutcomeMessage(message, deps = {}) {
  * table on the GM client at `ready` and handles every created check/save card.
  * AI-controlled = a combatant of the live combat flagged `agentControlled`.
  */
-export function registerMythicGainHooks(hooks, g = globalThis) {
+export function registerMythicGainHooks(hooks, { g = globalThis, recordEvent = null } = {}) {
   let table = [];
   hooks.once("ready", async () => {
     if (!g.game?.user?.isGM) return;
@@ -299,8 +299,27 @@ export function registerMythicGainHooks(hooks, g = globalThis) {
   });
   hooks.on("createChatMessage", (message) => {
     if (!table.length) return undefined;
+    const combatantOf = (actor) => Array.from(g.game?.combat?.combatants ?? []).find((c) => c.actor?.id === actor.id) ?? null;
     return handleOutcomeMessage(message, {
       table,
+      // #1117: the gain goes into the AI history; a failing write never undoes it.
+      onGain: async ({ actor, slug, amount, before, after }) => {
+        if (!recordEvent) return;
+        try {
+          const feat = (actor.itemTypes?.feat ?? []).find((i) => i?.slug === slug);
+          const name = feat?.name ?? slug.split("-").map((w) => w[0]?.toUpperCase() + w.slice(1)).join(" ");
+          await recordEvent(g.game?.combat, combatantOf(actor), {
+            kind: "gain",
+            summary: name,
+            text: `gained ${amount} Mythic Point${amount === 1 ? "" : "s"}`,
+            spent: -amount,
+            before,
+            after,
+          });
+        } catch (err) {
+          console.error(`${GAIN_MODULE_ID} | #1117: recording the Mythic Point gain failed:`, err?.message ?? err);
+        }
+      },
       actorOf: (m) => m.actor ?? g.game?.actors?.get?.(m.speaker?.actor) ?? null,
       isAiActor: (actor) =>
         Array.from(g.game?.combat?.combatants ?? []).some((c) => c.actor?.id === actor.id && c.getFlag?.(GAIN_MODULE_ID, "agentControlled") === true),
@@ -308,4 +327,61 @@ export function registerMythicGainHooks(hooks, g = globalThis) {
       now: () => g.game?.time?.worldTime ?? null,
     });
   });
+}
+
+// --- Daily refill -------------------------------------------------------------
+
+const hasCallingItem = (actor) =>
+  [...(actor?.itemTypes?.feat ?? []), ...(actor?.items?.contents ?? actor?.items ?? [])].some((i) => i?.system?.category === "calling");
+
+/**
+ * The value a mythic character starts a day (the module's "session") with.
+ * pf2e 8.5.0 stores no per-calling start value (the calling feats carry only a
+ * GrantItem of Rewrite Fate -- checked against the classfeatures pack); the
+ * Mythic rules summary in the system's own GM Screen journal says "Gain 3 at
+ * the start of a session, and can have 3 maximum", i.e. the pool maximum. So
+ * the source is always "max"; `hasCalling` lets the caller note a mythic actor
+ * with no Calling item. Null for a non-mythic actor.
+ */
+export function callingStartValue(actor) {
+  const pts = mythicPoints(actor);
+  if (!pts) return null;
+  return { value: pts.max, source: "max", hasCalling: hasCallingItem(actor) };
+}
+
+/** Drops the in-memory gain reservations of one actor (the rest flow re-opens the day's windows). */
+export function clearGainWindows(actorId) {
+  for (const key of [...reservedWindows]) if (key.startsWith(`${actorId}:`)) reservedWindows.delete(key);
+}
+
+/**
+ * After a successful Rest for the Night: restores every MYTHIC actor in
+ * `actors` to its start value (never lowering a larger pool) and clears its
+ * per-day gain windows; non-mythic actors and NPCs are untouched. Never
+ * throws -- a failed write is reported in `notes` and the others still refill.
+ * Returns `{ refilled: [{ id, before, after, source }], notes: [string] }`.
+ */
+export async function refillMythicPoints(actors) {
+  const refilled = [];
+  const notes = [];
+  for (const actor of actors ?? []) {
+    const start = callingStartValue(actor);
+    if (!start) continue;
+    try {
+      const before = mythicPoints(actor).value;
+      if (before < start.value) {
+        await actor.update({ [PATH]: start.value });
+        refilled.push({ id: actor.id, before, after: start.value, source: start.source });
+      }
+      if (!start.hasCalling) {
+        notes.push(`${actor.name ?? actor.id} has no Calling item; Mythic Points were restored to the pool maximum (${start.value}).`);
+      }
+      if (actor.getFlag?.("pf2e-dungeon-crawl", MYTHIC_GAIN_FLAG)) await actor.unsetFlag("pf2e-dungeon-crawl", MYTHIC_GAIN_FLAG);
+      clearGainWindows(actor.id);
+    } catch (err) {
+      console.error(`pf2e-dungeon-crawl | #1117: refilling ${actor?.name ?? actor?.id}'s Mythic Points failed:`, err?.message ?? err);
+      notes.push(`${actor?.name ?? actor?.id}: the Mythic Point refill failed (${err?.message ?? err}); set it by hand.`);
+    }
+  }
+  return { refilled, notes };
 }

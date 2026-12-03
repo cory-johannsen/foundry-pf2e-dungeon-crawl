@@ -240,3 +240,14 @@ describe("Strategic Assessment in the export (#1109)", () => {
     expect(JSON.stringify(buildHistoryJson([e], { isGM: false, ...opts }))).not.toContain("Will (+3)");
   });
 });
+
+describe("Mythic Points in the export (#1117)", () => {
+  const records = [pub({ mythicSpent: 1, mythicBefore: 2, mythicAfter: 1 })];
+  it("gm markdown carries the clause; public markdown and json do not", () => {
+    const e = enc({ records });
+    expect(buildHistoryMarkdown([e], { isGM: true, ...opts })).toContain("(spent 1 mythic point, 1 left)");
+    expect(buildHistoryMarkdown([e], { isGM: false, ...opts })).not.toMatch(/mythic/i);
+    expect(JSON.stringify(buildHistoryJson([e], { isGM: false, ...opts }))).not.toMatch(/mythic/i);
+  });
+});
+

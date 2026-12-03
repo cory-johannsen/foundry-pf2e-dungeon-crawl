@@ -5,12 +5,14 @@ const mocks = vi.hoisted(() => ({
   rolling: vi.fn(() => false),
   collect: vi.fn(() => []),
   holdMs: vi.fn(() => 3000),
+  recordEvent: vi.fn(async () => {}),
 }));
 vi.mock("../scripts/dungeon-combat.mjs", () => ({
   collectDefensiveReactionOptions: vi.fn(() => []),
   isModuleCombat: mocks.moduleCombat,
   isModuleRollingSave: mocks.rolling,
   markReactionUsed: vi.fn(),
+  recordMythicEvent: mocks.recordEvent,
 }));
 vi.mock("../scripts/reaction-intercept.mjs", () => ({
   collectSaveRerollOptions: mocks.collect,
@@ -158,6 +160,16 @@ describe("installCheckRollInterception: Rewrite Fate for AI mythic actors (#1117
     const result = await game.pf2e.Check.roll(makeCheck(), aiCtx());
     expect(result.total).toBe(28);
     expect(actor.system.resources.mythicPoints.value).toBe(1);
+  });
+
+  it("records the Rewrite Fate spend in the AI history after the card", async () => {
+    installCheckRollInterception();
+    await game.pf2e.Check.roll(makeCheck(), aiCtx());
+    expect(mocks.recordEvent).toHaveBeenCalledTimes(1);
+    const [combatArg, combatantArg, event] = mocks.recordEvent.mock.calls[0];
+    expect(combatArg).toBe(combat);
+    expect(combatantArg.id).toBe("ai");
+    expect(event).toMatchObject({ kind: "rewriteFate", summary: "Rewrite Fate", spent: 1, before: 2, after: 1 });
   });
 
   it("proficiency-without-level makes mythic proficiency 10", async () => {

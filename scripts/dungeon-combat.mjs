@@ -19467,8 +19467,50 @@ async function recordAgentAction(
     // these to a non-GM).
     ...decisionDetailFields(decisionInfo),
     ...(assessment ? { assessment } : {}),
+    // #1117: Mythic Points this action spent (GM-only fields).
+    ...(Number.isInteger(executionResult?.mythic?.spent)
+      ? { mythicSpent: executionResult.mythic.spent, mythicBefore: executionResult.mythic.before, mythicAfter: executionResult.mythic.after }
+      : {}),
   });
   if (stored) await renderAgentTurnCard(combat, combatant.id, round);
+}
+
+/**
+ * #1117: appends a Mythic Point event that is not an agent decision (Rewrite
+ * Fate on a roll, a gain trigger) to the AI history, so the GM sees what a
+ * point was spent on or earned by. `event` = `{ kind, summary, text, spent,
+ * before, after }` (`spent` negative for a gain). The row is public unless the
+ * token is hidden; the point fields are GM-only (see ui/ai-action-log-view).
+ * Never throws.
+ */
+export async function recordMythicEvent(combat, combatant, event) {
+  try {
+    if (!combat || !combatant || !event) return;
+    const round = combat.round ?? 0;
+    const stored = await appendAgentActionRecord(combat, {
+      combatantId: combatant.id,
+      tokenId: combatant.token?.id ?? combatant.tokenId ?? null,
+      round,
+      turn: combat.turn ?? 0,
+      candidateId: null,
+      type: "mythic",
+      kind: event.kind ?? null,
+      cost: null,
+      summary: event.summary,
+      target: null,
+      result: { text: event.text, tone: "neutral" },
+      gmNote: null,
+      rationale: null,
+      source: "model",
+      visibility: combatant.token?.hidden === true ? "gm" : "all",
+      mythicSpent: event.spent,
+      mythicBefore: event.before,
+      mythicAfter: event.after,
+    });
+    if (stored) await renderAgentTurnCard(combat, combatant.id, round);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1117: recording the Mythic Point event failed:`, err?.message ?? err);
+  }
 }
 
 /**

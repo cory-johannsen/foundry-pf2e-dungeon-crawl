@@ -553,6 +553,7 @@ describe("Rewrite Fate through the #1035 hold (#1117)", () => {
     spend: (actor) => commitRewriteFate({ actor }),
     refund: (actor, useId) => refundRewriteFate({ actor, useId }),
     prepare: (check, actor) => applyMythicProficiency({ check, actor }),
+    record: async () => {},
     ...over,
   });
   const ctxOf = (over = {}) => ({ type: "saving-throw", token: { id: "tok" }, dc: { value: 24 }, domains: ["reflex"], damaging: true, options: new Set(["damaging-effect"]), createMessage: true, ...over });
@@ -626,6 +627,18 @@ describe("Rewrite Fate through the #1035 hold (#1117)", () => {
     expect(check.totalModifier).toBe(17);
   });
 
+  it("records the event after the card is posted: first/second/winner and the spend", async () => {
+    const a = withActor(2);
+    const record = vi.fn(async () => {});
+    const d = decide(a, { deps: { record } });
+    await d.onReroll({});
+    expect(record).not.toHaveBeenCalled();
+    await d.onPosted({ total: 8 }, { total: 26 }, { total: 26 });
+    expect(record).toHaveBeenCalledWith(
+      expect.objectContaining({ actor: a, combatant: expect.objectContaining({ id: "cb" }), spent: { before: 2, after: 1 }, first: { total: 8 }, second: { total: 26 }, winner: { total: 26 } }),
+    );
+  });
+
   it("flags the card and describes the reroll", () => {
     const d = decide(withActor());
     expect(d.flags["flags.pf2e-dungeon-crawl.rewriteFate"]).toMatchObject({ combatId: "cmb", actorId: "a-ai", commitId: "rid" });
@@ -677,6 +690,28 @@ describe("Rewrite Fate through the #1035 hold (#1117)", () => {
       await checkClass.roll(check, ctxOf());
       expect(original).toHaveBeenCalledTimes(1);
       expect(a.update).not.toHaveBeenCalled();
+      expect(ChatMessage.create).toHaveBeenCalledTimes(1);
+    });
+
+    it("a failing history record never affects the posted roll", async () => {
+      const a = withActor(2);
+      const check = makeCheck();
+      const queue = [heldRoll(8), heldRoll(26)];
+      const original = vi.fn(async (_c, _ctx, ev, cb) => {
+        const next = queue.shift();
+        await cb?.(next.roll, "failure", next.message, ev);
+        return next.roll;
+      });
+      const checkClass = { roll: original };
+      const err = vi.spyOn(console, "error").mockImplementation(() => {});
+      const record = vi.fn(async () => {
+        throw new Error("log failed");
+      });
+      installCheckRollWrapper({ checkClass, rerollDecider: (c, ctx) => decide(a, { check: c, over: ctx, deps: { record } }) });
+      const result = await checkClass.roll(check, ctxOf());
+      err.mockRestore();
+      expect(result.total).toBe(26);
+      expect(record).toHaveBeenCalledTimes(1);
       expect(ChatMessage.create).toHaveBeenCalledTimes(1);
     });
 

@@ -180,6 +180,7 @@ describe("handleOutcomeMessage", () => {
 
 describe("registerMythicGainHooks", () => {
   function setup({ isGM = true, fetchOk = true, ai = true, activeGm = true } = {}) {
+    const recordEvent = vi.fn(async () => {});
     const handlers = { once: {}, on: {} };
     const hooks = {
       once: (name, fn) => (handlers.once[name] = fn),
@@ -199,8 +200,8 @@ describe("registerMythicGainHooks", () => {
         combat: { combatants: [{ actor: a, getFlag: (_m, k) => (k === "agentControlled" ? ai : undefined) }] },
       },
     };
-    registerMythicGainHooks(hooks, g);
-    return { handlers, a, g };
+    registerMythicGainHooks(hooks, { g, recordEvent });
+    return { handlers, a, g, recordEvent };
   }
   beforeEach(() => {
     resetMythicRefunds();
@@ -214,6 +215,28 @@ describe("registerMythicGainHooks", () => {
     await handlers.on.createChatMessage({ ...msg(), speaker: { actor: "a1" } });
     expect(a.system.resources.mythicPoints.value).toBe(1);
     expect(a.setFlag).toHaveBeenCalledWith("pf2e-dungeon-crawl", "mythicGainUsed", { "avenger-of-envy": 4242 });
+  });
+
+  it("records the gain in the AI history against the actor's combatant", async () => {
+    const { handlers, a, g, recordEvent } = setup();
+    await handlers.once.ready();
+    await handlers.on.createChatMessage({ ...msg(), speaker: { actor: "a1" } });
+    expect(recordEvent).toHaveBeenCalledTimes(1);
+    const [combat, combatant, event] = recordEvent.mock.calls[0];
+    expect(combat).toBe(g.game.combat);
+    expect(combatant.actor).toBe(a);
+    expect(event).toMatchObject({ kind: "gain", spent: -1, before: 0, after: 1 });
+    expect(event.summary).toBe("Avenger Of Envy");
+  });
+
+  it("a failing history write never undoes the gain", async () => {
+    const { handlers, a, recordEvent } = setup();
+    recordEvent.mockRejectedValue(new Error("log failed"));
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    await handlers.once.ready();
+    await handlers.on.createChatMessage({ ...msg(), speaker: { actor: "a1" } });
+    err.mockRestore();
+    expect(a.system.resources.mythicPoints.value).toBe(1);
   });
 
   it("does nothing before the table loads, on a player client, for a non-AI actor, or when not the active GM", async () => {

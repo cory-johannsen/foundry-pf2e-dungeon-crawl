@@ -19,7 +19,7 @@
  */
 
 import { MANEUVER_DEFS } from "./agent-candidates.mjs";
-import { buildDecisionDetails, renderDecisionDetailsHtml } from "./ui/ai-decision-details.mjs";
+import { buildDecisionDetails, renderDecisionDetailsHtml, mythicClause } from "./ui/ai-decision-details.mjs";
 
 const NEUTRAL_DONE = Object.freeze({ text: "done", tone: "neutral" });
 
@@ -348,6 +348,9 @@ export function renderAgentTurnCardHtml({ round, records, combatantId = null }) 
       const rationale = r?.rationale
         ? `<div data-visibility="gm" class="pf2edc-agent-rationale"><em>${escapeHtml(r.rationale)}</em></div>`
         : "";
+      // #1117: the Mythic Point spend/gain, GM-only.
+      const mythicText = mythicClause(r);
+      const mythic = mythicText ? `<div data-visibility="gm" class="pf2edc-agent-note">${escapeHtml(mythicText)}</div>` : "";
       // #952: alternatives considered and decision metadata -- built as the
       // GM sees them (the message content is the same for everyone) and
       // wrapped GM-only, so PF2e strips it for every other client.
@@ -357,7 +360,7 @@ export function renderAgentTurnCardHtml({ round, records, combatantId = null }) 
         `<li class="pf2edc-agent-action"${rowVisibility}>` +
         `${costGlyph(r?.cost)}<strong>${escapeHtml(r?.summary ?? "Action")}</strong>${target} ` +
         `<span class="pf2edc-agent-result pf2edc-agent-result-${tone}">${escapeHtml(r?.result?.text ?? "done")}</span>` +
-        `${fallback}${note}${rationale}${details}</li>`
+        `${fallback}${note}${mythic}${rationale}${details}</li>`
       );
     })
     .join("");

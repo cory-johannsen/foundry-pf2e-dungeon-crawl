@@ -135,11 +135,11 @@ git commit -m "#1117: table-driven mythic point gain triggers"
 **Interfaces:**
 - `callingStartValue(actor) -> { value, source: "calling" | "max" }`, `refillMythicPoints(actors, deps) -> Promise<{ refilled, notes }>`.
 
-- [ ] **Step 1: Write failing tests**: refill restores to the calling's start value when readable, else to `max` with a GM note; clears the gain-window flags; leaves non-mythic actors alone; not run when `restForTheNight` rejects; AI-history record fields `{ mythicSpent, mythicBefore, mythicAfter }` and the formatter clause "(spent N mythic points, M left)"; public pages unchanged for records without points; **regression**: existing rest tests.
-- [ ] **Step 2: Run** `npx vitest run tests/mythic-refill.test.mjs tests/ai-history*.test.mjs tests/dungeon-scene*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces (run the calling-data discovery).
-- [ ] **Step 4: Run** `npx vitest run tests/mythic*.test.mjs tests/ai-history*.test.mjs tests/dungeon-scene*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: refill restores to the calling's start value when readable, else to `max` with a GM note; clears the gain-window flags; leaves non-mythic actors alone; not run when `restForTheNight` rejects; AI-history record fields `{ mythicSpent, mythicBefore, mythicAfter }` and the formatter clause "(spent N mythic points, M left)"; public pages unchanged for records without points; **regression**: existing rest tests.
+- [x] **Step 2: Run** `npx vitest run tests/mythic-refill.test.mjs tests/ai-history*.test.mjs tests/dungeon-scene*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces (run the calling-data discovery).
+- [x] **Step 4: Run** `npx vitest run tests/mythic*.test.mjs tests/ai-history*.test.mjs tests/dungeon-scene*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1117: refill mythic points on rest and record spends in the AI history"

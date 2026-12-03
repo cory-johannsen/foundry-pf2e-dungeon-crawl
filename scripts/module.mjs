@@ -135,6 +135,7 @@ import {
   dismissSummonsOfDefeatedSummoner,
   isSummonRemovalRunning,
   registerChampionGrabReactions,
+  recordMythicEvent,
 } from "./dungeon-combat.mjs";
 import { registerProseZoneHooks } from "./prose-zones.mjs";
 import { subtractXpOnLevelUp } from "./dungeon-leveling.mjs";
@@ -1177,7 +1178,7 @@ registerFlankedIndicator();
 registerCoverIndicator(); // #1441
 
 /** #1117: AI mythic characters' calling-specific Mythic Point gains (mythic-points.mjs). */
-registerMythicGainHooks(Hooks);
+registerMythicGainHooks(Hooks, { recordEvent: recordMythicEvent });
 
 /** #951: an AI combatant's latest action under its Combat Tracker row
  * (click to expand) and in a tooltip over its hovered token -- every

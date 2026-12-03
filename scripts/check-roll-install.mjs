@@ -17,7 +17,7 @@
  */
 import { acBonusIntercept, installCheckRollWrapperIfVerified, rerollDeciderFor } from "./check-roll-intercept.mjs";
 import { applyMythicProficiency, commitRewriteFate, decideRewriteFate, refundRewriteFate } from "./mythic-points.mjs";
-import { collectDefensiveReactionOptions, isModuleCombat, isModuleRollingSave, markReactionUsed } from "./dungeon-combat.mjs";
+import { collectDefensiveReactionOptions, isModuleCombat, isModuleRollingSave, markReactionUsed, recordMythicEvent } from "./dungeon-combat.mjs";
 import {
   collectSaveRerollOptions,
   reactionInterceptionSettingOn,
@@ -53,6 +53,16 @@ function liveRewriteFate() {
     spend: (actor) => commitRewriteFate({ actor }),
     refund: (actor, useId) => refundRewriteFate({ actor, useId }),
     prepare: (check, actor) => applyMythicProficiency({ check, actor, pwol: game.pf2e?.settings?.variants?.pwol?.enabled === true }),
+    // The AI history row: what the reroll was, the points spent and left.
+    record: ({ combatant, spent, first, second }) =>
+      recordMythicEvent(game.combat, combatant, {
+        kind: "rewriteFate",
+        summary: "Rewrite Fate",
+        text: `rerolled with mythic proficiency (${first?.total} -> ${second?.total})`,
+        spent: spent ? spent.before - spent.after : 1,
+        before: spent?.before ?? 0,
+        after: spent?.after ?? 0,
+      }),
   };
 }
 

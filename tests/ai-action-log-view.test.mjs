@@ -5,6 +5,7 @@ import {
   advanceRoundState,
   buildAiLogView,
   logCombatantLabel,
+  mythicClause,
   parseRoundKey,
   roundCounts,
   roundKey,
@@ -417,3 +418,39 @@ describe("Strategic Assessment on a Strike record (#1109)", () => {
     expect(view.rows.map((r) => r.assessmentText)).toEqual([null, null]);
   });
 });
+
+describe("Mythic Point spend/gain on a record (#1117)", () => {
+  const spent = rec({ summary: "Telling Blow", mythicSpent: 2, mythicBefore: 3, mythicAfter: 1 });
+  const gained = rec({ summary: "Avenger of Envy", type: "mythic", kind: "gain", mythicSpent: -1, mythicBefore: 1, mythicAfter: 2 });
+  const plain = rec({ summary: "Stride" });
+
+  it("formats the clause for a spend, a gain, and singular points", () => {
+    expect(mythicClause(spent)).toBe("(spent 2 mythic points, 1 left)");
+    expect(mythicClause(rec({ mythicSpent: 1, mythicBefore: 3, mythicAfter: 2 }))).toBe("(spent 1 mythic point, 2 left)");
+    expect(mythicClause(gained)).toBe("(gained 1 mythic point, 2 now)");
+    expect(mythicClause(rec({ mythicSpent: -2, mythicBefore: 0, mythicAfter: 2 }))).toBe("(gained 2 mythic points, 2 now)");
+  });
+
+  it("is null for a record with no (or malformed) mythic fields", () => {
+    expect(mythicClause(plain)).toBeNull();
+    expect(mythicClause(rec({ mythicSpent: 0, mythicBefore: 1, mythicAfter: 1 }))).toBeNull();
+    expect(mythicClause(rec({ mythicSpent: "2", mythicBefore: 3, mythicAfter: 1 }))).toBeNull();
+    expect(mythicClause(rec({ mythicSpent: 2 }))).toBeNull();
+    expect(mythicClause(null)).toBeNull();
+  });
+
+  it("gives the GM the clause on that row only", () => {
+    const view = buildAiLogView([spent, plain], info, { ...ALL, isGM: true });
+    expect(view.rows[0].mythicText).toBe("(spent 2 mythic points, 1 left)");
+    expect(view.rows[1].mythicText).toBeNull();
+  });
+
+  it("never reaches a non-GM: not in the rows, not in the visible records", () => {
+    const view = buildAiLogView([spent, gained], info, { ...ALL, isGM: false });
+    expect(view.rows.map((r) => r.mythicText)).toEqual([null, null]);
+    expect(JSON.stringify(view)).not.toMatch(/mythic points/);
+    for (const key of ["mythicSpent", "mythicBefore", "mythicAfter"]) expect(visibleRecords([spent], false)[0]).not.toHaveProperty(key);
+    expect(visibleRecords([spent], true)[0].mythicSpent).toBe(2);
+  });
+});
+

@@ -87,7 +87,14 @@ async function rollWithReaction(original, checkClass, check, context, rest, deci
     const note = decision.describe?.(firstRoll, secondRoll, winner.roll);
     if (note && winner.message) patch.flavor = `${winner.message.flavor ?? ""}${note}`;
     if (Object.keys(patch).length && winner.message?.updateSource) winner.message.updateSource(patch);
-    return await post(winner);
+    const posted = await post(winner);
+    // #1117: best-effort bookkeeping after the card is out; never affects the roll.
+    try {
+      await decision.onPosted?.(firstRoll, secondRoll, winner.roll);
+    } catch (postErr) {
+      console.error(`${MODULE_ID} | #1117: recording the reroll failed:`, postErr?.message ?? postErr);
+    }
+    return posted;
   } catch (err) {
     console.error(`${MODULE_ID} | #1035: held reroll failed, posting the first roll:`, err?.message ?? err);
     // #1117: whatever the reroll cost (a Mythic Point) is returned when it did not complete.
@@ -109,6 +116,7 @@ async function rollWithReaction(original, checkClass, check, context, rest, deci
  * merged onto a FRESH copy of `context`. `rerollDecider(check, context)`
  * (#1035) returns `null` or `{ reroll: true, pick(first, second), shouldReroll?
  * (first), onReroll?(first), prepareReroll?(check) -> restore, onError?(err),
+ * onPosted?(first, second, winner) (best effort, after the card),
  * flags?, describe?(first, second, winner) }`; see `rollWithReaction`. It is bounded by `holdTimeoutMs` (a number or a
  * function; 0 disables it) and a throw/timeout falls back to one normal roll.
  * Idempotent (`__pf2edcWrapped`). Returns true when the wrapper is (already)
@@ -368,6 +376,7 @@ function rewriteFateDecision(combat, combatant, check, context, rewriteFate, ran
   if (!rewriteFate.decide(rollContextFromCheck(context, check, "criticalFailure"), actor)) return null;
   const dc = Number(context.dc?.value);
   const commitId = randomId();
+  let spent = null;
   return {
     reroll: true,
     pick: (_first, second) => second,
@@ -376,7 +385,10 @@ function rewriteFateDecision(combat, combatant, check, context, rewriteFate, ran
       return !!rewriteFate.decide(rollContextFromCheck(context, check, degree), actor);
     },
     onReroll: async () => {
-      await rewriteFate.spend(actor);
+      spent = await rewriteFate.spend(actor);
+    },
+    onPosted: async (first, second, winner) => {
+      await rewriteFate.record?.({ actor, combatant, spent, first, second, winner });
     },
     prepareReroll: (c) => rewriteFate.prepare(c, actor),
     onError: () => rewriteFate.refund(actor, commitId),

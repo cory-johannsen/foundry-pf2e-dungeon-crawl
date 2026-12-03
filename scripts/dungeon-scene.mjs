@@ -89,6 +89,7 @@ import {
 import { canRetreat, hasNoWayForward, roomDisplayLabel, roomTileName, openChildren } from "./dungeon-retreat.mjs";
 import { depthBiasFor, applyDifficultyShift, trapRollSucceeds, corridorTrapRollSucceeds } from "./dungeon-deck.mjs";
 import { startCombatForRoom } from "./dungeon-combat.mjs";
+import { refillMythicPoints } from "./mythic-points.mjs";
 import { loadDungeonSetpieces, loadRoomFeatureArt, loadCreatureArt } from "./data-loader.mjs";
 import { findCreatureArt, creatureArtPath } from "./creature-art.mjs";
 import { roomFeatureArtPath, doorAnimationFor, DOOR_TEXTURE_WIDTH_PX } from "./room-feature-art.mjs";
@@ -1552,6 +1553,11 @@ export async function restPartyForTheNight() {
   const partyMembers = game.actors?.party?.members ?? [];
   if (partyMembers.length === 0) return;
   await game.pf2e.actions.restForTheNight({ actors: partyMembers, skipDialog: true });
+  // #1117: the system's rest does not restore Mythic Points; refill the mythic
+  // members (only after a successful rest -- a rejection above skips this) and
+  // re-open their per-day gain windows. A refill problem never fails the rest.
+  const { notes } = await refillMythicPoints(partyMembers);
+  if (notes.length) globalThis.ui?.notifications?.warn?.(notes.join(" "));
 }
 
 /** An actor should only ever have one token in the world at a time (the party

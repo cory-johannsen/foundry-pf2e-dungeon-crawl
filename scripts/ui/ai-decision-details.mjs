@@ -128,6 +128,18 @@ const CONFIRMATION_VERBS = Object.freeze({
   expired: "expired",
 });
 
+/** #1117: the GM-only "(spent 2 mythic points, 1 left)" / "(gained 1 mythic
+ * point, 2 now)" clause for a record carrying Mythic Point fields
+ * (`mythicSpent` -- negative for a gain -- `mythicBefore`, `mythicAfter`), else null. */
+export function mythicClause(record) {
+  if (!record || typeof record !== "object") return null;
+  const { mythicSpent: spent, mythicBefore: before, mythicAfter: after } = record;
+  if (![spent, before, after].every((n) => Number.isInteger(n)) || spent === 0) return null;
+  const n = Math.abs(spent);
+  const noun = `mythic point${n === 1 ? "" : "s"}`;
+  return spent > 0 ? `(spent ${n} ${noun}, ${after} left)` : `(gained ${n} ${noun}, ${after} now)`;
+}
+
 /** The short GM-only clause for a record's `confirmation`, or null. */
 export function confirmationClause(record) {
   const answer = record?.confirmation?.answer;

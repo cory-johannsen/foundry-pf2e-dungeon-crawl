@@ -230,7 +230,16 @@ describe("mythic feat execution (#1117)", () => {
     expect(foe.actor.increaseCondition).toHaveBeenCalledWith("frightened", { value: 1 });
     expect(turnState(combat)).toMatchObject({ actionsRemaining: 2, mapIncrement: 1 });
     const [record] = combat.getFlag(MODULE_ID, "agentLog");
-    expect(record).toMatchObject({ type: "feat", kind: "targetedAction" });
+    expect(record).toMatchObject({ type: "feat", kind: "targetedAction", mythicSpent: 1, mythicBefore: 3, mythicAfter: 2 });
+  });
+
+  it("a feat that spends nothing leaves the record without mythic fields", async () => {
+    const plain = featItem({ id: "pl", slug: "plain-strike", description: `<p>${RIDER}</p>` });
+    plain.system.traits.value = ["fighter"];
+    const { combat } = setup({ item: plain, points: null, picks: [{ type: "feat", slug: "plain-strike", targetId: "opp", rationale: "r" }] });
+    await applyAgentDecision(combat, "atk", "feat:pl:opp", "r");
+    const [record] = combat.getFlag(MODULE_ID, "agentLog");
+    expect(record).not.toHaveProperty("mythicSpent");
   });
 
   it("reports { spent, before, after } in the executor's result descriptor", async () => {
