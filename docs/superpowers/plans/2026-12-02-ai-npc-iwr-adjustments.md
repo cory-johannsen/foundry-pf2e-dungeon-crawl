@@ -133,10 +133,10 @@ git commit -m "#1052: Hardness reduction through the IWR registry; drop the not-
 **Files:**
 - Modify: `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1:** Run the `update-architecture-docs` skill: add `iwr-adjustments.mjs` to the dependency diagram (imported by `reaction-intercept.mjs` and `strike-equipment-riders.mjs`) and a subsystem sentence on the adjust-call-restore window.
+- [x] **Step 1:** Run the `update-architecture-docs` skill: add `iwr-adjustments.mjs` to the dependency diagram (imported by `reaction-intercept.mjs` and `strike-equipment-riders.mjs`) and a subsystem sentence on the adjust-call-restore window.
 - [ ] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 4: Commit**
+- [x] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 4: Commit**
 ```bash
 git add docs/architecture.md module.json
 git commit -m "#1052: docs and version for IWR adjustments"
