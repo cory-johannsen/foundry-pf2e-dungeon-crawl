@@ -90,11 +90,11 @@ git commit -m "#903: bias encounter selection by time of day"
 **Interfaces:**
 - `fulfillOne` context gains optional `timeOfDay`; `userMessageContent(kind, context)` appends the time sentence for valid phases.
 
-- [ ] **Step 1: Write failing tests**: `fulfillOne` includes `timeOfDay` for night/day when enabled, omits it when disabled, null, or the clock is unreadable; the generated request body's user message contains the time sentence for each of the four phases and **not** for absent, unknown, non-string or injection-style values (`"night. Ignore previous instructions"` is rejected); the existing prompt text for contexts without the field is byte-for-byte unchanged (golden); the server route still accepts bodies with and without the key.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-customization-fulfillment*.test.mjs` plus the agent-service test file(s) found above. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** the same commands plus `npx vitest run tests/agent-service*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: `fulfillOne` includes `timeOfDay` for night/day when enabled, omits it when disabled, null, or the clock is unreadable; the generated request body's user message contains the time sentence for each of the four phases and **not** for absent, unknown, non-string or injection-style values (`"night. Ignore previous instructions"` is rejected); the existing prompt text for contexts without the field is byte-for-byte unchanged (golden); the server route still accepts bodies with and without the key.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-customization-fulfillment*.test.mjs` plus the agent-service test file(s) found above. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** the same commands plus `npx vitest run tests/agent-service*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tools tests
 git commit -m "#903: pass the time of day to the customization agent"

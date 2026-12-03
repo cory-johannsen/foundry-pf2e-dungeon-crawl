@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 const fetchFlavorCustomization = vi.fn();
 vi.mock("../scripts/agent-service-client.mjs", () => ({
@@ -236,5 +236,58 @@ describe("fulfillPendingCustomizations", () => {
       summary: "Summary.",
       skillFlavor: { athletics: "Flavor." },
     });
+  });
+});
+
+
+describe("fulfillPendingCustomizations timeOfDay (#903)", () => {
+  const withSettings = (enabled) =>
+    game.settings.get.mockImplementation((_m, key) =>
+      key === "agentServiceUrl" ? "https://agent.example" : key === "timeOfDayAffectsEncounters" ? enabled : "test-key",
+    );
+  const clock = (hour) => {
+    global.game.pf2e = hour == null ? undefined : { worldClock: { worldTime: { hour, minute: 0 } } };
+  };
+  const ctx = () => fetchFlavorCustomization.mock.calls[0][0].context;
+  beforeEach(() => {
+    vi.clearAllMocks();
+    for (const g of [getPendingTrapCustomization]) g.mockReturnValue(null);
+    for (const g of [getPendingSkillChallengeCustomization, getPendingPuzzleCustomization, getPendingNarrativeCustomization]) g.mockResolvedValue(null);
+    getPendingTreasureCustomization.mockResolvedValue(null);
+    getPendingTreasureCustomization.mockReturnValueOnce({ sceneId: "s1", roomId: "r1", locationTag: null });
+    fetchFlavorCustomization.mockResolvedValue({ name: "N", summary: "S" });
+  });
+  afterEach(() => { global.game.pf2e = undefined; });
+
+  it.each([[22, "night"], [12, "day"], [6, "dawn"], [19, "dusk"]])(
+    "hour %s sends timeOfDay %s when enabled", async (hour, phase) => {
+      withSettings(true);
+      clock(hour);
+      await fulfillPendingCustomizations("scene1");
+      expect(ctx()).toEqual({ sceneId: "s1", roomId: "r1", locationTag: null, timeOfDay: phase });
+    });
+  it("omits the key when the setting is off or the clock is unreadable", async () => {
+    withSettings(false);
+    clock(22);
+    await fulfillPendingCustomizations("scene1");
+    expect("timeOfDay" in ctx()).toBe(false);
+    vi.clearAllMocks();
+    getPendingTreasureCustomization.mockResolvedValue(null);
+    getPendingTreasureCustomization.mockReturnValueOnce({ sceneId: "s1", roomId: "r1", locationTag: null });
+    fetchFlavorCustomization.mockResolvedValue({ name: "N", summary: "S" });
+    withSettings(true);
+    clock(null);
+    await fulfillPendingCustomizations("scene1");
+    expect("timeOfDay" in ctx()).toBe(false);
+  });
+  it("does not mutate the pending object", async () => {
+    withSettings(true);
+    clock(22);
+    const pending = { sceneId: "s1", roomId: "r1", locationTag: null };
+    getPendingTreasureCustomization.mockReset();
+    getPendingTreasureCustomization.mockResolvedValue(null);
+    getPendingTreasureCustomization.mockResolvedValueOnce(pending);
+    await fulfillPendingCustomizations("scene1");
+    expect(pending).toEqual({ sceneId: "s1", roomId: "r1", locationTag: null });
   });
 });

@@ -92,8 +92,20 @@ function toolDescription(kind) {
   );
 }
 
+// #903: the only values of `context.timeOfDay` that may influence the prompt.
+// Anything else (an old module omits the key; a hostile client may send any
+// string) is dropped before the context is dumped, so no client text reaches
+// the instruction wording.
+const TIME_OF_DAY_PHASES = new Set(["dawn", "day", "dusk", "night"]);
+
 function userMessageContent(kind, context) {
-  return `Write fitting flavor text for this ${kind.replace("_", " ")}, matching its mechanical context. Only fill fields that make sense for this entry.\n\n${JSON.stringify(context, null, 2)}`;
+  const { timeOfDay, ...rest } = context ?? {};
+  const phase = typeof timeOfDay === "string" && TIME_OF_DAY_PHASES.has(timeOfDay) ? timeOfDay : null;
+  const dumped = phase ? { ...rest, timeOfDay: phase } : rest;
+  const timeSentence = phase
+    ? `\n\nIt is currently ${phase} in the world; make narrative, room flavor, objectives and setpieces fit that hour.`
+    : "";
+  return `Write fitting flavor text for this ${kind.replace("_", " ")}, matching its mechanical context. Only fill fields that make sense for this entry.${timeSentence}\n\n${JSON.stringify(dumped, null, 2)}`;
 }
 
 async function generateWithLiteLLM(kind, context, schema, { baseUrl, apiKey, timeoutMs, fetchImpl }) {

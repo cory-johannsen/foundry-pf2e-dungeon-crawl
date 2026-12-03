@@ -1,4 +1,5 @@
 import { fetchFlavorCustomization } from "./agent-service-client.mjs";
+import { timeOfDayForAgent } from "./time-of-day.mjs";
 import {
   getPendingTrapCustomization,
   applyTrapCustomization,
@@ -21,7 +22,13 @@ async function fulfillOne(kind, context, apply) {
   settings.baseUrl = game.settings.get(MODULE_ID, "agentServiceUrl");
   if (!settings.baseUrl) return false;
   settings.apiKey = game.settings.get(MODULE_ID, "agentServiceApiKey");
-  const result = await fetchFlavorCustomization({ ...settings, kind, context });
+  // #903: tell the agent the hour; the key is omitted when there is no phase.
+  const timeOfDay = timeOfDayForAgent();
+  const result = await fetchFlavorCustomization({
+    ...settings,
+    kind,
+    context: timeOfDay ? { ...context, timeOfDay } : context,
+  });
   await apply(result);
   return true;
 }

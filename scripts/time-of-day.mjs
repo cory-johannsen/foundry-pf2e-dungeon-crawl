@@ -174,6 +174,11 @@ export function isTimeOfDayEnabled() {
   }
 }
 
+/** The phase to tell the customization agent: null when the setting is off or the clock unreadable. */
+export function timeOfDayForAgent() {
+  return isTimeOfDayEnabled() ? currentPhase() : null;
+}
+
 /**
  * The weigher for the current moment: biased at day/night when the setting is
  * on and the clock is readable, neutral otherwise. `loadActivity` is injected
