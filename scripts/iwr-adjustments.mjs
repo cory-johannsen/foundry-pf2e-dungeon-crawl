@@ -158,3 +158,131 @@ export async function pruneTimedAdjustments(combat, worldTime = worldTimeNow()) 
   const live = all.filter((e) => e?.expiresAtWorldTime == null || e.expiresAtWorldTime > worldTime);
   if (live.length !== all.length) await combat.setFlag(MODULE_ID, TIMED_FLAG, live);
 }
+
+// --- The in-memory IWR view --------------------------------------------------
+
+/*
+ * Installed PF2e 8.5.0 (verified in systems/pf2e/pf2e.mjs, applyIWR and the
+ * IWR / Immunity / Weakness / Resistance classes): `actor.attributes.immunities`,
+ * `.weaknesses` and `.resistances` are plain arrays of class instances with
+ * `type`, `exceptions` and `source`; Weakness adds `value` and `applyOnce`,
+ * Resistance adds `value` and `doubleVs`. `applyIWR` reads them synchronously
+ * from `actor.attributes` and duck-reads each entry (`test(optionSet)`,
+ * `value`, `type`, `exceptions`, `applyOnce`, `label`/`applicationLabel`). The
+ * Weakness class is not exported, so a synthetic weakness is built through an
+ * existing weakness's constructor when the actor has one, else as a duck-typed
+ * object (`test` matches `damage:type:<type>`, or any damage for "all-damage").
+ */
+const IWR_KINDS = new Set(["resistanceReduction", "immunityIgnore", "weaknessAdd"]);
+
+const isIwrArray = (v, needsValue) =>
+  Array.isArray(v) && v.every((e) => e && typeof e === "object" && "type" in e && (!needsValue || typeof e.value === "number"));
+
+/** Whether the actor's prepared IWR collections have the shape this layer can
+ * safely adjust: three arrays of objects with a `type`, numeric `value` on
+ * resistances and weaknesses. */
+export function iwrShapeOk(actor) {
+  const a = actor?.attributes;
+  return !!a && isIwrArray(a.resistances, true) && isIwrArray(a.weaknesses, true) && isIwrArray(a.immunities, false);
+}
+
+/** True when `adjustments` holds anything the view can apply. */
+export function hasIwrRelevantAdjustments(adjustments) {
+  return (adjustments ?? []).some((a) => IWR_KINDS.has(a?.kind));
+}
+
+const NOOP = () => ({ restore() {}, changes: [] });
+
+function matchesType(adj, type) {
+  return adj.types === "all" || (Array.isArray(adj.types) && adj.types.includes(type));
+}
+
+function syntheticWeakness(actor, adj) {
+  const Ctor = actor.attributes.weaknesses[0]?.constructor;
+  const data = { type: adj.type, value: adj.amount ?? 0, exceptions: [], source: adj.source ?? null };
+  if (Ctor && Ctor !== Object) {
+    try {
+      return new Ctor(data);
+    } catch {
+      /* fall through to the duck-typed object */
+    }
+  }
+  const label = String(adj.type);
+  return {
+    ...data,
+    applyOnce: false,
+    label,
+    applicationLabel: label,
+    typeLabel: label,
+    test: (options) => {
+      const set = options instanceof Set ? options : new Set(options ?? []);
+      return adj.type === "all-damage" ? set.has("damage") : set.has(`damage:type:${adj.type}`);
+    },
+  };
+}
+
+/**
+ * Temporarily adjusts `actor`'s prepared IWR arrays IN PLACE and returns
+ * `{ restore, changes }`. `restore()` puts back the original array contents
+ * (same entry objects, same order) and every mutated `value`; it is
+ * idempotent. A shape-broken actor or no relevant adjustment gives a no-op.
+ * If applying throws, the partial change is restored before rethrowing.
+ */
+export function applyViewAdjustments(actor, adjustments) {
+  if (!hasIwrRelevantAdjustments(adjustments) || !iwrShapeOk(actor)) return NOOP();
+  const attrs = actor.attributes;
+  const targetKind = actor.type === "hazard" ? "objects" : "creatures";
+  const scoped = adjustments.filter((a) => {
+    const scope = a.appliesTo ?? "both";
+    return scope === "both" || scope === targetKind;
+  });
+  const snapshots = {
+    resistances: attrs.resistances.slice(),
+    weaknesses: attrs.weaknesses.slice(),
+    immunities: attrs.immunities.slice(),
+  };
+  const values = new Map();
+  const changes = [];
+  let restored = false;
+  const restore = () => {
+    if (restored) return;
+    restored = true;
+    for (const [entry, value] of values) entry.value = value;
+    for (const key of Object.keys(snapshots)) attrs[key].splice(0, attrs[key].length, ...snapshots[key]);
+  };
+  try {
+    const resistances = [];
+    for (const entry of snapshots.resistances) {
+      const amount = summarize(scoped, "resistanceReduction", { type: entry.type });
+      if (amount <= 0) {
+        resistances.push(entry);
+        continue;
+      }
+      const to = Math.max(0, entry.value - amount);
+      changes.push({ kind: "resistanceReduction", type: entry.type, from: entry.value, to });
+      values.set(entry, entry.value);
+      entry.value = to;
+      if (to > 0) resistances.push(entry);
+    }
+    attrs.resistances.splice(0, attrs.resistances.length, ...resistances);
+
+    const ignores = scoped.filter((a) => a.kind === "immunityIgnore");
+    if (ignores.length) {
+      const kept = snapshots.immunities.filter((entry) => {
+        const ignored = ignores.some((a) => matchesType(a, entry.type));
+        if (ignored) changes.push({ kind: "immunityIgnore", type: entry.type, from: null, to: null });
+        return !ignored;
+      });
+      attrs.immunities.splice(0, attrs.immunities.length, ...kept);
+    }
+
+    for (const adj of scoped.filter((a) => a.kind === "weaknessAdd" && a.type)) {
+      attrs.weaknesses.push(syntheticWeakness(actor, adj));
+      changes.push({ kind: "weaknessAdd", type: adj.type, from: 0, to: adj.amount ?? 0 });
+    }
+  } catch (err) {
+    restore();
+    throw err;
+  }
+  return { restore, changes };
+}
