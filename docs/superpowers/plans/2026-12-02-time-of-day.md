@@ -69,11 +69,11 @@ git commit -m "#903: time-of-day model, activity weights and the creature-activi
 **Interfaces:**
 - `resolveEncounterRoster({ ..., activityWeight })`, `isTimeOfDayEnabled() -> boolean`, `weigherForNow() -> weigher` (async; loads activity, reads phase and setting).
 
-- [ ] **Step 1: Write failing tests**: with a night weigher and a pool of nocturnal/diurnal/unlisted creatures a seeded rng yields nocturnal picks more often over N draws (statistical bound with a fixed seed, no flakiness) and never excludes any; a pool of only mismatched creatures still fills the roster; XP-cap behavior and warnings unchanged; both `pickCreature` selection sites are weighted (traited/trait-less steps, environment strict/adjacent/dropped); **regression**: with `activityWeight` absent or neutral the roster for a seeded rng equals the pre-change output (golden from the existing tests); the callers pass the weigher for every force and the setting off passes none; a throwing weigher falls back to equal weights.
-- [ ] **Step 2: Run** `npx vitest run tests/encounter-roster*.test.mjs tests/encounter-generator*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** `npx vitest run tests/encounter*.test.mjs tests/time-of-day.test.mjs tests/dungeon*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: with a night weigher and a pool of nocturnal/diurnal/unlisted creatures a seeded rng yields nocturnal picks more often over N draws (statistical bound with a fixed seed, no flakiness) and never excludes any; a pool of only mismatched creatures still fills the roster; XP-cap behavior and warnings unchanged; both `pickCreature` selection sites are weighted (traited/trait-less steps, environment strict/adjacent/dropped); **regression**: with `activityWeight` absent or neutral the roster for a seeded rng equals the pre-change output (golden from the existing tests); the callers pass the weigher for every force and the setting off passes none; a throwing weigher falls back to equal weights.
+- [x] **Step 2: Run** `npx vitest run tests/encounter-roster*.test.mjs tests/encounter-generator*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** `npx vitest run tests/encounter*.test.mjs tests/time-of-day.test.mjs tests/dungeon*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts lang tests
 git commit -m "#903: bias encounter selection by time of day"

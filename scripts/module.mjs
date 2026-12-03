@@ -165,6 +165,7 @@ import {
   isValidRoomKindTimeCostUpdate,
   mergeRoomKindTimeCosts,
 } from "./game-clock.mjs";
+import { TIME_OF_DAY_SETTING } from "./time-of-day.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -265,6 +266,16 @@ Hooks.once("init", () => {
       default: true,
     });
   }
+  // #903: time of day (dawn/day/dusk/night) softly biases encounter
+  // selection, is passed to the customization agent and shown as a chip.
+  game.settings.register(MODULE_ID, TIME_OF_DAY_SETTING, {
+    name: "PF2EDC.Settings.TimeOfDay.Name",
+    hint: "PF2EDC.Settings.TimeOfDay.Hint",
+    scope: "world",
+    config: true,
+    type: Boolean,
+    default: true,
+  });
   // #439: at a dead end, turn back to the last fork without a button press.
   game.settings.register(MODULE_ID, "autoRetreat", {
     name: "PF2EDC.Settings.AutoRetreat.Name",

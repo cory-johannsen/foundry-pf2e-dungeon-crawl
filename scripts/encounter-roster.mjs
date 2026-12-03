@@ -3,6 +3,7 @@ import {
   creatureFitsEnvironment,
   widenEnvironments,
 } from "./environments.mjs";
+import { pickWeighted } from "./time-of-day.mjs";
 
 /**
  * Turns a resolved abstract encounter (from encounter-deck.mjs) into actual
@@ -174,6 +175,7 @@ async function pickCreature({
   rarity = null,
   environment = null,
   environmentLookup = null,
+  activityWeight = null,
 }) {
   let minLevel = partyLevel + levelOffset + levelOffsetBias - LEVEL_TOLERANCE;
   let maxLevel = partyLevel + levelOffset + levelOffsetBias + upwardTolerance;
@@ -219,7 +221,7 @@ async function pickCreature({
   if (!envActive) {
     const pool = await runChain(() => true);
     if (!pool.length) return null;
-    return pool[Math.floor(rng() * pool.length)];
+    return pickWeighted(pool, rng, activityWeight);
   }
 
   // #1272: the chain is split into traited steps (the trait theme kept) and
@@ -253,7 +255,7 @@ async function pickCreature({
     return fetched.get(step);
   };
   const choose = (pool, environmentMatch) => ({
-    ...pool[Math.floor(rng() * pool.length)],
+    ...pickWeighted(pool, rng, activityWeight),
     environmentMatch,
   });
   for (const steps of [traitedSteps, traitlessSteps]) {
@@ -338,6 +340,9 @@ export async function resolveEncounterRoster({
   xpCapOverride = null,
   environment = null,
   environmentLookup = null,
+  // #903: optional soft time-of-day bias, `(creature) => weight`; absent or
+  // neutral means every pick is exactly the unweighted one.
+  activityWeight = null,
 }) {
   const warnings = [];
   const envTally = { strict: 0, adjacent: 0, dropped: 0 };
@@ -364,6 +369,7 @@ export async function resolveEncounterRoster({
     rarity,
     environment,
     environmentLookup,
+    activityWeight,
   };
 
   const pick = (levelOffset, boss = false) =>

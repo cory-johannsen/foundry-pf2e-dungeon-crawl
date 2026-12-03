@@ -12,6 +12,7 @@ import { buildEncounterDeck, dealEncounter } from "./encounter-deck.mjs";
 import { getGenerator } from "./generator-registry.mjs";
 import {
   loadCreatureArt,
+  loadCreatureActivity,
   loadCreatureEnvironments,
   loadEncounterMaps,
 } from "./data-loader.mjs";
@@ -30,6 +31,7 @@ import {
   enterEncounterScene,
   returnFromEncounterScene,
 } from "./encounter-scene.mjs";
+import { weigherForNow } from "./time-of-day.mjs";
 import { findCreatureArt, creatureArtPath } from "./creature-art.mjs";
 import {
   startCombatForEncounterId,
@@ -345,6 +347,7 @@ async function generateForces({
       isBoss,
       depthBias: null,
       ...(await environmentArgs(forceEnv, creatureArt)),
+      ...(await activityArgs()),
     });
     const roster = await mergePinsIntoRoster({ ...generated }, pins, {
       resolve: ({ pack, id }) => game.packs?.get(pack)?.getDocument(id),
@@ -488,6 +491,18 @@ async function generateForces({
   }
 }
 
+// #903: the soft time-of-day bias, built per force. Empty (no key at all)
+// when the setting is off, the clock unreadable, the phase dawn/dusk, or
+// anything fails, so the roster call is then identical to before.
+async function activityArgs() {
+  try {
+    const w = await weigherForNow({ loadActivity: loadCreatureActivity });
+    return w.isNeutral ? {} : { activityWeight: w };
+  } catch {
+    return {};
+  }
+}
+
 async function environmentArgs(environment, creatureArt) {
   const env = normalizeEnvironmentList(environment);
   if (env == null) return {};
@@ -598,6 +613,7 @@ export async function generateEncounter({
     // #1272: only a run with an environment loads the lookup and passes it,
     // so the no-environment call is identical to before.
     ...(await environmentArgs(environment, creatureArt)),
+    ...(await activityArgs()),
   });
 
   await postEncounterChatCard(api, roster);

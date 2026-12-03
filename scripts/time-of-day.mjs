@@ -163,6 +163,34 @@ export function pickWeighted(pool, rng, weightOf = null) {
   return pool[n - 1];
 }
 
+export const TIME_OF_DAY_SETTING = "timeOfDayAffectsEncounters";
+
+/** The world setting (default on); an unreadable setting counts as off. */
+export function isTimeOfDayEnabled() {
+  try {
+    return globalThis.game?.settings?.get?.("pf2e-dungeon-crawl", TIME_OF_DAY_SETTING) === true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The weigher for the current moment: biased at day/night when the setting is
+ * on and the clock is readable, neutral otherwise. `loadActivity` is injected
+ * (callers pass `loadCreatureActivity`) so this module stays loader-free; any
+ * failure yields the neutral weigher and never blocks generation.
+ */
+export async function weigherForNow({ loadActivity } = {}) {
+  try {
+    const enabled = isTimeOfDayEnabled();
+    const phase = enabled ? currentPhase() : null;
+    const activity = enabled && phase ? await loadActivity() : null;
+    return makeActivityWeigher({ phase, activity, enabled });
+  } catch {
+    return makeActivityWeigher({ enabled: false });
+  }
+}
+
 /** Valid `{ slug: "nocturnal"|"diurnal"|"either" }` entries only; anything else -> {}. */
 export function normalizeActivity(raw) {
   const out = {};
