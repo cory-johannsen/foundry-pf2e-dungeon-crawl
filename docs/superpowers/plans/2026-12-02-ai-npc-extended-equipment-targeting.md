@@ -137,9 +137,9 @@ git commit -m "#1051: Rust targets any metal item, unattended items and breaks a
 **Files:**
 - Modify: `docs/architecture.md` (prose only), `module.json`
 
-- [ ] **Step 1:** Run the `update-architecture-docs` skill (expect "no graph change"); update the #979 equipment paragraph to mention extended targeting (candidates, priority, unattended items, Shield Block break).
+- [x] **Step 1:** Run the `update-architecture-docs` skill (expect "no graph change"); update the #979 equipment paragraph to mention extended targeting (candidates, priority, unattended items, Shield Block break).
 - [ ] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
 - [ ] **Step 4: Commit**
 ```bash
 git add docs/architecture.md module.json
