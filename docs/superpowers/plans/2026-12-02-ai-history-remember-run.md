@@ -45,11 +45,11 @@
 **Interfaces:**
 - Produces `resolveRememberedRun({ stored, currentHistoryId, runs })` per Global Constraints.
 
-- [ ] **Step 1: Write failing tests**: remembered run returned when current matches and the run exists; new run (current differs) -> current; deleted run -> current; empty/malformed stored (each of `undefined`, `null`, `{}`, `[]`, `"x"`, `{ viewed: 3 }`) -> current; no current run -> newest run, and the `current: null` match case; accepts runs as entries or ids; inputs not mutated.
-- [ ] **Step 2: Run** `npx vitest run tests/ai-history-store.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: remembered run returned when current matches and the run exists; new run (current differs) -> current; deleted run -> current; empty/malformed stored (each of `undefined`, `null`, `{}`, `[]`, `"x"`, `{ viewed: 3 }`) -> current; no current run -> newest run, and the `current: null` match case; accepts runs as entries or ids; inputs not mutated.
+- [x] **Step 2: Run** `npx vitest run tests/ai-history-store.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1236: resolve the remembered History run"

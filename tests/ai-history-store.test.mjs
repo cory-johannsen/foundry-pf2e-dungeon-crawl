@@ -5,6 +5,7 @@ import {
   loadArchivedEncounter,
   archiveEntryLabel,
   listArchivedRuns,
+  resolveRememberedRun,
 } from "../scripts/ai-history-store.mjs";
 import { makeFakeJournalWorld } from "./helpers/fake-journal-world.mjs";
 
@@ -207,5 +208,40 @@ describe("listArchivedRuns (#1150)", () => {
     await add(pub, { combatId: "c", label: "L", recordedAt: 1, records: [] });
     listArchivedRuns({ isGM: true, currentHistoryId: "h1" }, world.deps);
     expect(listArchivedEncounters({ historyId: "h1", isGM: false }, world.deps)).toHaveLength(1);
+  });
+});
+
+describe("resolveRememberedRun (#1236)", () => {
+  const runs = [{ historyId: "new" }, { historyId: "old" }];
+  const r = (stored, currentHistoryId = "new", rs = runs) => resolveRememberedRun({ stored, currentHistoryId, runs: rs });
+
+  it("returns the remembered run when current matches and the run exists", () => {
+    expect(r({ viewed: "old", current: "new" })).toBe("old");
+  });
+  it("a new run (stored current differs) resets to the current run", () => {
+    expect(r({ viewed: "old", current: "prev" })).toBe("new");
+  });
+  it("a deleted remembered run falls back to the current run", () => {
+    expect(r({ viewed: "gone", current: "new" })).toBe("new");
+  });
+  it.each([undefined, null, {}, [], "x", 5, { viewed: 3, current: "new" }])("malformed stored %j falls back", (stored) => {
+    expect(r(stored)).toBe("new");
+  });
+  it("with no current run: honors current:null storage, else the newest run", () => {
+    expect(r({ viewed: "old", current: null }, null)).toBe("old");
+    expect(r({ viewed: "old", current: "new" }, null)).toBe("new");
+    expect(r(undefined, null)).toBe("new");
+    expect(r(undefined, null, [])).toBeNull();
+  });
+  it("accepts runs as plain ids", () => {
+    expect(r({ viewed: "old", current: "new" }, "new", ["new", "old"])).toBe("old");
+  });
+  it("never mutates inputs or throws", () => {
+    const stored = { viewed: "old", current: "new" };
+    const copy = JSON.parse(JSON.stringify({ stored, runs }));
+    r(stored);
+    expect({ stored, runs }).toEqual(copy);
+    expect(() => resolveRememberedRun()).not.toThrow();
+    expect(resolveRememberedRun({ stored: {}, currentHistoryId: "c", runs: null })).toBe("c");
   });
 });
