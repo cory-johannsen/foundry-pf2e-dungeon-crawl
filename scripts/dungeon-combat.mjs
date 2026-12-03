@@ -165,6 +165,7 @@ import {
   dropRestrictedStrikes,
   stratagemManeuverNotes,
 } from "./targeted-feat-actions.mjs";
+import { toggleBeneficiaryHolds } from "./marked-toggle-effects.mjs";
 import { parseFeatRequirements } from "./marked-target-requirements.mjs";
 import { featRequirementsHold } from "./feat-requirement-predicates.mjs";
 import { buildFeatureContext, divineSlotCastRecorded, readFeatureState, recordOathInvoked, recordStrikeHarm } from "./agent-feature-state.mjs";
@@ -5637,6 +5638,12 @@ function hasStratagemStrike(actor) {
   });
 }
 
+/** #1046: any ready Strike (a toggleable marked effect's Strike beneficiary;
+ * unlike hasStratagemStrike, an ordinary melee weapon qualifies). */
+function hasAnyReadyStrike(actor) {
+  return (actor?.system?.actions ?? []).some((a) => a.type === "strike" && a.ready !== false);
+}
+
 /** #922/#946: the targeted self-effect vocabulary category (character
  * actors only, like #910/#914's self-effects): every action/feat item with
  * a linked self-effect that resolveTargetedSelfEffectConfig accepts --
@@ -5708,8 +5715,12 @@ export async function computeTargetedSelfEffectVocabularyEntries(actor, opponent
           })
         : [null];
       const durationLabel = effectDurationLabel(source.system?.duration);
+      const readyStrike = config.toggle ? hasAnyReadyStrike(actor) : false;
       for (const o of opponents ?? []) {
         if (!o.tokenUuid) continue;
+        // #1046: a toggleable marked effect is only worth binding when its
+        // beneficiary action is plausible against this target.
+        if (config.toggle && !toggleBeneficiaryHolds(config.toggle, o, { hasReadyStrike: readyStrike })) continue;
         if (config.requiresSight && o.hasLineOfSight === false) continue;
         if (config.rangeFeet != null && !(o.distanceFeet <= config.rangeFeet)) continue;
         if (config.targetNotMindless && (o.actor?.system?.traits?.value ?? []).includes("mindless")) continue;
@@ -5730,7 +5741,8 @@ export async function computeTargetedSelfEffectVocabularyEntries(actor, opponent
                 ? `mark prey: +bonuses vs ${o.name}`
                 : config.perceptionCheck
                   ? `Perception check vs ${o.name}'s Will DC; on success +1 (critical success +2) circumstance AC and saves vs ${o.name}'s attacks until the end of your next turn, nothing on a failure`
-                  : summarizeMarkEffect(source.system?.rules, config.markSlug, o.name, durationLabel),
+                  : summarizeMarkEffect(source.system?.rules, config.markSlug, o.name, durationLabel) +
+                    (config.toggle?.penaltyNote ? ` [${config.toggle.penaltyNote}]` : ""),
           });
         }
       }

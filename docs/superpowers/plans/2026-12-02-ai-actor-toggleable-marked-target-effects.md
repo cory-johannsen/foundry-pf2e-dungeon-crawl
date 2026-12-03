@@ -95,11 +95,11 @@ git commit -m "#1046: classify table-covered toggleable marked effects as marked
 - In the per-opponent loop, when `config.toggle` is set, skip the opponent unless `toggleBeneficiaryHolds(config.toggle, o, { hasReadyStrike: hasStratagemStrike(actor) })` (reuse the existing `hasStratagemStrike`, or a sibling `hasAnyReadyStrike(actor)` -- `a.type === "strike" && a.ready !== false` -- if `hasStratagemStrike`'s agile/ranged restriction is wrong for Nothing Personal; a normal weapon Strike qualifies). For Nothing Personal also skip when an existing effect for this item already carries `markedToggleUsedRound === combat round` is **not** required (the mark simply re-offers; the toggle logic handles it).
 - `effectSummary` for `config.toggle` entries: `summarizeMarkEffect(...)` result plus `` ` [${entry.penaltyNote}]` `` when `penaltyNote` is non-null.
 
-- [ ] **Step 1: Write failing tests** (fake actors/effects as the existing tests build them; `fromUuid` stubbed to return an effect with the real Harsh Judgement / Nothing Personal rules and slug): (a) Harsh Judgement offered for an opponent at 25 ft with line of sight; not offered at 40 ft, without line of sight, or when `demoralizeImmune`; (b) Nothing Personal offered with a ready Strike and not offered without one; (c) the Harsh Judgement entry's `effectSummary` contains "-1 to every Seek"; (d) ordinary marked effects (Hunt Prey fixture) are unaffected.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-targeted-self-effect-toggle.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/marked-toggle-effects.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests** (fake actors/effects as the existing tests build them; `fromUuid` stubbed to return an effect with the real Harsh Judgement / Nothing Personal rules and slug): (a) Harsh Judgement offered for an opponent at 25 ft with line of sight; not offered at 40 ft, without line of sight, or when `demoralizeImmune`; (b) Nothing Personal offered with a ready Strike and not offered without one; (c) the Harsh Judgement entry's `effectSummary` contains "-1 to every Seek"; (d) ordinary marked effects (Hunt Prey fixture) are unaffected.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-targeted-self-effect-toggle.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/marked-toggle-effects.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/marked-toggle-effects.mjs scripts/dungeon-combat.mjs tests/dungeon-combat-targeted-self-effect-toggle.test.mjs
 git commit -m "#1046: offer toggleable marked effects only with a beneficiary action"

@@ -52,3 +52,22 @@ export function classifyToggleableMarked(effectSlug, rules) {
     Array.isArray(rules) && rules.some(isToggle) && !!entry && toggleEntryMatchesRules(entry, rules);
   return { covered, entry: covered ? entry : null };
 }
+
+/**
+ * Offer gate: does a beneficiary action against `opponent` exist for this
+ * toggle entry? Binding the mark alone leaves the effect's standing penalty
+ * (Harsh Judgement's -1 to Seek), so the effect is only worth offering when
+ * the toggle's benefit is reachable now. `demoralize`: PF2e Demoralize needs
+ * 30 ft and a creature that can see/hear the actor, and the target not be
+ * temporarily immune; `strike`: a ready Strike and a creature in sight.
+ */
+export function toggleBeneficiaryHolds(entry, opponent, { hasReadyStrike = false } = {}) {
+  if (!entry || !opponent) return false;
+  if (entry.beneficiary === "demoralize") {
+    return opponent.distanceFeet <= 30 && opponent.hasLineOfSight !== false && opponent.demoralizeImmune !== true;
+  }
+  if (entry.beneficiary === "strike") {
+    return hasReadyStrike === true && opponent.hasLineOfSight !== false;
+  }
+  return false;
+}

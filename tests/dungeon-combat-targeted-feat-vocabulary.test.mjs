@@ -352,8 +352,10 @@ describe("computeTargetedSelfEffectVocabularyEntries: derived marked-target item
     expect(await computeTargetedSelfEffectVocabularyEntries(featActor([item]), [{ ...far, distanceFeet: 30 }], 3)).toHaveLength(1);
   });
 
-  it("never offers the rest of the population: toggleable (Harsh Judgement, Nothing Personal), cursebound (Whispers of Weakness), untracked state (Enforce Oath, Hungry Blade, Harvest Blood, Hunt the Razer's Pawn), choices/granted items, target-conditional", async () => {
-    const offered = new Set(["smite", "duelists-challenge", "size-up", "hunt-prey", "unfazed-assessment"]);
+  it("never offers the rest of the population: cursebound (Whispers of Weakness), untracked state (Enforce Oath, Hungry Blade, Harvest Blood, Hunt the Razer's Pawn), choices/granted items, target-conditional", async () => {
+    // #1046: Harsh Judgement / Nothing Personal are table-covered toggle effects, offered only
+    // with a beneficiary action (tests/dungeon-combat-targeted-self-effect-toggle.test.mjs).
+    const offered = new Set(["smite", "duelists-challenge", "size-up", "hunt-prey", "unfazed-assessment", "harsh-judgement", "nothing-personal"]);
     const rest = POPULATION.filter((p) => !offered.has(p.slug) && p.slug !== "devise-a-stratagem").map((p) => realItem(p.slug));
     expect(await computeTargetedSelfEffectVocabularyEntries(featActor(rest), [seen], 3)).toEqual([]);
   });
@@ -407,11 +409,13 @@ describe("computeTargetedSelfEffectVocabularyEntries: derived marked-target item
       });
       expect((await computeTargetedSelfEffectVocabularyEntries(a, [seen, other], 3, invoked)).map((e) => e.targetId)).toEqual(["opp1"]);
     });
-    it("Nothing Personal stays excluded (toggleable RollOption, #1046) even with a recorded plan", async () => {
+    it("Nothing Personal needs a recorded plan; with one (#1046) it is offered given a ready Strike", async () => {
       const a = featActor([realItem("nothing-personal")]);
+      const noPlan = ctxFor(a, null);
+      expect(await computeTargetedSelfEffectVocabularyEntries(a, [seen], 3, noPlan)).toEqual([]);
       const ctx = ctxFor(a, null);
       ctx.courseOfActionActive = true;
-      expect(await computeTargetedSelfEffectVocabularyEntries(a, [seen], 3, ctx)).toEqual([]);
+      expect(await computeTargetedSelfEffectVocabularyEntries(a, [seen], 3, ctx)).toHaveLength(1);
     });
   });
 
