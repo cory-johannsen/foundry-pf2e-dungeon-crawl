@@ -136,3 +136,12 @@
 .pf2edc-picker-result.active { outline: 2px solid currentColor; }
 .pf2edc-force-collapse-all { margin: 6px 0; }
 .pf2edc-ai-action-log-download { margin-inline-start: auto; }
+
+/* #1226: budget modes. Split hides the per-force tier; perForce hides the overall difficulty and shares. */
+.pf2edc-mode-split .pf2edc-force-tier { display: none; }
+.pf2edc-mode-perForce .pf2edc-difficulty-field,
+.pf2edc-mode-perForce .form-group:has(> input[name$="-share"]) { display: none; }
+.pf2edc-budget-table { width: 100%; }
+.pf2edc-budget-table td:last-child, .pf2edc-budget-table th:last-child { text-align: right; }
+.pf2edc-budget-table th { text-align: left; }
+.pf2edc-budget-warning { color: #b45309; }

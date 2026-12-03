@@ -45,11 +45,11 @@
 **Interfaces:**
 - As listed in Global Constraints.
 
-- [ ] **Step 1: Write failing tests**: `perForceCaps` per tier and party sizes 1, 4, 6 (matching `xpBudget`); `combinedBudget`; `tierForTotal` just below/at/above every boundary, `under`, `beyond`, non-finite; `normalizeBudgetMode` fallback; `budgetTableModel` rows and combined row in both modes; `defaultForce.tier === "moderate"`, `normalizeForce` coerces unknown tiers and keeps valid ones, `share` untouched; **regression**: existing `splitBudget`/`validateShares` tests and `defaultForce`/`normalizeForce` assertions unchanged.
-- [ ] **Step 2: Run** `npx vitest run tests/force-budget.test.mjs tests/encounter-forces-dialog.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: `perForceCaps` per tier and party sizes 1, 4, 6 (matching `xpBudget`); `combinedBudget`; `tierForTotal` just below/at/above every boundary, `under`, `beyond`, non-finite; `normalizeBudgetMode` fallback; `budgetTableModel` rows and combined row in both modes; `defaultForce.tier === "moderate"`, `normalizeForce` coerces unknown tiers and keeps valid ones, `share` untouched; **regression**: existing `splitBudget`/`validateShares` tests and `defaultForce`/`normalizeForce` assertions unchanged.
+- [x] **Step 2: Run** `npx vitest run tests/force-budget.test.mjs tests/encounter-forces-dialog.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1226: per-force budget helpers and tier on the force model"
@@ -66,11 +66,11 @@ git commit -m "#1226: per-force budget helpers and tier on the force model"
 **Interfaces:**
 - `generateEncounter` accepts `chosen.budgetMode` (default `"split"`).
 
-- [ ] **Step 1: Write failing tests (mocked generator)**: per-force caps reach `xpCapOverride`; `perForce` skips `validateShares` (a non-100 shares total does not warn or return); `split` identical to today (deep-equal args/warnings); pinned XP subtracts in both modes when #1222 is present (conditional test or a seam test on `capFor`); cap-0 force handled as `ForceEmpty` while the others proceed; chat card shows tier/cap per force and the combined line in `perForce` only.
-- [ ] **Step 2: Run** `npx vitest run tests/encounter-generator*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** `npx vitest run tests/encounter*.test.mjs tests/force-budget.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests (mocked generator)**: per-force caps reach `xpCapOverride`; `perForce` skips `validateShares` (a non-100 shares total does not warn or return); `split` identical to today (deep-equal args/warnings); pinned XP subtracts in both modes when #1222 is present (conditional test or a seam test on `capFor`); cap-0 force handled as `ForceEmpty` while the others proceed; chat card shows tier/cap per force and the combined line in `perForce` only.
+- [x] **Step 2: Run** `npx vitest run tests/encounter-generator*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** `npx vitest run tests/encounter*.test.mjs tests/force-budget.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts templates lang tests
 git commit -m "#1226: generate each force against its own tier budget"
@@ -87,12 +87,12 @@ git commit -m "#1226: generate each force against its own tier budget"
 **Interfaces:**
 - `forceTierSelectHtml(force, labels) -> string`, `applyBudgetMode(root, mode, { difficulty })` (DOM toggling; stub-DOM tested), `readBudgetMode(root) -> "split" | "perForce"`.
 
-- [ ] **Step 1: Write failing tests (pure helpers + stub DOM)**: the switch shows/hides the right fields and preserves share values; untouched forces take the overall tier on switching, touched ones keep theirs; the budget table and combined row render from `budgetTableModel` (including the beyond-Extreme warning); `readForcesFromForm` reads `tier`; the dialog result carries `budgetMode`; `perForce` never blocks on shares; **regression**: the section markup for existing fields and the split-mode budget line unchanged.
-- [ ] **Step 2: Run** `npx vitest run tests/encounter-forces-dialog.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4:** Run the `update-architecture-docs` import-graph check (refresh `docs/architecture.md` only if an edge changed); bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 5: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Write failing tests (pure helpers + stub DOM)**: the switch shows/hides the right fields and preserves share values; untouched forces take the overall tier on switching, touched ones keep theirs; the budget table and combined row render from `budgetTableModel` (including the beyond-Extreme warning); `readForcesFromForm` reads `tier`; the dialog result carries `budgetMode`; `perForce` never blocks on shares; **regression**: the section markup for existing fields and the split-mode budget line unchanged.
+- [x] **Step 2: Run** `npx vitest run tests/encounter-forces-dialog.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4:** Run the `update-architecture-docs` import-graph check (refresh `docs/architecture.md` only if an edge changed); bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 5: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts lang styles docs module.json tests
 git commit -m "#1226: budget mode switch, per-force tier select and combined readout"

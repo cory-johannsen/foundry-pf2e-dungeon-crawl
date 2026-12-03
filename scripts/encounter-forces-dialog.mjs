@@ -9,7 +9,14 @@ import {
   wireTraitPickerButtons,
   readTraitField,
 } from "./trait-picker.mjs";
-import { splitBudget, validateShares } from "./force-budget.mjs";
+import {
+  splitBudget,
+  validateShares,
+  TIERS,
+  perForceCaps,
+  budgetTableModel,
+  normalizeBudgetMode,
+} from "./force-budget.mjs";
 import { xpBudget, xpFor } from "./encounter-roster.mjs";
 import { ENVIRONMENTS, normalizeEnvironmentList } from "./environments.mjs";
 import { environmentsWithMaps } from "./encounter-maps.mjs";
@@ -26,6 +33,7 @@ export function defaultForce(index, overrides = {}) {
     name: "",
     hostility: "players",
     share: 100,
+    tier: "moderate", // #1226: this force's own difficulty tier (perForce budget mode)
     filters: {
       traits: [],
       excludeTraits: [],
@@ -61,6 +69,7 @@ export function normalizeForce(raw = {}, index = 0) {
     name: String(raw.name ?? "").trim(),
     hostility: HOSTILITIES.includes(raw.hostility) ? raw.hostility : "players",
     share: Number(raw.share),
+    tier: TIERS.includes(raw.tier) ? raw.tier : "moderate",
     filters: {
       traits: f.traits ?? [],
       excludeTraits: f.excludeTraits ?? [],
@@ -193,6 +202,80 @@ export function setAllCollapsed(ids, collapsed, value) {
   }
 }
 
+/**
+ * #1226: a force's own tier select (perForce budget mode). `labels` are
+ * pre-localized. `tierTouched` marks that the GM chose this tier, so a later
+ * mode switch does not overwrite it with the overall difficulty.
+ */
+export function forceTierSelectHtml(force, labels = {}) {
+  const {
+    tierLabel = "Difficulty tier",
+    tierOptions = { trivial: "Trivial", low: "Low", moderate: "Moderate", severe: "Severe", extreme: "Extreme" },
+    tierTouched = false,
+  } = labels;
+  const touched = tierTouched ? ' data-tier-touched="true"' : "";
+  return `<div class="form-group pf2edc-force-tier"><label>${esc(tierLabel)}</label><select name="force-${force.id}-tier"${touched}>${options(TIERS, force.tier, tierOptions)}</select></div>`;
+}
+
+/**
+ * #1226: switch the dialog between "split" and "perForce". Toggles the mode
+ * class on `root` (CSS hides the share/difficulty fields or the tier selects;
+ * nothing leaves the DOM, so share values persist) and, on entering perForce,
+ * gives every untouched tier select the overall `difficulty`.
+ */
+export function applyBudgetMode(root, mode, { difficulty } = {}) {
+  const m = normalizeBudgetMode(mode);
+  root.classList.remove("pf2edc-mode-split");
+  root.classList.remove("pf2edc-mode-perForce");
+  root.classList.add(`pf2edc-mode-${m}`);
+  if (m === "perForce" && TIERS.includes(difficulty)) {
+    for (const sel of Array.from(root.querySelectorAll('select[name$="-tier"]'))) {
+      if (sel.dataset?.tierTouched !== "true") sel.value = difficulty;
+    }
+  }
+}
+
+/** #1226: the checked Budget radio; missing/unknown reads as "split". */
+export function readBudgetMode(root) {
+  return normalizeBudgetMode(root.querySelector('input[name="budgetMode"]:checked')?.value);
+}
+
+/** #1226: Generate is blocked by an invalid scene always, by shares only in split mode. */
+export function canGenerate({ mode, sharesOk, sceneOk }) {
+  return !!sceneOk && (normalizeBudgetMode(mode) === "perForce" || !!sharesOk);
+}
+
+/** #1226: the dialog's result object (pure so the callback is testable). */
+export function encounterResult(root, scene) {
+  return {
+    difficulty: root.querySelector('[name="difficulty"]')?.value || "moderate",
+    budgetMode: readBudgetMode(root),
+    environments: readEnvironmentChecks(root, "environment"),
+    scene,
+    forces: readForcesFromForm(root),
+  };
+}
+
+/**
+ * #1226: the per-force budget table as HTML from `budgetTableModel` output.
+ * `labels` are pre-localized: combinedLabel, xpLabel, tierNames, underText,
+ * beyondText(n), beyondN (Extreme's budget).
+ */
+export function budgetTableHtml(model, labels = {}) {
+  const { combinedLabel = "Combined", xpLabel = "XP", tierNames = {}, underText = "under Trivial", beyondText = (n) => `beyond Extreme (${n})`, beyondN = 0 } = labels;
+  const rows = model.rows
+    .map(
+      (r, i) =>
+        `<tr><td>${esc(r.name) || `#${i + 1}`}</td><td>${esc(tierNames[r.tier] ?? r.tier)}</td><td>${r.xp} ${esc(xpLabel)}</td></tr>`,
+    )
+    .join("");
+  const c = model.combined;
+  const pos =
+    c.tier === "beyond" ? beyondText(beyondN) : c.tier === "under" ? underText : (tierNames[c.tier] ?? c.tier);
+  const warn = c.warning ? ' class="pf2edc-budget-warning"' : "";
+  return `<table class="pf2edc-budget-table"><tbody>${rows}<tr${warn}><th>${esc(combinedLabel)}</th><td>${esc(pos)}</td><td>${c.xp} ${esc(xpLabel)}</td></tr></tbody></table>`;
+}
+
 /** `labels` are pre-localized by the caller so this stays pure. */
 export function forceSectionHtml(force, index, labels = {}) {
   const {
@@ -232,6 +315,7 @@ export function forceSectionHtml(force, index, labels = {}) {
       <div class="form-group"><label>${nameLabel}</label><input type="text" name="force-${id}-name" value="${esc(force.name)}" /></div>
       <div class="form-group"><label>${hostilityLabel}</label><select name="force-${id}-hostility">${options(HOSTILITIES, force.hostility, hostilityOptions)}</select></div>
       <div class="form-group"><label>${shareLabel}</label><input type="number" min="1" max="100" step="1" name="force-${id}-share" value="${force.share}" /></div>
+      ${forceTierSelectHtml(force, labels)}
       ${traitFieldHtml({ name: `traits-${id}`, label: traitsLabel, buttonLabel: chooseLabel, selected: f.traits ?? [] })}
       ${traitFieldHtml({ name: `excludeTraits-${id}`, label: excludeTraitsLabel, buttonLabel: chooseLabel, selected: f.excludeTraits ?? [] })}
       <div class="form-group"><label>${levelMinLabel}</label><input type="number" step="1" name="force-${id}-levelMin" value="${f.levelOffsetMin ?? ""}" /></div>
@@ -254,6 +338,7 @@ export function readForcesFromForm(root) {
         name: val(`force-${id}-name`),
         hostility: val(`force-${id}-hostility`),
         share: val(`force-${id}-share`),
+        tier: val(`force-${id}-tier`),
         filters: {
           traits: readTraitField(root, `traits-${id}`),
           excludeTraits: readTraitField(root, `excludeTraits-${id}`),
@@ -278,6 +363,10 @@ function environmentLabels() {
   );
 }
 
+function tierNames() {
+  return Object.fromEntries(TIERS.map((t) => [t, L(`Tier.${t[0].toUpperCase()}${t.slice(1)}`)]));
+}
+
 function sectionLabels(regions, partyLevel) {
   return {
     pinContext: { partyLevel },
@@ -294,6 +383,8 @@ function sectionLabels(regions, partyLevel) {
     hostilityLabel: L("ForceHostilityLabel"),
     hostilityOptions: { players: L("ForceHostilityPlayers"), all: L("ForceHostilityAll") },
     shareLabel: L("ForceShareLabel"),
+    tierLabel: L("ForceTier"),
+    tierOptions: tierNames(),
     levelMinLabel: L("ForceLevelMinLabel"),
     levelMaxLabel: L("ForceLevelMaxLabel"),
     rarityLabel: L("ForceRarityLabel"),
@@ -366,8 +457,14 @@ export async function chooseEncounterForces({ api, scene, partySize = 4, partyLe
   let nextIndex = 1;
   const collapsed = new Set(); // #1313: collapsed force ids, per dialog session
 
+  const budgetModeHtml = `
+    <div class="form-group pf2edc-budget-mode"><label>${L("BudgetMode")}</label>
+      <label><input type="radio" name="budgetMode" value="split" checked /> ${L("BudgetModeSplit")}</label>
+      <label><input type="radio" name="budgetMode" value="perForce" /> ${L("BudgetModePerForce")}</label>
+    </div>`;
+
   const difficultyHtml = `
-    <label>
+    <label class="pf2edc-difficulty-field">
       ${L("DifficultyLabel")}
       <select name="difficulty">
         <option value="trivial">${L("Difficulty.Trivial")}</option>
@@ -407,27 +504,53 @@ export async function chooseEncounterForces({ api, scene, partySize = 4, partyLe
 
   return DialogV2.wait({
     ...encounterDialogWindow(L("Title")),
-    content: `<form>${difficultyHtml}${environmentHtml}
+    content: `<form>${budgetModeHtml}${difficultyHtml}${environmentHtml}
       <button type="button" class="pf2edc-force-collapse-all"></button>
       <div class="pf2edc-forces"></div>
       <button type="button" class="pf2edc-force-add">${L("ForceAddButton")}</button>
-      <p class="pf2edc-force-budget"></p><p class="pf2edc-force-pin-budget"></p></form>`,
+      <p class="pf2edc-force-budget"></p><div class="pf2edc-force-budget-table"></div><p class="pf2edc-force-pin-budget"></p></form>`,
     render: (_event, dialog) => {
       const root = dialog.element;
       const list = root.querySelector(".pf2edc-forces");
       const budgetEl = root.querySelector(".pf2edc-force-budget");
+      const budgetTableEl = root.querySelector(".pf2edc-force-budget-table");
       const pinBudgetEl = root.querySelector(".pf2edc-force-pin-budget");
+      const touched = new Set(); // #1226: force ids whose tier the GM chose by hand
+      const overallTier = () => root.querySelector('[name="difficulty"]')?.value ?? "moderate";
       const generate = root.querySelector('button[data-action="generate"]');
 
       const refreshBudget = () => {
         const current = readForcesFromForm(root);
+        const mode = readBudgetMode(root);
+        const perForce = mode === "perForce";
         const shares = current.map((f) => f.share);
-        const { ok, total } = validateShares(shares);
-        const tier = root.querySelector('[name="difficulty"]')?.value ?? "moderate";
-        const parts = splitBudget(xpBudget(tier, partySize), shares);
-        budgetEl.textContent = ok
-          ? `${L("ForceBudgetLabel")}: ${xpBudget(tier, partySize)} XP (${parts.join(" / ")})`
-          : game.i18n.format("PF2EDC.Encounter.ForceSharesInvalid", { total });
+        const shareCheck = validateShares(shares);
+        const { total } = shareCheck;
+        // #1226: in perForce mode the (hidden) shares never block; caps are the tier budgets.
+        const ok = perForce || shareCheck.ok;
+        const tier = overallTier();
+        const parts = perForce
+          ? perForceCaps(current.map((f) => f.tier), partySize)
+          : splitBudget(xpBudget(tier, partySize), shares);
+        if (perForce) {
+          budgetEl.textContent = "";
+          budgetTableEl.innerHTML = budgetTableHtml(
+            budgetTableModel({ forces: current, partySize, mode, difficulty: tier }),
+            {
+              combinedLabel: L("BudgetCombined"),
+              xpLabel: "XP",
+              tierNames: tierNames(),
+              underText: L("BudgetUnderTrivial"),
+              beyondText: (n) => game.i18n.format("PF2EDC.Encounter.BudgetBeyondExtreme", { n }),
+              beyondN: xpBudget("extreme", partySize),
+            },
+          );
+        } else {
+          budgetTableEl.innerHTML = "";
+          budgetEl.textContent = ok
+            ? `${L("ForceBudgetLabel")}: ${xpBudget(tier, partySize)} XP (${parts.join(" / ")})`
+            : game.i18n.format("PF2EDC.Encounter.ForceSharesInvalid", { total });
+        }
         // #1222: per-force pinned XP and the filler budget left; over-budget only warns.
         pinBudgetEl.textContent = ok
           ? current
@@ -451,7 +574,7 @@ export async function chooseEncounterForces({ api, scene, partySize = 4, partyLe
         });
         const sceneCheck = validateSceneChoice({ scene, environments: readEnvironmentChecks(root, "environment") });
         root.querySelector(".pf2edc-scene-warning").textContent = sceneCheck.ok ? "" : L("SceneNeedsEnvironment");
-        if (generate) generate.disabled = !ok || !sceneCheck.ok;
+        if (generate) generate.disabled = !canGenerate({ mode, sharesOk: shareCheck.ok, sceneOk: sceneCheck.ok });
         applyViewportFit(dialog);
       };
 
@@ -513,7 +636,7 @@ export async function chooseEncounterForces({ api, scene, partySize = 4, partyLe
 
       const renderList = () => {
         list.innerHTML = forces
-          .map((f, i) => forceSectionHtml(f, i, { ...sectionLabels(regions, level), collapsed: collapsed.has(f.id) }))
+          .map((f, i) => forceSectionHtml(f, i, { ...sectionLabels(regions, level), collapsed: collapsed.has(f.id), tierTouched: touched.has(f.id) }))
           .join("");
         wireTraitPickerButtons(list, traits);
         list.querySelectorAll(".pf2edc-force-remove").forEach((b) =>
@@ -538,6 +661,12 @@ export async function chooseEncounterForces({ api, scene, partySize = 4, partyLe
             refreshBudget();
           }),
         );
+        list.querySelectorAll('select[name$="-tier"]').forEach((el) =>
+          el.addEventListener("change", () => {
+            el.dataset.tierTouched = "true";
+            touched.add(el.closest("fieldset[data-force]").dataset.force);
+          }),
+        );
         list.querySelectorAll("fieldset[data-force]").forEach(wirePins);
         refreshCollapseAll();
         refreshBudget();
@@ -547,7 +676,7 @@ export async function chooseEncounterForces({ api, scene, partySize = 4, partyLe
         forces = readForcesFromForm(root);
         const shares = equalShares(forces.length + 1);
         forces = forces.map((f, i) => ({ ...f, share: shares[i] }));
-        forces.push(defaultForce(nextIndex++, { share: shares[forces.length] }));
+        forces.push(defaultForce(nextIndex++, { share: shares[forces.length], tier: overallTier() }));
         renderList();
       });
       collapseAllBtn.addEventListener("click", () => {
@@ -563,6 +692,13 @@ export async function chooseEncounterForces({ api, scene, partySize = 4, partyLe
         applyViewportFit(dialog);
       });
       root.querySelector('[name="difficulty"]').addEventListener("change", refreshBudget);
+      root.querySelectorAll('input[name="budgetMode"]').forEach((el) =>
+        el.addEventListener("change", () => {
+          applyBudgetMode(root, readBudgetMode(root), { difficulty: overallTier() });
+          refreshBudget();
+        }),
+      );
+      applyBudgetMode(root, "split", { difficulty: overallTier() });
       root
         .querySelectorAll('input[name="environment"], [name="sceneEnabled"], [name="sceneMap"], [name="sceneStart"]')
         .forEach((el) => el.addEventListener("change", refreshBudget));
@@ -573,12 +709,7 @@ export async function chooseEncounterForces({ api, scene, partySize = 4, partyLe
         action: "generate",
         label: L("GenerateButton"),
         default: true,
-        callback: (_event, _button, dialog) => ({
-          difficulty: dialog.element.querySelector('[name="difficulty"]')?.value ?? "moderate",
-          environments: readEnvironmentChecks(dialog.element, "environment"),
-          scene: readScene(dialog.element),
-          forces: readForcesFromForm(dialog.element),
-        }),
+        callback: (_event, _button, dialog) => encounterResult(dialog.element, readScene(dialog.element)),
       },
       { action: "cancel", label: "Cancel" },
     ],
