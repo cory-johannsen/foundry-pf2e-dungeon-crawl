@@ -135,10 +135,10 @@ git commit -m "#1046: flip marked-effect toggles around Seek and Strike rolls"
 **Files:**
 - Modify: `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1:** Run the `update-architecture-docs` skill: regenerate the import graph (`npm run architecture:graph`) so `marked-toggle-effects.mjs` and its importers appear; extend the #946/#922 marked-target paragraph to mention the toggle table, the offer gating and `withMarkedToggle`.
-- [ ] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 4: Commit**
+- [x] **Step 1:** Run the `update-architecture-docs` skill: regenerate the import graph (`npm run architecture:graph`) so `marked-toggle-effects.mjs` and its importers appear; extend the #946/#922 marked-target paragraph to mention the toggle table, the offer gating and `withMarkedToggle`.
+- [x] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 4: Commit**
 ```bash
 git add docs/architecture.md module.json
 git commit -m "#1046: architecture docs and version for toggleable marked effects"
