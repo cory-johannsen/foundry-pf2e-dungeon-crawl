@@ -6,7 +6,7 @@
  * values, no Foundry documents touched directly. `foundry-api.mjs`'s
  * `spawnCoverItems` is the one place that turns `buildCoverItemActorData`'s
  * output into a real Actor/Token, and `dungeon-combat.mjs`'s cover-bonus
- * wiring is the one place `coverBlocksLineOfFire` and `COVER_EFFECT_DATA`
+ * wiring is the one place `coverBlocksLineOfFire` and `coverFlatEffectData`
  * get used against a live combat — same pure/glue split this module uses
  * everywhere else (dungeon-layout.mjs, pathfinding.mjs, placement.mjs).
  *
@@ -164,31 +164,34 @@ export function coverBlocksLineOfFire(attacker, target, coverCells) {
   return false;
 }
 
-/** A temporary PF2e effect granting the standard +2 circumstance bonus to
- * AC — PF2e's own `FlatModifier` rule element, the same mechanism this
- * system already uses for every other flat bonus/penalty (documented,
- * stable API, not something this project is inventing). Created on a
- * target immediately before a strike roll and deleted immediately after
- * (dungeon-combat.mjs), so it never outlives the one roll it was for. */
-export const COVER_EFFECT_DATA = {
-  name: "Cover",
-  type: "effect",
-  img: "icons/environment/settlement/shield.webp",
-  system: {
-    description: {
-      value:
-        "Standing behind cover, granting a +2 circumstance bonus to AC against this attack.",
-    },
-    tokenIcon: { show: false },
-    duration: { value: -1, unit: "unlimited", expiry: null, sustained: false },
-    rules: [
-      {
-        key: "FlatModifier",
-        selector: "ac",
-        type: "circumstance",
-        value: 2,
-        label: "Cover",
+/** Fallback temporary PF2e effect for a cover level (#1441): used only when
+ * the system's own "Effect: Cover" item cannot be resolved at runtime
+ * (dungeon-combat.mjs `withCoverBonus`), so cover never silently loses its
+ * bonus. PF2e's own `FlatModifier` rule element, circumstance bonus to AC of
+ * 1 (lesser) / 2 (standard) / 4 (greater) -- the values on the real item.
+ * Created on a target immediately before a strike roll and deleted
+ * immediately after, so it never outlives the one roll it was for. */
+export function coverFlatEffectData(level) {
+  const value = { lesser: 1, standard: 2, greater: 4 }[level] ?? 2;
+  return {
+    name: "Cover",
+    type: "effect",
+    img: "icons/environment/settlement/shield.webp",
+    system: {
+      description: {
+        value: `Cover, granting a +${value} circumstance bonus to AC against this attack.`,
       },
-    ],
-  },
-};
+      tokenIcon: { show: false },
+      duration: { value: -1, unit: "unlimited", expiry: null, sustained: false },
+      rules: [
+        {
+          key: "FlatModifier",
+          selector: "ac",
+          type: "circumstance",
+          value,
+          label: "Cover",
+        },
+      ],
+    },
+  };
+}

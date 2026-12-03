@@ -67,12 +67,12 @@ git commit -m "#1441: shared cover calculator"
 **Interfaces:**
 - `coverInputFor(combat, attacker, target) -> input` (impure helper building the calculator input), `coverFlatEffectData(level) -> effectData`, `withCoverBonus(combat, attacker, target, roll)` (unchanged signature).
 
-- [ ] **Step 1: Discovery**: resolve the "Effect: Cover" item and its `cover-level` selection mechanism; resolve the wall-collision call matching `hasLineOfSight`; record both in comments.
-- [ ] **Step 2: Write failing tests** (stubbed combat/actors): the right effect level is created per result (lesser/standard/greater) with the pinned selection shape; `none` and `noLineOfEffect` create nothing; an existing equal-or-higher effect on the target prevents a second copy and a lower one still gets the higher temp effect; the effect is deleted when the roll throws and when it resolves; a calculator failure (stub throws) falls back to no cover and the roll still runs; an unresolvable system item falls back to `coverFlatEffectData` with the right value (1/2/4); the three call sites still pass through (`withCoverBonus` signature unchanged); **regression**: a cover item between attacker and target still yields +2 (standard), an unobstructed attack is unchanged, `dungeon-combat-cover-blocks-movement` tests pass.
-- [ ] **Step 3: Run** `npx vitest run tests/dungeon-combat-cover-bonus.test.mjs tests/cover-items.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** per Global Constraints.
-- [ ] **Step 5: Run** `npx vitest run tests/cover*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Discovery**: resolve the "Effect: Cover" item and its `cover-level` selection mechanism; resolve the wall-collision call matching `hasLineOfSight`; record both in comments.
+- [x] **Step 2: Write failing tests** (stubbed combat/actors): the right effect level is created per result (lesser/standard/greater) with the pinned selection shape; `none` and `noLineOfEffect` create nothing; an existing equal-or-higher effect on the target prevents a second copy and a lower one still gets the higher temp effect; the effect is deleted when the roll throws and when it resolves; a calculator failure (stub throws) falls back to no cover and the roll still runs; an unresolvable system item falls back to `coverFlatEffectData` with the right value (1/2/4); the three call sites still pass through (`withCoverBonus` signature unchanged); **regression**: a cover item between attacker and target still yields +2 (standard), an unobstructed attack is unchanged, `dungeon-combat-cover-blocks-movement` tests pass.
+- [x] **Step 3: Run** `npx vitest run tests/dungeon-combat-cover-bonus.test.mjs tests/cover-items.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** per Global Constraints.
+- [x] **Step 5: Run** `npx vitest run tests/cover*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts lang tests
 git commit -m "#1441: attack rolls use the shared cover calculator and the system cover effect"

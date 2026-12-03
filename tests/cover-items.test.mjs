@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   COVER_ITEM_TYPES,
-  COVER_EFFECT_DATA,
+  coverFlatEffectData,
   chooseCoverItemTypes,
   buildCoverItemActorData,
   lineCells,
@@ -208,16 +208,18 @@ describe("coverBlocksLineOfFire", () => {
   });
 });
 
-describe("COVER_EFFECT_DATA", () => {
-  it("is a +2 circumstance bonus to AC", () => {
-    expect(COVER_EFFECT_DATA.type).toBe("effect");
-    const rule = COVER_EFFECT_DATA.system.rules[0];
-    expect(rule).toEqual({
-      key: "FlatModifier",
-      selector: "ac",
-      type: "circumstance",
-      value: 2,
-      label: "Cover",
-    });
+describe("coverFlatEffectData (fallback when the system Effect: Cover is unavailable)", () => {
+  it("builds a circumstance bonus to AC of 1/2/4 per level", () => {
+    for (const [level, value] of [["lesser", 1], ["standard", 2], ["greater", 4]]) {
+      const data = coverFlatEffectData(level);
+      expect(data.type).toBe("effect");
+      expect(data.system.rules[0]).toEqual({
+        key: "FlatModifier",
+        selector: "ac",
+        type: "circumstance",
+        value,
+        label: "Cover",
+      });
+    }
   });
 });
