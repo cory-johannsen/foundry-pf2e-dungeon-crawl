@@ -152,6 +152,14 @@ export async function rollTrapDisableAttempt(hazardActor, actor, skill) {
   });
 }
 
+/** #1452: cover on a trap's area Reflex save. trap-combat cannot import
+ * dungeon-combat (it imports this file), so dungeon-combat registers the
+ * wrapper `({scene, hazardToken, target:{actor, token}}, roll) => roll()`. */
+let trapSaveCover = null;
+export function setTrapSaveCover(fn) {
+  trapSaveCover = typeof fn === "function" ? fn : null;
+}
+
 /**
  * Triggers `hazardActor`'s own single ready strike against `target`
  * (`{actor, token}`, a real placed Token — same shape `rollAndApplyStrike`'s
@@ -236,20 +244,30 @@ export async function triggerTrap(hazardActor, target, deps = {}) {
       let damageRoll = null;
       for (const { actor, token } of area.targets) {
         const saveStat = actor.saves?.[parsed.save];
+        // #1452: an area trap's Reflex save is an area-effect save, so standard
+        // or greater cover between the trap's origin and the creature applies.
+        const areaSave = !!parsed.areaFeet && parsed.save === "reflex";
+        const doSave = () =>
+          saveStat.roll({
+            dc: { value: parsed.dc },
+            origin: hazardActor,
+            item: actionItem,
+            token,
+            traits: parsed.traits,
+            extraRollOptions: [
+              "damaging-effect",
+              ...(areaSave ? ["area-effect"] : []),
+              ...parsed.traits.map((t) => `item:trait:${t}`),
+              ...parsed.options,
+            ],
+            createMessage: true,
+          });
+        const cover = deps.saveCover ?? trapSaveCover;
+        const trapScene = deps.scene ?? target.token?.document?.parent;
         const saveRoll = saveStat?.roll
-          ? await saveStat.roll({
-              dc: { value: parsed.dc },
-              origin: hazardActor,
-              item: actionItem,
-              token,
-              traits: parsed.traits,
-              extraRollOptions: [
-                "damaging-effect",
-                ...parsed.traits.map((t) => `item:trait:${t}`),
-                ...parsed.options,
-              ],
-              createMessage: true,
-            })
+          ? areaSave && cover && deps.hazardToken && trapScene
+            ? await cover({ scene: trapScene, hazardToken: deps.hazardToken, target: { actor, token } }, doSave)
+            : await doSave()
           : null;
         const outcome = DEGREE_OUTCOMES[saveRoll?.degreeOfSuccess] ?? null;
         results.push({ actor, outcome });

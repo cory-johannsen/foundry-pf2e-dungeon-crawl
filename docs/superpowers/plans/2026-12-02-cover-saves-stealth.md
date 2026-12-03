@@ -66,12 +66,12 @@ git commit -m "#1452: cover calculator for saves and stealth"
 **Interfaces:**
 - Consumes: Task 1; #1441's `coverInputFor`, effect application. Produces `areaOriginFor(shape, { burstCenter, casterCell }) -> { gx, gy } | null` (pure) and `withSaveCover(...)`.
 
-- [ ] **Step 1: Discovery**: confirm the "Effect: Cover" rule elements for `reflex` and the area-effect predicate/roll option (see Global Constraints); record in a code comment and pin the created-item shape in a stub test.
-- [ ] **Step 2: Write failing tests (stubs)**: standard/greater create the right-level effect on the target, lesser/none create nothing; effect deleted when the roll throws; no `area` -> no calculator call; calculator failure -> no cover and the save still rolls; `areaOriginFor` per shape; each classified area call site passes `area` with the right origin and each single-target caller does not (assert on stubbed `rollSaveWithReactions` args per caller); existing effect already at that level -> no second copy.
-- [ ] **Step 3: Run** `npx vitest run tests/dungeon-combat-save-cover.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** per Global Constraints.
-- [ ] **Step 5: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/cover*.test.mjs`. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Discovery**: confirm the "Effect: Cover" rule elements for `reflex` and the area-effect predicate/roll option (see Global Constraints); record in a code comment and pin the created-item shape in a stub test.
+- [x] **Step 2: Write failing tests (stubs)**: standard/greater create the right-level effect on the target, lesser/none create nothing; effect deleted when the roll throws; no `area` -> no calculator call; calculator failure -> no cover and the save still rolls; `areaOriginFor` per shape; each classified area call site passes `area` with the right origin and each single-target caller does not (assert on stubbed `rollSaveWithReactions` args per caller); existing effect already at that level -> no second copy.
+- [x] **Step 3: Run** `npx vitest run tests/dungeon-combat-save-cover.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** per Global Constraints.
+- [x] **Step 5: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/cover*.test.mjs`. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1452: cover bonus on area Reflex saves"

@@ -166,12 +166,12 @@ export function coverBlocksLineOfFire(attacker, target, coverCells) {
 
 /** Fallback temporary PF2e effect for a cover level (#1441): used only when
  * the system's own "Effect: Cover" item cannot be resolved at runtime
- * (dungeon-combat.mjs `withCoverBonus`), so cover never silently loses its
+ * (dungeon-combat.mjs `withCoverBonus` / `withSaveCover`), so cover never silently loses its
  * bonus. PF2e's own `FlatModifier` rule element, circumstance bonus to AC of
  * 1 (lesser) / 2 (standard) / 4 (greater) -- the values on the real item.
  * Created on a target immediately before a strike roll and deleted
  * immediately after, so it never outlives the one roll it was for. */
-export function coverFlatEffectData(level) {
+export function coverFlatEffectData(level, { selector = "ac" } = {}) {
   const value = { lesser: 1, standard: 2, greater: 4 }[level] ?? 2;
   return {
     name: "Cover",
@@ -179,17 +179,23 @@ export function coverFlatEffectData(level) {
     img: "icons/environment/settlement/shield.webp",
     system: {
       description: {
-        value: `Cover, granting a +${value} circumstance bonus to AC against this attack.`,
+        value:
+          selector === "ac"
+            ? `Cover, granting a +${value} circumstance bonus to AC against this attack.`
+            : `Cover, granting a +${value} circumstance bonus to Reflex saves against area effects.`,
       },
       tokenIcon: { show: false },
       duration: { value: -1, unit: "unlimited", expiry: null, sustained: false },
       rules: [
         {
           key: "FlatModifier",
-          selector: "ac",
+          selector,
           type: "circumstance",
           value,
           label: "Cover",
+          // #1452: the real item's reflex FlatModifier is predicated on
+          // `area-effect` (effect-cover.json); mirror that, never a bare reflex bonus.
+          ...(selector === "reflex" ? { predicate: ["area-effect"] } : {}),
         },
       ],
     },
