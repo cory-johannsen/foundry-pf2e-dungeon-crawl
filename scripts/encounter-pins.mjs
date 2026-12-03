@@ -76,3 +76,39 @@ export function pinSummary(pins) {
   const list = normalizePins(pins);
   return { distinct: list.length, total: list.reduce((n, p) => n + p.count, 0) };
 }
+
+/**
+ * Merge a force's pinned creatures into its generated roster (#1222). Each pin
+ * is resolved via `resolve({ pack, id })` (truthy = still in the compendium);
+ * an unresolvable pin is skipped with a `PinUnresolved` warning, and pins whose
+ * XP exceeds `cap` add a `PinOverBudget` warning but still spawn. Pinned foes
+ * go first and bypass the force's filters. Returns a new roster; with no pins
+ * the input roster is returned unchanged.
+ */
+export async function mergePinsIntoRoster(
+  roster,
+  pins,
+  { resolve, partyLevel, cap, format = (k) => k, forceName = "", xpFor: xp } = {},
+) {
+  const list = normalizePins(pins);
+  if (!list.length) return roster;
+  const warnings = [...(roster.warnings ?? [])];
+  const foes = [];
+  for (const foe of pinnedFoes(list)) {
+    let ok = false;
+    try {
+      ok = !!(await resolve({ pack: foe.pack, id: foe.id }));
+    } catch {
+      ok = false;
+    }
+    if (ok) foes.push(foe);
+    else warnings.push(format("PF2EDC.Encounter.PinUnresolved", { name: foe.name }));
+  }
+  if (xp) {
+    const total = pinnedXp(list, partyLevel, xp);
+    if (total > cap) warnings.push(format("PF2EDC.Encounter.PinOverBudget", { name: forceName, xp: total, cap }));
+  }
+  const out = { ...roster, foes: [...foes, ...(roster.foes ?? [])] };
+  if (warnings.length) out.warnings = warnings;
+  return out;
+}

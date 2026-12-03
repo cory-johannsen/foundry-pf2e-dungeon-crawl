@@ -118,3 +118,42 @@ describe("pinnedFoes / pinSummary", () => {
     expect(pinSummary(undefined)).toEqual({ distinct: 0, total: 0 });
   });
 });
+
+import { mergePinsIntoRoster } from "../scripts/encounter-pins.mjs";
+
+describe("mergePinsIntoRoster", () => {
+  const fmt = (k, d) => `${k}|${JSON.stringify(d)}`;
+  const base = () => ({ foes: [{ pack: "p", id: "g", name: "G", level: 1, count: 1 }], friend: null, twins: null, lurker: null });
+  const resolveAll = async () => true;
+  it("returns the roster untouched when there are no pins", async () => {
+    const r = base();
+    const out = await mergePinsIntoRoster(r, [], { resolve: resolveAll, partyLevel: 3, cap: 80, format: fmt });
+    expect(out).toEqual(r);
+  });
+  it("prepends pinned foes and does not mutate the input", async () => {
+    const r = base();
+    const out = await mergePinsIntoRoster(r, normalizePins([troll]), { resolve: resolveAll, partyLevel: 5, cap: 80, format: fmt });
+    expect(out.foes[0]).toEqual({ ...troll, count: 1, pinned: true });
+    expect(out.foes).toHaveLength(2);
+    expect(r.foes).toHaveLength(1);
+  });
+  it("warns PinUnresolved naming the pin and skips it; a throwing resolver counts as unresolved", async () => {
+    const out = await mergePinsIntoRoster(base(), normalizePins([troll]), {
+      resolve: async () => { throw new Error("boom"); },
+      partyLevel: 5, cap: 80, format: fmt,
+    });
+    expect(out.foes.some((f) => f.pinned)).toBe(false);
+    expect(out.warnings[0]).toContain("PF2EDC.Encounter.PinUnresolved");
+    expect(out.warnings[0]).toContain("Troll");
+  });
+  it("warns PinOverBudget when pinned XP exceeds the cap", async () => {
+    const out = await mergePinsIntoRoster(base(), normalizePins([{ ...troll, count: 20 }]), {
+      resolve: resolveAll, partyLevel: 5, cap: 80, format: fmt, forceName: "F1", xpFor,
+    });
+    expect(out.warnings.some((w) => w.includes("PF2EDC.Encounter.PinOverBudget"))).toBe(true);
+  });
+  it("no over-budget warning when within cap", async () => {
+    const out = await mergePinsIntoRoster(base(), normalizePins([troll]), { resolve: resolveAll, partyLevel: 5, cap: 80, format: fmt, xpFor });
+    expect(out.warnings ?? []).toEqual([]);
+  });
+});

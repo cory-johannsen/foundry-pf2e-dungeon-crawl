@@ -36,7 +36,8 @@ import {
   stageCombatForEncounterId,
 } from "./dungeon-combat.mjs";
 import { chooseCoverItemTypes } from "./cover-items.mjs";
-import { depthBiasForDifficultyTier, xpBudget } from "./encounter-roster.mjs";
+import { depthBiasForDifficultyTier, xpBudget, xpFor } from "./encounter-roster.mjs";
+import { normalizePins, pinnedXp, fillerCap, mergePinsIntoRoster } from "./encounter-pins.mjs";
 import { chooseEncounterForces } from "./encounter-forces-dialog.mjs";
 import { splitBudget, validateShares } from "./force-budget.mjs";
 
@@ -299,7 +300,15 @@ async function generateForces({
     const dealt = dealEncounter(deckSlots, { seed: seedI, partySize });
     const fl = force.filters ?? {};
     const forceEnv = forceEnvs[i];
-    const roster = { ...(await getGenerator().generateEncounterRoster({
+    // #1222: pinned creatures are charged to the force's budget share; the
+    // generator only fills what is left (and is skipped when nothing is).
+    const pins = normalizePins(force.pinned);
+    const pinXp = pinnedXp(pins, partyLevel, xpFor);
+    const filler = pins.length ? fillerCap(caps[i], pinXp) : caps[i];
+    const skipGenerator = pins.length > 0 && filler === 0;
+    const generated = skipGenerator
+      ? { foes: [], friend: null, twins: null, lurker: null, warnings: [] }
+      : await getGenerator().generateEncounterRoster({
       resolved: dealt.resolved,
       api,
       partyLevel,
@@ -308,17 +317,25 @@ async function generateForces({
       levelOffsetMin: fl.levelOffsetMin ?? null,
       levelOffsetMax: fl.levelOffsetMax ?? null,
       rarity: fl.rarity ?? "",
-      xpCapOverride: caps[i],
+      xpCapOverride: filler,
       levelOffsetBias,
       requireTrait: locationTag,
       partySize,
       isBoss,
       depthBias: null,
       ...(await environmentArgs(forceEnv, creatureArt)),
-    })) };
+    });
+    const roster = await mergePinsIntoRoster({ ...generated }, pins, {
+      resolve: ({ pack, id }) => game.packs?.get(pack)?.getDocument(id),
+      partyLevel,
+      cap: caps[i],
+      xpFor,
+      forceName: force.name || force.id,
+      format: (k, d) => game.i18n.format(k, d),
+    });
     const applied = roster.appliedFilters ?? [];
     for (const [name, requested] of FILTER_NAMES) {
-      if (requested({ ...fl, environments: forceEnv ?? [] }) && !applied.includes(name)) {
+      if (!skipGenerator && requested({ ...fl, environments: forceEnv ?? [] }) && !applied.includes(name)) {
         roster.warnings = [
           ...(roster.warnings ?? []),
           game.i18n.format("PF2EDC.Encounter.ForceFilterUnsupported", { name }),
