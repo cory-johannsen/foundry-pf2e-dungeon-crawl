@@ -76,6 +76,7 @@ import {
   auraHardnessReduction,
 } from "./strike-equipment-riders.mjs";
 import { parseSelfAbility, describeNpcSelfAbility } from "./npc-self-parse.mjs";
+import { readBrainState, emptyBlisters, SECURE_BRAIN_SLUG } from "./npc-brain-collect.mjs";
 import { auraRadiusFeet, averageHealFormula } from "./npc-area-heal.mjs";
 import { writeCorpseRecord, corpsesNear, isConsumedBy, markConsumed, describeCorpseAge } from "./corpses.mjs";
 import { applyOutcomeEffects, createTimedEffectFromRules, timedEffectDuration, startSuffocating } from "./save-outcome-effects.mjs";
@@ -6177,6 +6178,46 @@ function eligibleCorpsesFor(combat, combatant, descriptor, slug) {
 }
 
 /**
+ * #1062: the corpses `combatant` could Collect a Brain from right now: within
+ * its melee reach (PF2e distance), no older than the ability's window (a
+ * freshly read world clock), not already collected from by this creature,
+ * never its own. Youngest first.
+ */
+function eligibleBrainCorpses(combat, combatant, descriptor, slug) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const eater = combatant.token?.uuid ?? combatant.actor?.uuid;
+  return corpsesNear(Array.from(combat.scene?.tokens ?? []), combatant.token, {
+    withinFeet: npcMeleeReachFeet(combatant.actor),
+    maxAgeSeconds: descriptor.params.maxAgeSeconds,
+    now: globalThis.game?.time?.worldTime,
+    gridSize,
+    gridDistanceFt,
+    measure: (snapshot, from) => pf2eDistanceFeet(snapshot, from, gridSize, gridDistanceFt) / gridDistanceFt,
+  }).filter((c) => c.tokenId !== combatant.token?.id && !isConsumedBy(c.record, eater, slug));
+}
+
+/** #1062: the Collect Brain entries (one per eligible corpse) while no brain
+ * is held, or the single Secure Brain follow-up while one is. Either needs an
+ * empty, non-destroyed blister. */
+function brainEntries(combat, combatant, descriptor, item, base) {
+  const state = readBrainState(combatant.actor);
+  if (emptyBlisters(state) <= 0) return [];
+  if (state.heldBrain) {
+    return [{
+      ...base, family: "brainSecure", slug: SECURE_BRAIN_SLUG, targetId: null, pending: "heldBrain",
+      summary: describeNpcSelfAbility({ family: "brainSecure", params: descriptor.params }),
+    }];
+  }
+  return eligibleBrainCorpses(combat, combatant, descriptor, base.slug).map((corpse) => ({
+    ...base,
+    family: "corpseCollect",
+    targetId: corpse.tokenId,
+    summary: describeNpcSelfAbility(descriptor, { corpse: { name: corpse.record.name ?? "creature", ageLabel: describeCorpseAge(corpse.age) } }),
+  }));
+}
+
+/**
  * #934: the NPC self-buff/self-heal entries (npc-self-parse.mjs) `combatant`
  * can use right now -- the Foundry-touching half of the npcSelf vocabulary.
  * NPC actors only (a character's selfEffect actions are #910/#914's feat
@@ -6212,6 +6253,14 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
       const slug = actionItemSlug(item);
       if (!isAbilityRecharged(combat, combatant.id, slug)) continue;
       const traits = item.system?.traits?.value ?? [];
+      if (descriptor.family === "corpseCollect") {
+        // #1062: a two-step corpse ability; see brainEntries.
+        entries.push(...brainEntries(combat, combatant, descriptor, item, {
+          itemId: item.id, slug, name: item.name, cost: descriptor.cost, traits: featGatingTraits(item),
+          hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: null,
+        }));
+        continue;
+      }
       if (descriptor.family === "areaHeal") {
         // #1057: one entry per usable effect of a choose-one aura pulse.
         entries.push(...areaHealEntries(combat, combatant, descriptor, item, {

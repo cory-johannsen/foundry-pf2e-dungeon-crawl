@@ -70,11 +70,11 @@ git commit -m "#1062: recognize Collect Brain; blister state and Stupefied helpe
 - Follow-up entry per Global Constraints, built **after** the item loop only for the actor's Collect Brain item when `readBrainState(actor).heldBrain` exists.
 - `agent-candidates.mjs`: entries with `family: "brainSecure"` rank first (`rank = 0`: a held brain should be secured promptly) and carry `pending: "heldBrain"`; the pick validator accepts the synthetic slug when the Collect Brain `itemId` matches.
 
-- [ ] **Step 1: Write failing tests**: eligible corpse at 55 s offered, at 61 s not; consumed-by-this-actor not; own corpse not; held brain blocks a second Collect and enables Secure; Secure not offered with no held brain, with `filled + destroyed == 7`, or with 0 actions; Collect not offered at 7 filled; Secure ranks above other self entries; validator accepts the synthetic slug and rejects a stale one.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-brain-vocabulary.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/dungeon-combat-npc-*.test.mjs tests/agent-candidates*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: eligible corpse at 55 s offered, at 61 s not; consumed-by-this-actor not; own corpse not; held brain blocks a second Collect and enables Secure; Secure not offered with no held brain, with `filled + destroyed == 7`, or with 0 actions; Collect not offered at 7 filled; Secure ranks above other self entries; validator accepts the synthetic slug and rejects a stale one.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-brain-vocabulary.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/dungeon-combat-npc-*.test.mjs tests/agent-candidates*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/dungeon-combat.mjs scripts/agent-candidates.mjs tests/dungeon-combat-npc-brain-vocabulary.test.mjs
 git commit -m "#1062: offer Collect Brain per corpse and Secure Brain while a brain is held"

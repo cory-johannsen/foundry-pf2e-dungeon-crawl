@@ -50,7 +50,8 @@ export function describeCorpseCollect(corpse) {
   return corpse ? `collect a brain from ${corpse.name} (died ${corpse.ageLabel})` : "collect a brain";
 }
 export function describeBrainSecure(descriptor) {
-  return `secure the brain: +${descriptor?.params?.heal ?? 20} HP, Stupefied N -> N-1`;
+  const heal = descriptor?.params?.heal;
+  return `secure the brain: ${heal ? `+${heal} HP, ` : ""}Stupefied N -> N-1`;
 }
 
 const stripTags = (html) => String(html ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
