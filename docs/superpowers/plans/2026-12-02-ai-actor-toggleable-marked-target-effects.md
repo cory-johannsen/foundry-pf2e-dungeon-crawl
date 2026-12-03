@@ -72,11 +72,11 @@ git commit -m "#1046: marked-effect toggle table and audit"
 - Update the doc comment of `classifyTargetEffect` (it currently says "-- #1046" as future work).
 - Other callers of `classifyTargetEffect` (`dungeon-combat.mjs` lines ~4971 and ~5135) pass `effectSource.system.slug` / the effect's slug where it is available; where it is not, they keep the one-argument call (those paths treat toggleable as unsupported, as today).
 
-- [ ] **Step 1: Write failing tests**: Harsh Judgement and Nothing Personal real-shaped rules with their slugs -> `marked`; the same rules without the slug argument -> `unsupported` (unchanged contract); an unknown slug with a toggleable RollOption -> `unsupported`; a covered slug whose rules gained a second toggle -> `unsupported`; Devise a Stratagem's explicit config still wins and is unaffected; `resolveTargetedSelfEffectConfig` returns `toggle` for covered effects and `toggle: null` for ordinary marked effects (Hunt Prey).
-- [ ] **Step 2: Run** `npx vitest run tests/targeted-feat-actions.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/targeted-feat-actions.test.mjs tests/marked-target*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: Harsh Judgement and Nothing Personal real-shaped rules with their slugs -> `marked`; the same rules without the slug argument -> `unsupported` (unchanged contract); an unknown slug with a toggleable RollOption -> `unsupported`; a covered slug whose rules gained a second toggle -> `unsupported`; Devise a Stratagem's explicit config still wins and is unaffected; `resolveTargetedSelfEffectConfig` returns `toggle` for covered effects and `toggle: null` for ordinary marked effects (Hunt Prey).
+- [x] **Step 2: Run** `npx vitest run tests/targeted-feat-actions.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/targeted-feat-actions.test.mjs tests/marked-target*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/targeted-feat-actions.mjs tests/targeted-feat-actions.test.mjs scripts/dungeon-combat.mjs
 git commit -m "#1046: classify table-covered toggleable marked effects as marked"

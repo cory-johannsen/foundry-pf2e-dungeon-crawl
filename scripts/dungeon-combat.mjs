@@ -5132,7 +5132,7 @@ export async function computeSelfEffectVocabularyEntries(actor, actionsRemaining
       }
       const rules = effect.system?.rules ?? [];
       const duration = effect.system?.duration;
-      const targetDependence = classifyTargetEffect(rules);
+      const targetDependence = classifyTargetEffect(rules, effect.system?.slug);
       if (isUnsafeSelfEffect(rules, duration, targetDependence)) continue;
       // #946: the target-conditional effects #914 used to exclude are
       // admitted only when their own Requirements hold (Point Blank
