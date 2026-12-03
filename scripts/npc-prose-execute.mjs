@@ -15,7 +15,8 @@ import { matchProseEntry } from "./npc-prose-table.mjs";
 import { toggleProseEntry } from "./npc-prose-toggle.mjs";
 import { createZone, removeZonesOfSource } from "./prose-zones.mjs";
 import { scheduleConditionRemoval } from "./condition-timers.mjs";
-import { activeToggleList, getActiveToggle, isProseToggleOn, setActiveToggleList } from "./npc-prose-abilities.mjs";
+import { activeToggleList, getActiveToggle, isProseToggleOn, proseRequirementHolds, setActiveToggleList } from "./npc-prose-abilities.mjs";
+import { currentForm, enterForm, formEffectId, leaveForm } from "./form-state.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -25,6 +26,83 @@ function tokenCenter(combatant, gridSize) {
   const w = (doc?.width ?? 1) * gridSize;
   const h = (doc?.height ?? 1) * gridSize;
   return { x: (doc?.x ?? 0) + w / 2, y: (doc?.y ?? 0) + h / 2, radiusPx: w / 2 };
+}
+
+const matchesRule = (rule, spec) => {
+  if (rule?.key !== spec.key) return false;
+  const selectors = Array.isArray(rule.selector) ? rule.selector : [rule.selector];
+  if (!selectors.includes(spec.selector)) return false;
+  return spec.slug === undefined || rule.slug === spec.slug;
+};
+
+/**
+ * #1077: the effect-item data for an `assumeForm` step built on a base
+ * effect: the cloned item's rules minus the stripped ones (Rushed
+ * Transformation's Deception bonus), with the table's pre-selected
+ * ChoiceSet picks baked in (so the system never opens a prompt). Pure.
+ * Throws when a stripped rule is not found -- the base effect changed and
+ * the entry needs re-review.
+ */
+export function buildFormEffectData(baseSource, step) {
+  const rules = structuredClone(baseSource?.system?.rules ?? []);
+  for (const spec of step.removeRules ?? []) {
+    const at = rules.findIndex((r) => matchesRule(r, spec));
+    if (at < 0) throw new Error(`base effect has no ${spec.key} rule for ${spec.selector}`);
+    rules.splice(at, 1);
+  }
+  const rulesSelections = {};
+  for (const rule of rules) {
+    if (rule?.key !== "ChoiceSet") continue;
+    const pick = step.selections?.[rule.flag ?? rule.rollOption];
+    if (pick === undefined) continue;
+    rule.selection = pick;
+    if (rule.flag) rulesSelections[rule.flag] = pick;
+  }
+  const flags = Object.keys(rulesSelections).length ? { pf2e: { rulesSelections }, system: { rulesSelections: { ...rulesSelections } } } : {};
+  return { rules, img: baseSource?.img ?? null, description: baseSource?.system?.description?.value ?? null, flags };
+}
+
+/** The public "scraps of conjured flesh" line (Rushed Transformation). Never throws. */
+async function postScraps(actor, deps) {
+  try {
+    await deps.announce?.(`${actor?.name ?? "A creature"} leaves behind scraps of magically conjured flesh.`);
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1077: posting the scraps line failed:`, err?.message);
+  }
+}
+
+/**
+ * #1077: ends the actor's form (effect removed, record cleared) and, for a
+ * form that leaves scraps, posts the line once -- whoever clears the record
+ * posts it, so expiry, Dismiss, Revert and combat end never double up.
+ * Returns the ended record or null.
+ */
+export async function endForm(actor, deps, { reason = null } = {}) {
+  const record = await leaveForm(actor, { reason });
+  if (record?.scraps) await postScraps(actor, deps);
+  return record;
+}
+
+/** #1077: the `deleteItem` handler -- a deleted form effect (expiry or by hand) ends the form. */
+export async function onFormEffectDeleted(item, deps) {
+  const actor = item?.parent;
+  if (item?.type !== "effect" || !actor?.getFlag) return;
+  const record = actor.getFlag(MODULE_ID, "form");
+  if (!record || formEffectId(record) !== item.id) return;
+  await endForm(actor, deps, { reason: "effect-deleted" });
+}
+
+/** #1077: combat end -- every combatant's form ends. Never throws. */
+export async function endForms(combat, deps) {
+  for (const combatant of Array.from(combat?.combatants ?? [])) {
+    const actor = combatant?.actor;
+    if (!actor?.getFlag?.(MODULE_ID, "form")) continue;
+    try {
+      await endForm(actor, deps, { reason: "combat-end" });
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #1077: ending ${actor.name}'s form failed:`, err?.message);
+    }
+  }
 }
 
 async function runStep(step, ctx) {
@@ -85,13 +163,51 @@ async function runStep(step, ctx) {
     case "note":
       report.notes.push(step.text);
       return;
+    case "assumeForm": {
+      let data = { rules: step.rules, img: null, description: null, flags: {} };
+      if (step.base) {
+        const source = await deps.loadFormBase(step.base);
+        if (!source) throw new Error(`base effect ${step.base.name} unavailable`);
+        data = buildFormEffectData(source, step);
+      }
+      const created = await deps.createTimedEffectFromRules(combatant, item, combatant, data.rules, step.durationSeconds ?? null, {
+        name: step.name,
+        img: data.img,
+        description: data.description,
+        flags: { ...data.flags, [MODULE_ID]: { agentSelfEffect: true, formEffect: true } },
+      });
+      if (!created?.uuid) throw new Error("the form effect was not created");
+      const now = globalThis.game?.time?.worldTime ?? 0;
+      const previous = await enterForm(actor, {
+        slug: step.slug,
+        name: step.name,
+        source: item.name,
+        entryKey: entry.key,
+        effectUuid: created.uuid,
+        enteredAtWorldTime: now,
+        expiresAtWorldTime: step.durationSeconds ? now + step.durationSeconds : null,
+        dismissCost: step.dismissCost ?? null,
+        scraps: step.scraps === true,
+        restricts: step.restricts ?? [],
+      });
+      if (previous?.scraps) await postScraps(actor, deps);
+      report.applied.push(`assumes ${step.name}`);
+      return;
+    }
+    case "leaveForm":
+      if (await endForm(actor, deps, { reason: "revert" })) report.applied.push("resumes its true form");
+      return;
+    case "grantLinkedEffect":
+      if (!(await deps.createLinkedEffect(combatant, item, step.uuid))) throw new Error(`linked effect ${step.uuid} not created`);
+      report.applied.push("linked effect");
+      return;
     default:
       throw new Error(`unknown op ${step.op}`);
   }
 }
 
-/** Zones are the one step whose failure leaves the action unspent. */
-const ABORTS_ACTION = new Set(["createZone"]);
+/** Zones and forms are the steps whose failure leaves the action unspent. */
+const ABORTS_ACTION = new Set(["createZone", "assumeForm"]);
 
 export async function executeNpcProseCandidate(combat, combatant, candidate, deps) {
   const actor = combatant?.actor;
@@ -99,7 +215,17 @@ export async function executeNpcProseCandidate(combat, combatant, candidate, dep
   if (!item) return { performed: false };
   const { entry } = matchProseEntry(deps.table, item);
   if (!entry || entry.key !== candidate.entryKey) return { performed: false };
+  // #1077: a generated Dismiss entry ends the form its own ability put the creature in.
+  if (candidate.mode === "dismiss") {
+    const record = currentForm(actor);
+    if (!record || record.entryKey !== entry.key || record.dismissCost == null) return { performed: false };
+    await endForm(actor, deps, { reason: "dismiss" });
+    return { performed: true, text: `${item.name}: returns to its true form`, tone: "success", attacks: 0 };
+  }
   const turnOn = candidate.mode === "on";
+  // #1077: a form requirement is re-checked against the live record.
+  const formReqs = entry.requirements.filter((r) => /^(?:inForm|notInForm)/.test(r));
+  if (turnOn && formReqs.some((r) => !proseRequirementHolds(r, actor))) return { performed: false };
   const frequency = item.system?.frequency;
   if (turnOn && frequency && !(frequency.value > 0)) return { performed: false };
   if (entry.toggleVia && turnOn === isProseToggleOn(actor, entry)) return { performed: false };

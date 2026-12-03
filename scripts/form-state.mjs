@@ -11,6 +11,7 @@
  */
 const MODULE_ID = "pf2e-dungeon-crawl";
 const FLAG = "form";
+const LEAVING = new Set();
 
 /** The embedded effect item's id: the last segment of the record's uuid. */
 export function formEffectId(record) {
@@ -50,14 +51,23 @@ export function currentForm(actor) {
 export async function leaveForm(actor, { reason = null } = {}) {
   const record = readRecord(actor);
   if (!record) return null;
-  await actor.unsetFlag?.(MODULE_ID, FLAG);
-  const id = formEffectId(record);
-  if (id && actor.items?.get?.(id)) {
-    try {
-      await actor.deleteEmbeddedDocuments("Item", [id]);
-    } catch (err) {
-      console.warn(`${MODULE_ID} | #1077: removing ${record.name ?? record.slug}'s form effect failed (${reason ?? "leave"}):`, err?.message ?? err);
+  // Two callers can race (the effect's deletion hook and combat-end cleanup):
+  // only the first to claim a record gets it back.
+  const claim = `${actor.uuid ?? ""}|${record.effectUuid}`;
+  if (LEAVING.has(claim)) return null;
+  LEAVING.add(claim);
+  try {
+    await actor.unsetFlag?.(MODULE_ID, FLAG);
+    const id = formEffectId(record);
+    if (id && actor.items?.get?.(id)) {
+      try {
+        await actor.deleteEmbeddedDocuments("Item", [id]);
+      } catch (err) {
+        console.warn(`${MODULE_ID} | #1077: removing ${record.name ?? record.slug}'s form effect failed (${reason ?? "leave"}):`, err?.message ?? err);
+      }
     }
+  } finally {
+    LEAVING.delete(claim);
   }
   return record;
 }

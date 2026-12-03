@@ -95,11 +95,11 @@ git commit -m "#1077: transform ops, form requirements and rule keys in the pros
 - `onFormEffectDeleted(item)` (GM client): if the deleted item is a recorded form effect, `leaveForm` + scraps; `endForms(combat)` at combat end for every combatant.
 - `scraps` line: public chat once per record (`record.scrapsPosted` guard).
 
-- [ ] **Step 1: Write failing tests** (mocked deps): Rushed Transformation entry (base clone minus Deception rule, 60 s duration) creates the effect, writes the record, spends frequency; effect creation failure leaves no record and `performed: false`; Dismiss entry offered only while in form and with the right cost; Dismiss/expiry/combat end each clear the record and post scraps exactly once; Revert Form not offered out of form, offered in form, ends the form and creates the linked effect; assuming a second form removes the first effect.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-prose-execute-form.test.mjs tests/npc-prose-vocabulary-form.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/npc-prose*.test.mjs tests/dungeon-combat*.test.mjs tests/form-state.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests** (mocked deps): Rushed Transformation entry (base clone minus Deception rule, 60 s duration) creates the effect, writes the record, spends frequency; effect creation failure leaves no record and `performed: false`; Dismiss entry offered only while in form and with the right cost; Dismiss/expiry/combat end each clear the record and post scraps exactly once; Revert Form not offered out of form, offered in form, ends the form and creates the linked effect; assuming a second form removes the first effect.
+- [x] **Step 2: Run** `npx vitest run tests/npc-prose-execute-form.test.mjs tests/npc-prose-vocabulary-form.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/npc-prose*.test.mjs tests/dungeon-combat*.test.mjs tests/form-state.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1077: execute transformations, Dismiss entries, scraps and expiry cleanup"
