@@ -6002,6 +6002,66 @@ function resolveAllyBuffTargets(combat, combatant, descriptor, item, effectSlug)
   });
 }
 
+const ALLY_HEAL_CAP = 3;
+
+/** #1056: the creature's melee reach in feet: the longest `reach-N` trait on
+ * its melee Strikes, never less than 5 ft. */
+function npcMeleeReachFeet(actor) {
+  let feet = 5;
+  for (const melee of actor?.itemTypes?.melee ?? []) {
+    for (const trait of melee?.system?.traits?.value ?? []) {
+      const m = /^reach-(\d+)$/.exec(trait);
+      if (m) feet = Math.max(feet, Number(m[1]));
+    }
+  }
+  return feet;
+}
+
+/** #1056: whether `actor` is inside an unexpired `abilityImmunity` window
+ * for `slug` (written by applyNpcAllyHeal; compared with world time). */
+function hasAbilityImmunity(actor, slug) {
+  const until = actor?.flags?.[MODULE_ID]?.abilityImmunity?.[slug];
+  const now = globalThis.game?.time?.worldTime;
+  return typeof until === "number" && typeof now === "number" && until > now;
+}
+
+/**
+ * #1056: the targets an allyHeal ability (Dero Medicine) would heal right
+ * now: the actor itself plus standing allies in melee reach with line of
+ * sight, wounded, and not immune (carrying the linked effect, or an
+ * unexpired abilityImmunity flag). Lowest HP fraction first, ties by
+ * distance then id, capped at 3. Computed fresh by the vocabulary builder
+ * and again by the executor.
+ */
+export function resolveAllyHealTargets(combat, combatant, descriptor, item, effectSlug) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const reachFeet = npcMeleeReachFeet(combatant.actor);
+  const slug = actionItemSlug(item);
+  const pool = combatantAllies(combat, combatant).filter(
+    (c) => c.actor && !actorHasCondition(c.actor, "unconscious") && !actorHasCondition(c.actor, "dying"),
+  );
+  pool.unshift(combatant);
+  return pool
+    .map((c) => {
+      const hp = c.actor?.system?.attributes?.hp;
+      const distance = c === combatant ? 0 : pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt);
+      return { c, distance, fraction: hp && hp.max > 0 ? hp.value / hp.max : 1 };
+    })
+    .filter(({ c, distance, fraction }) => {
+      if (!(fraction < 1)) return false;
+      if (c !== combatant) {
+        if (distance > reachFeet) return false;
+        if (!hasLineOfSight(combat, combatant.token, c.token)) return false;
+      }
+      if (hasAbilityImmunity(c.actor, slug)) return false;
+      return !(effectSlug && (c.actor.itemTypes?.effect ?? []).some((e) => e.slug === effectSlug));
+    })
+    .sort((a, b) => a.fraction - b.fraction || a.distance - b.distance || String(a.c.id).localeCompare(String(b.c.id)))
+    .slice(0, ALLY_HEAL_CAP)
+    .map(({ c }) => c);
+}
+
 /**
  * #982: the corpses on the viewed scene `combatant` could feed on with
  * `descriptor` (a parsed corpse ability) RIGHT NOW: adjacent, within the
@@ -6061,7 +6121,14 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
       const traits = item.system?.traits?.value ?? [];
       let effectInfo = { effectSummary: null, durationLabel: null, tier: 2 };
       let effectSlug = null;
-      if (descriptor.params.effectUuid) {
+      if (descriptor.family === "allyHeal") {
+        // #1056: the rider effect lands on the target (1 hour, finite), so
+        // the actor-side safety/duration screen does not apply -- only its
+        // slug is needed, for the per-target immunity check.
+        const effect = await fromUuid(descriptor.params.rider.effectUuid);
+        if (!effect) continue;
+        effectSlug = effect.slug;
+      } else if (descriptor.params.effectUuid) {
         const effect = await fromUuid(descriptor.params.effectUuid);
         if (!effect) continue;
         const rules = effect.system?.rules ?? [];
@@ -6129,6 +6196,22 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
           for (const target of targets) {
             entries.push({ ...base, targetId: target.id, affectedIds: [target.id], summary: describeFor([target]) });
           }
+        }
+        continue;
+      }
+      if (descriptor.family === "allyHeal") {
+        // #1056: one entry per eligible target (self included), most
+        // wounded first; the target's HP, not the actor's, matters.
+        for (const target of resolveAllyHealTargets(combat, combatant, descriptor, item, effectSlug)) {
+          const hp = target.actor.system.attributes.hp;
+          const targetName = target === combatant ? null : (target.name ?? target.actor?.name ?? target.id);
+          entries.push({
+            ...base,
+            targetId: target.id,
+            affectedIds: [target.id],
+            hpFraction: hp.value / hp.max,
+            summary: describeNpcSelfAbility(descriptor, { allyNames: targetName ? [targetName] : [], targetHp: { value: hp.value, max: hp.max } }),
+          });
         }
         continue;
       }

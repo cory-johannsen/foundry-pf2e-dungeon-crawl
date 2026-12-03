@@ -71,11 +71,11 @@ git commit -m "#1056: recognize Dero Medicine as an ally-heal ability"
 - Builder: for `allyHeal`, one entry per target: `{ ...base, targetId: target.id, affectedIds: [target.id], hpFraction: <target's>, summary }` where `base.family === "allyHeal"`; the builder's existing "actor already has the effect" skip must not drop the entry (add `allyHeal` to the set that bypasses `actorAlreadyHasEffectFrom`; the per-target immunity check replaces it); the existing `selfHeal` HP-fraction gate is not applied to the actor itself (the target's HP matters).
 - `agent-candidates.mjs` ranking line (~1665) uses `entry.hpFraction` for `allyHeal` the same way as `selfHeal` (`rank = hpFraction`), so the most wounded target sorts first.
 
-- [ ] **Step 1: Write failing tests** (fake combat/combatants as in the ally-buff vocabulary tests): self and one adjacent wounded ally both offered, lowest HP fraction first; full-HP ally and full-HP self omitted; dying ally omitted; ally 10 ft away omitted; ally behind a wall (no LOS) omitted; ally carrying the effect omitted; ally with a live `abilityImmunity` flag omitted and with an expired flag offered; four wounded eligible targets -> three entries; toolkit not worn or no free hand -> no entries; summary text for self and ally.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-ally-heal-vocabulary.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/dungeon-combat-npc-*.test.mjs tests/agent-candidates*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests** (fake combat/combatants as in the ally-buff vocabulary tests): self and one adjacent wounded ally both offered, lowest HP fraction first; full-HP ally and full-HP self omitted; dying ally omitted; ally 10 ft away omitted; ally behind a wall (no LOS) omitted; ally carrying the effect omitted; ally with a live `abilityImmunity` flag omitted and with an expired flag offered; four wounded eligible targets -> three entries; toolkit not worn or no free hand -> no entries; summary text for self and ally.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-ally-heal-vocabulary.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/dungeon-combat-npc-*.test.mjs tests/agent-candidates*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/dungeon-combat.mjs scripts/agent-candidates.mjs tests/dungeon-combat-npc-ally-heal-vocabulary.test.mjs
 git commit -m "#1056: offer Dero Medicine for the actor and adjacent wounded allies"
