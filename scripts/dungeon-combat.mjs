@@ -80,6 +80,7 @@ import { transformCombatant } from "./combatant-transform.mjs";
 import { standardArmorClass } from "./npc-corpse-targeting-parse.mjs";
 import { readBrainState, emptyBlisters, writeBrainState, syncBrainStupefied, clearHeldBrain, SECURE_BRAIN_SLUG } from "./npc-brain-collect.mjs";
 import { auraRadiusFeet, averageHealFormula } from "./npc-area-heal.mjs";
+import { dyingStakes, readTrapSoulGems, dyingTargetScore, soulReturnCandidates, useTrapSoulGem } from "./npc-dying-abilities.mjs";
 import { writeCorpseRecord, readCorpseRecord, corpsesNear, isConsumedBy, markConsumed, describeCorpseAge } from "./corpses.mjs";
 import { applyOutcomeEffects, createTimedEffectFromRules, timedEffectDuration, startSuffocating } from "./save-outcome-effects.mjs";
 import {
@@ -6219,6 +6220,59 @@ function brainEntries(combat, combatant, descriptor, item, base) {
   }));
 }
 
+/** #1064: how many dying targets one Drain Soul / Trap Soul offers. */
+const DYING_TARGET_CAP = 3;
+
+const actorLevelOf = (actor) => Number(actor?.system?.details?.level?.value ?? actor?.level ?? 0) || 0;
+const conditionValue = (actor, slug) => Number(actor?.getCondition?.(slug)?.value ?? 0) || 0;
+
+/**
+ * #1064: the dying creatures `combatant` could target with Drain Soul
+ * (`dyingDrain`: adjacent, one square edge to edge) or Trap Soul (`dyingTrap`:
+ * line of sight, level at most the gems' cap), ranked (higher dying first, a
+ * doomed condition breaking ties) and capped at three. Owner decision on #1064:
+ * dying player characters are legal targets, so this reads the combatants
+ * directly -- it does NOT go through combatantTargets / isDownedCharacter
+ * (#410), which hide downed PCs from an AI's attacks. Any side qualifies; the
+ * actor itself, defeated and tokenless combatants never do.
+ */
+export function resolveDyingTargets(combat, combatant, descriptor, { cap = DYING_TARGET_CAP } = {}) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const enemyIds = new Set(combatantOpponents(combat, combatant).map((c) => c.id));
+  const out = [];
+  for (const c of combat.combatants ?? []) {
+    if (c.id === combatant.id || c.isDefeated || !c.token) continue;
+    const dying = conditionValue(c.actor, "dying");
+    if (!(dying > 0)) continue;
+    if (descriptor.family === "dyingDrain") {
+      if (chebyshevSquares(combatant.token, c.token, gridSize) > Math.floor(descriptor.params.adjacentFeet / (combat.scene?.grid?.distance ?? 5))) continue;
+    } else {
+      if (actorLevelOf(c.actor) > descriptor.params.levelCap) continue;
+      if (!hasLineOfSight(combat, combatant.token, c.token)) continue;
+    }
+    const side = c.actor?.type === "character" ? "party member" : enemyIds.has(c.id) ? "enemy" : "ally";
+    out.push({ combatant: c, dying, doomed: conditionValue(c.actor, "doomed"), side });
+  }
+  return out
+    .sort((a, b) => dyingTargetScore(b.dying, b.doomed) - dyingTargetScore(a.dying, a.doomed) || String(a.combatant.id).localeCompare(String(b.combatant.id)))
+    .slice(0, cap);
+}
+
+/** #1064: the Drain Soul / Trap Soul entries (one per eligible dying target);
+ * Trap Soul additionally needs an unspent gem. */
+function dyingEntries(combat, combatant, descriptor, base) {
+  if (descriptor.family === "dyingTrap" && !(readTrapSoulGems(combatant.actor, globalThis.game?.time?.worldTime, descriptor.params.gems).used < descriptor.params.gems)) return [];
+  return resolveDyingTargets(combat, combatant, descriptor).map((t) => ({
+    ...base,
+    family: descriptor.family,
+    targetId: t.combatant.id,
+    affectedIds: [t.combatant.id],
+    stakes: dyingStakes(descriptor),
+    dyingScore: dyingTargetScore(t.dying, t.doomed),
+    summary: describeNpcSelfAbility(descriptor, { targetName: t.combatant.name ?? t.combatant.actor?.name ?? t.combatant.id, side: t.side, dying: t.dying }),
+  }));
+}
+
 const EIGHT_DIRECTIONS = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
 const PUPPETEER_CAP = 3;
 
@@ -6483,6 +6537,14 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
       const slug = actionItemSlug(item);
       if (!isAbilityRecharged(combat, combatant.id, slug)) continue;
       const traits = item.system?.traits?.value ?? [];
+      if (descriptor.family === "dyingDrain" || descriptor.family === "dyingTrap") {
+        // #1064: one entry per eligible dying creature (either side).
+        entries.push(...dyingEntries(combat, combatant, descriptor, {
+          itemId: item.id, slug, name: item.name, cost: descriptor.cost, traits: featGatingTraits(item),
+          hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: null,
+        }));
+        continue;
+      }
       if (descriptor.family === "corpseCollect") {
         // #1062: a two-step corpse ability; see brainEntries.
         entries.push(...brainEntries(combat, combatant, descriptor, item, {
@@ -8244,6 +8306,8 @@ export async function applyDefeatIfReducedToZero(target) {
     await writeCorpseRecord(target);
     // #1062: a defeated jah-tohl drops the brain it was holding.
     await clearHeldBrain(target.actor);
+    // #1064: a slain soul eater's drained souls return.
+    if (deathCombat) await returnDrainedSouls(deathCombat, target);
     // #1063: a defeated tomb giant's infusion ends with it.
     const infusedFlag = target.actor?.getFlag?.(MODULE_ID, INFUSED_FLAG);
     if (infusedFlag) await clearInfusion(target.actor, (target.parent ?? target.combat)?.scene, infusedFlag.tokenId);
@@ -14814,6 +14878,15 @@ function attackedOrCastThisTurn(combat, c) {
   );
 }
 
+/** Kills `c` outright: HP to 0, then a party member's Dead status (the system
+ * never marks a character dead on its own) or an NPC's defeat seam. Used by the
+ * #987 save outcomes and #1064's Drain Soul / Trap Soul. */
+async function killCombatant(c) {
+  await c.actor.update({ "system.attributes.hp.value": 0 });
+  if (c.actor.type === "character") await c.actor.toggleStatusEffect?.("dead", { active: true, overlay: true });
+  else await applyDefeatIfReducedToZero(c);
+}
+
 /** #987: the injected collaborators of save-outcome-hooks.mjs. */
 function saveOutcomeDeps() {
   const rollSave = (c, { save, dc }) =>
@@ -14833,11 +14906,7 @@ function saveOutcomeDeps() {
       await c.actor.applyDamage({ damage: roll.total, token: c.token });
       await applyDefeatIfReducedToZero(c);
     },
-    kill: async (c) => {
-      await c.actor.update({ "system.attributes.hp.value": 0 });
-      if (c.actor.type === "character") await c.actor.toggleStatusEffect?.("dead", { active: true, overlay: true });
-      else await applyDefeatIfReducedToZero(c);
-    },
+    kill: (c) => killCombatant(c),
   };
 }
 
@@ -16130,6 +16199,299 @@ async function applyNpcReleaseCorpse(combat, combatant, item, descriptor) {
   };
 }
 
+
+// --- #1064: Drain Soul / Trap Soul -----------------------------------------
+
+const SOUL_DRAINED_FLAG = "soulDrained";
+// Fallback soul-return window (Drain Soul states 100 ft and 1 minute) for a
+// record written without one.
+const SOUL_RETURN_FEET = 100;
+const SOUL_RETURN_SECONDS = 60;
+/** PF2e: a creature dies when its dying value reaches 4 minus its doomed
+ * value (pf2e.mjs prepareDerivedData: `dying.max = 4 - doomed.value`; the
+ * Doomed condition text: "die upon reaching dying 3 instead of dying 4" at
+ * Doomed 1). The installed system (8.5.0) does NOT turn a raised Doomed into
+ * death by itself -- `ActorPF2e#isDead` only reads the dead status or 0 HP
+ * without dying/unconscious -- so Drain Soul checks the threshold after the
+ * increases and kills through killCombatant. */
+const DYING_DEATH_VALUE = 4;
+const DOOMED_MAX = 4;
+
+/** Raises `actor`'s Doomed by `by` (repeated increaseCondition, which stacks
+ * on an existing Doomed), stopping at `max`. Resolves to the new value;
+ * errors propagate to the caller. */
+export async function raiseDoomed(actor, by, { max = DOOMED_MAX } = {}) {
+  for (let i = 0; i < by; i += 1) {
+    if (conditionValue(actor, "doomed") >= max) break;
+    await actor.increaseCondition("doomed", { max });
+  }
+  return conditionValue(actor, "doomed");
+}
+
+const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" }[n % 10] ?? "th")}`;
+
+/** Posts `content` publicly and whispers the same to the GM; never throws. */
+async function announceAndWhisper(content, gmContent = content) {
+  try {
+    await ChatMessage.create({ content });
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1064: announcing failed:`, err?.message);
+  }
+  try {
+    await whisperGmContent(gmContent);
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1064: whispering the GM failed:`, err?.message);
+  }
+}
+
+/** Whether `target`'s side is hostile to the soul eater (a party member always is). */
+function isOpponentTarget(combat, combatant, target) {
+  return target.actor?.type === "character" || combatantOpponents(combat, combatant).some((c) => c.id === target.id);
+}
+
+/**
+ * #1064: Drain Soul -- re-resolves the dying target against the live board
+ * (healed or moved away -> nothing spent), rolls the target's Will save, raises
+ * Doomed by degree, and when that kills it (dying value at or past 4 - doomed)
+ * marks the unrestorable death (`soulDrained` on the token and actor, and in an
+ * NPC's corpse record) for the soul return, announcing it publicly and to the GM.
+ */
+async function applyNpcDrainSoul(combat, combatant, item, descriptor, candidate) {
+  const found = resolveDyingTargets(combat, combatant, descriptor, { cap: Infinity }).find((t) => t.combatant.id === candidate.targetId);
+  if (!found) return { performed: false };
+  const target = found.combatant;
+  const { params } = descriptor;
+  const eaterName = combatant.name ?? combatant.actor?.name ?? "The soul eater";
+  const outcome = await rollNpcAbilitySave(combatant, target, item, {
+    save: params.save, dc: params.dc, traits: [...(item.system?.traits?.value ?? [])], rollOptions: [],
+  });
+  const base = { ability: item.name, target: target.id, attacks: 0 };
+  if (!outcome) {
+    return {
+      ...base, performed: true, tone: "neutral", degree: null, doomed: 0, died: false,
+      text: `Will DC ${params.dc}: no save result`,
+      gmNote: `${target.name}: ${item.name}'s Will save produced no result -- resolve by hand`,
+    };
+  }
+  const by = params.doomedByDegree[outcome] ?? 0;
+  let doomed = conditionValue(target.actor, "doomed");
+  let died = false;
+  let gmNote;
+  if (by > 0) {
+    try {
+      doomed = await raiseDoomed(target.actor, by);
+      const dyingNow = conditionValue(target.actor, "dying");
+      died = dyingNow > 0 && dyingNow >= DYING_DEATH_VALUE - doomed;
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1064: raising ${target.name}'s Doomed failed:`, err?.message);
+      gmNote = `${target.name}: could not raise Doomed (${err?.message}) -- apply ${item.name}'s Doomed ${by} by hand`;
+    }
+  }
+  if (died) {
+    const record = { by: combatant.id, byUuid: combatant.actor?.uuid ?? null, atWorldTime: globalThis.game?.time?.worldTime, restrictRank: params.restrictRank, soulReturn: params.soulReturn };
+    for (const doc of [target.token, target.actor]) {
+      try {
+        await doc?.setFlag?.(MODULE_ID, SOUL_DRAINED_FLAG, record);
+      } catch (err) {
+        console.warn(`${MODULE_ID} | #1064: writing soulDrained failed:`, err?.message);
+      }
+    }
+    try {
+      await killCombatant(target);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1064: applying ${target.name}'s death failed:`, err?.message);
+      gmNote = `${target.name}: Drain Soul killed it but the death could not be applied (${err?.message}) -- mark it dead by hand`;
+    }
+    try {
+      const corpse = readCorpseRecord(target.token);
+      if (corpse) await target.token.setFlag(MODULE_ID, "corpse", { ...corpse, soulDrained: record });
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #1064: recording the drain on the corpse failed:`, err?.message);
+    }
+    const esc = (v) => foundry.utils.escapeHTML?.(String(v)) ?? String(v);
+    await announceAndWhisper(
+      `${esc(eaterName)} devours the soul of ${esc(target.name)}, who dies as a result and cannot be restored to life except by a spell or ritual of ${ordinal(params.restrictRank)} rank or higher.`,
+      `${esc(eaterName)}'s Drain Soul killed ${esc(target.name)} (Doomed ${doomed}). Only a spell or ritual of ${ordinal(params.restrictRank)} rank or higher can restore them; if the soul eater is slain within ${params.soulReturn.feet} ft within ${params.soulReturn.seconds / 60} minute(s), the soul returns.`,
+    );
+  }
+  const opponent = isOpponentTarget(combat, combatant, target);
+  const raised = by > 0 && !gmNote;
+  return {
+    ...base,
+    performed: true,
+    degree: outcome,
+    doomed,
+    died,
+    tone: raised ? (opponent ? "success" : "failure") : "neutral",
+    text: `${target.name} Will DC ${params.dc}: ${SAVE_OUTCOME_TEXT[outcome]}${by > 0 ? `; Doomed ${doomed}` : "; unaffected"}${died ? `; dies, soul drained (${ordinal(params.restrictRank)}-rank restoration only)` : ""}`,
+    ...(gmNote ? { gmNote } : {}),
+  };
+}
+
+
+const SOUL_RETURN_DONE_FLAG = "soulReturnDone";
+
+/** Restores one drained creature: its dead state is removed, Doomed dropped,
+ * and it is left Unconscious and dying 1. A party member's Dead status is
+ * toggled off (the system never reverses it on its own); an NPC goes back
+ * through `Combatant#toggleDefeated({to:false})` -- which toggles the Dead
+ * overlay as well (pf2e.mjs CombatantPF2e#toggleDefeated) -- and loses its
+ * corpse record. Dying 1 is `increaseCondition("dying")` on a cleared Dying
+ * (the system cascades the rest). */
+async function restoreDrainedSoul(combat, token) {
+  const actor = token.actor;
+  if (actor?.type === "character") {
+    await actor.toggleStatusEffect?.("dead", { active: false, overlay: true });
+  } else {
+    const c = (combat.combatants ?? []).find((x) => x.token?.id === token.id);
+    if (c?.isDefeated) await c.toggleDefeated({ to: false });
+    await token.unsetFlag?.(MODULE_ID, "corpse");
+  }
+  await actor.decreaseCondition("doomed", { forceRemove: true });
+  await actor.decreaseCondition("dying", { forceRemove: true });
+  await actor.increaseCondition("dying");
+  if (!actor.getCondition?.("unconscious")) await actor.increaseCondition("unconscious");
+  for (const doc of [token, actor]) await doc?.unsetFlag?.(MODULE_ID, SOUL_DRAINED_FLAG);
+}
+
+/**
+ * #1064: at the soul eater's defeat, every creature it drained (`soulDrained.by`
+ * is its combatant id) that died no more than a minute ago and lies within 100
+ * ft of it comes back to life, announced publicly. Once per soul eater (a guard
+ * flag); a removed or unrestorable token is skipped without stopping the rest.
+ * Resolves to the restored names.
+ */
+export async function returnDrainedSouls(combat, soulEater) {
+  const actor = soulEater?.actor;
+  if (!actor || !combat || actor.getFlag?.(MODULE_ID, SOUL_RETURN_DONE_FLAG)) return [];
+  try {
+    await actor.setFlag?.(MODULE_ID, SOUL_RETURN_DONE_FLAG, true);
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1064: writing the soul-return guard failed:`, err?.message);
+  }
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const records = [];
+  for (const token of Array.from(combat.scene?.tokens ?? [])) {
+    if (token.id === soulEater.token?.id) continue;
+    const soulDrained = token.getFlag?.(MODULE_ID, SOUL_DRAINED_FLAG) ?? token.actor?.getFlag?.(MODULE_ID, SOUL_DRAINED_FLAG);
+    if (soulDrained) records.push({ token, soulDrained, position: { x: token.x, y: token.y, width: token.width, height: token.height } });
+  }
+  if (!records.length || !soulEater.token) return [];
+  const restored = [];
+  // Each record carries the window the Drain Soul text stated when it was used.
+  const candidates = records.filter((r) =>
+    soulReturnCandidates([r], soulEater.id, soulEater.token, globalThis.game?.time?.worldTime, {
+      feet: r.soulDrained.soulReturn?.feet ?? SOUL_RETURN_FEET,
+      seconds: r.soulDrained.soulReturn?.seconds ?? SOUL_RETURN_SECONDS,
+      gridSize,
+      gridDistanceFt,
+    }).length,
+  );
+  for (const { token } of candidates) {
+    const name = token.actor?.name ?? token.name ?? "creature";
+    try {
+      await restoreDrainedSoul(combat, token);
+      restored.push(name);
+      const esc = (v) => foundry.utils.escapeHTML?.(String(v)) ?? String(v);
+      await ChatMessage.create({ content: `${esc(soulEater.name ?? "The soul eater")} is slain, and the soul of ${esc(name)} returns to its body: restored to life, Unconscious and dying 1, no longer Doomed.` });
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1064: returning ${name}'s soul failed:`, err?.message);
+      await whisperGmContent(`Could not return ${foundry.utils.escapeHTML?.(String(name)) ?? name}'s soul (${err?.message}); restore them by hand.`).catch(() => {});
+    }
+  }
+  return restored;
+}
+
+
+const SOUL_TRAPPED_FLAG = "soulTrapped";
+
+/**
+ * #1064: Trap Soul -- re-resolves the dying target (healed, out of sight or
+ * above the gems' level cap aborts with nothing spent), consumes a gem BEFORE
+ * the save, rolls the target's Fortitude save, then: critical success nothing;
+ * success Drained 2 and it lives; failure or critical failure it dies, its soul
+ * is recorded on the demilich (`soulTrapped`, for a future Devour a Soul), the
+ * result is announced publicly and to the GM, and only then is its token
+ * removed ("the body swiftly turns to dust").
+ */
+async function applyNpcTrapSoul(combat, combatant, item, descriptor, candidate) {
+  const found = resolveDyingTargets(combat, combatant, descriptor, { cap: Infinity }).find((t) => t.combatant.id === candidate.targetId);
+  if (!found) return { performed: false };
+  const { params } = descriptor;
+  const now = globalThis.game?.time?.worldTime;
+  if (!(readTrapSoulGems(combatant.actor, now, params.gems).used < params.gems)) return { performed: false };
+  const target = found.combatant;
+  const name = combatant.name ?? combatant.actor?.name ?? "The demilich";
+  try {
+    await useTrapSoulGem(combatant.actor, now, params.gems);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1064: spending a Trap Soul gem failed:`, err?.message);
+    return { performed: false };
+  }
+  const outcome = await rollNpcAbilitySave(combatant, target, item, {
+    save: params.save, dc: params.dc, traits: [...(item.system?.traits?.value ?? [])], rollOptions: [],
+  });
+  const base = { ability: item.name, target: target.id, attacks: 0, trapped: false };
+  if (!outcome) {
+    return {
+      ...base, performed: true, tone: "neutral", degree: null,
+      text: `Fortitude DC ${params.dc}: no save result`,
+      gmNote: `${target.name}: ${item.name}'s Fortitude save produced no result -- resolve by hand`,
+    };
+  }
+  const opponent = isOpponentTarget(combat, combatant, target);
+  const esc = (v) => foundry.utils.escapeHTML?.(String(v)) ?? String(v);
+  if (outcome === "criticalSuccess") {
+    return { ...base, performed: true, degree: outcome, tone: "neutral", text: `${target.name} Fortitude DC ${params.dc}: critical success; unaffected` };
+  }
+  if (outcome === "success") {
+    let gmNote;
+    try {
+      await applyNpcAbilityCondition(target.actor, { slug: "drained", value: params.drained });
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1064: draining ${target.name} failed:`, err?.message);
+      gmNote = `${target.name}: could not apply Drained ${params.drained} (${err?.message}) -- apply it by hand`;
+    }
+    return {
+      ...base, performed: true, degree: outcome, drained: params.drained, tone: gmNote ? "neutral" : opponent ? "success" : "failure",
+      text: `${target.name} Fortitude DC ${params.dc}: success; survives, Drained ${params.drained}`,
+      ...(gmNote ? { gmNote } : {}),
+    };
+  }
+  // failure / critical failure: the soul is trapped.
+  const notes = [];
+  try {
+    await killCombatant(target);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1064: applying ${target.name}'s death failed:`, err?.message);
+    notes.push(`${target.name}: Trap Soul killed it but the death could not be applied (${err?.message}) -- mark it dead by hand`);
+  }
+  try {
+    const existing = combatant.actor.getFlag?.(MODULE_ID, SOUL_TRAPPED_FLAG);
+    const entry = { name: target.actor?.name ?? target.name, level: actorLevelOf(target.actor), uuid: target.actor?.uuid ?? null, atWorldTime: now };
+    await combatant.actor.setFlag(MODULE_ID, SOUL_TRAPPED_FLAG, [...(Array.isArray(existing) ? existing : []), entry]);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1064: recording the trapped soul failed:`, err?.message);
+    notes.push(`${name}: could not record ${target.name}'s trapped soul (${err?.message})`);
+  }
+  await announceAndWhisper(
+    `${esc(name)} traps the soul of ${esc(target.name)} in a gem; the body swiftly turns to dust.`,
+    `${esc(name)}'s Trap Soul trapped ${esc(target.name)}'s soul (Fortitude DC ${params.dc}, ${SAVE_OUTCOME_TEXT[outcome]}); gem ${readTrapSoulGems(combatant.actor, now, params.gems).used} of ${params.gems} used today.`,
+  );
+  try {
+    await target.token?.delete?.();
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1064: removing ${target.name}'s token failed:`, err?.message);
+    notes.push(`${target.name}: the token could not be removed (${err?.message}) -- delete the token by hand`);
+  }
+  return {
+    ...base, performed: true, degree: outcome, trapped: true, tone: opponent ? "success" : "failure",
+    text: `${target.name} Fortitude DC ${params.dc}: ${SAVE_OUTCOME_TEXT[outcome]}; the soul is trapped and the body turns to dust`,
+    ...(notes.length ? { gmNote: notes.join("\n") } : {}),
+  };
+}
+
 /** #1063: drops every live infusion on the combat's actors (combat end). */
 export async function clearInfusedCorpses(combat) {
   for (const combatant of combat?.combatants ?? []) {
@@ -16169,6 +16531,21 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate) {
   }
   if (!descriptor || descriptor.family !== candidate.family) return { performed: false };
   if (descriptor.frequency && !(descriptor.frequency.value > 0)) return { performed: false };
+
+  // #1064: the dying-creature abilities spend no item frequency (Trap Soul's is
+  // per gem, tracked on a flag) and have no recharge; they post the usage card.
+  if (descriptor.family === "dyingDrain" || descriptor.family === "dyingTrap") {
+    const dyingResult = descriptor.family === "dyingDrain"
+      ? await applyNpcDrainSoul(combat, combatant, item, descriptor, candidate)
+      : await applyNpcTrapSoul(combat, combatant, item, descriptor, candidate);
+    if (!dyingResult.performed) return dyingResult;
+    try {
+      await item.toMessage?.();
+    } catch (err) {
+      console.warn(`#1064: posting ${item.name}'s usage card failed:`, err.message);
+    }
+    return dyingResult;
+  }
 
   // #982: re-resolve the corpse against a freshly read clock and board; one
   // that no longer qualifies aborts before anything is spent.

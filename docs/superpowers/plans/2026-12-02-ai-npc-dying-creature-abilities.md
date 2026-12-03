@@ -51,11 +51,11 @@
 - `describeNpcSelfAbility` for both families (with `targetName`, `side`, `stakes`).
 - Fixture: the Drain Soul row and the Trap Soul rows (DC 38 and DC 43) copied from the audit file.
 
-- [ ] **Step 1: Write failing tests**: each fixture row parses with its own DC; edited rows (extra sentence, `Doomed 4` degree, a different window, level cap 18 text, a missing "turns to dust" sentence) -> `null`; Trap Soul reports `frequency: null`; the coverage test updated.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-dying-abilities.test.mjs tests/npc-corpse-coverage.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the recognizer and wiring.
-- [ ] **Step 4: Run** `npx vitest run tests/npc-dying-abilities.test.mjs tests/npc-corpse*.test.mjs tests/npc-self-parse*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: each fixture row parses with its own DC; edited rows (extra sentence, `Doomed 4` degree, a different window, level cap 18 text, a missing "turns to dust" sentence) -> `null`; Trap Soul reports `frequency: null`; the coverage test updated.
+- [x] **Step 2: Run** `npx vitest run tests/npc-dying-abilities.test.mjs tests/npc-corpse-coverage.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the recognizer and wiring.
+- [x] **Step 4: Run** `npx vitest run tests/npc-dying-abilities.test.mjs tests/npc-corpse*.test.mjs tests/npc-self-parse*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/npc-dying-abilities.mjs scripts/npc-self-parse.mjs tests
 git commit -m "#1064: recognize Drain Soul and Trap Soul"
@@ -74,11 +74,11 @@ git commit -m "#1064: recognize Drain Soul and Trap Soul"
 - Entry: `{ family, targetId, affectedIds: [targetId], summary, stakes }`; `buildNpcSelfVocabulary` passes `stakes` through.
 - Trap Soul requires `readTrapSoulGems(actor).used < max` (helper in `npc-dying-abilities.mjs`, with the daily reset).
 
-- [ ] **Step 1: Write failing tests**: the Review Focus visibility cases (PC dying adjacent offered; conscious, defeated, non-adjacent not; the actor itself not); Trap Soul level 17 ok / 18 not, no LOS not, tenth gem ok / eleventh not, reset after 86400 s; ranking by dying value then doomed; side tags in summaries; stakes strings exact.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-dying-vocabulary.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/dungeon-combat-npc-*.test.mjs tests/agent-candidates*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: the Review Focus visibility cases (PC dying adjacent offered; conscious, defeated, non-adjacent not; the actor itself not); Trap Soul level 17 ok / 18 not, no LOS not, tenth gem ok / eleventh not, reset after 86400 s; ranking by dying value then doomed; side tags in summaries; stakes strings exact.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-dying-vocabulary.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/dungeon-combat-npc-*.test.mjs tests/agent-candidates*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1064: offer Drain Soul and Trap Soul against dying creatures"
@@ -96,11 +96,11 @@ git commit -m "#1064: offer Drain Soul and Trap Soul against dying creatures"
 - `raiseDoomed(actor, by, { max = 4 } = {}) -> Promise<number>` returns the new doomed value (repeated `increaseCondition("doomed")`, stops at `max`; errors propagate to the caller's GM note).
 - `applyNpcDrainSoul(combat, combatant, item, descriptor, candidate)`: per Global Constraints; result includes `degree`, `doomed`, `died`, and a public announcement naming the creature, the degree and the stakes.
 
-- [ ] **Step 1: Write failing tests** (mocked Foundry): each degree raises Doomed by 0/1/2/3; stacking from Doomed 1; cap at 4; stale target -> `performed: false` with no save; death detected -> `soulDrained` flags written (token and actor) with `restrictRank: 8`, public line and GM whisper; no death -> no flags; `increaseCondition` rejection -> GM note and the save still reported.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-drain-soul.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces (including the death-detection discovery from Global Constraints).
-- [ ] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/npc-*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests** (mocked Foundry): each degree raises Doomed by 0/1/2/3; stacking from Doomed 1; cap at 4; stale target -> `performed: false` with no save; death detected -> `soulDrained` flags written (token and actor) with `restrictRank: 8`, public line and GM whisper; no death -> no flags; `increaseCondition` rejection -> GM note and the save still reported.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-drain-soul.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces (including the death-detection discovery from Global Constraints).
+- [x] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/npc-*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1064: Drain Soul executor with Doomed by degree and the death flag"
@@ -117,11 +117,11 @@ git commit -m "#1064: Drain Soul executor with Doomed by degree and the death fl
 **Interfaces:**
 - `returnDrainedSouls(combat, soulEater)`: guard flag `soulReturnDone` on the soul eater's actor; for each candidate token restore per Global Constraints; each restoration is try/catch isolated; announcement per creature.
 
-- [ ] **Step 1: Write failing tests**: pure filter (60 s ok, 61 s not, 100 ft ok, 101 ft not, other soul eater's victim not, no flag not); executor: PC restored to unconscious + dying 1 with Doomed removed and the flag cleared; NPC restored via `toggleDefeated`; removed/looted token skipped without failing the others; the guard prevents a second pass.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-dying-abilities.test.mjs tests/dungeon-combat-npc-soul-return.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces (restore operation per the discovery).
-- [ ] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: pure filter (60 s ok, 61 s not, 100 ft ok, 101 ft not, other soul eater's victim not, no flag not); executor: PC restored to unconscious + dying 1 with Doomed removed and the flag cleared; NPC restored via `toggleDefeated`; removed/looted token skipped without failing the others; the guard prevents a second pass.
+- [x] **Step 2: Run** `npx vitest run tests/npc-dying-abilities.test.mjs tests/dungeon-combat-npc-soul-return.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces (restore operation per the discovery).
+- [x] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1064: souls return when the soul eater is slain nearby"
@@ -138,11 +138,11 @@ git commit -m "#1064: souls return when the soul eater is slain nearby"
 **Interfaces:**
 - `applyNpcTrapSoul(combat, combatant, item, descriptor, candidate)`: per Global Constraints; the token is deleted only after the announcement posts; `soulTrapped` appended on the demilich; the gem is consumed before the save.
 
-- [ ] **Step 1: Write failing tests**: critical success (no effect, gem still consumed), success (Drained 2, creature alive, token kept), failure and critical failure (dies, token deleted, `soulTrapped` entry written, announcement + GM whisper); stale target aborts with no gem used; gem arithmetic and reset; a thrown token delete is reported and the entry is still written.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-trap-soul.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/npc-*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: critical success (no effect, gem still consumed), success (Drained 2, creature alive, token kept), failure and critical failure (dies, token deleted, `soulTrapped` entry written, announcement + GM whisper); stale target aborts with no gem used; gem arithmetic and reset; a thrown token delete is reported and the entry is still written.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-trap-soul.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/npc-*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1064: Trap Soul executor with gems, Drained 2 and the soul record"
@@ -155,10 +155,10 @@ git commit -m "#1064: Trap Soul executor with gems, Drained 2 and the soul recor
 **Files:**
 - Modify: `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1:** Run the `update-architecture-docs` skill (new module `npc-dying-abilities.mjs`); add one sentence on the dying-creature abilities and the owner decision on PCs.
-- [ ] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 4: Commit**
+- [x] **Step 1:** Run the `update-architecture-docs` skill (new module `npc-dying-abilities.mjs`); add one sentence on the dying-creature abilities and the owner decision on PCs.
+- [x] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 4: Commit**
 ```bash
 git add docs/architecture.md module.json
 git commit -m "#1064: docs and version for dying-creature abilities"

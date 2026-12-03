@@ -21,18 +21,18 @@ describe('corpse-ability coverage (#982)', () => {
     expect(mismatches).toEqual([]);
   });
 
-  it('offers only Consume Flesh, Feed, Collect Brain (#1062) and the #1063 corpse-targeting abilities, and parses a corpse requirement for the first two', () => {
+  it('offers only Consume Flesh, Feed, Collect Brain (#1062), the #1063 corpse-targeting abilities and Drain Soul / Trap Soul (#1064), and parses a corpse requirement for the first two', () => {
     const offered = rows.filter((r) => classify(r));
-    expect([...new Set(offered.map((r) => r.ability))].sort()).toEqual(['Collect Brain', 'Consume Flesh', 'Feed', 'Font of Death', 'Necro Puppeteer']);
+    expect([...new Set(offered.map((r) => r.ability))].sort()).toEqual(['Collect Brain', 'Consume Flesh', 'Drain Soul', 'Feed', 'Font of Death', 'Necro Puppeteer', 'Trap Soul']);
     for (const r of offered.filter((o) => ['Consume Flesh', 'Feed'].includes(o.ability))) expect(parseSelfAbility(r.item).corpse).toMatchObject({ maxAgeSeconds: 3600 });
   });
 
   it('never offers the named follow-up abilities', () => {
-    const followUps = ['Drain Soul', 'Trap Soul', 'Body Thief', 'Inhabit Body', 'Abandon Body', 'Ride Corpse', 'Reap', 'Soul Lock'];
+    const followUps = ['Body Thief', 'Inhabit Body', 'Abandon Body', 'Ride Corpse', 'Reap', 'Soul Lock'];
     for (const row of rows.filter((r) => followUps.includes(r.ability))) expect(classify(row)).toBeNull();
   });
 
-  it('monotonic ratchet: at least 47 real uses are offered (25 Consume Flesh variants, Feed, Font of Death x5, Necro Puppeteer x4)', () => {
-    expect(usesWhere((r) => r.expected)).toBeGreaterThanOrEqual(47);
+  it('monotonic ratchet: at least 50 real uses are offered (25 Consume Flesh variants, Feed, Font of Death x5, Necro Puppeteer x4, Drain Soul, Trap Soul x2)', () => {
+    expect(usesWhere((r) => r.expected)).toBeGreaterThanOrEqual(50);
   });
 });
