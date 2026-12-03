@@ -103,10 +103,10 @@ git commit -m "#1150: download and refresh follow the viewed run"
 **Files:**
 - Modify: `docs/architecture.md` (if the import graph changed), `module.json`
 
-- [ ] **Step 1:** Run the `update-architecture-docs` skill; refresh `docs/architecture.md` where the import graph changed.
-- [ ] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 4: Commit**
+- [x] **Step 1:** Run the `update-architecture-docs` skill; refresh `docs/architecture.md` where the import graph changed.
+- [x] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 4: Commit**
 ```bash
 git add docs module.json
 git commit -m "#1150: docs and version for the run selector"
