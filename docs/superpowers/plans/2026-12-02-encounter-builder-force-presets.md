@@ -43,11 +43,11 @@
 **Interfaces:**
 - Produces the Pure API listed in Global Constraints.
 
-- [ ] **Step 1: Write failing tests**: `readLibrary` with missing, string, array, wrong-version and mixed good/bad lists; `savePreset` new, whitespace trim, empty name -> `invalid`, case-insensitive duplicate -> `exists`, overwrite keeps id; region placement reset to `nearParty`; `renamePreset` valid/duplicate/empty/case-only change; `deletePreset`; `replaceForces` ids `f1..fn`; `appendForces` id continuity, share rebalance for totals 2, 3, 7 (sum 100 each), empty preset no-op; round trip of a force carrying an unknown extra field is dropped and defaults fill missing fields; inputs not mutated.
-- [ ] **Step 2: Run** `npx vitest run tests/force-presets.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the module per Global Constraints.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: `readLibrary` with missing, string, array, wrong-version and mixed good/bad lists; `savePreset` new, whitespace trim, empty name -> `invalid`, case-insensitive duplicate -> `exists`, overwrite keeps id; region placement reset to `nearParty`; `renamePreset` valid/duplicate/empty/case-only change; `deletePreset`; `replaceForces` ids `f1..fn`; `appendForces` id continuity, share rebalance for totals 2, 3, 7 (sum 100 each), empty preset no-op; round trip of a force carrying an unknown extra field is dropped and defaults fill missing fields; inputs not mutated.
+- [x] **Step 2: Run** `npx vitest run tests/force-presets.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the module per Global Constraints.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1223: pure force preset library"
