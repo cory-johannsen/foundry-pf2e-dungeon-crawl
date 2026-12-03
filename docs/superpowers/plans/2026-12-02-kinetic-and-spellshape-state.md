@@ -49,12 +49,12 @@
 **Interfaces:**
 - `kineticState(actor)`, `markJunctionUsed(actor, round)`, constants `KINETIC_SLUGS` (verified), `classifyImpulseState(entry) -> { outcome: "parses-with-state", requires } | { outcome: "impulse-state", reason }`, `classifySpellshape(entry) -> { outcome: "parses-with-modification", modification } | { outcome: "spellshape", reason }`.
 
-- [ ] **Step 1: Discovery**: against the installed compendium record the verified slugs (kinetic gate elements, Gate's Threshold, aura effect/stance, Channel Elements) and the per-element junction text; correct the rules summary in a comment if it differs.
-- [ ] **Step 2: Write failing tests**: elements and gate depth from class-feature items, aura on/off, aura element, missing features -> `isKineticist` false, stale junction markers; classification of representative real impulse and spellshape texts (one that reduces, one that does not).
-- [ ] **Step 3: Run** `npx vitest run tests/kinetic-state.test.mjs tests/audit-archetype-feats*.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** per Interfaces; regenerate both fixtures (`PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs kineticist` and `caster`).
-- [ ] **Step 5: Run** the same command. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Discovery**: against the installed compendium record the verified slugs (kinetic gate elements, Gate's Threshold, aura effect/stance, Channel Elements) and the per-element junction text; correct the rules summary in a comment if it differs.
+- [x] **Step 2: Write failing tests**: elements and gate depth from class-feature items, aura on/off, aura element, missing features -> `isKineticist` false, stale junction markers; classification of representative real impulse and spellshape texts (one that reduces, one that does not).
+- [x] **Step 3: Run** `npx vitest run tests/kinetic-state.test.mjs tests/audit-archetype-feats*.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** per Interfaces; regenerate both fixtures (`PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs kineticist` and `caster`).
+- [x] **Step 5: Run** the same command. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts tools tests
 git commit -m "#1120: kinetic state reader and audit re-classification of state-dependent feats"

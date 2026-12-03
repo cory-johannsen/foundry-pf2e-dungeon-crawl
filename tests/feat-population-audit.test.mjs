@@ -48,7 +48,8 @@ describe("generalized feat-population audit (#999)", () => {
     const entry = { ...base, traits: ["wizard"], description: STRIKE };
     expect(classifyEntry(entry, "caster").outcome).toBe("parses");
     expect(classifyEntry({ ...entry, traits: ["wizard", "spellshape"] }, "caster").outcome).toBe("spellshape");
-    expect(FIXTURES.caster.entries.filter((r) => r.traits.includes("spellshape")).every((r) => r.outcome === "spellshape")).toBe(true);
+    // #1120: a spellshape row is re-evaluated -- it stays excluded unless its text is a closed modification kind.
+    expect(FIXTURES.caster.entries.filter((r) => r.traits.includes("spellshape")).every((r) => ["spellshape", "parses-with-modification"].includes(r.outcome))).toBe(true);
   });
 
   it("excludes an impulse naming the aura, a junction or the gate anywhere in its body (Review Focus)", () => {
@@ -58,7 +59,8 @@ describe("generalized feat-population audit (#999)", () => {
       expect(classifyEntry(entry, "kineticist").outcome).toBe("impulse-state");
     }
     expect(classifyEntry({ ...base, traits: ["kineticist"], description: STRIKE }, "kineticist").outcome).toBe("parses");
-    expect(FIXTURES.kineticist.entries.filter((r) => hasImpulseState(r.description)).every((r) => r.outcome === "impulse-state")).toBe(true);
+    // #1120: ... unless every bit of that state is one of the closed predicates (then parses-with-state).
+    expect(FIXTURES.kineticist.entries.filter((r) => hasImpulseState(r.description)).every((r) => ["impulse-state", "parses-with-state"].includes(r.outcome))).toBe(true);
   });
 
   it("is real, honest data: no group has a row that parses today", () => {

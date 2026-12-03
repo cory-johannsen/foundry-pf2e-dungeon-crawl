@@ -12,6 +12,10 @@
 //                          consumed is measured against the shapes like any
 //                          other, with `mythicCost`/`extraSpend` recorded
 //   spellshape / impulse-state / noMechanicalOutcome -- #999 reason codes
+//   parses-with-state   -- (#1120) an impulse-state row whose only state is the
+//                          closed kinetic predicates (row carries `requires`)
+//   parses-with-modification -- (#1120) a spellshape row whose text is a closed
+//                          modification kind (row carries `modification`)
 // Usage: node tools/audit-archetype-feats.mjs [archetype-mythic|kineticist|caster|ancestry-skill|magus-gunslinger]
 // and writes tests/fixtures/archetype-mythic-feat-audit.json. Only `parses`
 // rows may go in scripts/feat-action-allowlist.mjs.
@@ -22,6 +26,8 @@ import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { explainTargetedFeat } from "../scripts/feat-action-shapes.mjs";
 import { parseMythicSpend, spendsMythicPoints } from "../scripts/feat-action-allowlist.mjs";
+import { classifyImpulseState } from "../scripts/kinetic-state.mjs";
+import { classifySpellshape } from "../scripts/spellshape-state.mjs";
 
 export { spendsMythicPoints };
 
@@ -87,8 +93,16 @@ export function classifyEntry(entry, group = "archetype-mythic") {
   // before the shapes -- even a spellshape feat that would parse is excluded (#1120).
   // The new codes apply to #999's groups only; #998's own fixture stays as shipped.
   const legacy = group === "archetype-mythic";
-  if (!legacy && (entry.traits ?? []).includes("spellshape")) return { outcome: "spellshape", reason: "modifies a following spell; needs pending-spellshape state (#1120)" };
-  if (group === "kineticist" && hasImpulseState(entry.description)) return { outcome: "impulse-state", reason: "refers to the kinetic aura/gate/junction (#1120)" };
+  // #1120: both exclusions are re-evaluated against the closed state predicates /
+  // modification kinds; a row that does not reduce keeps its #999 reason code.
+  if (!legacy && (entry.traits ?? []).includes("spellshape")) {
+    const r = classifySpellshape(entry);
+    return r.outcome === "spellshape" ? { outcome: "spellshape", reason: "modifies a following spell; needs pending-spellshape state (#1120)" } : { outcome: r.outcome, reason: null, modification: r.modification };
+  }
+  if (group === "kineticist" && hasImpulseState(entry.description)) {
+    const r = classifyImpulseState(entry);
+    return r.outcome === "impulse-state" ? { outcome: "impulse-state", reason: r.reason } : { outcome: r.outcome, shape: r.shape, reason: null, requires: r.requires };
+  }
   // #1118: a hand-reviewed override entry is the whole answer for its feat.
   const overridden = explainTargetedFeat(asItem(entry, true)).descriptor;
   if (overridden?.source === "override") return { outcome: "override", shape: overridden.shape, reason: null };
@@ -112,7 +126,7 @@ export function classifyEntry(entry, group = "archetype-mythic") {
 }
 
 const COST_RANK = { 0: 0, 1: 1, 2: 2, 3: 3 };
-const OUTCOME_RANK = { override: 0, parses: 0, partial: 1, unsupported: 2, noMechanicalOutcome: 3, mythicPointExcluded: 4, "impulse-state": 4, spellshape: 5 };
+const OUTCOME_RANK = { override: 0, parses: 0, "parses-with-state": 0, "parses-with-modification": 0, partial: 1, unsupported: 2, noMechanicalOutcome: 3, mythicPointExcluded: 4, "impulse-state": 4, spellshape: 5 };
 
 /** Rows ranked by outcome, then by cost (cheap first), then by slug --
  * deterministic. */

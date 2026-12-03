@@ -1,13 +1,81 @@
 {
- "source": "pf2e system compendia (feats, actions): action/free-action feats in the \"caster\" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#998/#999)",
+ "source": "pf2e system compendia (feats, actions): action/free-action feats in the \"caster\" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)",
  "group": "caster",
  "counts": {
+  "parses-with-modification": 2,
   "partial": 14,
   "unsupported": 61,
   "noMechanicalOutcome": 16,
-  "spellshape": 57
+  "spellshape": 55
  },
  "entries": [
+  {
+   "name": "Dizzying Spell",
+   "slug": "dizzying-spell",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "concentrate",
+    "spellshape",
+    "wizard"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>Your spell leaves a foe's head spinning and unable to concentrate. If your next action is to Cast a Spell that requires a Will saving throw and targets a single creature, the target is @UUID[Compendium.pf2e.conditionitems.Item.e1XGnhKNSQIm5IXg]{Stupefied 2} for 1 round if it fails its saving throw (or @UUID[Compendium.pf2e.conditionitems.Item.e1XGnhKNSQIm5IXg]{Stupefied 3} on a critical failure).</p>",
+   "outcome": "parses-with-modification",
+   "reason": null,
+   "modification": {
+    "kind": "addRider",
+    "appliesTo": {
+     "save": "will",
+     "singleTarget": true
+    },
+    "onFailure": {
+     "slug": "stupefied",
+     "value": 2,
+     "durationRounds": 1
+    },
+    "onCriticalFailure": {
+     "slug": "stupefied",
+     "value": 3,
+     "durationRounds": 1
+    }
+   }
+  },
+  {
+   "name": "Reach Spell",
+   "slug": "reach-spell",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "bard",
+    "cleric",
+    "concentrate",
+    "druid",
+    "oracle",
+    "sorcerer",
+    "spellshape",
+    "witch",
+    "wizard"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You can extend your spells' range. If the next action you use is to Cast a Spell that has a range, increase that spell's range by 30 feet. As is standard for increasing spell ranges, if the spell normally has a range of touch, you extend its range to 30 feet.</p>",
+   "outcome": "parses-with-modification",
+   "reason": null,
+   "modification": {
+    "kind": "extendRange",
+    "feet": 30,
+    "touchFeet": 30,
+    "appliesTo": {
+     "hasRange": true
+    }
+   }
+  },
   {
    "name": "Blaze of Revelation",
    "slug": "blaze-of-revelation",
@@ -2050,24 +2118,6 @@
    "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
   },
   {
-   "name": "Dizzying Spell",
-   "slug": "dizzying-spell",
-   "pack": "pf2e.feats-srd",
-   "type": "feat",
-   "actionType": "action",
-   "actions": 1,
-   "traits": [
-    "concentrate",
-    "spellshape",
-    "wizard"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p>Your spell leaves a foe's head spinning and unable to concentrate. If your next action is to Cast a Spell that requires a Will saving throw and targets a single creature, the target is @UUID[Compendium.pf2e.conditionitems.Item.e1XGnhKNSQIm5IXg]{Stupefied 2} for 1 round if it fails its saving throw (or @UUID[Compendium.pf2e.conditionitems.Item.e1XGnhKNSQIm5IXg]{Stupefied 3} on a critical failure).</p>",
-   "outcome": "spellshape",
-   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
-  },
-  {
    "name": "Ebb and Flow",
    "slug": "ebb-and-flow",
    "pack": "pf2e.feats-srd",
@@ -2448,30 +2498,6 @@
    "frequency": null,
    "selfEffect": null,
    "description": "<p>You purify the water within a creature's body to cleanse them of illness. If the next action you use is to cast @UUID[Compendium.pf2e.spells-srd.Item.rfZpqmj0AIIdkVIs]{Heal} targeting a single living creature, you can attempt to counteract a disease or poison affecting the target, in addition to the other benefits of <em>heal</em>. If you do, <em>heal</em> gains the water trait.</p>",
-   "outcome": "spellshape",
-   "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
-  },
-  {
-   "name": "Reach Spell",
-   "slug": "reach-spell",
-   "pack": "pf2e.feats-srd",
-   "type": "feat",
-   "actionType": "action",
-   "actions": 1,
-   "traits": [
-    "bard",
-    "cleric",
-    "concentrate",
-    "druid",
-    "oracle",
-    "sorcerer",
-    "spellshape",
-    "witch",
-    "wizard"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p>You can extend your spells' range. If the next action you use is to Cast a Spell that has a range, increase that spell's range by 30 feet. As is standard for increasing spell ranges, if the spell normally has a range of touch, you extend its range to 30 feet.</p>",
    "outcome": "spellshape",
    "reason": "modifies a following spell; needs pending-spellshape state (#1120)"
   },

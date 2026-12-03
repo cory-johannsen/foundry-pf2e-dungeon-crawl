@@ -1,5 +1,5 @@
 {
- "source": "pf2e system compendia (feats, actions): action/free-action feats in the \"kineticist\" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#998/#999)",
+ "source": "pf2e system compendia (feats, actions): action/free-action feats in the \"kineticist\" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)",
  "group": "kineticist",
  "counts": {
   "unsupported": 77,
@@ -1693,7 +1693,7 @@
    "selfEffect": null,
    "description": "<p><strong>Trigger</strong> Your turn begins.</p>\n<hr />\n<p>A steady ripple from your kinetic gate maintains one of your impulses. You immediately Sustain one of your active impulses that can be sustained.</p>",
    "outcome": "impulse-state",
-   "reason": "refers to the kinetic aura/gate/junction (#1120)"
+   "reason": "effect text refers to the kinetic aura/gate/junction beyond the closed predicates (#1120)"
   },
   {
    "name": "Imperious Aura",
@@ -1711,7 +1711,7 @@
    "selfEffect": null,
    "description": "<p><strong>Trigger</strong> Your turn begins.</p>\n<hr />\n<p>Your glowing and majestic kinetic aura marks you as a true child of the elements. Use a stance impulse that affects your kinetic aura.</p>",
    "outcome": "impulse-state",
-   "reason": "refers to the kinetic aura/gate/junction (#1120)"
+   "reason": "effect text refers to the kinetic aura/gate/junction beyond the closed predicates (#1120)"
   },
   {
    "name": "Two-Element Infusion",
@@ -1728,7 +1728,7 @@
    "selfEffect": null,
    "description": "<p>Slamming one element into another, you combine their strengths. If the next action you use is an @UUID[Compendium.pf2e.actionspf2e.Item.6lbr0Jnv0zMB5uGb]{Elemental Blast}, choose two of your kinetic elements instead of one. The blast gains the traits of both elements and uses the highest range and damage die among the two elements. Half the blast's damage is the damage type of one element, and the other half is the damage type of the other element. If the total damage is an odd number, you choose which element deals the higher damage. Determine the damage amounts before altering the amount due to halving, doubling, resistances, weaknesses, and other calculations. If either element can deal more than one type of damage, you can still choose which damage type to use. You gain any added effects of both elements, such as their critical blast junction effects.</p>",
    "outcome": "impulse-state",
-   "reason": "refers to the kinetic aura/gate/junction (#1120)"
+   "reason": "effect text refers to the kinetic aura/gate/junction beyond the closed predicates (#1120)"
   },
   {
    "name": "Elemental Transformation",
@@ -1750,7 +1750,7 @@
    "selfEffect": null,
    "description": "<p><strong>Frequency</strong> once per day</p>\n<p><strong>Requirements</strong> Your kinetic gate is deactivated.</p>\n<hr />\n<p>You open your kinetic gate, but rather than activating your kinetic aura, you instead become overwhelmed with transformative elemental energy. You're affected by an @UUID[Compendium.pf2e.spells-srd.Item.1K6AYGisvo9gqdhs]{Elemental Form} spell with the same trait as your kinetic element. You can heighten it to any spell rank up to half your level rounded up.</p>",
    "outcome": "impulse-state",
-   "reason": "refers to the kinetic aura/gate/junction (#1120)"
+   "reason": "requirement refers to the kinetic aura/gate/junction outside the closed phrases (#1120)"
   },
   {
    "name": "Eternal Torch",
@@ -1771,7 +1771,7 @@
    "selfEffect": null,
    "description": "<p>You open a connection to your kinetic gate, large enough for a torch flame to flow. You create a magical, torch-like flame within 120 feet in any color you choose. It's as bright and hot as a torch. You can have it orbit a target willing creature or emit from a target object that's unattended or attended by a willing creature. If you create a flame on a weapon, you still need to use it as an improvised weapon to attack with the flame, just as with a torch.</p>\n<p>The flame has an unlimited duration. You can have a maximum number of Eternal Torches equal to your Constitution modifier, and you can Dismiss each torch individually.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.61qS86bjxg8HCJBY]{Effect: Eternal Torch}</p><hr /><p><strong>Level (8th)</strong> All your torches—even ones you already created—shed bright light in a 60-foot radius (and dim light for the next 60 feet).</p>",
    "outcome": "impulse-state",
-   "reason": "refers to the kinetic aura/gate/junction (#1120)"
+   "reason": "effect text refers to the kinetic aura/gate/junction beyond the closed predicates (#1120)"
   },
   {
    "name": "Extract Element",
@@ -1789,7 +1789,7 @@
    "selfEffect": null,
    "description": "<p>You extract elemental matter from a creature's body to weaken it and take its power for your own. Target a creature within 30 feet that has a trait matching one of your kinetic elements or is made of one of your kinetic elements. The target takes @Damage[(ceil(@actor.level/2))d4[untyped]] damage (with no damage type) and becomes susceptible to your impulses, depending on its @Check[fortitude|against:kineticist] save against your class DC.</p>\n<hr />\n<p><strong>Critical Success</strong> The creature is unaffected</p>\n<p><strong>Success</strong> The creature takes half damage, and you add some of its elemental matter to your kinetic aura. Your impulses bypass any immunity the creature has to their elemental trait or traits, and the target takes a -1 circumstance penalty to its saves and AC against your impulses. If the target normally has a resistance that would apply to damage from one of your impulses, ignore that resistance; if it normally would be immune to that damage type, it instead has resistance equal to its level to damage from the impulse. You can't target a creature with Extract Element if elemental matter you extracted from it is already in your kinetic aura. These effects last for 5 minutes or until your kinetic aura ends, whichever comes first</p>\n<p><strong>Failure</strong> As success, but the creature takes full damage.</p>\n<p><strong>Critical Failure</strong> As failure, but the creature takes double damage.</p>\n<hr />\n<p><strong>Level (+2)</strong> The damage increases by 1d4.</p>",
    "outcome": "impulse-state",
-   "reason": "refers to the kinetic aura/gate/junction (#1120)"
+   "reason": "effect text refers to the kinetic aura/gate/junction beyond the closed predicates (#1120)"
   },
   {
    "name": "Fresh Produce",
@@ -1811,7 +1811,7 @@
    "selfEffect": null,
    "description": "<p>You grow a nourishing nut, vegetable, seed, or fruit. Choose a creature in your kinetic aura. The produce grows in their open hand, or at their feet if they have no open hands. The produce has light Bulk. A creature can eat it with an Interact action to regain @Damage[((floor((max(1,@actor.level)-1)/2)+1)d4+(floor((max(1,@actor.level)-1)/2)*5+1))[vitality,healing]] HP; this is a healing vitality effect. The creature feels full for 10 minutes, during which it has resistance 2 to void damage and can't eat another piece of produce. Produce not consumed by the start of your next turn withers away.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.2GWZgsvMJF9DN0DO]{Effect: Fresh Produce}</p><hr /><p><strong>Level (+2)</strong> The healing increases by 1d4+5, and the resistance increases by 2.</p>",
    "outcome": "impulse-state",
-   "reason": "refers to the kinetic aura/gate/junction (#1120)"
+   "reason": "effect text refers to the kinetic aura/gate/junction beyond the closed predicates (#1120)"
   },
   {
    "name": "Omnikinesis",
@@ -1827,7 +1827,7 @@
    "selfEffect": null,
    "description": "<p>You can realign your kinetic gate with a thought. Replace one of your impulse feats using the same process as reflow elements. You can replace only one, even if you have double reflow.</p>",
    "outcome": "impulse-state",
-   "reason": "refers to the kinetic aura/gate/junction (#1120)"
+   "reason": "effect text refers to the kinetic aura/gate/junction beyond the closed predicates (#1120)"
   },
   {
    "name": "Clear as Air",
@@ -1848,7 +1848,7 @@
    "selfEffect": null,
    "description": "<p>Compact layers of air diffract and bend light around your body, making you appear as clear as the sky on a perfect day. You become @UUID[Compendium.pf2e.conditionitems.Item.zJxUflt9np0q4yML]{Invisible} until the end of your next turn. You can Sustain the impulse. If you use a hostile action, the impulse ends after that action is completed. If you activate your kinetic aura, the impulse conceals its elements, though any special effects of your aura might give away your location.</p>\n<p>This impulse weakens if you use it too frequently. Using it again within 10 minutes makes you @UUID[Compendium.pf2e.conditionitems.Item.DmAIPqOBomZ7H95W]{Concealed} instead of invisible.</p>\n<hr />\n<p><strong>Level (10th)</strong> The impulse doesn't end if you take a hostile action, but if you're invisible, you become concealed instead of invisible until the start of your next turn.</p>\n<p><strong>Level (16th)</strong> Taking a hostile action has no effect on the impulse.</p>",
    "outcome": "impulse-state",
-   "reason": "refers to the kinetic aura/gate/junction (#1120)"
+   "reason": "effect text refers to the kinetic aura/gate/junction beyond the closed predicates (#1120)"
   },
   {
    "name": "Crawling Fire",
@@ -1868,7 +1868,7 @@
    "selfEffect": null,
    "description": "<p>You mimic the motions of a beast of your devising, and it becomes real, with a flaming pelt and searing claws. It is Small and appears in an unoccupied space within 30 feet. You can sense from the crawling fire's space as well as your own, using your senses. When you use a fire impulse, you can have it originate from the crawling fire instead of you (with the exception of impulses that affect your kinetic aura).</p>\n<p>The creation lasts until the end of your next turn, but you can Sustain it up to 1 minute. Each time you Sustain it, you can have the crawling fire Stride up to 40 feet. The crawling fire can be attacked. It uses your statistics for defenses but is immune to fire. Any damage that would be dealt to the crawling fire is dealt to you instead, though you take damage only once from any ability that includes both you and the creation in the area of effect. If you use Crawling Fire again, any previous one ends.</p>\n<hr />\n<p><strong>Level (8th)</strong> The fire can be Small or Medium.</p>\n<p><strong>Level (10th)</strong> The fire can be Small, Medium, or Large.</p>\n<p><strong>Level (14th)</strong> The fire can be Small, Medium, Large, or Huge.</p>",
    "outcome": "impulse-state",
-   "reason": "refers to the kinetic aura/gate/junction (#1120)"
+   "reason": "effect text refers to the kinetic aura/gate/junction beyond the closed predicates (#1120)"
   },
   {
    "name": "Drowning Mist",
@@ -1888,7 +1888,7 @@
    "selfEffect": null,
    "description": "<p>Though not unique to Chelaxian kineticists, this sarglagoninspired technique floods enemies' lungs. Your elemental gate exudes a faint mist that feels as thick as standing water. The moisture doesn't just tug at limbs; it forcibly seeps into the nostrils and lungs of air-breathing creatures. While in this stance, your aura is difficult terrain for any creature that doesn't have a swim Speed. Creatures that can't breathe water must hold their breath while in the aura, and when such creatures take an action that reduces their remaining air by 1 or more rounds, they must also attempt a @Check[fortitude|against:class] save against your class DC (maximum once per round). You're immune to the effects of your own Drowning Mist.</p><hr /><p><strong>Critical Success</strong> The creature is unaffected and becomes temporarily immune to the effects of this impulse for 24 hours.</p>\n<p><strong>Success</strong> The creature is unaffected.</p>\n<p><strong>Failure</strong> Moisture seeps into the creature's lungs, making the creature @UUID[Compendium.pf2e.conditionitems.Item.fesd1n5eVhpCSS18]{Sickened 1}.</p>\n<p><strong>Critical Failure</strong> As failure, but @UUID[Compendium.pf2e.conditionitems.Item.fesd1n5eVhpCSS18]{Sickened 2}.</p>",
    "outcome": "impulse-state",
-   "reason": "refers to the kinetic aura/gate/junction (#1120)"
+   "reason": "effect text refers to the kinetic aura/gate/junction beyond the closed predicates (#1120)"
   },
   {
    "name": "Igneogenesis",
@@ -1908,7 +1908,7 @@
    "selfEffect": null,
    "description": "<p>You can create a permanent stone object, either sculpting stone pulled directly from your kinetic gate or manipulating earth and stone around you. It must fit within one 5-foot cube that's adjacent to you and on solid ground, and you can make the object large enough to occupy the square. If you create the object underneath you or another willing creature, you cause the target to rise on top of the object; you can't create it under an unwilling creature. This impulse has an unlimited duration, but if you use Igneogenesis again, the object returns to its original location or form. You can spend 1 hour to use Igneogenesis as an exploration activity; in this case, the object is permanent and non-magical.</p>\n<p>The object can't include any intricate parts or moving pieces. You can attempt a Crafting skill check as part of using this impulse to add details to your creation, such as a symbol, short message, or pattern (with the DC determined by the GM).</p>\n<hr />\n<p><strong>Level (+3)</strong> You can add an additional 5-foot cube to the object. Each cube must be contiguous.</p>",
    "outcome": "impulse-state",
-   "reason": "refers to the kinetic aura/gate/junction (#1120)"
+   "reason": "effect text refers to the kinetic aura/gate/junction beyond the closed predicates (#1120)"
   },
   {
    "name": "Rattle the Earth",
@@ -1928,7 +1928,7 @@
    "selfEffect": null,
    "description": "<p>Striking the ground with the gravity of the deepest rocks, you cause an earthquake. This has the effects of @UUID[Compendium.pf2e.spells-srd.Item.x7SPrsRxGb2Vy2nu]{Earthquake} but comes from you, with an area of a @Template[cone|distance:60] or an emanation with the same size as your kinetic aura. You and your space are unaffected by the quake. The fissures are only 10 feet deep, and the DC of the flat check for a collapse is 4 higher.</p>\n<hr />\n<p><strong>Level (16th)</strong> Fissures are 20 feet deep, and the DC of the flat check is 2 higher.</p>\n<p><strong>Level (20th)</strong> The fissures and flat check are unchanged from the spell.</p>",
    "outcome": "impulse-state",
-   "reason": "refers to the kinetic aura/gate/junction (#1120)"
+   "reason": "effect text refers to the kinetic aura/gate/junction beyond the closed predicates (#1120)"
   },
   {
    "name": "Walk Through the Conflagration",
@@ -1949,7 +1949,7 @@
    "selfEffect": null,
    "description": "<p>You fall through your own kinetic gate, leaving behind an effigy of flame and reappearing majestically near another fire. You instantly transport yourself, and any items you're wearing and holding, from your current space to a clear space within 120 feet you can observe that's adjacent to an open flame or a creature taking persistent fire damage. If this would bring another creature with you—even if you're carrying it in an extradimensional container—the action fails.</p>\n<p>A whorl of fire surrounds you in a @Template[emanation|distance:5] either before you depart or after you arrive. Each creature in the area takes @Damage[(floor((@actor.level -14)/3)+4)d6[fire]|options:area-damage] damage with a @Check[reflex|against:kineticist|basic|options:area-effect] save against your class DC.</p>\n<hr />\n<p><strong>Level (+3)</strong> The fire damage increases by 1d6.</p>",
    "outcome": "impulse-state",
-   "reason": "refers to the kinetic aura/gate/junction (#1120)"
+   "reason": "effect text refers to the kinetic aura/gate/junction beyond the closed predicates (#1120)"
   }
  ]
 }
