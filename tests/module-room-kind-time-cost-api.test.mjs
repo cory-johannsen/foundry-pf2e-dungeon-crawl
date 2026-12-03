@@ -24,3 +24,10 @@ describe("#785 roomKindTimeCosts setting + api wiring", () => {
     expect(src).toMatch(/from "\.\/game-clock\.mjs"/);
   });
 });
+
+describe("aiHistoryLastRun setting (#1236)", () => {
+  it("is registered as a hidden client-scope Object setting", () => {
+    const src = readFileSync(new URL("../scripts/module.mjs", import.meta.url), "utf8");
+    expect(src).toMatch(/register\(MODULE_ID, "aiHistoryLastRun", \{ scope: "client", config: false, type: Object, default: \{\} \}\)/);
+  });
+});

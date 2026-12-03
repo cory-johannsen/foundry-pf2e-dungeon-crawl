@@ -7,6 +7,7 @@ import {
   listArchivedEncounters,
   listArchivedRuns,
   loadArchivedEncounter,
+  resolveRememberedRun,
 } from "../ai-history-store.mjs";
 import { downloadAiHistory } from "../ai-history-download.mjs";
 import { getRunState } from "../dungeon-runner.mjs";
@@ -14,6 +15,13 @@ import { getRunState } from "../dungeon-runner.mjs";
 export { isScrolledToBottom, aiLogCombat, panToLogToken } from "./ai-action-log-core.mjs";
 
 const APP_ID = "pf2edc-ai-action-log-app";
+/** #1236: the hidden client setting holding the last-viewed History run, `{ viewed, current }`. */
+const LAST_RUN_SETTING = "aiHistoryLastRun";
+const settingsLastRunStore = {
+  readLastRun: () => globalThis.game?.settings?.get?.(MODULE_ID, LAST_RUN_SETTING),
+  writeLastRun: (value) => globalThis.game?.settings?.set?.(MODULE_ID, LAST_RUN_SETTING, value),
+};
+
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 /** #950: re-renders an open AiActionLogApp window (the window half of #1004's refreshAiActionLogViews) (module.mjs's combat
@@ -109,6 +117,8 @@ export class AiActionLogApp extends AiActionLogViewMixin(HandlebarsApplicationMi
   #historyId = null;
   // #1150: the run being viewed (null = the current run, #historyId).
   #historyRunId = null;
+  // #1236: injectable { readLastRun(), writeLastRun(value) }; failures are swallowed.
+  lastRunStore = settingsLastRunStore;
   #viewedRun = null;
   #encounterId = null;
   #historyRoundState = null;
@@ -124,16 +134,42 @@ export class AiActionLogApp extends AiActionLogViewMixin(HandlebarsApplicationMi
     this.#mode = next;
     this.#historyId =
       next === "history" ? historyIdForScene(globalThis.canvas?.scene?.id, { getRunState }) ?? null : null;
-    this.#historyRunId = null;
+    this.#historyRunId = next === "history" ? this.#rememberedRunId() : null;
     this.#viewedRun = null;
     this.#encounterId = null;
     this.#historyRoundState = null;
     this.setFilters({ combatantId: null, round: null });
   }
 
+  /** #1236: the run History opens on (null = the current run), from the remembered choice. */
+  #rememberedRunId() {
+    try {
+      let stored = {};
+      try {
+        stored = this.lastRunStore.readLastRun() ?? {};
+      } catch (err) {
+        console.debug(`${MODULE_ID} | #1236: reading the last History run failed:`, err?.message);
+      }
+      const isGM = game.user?.isGM === true;
+      const runs = listArchivedRuns({ isGM, currentHistoryId: this.#historyId });
+      const chosen = resolveRememberedRun({ stored, currentHistoryId: this.#historyId, runs });
+      return !chosen || chosen === this.#historyId ? null : chosen;
+    } catch (err) {
+      console.debug(`${MODULE_ID} | #1236: resolving the last History run failed:`, err?.message);
+      return null;
+    }
+  }
+
   /** #1150: picks the archived run shown in History; clears the encounter and filters. */
   setRun(historyId) {
-    this.#historyRunId = historyId || null;
+    this.#historyRunId = historyId && historyId !== this.#historyId ? historyId : null;
+    if (historyId) {
+      try {
+        this.lastRunStore.writeLastRun({ viewed: historyId, current: this.#historyId ?? null });
+      } catch (err) {
+        console.debug(`${MODULE_ID} | #1236: saving the last History run failed:`, err?.message);
+      }
+    }
     this.#encounterId = null;
     this.#historyRoundState = null;
     this.setFilters({ combatantId: null, round: null });

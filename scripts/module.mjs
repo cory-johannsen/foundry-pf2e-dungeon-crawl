@@ -178,6 +178,8 @@ Hooks.once("init", () => {
     type: Object,
     default: {},
   });
+  // #1236: the History window's last-viewed run (per browser, hidden).
+  game.settings.register(MODULE_ID, "aiHistoryLastRun", { scope: "client", config: false, type: Object, default: {} });
   // #785: per-room-kind time-cost registry for the game clock. config:
   // false (no GM settings-menu UI) -- matches dungeonRuns's own
   // internal-only convention. Only ever written through

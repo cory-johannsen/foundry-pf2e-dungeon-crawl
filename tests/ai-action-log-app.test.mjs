@@ -4,16 +4,19 @@
 import { describe, it, expect, vi, beforeEach, afterAll } from "vitest";
 import { readFileSync } from "node:fs";
 
+let realResolve;
 vi.mock("../scripts/ai-history-store.mjs", () => ({
   historyIdForScene: vi.fn(() => "h1"),
   listArchivedEncounters: vi.fn(() => []),
   listArchivedRuns: vi.fn(() => []),
   loadArchivedEncounter: vi.fn(() => ({ records: [], names: {}, truncated: false, hasRecords: false })),
+  resolveRememberedRun: (...a) => realResolve(...a),
   archiveEntryLabel: (e) => (e.hasRecords ? e.label : `${e.label} (no structured data)`),
 }));
 vi.mock("../scripts/ai-history-download.mjs", () => ({ downloadAiHistory: vi.fn(async () => ({ ok: true })) }));
 vi.mock("../scripts/dungeon-runner.mjs", () => ({ getRunState: vi.fn(() => null) }));
 
+realResolve = (await vi.importActual("../scripts/ai-history-store.mjs")).resolveRememberedRun;
 const priorFoundry = globalThis.foundry;
 const priorGame = globalThis.game;
 const priorCanvas = globalThis.canvas;
@@ -741,12 +744,88 @@ describe("Run selector (#1150)", () => {
     expect(ctx.encounters[0].combatId).toBe("c2");
   });
 
-  it("close/reopen (setMode) resets the viewed run", async () => {
+  it("close/reopen (setMode) with nothing stored behaves as before: the current run", async () => {
     const app = histApp();
+    app.lastRunStore = mem();
     app.setRun("h0");
+    app.lastRunStore = mem();
     app.setMode("current");
     app.setMode("history");
     expect((await app._prepareContext()).runs.find((r) => r.selected).historyId).toBe("h1");
+  });
+
+  function mem(initial) {
+    const m = { value: initial, writes: [], readLastRun: () => m.value, writeLastRun: (v) => { m.writes.push(v); m.value = v; } };
+    return m;
+  }
+  const histAppWith = (store0) => {
+    const app = new AiActionLogApp();
+    app.lastRunStore = store0;
+    app.setMode("history");
+    return app;
+  };
+
+  it("setRun writes the choice with the present current id; choosing the current run stores it", async () => {
+    const m = mem();
+    const app = histAppWith(m);
+    app.setRun("h0");
+    expect(m.writes).toEqual([{ viewed: "h0", current: "h1" }]);
+    app.setRun("h1");
+    expect(m.writes.at(-1)).toEqual({ viewed: "h1", current: "h1" });
+    expect((await app._prepareContext()).runs.find((r) => r.selected).historyId).toBe("h1");
+  });
+
+  it("reopening History restores the remembered run; Current mode and back keeps it", async () => {
+    const m = mem();
+    histAppWith(m).setRun("h0");
+    const reopened = histAppWith(m);
+    const ctx = await reopened._prepareContext();
+    expect(ctx.runs.find((r) => r.selected).historyId).toBe("h0");
+    expect(ctx.encounters.map((e) => e.combatId)).toEqual(["o2", "o1"]);
+    reopened.setMode("current");
+    reopened.setMode("history");
+    expect((await reopened._prepareContext()).runs.find((r) => r.selected).historyId).toBe("h0");
+  });
+
+  it("a new current run resets History to the current run", async () => {
+    const app = histAppWith(mem({ viewed: "h0", current: "hPrev" }));
+    expect((await app._prepareContext()).runs.find((r) => r.selected).historyId).toBe("h1");
+  });
+
+  it("a remembered run that no longer exists falls back silently", async () => {
+    currentRuns = [runs[0], runs[2]];
+    const app = histAppWith(mem({ viewed: "h0", current: "h1" }));
+    expect((await app._prepareContext()).runs.find((r) => r.selected).historyId).toBe("h1");
+  });
+
+  it("read and write failures are swallowed", async () => {
+    const boom = { readLastRun: () => { throw new Error("r"); }, writeLastRun: () => { throw new Error("w"); } };
+    const app = histAppWith(boom);
+    expect(() => app.setRun("h0")).not.toThrow();
+    expect((await app._prepareContext()).runs.find((r) => r.selected).historyId).toBe("h0");
+  });
+
+  it("the default accessor reads/writes the aiHistoryLastRun client setting", async () => {
+    const get = vi.fn(() => ({ viewed: "h0", current: "h1" }));
+    const set = vi.fn();
+    globalThis.game.settings = { get, set };
+    const app = new AiActionLogApp();
+    app.setMode("history");
+    expect(get).toHaveBeenCalledWith("pf2e-dungeon-crawl", "aiHistoryLastRun");
+    expect((await app._prepareContext()).runs.find((r) => r.selected).historyId).toBe("h0");
+    app.setRun("hL");
+    expect(set).toHaveBeenCalledWith("pf2e-dungeon-crawl", "aiHistoryLastRun", { viewed: "hL", current: "h1" });
+    delete globalThis.game.settings;
+  });
+
+  it("transient filters still reset when History is reopened; Current mode never writes", async () => {
+    const m = mem({ viewed: "h0", current: "h1" });
+    const app = histAppWith(m);
+    app.setFilters({ combatantId: "c1", round: 2 });
+    app.setMode("current");
+    app.setMode("history");
+    expect(app.filters).toEqual({ combatantId: null, round: null });
+    expect(m.writes).toEqual([]);
   });
 
   it("openAiActionLog history + combatId still selects within the current run", async () => {
