@@ -1,0 +1,109 @@
+{
+ "source": "#1048: the real pf2e items behind NPC_STRIKE_OVERRIDES entries added from the long-tail audit",
+ "entries": [
+  {
+   "pack": "pathfinder-monster-core-2",
+   "actor": "amphisbaena",
+   "name": "Twin Bites",
+   "item": {
+    "_id": "dGghVG22K6EF1IOo",
+    "img": "systems/pf2e/icons/actions/OneAction.webp",
+    "name": "Twin Bites",
+    "sort": 600000,
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "category": "offensive",
+     "description": {
+      "value": "<p>An amphisbaena makes a fangs Strike with each of its heads, each against a different target. Both Strikes count toward its multiple attack penalty, but the penalty doesn't increase until after it has made both attacks.</p>"
+     },
+     "publication": {
+      "license": "OGL",
+      "remaster": false,
+      "title": ""
+     },
+     "rules": [],
+     "slug": null,
+     "traits": {
+      "value": []
+     }
+    },
+    "type": "action"
+   }
+  },
+  {
+   "pack": "pathfinder-bestiary-3",
+   "actor": "mithral-golem",
+   "name": "Spike Storm",
+   "item": {
+    "_id": "rjVHVaa9BN3ZAiKL",
+    "img": "systems/pf2e/icons/actions/ThreeActions.webp",
+    "name": "Spike Storm",
+    "sort": 800000,
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "category": "offensive",
+     "description": {
+      "value": "<p>The mithral golem makes a spike Strike against each target within its reach. These attacks count toward the mithral golem's multiple attack penalty, but its multiple attack penalty doesn't increase until after all the attacks.</p>"
+     },
+     "publication": {
+      "license": "OGL",
+      "remaster": false,
+      "title": ""
+     },
+     "rules": [],
+     "slug": null,
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    },
+    "type": "action"
+   }
+  },
+  {
+   "pack": "pathfinder-bestiary",
+   "actor": "shambler",
+   "name": "Vine Lash",
+   "item": {
+    "_id": "PfK4YgueBXw7cjqo",
+    "img": "systems/pf2e/icons/actions/TwoActions.webp",
+    "name": "Vine Lash",
+    "sort": 500000,
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "category": "offensive",
+     "description": {
+      "value": "<p>The shambler makes a vine Strike against each creature within reach. Its multiple attack penalty increases only after all the attacks.</p>"
+     },
+     "publication": {
+      "license": "OGL",
+      "remaster": false,
+      "title": ""
+     },
+     "rules": [],
+     "slug": null,
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    },
+    "type": "action"
+   }
+  }
+ ]
+}

@@ -1035,7 +1035,7 @@
      }
     }
    },
-   "expected": null
+   "expected": "multiStrikeVariant"
   },
   {
    "pack": "pathfinder-monster-core-2",
@@ -1856,7 +1856,7 @@
      }
     }
    },
-   "expected": null
+   "expected": "eachInReach"
   },
   {
    "pack": "pathfinder-bestiary-2",
@@ -2563,7 +2563,7 @@
      }
     }
    },
-   "expected": null
+   "expected": "eachInReach"
   },
   {
    "pack": "pathfinder-bestiary-3",

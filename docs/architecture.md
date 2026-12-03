@@ -309,7 +309,7 @@ keeps on the Combat; #978 adds last-action-gated follow-ups, multi-Strike
 variants, Thrash (a Strike at each creature in reach), a Strike plus an
 emanation save and a Strike plus a self buff, reading the per-turn
 `lastAction` record and restricted `extraActions` that `agent-candidates.mjs`
-keeps in the turn state, plus a reviewed override table for Pull Apart) and NPC self-buff/self-heal (#934: Form a Phalanx,
+keeps in the turn state, plus a reviewed override table for Pull Apart; #1048 extends that table with long-tail entries chosen by the offline `tools/audit-strike-long-tail.mjs` ranking, guarded by a monotonic coverage ratchet -- no graph change) and NPC self-buff/self-heal (#934: Form a Phalanx,
 Reef Armor, Thesis Shield, Feed on Fear, Self-Repair and the like,
 recognized by the pure `npc-self-parse.mjs` from a structural selfEffect,
 a linked bestiary effect or a healing enricher, with a closed requirement

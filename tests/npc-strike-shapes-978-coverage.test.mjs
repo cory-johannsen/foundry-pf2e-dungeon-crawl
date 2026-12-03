@@ -17,8 +17,8 @@ const classify = (entry, parse = parseStrikePlusAbility) => parse(entry.item)?.s
 const offered = (parse) => entries.filter((e) => classify(e, parse)).length;
 
 // The ratchet: raise these when a grammar widens, never lower them.
-const MIN_OFFERED = 9;
-const MIN_BY_SHAPE = { eachInReach: 4, multiStrikeVariant: 3, lastActionFollowUp: 1 };
+const MIN_OFFERED = 12;
+const MIN_BY_SHAPE = { eachInReach: 6, multiStrikeVariant: 4, lastActionFollowUp: 1 };
 
 describe("#978 strike-plus parser coverage", () => {
   it("covers the whole slice", () => {
