@@ -1,0 +1,1805 @@
+{
+ "reviewedAgainst": "pf2e 7.11.3 equipment pack",
+ "rows": [
+  {
+   "slug": "adze",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal-headed axe"
+  },
+  {
+   "slug": "air-repeater",
+   "type": "weapon",
+   "metal": false,
+   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "aklys",
+   "type": "weapon",
+   "metal": false,
+   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "alchemical-bomb",
+   "type": "weapon",
+   "metal": false,
+   "reason": "bomb: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "alchemical-crossbow",
+   "type": "weapon",
+   "metal": false,
+   "reason": "crossbow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "aldori-dueling-sword",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "arbalest",
+   "type": "weapon",
+   "metal": false,
+   "reason": "crossbow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "arquebus",
+   "type": "weapon",
+   "metal": false,
+   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "asp-coil",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "atlatl",
+   "type": "weapon",
+   "metal": false,
+   "reason": "dart: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "axe-musket",
+   "type": "weapon",
+   "metal": false,
+   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "backpack-ballista",
+   "type": "weapon",
+   "metal": false,
+   "reason": "crossbow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "backpack-catapult",
+   "type": "weapon",
+   "metal": false,
+   "reason": "sling: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "barricade-buster",
+   "type": "weapon",
+   "metal": false,
+   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "bastard-sword",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "bastion-plate",
+   "type": "armor",
+   "metal": true,
+   "reason": "reviewed in #979 (armor/shield base item)"
+  },
+  {
+   "slug": "battle-axe",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal-headed axe"
+  },
+  {
+   "slug": "battle-lute",
+   "type": "weapon",
+   "metal": false,
+   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "battle-saddle",
+   "type": "weapon",
+   "metal": false,
+   "reason": "axe: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "bec-de-corbin",
+   "type": "weapon",
+   "metal": false,
+   "reason": "polearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "big-boom-gun",
+   "type": "weapon",
+   "metal": false,
+   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "black-powder-knuckle-dusters",
+   "type": "weapon",
+   "metal": false,
+   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "bladed-diabolo",
+   "type": "weapon",
+   "metal": false,
+   "reason": "flail: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "bladed-gauntlet",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal knuckle/gauntlet"
+  },
+  {
+   "slug": "bladed-hoop",
+   "type": "weapon",
+   "metal": false,
+   "reason": "knife: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "bladed-scarf",
+   "type": "weapon",
+   "metal": false,
+   "reason": "flail: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "bladesweeper",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "blowgun",
+   "type": "weapon",
+   "metal": false,
+   "reason": "dart: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "blunderbuss",
+   "type": "weapon",
+   "metal": false,
+   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "bo-staff",
+   "type": "weapon",
+   "metal": false,
+   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "boarding-axe",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal-headed axe"
+  },
+  {
+   "slug": "boarding-pike",
+   "type": "weapon",
+   "metal": false,
+   "reason": "polearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "bola",
+   "type": "weapon",
+   "metal": false,
+   "reason": "sling: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "boomerang",
+   "type": "weapon",
+   "metal": false,
+   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "bow-staff",
+   "type": "weapon",
+   "metal": false,
+   "reason": "bow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "breaching-pike",
+   "type": "weapon",
+   "metal": false,
+   "reason": "spear: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "breastplate",
+   "type": "armor",
+   "metal": true,
+   "reason": "reviewed in #979 (armor/shield base item)"
+  },
+  {
+   "slug": "broadspear",
+   "type": "weapon",
+   "metal": false,
+   "reason": "spear: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "buckler",
+   "type": "shield",
+   "metal": true,
+   "reason": "reviewed in #979 (armor/shield base item)"
+  },
+  {
+   "slug": "butchering-axe",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal-headed axe"
+  },
+  {
+   "slug": "butterfly-sword",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "buugeng",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "cane-pistol",
+   "type": "weapon",
+   "metal": false,
+   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "capturing-spetum",
+   "type": "weapon",
+   "metal": false,
+   "reason": "polearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "chain-mail",
+   "type": "armor",
+   "metal": true,
+   "reason": "reviewed in #979 (armor/shield base item)"
+  },
+  {
+   "slug": "chain-shirt",
+   "type": "armor",
+   "metal": true,
+   "reason": "reviewed in #979 (armor/shield base item)"
+  },
+  {
+   "slug": "chain-sword",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "chakram",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "chakri",
+   "type": "weapon",
+   "metal": false,
+   "reason": "dart: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "clan-dagger",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "clan-pistol",
+   "type": "weapon",
+   "metal": false,
+   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "claw-blade",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "club",
+   "type": "weapon",
+   "metal": false,
+   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "coat-pistol",
+   "type": "weapon",
+   "metal": false,
+   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "combat-fishing-pole",
+   "type": "weapon",
+   "metal": false,
+   "reason": "flail: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "combat-grapnel",
+   "type": "weapon",
+   "metal": false,
+   "reason": "flail: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "combat-lure",
+   "type": "weapon",
+   "metal": false,
+   "reason": "flail: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "composite-longbow",
+   "type": "weapon",
+   "metal": false,
+   "reason": "bow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "composite-shortbow",
+   "type": "weapon",
+   "metal": false,
+   "reason": "bow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "corset-knife",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "crescent-cross",
+   "type": "weapon",
+   "metal": false,
+   "reason": "bow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "crossbow",
+   "type": "weapon",
+   "metal": false,
+   "reason": "crossbow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "dagger",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "dagger-pistol",
+   "type": "weapon",
+   "metal": false,
+   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "daikyu",
+   "type": "weapon",
+   "metal": false,
+   "reason": "bow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "dancers-spear",
+   "type": "weapon",
+   "metal": false,
+   "reason": "spear: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "dandpatta",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "dart",
+   "type": "weapon",
+   "metal": false,
+   "reason": "dart: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "dogslicer",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "donchak",
+   "type": "weapon",
+   "metal": false,
+   "reason": "polearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "double-barreled-musket",
+   "type": "weapon",
+   "metal": false,
+   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "double-barreled-pistol",
+   "type": "weapon",
+   "metal": false,
+   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "dragon-mouth-pistol",
+   "type": "weapon",
+   "metal": false,
+   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "dueling-pistol",
+   "type": "weapon",
+   "metal": false,
+   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "dueling-spear",
+   "type": "weapon",
+   "metal": false,
+   "reason": "spear: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "dwarven-dorn-dergar",
+   "type": "weapon",
+   "metal": false,
+   "reason": "flail: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "dwarven-scattergun",
+   "type": "weapon",
+   "metal": false,
+   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "dwarven-war-axe",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal-headed axe"
+  },
+  {
+   "slug": "earthbreaker",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal-headed hammer"
+  },
+  {
+   "slug": "elven-branched-spear",
+   "type": "weapon",
+   "metal": false,
+   "reason": "spear: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "elven-curve-blade",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "explosive-dogslicer",
+   "type": "weapon",
+   "metal": false,
+   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "exquisite-sword-cane",
+   "type": "weapon",
+   "metal": false,
+   "reason": "sword: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "exquisite-sword-cane-sheath",
+   "type": "weapon",
+   "metal": false,
+   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "falcata",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "falchion",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "fangwire",
+   "type": "weapon",
+   "metal": false,
+   "reason": "brawling: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "fauchard",
+   "type": "weapon",
+   "metal": false,
+   "reason": "polearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "feng-huo-lun",
+   "type": "weapon",
+   "metal": false,
+   "reason": "knife: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "fighting-fan",
+   "type": "weapon",
+   "metal": false,
+   "reason": "knife: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "fighting-oar",
+   "type": "weapon",
+   "metal": false,
+   "reason": "polearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "fighting-stick",
+   "type": "weapon",
+   "metal": false,
+   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "filchers-fork",
+   "type": "weapon",
+   "metal": false,
+   "reason": "spear: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "fire-lance",
+   "type": "weapon",
+   "metal": false,
+   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "fire-poi",
+   "type": "weapon",
+   "metal": false,
+   "reason": "flail: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "flail",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal flail/chain"
+  },
+  {
+   "slug": "flingflenser",
+   "type": "weapon",
+   "metal": false,
+   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "flintlock-musket",
+   "type": "weapon",
+   "metal": false,
+   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "flintlock-pistol",
+   "type": "weapon",
+   "metal": false,
+   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "flying-talon",
+   "type": "weapon",
+   "metal": false,
+   "reason": "flail: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "flyssa",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "forked-bipod",
+   "type": "weapon",
+   "metal": false,
+   "reason": "spear: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "fortress-plate",
+   "type": "armor",
+   "metal": true,
+   "reason": "reviewed in #979 (armor/shield base item)"
+  },
+  {
+   "slug": "fortress-shield",
+   "type": "shield",
+   "metal": true,
+   "reason": "reviewed in #979 (armor/shield base item)"
+  },
+  {
+   "slug": "frying-pan",
+   "type": "weapon",
+   "metal": false,
+   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "full-plate",
+   "type": "armor",
+   "metal": true,
+   "reason": "reviewed in #979 (armor/shield base item)"
+  },
+  {
+   "slug": "gada",
+   "type": "weapon",
+   "metal": false,
+   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "gaff",
+   "type": "weapon",
+   "metal": false,
+   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "gakgung",
+   "type": "weapon",
+   "metal": false,
+   "reason": "bow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "gauntlet",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal knuckle/gauntlet"
+  },
+  {
+   "slug": "gauntlet-bow",
+   "type": "weapon",
+   "metal": false,
+   "reason": "crossbow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "gauntlet-buckler",
+   "type": "shield",
+   "metal": true,
+   "reason": "reviewed in #979 (armor/shield base item)"
+  },
+  {
+   "slug": "gill-hook",
+   "type": "weapon",
+   "metal": false,
+   "reason": "spear: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "gladius",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "glaive",
+   "type": "weapon",
+   "metal": false,
+   "reason": "polearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "gnome-amalgam-musket",
+   "type": "weapon",
+   "metal": false,
+   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "gnome-flickmace",
+   "type": "weapon",
+   "metal": false,
+   "reason": "flail: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "gnome-hooked-hammer",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal-headed hammer"
+  },
+  {
+   "slug": "greataxe",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal-headed axe"
+  },
+  {
+   "slug": "greatclub",
+   "type": "weapon",
+   "metal": false,
+   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "greatpick",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal pick head"
+  },
+  {
+   "slug": "greatsword",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "griffon-cane",
+   "type": "weapon",
+   "metal": false,
+   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "guisarme",
+   "type": "weapon",
+   "metal": false,
+   "reason": "polearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "gun-sword",
+   "type": "weapon",
+   "metal": false,
+   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "halberd",
+   "type": "weapon",
+   "metal": false,
+   "reason": "polearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "half-plate",
+   "type": "armor",
+   "metal": true,
+   "reason": "reviewed in #979 (armor/shield base item)"
+  },
+  {
+   "slug": "halfling-sling-staff",
+   "type": "weapon",
+   "metal": false,
+   "reason": "sling: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "hammer-gun",
+   "type": "weapon",
+   "metal": false,
+   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "hand-adze",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal-headed axe"
+  },
+  {
+   "slug": "hand-cannon",
+   "type": "weapon",
+   "metal": false,
+   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "hand-crossbow",
+   "type": "weapon",
+   "metal": false,
+   "reason": "crossbow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "harmona-gun",
+   "type": "weapon",
+   "metal": false,
+   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "harpoon",
+   "type": "weapon",
+   "metal": false,
+   "reason": "dart: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "hatchet",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal-headed axe"
+  },
+  {
+   "slug": "heavy-crossbow",
+   "type": "weapon",
+   "metal": false,
+   "reason": "crossbow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "hellknight-breastplate",
+   "type": "armor",
+   "metal": true,
+   "reason": "reviewed in #979 (armor/shield base item)"
+  },
+  {
+   "slug": "hellknight-half-plate",
+   "type": "armor",
+   "metal": true,
+   "reason": "reviewed in #979 (armor/shield base item)"
+  },
+  {
+   "slug": "hellknight-plate",
+   "type": "armor",
+   "metal": true,
+   "reason": "reviewed in #979 (armor/shield base item)"
+  },
+  {
+   "slug": "hongali-hornbow",
+   "type": "weapon",
+   "metal": false,
+   "reason": "bow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "hook-sword",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "horsechopper",
+   "type": "weapon",
+   "metal": false,
+   "reason": "polearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "injection-spear",
+   "type": "weapon",
+   "metal": false,
+   "reason": "spear: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "javelin",
+   "type": "weapon",
+   "metal": false,
+   "reason": "dart: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "jezail",
+   "type": "weapon",
+   "metal": false,
+   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "jiu-huan-dao",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "juggling-club",
+   "type": "weapon",
+   "metal": false,
+   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "kalis",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "kama",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "karambit",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "katana",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "katar",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "kestros",
+   "type": "weapon",
+   "metal": false,
+   "reason": "sling: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "khakkhara",
+   "type": "weapon",
+   "metal": false,
+   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "khopesh",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "kilted-breastplate",
+   "type": "armor",
+   "metal": true,
+   "reason": "reviewed in #979 (armor/shield base item)"
+  },
+  {
+   "slug": "klar",
+   "type": "shield",
+   "metal": true,
+   "reason": "reviewed in #979 (armor/shield base item)"
+  },
+  {
+   "slug": "knuckle-duster",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal knuckle/gauntlet"
+  },
+  {
+   "slug": "kris",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "kukri",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "kusarigama",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "lamellar-breastplate",
+   "type": "armor",
+   "metal": true,
+   "reason": "reviewed in #979 (armor/shield base item)"
+  },
+  {
+   "slug": "lance",
+   "type": "weapon",
+   "metal": false,
+   "reason": "spear: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "lancer",
+   "type": "weapon",
+   "metal": false,
+   "reason": "bow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "leiomano",
+   "type": "weapon",
+   "metal": false,
+   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "light-hammer",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal-headed hammer"
+  },
+  {
+   "slug": "light-mace",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal-headed mace"
+  },
+  {
+   "slug": "light-pick",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal pick head"
+  },
+  {
+   "slug": "lion-scythe",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "liuyedao",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "long-air-repeater",
+   "type": "weapon",
+   "metal": false,
+   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "long-hammer",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal-headed hammer"
+  },
+  {
+   "slug": "longbow",
+   "type": "weapon",
+   "metal": false,
+   "reason": "bow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "longspear",
+   "type": "weapon",
+   "metal": false,
+   "reason": "spear: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "longsword",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "mace",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal-headed mace"
+  },
+  {
+   "slug": "mace-multipistol",
+   "type": "weapon",
+   "metal": false,
+   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "machete",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "macuahuitl",
+   "type": "weapon",
+   "metal": false,
+   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "main-gauche",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "mambele",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal-headed axe"
+  },
+  {
+   "slug": "maul",
+   "type": "weapon",
+   "metal": false,
+   "reason": "hammer: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "maul-spade",
+   "type": "weapon",
+   "metal": false,
+   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "meteor-hammer",
+   "type": "weapon",
+   "metal": false,
+   "reason": "flail: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "mikazuki",
+   "type": "weapon",
+   "metal": false,
+   "reason": "bow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "mithral-tree",
+   "type": "weapon",
+   "metal": false,
+   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "monkeys-fist",
+   "type": "weapon",
+   "metal": false,
+   "reason": "flail: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "morningstar",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal-headed mace"
+  },
+  {
+   "slug": "naginata",
+   "type": "weapon",
+   "metal": false,
+   "reason": "polearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "nightstick",
+   "type": "weapon",
+   "metal": false,
+   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "nodachi",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "nunchaku",
+   "type": "weapon",
+   "metal": false,
+   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "o-yoroi",
+   "type": "armor",
+   "metal": true,
+   "reason": "reviewed in #979 (armor/shield base item)"
+  },
+  {
+   "slug": "ogre-hook",
+   "type": "weapon",
+   "metal": false,
+   "reason": "pick: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "orc-knuckle-dagger",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "orc-necksplitter",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal-headed axe"
+  },
+  {
+   "slug": "orc-skewermaul",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal-headed hammer"
+  },
+  {
+   "slug": "palstave",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal-headed axe"
+  },
+  {
+   "slug": "panabas",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal-headed axe"
+  },
+  {
+   "slug": "pepperbox",
+   "type": "weapon",
+   "metal": false,
+   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "phalanx-piercer",
+   "type": "weapon",
+   "metal": false,
+   "reason": "bow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "pick",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal pick head"
+  },
+  {
+   "slug": "piercing-wind",
+   "type": "weapon",
+   "metal": false,
+   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "piranha-kiss",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "poi",
+   "type": "weapon",
+   "metal": false,
+   "reason": "flail: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "polytool",
+   "type": "weapon",
+   "metal": false,
+   "reason": "sword: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "probing-cane",
+   "type": "weapon",
+   "metal": false,
+   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "ranseur",
+   "type": "weapon",
+   "metal": false,
+   "reason": "polearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "rapier",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "rapier-pistol",
+   "type": "weapon",
+   "metal": false,
+   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "razor-disc",
+   "type": "shield",
+   "metal": true,
+   "reason": "reviewed in #979 (armor/shield base item)"
+  },
+  {
+   "slug": "reinforced-stock",
+   "type": "weapon",
+   "metal": false,
+   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "reinforced-wheels",
+   "type": "weapon",
+   "metal": false,
+   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "repeating-crossbow",
+   "type": "weapon",
+   "metal": false,
+   "reason": "crossbow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "repeating-hand-crossbow",
+   "type": "weapon",
+   "metal": false,
+   "reason": "crossbow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "repeating-heavy-crossbow",
+   "type": "weapon",
+   "metal": false,
+   "reason": "crossbow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "rhoka-sword",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "rope-dart",
+   "type": "weapon",
+   "metal": false,
+   "reason": "dart: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "rotary-bow",
+   "type": "weapon",
+   "metal": false,
+   "reason": "crossbow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "rungu",
+   "type": "weapon",
+   "metal": false,
+   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "sai",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "salvo-shield",
+   "type": "shield",
+   "metal": true,
+   "reason": "reviewed in #979 (armor/shield base item)"
+  },
+  {
+   "slug": "sansetsukon",
+   "type": "weapon",
+   "metal": false,
+   "reason": "flail: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "sap",
+   "type": "weapon",
+   "metal": false,
+   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "sawtooth-saber",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "scale-mail",
+   "type": "armor",
+   "metal": true,
+   "reason": "reviewed in #979 (armor/shield base item)"
+  },
+  {
+   "slug": "scimitar",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "scizore",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "scorpion-whip",
+   "type": "weapon",
+   "metal": false,
+   "reason": "flail: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "scourge",
+   "type": "weapon",
+   "metal": false,
+   "reason": "flail: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "scythe",
+   "type": "weapon",
+   "metal": false,
+   "reason": "polearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "shears",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "shield-boss",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal shield attachment"
+  },
+  {
+   "slug": "shield-bow",
+   "type": "weapon",
+   "metal": false,
+   "reason": "bow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "shield-pistol",
+   "type": "weapon",
+   "metal": false,
+   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "shield-spikes",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal shield attachment"
+  },
+  {
+   "slug": "shobhad-longrifle",
+   "type": "weapon",
+   "metal": false,
+   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "shortbow",
+   "type": "weapon",
+   "metal": false,
+   "reason": "bow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "shortsword",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "shuan-ji",
+   "type": "weapon",
+   "metal": false,
+   "reason": "polearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "shuriken",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal throwing star"
+  },
+  {
+   "slug": "sickle",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "sickle-saber",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "slide-pistol",
+   "type": "weapon",
+   "metal": false,
+   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "sling",
+   "type": "weapon",
+   "metal": false,
+   "reason": "sling: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "spear",
+   "type": "weapon",
+   "metal": false,
+   "reason": "spear: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "spiked-chain",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal flail/chain"
+  },
+  {
+   "slug": "spiked-gauntlet",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal knuckle/gauntlet"
+  },
+  {
+   "slug": "spiral-rapier",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "spirit-thresher",
+   "type": "weapon",
+   "metal": false,
+   "reason": "flail: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "splint-mail",
+   "type": "armor",
+   "metal": true,
+   "reason": "reviewed in #979 (armor/shield base item)"
+  },
+  {
+   "slug": "spoon-gun",
+   "type": "weapon",
+   "metal": false,
+   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "spraysling",
+   "type": "weapon",
+   "metal": false,
+   "reason": "sling: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "staff",
+   "type": "weapon",
+   "metal": false,
+   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "starknife",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "steel-shield",
+   "type": "shield",
+   "metal": true,
+   "reason": "reviewed in #979 (armor/shield base item)"
+  },
+  {
+   "slug": "stiletto-pen",
+   "type": "weapon",
+   "metal": false,
+   "reason": "dart: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "sukgung",
+   "type": "weapon",
+   "metal": false,
+   "reason": "crossbow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "sun-sling",
+   "type": "weapon",
+   "metal": false,
+   "reason": "sling: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "switchscythe",
+   "type": "weapon",
+   "metal": false,
+   "reason": "pick: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "sword-cane",
+   "type": "weapon",
+   "metal": false,
+   "reason": "sword: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "swordstealer-shield",
+   "type": "shield",
+   "metal": true,
+   "reason": "reviewed in #979 (armor/shield base item)"
+  },
+  {
+   "slug": "talwar",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "tamchal-chakram",
+   "type": "weapon",
+   "metal": false,
+   "reason": "dart: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "taw-launcher",
+   "type": "weapon",
+   "metal": false,
+   "reason": "crossbow: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "tekko-kagi",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal knuckle/gauntlet"
+  },
+  {
+   "slug": "temple-sword",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "tengu-gale-blade",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "tetsubo",
+   "type": "weapon",
+   "metal": false,
+   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "thorn-whip",
+   "type": "weapon",
+   "metal": false,
+   "reason": "brawling: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "three-peaked-tree",
+   "type": "weapon",
+   "metal": false,
+   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "three-section-naginata",
+   "type": "weapon",
+   "metal": false,
+   "reason": "flail: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "throwing-knife",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "thunder-sling",
+   "type": "weapon",
+   "metal": false,
+   "reason": "sling: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "thundermace",
+   "type": "weapon",
+   "metal": false,
+   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "tonfa",
+   "type": "weapon",
+   "metal": false,
+   "reason": "brawling: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "tri-bladed-katar",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "tricky-pick",
+   "type": "weapon",
+   "metal": false,
+   "reason": "pick: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "trident",
+   "type": "weapon",
+   "metal": false,
+   "reason": "spear: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "triggerbrand",
+   "type": "weapon",
+   "metal": false,
+   "reason": "firearm: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "urumi",
+   "type": "weapon",
+   "metal": false,
+   "reason": "flail: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "visap",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "wakizashi",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "war-flail",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal flail/chain"
+  },
+  {
+   "slug": "war-gavel",
+   "type": "weapon",
+   "metal": false,
+   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "war-javelin",
+   "type": "weapon",
+   "metal": false,
+   "reason": "dart: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "war-lance",
+   "type": "weapon",
+   "metal": false,
+   "reason": "spear: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "war-razor",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  },
+  {
+   "slug": "warhammer",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal-headed hammer"
+  },
+  {
+   "slug": "wheel-blades",
+   "type": "weapon",
+   "metal": false,
+   "reason": "sword: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "wheel-spikes",
+   "type": "weapon",
+   "metal": false,
+   "reason": "knife: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "whip",
+   "type": "weapon",
+   "metal": false,
+   "reason": "flail: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "whip-claw",
+   "type": "weapon",
+   "metal": false,
+   "reason": "flail: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "whip-staff",
+   "type": "weapon",
+   "metal": false,
+   "reason": "club: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "wish-blade",
+   "type": "weapon",
+   "metal": false,
+   "reason": "sword: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "wish-knife",
+   "type": "weapon",
+   "metal": false,
+   "reason": "knife: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "wrecker",
+   "type": "weapon",
+   "metal": false,
+   "reason": "sling: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "wrist-launcher",
+   "type": "weapon",
+   "metal": false,
+   "reason": "dart: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "zhuazhi-bang",
+   "type": "weapon",
+   "metal": false,
+   "reason": "flail: wooden, leather, firearm/composite or otherwise not unambiguously metal"
+  },
+  {
+   "slug": "zulfikar",
+   "type": "weapon",
+   "metal": true,
+   "reason": "metal blade"
+  }
+ ]
+}

@@ -7,7 +7,14 @@
  * loss is table-visible. Nothing here imports dungeon-combat.mjs; the
  * combat module calls in.
  */
-import { itemDamage, itemBreak, resolveEquipmentTarget } from "./equipment-damage.mjs";
+import {
+  itemDamage,
+  itemBreak,
+  resolveEquipmentTarget,
+  resolveEquipmentTargets,
+  chooseEquipmentTarget,
+  unattendedCandidates,
+} from "./equipment-damage.mjs";
 import { isMetalItem } from "./metal-items.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -29,16 +36,26 @@ async function whisperGm(content) {
  * `op`: `{ kind: "damage", amount, bypassHardness?, piece?, hardnessReduction?, source? }`
  *    or `{ kind: "break", maxHardness?, piece?, hardnessReduction?, source? }`.
  * `piece` is "armor" (default) or "shield"; a shield counts only while
- * raised unless `anyShield` is set (Rust).
+ * raised unless `anyShield` is set (Rust). #1051: `candidate` (a
+ * `{ role, snapshot }` from equipment-damage.mjs) targets that exact item
+ * instead -- `piece` then echoes `candidate.role`; a null candidate is
+ * "no item".
  *
  * Returns `{ report, applied, piece, noItem?, error?, result?, name? }`:
  * `report` is a short GM-facing string ("no armor", "update failed",
  * "chain mail: broken"); `applied` is true only when the item's HP changed.
  */
 export async function applyEquipmentDamage(combat, attacker, target, op) {
-  const piece = op.piece === "shield" ? "shield" : "armor";
-  const { armor, shield } = resolveEquipmentTarget(target?.actor, { anyShield: op.anyShield === true });
-  const equipment = piece === "shield" ? shield : armor;
+  // #1051: an explicit candidate (from resolveEquipmentTargets/chooseEquipmentTarget)
+  // replaces the armor/shield lookup; `candidate: null` means "nothing chosen".
+  const hasCandidate = "candidate" in op && (op.candidate !== undefined);
+  const piece = hasCandidate ? (op.candidate?.role ?? "item") : op.piece === "shield" ? "shield" : "armor";
+  let equipment;
+  if (hasCandidate) equipment = op.candidate?.snapshot ?? null;
+  else {
+    const { armor, shield } = resolveEquipmentTarget(target?.actor, { anyShield: op.anyShield === true });
+    equipment = piece === "shield" ? shield : armor;
+  }
   if (!equipment) return { report: `no ${piece}`, applied: false, piece, noItem: true };
 
   // #979: an Erosion Aura reduces Hardness by 10 for everything in its
@@ -51,7 +68,7 @@ export async function applyEquipmentDamage(combat, attacker, target, op) {
           { maxHardness: op.maxHardness ?? Infinity },
         )
       : itemDamage(equipment, { amount: op.amount, bypassHardness: op.bypassHardness ?? false, hardnessReduction });
-  const name = equipment.live.name ?? piece;
+  const name = equipment.live?.name ?? piece;
   const changed = result.newHp !== equipment.hp;
   if (!changed) {
     const why = result.wasBroken
@@ -68,7 +85,8 @@ export async function applyEquipmentDamage(combat, attacker, target, op) {
     return { report: "update failed", applied: false, piece, error: true, name };
   }
   const state = result.nowDestroyed ? "destroyed" : result.nowBroken || result.wasBroken ? "broken" : `${result.newHp}/${equipment.max} HP`;
-  const owner = nameOf(target, "the target");
+  // #1051: an unattended item belongs to its loot actor, not to the target.
+  const owner = hasCandidate && op.candidate?.unattended ? (equipment.live?.parent?.name ?? "the loot") : nameOf(target, "the target");
   const source = op.source ? `${op.source}: ` : "";
   const verb = op.kind === "break" ? "breaks" : "damages";
   const publicLine = `<p>${esc(source)}${esc(nameOf(attacker, "An attacker"))} ${verb} ${esc(owner)}'s ${esc(name)} (${esc(state)}).</p>`;
@@ -81,6 +99,31 @@ export async function applyEquipmentDamage(combat, attacker, target, op) {
     console.error(`${MODULE_ID} | #979: posting the equipment line failed:`, err?.message);
   }
   return { report: `${name}: ${state}`, applied: true, piece, result, name, wasBroken: result.wasBroken };
+}
+
+// --- unattended items (#1051) ------------------------------------------------
+
+/**
+ * Metal items on loot-type actor tokens (`actor.type === "loot"`, the
+ * module's corpse/loot tokens) on `combat.scene` within `reachSquares` of
+ * the attacker's token, as unattended candidates. `distanceSquares(a, b,
+ * gridSize)` is injected (the combat module's `chebyshevSquares`) so this
+ * file imports nothing from dungeon-combat.mjs; the default is the
+ * edge-to-edge Chebyshev gap plus one, which reads 1 for adjacent tokens.
+ */
+export function collectUnattendedMetalItems(combat, attacker, { reachSquares = 1, gridSize, distanceSquares } = {}) {
+  const origin = attacker?.token;
+  const scene = combat?.scene;
+  if (!origin || !scene) return [];
+  const size = gridSize ?? scene.grid?.size ?? 100;
+  const measure = distanceSquares ?? ((a, b, g) => gapSquares(a, b, g) + 1);
+  const loot = [];
+  for (const token of Array.from(scene.tokens ?? [])) {
+    const actor = token?.actor;
+    if (actor?.type !== "loot" || token === origin) continue;
+    if (measure(origin, token, size) <= reachSquares + 1e-6) loot.push(actor);
+  }
+  return unattendedCandidates(loot, { isMetal: isMetalItem });
 }
 
 // --- passive equipment riders ------------------------------------------------
@@ -122,7 +165,10 @@ async function damageRollOf(formula) {
  * The passive abilities that act on equipment, keyed by the NPC's own
  * ability name. `applies(ctx)` gates on the Strike's outcome and kind;
  * `run(combat, combatant, target, outcome, ctx)` returns report lines.
- * ctx: `{ trigger: "strike" | "disarm", strike, damageRoll, applyDefeat }`.
+ * ctx: `{ trigger: "strike" | "disarm", strike, damageRoll, applyDefeat,
+ * shieldBlocked?, reachSquares?, distanceSquares? }` (#1051: whether the
+ * target Shield Blocked this hit; the attacker's reach and the combat
+ * module's distance function, for unattended items).
  */
 export const PASSIVE_EQUIPMENT_RIDERS = Object.freeze({
   // "On a critical hit ... breaks the target's armor, if any ... If the
@@ -166,17 +212,33 @@ export const PASSIVE_EQUIPMENT_RIDERS = Object.freeze({
   }),
   // "If it succeeds at a tongue Strike or Disarm attempt, the vloriak deals
   // 2d6 untyped damage (doubled on a critical hit) to a metal item the
-  // target is wearing or holding, ignoring its Hardness." Unattended metal
-  // items and the Shield Block interaction are #1051.
+  // target is wearing or holding, ignoring its Hardness"; an unattended
+  // metal item takes it automatically; a metal shield used to Shield Block
+  // the tongue attack is automatically broken instead (#1051). One item per
+  // hit: armor > shield > held weapon > other worn/held metal, then loot.
   Rust: Object.freeze({
     applies: (outcome, ctx) => isHit(outcome) && (ctx.trigger === "disarm" || (ctx.trigger === "strike" && strikeIsTongue(ctx.strike))),
-    async run(combat, combatant, target, outcome) {
-      const { armor, shield } = resolveEquipmentTarget(target.actor, { anyShield: true });
-      const piece = armor && isMetalItem(armor.live) ? "armor" : shield && isMetalItem(shield.live) ? "shield" : null;
-      if (!piece) return [];
+    async run(combat, combatant, target, outcome, ctx = {}) {
+      const candidates = resolveEquipmentTargets(target.actor);
+      if (ctx.shieldBlocked) {
+        const shield = candidates.find((c) => c.role === "shield");
+        if (shield && isMetalItem(shield.snapshot.live)) {
+          const r = await applyEquipmentDamage(combat, combatant, target, { kind: "break", candidate: shield, source: "Rust" });
+          return [`Rust: ${r.report}`];
+        }
+      }
+      let chosen = chooseEquipmentTarget(candidates, { targeting: "metalItem", isMetal: isMetalItem });
+      if (!chosen) {
+        const unattended = collectUnattendedMetalItems(combat, combatant, {
+          reachSquares: ctx.reachSquares ?? 1,
+          distanceSquares: ctx.distanceSquares,
+        });
+        chosen = chooseEquipmentTarget(unattended, { targeting: "metalItem", isMetal: () => true });
+      }
+      if (!chosen) return ["Rust: no metal item"];
       const base = await rollPlain("2d6");
       const amount = isCritical(outcome) ? base.total * 2 : base.total;
-      const r = await applyEquipmentDamage(combat, combatant, target, { kind: "damage", piece, anyShield: true, amount, bypassHardness: true, source: "Rust" });
+      const r = await applyEquipmentDamage(combat, combatant, target, { kind: "damage", candidate: chosen, amount, bypassHardness: true, source: "Rust" });
       return [`Rust: ${r.report}`];
     },
   }),

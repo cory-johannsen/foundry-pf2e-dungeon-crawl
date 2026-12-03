@@ -2732,7 +2732,7 @@ export function findReactiveStrikeOpportunities(
  */
 function strikeReactionAt(reactor, restriction, position, gridSize, gridDistanceFt) {
   const readyActions = (reactor.actor?.system?.actions ?? [])
-    .filter((a) => a.type === "strike" && a.ready !== false && !a.item?.isRanged)
+    .filter((a) => strikeUsable(a) && !a.item?.isRanged)
     .map((a) => ({
       slug: a.item?.slug ?? a.slug ?? a.label,
       label: a.label,
@@ -6369,10 +6369,22 @@ function hasStratagemStrike(actor) {
   });
 }
 
+/** #1051: a Strike the owner can actually make. PF2e leaves `ready` true for
+ * a weapon that is broken or destroyed (it only checks equipped/hands), so
+ * the module excludes them from every Strike candidate/vocabulary it builds. */
+export function strikeUsable(action) {
+  return (
+    action?.type === "strike" &&
+    action.ready !== false &&
+    action.item?.isBroken !== true &&
+    action.item?.isDestroyed !== true
+  );
+}
+
 /** #1046: any ready Strike (a toggleable marked effect's Strike beneficiary;
  * unlike hasStratagemStrike, an ordinary melee weapon qualifies). */
 function hasAnyReadyStrike(actor) {
-  return (actor?.system?.actions ?? []).some((a) => a.type === "strike" && a.ready !== false);
+  return (actor?.system?.actions ?? []).some((a) => strikeUsable(a));
 }
 
 /** #922/#946: the targeted self-effect vocabulary category (character
@@ -6643,7 +6655,7 @@ export function isMeleeStrikeAction(action) {
 
 function readyMeleeStrikeActions(actor) {
   return (actor?.system?.actions ?? []).filter(
-    (a) => a.type === "strike" && a.ready !== false && isMeleeStrikeAction(a),
+    (a) => strikeUsable(a) && isMeleeStrikeAction(a),
   );
 }
 
@@ -9262,8 +9274,7 @@ export async function rollAndApplyStrike(combat, combatant, target) {
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   const strike = combatant.actor?.system?.actions?.find(
     (a) =>
-      a.type === "strike" &&
-      a.ready !== false &&
+      strikeUsable(a) &&
       strikeInReach(combatant, target, a, gridSize, gridDistanceFt).inReach,
   );
   if (!strike) return null;
@@ -9323,6 +9334,7 @@ export async function rollAndApplyStrike(combat, combatant, target) {
       );
       if (outcome === "success" || outcome === "criticalSuccess") {
         let dealtRoll = null;
+        let shieldBlocked = false; // #1051: Rust breaks a metal shield that blocked
         const damageRoll = await rollStrikeDamage(strike, {
           target: targetRef,
           outcome,
@@ -9345,6 +9357,7 @@ export async function rollAndApplyStrike(combat, combatant, target) {
           const finalRoll = damageMultiplier === 3 ? await damageRoll.alter(1.5, 0) : damageRoll;
           // #931: Shield Block -- the system applies Hardness itself.
           const shieldBlock = await resolveShieldBlockForHit(combat, combatant, target, finalRoll);
+          shieldBlocked = !!shieldBlock;
           const protection = await resolveAllyProtection(combat, combatant, target, { allowPlayers: true, incomingDamage: Number(finalRoll.total) || 0 }); // #962/#1386/#1030 (AI attacker, awaitable)
           await applyDamageWithProtection(target.actor, {
             damage: finalRoll,
@@ -9361,7 +9374,7 @@ export async function rollAndApplyStrike(combat, combatant, target) {
           dealtRoll = finalRoll;
         }
         // #979: passive equipment riders (Destructive Strike, ...).
-        await runPassiveEquipmentRiders(combat, combatant, target, outcome, strike, dealtRoll, null);
+        await runPassiveEquipmentRiders(combat, combatant, target, outcome, strike, dealtRoll, null, { shieldBlocked });
       }
       return outcome;
     });
@@ -9576,7 +9589,7 @@ export async function getPendingAgentTurn(combat) {
   }));
 
   const readyActions = (combatant.actor?.system?.actions ?? [])
-    .filter((a) => a.type === "strike" && a.ready !== false)
+    .filter((a) => strikeUsable(a))
     .map((a) => ({
       slug: a.item?.slug ?? a.slug ?? a.label,
       label: a.label,
@@ -11109,7 +11122,7 @@ async function executeNpcTrample(combat, combatant, item, descriptor, target, gr
     console.error(`${MODULE_ID} | #986: announcing the trample failed:`, err.message);
   }
   const strike = (combatant.actor?.system?.actions ?? []).find(
-    (a) => a.type === "strike" && a.ready !== false && (a.item?.slug ?? a.slug ?? a.label) === planned.action.slug,
+    (a) => strikeUsable(a) && (a.item?.slug ?? a.slug ?? a.label) === planned.action.slug,
   );
   let damageRoll = null;
   try {
@@ -11777,7 +11790,7 @@ export function strikeRecordsOf(candidate, executionResult) {
  * every ready melee Strike. `{ slug, label, reachSquares, action }`. */
 function readyNpcStrikes(actor, gridDistanceFt) {
   return (actor?.system?.actions ?? [])
-    .filter((a) => a.type === "strike" && a.ready !== false)
+    .filter((a) => strikeUsable(a))
     .map((a) => ({
       slug: a.item?.slug ?? a.slug ?? a.label,
       label: a.label,
@@ -12931,11 +12944,15 @@ async function runOnDamageRedirect(extras, roll, outcome) {
  * (Destructive Strike, Armor-Rending Strikes, Sunder Objects, Rust), run at
  * every module-owned Strike's post-hit seam. Never throws; reports land in
  * `report.equipment` when the caller passed a report object. */
-async function runPassiveEquipmentRiders(combat, combatant, target, outcome, strike, damageRoll, report) {
+async function runPassiveEquipmentRiders(combat, combatant, target, outcome, strike, damageRoll, report, { shieldBlocked = false } = {}) {
   try {
     const lines = await applyPassiveEquipmentRiders(combat, combatant, target, outcome, {
       strike,
       damageRoll,
+      // #1051: Rust's Shield Block break, and its unattended-item reach.
+      shieldBlocked,
+      reachSquares: strike ? actionReachSquares(strike, combat?.scene?.grid?.distance ?? 5) : MELEE_REACH_SQUARES,
+      distanceSquares: chebyshevSquares,
       applyDefeat: applyDefeatIfReducedToZero,
     });
     if (lines?.length && report) report.equipment = [...(report.equipment ?? []), ...lines];
@@ -13038,8 +13055,7 @@ async function rollAndApplyStrikeAtVariant(
 ) {
   const strike = (combatant.actor?.system?.actions ?? []).find(
     (a) =>
-      a.type === "strike" &&
-      a.ready !== false &&
+      strikeUsable(a) &&
       (a.item?.slug ?? a.slug ?? a.label) === actionSlug,
   );
   if (!strike) return null;
@@ -13110,6 +13126,7 @@ async function rollAndApplyStrikeAtVariant(
         // #972: a charge's "the Strike's damage increases to ..." replaces
         // the Strike's own damage roll (rolled once, here, never both).
         let dealtRoll = null;
+        let shieldBlocked = false; // #1051: Rust breaks a metal shield that blocked
         const damageRoll = extras?.damageOverride
           ? ((await rollStrikeDamageOverride(strike, extras.damageOverride, outcome, combatant, target)) ??
             (await rollStrikeDamage(strike, { target: targetRef, outcome, createMessage: true })))
@@ -13134,6 +13151,7 @@ async function rollAndApplyStrikeAtVariant(
           if (!redirected) {
             // #931: Shield Block -- the system applies Hardness itself.
             const shieldBlock = await resolveShieldBlockForHit(combat, combatant, target, finalRoll);
+            shieldBlocked = !!shieldBlock;
             const protection = await resolveAllyProtection(combat, combatant, target, { allowPlayers: true, incomingDamage: Number(finalRoll.total) || 0 }); // #962/#1386/#1030 (AI attacker, awaitable)
             await applyDamageWithProtection(target.actor, {
               damage: finalRoll,
@@ -13149,7 +13167,7 @@ async function rollAndApplyStrikeAtVariant(
           await postCriticalSpecializationReminder(combatant, outcome);
         }
         // #979: passive equipment riders (Destructive Strike, ...).
-        await runPassiveEquipmentRiders(combat, combatant, target, outcome, strike, dealtRoll, extras?.report);
+        await runPassiveEquipmentRiders(combat, combatant, target, outcome, strike, dealtRoll, extras?.report, { shieldBlocked });
       }
       return outcome;
     }));
@@ -15638,7 +15656,7 @@ export async function playMinionCommand(
         continue;
       }
     } else if (inMelee) {
-      const ready = (minion.actor?.system?.actions ?? []).find((a) => a.type === "strike" && a.ready !== false);
+      const ready = (minion.actor?.system?.actions ?? []).find((a) => strikeUsable(a));
       const slug = ready ? (ready.item?.slug ?? ready.slug ?? ready.label) : null;
       const outcome = slug ? await strikeAt(combat, minion, target.combatant, slug, strikes) : null;
       if (outcome != null) {

@@ -215,6 +215,19 @@ reaction per round), the trigger paths (AI Strides mid-walk, a player's
 messages, the module's own Strike executors) and the executors, including
 the GM-confirm card used for player attacks when a human GM is present.
 
+Equipment damage (#979, extended by #1051): `equipment-damage.mjs` (pure, no
+imports) does the item-HP arithmetic plus candidate resolution
+(`resolveEquipmentTargets`: worn armor, held shield, held weapons, other
+worn/held items; stowed items never) and selection (`chooseEquipmentTarget`,
+priority armor > shield > weapon > other for `metalItem`, ties by max HP then
+name); `unattendedCandidates` covers metal items on loot tokens.
+`metal-items.mjs` holds the reviewed metal base-item table (armor, shields,
+weapons). `strike-equipment-riders.mjs` applies one candidate per hit and
+hosts the passive riders; Rust falls back to unattended items in reach and
+auto-breaks a metal shield that Shield Blocked the hit (`dungeon-combat.mjs`
+passes `shieldBlocked`, reach and its distance function in the rider context).
+No import edges changed.
+
 **Hosted agent service** (`scripts/agent-service-client.mjs`,
 `scripts/dungeon-customization-fulfillment.mjs`,
 `tools/agent-service/*`) — replaces what used to be an external polling

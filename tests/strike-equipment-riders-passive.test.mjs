@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { applyPassiveEquipmentRiders } from "../scripts/strike-equipment-riders.mjs";
+import { applyPassiveEquipmentRiders, collectUnattendedMetalItems } from "../scripts/strike-equipment-riders.mjs";
 
 let created;
 beforeEach(() => {
@@ -161,5 +161,169 @@ describe("seam robustness (#979)", () => {
     expect(Array.isArray(lines)).toBe(true);
     expect(armor.update).toHaveBeenCalledTimes(2);
     spy.mockRestore();
+  });
+});
+
+describe("collectUnattendedMetalItems (#1051)", () => {
+  const G = 100;
+  const lootItem = (name, max = 20, baseItem = "longsword") => ({
+    name,
+    type: "weapon",
+    isBroken: false,
+    isDestroyed: false,
+    system: { hp: { value: max, max }, hardness: 0, baseItem, material: { type: null } },
+  });
+  const tok = (gx, gy, actor) => ({ x: gx * G, y: gy * G, width: 1, height: 1, actor });
+  const lootTok = (gx, gy, ...items) => tok(gx, gy, { type: "loot", items });
+  const combatWith = (...tokens) => ({ scene: { grid: { size: G, distance: 5 }, tokens } });
+  const attacker = { token: tok(0, 0, { type: "npc" }) };
+  const dist = (a, b, g) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) / g;
+
+  it("returns only loot tokens within reach; a loot token two squares away is excluded at reach 1", () => {
+    const near = lootTok(1, 0, lootItem("Near Sword"));
+    const far = lootTok(2, 0, lootItem("Far Sword"));
+    const out = collectUnattendedMetalItems(combatWith(near, far), attacker, { reachSquares: 1, distanceSquares: dist });
+    expect(out.map((c) => c.snapshot.live.name)).toEqual(["Near Sword"]);
+    expect(out[0]).toMatchObject({ role: "other", unattended: true });
+  });
+  it("a longer reach includes the farther loot", () => {
+    const far = lootTok(2, 0, lootItem("Far Sword"));
+    const out = collectUnattendedMetalItems(combatWith(far), attacker, { reachSquares: 2, distanceSquares: dist });
+    expect(out).toHaveLength(1);
+  });
+  it("ignores non-loot actor tokens and non-metal loot", () => {
+    const pc = tok(1, 0, { type: "character", items: [lootItem("Held Sword")] });
+    const wood = lootTok(0, 1, lootItem("Club", 20, "club"));
+    expect(collectUnattendedMetalItems(combatWith(pc, wood), attacker, { distanceSquares: dist })).toEqual([]);
+  });
+  it("an empty scene or missing scene gives []", () => {
+    expect(collectUnattendedMetalItems(combatWith(), attacker, { distanceSquares: dist })).toEqual([]);
+    expect(collectUnattendedMetalItems({}, attacker, { distanceSquares: dist })).toEqual([]);
+  });
+});
+
+describe("Rust on extended targeting (#1051)", () => {
+  const tongue = { label: "Tongue", item: { slug: "tongue", isMelee: true } };
+  /** A live physical item with HP (max 20), carryType and base item. */
+  function piece(name, baseItem, { type = "weapon", carryType = "held", hp = 20, max = 20, hardness = 5, raised } = {}) {
+    const system = { hp: { value: hp, max, brokenThreshold: Math.floor(max / 2) }, hardness, baseItem, material: { type: null }, equipped: { carryType } };
+    return { name, type, system, isBroken: false, isDestroyed: false, isRaised: raised, update: vi.fn(async (d) => (system.hp.value = d["system.hp.value"])) };
+  }
+  const targetOf = ({ armor = null, shield = null, items = [] } = {}) => ({
+    name: "Hero",
+    actor: { wornArmor: armor, heldShield: shield, items: [armor, shield, ...items].filter(Boolean) },
+  });
+  const rust = (target, outcome = "success", ctx = {}, combat = {}) =>
+    applyPassiveEquipmentRiders(combat, npc("Rust"), target, outcome, { strike: tongue, damageRoll: dmg(5), ...ctx });
+
+  it("armor beats a metal sword", async () => {
+    const armor = piece("Chain Mail", "chain-mail", { type: "armor", carryType: "worn" });
+    const sword = piece("Sword", "longsword");
+    await rust(targetOf({ armor, items: [sword] }));
+    expect(armor.update).toHaveBeenCalledWith({ "system.hp.value": 13 });
+    expect(sword.update).not.toHaveBeenCalled();
+  });
+  it("non-metal armor + a raised steel shield -> the shield", async () => {
+    const armor = piece("Leather", "leather-armor", { type: "armor", carryType: "worn" });
+    const shield = piece("Steel Shield", "steel-shield", { type: "shield", raised: true });
+    await rust(targetOf({ armor, shield }));
+    expect(armor.update).not.toHaveBeenCalled();
+    expect(shield.update).toHaveBeenCalledWith({ "system.hp.value": 13 });
+  });
+  it("no armor or shield + a held steel sword -> the sword", async () => {
+    const sword = piece("Sword", "longsword");
+    const lines = await rust(targetOf({ items: [sword] }));
+    expect(sword.update).toHaveBeenCalledWith({ "system.hp.value": 13 });
+    expect(lines[0]).toContain("Sword");
+  });
+  it("nothing but a worn steel amulet -> the amulet", async () => {
+    const amulet = piece("Amulet", "x", { type: "equipment", carryType: "worn" });
+    amulet.system.material.type = "steel";
+    await rust(targetOf({ items: [amulet] }));
+    expect(amulet.update).toHaveBeenCalledWith({ "system.hp.value": 13 });
+  });
+  it("2d6 is doubled on a critical hit and Hardness is ignored on every role", async () => {
+    for (const [make, expected] of [
+      [() => ({ armor: piece("Plate", "full-plate", { type: "armor", carryType: "worn", hardness: 30 }) }), 6],
+      [() => ({ shield: piece("Steel Shield", "steel-shield", { type: "shield", hardness: 30 }) }), 6],
+      [() => ({ items: [piece("Sword", "longsword", { hardness: 30 })] }), 6],
+    ]) {
+      const parts = make();
+      const t = targetOf(parts);
+      await rust(t, "criticalSuccess");
+      const item = parts.armor ?? parts.shield ?? parts.items[0];
+      expect(item.update).toHaveBeenCalledWith({ "system.hp.value": expected }); // 20 - 14
+    }
+  });
+  it("a stowed steel dagger is never chosen", async () => {
+    const dagger = piece("Dagger", "dagger", { carryType: "stowed" });
+    const carried = piece("Carried Sword", "longsword", { carryType: "carried" });
+    const lines = await rust(targetOf({ items: [dagger, carried] }));
+    expect(dagger.update).not.toHaveBeenCalled();
+    expect(carried.update).not.toHaveBeenCalled();
+    expect(lines).toEqual(["Rust: no metal item"]);
+  });
+  it("Shield Block with a steel shield breaks only the shield", async () => {
+    const armor = piece("Chain Mail", "chain-mail", { type: "armor", carryType: "worn" });
+    const shield = piece("Steel Shield", "steel-shield", { type: "shield", raised: true, hardness: 20 });
+    const sword = piece("Sword", "longsword");
+    const lines = await rust(targetOf({ armor, shield, items: [sword] }), "success", { shieldBlocked: true });
+    expect(shield.update).toHaveBeenCalledWith({ "system.hp.value": 10 }); // broken threshold, Hardness 20 irrelevant
+    expect(armor.update).not.toHaveBeenCalled();
+    expect(sword.update).not.toHaveBeenCalled();
+    expect(lines[0]).toContain("Rust");
+    expect(created[0].content).toContain("breaks");
+  });
+  it("Shield Block with a non-metal shield leaves it intact and damages the armor normally", async () => {
+    const armor = piece("Chain Mail", "chain-mail", { type: "armor", carryType: "worn" });
+    const shield = piece("Wooden Shield", "wooden-shield", { type: "shield", raised: true });
+    await rust(targetOf({ armor, shield }), "success", { shieldBlocked: true });
+    expect(shield.update).not.toHaveBeenCalled();
+    expect(armor.update).toHaveBeenCalledWith({ "system.hp.value": 13 });
+  });
+  it("without a Shield Block a raised steel shield is damaged, not broken", async () => {
+    const shield = piece("Steel Shield", "steel-shield", { type: "shield", raised: true });
+    await rust(targetOf({ shield }), "success", { shieldBlocked: false });
+    expect(shield.update).toHaveBeenCalledWith({ "system.hp.value": 13 });
+  });
+  describe("unattended items", () => {
+    const G = 100;
+    const tok = (gx, gy, actor) => ({ x: gx * G, y: gy * G, width: 1, height: 1, actor });
+    const lootActor = (...items) => ({ type: "loot", name: "Corpse", items });
+    const dist = (a, b, g) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) / g;
+    const combatWith = (...tokens) => ({ scene: { grid: { size: G, distance: 5 }, tokens } });
+    const attackerCombatant = () => ({ ...npc("Rust"), token: tok(0, 0, { type: "npc" }) });
+    const run = (target, combat) =>
+      applyPassiveEquipmentRiders(combat, attackerCombatant(), target, "success", { strike: tongue, damageRoll: dmg(5), reachSquares: 1, distanceSquares: dist });
+
+    it("with only loot-token steel in reach, that item is damaged", async () => {
+      const sword = piece("Loot Sword", "longsword", { carryType: "carried" });
+      const lines = await run(targetOf(), combatWith(tok(1, 0, lootActor(sword))));
+      expect(sword.update).toHaveBeenCalledWith({ "system.hp.value": 13 });
+      expect(lines[0]).toContain("Loot Sword");
+    });
+    it("attended metal wins over nearby loot", async () => {
+      const held = piece("Held Sword", "longsword");
+      const sword = piece("Loot Sword", "longsword", { carryType: "carried" });
+      await run(targetOf({ items: [held] }), combatWith(tok(1, 0, lootActor(sword))));
+      expect(held.update).toHaveBeenCalled();
+      expect(sword.update).not.toHaveBeenCalled();
+    });
+    it("loot out of reach is never touched", async () => {
+      const sword = piece("Far Sword", "longsword", { carryType: "carried" });
+      const lines = await run(targetOf(), combatWith(tok(3, 0, lootActor(sword))));
+      expect(sword.update).not.toHaveBeenCalled();
+      expect(lines).toEqual(["Rust: no metal item"]);
+    });
+  });
+  it("nothing at all -> a no-metal-item report, no chat", async () => {
+    const lines = await rust(targetOf());
+    expect(lines).toEqual(["Rust: no metal item"]);
+    expect(created).toHaveLength(0);
+  });
+  it("a Disarm success runs the same path with no Shield Block", async () => {
+    const sword = piece("Sword", "longsword");
+    await applyPassiveEquipmentRiders({}, npc("Rust"), targetOf({ items: [sword] }), "success", { trigger: "disarm" });
+    expect(sword.update).toHaveBeenCalledWith({ "system.hp.value": 13 });
   });
 });

@@ -47,11 +47,11 @@
   - `snapshotItem` unchanged. New `resolveEquipmentTargets(actor) -> Candidate[]` where `Candidate = { role: "armor" | "shield" | "weapon" | "other", snapshot }` (snapshot from `snapshotItem(live)`; items with no readable HP are skipped): worn armor (`actor.wornArmor`), held shield (`actor.heldShield`, raised or not), weapons with `system.equipped.carryType === "held"`, and other physical items (`type` in `equipment | consumable`-excluded -- use `equipment`, `weapon`, `armor`, `shield` item types) with `carryType` `worn` or `held` that are not one of the three already listed; a broken-or-destroyed item is still listed (the applier reports "already broken").
   - `chooseEquipmentTarget(candidates, { targeting, isMetal }) -> Candidate | null`: `targeting: "metalItem"` keeps only candidates whose `isMetal(snapshot.live)` holds, then the fixed priority armor > shield > weapon > other, ties inside a role by `snapshot.max` desc then `snapshot.live.name` asc; `"armor"` returns the armor candidate only; `"weapon"` the metal-agnostic best held weapon (highest max HP, then name); `isMetal` is injected so this file keeps no imports (callers pass `isMetalItem`).
 
-- [ ] **Step 1: Write failing tests**: `chooseEquipmentTarget` priority (armor beats everything, shield beats weapon, weapon beats other, non-metal skipped, all-non-metal -> `null`, ties by max HP then name), `"armor"` and `"weapon"` targeting; `resolveEquipmentTargets` with fake actors: includes worn armor, held shield (raised and lowered), a held weapon, a worn amulet-like item, and excludes a `carryType: "stowed"` item and an item with no HP; the metal table review fixture assertions described above.
-- [ ] **Step 2: Run** `npx vitest run tests/equipment-damage.test.mjs tests/metal-items.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces; produce the review fixture from the packs.
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/strike-equipment-riders-passive.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: `chooseEquipmentTarget` priority (armor beats everything, shield beats weapon, weapon beats other, non-metal skipped, all-non-metal -> `null`, ties by max HP then name), `"armor"` and `"weapon"` targeting; `resolveEquipmentTargets` with fake actors: includes worn armor, held shield (raised and lowered), a held weapon, a worn amulet-like item, and excludes a `carryType: "stowed"` item and an item with no HP; the metal table review fixture assertions described above.
+- [x] **Step 2: Run** `npx vitest run tests/equipment-damage.test.mjs tests/metal-items.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces; produce the review fixture from the packs.
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/strike-equipment-riders-passive.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/metal-items.mjs scripts/equipment-damage.mjs tests/equipment-damage.test.mjs tests/metal-items.test.mjs tests/fixtures/metal-base-items-review.json
 git commit -m "#1051: metal weapons/tools, equipment candidate resolution and selection"
@@ -69,11 +69,11 @@ git commit -m "#1051: metal weapons/tools, equipment candidate resolution and se
 - `applyEquipmentDamage(combat, attacker, target, op)` gains `op.candidate` (a `Candidate` from Task 1): when present, it is used instead of resolving armor/shield from `op.piece`; the report/chat wording uses `candidate.role` for the noun fallback ("weapon", "item"); `op.piece` (`"armor"` | `"shield"`) behavior and the returned shape (`{ report, applied, piece, noItem?, error?, result?, name?, wasBroken? }`) are unchanged, with `piece` echoing `candidate.role`. Everything else (Hardness reduction by an Erosion Aura, `itemDamage`/`itemBreak`, the public line + GM whisper) is reused untouched.
 - Broken held weapons: first verify against the installed system whether a Strike's `ready` flag already turns false when its weapon `isBroken` (`grep -n "isBroken" <pf2e>/pf2e.mjs` near strike action construction); if not, add one shared predicate `strikeUsable(action) -> boolean` (`action.type === "strike" && action.ready !== false && action.item?.isBroken !== true && action.item?.isDestroyed !== true`) in `dungeon-combat.mjs` and use it at the sites that build the owner's Strike candidates/vocabulary (the `.filter((a) => a.type === "strike" && a.ready !== false ...)` sites at ~lines 2734, 6281, 6291, 6426, 6562, 9167, 9480); if the system already handles it, add only the test.
 
-- [ ] **Step 1: Write failing tests**: `op.candidate` with a `weapon` role damages that item exactly like armor (Hardness applies unless bypassed, broken threshold reported, update call with `system.hp.value`), a `noItem` report when `candidate` is `null` and no `piece`, backward compatibility of `piece: "armor"|"shield"` calls (existing tests untouched); a broken held weapon is excluded from the owner's ready Strikes and an intact one is included.
-- [ ] **Step 2: Run** `npx vitest run tests/equipment-damage-apply.test.mjs tests/dungeon-combat-npc-strike-equipment.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/equipment-damage*.test.mjs tests/strike-equipment-riders*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: `op.candidate` with a `weapon` role damages that item exactly like armor (Hardness applies unless bypassed, broken threshold reported, update call with `system.hp.value`), a `noItem` report when `candidate` is `null` and no `piece`, backward compatibility of `piece: "armor"|"shield"` calls (existing tests untouched); a broken held weapon is excluded from the owner's ready Strikes and an intact one is included.
+- [x] **Step 2: Run** `npx vitest run tests/equipment-damage-apply.test.mjs tests/dungeon-combat-npc-strike-equipment.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/equipment-damage*.test.mjs tests/strike-equipment-riders*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/strike-equipment-riders.mjs scripts/dungeon-combat.mjs tests
 git commit -m "#1051: applyEquipmentDamage takes any candidate; broken weapons are not offered as Strikes"
@@ -91,11 +91,11 @@ git commit -m "#1051: applyEquipmentDamage takes any candidate; broken weapons a
 - `unattendedCandidates(lootActors, { isMetal }) -> Candidate[]` (pure): for each loot actor's physical items with readable HP and `isMetal(item)`, a candidate `{ role: "other", snapshot, unattended: true }`, ordered by `snapshot.max` desc then name.
 - `collectUnattendedMetalItems(combat, attacker, { reachSquares = 1, gridSize, gridDistanceFt }) -> Candidate[]` in `strike-equipment-riders.mjs`: loot tokens (`token.actor?.type === "loot"`) on `combat.scene` within `reachSquares` of the attacker's token (the module's existing `chebyshevSquares(tokenA, tokenB, gridSize)` helper -- import via a dependency parameter `distanceSquares` so this file still imports nothing from `dungeon-combat.mjs`), mapped through `unattendedCandidates`. The attacker's reach is the Rust Strike's reach (tongue Strike reach in feet / `gridDistanceFt`; fall back to 1 square).
 
-- [ ] **Step 1: Write failing tests**: `unattendedCandidates` filters non-metal and HP-less items and orders deterministically; the collector returns only loot tokens within reach (a loot token two squares away with reach 1 excluded; a non-loot actor token excluded); an empty scene -> `[]`.
-- [ ] **Step 2: Run** `npx vitest run tests/equipment-damage.test.mjs tests/strike-equipment-riders-passive.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: `unattendedCandidates` filters non-metal and HP-less items and orders deterministically; the collector returns only loot tokens within reach (a loot token two squares away with reach 1 excluded; a non-loot actor token excluded); an empty scene -> `[]`.
+- [x] **Step 2: Run** `npx vitest run tests/equipment-damage.test.mjs tests/strike-equipment-riders-passive.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/equipment-damage.mjs scripts/strike-equipment-riders.mjs tests
 git commit -m "#1051: unattended metal items in reach as equipment candidates"
@@ -120,11 +120,11 @@ git commit -m "#1051: unattended metal items in reach as equipment candidates"
   The `applies` gate is unchanged (successful tongue Strike or Disarm).
 - Disarm: `ctx.shieldBlocked` is `false`/absent; the rest is identical (existing test coverage of the Disarm trigger must still pass).
 
-- [ ] **Step 1: Write failing tests** (fake target actors; spy `applyEquipmentDamage` through the `PASSIVE_EQUIPMENT_RIDERS.Rust.run` seam with injected `deps`, or via the existing test harness in `strike-equipment-riders-passive.test.mjs`): (a) armor metal -> armor chosen over a metal sword; non-metal armor + raised steel shield -> shield; no armor/shield + held steel sword -> sword; nothing but a worn steel amulet -> the amulet; (b) 2d6 doubled on a critical hit and `bypassHardness: true` in every case; (c) `shieldBlocked: true` + steel shield -> a `break` op on the shield and no damage op for any other item; (d) `shieldBlocked: true` + non-metal shield + metal armor -> armor damaged normally, shield untouched; (e) a stowed steel dagger is never chosen; (f) only loot-token steel in reach -> that item damaged; attended metal present + loot nearby -> attended chosen; (g) nothing -> `["Rust: no metal item"]`; (h) the seam passes `shieldBlocked` from `resolveShieldBlockForHit` (a seam test in `dungeon-combat-equipment-seams.test.mjs`: with Shield Block resolving true, the rider ctx carries `shieldBlocked: true`); (i) Disarm trigger path unchanged.
-- [ ] **Step 2: Run** `npx vitest run tests/strike-equipment-riders-passive.test.mjs tests/dungeon-combat-equipment-seams.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/strike-equipment*.test.mjs tests/equipment-damage*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests** (fake target actors; spy `applyEquipmentDamage` through the `PASSIVE_EQUIPMENT_RIDERS.Rust.run` seam with injected `deps`, or via the existing test harness in `strike-equipment-riders-passive.test.mjs`): (a) armor metal -> armor chosen over a metal sword; non-metal armor + raised steel shield -> shield; no armor/shield + held steel sword -> sword; nothing but a worn steel amulet -> the amulet; (b) 2d6 doubled on a critical hit and `bypassHardness: true` in every case; (c) `shieldBlocked: true` + steel shield -> a `break` op on the shield and no damage op for any other item; (d) `shieldBlocked: true` + non-metal shield + metal armor -> armor damaged normally, shield untouched; (e) a stowed steel dagger is never chosen; (f) only loot-token steel in reach -> that item damaged; attended metal present + loot nearby -> attended chosen; (g) nothing -> `["Rust: no metal item"]`; (h) the seam passes `shieldBlocked` from `resolveShieldBlockForHit` (a seam test in `dungeon-combat-equipment-seams.test.mjs`: with Shield Block resolving true, the rider ctx carries `shieldBlocked: true`); (i) Disarm trigger path unchanged.
+- [x] **Step 2: Run** `npx vitest run tests/strike-equipment-riders-passive.test.mjs tests/dungeon-combat-equipment-seams.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/strike-equipment*.test.mjs tests/equipment-damage*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/strike-equipment-riders.mjs scripts/dungeon-combat.mjs tests
 git commit -m "#1051: Rust targets any metal item, unattended items and breaks a blocking metal shield"
@@ -137,9 +137,9 @@ git commit -m "#1051: Rust targets any metal item, unattended items and breaks a
 **Files:**
 - Modify: `docs/architecture.md` (prose only), `module.json`
 
-- [ ] **Step 1:** Run the `update-architecture-docs` skill (expect "no graph change"); update the #979 equipment paragraph to mention extended targeting (candidates, priority, unattended items, Shield Block break).
+- [x] **Step 1:** Run the `update-architecture-docs` skill (expect "no graph change"); update the #979 equipment paragraph to mention extended targeting (candidates, priority, unattended items, Shield Block break).
 - [ ] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
 - [ ] **Step 4: Commit**
 ```bash
 git add docs/architecture.md module.json
