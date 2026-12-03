@@ -48,11 +48,11 @@
 **Interfaces:**
 - `currentForm(actor) -> record | null` (validates the effect item still exists via `actor.items.get(effectId)` / `fromUuidSync`-free lookup by the stored item id; stale -> `null`), `enterForm(actor, record) -> Promise` (leaves any existing form first), `leaveForm(actor, { reason } = {}) -> Promise<record | null>` (removes the effect item if present, unsets the flag, returns the removed record; idempotent), `formRequirementHolds(requirement, actor) -> boolean` for `inForm`, `inForm:<slug>`, `notInForm`, `formRestrictsStrike(actor, action) -> boolean` (`restricts` includes `melee-attack` for a melee action or `ranged-attack` for a ranged one).
 
-- [ ] **Step 1: Write failing tests** (fake actor with `getFlag/setFlag/unsetFlag`, `items`): enter/leave/idempotence; stale record (effect missing) -> `null` and cleaned; entering a second form removes the first effect; each requirement string; restriction by action kind.
-- [ ] **Step 2: Run** `npx vitest run tests/form-state.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests** (fake actor with `getFlag/setFlag/unsetFlag`, `items`): enter/leave/idempotence; stale record (effect missing) -> `null` and cleaned; entering a second form removes the first effect; each requirement string; restriction by action kind.
+- [x] **Step 2: Run** `npx vitest run tests/form-state.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/form-state.mjs tests/form-state.test.mjs
 git commit -m "#1077: record and read an actor's current form"
