@@ -147,9 +147,9 @@ describe('parseSelfAbility -- selfHeal (#934)', () => {
     expect(parseSelfAbility(real('Dero Stalker', 'Dero Medicine'))).toMatchObject({ family: 'allyHeal' });
   });
 
-  it('excludes corpse-gated heals (Consume Flesh, Collect Brain)', () => {
+  it('excludes the corpse-gated Consume Flesh heal; Collect Brain is its own corpseCollect family (#1062)', () => {
     expect(parseSelfAbility(real('Augrael', 'Consume Flesh'))).toBeNull();
-    expect(parseSelfAbility(real('Jah-Tohl', 'Collect Brain'))).toBeNull();
+    expect(parseSelfAbility(real('Jah-Tohl', 'Collect Brain'))).toMatchObject({ family: 'corpseCollect' });
   });
 
   it('excludes a heal gated on a previous Strike (Suck Blood: "last action was a successful proboscis Strike")', () => {

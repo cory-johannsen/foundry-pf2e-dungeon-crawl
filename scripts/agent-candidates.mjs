@@ -1662,7 +1662,8 @@ export function buildNpcSelfVocabulary({ npcSelfEntries = [], turnState = null }
     .filter((entry) => !blocked(entry.traits))
     .map((entry, index) => ({
       index,
-      rank: entry.family === 'areaHeal' ? -(entry.score ?? 0) : entry.family === 'selfHeal' || entry.family === 'allyHeal' ? (entry.hpFraction ?? 1) : 1 + (entry.tier ?? 2),
+      // #1062: a held brain is secured promptly.
+      rank: entry.family === 'brainSecure' ? -1e9 : entry.family === 'areaHeal' ? -(entry.score ?? 0) : entry.family === 'selfHeal' || entry.family === 'allyHeal' ? (entry.hpFraction ?? 1) : 1 + (entry.tier ?? 2),
       entry: {
         type: 'npcSelf', family: entry.family, itemId: entry.itemId, slug: entry.slug, name: entry.name,
         cost: entry.cost, targetId: entry.targetId ?? null, traits: entry.traits ?? [], summary: entry.summary,
@@ -1671,6 +1672,8 @@ export function buildNpcSelfVocabulary({ npcSelfEntries = [], turnState = null }
         ...(entry.affectedIds ? { affectedIds: entry.affectedIds } : {}),
         // #1057: the chosen effect of a choose-one area ability.
         ...(entry.effect ? { effect: entry.effect } : {}),
+        // #1062: Secure Brain is only offered while a brain is held.
+        ...(entry.pending ? { pending: entry.pending } : {}),
         ...(entry.frequencyLabel ? { frequencyLabel: entry.frequencyLabel } : {}),
         // #984: a prose-table ability's toggle direction and table key.
         ...(entry.entryKey ? { entryKey: entry.entryKey, mode: entry.mode } : {}),

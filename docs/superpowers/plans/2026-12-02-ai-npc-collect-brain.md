@@ -47,11 +47,11 @@
 - State: `BRAIN_BLISTER_MAX = 7`; `readBrainState(actor) -> { filled, destroyed, heldBrain }` (lazy default `{ filled: 7, destroyed: 0, heldBrain: null }` when the flag is absent/malformed); `emptyBlisters(state) -> number`; `writeBrainState(actor, patch) -> Promise` (`flags.pf2e-dungeon-crawl.brainState`); `syncBrainStupefied(actor) -> Promise`.
 - `describeNpcSelfAbility` for `corpseCollect` (`collect a brain from <corpse> (died 20 seconds ago)`) and `brainSecure`.
 
-- [ ] **Step 1: Write failing tests**: the jah-tohl row parses to `corpseCollect` with `heal: 20`; a modified text (extra sentence, `2d6` heal, a different window) -> `null`; `readBrainState` defaults and malformed flag; `emptyBlisters` arithmetic; `syncBrainStupefied` with a fake actor: sets 3 for 3 empty, updates to 2, removes at 0, leaves an untagged Stupefied alone, swallows an `increaseCondition` rejection. Read the jah-tohl's real Brain Blisters and Brain Loss passive descriptions from the pf2e packs (`PF2E_DATA_PACKS_DIR`) and commit them as `tests/fixtures/npc-brain-passives.json`; decide the brain collector row from them (see Global Constraints).
-- [ ] **Step 2: Run** `npx vitest run tests/npc-brain-collect.test.mjs tests/npc-self-parse.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces; update the fixture row's `expected`.
-- [ ] **Step 4: Run** `npx vitest run tests/npc-brain-collect.test.mjs tests/npc-self-parse*.test.mjs tests/npc-corpse*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: the jah-tohl row parses to `corpseCollect` with `heal: 20`; a modified text (extra sentence, `2d6` heal, a different window) -> `null`; `readBrainState` defaults and malformed flag; `emptyBlisters` arithmetic; `syncBrainStupefied` with a fake actor: sets 3 for 3 empty, updates to 2, removes at 0, leaves an untagged Stupefied alone, swallows an `increaseCondition` rejection. Read the jah-tohl's real Brain Blisters and Brain Loss passive descriptions from the pf2e packs (`PF2E_DATA_PACKS_DIR`) and commit them as `tests/fixtures/npc-brain-passives.json`; decide the brain collector row from them (see Global Constraints).
+- [x] **Step 2: Run** `npx vitest run tests/npc-brain-collect.test.mjs tests/npc-self-parse.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces; update the fixture row's `expected`.
+- [x] **Step 4: Run** `npx vitest run tests/npc-brain-collect.test.mjs tests/npc-self-parse*.test.mjs tests/npc-corpse*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/npc-brain-collect.mjs scripts/npc-self-parse.mjs tests
 git commit -m "#1062: recognize Collect Brain; blister state and Stupefied helper"
@@ -70,11 +70,11 @@ git commit -m "#1062: recognize Collect Brain; blister state and Stupefied helpe
 - Follow-up entry per Global Constraints, built **after** the item loop only for the actor's Collect Brain item when `readBrainState(actor).heldBrain` exists.
 - `agent-candidates.mjs`: entries with `family: "brainSecure"` rank first (`rank = 0`: a held brain should be secured promptly) and carry `pending: "heldBrain"`; the pick validator accepts the synthetic slug when the Collect Brain `itemId` matches.
 
-- [ ] **Step 1: Write failing tests**: eligible corpse at 55 s offered, at 61 s not; consumed-by-this-actor not; own corpse not; held brain blocks a second Collect and enables Secure; Secure not offered with no held brain, with `filled + destroyed == 7`, or with 0 actions; Collect not offered at 7 filled; Secure ranks above other self entries; validator accepts the synthetic slug and rejects a stale one.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-brain-vocabulary.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/dungeon-combat-npc-*.test.mjs tests/agent-candidates*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: eligible corpse at 55 s offered, at 61 s not; consumed-by-this-actor not; own corpse not; held brain blocks a second Collect and enables Secure; Secure not offered with no held brain, with `filled + destroyed == 7`, or with 0 actions; Collect not offered at 7 filled; Secure ranks above other self entries; validator accepts the synthetic slug and rejects a stale one.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-brain-vocabulary.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/dungeon-combat-npc-*.test.mjs tests/agent-candidates*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/dungeon-combat.mjs scripts/agent-candidates.mjs tests/dungeon-combat-npc-brain-vocabulary.test.mjs
 git commit -m "#1062: offer Collect Brain per corpse and Secure Brain while a brain is held"
@@ -93,11 +93,11 @@ git commit -m "#1062: offer Collect Brain per corpse and Secure Brain while a br
 - `applyNpcSecureBrain(...)`: re-read state; `filled + 1`; `applyNpcSelfHeal(combatant, item, { params: { formula: "20" } })` (reuse; report actual regained HP); `heldBrain: null`; `syncBrainStupefied`; `{ performed: true, healed, text: "secures the brain", tone: "success" }`.
 - `clearBrainHeld(combat)` at combat end and on the bearer's defeat/removal (state `heldBrain: null`; `filled/destroyed` persist on the actor).
 
-- [ ] **Step 1: Write failing tests**: Collect writes `heldBrain`, marks the corpse consumed, does not heal; stale corpse (died 70 s ago by now) -> `performed: false`; Secure increments `filled`, heals 20 capped at max (e.g. 10 HP below max reports 10), clears `heldBrain`, calls the Stupefied sync (3 -> 2); Secure without state -> `performed: false`; combat end clears `heldBrain`; the bearer's defeat clears it.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-brain-execute.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/npc-*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: Collect writes `heldBrain`, marks the corpse consumed, does not heal; stale corpse (died 70 s ago by now) -> `performed: false`; Secure increments `filled`, heals 20 capped at max (e.g. 10 HP below max reports 10), clears `heldBrain`, calls the Stupefied sync (3 -> 2); Secure without state -> `performed: false`; combat end clears `heldBrain`; the bearer's defeat clears it.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-brain-execute.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/npc-*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/dungeon-combat.mjs tests/dungeon-combat-npc-brain-execute.test.mjs
 git commit -m "#1062: Collect Brain and Secure Brain executors with state cleanup"
@@ -116,11 +116,11 @@ git commit -m "#1062: Collect Brain and Secure Brain executors with state cleanu
 - `applyBrainLoss(state, saveOutcomeFailed) -> newState` (pure accounting per Global Constraints).
 - Wrapper: after the original `applyDamage` resolves (and the target has the Brain Blisters passive and a module combat), call `afterDamageApplied`: compute trigger, roll `rollNpcAbilitySave` against DC 26 through the jah-tohl's own item, apply accounting, `syncBrainStupefied`, announce publicly; wrapped in try/catch (never fails the damage); guarded by `actor.id`+call counter so a re-entrant call cannot double-apply.
 
-- [ ] **Step 1: Write failing tests**: thresholds (30 critical triggers, 29 does not; 25 mental triggers, 24 does not; non-critical 40 does not); a mental + critical hit rolls two saves independently; accounting: filled 7 -> `filled 6, destroyed 1`, filled 0 destroyed 6 -> destroyed 7 cap, `filled + destroyed` never exceeds 7; wrapper integration with a fake `applyDamage`: no jah-tohl -> untouched; a thrown error in the hook still resolves the original promise; a success save changes nothing.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-brain-collect.test.mjs tests/reaction-intercept-brain-loss.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/reaction-intercept*.test.mjs tests/npc-brain-collect.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: thresholds (30 critical triggers, 29 does not; 25 mental triggers, 24 does not; non-critical 40 does not); a mental + critical hit rolls two saves independently; accounting: filled 7 -> `filled 6, destroyed 1`, filled 0 destroyed 6 -> destroyed 7 cap, `filled + destroyed` never exceeds 7; wrapper integration with a fake `applyDamage`: no jah-tohl -> untouched; a thrown error in the hook still resolves the original promise; a success save changes nothing.
+- [x] **Step 2: Run** `npx vitest run tests/npc-brain-collect.test.mjs tests/reaction-intercept-brain-loss.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/reaction-intercept*.test.mjs tests/npc-brain-collect.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1062: Brain Loss saves destroy blisters at the damage seam"
@@ -133,10 +133,10 @@ git commit -m "#1062: Brain Loss saves destroy blisters at the damage seam"
 **Files:**
 - Modify: `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1:** Run the `update-architecture-docs` skill (new module `npc-brain-collect.mjs` and its importers); add one sentence on the two-step corpse sequence and blister state.
-- [ ] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 4: Commit**
+- [x] **Step 1:** Run the `update-architecture-docs` skill (new module `npc-brain-collect.mjs` and its importers); add one sentence on the two-step corpse sequence and blister state.
+- [x] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 4: Commit**
 ```bash
 git add docs/architecture.md module.json
 git commit -m "#1062: docs and version for Collect Brain"

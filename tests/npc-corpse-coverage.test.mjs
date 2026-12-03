@@ -8,7 +8,7 @@ import { parseSelfAbility } from '../scripts/npc-self-parse.mjs';
 // offered) snapshots this parser's classification, so a grammar or
 // compendium change is an explicit diff; the offered count may only grow.
 // The first slice offers exactly Consume Flesh (heal) and Feed (buff);
-// everything else (Collect Brain #1062, Necro Puppeteer/Ravenous Repast/
+// everything else (Necro Puppeteer/Ravenous Repast/
 // Font of Death #1063, Drain Soul/Trap Soul #1064, possession, reactions)
 // stays out.
 const { rows } = JSON.parse(readFileSync(new URL('./fixtures/npc-corpse-audit.json', import.meta.url), 'utf8'));
@@ -21,14 +21,14 @@ describe('corpse-ability coverage (#982)', () => {
     expect(mismatches).toEqual([]);
   });
 
-  it('offers only Consume Flesh and Feed, and parses a corpse requirement for each', () => {
+  it('offers only Consume Flesh, Feed and Collect Brain (#1062), and parses a corpse requirement for each', () => {
     const offered = rows.filter((r) => classify(r));
-    expect([...new Set(offered.map((r) => r.ability))].sort()).toEqual(['Consume Flesh', 'Feed']);
-    for (const r of offered) expect(parseSelfAbility(r.item).corpse).toMatchObject({ maxAgeSeconds: 3600 });
+    expect([...new Set(offered.map((r) => r.ability))].sort()).toEqual(['Collect Brain', 'Consume Flesh', 'Feed']);
+    for (const r of offered.filter((o) => o.ability !== 'Collect Brain')) expect(parseSelfAbility(r.item).corpse).toMatchObject({ maxAgeSeconds: 3600 });
   });
 
   it('never offers the named follow-up abilities', () => {
-    const followUps = ['Collect Brain', 'Necro Puppeteer', 'Ravenous Repast', 'Font of Death', 'Drain Soul', 'Trap Soul', 'Body Thief', 'Inhabit Body', 'Abandon Body', 'Ride Corpse', 'Reap', 'Soul Lock'];
+    const followUps = ['Necro Puppeteer', 'Ravenous Repast', 'Font of Death', 'Drain Soul', 'Trap Soul', 'Body Thief', 'Inhabit Body', 'Abandon Body', 'Ride Corpse', 'Reap', 'Soul Lock'];
     for (const row of rows.filter((r) => followUps.includes(r.ability))) expect(classify(row)).toBeNull();
   });
 

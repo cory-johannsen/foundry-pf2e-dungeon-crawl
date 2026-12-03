@@ -36,6 +36,7 @@
 import { KNOWN_CONDITION_SLUGS } from "./npc-ability-parse.mjs";
 import { recognizeAllyHeal, describeAllyHeal } from "./npc-ally-heal-parse.mjs";
 import { recognizeAreaHeal, describeAreaHeal } from "./npc-area-heal.mjs";
+import { recognizeCollectBrain, describeCorpseCollect, describeBrainSecure } from "./npc-brain-collect.mjs";
 
 const CONDITION_SET = new Set(KNOWN_CONDITION_SLUGS);
 
@@ -588,6 +589,23 @@ function parseUnsafe(item) {
   if (blocks.trigger != null || blocks.other) return null;
   // A Frequency paragraph must also be the structured system.frequency.
   if (blocks.frequency != null && !item.system?.frequency) return null;
+  // #1062: Collect Brain is a two-step corpse ability with its own prose, so
+  // it is recognized before the corpse-word screens below.
+  const collectBrain = recognizeCollectBrain(item, { splitAbilityBlocks, renderPlain, findHealingEnrichers, replaceHealingEnrichers, normalizeHealingFormula });
+  if (collectBrain) {
+    return {
+      family: collectBrain.family,
+      cost,
+      frequency: null,
+      requirements: [],
+      rechargeFormula: null,
+      crossRecharge: null,
+      glowRider: false,
+      corpse: null,
+      conditions: [],
+      params: collectBrain.params,
+    };
+  }
   // #1057: a choose-one-effect aura pulse (Halo Pulse) carries its own
   // saves and healing enrichers, so it is recognized before those guards.
   const areaHeal = recognizeAreaHeal(blocks, item, { renderPlain, findHealingEnrichers, replaceHealingEnrichers, normalizeHealingFormula, extractRechargeRider });
@@ -668,12 +686,15 @@ function parseUnsafe(item) {
  * effect's own #914 summary when the caller has one; a heal states its
  * formula and the creature's current HP percentage. */
 export function describeNpcSelfAbility(descriptor, { hpFraction = null, effectSummary = null, durationLabel = null, allyNames = [], corpse = null, targetHp = null } = {}) {
-  const base = describeNpcSelfAbilityBase(descriptor, { hpFraction, effectSummary, durationLabel, allyNames, targetHp });
+  const base = describeNpcSelfAbilityBase(descriptor, { hpFraction, effectSummary, durationLabel, allyNames, targetHp, corpse });
   // #982: names the corpse this entry would feed on.
+  if (descriptor.family === "corpseCollect") return base;
   return corpse ? `${base} -- devours the ${corpse.name} corpse (died ${corpse.ageLabel})` : base;
 }
 
-function describeNpcSelfAbilityBase(descriptor, { hpFraction, effectSummary, durationLabel, allyNames, targetHp }) {
+function describeNpcSelfAbilityBase(descriptor, { hpFraction, effectSummary, durationLabel, allyNames, targetHp, corpse = null }) {
+  if (descriptor.family === "corpseCollect") return describeCorpseCollect(corpse);
+  if (descriptor.family === "brainSecure") return describeBrainSecure(descriptor);
   if (descriptor.family === "areaHeal") return describeAreaHeal(descriptor);
   if (descriptor.family === "allyHeal") return describeAllyHeal(descriptor, { targetName: allyNames[0] ?? null, targetHp: targetHp ?? null });
   if (descriptor.family === "allyEffectArea" || descriptor.family === "allyEffectSingle") {
