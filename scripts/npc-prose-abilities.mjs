@@ -8,6 +8,7 @@
  */
 import { matchProseEntry } from "./npc-prose-table.mjs";
 import { rollOptionIsOn } from "./npc-prose-toggle.mjs";
+import { formRequirementHolds } from "./form-state.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const TOGGLES_FLAG = "activeToggles";
@@ -42,6 +43,8 @@ function hasCondition(actor, slug) {
 
 /** A table requirement ("hasCondition:x" / "notHasCondition:x") against the actor. */
 export function proseRequirementHolds(requirement, actor) {
+  // #1077: form predicates read the module's own form record.
+  if (/^(?:inForm|notInForm)(?::|$)/.test(String(requirement))) return formRequirementHolds(requirement, actor);
   const [kind, slug] = String(requirement).split(":");
   if (kind === "hasCondition") return hasCondition(actor, slug);
   if (kind === "notHasCondition") return !hasCondition(actor, slug);

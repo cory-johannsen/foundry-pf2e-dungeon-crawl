@@ -70,11 +70,11 @@ git commit -m "#1077: record and read an actor's current form"
 - New ops: `{ op: "assumeForm", slug, name, base?: { pack, name }, removeRules?: [{ key, selector }], rules?: [...], durationSeconds?: number, dismissCost?: 0 | 1, restricts?: [...], scraps?: boolean }` (exactly one of `base` / `rules`), `{ op: "leaveForm" }`, `{ op: "grantLinkedEffect", uuid }` (a `Compendium.pf2e.bestiary-effects.Item.<id>` uuid). Requirements regex accepts `inForm`, `inForm:<slug>`, `notInForm` in addition to the condition forms.
 - Validators reject: both/neither of `base` and `rules`, a disallowed rule key (incl. `BattleForm`), `dismissCost` outside 0/1, non-bestiary-effects uuids, `restricts` values outside the closed list.
 
-- [ ] **Step 1: Write failing tests**: valid examples of each op pass both validators (hand + schema); each rejection above fails with a specific problem text; an entry using `inForm` validates; `proseRequirementHolds("inForm", actor)` delegates.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-prose-table.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the validator and schema changes.
-- [ ] **Step 4: Run** `npx vitest run tests/npc-prose*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: valid examples of each op pass both validators (hand + schema); each rejection above fails with a specific problem text; an entry using `inForm` validates; `proseRequirementHolds("inForm", actor)` delegates.
+- [x] **Step 2: Run** `npx vitest run tests/npc-prose-table.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the validator and schema changes.
+- [x] **Step 4: Run** `npx vitest run tests/npc-prose*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/npc-prose-table.mjs scripts/npc-prose-abilities.mjs data/npc-prose-abilities.schema.json tests
 git commit -m "#1077: transform ops, form requirements and rule keys in the prose table"

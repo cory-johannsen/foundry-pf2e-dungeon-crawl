@@ -134,3 +134,58 @@ describe("fixture-hash mismatch disables only that entry (#984, Review Focus)", 
     expect(matchProseEntry(table, item("Totally Unlisted", "<p>x</p>"))).toEqual({ entry: null, stale: null });
   });
 });
+
+describe("transform ops and form requirements (#1077)", () => {
+  const both = (entry) => ({ hand: validateProseEntry(entry), schema: ajvValidate([entry]) });
+  const withSteps = (steps, requirements = []) => ({ ...base(), requirements, steps });
+  const baseForm = { op: "assumeForm", slug: "humanoid-form-rushed", name: "Humanoid Form", base: { pack: "pf2e.spell-effects", name: "Spell Effect: Humanoid Form" }, removeRules: [{ key: "FlatModifier", selector: "deception", slug: "humanoid-form-status-bonus" }], selections: { humanoidForm: "medium" }, durationSeconds: 60, dismissCost: 1, scraps: true };
+  const dustForm = { op: "assumeForm", slug: "dust-form", name: "Dust Form", rules: [{ key: "BaseSpeed", selector: "fly", value: 40 }, { key: "CreatureSize", value: "tiny" }], dismissCost: 1, restricts: ["melee-attack", "ranged-attack"] };
+
+  it("accepts assumeForm (base clone and inline rules), leaveForm and grantLinkedEffect under both validators", () => {
+    const entry = withSteps([baseForm, dustForm, { op: "leaveForm" }, { op: "grantLinkedEffect", uuid: "Compendium.pf2e.bestiary-effects.Item.Effect: Revert Form" }], ["inForm"]);
+    const r = both(entry);
+    expect(r.hand).toEqual([]);
+    expect(r.schema, JSON.stringify(ajvValidate.errors)).toBe(true);
+  });
+
+  it("accepts inForm, inForm:<slug> and notInForm requirements and rejects other shapes", () => {
+    for (const req of ["inForm", "inForm:dust-form", "notInForm"]) {
+      const r = both(withSteps([], [req]));
+      expect(r.hand, req).toEqual([]);
+      expect(r.schema, req).toBe(true);
+    }
+    for (const req of ["inForm:", "inForm:Dust", "isInForm"]) {
+      const r = both(withSteps([], [req]));
+      expect(r.hand.join(), req).toMatch(/requirements/);
+      expect(r.schema, req).toBe(false);
+    }
+  });
+
+  const rejects = [
+    ["both base and rules", { ...baseForm, rules: [{ key: "BaseSpeed" }] }, /exactly one of base and rules/],
+    ["neither base nor rules", { op: "assumeForm", slug: "x", name: "X" }, /exactly one of base and rules/],
+    ["BattleForm", { ...dustForm, rules: [{ key: "BattleForm" }] }, /"BattleForm" is not allowed/],
+    ["dismissCost 2", { ...dustForm, dismissCost: 2 }, /dismissCost must be 0 or 1/],
+    ["unknown restricts", { ...dustForm, restricts: ["spells"] }, /restricts/],
+    ["non-bestiary-effects uuid", { op: "grantLinkedEffect", uuid: "Compendium.pf2e.spells-srd.Item.Fireball" }, /bestiary-effects/],
+    ["removeRules without base", { ...dustForm, removeRules: [{ key: "FlatModifier", selector: "x" }] }, /removeRules only applies/],
+    ["unknown pack", { ...baseForm, base: { pack: "pf2e.equipment", name: "x" } }, /base must be/],
+  ];
+  for (const [label, step, re] of rejects) {
+    it(`rejects ${label}`, () => {
+      const entry = withSteps([step]);
+      expect(validateProseEntry(entry).join(), label).toMatch(re);
+      expect(ajvValidate([entry]), label).toBe(false);
+    });
+  }
+
+  it("proseRequirementHolds delegates inForm* to the form record", async () => {
+    const { proseRequirementHolds } = await import("../scripts/npc-prose-abilities.mjs");
+    const flags = { form: { slug: "dust-form", effectUuid: "Actor.a.Item.fx1" } };
+    const actor = { items: new Map([["fx1", {}]]), getFlag: (_n, k) => flags[k], unsetFlag: async () => {} };
+    expect(proseRequirementHolds("inForm", actor)).toBe(true);
+    expect(proseRequirementHolds("inForm:dust-form", actor)).toBe(true);
+    expect(proseRequirementHolds("notInForm", actor)).toBe(false);
+    expect(proseRequirementHolds("notInForm", { items: new Map(), getFlag: () => undefined })).toBe(true);
+  });
+});

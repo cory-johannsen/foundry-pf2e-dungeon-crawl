@@ -2,144 +2,537 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "npc-prose-abilities.json (#984)",
   "type": "array",
-  "items": { "$ref": "#/definitions/entry" },
+  "items": {
+    "$ref": "#/definitions/entry"
+  },
   "definitions": {
     "duration": {
       "oneOf": [
-        { "type": "number", "exclusiveMinimum": 0 },
-        { "enum": ["untilStartOfNextTurn", "untilEndOfNextTurn", "untilToggledOff"] }
+        {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        {
+          "enum": [
+            "untilStartOfNextTurn",
+            "untilEndOfNextTurn",
+            "untilToggledOff"
+          ]
+        }
       ]
     },
     "step": {
       "oneOf": [
         {
           "type": "object",
-          "required": ["op", "target", "slug", "duration"],
+          "required": [
+            "op",
+            "target",
+            "slug",
+            "duration"
+          ],
           "additionalProperties": false,
           "properties": {
-            "op": { "const": "applyCondition" },
-            "target": { "const": "self" },
-            "slug": { "type": "string", "minLength": 1 },
-            "value": { "type": "integer", "minimum": 1 },
-            "duration": { "$ref": "#/definitions/duration" }
+            "op": {
+              "const": "applyCondition"
+            },
+            "target": {
+              "const": "self"
+            },
+            "slug": {
+              "type": "string",
+              "minLength": 1
+            },
+            "value": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "duration": {
+              "$ref": "#/definitions/duration"
+            }
           }
         },
         {
           "type": "object",
-          "required": ["op", "target", "slug"],
+          "required": [
+            "op",
+            "target",
+            "slug"
+          ],
           "additionalProperties": false,
           "properties": {
-            "op": { "const": "removeCondition" },
-            "target": { "const": "self" },
-            "slug": { "type": "string", "minLength": 1 }
+            "op": {
+              "const": "removeCondition"
+            },
+            "target": {
+              "const": "self"
+            },
+            "slug": {
+              "type": "string",
+              "minLength": 1
+            }
           }
         },
         {
           "type": "object",
-          "required": ["op", "target", "rules", "duration"],
+          "required": [
+            "op",
+            "target",
+            "rules",
+            "duration"
+          ],
           "additionalProperties": false,
           "properties": {
-            "op": { "const": "applyEffect" },
-            "target": { "const": "self" },
+            "op": {
+              "const": "applyEffect"
+            },
+            "target": {
+              "const": "self"
+            },
             "rules": {
               "type": "array",
               "minItems": 1,
               "items": {
                 "type": "object",
-                "required": ["key"],
-                "properties": { "key": { "enum": ["FlatModifier", "DamageDice", "Resistance", "Sense"] } }
-              }
-            },
-            "duration": { "type": "number", "exclusiveMinimum": 0 }
-          }
-        },
-        {
-          "type": "object",
-          "required": ["op", "shape", "distanceFeet", "center", "terrain", "duration", "followsSource"],
-          "additionalProperties": false,
-          "properties": {
-            "op": { "const": "createZone" },
-            "shape": { "enum": ["emanation", "burst"] },
-            "distanceFeet": { "type": "number", "exclusiveMinimum": 0 },
-            "center": { "enum": ["self", "chosenPoint"] },
-            "terrain": {
-              "type": "object",
-              "required": ["kind"],
-              "additionalProperties": false,
-              "properties": {
-                "kind": { "enum": ["water", "lava", "chasm", "rubble", "stone", "climbable", "ceiling", "uneven"] },
-                "balanceDC": { "type": "number", "exclusiveMinimum": 0 },
-                "appliesToModes": {
-                  "type": "array",
-                  "minItems": 1,
-                  "items": { "enum": ["land", "fly", "swim", "burrow", "climb"] }
-                },
-                "excludeSource": { "type": "boolean" }
+                "required": [
+                  "key"
+                ],
+                "properties": {
+                  "key": {
+                    "enum": [
+                      "FlatModifier",
+                      "DamageDice",
+                      "Resistance",
+                      "Sense",
+                      "BaseSpeed",
+                      "CreatureSize",
+                      "ActorTraits",
+                      "Weakness"
+                    ]
+                  }
+                }
               }
             },
             "duration": {
-              "oneOf": [{ "type": "number", "exclusiveMinimum": 0 }, { "const": "untilToggledOff" }]
-            },
-            "followsSource": { "type": "boolean" }
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
           }
         },
         {
           "type": "object",
-          "required": ["op", "text"],
+          "required": [
+            "op",
+            "shape",
+            "distanceFeet",
+            "center",
+            "terrain",
+            "duration",
+            "followsSource"
+          ],
           "additionalProperties": false,
           "properties": {
-            "op": { "const": "note" },
-            "text": { "type": "string", "minLength": 1 }
+            "op": {
+              "const": "createZone"
+            },
+            "shape": {
+              "enum": [
+                "emanation",
+                "burst"
+              ]
+            },
+            "distanceFeet": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "center": {
+              "enum": [
+                "self",
+                "chosenPoint"
+              ]
+            },
+            "terrain": {
+              "type": "object",
+              "required": [
+                "kind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "water",
+                    "lava",
+                    "chasm",
+                    "rubble",
+                    "stone",
+                    "climbable",
+                    "ceiling",
+                    "uneven"
+                  ]
+                },
+                "balanceDC": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "appliesToModes": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "enum": [
+                      "land",
+                      "fly",
+                      "swim",
+                      "burrow",
+                      "climb"
+                    ]
+                  }
+                },
+                "excludeSource": {
+                  "type": "boolean"
+                }
+              }
+            },
+            "duration": {
+              "oneOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "const": "untilToggledOff"
+                }
+              ]
+            },
+            "followsSource": {
+              "type": "boolean"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "op",
+            "text"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "note"
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "op",
+            "slug",
+            "name"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "assumeForm"
+            },
+            "slug": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]*$"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "base": {
+              "type": "object",
+              "required": [
+                "pack",
+                "name"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "pack": {
+                  "enum": [
+                    "pf2e.spell-effects",
+                    "pf2e.bestiary-effects"
+                  ]
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "rules": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "required": [
+                  "key"
+                ],
+                "properties": {
+                  "key": {
+                    "enum": [
+                      "FlatModifier",
+                      "DamageDice",
+                      "Resistance",
+                      "Sense",
+                      "BaseSpeed",
+                      "CreatureSize",
+                      "ActorTraits",
+                      "Weakness"
+                    ]
+                  }
+                }
+              }
+            },
+            "removeRules": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "required": [
+                  "key",
+                  "selector"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "selector": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "slug": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            },
+            "selections": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "durationSeconds": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "dismissCost": {
+              "enum": [
+                0,
+                1
+              ]
+            },
+            "restricts": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "enum": [
+                  "melee-attack",
+                  "ranged-attack"
+                ]
+              }
+            },
+            "scraps": {
+              "type": "boolean"
+            }
+          },
+          "oneOf": [
+            {
+              "required": [
+                "base"
+              ],
+              "not": {
+                "required": [
+                  "rules"
+                ]
+              }
+            },
+            {
+              "required": [
+                "rules"
+              ],
+              "not": {
+                "required": [
+                  "base"
+                ]
+              }
+            }
+          ],
+          "dependencies": {
+            "removeRules": [
+              "base"
+            ],
+            "selections": [
+              "base"
+            ]
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "leaveForm"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "op",
+            "uuid"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "grantLinkedEffect"
+            },
+            "uuid": {
+              "type": "string",
+              "pattern": "^Compendium\\.pf2e\\.bestiary-effects\\.Item\\.[A-Za-z0-9][A-Za-z0-9 :._'-]*$"
+            }
           }
         }
       ]
     },
     "entry": {
       "type": "object",
-      "required": ["key", "name", "source", "cost", "requirements", "steps", "limitations", "summary", "reviewer", "fixture"],
+      "required": [
+        "key",
+        "name",
+        "source",
+        "cost",
+        "requirements",
+        "steps",
+        "limitations",
+        "summary",
+        "reviewer",
+        "fixture"
+      ],
       "additionalProperties": false,
       "properties": {
-        "key": { "type": "string", "minLength": 1 },
-        "name": { "type": "string", "minLength": 1 },
-        "source": { "type": "string", "minLength": 1 },
-        "cost": { "type": "integer", "minimum": 0, "maximum": 3 },
+        "key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cost": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
         "requirements": {
           "type": "array",
-          "items": { "type": "string", "pattern": "^(?:not)?HasCondition:[a-z][a-z-]*$" }
+          "items": {
+            "type": "string",
+            "pattern": "^(?:(?:not)?HasCondition:[a-z][a-z-]*|inForm(?::[a-z][a-z0-9-]*)?|notInForm)$"
+          }
         },
         "toggleVia": {
           "oneOf": [
             {
               "type": "object",
-              "required": ["kind", "domain", "option"],
+              "required": [
+                "kind",
+                "domain",
+                "option"
+              ],
               "additionalProperties": false,
               "properties": {
-                "kind": { "const": "rollOption" },
-                "domain": { "type": "string", "minLength": 1 },
-                "option": { "type": "string", "minLength": 1 }
+                "kind": {
+                  "const": "rollOption"
+                },
+                "domain": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "option": {
+                  "type": "string",
+                  "minLength": 1
+                }
               }
             },
             {
               "type": "object",
-              "required": ["kind"],
+              "required": [
+                "kind"
+              ],
               "additionalProperties": false,
-              "properties": { "kind": { "const": "manual" } }
+              "properties": {
+                "kind": {
+                  "const": "manual"
+                }
+              }
             }
           ]
         },
-        "steps": { "type": "array", "items": { "$ref": "#/definitions/step" } },
-        "limitations": { "type": "array", "items": { "type": "string", "minLength": 1 } },
-        "summary": { "type": "string", "minLength": 1 },
-        "offSummary": { "type": "string", "minLength": 1 },
-        "reviewer": { "type": "string", "minLength": 1 },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/step"
+          }
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "offSummary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reviewer": {
+          "type": "string",
+          "minLength": 1
+        },
         "fixture": {
           "type": "object",
-          "required": ["name", "cost", "descriptionHash"],
+          "required": [
+            "name",
+            "cost",
+            "descriptionHash"
+          ],
           "additionalProperties": false,
           "properties": {
-            "name": { "type": "string", "minLength": 1 },
-            "cost": { "type": "integer", "minimum": 0, "maximum": 3 },
-            "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" }
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "cost": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 3
+            },
+            "descriptionHash": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{14}$"
+            }
           }
         }
       }
