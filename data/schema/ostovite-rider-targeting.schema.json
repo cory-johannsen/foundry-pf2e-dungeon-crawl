@@ -1,0 +1,21 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ostovite-rider-targeting.json (#1156)",
+  "type": "object",
+  "required": ["entries"],
+  "properties": {
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["note"],
+        "anyOf": [{ "required": ["rollOption"] }, { "required": ["itemSlug"] }],
+        "properties": {
+          "rollOption": { "type": "string", "minLength": 1 },
+          "itemSlug": { "type": "string", "minLength": 1 },
+          "note": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  }
+}

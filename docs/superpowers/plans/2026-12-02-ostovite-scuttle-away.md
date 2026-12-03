@@ -46,11 +46,11 @@
 **Interfaces:**
 - `isOstovite(actor, table) -> boolean`, `chariotState(actor) -> "intact"|"destroyed"|"notOstovite"`, `chariotDestroyedBy(args) -> { destroyed, cause? }`, `isRiderTargeted(message, table) -> boolean`, `strikeAvailable(strike, state) -> boolean`, `scuttleCandidates(...)`, `scoreScuttleCell(...)`, `pickScuttleCell(...)`, exported constants `COVER_BONUS`, `ADJACENT_PENALTY`, `HAZARD_PENALTY`, `STRIDE_MARGIN`.
 
-- [ ] **Step 1: Write failing tests**: `chariotDestroyedBy` -- exactly at half (30/60: 30 not destroyed, 29 destroyed), odd max HP (31 max: 15 kept, 15.5 boundary), crit at full HP, crit that doesn't reduce HP, `targetedRider`, already destroyed, non-finite inputs, both triggers at once picks `critical`; `isOstovite` true only with the matching slug and pinned item text, false on drift; `chariotState` from the flag; `isRiderTargeted` false for the empty table and true for a seeded entry; `strikeAvailable` hides a `chariotOnly` Strike when destroyed and shows it when intact; `scuttleCandidates`/`scoreScuttleCell`/`pickScuttleCell`: distance, cover, adjacency, hazard scoring, Stride-vs-Step margin, deterministic tie-breaks (document the tie-break order in a test), no legal cell -> `null`.
-- [ ] **Step 2: Run** `npx vitest run tests/ostovite-chariot.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces (pin the real `Bone Chariot` item text from the installed bestiary with a hash in the definition).
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: `chariotDestroyedBy` -- exactly at half (30/60: 30 not destroyed, 29 destroyed), odd max HP (31 max: 15 kept, 15.5 boundary), crit at full HP, crit that doesn't reduce HP, `targetedRider`, already destroyed, non-finite inputs, both triggers at once picks `critical`; `isOstovite` true only with the matching slug and pinned item text, false on drift; `chariotState` from the flag; `isRiderTargeted` false for the empty table and true for a seeded entry; `strikeAvailable` hides a `chariotOnly` Strike when destroyed and shows it when intact; `scuttleCandidates`/`scoreScuttleCell`/`pickScuttleCell`: distance, cover, adjacency, hazard scoring, Stride-vs-Step margin, deterministic tie-breaks (document the tie-break order in a test), no legal cell -> `null`.
+- [x] **Step 2: Run** `npx vitest run tests/ostovite-chariot.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces (pin the real `Bone Chariot` item text from the installed bestiary with a hash in the definition).
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts data tests
 git commit -m "#1156: pure ostovite chariot rules and reviewed definition"

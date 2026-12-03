@@ -1,0 +1,159 @@
+{
+  "source": "pf2e pack pathfinder-monster-core-2/ostovite.json (Monster Core 2, p. 245)",
+  "actorId": "A53wPFx58XRx0UZ7",
+  "name": "Ostovite",
+  "size": "tiny",
+  "traits": [
+    "fiend",
+    "unholy"
+  ],
+  "hp": 30,
+  "speed": 25,
+  "items": [
+    {
+      "_id": "Cdh7brQkfnpWbZDJ",
+      "name": "Mandibles",
+      "type": "melee",
+      "system": {
+        "slug": null,
+        "description": {
+          "value": ""
+        },
+        "rules": [],
+        "traits": {
+          "value": [
+            "finesse",
+            "magical",
+            "unholy"
+          ]
+        },
+        "actionType": null,
+        "damageRolls": {
+          "0": {
+            "damage": "1d4",
+            "damageType": "piercing"
+          },
+          "wc3m4uv5q6bray3crw5y": {
+            "damage": "1d4",
+            "damageType": "acid"
+          }
+        }
+      }
+    },
+    {
+      "_id": "TxmC3aaWzECZldPm",
+      "name": "Bone Spike",
+      "type": "melee",
+      "system": {
+        "slug": null,
+        "description": {
+          "value": ""
+        },
+        "rules": [],
+        "traits": {
+          "value": [
+            "finesse",
+            "unholy"
+          ]
+        },
+        "actionType": null,
+        "damageRolls": {
+          "0": {
+            "damage": "1d12",
+            "damageType": "piercing"
+          },
+          "1": {
+            "damage": "1d4",
+            "damageType": "bleed"
+          }
+        }
+      }
+    },
+    {
+      "_id": "K8HY6MgNzIvDLuDT",
+      "name": "Bone Chariot",
+      "type": "action",
+      "system": {
+        "slug": null,
+        "description": {
+          "value": "<p>Ostovites build and inhabit moving shells of bone. The ostovite's base statistics, particularly its immunities, assume the ostovite is safely inside its bone chariot. The bone chariot is destroyed when the ostovite is reduced to less than half its Hit Points or immediately after it takes damage from a critical hit. Damage that can specifically affect the ostovite controlling the chariot even while it's inside (such as the spell <em>spirit blast</em>) doesn't destroy the bone chariot, and it bypasses the ostovite's immunities.</p>\n<p>Without the bone chariot, the ostovite loses its immunities and bone spike Strike, and it is reduced to Tiny size. It also gains weakness 5 to mental and physical damage as well as damage with the holy trait. Building a new bone chariot requires the skeleton of a Small or larger creature and 10 minutes. An ostovite in a bone chariot is normally Small, though larger bone chariots are possible, especially when ostovites work together.</p>"
+        },
+        "rules": [
+          {
+            "key": "RollOption",
+            "option": "bone-chariot",
+            "toggleable": true,
+            "value": true
+          },
+          {
+            "key": "CreatureSize",
+            "predicate": [
+              "bone-chariot"
+            ],
+            "value": "small"
+          },
+          {
+            "key": "Immunity",
+            "predicate": [
+              "bone-chariot"
+            ],
+            "type": [
+              "bleed",
+              "death-effects",
+              "disease",
+              "doomed",
+              "drained",
+              "fatigued",
+              "healing",
+              "mental",
+              "nonlethal-attacks",
+              "paralyzed",
+              "poison",
+              "sickened",
+              "unconscious"
+            ]
+          },
+          {
+            "key": "Weakness",
+            "predicate": [
+              {
+                "not": "bone-chariot"
+              }
+            ],
+            "type": [
+              "mental",
+              "physical"
+            ],
+            "value": 5
+          }
+        ],
+        "traits": {
+          "value": []
+        },
+        "actionType": {
+          "value": "passive"
+        },
+        "damageRolls": null
+      }
+    },
+    {
+      "_id": "uMNXrK8Is6PAzNEB",
+      "name": "Scuttle Away",
+      "type": "action",
+      "system": {
+        "slug": null,
+        "description": {
+          "value": "<p><strong>Trigger</strong> The ostovite's bone chariot is destroyed</p>\n<hr />\n<p><strong>Effect</strong> The ostovite within Steps or Strides.</p>"
+        },
+        "rules": [],
+        "traits": {
+          "value": []
+        },
+        "actionType": {
+          "value": "reaction"
+        },
+        "damageRolls": null
+      }
+    }
+  ]
+}
