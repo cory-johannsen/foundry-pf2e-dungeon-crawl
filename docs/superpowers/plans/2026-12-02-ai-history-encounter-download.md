@@ -67,11 +67,11 @@ git commit -m "#1153: scope-aware history builders and encounter filenames"
 **Interfaces:**
 - `downloadAiHistory({ format, historyId?, dungeonName?, scope?, combatId? }, deps)`, `downloadEncounterHistory({ historyId, combatId, format, dungeonName }, deps)`; reasons `"gone"`, `"no-data"` added to the result.
 
-- [ ] **Step 1: Write failing tests** (existing stub pattern: `collect`, `saveDataToFile`, `ui`): `scope: "run"` unchanged; `scope: "encounter"` passes a one-element array and names the file with the encounter slug and recorded stamp; unknown `combatId` -> notification, `{ ok: false, reason: "gone" }`, no save; legacy encounter: Markdown saves with the note, JSON refused with `"no-data"`; API without `combatId` picks the newest of the current run and the notification includes the label; API with `combatId`; no encounters -> existing "none"; the alias equals the scoped call; a player (`isGM: false`) export holds only public rows; save failure -> `{ ok: false, reason: "error" }`.
-- [ ] **Step 2: Run** `npx vitest run tests/ai-history-download.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** `npx vitest run tests/ai-history*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests** (existing stub pattern: `collect`, `saveDataToFile`, `ui`): `scope: "run"` unchanged; `scope: "encounter"` passes a one-element array and names the file with the encounter slug and recorded stamp; unknown `combatId` -> notification, `{ ok: false, reason: "gone" }`, no save; legacy encounter: Markdown saves with the note, JSON refused with `"no-data"`; API without `combatId` picks the newest of the current run and the notification includes the label; API with `combatId`; no encounters -> existing "none"; the alias equals the scoped call; a player (`isGM: false`) export holds only public rows; save failure -> `{ ok: false, reason: "error" }`.
+- [x] **Step 2: Run** `npx vitest run tests/ai-history-download.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** `npx vitest run tests/ai-history*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts lang tests
 git commit -m "#1153: single-encounter scope in the shared download handler and API"

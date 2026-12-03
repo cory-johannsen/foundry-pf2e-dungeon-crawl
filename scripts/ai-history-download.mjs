@@ -40,8 +40,12 @@ export async function collectArchivedEncounters(
   return out;
 }
 
-/** `historyId`/`dungeonName` (#1150) pick another run than the scene's current one. */
-export async function downloadAiHistory({ format = "md", historyId: runId, dungeonName: runName } = {}, deps = {}) {
+/** `historyId`/`dungeonName` (#1150) pick another run than the scene's current one.
+ * #1153: `scope: "encounter"` exports only `combatId` (default: the run's newest). */
+export async function downloadAiHistory(
+  { format = "md", historyId: runId, dungeonName: runName, scope: scopeIn = "run", combatId = null } = {},
+  deps = {},
+) {
   const g = deps.game ?? globalThis.game;
   const ui = deps.ui ?? globalThis.ui;
   const cnv = deps.canvas ?? globalThis.canvas;
@@ -60,22 +64,47 @@ export async function downloadAiHistory({ format = "md", historyId: runId, dunge
       notify("warn", "PF2EDC.AiActionLog.DownloadNone");
       return { ok: false, reason: "none" };
     }
+    const single = scopeIn === "encounter";
+    let picked = encounters;
+    if (single) {
+      const entry = combatId ? encounters.find((e) => e.combatId === combatId) : encounters[0];
+      if (!entry) {
+        notify("warn", "PF2EDC.AiActionLog.EncounterGone");
+        return { ok: false, reason: "gone" };
+      }
+      if (fmt === "json" && entry.hasRecords !== true) {
+        notify("warn", "PF2EDC.AiActionLog.EncounterNoData");
+        return { ok: false, reason: "no-data" };
+      }
+      picked = [entry];
+    }
+    const scope = single ? "encounter" : "run";
     const now = deps.now ?? (() => new Date());
     const dungeonName = runName || scene?.name || "run";
     const exportedAt = now().toISOString();
     const text =
       fmt === "json"
-        ? JSON.stringify(buildHistoryJson(encounters, { isGM, dungeonName, historyId, exportedAt }), null, 2)
-        : buildHistoryMarkdown(encounters, { isGM, dungeonName, exportedAt });
-    const filename = exportFilename({ dungeonName, format: fmt, now: now() });
+        ? JSON.stringify(buildHistoryJson(picked, { isGM, dungeonName, historyId, exportedAt, scope }), null, 2)
+        : buildHistoryMarkdown(picked, { isGM, dungeonName, exportedAt, scope });
+    const filename = exportFilename(
+      single
+        ? { dungeonName, format: fmt, now: now(), encounterLabel: picked[0].label ?? "", recordedAt: picked[0].recordedAt }
+        : { dungeonName, format: fmt, now: now() },
+    );
     if (text.length > LARGE_EXPORT_CHARS) notify("warn", "PF2EDC.AiActionLog.DownloadLarge");
     const save = deps.saveDataToFile ?? globalThis.foundry?.utils?.saveDataToFile;
     save(text, fmt === "json" ? "application/json" : "text/markdown", filename);
-    notify("info", "PF2EDC.AiActionLog.DownloadDone", { filename });
+    if (single) notify("info", "PF2EDC.AiActionLog.DownloadDoneEncounter", { filename, label: picked[0].label || "encounter" });
+    else notify("info", "PF2EDC.AiActionLog.DownloadDone", { filename });
     return { ok: true, filename, bytes: text.length };
   } catch (err) {
     console.error(`${MODULE_ID} | #1014: downloading the AI action history failed:`, err?.message);
     notify("error", "PF2EDC.AiActionLog.DownloadFailed");
     return { ok: false, reason: "error" };
   }
+}
+
+/** #1153: readable alias for the single-encounter scope. */
+export function downloadEncounterHistory({ historyId, combatId, format, dungeonName } = {}, deps = {}) {
+  return downloadAiHistory({ historyId, combatId, format, dungeonName, scope: "encounter" }, deps);
 }
