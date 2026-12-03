@@ -46,11 +46,11 @@
 **Interfaces:**
 - `MAX_PINS_PER_FORCE`, `normalizePins(raw) -> Pin[]`, `addPin(pins, entry) -> Pin[]`, `removePin(pins, key) -> Pin[]`, `setPinCount(pins, key, count) -> Pin[]`, `pinKey(pin) -> string`, `pinnedXp(pins, partyLevel, xpFor) -> number`, `fillerCap(cap, pinnedXpTotal) -> number`, `pinnedFoes(pins) -> foes[]`, `pinSummary(pins) -> { distinct, total }`.
 
-- [ ] **Step 1: Write failing tests**: `normalizePins` (defaults, bad entries, count clamping 1..20, duplicates merged, cap at `MAX_PINS_PER_FORCE`, non-array input); `addPin` new/increment/at-cap; `removePin`/`setPinCount`; `pinnedXp` with levels below -4 and above +4 (clamped through `xpFor`) and counts; `fillerCap` never negative; `pinnedFoes` shape with `pinned: true`; `defaultForce` has `pinned: []` and `normalizeForce` round-trips pins; **regression**: existing `defaultForce`/`normalizeForce` tests unchanged.
-- [ ] **Step 2: Run** `npx vitest run tests/encounter-pins.test.mjs tests/encounter-forces-dialog.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: `normalizePins` (defaults, bad entries, count clamping 1..20, duplicates merged, cap at `MAX_PINS_PER_FORCE`, non-array input); `addPin` new/increment/at-cap; `removePin`/`setPinCount`; `pinnedXp` with levels below -4 and above +4 (clamped through `xpFor`) and counts; `fillerCap` never negative; `pinnedFoes` shape with `pinned: true`; `defaultForce` has `pinned: []` and `normalizeForce` round-trips pins; **regression**: existing `defaultForce`/`normalizeForce` tests unchanged.
+- [x] **Step 2: Run** `npx vitest run tests/encounter-pins.test.mjs tests/encounter-forces-dialog.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1222: pinned-creature model and budget helpers"

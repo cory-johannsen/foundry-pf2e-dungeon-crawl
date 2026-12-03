@@ -14,6 +14,7 @@ import { xpBudget } from "./encounter-roster.mjs";
 import { ENVIRONMENTS, normalizeEnvironmentList } from "./environments.mjs";
 import { environmentsWithMaps } from "./encounter-maps.mjs";
 import { loadEncounterMaps } from "./data-loader.mjs";
+import { normalizePins } from "./encounter-pins.mjs";
 
 const HOSTILITIES = ["players", "all"];
 const RARITIES = ["", "common", "uncommon", "rare", "unique"];
@@ -33,6 +34,7 @@ export function defaultForce(index, overrides = {}) {
       environments: [],
     },
     placement: { mode: "nearParty" },
+    pinned: [],
     ...overrides,
   };
 }
@@ -67,6 +69,7 @@ export function normalizeForce(raw = {}, index = 0) {
       environments: normalizeEnvironmentList(f.environments) ?? [],
     },
     placement: { mode: raw.placement?.mode || "nearParty" },
+    pinned: normalizePins(raw.pinned),
   };
 }
 
