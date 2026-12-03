@@ -265,6 +265,16 @@ reaction per round), the trigger paths (AI Strides mid-walk, a player's
 messages, the module's own Strike executors) and the executors, including
 the GM-confirm card used for player attacks when a human GM is present.
 
+Human-turn action enforcement (#1094): #987's waste/restrict-actions outcomes become real for
+player characters. `action-tracker-log.mjs` (pure, no imports) is the adapter for the third-party
+PF2E Automated Action Tracker (`pf2e-auto-action-tracker`, now a required module): it appends a
+"Wasted: <ability>" entry to the combatant's tracker log with a capacity clamp, shape-drift check
+and idempotence; `save-outcome-hooks.mjs`'s turn-start hook calls it (injected through
+`dungeon-combat.mjs`) and falls back to the public reminder card when the tracker is inactive.
+`action-restriction.mjs` (pure) classifies a pending chat message and decides whether a restricted
+character's roll is blocked; `action-restriction-install.mjs` registers the
+`preCreateChatMessage`/`createChatMessage` hooks and the GM's "Allow once" override card.
+
 Equipment damage (#979, extended by #1051): `equipment-damage.mjs` (pure, no
 imports) does the item-HP arithmetic plus candidate resolution
 (`resolveEquipmentTargets`: worn armor, held shield, held weapons, other
@@ -702,6 +712,9 @@ graph LR
     scripts_token_walk_mjs["token-walk.mjs"]
   end
   subgraph "Combat automation (in-module heuristic)"
+    scripts_action_restriction_install_mjs["action-restriction-install.mjs"]
+    scripts_action_restriction_mjs["action-restriction.mjs"]
+    scripts_action_tracker_log_mjs["action-tracker-log.mjs"]
     scripts_agent_action_display_mjs["agent-action-display.mjs"]
     scripts_agent_candidates_mjs["agent-candidates.mjs"]
     scripts_agent_feature_state_mjs["agent-feature-state.mjs"]
@@ -893,6 +906,9 @@ graph LR
   subgraph "Other"
     scripts_pathfinding_mjs["pathfinding.mjs"]
   end
+  scripts_action_restriction_install_mjs --> scripts_action_restriction_mjs
+  scripts_action_restriction_install_mjs --> scripts_save_outcome_hooks_mjs
+  scripts_action_restriction_install_mjs --> scripts_dungeon_combat_mjs
   scripts_agent_action_display_mjs --> scripts_agent_candidates_mjs
   scripts_agent_action_display_mjs --> scripts_ui_ai_decision_details_mjs
   scripts_agent_candidates_mjs --> scripts_npc_summon_vocabulary_mjs
@@ -979,6 +995,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_corpses_mjs
   scripts_dungeon_combat_mjs --> scripts_save_outcome_effects_mjs
   scripts_dungeon_combat_mjs --> scripts_save_outcome_hooks_mjs
+  scripts_dungeon_combat_mjs --> scripts_action_tracker_log_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_summon_parse_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_summon_vocabulary_mjs
   scripts_dungeon_combat_mjs --> scripts_summon_derive_mjs
@@ -1207,6 +1224,8 @@ graph LR
   scripts_module_mjs --> scripts_check_roll_install_mjs
   scripts_module_mjs --> scripts_mythic_points_mjs
   scripts_module_mjs --> scripts_reaction_intercept_mjs
+  scripts_module_mjs --> scripts_action_restriction_install_mjs
+  scripts_module_mjs --> scripts_action_tracker_log_mjs
   scripts_module_mjs --> scripts_combatant_write_relay_mjs
   scripts_module_mjs --> scripts_defensive_advance_mjs
   scripts_module_mjs --> scripts_vicious_swing_mjs

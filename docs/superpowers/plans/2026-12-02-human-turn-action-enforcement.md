@@ -136,10 +136,10 @@ git commit -m "#1094: require the action tracker module and warn when it is inac
 **Files:**
 - Modify: `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1:** Run the `update-architecture-docs` skill (new modules and the `save-outcome-hooks.mjs` imports); add one sentence on human-turn enforcement and its tracker dependency.
-- [ ] **Step 2:** Bump `module.json` `version` (patch; minor if the owner asks) after re-reading `origin/main`'s.
-- [ ] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 4: Commit**
+- [x] **Step 1:** Run the `update-architecture-docs` skill (new modules and the `save-outcome-hooks.mjs` imports); add one sentence on human-turn enforcement and its tracker dependency.
+- [x] **Step 2:** Bump `module.json` `version` (patch; minor if the owner asks) after re-reading `origin/main`'s.
+- [x] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 4: Commit**
 ```bash
 git add docs/architecture.md module.json
 git commit -m "#1094: docs and version for human-turn action enforcement"
