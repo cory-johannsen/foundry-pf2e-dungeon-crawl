@@ -259,6 +259,7 @@ import {
 } from "./npc-ambush.mjs";
 import { splitmix32, seedFromString } from "./prng.mjs";
 import { unableToChoose, chooseEnemyOutcomeByPolicy } from "./enemy-choice.mjs"; // #1030
+import { scheduleConditionRemoval } from "./condition-timers.mjs"; // #1030
 import {
   DETECTION,
   applySeekOutcome,
@@ -4027,8 +4028,61 @@ async function applyRevealingLight(reactor, attacker, item) {
 export async function executeAllyProtection(combat, chosen, attacker, target, decision) {
   const { reactor, def, ctx } = chosen;
   await markReactionUsed(combat, reactor.id, combat.round);
-  const resistance = championAllyResistance(reactor.actor?.system?.details?.level?.value ?? reactor.actor?.level);
+  const level = reactor.actor?.system?.details?.level?.value ?? reactor.actor?.level;
+  let resistance = championAllyResistance(level);
+  let negate = false;
+  let after = null;
   const notes = [`${target.name} resists ${resistance} against the triggering damage.`];
+  if (def.kind === "allyProtectChoice") {
+    // #1030: Glimpse of Redemption -- the enemy chooses. Repent: the ally is
+    // unharmed by the triggering damage (negated). Refuse: the usual 2 + level
+    // resistance and, once the damage has applied, Enfeebled 2 on the enemy
+    // until the end of its next turn.
+    const hp = target.actor?.system?.attributes?.hp;
+    const incoming = Number(ctx.incomingDamage) || 0;
+    const allyHp = Number(hp?.value);
+    // forfeitedDamage: the damage the enemy gives up by repenting -- capped by
+    // what the ally could actually lose. `incomingDamage` is 0 on a seam that
+    // cannot supply the damage total, which the policy treats as Repent.
+    const forfeitedDamage = Number.isFinite(allyHp) ? Math.min(incoming, allyHp + (Number(hp?.temp) || 0)) : incoming;
+    const choiceOutcome = await chooseEnemyOutcome({
+      combat,
+      reaction: def.id,
+      reactor,
+      enemy: attacker,
+      ally: target,
+      options: [
+        { id: "repent", label: game.i18n.localize("PF2EDC.Dungeon.Combat.EnemyChoiceRepent") },
+        { id: "refuse", label: game.i18n.localize("PF2EDC.Dungeon.Combat.EnemyChoiceRefuse") },
+      ],
+      inputs: { forfeitedDamage },
+    });
+    if (choiceOutcome.choice === "repent") {
+      resistance = 0;
+      negate = true;
+      notes.length = 0;
+      notes.push(`${attacker.name} repents (${choiceOutcome.source}): ${target.name} is unharmed by the triggering damage.`);
+    } else {
+      notes.length = 0;
+      notes.push(
+        `${attacker.name} refuses (${choiceOutcome.source}): ${target.name} resists ${resistance} against the triggering damage; ${attacker.name} becomes Enfeebled 2 until the end of its next turn.`,
+      );
+      after = async () => {
+        const applied = await applyNpcAbilityCondition(attacker.actor, { slug: "enfeebled", value: 2 });
+        // Only a condition this reaction raised is scheduled for removal; an
+        // already-higher Enfeebled is left alone.
+        if (applied) {
+          await scheduleConditionRemoval(
+            combat,
+            attacker,
+            "enfeebled",
+            { until: "endOfNextTurn", source: def.label },
+            { record: recordNpcAbilityExpiry, endOfNextTurn: endOfTargetsNextTurn },
+          );
+        }
+      };
+    }
+  }
   if (def.counterStrike && ctx.actionSlug) {
     try {
       const variant = combat.combatant?.id === reactor.id ? getAgentTurnState(combat, reactor.id).mapIncrement : 0;
@@ -4049,7 +4103,7 @@ export async function executeAllyProtection(combat, chosen, attacker, target, de
     target: esc(attacker.name ?? "the attacker"),
   });
   await ChatMessage.create({ content: content + reactionGmNoteHtml(reactionDecisionNote(decision, notes.join(" "))) });
-  return { resistance };
+  return { resistance, negate, after };
 }
 
 /**
@@ -4057,16 +4111,24 @@ export async function executeAllyProtection(combat, chosen, attacker, target, de
  * `target`. Resistances to the same damage do not stack, so only the first
  * reaction that runs counts (the reactor's reaction is spent either way, but
  * a second protector is never consulted once one has run). Returns
- * `{ resistance }` (0 when nothing reacted). Never throws.
+ * `{ resistance, negate, after }` (#1030): `negate` -- the damage must not be
+ * applied at all (Glimpse of Redemption's Repent); `after` -- an async step
+ * to run once the damage has applied (Enfeebled 2 after a Refuse). Nothing
+ * reacted, or an error: `{ resistance: 0, negate: false, after: null }`.
+ * `incomingDamage` is the damage total, for the enemy-choice policy (0 when a
+ * seam cannot supply it). Never throws.
  */
-export async function resolveAllyProtection(combat, attacker, target, { allowPlayers = false } = {}) {
+export async function resolveAllyProtection(combat, attacker, target, { allowPlayers = false, incomingDamage = 0 } = {}) {
+  const none = () => ({ resistance: 0, negate: false, after: null });
   try {
-    if (!isModuleCombat(combat)) return { resistance: 0 };
-    // #1030: the collector also yields the choice/free/self rows; their
-    // executors land in later tasks, until then only the plain protectors run.
-    const options = collectAllyProtectionOptions(combat, attacker, target, { allowPlayers }).filter((o) => o.def.kind === "allyProtect");
-    if (!options.length) return { resistance: 0 };
-    let resistance = 0;
+    if (!isModuleCombat(combat)) return none();
+    // #1030: the collector also yields the free/self rows; their executors
+    // land in later tasks, until then only the damage-seam protectors run.
+    const options = collectAllyProtectionOptions(combat, attacker, target, { allowPlayers })
+      .filter((o) => o.def.kind === "allyProtect" || o.def.kind === "allyProtectChoice")
+      .map((o) => ({ ...o, ctx: { ...o.ctx, incomingDamage } }));
+    if (!options.length) return none();
+    let protection = none();
     const ran = [];
     await resolveReactions(
       combat,
@@ -4075,15 +4137,36 @@ export async function resolveAllyProtection(combat, attacker, target, { allowPla
         if (ran.length) return { skipped: true };
         ran.push(chosen);
         const result = await executeAllyProtection(combat, chosen, attacker, target, decision);
-        resistance = result.resistance;
+        protection = { resistance: result.resistance ?? 0, negate: !!result.negate, after: result.after ?? null };
         return result;
       },
     );
-    return { resistance };
+    return protection;
   } catch (err) {
     console.error(`${MODULE_ID} | #962: ally protection check failed:`, err?.message ?? err);
-    return { resistance: 0 };
+    return none();
   }
+}
+
+/**
+ * #1030: applies `args` to `actor` under a protection result. `negate`
+ * (Glimpse's Repent) skips the damage entirely and does not run `after`;
+ * otherwise the damage is applied with the protection's resistance in force
+ * and, only if that resolved without throwing, `protection.after` runs (its
+ * errors are logged and swallowed). Replaces `applyDamageWithAllyResistance`
+ * at every damage seam.
+ */
+export async function applyDamageWithProtection(actor, args, protection) {
+  if (protection?.negate) return undefined;
+  const outcome = await applyDamageWithAllyResistance(actor, args, protection?.resistance ?? 0);
+  if (typeof protection?.after === "function") {
+    try {
+      await protection.after();
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1030: post-damage reaction step failed:`, err?.message ?? err);
+    }
+  }
+  return outcome;
 }
 
 /**
@@ -4393,13 +4476,13 @@ async function applyManualStrikeDamage(combat, message, attacker, target, { shie
   const context = message.flags?.pf2e?.context ?? {};
   const damageRoll = message.rolls?.[0];
   if (!damageRoll || !target?.actor) return;
-  const protection = await resolveAllyProtection(combat, attacker, target); // #962
-  await applyDamageWithAllyResistance(target.actor, {
+  const protection = await resolveAllyProtection(combat, attacker, target, { incomingDamage: Number(damageRoll.total) || 0 }); // #962/#1030
+  await applyDamageWithProtection(target.actor, {
     damage: damageRoll,
     token: target.token,
     outcome: context.outcome,
     ...(shieldBlock ? { shieldBlockRequest: true } : {}),
-  }, protection.resistance);
+  }, protection);
   await applyDefeatIfReducedToZero(target);
 
   // #92: a player's own manual Strike goes through this hook instead of
@@ -8790,13 +8873,13 @@ export async function rollAndApplyStrike(combat, combatant, target) {
           const finalRoll = damageMultiplier === 3 ? await damageRoll.alter(1.5, 0) : damageRoll;
           // #931: Shield Block -- the system applies Hardness itself.
           const shieldBlock = await resolveShieldBlockForHit(combat, combatant, target, finalRoll);
-          const protection = await resolveAllyProtection(combat, combatant, target, { allowPlayers: true }); // #962/#1386 (AI attacker, awaitable)
-          await applyDamageWithAllyResistance(target.actor, {
+          const protection = await resolveAllyProtection(combat, combatant, target, { allowPlayers: true, incomingDamage: Number(finalRoll.total) || 0 }); // #962/#1386/#1030 (AI attacker, awaitable)
+          await applyDamageWithProtection(target.actor, {
             damage: finalRoll,
             token: target.token,
             outcome,
             ...(shieldBlock ? { shieldBlockRequest: true } : {}),
-          }, protection.resistance);
+          }, protection);
           await applyDefeatIfReducedToZero(target);
           // Critical specialization's own Note (#36) only ever lands on the
           // DAMAGE message strike.damage() just created above, not the
@@ -12579,13 +12662,13 @@ async function rollAndApplyStrikeAtVariant(
           if (!redirected) {
             // #931: Shield Block -- the system applies Hardness itself.
             const shieldBlock = await resolveShieldBlockForHit(combat, combatant, target, finalRoll);
-            const protection = await resolveAllyProtection(combat, combatant, target, { allowPlayers: true }); // #962/#1386 (AI attacker, awaitable)
-            await applyDamageWithAllyResistance(target.actor, {
+            const protection = await resolveAllyProtection(combat, combatant, target, { allowPlayers: true, incomingDamage: Number(finalRoll.total) || 0 }); // #962/#1386/#1030 (AI attacker, awaitable)
+            await applyDamageWithProtection(target.actor, {
               damage: finalRoll,
               token: target.token,
               outcome,
               ...(shieldBlock ? { shieldBlockRequest: true } : {}),
-            }, protection.resistance);
+            }, protection);
             await applyDefeatIfReducedToZero(target);
           }
           // See rollAndApplyStrike's identical comment -- the crit-spec

@@ -46,7 +46,7 @@ import {
   isModuleApplyingCondition,
   isModuleCombat,
   partyActorIds,
-  applyDamageWithAllyResistance,
+  applyDamageWithProtection,
   resolveAllyProtection,
 } from "./dungeon-combat.mjs";
 import { naturalD20 } from "./dungeon-critical-deck.mjs";
@@ -477,9 +477,9 @@ export async function interceptDamage(actor, args) {
       adjusted = { ...args, shieldBlockRequest: true };
     }
     // #962: a champion's Retributive Strike / Flash of Grandeur for the damaged ally.
-    const protection = await resolveAllyProtection(combat, attacker, target);
-    if (protection.resistance) {
-      adjusted = { ...(adjusted ?? args), __allyResistance: protection.resistance };
+    const protection = await resolveAllyProtection(combat, attacker, target, { incomingDamage: total });
+    if (protection.resistance || protection.negate || protection.after) {
+      adjusted = { ...(adjusted ?? args), __allyProtection: protection };
     }
     return adjusted;
   } catch (err) {
@@ -513,14 +513,15 @@ export function installApplyDamageWrapper({ documentClass = globalThis.CONFIG?.A
         inIntercept = false;
       }
     }
-    // #962: ally protection rides along as a marker -- strip it before PF2e
-    // sees the args and apply the resistance for this one call.
-    if (adjusted?.__allyResistance) {
-      const { __allyResistance: allyResistance, ...clean } = adjusted;
-      return applyDamageWithAllyResistance(
+    // #962/#1030: ally protection rides along as a marker (the whole
+    // `{ resistance, negate, after }` result) -- strip it before PF2e sees the
+    // args. A negated (Repent) damage never reaches the original applyDamage.
+    if (adjusted?.__allyProtection) {
+      const { __allyProtection: protection, ...clean } = adjusted;
+      return applyDamageWithProtection(
         { createEmbeddedDocuments: (...a) => this.createEmbeddedDocuments(...a), deleteEmbeddedDocuments: (...a) => this.deleteEmbeddedDocuments(...a), applyDamage: (a) => original.call(this, a, ...rest) },
         clean,
-        allyResistance,
+        protection,
       );
     }
     return original.call(this, adjusted, ...rest);
