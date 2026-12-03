@@ -258,7 +258,7 @@ import {
   HOWL_IMMUNITY_FLAG,
 } from "./npc-ambush.mjs";
 import { splitmix32, seedFromString } from "./prng.mjs";
-import { unableToChoose, chooseEnemyOutcomeByPolicy } from "./enemy-choice.mjs"; // #1030
+import { unableToChoose, chooseEnemyOutcomeByPolicy, ironCommandDice, ironCommandExtraSpiritDamage } from "./enemy-choice.mjs"; // #1030
 import { scheduleConditionRemoval } from "./condition-timers.mjs"; // #1030
 import {
   DETECTION,
@@ -4017,6 +4017,169 @@ async function applyRevealingLight(reactor, attacker, item) {
   }
 }
 
+/** The pf2e compendium's own Effect: Champion's Extra Damage (granted by
+ * Destructive Vengeance, Iron Command and Selfish Shield): a `TokenMark`
+ * (`champions-extra-damage`) plus the level-scaled spirit FlatModifier
+ * (predicated on the mark, doubled for an Iniquity champion), duration 1
+ * round to the end of the champion's next turn. */
+const CHAMPIONS_EXTRA_DAMAGE_EFFECT_UUID = "Compendium.pf2e.feat-effects.Item.2a6fuugiPpICe3Li";
+
+/**
+ * #1030: Iron Command's linked effect -- "your Strikes against [the enemy]
+ * deal 1 extra spirit damage until the end of your next turn" (2 at level 9,
+ * 3 at 16), whichever option the enemy chose. Created on the champion from
+ * the compendium effect with its `TokenMark` bound to the enemy's token (the
+ * system's own marked-target rule, the same binding #946/#922 use); if the
+ * compendium effect cannot be read, a hand-built equivalent is used. Returns
+ * whether the effect was created; never throws.
+ */
+async function applyIronCommandExtraDamage(reactor, enemy, item) {
+  try {
+    const tokenUuid = enemy?.token?.uuid ?? enemy?.token?.document?.uuid;
+    if (!tokenUuid || typeof reactor?.actor?.createEmbeddedDocuments !== "function") return false;
+    const level = reactor.actor?.system?.details?.level?.value ?? reactor.actor?.level;
+    let source = null;
+    try {
+      const effect = await fromUuid(CHAMPIONS_EXTRA_DAMAGE_EFFECT_UUID);
+      const raw = typeof effect?.toObject === "function" ? effect.toObject() : null;
+      source = raw ? bindTokenMarkEffect(raw, "champions-extra-damage", tokenUuid) : null;
+    } catch {
+      source = null;
+    }
+    if (!source) {
+      source = {
+        name: "Effect: Iron Command",
+        type: "effect",
+        img: item?.img ?? "icons/svg/aura.svg",
+        system: {
+          slug: "effect-iron-command",
+          description: { value: "<p>Your Strikes against the commanded enemy deal extra spirit damage until the end of your next turn.</p>" },
+          duration: { value: 1, unit: "rounds", expiry: "turn-end", sustained: false },
+          rules: [
+            { key: "TokenMark", slug: "iron-command", uuid: tokenUuid },
+            {
+              key: "FlatModifier",
+              selector: "strike-damage",
+              damageType: "spirit",
+              value: ironCommandExtraSpiritDamage(level),
+              predicate: ["target:mark:iron-command"],
+            },
+          ],
+          tokenIcon: { show: true },
+        },
+      };
+    }
+    const doc = {
+      ...source,
+      system: {
+        ...source.system,
+        level: { value: Number(level) || 0 },
+        context: {
+          origin: { actor: reactor.actor?.uuid ?? null, token: reactor.token?.uuid ?? null, item: item?.uuid ?? null, spellcasting: null, rollOptions: [] },
+          target: { actor: enemy.actor?.uuid ?? null, token: tokenUuid },
+          roll: null,
+        },
+      },
+      flags: { ...(source.flags ?? {}), [MODULE_ID]: { ...(source.flags?.[MODULE_ID] ?? {}), ironCommandEffect: true } },
+    };
+    delete doc._id;
+    await reactor.actor.createEmbeddedDocuments("Item", [doc]);
+    return true;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1030: Iron Command extra damage effect failed:`, err?.message ?? err);
+    return false;
+  }
+}
+
+/** #1030: whether `actor` is immune / resistant to mental damage. */
+function mentalDamageProfile(actor) {
+  let mentalImmune = false;
+  let mentalResistant = false;
+  try {
+    mentalImmune =
+      Array.from(actor?.attributes?.immunities ?? []).some((i) => i?.type === "mental") || actor?.isImmuneTo?.("mental") === true;
+    mentalResistant = Array.from(actor?.attributes?.resistances ?? []).some(
+      (r) => (r?.type === "mental" || r?.type === "all-damage") && Number(r?.value) > 0,
+    );
+  } catch {
+    // unreadable IWR data counts as none
+  }
+  return { mentalImmune, mentalResistant };
+}
+
+/**
+ * #1030: Iron Command. RAW: "An enemy in your champion's aura damages you."
+ * The enemy chooses Kneel (drops Prone as a free action) or Refuse (the
+ * champion deals it `ironCommandDice(level)`d6 mental damage, no save), and
+ * either way the champion's Strikes against it deal extra spirit damage until
+ * the end of the champion's next turn. The reaction is spent now; the
+ * choice, its effect and the extra-damage effect run in the returned `after`
+ * step, i.e. after the triggering damage applied (nothing about Iron Command
+ * changes that damage). A champion the damage dropped to 0 HP does not
+ * resolve it. The mental damage is applied with `actor.applyDamage` and no
+ * `item`, so the #963 wrapper ignores it (no champion reaction re-entry).
+ * A creature that cannot choose (mindless/unconscious/...) Refuses: Iron
+ * Command is silent on this, so the module applies Glimpse of Redemption's
+ * explicit rule to both.
+ */
+async function executeIronCommand(combat, chosen, attacker, decision, level) {
+  const { reactor, def, ctx } = chosen;
+  await markReactionUsed(combat, reactor.id, combat.round);
+  const after = async () => {
+    const hp = Number(reactor.actor?.system?.attributes?.hp?.value);
+    if (reactor.isDefeated || isDownedCharacter(reactor) || (Number.isFinite(hp) && hp <= 0)) return;
+    if (!attacker?.actor) return;
+    const notes = [];
+    const outcome = await chooseEnemyOutcome({
+      combat,
+      reaction: def.id,
+      reactor,
+      enemy: attacker,
+      options: [
+        { id: "kneel", label: game.i18n.localize("PF2EDC.Dungeon.Combat.EnemyChoiceKneel") },
+        { id: "refuse", label: game.i18n.localize("PF2EDC.Dungeon.Combat.EnemyChoiceRefuse") },
+      ],
+      inputs: { level, ...mentalDamageProfile(attacker.actor) },
+    });
+    if (outcome.choice === "kneel") {
+      try {
+        if (!attacker.actor.hasCondition?.("prone")) await attacker.actor.increaseCondition("prone");
+        notes.push(`${attacker.name} kneels (${outcome.source}) and drops Prone.`);
+      } catch (err) {
+        console.error(`${MODULE_ID} | #1030: Iron Command Kneel failed:`, err?.message ?? err);
+        notes.push(`${attacker.name} kneels (${outcome.source}); Prone could not be applied -- apply it manually.`);
+      }
+    } else {
+      try {
+        const dice = ironCommandDice(level);
+        const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
+        const roll = new DamageRollClass(`${dice}d6[mental]`);
+        await roll.evaluate();
+        await attacker.actor.applyDamage({ damage: roll, token: attacker.token });
+        await applyDefeatIfReducedToZero(attacker);
+        notes.push(`${attacker.name} refuses (${outcome.source}) and takes ${roll.total} mental damage (${dice}d6, no save).`);
+      } catch (err) {
+        console.error(`${MODULE_ID} | #1030: Iron Command mental damage failed:`, err?.message ?? err);
+        notes.push(`${attacker.name} refuses (${outcome.source}); the mental damage could not be applied -- apply it manually.`);
+      }
+    }
+    const marked = await applyIronCommandExtraDamage(reactor, attacker, ctx.item);
+    notes.push(
+      marked
+        ? `${reactor.name}'s Strikes against ${attacker.name} deal extra spirit damage until the end of their next turn.`
+        : "The extra spirit damage effect could not be applied -- apply the extra damage manually.",
+    );
+    const esc = (s) => foundry.utils.escapeHTML?.(String(s)) ?? String(s);
+    const content = game.i18n.format("PF2EDC.Dungeon.Combat.ReactionChat", {
+      name: esc(reactor.name),
+      reaction: esc(def.label),
+      target: esc(attacker.name ?? "the attacker"),
+    });
+    await ChatMessage.create({ content: content + reactionGmNoteHtml(reactionDecisionNote(decision, notes.join(" "))) });
+  };
+  return { resistance: 0, negate: false, after };
+}
+
 /**
  * #962: executes Retributive Strike / Flash of Grandeur -- records the
  * reaction first, then the counter-effect (Retributive Strike's melee Strike
@@ -4029,6 +4192,7 @@ export async function executeAllyProtection(combat, chosen, attacker, target, de
   const { reactor, def, ctx } = chosen;
   await markReactionUsed(combat, reactor.id, combat.round);
   const level = reactor.actor?.system?.details?.level?.value ?? reactor.actor?.level;
+  if (def.kind === "selfChoice") return executeIronCommand(combat, chosen, attacker, decision, level);
   let resistance = championAllyResistance(level);
   let negate = false;
   let after = null;
@@ -4122,25 +4286,60 @@ export async function resolveAllyProtection(combat, attacker, target, { allowPla
   const none = () => ({ resistance: 0, negate: false, after: null });
   try {
     if (!isModuleCombat(combat)) return none();
-    // #1030: the collector also yields the free/self rows; their executors
-    // land in later tasks, until then only the damage-seam protectors run.
-    const options = collectAllyProtectionOptions(combat, attacker, target, { allowPlayers })
-      .filter((o) => o.def.kind === "allyProtect" || o.def.kind === "allyProtectChoice")
-      .map((o) => ({ ...o, ctx: { ...o.ctx, incomingDamage } }));
-    if (!options.length) return none();
+    const all = collectAllyProtectionOptions(combat, attacker, target, { allowPlayers }).map((o) => ({
+      ...o,
+      ctx: { ...o.ctx, incomingDamage },
+    }));
+    // #1030: the damage-seam protectors share the one resistance slot; Iron
+    // Command (the champion itself was damaged) is a separate trigger. The
+    // free row (Liberating Step) is wired in a later task.
+    const options = all.filter((o) => o.def.kind === "allyProtect" || o.def.kind === "allyProtectChoice");
+    const selfOptions = all.filter((o) => o.def.kind === "selfChoice");
     let protection = none();
     const ran = [];
-    await resolveReactions(
-      combat,
-      { trigger: "enemyDamagesAlly", mover: attacker, options },
-      async (chosen, decision) => {
-        if (ran.length) return { skipped: true };
-        ran.push(chosen);
-        const result = await executeAllyProtection(combat, chosen, attacker, target, decision);
-        protection = { resistance: result.resistance ?? 0, negate: !!result.negate, after: result.after ?? null };
-        return result;
-      },
-    );
+    if (options.length) {
+      await resolveReactions(
+        combat,
+        { trigger: "enemyDamagesAlly", mover: attacker, options },
+        async (chosen, decision) => {
+          if (ran.length) return { skipped: true };
+          ran.push(chosen);
+          const result = await executeAllyProtection(combat, chosen, attacker, target, decision);
+          protection = { resistance: result.resistance ?? 0, negate: !!result.negate, after: result.after ?? null };
+          return result;
+        },
+      );
+    }
+    // A negated hit (Glimpse's Repent) did no damage, so "an enemy damages
+    // you" never happened: Iron Command is neither used nor spent.
+    if (selfOptions.length && !protection.negate) {
+      let selfAfter = null;
+      await resolveReactions(
+        combat,
+        { trigger: "enemyDamagesSelf", mover: attacker, options: selfOptions },
+        async (chosen, decision) => {
+          const result = await executeAllyProtection(combat, chosen, attacker, target, decision);
+          selfAfter = result.after ?? null;
+          return result;
+        },
+      );
+      if (selfAfter) {
+        const first = protection.after;
+        protection = {
+          ...protection,
+          after: first
+            ? async () => {
+                try {
+                  await first();
+                } catch (err) {
+                  console.error(`${MODULE_ID} | #1030: post-damage reaction step failed:`, err?.message ?? err);
+                }
+                await selfAfter();
+              }
+            : selfAfter,
+        };
+      }
+    }
     return protection;
   } catch (err) {
     console.error(`${MODULE_ID} | #962: ally protection check failed:`, err?.message ?? err);
