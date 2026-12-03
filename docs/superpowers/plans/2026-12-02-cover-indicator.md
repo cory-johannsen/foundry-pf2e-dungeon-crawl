@@ -46,11 +46,11 @@
 **Interfaces:**
 - `coverBetween(input) -> { level, bonus, source }`, `COVER_BONUS`, `sizeIndex(size) -> number`, `higherCover(a, b) -> level`.
 
-- [ ] **Step 1: Write failing tests** (spec table): open ground; one creature in line (lesser); several creatures (still lesser); a creature two sizes larger than both (standard) vs only one size larger (lesser); a cover item (standard); creature + cover item (standard); Take Cover on the target (none->standard, lesser->standard, standard->greater, greater stays greater); the highest source wins and `source` names it; attacker/target excluded from `creatures`; allies counted; adjacent and same-cell; adjacent + Take Cover; `lineBlocked` -> `noLineOfEffect` over everything; diagonal and shallow-diagonal lines through creature cells (supercover); non-finite/missing input -> `none`.
-- [ ] **Step 2: Run** `npx vitest run tests/cover-calc.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints (verify and pin the Take Cover wording).
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests** (spec table): open ground; one creature in line (lesser); several creatures (still lesser); a creature two sizes larger than both (standard) vs only one size larger (lesser); a cover item (standard); creature + cover item (standard); Take Cover on the target (none->standard, lesser->standard, standard->greater, greater stays greater); the highest source wins and `source` names it; attacker/target excluded from `creatures`; allies counted; adjacent and same-cell; adjacent + Take Cover; `lineBlocked` -> `noLineOfEffect` over everything; diagonal and shallow-diagonal lines through creature cells (supercover); non-finite/missing input -> `none`.
+- [x] **Step 2: Run** `npx vitest run tests/cover-calc.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints (verify and pin the Take Cover wording).
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1441: shared cover calculator"
