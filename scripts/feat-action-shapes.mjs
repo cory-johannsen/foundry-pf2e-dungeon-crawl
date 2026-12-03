@@ -33,6 +33,7 @@
 import { renderPlain, splitAbilityBlocks } from "./npc-self-parse.mjs";
 import { KNOWN_CONDITION_SLUGS } from "./npc-ability-parse.mjs";
 import { findFeatActionOverride } from "./feat-action-overrides.mjs";
+import { summarizeSequence } from "./feat-action-sequences.mjs";
 import {
   ARCHETYPE_MYTHIC_ALLOWLIST,
   isInFeatAllowlist,
@@ -243,11 +244,15 @@ export function explainTargetedFeat(item, opts = {}) {
   try {
     if (item?.type !== "action" && item?.type !== "feat") return { descriptor: null, reason: "not a feat/action" };
     const traits = item.system?.traits?.value ?? [];
-    const allowlisted = ARCHETYPE_MYTHIC_ALLOWLIST.has(item.slug) || isInFeatAllowlist(item.slug); // #998/#999
+    // #1118: a reviewed override is itself approval: it is hand-checked against
+    // the item's own text (verifiedText), carries its own Mythic spend
+    // (`params.spend`) and bypasses the allowlist/class/mythic-metadata gates.
+    const override = findFeatActionOverride(item);
+    const allowlisted = !!override || ARCHETYPE_MYTHIC_ALLOWLIST.has(item.slug) || isInFeatAllowlist(item.slug); // #998/#999
     if (!allowlisted && !traits.some((t) => FEAT_ACTION_CLASS_SET.has(t))) return { descriptor: null, reason: "outside the first-slice classes" };
     // #998/#1117: a Mythic-Point-spending feat is offered only with reviewed mythicCost metadata.
-    const mythic = opts.mythicMeta ?? mythicFeatMeta(item.slug);
-    if (allowlisted && !mythic && spendsMythicPoints(item.system?.description?.value)) return { descriptor: null, reason: "spends Mythic Points" };
+    const mythic = override ? null : (opts.mythicMeta ?? mythicFeatMeta(item.slug));
+    if (allowlisted && !override && !mythic && spendsMythicPoints(item.system?.description?.value)) return { descriptor: null, reason: "spends Mythic Points" };
     // The reviewed metadata must agree with the text it was reviewed against.
     if (mythic && !opts.mythicMeta && spendsMythicPoints(item.system?.description?.value)) {
       const parsed = parseMythicSpend(item.system?.description?.value);
@@ -261,7 +266,6 @@ export function explainTargetedFeat(item, opts = {}) {
     const cost = actionCost(item);
     if (cost === null) return { descriptor: null, reason: "not an action or free action" };
 
-    const override = findFeatActionOverride(item);
     if (override) return { descriptor: { ...override, cost, traits, source: "override" }, reason: null };
 
     const html = String(item.system?.description?.value ?? "");
@@ -331,5 +335,8 @@ export function summarizeTargetedFeat(descriptor, targetName) {
     const d = durationLabel(descriptor.params.durationSeconds);
     return `${targetName} off-guard to your attacks${d ? ` (${d})` : ""}`;
   }
+  // #1118: a reviewed override sequence; `descriptor.dc` is the resolved DC
+  // (dungeon-combat.mjs fills it in), so the summary names it.
+  if (descriptor?.shape === "sequence") return summarizeSequence(descriptor.params, targetName, { dc: descriptor.dc ?? null });
   return targetName;
 }

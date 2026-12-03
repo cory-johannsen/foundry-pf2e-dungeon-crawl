@@ -146,6 +146,7 @@ const GROUPS = [
         "scripts/agent-feature-state.mjs",
         "scripts/feat-action-shapes.mjs",
         "scripts/feat-action-overrides.mjs",
+        "scripts/feat-action-sequences.mjs",
         "scripts/feat-action-allowlist.mjs",
         "scripts/mythic-points.mjs",
         "scripts/antagonize.mjs",

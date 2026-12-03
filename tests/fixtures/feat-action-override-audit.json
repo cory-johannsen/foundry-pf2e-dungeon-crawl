@@ -1,0 +1,5 @@
+{
+  "source": "golden list of the shipped FEAT_ACTION_OVERRIDES entries (scripts/feat-action-overrides.mjs), as overrideAuditRows() reports them; a change to the table shows in this diff (#1118)",
+  "minEntries": 0,
+  "entries": []
+}

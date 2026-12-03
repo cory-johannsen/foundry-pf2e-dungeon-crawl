@@ -211,9 +211,10 @@ const normLimb = (value) => String(value ?? "").toLowerCase().replace(/[-_]+/g, 
  * #978: whether the turn state's `lastAction` record satisfies every
  * predicate of a lastActionFollowUp ability. A missing record, a non-Strike
  * last action or any unmet predicate is false -- a stale or absent record is
- * never assumed valid. `isLiving(targetId)` answers a target-type gate.
+ * never assumed valid. `isLiving(targetId)` answers a target-type gate;
+ * `targetId` is the creature a feat chose (#1118's `target: "same"`).
  */
-export function lastActionSatisfies(lastAction, predicates, { isLiving = null } = {}) {
+export function lastActionSatisfies(lastAction, predicates, { isLiving = null, targetId = null } = {}) {
   const strike = lastAction?.strike;
   if (!strike || !["strike", "multiStrike", "npcStrike"].includes(lastAction.type)) return false;
   for (const predicate of predicates ?? []) {
@@ -229,6 +230,16 @@ export function lastActionSatisfies(lastAction, predicates, { isLiving = null } 
         break;
       case "lastStrikeTargetType":
         if (predicate.value !== "living" || typeof isLiving !== "function" || !isLiving(strike.targetId)) return false;
+        break;
+      // #1118: "your last action dealt damage to a creature" -- only Strikes are
+      // recorded (a spell's damage is not), so a cast reads as no. `target:
+      // "same"` also needs the chosen target to be that creature.
+      case "lastActionDealtDamage":
+        if (!strike.dealtDamage) return false;
+        if (predicate.target === "same" && (targetId == null || strike.targetId !== targetId)) return false;
+        break;
+      // #1118: the record is only ever a Strike's (guarded above).
+      case "lastActionWasStrike":
         break;
       default:
         return false;

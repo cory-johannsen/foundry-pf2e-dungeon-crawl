@@ -9,6 +9,7 @@ import {
   mythicSpendLevels,
 } from "../scripts/feat-action-allowlist.mjs";
 import { parseTargetedFeat, explainTargetedFeat } from "../scripts/feat-action-shapes.mjs";
+import { FEAT_ACTION_OVERRIDES } from "../scripts/feat-action-overrides.mjs";
 
 const AUDIT = JSON.parse(readFileSync(new URL("./fixtures/archetype-mythic-feat-audit.json", import.meta.url), "utf8"));
 
@@ -203,5 +204,21 @@ describe("mythicSpendLevels (#1117)", () => {
     expect(mythicSpendLevels({ meta: null, points: 3 })).toEqual([]);
     expect(mythicSpendLevels({ meta: { mythicCost: 1 }, points: 3 })).toEqual([1]);
     expect(mythicSpendLevels({ meta, points: 3, extraAllowed: false })).toEqual([1]);
+  });
+});
+
+describe("overrides and the allowlist (#1118)", () => {
+  afterEach(() => FEAT_ACTION_OVERRIDES.delete("test-override-feat"));
+
+  it("an override is itself approval: offered without an allowlist entry, and the allowlist stays parses-only", () => {
+    const item = feat({ slug: "test-override-feat", traits: ["archetype"], description: "<p>Do something unusual to a foe.</p>" });
+    expect(explainTargetedFeat(item).reason).toBe("outside the first-slice classes");
+    FEAT_ACTION_OVERRIDES.set("test-override-feat", { shape: "sequence", params: { steps: [{ kind: "strike", onHit: [] }] }, verifiedText: ["Do something unusual"], reviewer: "fixture" });
+    expect(ARCHETYPE_MYTHIC_ALLOWLIST.has("test-override-feat")).toBe(false);
+    expect(explainTargetedFeat(item).descriptor?.source).toBe("override");
+  });
+
+  it("no allowlisted slug is an override slug (the allowlist lists shape-parsed feats only)", () => {
+    for (const slug of FEAT_ACTION_OVERRIDES.keys()) expect(ARCHETYPE_MYTHIC_ALLOWLIST.has(slug)).toBe(false);
   });
 });

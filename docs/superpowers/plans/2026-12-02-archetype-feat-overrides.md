@@ -47,11 +47,11 @@
 **Interfaces:**
 - `STEP_KINDS` (frozen), `validateSequence(params, { slug }) -> { ok: true } | { ok: false, error }`, `summarizeSequence(params, targetName) -> string` (deterministic).
 
-- [ ] **Step 1: Write failing tests**: each step kind accepted with its required params; unknown kind, missing required param, bad `dc`, `approximate` on a disallowed position, `spend.mythic` non-positive, `requires` unknown predicate all rejected with the slug in the message; the Scout's Charge and Imprison Foe example params validate; `summarizeSequence` output for both (including "approximate: removed from play 1 min" and the DC).
-- [ ] **Step 2: Run** `npx vitest run tests/feat-action-sequences.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces (reuse the existing `ConditionBlock`/degree-block validators from the executors where they exist).
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: each step kind accepted with its required params; unknown kind, missing required param, bad `dc`, `approximate` on a disallowed position, `spend.mythic` non-positive, `requires` unknown predicate all rejected with the slug in the message; the Scout's Charge and Imprison Foe example params validate; `summarizeSequence` output for both (including "approximate: removed from play 1 min" and the DC).
+- [x] **Step 2: Run** `npx vitest run tests/feat-action-sequences.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces (reuse the existing `ConditionBlock`/degree-block validators from the executors where they exist).
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/feat-action-sequences.mjs tests/feat-action-sequences.test.mjs
 git commit -m "#1118: sequence shape schema with load-time validation"
@@ -68,11 +68,11 @@ git commit -m "#1118: sequence shape schema with load-time validation"
 **Interfaces:**
 - `resolveFeatDC(actor, dcSpec) -> number | null`, `sequenceRequirementsHold({ requires, lastAction, target, actor }) -> boolean`.
 
-- [ ] **Step 1: Write failing tests**: `class`, `spell` (highest of several entries), `higherOfClassSpell` (both, only one, neither -> null), fixed number; `lastActionDealtDamage` true after a damaging Strike, false with no record, after a miss, after a non-damaging action, and (`target: "same"`) against a different creature; `lastActionWasStrike`; unknown requirement text keeps the feat not offered; **regression**: existing `lastActionSatisfies` predicates unchanged.
-- [ ] **Step 2: Run** `npx vitest run tests/feat-action-sequences-dc.test.mjs tests/npc-strike-shapes*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: `class`, `spell` (highest of several entries), `higherOfClassSpell` (both, only one, neither -> null), fixed number; `lastActionDealtDamage` true after a damaging Strike, false with no record, after a miss, after a non-damaging action, and (`target: "same"`) against a different creature; `lastActionWasStrike`; unknown requirement text keeps the feat not offered; **regression**: existing `lastActionSatisfies` predicates unchanged.
+- [x] **Step 2: Run** `npx vitest run tests/feat-action-sequences-dc.test.mjs tests/npc-strike-shapes*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1118: higher-of-class-or-spell DC resolver and last-action requirements"
@@ -89,11 +89,11 @@ git commit -m "#1118: higher-of-class-or-spell DC resolver and last-action requi
 **Interfaces:**
 - `runSequence({ descriptor, combat, combatant, target, deps }) -> Promise<{ performed: boolean, steps: StepResult[], refunded: boolean }>`; `deps` = `{ stride, skillCheck, strike, save, applyEffect, spendMythic, gainMythic, canSpendMythic, resolveDC }` (adapters in `dungeon-combat.mjs` bind the real executors).
 
-- [ ] **Step 1: Write failing tests (mocked executors)**: the Scout's Charge sequence runs Stride -> Feint -> Strike in order and lists each step; an early abort (no legal Feint target) skips later steps, refunds `spend` when nothing resolved and leaves the action unspent; partial resolution keeps resolved effects and still reports; mythic spend before step one, unaffordable drops the feat from the vocabulary, refund on early failure, never spent twice; vocabulary: one entry per legal target with the generated summary, none when `requires` fails or the DC is unresolved; execution through `applyAgentDecision` with literal-membership validation; a thrown step is caught, reported, and aborts per the rules.
-- [ ] **Step 2: Run** `npx vitest run tests/feat-action-sequence-run.test.mjs tests/dungeon-combat-targeted-feats*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/feat-action*.test.mjs tests/dungeon-combat*.test.mjs tests/mythic*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests (mocked executors)**: the Scout's Charge sequence runs Stride -> Feint -> Strike in order and lists each step; an early abort (no legal Feint target) skips later steps, refunds `spend` when nothing resolved and leaves the action unspent; partial resolution keeps resolved effects and still reports; mythic spend before step one, unaffordable drops the feat from the vocabulary, refund on early failure, never spent twice; vocabulary: one entry per legal target with the generated summary, none when `requires` fails or the DC is unresolved; execution through `applyAgentDecision` with literal-membership validation; a thrown step is caught, reported, and aborts per the rules.
+- [x] **Step 2: Run** `npx vitest run tests/feat-action-sequence-run.test.mjs tests/dungeon-combat-targeted-feats*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/feat-action*.test.mjs tests/dungeon-combat*.test.mjs tests/mythic*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1118: run sequence feats through the existing executors with abort and refund rules"
@@ -110,11 +110,11 @@ git commit -m "#1118: run sequence feats through the existing executors with abo
 **Interfaces:**
 - `applyApproximate({ approximate, target, source, deps }) -> Promise<{ applied, note }>`, `restoreFromPlay(tokenOrActor, deps) -> Promise<boolean>` (idempotent).
 
-- [ ] **Step 1: Write failing tests**: `removeFromPlay` hides the token and applies the timed marker; expiry, combat end and manual marker removal each restore it (and a token that was already hidden before stays hidden); the GM note whispers the exact text; the summary marks approximated entries; an entry without `approximate` is all-or-nothing (a degree with an unmodelable effect rejects at load); hook failures are logged and never block the turn.
-- [ ] **Step 2: Run** `npx vitest run tests/feat-action-sequence-approximate.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces (run the cleanup-seam discovery from Global Constraints).
-- [ ] **Step 4: Run** `npx vitest run tests/feat-action*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: `removeFromPlay` hides the token and applies the timed marker; expiry, combat end and manual marker removal each restore it (and a token that was already hidden before stays hidden); the GM note whispers the exact text; the summary marks approximated entries; an entry without `approximate` is all-or-nothing (a degree with an unmodelable effect rejects at load); hook failures are logged and never block the turn.
+- [x] **Step 2: Run** `npx vitest run tests/feat-action-sequence-approximate.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces (run the cleanup-seam discovery from Global Constraints).
+- [x] **Step 4: Run** `npx vitest run tests/feat-action*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1118: approximate results with removeFromPlay and GM notes"
@@ -124,6 +124,8 @@ git commit -m "#1118: approximate results with removeFromPlay and GM notes"
 
 ### Task 5: Override entries, fixture pins, ratchet (owner checkpoint)
 
+> **Execution note (owner checkpoint):** the shipped `FEAT_ACTION_OVERRIDES` table stays EMPTY and no real feat is added to it or to an allowlist; the machinery (`verifiedText` pinning, load validation, `overrideAuditRows`, the golden file, `MIN_OVERRIDE_ENTRIES = 0`, the audit's `override` outcome) is tested with FIXTURE entries over the real compendium texts. The ranked proposal went to the owner out-of-band (not committed). An override is itself approval, so override slugs are NOT added to `ARCHETYPE_MYTHIC_ALLOWLIST` (that list is parses-only, enforced by `feat-action-allowlist.test.mjs`).
+
 **Files:**
 - Modify: `scripts/feat-action-overrides.mjs` (entries, `verifiedText` check, validation at load), `scripts/feat-action-allowlist.mjs` (override slugs join `ARCHETYPE_MYTHIC_ALLOWLIST`)
 - Create: `tests/fixtures/feat-action-override-audit.json`, `tests/feat-action-overrides.test.mjs`
@@ -132,12 +134,12 @@ git commit -m "#1118: approximate results with removeFromPlay and GM notes"
 **Interfaces:**
 - `FEAT_ACTION_OVERRIDES` entries `{ shape: "sequence", params, verifiedText[] }`; `overrideAuditRows() -> rows[]`; `MIN_OVERRIDE_ENTRIES`.
 
-- [ ] **Step 1: Owner checkpoint**: run the #998 audit (`PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs archetype-mythic`) and post on #1118 the proposed list (Scout's Charge, Imprison Foe, plus any further ranked rows expressible with the step kinds, each with its reason if excluded; Fated Duel excluded as above). Author **only** the entries the owner approves; if the owner has not replied, author the two named in this plan's proposal only after they are confirmed there.
-- [ ] **Step 2: Write failing tests**: each approved entry matches its real compendium item (fixture text) and the descriptor equals the expected one; a drifted text disables it and the parser path applies; each entry validates through `validateSequence`; each override slug is in the allowlist and offered with `source: "override"`; precedence over the parser; #910 composites unaffected; ratchet constant and the golden file agree.
-- [ ] **Step 3: Run** `npx vitest run tests/feat-action-overrides.test.mjs tests/feat-action-allowlist.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** the entries with reviewer comments and `verifiedText`, generate the golden file, set the ratchet.
-- [ ] **Step 5: Run** `npx vitest run tests/feat-action*.test.mjs tests/targeted*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Owner checkpoint**: run the #998 audit (`PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs archetype-mythic`) and post on #1118 the proposed list (Scout's Charge, Imprison Foe, plus any further ranked rows expressible with the step kinds, each with its reason if excluded; Fated Duel excluded as above). Author **only** the entries the owner approves; if the owner has not replied, author the two named in this plan's proposal only after they are confirmed there.
+- [x] **Step 2: Write failing tests**: each approved entry matches its real compendium item (fixture text) and the descriptor equals the expected one; a drifted text disables it and the parser path applies; each entry validates through `validateSequence`; each override slug is in the allowlist and offered with `source: "override"`; precedence over the parser; #910 composites unaffected; ratchet constant and the golden file agree.
+- [x] **Step 3: Run** `npx vitest run tests/feat-action-overrides.test.mjs tests/feat-action-allowlist.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** the entries with reviewer comments and `verifiedText`, generate the golden file, set the ratchet.
+- [x] **Step 5: Run** `npx vitest run tests/feat-action*.test.mjs tests/targeted*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1118: reviewed sequence overrides for archetype feats, fixture-pinned"
@@ -150,10 +152,10 @@ git commit -m "#1118: reviewed sequence overrides for archetype feats, fixture-p
 **Files:**
 - Modify: `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1:** Run the `update-architecture-docs` skill (new `feat-action-sequences.mjs` and its importers); add one sentence on sequence overrides to the feat-action paragraph.
-- [ ] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 4: Commit**
+- [x] **Step 1:** Run the `update-architecture-docs` skill (new `feat-action-sequences.mjs` and its importers); add one sentence on sequence overrides to the feat-action paragraph.
+- [x] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 4: Commit**
 ```bash
 git add docs/architecture.md module.json
 git commit -m "#1118: docs and version for archetype feat overrides"
