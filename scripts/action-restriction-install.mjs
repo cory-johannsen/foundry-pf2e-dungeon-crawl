@@ -1,0 +1,128 @@
+/**
+ * #1094: Foundry wiring for the restriction gate (action-restriction.mjs).
+ * `createRestrictionHandlers(deps)` holds the logic against injected
+ * dependencies (unit-testable); `installActionRestriction()` binds it to the
+ * real hooks, using the same `preCreateChatMessage` family as
+ * reaction-intercept.mjs. Every handler is fail-open: an exception allows the
+ * message. `preCreateChatMessage` returns `false` only for a definite block.
+ */
+import { classifyRoll, decideRoll } from "./action-restriction.mjs";
+import { restrictionFor } from "./save-outcome-hooks.mjs";
+import { isExcludedFromAutoPlay, isModuleCombat, partyActorIds, isActiveGmClient } from "./dungeon-combat.mjs";
+
+const MODULE_ID = "pf2e-dungeon-crawl";
+const FLAG_PATH = `flags.${MODULE_ID}.saveOutcome.allowOnce`;
+const esc = (v) => globalThis.foundry?.utils?.escapeHTML?.(String(v)) ?? String(v);
+
+export function createRestrictionHandlers(deps) {
+  const { game, ChatMessage, log = console, restrictionFor: restrictionOf, isModuleCombat: moduleCombat, isExcludedFromAutoPlay: excluded, partyActorIds: partyIds } = deps;
+
+  /** The restricted human-driven combatant that sent `message`, or null. */
+  function restrictedSender(message) {
+    const sceneId = message.speaker?.scene;
+    const tokenId = message.speaker?.token;
+    const actorId = message.speaker?.actor;
+    if (!sceneId || (!tokenId && !actorId)) return null;
+    const combat = game.combats?.contents?.find((c) => c.scene?.id === sceneId && moduleCombat(c));
+    if (!combat) return null;
+    const combatant = combat.combatants.find((c) => (tokenId ? c.tokenId === tokenId : c.actor?.id === actorId));
+    if (!combatant || combatant.isDefeated || !combatant.actor) return null;
+    if (!excluded(combatant, partyIds())) return null;
+    const restriction = restrictionOf(combatant.actor);
+    if (!restriction) return null;
+    return { combat, combatant, restriction };
+  }
+
+  const gmIds = () => ChatMessage.getWhisperRecipients("GM").map((u) => u.id);
+
+  /** preCreateChatMessage. Returns false to cancel, otherwise undefined. */
+  function onPreCreate(message) {
+    try {
+      const sender = restrictedSender(message);
+      if (!sender) return;
+      const { combat, combatant, restriction } = sender;
+      const { kind, label, save } = classifyRoll(message);
+      const isOwnTurn = combat.started !== false && combat.combatant?.id === combatant.id;
+      const decision = decideRoll({ restriction, kind, label, save, isOwnTurn, allowOnce: restriction.allowOnce });
+      if (decision.consumeAllowOnce) {
+        const effect = (combatant.actor.itemTypes?.effect ?? []).find((e) => e.id === restriction.effectId);
+        Promise.resolve(effect?.update?.({ [FLAG_PATH]: null })).catch((err) => log.error?.(`${MODULE_ID} | #1094: could not consume allow-once:`, err?.message));
+        return;
+      }
+      if (!decision.block) return;
+      const name = esc(combatant.name ?? combatant.actor.name);
+      const ability = esc(restriction.abilityName);
+      const user = game.user?.id;
+      Promise.resolve()
+        .then(async () => {
+          await ChatMessage.create({
+            content: `<p>Your roll was blocked: ${esc(decision.reason)} (${ability}). Ask the GM if you think this is wrong.</p>`,
+            whisper: user ? [user] : [],
+          });
+          await ChatMessage.create({
+            content:
+              `<div class="pf2edc-restrict-override" data-actor-id="${esc(combatant.actor.id)}" data-effect-id="${esc(restriction.effectId)}" data-kind="${esc(kind)}">` +
+              `<p><strong>${name}</strong> tried <em>${esc(label)}</em> while restricted by ${ability}.</p>` +
+              `<button type="button" data-restrict-allow>Allow once</button> <button type="button" data-restrict-keep>Keep blocked</button></div>`,
+            whisper: gmIds(),
+          });
+        })
+        .catch((err) => log.error?.(`${MODULE_ID} | #1094: could not post the block notices:`, err?.message));
+      return false;
+    } catch (err) {
+      log.error?.(`${MODULE_ID} | #1094: restriction gate failed (roll allowed):`, err?.message);
+    }
+  }
+
+  /** createChatMessage (active GM client): a successful escape save ends the restriction. */
+  async function onCreate(message) {
+    try {
+      if (!deps.isActiveGmClient()) return;
+      const sender = restrictedSender(message);
+      if (!sender) return;
+      const { kind, save } = classifyRoll(message);
+      if (kind !== "escapeSave" || save !== sender.restriction.save) return;
+      const outcome = message.flags?.pf2e?.context?.outcome;
+      if (outcome !== "success" && outcome !== "criticalSuccess") return;
+      const actor = sender.combatant.actor;
+      await actor.deleteEmbeddedDocuments("Item", [sender.restriction.effectId]);
+      const owners = (game.users?.filter?.((u) => !u.isGM && actor.testUserPermission?.(u, "OWNER")) ?? []).map((u) => u.id);
+      await ChatMessage.create({
+        content: `<p>${esc(sender.restriction.abilityName)} -- you succeeded at the ${esc(save)} save and are no longer restricted.</p>`,
+        whisper: owners.length ? owners : gmIds(),
+      });
+    } catch (err) {
+      log.error?.(`${MODULE_ID} | #1094: escape-save handling failed:`, err?.message);
+    }
+  }
+
+  /** renderChatMessageHTML (GM client): binds the override card's buttons. */
+  function bindOverrideCard(message, html) {
+    try {
+      if (!game.user?.isGM) return;
+      const root = html?.querySelector?.(".pf2edc-restrict-override");
+      if (!root) return;
+      const done = () => root.querySelectorAll("button").forEach((b) => (b.disabled = true));
+      root.querySelector("[data-restrict-allow]")?.addEventListener("click", async () => {
+        const actor = game.actors?.get(root.dataset.actorId);
+        const effect = (actor?.itemTypes?.effect ?? []).find((e) => e.id === root.dataset.effectId);
+        await effect?.update?.({ [FLAG_PATH]: { kind: root.dataset.kind } });
+        done();
+      });
+      root.querySelector("[data-restrict-keep]")?.addEventListener("click", done);
+    } catch (err) {
+      log.error?.(`${MODULE_ID} | #1094: override card binding failed:`, err?.message);
+    }
+  }
+
+  return { onPreCreate, onCreate, bindOverrideCard };
+}
+
+export function installActionRestriction() {
+  const h = createRestrictionHandlers({
+    game, ChatMessage, restrictionFor, isModuleCombat, isExcludedFromAutoPlay, partyActorIds, isActiveGmClient,
+  });
+  Hooks.on("preCreateChatMessage", (message) => h.onPreCreate(message));
+  Hooks.on("createChatMessage", (message) => h.onCreate(message));
+  Hooks.on("renderChatMessageHTML", (message, html) => h.bindOverrideCard(message, html));
+}

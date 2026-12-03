@@ -1,0 +1,87 @@
+import { describe, it, expect, vi } from "vitest";
+import { readFileSync } from "node:fs";
+
+vi.mock("../scripts/dungeon-combat.mjs", () => ({
+  isExcludedFromAutoPlay: () => true, isModuleCombat: () => true, partyActorIds: () => new Set(), isActiveGmClient: () => true,
+}));
+const { createRestrictionHandlers } = await import("../scripts/action-restriction-install.mjs");
+
+const shapes = JSON.parse(readFileSync(new URL("./fixtures/chat-message-shapes.json", import.meta.url), "utf8"));
+const speaker = { scene: "s1", token: "t1", actor: "a1" };
+const msg = (name, extra = {}) => ({ ...shapes[name], speaker, ...extra });
+const flush = () => new Promise((r) => setTimeout(r, 0));
+
+function world({ ai = false, ownTurn = true, restriction = {}, inCombat = true, excluded = true, throwOn } = {}) {
+  const effect = { id: "e1", update: vi.fn(async () => {}) };
+  const actor = { id: "a1", name: "Valeros", itemTypes: { effect: [effect] }, deleteEmbeddedDocuments: vi.fn(async () => {}), testUserPermission: (u) => u.id === "p1" };
+  const combatant = { id: "c1", tokenId: "t1", name: "Valeros", isDefeated: false, actor };
+  const combat = { scene: { id: "s1" }, started: true, combatants: { find: (f) => [combatant].find(f) }, combatant: ownTurn ? combatant : { id: "other" } };
+  const created = [];
+  const ChatMessage = { create: vi.fn(async (d) => created.push(d)), getWhisperRecipients: () => [{ id: "gm1" }] };
+  const state = { restriction: { effectId: "e1", save: "fortitude", dc: 20, abilityName: "Drown", restricts: ["action"], allowOnce: null, ...restriction } };
+  const game = {
+    user: { id: "p1", isGM: false }, combats: { contents: inCombat ? [combat] : [] },
+    users: { filter: (f) => [{ id: "p1", isGM: false }, { id: "gm1", isGM: true }].filter(f) }, actors: { get: () => actor },
+  };
+  const deps = {
+    game, ChatMessage, log: { error: vi.fn() },
+    restrictionFor: () => { if (throwOn) throw new Error("boom"); return ai ? null : state.restriction; },
+    isModuleCombat: () => true, isExcludedFromAutoPlay: () => excluded, partyActorIds: () => new Set(), isActiveGmClient: () => true,
+  };
+  return { h: createRestrictionHandlers(deps), deps, effect, actor, created, ChatMessage };
+}
+
+describe("onPreCreate", () => {
+  it("blocks a restricted human's Strike on their turn and posts both whispers", async () => {
+    const w = world();
+    expect(w.h.onPreCreate(msg("strike"))).toBe(false);
+    await flush();
+    expect(w.created).toHaveLength(2);
+    expect(w.created[0].whisper).toEqual(["p1"]);
+    expect(w.created[1].whisper).toEqual(["gm1"]);
+    expect(w.created[1].content).toContain("Allow once");
+  });
+  it("allows damage, plain skill, initiative and no-roll messages", () => {
+    const w = world();
+    for (const n of ["damage", "plainSkill", "initiative", "noRoll", "flatCheck", "unknown"]) expect(w.h.onPreCreate(msg(n))).toBeUndefined();
+  });
+  it("allows the escape save", () => expect(world().h.onPreCreate(msg("fortitudeSave"))).toBeUndefined());
+  it("ignores AI/non-restricted, excluded=false, non-combat, and others' turns", () => {
+    expect(world({ ai: true }).h.onPreCreate(msg("strike"))).toBeUndefined();
+    expect(world({ excluded: false }).h.onPreCreate(msg("strike"))).toBeUndefined();
+    expect(world({ inCombat: false }).h.onPreCreate(msg("strike"))).toBeUndefined();
+    expect(world({ ownTurn: false }).h.onPreCreate(msg("strike"))).toBeUndefined();
+  });
+  it("allows on an exception", () => {
+    const w = world({ throwOn: true });
+    expect(w.h.onPreCreate(msg("strike"))).toBeUndefined();
+    expect(w.deps.log.error).toHaveBeenCalled();
+  });
+  it("allowOnce lets exactly one through, consuming it, and the next re-prompts", async () => {
+    const w = world({ restriction: { allowOnce: { kind: "action" } } });
+    expect(w.h.onPreCreate(msg("strike"))).toBeUndefined();
+    expect(w.effect.update).toHaveBeenCalledWith({ "flags.pf2e-dungeon-crawl.saveOutcome.allowOnce": null });
+    const w2 = world();
+    expect(w2.h.onPreCreate(msg("strike"))).toBe(false);
+  });
+});
+
+describe("onCreate (escape save)", () => {
+  const save = (outcome) => msg("fortitudeSave", { flags: { pf2e: { context: { ...shapes.fortitudeSave.flags.pf2e.context, outcome } } } });
+  it("a success deletes the marker and tells the player", async () => {
+    const w = world();
+    await w.h.onCreate(save("success"));
+    expect(w.actor.deleteEmbeddedDocuments).toHaveBeenCalledWith("Item", ["e1"]);
+    expect(w.created[0].whisper).toEqual(["p1"]);
+  });
+  it("a failure keeps the restriction", async () => {
+    const w = world();
+    await w.h.onCreate(save("failure"));
+    expect(w.actor.deleteEmbeddedDocuments).not.toHaveBeenCalled();
+  });
+  it("a different save does not clear it", async () => {
+    const w = world();
+    await w.h.onCreate(msg("reflexSave", { flags: { pf2e: { context: { ...shapes.reflexSave.flags.pf2e.context, outcome: "success" } } } }));
+    expect(w.actor.deleteEmbeddedDocuments).not.toHaveBeenCalled();
+  });
+});

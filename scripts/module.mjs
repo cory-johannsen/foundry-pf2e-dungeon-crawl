@@ -144,6 +144,7 @@ import { preserveCombatantFlagNamespaces } from "./combatant-flag-guard.mjs";
 import { installCheckRollInterception } from "./check-roll-install.mjs";
 import { registerMythicGainHooks } from "./mythic-points.mjs";
 import { registerReactionInterception } from "./reaction-intercept.mjs";
+import { installActionRestriction } from "./action-restriction-install.mjs";
 import { onPreUpdateCombatantRelay, registerCombatantWriteRelay } from "./combatant-write-relay.mjs";
 import { registerDefensiveAdvanceHooks } from "./defensive-advance.mjs";
 import { registerViciousSwingHooks } from "./vicious-swing.mjs";
@@ -585,6 +586,7 @@ Hooks.once("ready", installCheckRollInterception);
 Hooks.once("ready", registerChampionGrabReactions);
 // #963: player-flow reaction interception (kill switch: reactionInterception setting).
 Hooks.once("init", registerReactionInterception);
+Hooks.once("init", installActionRestriction);
 Hooks.once("ready", registerRoomDescriptionSocket);
 // #1269: swallow toasts on the Agent seat during a GM-less run (every client installs; only the seat is gated).
 Hooks.once("ready", () => {

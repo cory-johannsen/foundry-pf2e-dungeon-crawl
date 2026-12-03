@@ -97,12 +97,12 @@ git commit -m "#1094: waste actions in the tracker for human-driven turns, with 
 - `decideRoll({ restriction, kind, label, save, isOwnTurn, allowOnce }) -> { block: boolean, reason?: string, consumeAllowOnce?: boolean }` pure: `other` -> allow; `escapeSave` matching `restriction.save` -> allow; `action` -> block only when `restricts` includes `"action"` and `isOwnTurn`; `reaction`/`free` -> block when `restricts` includes them (whole duration); `allowOnce.kind === kind` -> allow and consume.
 - `installActionRestriction()`: `Hooks.on("preCreateChatMessage", ...)` on every client: finds the module combat for the speaker's scene, the human-driven combatant (`isExcludedFromAutoPlay(...)` as `reaction-intercept.mjs`), its marker via `restrictionFor`, builds the decision, and on block: `return false`, posts the player whisper and the GM override card; `Hooks.on("createChatMessage", ...)` for the escape-save success (delete marker, whisper the player) on the GM client; the override button handler on the GM client sets `allowOnce`. Entire body in try/catch -> allow.
 
-- [ ] **Step 1: Discovery**: capture real pending-message shapes for a Strike, a spell cast, an action card (feat), a skill action, a plain skill check, a damage roll, a saving throw (from the existing tests' fixtures in `tests/reaction-intercept*.test.mjs` and, if available, live via the `foundry-rest` skill) and commit them as `tests/fixtures/chat-message-shapes.json`.
-- [ ] **Step 2: Write failing tests**: each fixture classifies as stated in Global Constraints; `decideRoll` matrix (action/reaction/free x restricts x own turn x allowOnce x escape save); install: blocks a restricted human's Strike on their turn (returns `false`, posts both whispers), allows their damage roll, allows the escape save and a success clears the marker, ignores AI combatants and non-combat scenes, exceptions allow, `allowOnce` lets exactly one through and re-prompts the next.
-- [ ] **Step 3: Run** `npx vitest run tests/action-restriction.test.mjs tests/action-restriction-install.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** per Interfaces.
-- [ ] **Step 5: Run** `npx vitest run tests/action-restriction*.test.mjs tests/reaction-intercept*.test.mjs tests/save-outcome*.test.mjs`. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Discovery**: capture real pending-message shapes for a Strike, a spell cast, an action card (feat), a skill action, a plain skill check, a damage roll, a saving throw (from the existing tests' fixtures in `tests/reaction-intercept*.test.mjs` and, if available, live via the `foundry-rest` skill) and commit them as `tests/fixtures/chat-message-shapes.json`.
+- [x] **Step 2: Write failing tests**: each fixture classifies as stated in Global Constraints; `decideRoll` matrix (action/reaction/free x restricts x own turn x allowOnce x escape save); install: blocks a restricted human's Strike on their turn (returns `false`, posts both whispers), allows their damage roll, allows the escape save and a success clears the marker, ignores AI combatants and non-combat scenes, exceptions allow, `allowOnce` lets exactly one through and re-prompts the next.
+- [x] **Step 3: Run** `npx vitest run tests/action-restriction.test.mjs tests/action-restriction-install.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** per Interfaces.
+- [x] **Step 5: Run** `npx vitest run tests/action-restriction*.test.mjs tests/reaction-intercept*.test.mjs tests/save-outcome*.test.mjs`. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1094: block disallowed rolls for restricted characters with a GM override"

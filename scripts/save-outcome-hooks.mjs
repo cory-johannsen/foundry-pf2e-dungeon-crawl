@@ -129,7 +129,9 @@ export function restrictionFor(actor) {
   try {
     const effect = findSaveOutcomeEffects(actor, "restrictActions")[0];
     const s = effect ? stateOf(effect) : null;
-    return s?.save ? { effectId: effect.id, save: s.save, dc: s.dc ?? null, abilityName: s.abilityName ?? "the ability" } : null;
+    return s?.save
+      ? { effectId: effect.id, save: s.save, dc: s.dc ?? null, abilityName: s.abilityName ?? "the ability", restricts: s.restricts ?? ["action"], allowOnce: s.allowOnce ?? null }
+      : null;
   } catch {
     return null;
   }
