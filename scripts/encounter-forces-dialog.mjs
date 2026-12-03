@@ -9,7 +9,7 @@ import {
   wireTraitPickerButtons,
   readTraitField,
 } from "./trait-picker.mjs";
-import { splitBudget, validateShares } from "./force-budget.mjs";
+import { splitBudget, validateShares, TIERS } from "./force-budget.mjs";
 import { xpBudget, xpFor } from "./encounter-roster.mjs";
 import { ENVIRONMENTS, normalizeEnvironmentList } from "./environments.mjs";
 import { environmentsWithMaps } from "./encounter-maps.mjs";
@@ -26,6 +26,7 @@ export function defaultForce(index, overrides = {}) {
     name: "",
     hostility: "players",
     share: 100,
+    tier: "moderate", // #1226: this force's own difficulty tier (perForce budget mode)
     filters: {
       traits: [],
       excludeTraits: [],
@@ -61,6 +62,7 @@ export function normalizeForce(raw = {}, index = 0) {
     name: String(raw.name ?? "").trim(),
     hostility: HOSTILITIES.includes(raw.hostility) ? raw.hostility : "players",
     share: Number(raw.share),
+    tier: TIERS.includes(raw.tier) ? raw.tier : "moderate",
     filters: {
       traits: f.traits ?? [],
       excludeTraits: f.excludeTraits ?? [],

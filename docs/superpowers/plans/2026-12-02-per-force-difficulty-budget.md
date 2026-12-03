@@ -45,11 +45,11 @@
 **Interfaces:**
 - As listed in Global Constraints.
 
-- [ ] **Step 1: Write failing tests**: `perForceCaps` per tier and party sizes 1, 4, 6 (matching `xpBudget`); `combinedBudget`; `tierForTotal` just below/at/above every boundary, `under`, `beyond`, non-finite; `normalizeBudgetMode` fallback; `budgetTableModel` rows and combined row in both modes; `defaultForce.tier === "moderate"`, `normalizeForce` coerces unknown tiers and keeps valid ones, `share` untouched; **regression**: existing `splitBudget`/`validateShares` tests and `defaultForce`/`normalizeForce` assertions unchanged.
-- [ ] **Step 2: Run** `npx vitest run tests/force-budget.test.mjs tests/encounter-forces-dialog.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: `perForceCaps` per tier and party sizes 1, 4, 6 (matching `xpBudget`); `combinedBudget`; `tierForTotal` just below/at/above every boundary, `under`, `beyond`, non-finite; `normalizeBudgetMode` fallback; `budgetTableModel` rows and combined row in both modes; `defaultForce.tier === "moderate"`, `normalizeForce` coerces unknown tiers and keeps valid ones, `share` untouched; **regression**: existing `splitBudget`/`validateShares` tests and `defaultForce`/`normalizeForce` assertions unchanged.
+- [x] **Step 2: Run** `npx vitest run tests/force-budget.test.mjs tests/encounter-forces-dialog.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1226: per-force budget helpers and tier on the force model"

@@ -24,6 +24,7 @@ describe('defaultForce', () => {
       filters: { traits: [], excludeTraits: [], levelOffsetMin: null, levelOffsetMax: null, rarity: '', environments: [] },
       placement: { mode: 'nearParty' },
       pinned: [],
+      tier: 'moderate',
     });
   });
   it('uses index+1 for the id and applies overrides', () => {
@@ -268,5 +269,17 @@ describe('collapsible forces (#1313)', () => {
     expect(names(shut)).toEqual(names(open));
     expect(forceSectionHtml({ ...f, name: '' }, 2, {})).toContain('force-name">#3<');
     expect(forceSectionHtml({ ...f, name: '<b>' }, 0, {})).toContain('&lt;b>');
+  });
+});
+
+describe('#1226 force tier', () => {
+  it('defaults to moderate and honors overrides', () => {
+    expect(defaultForce(0).tier).toBe('moderate');
+    expect(defaultForce(1, { tier: 'severe' }).tier).toBe('severe');
+  });
+  it('normalizeForce keeps valid tiers, coerces unknown ones, leaves share alone', () => {
+    expect(normalizeForce({ tier: 'extreme', share: '30' }, 0)).toMatchObject({ tier: 'extreme', share: 30 });
+    expect(normalizeForce({ tier: 'bogus' }, 0).tier).toBe('moderate');
+    expect(normalizeForce({}, 0).tier).toBe('moderate');
   });
 });
