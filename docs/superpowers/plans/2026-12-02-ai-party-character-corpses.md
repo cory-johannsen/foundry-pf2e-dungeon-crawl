@@ -48,11 +48,11 @@
 - `corpsesNear(tokens, from, { ..., includePcs = pcCorpsesEnabled() })`: skips a record with `pc: true` when `includePcs` is false.
 - `corpseDisplayName(corpse) -> string` per Global Constraints.
 
-- [ ] **Step 1: Write failing tests**: `buildCorpseRecord` for a character combatant has `pc: true` and `creatureType: "humanoid"` (traits `["human","humanoid"]`), for an NPC `pc: false`; `corpsesNear` with `includePcs: false` skips a PC record and keeps a monster one, with `true` includes both; default follows a stubbed `game.settings.get`; the setting registers with default `true`, world scope, boolean; `corpseDisplayName` for PC and monster.
-- [ ] **Step 2: Run** `npx vitest run tests/corpses.test.mjs tests/pc-corpse-setting.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces; add the lang keys.
-- [ ] **Step 4: Run** `npx vitest run tests/corpses*.test.mjs tests/npc-corpse*.test.mjs tests/dungeon-combat-npc-*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: `buildCorpseRecord` for a character combatant has `pc: true` and `creatureType: "humanoid"` (traits `["human","humanoid"]`), for an NPC `pc: false`; `corpsesNear` with `includePcs: false` skips a PC record and keeps a monster one, with `true` includes both; default follows a stubbed `game.settings.get`; the setting registers with default `true`, world scope, boolean; `corpseDisplayName` for PC and monster.
+- [x] **Step 2: Run** `npx vitest run tests/corpses.test.mjs tests/pc-corpse-setting.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces; add the lang keys.
+- [x] **Step 4: Run** `npx vitest run tests/corpses*.test.mjs tests/npc-corpse*.test.mjs tests/dungeon-combat-npc-*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/corpses.mjs scripts/module.mjs lang/en.json tests
 git commit -m "#1065: deadPcCorpses setting and PC-aware corpse records and queries"

@@ -243,6 +243,15 @@ Hooks.once("init", () => {
     type: Boolean,
     default: false,
   });
+  // #1065: dead party characters leave corpses the corpse abilities can use.
+  game.settings.register(MODULE_ID, "deadPcCorpses", {
+    name: "PF2EDC.Settings.DeadPcCorpses.Name",
+    hint: "PF2EDC.Settings.DeadPcCorpses.Hint",
+    scope: "world",
+    config: true,
+    type: Boolean,
+    default: true,
+  });
   // #479: live-tunable pacing of AI-controlled combat (milliseconds).
   game.settings.register(MODULE_ID, "movementStepDelayMs", {
     name: "PF2EDC.Settings.MovementStepDelayMs.Name",

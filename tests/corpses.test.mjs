@@ -1,6 +1,6 @@
 // tests/corpses.test.mjs
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { corpsesNear, isConsumedBy, markConsumed, NON_FLESH_TRAITS, writeCorpseRecord, buildCorpseRecord, describeCorpseAge } from '../scripts/corpses.mjs';
+import { corpsesNear, isConsumedBy, markConsumed, NON_FLESH_TRAITS, writeCorpseRecord, buildCorpseRecord, describeCorpseAge, corpseCreatureType, corpseDisplayName } from '../scripts/corpses.mjs';
 
 const MODULE = 'pf2e-dungeon-crawl';
 const corpseToken = (id, x, y, record) => ({ id, x, y, getFlag: (m, k) => (m === MODULE && k === 'corpse' ? record : undefined) });
@@ -75,7 +75,7 @@ describe('writeCorpseRecord (#982)', () => {
     globalThis.game = { time: { worldTime: 1840 }, combat: { round: 3 } };
     expect(await writeCorpseRecord(combatant)).toBe(true);
     expect(setFlag).toHaveBeenCalledWith(MODULE, 'corpse', {
-      diedAtWorldTime: 1840, round: 3, x: 1200, y: 1500, name: 'Goblin Warrior', level: 1, size: 'sm', traits: ['goblin', 'humanoid'], consumedBy: [],
+      diedAtWorldTime: 1840, round: 3, x: 1200, y: 1500, name: 'Goblin Warrior', level: 1, size: 'sm', traits: ['goblin', 'humanoid'], consumedBy: [], pc: false, creatureType: 'humanoid',
     });
   });
 
@@ -112,5 +112,26 @@ describe('describeCorpseAge / buildCorpseRecord (#982)', () => {
   });
   it('buildCorpseRecord tolerates a bare actor', () => {
     expect(buildCorpseRecord({ actor: { name: 'X' }, token: {} }, { now: 1 })).toMatchObject({ diedAtWorldTime: 1, name: 'X', consumedBy: [] });
+  });
+});
+
+describe('PC-aware records (#1065)', () => {
+  const combatant = (type, traits) => ({ actor: { type, name: 'Seoni', system: { traits: { value: traits } }, traits: [] }, token: { x: 0, y: 0 } });
+  it('character record has pc true and creatureType humanoid', () => {
+    const r = buildCorpseRecord(combatant('character', ['human', 'humanoid']), { now: 5 });
+    expect(r.pc).toBe(true);
+    expect(r.creatureType).toBe('humanoid');
+  });
+  it('npc record has pc false', () => {
+    expect(buildCorpseRecord(combatant('npc', ['ghoul', 'undead']), { now: 5 })).toMatchObject({ pc: false, creatureType: 'undead' });
+  });
+  it('corpseCreatureType picks the first known type or null', () => {
+    expect(corpseCreatureType(['elf', 'humanoid'])).toBe('humanoid');
+    expect(corpseCreatureType(['elf'])).toBeNull();
+  });
+  it('corpseDisplayName marks fallen party members only', () => {
+    expect(corpseDisplayName({ record: { name: 'Seoni', pc: true } })).toBe('Seoni (a fallen party member)');
+    expect(corpseDisplayName({ record: { name: 'Ghoul' } })).toBe('Ghoul');
+    expect(corpseDisplayName({ record: {} })).toBe('creature');
   });
 });
