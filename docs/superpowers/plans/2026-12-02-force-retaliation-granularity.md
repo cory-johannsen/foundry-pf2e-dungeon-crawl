@@ -85,12 +85,12 @@ git commit -m "#1225: record per-creature retaliation grudges"
 - Modify: `scripts/encounter-forces-dialog.mjs` (`defaultForce`, `normalizeForce`, `forceSectionHtml`, `readForcesFromForm`), `lang/en.json`, `docs/architecture.md` (only if an edge changed), `module.json`
 - Test: `tests/encounter-forces-dialog.test.mjs` (extend)
 
-- [ ] **Step 1: Write failing tests**: `defaultForce.retaliation === "force"`; `normalizeForce` coerces unknown values and keeps valid ones; the select renders with the three options and the current value selected and reads back through `readForcesFromForm`; **regression**: the other fields' markup unchanged and an old force object without `retaliation` normalizes to `force`.
-- [ ] **Step 2: Run** `npx vitest run tests/encounter-forces-dialog.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4:** Run the `update-architecture-docs` import-graph check (refresh `docs/architecture.md` only if an edge changed); bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 5: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Write failing tests**: `defaultForce.retaliation === "force"`; `normalizeForce` coerces unknown values and keeps valid ones; the select renders with the three options and the current value selected and reads back through `readForcesFromForm`; **regression**: the other fields' markup unchanged and an old force object without `retaliation` normalizes to `force`.
+- [x] **Step 2: Run** `npx vitest run tests/encounter-forces-dialog.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4:** Run the `update-architecture-docs` import-graph check (refresh `docs/architecture.md` only if an edge changed); bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 5: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts lang docs module.json tests
 git commit -m "#1225: per-force retaliation setting in the builder"

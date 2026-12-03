@@ -31,6 +31,7 @@ describe('defaultForce', () => {
       placement: { mode: 'nearParty' },
       pinned: [],
       tier: 'moderate',
+      retaliation: 'force',
     });
   });
   it('uses index+1 for the id and applies overrides', () => {
@@ -429,5 +430,50 @@ describe('#1226 canGenerate / encounterResult / readForcesFromForm tier', () => 
     expect(r).toMatchObject({ difficulty: 'low', budgetMode: 'perForce', scene, forces: [], environments: [] });
     expect(encounterResult(stubRoot({ vals: {} }), scene).budgetMode).toBe('split');
     expect(encounterResult(stubRoot({ vals: {} }), scene).difficulty).toBe('moderate');
+  });
+});
+
+describe('force.retaliation (#1225)', () => {
+  it('defaultForce.retaliation is force', () => {
+    expect(defaultForce(0).retaliation).toBe('force');
+  });
+  it('normalizeForce keeps valid values and coerces unknown/missing to force', () => {
+    expect(normalizeForce({ retaliation: 'victimOnly' }, 0).retaliation).toBe('victimOnly');
+    expect(normalizeForce({ retaliation: 'attackerOnly' }, 0).retaliation).toBe('attackerOnly');
+    expect(normalizeForce({ retaliation: 'bogus' }, 0).retaliation).toBe('force');
+    expect(normalizeForce({ id: 'old', hostility: 'players', share: 50 }, 0).retaliation).toBe('force');
+  });
+  it('renders the select with three options and the current value selected', () => {
+    const html = forceSectionHtml(defaultForce(0, { retaliation: 'victimOnly' }), 0, {});
+    expect(html).toContain('name="force-f1-retaliation"');
+    expect(html).toContain('When attacked by another force');
+    const sel = html.match(/<select name="force-f1-retaliation">(.*?)<\/select>/s)[1];
+    expect(sel.match(/<option /g)).toHaveLength(3);
+    expect(sel).toMatch(/<option value="victimOnly" selected>/);
+    expect(sel).toContain('Whole forces turn hostile');
+    expect(sel).toContain('Whole victim force vs that attacker');
+    expect(sel).toContain('Only the creature hit');
+  });
+  it('uses provided labels', () => {
+    const html = forceSectionHtml(defaultForce(0), 0, { retaliationLabel: 'RL', retaliationOptions: { force: 'A', attackerOnly: 'B', victimOnly: 'C' } });
+    expect(html).toContain('<label>RL</label>');
+    expect(html).toMatch(/<option value="force" selected>A<\/option>/);
+  });
+  it('reads back through readForcesFromForm and defaults when absent', () => {
+    const mkRoot = (vals) => ({
+      querySelectorAll: () => [{ dataset: { force: 'f1' } }],
+      querySelector: (sel) => {
+        const n = sel.match(/name="([^"]+)"/)?.[1];
+        if (sel.startsWith('input[type="hidden"]')) return { value: vals[n] ?? '' };
+        return n in vals ? { value: vals[n] } : null;
+      },
+    });
+    expect(readForcesFromForm(mkRoot({ 'force-f1-retaliation': 'attackerOnly' }))[0].retaliation).toBe('attackerOnly');
+    expect(readForcesFromForm(mkRoot({}))[0].retaliation).toBe('force');
+  });
+  it('leaves the other fields markup unchanged', () => {
+    const html = forceSectionHtml(defaultForce(0), 0, {});
+    for (const n of ['name', 'hostility', 'share', 'tier', 'levelMin', 'levelMax', 'rarity', 'placement'])
+      expect(html).toContain(`name="force-f1-${n}"`);
   });
 });
