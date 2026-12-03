@@ -49,6 +49,20 @@ export function refreshAiActionLogHistory(page, instances) {
   }
 }
 
+/** #1150: a run journal was created or deleted: History's run select refreshes
+ * without moving the selection. Never throws. */
+export function refreshAiActionLogRuns(entry, instances) {
+  try {
+    const flag = entry?.flags?.[MODULE_ID]?.aiHistory ?? entry?.getFlag?.(MODULE_ID, "aiHistory");
+    if (!flag?.historyId) return false;
+    instances?.get?.(APP_ID)?.onRunsChange?.();
+    return true;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1150: refreshing the AI action log runs failed:`, err?.message);
+    return false;
+  }
+}
+
 /** #1004: re-renders the open window and, only while it is the active
  * sidebar tab, the AI Log tab (an inactive tab renders on activation).
  * Never throws into the combat pipeline. */
@@ -95,6 +109,7 @@ export class AiActionLogApp extends AiActionLogViewMixin(HandlebarsApplicationMi
   #historyId = null;
   // #1150: the run being viewed (null = the current run, #historyId).
   #historyRunId = null;
+  #viewedRun = null;
   #encounterId = null;
   #historyRoundState = null;
 
@@ -110,6 +125,7 @@ export class AiActionLogApp extends AiActionLogViewMixin(HandlebarsApplicationMi
     this.#historyId =
       next === "history" ? historyIdForScene(globalThis.canvas?.scene?.id, { getRunState }) ?? null : null;
     this.#historyRunId = null;
+    this.#viewedRun = null;
     this.#encounterId = null;
     this.#historyRoundState = null;
     this.setFilters({ combatantId: null, round: null });
@@ -121,6 +137,11 @@ export class AiActionLogApp extends AiActionLogViewMixin(HandlebarsApplicationMi
     this.#encounterId = null;
     this.#historyRoundState = null;
     this.setFilters({ combatantId: null, round: null });
+  }
+
+  /** #1150: the run History is showing, for Download. */
+  get viewedRun() {
+    return this.#mode === "history" ? this.#viewedRun : null;
   }
 
   /** #1150: a run journal appeared or went away: refresh History without moving the selection. */
@@ -144,7 +165,7 @@ export class AiActionLogApp extends AiActionLogViewMixin(HandlebarsApplicationMi
    * moving the selected encounter. */
   onArchiveChange(historyId) {
     if (this.#mode !== "history") return;
-    if (historyId && historyId !== this.#historyId) return;
+    if (historyId && historyId !== (this.#historyRunId ?? this.#historyId)) return;
     this.render();
   }
 
@@ -187,6 +208,7 @@ export class AiActionLogApp extends AiActionLogViewMixin(HandlebarsApplicationMi
     }
     viewed ??= allRuns.find((r) => r.isCurrent) ?? allRuns[0] ?? null;
     const historyId = viewed?.historyId ?? currentId;
+    this.#viewedRun = viewed ? { historyId, dungeonName: viewed.dungeonName } : null;
     const entries = listArchivedEncounters({ historyId, isGM });
     const selected = entries.find((e) => e.combatId === this.#encounterId) ?? entries[0] ?? null;
     const loaded = selected
@@ -247,7 +269,10 @@ export class AiActionLogApp extends AiActionLogViewMixin(HandlebarsApplicationMi
 
 /** #1014: Download menu button; downloadAiHistory never throws. */
 function onDownloadHistory(event, target) {
-  return downloadAiHistory({ format: target?.dataset?.format });
+  const format = target?.dataset?.format;
+  // #1150: Download follows the viewed run (and its dungeon's name).
+  const run = this?.viewedRun;
+  return downloadAiHistory(run ? { format, historyId: run.historyId, dungeonName: run.dungeonName } : { format });
 }
 
 /** #1150: opens the run's journal for a run without structured data. */

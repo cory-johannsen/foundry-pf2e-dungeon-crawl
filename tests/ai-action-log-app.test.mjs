@@ -38,7 +38,7 @@ const {
   panToLogToken,
 } = await import("../scripts/ui/ai-action-log-app.mjs");
 const store = await import("../scripts/ai-history-store.mjs");
-const { refreshAiActionLogHistory, openAiActionLog } = await import("../scripts/ui/ai-action-log-app.mjs");
+const { refreshAiActionLogHistory, refreshAiActionLogRuns, openAiActionLog } = await import("../scripts/ui/ai-action-log-app.mjs");
 const { buildAiLogView } = await import("../scripts/ui/ai-action-log-view.mjs");
 
 afterAll(() => {
@@ -772,6 +772,56 @@ describe("Run selector (#1150)", () => {
   it("lang has the new keys", () => {
     const lang = JSON.parse(readFileSync(new URL("../lang/en.json", import.meta.url), "utf8"));
     for (const k of ["RunFilter", "NoRuns", "RunNoStructuredData"]) expect(typeof lang[`PF2EDC.AiActionLog.${k}`]).toBe("string");
+  });
+
+  it("Download from History passes the viewed run and its dungeon name; Current passes only the format", async () => {
+    const { downloadAiHistory } = await import("../scripts/ai-history-download.mjs");
+    const handler = AiActionLogApp.DEFAULT_OPTIONS.actions.downloadHistory;
+    const app = histApp();
+    app.setRun("h0");
+    await app._prepareContext();
+    await handler.call(app, {}, { dataset: { format: "md" } });
+    expect(downloadAiHistory).toHaveBeenLastCalledWith({ format: "md", historyId: "h0", dungeonName: "Old Keep" });
+    app.setMode("current");
+    await handler.call(app, {}, { dataset: { format: "json" } });
+    expect(downloadAiHistory).toHaveBeenLastCalledWith({ format: "json" });
+  });
+
+  it("onArchiveChange compares against the viewed run", async () => {
+    const app = new AiActionLogApp();
+    const render = vi.spyOn(app, "render").mockImplementation(() => {});
+    app.setMode("history");
+    app.setRun("h0");
+    app.onArchiveChange("h1");
+    expect(render).not.toHaveBeenCalled();
+    app.onArchiveChange("h0");
+    expect(render).toHaveBeenCalledTimes(1);
+    app.setRun("h1");
+    app.setEncounter("c2");
+    app.onArchiveChange("h1");
+    expect(render).toHaveBeenCalledTimes(2);
+    expect((await app._prepareContext()).encounters.find((e) => e.selected).combatId).toBe("c2");
+  });
+
+  it("refreshAiActionLogRuns calls onRunsChange for flagged journals only and never throws", () => {
+    const app = { onRunsChange: vi.fn() };
+    const instances = new Map([["pf2edc-ai-action-log-app", app]]);
+    expect(refreshAiActionLogRuns({ flags: {} }, instances)).toBe(false);
+    expect(refreshAiActionLogRuns({ flags: { [MODULE_ID]: { aiHistory: { kind: "gm" } } } }, instances)).toBe(false);
+    expect(app.onRunsChange).not.toHaveBeenCalled();
+    expect(refreshAiActionLogRuns({ flags: { [MODULE_ID]: { aiHistory: { historyId: "h9", kind: "public" } } } }, instances)).toBe(true);
+    expect(app.onRunsChange).toHaveBeenCalledTimes(1);
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(refreshAiActionLogRuns({ flags: { [MODULE_ID]: { aiHistory: { historyId: "h9" } } } }, { get: () => { throw new Error("x"); } })).toBe(false);
+    expect(refreshAiActionLogRuns(null, null)).toBe(false);
+    err.mockRestore();
+  });
+
+  it("module.mjs wires createJournalEntry and deleteJournalEntry to refreshAiActionLogRuns", () => {
+    const src = readFileSync(new URL("../scripts/module.mjs", import.meta.url), "utf8");
+    expect(src).toMatch(/Hooks\.on\("createJournalEntry",[^\n]*refreshAiActionLogRuns/);
+    expect(src).toMatch(/Hooks\.on\("deleteJournalEntry",[^\n]*refreshAiActionLogRuns/);
+    expect(src).toMatch(/refreshAiActionLogRuns,/);
   });
 
   it("onRunsChange re-renders History only, without moving the selection", async () => {

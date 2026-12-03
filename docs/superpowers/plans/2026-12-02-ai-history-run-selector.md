@@ -86,11 +86,11 @@ git commit -m "#1150: run selector in the AI action log's History mode"
 **Interfaces:**
 - `downloadAiHistory({ format, historyId?, dungeonName? }, deps)`; `refreshAiActionLogRuns(entry, instances) -> boolean`.
 
-- [ ] **Step 1: Write failing tests**: Download from an earlier run collects that run's encounters (the `collect` stub receives the run's `historyId`), the filename and `dungeonName` use the run's name, the macro/API call without arguments still uses the scene's current run; a new page in the viewed run re-renders and keeps the selected encounter, a page in another run does not re-render; a new run journal re-renders the run select without moving the selection (and does nothing in Current); a non-flagged journal is ignored; hook handlers never throw.
-- [ ] **Step 2: Run** `npx vitest run tests/ai-history-download.test.mjs tests/ai-action-log-app.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** `npx vitest run tests/ai-history*.test.mjs tests/ai-action-log*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: Download from an earlier run collects that run's encounters (the `collect` stub receives the run's `historyId`), the filename and `dungeonName` use the run's name, the macro/API call without arguments still uses the scene's current run; a new page in the viewed run re-renders and keeps the selected encounter, a page in another run does not re-render; a new run journal re-renders the run select without moving the selection (and does nothing in Current); a non-flagged journal is ignored; hook handlers never throw.
+- [x] **Step 2: Run** `npx vitest run tests/ai-history-download.test.mjs tests/ai-action-log-app.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** `npx vitest run tests/ai-history*.test.mjs tests/ai-action-log*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1150: download and refresh follow the viewed run"

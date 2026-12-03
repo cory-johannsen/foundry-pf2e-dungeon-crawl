@@ -128,3 +128,27 @@ describe("locale and wiring (#1014)", () => {
     }
   });
 });
+
+describe("downloadAiHistory follows a chosen run (#1150)", () => {
+  it("collects the given run and names the file/document after its dungeon", async () => {
+    const { deps, saveDataToFile } = setup();
+    const r = await downloadAiHistory({ format: "json", historyId: "old-run", dungeonName: "Old Keep" }, deps);
+    expect(deps.collect).toHaveBeenCalledWith({ historyId: "old-run", isGM: true });
+    const [text, , filename] = saveDataToFile.mock.calls[0];
+    expect(JSON.parse(text).run).toMatchObject({ dungeonName: "Old Keep", historyId: "old-run" });
+    expect(filename).toBe("ai-history-old-keep-20261009-1805.json");
+    expect(filename).not.toContain("crypt");
+    expect(r.ok).toBe(true);
+  });
+  it("without arguments still uses the scene's current run and name", async () => {
+    const { deps, saveDataToFile } = setup();
+    await downloadAiHistory({ format: "json" }, deps);
+    expect(deps.collect).toHaveBeenCalledWith({ historyId: "h1", isGM: true });
+    expect(JSON.parse(saveDataToFile.mock.calls[0][0]).run.dungeonName).toBe("The Crypt");
+  });
+  it("a historyId without a name falls back to the scene name", async () => {
+    const { deps, saveDataToFile } = setup();
+    await downloadAiHistory({ format: "json", historyId: "x" }, deps);
+    expect(JSON.parse(saveDataToFile.mock.calls[0][0]).run.dungeonName).toBe("The Crypt");
+  });
+});

@@ -19,6 +19,7 @@ import {
   bindAiActionLogCardLink,
   openAiActionLog,
   refreshAiActionLogHistory,
+  refreshAiActionLogRuns,
   refreshAiActionLogViews,
   shouldRefreshAiActionLog,
 } from "./ui/ai-action-log-app.mjs";
@@ -1058,6 +1059,9 @@ for (const hook of ["createCombat", "deleteCombat", "canvasReady"]) {
 }
 /** #1013: a finished combat's archive page (#953) shows up in History. */
 Hooks.on("createJournalEntryPage", (page) => refreshAiActionLogHistory(page, foundry.applications.instances));
+/** #1150: a new/removed run journal updates History's run select. */
+Hooks.on("createJournalEntry", (entry) => refreshAiActionLogRuns(entry, foundry.applications.instances));
+Hooks.on("deleteJournalEntry", (entry) => refreshAiActionLogRuns(entry, foundry.applications.instances));
 
 /** #20: moves AI-controlled party actors' tokens toward the run's leader
  * as the party explores between fights. */
