@@ -133,10 +133,10 @@ git commit -m "#1062: Brain Loss saves destroy blisters at the damage seam"
 **Files:**
 - Modify: `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1:** Run the `update-architecture-docs` skill (new module `npc-brain-collect.mjs` and its importers); add one sentence on the two-step corpse sequence and blister state.
-- [ ] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 4: Commit**
+- [x] **Step 1:** Run the `update-architecture-docs` skill (new module `npc-brain-collect.mjs` and its importers); add one sentence on the two-step corpse sequence and blister state.
+- [x] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 4: Commit**
 ```bash
 git add docs/architecture.md module.json
 git commit -m "#1062: docs and version for Collect Brain"
