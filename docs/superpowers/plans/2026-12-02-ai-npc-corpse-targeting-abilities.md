@@ -72,11 +72,11 @@ git commit -m "#1063: recognize Necro Puppeteer, Font of Death and Ravenous Repa
 - `creaturesInShapeAt(combat, center, { shape, feet, exclude = [] }) -> Combatant[]` and `executePointAreaSave` per Global Constraints; `center` = `{ x, y, width: 1, height: 1 }` (a token-like point).
 - Necro Puppeteer vocabulary: `resolvePuppeteerSubjects(combat, combatant, params) -> [{ subject: { kind: "undead"|"dying"|"corpse", id }, destination: {x,y}, enemies, allies, score }]`, top 3 by `score` then distance; entries `{ family: "corpseMoveBlast", targetId: subject.id, summary }`; executor `applyNpcCorpseMoveBlast` re-resolves, moves (teleport), runs the point-area save with `exclude: [subject id]`, announces, returns per-creature results.
 
-- [ ] **Step 1: Write failing tests**: `creaturesInShapeAt` (10-ft emanation / 15-ft burst boundaries, excluded and defeated omitted, LOS block); `executePointAreaSave` (one damage roll for three creatures, basic-save halving via `applyBasicSaveDamage`, a missing save result gives a GM line, one creature's throw does not stop others); puppeteer subject legality (undead ally ok, dying ok, corpse ok, living healthy no, dragon itself no, 61 ft no, no LOS no), destination ranking prefers 2 enemies/0 allies over 1/1, blocked path shortens, none legal -> nothing, the subject takes no damage, a corpse's token position updated, a stale subject at execution -> `performed: false`.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-point-area-save.test.mjs tests/dungeon-combat-npc-corpse-puppeteer.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/npc-corpse*.test.mjs tests/corpses*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: `creaturesInShapeAt` (10-ft emanation / 15-ft burst boundaries, excluded and defeated omitted, LOS block); `executePointAreaSave` (one damage roll for three creatures, basic-save halving via `applyBasicSaveDamage`, a missing save result gives a GM line, one creature's throw does not stop others); puppeteer subject legality (undead ally ok, dying ok, corpse ok, living healthy no, dragon itself no, 61 ft no, no LOS no), destination ranking prefers 2 enemies/0 allies over 1/1, blocked path shortens, none legal -> nothing, the subject takes no damage, a corpse's token position updated, a stale subject at execution -> `performed: false`.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-point-area-save.test.mjs tests/dungeon-combat-npc-corpse-puppeteer.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/npc-corpse*.test.mjs tests/corpses*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1063: point-centered area save and Necro Puppeteer"
