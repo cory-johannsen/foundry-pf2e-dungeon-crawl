@@ -112,10 +112,10 @@ git commit -m "#1065: corpse abilities treat party-member corpses with announcem
 **Files:**
 - Modify: `docs/architecture.md`, `module.json`, `README.md` (settings list, if the README documents module settings: `grep -n "setting" README.md`)
 
-- [ ] **Step 1:** Run the `update-architecture-docs` skill (new module `pc-corpses.mjs`; new import edges from `module.mjs` and `dungeon-combat.mjs`); add one sentence on PC corpses and the setting.
-- [ ] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 4: Commit**
+- [x] **Step 1:** Run the `update-architecture-docs` skill (new module `pc-corpses.mjs`; new import edges from `module.mjs` and `dungeon-combat.mjs`); add one sentence on PC corpses and the setting.
+- [x] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 4: Commit**
 ```bash
 git add docs/architecture.md module.json README.md
 git commit -m "#1065: docs and version for party-character corpses"
