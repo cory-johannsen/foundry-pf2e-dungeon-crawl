@@ -45,11 +45,11 @@
 **Interfaces:**
 - Produces `createSetupTimer(now?)`, `NOOP_TIMER`, `summarizeSetup(report, { top = 5 }) -> { totalMs, top }`, `formatSetupLine(report) -> string | null` (null when `totalMs <= 2000`).
 
-- [ ] **Step 1: Write failing tests**: sync and async timing with a fake clock; sort order; rounding; accumulation of repeated names with `count`; `fn` errors propagate unchanged; a throwing clock is swallowed and the result returned; `NOOP_TIMER` records nothing; `summarizeSetup` top 5; `formatSetupLine` exact text for the spec example and null under threshold.
-- [ ] **Step 2: Run** `npx vitest run tests/setup-timing.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints (no imports; pure).
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: sync and async timing with a fake clock; sort order; rounding; accumulation of repeated names with `count`; `fn` errors propagate unchanged; a throwing clock is swallowed and the result returned; `NOOP_TIMER` records nothing; `summarizeSetup` top 5; `formatSetupLine` exact text for the spec example and null under threshold.
+- [x] **Step 2: Run** `npx vitest run tests/setup-timing.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints (no imports; pure).
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1207: setup timer helper"
