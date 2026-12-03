@@ -69,11 +69,11 @@ git commit -m "#1051: metal weapons/tools, equipment candidate resolution and se
 - `applyEquipmentDamage(combat, attacker, target, op)` gains `op.candidate` (a `Candidate` from Task 1): when present, it is used instead of resolving armor/shield from `op.piece`; the report/chat wording uses `candidate.role` for the noun fallback ("weapon", "item"); `op.piece` (`"armor"` | `"shield"`) behavior and the returned shape (`{ report, applied, piece, noItem?, error?, result?, name?, wasBroken? }`) are unchanged, with `piece` echoing `candidate.role`. Everything else (Hardness reduction by an Erosion Aura, `itemDamage`/`itemBreak`, the public line + GM whisper) is reused untouched.
 - Broken held weapons: first verify against the installed system whether a Strike's `ready` flag already turns false when its weapon `isBroken` (`grep -n "isBroken" <pf2e>/pf2e.mjs` near strike action construction); if not, add one shared predicate `strikeUsable(action) -> boolean` (`action.type === "strike" && action.ready !== false && action.item?.isBroken !== true && action.item?.isDestroyed !== true`) in `dungeon-combat.mjs` and use it at the sites that build the owner's Strike candidates/vocabulary (the `.filter((a) => a.type === "strike" && a.ready !== false ...)` sites at ~lines 2734, 6281, 6291, 6426, 6562, 9167, 9480); if the system already handles it, add only the test.
 
-- [ ] **Step 1: Write failing tests**: `op.candidate` with a `weapon` role damages that item exactly like armor (Hardness applies unless bypassed, broken threshold reported, update call with `system.hp.value`), a `noItem` report when `candidate` is `null` and no `piece`, backward compatibility of `piece: "armor"|"shield"` calls (existing tests untouched); a broken held weapon is excluded from the owner's ready Strikes and an intact one is included.
-- [ ] **Step 2: Run** `npx vitest run tests/equipment-damage-apply.test.mjs tests/dungeon-combat-npc-strike-equipment.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/equipment-damage*.test.mjs tests/strike-equipment-riders*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: `op.candidate` with a `weapon` role damages that item exactly like armor (Hardness applies unless bypassed, broken threshold reported, update call with `system.hp.value`), a `noItem` report when `candidate` is `null` and no `piece`, backward compatibility of `piece: "armor"|"shield"` calls (existing tests untouched); a broken held weapon is excluded from the owner's ready Strikes and an intact one is included.
+- [x] **Step 2: Run** `npx vitest run tests/equipment-damage-apply.test.mjs tests/dungeon-combat-npc-strike-equipment.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/equipment-damage*.test.mjs tests/strike-equipment-riders*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/strike-equipment-riders.mjs scripts/dungeon-combat.mjs tests
 git commit -m "#1051: applyEquipmentDamage takes any candidate; broken weapons are not offered as Strikes"

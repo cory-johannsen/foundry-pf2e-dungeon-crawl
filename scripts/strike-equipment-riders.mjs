@@ -29,16 +29,26 @@ async function whisperGm(content) {
  * `op`: `{ kind: "damage", amount, bypassHardness?, piece?, hardnessReduction?, source? }`
  *    or `{ kind: "break", maxHardness?, piece?, hardnessReduction?, source? }`.
  * `piece` is "armor" (default) or "shield"; a shield counts only while
- * raised unless `anyShield` is set (Rust).
+ * raised unless `anyShield` is set (Rust). #1051: `candidate` (a
+ * `{ role, snapshot }` from equipment-damage.mjs) targets that exact item
+ * instead -- `piece` then echoes `candidate.role`; a null candidate is
+ * "no item".
  *
  * Returns `{ report, applied, piece, noItem?, error?, result?, name? }`:
  * `report` is a short GM-facing string ("no armor", "update failed",
  * "chain mail: broken"); `applied` is true only when the item's HP changed.
  */
 export async function applyEquipmentDamage(combat, attacker, target, op) {
-  const piece = op.piece === "shield" ? "shield" : "armor";
-  const { armor, shield } = resolveEquipmentTarget(target?.actor, { anyShield: op.anyShield === true });
-  const equipment = piece === "shield" ? shield : armor;
+  // #1051: an explicit candidate (from resolveEquipmentTargets/chooseEquipmentTarget)
+  // replaces the armor/shield lookup; `candidate: null` means "nothing chosen".
+  const hasCandidate = "candidate" in op && (op.candidate !== undefined);
+  const piece = hasCandidate ? (op.candidate?.role ?? "item") : op.piece === "shield" ? "shield" : "armor";
+  let equipment;
+  if (hasCandidate) equipment = op.candidate?.snapshot ?? null;
+  else {
+    const { armor, shield } = resolveEquipmentTarget(target?.actor, { anyShield: op.anyShield === true });
+    equipment = piece === "shield" ? shield : armor;
+  }
   if (!equipment) return { report: `no ${piece}`, applied: false, piece, noItem: true };
 
   // #979: an Erosion Aura reduces Hardness by 10 for everything in its
@@ -51,7 +61,7 @@ export async function applyEquipmentDamage(combat, attacker, target, op) {
           { maxHardness: op.maxHardness ?? Infinity },
         )
       : itemDamage(equipment, { amount: op.amount, bypassHardness: op.bypassHardness ?? false, hardnessReduction });
-  const name = equipment.live.name ?? piece;
+  const name = equipment.live?.name ?? piece;
   const changed = result.newHp !== equipment.hp;
   if (!changed) {
     const why = result.wasBroken

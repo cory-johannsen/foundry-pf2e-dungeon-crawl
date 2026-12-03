@@ -108,3 +108,59 @@ describe("applyEquipmentDamage (#979)", () => {
     expect(armor.system.hp.value).toBe(2);
   });
 });
+
+describe("applyEquipmentDamage with op.candidate (#1051)", () => {
+  const candidateOf = (live, role = "weapon") => ({
+    role,
+    snapshot: {
+      live,
+      hp: live.system.hp.value,
+      max: live.system.hp.max,
+      hardness: live.system.hardness,
+      brokenThreshold: live.system.hp.brokenThreshold,
+      broken: live.isBroken,
+      destroyed: false,
+    },
+  });
+
+  it("damages a weapon candidate like armor: Hardness applies unless bypassed, broken threshold reported", async () => {
+    const sword = liveItem({ hp: 14, max: 20, hardness: 5, name: "Steel Sword" });
+    const target = { name: "Fighter", actor: { name: "Fighter", wornArmor: null } };
+    const r = await applyEquipmentDamage({}, attacker, target, { kind: "damage", candidate: candidateOf(sword), amount: 8, source: "Rust" });
+    expect(sword.update).toHaveBeenCalledWith({ "system.hp.value": 11 }); // 14 - (8 - 5)
+    expect(r).toMatchObject({ applied: true, piece: "weapon", name: "Steel Sword" });
+    expect(created[0].content).toContain("Steel Sword");
+    const sword2 = liveItem({ hp: 14, max: 20, hardness: 5, name: "Steel Sword" });
+    const r2 = await applyEquipmentDamage({}, attacker, target, { kind: "damage", candidate: candidateOf(sword2), amount: 8, bypassHardness: true });
+    expect(sword2.update).toHaveBeenCalledWith({ "system.hp.value": 6 });
+    expect(r2.report).toContain("broken");
+  });
+
+  it("a break op on a candidate takes the item to its broken threshold", async () => {
+    const shield = liveItem({ hp: 20, max: 20, hardness: 5, name: "Steel Shield" });
+    const r = await applyEquipmentDamage({}, attacker, { name: "PC", actor: {} }, { kind: "break", candidate: candidateOf(shield, "shield"), source: "Rust" });
+    expect(shield.update).toHaveBeenCalledWith({ "system.hp.value": 10 });
+    expect(r.piece).toBe("shield");
+    expect(created[0].content).toContain("breaks");
+  });
+
+  it("uses the role for the noun fallback when the item has no name", async () => {
+    const thing = liveItem(); delete thing.name;
+    const r = await applyEquipmentDamage({}, attacker, { actor: {} }, { kind: "damage", candidate: candidateOf(thing, "weapon"), amount: 8, bypassHardness: true });
+    expect(r.name).toBe("weapon");
+  });
+
+  it("reports noItem when candidate is null and no piece is given", async () => {
+    const r = await applyEquipmentDamage({}, attacker, { actor: { wornArmor: liveItem() } }, { kind: "damage", candidate: null, amount: 8 });
+    expect(r).toMatchObject({ applied: false, noItem: true });
+    expect(created).toHaveLength(0);
+  });
+
+  it("an explicit candidate wins over op.piece resolution", async () => {
+    const armor = liveItem({ name: "Chain Mail" });
+    const sword = liveItem({ name: "Sword" });
+    await applyEquipmentDamage({}, attacker, { actor: { wornArmor: armor } }, { kind: "damage", piece: "armor", candidate: candidateOf(sword), amount: 8, bypassHardness: true });
+    expect(sword.update).toHaveBeenCalled();
+    expect(armor.update).not.toHaveBeenCalled();
+  });
+});

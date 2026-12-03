@@ -2732,7 +2732,7 @@ export function findReactiveStrikeOpportunities(
  */
 function strikeReactionAt(reactor, restriction, position, gridSize, gridDistanceFt) {
   const readyActions = (reactor.actor?.system?.actions ?? [])
-    .filter((a) => a.type === "strike" && a.ready !== false && !a.item?.isRanged)
+    .filter((a) => strikeUsable(a) && !a.item?.isRanged)
     .map((a) => ({
       slug: a.item?.slug ?? a.slug ?? a.label,
       label: a.label,
@@ -6369,10 +6369,22 @@ function hasStratagemStrike(actor) {
   });
 }
 
+/** #1051: a Strike the owner can actually make. PF2e leaves `ready` true for
+ * a weapon that is broken or destroyed (it only checks equipped/hands), so
+ * the module excludes them from every Strike candidate/vocabulary it builds. */
+export function strikeUsable(action) {
+  return (
+    action?.type === "strike" &&
+    action.ready !== false &&
+    action.item?.isBroken !== true &&
+    action.item?.isDestroyed !== true
+  );
+}
+
 /** #1046: any ready Strike (a toggleable marked effect's Strike beneficiary;
  * unlike hasStratagemStrike, an ordinary melee weapon qualifies). */
 function hasAnyReadyStrike(actor) {
-  return (actor?.system?.actions ?? []).some((a) => a.type === "strike" && a.ready !== false);
+  return (actor?.system?.actions ?? []).some((a) => strikeUsable(a));
 }
 
 /** #922/#946: the targeted self-effect vocabulary category (character
@@ -6643,7 +6655,7 @@ export function isMeleeStrikeAction(action) {
 
 function readyMeleeStrikeActions(actor) {
   return (actor?.system?.actions ?? []).filter(
-    (a) => a.type === "strike" && a.ready !== false && isMeleeStrikeAction(a),
+    (a) => strikeUsable(a) && isMeleeStrikeAction(a),
   );
 }
 
@@ -9262,8 +9274,7 @@ export async function rollAndApplyStrike(combat, combatant, target) {
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   const strike = combatant.actor?.system?.actions?.find(
     (a) =>
-      a.type === "strike" &&
-      a.ready !== false &&
+      strikeUsable(a) &&
       strikeInReach(combatant, target, a, gridSize, gridDistanceFt).inReach,
   );
   if (!strike) return null;
@@ -9576,7 +9587,7 @@ export async function getPendingAgentTurn(combat) {
   }));
 
   const readyActions = (combatant.actor?.system?.actions ?? [])
-    .filter((a) => a.type === "strike" && a.ready !== false)
+    .filter((a) => strikeUsable(a))
     .map((a) => ({
       slug: a.item?.slug ?? a.slug ?? a.label,
       label: a.label,
@@ -11109,7 +11120,7 @@ async function executeNpcTrample(combat, combatant, item, descriptor, target, gr
     console.error(`${MODULE_ID} | #986: announcing the trample failed:`, err.message);
   }
   const strike = (combatant.actor?.system?.actions ?? []).find(
-    (a) => a.type === "strike" && a.ready !== false && (a.item?.slug ?? a.slug ?? a.label) === planned.action.slug,
+    (a) => strikeUsable(a) && (a.item?.slug ?? a.slug ?? a.label) === planned.action.slug,
   );
   let damageRoll = null;
   try {
@@ -11777,7 +11788,7 @@ export function strikeRecordsOf(candidate, executionResult) {
  * every ready melee Strike. `{ slug, label, reachSquares, action }`. */
 function readyNpcStrikes(actor, gridDistanceFt) {
   return (actor?.system?.actions ?? [])
-    .filter((a) => a.type === "strike" && a.ready !== false)
+    .filter((a) => strikeUsable(a))
     .map((a) => ({
       slug: a.item?.slug ?? a.slug ?? a.label,
       label: a.label,
@@ -13038,8 +13049,7 @@ async function rollAndApplyStrikeAtVariant(
 ) {
   const strike = (combatant.actor?.system?.actions ?? []).find(
     (a) =>
-      a.type === "strike" &&
-      a.ready !== false &&
+      strikeUsable(a) &&
       (a.item?.slug ?? a.slug ?? a.label) === actionSlug,
   );
   if (!strike) return null;
@@ -15638,7 +15648,7 @@ export async function playMinionCommand(
         continue;
       }
     } else if (inMelee) {
-      const ready = (minion.actor?.system?.actions ?? []).find((a) => a.type === "strike" && a.ready !== false);
+      const ready = (minion.actor?.system?.actions ?? []).find((a) => strikeUsable(a));
       const slug = ready ? (ready.item?.slug ?? ready.slug ?? ready.label) : null;
       const outcome = slug ? await strikeAt(combat, minion, target.combatant, slug, strikes) : null;
       if (outcome != null) {

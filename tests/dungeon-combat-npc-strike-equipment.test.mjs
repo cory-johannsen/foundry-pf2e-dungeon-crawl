@@ -1,6 +1,6 @@
 // tests/dungeon-combat-npc-strike-equipment.test.mjs
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { applyAgentDecision, getPendingAgentTurn } from "../scripts/dungeon-combat.mjs";
+import { applyAgentDecision, getPendingAgentTurn, strikeUsable } from "../scripts/dungeon-combat.mjs";
 import { recordGrab } from "../scripts/dungeon-strike-riders.mjs";
 import { installGlobals, makeCombatant, makeCombat, makeStrike, makeWeapon } from "./helpers/feat-execution-fixture.mjs";
 
@@ -298,5 +298,30 @@ describe("equipmentStrike (#979)", () => {
     // Only the critical first Strike broke the armor; the second hit did not.
     expect(pc.actor.wornArmor.update).toHaveBeenCalledTimes(1);
     expect(pc.actor.wornArmor.update).toHaveBeenCalledWith({ "system.hp.value": 10 });
+  });
+});
+
+describe("broken weapons are not offered as Strikes (#1051)", () => {
+  it("strikeUsable: needs a ready strike on a weapon that is neither broken nor destroyed", () => {
+    expect(strikeUsable({ type: "strike", ready: true, item: { isBroken: false, isDestroyed: false } })).toBe(true);
+    expect(strikeUsable({ type: "strike", item: {} })).toBe(true);
+    expect(strikeUsable({ type: "strike", ready: false, item: {} })).toBe(false);
+    expect(strikeUsable({ type: "strike", ready: true, item: { isBroken: true } })).toBe(false);
+    expect(strikeUsable({ type: "strike", ready: true, item: { isDestroyed: true } })).toBe(false);
+    expect(strikeUsable({ type: "blast", ready: true, item: {} })).toBe(false);
+    expect(strikeUsable(null)).toBe(false);
+  });
+
+  it("the owner's ready Strikes exclude a broken held weapon and keep an intact one", async () => {
+    const intact = strike("dagger");
+    const broken = strike("sword");
+    broken.item.isBroken = true;
+    const item = ability({ name: "Armor-Rending Bite", description: ARMOR_RENDING_BITE, cost: 2 });
+    const pc = opponent("pc", 2, 1);
+    const { combat } = setup({ item, strikes: [intact, broken], opponents: [pc], picks: [] });
+    const pending = await getPendingAgentTurn(combat);
+    const slugs = pending.candidates.filter((c) => c.type === "strike").map((c) => c.actionSlug);
+    expect(slugs).toContain("dagger");
+    expect(slugs).not.toContain("sword");
   });
 });
