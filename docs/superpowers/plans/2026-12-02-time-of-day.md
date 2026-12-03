@@ -111,11 +111,11 @@ git commit -m "#903: pass the time of day to the customization agent"
 **Interfaces:**
 - `phaseChipModel({ phase, enabled, runActive, localize }) -> { text, phase } | null`, `refreshPhaseChip(root, model)` (pure DOM patch).
 
-- [ ] **Step 1: Write failing tests**: the model is null when disabled, null phase or no active run, and carries the localized text/phase class otherwise; crossing 17:59 -> 18:00 changes the chip text via `refreshPhaseChip` without a full render; the hook handler is registered once and ignores a missing root; the template renders the chip only when the context has it; **regression**: tracker rendering without the chip is unchanged.
-- [ ] **Step 2: Run** `npx vitest run tests/time-of-day-chip.test.mjs tests/dungeon-app*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: the model is null when disabled, null phase or no active run, and carries the localized text/phase class otherwise; crossing 17:59 -> 18:00 changes the chip text via `refreshPhaseChip` without a full render; the hook handler is registered once and ignores a missing root; the template renders the chip only when the context has it; **regression**: tracker rendering without the chip is unchanged.
+- [x] **Step 2: Run** `npx vitest run tests/time-of-day-chip.test.mjs tests/dungeon-app*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts templates lang styles tests
 git commit -m "#903: time-of-day phase chip in the dungeon tracker"

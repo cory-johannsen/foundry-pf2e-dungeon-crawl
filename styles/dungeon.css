@@ -3,6 +3,11 @@
 .pf2edc-dungeon label { display: flex; flex-direction: column; gap: 0.2rem; font-weight: 600; }
 .pf2edc-dungeon footer { display: flex; gap: 0.5rem; justify-content: flex-end; flex-wrap: wrap; }
 .pf2edc-dungeon__progress { font-weight: 700; font-size: 1.1em; }
+.pf2edc-dungeon__phase { align-self: flex-start; font-size: 0.8em; font-weight: 600; padding: 0.05rem 0.5rem; border-radius: 999px; border: 1px solid rgba(255,255,255,0.25); background: rgba(0,0,0,0.25); }
+.pf2edc-dungeon__phase[data-phase="dawn"] { border-color: #e0a15a; }
+.pf2edc-dungeon__phase[data-phase="day"] { border-color: #e6d36b; }
+.pf2edc-dungeon__phase[data-phase="dusk"] { border-color: #b36bd6; }
+.pf2edc-dungeon__phase[data-phase="night"] { border-color: #5a7fe0; }
 .pf2edc-dungeon__room { border-left: 3px solid #7a5c2e; padding-left: 0.5rem; }
 .pf2edc-dungeon__setpiece-name { font-weight: 600; margin: 0.3rem 0 0.1rem; }
 .pf2edc-dungeon__history { max-height: 220px; overflow-y: auto; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 0.3rem; }

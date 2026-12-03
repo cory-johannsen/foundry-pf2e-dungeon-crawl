@@ -166,6 +166,7 @@ import {
   mergeRoomKindTimeCosts,
 } from "./game-clock.mjs";
 import { TIME_OF_DAY_SETTING } from "./time-of-day.mjs";
+import { registerPhaseChipHook } from "./time-of-day-chip.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -924,6 +925,8 @@ function onDungeonRunsSettingChanged(setting) {
   // client or an automatic follow-the-leader reconcile, GM-less or not.
   refreshMarchingOrderWindow(foundry.applications.instances);
 }
+// #903: refresh the tracker's time-of-day chip as the world clock moves.
+registerPhaseChipHook(Hooks);
 Hooks.on("updateSetting", onDungeonRunsSettingChanged);
 Hooks.on("createSetting", onDungeonRunsSettingChanged);
 Hooks.on("canvasReady", () => syncGmLessDungeonBroadcast());

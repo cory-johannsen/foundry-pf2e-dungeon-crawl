@@ -222,6 +222,7 @@ const GROUPS = [
         "scripts/encounter-force-model.mjs",
         "scripts/force-presets.mjs",
         "scripts/time-of-day.mjs",
+        "scripts/time-of-day-chip.mjs",
         "scripts/creature-picker-dialog.mjs",
         "scripts/encounter-maps.mjs",
         "scripts/encounter-scene.mjs",

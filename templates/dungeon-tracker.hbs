@@ -11,6 +11,13 @@
             total=levelLabel.total
           }}</div>
       {{/if}}
+      {{#if timeOfDayChip}}
+        <div
+          class="pf2edc-dungeon__phase"
+          data-phase="{{timeOfDayChip.phase}}"
+          title="{{localize "PF2EDC.TimeOfDay.Chip"}}"
+        >{{timeOfDayChip.text}}</div>
+      {{/if}}
       <div class="pf2edc-dungeon__progress">
         {{#if completed}}
           {{localize "PF2EDC.Dungeon.Completed"}}

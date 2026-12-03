@@ -36,6 +36,8 @@ import { makeFoundryApi, drawTreasureItem } from "../foundry-api.mjs";
 import { xpFor } from "../encounter-roster.mjs";
 import { resolveChoiceSetsOnItemData } from "../choice-set.mjs";
 import { minutesForRoomResolution, advanceGameTime } from "../game-clock.mjs";
+import { phaseChipModel } from "../time-of-day-chip.mjs";
+import { currentPhase, isTimeOfDayEnabled } from "../time-of-day.mjs";
 import { rollSkillChallengeAttempt } from "../skill-challenge.mjs";
 import { rollPuzzleStageAttempt } from "../puzzle.mjs";
 import { dcForAttempt } from "../skill-challenge-mechanics.mjs";
@@ -1324,6 +1326,13 @@ export class DungeonApp extends HandlebarsApplicationMixin(ApplicationV2) {
     return {
       hasScene: true,
       hasRun: true,
+      // #903: time-of-day phase chip (null when off / no phase).
+      timeOfDayChip: phaseChipModel({
+        phase: currentPhase(),
+        enabled: isTimeOfDayEnabled(),
+        runActive: true,
+        localize: (k) => game.i18n.localize(k),
+      }),
       isGM: game.user.isGM,
       interactive,
       showRoomFeatureFallback: showRoomFeatureFallback({
