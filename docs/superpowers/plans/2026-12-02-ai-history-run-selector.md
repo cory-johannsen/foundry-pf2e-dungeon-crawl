@@ -44,11 +44,11 @@
 **Interfaces:**
 - `listArchivedRuns({ isGM, currentHistoryId }, deps) -> Array<{ historyId, label, dungeonName, createdTime, encounterCount, hasRecords, isCurrent, journalUuid, kind }>` per Global Constraints; `dungeonNameFromJournalName(name) -> string | null` (inverse of `publicJournalName`/`gmJournalName`, null when neither pattern matches).
 
-- [ ] **Step 1: Write failing tests** (injected journals/scenes/`formatDate`/`canOpen`): grouping by `historyId`; newest-first order with missing `createdTime` last; GM gets the `gm` journal and falls back to `public`; non-GM gets `public` only and a GM-only run is absent; duplicates resolve to the oldest; label text ("Crypt of the Fallen · 2026-10-09 · 6 encounters", singular, no-date, "(current)"); dungeon name from the journal name, then scene name via `sceneId`, then "Unknown dungeon"; `encounterCount`/`hasRecords` from pages (a page with non-array `records` does not count; a legacy run gives `hasRecords: false`); the current run included when empty and absent when `currentHistoryId` is null; malformed flags/pages skipped; an unreadable collection returns `[]` without throwing; **regression**: `listArchivedEncounters`/`loadArchivedEncounter` output unchanged.
-- [ ] **Step 2: Run** `npx vitest run tests/ai-history-store.test.mjs tests/ai-history-pages.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests** (injected journals/scenes/`formatDate`/`canOpen`): grouping by `historyId`; newest-first order with missing `createdTime` last; GM gets the `gm` journal and falls back to `public`; non-GM gets `public` only and a GM-only run is absent; duplicates resolve to the oldest; label text ("Crypt of the Fallen · 2026-10-09 · 6 encounters", singular, no-date, "(current)"); dungeon name from the journal name, then scene name via `sceneId`, then "Unknown dungeon"; `encounterCount`/`hasRecords` from pages (a page with non-array `records` does not count; a legacy run gives `hasRecords: false`); the current run included when empty and absent when `currentHistoryId` is null; malformed flags/pages skipped; an unreadable collection returns `[]` without throwing; **regression**: `listArchivedEncounters`/`loadArchivedEncounter` output unchanged.
+- [x] **Step 2: Run** `npx vitest run tests/ai-history-store.test.mjs tests/ai-history-pages.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1150: list the archived AI-history runs a user can open"

@@ -169,10 +169,28 @@ export function runDisplayName(sceneName, createdAt) {
   return `${base} (${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())})`;
 }
 
+export const PUBLIC_JOURNAL_PREFIX = "AI Action History — ";
+export const GM_JOURNAL_PREFIX = "AI Action Details — ";
+export const GM_JOURNAL_SUFFIX = " (GM)";
+
 export function publicJournalName(displayName) {
-  return `AI Action History — ${displayName}`;
+  return `${PUBLIC_JOURNAL_PREFIX}${displayName}`;
 }
 
 export function gmJournalName(displayName) {
-  return `AI Action Details — ${displayName} (GM)`;
+  return `${GM_JOURNAL_PREFIX}${displayName}${GM_JOURNAL_SUFFIX}`;
+}
+
+/** #1150: the dungeon name inside a run journal's name (inverse of
+ * publicJournalName/gmJournalName, also dropping runDisplayName's trailing
+ * "(YYYY-MM-DD HH:MM)"); null when the name matches neither pattern. */
+export function dungeonNameFromJournalName(name) {
+  if (typeof name !== "string") return null;
+  let inner = null;
+  if (name.startsWith(PUBLIC_JOURNAL_PREFIX)) inner = name.slice(PUBLIC_JOURNAL_PREFIX.length);
+  else if (name.startsWith(GM_JOURNAL_PREFIX) && name.endsWith(GM_JOURNAL_SUFFIX))
+    inner = name.slice(GM_JOURNAL_PREFIX.length, name.length - GM_JOURNAL_SUFFIX.length);
+  if (inner === null) return null;
+  inner = inner.replace(/\s*\(\d{4}-\d{2}-\d{2} \d{2}:\d{2}\)$/, "").trim();
+  return inner || null;
 }

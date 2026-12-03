@@ -77,7 +77,7 @@ function flagOf(doc, key) {
   return viaGetter ?? doc?.flags?.[MODULE_ID]?.[key];
 }
 
-function createdTime(doc) {
+export function createdTime(doc) {
   const t = doc?._stats?.createdTime;
   return Number.isFinite(t) ? t : 0;
 }
