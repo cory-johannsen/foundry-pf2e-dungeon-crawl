@@ -117,3 +117,24 @@ describe("summonerStatsOf", () => {
     expect(summonerStatsOf({ system: {} })).toBeNull();
   });
 });
+
+// The fixture's summoner numbers are copied from the installed pf2e packs; when
+// that data checkout is available (PF2E_DATA_PACKS_DIR), confirm the copy is
+// faithful and that the printed headers match the real ability text.
+const PACKS = process.env.PF2E_DATA_PACKS_DIR;
+describe.skipIf(!PACKS)("oracle fixture matches the installed pf2e packs (#1069)", () => {
+  for (const s of summoners) {
+    it(`${s.name}: statistics and Phantom Mount header`, () => {
+      const actor = JSON.parse(readFileSync(`${PACKS}/${s.pack}/${s.name}.json`, "utf8"));
+      expect(actor.system.details.level.value).toBe(s.level);
+      expect(actor.system.attributes.hp.max).toBe(s.hp);
+      expect(actor.system.attributes.ac.value).toBe(s.ac);
+      expect(actor.system.saves.fortitude.value).toBe(s.fortitude);
+      expect(actor.system.saves.reflex.value).toBe(s.reflex);
+      expect(actor.system.saves.will.value).toBe(s.will);
+      const ability = actor.items.find((i) => i.name === "Phantom Mount");
+      const firstParagraph = /<p>(.*?)<\/p>/s.exec(ability.system.description.value)[1];
+      expect(firstParagraph).toBe(s.printedHeader);
+    });
+  }
+});

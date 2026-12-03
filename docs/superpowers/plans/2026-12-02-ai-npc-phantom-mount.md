@@ -159,10 +159,10 @@ git commit -m "#1069: dismount on destruction, prone/unconscious and combat end;
 **Files:**
 - Modify: `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1:** Run the `update-architecture-docs` skill (new modules `summon-derive.mjs`, `mount.mjs` and their importers); add one sentence on spell-derived summons and the mount model (rider enlarged, mount follows).
-- [ ] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 4: Commit**
+- [x] **Step 1:** Run the `update-architecture-docs` skill (new modules `summon-derive.mjs`, `mount.mjs` and their importers); add one sentence on spell-derived summons and the mount model (rider enlarged, mount follows).
+- [x] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 4: Commit**
 ```bash
 git add docs/architecture.md module.json
 git commit -m "#1069: docs and version for Phantom Mount"
