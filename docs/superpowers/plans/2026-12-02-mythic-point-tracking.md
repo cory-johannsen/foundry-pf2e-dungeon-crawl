@@ -48,11 +48,11 @@
 **Interfaces:**
 - `mythicPoints`, `canSpendMythic`, `spendMythic`, `gainMythic` (as in Global Constraints), `isMythicCharacter(actor) -> boolean`.
 
-- [ ] **Step 1: Write failing tests**: read value/max for a mythic character; null for NPCs, non-mythic characters and `max === 0`; spend clamps at 0 and rejects overspend (`canSpendMythic` false); gain clamps at `max`; write failure throws and leaves the value unchanged in the caller's view; refund idempotence by `useId`; no-op for non-mythic actors.
-- [ ] **Step 2: Run** `npx vitest run tests/mythic-points.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: read value/max for a mythic character; null for NPCs, non-mythic characters and `max === 0`; spend clamps at 0 and rejects overspend (`canSpendMythic` false); gain clamps at `max`; write failure throws and leaves the value unchanged in the caller's view; refund idempotence by `useId`; no-op for non-mythic actors.
+- [x] **Step 2: Run** `npx vitest run tests/mythic-points.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/mythic-points.mjs tests/mythic-points.test.mjs
 git commit -m "#1117: mythic point read/spend/gain helpers over the system resource"
