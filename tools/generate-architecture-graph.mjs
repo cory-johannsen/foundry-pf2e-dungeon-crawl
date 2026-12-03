@@ -269,6 +269,7 @@ const GROUPS = [
         "scripts/ai-history-store.mjs",
         "scripts/ai-history-export.mjs",
         "scripts/ai-history-download.mjs",
+        "scripts/ai-history-journal-controls.mjs",
         "scripts/ui/trap-disable-dialog.mjs",
         "scripts/ui/puzzle-stage-dialog.mjs",
         "scripts/ui/skill-challenge-dialog.mjs",
