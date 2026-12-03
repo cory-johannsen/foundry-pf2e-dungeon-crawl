@@ -13,9 +13,9 @@
  * field can only reach a non-GM template by being added here on purpose.
  */
 
-import { buildDecisionDetails, renderDecisionDetailsHtml, confirmationClause, mythicClause } from "./ai-decision-details.mjs";
+import { buildDecisionDetails, renderDecisionDetailsHtml, confirmationClause, mythicClause, kineticClause, spellshapeClause } from "./ai-decision-details.mjs";
 
-export { confirmationClause, mythicClause };
+export { confirmationClause, mythicClause, kineticClause, spellshapeClause };
 
 const TONES = new Set(["success", "failure", "neutral"]);
 
@@ -129,6 +129,9 @@ export function buildAiLogView(
       assessmentText: isGM ? assessmentClause(r) : null,
       // #1117: GM-only Mythic Point spend/gain clause.
       mythicText: isGM ? mythicClause(r) : null,
+      // #1120: GM-only kinetic aura/junction and spellshape clauses.
+      kineticText: isGM ? kineticClause(r) : null,
+      spellshapeText: isGM ? spellshapeClause(r) : null,
       // #1188: GM-only "GM allowed / declined" clause.
       confirmationText: isGM ? confirmationClause(r) : null,
       fallback: isGM && r.source === "fallback",

@@ -9,6 +9,7 @@
  */
 
 import { buildNpcSummonCandidates } from "./npc-summon-vocabulary.mjs";
+import { applyPendingSpellshape, isSpellCandidate, modificationExecutable, pendingRecord } from './spellshape-pending.mjs';
 
 export const MAX_ACTIONS_PER_TURN = 3;
 export const AGENT_MELEE_REACH_SQUARES = 1;
@@ -38,10 +39,13 @@ export function initAgentTurnState() {
   // #1188: excludedCandidates ({ abilitySlug, targetId } pairs a GM declined
   // this turn) and pendingConfirm (the confirmId of a soul-ability card still
   // waiting for the GM; the loop stops deciding while it is set).
+  // #1120: pendingSpellshape ({ slug, modification, setAtAction } | null) -- a spellshape
+  // feat's modification waiting for the next spell cast this turn; cleared when that
+  // spell is cast or the turn ends unused.
   // #978: lastAction (the immediately preceding action this turn, for
   // last-action-gated follow-ups) and extraActions (restricted extra actions,
   // Quickened for Strike/Stride only) are per-turn too.
-  return { actionsRemaining: MAX_ACTIONS_PER_TURN, mapIncrement: 0, maneuverPicks: null, flourishUsed: false, stanceUsed: false, finisherUsed: false, lastAction: null, extraActions: [], commanded: [], divineSlotCastThisTurn: false, excludedCandidates: [], pendingConfirm: null };
+  return { actionsRemaining: MAX_ACTIONS_PER_TURN, mapIncrement: 0, maneuverPicks: null, flourishUsed: false, stanceUsed: false, finisherUsed: false, lastAction: null, extraActions: [], commanded: [], divineSlotCastThisTurn: false, excludedCandidates: [], pendingConfirm: null, pendingSpellshape: null };
 }
 
 const HIT_OUTCOMES = new Set(['success', 'criticalSuccess']);
@@ -1308,7 +1312,7 @@ export function buildManeuverCandidates({ maneuverVocabulary = [], maneuverPicks
  * once this turn already spent a flourish/stance/finisher action, and after
  * a finisher no entry that makes a Strike is offered (#947).
  */
-export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries = [], targetedSelfEffectEntries = [], targetedActionEntries = [], turnState = null }) {
+export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries = [], targetedSelfEffectEntries = [], targetedActionEntries = [], kineticAuraEntries = [], spellshapeEntries = [], turnState = null }) {
   const blocked = (traits = []) =>
     (turnState?.flourishUsed && traits.includes('flourish')) ||
     (turnState?.stanceUsed && traits.includes('stance')) ||
@@ -1368,7 +1372,32 @@ export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries =
       effectSummary: entry.effectSummary ?? null,
       // #1117: one entry per affordable Mythic Point spend level.
       ...(entry.mythicSpend ? { baseSlug: entry.baseSlug, mythicSpend: entry.mythicSpend, mythicCost: entry.mythicCost } : {}),
+      // #1120: the reviewed kinetic state predicates (carried for the AI history).
+      ...(entry.requires ? { requires: entry.requires } : {}),
     });
+  }
+  // #1120: Channel Elements (the kinetic aura) -- a self-targeted action, offered
+  // only when it unlocks an allowlisted impulse (dungeon-combat.mjs).
+  for (const entry of kineticAuraEntries) {
+    if (blocked(entry.traits)) continue;
+    vocabulary.push({
+      type: 'feat', kind: 'kineticAura',
+      itemId: entry.itemId, slug: entry.slug, name: entry.name, cost: entry.cost,
+      targetId: null, traits: entry.traits ?? [], effectSummary: entry.effectSummary ?? null,
+    });
+  }
+  // #1120: an allowlisted spellshape feat sets the pending record; none is offered
+  // while one is pending (no stacking), and only a modification the cast executors
+  // can honor is ever offered.
+  if (!turnState?.pendingSpellshape) {
+    for (const entry of spellshapeEntries) {
+      if (blocked(entry.traits) || !modificationExecutable(entry.modification)) continue;
+      vocabulary.push({
+        type: 'feat', kind: 'spellshape',
+        itemId: entry.itemId, slug: entry.slug, name: entry.name, cost: entry.cost,
+        targetId: null, traits: entry.traits ?? [], effectSummary: entry.effectSummary ?? null, modification: entry.modification,
+      });
+    }
   }
   return vocabulary;
 }
@@ -1422,6 +1451,8 @@ export function buildFeatCandidates({ featVocabulary = [], picks = null, opponen
     if (match.choice) candidate.choice = match.choice;
     if (match.kind === 'selfEffect') candidate.replacesStance = match.replacesStance ?? null;
     if (match.kind === 'targetedAction') candidate.attack = match.attack === true;
+    if (match.kind === 'spellshape') candidate.modification = match.modification;
+    if (match.requires) candidate.requires = match.requires;
     if (match.mythicSpend) candidate.mythicSpend = match.mythicSpend;
     candidate.traits = match.traits ?? [];
     candidate.summary = pick.rationale ? `${label} — ${pick.rationale}` : label;
@@ -1867,13 +1898,17 @@ export function buildCandidateList({ opponents, readyActions, readySpells = [], 
   // attack trait for the rest of your turn."
   // #1188: the one join point every builder passes through -- drop a pair the
   // GM declined (or the setting forbids) earlier this turn.
-  const offered = candidates.filter((c) => !isExcluded(c, turnState.excludedCandidates));
+  const unexcluded = candidates.filter((c) => !isExcluded(c, turnState.excludedCandidates));
+  // #1120: a pending spellshape modifies the spells it can and filters the ones it cannot
+  // (the same array comes back when nothing is pending).
+  const offered = applyPendingSpellshape(unexcluded, turnState.pendingSpellshape);
   return turnState.finisherUsed ? offered.filter((c) => !isAttackCandidate(c)) : offered;
 }
 
 /** New turn state after applying `candidate` — a pure transition, no side effects. */
 export function applyCandidateToTurnState(turnState, candidate) {
-  if (candidate.type === 'endTurn') return { ...turnState, actionsRemaining: 0 };
+  // #1120: an unused spellshape is lost with the turn.
+  if (candidate.type === 'endTurn') return { ...turnState, actionsRemaining: 0, ...(turnState.pendingSpellshape ? { pendingSpellshape: null } : {}) };
   // #909: spread turnState so per-turn data beyond the action budget (the
   // once-per-turn maneuverPicks) survives every transition.
   let mapIncrement = turnState.mapIncrement;
@@ -1898,6 +1933,9 @@ export function applyCandidateToTurnState(turnState, candidate) {
     mapIncrement,
     ...(turnState.extraActions ? { extraActions } : {}),
   };
+  // #1120: a spellshape feat sets the pending record; any spell cast spends it.
+  if (candidate.type === 'feat' && candidate.kind === 'spellshape') next.pendingSpellshape = pendingRecord(candidate, turnState, MAX_ACTIONS_PER_TURN);
+  else if (turnState.pendingSpellshape && isSpellCandidate(candidate)) next.pendingSpellshape = null;
   // #983: a command is issued once per minion per turn.
   if (candidate.type === "commandMinion") next.commanded = [...(turnState.commanded ?? []), ...(candidate.minionIds ?? [])];
   if (candidate.type === 'feat' || candidate.type === 'npcMove' || candidate.type === 'npcStrike' || candidate.type === 'npcSelf') {

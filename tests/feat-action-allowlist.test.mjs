@@ -5,6 +5,8 @@ import {
   FEAT_ALLOWLIST,
   MYTHIC_FEAT_META,
   mythicFeatMeta,
+  FEAT_STATE_META,
+  featStateMeta,
   parseMythicSpend,
   mythicSpendLevels,
 } from "../scripts/feat-action-allowlist.mjs";
@@ -75,8 +77,53 @@ describe("FEAT_ALLOWLIST (#999)", () => {
   it.each(Object.keys(GROUP_FIXTURES))("every %s slug is classified parses in its own group's fixture (an empty allowlist is valid)", (group) => {
     const audit = JSON.parse(readFileSync(new URL(`./fixtures/${GROUP_FIXTURES[group]}`, import.meta.url), "utf8"));
     for (const slug of FEAT_ALLOWLIST[group]) {
-      expect(audit.entries.find((r) => r.slug === slug)?.outcome).toBe("parses");
+      // #1120: a slug with reviewed state metadata is classified parses-with-state /
+      // parses-with-modification; every other slug is still plain `parses`.
+      const outcome = audit.entries.find((r) => r.slug === slug)?.outcome;
+      if (featStateMeta(slug)) expect(["parses-with-state", "parses-with-modification"]).toContain(outcome);
+      else expect(outcome).toBe("parses");
     }
+  });
+});
+
+describe("state metadata (#1120)", () => {
+  const IMPULSE = "<p><strong>Requirements</strong> Your kinetic aura is active.</p><hr />" + STRIKE_TEXT;
+  afterEach(() => {
+    FEAT_ALLOWLIST.kineticist.delete("test-impulse");
+    delete FEAT_STATE_META["test-impulse"];
+  });
+  const impulse = (description = IMPULSE) => feat({ slug: "test-impulse", traits: ["kineticist", "impulse", "fire"], description });
+
+  it("ships with no state-dependent slug approved (the owner-checkpoint: nothing real until approved)", () => {
+    expect(FEAT_STATE_META).toEqual({});
+    expect(FEAT_ALLOWLIST.kineticist.size).toBe(0);
+    expect(FEAT_ALLOWLIST.caster.size).toBe(0);
+  });
+  it("an impulse with a state Requirements line is excluded without metadata, offered with it (predicates attached)", () => {
+    FEAT_ALLOWLIST.kineticist.add("test-impulse");
+    expect(parseTargetedFeat(impulse())).toBeNull();
+    FEAT_STATE_META["test-impulse"] = { requires: [{ type: "auraActive" }] };
+    expect(parseTargetedFeat(impulse())).toMatchObject({ shape: "strikePlus", requires: [{ type: "auraActive" }] });
+  });
+  it("a predicate outside the closed set stays excluded with its reason", () => {
+    FEAT_ALLOWLIST.kineticist.add("test-impulse");
+    FEAT_STATE_META["test-impulse"] = { requires: [{ type: "auraActive" }] };
+    const other = IMPULSE.replace("Your kinetic aura is active.", "You are standing on a ledge.");
+    expect(explainTargetedFeat(impulse(other)).reason).toBe("requirement outside the closed set");
+  });
+  it("drifted text disables the slug: a predicate the text no longer states, or new state text in the effect", () => {
+    FEAT_ALLOWLIST.kineticist.add("test-impulse");
+    FEAT_STATE_META["test-impulse"] = { requires: [{ type: "auraActive" }, { type: "elementIs", element: "fire" }] };
+    expect(explainTargetedFeat(impulse()).descriptor).not.toBeNull(); // declared is a superset of what the text states
+    FEAT_STATE_META["test-impulse"] = { requires: [{ type: "elementIs", element: "fire" }] };
+    expect(explainTargetedFeat(impulse()).reason).toBe("state metadata disagrees with the feat text"); // text states auraActive, undeclared
+    FEAT_STATE_META["test-impulse"] = { requires: [{ type: "auraActive" }] };
+    const drifted = IMPULSE.replace("Make a melee Strike.", "Make a melee Strike using your kinetic aura.");
+    expect(explainTargetedFeat(impulse(drifted)).reason).toBe("state metadata disagrees with the feat text");
+  });
+  it("metadata alone (slug not allowlisted) never offers a feat", () => {
+    FEAT_STATE_META["test-impulse"] = { requires: [{ type: "auraActive" }] };
+    expect(parseTargetedFeat(impulse())).toBeNull();
   });
 });
 

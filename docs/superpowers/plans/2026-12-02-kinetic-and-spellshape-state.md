@@ -49,12 +49,12 @@
 **Interfaces:**
 - `kineticState(actor)`, `markJunctionUsed(actor, round)`, constants `KINETIC_SLUGS` (verified), `classifyImpulseState(entry) -> { outcome: "parses-with-state", requires } | { outcome: "impulse-state", reason }`, `classifySpellshape(entry) -> { outcome: "parses-with-modification", modification } | { outcome: "spellshape", reason }`.
 
-- [ ] **Step 1: Discovery**: against the installed compendium record the verified slugs (kinetic gate elements, Gate's Threshold, aura effect/stance, Channel Elements) and the per-element junction text; correct the rules summary in a comment if it differs.
-- [ ] **Step 2: Write failing tests**: elements and gate depth from class-feature items, aura on/off, aura element, missing features -> `isKineticist` false, stale junction markers; classification of representative real impulse and spellshape texts (one that reduces, one that does not).
-- [ ] **Step 3: Run** `npx vitest run tests/kinetic-state.test.mjs tests/audit-archetype-feats*.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** per Interfaces; regenerate both fixtures (`PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs kineticist` and `caster`).
-- [ ] **Step 5: Run** the same command. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Discovery**: against the installed compendium record the verified slugs (kinetic gate elements, Gate's Threshold, aura effect/stance, Channel Elements) and the per-element junction text; correct the rules summary in a comment if it differs.
+- [x] **Step 2: Write failing tests**: elements and gate depth from class-feature items, aura on/off, aura element, missing features -> `isKineticist` false, stale junction markers; classification of representative real impulse and spellshape texts (one that reduces, one that does not).
+- [x] **Step 3: Run** `npx vitest run tests/kinetic-state.test.mjs tests/audit-archetype-feats*.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** per Interfaces; regenerate both fixtures (`PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs kineticist` and `caster`).
+- [x] **Step 5: Run** the same command. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts tools tests
 git commit -m "#1120: kinetic state reader and audit re-classification of state-dependent feats"
@@ -71,11 +71,11 @@ git commit -m "#1120: kinetic state reader and audit re-classification of state-
 **Interfaces:**
 - `evaluateKineticRequires(requires, { actor, round, actionCost, impulseElement }) -> boolean`, `kineticAuraEntry(actor, availableImpulses) -> entry | null`, `runJunction({ combatant, impulse, round, deps }) -> Promise<{ applied, note }>`, `loadJunctions(raw) -> map` (validates, stale `textHash` disables).
 
-- [ ] **Step 1: Write failing tests**: each predicate true/false (aura, element match, junction availability by action cost/round/single-gate, depth thresholds); an aura-dependent impulse listed only with the aura up; Channel Elements offered only when it unlocks an allowlisted available impulse, applies the aura effect, once per turn; junction fires **before** the impulse, once per round, skipped on the second use, GM note when no descriptor, failure logged without blocking the impulse; stale junction hash disables its descriptor; **regression**: non-kinetic feats unchanged.
-- [ ] **Step 2: Run** `npx vitest run tests/kinetic-predicates.test.mjs tests/kinetic-junction.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces (author the junction descriptors from the real texts).
-- [ ] **Step 4: Run** `npx vitest run tests/kinetic*.test.mjs tests/feat-action*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: each predicate true/false (aura, element match, junction availability by action cost/round/single-gate, depth thresholds); an aura-dependent impulse listed only with the aura up; Channel Elements offered only when it unlocks an allowlisted available impulse, applies the aura effect, once per turn; junction fires **before** the impulse, once per round, skipped on the second use, GM note when no descriptor, failure logged without blocking the impulse; stale junction hash disables its descriptor; **regression**: non-kinetic feats unchanged.
+- [x] **Step 2: Run** `npx vitest run tests/kinetic-predicates.test.mjs tests/kinetic-junction.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces (author the junction descriptors from the real texts).
+- [x] **Step 4: Run** `npx vitest run tests/kinetic*.test.mjs tests/feat-action*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts data tests
 git commit -m "#1120: kinetic requirement predicates, Channel Elements and once-per-round junctions"
@@ -92,11 +92,11 @@ git commit -m "#1120: kinetic requirement predicates, Channel Elements and once-
 **Interfaces:**
 - `pendingSpellshape: null | { slug, modification, setAtAction }` round-trips through the three functions; missing in stored state reads as `null`.
 
-- [ ] **Step 1: Write failing tests**: init is `null`; set/get round-trip; a stored state from before this change (no field) reads `null`; the field is cleared when the turn ends; **regression**: every other field unchanged and the persisted flag shape otherwise identical.
-- [ ] **Step 2: Run** `npx vitest run tests/agent-turn-state-spellshape.test.mjs tests/agent-candidates*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the field in all three places.
-- [ ] **Step 4: Run** `npx vitest run tests/agent*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: init is `null`; set/get round-trip; a stored state from before this change (no field) reads `null`; the field is cleared when the turn ends; **regression**: every other field unchanged and the persisted flag shape otherwise identical.
+- [x] **Step 2: Run** `npx vitest run tests/agent-turn-state-spellshape.test.mjs tests/agent-candidates*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the field in all three places.
+- [x] **Step 4: Run** `npx vitest run tests/agent*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1120: pendingSpellshape in the per-turn agent state"
@@ -114,11 +114,11 @@ git commit -m "#1120: pendingSpellshape in the per-turn agent state"
 **Interfaces:**
 - `MODIFICATION_KINDS` (frozen: `addDamageType`, `changeDamageType`, `extraTargets`, `extendRange`, `addRider`, `extraDice`), `validateModification(mod) -> boolean`, `applyPendingSpellshape(candidates, pending, deps) -> candidates`, `consumeSpellshape(turnState) -> turnState`, `applyModificationToCast({ candidate, modification }) -> castOptions`.
 
-- [ ] **Step 1: Write failing tests**: the record is set by an allowlisted spellshape feat (action spent, no other effect); each modification kind rewrites an applicable candidate with the summary suffix and a non-applicable one is filtered; non-spell candidates untouched; no pending record -> candidate list **identical** to today (deep-equal regression); a second spellshape is not offered; casting clears the record and passes the modification to the executor (damage type/extra dice/rider/extra target/range asserted per kind at the executor boundary with stubs); the turn ending clears an unused record; a cast that fails to start keeps it and does not spend the action; a candidate type not yet supported is filtered while pending.
-- [ ] **Step 2: Run** `npx vitest run tests/spellshape-state.test.mjs tests/dungeon-combat-spellshape.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/spellshape*.test.mjs tests/agent*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: the record is set by an allowlisted spellshape feat (action spent, no other effect); each modification kind rewrites an applicable candidate with the summary suffix and a non-applicable one is filtered; non-spell candidates untouched; no pending record -> candidate list **identical** to today (deep-equal regression); a second spellshape is not offered; casting clears the record and passes the modification to the executor (damage type/extra dice/rider/extra target/range asserted per kind at the executor boundary with stubs); the turn ending clears an unused record; a cast that fails to start keeps it and does not spend the action; a candidate type not yet supported is filtered while pending.
+- [x] **Step 2: Run** `npx vitest run tests/spellshape-state.test.mjs tests/dungeon-combat-spellshape.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/spellshape*.test.mjs tests/agent*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1120: pending spellshape record applied to the next spell cast"
@@ -132,12 +132,12 @@ git commit -m "#1120: pending spellshape record applied to the next spell cast"
 - Modify: `scripts/feat-action-allowlist.mjs` (relaxed exclusion for allowlisted slugs; `FEAT_ALLOWLIST.kineticist`/`caster` entries), `scripts/feat-action-shapes.mjs` (the #999 exclusion rules), the AI history record builder and formatters
 - Test: `tests/feat-action-allowlist.test.mjs` (extend), `tests/ai-history*.test.mjs` (extend)
 
-- [ ] **Step 1: Owner checkpoint**: post the ranked `parses-with-state` / `parses-with-modification` rows on #1120 (with each row's `requires` or modification) and wait for the owner's approved slugs; add **only** approved slugs (until then the allowlists stay empty and the tests use fixture slugs).
-- [ ] **Step 2: Write failing tests**: an approved impulse slug is offered only when its predicates hold; an approved spellshape slug sets the record; a slug outside the predicate/modification set stays excluded with its reason; a drifted text disables the slug (fixture pin); history record fields `kinetic` and `spellshape`, the formatter clauses and the GM-page state; public pages unchanged for records without them.
-- [ ] **Step 3: Run** `npx vitest run tests/feat-action-allowlist.test.mjs tests/ai-history*.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** per the tests.
-- [ ] **Step 5: Run** `npx vitest run tests/feat-action*.test.mjs tests/ai-history*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Owner checkpoint**: post the ranked `parses-with-state` / `parses-with-modification` rows on #1120 (with each row's `requires` or modification) and wait for the owner's approved slugs; add **only** approved slugs (until then the allowlists stay empty and the tests use fixture slugs).
+- [x] **Step 2: Write failing tests**: an approved impulse slug is offered only when its predicates hold; an approved spellshape slug sets the record; a slug outside the predicate/modification set stays excluded with its reason; a drifted text disables the slug (fixture pin); history record fields `kinetic` and `spellshape`, the formatter clauses and the GM-page state; public pages unchanged for records without them.
+- [x] **Step 3: Run** `npx vitest run tests/feat-action-allowlist.test.mjs tests/ai-history*.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** per the tests.
+- [x] **Step 5: Run** `npx vitest run tests/feat-action*.test.mjs tests/ai-history*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1120: allowlist state-dependent impulses and spellshapes; kinetic and spellshape history"
@@ -150,10 +150,10 @@ git commit -m "#1120: allowlist state-dependent impulses and spellshapes; kineti
 **Files:**
 - Modify: `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1:** Run the `update-architecture-docs` skill (new modules, data table, changed imports); add one sentence on kinetic and spellshape state to the feat-action paragraph.
-- [ ] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 4: Commit**
+- [x] **Step 1:** Run the `update-architecture-docs` skill (new modules, data table, changed imports); add one sentence on kinetic and spellshape state to the feat-action paragraph.
+- [x] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 4: Commit**
 ```bash
 git add docs/architecture.md module.json
 git commit -m "#1120: docs and version for kinetic and spellshape state"

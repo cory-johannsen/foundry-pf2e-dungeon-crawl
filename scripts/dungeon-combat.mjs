@@ -206,7 +206,20 @@ import {
 } from "./feat-effect-choices.mjs";
 import { rollStrikeDamage } from "./strike-damage.mjs";
 import { parseTargetedFeat, summarizeTargetedFeat } from "./feat-action-shapes.mjs";
+import { applyModificationToCast, describeModification, sameModification, spellshapeCastFailed, spellshapeHistory } from "./spellshape-state.mjs";
 import { mythicSpendLevels } from "./feat-action-allowlist.mjs";
+import {
+  KINETIC_SLUGS,
+  auraEffectSource,
+  impulseElementOf,
+  kineticAuraEntry,
+  kineticHistory,
+  kineticRequiresHold,
+  kineticState,
+  loadJunctions,
+  markAuraChannelled,
+  runJunction,
+} from "./kinetic-state.mjs";
 import { canSpendMythic, gainMythic, mythicPoints, spendMythic } from "./mythic-points.mjs";
 import { REMOVED_FROM_PLAY_FLAG, applyApproximate, resolveFeatDC, restoreFromPlay, runSequence, sequenceRequirementsHold } from "./feat-action-sequences.mjs";
 import {
@@ -7766,6 +7779,116 @@ function targetedStrikeActionFor(actor, descriptor, distanceSquares, gridDistanc
  * press: only while a multiple attack penalty applies), and a `targetEffect`
  * needs an active token for its TokenMark. Flourish/stance are
  * buildFeatVocabulary's own gates. */
+/** #1120: whether a descriptor's kinetic `requires` hold for `actor` now
+ * (`assumeAura`: as if the aura were up). Closed-world -- never throws. */
+function kineticImpulseRequirementsHold(actor, descriptor, { assumeAura = false, round } = {}) {
+  try {
+    let state = kineticState(actor, { round });
+    if (assumeAura) state = { ...state, auraActive: true };
+    return kineticRequiresHold(descriptor.requires, { state, actionCost: descriptor.cost, impulseElement: impulseElementOf(descriptor.traits) });
+  } catch {
+    return false;
+  }
+}
+
+/** #1120: the `kinetic` / `spellshape` AI-history fields for an action just taken
+ * (`{}` for an ordinary action, so those records are unchanged). Never throws. */
+function historyStateFields(candidate, executionResult, combatant, round) {
+  try {
+    const out = {};
+    const kinetic = kineticHistory(candidate, executionResult, kineticState(combatant.actor, { round }));
+    if (kinetic) out.kinetic = kinetic;
+    const spellshape = spellshapeHistory(candidate);
+    if (spellshape) out.spellshape = spellshape;
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+/** #1120: the executor options for a cast candidate carrying a spellshape, or null
+ * (an un-shaped cast, or a modification with no executor -- the latter never reaches
+ * here because applyPendingSpellshape filters it). */
+function spellshapeCastOptions(candidate) {
+  return candidate.spellshape ? applyModificationToCast({ candidate, modification: candidate.spellshape.modification }) : null;
+}
+
+/** #1120: the Channel Elements vocabulary entry, offered only when the aura is
+ * down and bringing it up unlocks an allowlisted aura-dependent impulse that is
+ * otherwise available (re-checked with one action fewer). Returns 0 or 1 entry
+ * for buildFeatVocabulary's `kineticAuraEntries`. */
+export function computeKineticAuraEntries(actor, opponents, turnState, gridDistanceFt = 5) {
+  try {
+    if (actor?.type !== "character") return [];
+    const actionsRemaining = turnState?.actionsRemaining ?? 0;
+    const probe = kineticAuraEntry(actor, [{}], { actionsRemaining });
+    if (!probe) return [];
+    const unlocked = computeTargetedActionVocabularyEntries(
+      actor,
+      opponents,
+      { ...turnState, actionsRemaining: actionsRemaining - probe.cost },
+      gridDistanceFt,
+      { assumeAura: true },
+    ).filter((e) => e.requires?.some((p) => p.type === "auraActive"));
+    const entry = kineticAuraEntry(actor, unlocked, { actionsRemaining });
+    return entry ? [entry] : [];
+  } catch (err) {
+    console.warn("#1120: skipping Channel Elements:", err.message);
+    return [];
+  }
+}
+
+/** #1120: the allowlisted spellshape feats `actor` can use now (cost, frequency and
+ * trait gates as for every targeted feat; a spellcaster only). The spellshape
+ * descriptor already guarantees a reviewed modification that matches the feat text. */
+export function computeSpellshapeEntries(actor, turnState) {
+  if (actor?.type !== "character" || !(actor.spellcasting?.contents?.length > 0)) return [];
+  const entries = [];
+  for (const item of [...(actor.itemTypes?.action ?? []), ...(actor.itemTypes?.feat ?? [])]) {
+    try {
+      const descriptor = parseTargetedFeat(item);
+      if (descriptor?.shape !== "spellshape" || !targetedActionUsable(actor, item, descriptor, turnState)) continue;
+      entries.push({
+        itemId: item.id,
+        slug: item.slug,
+        name: item.name,
+        cost: descriptor.cost,
+        traits: featGatingTraits(item),
+        modification: descriptor.params.modification,
+        effectSummary: `your next spell gains ${describeModification(descriptor.params.modification)}`,
+      });
+    } catch (err) {
+      console.warn(`#1120: skipping unreadable spellshape ${item?.name ?? item?.id}:`, err.message);
+    }
+  }
+  return entries;
+}
+
+let kineticJunctionOverride = null;
+let kineticJunctionRaw;
+/** #1120 (tests): replaces the junction table (a Map from loadJunctions); null restores the module's data file. */
+export function setKineticJunctions(map) {
+  kineticJunctionOverride = map;
+}
+
+/** #1120: the reviewed junction table for `actor` -- data/kinetic-junctions.json,
+ * checked against the actor's own Kinetic Gate item text (a drifted element is
+ * disabled). Empty on any load failure (every junction is then skipped with a GM note). */
+async function resolveKineticJunctions(actor) {
+  if (kineticJunctionOverride) return kineticJunctionOverride;
+  if (kineticJunctionRaw === undefined) {
+    try {
+      const res = await globalThis.fetch(`modules/${MODULE_ID}/data/kinetic-junctions.json`);
+      kineticJunctionRaw = await res.json();
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #1120: the kinetic junction table could not be loaded:`, err?.message ?? err);
+      kineticJunctionRaw = null;
+    }
+  }
+  const gate = [...(actor?.itemTypes?.feat ?? [])].find((i) => i?.slug === KINETIC_SLUGS.gate);
+  return loadJunctions(kineticJunctionRaw, { gateDescription: gate?.system?.description?.value ?? null });
+}
+
 function targetedActionUsable(actor, item, descriptor, turnState) {
   if (descriptor.cost > (turnState?.actionsRemaining ?? 0)) return false;
   if (item.system?.frequency && !(item.system.frequency.value > 0)) return false;
@@ -7885,7 +8008,7 @@ function sequenceVocabularyEntries(actor, item, descriptor, opponents, turnState
  * distanceFeet, tokenUuid, actor}` (stealth matrix already applied).
  * Returns plain `{itemId, slug, name, cost, targetId, traits, attack,
  * effectSummary}` entries for buildFeatVocabulary. */
-export function computeTargetedActionVocabularyEntries(actor, opponents, turnState, gridDistanceFt = 5) {
+export function computeTargetedActionVocabularyEntries(actor, opponents, turnState, gridDistanceFt = 5, { assumeAura = false } = {}) {
   if (actor?.type !== "character") return [];
   const entries = [];
   const items = [...(actor.itemTypes?.action ?? []), ...(actor.itemTypes?.feat ?? [])];
@@ -7894,6 +8017,12 @@ export function computeTargetedActionVocabularyEntries(actor, opponents, turnSta
       const descriptor = parseTargetedFeat(item);
       if (!descriptor) continue;
       if (!targetedActionUsable(actor, item, descriptor, turnState)) continue;
+      // #1120: an allowlisted impulse gated on the kinetic aura/element/depth (its
+      // reviewed `requires`) is listed only while those predicates hold now.
+      // `assumeAura` evaluates them as if the aura were up -- Channel Elements'
+      // "does it unlock something" check.
+      if (descriptor.requires && !kineticImpulseRequirementsHold(actor, descriptor, { assumeAura })) continue;
+      if (descriptor.shape === "spellshape") continue; // #1120: offered by computeSpellshapeEntries
       if (descriptor.shape === "sequence") {
         entries.push(...sequenceVocabularyEntries(actor, item, descriptor, opponents, turnState, gridDistanceFt));
         continue;
@@ -7929,6 +8058,7 @@ export function computeTargetedActionVocabularyEntries(actor, opponents, turnSta
             traits: featGatingTraits(item),
             attack: descriptor.shape === "strikePlus",
             effectSummary: k ? mythicSpendSummary(descriptor, o.name, k) : summarizeTargetedFeat(descriptor, o.name),
+            ...(descriptor.requires ? { requires: descriptor.requires } : {}),
           });
         }
       }
@@ -8073,6 +8203,8 @@ export function getAgentTurnState(combat, combatantId) {
         // #1188: state stored before this field existed reads the defaults.
         excludedCandidates: stored.excludedCandidates ?? [],
         pendingConfirm: stored.pendingConfirm ?? null,
+        // #1120: state stored before this field existed reads null.
+        pendingSpellshape: stored.pendingSpellshape ?? null,
       }
     : initAgentTurnState();
 }
@@ -8104,6 +8236,8 @@ export async function setAgentTurnState(combat, combatantId, turnState) {
     // #1188
     excludedCandidates: turnState.excludedCandidates ?? [],
     pendingConfirm: turnState.pendingConfirm ?? null,
+    // #1120
+    pendingSpellshape: turnState.pendingSpellshape ?? null,
     counter,
   });
 }
@@ -11368,6 +11502,12 @@ async function buildPendingAgentTurn(combat, timer) {
         turnState,
         gridDistanceFt,
       ),
+    ),
+    // #1120: allowlisted spellshape feats (set the pending record).
+    spellshapeEntries: computeSpellshapeEntries(combatant.actor, turnState),
+    // #1120: Channel Elements, only when it unlocks an allowlisted impulse.
+    kineticAuraEntries: timer.time("kineticAura", () =>
+      computeKineticAuraEntries(combatant.actor, featTargetOpponents, turnState, gridDistanceFt),
     ),
     turnState,
   });
@@ -15016,6 +15156,56 @@ export async function applyBasicSaveDamage(damageRoll, outcome, target) {
   await applyDefeatIfReducedToZero(target);
 }
 
+/** #1120: injectable deps for the spellshape rider (tests). */
+let spellshapeDeps = null;
+export function setSpellshapeDeps(deps) {
+  spellshapeDeps = deps;
+}
+
+/**
+ * #1120: applies a pending spellshape's effects for one target of a cast, after the
+ * spell's own damage. `cast` is `applyModificationToCast`'s result (null/absent: a
+ * no-op, so every un-shaped cast is byte-for-byte unchanged). Extra damage instances
+ * are rolled as their own DamageRoll and scaled exactly like the spell's own damage
+ * (basic save: half/none/double; attack: only on a hit, doubled on a critical hit via
+ * `damageMultiplier`). A rider applies its timed condition on a failed (or critically
+ * failed) save through the same timed-condition helper NPC abilities use. Never throws:
+ * a failure is logged and the spell's own result stands (the spell was already cast).
+ * Rider rules text (Dizzying Spell, "Stupefied 2 for 1 round if it fails its saving
+ * throw") is applied at the end of the round of the target's failure; the exact
+ * expiry timing is NEEDS LIVE VERIFICATION.
+ */
+export async function applySpellshapeEffects({ cast, combatant, target, spell, outcome, kind, damageMultiplier = null } = {}) {
+  if (!cast || !target) return;
+  try {
+    if (cast.extraDamage?.length) {
+      const hit = kind === "attack" ? outcome === "success" || outcome === "criticalSuccess" : outcome !== "criticalSuccess";
+      if (hit) {
+        const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll") ?? CONFIG.Dice.rolls[0];
+        const formula = cast.extraDamage.map((d) => `(${d.dice})[${d.damageType}]`).join(",");
+        const roll = new DamageRollClass(formula);
+        await roll.evaluate();
+        if (kind === "attack") {
+          const finalRoll = damageMultiplier != null ? await roll.alter(Math.max(damageMultiplier, 2), 0) : roll;
+          await target.actor.applyDamage({ damage: finalRoll, token: target.token, outcome });
+          await applyDefeatIfReducedToZero(target);
+        } else {
+          await applyBasicSaveDamage(roll, outcome, target);
+        }
+      }
+    }
+    if (cast.rider && kind === "save") {
+      const cond = outcome === "criticalFailure" ? (cast.rider.onCriticalFailure ?? cast.rider.onFailure) : outcome === "failure" ? cast.rider.onFailure : null;
+      if (cond) {
+        const apply = spellshapeDeps?.applyDegree ?? applyNpcAbilityDegree;
+        await apply(combatant?.combat, combatant, spell, target, { none: false, conditions: [cond], immuneSeconds: null, penalties: [] });
+      }
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1120: applying the spellshape (${cast.label}) failed:`, err?.message ?? err);
+  }
+}
+
 /**
  * Casts `spellId` (from spellcasting entry `entryId`) at `target`, rolls the
  * target's own save against the spell's DC, then rolls and applies damage —
@@ -15043,6 +15233,7 @@ export async function castSpellAndApplySave(
   spellId,
   entryId,
   save,
+  castOptions = null,
 ) {
   const entry = combatant.actor?.spellcasting?.contents?.find(
     (e) => e.id === entryId,
@@ -15072,6 +15263,7 @@ export async function castSpellAndApplySave(
       createMessage: true,
     });
     await applyBasicSaveDamage(damageRoll, outcome, target);
+    await applySpellshapeEffects({ cast: castOptions, combatant, target, spell, outcome, kind: "save" }); // #1120
     await applyRedirectedSpell(combatant, intercepted, spell, save, dc); // #1021
     return outcome;
   } finally {
@@ -15108,6 +15300,7 @@ export async function castAreaSpellAndApplySaves(
   entryId,
   save,
   areaCtx,
+  castOptions = null,
 ) {
   const entry = combatant.actor?.spellcasting?.contents?.find(
     (e) => e.id === entryId,
@@ -15139,6 +15332,7 @@ export async function castAreaSpellAndApplySaves(
         createMessage: true,
       });
       await applyBasicSaveDamage(damageRoll, outcome, target);
+      await applySpellshapeEffects({ cast: castOptions, combatant, target, spell, outcome, kind: "save" }); // #1120
       outcomes.push({ targetId: target.id, outcome });
     }
     await applyRedirectedSpell(combatant, intercepted, spell, save, dc); // #1021
@@ -15256,6 +15450,7 @@ export async function castAttackSpellAndApplyRoll(
   target,
   spellId,
   entryId,
+  castOptions = null,
 ) {
   const entry = combatant.actor?.spellcasting?.contents?.find(
     (e) => e.id === entryId,
@@ -15338,6 +15533,7 @@ export async function castAttackSpellAndApplyRoll(
           outcome,
         });
         await applyDefeatIfReducedToZero(target);
+        await applySpellshapeEffects({ cast: castOptions, combatant, target, spell, outcome, kind: "attack", damageMultiplier }); // #1120
       }
     }
     return outcome;
@@ -19165,7 +19361,25 @@ export async function executeTargetedActionFeat(combat, combatant, candidate) {
   if (!descriptor) return { performed: false };
   const target = resolveOpponentForTurn(combat, combatant, candidate.targetId);
   if (!target) return { performed: false };
-  const run = (extraDice = 0) => {
+  // #1120: the offer is re-checked against the live state (the aura may have gone
+  // down since the list was built); nothing is spent when it no longer holds.
+  if (descriptor.requires && !kineticImpulseRequirementsHold(combatant.actor, descriptor, { round: combat.round })) return { performed: false };
+  let junctionNote = null;
+  let junctionDone = false;
+  let junctionFired = false;
+  const run = async (extraDice = 0) => {
+    // #1120: the impulse junction resolves BEFORE the impulse's other effects, once.
+    if (descriptor.requires && !junctionDone) {
+      junctionDone = true;
+      const j = await runKineticJunctionStep(combat, combatant, item, descriptor);
+      junctionNote = j?.note ?? null;
+      junctionFired = !!j && j.skipped !== "unavailable";
+    }
+    const result = await runShape(extraDice);
+    if (!result) return result;
+    return { ...result, ...(junctionNote ? { gmNote: [result.gmNote, junctionNote].filter(Boolean).join("\n") } : {}), ...(junctionFired ? { junctionFired: true } : {}) };
+  };
+  const runShape = (extraDice = 0) => {
     if (descriptor.shape === "strikePlus") return executeTargetedStrikeFeat(combat, combatant, item, descriptor, target, { extraDice });
     if (descriptor.shape === "targetEffect") return executeTargetEffectFeat(combat, combatant, item, descriptor, target);
     if (descriptor.shape === "sequence") return executeSequenceFeat(combat, combatant, item, descriptor, target);
@@ -19175,6 +19389,73 @@ export async function executeTargetedActionFeat(combat, combatant, candidate) {
   // level it offered; a feat without it never runs at one.
   if (!descriptor.mythic) return candidate.mythicSpend ? { performed: false } : run();
   return executeMythicSpendFeat(combatant, candidate, descriptor, run);
+}
+
+/** #1120: the junction step for an impulse that is about to resolve -- never
+ * throws; a failure is logged and the impulse still resolves. */
+async function runKineticJunctionStep(combat, combatant, item, descriptor) {
+  try {
+    const junctions = await resolveKineticJunctions(combatant.actor);
+    return await runJunction({
+      combatant,
+      impulse: { element: impulseElementOf(descriptor.traits), cost: descriptor.cost },
+      round: combat.round,
+      deps: {
+        junctions,
+        applyEffect: async (d) => {
+          const effect = await fromUuid(d.effectUuid);
+          if (typeof effect?.toObject !== "function") return false;
+          await combatant.actor.createEmbeddedDocuments("Item", [agentSelfEffectSource(combatant, item, effect)]);
+          return true;
+        },
+      },
+    });
+  } catch (err) {
+    console.error("#1120: the junction step failed:", err.message);
+    return { applied: false };
+  }
+}
+
+/** #1120: Channel Elements -- applies the system's own Effect: Kinetic Aura (the
+ * effect the sheet's Channel Elements button applies through the action's
+ * selfEffect), with the aura-size choice pre-answered (10 ft, always legal), posts
+ * the action card and marks the round (once per round). The action's optional
+ * "also use a 1-action Elemental Blast or stance impulse" is not run (a separate
+ * candidate). A failed effect creation spends nothing. NEEDS LIVE VERIFICATION:
+ * that the system accepts the pre-chosen auraRadius selection (same mechanism as
+ * #991's choice effects) and that the Aura rule then registers the aura. */
+async function executeKineticAuraFeat(combat, combatant, candidate) {
+  const actor = combatant.actor;
+  const item = findFeatItem(actor, candidate.itemId);
+  const state = kineticState(actor, { round: combat.round });
+  if (!item || !state.isKineticist || state.auraActive) return { performed: false };
+  const effect = await fromUuid(item.system?.selfEffect?.uuid ?? KINETIC_SLUGS.auraEffectUuid);
+  if (typeof effect?.toObject !== "function") return { performed: false };
+  try {
+    await actor.createEmbeddedDocuments("Item", [auraEffectSource(agentSelfEffectSource(combatant, item, effect), 10)]);
+  } catch (err) {
+    console.error("#1120: applying the kinetic aura effect failed:", err.message);
+    return { performed: false };
+  }
+  try {
+    await item.toMessage?.();
+  } catch (err) {
+    console.warn("#1120: posting the Channel Elements card failed:", err.message);
+  }
+  await markAuraChannelled(actor, combat.round);
+  return { performed: true, attacks: 0, text: `Channel Elements: kinetic aura up (${state.elements.join("/")})`, tone: "success" };
+}
+
+/** #1120: a spellshape feat -- "if your next action is to Cast a Spell ...". Re-parses
+ * the item (the reviewed modification must still match its text) and posts the feat
+ * card; the PENDING RECORD is set by the turn-state transition once this reports
+ * `performed`. Nothing is rolled or applied here. */
+async function executeSpellshapeFeat(combat, combatant, candidate) {
+  const item = findFeatItem(combatant.actor, candidate.itemId);
+  const descriptor = item ? parseTargetedFeat(item) : null;
+  if (descriptor?.shape !== "spellshape" || !sameModification(descriptor.params.modification, candidate.modification)) return { performed: false };
+  await spendTargetedFeatUse(item);
+  return { performed: true, attacks: 0, text: `${item.name}: next spell gains ${describeModification(candidate.modification)}`, tone: "success" };
 }
 
 /** #1117: runs `run(extraDice)` after spending `candidate.mythicSpend` points.
@@ -19230,6 +19511,8 @@ async function executeFeatCandidate(combat, combatant, candidate) {
   if (candidate.kind === "selfEffect") return executeSelfEffectFeat(combatant, candidate);
   if (candidate.kind === "targetedSelfEffect") return executeTargetedSelfEffectFeat(combat, combatant, candidate);
   if (candidate.kind === "targetedAction") return executeTargetedActionFeat(combat, combatant, candidate);
+  if (candidate.kind === "kineticAura") return executeKineticAuraFeat(combat, combatant, candidate);
+  if (candidate.kind === "spellshape") return executeSpellshapeFeat(combat, combatant, candidate);
   if (candidate.kind !== "composite") return { performed: false };
   const target = resolveOpponentForTurn(combat, combatant, candidate.targetId);
   if (!target) return { performed: false };
@@ -19749,6 +20032,8 @@ async function recordAgentAction(
     // these to a non-GM).
     ...decisionDetailFields(decisionInfo),
     ...(assessment ? { assessment } : {}),
+    // #1120: kinetic aura/junction state and spellshape use (GM-only fields).
+    ...historyStateFields(candidate, executionResult, combatant, round),
     // #1117: Mythic Points this action spent (GM-only fields).
     ...(Number.isInteger(executionResult?.mythic?.spent)
       ? { mythicSpent: executionResult.mythic.spent, mythicBefore: executionResult.mythic.before, mythicAfter: executionResult.mythic.after }
@@ -19923,6 +20208,7 @@ export async function applyAgentDecision(
         candidate.spellId,
         candidate.entryId,
         candidate.save,
+        spellshapeCastOptions(candidate),
       );
   } else if (candidate.type === "castArea") {
     const targets = detectableOpponents(combat, combatant).filter((c) =>
@@ -19936,6 +20222,7 @@ export async function applyAgentDecision(
         candidate.entryId,
         candidate.save,
         { centerType: candidate.centerType, centerId: candidate.centerId },
+        spellshapeCastOptions(candidate),
       );
   } else if (candidate.type === "castAttack") {
     const target = resolveOpponentForTurn(combat, combatant, candidate.targetId);
@@ -19945,6 +20232,7 @@ export async function applyAgentDecision(
         target,
         candidate.spellId,
         candidate.entryId,
+        spellshapeCastOptions(candidate),
       );
   } else if (candidate.type === "castDebuff") {
     const target = resolveOpponentForTurn(combat, combatant, candidate.targetId);
@@ -20197,6 +20485,12 @@ export async function applyAgentDecision(
     executionResult = result;
   }
 
+  // #1120: a cast carrying a spellshape that never started (no target, no save stat, a
+  // stale spell) keeps the pending record and spends nothing.
+  if (spellshapeCastFailed(candidate, executionResult)) {
+    return skipUnperformedFeat(combat, combatant, { ...candidate, name: candidate.summary ?? candidate.id }, rationale);
+  }
+
   // #933: the turn's Strikes, for Rend's "two consecutive Strikes".
   await appendTurnStrikeLog(combat, combatant.id, strikeRecordsOf(candidate, executionResult));
   // #992: hits landed on a creature, for Oath of the Avenger's invocation.
@@ -20225,6 +20519,9 @@ export async function applyAgentDecision(
   // that owns the feat) and the next decision re-reads a vocabulary that has it.
   const divineCast = divineSlotCastRecorded({ candidate, executionResult, actor: combatant.actor, turnState });
   nextTurnState.divineSlotCastThisTurn = divineCast.divineSlotCastThisTurn;
+  // #1120: Channel Elements puts the aura up, which unlocks impulses the turn's
+  // feat picks (fetched before it) never saw -- drop them so the next decision re-reads.
+  if (candidate.type === "feat" && candidate.kind === "kineticAura") nextTurnState.maneuverPicks = null;
   if (divineCast.offerChanged) {
     const feat = (combatant.actor?.itemTypes?.feat ?? combatant.actor?.items?.contents ?? []).find((i) => i.slug === "divine-weapon");
     if (feat && !actorAlreadyHasEffectFrom(combatant.actor, feat, null)) nextTurnState.maneuverPicks = null;

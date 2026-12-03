@@ -1,0 +1,109 @@
+// #1120: the audit's state-aware classification of the #999 impulse-state and
+// spellshape rows ("parses-with-state" / "parses-with-modification"), the
+// `modification` column, and the closed spellshape modification grammar.
+import { readFileSync } from "node:fs";
+import { describe, it, expect } from "vitest";
+import { classifyEntry, runAudit, hasImpulseState } from "../tools/audit-archetype-feats.mjs";
+import { classifySpellshape, MODIFICATION_KINDS, validateModification } from "../scripts/spellshape-state.mjs";
+
+const load = (name) => JSON.parse(readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8"));
+const CASTER = load("caster-feat-audit.json");
+const KINETICIST = load("kineticist-feat-audit.json");
+const row = (f, slug) => f.entries.find((r) => r.slug === slug);
+
+const base = { type: "feat", slug: "x", name: "X", actionType: "action", actions: 1, traits: ["wizard", "concentrate", "spellshape"], frequency: null, selfEffect: null };
+
+describe("classifySpellshape", () => {
+  it("Reach Spell reduces to extendRange (+30 ft, touch to 30 ft)", () => {
+    const r = classifySpellshape(row(CASTER, "reach-spell"));
+    expect(r.outcome).toBe("parses-with-modification");
+    expect(r.modification).toEqual({ kind: "extendRange", feet: 30, touchFeet: 30, appliesTo: { hasRange: true } });
+    expect(validateModification(r.modification)).toBe(true);
+  });
+  it("Dizzying Spell reduces to an addRider on a single-target Will-save spell", () => {
+    const r = classifySpellshape(row(CASTER, "dizzying-spell"));
+    expect(r.outcome).toBe("parses-with-modification");
+    expect(r.modification).toEqual({
+      kind: "addRider",
+      appliesTo: { save: "will", singleTarget: true },
+      onFailure: { slug: "stupefied", value: 2, durationRounds: 1 },
+      onCriticalFailure: { slug: "stupefied", value: 3, durationRounds: 1 },
+    });
+    expect(validateModification(r.modification)).toBe(true);
+  });
+  it.each(["widen-spell", "chaotic-spell", "nonlethal-spell", "cryptic-spell", "quickened-casting", "bond-conservation", "sow-spell"])("%s does not reduce to a closed modification and stays spellshape with a reason", (slug) => {
+    const r = classifySpellshape(row(CASTER, slug));
+    expect(r.outcome).toBe("spellshape");
+    expect(r.reason).toMatch(/\S/);
+  });
+  it("a spellshape that takes 2 actions or a Frequency/Trigger/Requirements block does not reduce", () => {
+    const text = row(CASTER, "reach-spell").description;
+    expect(classifySpellshape({ ...base, actions: 2, description: text }).outcome).toBe("spellshape");
+    expect(classifySpellshape({ ...base, description: "<p><strong>Frequency</strong> once per day</p><hr />" + text }).outcome).toBe("spellshape");
+    expect(classifySpellshape({ ...base, description: "<p><strong>Requirements</strong> You're in natural terrain.</p><hr />" + text }).outcome).toBe("spellshape");
+  });
+  it("trailing unconsumed text keeps the feat out (all-or-nothing)", () => {
+    const text = row(CASTER, "reach-spell").description.replace("</p>", " You also gain a +1 bonus.</p>");
+    expect(classifySpellshape({ ...base, description: text }).outcome).toBe("spellshape");
+  });
+});
+
+describe("validateModification (closed kinds)", () => {
+  it("freezes the six reviewed kinds", () => {
+    expect(MODIFICATION_KINDS).toEqual(["addDamageType", "changeDamageType", "extraTargets", "extendRange", "addRider", "extraDice"]);
+    expect(Object.isFrozen(MODIFICATION_KINDS)).toBe(true);
+  });
+  it("rejects an unknown kind and malformed parameters", () => {
+    expect(validateModification({ kind: "nonlethal" })).toBe(false);
+    expect(validateModification({ kind: "extendRange", feet: 0 })).toBe(false);
+    expect(validateModification({ kind: "extraDice", dice: "1d6" })).toBe(false); // needs a damage type
+    expect(validateModification({ kind: "extraDice", dice: "1d6", damageType: "fire" })).toBe(true);
+    expect(validateModification({ kind: "addDamageType", dice: "1d6", damageType: "fire" })).toBe(true);
+    expect(validateModification({ kind: "changeDamageType", from: ["fire"], to: "cold" })).toBe(true);
+    expect(validateModification({ kind: "extraTargets", count: 1 })).toBe(true);
+    expect(validateModification({ kind: "addRider", onFailure: { slug: "not-a-condition" } })).toBe(false);
+    expect(validateModification(null)).toBe(false);
+  });
+});
+
+describe("classifyEntry, state-aware groups (#1120)", () => {
+  it("a caster spellshape row that reduces becomes parses-with-modification, with a modification column", () => {
+    const r = classifyEntry(row(CASTER, "reach-spell"), "caster");
+    expect(r.outcome).toBe("parses-with-modification");
+    expect(r.modification.kind).toBe("extendRange");
+  });
+  it("a spellshape row that does not reduce is still excluded as spellshape", () => {
+    expect(classifyEntry(row(CASTER, "widen-spell"), "caster").outcome).toBe("spellshape");
+  });
+  it("a kineticist row with state text outside the closed set stays impulse-state", () => {
+    expect(classifyEntry({ ...base, traits: ["kineticist", "impulse", "fire"], description: "<p>Choose a creature in your kinetic aura.</p>" }, "kineticist").outcome).toBe("impulse-state");
+  });
+  it("a kineticist row whose only state is the closed aura requirement and whose text parses becomes parses-with-state with `requires`", () => {
+    const description = "<p><strong>Requirements</strong> Your kinetic aura is active.</p><hr /><p>Make a melee Strike. If you hit and deal damage, the target is Frightened 1, or Frightened 2 on a critical hit.</p>";
+    const r = classifyEntry({ ...base, traits: ["kineticist", "impulse", "fire"], description }, "kineticist");
+    expect(r.outcome).toBe("parses-with-state");
+    expect(r.requires).toEqual([{ type: "auraActive" }, { type: "elementIs", element: "fire" }]);
+  });
+  it("non-state groups are unchanged", () => {
+    expect(classifyEntry({ ...base, traits: ["fighter"], description: "<p>Make a melee Strike. If you hit and deal damage, the target is Frightened 1, or Frightened 2 on a critical hit.</p>" }, "ancestry-skill").outcome).not.toBe("spellshape");
+  });
+});
+
+describe("regenerated fixtures", () => {
+  it("every spellshape-trait row is spellshape or parses-with-modification; every state-text kineticist row is impulse-state or parses-with-state", () => {
+    for (const r of CASTER.entries.filter((e) => e.traits.includes("spellshape"))) expect(["spellshape", "parses-with-modification"]).toContain(r.outcome);
+    for (const r of KINETICIST.entries.filter((e) => hasImpulseState(e.description))) expect(["impulse-state", "parses-with-state"]).toContain(r.outcome);
+  });
+  it("the caster fixture has exactly the two reviewed parses-with-modification rows, each with a valid modification", () => {
+    const rows = CASTER.entries.filter((e) => e.outcome === "parses-with-modification");
+    expect(rows.map((r) => r.slug).sort()).toEqual(["dizzying-spell", "reach-spell"]);
+    for (const r of rows) expect(validateModification(r.modification)).toBe(true);
+    expect(CASTER.counts["parses-with-modification"]).toBe(2);
+  });
+  it("rows re-derive deterministically and rank state rows above plain excluded ones", () => {
+    const rows = runAudit(CASTER.entries, "caster");
+    expect(rows.map((r) => r.slug)).toEqual(CASTER.entries.map((r) => r.slug));
+    const rank = rows.map((r) => r.outcome);
+    expect(rank.indexOf("parses-with-modification")).toBeLessThan(rank.indexOf("spellshape"));
+  });
+});
