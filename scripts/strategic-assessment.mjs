@@ -14,6 +14,8 @@
  * delivery, persistence) which takes its collaborators as injectable `deps`.
  */
 
+import { getRunState, getAssessmentReveals, setAssessmentReveals } from "./dungeon-runner.mjs";
+
 export const FEAT_SLUG = "strategic-assessment";
 const SAVES = ["fortitude", "reflex", "will"];
 const SAVE_LABEL = { fortitude: "Fortitude", reflex: "Reflex", will: "Will" };
@@ -329,4 +331,173 @@ export async function handleStrikeMessage(message, deps) {
 export function knownInfoField(runState, investigatorUuid, targetUuid) {
   const known = knownInfoFor(runState, investigatorUuid, targetUuid);
   return known.length ? { knownInfo: known } : {};
+}
+
+// ---------------------------------------------------------------------------
+// Persistence (run state, GM client only) and the socket path
+// ---------------------------------------------------------------------------
+
+const KINDS = new Set(PRIORITY);
+let writeChain = Promise.resolve();
+
+/**
+ * Records (or, with `replaceKey`, swaps) one reveal on the run state. The GM
+ * client writes directly (serialized, so two reveals landing together are
+ * both kept); a player client never writes -- it posts a typed request over
+ * the module socket for the active GM to apply. Throws when the write is
+ * refused, so a caller can keep the original pick.
+ */
+export function persistReveal(req, deps) {
+  const { sceneId, investigatorUuid, targetUuid, assessment, replaceKey = null } = req;
+  if (!deps.isGM) {
+    deps.emit({ type: "assessment-reveal", sceneId, investigatorUuid, targetUuid, assessment, ...(replaceKey ? { replaceKey } : {}) });
+    return Promise.resolve();
+  }
+  const run = writeChain.then(async () => {
+    const state = { assessmentReveals: deps.getReveals(sceneId) ?? {} };
+    const at = deps.now?.() ?? Date.now();
+    const next = replaceKey
+      ? replaceReveal(state, investigatorUuid, targetUuid, replaceKey, assessment, at)
+      : recordReveal(state, investigatorUuid, targetUuid, assessment, at);
+    const ok = await deps.setReveals(sceneId, next.assessmentReveals);
+    if (ok === false) throw new Error("the dungeon run could not be written");
+  });
+  writeChain = run.catch(() => {});
+  return run;
+}
+
+const isStr = (v) => typeof v === "string" && v.length > 0;
+
+/** GM side of the socket path: validate a request and apply it. False for a
+ * malformed message, a non-GM client or a scene without a run. */
+export async function handleRevealRequest(msg, deps) {
+  if (!deps.isActiveGM || !msg || msg.type !== "assessment-reveal") return false;
+  const a = msg.assessment;
+  if (!isStr(msg.sceneId) || !isStr(msg.investigatorUuid) || !isStr(msg.targetUuid)) return false;
+  if (!a || !KINDS.has(a.kind) || !isStr(a.key) || !isStr(a.text)) return false;
+  if (!deps.hasRun(msg.sceneId)) return false;
+  await persistReveal(
+    {
+      sceneId: msg.sceneId,
+      investigatorUuid: msg.investigatorUuid,
+      targetUuid: msg.targetUuid,
+      assessment: { kind: a.kind, key: a.key, label: a.label, text: a.text },
+      replaceKey: isStr(msg.replaceKey) ? msg.replaceKey : null,
+    },
+    { ...deps, isGM: true },
+  );
+  return true;
+}
+
+// ---------------------------------------------------------------------------
+// Foundry wiring
+// ---------------------------------------------------------------------------
+
+const SOCKET = "module.pf2e-dungeon-crawl";
+
+function gmIds() {
+  return ChatMessage.getWhisperRecipients("GM").map((u) => u.id);
+}
+
+function whisperUsers(content, ids) {
+  return ChatMessage.create({ content, whisper: ids });
+}
+
+function liveDeps() {
+  const isGM = !!game.user?.isGM;
+  return {
+    isGM,
+    isActiveGM: !!(game.users?.activeGM?.isSelf ?? isGM),
+    actorFromUuid: (uuid) => {
+      try {
+        return fromUuidSync(uuid) ?? null;
+      } catch {
+        return null;
+      }
+    },
+    hasFeat: (actor, slug) => (actor?.itemTypes?.feat ?? []).some((f) => f?.slug === slug),
+    hasRun: (sceneId) => !!getRunState(sceneId),
+    getReveals: (sceneId) => getAssessmentReveals(sceneId),
+    setReveals: (sceneId, reveals) => setAssessmentReveals(sceneId, reveals),
+    emit: (msg) => game.socket.emit(SOCKET, msg),
+    now: () => Date.now(),
+    debug: (line) => console.debug(`pf2e-dungeon-crawl | ${line}`),
+    error: (...a) => console.error(...a),
+    whisperUsers,
+    whisperGm: (content) => ChatMessage.create({ content, whisper: gmIds() }),
+    postGmCard: ({ content, flags }) =>
+      ChatMessage.create({
+        content,
+        whisper: gmIds(),
+        ...(flags ? { flags: { [MODULE_FLAG]: { assessment: flags } } } : {}),
+      }),
+    targetDisplayName: (tokenUuid, actor) => {
+      try {
+        return (tokenUuid ? fromUuidSync(tokenUuid)?.name : null) ?? actor?.name ?? null;
+      } catch {
+        return actor?.name ?? null;
+      }
+    },
+    // An AI-driven party member carries the combatant's agentControlled flag;
+    // anyone else's actor is whispered to its non-GM owners.
+    investigatorInfo: (message, actor) => {
+      const tokenId = message?.speaker?.token;
+      const sceneId = message?.speaker?.scene;
+      const combat = (game.combats?.contents ?? []).find((c) => c.scene?.id === sceneId && c.combatants?.some?.((x) => x.tokenId === tokenId));
+      const combatant = combat?.combatants?.find?.((x) => x.tokenId === tokenId);
+      const isAi = combatant?.getFlag?.(MODULE_FLAG, "agentControlled") === true;
+      const humanOwnerIds = isAi
+        ? []
+        : (game.users?.filter?.((u) => !u.isGM && actor?.testUserPermission?.(u, "OWNER")) ?? []).map((u) => u.id);
+      return { isAi, humanOwnerIds };
+    },
+  };
+}
+
+/** Installs the Strategic Assessment hooks: the attack-roll listener, the GM
+ * card's swap buttons and the GM-side socket receiver. */
+export function registerStrategicAssessment() {
+  Hooks.on("createChatMessage", async (message) => {
+    const deps = liveDeps();
+    if (!deps.isActiveGM) return;
+    await handleStrikeMessage(message, {
+      ...deps,
+      persistReveal: (req) => persistReveal(req, deps),
+      deliver: (args) => deliverAssessment(args, deps),
+    });
+  });
+
+  Hooks.on("renderChatMessageHTML", (message, html) => {
+    if (!game.user?.isGM || !message?.flags?.[MODULE_FLAG]?.assessment) return;
+    const buttons = Array.from(html.querySelectorAll?.("button[data-pf2edc-assess]") ?? []);
+    for (const button of buttons) {
+      button.addEventListener("click", async (event) => {
+        event.preventDefault();
+        if (button.disabled) return;
+        const [kind, ...rest] = String(button.dataset.pf2edcAssess).split(":");
+        for (const b of buttons) b.disabled = true;
+        const deps = liveDeps();
+        let result = "failed";
+        try {
+          result = await onSwapClick(
+            { message, kind, key: rest.join(":") },
+            { ...deps, persistReveal: (req) => persistReveal(req, deps) },
+          );
+        } catch (err) {
+          console.error("pf2e-dungeon-crawl | #1109: swapping the assessment failed:", err?.message ?? err);
+        }
+        if (result !== "swapped") for (const b of buttons) b.disabled = false;
+      });
+    }
+  });
+
+  game.socket.on(SOCKET, (msg, senderId) => {
+    if (msg?.type !== "assessment-reveal") return;
+    // The sender must be a real user; the request is applied by the active GM only.
+    if (!senderId || !game.users?.get?.(senderId)) return;
+    const deps = liveDeps();
+    handleRevealRequest(msg, deps).catch((err) =>
+      console.error("pf2e-dungeon-crawl | #1109: applying a relayed reveal failed:", err?.message ?? err),
+    );
+  });
 }

@@ -109,11 +109,11 @@ git commit -m "#1109: deliver the assessment to the GM, the player and the AI's 
 **Interfaces:**
 - `getAssessmentReveals(sceneId, { settingsRef }) -> object`, `setAssessmentReveals(sceneId, reveals, { settingsRef }) -> Promise`, `persistReveal(...)` (GM writes directly; a non-GM emits `{ type: "assessment-reveal", sceneId, investigatorUuid, targetUuid, assessment }` for the active GM to apply).
 
-- [ ] **Step 1: Write failing tests**: a reveal recorded in one encounter is read in the next (same run, same target actor uuid); the run ending (clear/abandon) drops it; a non-GM client emits the socket message and does not write; the GM receiver validates and applies the message and ignores a malformed one; **regression**: `ensureAiHistoryId` and other run-state fields untouched by a write.
-- [ ] **Step 2: Run** `npx vitest run tests/strategic-assessment-persist.test.mjs tests/dungeon-runner*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/strategic-assessment*.test.mjs tests/dungeon-runner*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: a reveal recorded in one encounter is read in the next (same run, same target actor uuid); the run ending (clear/abandon) drops it; a non-GM client emits the socket message and does not write; the GM receiver validates and applies the message and ignores a malformed one; **regression**: `ensureAiHistoryId` and other run-state fields untouched by a write.
+- [x] **Step 2: Run** `npx vitest run tests/strategic-assessment-persist.test.mjs tests/dungeon-runner*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/strategic-assessment*.test.mjs tests/dungeon-runner*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1109: persist reveals on the dungeon run state"
