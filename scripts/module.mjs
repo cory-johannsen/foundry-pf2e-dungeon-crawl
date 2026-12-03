@@ -168,6 +168,7 @@ import {
 } from "./game-clock.mjs";
 import { TIME_OF_DAY_SETTING } from "./time-of-day.mjs";
 import { registerPhaseChipHook } from "./time-of-day-chip.mjs";
+import { registerMountHooks } from "./mount.mjs"; // #1069
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -1126,6 +1127,10 @@ Hooks.on("updateToken", resnapDriftedTokens);
 /** #753: detect/trigger a trap when a party token approaches or steps
  * onto its footprint. */
 Hooks.on("updateToken", (tokenDoc, changes) => handleTrapTokenMove(tokenDoc, changes));
+
+/** #1069: a mounted rider's steed token follows it (and, in later hooks,
+ * dismounts it); registered in mount.mjs. */
+registerMountHooks(Hooks);
 
 /** #769: client-side, write-nothing "Flanked" badge on flanked tokens in combat. */
 registerFlankedIndicator();

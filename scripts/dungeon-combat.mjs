@@ -96,6 +96,19 @@ import {
 } from "./save-outcome-hooks.mjs";
 import { parseSummonAbility, describeNpcSummon, SUMMON_SPELL_TABLE, SUMMON_RESTRICTIONS } from "./npc-summon-parse.mjs";
 import { buildNpcSummonVocabulary } from "./npc-summon-vocabulary.mjs";
+import { deriveMountStats, summonerStatsOf } from "./summon-derive.mjs";
+import {
+  MOUNT_BLOCKING_CONDITIONS,
+  mountLockoutActive,
+  activeMountOf,
+  findMountSpot,
+  mountSpotAccept,
+  mountRider,
+  mountPartnerIds,
+  dismount,
+  onMountDestroyed,
+  riderOfMount,
+} from "./mount.mjs";
 import { loadProseAbilityTable } from "./npc-prose-table.mjs";
 import { buildNpcProseVocabulary } from "./npc-prose-abilities.mjs";
 import { executeNpcProseCandidate, endProseToggles } from "./npc-prose-execute.mjs";
@@ -111,6 +124,7 @@ import {
   summonRecordOf,
   resolveSummonChoice,
   summonSpellCreatures,
+  applyDerivedStats,
 } from "./npc-summon.mjs";
 import {
   findPath,
@@ -5879,6 +5893,9 @@ function isUnsafeSelfEffectForNpc(rules, duration, { stance = false } = {}) {
 }
 
 export const __test__isUnsafeSelfEffectForNpc = isUnsafeSelfEffectForNpc;
+// #1069: movement-occupancy seams for the mounted-rider tests.
+export const __test__otherCombatantFootprints = (...args) => otherCombatantFootprints(...args);
+export const __test__movementBlockedEdges = (...args) => movementBlockedEdges(...args);
 
 /** #914: PF2e `frequency.per` values (ISO-8601 durations or plain units)
  * as words the reasoning model can read. Unknown values pass through. */
@@ -6919,6 +6936,56 @@ function summonSlug(text) {
   return String(text).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 }
 
+/** #1069: the `resolveSummonChoice` input for a derivedMount's stock steed. */
+function mountBaseChoice(descriptor) {
+  const { pack, name } = descriptor.params.base;
+  return { name, uuid: `Compendium.${pack}.Actor.${name}` };
+}
+
+/** #1069: the free-2x2 predicate pieces for a summoner (scene occupancy, wall
+ * predicate, bounds) -- shared by the gate and the spawn so they agree. */
+function mountSpotContext(combat, combatant) {
+  const grid = combat.scene?.grid?.size ?? 100;
+  const summoner = footprint(combatant.token, grid);
+  const occupied = Array.from(combat.scene?.tokens ?? []).map((t) => footprint(t, grid));
+  const isBlocked = sceneWallBlockedEdges(combat);
+  const bounds = sceneBounds(combat, grid);
+  return { summoner, occupied, isBlocked, bounds };
+}
+
+/**
+ * #1069: whether Phantom Mount can be used right now, with the derived steed
+ * statistics. Not ready: a live mount already exists (a stale flag does not
+ * count), the one-hour lockout hasn't passed, the summoner is prone /
+ * unconscious / dying / held, its statistics can't be read, or there is no free
+ * adjacent 2x2 area. A readable clock is required to honour the lockout; an
+ * unreadable one waives it once per combat (the executor records
+ * `mountClockWaived` on the combat).
+ */
+function mountSummonReadiness(combat, combatant, descriptor) {
+  const actor = combatant?.actor;
+  if (!actor || !combatant.token) return { ok: false, reason: "no summoner" };
+  if (activeMountOf(combat, combatant)) return { ok: false, reason: "already mounted" };
+  const now = game.time?.worldTime;
+  const clockWaived = !!combat.getFlag?.(MODULE_ID, "mountClockWaived");
+  if (mountLockoutActive(actor, now, { clockWaived })) return { ok: false, reason: "lockout" };
+  if (MOUNT_BLOCKING_CONDITIONS.some((slug) => actorHasCondition(actor, slug))) return { ok: false, reason: "summoner condition" };
+  const summoner = summonerStatsOf(actor);
+  if (!summoner) return { ok: false, reason: "summoner statistics unreadable" };
+  let stats;
+  try {
+    stats = deriveMountStats({
+      summoner,
+      offsets: { ac: descriptor.params.acOffset, save: descriptor.params.saveOffset },
+      hpDivisor: descriptor.params.hpDivisor,
+    });
+  } catch (err) {
+    return { ok: false, reason: err?.message ?? "derivation failed" };
+  }
+  if (!findMountSpot(mountSpotContext(combat, combatant))) return { ok: false, reason: "no room" };
+  return { ok: true, stats, clockUnreadable: !Number.isFinite(now) && actor.getFlag?.(MODULE_ID, "mountLockoutUntil") != null };
+}
+
 /**
  * #983: the NPC summon/conjure entries (npc-summon-parse.mjs) plus the
  * commands/dismissals for the summoner's live minions `combatant` can use
@@ -6969,6 +7036,15 @@ export async function computeNpcSummonEntries(combat, combatant, actionsRemainin
         entries.push({ ...base, slug, creatureRef: null, summary: describeNpcSummon(d) });
         continue;
       }
+      if (d.shape === "derivedMount") {
+        // #1069: Phantom Mount -- gated on the live mount, lockout, room and
+        // readable summoner statistics; the base steed must resolve too.
+        const ready = mountSummonReadiness(combat, combatant, d);
+        if (!ready.ok) continue;
+        if (!(await resolveSummonChoice(getApi(), mountBaseChoice(d)))) continue;
+        entries.push({ ...base, slug, creatureRef: null, summary: describeNpcSummon(d, { stats: ready.stats }) });
+        continue;
+      }
       if (d.params.maxAlive != null && !d.params.duration.replacePrevious && live.length >= d.params.maxAlive) continue;
       let refs;
       if (d.shape === "namedCreature") {
@@ -6998,6 +7074,8 @@ export async function computeNpcSummonEntries(combat, combatant, actionsRemainin
   if (actionsRemaining >= 1) {
     const grouped = new Map();
     for (const minion of liveMinionsOf(combat, combatant.id)) {
+      // #1069: a ridden steed takes no turn of its own and is never commanded.
+      if (minion.getFlag?.(MODULE_ID, "mountOf")) continue;
       const record = summonRecordOf(minion);
       const d = record ? parsedByItemId.get(record.itemId) : null;
       const name = minion.name ?? minion.actor?.name ?? minion.id;
@@ -7646,7 +7724,9 @@ export function hasLineOfSight(combat, attackerToken, targetToken) {
  * landing check (see otherCombatantFootprints below) already guarantees the
  * mover never actually ends up standing there. */
 function hostileFootprints(combat, combatant, gridSize, excludeCell = null) {
+  const partners = new Set(mountPartnerIds(combatant)); // #1069: never its own mount
   return combatantOpponents(combat, combatant)
+    .filter((c) => !partners.has(c.id))
     .map((c) => footprint(c.token, gridSize))
     .filter(
       (f) =>
@@ -7664,11 +7744,16 @@ function hostileFootprints(combat, combatant, gridSize, excludeCell = null) {
  * edge-blocking (which only cares about hostiles, via hostileFootprints
  * above). */
 function otherCombatantFootprints(combat, combatant, gridSize) {
+  // #1069: a mounted rider is never blocked by its own mount (and vice versa);
+  // every other creature still blocks. Empty for an unmounted combatant.
+  const partners = new Set(mountPartnerIds(combatant));
   return [
     ...[
       ...combatantOpponents(combat, combatant),
       ...combatantAllies(combat, combatant),
-    ].map((c) => footprint(c.token, gridSize)),
+    ]
+      .filter((c) => !partners.has(c.id))
+      .map((c) => footprint(c.token, gridSize)),
     // #567: a mover also never ends on a living cover item (non-combatant).
     ...livingCoverFootprints(combat, gridSize),
   ];
@@ -7770,8 +7855,9 @@ export async function reportMoveOverlap({
   try {
     const grid = gridSize ?? combat.scene?.grid?.size ?? 100;
     const mine = footprint(combatant.token, grid);
+    const partners = new Set(mountPartnerIds(combatant)); // #1069
     const liveOthers = combat.combatants
-      .filter((c) => c.id !== combatant.id && c.token)
+      .filter((c) => c.id !== combatant.id && c.token && !partners.has(c.id))
       .map((c) => {
         const fp = footprint(c.token, grid);
         return {
@@ -11939,7 +12025,8 @@ function trampleParties(combat, combatant, maxSize, gridSize) {
     if (hostile && sizeAtMost(c.actor?.system?.traits?.size?.value, maxSize)) eligible.push({ id: c.id, footprint: fp });
     else blockers.push(fp);
   }
-  for (const c of combatantAllies(combat, combatant)) blockers.push(footprint(c.token, gridSize));
+  const partners = new Set(mountPartnerIds(combatant)); // #1069: not its own mount
+  for (const c of combatantAllies(combat, combatant)) if (!partners.has(c.id)) blockers.push(footprint(c.token, gridSize));
   return { eligible, blockers };
 }
 
@@ -17177,6 +17264,9 @@ export async function removeSummonedCombatants(combat, minions) {
   }));
   summonRemovalDepth += 1;
   try {
+    // #1069: a steed being removed (dismissed, expired, orphaned) first lets
+    // its rider down -- no lockout (only destruction records one).
+    await dismountRidersOf(combat, doomed, "dismissed");
     try {
       await combat.deleteEmbeddedDocuments("Combatant", info.map((i) => i.id));
     } catch (err) {
@@ -17187,6 +17277,21 @@ export async function removeSummonedCombatants(combat, minions) {
     summonRemovalDepth -= 1;
   }
   return info.map((i) => i.name);
+}
+
+/** #1069: dismounts the rider of every steed combatant in `minions` (never
+ * throws; a non-steed minion is skipped). The steed's own token doesn't block
+ * the landing -- it is going away. */
+async function dismountRidersOf(combat, minions, reason) {
+  for (const m of minions ?? []) {
+    try {
+      if (!m?.getFlag?.(MODULE_ID, "mountOf")) continue;
+      const rider = riderOfMount(combat, m);
+      if (rider) await dismount(combat, rider, { reason, ignoreIds: [m.tokenId ?? m.token?.id].filter(Boolean) });
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #1069: dismounting before removal failed:`, err?.message);
+    }
+  }
 }
 
 /** The minion combatants (live or not yet cleaned up) a summoner has from one
@@ -17205,6 +17310,8 @@ export async function removeSummonedTokensAtCombatEnd(combat, minions) {
   if (!list.length) return;
   summonRemovalDepth += 1;
   try {
+    // #1069: a rider still mounted when the fight ends is returned to normal first.
+    await dismountRidersOf(combat, list, "combat-end");
     for (const c of list) {
       await deleteSummonedTokenAndActor(combat.scene, c.tokenId ?? c.token?.id ?? null, c.actorId ?? c.actor?.id ?? null);
     }
@@ -17238,7 +17345,18 @@ export async function sweepSummonLifetimes(combat, roundStart = false) {
     if (!game.user?.isGM || !isModuleCombat(combat)) return;
     if (combat.combatant?.getFlag?.(MODULE_ID, "minionOf")) return;
     const worldTime = game.time?.worldTime ?? 0;
-    const minions = Array.from(combat.combatants ?? []).filter((c) => c.getFlag?.(MODULE_ID, "minionOf"));
+    let minions = Array.from(combat.combatants ?? []).filter((c) => c.getFlag?.(MODULE_ID, "minionOf"));
+    // #1069: a destroyed steed (0 HP / defeated) lets its rider down at once and
+    // records the lockout; a steed whose token vanished just dismounts the rider.
+    for (const m of minions.filter((c) => c.getFlag?.(MODULE_ID, "mountOf"))) {
+      if (!m.token) {
+        await dismountRidersOf(combat, [m], "token-deleted");
+        await removeSummonedCombatants(combat, [m]);
+      } else if (!isLiveMinion(m)) {
+        await onMountDestroyed(combat, m, { remove: removeSummonedCombatants });
+      }
+    }
+    minions = minions.filter((c) => Array.from(combat.combatants ?? []).includes(c));
     const batches = { expired: [], orphaned: [], slain: [] };
     for (const m of minions) {
       const summoner = combatantById(combat, m.getFlag(MODULE_ID, "minionOf"));
@@ -17263,8 +17381,17 @@ export async function sweepSummonLifetimes(combat, roundStart = false) {
  * change. Ignores minions' own updates. */
 export async function dismissSummonsOfDefeatedSummoner(combatant, changes) {
   try {
-    if (changes?.defeated !== true || combatant.getFlag?.(MODULE_ID, "minionOf")) return;
+    if (changes?.defeated !== true) return;
     const combat = combatant.combat ?? combatant.parent;
+    // #1069: the steed itself was destroyed -- dismount, lockout, remove.
+    if (combatant.getFlag?.(MODULE_ID, "mountOf")) {
+      if (combat) await onMountDestroyed(combat, combatant, { remove: removeSummonedCombatants });
+      return;
+    }
+    if (combatant.getFlag?.(MODULE_ID, "minionOf")) return;
+    // #1069: a defeated rider is let down before its steed is swept away with it.
+    const steedTokenId = combatant.actor?.getFlag?.(MODULE_ID, "mount")?.mountTokenId;
+    if (combat && steedTokenId) await dismount(combat, combatant, { reason: "rider-defeated", ignoreIds: [steedTokenId] });
     if (combat) await sweepSummonLifetimes(combat);
   } catch (err) {
     console.warn(`${MODULE_ID} | #983: defeated-summoner cleanup failed:`, err?.message);
@@ -17333,6 +17460,65 @@ async function applyCreatureSummon(combat, combatant, item, descriptor, candidat
   return { performed: true, text: `summoned ${indefiniteArticle(ref.name)} ${ref.name}`, tone: "success", summonedCombatantId: spawned.combatantId };
 }
 
+/**
+ * #1069: Phantom Mount. Re-checks the gates against live state, derives the
+ * steed's statistics from the summoner's own, spawns the stock steed beside the
+ * summoner (as a mount-kind minion that persists until slain or dismissed),
+ * overwrites it with the derived values, strips its starting loot, then mounts
+ * the rider (mount.mjs). Any failure after the spawn removes the steed and
+ * spends nothing (a GM whisper says so).
+ */
+async function applyMountSummon(combat, combatant, item, descriptor) {
+  const ready = mountSummonReadiness(combat, combatant, descriptor);
+  if (!ready.ok) return { performed: false };
+  const { stats } = ready;
+  const api = makeFoundryApi(combat.scene);
+  const ref = await resolveSummonChoice(api, mountBaseChoice(descriptor));
+  if (!ref) return { performed: false };
+  const sourceDoc = await game.packs?.get(ref.pack)?.getDocument(ref.id);
+  const keep = itemKeys(Array.from(sourceDoc?.items ?? []));
+  const steedName = `${combatant.name}'s Phantom Steed`;
+  let spawned = null;
+  try {
+    // The unreadable-clock waiver is spent as soon as the ability is used.
+    if (ready.clockUnreadable) await combat.setFlag?.(MODULE_ID, "mountClockWaived", true);
+    spawned = await spawnSummonCreature(
+      { pack: ref.pack, id: ref.id },
+      {
+        nearActorId: combatant.actor.id,
+        disposition: combatant.token?.disposition ?? -1,
+        summonerCombatantId: combatant.id,
+        summonerActorUuid: combatant.actor.uuid ?? null,
+        itemId: item.id,
+        kind: "mount",
+        expiresAtWorldTime: null,
+        persistsUntil: "untilSlainDismissed",
+        summonerInitiative: typeof combatant.initiative === "number" ? combatant.initiative : null,
+        recordExtras: { lockoutSeconds: descriptor.params.lockoutSeconds },
+        accept: mountSpotAccept(mountSpotContext(combat, combatant)),
+      },
+      { api, combat },
+    );
+    if (!spawned) return { performed: false };
+    await applyDerivedStats(spawned.actorId, stats, { name: steedName });
+    await combat.scene?.tokens?.get?.(spawned.tokenId)?.update?.({ name: steedName });
+    await stripSummonLoot(spawned.actorId, { keep });
+    const mountCombatant = combatantById(combat, spawned.combatantId) ?? { id: spawned.combatantId, tokenId: spawned.tokenId, actorId: spawned.actorId };
+    const mounted = await mountRider(combat, combatant, mountCombatant, stats);
+    if (!mounted?.mounted) throw new Error(mounted?.reason ?? "the rider could not mount");
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1069: summoning a Phantom Mount failed:`, err);
+    if (spawned) await removeSummonedCombatants(combat, [combatantById(combat, spawned.combatantId)]);
+    await whisperGmContent(`<p><strong>${escHtml(item.name)} (${escHtml(combatant.name)}):</strong> the summon failed (${escHtml(err?.message ?? err)}) -- no action spent.</p>`);
+    return { performed: false };
+  }
+  await announceSummon(
+    combat,
+    `<p><strong>${escHtml(combatant.name)}</strong> summons a supernatural steed (<strong>${escHtml(steedName)}</strong>) and rides it!</p>`,
+  );
+  return { performed: true, text: `summoned a Phantom Steed (${describeNpcSummon(descriptor, { stats })})`, tone: "success", summonedCombatantId: spawned.combatantId };
+}
+
 /** #983: a conjured-object ability: the reviewed definition is recorded as
  * state on the actor (the bikkhasura's "Spirit Blade" Strike is already on its
  * sheet) with the dispel rule reported to the GM. */
@@ -17376,7 +17562,9 @@ export async function executeNpcSummonCandidate(combat, combatant, candidate) {
   const result =
     descriptor.shape === "conjuredObjects"
       ? await applyConjuredObjects(combat, combatant, item, descriptor)
-      : await applyCreatureSummon(combat, combatant, item, descriptor, candidate);
+      : descriptor.shape === "derivedMount"
+        ? await applyMountSummon(combat, combatant, item, descriptor)
+        : await applyCreatureSummon(combat, combatant, item, descriptor, candidate);
   if (!result.performed) return result;
   try {
     await item.toMessage?.();
@@ -17439,7 +17627,7 @@ export async function playMinionCommand(
 export async function executeCommandMinionCandidate(combat, combatant, candidate, deps = {}) {
   const minions = (candidate.minionIds ?? [])
     .map((id) => combatantById(combat, id))
-    .filter((c) => c && c.getFlag?.(MODULE_ID, "minionOf") === combatant.id && isLiveMinion(c));
+    .filter((c) => c && c.getFlag?.(MODULE_ID, "minionOf") === combatant.id && isLiveMinion(c) && !c.getFlag?.(MODULE_ID, "mountOf"));
   if (!minions.length) return { performed: false };
   const parts = [];
   for (const minion of minions) {

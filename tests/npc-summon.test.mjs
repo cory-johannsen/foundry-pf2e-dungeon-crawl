@@ -7,6 +7,30 @@ import {
   itemKeys,
 } from "../scripts/npc-summon.mjs";
 
+describe("spawnSummonCreature extras (#1069)", () => {
+  it("forwards accept to spawnCreatures and merges recordExtras into the summon record", async () => {
+    globalThis.game = { time: { worldTime: 5 }, actors: { get: () => null } };
+    const spawnCreatures = vi.fn().mockResolvedValue([{ actorId: "a1", tokenId: "t1" }]);
+    const combat = { createEmbeddedDocuments: vi.fn().mockResolvedValue([{ id: "cb2" }]), scene: { id: "s1" } };
+    const accept = () => true;
+    await spawnSummonCreature({ pack: "p", id: "x" }, {
+      nearActorId: "s", disposition: -1, summonerCombatantId: "cb1", itemId: "i", kind: "mount",
+      persistsUntil: "untilSlainDismissed", recordExtras: { lockoutSeconds: 3600 }, accept,
+    }, { api: { spawnCreatures }, combat });
+    const opts = spawnCreatures.mock.calls[0][1];
+    expect(opts.accept).toBe(accept);
+    expect(opts.extraFlags["pf2e-dungeon-crawl"].summon).toMatchObject({ kind: "mount", lockoutSeconds: 3600 });
+  });
+
+  it("omits accept when none is given", async () => {
+    globalThis.game = { time: { worldTime: 5 }, actors: { get: () => null } };
+    const spawnCreatures = vi.fn().mockResolvedValue([{ actorId: "a1", tokenId: "t1" }]);
+    const combat = { createEmbeddedDocuments: vi.fn().mockResolvedValue([{ id: "cb2" }]), scene: { id: "s1" } };
+    await spawnSummonCreature({ pack: "p", id: "x" }, { nearActorId: "s", disposition: -1, summonerCombatantId: "cb1", itemId: "i" }, { api: { spawnCreatures }, combat });
+    expect("accept" in spawnCreatures.mock.calls[0][1]).toBe(false);
+  });
+});
+
 describe("spawnSummonCreature (#983)", () => {
   beforeEach(() => {
     globalThis.game = { time: { worldTime: 1840 }, actors: { get: () => null } };

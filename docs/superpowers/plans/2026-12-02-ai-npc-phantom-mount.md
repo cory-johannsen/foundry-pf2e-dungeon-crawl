@@ -49,11 +49,11 @@
 - `mountRankFor(level) -> number` (clamp 2..6), `speedsForRank(rank) -> { land: number, fly: number | null, walkOnWater: boolean }`, `deriveMountStats({ summoner: { level, hp: { max }, ac, fortitude, reflex, will }, spellRank = mountRankFor(summoner.level), offsets = { ac: -4, save: -4 }, hpDivisor = 3 }) -> { rank, level: summoner.level, size: "lg", hp: { max }, ac, saves: { fortitude, reflex, will }, speeds, walkOnWater, traits: ["summoned", "minion"] }`; throws `TypeError` on missing stats (the caller treats that as "not offered").
 - `summonerStatsOf(actor) -> summoner | null` (reads prepared stats: `system.details.level.value`, `system.attributes.hp.max`, `system.attributes.ac.value`, `actor.saves.<x>.mod`), null when any is not a finite number.
 
-- [ ] **Step 1: Write failing tests**: rank table (level 4 -> 2, 6 -> 3, 8 -> 4, 10 -> 5, 12 -> 6, 20 -> 6, 1 -> 2); speeds per rank; HP floor (`175 -> 58`, `176 -> 58`, `177 -> 59`); the oracle: for each fixture summoner, derived `hp/ac/saves` equal the printed header values parsed from the real ability text; missing stat -> throws; `summonerStatsOf` for a fake actor and for one with a NaN save.
-- [ ] **Step 2: Run** `npx vitest run tests/summon-derive.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces; read the two graveknights' real stats from the pf2e packs into the fixture (level, hp, ac, saves, the printed header string).
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: rank table (level 4 -> 2, 6 -> 3, 8 -> 4, 10 -> 5, 12 -> 6, 20 -> 6, 1 -> 2); speeds per rank; HP floor (`175 -> 58`, `176 -> 58`, `177 -> 59`); the oracle: for each fixture summoner, derived `hp/ac/saves` equal the printed header values parsed from the real ability text; missing stat -> throws; `summonerStatsOf` for a fake actor and for one with a NaN save.
+- [x] **Step 2: Run** `npx vitest run tests/summon-derive.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces; read the two graveknights' real stats from the pf2e packs into the fixture (level, hp, ac, saves, the printed header string).
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/summon-derive.mjs tests/summon-derive.test.mjs tests/fixtures/phantom-mount-summoners.json
 git commit -m "#1069: derive a spell-derived mount's statistics from its summoner"
@@ -71,11 +71,11 @@ git commit -m "#1069: derive a spell-derived mount's statistics from its summone
 - `recognizeDerivedMount(item) -> { shape: "derivedMount", cost: 3, frequency: null, params: { spellSlug: "marvelous-mount", rankRule: "halfLevel", acOffset: -4, saveOffset: -4, hpDivisor: 3, lockoutSeconds: 3600, base: PHANTOM_MOUNT_BASE } } | null` (parses the numbers from the text; strips the leading stat line before matching sentences; `frequency` from the item).
 - `describeNpcSummon` for `derivedMount` (with `{ stats }`): the Global Constraints summary.
 
-- [ ] **Step 1: Write failing tests**: both real rows parse with `acOffset: -4`, `hpDivisor: 3`, `lockoutSeconds: 3600`; edits -> `null` (offset 5, "one-half", "2 hours", an extra sentence, a missing lockout sentence, a different spell link); the generic parser still returns `null` for unrelated text; the audit fixture rows updated and its ratchet (`MIN` constants) raised by exactly 2.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-summon-derived-mount-parse.test.mjs tests/npc-summon*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/npc-summon*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: both real rows parse with `acOffset: -4`, `hpDivisor: 3`, `lockoutSeconds: 3600`; edits -> `null` (offset 5, "one-half", "2 hours", an extra sentence, a missing lockout sentence, a different spell link); the generic parser still returns `null` for unrelated text; the audit fixture rows updated and its ratchet (`MIN` constants) raised by exactly 2.
+- [x] **Step 2: Run** `npx vitest run tests/npc-summon-derived-mount-parse.test.mjs tests/npc-summon*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/npc-summon*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/npc-summon-parse.mjs tests
 git commit -m "#1069: recognize Phantom Mount as a derived-mount summon"
@@ -94,12 +94,12 @@ git commit -m "#1069: recognize Phantom Mount as a derived-mount summon"
 - `applyMountSummon(combat, combatant, item, descriptor, candidate)`: derive; resolve the base creature (`PHANTOM_MOUNT_BASE` by pack index name); `spawnSummonCreature(..., { kind: "mount", persistsUntil: "untilSlainDismissed" })`; `applyDerivedStats`; `stripSummonLoot`; mount the rider (Task 4's `mountRider`); announce; return `{ performed: true, text, tone: "success", summonedCombatantId }`; any failure after spawn -> `removeSummonedCombatants` and a GM whisper "the summon failed -- no action spent" (as `applyCreatureSummon`), `{ performed: false }`.
 - `applyDerivedStats(actorId, stats)`: the actor updates in Global Constraints (HP set to max), traits, name, flags `walkOnWater`.
 
-- [ ] **Step 1: Discovery**: pick the base steed in the installed bestiary (Large animal, a name the pack index resolves) and confirm which NPC fields are the editable base values for AC/saves/speeds; record in comments.
-- [ ] **Step 2: Write failing tests**: gates (live mount, lockout, no room, missing stats each not offered; offered otherwise); derived values applied to the spawned actor (spy `actor.update` payload: hp, ac, saves, size, speeds); rider mounting called once; failure after spawn cleans up and spends nothing; usage card and frequency handling as other summons.
-- [ ] **Step 3: Run** `npx vitest run tests/dungeon-combat-npc-summon-mount.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** per Interfaces.
-- [ ] **Step 5: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/npc-summon*.test.mjs`. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Discovery**: pick the base steed in the installed bestiary (Large animal, a name the pack index resolves) and confirm which NPC fields are the editable base values for AC/saves/speeds; record in comments.
+- [x] **Step 2: Write failing tests**: gates (live mount, lockout, no room, missing stats each not offered; offered otherwise); derived values applied to the spawned actor (spy `actor.update` payload: hp, ac, saves, size, speeds); rider mounting called once; failure after spawn cleans up and spends nothing; usage card and frequency handling as other summons.
+- [x] **Step 3: Run** `npx vitest run tests/dungeon-combat-npc-summon-mount.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** per Interfaces.
+- [x] **Step 5: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/npc-summon*.test.mjs`. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1069: summon the derived steed with gates and derived statistics"
@@ -119,11 +119,11 @@ git commit -m "#1069: summon the derived steed with gates and derived statistics
 - `mountPartnerIds(combatant) -> string[]`: the combatant ids of its mount or rider (empty when unmounted), read from the flags.
 - `syncMountToRider(combat, riderToken, changes)`: the hook body; moves the mount token when the rider's `x`/`y` changed, `displace`, re-entrancy guarded, ignores non-mounted tokens.
 
-- [ ] **Step 1: Write failing tests**: `mountRider` enlarges, co-locates, creates the speed effect with the mount's land/fly speeds, writes both flags, is atomic on a failing update (nothing left changed); `mountPartnerIds` both directions; occupancy tests: the rider's footprints exclude its mount but still include another creature; `syncMountToRider` moves the mount on a rider move and ignores an unmounted token and a re-entrant call; the command vocabulary excludes the mount combatant.
-- [ ] **Step 2: Run** `npx vitest run tests/mount.test.mjs tests/dungeon-combat-mount-movement.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces (discover the `BaseSpeed` behavior and each occupancy call site as Global Constraints say).
-- [ ] **Step 4: Run** `npx vitest run tests/mount*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: `mountRider` enlarges, co-locates, creates the speed effect with the mount's land/fly speeds, writes both flags, is atomic on a failing update (nothing left changed); `mountPartnerIds` both directions; occupancy tests: the rider's footprints exclude its mount but still include another creature; `syncMountToRider` moves the mount on a rider move and ignores an unmounted token and a re-entrant call; the command vocabulary excludes the mount combatant.
+- [x] **Step 2: Run** `npx vitest run tests/mount.test.mjs tests/dungeon-combat-mount-movement.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces (discover the `BaseSpeed` behavior and each occupancy call site as Global Constraints say).
+- [x] **Step 4: Run** `npx vitest run tests/mount*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1069: mounted rider takes the mount's footprint and Speed; the mount follows"
@@ -142,11 +142,11 @@ git commit -m "#1069: mounted rider takes the mount's footprint and Speed; the m
 - `onMountDestroyed(combat, mountCombatant)`: dismount, write `mountLockoutUntil = now + descriptor lockoutSeconds` (`3600` from the stored flag param on the mount's summon record), token removal via the existing cleanup.
 - Lockout read helper `mountLockoutActive(actor, now) -> boolean`.
 
-- [ ] **Step 1: Write failing tests**: destruction dismounts to a free square (the mount's own square free after removal; blocked -> nearest free), restores size/speeds/flags exactly (deep-equal to the pre-mount snapshot), writes the 3600 s lockout; the vocabulary gate offers the ability again only after `worldTime` passes the lockout; dismissal and combat end dismount without a lockout; a prone/unconscious rider dismounts; a deleted mount token dismounts; flying mount -> prone; double dismount is a no-op.
-- [ ] **Step 2: Run** `npx vitest run tests/mount.test.mjs tests/dungeon-combat-mount-destruction.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/mount*.test.mjs tests/dungeon-combat*.test.mjs tests/npc-summon*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: destruction dismounts to a free square (the mount's own square free after removal; blocked -> nearest free), restores size/speeds/flags exactly (deep-equal to the pre-mount snapshot), writes the 3600 s lockout; the vocabulary gate offers the ability again only after `worldTime` passes the lockout; dismissal and combat end dismount without a lockout; a prone/unconscious rider dismounts; a deleted mount token dismounts; flying mount -> prone; double dismount is a no-op.
+- [x] **Step 2: Run** `npx vitest run tests/mount.test.mjs tests/dungeon-combat-mount-destruction.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/mount*.test.mjs tests/dungeon-combat*.test.mjs tests/npc-summon*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1069: dismount on destruction, prone/unconscious and combat end; one-hour lockout"
@@ -159,10 +159,10 @@ git commit -m "#1069: dismount on destruction, prone/unconscious and combat end;
 **Files:**
 - Modify: `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1:** Run the `update-architecture-docs` skill (new modules `summon-derive.mjs`, `mount.mjs` and their importers); add one sentence on spell-derived summons and the mount model (rider enlarged, mount follows).
-- [ ] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 4: Commit**
+- [x] **Step 1:** Run the `update-architecture-docs` skill (new modules `summon-derive.mjs`, `mount.mjs` and their importers); add one sentence on spell-derived summons and the mount model (rider enlarged, mount follows).
+- [x] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 4: Commit**
 ```bash
 git add docs/architecture.md module.json
 git commit -m "#1069: docs and version for Phantom Mount"

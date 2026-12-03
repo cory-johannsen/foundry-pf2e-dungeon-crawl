@@ -28,8 +28,11 @@ export function buildSummonRecord({
   expiresAtWorldTime = null,
   persistsUntil = "untilSlainDismissedReplaced",
   worldTime = globalThis.game?.time?.worldTime ?? 0,
+  extras = null,
 }) {
   return {
+    // #1069: ability-specific fields (a mount's lockoutSeconds) ride along.
+    ...(extras ?? {}),
     summonerCombatantId,
     summonerActorUuid,
     itemId,
@@ -61,6 +64,8 @@ export async function spawnSummonCreature(entry, opts, { api, combat }) {
     expiresAtWorldTime = null,
     persistsUntil = "untilSlainDismissedReplaced",
     summonerInitiative = null,
+    recordExtras = null,
+    accept = null,
   } = opts;
   const record = buildSummonRecord({
     summonerCombatantId,
@@ -69,12 +74,16 @@ export async function spawnSummonCreature(entry, opts, { api, combat }) {
     kind,
     expiresAtWorldTime,
     persistsUntil,
+    extras: recordExtras,
   });
   const created = await api.spawnCreatures([entry], {
     nearActorId,
     disposition,
     place: "beside",
     extraFlags: { [MODULE_ID]: { summon: record } },
+    // #1069: a Large steed must land on a spot the caller approved (free 2x2,
+    // wall-connected); spawnCreatures forwards this to its free-spot search.
+    ...(accept ? { accept } : {}),
   });
   const spawned = created?.[0];
   if (!spawned) return null;
@@ -163,6 +172,37 @@ export async function applySummonAdjustments(actorId, { adjustment = null, addTr
     const max = actor.system?.attributes?.hp?.max;
     if (typeof max === "number") await actor.update({ "system.attributes.hp.value": max });
   }
+}
+
+/**
+ * #1069: turns a freshly spawned stock creature into a spell-derived summon
+ * from `deriveMountStats`'s result. The base values written are the NPC's
+ * editable source fields (pf2e 8.5 NPCPF2e: `system.attributes.ac.value`,
+ * `system.attributes.hp.max`, `system.saves.<x>.value`, `system.traits.size`)
+ * -- `system.movement.speeds` is DERIVED from `system.attributes.speed`
+ * (`value` = land, `otherSpeeds: [{type, value}]`), so Speeds are written
+ * there. Walk-on-water is recorded as a module flag only (the module has no
+ * water terrain). Current HP is set to the new max.
+ */
+export async function applyDerivedStats(actorId, stats, { name = null } = {}) {
+  const actor = globalThis.game?.actors?.get?.(actorId);
+  if (!actor) throw new Error(`derived-stats actor ${actorId} not found`);
+  const traits = [...new Set([...(actor.system?.traits?.value ?? []), SUMMONED_TRAIT, ...(stats.traits ?? [])])];
+  const update = {
+    ...(name ? { name } : {}),
+    "system.traits.value": traits,
+    "system.traits.size.value": stats.size,
+    "system.attributes.hp.max": stats.hp.max,
+    "system.attributes.hp.value": stats.hp.max,
+    "system.attributes.ac.value": stats.ac,
+    "system.saves.fortitude.value": stats.saves.fortitude,
+    "system.saves.reflex.value": stats.saves.reflex,
+    "system.saves.will.value": stats.saves.will,
+    "system.attributes.speed.value": stats.speeds.land,
+    "system.attributes.speed.otherSpeeds": stats.speeds.fly ? [{ type: "fly", value: stats.speeds.fly }] : [],
+    [`flags.${MODULE_ID}.walkOnWater`]: !!stats.walkOnWater,
+  };
+  await actor.update(update);
 }
 
 // --- live-minion lookups ---------------------------------------------------

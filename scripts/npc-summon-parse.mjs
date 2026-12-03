@@ -16,12 +16,19 @@
  *    CONJURED_ITEM_DEFINITIONS table, whose lead sentence matches the table's
  *    marker (the text carries no item statistics of its own).
  *
+ * A fourth shape, `derivedMount` (#1069), is the graveknight's Phantom Mount:
+ * a steed whose statistics are derived from the summoner's own (see
+ * summon-derive.mjs). It is recognized before the generic grammar (its text
+ * opens with an already-derived stat line the generic parser would reject) and
+ * is just as all-or-nothing.
+ *
  * Not summons (and so `null`): storms, boulders, debris, visions, disguises
  * and the like; a summon behind a Requirements clause (Ritual Gate's kill
  * requirement is corpse/kill wording the module doesn't track).
  */
 
 import { splitAbilityBlocks, renderPlain } from "./npc-self-parse.mjs";
+import { PHANTOM_MOUNT_BASE } from "./summon-derive.mjs";
 
 /** PF2e summon trait: spell rank -> highest creature level (Player Core
  * p. 360, the compendium's gm-screen journal "summon" page). */
@@ -208,6 +215,71 @@ function recognizeConjuredObjects(item, sentences) {
   return { shape: "conjuredObjects", params: { definition } };
 }
 
+// --- #1069: derivedMount (Phantom Mount) -----------------------------------
+
+/** The reviewed values the Phantom Mount sentences may state. */
+const MOUNT_OFFSETS_ALLOWED = new Set([4]);
+const MOUNT_FRACTIONS = Object.freeze({ "one-third": 3 });
+const MOUNT_LOCKOUTS_ALLOWED = new Set([3600]);
+const MARVELOUS_MOUNT_LINK_RE = /@UUID\[Compendium\.pf2e\.spells-srd\.Item\.Marvelous Mount\]/;
+/** The printed, already-derived stat line that precedes an `<hr />` (used by
+ * tests as the oracle, never at runtime): it must carry AC, the three saves
+ * and the Hit Points, in either of the two printings. */
+const MOUNT_HEADER_RES = [/\bAC \d+/, /\bFort \+\d+/, /\bRef \+\d+/, /\bWill \+\d+/, /\b(?:HP \d+|\d+ Hit Points)/];
+
+/**
+ * Phantom Mount (Monster Core / Monster Core 2): three closed sentences after
+ * the printed stat line --
+ *  1. "The <who> summons a supernatural mount, as <Marvelous Mount> heightened
+ *     to a rank equal to half the <who>'s level."
+ *  2. "Unlike marvelous mount, the steed's AC and saving throw bonuses are all
+ *     4 lower than the <who>'s, and the steed has one-third the <who>'s Hit
+ *     Points (rounded down)."
+ *  3. "If the steed is destroyed, the <who> must wait 1 hour before using this
+ *     ability again."
+ * Anything else (a different number, fraction, spell link, an extra or missing
+ * sentence) is `null`. The numbers come from the text, checked against the
+ * reviewed tables above.
+ */
+function recognizeDerivedMount(html) {
+  const hr = /<hr\s*\/?>/i.exec(html);
+  if (!hr) return null;
+  const header = renderPlain(html.slice(0, hr.index));
+  if (header.length > 200 || !MOUNT_HEADER_RES.every((re) => re.test(header))) return null;
+  const body = html.slice(hr.index + hr[0].length);
+  if (!MARVELOUS_MOUNT_LINK_RE.test(body) || (body.match(/@UUID\[/g) ?? []).length !== 1) return null;
+  // stripHtml leaves a space where an <em> closed ("marvelous mount , the").
+  const sentences = sentencesOf(renderPlain(body).replace(/\s+([,.;])/g, "$1"));
+  if (sentences.length !== 3) return null;
+  const lead = /^The ([a-z' -]+?) summons a supernatural mount, as Marvelous Mount,? heightened to a rank equal to half the \1's level\.$/i.exec(sentences[0]);
+  if (!lead) return null;
+  const who = lead[1].toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const stat = new RegExp(
+    `^Unlike marvelous mount, the steed's AC and saving throw bonuses are all (\\d+) lower than the ${who}'s, and the steed has ([a-z-]+) the ${who}'s Hit Points \\(rounded down\\)\\.$`,
+    "i",
+  ).exec(sentences[1]);
+  if (!stat) return null;
+  const offset = Number(stat[1]);
+  const hpDivisor = MOUNT_FRACTIONS[stat[2].toLowerCase()];
+  if (!MOUNT_OFFSETS_ALLOWED.has(offset) || !hpDivisor) return null;
+  const lock = new RegExp(`^If the steed is destroyed, the ${who} must wait (\\d+) (hour|minute|day)s? before using this ability again\\.$`, "i").exec(sentences[2]);
+  if (!lock) return null;
+  const lockoutSeconds = Number(lock[1]) * DURATION_UNIT_SECONDS[lock[2].toLowerCase()];
+  if (!MOUNT_LOCKOUTS_ALLOWED.has(lockoutSeconds)) return null;
+  return {
+    shape: "derivedMount",
+    params: {
+      spellSlug: "marvelous-mount",
+      rankRule: "halfLevel",
+      acOffset: -offset,
+      saveOffset: -offset,
+      hpDivisor,
+      lockoutSeconds,
+      base: PHANTOM_MOUNT_BASE,
+    },
+  };
+}
+
 /**
  * `null` or `{ shape, cost, frequency, params }` for an NPC action item.
  * Never throws.
@@ -226,6 +298,10 @@ function parseUnsafe(item) {
   if (cost === null) return null;
   const html = String(item.system?.description?.value ?? "");
   if (!html.trim()) return null;
+  // #1069: Phantom Mount's text opens with a printed stat line the generic
+  // grammar rejects, so it is recognized first and on its own closed structure.
+  const derived = recognizeDerivedMount(html);
+  if (derived) return { ...derived, cost, frequency: item.system?.frequency ?? null };
   const blocks = splitAbilityBlocks(html);
   if (blocks.trigger != null || blocks.other) return null;
   // A requirement (Ritual Gate's kill requirement) is never modeled.
@@ -257,8 +333,9 @@ function parseUnsafe(item) {
 /** The deterministic one-line description the reasoning model sees -- it
  * never reads the ability's prose. `creatureLabel` names the specific
  * creature a namedCreature/summonSpell entry would summon. */
-export function describeNpcSummon(descriptor, { creatureLabel = null, adjustment = null } = {}) {
+export function describeNpcSummon(descriptor, { creatureLabel = null, adjustment = null, stats = null } = {}) {
   const { shape, params } = descriptor;
+  if (shape === "derivedMount") return describeDerivedMount(stats);
   if (shape === "conjuredObjects") {
     const d = params.definition;
     return `conjures ${d.count} ${d.name.toLowerCase()}s (dispelled by a counteract check, rank ${d.dispel.counteractRank} DC ${d.dispel.dc})`;
@@ -270,6 +347,21 @@ export function describeNpcSummon(descriptor, { creatureLabel = null, adjustment
     ? "until slain or dismissed (replaces any previous one)"
     : `for ${formatSeconds(params.duration?.seconds)} or until slain`;
   return `summons ${what}${traits}, ${life}`;
+}
+
+/** "Summon a steed (rank 4, HP 19, AC 23, Speed 60, walks on water) and ride it" */
+function describeDerivedMount(stats) {
+  if (!stats) return "summons a steed derived from its own statistics and rides it";
+  const sp = stats.speeds ?? {};
+  const parts = [
+    `rank ${stats.rank}`,
+    `HP ${stats.hp.max}`,
+    `AC ${stats.ac}`,
+    `Speed ${sp.land}`,
+    ...(sp.fly ? [`fly ${sp.fly}`] : []),
+    ...(sp.walkOnWater ? ["walks on water"] : []),
+  ];
+  return `Summon a steed (${parts.join(", ")}) and ride it`;
 }
 
 function formatSeconds(seconds) {
