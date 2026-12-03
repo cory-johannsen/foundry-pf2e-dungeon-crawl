@@ -90,11 +90,11 @@ git commit -m "#1441: attack rolls use the shared cover calculator and the syste
 **Interfaces:**
 - `selectCoverBadges(args) -> Map<tokenId, { level, bonus }>`, `createCoverIndicator(deps) -> { refresh, schedule, clear, badgeCount }` (deps as the flanked indicator's plus `getMode`, `getAttacker`, `getHovered`, `getTargeted`, `canSee`, `compute`), `registerCoverIndicator() -> indicator`.
 
-- [ ] **Step 1: Write failing tests**: combat mode (current combatant is the attacker for every user; hostile tokens only; allies excluded; defeated excluded), out-of-combat mode (hovered/targeted from the selected token; no selection -> none; clears when hover/target ends), invisible tokens excluded, `none` shows nothing, cap and deterministic ordering, one token's compute failure skipped, manager creates/replaces/destroys badges as the selection changes (stub `createBadge`), `schedule()` coalesces and swallows errors through `onError`, `clear()` on combat end, a detached badge is recreated, wall result renders the no-line-of-effect badge, badge kinds map to distinct glyph/color/number (pure `badgeSpec(level)` returns `{ glyph, color, label }`).
-- [ ] **Step 2: Run** `npx vitest run tests/cover-indicator.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints (hook list above; localized strings).
-- [ ] **Step 4: Run** `npx vitest run tests/cover*.test.mjs tests/flanking-indicator.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: combat mode (current combatant is the attacker for every user; hostile tokens only; allies excluded; defeated excluded), out-of-combat mode (hovered/targeted from the selected token; no selection -> none; clears when hover/target ends), invisible tokens excluded, `none` shows nothing, cap and deterministic ordering, one token's compute failure skipped, manager creates/replaces/destroys badges as the selection changes (stub `createBadge`), `schedule()` coalesces and swallows errors through `onError`, `clear()` on combat end, a detached badge is recreated, wall result renders the no-line-of-effect badge, badge kinds map to distinct glyph/color/number (pure `badgeSpec(level)` returns `{ glyph, color, label }`).
+- [x] **Step 2: Run** `npx vitest run tests/cover-indicator.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints (hook list above; localized strings).
+- [x] **Step 4: Run** `npx vitest run tests/cover*.test.mjs tests/flanking-indicator.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts lang tests
 git commit -m "#1441: cover badges on the canvas"
