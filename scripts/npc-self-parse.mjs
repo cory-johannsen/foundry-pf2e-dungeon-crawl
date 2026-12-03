@@ -37,6 +37,7 @@ import { KNOWN_CONDITION_SLUGS } from "./npc-ability-parse.mjs";
 import { recognizeAllyHeal, describeAllyHeal } from "./npc-ally-heal-parse.mjs";
 import { recognizeAreaHeal, describeAreaHeal } from "./npc-area-heal.mjs";
 import { recognizeCollectBrain, describeCorpseCollect, describeBrainSecure } from "./npc-brain-collect.mjs";
+import { recognizeCorpseTargeting, describeCorpseTargeting } from "./npc-corpse-targeting-parse.mjs";
 
 const CONDITION_SET = new Set(KNOWN_CONDITION_SLUGS);
 
@@ -606,6 +607,24 @@ function parseUnsafe(item) {
       params: collectBrain.params,
     };
   }
+  // #1063: Necro Puppeteer, Font of Death and Ravenous Repast have their own
+  // closed prose (with corpse words, templates and saves), recognized before
+  // the corpse-word and template screens below.
+  const corpseTargeting = recognizeCorpseTargeting(item, { splitAbilityBlocks });
+  if (corpseTargeting) {
+    return {
+      family: corpseTargeting.family,
+      cost,
+      frequency: corpseTargeting.family === "corpseStrikeTransform" ? (item.system?.frequency ?? null) : null,
+      requirements: [],
+      rechargeFormula: null,
+      crossRecharge: null,
+      glowRider: false,
+      corpse: null,
+      conditions: [],
+      params: corpseTargeting.params,
+    };
+  }
   // #1057: a choose-one-effect aura pulse (Halo Pulse) carries its own
   // saves and healing enrichers, so it is recognized before those guards.
   const areaHeal = recognizeAreaHeal(blocks, item, { renderPlain, findHealingEnrichers, replaceHealingEnrichers, normalizeHealingFormula, extractRechargeRider });
@@ -685,7 +704,10 @@ function parseUnsafe(item) {
  * -- it never reads the ability's prose. Effect families get the linked
  * effect's own #914 summary when the caller has one; a heal states its
  * formula and the creature's current HP percentage. */
-export function describeNpcSelfAbility(descriptor, { hpFraction = null, effectSummary = null, durationLabel = null, allyNames = [], corpse = null, targetHp = null } = {}) {
+export function describeNpcSelfAbility(descriptor, { hpFraction = null, effectSummary = null, durationLabel = null, allyNames = [], corpse = null, targetHp = null, blast = null } = {}) {
+  // #1063: the corpse-targeting families describe themselves.
+  const targeting = describeCorpseTargeting(descriptor, { blast });
+  if (targeting) return targeting;
   const base = describeNpcSelfAbilityBase(descriptor, { hpFraction, effectSummary, durationLabel, allyNames, targetHp, corpse });
   // #982: names the corpse this entry would feed on.
   if (descriptor.family === "corpseCollect") return base;

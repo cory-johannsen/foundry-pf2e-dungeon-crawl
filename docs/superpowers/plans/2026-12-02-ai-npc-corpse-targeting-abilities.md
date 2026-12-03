@@ -50,11 +50,11 @@
 - Fixture: the real ravener husk item(s) read from the packs plus the Font of Death / Necro Puppeteer rows copied from `npc-corpse-audit.json` (so this test does not depend on the audit file's later edits).
 - `describeNpcSelfAbility` entries for the three families and `corpseRelease`.
 
-- [ ] **Step 1: Write failing tests**: every Font of Death row (five variants) parses with its own formula/DC/feet (e.g. `10d12`, DC 40; `@Template[burst|distance:15]` and `[type:burst|distance:15]` both); every Necro Puppeteer row (`6d8`/DC 32 and `8d8`/DC 43); the Ravenous Repast row(s); rejections from edited rows: a changed window (`48 hours`), an extra sentence, a second `@Damage`, a different template shape, `descriptor` for the ravener missing the flat-check sentence.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-corpse-targeting-parse.test.mjs tests/npc-corpse-coverage.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the recognizer and wiring; update the coverage test's lists and ratchet.
-- [ ] **Step 4: Run** `npx vitest run tests/npc-corpse-targeting-parse.test.mjs tests/npc-corpse*.test.mjs tests/npc-self-parse*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: every Font of Death row (five variants) parses with its own formula/DC/feet (e.g. `10d12`, DC 40; `@Template[burst|distance:15]` and `[type:burst|distance:15]` both); every Necro Puppeteer row (`6d8`/DC 32 and `8d8`/DC 43); the Ravenous Repast row(s); rejections from edited rows: a changed window (`48 hours`), an extra sentence, a second `@Damage`, a different template shape, `descriptor` for the ravener missing the flat-check sentence.
+- [x] **Step 2: Run** `npx vitest run tests/npc-corpse-targeting-parse.test.mjs tests/npc-corpse-coverage.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the recognizer and wiring; update the coverage test's lists and ratchet.
+- [x] **Step 4: Run** `npx vitest run tests/npc-corpse-targeting-parse.test.mjs tests/npc-corpse*.test.mjs tests/npc-self-parse*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/npc-corpse-targeting-parse.mjs scripts/npc-self-parse.mjs tests
 git commit -m "#1063: recognize Necro Puppeteer, Font of Death and Ravenous Repast"
