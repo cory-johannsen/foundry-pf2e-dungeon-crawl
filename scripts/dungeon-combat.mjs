@@ -1676,6 +1676,57 @@ export function takeCandidateStageInfo(combat, combatantId) {
   return info;
 }
 
+// #1205: the phase of the turn the fallback timer is currently watching
+// ("setup" | "candidates" | "decision"), kept beside the fallback reasons
+// (same turn key, bounded, consumed when the timer fires). A turn resumed
+// after a reload has none, and the fallback then reads as it always did.
+const AGENT_PHASES = new Set(["setup", "candidates", "decision"]);
+const AGENT_PHASE_MAX = 200;
+const agentPhases = new Map();
+
+export function noteAgentPhase(combat, combatantId, phase) {
+  if (!AGENT_PHASES.has(phase)) return;
+  const key = agentTurnKey(combat, combatantId);
+  agentPhases.delete(key);
+  agentPhases.set(key, phase);
+  while (agentPhases.size > AGENT_PHASE_MAX) {
+    agentPhases.delete(agentPhases.keys().next().value);
+  }
+}
+
+/** #1205: the phase noted for this exact turn, consumed; null when none. */
+export function takeAgentPhase(combat, combatantId) {
+  const key = agentTurnKey(combat, combatantId);
+  const phase = agentPhases.get(key) ?? null;
+  agentPhases.delete(key);
+  return phase;
+}
+
+// #1205: each arm of the fallback timer takes a fresh generation for its
+// turn; a timer fires only while it is still the latest, so a re-arm at a
+// phase boundary supersedes the earlier timer without a turn-state write
+// (which would bump the write counter). The value comes from one monotonic
+// counter so an evicted-then-reused key can never collide with an old one.
+const agentTimerGenerations = new Map();
+let agentTimerGenerationSeq = 0;
+
+export function nextAgentTimerGeneration(combat, combatantId) {
+  const key = agentTurnKey(combat, combatantId);
+  agentTimerGenerationSeq += 1;
+  agentTimerGenerations.delete(key);
+  agentTimerGenerations.set(key, agentTimerGenerationSeq);
+  while (agentTimerGenerations.size > AGENT_PHASE_MAX) {
+    agentTimerGenerations.delete(agentTimerGenerations.keys().next().value);
+  }
+  return agentTimerGenerationSeq;
+}
+
+/** True while `gen` is this turn's latest arm (or its entry was evicted, so a
+ * live timer fails open rather than silently dying). */
+export function isLatestAgentTimer(combat, combatantId, gen) {
+  return (agentTimerGenerations.get(agentTurnKey(combat, combatantId)) ?? gen) === gen;
+}
+
 function isTimeoutError(err) {
   try {
     return err?.kind === "timeout" || err?.name === "TimeoutError" || err?.name === "AbortError";
@@ -1704,9 +1755,12 @@ export async function armAgentTimeout(combat, combatant, { playHeuristic = playH
   const armedTurn = combat.turn;
   const armedCounter =
     currentStoredAgentTurnState(combat, combatant.id)?.counter ?? 0;
+  const armedGeneration = nextAgentTimerGeneration(combat, combatant.id);
   await new Promise((resolve) => setTimeout(resolve, AGENT_TIMEOUT_MS));
   if (!game.combats.has(combat.id) || combat.combatant?.id !== combatant.id)
     return;
+  // #1205: a later arm for this turn (a phase boundary) supersedes this one.
+  if (!isLatestAgentTimer(combat, combatant.id, armedGeneration)) return;
   if (combat.round !== armedRound || combat.turn !== armedTurn) return;
   const currentCounter =
     currentStoredAgentTurnState(combat, combatant.id)?.counter ?? 0;

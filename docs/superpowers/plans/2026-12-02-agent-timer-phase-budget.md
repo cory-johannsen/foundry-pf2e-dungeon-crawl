@@ -42,11 +42,11 @@
 **Interfaces:**
 - Produces `noteAgentPhase(combat, combatantId, phase)`, `takeAgentPhase(combat, combatantId) -> string|null`, `nextAgentTimerGeneration(combat, combatantId) -> number`, `isLatestAgentTimer(combat, combatantId, gen) -> boolean`.
 
-- [ ] **Step 1: Write failing tests**: re-arm supersedes the earlier timer (fake timers, no counter bump); existing counter/round/turn/combatant checks still bail; only one heuristic play; maps bounded at their max; keys isolate turns; `takeAgentPhase` consumes; invalid phase names ignored.
-- [ ] **Step 2: Run** `npx vitest run tests/agent-timeout-phase.test.mjs` plus the existing `armAgentTimeout` test file. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** the same files. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: re-arm supersedes the earlier timer (fake timers, no counter bump); existing counter/round/turn/combatant checks still bail; only one heuristic play; maps bounded at their max; keys isolate turns; `takeAgentPhase` consumes; invalid phase names ignored.
+- [x] **Step 2: Run** `npx vitest run tests/agent-timeout-phase.test.mjs` plus the existing `armAgentTimeout` test file. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** the same files. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1205: per-turn timer generation and phase tracking"
