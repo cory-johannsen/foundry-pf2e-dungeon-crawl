@@ -105,10 +105,10 @@ git commit -m "#1452: per-observer cover for Stealth detection"
 **Files:**
 - Modify: `docs/architecture.md` (only if an edge changed), `module.json`
 
-- [ ] **Step 1:** Run the `update-architecture-docs` import-graph check.
-- [ ] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 4: Commit**
+- [x] **Step 1:** Run the `update-architecture-docs` import-graph check.
+- [x] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 4: Commit**
 ```bash
 git add docs module.json
 git commit -m "#1452: docs and version for save and stealth cover"
