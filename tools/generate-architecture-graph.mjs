@@ -116,6 +116,7 @@ const GROUPS = [
         "scripts/npc-dying-abilities.mjs",
         "scripts/combatant-transform.mjs",
         "scripts/corpses.mjs",
+        "scripts/pc-corpses.mjs",
         "scripts/npc-summon-parse.mjs",
         "scripts/npc-summon.mjs",
         "scripts/npc-summon-vocabulary.mjs",
