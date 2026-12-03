@@ -82,7 +82,11 @@ beforeEach(() => {
   mountRider.mockReset().mockResolvedValue({ mounted: true });
   globalThis.game = { time: { worldTime: 1000 }, actors: { get: () => null }, packs: { get: () => ({ getDocument: async () => ({ items: [] }) }) } };
   globalThis.foundry = { utils: { escapeHTML: (s) => s } };
-  globalThis.ChatMessage = { create: vi.fn(), getWhisperRecipients: () => [] };
+  globalThis.ChatMessage = { create: vi.fn(), getWhisperRecipients: () => [] };  globalThis.CONST = {
+    WALL_MOVEMENT_TYPES: { NONE: 0, NORMAL: 20 },
+    WALL_DOOR_TYPES: { NONE: 0, DOOR: 1 },
+    WALL_DOOR_STATES: { CLOSED: 0, OPEN: 1 },
+  };
 });
 
 describe("Phantom Mount gates (#1069)", () => {

@@ -6,6 +6,11 @@ import {
   mountLockoutActive,
   activeMountOf,
   findMountSpot,
+  dismount,
+  onMountDestroyed,
+  onMountTokenDeleted,
+  onRiderConditionCreated,
+  registerMountHooks,
 } from "../scripts/mount.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -52,12 +57,23 @@ function world({ failMove = false, failSetFlag = false, failEffect = false } = {
     setFlag: vi.fn(async (_ns, k, v) => { mountFlags[k] = v; }),
     unsetFlag: vi.fn(async (_ns, k) => { delete mountFlags[k]; }),
   };
-  const combat = { id: "c1", combatants: [rider, mount], scene: { id: "s1", grid: { size: 100 }, tokens: [] } };
-  return { combat, rider, mount, riderToken, mountToken, riderActor, actorFlags, mountFlags, effects };
+  const sceneTokens = [riderToken, mountToken];
+  const combat = {
+    id: "c1", combatants: [rider, mount],
+    scene: { id: "s1", width: 3000, height: 3000, grid: { size: 100 }, tokens: sceneTokens, walls: { contents: [] } },
+  };
+  riderActor.increaseCondition = vi.fn(async () => {});
+  return { combat, rider, mount, riderToken, mountToken, riderActor, actorFlags, mountFlags, effects, sceneTokens };
 }
 
 beforeEach(() => {
-  globalThis.game = { time: { worldTime: 1000 }, user: { isGM: true }, users: { activeGM: { isSelf: true } } };
+  globalThis.game = { time: { worldTime: 1000 }, user: { isGM: true }, users: { activeGM: { isSelf: true } }, combats: { contents: [] } };
+  globalThis.ChatMessage = { create: vi.fn(async () => {}), getWhisperRecipients: () => [{ id: "gm1" }] };
+  globalThis.foundry = { utils: { escapeHTML: (v) => v } };  globalThis.CONST = {
+    WALL_MOVEMENT_TYPES: { NONE: 0, NORMAL: 20 },
+    WALL_DOOR_TYPES: { NONE: 0, DOOR: 1 },
+    WALL_DOOR_STATES: { CLOSED: 0, OPEN: 1 },
+  };
 });
 
 describe("mountRider (#1069)", () => {
@@ -75,7 +91,7 @@ describe("mountRider (#1069)", () => {
     ]);
     expect(w.actorFlags.mount).toEqual({
       riderCombatantId: "cbR", mountCombatantId: "cbM", mountTokenId: "mt",
-      riderOriginal: { width: 1, height: 1 }, speedEffectId: "eff1",
+      riderOriginal: { width: 1, height: 1 }, speedEffectId: "eff1", flying: true,
     });
     expect(w.mountFlags.mountOf).toBe("cbR");
   });
@@ -221,5 +237,195 @@ describe("gate helpers (#1069)", () => {
     expect(Math.max(Math.abs(spot.gx - 5), Math.abs(spot.gy - 5))).toBeLessThanOrEqual(2);
     expect(findMountSpot({ occupied: [summoner], summoner, bounds: { gx0: 5, gy0: 5, gx1: 5, gy1: 5 } })).toBeNull();
     expect(findMountSpot({ occupied: [summoner], summoner, isBlocked: () => true })).toBeNull();
+  });
+});
+
+
+describe("dismount (#1069)", () => {
+  const mounted = async (opts) => {
+    const w = world(opts);
+    await mountRider(w.combat, w.rider, w.mount, STATS);
+    return w;
+  };
+  const cell = (t) => ({ gx: Math.round(t.x / 100), gy: Math.round(t.y / 100) });
+
+  it("restores the rider's size, speed effect and flags and lands it on the mount's square when that is free", async () => {
+    const w = await mounted();
+    const result = await dismount(w.combat, w.rider, { reason: "dismissed", ignoreIds: ["mt"] });
+    expect(result).toEqual({ dismounted: true });
+    expect(w.riderToken).toMatchObject({ width: 1, height: 1, x: 700, y: 500 });
+    expect(w.riderActor.deleteEmbeddedDocuments).toHaveBeenCalledWith("Item", ["eff1"]);
+    expect(w.actorFlags.mount).toBeUndefined();
+    expect(w.mountFlags.mountOf).toBeUndefined();
+  });
+
+  it("leaves nothing behind: size, flags and effects are those of before mounting", async () => {
+    const w = world();
+    const before = { width: w.riderToken.width, height: w.riderToken.height, flags: { ...w.actorFlags }, mountFlags: { ...w.mountFlags } };
+    await mountRider(w.combat, w.rider, w.mount, STATS);
+    await dismount(w.combat, w.rider, { reason: "dismissed", ignoreIds: ["mt"] });
+    expect({ width: w.riderToken.width, height: w.riderToken.height, flags: { ...w.actorFlags }, mountFlags: { ...w.mountFlags } }).toEqual(before);
+  });
+
+  it("lands on the nearest free square when the mount's square is taken, never on another creature", async () => {
+    const w = await mounted();
+    w.sceneTokens.push({ id: "blk", x: 700, y: 500, width: 1, height: 1 });
+    await dismount(w.combat, w.rider, { reason: "dismissed", ignoreIds: ["mt"] });
+    const c = cell(w.riderToken);
+    expect(c).not.toEqual({ gx: 7, gy: 5 });
+    // within the old 2x2 mount area or adjacent to it, and off the blocker
+    expect(Math.abs(c.gx - 7) <= 2 && Math.abs(c.gy - 5) <= 2).toBe(true);
+  });
+
+  it("never lands behind a wall", async () => {
+    const w = await mounted();
+    w.sceneTokens.push({ id: "blk", x: 700, y: 500, width: 1, height: 1 });
+    // a wall cutting the east edge of x=8: squares at x>=9 are unreachable
+    w.combat.scene.walls = { contents: [{ c: [900, 0, 900, 3000], door: 0, ds: 0, move: 20 }] };
+    await dismount(w.combat, w.rider, { reason: "dismissed", ignoreIds: ["mt"] });
+    expect(cell(w.riderToken).gx).toBeLessThanOrEqual(8);
+  });
+
+  it("an un-ignored live mount keeps its square: the rider lands beside it", async () => {
+    const w = await mounted();
+    await dismount(w.combat, w.rider, { reason: "rider-incapacitated" });
+    const c = cell(w.riderToken);
+    const insideMount = c.gx >= 7 && c.gx <= 8 && c.gy >= 5 && c.gy <= 6;
+    expect(insideMount).toBe(false);
+  });
+
+  it("is idempotent: a second dismount is a no-op", async () => {
+    const w = await mounted();
+    await dismount(w.combat, w.rider, { reason: "dismissed", ignoreIds: ["mt"] });
+    w.riderActor.deleteEmbeddedDocuments.mockClear();
+    w.riderToken.update.mockClear();
+    expect(await dismount(w.combat, w.rider, { reason: "dismissed", ignoreIds: ["mt"] })).toEqual({ dismounted: false });
+    expect(w.riderActor.deleteEmbeddedDocuments).not.toHaveBeenCalled();
+    expect(w.riderToken.update).not.toHaveBeenCalled();
+  });
+
+  it("a rider thrown from a flying mount falls Prone and the GM is told about falling", async () => {
+    const w = await mounted();
+    await dismount(w.combat, w.rider, { reason: "destroyed", ignoreIds: ["mt"] });
+    expect(w.riderActor.increaseCondition).toHaveBeenCalledWith("prone");
+    expect(globalThis.ChatMessage.create).toHaveBeenCalledWith(expect.objectContaining({ whisper: ["gm1"], content: expect.stringMatching(/fall/i) }));
+  });
+
+  it("a land-only steed never makes the rider fall", async () => {
+    const w = world();
+    await mountRider(w.combat, w.rider, w.mount, { ...STATS, speeds: { land: 60, fly: null, walkOnWater: true } });
+    await dismount(w.combat, w.rider, { reason: "destroyed", ignoreIds: ["mt"] });
+    expect(w.riderActor.increaseCondition).not.toHaveBeenCalled();
+  });
+
+  it.each(["combat-end", "rider-incapacitated", "rider-defeated"])("%s does not apply Prone", async (reason) => {
+    const w = await mounted();
+    await dismount(w.combat, w.rider, { reason, ignoreIds: ["mt"] });
+    expect(w.riderActor.increaseCondition).not.toHaveBeenCalled();
+  });
+
+  it("survives a failing step and still clears the flags", async () => {
+    const w = await mounted();
+    w.riderActor.deleteEmbeddedDocuments.mockRejectedValue(new Error("gone"));
+    const result = await dismount(w.combat, w.rider, { reason: "dismissed", ignoreIds: ["mt"] });
+    expect(result).toEqual({ dismounted: true });
+    expect(w.actorFlags.mount).toBeUndefined();
+    expect(w.riderToken.width).toBe(1);
+  });
+});
+
+describe("onMountDestroyed (#1069)", () => {
+  const mounted = async () => {
+    const w = world();
+    await mountRider(w.combat, w.rider, w.mount, STATS);
+    w.mount.token.getFlag = () => undefined;
+    return w;
+  };
+
+  it("dismounts, writes the one-hour lockout from the game clock, then removes the steed", async () => {
+    const w = await mounted();
+    const remove = vi.fn(async () => []);
+    await onMountDestroyed(w.combat, w.mount, { remove });
+    expect(w.actorFlags.mount).toBeUndefined();
+    expect(w.actorFlags.mountLockoutUntil).toBe(1000 + 3600);
+    expect(remove).toHaveBeenCalledWith(w.combat, [w.mount]);
+    expect(mountLockoutActive(w.riderActor, 4599)).toBe(true);
+    expect(mountLockoutActive(w.riderActor, 4600)).toBe(false);
+  });
+
+  it("uses the lockoutSeconds on the summon record when present", async () => {
+    const w = await mounted();
+    w.mount.token.getFlag = (_ns, k) => (k === "summon" ? { lockoutSeconds: 120 } : undefined);
+    await onMountDestroyed(w.combat, w.mount, { remove: vi.fn() });
+    expect(w.actorFlags.mountLockoutUntil).toBe(1120);
+  });
+
+  it("is idempotent: a second call neither rewrites the lockout nor removes twice", async () => {
+    const w = await mounted();
+    const remove = vi.fn(async () => []);
+    await onMountDestroyed(w.combat, w.mount, { remove });
+    w.actorFlags.mountLockoutUntil = 1;
+    await onMountDestroyed(w.combat, w.mount, { remove });
+    expect(w.actorFlags.mountLockoutUntil).toBe(1);
+    expect(remove).toHaveBeenCalledTimes(1);
+  });
+
+  it("with an unreadable clock records no lockout (treated as unlocked once per combat)", async () => {
+    const w = await mounted();
+    globalThis.game.time = {};
+    await onMountDestroyed(w.combat, w.mount, { remove: vi.fn() });
+    expect(w.actorFlags.mountLockoutUntil).toBeUndefined();
+  });
+
+  it("a dismissal (dismount without destruction) writes no lockout", async () => {
+    const w = await mounted();
+    await dismount(w.combat, w.rider, { reason: "dismissed", ignoreIds: ["mt"] });
+    expect(w.actorFlags.mountLockoutUntil).toBeUndefined();
+  });
+});
+
+describe("mount hooks (#1069)", () => {
+  it("registerMountHooks listens to updateToken, deleteToken and createItem", () => {
+    const hooks = { on: vi.fn() };
+    registerMountHooks(hooks);
+    expect(hooks.on.mock.calls.map((c) => c[0]).sort()).toEqual(["createItem", "deleteToken", "updateToken"]);
+  });
+
+  it("a deleted mount token dismounts its rider without a lockout or a fall", async () => {
+    const w = world();
+    await mountRider(w.combat, w.rider, w.mount, STATS);
+    globalThis.game.combats = { contents: [w.combat] };
+    w.combat.scene.id = "s1";
+    await onMountTokenDeleted({ id: "mt", parent: { id: "s1" } });
+    expect(w.actorFlags.mount).toBeUndefined();
+    expect(w.actorFlags.mountLockoutUntil).toBeUndefined();
+    expect(w.riderToken.width).toBe(1);
+  });
+
+  it("ignores a deleted token that is nobody's mount", async () => {
+    const w = world();
+    await mountRider(w.combat, w.rider, w.mount, STATS);
+    globalThis.game.combats = { contents: [w.combat] };
+    await onMountTokenDeleted({ id: "other", parent: { id: "s1" } });
+    expect(w.actorFlags.mount).toBeDefined();
+  });
+
+  it.each(["prone", "unconscious", "dying"])("a rider gaining %s dismounts", async (slug) => {
+    const w = world();
+    await mountRider(w.combat, w.rider, w.mount, STATS);
+    globalThis.game.combats = { contents: [w.combat] };
+    await onRiderConditionCreated({ type: "condition", slug, parent: w.riderActor });
+    expect(w.actorFlags.mount).toBeUndefined();
+    expect(w.riderToken.width).toBe(1);
+  });
+
+  it("other conditions and other actors are ignored", async () => {
+    const w = world();
+    await mountRider(w.combat, w.rider, w.mount, STATS);
+    globalThis.game.combats = { contents: [w.combat] };
+    await onRiderConditionCreated({ type: "condition", slug: "frightened", parent: w.riderActor });
+    await onRiderConditionCreated({ type: "condition", slug: "prone", parent: { id: "someone-else", getFlag: () => undefined } });
+    await onRiderConditionCreated({ type: "effect", slug: "prone", parent: w.riderActor });
+    expect(w.actorFlags.mount).toBeDefined();
   });
 });

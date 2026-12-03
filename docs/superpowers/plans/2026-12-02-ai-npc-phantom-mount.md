@@ -142,11 +142,11 @@ git commit -m "#1069: mounted rider takes the mount's footprint and Speed; the m
 - `onMountDestroyed(combat, mountCombatant)`: dismount, write `mountLockoutUntil = now + descriptor lockoutSeconds` (`3600` from the stored flag param on the mount's summon record), token removal via the existing cleanup.
 - Lockout read helper `mountLockoutActive(actor, now) -> boolean`.
 
-- [ ] **Step 1: Write failing tests**: destruction dismounts to a free square (the mount's own square free after removal; blocked -> nearest free), restores size/speeds/flags exactly (deep-equal to the pre-mount snapshot), writes the 3600 s lockout; the vocabulary gate offers the ability again only after `worldTime` passes the lockout; dismissal and combat end dismount without a lockout; a prone/unconscious rider dismounts; a deleted mount token dismounts; flying mount -> prone; double dismount is a no-op.
-- [ ] **Step 2: Run** `npx vitest run tests/mount.test.mjs tests/dungeon-combat-mount-destruction.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/mount*.test.mjs tests/dungeon-combat*.test.mjs tests/npc-summon*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: destruction dismounts to a free square (the mount's own square free after removal; blocked -> nearest free), restores size/speeds/flags exactly (deep-equal to the pre-mount snapshot), writes the 3600 s lockout; the vocabulary gate offers the ability again only after `worldTime` passes the lockout; dismissal and combat end dismount without a lockout; a prone/unconscious rider dismounts; a deleted mount token dismounts; flying mount -> prone; double dismount is a no-op.
+- [x] **Step 2: Run** `npx vitest run tests/mount.test.mjs tests/dungeon-combat-mount-destruction.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/mount*.test.mjs tests/dungeon-combat*.test.mjs tests/npc-summon*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1069: dismount on destruction, prone/unconscious and combat end; one-hour lockout"

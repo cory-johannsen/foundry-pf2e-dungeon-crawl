@@ -105,6 +105,9 @@ import {
   mountSpotAccept,
   mountRider,
   mountPartnerIds,
+  dismount,
+  onMountDestroyed,
+  riderOfMount,
 } from "./mount.mjs";
 import { loadProseAbilityTable } from "./npc-prose-table.mjs";
 import { buildNpcProseVocabulary } from "./npc-prose-abilities.mjs";
@@ -17261,6 +17264,9 @@ export async function removeSummonedCombatants(combat, minions) {
   }));
   summonRemovalDepth += 1;
   try {
+    // #1069: a steed being removed (dismissed, expired, orphaned) first lets
+    // its rider down -- no lockout (only destruction records one).
+    await dismountRidersOf(combat, doomed, "dismissed");
     try {
       await combat.deleteEmbeddedDocuments("Combatant", info.map((i) => i.id));
     } catch (err) {
@@ -17271,6 +17277,21 @@ export async function removeSummonedCombatants(combat, minions) {
     summonRemovalDepth -= 1;
   }
   return info.map((i) => i.name);
+}
+
+/** #1069: dismounts the rider of every steed combatant in `minions` (never
+ * throws; a non-steed minion is skipped). The steed's own token doesn't block
+ * the landing -- it is going away. */
+async function dismountRidersOf(combat, minions, reason) {
+  for (const m of minions ?? []) {
+    try {
+      if (!m?.getFlag?.(MODULE_ID, "mountOf")) continue;
+      const rider = riderOfMount(combat, m);
+      if (rider) await dismount(combat, rider, { reason, ignoreIds: [m.tokenId ?? m.token?.id].filter(Boolean) });
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #1069: dismounting before removal failed:`, err?.message);
+    }
+  }
 }
 
 /** The minion combatants (live or not yet cleaned up) a summoner has from one
@@ -17289,6 +17310,8 @@ export async function removeSummonedTokensAtCombatEnd(combat, minions) {
   if (!list.length) return;
   summonRemovalDepth += 1;
   try {
+    // #1069: a rider still mounted when the fight ends is returned to normal first.
+    await dismountRidersOf(combat, list, "combat-end");
     for (const c of list) {
       await deleteSummonedTokenAndActor(combat.scene, c.tokenId ?? c.token?.id ?? null, c.actorId ?? c.actor?.id ?? null);
     }
@@ -17322,7 +17345,18 @@ export async function sweepSummonLifetimes(combat, roundStart = false) {
     if (!game.user?.isGM || !isModuleCombat(combat)) return;
     if (combat.combatant?.getFlag?.(MODULE_ID, "minionOf")) return;
     const worldTime = game.time?.worldTime ?? 0;
-    const minions = Array.from(combat.combatants ?? []).filter((c) => c.getFlag?.(MODULE_ID, "minionOf"));
+    let minions = Array.from(combat.combatants ?? []).filter((c) => c.getFlag?.(MODULE_ID, "minionOf"));
+    // #1069: a destroyed steed (0 HP / defeated) lets its rider down at once and
+    // records the lockout; a steed whose token vanished just dismounts the rider.
+    for (const m of minions.filter((c) => c.getFlag?.(MODULE_ID, "mountOf"))) {
+      if (!m.token) {
+        await dismountRidersOf(combat, [m], "token-deleted");
+        await removeSummonedCombatants(combat, [m]);
+      } else if (!isLiveMinion(m)) {
+        await onMountDestroyed(combat, m, { remove: removeSummonedCombatants });
+      }
+    }
+    minions = minions.filter((c) => Array.from(combat.combatants ?? []).includes(c));
     const batches = { expired: [], orphaned: [], slain: [] };
     for (const m of minions) {
       const summoner = combatantById(combat, m.getFlag(MODULE_ID, "minionOf"));
@@ -17347,8 +17381,17 @@ export async function sweepSummonLifetimes(combat, roundStart = false) {
  * change. Ignores minions' own updates. */
 export async function dismissSummonsOfDefeatedSummoner(combatant, changes) {
   try {
-    if (changes?.defeated !== true || combatant.getFlag?.(MODULE_ID, "minionOf")) return;
+    if (changes?.defeated !== true) return;
     const combat = combatant.combat ?? combatant.parent;
+    // #1069: the steed itself was destroyed -- dismount, lockout, remove.
+    if (combatant.getFlag?.(MODULE_ID, "mountOf")) {
+      if (combat) await onMountDestroyed(combat, combatant, { remove: removeSummonedCombatants });
+      return;
+    }
+    if (combatant.getFlag?.(MODULE_ID, "minionOf")) return;
+    // #1069: a defeated rider is let down before its steed is swept away with it.
+    const steedTokenId = combatant.actor?.getFlag?.(MODULE_ID, "mount")?.mountTokenId;
+    if (combat && steedTokenId) await dismount(combat, combatant, { reason: "rider-defeated", ignoreIds: [steedTokenId] });
     if (combat) await sweepSummonLifetimes(combat);
   } catch (err) {
     console.warn(`${MODULE_ID} | #983: defeated-summoner cleanup failed:`, err?.message);
