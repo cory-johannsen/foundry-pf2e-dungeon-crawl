@@ -71,11 +71,11 @@ git commit -m "#1188: soul-ability setting, policy and vocabulary gate"
 **Interfaces:**
 - `buildSoulStakesText({ ability, target, dc, dying, doomed }) -> string`, `soulConfirmCardHtml(args) -> string`, `soulConfirmRecord({ abilitySlug, actorId, targetId, candidateId, round, turn, timeoutS, now }) -> record`, `soulConfirmActionFor(message, { isGM }) -> { combatId, confirmId, enabled } | null`.
 
-- [ ] **Step 1: Write failing tests**: stakes text per ability with the DC from the descriptor and the target's current dying/Doomed values (a different DC changes the text); card HTML has the three buttons with `data-pf2edc-soul` values, escapes hostile names, and contains no GM-only data outside the whisper; the record shape and `expiresAt` from the timeout setting; `soulConfirmActionFor` enabled only for the GM and unresolved; the binding ignores #931's cards (different flag) and vice versa (**regression**: `reactionConfirmActionFor` unchanged).
-- [ ] **Step 2: Run** `npx vitest run tests/soul-confirm.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** `npx vitest run tests/soul-confirm.test.mjs tests/npc-reactions*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: stakes text per ability with the DC from the descriptor and the target's current dying/Doomed values (a different DC changes the text); card HTML has the three buttons with `data-pf2edc-soul` values, escapes hostile names, and contains no GM-only data outside the whisper; the record shape and `expiresAt` from the timeout setting; `soulConfirmActionFor` enabled only for the GM and unresolved; the binding ignores #931's cards (different flag) and vice versa (**regression**: `reactionConfirmActionFor` unchanged).
+- [x] **Step 2: Run** `npx vitest run tests/soul-confirm.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** `npx vitest run tests/soul-confirm.test.mjs tests/npc-reactions*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts lang tests
 git commit -m "#1188: GM confirmation card for soul abilities"
