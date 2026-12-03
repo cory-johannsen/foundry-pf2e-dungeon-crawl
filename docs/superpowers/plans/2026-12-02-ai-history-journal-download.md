@@ -44,12 +44,12 @@
 **Interfaces:**
 - `buildJournalDownloadControls({ document, isGM, preference, deps }) -> Array<{ action, icon, label, visible, onClick, tooltip? }>` (empty array when the document has no valid flag); `readDownloadPreference(getSetting) -> "md" | "json"`; `hasStructuredData(historyId, isGM, deps) -> boolean`.
 
-- [ ] **Step 1: Discovery** (see Global Constraints): confirm the hook name(s), the entry shape and fire-once behavior against Foundry 14.368; record in the module header comment.
-- [ ] **Step 2: Write failing tests** (stubbed documents, `listArchivedEncounters`, `downloadAiHistory`, `ui`): flagged public and GM journals yield two entries in order `[preferred, other]` with the "✓ " prefix on the preferred label; ordinary journal / missing `historyId` / null document yield `[]`; clicking an entry calls `downloadAiHistory` with `{ format, historyId, dungeonName }` and the current user's role; no-structured-data runs notify the explanation and do not call it, and carry the tooltip; `hasStructuredData` true only when some entry has `hasRecords`; invalid preference -> `md`.
-- [ ] **Step 3: Run** `npx vitest run tests/ai-history-journal-controls.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** per Interfaces.
-- [ ] **Step 5: Run** the same command. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Discovery** (see Global Constraints): confirm the hook name(s), the entry shape and fire-once behavior against Foundry 14.368; record in the module header comment.
+- [x] **Step 2: Write failing tests** (stubbed documents, `listArchivedEncounters`, `downloadAiHistory`, `ui`): flagged public and GM journals yield two entries in order `[preferred, other]` with the "✓ " prefix on the preferred label; ordinary journal / missing `historyId` / null document yield `[]`; clicking an entry calls `downloadAiHistory` with `{ format, historyId, dungeonName }` and the current user's role; no-structured-data runs notify the explanation and do not call it, and carry the tooltip; `hasStructuredData` true only when some entry has `hasRecords`; invalid preference -> `md`.
+- [x] **Step 3: Run** `npx vitest run tests/ai-history-journal-controls.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** per Interfaces.
+- [x] **Step 5: Run** the same command. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1152: journal-sheet download entries for AI-history journals"
@@ -66,11 +66,11 @@ git commit -m "#1152: journal-sheet download entries for AI-history journals"
 **Interfaces:**
 - `downloadAiHistory({ format, historyId?, dungeonName? }, deps)` (additive), `registerJournalDownloadControls(Hooks, deps) -> void` (adds entries to the hook's `controls` array; wraps errors; registers on the one hook Task 1 verified).
 
-- [ ] **Step 1: Write failing tests**: `downloadAiHistory` with an explicit `historyId`/`dungeonName` collects that run and uses that name in the filename/document, while the no-argument call (window and `api.downloadAiHistory`) is **unchanged** (regression using the existing fixtures); the registered callback appends entries to the passed controls array only for flagged documents, once per call, and swallows a thrown error with a log; the preference is written after `ok: true` and **not** after `ok: false`; a settings read failure falls back to `md`; the same builder output for the same fixtures as the window path (Markdown and JSON text equal for a shared run fixture).
-- [ ] **Step 2: Run** `npx vitest run tests/ai-history-download.test.mjs tests/ai-history-journal-controls.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** `npx vitest run tests/ai-history*.test.mjs tests/ai-action-log*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: `downloadAiHistory` with an explicit `historyId`/`dungeonName` collects that run and uses that name in the filename/document, while the no-argument call (window and `api.downloadAiHistory`) is **unchanged** (regression using the existing fixtures); the registered callback appends entries to the passed controls array only for flagged documents, once per call, and swallows a thrown error with a log; the preference is written after `ok: true` and **not** after `ok: false`; a settings read failure falls back to `md`; the same builder output for the same fixtures as the window path (Markdown and JSON text equal for a shared run fixture).
+- [x] **Step 2: Run** `npx vitest run tests/ai-history-download.test.mjs tests/ai-history-journal-controls.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** `npx vitest run tests/ai-history*.test.mjs tests/ai-action-log*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1152: wire journal-sheet downloads to the shared handler and remember the format"
@@ -83,10 +83,10 @@ git commit -m "#1152: wire journal-sheet downloads to the shared handler and rem
 **Files:**
 - Modify: `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1:** Run the `update-architecture-docs` skill (new module and its imports).
-- [ ] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 4: Commit**
+- [x] **Step 1:** Run the `update-architecture-docs` skill (new module and its imports).
+- [x] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 4: Commit**
 ```bash
 git add docs/architecture.md module.json
 git commit -m "#1152: docs and version for journal-sheet download"

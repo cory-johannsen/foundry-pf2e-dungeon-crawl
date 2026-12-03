@@ -548,6 +548,13 @@ from `ai-history-journals.mjs`), the window's `setRun` picks the viewed run, and
 Download follows it. `module.mjs`'s `createJournalEntry`/`deleteJournalEntry`
 hooks call `refreshAiActionLogRuns` to refresh the select.
 
+#1152 adds Download Markdown/JSON entries to every AI-history journal sheet's
+header controls: `ai-history-journal-controls.mjs` (imported by `module.mjs`)
+builds them from the sheet's document flag, using `dungeonNameFromJournalName`
+(`ai-history-pages.mjs`), `listArchivedEncounters` (`ai-history-store.mjs`) and
+`downloadAiHistory` (`ai-history-download.mjs`); the audience follows the
+current user's role and the last-used format is a hidden client setting.
+
 `iwr-adjustments.mjs` (#1052, pure; imports no combat module) is the registry of temporary
 IWR adjustments (resistance reduction, Hardness reduction, immunity ignore, weakness add)
 derived at damage time from living aura bearers' passive items (Erosion Aura) plus timed
@@ -742,6 +749,7 @@ graph LR
     scripts_ai_action_digest_mjs["ai-action-digest.mjs"]
     scripts_ai_history_download_mjs["ai-history-download.mjs"]
     scripts_ai_history_export_mjs["ai-history-export.mjs"]
+    scripts_ai_history_journal_controls_mjs["ai-history-journal-controls.mjs"]
     scripts_ai_history_journals_mjs["ai-history-journals.mjs"]
     scripts_ai_history_pages_mjs["ai-history-pages.mjs"]
     scripts_ai_history_store_mjs["ai-history-store.mjs"]
@@ -777,6 +785,9 @@ graph LR
   scripts_ai_history_download_mjs --> scripts_dungeon_runner_mjs
   scripts_ai_history_export_mjs --> scripts_ui_ai_action_log_view_mjs
   scripts_ai_history_export_mjs --> scripts_ui_ai_decision_details_mjs
+  scripts_ai_history_journal_controls_mjs --> scripts_ai_history_download_mjs
+  scripts_ai_history_journal_controls_mjs --> scripts_ai_history_pages_mjs
+  scripts_ai_history_journal_controls_mjs --> scripts_ai_history_store_mjs
   scripts_ai_history_journals_mjs --> scripts_ai_history_pages_mjs
   scripts_ai_history_journals_mjs --> scripts_ui_ai_action_log_view_mjs
   scripts_ai_history_pages_mjs --> scripts_ui_ai_action_log_view_mjs
@@ -1005,6 +1016,7 @@ graph LR
   scripts_module_mjs --> scripts_ui_ai_action_log_app_mjs
   scripts_module_mjs --> scripts_ui_ai_action_log_tab_mjs
   scripts_module_mjs --> scripts_ai_history_download_mjs
+  scripts_module_mjs --> scripts_ai_history_journal_controls_mjs
   scripts_module_mjs --> scripts_dungeon_retreat_mjs
   scripts_module_mjs --> scripts_dungeon_stairs_mjs
   scripts_module_mjs --> scripts_player_initiative_hooks_mjs
