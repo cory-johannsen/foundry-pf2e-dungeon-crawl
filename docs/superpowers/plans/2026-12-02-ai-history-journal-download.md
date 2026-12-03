@@ -44,12 +44,12 @@
 **Interfaces:**
 - `buildJournalDownloadControls({ document, isGM, preference, deps }) -> Array<{ action, icon, label, visible, onClick, tooltip? }>` (empty array when the document has no valid flag); `readDownloadPreference(getSetting) -> "md" | "json"`; `hasStructuredData(historyId, isGM, deps) -> boolean`.
 
-- [ ] **Step 1: Discovery** (see Global Constraints): confirm the hook name(s), the entry shape and fire-once behavior against Foundry 14.368; record in the module header comment.
-- [ ] **Step 2: Write failing tests** (stubbed documents, `listArchivedEncounters`, `downloadAiHistory`, `ui`): flagged public and GM journals yield two entries in order `[preferred, other]` with the "✓ " prefix on the preferred label; ordinary journal / missing `historyId` / null document yield `[]`; clicking an entry calls `downloadAiHistory` with `{ format, historyId, dungeonName }` and the current user's role; no-structured-data runs notify the explanation and do not call it, and carry the tooltip; `hasStructuredData` true only when some entry has `hasRecords`; invalid preference -> `md`.
-- [ ] **Step 3: Run** `npx vitest run tests/ai-history-journal-controls.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** per Interfaces.
-- [ ] **Step 5: Run** the same command. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Discovery** (see Global Constraints): confirm the hook name(s), the entry shape and fire-once behavior against Foundry 14.368; record in the module header comment.
+- [x] **Step 2: Write failing tests** (stubbed documents, `listArchivedEncounters`, `downloadAiHistory`, `ui`): flagged public and GM journals yield two entries in order `[preferred, other]` with the "✓ " prefix on the preferred label; ordinary journal / missing `historyId` / null document yield `[]`; clicking an entry calls `downloadAiHistory` with `{ format, historyId, dungeonName }` and the current user's role; no-structured-data runs notify the explanation and do not call it, and carry the tooltip; `hasStructuredData` true only when some entry has `hasRecords`; invalid preference -> `md`.
+- [x] **Step 3: Run** `npx vitest run tests/ai-history-journal-controls.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** per Interfaces.
+- [x] **Step 5: Run** the same command. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1152: journal-sheet download entries for AI-history journals"
