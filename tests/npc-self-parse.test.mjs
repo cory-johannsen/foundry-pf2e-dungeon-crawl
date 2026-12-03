@@ -143,8 +143,8 @@ describe('parseSelfAbility -- selfHeal (#934)', () => {
     expect(parseSelfAbility(real('Warmonger', 'Patch and Set')).requirements).toEqual([{ type: 'handFree' }]);
   });
 
-  it('excludes a self-or-ally heal (Dero Medicine)', () => {
-    expect(parseSelfAbility(real('Dero Stalker', 'Dero Medicine'))).toBeNull();
+  it('models a self-or-ally heal as allyHeal, not selfHeal (Dero Medicine, #1056)', () => {
+    expect(parseSelfAbility(real('Dero Stalker', 'Dero Medicine'))).toMatchObject({ family: 'allyHeal' });
   });
 
   it('excludes corpse-gated heals (Consume Flesh, Collect Brain)', () => {

@@ -23,10 +23,10 @@ describe('npc self-buff/heal parser coverage (#934)', () => {
     expect(entries).toHaveLength(711);
   });
 
-  it('classifies the slice as 26 selfEffectAction / 6 linkedEffectSelf / 44 selfHeal / 7 allyEffectArea / 628 not offered', () => {
-    const counts = { selfEffectAction: 0, linkedEffectSelf: 0, selfHeal: 0, allyEffectArea: 0, allyEffectSingle: 0, none: 0 };
+  it('classifies the slice as 26 selfEffectAction / 6 linkedEffectSelf / 44 selfHeal / 7 allyEffectArea / 5 allyHeal / 623 not offered', () => {
+    const counts = { selfEffectAction: 0, linkedEffectSelf: 0, selfHeal: 0, allyEffectArea: 0, allyEffectSingle: 0, allyHeal: 0, none: 0 };
     for (const entry of entries) counts[classify(entry) ?? 'none'] += 1;
-    expect(counts).toEqual({ selfEffectAction: 26, linkedEffectSelf: 6, selfHeal: 44, allyEffectArea: 7, allyEffectSingle: 0, none: 628 });
+    expect(counts).toEqual({ selfEffectAction: 26, linkedEffectSelf: 6, selfHeal: 44, allyEffectArea: 7, allyEffectSingle: 0, allyHeal: 5, none: 623 });
   });
 
   it("matches every entry's snapshot classification", () => {

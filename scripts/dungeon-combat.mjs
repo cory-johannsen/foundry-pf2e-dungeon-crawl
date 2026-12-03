@@ -6002,6 +6002,66 @@ function resolveAllyBuffTargets(combat, combatant, descriptor, item, effectSlug)
   });
 }
 
+const ALLY_HEAL_CAP = 3;
+
+/** #1056: the creature's melee reach in feet: the longest `reach-N` trait on
+ * its melee Strikes, never less than 5 ft. */
+function npcMeleeReachFeet(actor) {
+  let feet = 5;
+  for (const melee of actor?.itemTypes?.melee ?? []) {
+    for (const trait of melee?.system?.traits?.value ?? []) {
+      const m = /^reach-(\d+)$/.exec(trait);
+      if (m) feet = Math.max(feet, Number(m[1]));
+    }
+  }
+  return feet;
+}
+
+/** #1056: whether `actor` is inside an unexpired `abilityImmunity` window
+ * for `slug` (written by applyNpcAllyHeal; compared with world time). */
+function hasAbilityImmunity(actor, slug) {
+  const until = actor?.flags?.[MODULE_ID]?.abilityImmunity?.[slug];
+  const now = globalThis.game?.time?.worldTime;
+  return typeof until === "number" && typeof now === "number" && until > now;
+}
+
+/**
+ * #1056: the targets an allyHeal ability (Dero Medicine) would heal right
+ * now: the actor itself plus standing allies in melee reach with line of
+ * sight, wounded, and not immune (carrying the linked effect, or an
+ * unexpired abilityImmunity flag). Lowest HP fraction first, ties by
+ * distance then id, capped at 3. Computed fresh by the vocabulary builder
+ * and again by the executor.
+ */
+export function resolveAllyHealTargets(combat, combatant, descriptor, item, effectSlug) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const reachFeet = npcMeleeReachFeet(combatant.actor);
+  const slug = actionItemSlug(item);
+  const pool = combatantAllies(combat, combatant).filter(
+    (c) => c.actor && !actorHasCondition(c.actor, "unconscious") && !actorHasCondition(c.actor, "dying"),
+  );
+  pool.unshift(combatant);
+  return pool
+    .map((c) => {
+      const hp = c.actor?.system?.attributes?.hp;
+      const distance = c === combatant ? 0 : pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt);
+      return { c, distance, fraction: hp && hp.max > 0 ? hp.value / hp.max : 1 };
+    })
+    .filter(({ c, distance, fraction }) => {
+      if (!(fraction < 1)) return false;
+      if (c !== combatant) {
+        if (distance > reachFeet) return false;
+        if (!hasLineOfSight(combat, combatant.token, c.token)) return false;
+      }
+      if (hasAbilityImmunity(c.actor, slug)) return false;
+      return !(effectSlug && (c.actor.itemTypes?.effect ?? []).some((e) => e.slug === effectSlug));
+    })
+    .sort((a, b) => a.fraction - b.fraction || a.distance - b.distance || String(a.c.id).localeCompare(String(b.c.id)))
+    .slice(0, ALLY_HEAL_CAP)
+    .map(({ c }) => c);
+}
+
 /**
  * #982: the corpses on the viewed scene `combatant` could feed on with
  * `descriptor` (a parsed corpse ability) RIGHT NOW: adjacent, within the
@@ -6061,7 +6121,14 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
       const traits = item.system?.traits?.value ?? [];
       let effectInfo = { effectSummary: null, durationLabel: null, tier: 2 };
       let effectSlug = null;
-      if (descriptor.params.effectUuid) {
+      if (descriptor.family === "allyHeal") {
+        // #1056: the rider effect lands on the target (1 hour, finite), so
+        // the actor-side safety/duration screen does not apply -- only its
+        // slug is needed, for the per-target immunity check.
+        const effect = await fromUuid(descriptor.params.rider.effectUuid);
+        if (!effect) continue;
+        effectSlug = effect.slug;
+      } else if (descriptor.params.effectUuid) {
         const effect = await fromUuid(descriptor.params.effectUuid);
         if (!effect) continue;
         const rules = effect.system?.rules ?? [];
@@ -6129,6 +6196,22 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
           for (const target of targets) {
             entries.push({ ...base, targetId: target.id, affectedIds: [target.id], summary: describeFor([target]) });
           }
+        }
+        continue;
+      }
+      if (descriptor.family === "allyHeal") {
+        // #1056: one entry per eligible target (self included), most
+        // wounded first; the target's HP, not the actor's, matters.
+        for (const target of resolveAllyHealTargets(combat, combatant, descriptor, item, effectSlug)) {
+          const hp = target.actor.system.attributes.hp;
+          const targetName = target === combatant ? null : (target.name ?? target.actor?.name ?? target.id);
+          entries.push({
+            ...base,
+            targetId: target.id,
+            affectedIds: [target.id],
+            hpFraction: hp.value / hp.max,
+            summary: describeNpcSelfAbility(descriptor, { allyNames: targetName ? [targetName] : [], targetHp: { value: hp.value, max: hp.max } }),
+          });
         }
         continue;
       }
@@ -15109,10 +15192,11 @@ async function applyNpcAllyEffect(combat, combatant, item, descriptor, candidate
  * negative amount -- the confirmed-live shape #132's castHealSpellAndApply
  * uses; the system clamps at maximum HP and applies healing-received
  * modifiers. Reports what was actually regained. */
-async function applyNpcSelfHeal(combatant, item, descriptor) {
+async function applyNpcSelfHeal(combatant, item, descriptor, { target = combatant } = {}) {
   const actor = combatant.actor;
-  const before = actor.system?.attributes?.hp?.value;
-  const max = actor.system?.attributes?.hp?.max;
+  const targetActor = target.actor;
+  const before = targetActor.system?.attributes?.hp?.value;
+  const max = targetActor.system?.attributes?.hp?.max;
   let total;
   try {
     const roll = await new Roll(descriptor.params.formula, actor.getRollData?.() ?? {}).evaluate();
@@ -15125,17 +15209,65 @@ async function applyNpcSelfHeal(combatant, item, descriptor) {
     } catch (err) {
       console.warn(`#934: posting ${item.name}'s healing roll failed:`, err.message);
     }
-    await actor.applyDamage({ damage: -total, token: combatant.token });
+    await targetActor.applyDamage({ damage: -total, token: target.token });
   } catch (err) {
     console.error(`#934: applying ${item.name}'s healing failed:`, err.message);
     return { performed: false };
   }
-  const after = actor.system?.attributes?.hp?.value;
+  const after = targetActor.system?.attributes?.hp?.value;
   const healed =
     typeof before === "number" && typeof after === "number" && after !== before
       ? Math.max(0, after - before)
       : Math.max(0, Math.min(total, (typeof max === "number" ? max : Infinity) - (before ?? 0)));
-  return { performed: true, healed, text: `heals ${healed} HP`, tone: healed > 0 ? "success" : "neutral" };
+  return { performed: true, healed, text: `heals ${healed} HP`, tone: healed > 0 ? "success" : "neutral", target };
+}
+
+/** #1056: an allyHeal npcSelf (Dero Medicine). The target is re-resolved from
+ * the live board (stale/immune/out of reach -> nothing spent); the heal rolls
+ * and applies first, then the linked rider effect is created on the target
+ * (origin = the acting NPC; its own 1-hour duration keeps it past combat-end
+ * cleanup, which only removes unlimited-duration effects) and the
+ * `abilityImmunity` flag is written whether or not the effect landed. A
+ * failed effect creation leaves the heal in place and returns a GM note. */
+async function applyNpcAllyHeal(combat, combatant, item, descriptor, candidate) {
+  const { rider } = descriptor.params;
+  const effect = await fromUuid(rider.effectUuid);
+  const targets = resolveAllyHealTargets(combat, combatant, descriptor, item, effect?.slug ?? null);
+  const target = targets.find((t) => t.id === candidate.targetId);
+  if (!target) return { performed: false };
+  const healResult = await applyNpcSelfHeal(combatant, item, descriptor, { target });
+  if (!healResult.performed) return { performed: false };
+  const targetName = target.name ?? target.actor?.name ?? target.id;
+  let effectFailed = false;
+  if (typeof effect?.toObject !== "function") {
+    effectFailed = true;
+  } else {
+    try {
+      await target.actor.createEmbeddedDocuments("Item", [agentSelfEffectSource(combatant, item, effect, target)]);
+    } catch (err) {
+      effectFailed = true;
+      console.error(`#1056: applying ${item.name}'s effect to ${targetName} failed:`, err.message);
+    }
+  }
+  try {
+    const now = globalThis.game?.time?.worldTime ?? 0;
+    const live = Object.fromEntries(
+      Object.entries(target.actor.flags?.[MODULE_ID]?.abilityImmunity ?? {}).filter(([, until]) => typeof until === "number" && until > now),
+    );
+    await target.actor.setFlag(MODULE_ID, "abilityImmunity", { ...live, [actionItemSlug(item)]: now + rider.durationSeconds });
+  } catch (err) {
+    console.error(`#1056: recording ${item.name}'s immunity on ${targetName} failed:`, err.message);
+    effectFailed = true;
+  }
+  return {
+    performed: true,
+    healed: healResult.healed,
+    text: `heals ${targetName} for ${healResult.healed} HP`,
+    target: { id: target.id, name: targetName },
+    rider: { effect: effect?.name ?? null, ...rider.modifier, durationLabel: rider.durationLabel },
+    tone: healResult.tone,
+    ...(effectFailed ? { gmNote: `${item.name}: could not apply ${effect?.name ?? "the effect"} to ${targetName} (or record its immunity); add it manually.` } : {}),
+  };
 }
 
 /** #934: executes an npcSelf candidate. The item is re-read and re-parsed
@@ -15165,6 +15297,7 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate) {
 
   let result;
   if (descriptor.family === "selfHeal") result = await applyNpcSelfHeal(combatant, item, descriptor);
+  else if (descriptor.family === "allyHeal") result = await applyNpcAllyHeal(combat, combatant, item, descriptor, candidate);
   else if (ALLY_BUFF_FAMILIES.has(descriptor.family)) result = await applyNpcAllyEffect(combat, combatant, item, descriptor, candidate);
   else result = await applyNpcSelfEffect(combatant, item, descriptor);
   if (!result.performed) return result;

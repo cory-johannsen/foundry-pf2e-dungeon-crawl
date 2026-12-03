@@ -1662,7 +1662,7 @@ export function buildNpcSelfVocabulary({ npcSelfEntries = [], turnState = null }
     .filter((entry) => !blocked(entry.traits))
     .map((entry, index) => ({
       index,
-      rank: entry.family === 'selfHeal' ? (entry.hpFraction ?? 1) : 1 + (entry.tier ?? 2),
+      rank: entry.family === 'selfHeal' || entry.family === 'allyHeal' ? (entry.hpFraction ?? 1) : 1 + (entry.tier ?? 2),
       entry: {
         type: 'npcSelf', family: entry.family, itemId: entry.itemId, slug: entry.slug, name: entry.name,
         cost: entry.cost, targetId: entry.targetId ?? null, traits: entry.traits ?? [], summary: entry.summary,

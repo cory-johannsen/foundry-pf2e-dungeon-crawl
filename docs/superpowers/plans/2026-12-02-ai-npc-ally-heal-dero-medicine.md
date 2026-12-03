@@ -48,11 +48,11 @@
 - `parseSelfAbility(item)` returns `family: "allyHeal"` with `requirements` from the existing `parseRequirements` (`[{type:"wearing", name:"cytillesh toolkit"}, {type:"handFree"}]` for Dero Medicine), `cost: 1`; the free-heal guard at line ~623 does not apply to this family.
 - `describeNpcSelfAbility(descriptor, { hpFraction, allyNames, targetHp })` for `allyHeal`: `heals <name> for <formula> (HP 12/40); gives slashing weakness 2 for 1 hour` (self target: `heals itself ...`).
 
-- [ ] **Step 1: Write failing tests**: for each of the seven creatures' real Dero Medicine row in the fixture, `parseSelfAbility` returns `family: "allyHeal"`, the row's own formula (e.g. `2d8+10` for the Dero Magister), `durationSeconds: 3600`, `immuneTo: "Dero Medicine"`, and the two requirements; rejection cases built by editing a real row: an extra unmodeled sentence, a different immunity name, a missing `@UUID` link, a non-`bestiary-effects` link, a second `@Damage`, a heal-only text without the rider (that one stays the plain #928 `selfHeal` path only if it says "regains HEAL" -- this text does not, so `null`); `describeNpcSelfAbility` wording for self and ally targets. Update the fixture rows' `expected` from `null` to the new descriptor shape (same format as neighboring `allyEffectSingle` rows).
-- [ ] **Step 2: Run** `npx vitest run tests/npc-ally-heal-parse.test.mjs tests/npc-self-parse.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the recognizer and the call/describe wiring (try `recognizeAllyHeal` before `recognizeAllyEffect`; they cannot both match).
-- [ ] **Step 4: Run** `npx vitest run tests/npc-ally-heal-parse.test.mjs tests/npc-self-parse*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: for each of the seven creatures' real Dero Medicine row in the fixture, `parseSelfAbility` returns `family: "allyHeal"`, the row's own formula (e.g. `2d8+10` for the Dero Magister), `durationSeconds: 3600`, `immuneTo: "Dero Medicine"`, and the two requirements; rejection cases built by editing a real row: an extra unmodeled sentence, a different immunity name, a missing `@UUID` link, a non-`bestiary-effects` link, a second `@Damage`, a heal-only text without the rider (that one stays the plain #928 `selfHeal` path only if it says "regains HEAL" -- this text does not, so `null`); `describeNpcSelfAbility` wording for self and ally targets. Update the fixture rows' `expected` from `null` to the new descriptor shape (same format as neighboring `allyEffectSingle` rows).
+- [x] **Step 2: Run** `npx vitest run tests/npc-ally-heal-parse.test.mjs tests/npc-self-parse.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the recognizer and the call/describe wiring (try `recognizeAllyHeal` before `recognizeAllyEffect`; they cannot both match).
+- [x] **Step 4: Run** `npx vitest run tests/npc-ally-heal-parse.test.mjs tests/npc-self-parse*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/npc-ally-heal-parse.mjs scripts/npc-self-parse.mjs tests/npc-ally-heal-parse.test.mjs tests/npc-self-parse.test.mjs tests/fixtures/npc-self-ability-slice.json
 git commit -m "#1056: recognize Dero Medicine as an ally-heal ability"
@@ -71,11 +71,11 @@ git commit -m "#1056: recognize Dero Medicine as an ally-heal ability"
 - Builder: for `allyHeal`, one entry per target: `{ ...base, targetId: target.id, affectedIds: [target.id], hpFraction: <target's>, summary }` where `base.family === "allyHeal"`; the builder's existing "actor already has the effect" skip must not drop the entry (add `allyHeal` to the set that bypasses `actorAlreadyHasEffectFrom`; the per-target immunity check replaces it); the existing `selfHeal` HP-fraction gate is not applied to the actor itself (the target's HP matters).
 - `agent-candidates.mjs` ranking line (~1665) uses `entry.hpFraction` for `allyHeal` the same way as `selfHeal` (`rank = hpFraction`), so the most wounded target sorts first.
 
-- [ ] **Step 1: Write failing tests** (fake combat/combatants as in the ally-buff vocabulary tests): self and one adjacent wounded ally both offered, lowest HP fraction first; full-HP ally and full-HP self omitted; dying ally omitted; ally 10 ft away omitted; ally behind a wall (no LOS) omitted; ally carrying the effect omitted; ally with a live `abilityImmunity` flag omitted and with an expired flag offered; four wounded eligible targets -> three entries; toolkit not worn or no free hand -> no entries; summary text for self and ally.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-ally-heal-vocabulary.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/dungeon-combat-npc-*.test.mjs tests/agent-candidates*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests** (fake combat/combatants as in the ally-buff vocabulary tests): self and one adjacent wounded ally both offered, lowest HP fraction first; full-HP ally and full-HP self omitted; dying ally omitted; ally 10 ft away omitted; ally behind a wall (no LOS) omitted; ally carrying the effect omitted; ally with a live `abilityImmunity` flag omitted and with an expired flag offered; four wounded eligible targets -> three entries; toolkit not worn or no free hand -> no entries; summary text for self and ally.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-ally-heal-vocabulary.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/dungeon-combat-npc-*.test.mjs tests/agent-candidates*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/dungeon-combat.mjs scripts/agent-candidates.mjs tests/dungeon-combat-npc-ally-heal-vocabulary.test.mjs
 git commit -m "#1056: offer Dero Medicine for the actor and adjacent wounded allies"
@@ -94,11 +94,11 @@ git commit -m "#1056: offer Dero Medicine for the actor and adjacent wounded all
 - `applyNpcAllyHeal(combat, combatant, item, descriptor, candidate) -> result`: (1) re-resolve `resolveAllyHealTargets` and require `candidate.targetId` to be among them, else `{ performed: false }` (nothing spent); (2) heal via `applyNpcSelfHeal(..., { target })`; if it fails `{ performed: false }`; (3) fetch the linked effect (`fromUuid(descriptor.params.rider.effectUuid)`), create it on the target via `agentSelfEffectSource` (finite-duration persistence per Global Constraints); (4) write `flags.pf2e-dungeon-crawl.abilityImmunity[<item slug>] = game.time.worldTime + durationSeconds` on the target actor (always, even if the effect failed); (5) return `{ performed: true, healed, text: "heals <name> for N HP", target, rider, tone, ...(effectFailed ? { gmNote } : {}) }`.
 - `executeNpcSelfCandidate` dispatches `allyHeal` to it, spends the cost like every other npcSelf family.
 
-- [ ] **Step 1: Write failing tests** (mocked Foundry as in the existing `applyNpcSelfHeal` tests): ally healed and effect created with the combatant as origin; self target; target 1 HP below max reports healed 1; roll total capped by `applyDamage`'s clamp; stale target (moved out of reach or already immune) -> `performed: false`; effect creation throws -> heal applied, `gmNote`, flag written; flag expiry value equals `worldTime + 3600`; a finite 1-hour effect is not removed by `cleanupAgentSelfEffects` at combat end (or, if the helper already skips it, the test pins that).
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-ally-heal-execute.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/npc-*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests** (mocked Foundry as in the existing `applyNpcSelfHeal` tests): ally healed and effect created with the combatant as origin; self target; target 1 HP below max reports healed 1; roll total capped by `applyDamage`'s clamp; stale target (moved out of reach or already immune) -> `performed: false`; effect creation throws -> heal applied, `gmNote`, flag written; flag expiry value equals `worldTime + 3600`; a finite 1-hour effect is not removed by `cleanupAgentSelfEffects` at combat end (or, if the helper already skips it, the test pins that).
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-ally-heal-execute.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/npc-*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/dungeon-combat.mjs tests/dungeon-combat-npc-ally-heal-execute.test.mjs
 git commit -m "#1056: execute ally heals with the rider effect and immunity window"
@@ -111,10 +111,10 @@ git commit -m "#1056: execute ally heals with the rider effect and immunity wind
 **Files:**
 - Modify: `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1:** Run the `update-architecture-docs` skill (new import edge `npc-self-parse.mjs` -> `npc-ally-heal-parse.mjs`); add one sentence to the npcSelf subsystem prose about the `allyHeal` family.
-- [ ] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 4: Commit**
+- [x] **Step 1:** Run the `update-architecture-docs` skill (new import edge `npc-self-parse.mjs` -> `npc-ally-heal-parse.mjs`); add one sentence to the npcSelf subsystem prose about the `allyHeal` family.
+- [x] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 4: Commit**
 ```bash
 git add docs/architecture.md module.json
 git commit -m "#1056: docs and version for ally heals"

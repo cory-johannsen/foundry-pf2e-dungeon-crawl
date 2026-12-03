@@ -34,6 +34,7 @@
  */
 
 import { KNOWN_CONDITION_SLUGS } from "./npc-ability-parse.mjs";
+import { recognizeAllyHeal, describeAllyHeal } from "./npc-ally-heal-parse.mjs";
 
 const CONDITION_SET = new Set(KNOWN_CONDITION_SLUGS);
 
@@ -608,8 +609,15 @@ function parseUnsafe(item) {
   const rider = { ...extractRechargeRider(effectBlocks0.effect, item.name), glow: false };
   const isHeal = /\[healing\]\]/.test(effectBlocks0.effect);
   let recognized = null;
+  // #1056: "healing themself or an ally in reach" is tried before the
+  // self-only heal grammar (which it would otherwise never satisfy).
+  const allyHeal = !allyRecognized && isHeal
+    ? recognizeAllyHeal(effectBlocks0, item, { renderPlain, findHealingEnrichers, replaceHealingEnrichers, normalizeHealingFormula })
+    : null;
   if (allyRecognized) {
     recognized = allyRecognized;
+  } else if (allyHeal) {
+    recognized = allyHeal;
   } else if (isHeal) {
     recognized = recognizeSelfHeal(item, effectBlocks0, rider);
   } else {
@@ -641,13 +649,14 @@ function parseUnsafe(item) {
  * -- it never reads the ability's prose. Effect families get the linked
  * effect's own #914 summary when the caller has one; a heal states its
  * formula and the creature's current HP percentage. */
-export function describeNpcSelfAbility(descriptor, { hpFraction = null, effectSummary = null, durationLabel = null, allyNames = [], corpse = null } = {}) {
-  const base = describeNpcSelfAbilityBase(descriptor, { hpFraction, effectSummary, durationLabel, allyNames });
+export function describeNpcSelfAbility(descriptor, { hpFraction = null, effectSummary = null, durationLabel = null, allyNames = [], corpse = null, targetHp = null } = {}) {
+  const base = describeNpcSelfAbilityBase(descriptor, { hpFraction, effectSummary, durationLabel, allyNames, targetHp });
   // #982: names the corpse this entry would feed on.
   return corpse ? `${base} -- devours the ${corpse.name} corpse (died ${corpse.ageLabel})` : base;
 }
 
-function describeNpcSelfAbilityBase(descriptor, { hpFraction, effectSummary, durationLabel, allyNames }) {
+function describeNpcSelfAbilityBase(descriptor, { hpFraction, effectSummary, durationLabel, allyNames, targetHp }) {
+  if (descriptor.family === "allyHeal") return describeAllyHeal(descriptor, { targetName: allyNames[0] ?? null, targetHp: targetHp ?? null });
   if (descriptor.family === "allyEffectArea" || descriptor.family === "allyEffectSingle") {
     // #981: names the allies it would affect right now.
     const what = effectSummary ?? "effect";
