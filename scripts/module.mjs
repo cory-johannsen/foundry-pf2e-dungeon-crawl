@@ -119,6 +119,7 @@ import {
   endProseTogglesAtCombatEnd,
   dismissSummonsOfDefeatedSummoner,
   isSummonRemovalRunning,
+  registerChampionGrabReactions,
 } from "./dungeon-combat.mjs";
 import { registerProseZoneHooks } from "./prose-zones.mjs";
 import { subtractXpOnLevelUp } from "./dungeon-leveling.mjs";
@@ -472,6 +473,8 @@ Hooks.once("ready", registerDungeonActionSocket);
 Hooks.once("ready", registerCombatantWriteRelay);
 // #1034: pre-roll AC-bonus reactions via a guarded Check.roll wrapper (GM client).
 Hooks.once("ready", installCheckRollInterception);
+// #1030: Liberating Step reacts to a recorded grab/restrain of a champion's ally.
+Hooks.once("ready", registerChampionGrabReactions);
 // #963: player-flow reaction interception (kill switch: reactionInterception setting).
 Hooks.once("init", registerReactionInterception);
 Hooks.once("ready", registerRoomDescriptionSocket);

@@ -83,6 +83,7 @@ import {
   onCombatantTurnEnd as saveOutcomeTurnEnd,
   restrictCandidates,
   executeEscapeSave,
+  restrictionFor,
 } from "./save-outcome-hooks.mjs";
 import { parseSummonAbility, describeNpcSummon, SUMMON_SPELL_TABLE, SUMMON_RESTRICTIONS } from "./npc-summon-parse.mjs";
 import { buildNpcSummonVocabulary } from "./npc-summon-vocabulary.mjs";
@@ -132,6 +133,7 @@ import {
   currentGrabTarget,
   releaseGrab,
   grabRecordOf,
+  onGrabRecorded,
   GRAB_CONDITION_SLUGS,
   handleGrabConditionRemoved,
 } from "./dungeon-strike-riders.mjs";
@@ -4180,6 +4182,162 @@ async function executeIronCommand(combat, chosen, attacker, decision, level) {
   return { resistance: 0, negate: false, after };
 }
 
+const IMMOBILIZING_CONDITION_SLUGS = Object.freeze(["grabbed", "restrained", "immobilized", "paralyzed"]);
+
+/** #1030: the grab record (plus its `grabberId`) holding `ally`, preferring
+ * `preferGrabberId`'s own record, or null. */
+function grabHolding(combat, ally, preferGrabberId = null) {
+  const grabs = combat?.getFlag?.(MODULE_ID, "grabs");
+  if (!grabs || typeof grabs !== "object") return null;
+  const preferred = preferGrabberId ? grabs[preferGrabberId] : null;
+  if (preferred?.targetId === ally.id) return { ...preferred, grabberId: preferGrabberId };
+  const hit = Object.entries(grabs).find(([, g]) => g?.targetId === ally.id);
+  return hit ? { ...hit[1], grabberId: hit[0] } : null;
+}
+
+/**
+ * #1030: Liberating Step's "break free" -- ONE effect, save first. If the ally
+ * carries a module-recorded save-bearing restriction (the `restrictActions`
+ * marker of #987, the only save-outcome store with a save descriptor) a new
+ * save is rolled against it and a success removes the marker; otherwise the
+ * ally attempts to Escape the `grab` as a free action: the better of
+ * Athletics and Acrobatics against the grab's own Escape DC, else the
+ * grabber's Athletics DC. A success releases exactly that grab (record and
+ * Grabbed/Restrained). Anything else (Paralyzed, Immobilized by an effect
+ * the module does not track) is not modeled: nothing is attempted and the
+ * text says so. `deps`: `rollSave`, `rollSkill` for tests. Never throws.
+ * Returns `{ freed, text }`.
+ */
+export async function attemptEscapeFromGrab(combat, ally, grab, deps = {}) {
+  try {
+    const restriction = restrictionFor(ally.actor);
+    if (restriction?.dc != null) {
+      const rollSave = deps.rollSave ?? rollSaveWithReactions;
+      const outcome = await rollSave(combat, ally, ally, restriction.save, restriction.dc);
+      if (outcome === "success" || outcome === "criticalSuccess") {
+        await ally.actor.deleteEmbeddedDocuments("Item", [restriction.effectId]);
+        return { freed: true, text: `${ally.name} breaks free of ${restriction.abilityName} (${restriction.save} save, ${outcome}).` };
+      }
+      return { freed: false, text: `${ally.name} is still held by ${restriction.abilityName} (${restriction.save} save, ${outcome ?? "no result"}).` };
+    }
+    if (!grab) {
+      return { freed: false, text: `${ally.name} is held by an effect the module does not track; nothing was attempted -- resolve the escape manually.` };
+    }
+    const grabber = Array.from(combat.combatants ?? []).find((c) => c.id === grab.grabberId) ?? null;
+    let dc = Number(grab.escapeDc);
+    if (!Number.isFinite(dc)) {
+      const stat = grabber?.actor?.getStatistic?.("athletics") ?? grabber?.actor?.skills?.athletics ?? null;
+      dc = Number(stat?.dc?.value);
+      if (!Number.isFinite(dc) && Number.isFinite(Number(stat?.mod))) dc = 10 + Number(stat.mod);
+    }
+    if (!Number.isFinite(dc)) {
+      return { freed: false, text: `${ally.name}'s Escape DC could not be determined -- resolve the escape manually.` };
+    }
+    const skills = ["athletics", "acrobatics"]
+      .map((slug) => ({ slug, stat: ally.actor?.skills?.[slug] }))
+      .filter((s) => s.stat);
+    skills.sort((a, b) => Number(b.stat.mod ?? b.stat.check?.mod ?? 0) - Number(a.stat.mod ?? a.stat.check?.mod ?? 0));
+    const best = skills[0];
+    if (!best) return { freed: false, text: `${ally.name} has no Athletics or Acrobatics to Escape with.` };
+    let outcome;
+    if (deps.rollSkill) outcome = await deps.rollSkill(ally, best.slug, dc);
+    else {
+      await best.stat.roll({ dc: { value: dc }, createMessage: true });
+      outcome = game.messages.contents.at(-1)?.flags?.pf2e?.context?.outcome ?? null;
+    }
+    if (outcome === "success" || outcome === "criticalSuccess") {
+      await releaseGrab(combat, { id: grab.grabberId });
+      return { freed: true, text: `${ally.name} Escapes (${best.slug} vs DC ${dc}, ${outcome}).` };
+    }
+    return { freed: false, text: `${ally.name} fails to break free (${best.slug} vs DC ${dc}, ${outcome ?? "no result"}); still grabbed.` };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1030: Escape attempt failed:`, err?.message ?? err);
+    return { freed: false, text: `${ally.name}'s escape attempt failed to resolve -- resolve it manually.` };
+  }
+}
+
+/**
+ * #1030: executes Liberating Step. RAW: the ally breaks free (a new save
+ * against one effect that allows one, or Escape from one effect, as a free
+ * action), gains 2 + level resistance against the triggering damage when the
+ * trigger was damage, and -- if it can move -- Steps as a free action even if
+ * it did not need to escape. The Step is a 1-square retreat from the enemy
+ * (the same policy Slink uses: the legal square farthest from it; none ->
+ * stays) that triggers no reactions. A failed Escape or Step still spends the
+ * reaction and is reported. Returns `{ resistance, negate: false, after: null }`.
+ * `deps.strideFn` overrides the movement for tests. Never throws.
+ */
+export async function executeLiberatingStep(combat, chosen, attacker, target, decision, trigger = "damage", deps = {}) {
+  const { reactor, def } = chosen;
+  await markReactionUsed(combat, reactor.id, combat.round);
+  const level = reactor.actor?.system?.details?.level?.value ?? reactor.actor?.level;
+  const resistance = trigger === "damage" ? championAllyResistance(level) : 0;
+  const notes = [];
+  if (resistance) notes.push(`${target.name} resists ${resistance} against the triggering damage.`);
+  const freeing = await attemptEscapeFromGrab(combat, target, grabHolding(combat, target, attacker?.id), deps);
+  notes.push(freeing.text);
+  const stillHeld = actorHasAnyConditionOf(target.actor, IMMOBILIZING_CONDITION_SLUGS);
+  if (stillHeld) {
+    notes.push(`${target.name} cannot Step while still held.`);
+  } else if (!Object.keys(moverSpeedsOf(target.actor)).length) {
+    notes.push(`${target.name} has no Speed to Step with.`);
+  } else {
+    try {
+      const strideFn = deps.strideFn ?? strideByPosture;
+      const result = await strideFn(combat, target, "retreat", attacker, { maxSquares: 1, suppressReactions: true });
+      notes.push(result === "moved" || result === "disrupted" ? `${target.name} Steps away.` : `${target.name} has no legal square to Step to and stays put.`);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1030: Liberating Step's Step failed:`, err?.message ?? err);
+      notes.push(`${target.name}'s Step could not be resolved -- move them one square by hand.`);
+    }
+  }
+  try {
+    const esc = (s) => foundry.utils.escapeHTML?.(String(s)) ?? String(s);
+    const content = game.i18n.format("PF2EDC.Dungeon.Combat.ReactionChat", {
+      name: esc(reactor.name),
+      reaction: esc(def.label),
+      target: esc(attacker?.name ?? "the attacker"),
+    });
+    await ChatMessage.create({ content: content + reactionGmNoteHtml(reactionDecisionNote(decision, notes.join(" "))) });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1030: Liberating Step chat note failed:`, err?.message ?? err);
+  }
+  return { resistance, negate: false, after: null };
+}
+
+/**
+ * #1030: the grab trigger -- "an enemy grabs or restrains your ally" -- run
+ * from `recordGrab` through `onGrabRecorded` once the record is stored.
+ * Offers Liberating Step to the champions whose aura holds the ally (AI
+ * characters only), skipped when another champion reaction is already
+ * resolving. Never throws.
+ */
+export async function handleAllyGrabbed(combat, grabber, target, deps = {}) {
+  if (inChampionReaction) return;
+  inChampionReaction = true;
+  try {
+    if (!isModuleCombat(combat)) return;
+    const options = collectAllyGrabOptions(combat, grabber, target);
+    if (!options.length) return;
+    await resolveReactions(combat, { trigger: "enemyGrabsAlly", mover: grabber, options }, (chosen, decision) =>
+      executeLiberatingStep(combat, chosen, grabber, target, decision, "grab", deps),
+    );
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1030: grab reaction failed:`, err?.message ?? err);
+  } finally {
+    inChampionReaction = false;
+  }
+}
+
+/** #1030: wires `handleAllyGrabbed` to `recordGrab` (active GM client only);
+ * called once at `ready`. Returns the unsubscribe function. */
+export function registerChampionGrabReactions() {
+  return onGrabRecorded(async (combat, grabber, target) => {
+    if (!isActiveGmClient()) return;
+    await handleAllyGrabbed(combat, grabber, target);
+  });
+}
+
 /**
  * #962: executes Retributive Strike / Flash of Grandeur -- records the
  * reaction first, then the counter-effect (Retributive Strike's melee Strike
@@ -4189,7 +4347,24 @@ async function executeIronCommand(combat, chosen, attacker, decision, level) {
  * applies once with the returned `resistance`. Returns `{ resistance }`.
  */
 export async function executeAllyProtection(combat, chosen, attacker, target, decision) {
+  // #1030: anything this reaction does (a Strike with a Grab rider, ...) must
+  // not start another champion reaction.
+  const outer = inChampionReaction;
+  inChampionReaction = true;
+  try {
+    return await executeAllyProtectionBody(combat, chosen, attacker, target, decision);
+  } finally {
+    inChampionReaction = outer;
+  }
+}
+
+/** #1030: set while a champion reaction (or the grab trigger) is resolving, so
+ * a reaction caused by one never starts another. */
+let inChampionReaction = false;
+
+async function executeAllyProtectionBody(combat, chosen, attacker, target, decision) {
   const { reactor, def, ctx } = chosen;
+  if (def.kind === "allyFree") return executeLiberatingStep(combat, chosen, attacker, target, decision, ctx.trigger ?? "damage");
   await markReactionUsed(combat, reactor.id, combat.round);
   const level = reactor.actor?.system?.details?.level?.value ?? reactor.actor?.level;
   if (def.kind === "selfChoice") return executeIronCommand(combat, chosen, attacker, decision, level);
@@ -4291,9 +4466,8 @@ export async function resolveAllyProtection(combat, attacker, target, { allowPla
       ctx: { ...o.ctx, incomingDamage },
     }));
     // #1030: the damage-seam protectors share the one resistance slot; Iron
-    // Command (the champion itself was damaged) is a separate trigger. The
-    // free row (Liberating Step) is wired in a later task.
-    const options = all.filter((o) => o.def.kind === "allyProtect" || o.def.kind === "allyProtectChoice");
+    // Command (the champion itself was damaged) is a separate trigger.
+    const options = all.filter((o) => o.def.kind === "allyProtect" || o.def.kind === "allyProtectChoice" || o.def.kind === "allyFree");
     const selfOptions = all.filter((o) => o.def.kind === "selfChoice");
     let protection = none();
     const ran = [];

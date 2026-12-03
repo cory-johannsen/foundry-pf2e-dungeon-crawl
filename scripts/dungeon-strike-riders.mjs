@@ -325,6 +325,36 @@ function readGrabs(combat) {
  * with (the Grab rider's Strike), or null (the Grapple action).
  */
 export async function recordGrab(combat, grabber, target, { limb = null, expiresOnGrabberTurn = false, escapeDc = null } = {}) {
+  await storeGrab(combat, grabber, target, { limb, expiresOnGrabberTurn, escapeDc });
+  if (!combat || !grabber?.id || !target?.id) return;
+  // #1030: observers (Liberating Step's grab trigger) run once the record is
+  // stored, each isolated; they never change this function's result.
+  for (const observer of [...grabObservers]) {
+    try {
+      await observer(combat, grabber, target);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1030: grab observer failed:`, err?.message ?? err);
+    }
+  }
+}
+
+const grabObservers = new Set();
+
+/**
+ * #1030: registers an async `(combat, grabber, target) => void` observer that
+ * `recordGrab` awaits after storing a record (the champion reaction
+ * Liberating Step reacts to "an enemy grabs or restrains your ally"). Returns
+ * an unsubscribe function. A registry rather than an import so this file does
+ * not depend on the combat code.
+ */
+export function onGrabRecorded(fn) {
+  grabObservers.add(fn);
+  return () => {
+    grabObservers.delete(fn);
+  };
+}
+
+async function storeGrab(combat, grabber, target, { limb, expiresOnGrabberTurn, escapeDc }) {
   if (!combat || !grabber?.id || !target?.id) return;
   const grabs = readGrabs(combat);
   // #1038: a grab that ends at the start of the grabber's next turn (Impaling
