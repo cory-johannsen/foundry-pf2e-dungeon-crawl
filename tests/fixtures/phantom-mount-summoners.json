@@ -1,0 +1,28 @@
+{
+ "source": "pf2e system compiled bestiary packs (PF2E_DATA_PACKS_DIR); the printed header is the first paragraph of the Phantom Mount ability text. Used only as a test oracle.",
+ "summoners": [
+  {
+   "name": "graveknight",
+   "pack": "pathfinder-monster-core",
+   "level": 10,
+   "hp": 175,
+   "ac": 31,
+   "fortitude": 21,
+   "reflex": 19,
+   "will": 18,
+   "printedHeader": "HP 58; AC 27, Fort +17, Ref +15, Will +14"
+  },
+  {
+   "name": "graveknight-warmaster",
+   "pack": "pathfinder-monster-core-2",
+   "level": 14,
+   "hp": 255,
+   "ac": 37,
+   "fortitude": 27,
+   "reflex": 24,
+   "will": 24,
+   "printedHeader": "7th rank; the steed has AC 34, Fort +23, Ref +20, Will +20, and 85 Hit Points",
+   "acErratum": "The printed AC 34 is one higher than the stated rule (summoner AC 37 - 4 = 33); the text rule is authoritative and the header is a printing discrepancy."
+  }
+ ]
+}

@@ -1,0 +1,119 @@
+import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
+import {
+  mountRankFor,
+  speedsForRank,
+  deriveMountStats,
+  summonerStatsOf,
+} from "../scripts/summon-derive.mjs";
+
+const { summoners } = JSON.parse(
+  readFileSync(new URL("./fixtures/phantom-mount-summoners.json", import.meta.url), "utf8"),
+);
+
+const summonerOf = (s) => ({
+  level: s.level,
+  hp: { max: s.hp },
+  ac: s.ac,
+  fortitude: s.fortitude,
+  reflex: s.reflex,
+  will: s.will,
+});
+
+describe("mountRankFor (#1069)", () => {
+  it.each([[1, 2], [4, 2], [6, 3], [8, 4], [10, 5], [12, 6], [20, 6]])("level %i -> rank %i", (level, rank) => {
+    expect(mountRankFor(level)).toBe(rank);
+  });
+});
+
+describe("speedsForRank (Marvelous Mount heightening)", () => {
+  it("follows the spell's heightening table", () => {
+    expect(speedsForRank(2)).toEqual({ land: 40, fly: null, walkOnWater: false });
+    expect(speedsForRank(3)).toEqual({ land: 40, fly: null, walkOnWater: true });
+    expect(speedsForRank(4)).toEqual({ land: 60, fly: null, walkOnWater: true });
+    expect(speedsForRank(5)).toEqual({ land: 60, fly: 60, walkOnWater: true });
+    expect(speedsForRank(6)).toEqual({ land: 80, fly: 80, walkOnWater: true });
+  });
+});
+
+describe("deriveMountStats", () => {
+  const base = { level: 8, hp: { max: 175 }, ac: 30, fortitude: 20, reflex: 18, will: 16 };
+
+  it("applies the -4 offsets and one-third HP, size lg, speeds by rank", () => {
+    const d = deriveMountStats({ summoner: base });
+    expect(d).toMatchObject({
+      rank: 4, level: 8, size: "lg", hp: { max: 58 }, ac: 26,
+      saves: { fortitude: 16, reflex: 14, will: 12 },
+      speeds: { land: 60, fly: null, walkOnWater: true }, walkOnWater: true,
+      traits: ["summoned", "minion"],
+    });
+  });
+
+  it("rounds HP down", () => {
+    const hp = (n) => deriveMountStats({ summoner: { ...base, hp: { max: n } } }).hp.max;
+    expect([hp(175), hp(176), hp(177)]).toEqual([58, 58, 59]);
+  });
+
+  it("level 12 is rank 6 (80/80)", () => {
+    const d = deriveMountStats({ summoner: { ...base, level: 12 } });
+    expect(d.rank).toBe(6);
+    expect(d.speeds).toEqual({ land: 80, fly: 80, walkOnWater: true });
+  });
+
+  it("honours explicit spellRank, offsets and divisor", () => {
+    const d = deriveMountStats({ summoner: base, spellRank: 2, offsets: { ac: -2, save: -1 }, hpDivisor: 5 });
+    expect(d).toMatchObject({ rank: 2, ac: 28, hp: { max: 35 }, saves: { fortitude: 19, reflex: 17, will: 15 } });
+  });
+
+  it("throws TypeError on a missing or non-finite statistic", () => {
+    expect(() => deriveMountStats({ summoner: { ...base, ac: undefined } })).toThrow(TypeError);
+    expect(() => deriveMountStats({ summoner: { ...base, reflex: NaN } })).toThrow(TypeError);
+    expect(() => deriveMountStats({ summoner: { ...base, hp: {} } })).toThrow(TypeError);
+    expect(() => deriveMountStats({})).toThrow(TypeError);
+  });
+});
+
+describe("oracle: the real graveknights' printed steed headers (#1069)", () => {
+  const numbers = (header) => ({
+    ac: Number(/AC (\d+)/.exec(header)[1]),
+    fortitude: Number(/Fort \+(\d+)/.exec(header)[1]),
+    reflex: Number(/Ref \+(\d+)/.exec(header)[1]),
+    will: Number(/Will \+(\d+)/.exec(header)[1]),
+    hp: Number((/HP (\d+)/.exec(header) ?? /(\d+) Hit Points/.exec(header))[1]),
+  });
+
+  it("has both fixture summoners", () => {
+    expect(summoners.map((s) => s.name)).toEqual(["graveknight", "graveknight-warmaster"]);
+  });
+
+  for (const s of summoners) {
+    it(`${s.name}: derived HP and saves equal the printed header; AC equals it (or the recorded erratum)`, () => {
+      const printed = numbers(s.printedHeader);
+      const d = deriveMountStats({ summoner: summonerOf(s) });
+      expect(d.hp.max).toBe(printed.hp);
+      expect(d.saves).toEqual({ fortitude: printed.fortitude, reflex: printed.reflex, will: printed.will });
+      // Warmaster's printed AC is one above the stated "4 lower" rule; the fixture records it.
+      expect(d.ac).toBe(s.acErratum ? printed.ac - 1 : printed.ac);
+    });
+  }
+});
+
+describe("summonerStatsOf", () => {
+  const actor = (over = {}) => ({
+    system: { details: { level: { value: 10 } }, attributes: { hp: { max: 175 }, ac: { value: 31 } } },
+    saves: { fortitude: { mod: 21 }, reflex: { mod: 19 }, will: { mod: 18 } },
+    ...over,
+  });
+
+  it("reads the prepared statistics", () => {
+    expect(summonerStatsOf(actor())).toEqual({
+      level: 10, hp: { max: 175 }, ac: 31, fortitude: 21, reflex: 19, will: 18,
+    });
+  });
+
+  it("is null when any statistic is not a finite number", () => {
+    expect(summonerStatsOf(actor({ saves: { fortitude: { mod: 21 }, reflex: { mod: NaN }, will: { mod: 18 } } }))).toBeNull();
+    expect(summonerStatsOf(null)).toBeNull();
+    expect(summonerStatsOf({ system: {} })).toBeNull();
+  });
+});

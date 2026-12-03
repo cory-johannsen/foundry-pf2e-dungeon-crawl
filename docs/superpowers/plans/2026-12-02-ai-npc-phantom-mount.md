@@ -49,11 +49,11 @@
 - `mountRankFor(level) -> number` (clamp 2..6), `speedsForRank(rank) -> { land: number, fly: number | null, walkOnWater: boolean }`, `deriveMountStats({ summoner: { level, hp: { max }, ac, fortitude, reflex, will }, spellRank = mountRankFor(summoner.level), offsets = { ac: -4, save: -4 }, hpDivisor = 3 }) -> { rank, level: summoner.level, size: "lg", hp: { max }, ac, saves: { fortitude, reflex, will }, speeds, walkOnWater, traits: ["summoned", "minion"] }`; throws `TypeError` on missing stats (the caller treats that as "not offered").
 - `summonerStatsOf(actor) -> summoner | null` (reads prepared stats: `system.details.level.value`, `system.attributes.hp.max`, `system.attributes.ac.value`, `actor.saves.<x>.mod`), null when any is not a finite number.
 
-- [ ] **Step 1: Write failing tests**: rank table (level 4 -> 2, 6 -> 3, 8 -> 4, 10 -> 5, 12 -> 6, 20 -> 6, 1 -> 2); speeds per rank; HP floor (`175 -> 58`, `176 -> 58`, `177 -> 59`); the oracle: for each fixture summoner, derived `hp/ac/saves` equal the printed header values parsed from the real ability text; missing stat -> throws; `summonerStatsOf` for a fake actor and for one with a NaN save.
-- [ ] **Step 2: Run** `npx vitest run tests/summon-derive.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces; read the two graveknights' real stats from the pf2e packs into the fixture (level, hp, ac, saves, the printed header string).
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: rank table (level 4 -> 2, 6 -> 3, 8 -> 4, 10 -> 5, 12 -> 6, 20 -> 6, 1 -> 2); speeds per rank; HP floor (`175 -> 58`, `176 -> 58`, `177 -> 59`); the oracle: for each fixture summoner, derived `hp/ac/saves` equal the printed header values parsed from the real ability text; missing stat -> throws; `summonerStatsOf` for a fake actor and for one with a NaN save.
+- [x] **Step 2: Run** `npx vitest run tests/summon-derive.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces; read the two graveknights' real stats from the pf2e packs into the fixture (level, hp, ac, saves, the printed header string).
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/summon-derive.mjs tests/summon-derive.test.mjs tests/fixtures/phantom-mount-summoners.json
 git commit -m "#1069: derive a spell-derived mount's statistics from its summoner"
