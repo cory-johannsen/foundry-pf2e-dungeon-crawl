@@ -96,6 +96,15 @@ import {
 } from "./save-outcome-hooks.mjs";
 import { parseSummonAbility, describeNpcSummon, SUMMON_SPELL_TABLE, SUMMON_RESTRICTIONS } from "./npc-summon-parse.mjs";
 import { buildNpcSummonVocabulary } from "./npc-summon-vocabulary.mjs";
+import { deriveMountStats, summonerStatsOf } from "./summon-derive.mjs";
+import {
+  MOUNT_BLOCKING_CONDITIONS,
+  mountLockoutActive,
+  activeMountOf,
+  findMountSpot,
+  mountSpotAccept,
+  mountRider,
+} from "./mount.mjs";
 import { loadProseAbilityTable } from "./npc-prose-table.mjs";
 import { buildNpcProseVocabulary } from "./npc-prose-abilities.mjs";
 import { executeNpcProseCandidate, endProseToggles } from "./npc-prose-execute.mjs";
@@ -111,6 +120,7 @@ import {
   summonRecordOf,
   resolveSummonChoice,
   summonSpellCreatures,
+  applyDerivedStats,
 } from "./npc-summon.mjs";
 import {
   findPath,
@@ -6919,6 +6929,56 @@ function summonSlug(text) {
   return String(text).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 }
 
+/** #1069: the `resolveSummonChoice` input for a derivedMount's stock steed. */
+function mountBaseChoice(descriptor) {
+  const { pack, name } = descriptor.params.base;
+  return { name, uuid: `Compendium.${pack}.Actor.${name}` };
+}
+
+/** #1069: the free-2x2 predicate pieces for a summoner (scene occupancy, wall
+ * predicate, bounds) -- shared by the gate and the spawn so they agree. */
+function mountSpotContext(combat, combatant) {
+  const grid = combat.scene?.grid?.size ?? 100;
+  const summoner = footprint(combatant.token, grid);
+  const occupied = Array.from(combat.scene?.tokens ?? []).map((t) => footprint(t, grid));
+  const isBlocked = sceneWallBlockedEdges(combat);
+  const bounds = sceneBounds(combat, grid);
+  return { summoner, occupied, isBlocked, bounds };
+}
+
+/**
+ * #1069: whether Phantom Mount can be used right now, with the derived steed
+ * statistics. Not ready: a live mount already exists (a stale flag does not
+ * count), the one-hour lockout hasn't passed, the summoner is prone /
+ * unconscious / dying / held, its statistics can't be read, or there is no free
+ * adjacent 2x2 area. A readable clock is required to honour the lockout; an
+ * unreadable one waives it once per combat (the executor records
+ * `mountClockWaived` on the combat).
+ */
+function mountSummonReadiness(combat, combatant, descriptor) {
+  const actor = combatant?.actor;
+  if (!actor || !combatant.token) return { ok: false, reason: "no summoner" };
+  if (activeMountOf(combat, combatant)) return { ok: false, reason: "already mounted" };
+  const now = game.time?.worldTime;
+  const clockWaived = !!combat.getFlag?.(MODULE_ID, "mountClockWaived");
+  if (mountLockoutActive(actor, now, { clockWaived })) return { ok: false, reason: "lockout" };
+  if (MOUNT_BLOCKING_CONDITIONS.some((slug) => actorHasCondition(actor, slug))) return { ok: false, reason: "summoner condition" };
+  const summoner = summonerStatsOf(actor);
+  if (!summoner) return { ok: false, reason: "summoner statistics unreadable" };
+  let stats;
+  try {
+    stats = deriveMountStats({
+      summoner,
+      offsets: { ac: descriptor.params.acOffset, save: descriptor.params.saveOffset },
+      hpDivisor: descriptor.params.hpDivisor,
+    });
+  } catch (err) {
+    return { ok: false, reason: err?.message ?? "derivation failed" };
+  }
+  if (!findMountSpot(mountSpotContext(combat, combatant))) return { ok: false, reason: "no room" };
+  return { ok: true, stats, clockUnreadable: !Number.isFinite(now) && actor.getFlag?.(MODULE_ID, "mountLockoutUntil") != null };
+}
+
 /**
  * #983: the NPC summon/conjure entries (npc-summon-parse.mjs) plus the
  * commands/dismissals for the summoner's live minions `combatant` can use
@@ -6967,6 +7027,15 @@ export async function computeNpcSummonEntries(combat, combatant, actionsRemainin
       if (d.shape === "conjuredObjects") {
         if (actor.getFlag?.(MODULE_ID, "conjured")?.[item.id]) continue;
         entries.push({ ...base, slug, creatureRef: null, summary: describeNpcSummon(d) });
+        continue;
+      }
+      if (d.shape === "derivedMount") {
+        // #1069: Phantom Mount -- gated on the live mount, lockout, room and
+        // readable summoner statistics; the base steed must resolve too.
+        const ready = mountSummonReadiness(combat, combatant, d);
+        if (!ready.ok) continue;
+        if (!(await resolveSummonChoice(getApi(), mountBaseChoice(d)))) continue;
+        entries.push({ ...base, slug, creatureRef: null, summary: describeNpcSummon(d, { stats: ready.stats }) });
         continue;
       }
       if (d.params.maxAlive != null && !d.params.duration.replacePrevious && live.length >= d.params.maxAlive) continue;
@@ -17333,6 +17402,65 @@ async function applyCreatureSummon(combat, combatant, item, descriptor, candidat
   return { performed: true, text: `summoned ${indefiniteArticle(ref.name)} ${ref.name}`, tone: "success", summonedCombatantId: spawned.combatantId };
 }
 
+/**
+ * #1069: Phantom Mount. Re-checks the gates against live state, derives the
+ * steed's statistics from the summoner's own, spawns the stock steed beside the
+ * summoner (as a mount-kind minion that persists until slain or dismissed),
+ * overwrites it with the derived values, strips its starting loot, then mounts
+ * the rider (mount.mjs). Any failure after the spawn removes the steed and
+ * spends nothing (a GM whisper says so).
+ */
+async function applyMountSummon(combat, combatant, item, descriptor) {
+  const ready = mountSummonReadiness(combat, combatant, descriptor);
+  if (!ready.ok) return { performed: false };
+  const { stats } = ready;
+  const api = makeFoundryApi(combat.scene);
+  const ref = await resolveSummonChoice(api, mountBaseChoice(descriptor));
+  if (!ref) return { performed: false };
+  const sourceDoc = await game.packs?.get(ref.pack)?.getDocument(ref.id);
+  const keep = itemKeys(Array.from(sourceDoc?.items ?? []));
+  const steedName = `${combatant.name}'s Phantom Steed`;
+  let spawned = null;
+  try {
+    // The unreadable-clock waiver is spent as soon as the ability is used.
+    if (ready.clockUnreadable) await combat.setFlag?.(MODULE_ID, "mountClockWaived", true);
+    spawned = await spawnSummonCreature(
+      { pack: ref.pack, id: ref.id },
+      {
+        nearActorId: combatant.actor.id,
+        disposition: combatant.token?.disposition ?? -1,
+        summonerCombatantId: combatant.id,
+        summonerActorUuid: combatant.actor.uuid ?? null,
+        itemId: item.id,
+        kind: "mount",
+        expiresAtWorldTime: null,
+        persistsUntil: "untilSlainDismissed",
+        summonerInitiative: typeof combatant.initiative === "number" ? combatant.initiative : null,
+        recordExtras: { lockoutSeconds: descriptor.params.lockoutSeconds },
+        accept: mountSpotAccept(mountSpotContext(combat, combatant)),
+      },
+      { api, combat },
+    );
+    if (!spawned) return { performed: false };
+    await applyDerivedStats(spawned.actorId, stats, { name: steedName });
+    await combat.scene?.tokens?.get?.(spawned.tokenId)?.update?.({ name: steedName });
+    await stripSummonLoot(spawned.actorId, { keep });
+    const mountCombatant = combatantById(combat, spawned.combatantId) ?? { id: spawned.combatantId, tokenId: spawned.tokenId, actorId: spawned.actorId };
+    const mounted = await mountRider(combat, combatant, mountCombatant, stats);
+    if (!mounted?.mounted) throw new Error(mounted?.reason ?? "the rider could not mount");
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1069: summoning a Phantom Mount failed:`, err);
+    if (spawned) await removeSummonedCombatants(combat, [combatantById(combat, spawned.combatantId)]);
+    await whisperGmContent(`<p><strong>${escHtml(item.name)} (${escHtml(combatant.name)}):</strong> the summon failed (${escHtml(err?.message ?? err)}) -- no action spent.</p>`);
+    return { performed: false };
+  }
+  await announceSummon(
+    combat,
+    `<p><strong>${escHtml(combatant.name)}</strong> summons a supernatural steed (<strong>${escHtml(steedName)}</strong>) and rides it!</p>`,
+  );
+  return { performed: true, text: `summoned a Phantom Steed (${describeNpcSummon(descriptor, { stats })})`, tone: "success", summonedCombatantId: spawned.combatantId };
+}
+
 /** #983: a conjured-object ability: the reviewed definition is recorded as
  * state on the actor (the bikkhasura's "Spirit Blade" Strike is already on its
  * sheet) with the dispel rule reported to the GM. */
@@ -17376,7 +17504,9 @@ export async function executeNpcSummonCandidate(combat, combatant, candidate) {
   const result =
     descriptor.shape === "conjuredObjects"
       ? await applyConjuredObjects(combat, combatant, item, descriptor)
-      : await applyCreatureSummon(combat, combatant, item, descriptor, candidate);
+      : descriptor.shape === "derivedMount"
+        ? await applyMountSummon(combat, combatant, item, descriptor)
+        : await applyCreatureSummon(combat, combatant, item, descriptor, candidate);
   if (!result.performed) return result;
   try {
     await item.toMessage?.();

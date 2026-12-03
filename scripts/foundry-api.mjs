@@ -881,6 +881,9 @@ export function makeFoundryApi(sceneRef = null) {
         originOffsetCells = null,
         ringColor = null,
         nameSuffix = null,
+        // #1069: an extra predicate a free "beside" spot must satisfy (a Large
+        // steed's wall-connected 2x2), forwarded to freeSpot.
+        accept = null,
       } = {},
     ) {
       const scene = sceneRef ?? canvas?.scene;
@@ -1006,6 +1009,7 @@ export function makeFoundryApi(sceneRef = null) {
                 gy: Math.round(originY / grid),
                 gw: tw,
                 gh: th,
+                ...(accept ? { accept } : {}),
               });
           spot = free
             ? { x: free.gx * grid, y: free.gy * grid }

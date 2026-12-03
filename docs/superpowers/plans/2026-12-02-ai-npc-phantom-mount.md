@@ -94,12 +94,12 @@ git commit -m "#1069: recognize Phantom Mount as a derived-mount summon"
 - `applyMountSummon(combat, combatant, item, descriptor, candidate)`: derive; resolve the base creature (`PHANTOM_MOUNT_BASE` by pack index name); `spawnSummonCreature(..., { kind: "mount", persistsUntil: "untilSlainDismissed" })`; `applyDerivedStats`; `stripSummonLoot`; mount the rider (Task 4's `mountRider`); announce; return `{ performed: true, text, tone: "success", summonedCombatantId }`; any failure after spawn -> `removeSummonedCombatants` and a GM whisper "the summon failed -- no action spent" (as `applyCreatureSummon`), `{ performed: false }`.
 - `applyDerivedStats(actorId, stats)`: the actor updates in Global Constraints (HP set to max), traits, name, flags `walkOnWater`.
 
-- [ ] **Step 1: Discovery**: pick the base steed in the installed bestiary (Large animal, a name the pack index resolves) and confirm which NPC fields are the editable base values for AC/saves/speeds; record in comments.
-- [ ] **Step 2: Write failing tests**: gates (live mount, lockout, no room, missing stats each not offered; offered otherwise); derived values applied to the spawned actor (spy `actor.update` payload: hp, ac, saves, size, speeds); rider mounting called once; failure after spawn cleans up and spends nothing; usage card and frequency handling as other summons.
-- [ ] **Step 3: Run** `npx vitest run tests/dungeon-combat-npc-summon-mount.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** per Interfaces.
-- [ ] **Step 5: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/npc-summon*.test.mjs`. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Discovery**: pick the base steed in the installed bestiary (Large animal, a name the pack index resolves) and confirm which NPC fields are the editable base values for AC/saves/speeds; record in comments.
+- [x] **Step 2: Write failing tests**: gates (live mount, lockout, no room, missing stats each not offered; offered otherwise); derived values applied to the spawned actor (spy `actor.update` payload: hp, ac, saves, size, speeds); rider mounting called once; failure after spawn cleans up and spends nothing; usage card and frequency handling as other summons.
+- [x] **Step 3: Run** `npx vitest run tests/dungeon-combat-npc-summon-mount.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** per Interfaces.
+- [x] **Step 5: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/npc-summon*.test.mjs`. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1069: summon the derived steed with gates and derived statistics"
