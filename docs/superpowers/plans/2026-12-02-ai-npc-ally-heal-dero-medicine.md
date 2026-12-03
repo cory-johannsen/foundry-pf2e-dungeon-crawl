@@ -94,11 +94,11 @@ git commit -m "#1056: offer Dero Medicine for the actor and adjacent wounded all
 - `applyNpcAllyHeal(combat, combatant, item, descriptor, candidate) -> result`: (1) re-resolve `resolveAllyHealTargets` and require `candidate.targetId` to be among them, else `{ performed: false }` (nothing spent); (2) heal via `applyNpcSelfHeal(..., { target })`; if it fails `{ performed: false }`; (3) fetch the linked effect (`fromUuid(descriptor.params.rider.effectUuid)`), create it on the target via `agentSelfEffectSource` (finite-duration persistence per Global Constraints); (4) write `flags.pf2e-dungeon-crawl.abilityImmunity[<item slug>] = game.time.worldTime + durationSeconds` on the target actor (always, even if the effect failed); (5) return `{ performed: true, healed, text: "heals <name> for N HP", target, rider, tone, ...(effectFailed ? { gmNote } : {}) }`.
 - `executeNpcSelfCandidate` dispatches `allyHeal` to it, spends the cost like every other npcSelf family.
 
-- [ ] **Step 1: Write failing tests** (mocked Foundry as in the existing `applyNpcSelfHeal` tests): ally healed and effect created with the combatant as origin; self target; target 1 HP below max reports healed 1; roll total capped by `applyDamage`'s clamp; stale target (moved out of reach or already immune) -> `performed: false`; effect creation throws -> heal applied, `gmNote`, flag written; flag expiry value equals `worldTime + 3600`; a finite 1-hour effect is not removed by `cleanupAgentSelfEffects` at combat end (or, if the helper already skips it, the test pins that).
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-ally-heal-execute.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/npc-*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests** (mocked Foundry as in the existing `applyNpcSelfHeal` tests): ally healed and effect created with the combatant as origin; self target; target 1 HP below max reports healed 1; roll total capped by `applyDamage`'s clamp; stale target (moved out of reach or already immune) -> `performed: false`; effect creation throws -> heal applied, `gmNote`, flag written; flag expiry value equals `worldTime + 3600`; a finite 1-hour effect is not removed by `cleanupAgentSelfEffects` at combat end (or, if the helper already skips it, the test pins that).
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-ally-heal-execute.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/npc-*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/dungeon-combat.mjs tests/dungeon-combat-npc-ally-heal-execute.test.mjs
 git commit -m "#1056: execute ally heals with the rider effect and immunity window"
