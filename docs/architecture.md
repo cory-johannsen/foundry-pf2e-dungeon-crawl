@@ -70,7 +70,8 @@ against the live PF2e bestiary into real creatures, behind a swappable
 `generator-registry.mjs` contract so another module could supply its own
 sequencing/roster logic without this one caring. Multi-force stand-alone
 encounters (#1083) add three files: `force-budget.mjs` (pure share/budget
-splitting), `force-hostility.mjs` (pure force-vs-force hostility relation and
+splitting, plus per-force tier budgets and the combined readout, #1226, via
+`encounter-roster.mjs`'s `xpBudget`), `force-hostility.mjs` (pure force-vs-force hostility relation and
 retaliation, consumed by `dungeon-combat.mjs`), and `encounter-forces-dialog.mjs`
 (the force-editing dialog, used by `encounter-generator.mjs`). Pinned
 "required creatures" (#1222) add `encounter-pins.mjs` (pure pin model, budget
@@ -1009,6 +1010,7 @@ graph LR
   scripts_feat_action_shapes_mjs --> scripts_feat_action_overrides_mjs
   scripts_feat_action_shapes_mjs --> scripts_feat_action_allowlist_mjs
   scripts_flanking_indicator_mjs --> scripts_placement_mjs
+  scripts_force_budget_mjs --> scripts_encounter_roster_mjs
   scripts_foundry_api_mjs --> scripts_placement_mjs
   scripts_foundry_api_mjs --> scripts_encounter_roster_mjs
   scripts_foundry_api_mjs --> scripts_prng_mjs

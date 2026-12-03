@@ -87,12 +87,12 @@ git commit -m "#1226: generate each force against its own tier budget"
 **Interfaces:**
 - `forceTierSelectHtml(force, labels) -> string`, `applyBudgetMode(root, mode, { difficulty })` (DOM toggling; stub-DOM tested), `readBudgetMode(root) -> "split" | "perForce"`.
 
-- [ ] **Step 1: Write failing tests (pure helpers + stub DOM)**: the switch shows/hides the right fields and preserves share values; untouched forces take the overall tier on switching, touched ones keep theirs; the budget table and combined row render from `budgetTableModel` (including the beyond-Extreme warning); `readForcesFromForm` reads `tier`; the dialog result carries `budgetMode`; `perForce` never blocks on shares; **regression**: the section markup for existing fields and the split-mode budget line unchanged.
-- [ ] **Step 2: Run** `npx vitest run tests/encounter-forces-dialog.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4:** Run the `update-architecture-docs` import-graph check (refresh `docs/architecture.md` only if an edge changed); bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 5: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Write failing tests (pure helpers + stub DOM)**: the switch shows/hides the right fields and preserves share values; untouched forces take the overall tier on switching, touched ones keep theirs; the budget table and combined row render from `budgetTableModel` (including the beyond-Extreme warning); `readForcesFromForm` reads `tier`; the dialog result carries `budgetMode`; `perForce` never blocks on shares; **regression**: the section markup for existing fields and the split-mode budget line unchanged.
+- [x] **Step 2: Run** `npx vitest run tests/encounter-forces-dialog.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4:** Run the `update-architecture-docs` import-graph check (refresh `docs/architecture.md` only if an edge changed); bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 5: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts lang styles docs module.json tests
 git commit -m "#1226: budget mode switch, per-force tier select and combined readout"

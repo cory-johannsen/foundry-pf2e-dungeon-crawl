@@ -15,6 +15,12 @@ import {
   validateSceneChoice,
   encounterDialogWindow,
   fitDialogToViewport,
+  forceTierSelectHtml,
+  applyBudgetMode,
+  readBudgetMode,
+  budgetTableHtml,
+  canGenerate,
+  encounterResult,
 } from '../scripts/encounter-forces-dialog.mjs';
 
 describe('defaultForce', () => {
@@ -281,5 +287,147 @@ describe('#1226 force tier', () => {
     expect(normalizeForce({ tier: 'extreme', share: '30' }, 0)).toMatchObject({ tier: 'extreme', share: 30 });
     expect(normalizeForce({ tier: 'bogus' }, 0).tier).toBe('moderate');
     expect(normalizeForce({}, 0).tier).toBe('moderate');
+  });
+});
+
+const stubSelect = (value, touched) => ({ value, dataset: touched ? { tierTouched: 'true' } : {} });
+const stubRoot = ({ tiers = [], checked = null, vals = {}, forces = [] } = {}) => {
+  const classes = new Set();
+  return {
+    classes,
+    classList: {
+      add: (c) => classes.add(c),
+      remove: (c) => classes.delete(c),
+      contains: (c) => classes.has(c),
+    },
+    querySelectorAll: (sel) => (sel.includes('-tier') ? tiers : sel.startsWith('fieldset') ? forces : []),
+    querySelector: (sel) => {
+      if (sel.includes('budgetMode')) return checked ? { value: checked } : null;
+      const n = sel.match(/name="([^"]+)"/)?.[1];
+      return n in vals ? { value: vals[n] } : null;
+    },
+  };
+};
+
+describe('#1226 forceTierSelectHtml', () => {
+  const labels = { tierLabel: 'Tier', tierOptions: { trivial: 'Triv', low: 'Lo', moderate: 'Mod', severe: 'Sev', extreme: 'Ext' } };
+  it('renders a localized tier select named force-<id>-tier with the force tier selected', () => {
+    const html = forceTierSelectHtml(defaultForce(0, { tier: 'severe' }), labels);
+    expect(html).toContain('name="force-f1-tier"');
+    expect(html).toMatch(/<option value="severe" selected>Sev<\/option>/);
+    expect(html).toContain('>Tier<');
+    expect(html).not.toContain('data-tier-touched');
+  });
+  it('marks a touched tier', () => {
+    expect(forceTierSelectHtml(defaultForce(0), { ...labels, tierTouched: true })).toContain('data-tier-touched="true"');
+  });
+  it('forceSectionHtml renders it and leaves the existing fields untouched', () => {
+    const html = forceSectionHtml(defaultForce(0), 0, {});
+    expect(html).toContain('name="force-f1-tier"');
+    expect(html).toContain('<div class="form-group"><label>Budget share (%)</label><input type="number" min="1" max="100" step="1" name="force-f1-share" value="100" /></div>');
+    const names = [...html.matchAll(/name="([^"]+)"/g)].map((m) => m[1]).filter((n) => n !== 'force-f1-tier');
+    expect(names).toContain('force-f1-share');
+    expect(names).toContain('force-f1-hostility');
+  });
+});
+
+describe('#1226 applyBudgetMode / readBudgetMode', () => {
+  it('toggles the mode class on the dialog root', () => {
+    const root = stubRoot();
+    applyBudgetMode(root, 'perForce', { difficulty: 'moderate' });
+    expect(root.classes.has('pf2edc-mode-perForce')).toBe(true);
+    expect(root.classes.has('pf2edc-mode-split')).toBe(false);
+    applyBudgetMode(root, 'split', { difficulty: 'moderate' });
+    expect(root.classes.has('pf2edc-mode-split')).toBe(true);
+    expect(root.classes.has('pf2edc-mode-perForce')).toBe(false);
+  });
+  it('untouched forces take the overall tier on switching to perForce; touched keep theirs', () => {
+    const a = stubSelect('moderate', false);
+    const b = stubSelect('extreme', true);
+    applyBudgetMode(stubRoot({ tiers: [a, b] }), 'perForce', { difficulty: 'severe' });
+    expect(a.value).toBe('severe');
+    expect(b.value).toBe('extreme');
+  });
+  it('switching back to split changes no tier or share values', () => {
+    const a = stubSelect('low', false);
+    applyBudgetMode(stubRoot({ tiers: [a] }), 'split', { difficulty: 'severe' });
+    expect(a.value).toBe('low');
+  });
+  it('an invalid overall difficulty leaves untouched tiers alone', () => {
+    const a = stubSelect('low', false);
+    applyBudgetMode(stubRoot({ tiers: [a] }), 'perForce', { difficulty: 'bogus' });
+    expect(a.value).toBe('low');
+  });
+  it('readBudgetMode reads the checked radio, defaulting to split', () => {
+    expect(readBudgetMode(stubRoot({ checked: 'perForce' }))).toBe('perForce');
+    expect(readBudgetMode(stubRoot({ checked: null }))).toBe('split');
+    expect(readBudgetMode(stubRoot({ checked: 'zzz' }))).toBe('split');
+  });
+});
+
+describe('#1226 budgetTableHtml', () => {
+  const labels = {
+    combinedLabel: 'Combined',
+    xpLabel: 'XP',
+    tierNames: { moderate: 'Moderate', severe: 'Severe', extreme: 'Extreme' },
+    beyondText: (n) => `beyond Extreme (${n})`,
+    underText: 'under Trivial',
+    beyondN: 160,
+  };
+  const model = (extra = {}) => ({
+    rows: [
+      { id: 'f1', name: 'Goblins', tier: 'moderate', xp: 80 },
+      { id: 'f2', name: '', tier: 'severe', xp: 120 },
+    ],
+    combined: { xp: 200, tier: 'beyond', warning: 'beyond' },
+    ...extra,
+  });
+  it('renders a row per force, the combined row and the beyond-Extreme warning', () => {
+    const html = budgetTableHtml(model(), labels);
+    expect(html).toContain('Goblins');
+    expect(html).toContain('#2');
+    expect(html).toContain('Moderate');
+    expect(html).toContain('80 XP');
+    expect(html).toContain('120 XP');
+    expect(html).toContain('Combined');
+    expect(html).toContain('200 XP');
+    expect(html).toContain('beyond Extreme (160)');
+  });
+  it('shows the closest tier and no warning within range, and under-Trivial when under', () => {
+    const ok = budgetTableHtml(model({ combined: { xp: 120, tier: 'severe', warning: null } }), labels);
+    expect(ok).toContain('Severe');
+    expect(ok).not.toContain('beyond');
+    const under = budgetTableHtml(model({ combined: { xp: 0, tier: 'under', warning: 'under' } }), labels);
+    expect(under).toContain('under Trivial');
+  });
+  it('escapes force names', () => {
+    const html = budgetTableHtml(model({ rows: [{ id: 'x', name: '<b>', tier: 'low', xp: 1 }] }), labels);
+    expect(html).toContain('&lt;b>');
+  });
+});
+
+describe('#1226 canGenerate / encounterResult / readForcesFromForm tier', () => {
+  it('perForce is never blocked by the shares total; split still is', () => {
+    expect(canGenerate({ mode: 'perForce', sharesOk: false, sceneOk: true })).toBe(true);
+    expect(canGenerate({ mode: 'split', sharesOk: false, sceneOk: true })).toBe(false);
+    expect(canGenerate({ mode: 'split', sharesOk: true, sceneOk: true })).toBe(true);
+    expect(canGenerate({ mode: 'perForce', sharesOk: true, sceneOk: false })).toBe(false);
+  });
+  it('readForcesFromForm reads the tier', () => {
+    const root = stubRoot({
+      forces: [{ dataset: { force: 'f1' } }],
+      vals: { 'force-f1-tier': 'extreme', 'force-f1-share': '100' },
+    });
+    root.querySelectorAll = (sel) => (sel.startsWith('fieldset') ? [{ dataset: { force: 'f1' } }] : []);
+    expect(readForcesFromForm(root)[0].tier).toBe('extreme');
+  });
+  it('the dialog result carries budgetMode alongside the existing keys', () => {
+    const root = stubRoot({ checked: 'perForce', vals: { difficulty: 'low' } });
+    root.querySelectorAll = (sel) => (sel.startsWith('fieldset') ? [] : []);
+    const scene = { enabled: false, mapId: null, start: 'manual' };
+    const r = encounterResult(root, scene);
+    expect(r).toMatchObject({ difficulty: 'low', budgetMode: 'perForce', scene, forces: [], environments: [] });
+    expect(encounterResult(stubRoot({ vals: {} }), scene).budgetMode).toBe('split');
+    expect(encounterResult(stubRoot({ vals: {} }), scene).difficulty).toBe('moderate');
   });
 });
