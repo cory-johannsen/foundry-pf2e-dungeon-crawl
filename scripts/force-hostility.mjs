@@ -38,9 +38,66 @@ export function areHostileForces(forces, fa, fb) {
   );
 }
 
+/**
+ * #1225: how a force responds when another non-party force attacks it.
+ * "force" (default, #1083 behavior), "attackerOnly" (the victim's whole force
+ * vs that one attacker) or "victimOnly" (only the creature hit vs the attacker).
+ * Per-creature responses live in the separate `grudges` combat flag (pairs of
+ * "token:<id>" / "force:<id>"), never in the `forces` table, so #1224's
+ * hostility editor neither shows nor undoes them (known gap). Pairs naming dead
+ * or removed tokens are inert; grudges involving `all`-mode forces add nothing.
+ */
+export const RETALIATIONS = ["force", "attackerOnly", "victimOnly"];
+
+export function normalizeRetaliation(v) {
+  return RETALIATIONS.includes(v) ? v : "force";
+}
+
+export function retaliationFor(forces, forceId) {
+  if (!forces || !Object.hasOwn(forces, forceId)) return "force";
+  return normalizeRetaliation(forces[forceId]?.retaliation);
+}
+
+export function readGrudges(combat) {
+  const raw = combat?.getFlag?.(MODULE_ID, "grudges");
+  if (!Array.isArray(raw)) return [];
+  return raw.filter((p) => Array.isArray(p) && p.length === 2 && typeof p[0] === "string" && typeof p[1] === "string");
+}
+
+function sideMatches(side, tokenId, forceId) {
+  if (typeof side !== "string") return false;
+  if (side.startsWith("token:")) return tokenId != null && side.slice(6) === tokenId;
+  if (side.startsWith("force:")) return side.slice(6) === forceId;
+  return false;
+}
+
+/** Pure: do combatants a and b match some grudge pair (either order)? */
+export function grudgeMatches(grudges, a, b) {
+  if (!Array.isArray(grudges) || !grudges.length || !a || !b) return false;
+  const fa = forceIdOf(a);
+  const fb = forceIdOf(b);
+  if (fa === PARTY_FORCE || fb === PARTY_FORCE || fa === fb) return false;
+  const ta = a.token?.id ?? a.tokenId;
+  const tb = b.token?.id ?? b.tokenId;
+  return grudges.some((p) => {
+    if (!Array.isArray(p) || p.length !== 2) return false;
+    return (
+      (sideMatches(p[0], ta, fa) && sideMatches(p[1], tb, fb)) ||
+      (sideMatches(p[0], tb, fb) && sideMatches(p[1], ta, fa))
+    );
+  });
+}
+
+/** Pure: returns `grudges` itself when the pair is already present (either order). */
+export function addGrudge(grudges, sideA, sideB) {
+  const has = grudges.some((p) => (p[0] === sideA && p[1] === sideB) || (p[0] === sideB && p[1] === sideA));
+  return has ? grudges : [...grudges, [sideA, sideB]];
+}
+
 export function areHostile(combat, a, b) {
   if (!a || !b || a.id === b.id) return false;
-  return areHostileForces(readForces(combat), forceIdOf(a), forceIdOf(b));
+  if (areHostileForces(readForces(combat), forceIdOf(a), forceIdOf(b))) return true;
+  return grudgeMatches(readGrudges(combat), a, b);
 }
 
 export function withRetaliation(forces, attackerForce, victimForce) {

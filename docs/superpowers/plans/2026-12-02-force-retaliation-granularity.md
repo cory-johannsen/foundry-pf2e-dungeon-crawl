@@ -46,11 +46,11 @@
 **Interfaces:**
 - `RETALIATIONS`, `normalizeRetaliation(v) -> "force"|"attackerOnly"|"victimOnly"`, `retaliationFor(forces, forceId) -> string`, `readGrudges(combat) -> string[][]`, `grudgeMatches(grudges, a, b) -> boolean` (a, b are combatants), `addGrudge(grudges, sideA, sideB) -> string[][]` (de-duplicated, order-insensitive).
 
-- [ ] **Step 1: Write failing tests**: both pair kinds and both argument orders; the ogre/goblin case (goblin 1 hostile to ogre; goblins 2 and 3 not); `attackerOnly` (every goblin hostile to that ogre, not to ogre-mates); party and same-force never match; malformed pairs/flags skipped; `addGrudge` de-duplicates `[a,b]`/`[b,a]`; `areHostile` unchanged without grudges (existing tests) and a grudge makes the pair hostile; `retaliationFor` missing/unknown -> `force`.
-- [ ] **Step 2: Run** `npx vitest run tests/force-hostility.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: both pair kinds and both argument orders; the ogre/goblin case (goblin 1 hostile to ogre; goblins 2 and 3 not); `attackerOnly` (every goblin hostile to that ogre, not to ogre-mates); party and same-force never match; malformed pairs/flags skipped; `addGrudge` de-duplicates `[a,b]`/`[b,a]`; `areHostile` unchanged without grudges (existing tests) and a grudge makes the pair hostile; `retaliationFor` missing/unknown -> `force`.
+- [x] **Step 2: Run** `npx vitest run tests/force-hostility.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1225: grudge pairs in the hostility relation"

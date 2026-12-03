@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import {
   areHostile, areHostileForces, withRetaliation, recordAttack, forceIdOf, readForces,
+  RETALIATIONS, normalizeRetaliation, retaliationFor, readGrudges, grudgeMatches, addGrudge,
 } from "../scripts/force-hostility.mjs";
 
 const M = "pf2e-dungeon-crawl";
@@ -128,5 +129,114 @@ describe("withRetaliation / recordAttack", () => {
     const c3 = combatWith(forces());
     c3.setFlag.mockRejectedValue(new Error("boom"));
     await expect(recordAttack(c3, mk("u", -1, "f1"), mk("g", -1, "f2"))).resolves.toBeUndefined();
+  });
+});
+
+// ---- #1225: per-creature retaliation grudges ----
+const mkT = (tokenId, forceId, disposition = -1) => ({
+  id: `c-${tokenId}`,
+  token: { id: tokenId, disposition, flags: forceId ? { [M]: { forceId } } : {} },
+});
+const ogre1 = mkT("ogre1", "f1");
+const ogre2 = mkT("ogre2", "f1");
+const gob1 = mkT("gob1", "f2");
+const gob2 = mkT("gob2", "f2");
+const gob3 = mkT("gob3", "f2");
+const partyP = mkT("pc1", undefined, 1);
+const grudgeCombat = (grudges, table = { f1: { hostility: "players", hostileTo: [] }, f2: { hostility: "players", hostileTo: [] } }) => ({
+  getFlag: (m, k) => (k === "forces" ? table : k === "grudges" ? grudges : undefined),
+  setFlag: vi.fn(),
+});
+
+describe("retaliation setting helpers (#1225)", () => {
+  it("RETALIATIONS lists the three modes", () => {
+    expect(RETALIATIONS).toEqual(["force", "attackerOnly", "victimOnly"]);
+  });
+  it("normalizeRetaliation keeps valid values and coerces the rest to force", () => {
+    expect(normalizeRetaliation("victimOnly")).toBe("victimOnly");
+    expect(normalizeRetaliation("attackerOnly")).toBe("attackerOnly");
+    expect(normalizeRetaliation("bogus")).toBe("force");
+    expect(normalizeRetaliation(undefined)).toBe("force");
+  });
+  it("retaliationFor reads the table, missing/unknown -> force", () => {
+    const t = { f1: { retaliation: "victimOnly" }, f2: { retaliation: "nope" }, f3: {} };
+    expect(retaliationFor(t, "f1")).toBe("victimOnly");
+    expect(retaliationFor(t, "f2")).toBe("force");
+    expect(retaliationFor(t, "f3")).toBe("force");
+    expect(retaliationFor(t, "zz")).toBe("force");
+    expect(retaliationFor(null, "f1")).toBe("force");
+  });
+});
+
+describe("readGrudges (#1225)", () => {
+  it("returns valid pairs and skips malformed entries", () => {
+    const g = [["token:a", "token:b"], ["x"], "str", ["a", "b", "c"], [1, 2], null];
+    expect(readGrudges(grudgeCombat(g))).toEqual([["token:a", "token:b"]]);
+  });
+  it("a missing or non-array flag reads as []", () => {
+    expect(readGrudges(grudgeCombat(undefined))).toEqual([]);
+    expect(readGrudges(grudgeCombat({ a: 1 }))).toEqual([]);
+    expect(readGrudges(grudgeCombat("strings"))).toEqual([]);
+    expect(readGrudges(null)).toEqual([]);
+  });
+});
+
+describe("addGrudge (#1225)", () => {
+  it("appends and de-duplicates order-insensitively", () => {
+    const a = addGrudge([], "token:a", "token:b");
+    expect(a).toEqual([["token:a", "token:b"]]);
+    expect(addGrudge(a, "token:b", "token:a")).toBe(a);
+    expect(addGrudge(a, "token:a", "token:b")).toBe(a);
+    expect(addGrudge(a, "token:a", "token:c")).toHaveLength(2);
+  });
+});
+
+describe("grudgeMatches (#1225)", () => {
+  it("victimOnly: goblin 1 is hostile to the ogre; goblins 2 and 3 are not", () => {
+    const g = [["token:ogre1", "token:gob1"]];
+    expect(grudgeMatches(g, ogre1, gob1)).toBe(true);
+    expect(grudgeMatches(g, gob1, ogre1)).toBe(true);
+    expect(grudgeMatches(g, ogre1, gob2)).toBe(false);
+    expect(grudgeMatches(g, gob3, ogre1)).toBe(false);
+  });
+  it("attackerOnly: every goblin vs that ogre, not the ogre's mates", () => {
+    const g = [["token:ogre1", "force:f2"]];
+    for (const gob of [gob1, gob2, gob3]) {
+      expect(grudgeMatches(g, ogre1, gob)).toBe(true);
+      expect(grudgeMatches(g, gob, ogre1)).toBe(true);
+      expect(grudgeMatches(g, ogre2, gob)).toBe(false);
+    }
+  });
+  it("never matches party or two members of one force", () => {
+    expect(grudgeMatches([["token:pc1", "token:gob1"]], partyP, gob1)).toBe(false);
+    expect(grudgeMatches([["token:gob1", "token:gob2"]], gob1, gob2)).toBe(false);
+    expect(grudgeMatches([["force:f2", "force:f2"]], gob1, gob2)).toBe(false);
+  });
+  it("skips malformed pairs and handles empty/missing", () => {
+    expect(grudgeMatches([["token:ogre1"], "x", null, ["token:ogre1", "token:gob1"]], ogre1, gob1)).toBe(true);
+    expect(grudgeMatches([["token:ogre1"]], ogre1, gob1)).toBe(false);
+    expect(grudgeMatches([], ogre1, gob1)).toBe(false);
+    expect(grudgeMatches(undefined, ogre1, gob1)).toBe(false);
+  });
+});
+
+describe("areHostile with grudges (#1225)", () => {
+  it("without grudges two non-party forces stay indifferent", () => {
+    expect(areHostile(grudgeCombat(undefined), ogre1, gob1)).toBe(false);
+  });
+  it("a victimOnly grudge makes only that pair hostile", () => {
+    const c = grudgeCombat([["token:ogre1", "token:gob1"]]);
+    expect(areHostile(c, ogre1, gob1)).toBe(true);
+    expect(areHostile(c, gob1, ogre1)).toBe(true);
+    expect(areHostile(c, ogre1, gob2)).toBe(false);
+    expect(areHostile(c, ogre2, gob1)).toBe(false);
+  });
+  it("a malformed grudges flag does not break areHostile", () => {
+    expect(areHostile(grudgeCombat({ x: 1 }), ogre1, gob1)).toBe(false);
+    expect(areHostile(grudgeCombat(["a", ["x"], ["a", "b", "c"]]), ogre1, gob1)).toBe(false);
+  });
+  it("existing force-level rules still win first", () => {
+    const c = grudgeCombat([], { f1: { hostility: "all", hostileTo: [] }, f2: { hostility: "players", hostileTo: [] } });
+    expect(areHostile(c, ogre1, gob1)).toBe(true);
   });
 });
