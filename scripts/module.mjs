@@ -1,6 +1,7 @@
 import { onPcDeadSignal, onPcReviveSignal } from "./pc-corpses.mjs";
 import { loadSpellEffectIndex } from "./npc-random-table.mjs";
 import { returnAfterHandDeletedCombat } from "./encounter-scene.mjs";
+import { EMPTY_LIBRARY, FORCE_PRESETS_SETTING } from "./force-presets.mjs";
 import { generateEncounter } from "./encounter-generator.mjs";
 import {
   DungeonApp,
@@ -179,6 +180,14 @@ Hooks.once("init", () => {
     config: false,
     type: Object,
     default: {},
+  });
+  // #1223: GM-only library of named encounter-builder force presets (API-less; the builder dialog reads/writes it).
+  game.settings.register(MODULE_ID, FORCE_PRESETS_SETTING, {
+    scope: "world",
+    config: false,
+    restricted: true,
+    type: Object,
+    default: EMPTY_LIBRARY,
   });
   // #1236: the History window's last-viewed run (per browser, hidden).
   game.settings.register(MODULE_ID, "aiHistoryLastRun", { scope: "client", config: false, type: Object, default: {} });

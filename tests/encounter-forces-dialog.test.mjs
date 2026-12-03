@@ -1,4 +1,5 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+import { savePreset, readLibrary } from '../scripts/force-presets.mjs';
 import {
   defaultForce,
   equalShares,
@@ -21,6 +22,9 @@ import {
   budgetTableHtml,
   canGenerate,
   encounterResult,
+  presetsRowHtml,
+  presetControlState,
+  createPresetActions,
 } from '../scripts/encounter-forces-dialog.mjs';
 
 describe('defaultForce', () => {
@@ -475,5 +479,136 @@ describe('force.retaliation (#1225)', () => {
     const html = forceSectionHtml(defaultForce(0), 0, {});
     for (const n of ['name', 'hostility', 'share', 'tier', 'levelMin', 'levelMax', 'rarity', 'placement'])
       expect(html).toContain(`name="force-f1-${n}"`);
+  });
+});
+
+describe('presets row (#1223)', () => {
+  const labels = { presets: 'Presets', load: 'Load', add: 'Add forces', saveAs: 'Save as...', rename: 'Rename', remove: 'Delete' };
+  const lib = { version: 1, presets: [{ id: 'p1', name: 'A <b>"x"', forces: [] }, { id: 'p2', name: 'B', forces: [] }] };
+  const empty = { version: 1, presets: [] };
+  it('renders nothing for a non-GM', () => {
+    expect(presetsRowHtml({ library: lib, labels, isGM: false })).toBe('');
+  });
+  it('control state reflects whether the library has presets', () => {
+    expect(presetControlState(empty)).toEqual({ hasPresets: false });
+    expect(presetControlState(lib)).toEqual({ hasPresets: true });
+  });
+  it('with an empty library everything but Save as is disabled', () => {
+    const html = presetsRowHtml({ library: empty, labels, isGM: true });
+    const dis = (sel) => new RegExp(`${sel}[^>]*disabled`).test(html);
+    expect(dis('<select[^>]*name="presetId"')).toBe(true);
+    for (const a of ['load', 'add', 'rename', 'delete']) expect(dis(`data-preset-action="${a}"`)).toBe(true);
+    expect(/data-preset-action="saveAs"[^>]*disabled/.test(html)).toBe(false);
+    expect(html).toContain('Save as...');
+  });
+  it('with presets the controls are enabled and names are escaped', () => {
+    const html = presetsRowHtml({ library: lib, labels, isGM: true, selectedId: 'p2' });
+    expect(html).not.toMatch(/disabled/);
+    expect(html).toContain('A &lt;b>&quot;x&quot;');
+    expect(html).not.toContain('<b>');
+    expect(html).toMatch(/value="p2"[^>]* selected/);
+  });
+});
+
+describe('preset actions (#1223)', () => {
+  const pinned = [{ pack: 'p', id: 't', name: 'Troll', level: 5, count: 2 }];
+  const rich = (id, over = {}) => defaultForce(Number(id.slice(1)) - 1, { name: id, tier: 'severe', retaliation: 'victimOnly', pinned, hostility: 'all', ...over });
+  const labels = { loadConfirm: (n) => `load ${n}`, deleteConfirm: (n) => `del ${n}`, overwriteConfirm: (n) => `over ${n}`, namePrompt: 'Name', nameExists: 'exists', nameInvalid: 'invalid', saveFailed: 'failed', saved: 'saved', addNote: 'reset' };
+  function setup({ library, forms = [defaultForce(0)], prompt = async () => 'New', confirm = async () => true, setFails = false } = {}) {
+    const state = { library: library ?? { version: 1, presets: [] }, forms };
+    const notify = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
+    const setLibrary = vi.fn(async (l) => { if (setFails) throw new Error('boom'); state.library = l; });
+    const confirmFn = vi.fn(confirm);
+    const promptFn = vi.fn(prompt);
+    const actions = createPresetActions({ getLibrary: () => state.library, setLibrary, prompt: promptFn, confirm: confirmFn, notify, readForms: () => state.forms, labels, makeId: () => 'new-id' });
+    return { state, actions, notify, setLibrary, confirmFn, promptFn };
+  }
+  const seeded = () => savePreset({ version: 1, presets: [] }, 'Mix', [rich('f1', { share: 60 }), rich('f2', { share: 40 })], { makeId: () => 'p1' }).library;
+
+  it('Load asks nothing when the forms are still the defaults, and replaces the forces', async () => {
+    const t = setup({ library: seeded() });
+    const r = await t.actions.load('p1');
+    expect(t.confirmFn).not.toHaveBeenCalled();
+    expect(r.forces).toEqual([rich('f1', { share: 60 }), rich('f2', { share: 40 })]);
+  });
+  it('Load confirms when the forms were edited; declining changes nothing', async () => {
+    const t = setup({ library: seeded(), forms: [defaultForce(0, { name: 'edited' })], confirm: async () => false });
+    expect(await t.actions.load('p1')).toBeNull();
+    expect(t.confirmFn).toHaveBeenCalledOnce();
+  });
+  it('loading an empty preset leaves one default force', async () => {
+    const lib = savePreset({ version: 1, presets: [] }, 'Empty', [], { makeId: () => 'e' }).library;
+    const t = setup({ library: lib });
+    expect((await t.actions.load('e')).forces).toEqual([defaultForce(0)]);
+  });
+  it('Add appends with new ids, equal shares and the note', async () => {
+    const t = setup({ library: seeded(), forms: [defaultForce(0, { name: 'Mine' })] });
+    const r = await t.actions.add('p1');
+    expect(r.forces.map((f) => f.id)).toEqual(['f1', 'f2', 'f3']);
+    expect(r.forces.map((f) => f.share)).toEqual([34, 33, 33]);
+    expect(r.forces[1].pinned).toEqual(pinned);
+    expect(r.note).toBe('reset');
+  });
+  it('Add of an empty preset is a no-op without a note', async () => {
+    const lib = savePreset({ version: 1, presets: [] }, 'Empty', [], { makeId: () => 'e' }).library;
+    const t = setup({ library: lib });
+    const r = await t.actions.add('e');
+    expect(r.forces).toEqual([defaultForce(0)]);
+    expect(r.note).toBeUndefined();
+  });
+  it('Save as stores the current forms (all fields) and selects the new preset', async () => {
+    const forms = [rich('f1', { share: 100 })];
+    const t = setup({ forms });
+    const r = await t.actions.saveAs();
+    expect(r.selectedId).toBe('new-id');
+    expect(t.state.library.presets[0].name).toBe('New');
+    expect(t.state.library.presets[0].forces).toEqual(forms);
+    expect(t.notify.info).toHaveBeenCalled();
+  });
+  it('Save as with an existing name asks before overwriting', async () => {
+    const t = setup({ library: seeded(), prompt: async () => 'mix', confirm: async () => false });
+    expect(await t.actions.saveAs()).toBeNull();
+    expect(t.confirmFn).toHaveBeenCalledOnce();
+    expect(t.setLibrary).not.toHaveBeenCalled();
+    const t2 = setup({ library: seeded(), prompt: async () => 'mix' });
+    const r = await t2.actions.saveAs();
+    expect(r.selectedId).toBe('p1');
+    expect(t2.state.library.presets).toHaveLength(1);
+  });
+  it('Save as with a blank or cancelled name saves nothing', async () => {
+    const t = setup({ prompt: async () => '   ' });
+    expect(await t.actions.saveAs()).toBeNull();
+    expect(t.notify.warn).toHaveBeenCalled();
+    const t2 = setup({ prompt: async () => null });
+    expect(await t2.actions.saveAs()).toBeNull();
+    expect(t2.setLibrary).not.toHaveBeenCalled();
+  });
+  it('Rename and Delete act on the selected preset; Delete confirms', async () => {
+    const t = setup({ library: seeded(), prompt: async () => 'Renamed' });
+    await t.actions.rename('p1');
+    expect(t.state.library.presets[0].name).toBe('Renamed');
+    const d = setup({ library: seeded(), confirm: async () => false });
+    await d.actions.remove('p1');
+    expect(d.state.library.presets).toHaveLength(1);
+    const d2 = setup({ library: seeded() });
+    await d2.actions.remove('p1');
+    expect(d2.state.library.presets).toHaveLength(0);
+  });
+  it('a settings write failure notifies and returns null (dialog forces untouched)', async () => {
+    const t = setup({ setFails: true });
+    expect(await t.actions.saveAs()).toBeNull();
+    expect(t.notify.error).toHaveBeenCalled();
+    expect(t.state.library).toEqual({ version: 1, presets: [] });
+  });
+  it('Save -> Load -> Add round trip keeps pinned, tier and retaliation', async () => {
+    const forms = [rich('f1', { share: 60 }), rich('f2', { share: 40, tier: 'low', retaliation: 'attackerOnly' })];
+    const t = setup({ forms });
+    await t.actions.saveAs();
+    const persisted = readLibrary(JSON.parse(JSON.stringify(t.state.library)));
+    t.state.library = persisted;
+    t.state.forms = [defaultForce(0)];
+    expect((await t.actions.load('new-id')).forces).toEqual(forms);
+    const added = (await t.actions.add('new-id')).forces;
+    expect(added.slice(1).map((f) => [f.tier, f.retaliation, f.pinned])).toEqual(forms.map((f) => [f.tier, f.retaliation, f.pinned]));
   });
 });

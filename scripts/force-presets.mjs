@@ -9,6 +9,10 @@
 import { normalizeForce, equalShares } from "./encounter-force-model.mjs";
 
 const VERSION = 1;
+
+/** World setting key and default for the library (registered in module.mjs). */
+export const FORCE_PRESETS_SETTING = "encounterForcePresets";
+export const EMPTY_LIBRARY = { version: VERSION, presets: [] };
 let counter = 0;
 
 function defaultMakeId() {

@@ -22,7 +22,18 @@ import { ENVIRONMENTS, normalizeEnvironmentList } from "./environments.mjs";
 import { environmentsWithMaps } from "./encounter-maps.mjs";
 import { loadEncounterMaps } from "./data-loader.mjs";
 import { normalizePins, addPin, pinnedXp, fillerCap, pinSummary } from "./encounter-pins.mjs";
+import {
+  readLibrary,
+  savePreset,
+  renamePreset,
+  deletePreset,
+  replaceForces,
+  appendForces,
+  FORCE_PRESETS_SETTING,
+} from "./force-presets.mjs";
 import { pickCreature } from "./creature-picker-dialog.mjs";
+
+const MODULE_ID = "pf2e-dungeon-crawl";
 
 import { defaultForce, equalShares, normalizeForce, HOSTILITIES, RARITIES, RETALIATIONS } from "./encounter-force-model.mjs";
 
@@ -308,6 +319,103 @@ export function readForcesFromForm(root) {
   });
 }
 
+// ---------------------------------------------------------------- #1223: presets
+
+export function presetControlState(library) {
+  return { hasPresets: (library?.presets?.length ?? 0) > 0 };
+}
+
+/** The Presets row (GM only). Disabled flags follow whether the library has presets; Save as is always enabled. */
+export function presetsRowHtml({ library, labels = {}, isGM = false, selectedId = "" } = {}) {
+  if (!isGM) return "";
+  const { hasPresets } = presetControlState(library);
+  const off = hasPresets ? "" : " disabled";
+  const opts = (library?.presets ?? [])
+    .map((p) => `<option value="${esc(p.id)}"${p.id === selectedId ? " selected" : ""}>${esc(p.name)}</option>`)
+    .join("");
+  const btn = (action, label, disabled) =>
+    `<button type="button" data-preset-action="${action}"${disabled}>${esc(label)}</button>`;
+  return `<div class="form-group pf2edc-presets"><label>${esc(labels.presets)}</label>
+    <select name="presetId"${off}>${opts}</select>
+    ${btn("load", labels.load, off)}${btn("add", labels.add, off)}${btn("saveAs", labels.saveAs, "")}${btn("rename", labels.rename, off)}${btn("delete", labels.remove, off)}
+    </div>`;
+}
+
+function sameValue(a, b) {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== "object" || typeof b !== "object" || Array.isArray(a) !== Array.isArray(b)) return false;
+  const ka = Object.keys(a);
+  return ka.length === Object.keys(b).length && ka.every((k) => sameValue(a[k], b[k]));
+}
+
+/**
+ * Preset handlers with injected I/O so they run without Foundry. Load/add
+ * resolve to { forces, note? } for the dialog to render, saveAs/rename/remove
+ * to { selectedId? } or null. null always means "nothing changed".
+ */
+export function createPresetActions({ getLibrary, setLibrary, prompt, confirm, notify, readForms, labels, makeId }) {
+  const find = (id) => getLibrary().presets.find((p) => p.id === id);
+  const write = async (library) => {
+    try {
+      await setLibrary(library);
+      return true;
+    } catch (err) {
+      console.error("pf2e-dungeon-crawl | saving force presets failed:", err);
+      notify.error(labels.saveFailed);
+      return false;
+    }
+  };
+  const nameProblem = (status) => {
+    notify.warn(status === "exists" ? labels.nameExists : labels.nameInvalid);
+    return null;
+  };
+  return {
+    async load(id) {
+      const preset = find(id);
+      if (!preset) return null;
+      if (!sameValue(readForms(), [defaultForce(0)]) && !(await confirm(labels.loadConfirm(preset.name)))) return null;
+      const forces = replaceForces(preset);
+      return { forces: forces.length ? forces : [defaultForce(0)] };
+    },
+    async add(id) {
+      const preset = find(id);
+      if (!preset) return null;
+      const current = readForms();
+      if (!preset.forces.length) return { forces: current };
+      return { forces: appendForces(current, preset), note: labels.addNote };
+    },
+    async saveAs() {
+      const name = await prompt(labels.namePrompt, "");
+      if (name == null) return null;
+      const forces = readForms();
+      let r = savePreset(getLibrary(), name, forces, { makeId });
+      if (r.status === "invalid") return nameProblem(r.status);
+      if (r.status === "exists") {
+        if (!(await confirm(labels.overwriteConfirm(String(name).trim())))) return null;
+        r = savePreset(getLibrary(), name, forces, { overwrite: true, makeId });
+      }
+      if (!(await write(r.library))) return null;
+      notify.info(labels.saved);
+      const saved = r.library.presets.find((p) => p.name.toLowerCase() === String(name).trim().toLowerCase());
+      return { selectedId: saved?.id };
+    },
+    async rename(id) {
+      const preset = find(id);
+      if (!preset) return null;
+      const name = await prompt(labels.namePrompt, preset.name);
+      if (name == null) return null;
+      const r = renamePreset(getLibrary(), id, name);
+      if (r.status !== "saved") return nameProblem(r.status);
+      return (await write(r.library)) ? { selectedId: id } : null;
+    },
+    async remove(id) {
+      const preset = find(id);
+      if (!preset || !(await confirm(labels.deleteConfirm(preset.name)))) return null;
+      return (await write(deletePreset(getLibrary(), id))) ? { selectedId: "" } : null;
+    },
+  };
+}
+
 const L = (k) => game.i18n.localize(`PF2EDC.Encounter.${k}`);
 
 function environmentLabels() {
@@ -464,6 +572,7 @@ export async function chooseEncounterForces({ api, scene, partySize = 4, partyLe
   return DialogV2.wait({
     ...encounterDialogWindow(L("Title")),
     content: `<form>${budgetModeHtml}${difficultyHtml}${environmentHtml}
+      <div class="pf2edc-presets-host"></div><p class="pf2edc-presets-note"></p>
       <button type="button" class="pf2edc-force-collapse-all"></button>
       <div class="pf2edc-forces"></div>
       <button type="button" class="pf2edc-force-add">${L("ForceAddButton")}</button>
@@ -661,6 +770,65 @@ export async function chooseEncounterForces({ api, scene, partySize = 4, partyLe
       root
         .querySelectorAll('input[name="environment"], [name="sceneEnabled"], [name="sceneMap"], [name="sceneStart"]')
         .forEach((el) => el.addEventListener("change", refreshBudget));
+      // #1223: presets row (GM only; nothing is rendered or wired for players).
+      const presetsHost = root.querySelector(".pf2edc-presets-host");
+      const presetsNote = root.querySelector(".pf2edc-presets-note");
+      if (game.user?.isGM) {
+        let library = readLibrary(game.settings.get(MODULE_ID, FORCE_PRESETS_SETTING));
+        let selectedId = library.presets[0]?.id ?? "";
+        const pl = (k) => game.i18n.localize(`PF2EDC.Encounter.Presets.${k}`);
+        const pf = (k, data) => game.i18n.format(`PF2EDC.Encounter.Presets.${k}`, data);
+        const presetLabels = {
+          presets: pl("Label"), load: pl("Load"), add: pl("Add"), saveAs: pl("SaveAs"), rename: pl("Rename"), remove: pl("Delete"),
+          namePrompt: pl("NamePrompt"), nameExists: pl("NameExists"), nameInvalid: pl("NameInvalid"), saveFailed: pl("SaveFailed"),
+          saved: pl("Saved"), addNote: pl("AddNote"),
+          overwriteConfirm: (name) => pf("OverwriteConfirm", { name }),
+          deleteConfirm: (name) => pf("DeleteConfirm", { name }),
+          loadConfirm: (name) => pf("LoadConfirm", { name }),
+        };
+        const actions = createPresetActions({
+          getLibrary: () => library,
+          setLibrary: async (next) => {
+            await game.settings.set(MODULE_ID, FORCE_PRESETS_SETTING, next);
+            library = next;
+          },
+          prompt: async (title, value) =>
+            DialogV2.prompt({
+              window: { title },
+              content: `<input type="text" name="presetName" value="${esc(value)}" autofocus />`,
+              ok: { label: "OK", callback: (_e, button) => button.form.elements.presetName.value },
+              rejectClose: false,
+            }),
+          confirm: async (text) =>
+            DialogV2.confirm({ window: { title: pl("Label") }, content: `<p>${esc(text)}</p>`, rejectClose: false }),
+          notify: ui.notifications,
+          readForms: () => readForcesFromForm(root),
+          labels: presetLabels,
+        });
+        const renderPresets = () => {
+          presetsHost.innerHTML = presetsRowHtml({ library, labels: presetLabels, isGM: true, selectedId });
+          presetsHost.querySelector('[name="presetId"]')?.addEventListener("change", (e) => (selectedId = e.target.value));
+          presetsHost.querySelectorAll("[data-preset-action]").forEach((b) =>
+            b.addEventListener("click", async () => {
+              const id = presetsHost.querySelector('[name="presetId"]')?.value ?? "";
+              const run = { load: "load", add: "add", saveAs: "saveAs", rename: "rename", delete: "remove" }[b.dataset.presetAction];
+              const r = await actions[run](id);
+              if (!r) return;
+              if (r.selectedId !== undefined) selectedId = r.selectedId || library.presets[0]?.id || "";
+              else selectedId = id;
+              if (r.forces) {
+                forces = r.forces;
+                nextIndex = forces.length;
+                collapsed.clear();
+                renderList();
+              }
+              presetsNote.textContent = r.note ?? "";
+              renderPresets();
+            }),
+          );
+        };
+        renderPresets();
+      }
       renderList();
     },
     buttons: [

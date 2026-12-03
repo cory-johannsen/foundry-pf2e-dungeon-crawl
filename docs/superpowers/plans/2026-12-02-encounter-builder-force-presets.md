@@ -64,11 +64,11 @@ git commit -m "#1223: pure force preset library"
 **Interfaces:**
 - Consumes: Task 1's API. Produces `presetsRowHtml({ library, labels, isGM }) -> string` and `presetControlState(library) -> { hasPresets: boolean }` (pure, for tests), plus handler glue using injected `{ getLibrary, setLibrary, prompt, confirm, notify }` so tests need no Foundry.
 
-- [ ] **Step 1: Write failing tests**: the row renders only for GMs; disabled flags with an empty library (select, Load, Add, Rename, Delete disabled; Save as enabled); preset names HTML-escaped; handler tests with injected deps -- Load replaces forces (confirm asked only when forms differ from defaults), Add appends and sets the note, Save as prompts, asks overwrite on a duplicate, Delete confirms, a `setLibrary` rejection notifies and leaves `forces` unchanged, loading an empty preset leaves one default force; setting default is `{ version: 1, presets: [] }`.
-- [ ] **Step 2: Run** `npx vitest run tests/encounter-forces-dialog.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints; reuse the dialog's existing re-render path.
-- [ ] **Step 4: Run** `npx vitest run tests/force-presets.test.mjs tests/encounter-forces-dialog.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: the row renders only for GMs; disabled flags with an empty library (select, Load, Add, Rename, Delete disabled; Save as enabled); preset names HTML-escaped; handler tests with injected deps -- Load replaces forces (confirm asked only when forms differ from defaults), Add appends and sets the note, Save as prompts, asks overwrite on a duplicate, Delete confirms, a `setLibrary` rejection notifies and leaves `forces` unchanged, loading an empty preset leaves one default force; setting default is `{ version: 1, presets: [] }`.
+- [x] **Step 2: Run** `npx vitest run tests/encounter-forces-dialog.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints; reuse the dialog's existing re-render path.
+- [x] **Step 4: Run** `npx vitest run tests/force-presets.test.mjs tests/encounter-forces-dialog.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts lang styles tests
 git commit -m "#1223: presets row in the encounter builder"
