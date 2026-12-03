@@ -55,10 +55,10 @@ git commit -m "#1204: cap the candidates call at 20 s"
 **Files:**
 - Modify: `module.json`; `scripts/ai-decision-details.mjs` or wherever #1148's `classifyCandidateStage` lives, **only if** it merged with a hard-coded 35
 
-- [ ] **Step 1:** `grep -rn "35 s" scripts tests`; replace any candidates-timeout text with `CANDIDATES_TIMEOUT_MS / 1000` and update its test.
-- [ ] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 4: Commit**
+- [x] **Step 1:** `grep -rn "35 s" scripts tests`; replace any candidates-timeout text with `CANDIDATES_TIMEOUT_MS / 1000` and update its test.
+- [x] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 4: Commit**
 ```bash
 git add module.json scripts tests
 git commit -m "#1204: version and candidates timeout text"
