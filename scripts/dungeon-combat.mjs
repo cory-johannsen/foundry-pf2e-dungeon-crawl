@@ -1482,7 +1482,7 @@ const resolvingCombatIds = new Set();
  * first (`game.combats` no longer has it), or if another concurrent call is
  * already resolving it right now (see `resolvingCombatIds` above).
  */
-async function autoResolveIfDecided(combat) {
+export async function autoResolveIfDecided(combat) {
   if (!game.user.isGM || !game.combats.has(combat.id)) return null;
   if (resolvingCombatIds.has(combat.id)) return null;
   const { hostilesDefeated, partyDefeated } = combatSideStatus(combat);

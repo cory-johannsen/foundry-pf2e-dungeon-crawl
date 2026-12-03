@@ -67,11 +67,11 @@ git commit -m "#1224: pure hostility edit helpers"
 **Interfaces:**
 - `applyHostilityEditToCombat(combat, edit, deps) -> Promise<{ ok, reason?, changes? }>`, `wouldEndCombat(combat) -> boolean`, `hostilityFormHtml(args) -> string`, `readHostilityForm(root, forces) -> { modes, pairs }`.
 
-- [ ] **Step 1: Write failing tests (stub combat/flags/chat/dialog)**: the form HTML marks locked cells with the explanation and checks existing pairs; `readHostilityForm` emits only changed modes/pairs; apply re-reads the live table and applies only the GM's edits (a pair added by retaliation meanwhile survives); one `setFlag` write, none when nothing changed; the whisper text; the combat-end check runs after a successful write (stub returns a decided combat and the result reaches the caller), not after a failed write; `setFlag` rejection notifies and leaves everything untouched; `wouldEndCombat` mirrors `combatSideStatus`; entry `condition` honors GM/table/force-count rules; HTML-escaping of force names; the dialog Cancel returns null and writes nothing.
-- [ ] **Step 2: Run** `npx vitest run tests/force-hostility-dialog.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** `npx vitest run tests/force-hostility*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests (stub combat/flags/chat/dialog)**: the form HTML marks locked cells with the explanation and checks existing pairs; `readHostilityForm` emits only changed modes/pairs; apply re-reads the live table and applies only the GM's edits (a pair added by retaliation meanwhile survives); one `setFlag` write, none when nothing changed; the whisper text; the combat-end check runs after a successful write (stub returns a decided combat and the result reaches the caller), not after a failed write; `setFlag` rejection notifies and leaves everything untouched; `wouldEndCombat` mirrors `combatSideStatus`; entry `condition` honors GM/table/force-count rules; HTML-escaping of force names; the dialog Cancel returns null and writes nothing.
+- [x] **Step 2: Run** `npx vitest run tests/force-hostility-dialog.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** `npx vitest run tests/force-hostility*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts lang styles tests
 git commit -m "#1224: GM force hostility dialog and context-menu entry"

@@ -149,3 +149,10 @@
 .pf2edc-budget-table td:last-child, .pf2edc-budget-table th:last-child { text-align: right; }
 .pf2edc-budget-table th { text-align: left; }
 .pf2edc-budget-warning { color: #b45309; }
+
+/* #1224: force hostility dialog */
+.pf2edc-hostility-form table { width: 100%; border-collapse: collapse; margin-bottom: .5em; }
+.pf2edc-hostility-form th, .pf2edc-hostility-form td { padding: 2px 6px; text-align: left; }
+.pf2edc-hostility-form .pf2edc-hostility-cell { text-align: center; }
+.pf2edc-hostility-form .pf2edc-hostility-note, .pf2edc-hostility-form .pf2edc-hostility-warning { font-size: .9em; opacity: .85; }
+.pf2edc-hostility-form .pf2edc-hostility-warning { color: var(--color-level-error, #b00); opacity: 1; }
