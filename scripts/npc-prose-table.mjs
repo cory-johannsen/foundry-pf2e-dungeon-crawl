@@ -120,7 +120,7 @@ function validateStep(step, where, problems) {
       }
       if (step.selections !== undefined) {
         if (!hasBase) problems.push(`${where}: selections only applies to a base effect`);
-        if (!isObj(step.selections) || Object.values(step.selections).some((v) => !isStr(v))) problems.push(`${where}: selections must map choice flags to strings`);
+        if (!isObj(step.selections) || Object.values(step.selections).some((v) => !(isStr(v) || (isObj(v) && Object.values(v).every((x) => isStr(x) || isNum(x)))))) problems.push(`${where}: selections must map choice flags to a string or a flat { key: string|number } value`);
       }
       if (step.durationSeconds !== undefined && !(isNum(step.durationSeconds) && step.durationSeconds > 0)) problems.push(`${where}: durationSeconds must be a positive number`);
       if (step.dismissCost !== undefined && step.dismissCost !== 0 && step.dismissCost !== 1) problems.push(`${where}: dismissCost must be 0 or 1`);

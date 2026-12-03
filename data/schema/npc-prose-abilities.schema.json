@@ -318,8 +318,13 @@
             "selections": {
               "type": "object",
               "additionalProperties": {
-                "type": "string",
-                "minLength": 1
+                "oneOf": [
+                  { "type": "string", "minLength": 1 },
+                  {
+                    "type": "object",
+                    "additionalProperties": { "type": ["string", "number"] }
+                  }
+                ]
               }
             },
             "durationSeconds": {

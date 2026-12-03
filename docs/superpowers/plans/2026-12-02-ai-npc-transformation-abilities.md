@@ -158,11 +158,11 @@ git commit -m "#1077: Rushed Transformation, Revert Form and Crystalline Dust Fo
 **Interfaces:**
 - `classifyTransformation(item) -> { cls: "table-clean" | "needs-battleform" | "unsupported", reason, proposal? }` (pure; `table-clean` only when every sentence maps to the closed vocabulary -- a spell-effect base or allowed rule elements, a duration, an optional Dismiss -- and the text contains no BattleForm-style stat replacement), `rankTransformations(rows, { environments }) -> ranked[]` (grouped by name+hash, `creaturesSharingName`, encounter frequency summed, `score` product, ties by name), CLI writes the fixture `{ source, counts, groups: [{ name, hash, cls, reason, score, creatures, proposal? }] }` deterministically (no timestamps).
 
-- [ ] **Step 1: Write failing tests**: classifier on inline snippets of each class (Humanoid Form-like, dust form, a battle-form-like "uses the statistics of", an unsupported prose); ranking order and tie-break; deterministic output; the coverage ratchet (every `table-clean` group within the cap has an entry, `MIN_TRANSFORM_ENTRIES` never drops, stale hash test).
-- [ ] **Step 2: Run** `npx vitest run tests/audit-transformations.test.mjs tests/npc-transformation-coverage.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the tool, generate the fixture, post the counts (per class, top 30) on the issue, hand-write the additional entries (rank order, cap 27 beyond the named three) and set `MIN_TRANSFORM_ENTRIES`.
-- [ ] **Step 4: Run** `npx vitest run tests/npc-*.test.mjs tests/audit-transformations.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: classifier on inline snippets of each class (Humanoid Form-like, dust form, a battle-form-like "uses the statistics of", an unsupported prose); ranking order and tie-break; deterministic output; the coverage ratchet (every `table-clean` group within the cap has an entry, `MIN_TRANSFORM_ENTRIES` never drops, stale hash test).
+- [x] **Step 2: Run** `npx vitest run tests/audit-transformations.test.mjs tests/npc-transformation-coverage.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the tool, generate the fixture, post the counts (per class, top 30) on the issue, hand-write the additional entries (rank order, cap 27 beyond the named three) and set `MIN_TRANSFORM_ENTRIES`.
+- [x] **Step 4: Run** `npx vitest run tests/npc-*.test.mjs tests/audit-transformations.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add tools/audit-transformations.mjs tests data/npc-prose-abilities.json
 git commit -m "#1077: transformation audit, ranked growth and coverage ratchet"
