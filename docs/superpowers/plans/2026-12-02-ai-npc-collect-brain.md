@@ -47,11 +47,11 @@
 - State: `BRAIN_BLISTER_MAX = 7`; `readBrainState(actor) -> { filled, destroyed, heldBrain }` (lazy default `{ filled: 7, destroyed: 0, heldBrain: null }` when the flag is absent/malformed); `emptyBlisters(state) -> number`; `writeBrainState(actor, patch) -> Promise` (`flags.pf2e-dungeon-crawl.brainState`); `syncBrainStupefied(actor) -> Promise`.
 - `describeNpcSelfAbility` for `corpseCollect` (`collect a brain from <corpse> (died 20 seconds ago)`) and `brainSecure`.
 
-- [ ] **Step 1: Write failing tests**: the jah-tohl row parses to `corpseCollect` with `heal: 20`; a modified text (extra sentence, `2d6` heal, a different window) -> `null`; `readBrainState` defaults and malformed flag; `emptyBlisters` arithmetic; `syncBrainStupefied` with a fake actor: sets 3 for 3 empty, updates to 2, removes at 0, leaves an untagged Stupefied alone, swallows an `increaseCondition` rejection. Read the jah-tohl's real Brain Blisters and Brain Loss passive descriptions from the pf2e packs (`PF2E_DATA_PACKS_DIR`) and commit them as `tests/fixtures/npc-brain-passives.json`; decide the brain collector row from them (see Global Constraints).
-- [ ] **Step 2: Run** `npx vitest run tests/npc-brain-collect.test.mjs tests/npc-self-parse.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces; update the fixture row's `expected`.
-- [ ] **Step 4: Run** `npx vitest run tests/npc-brain-collect.test.mjs tests/npc-self-parse*.test.mjs tests/npc-corpse*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: the jah-tohl row parses to `corpseCollect` with `heal: 20`; a modified text (extra sentence, `2d6` heal, a different window) -> `null`; `readBrainState` defaults and malformed flag; `emptyBlisters` arithmetic; `syncBrainStupefied` with a fake actor: sets 3 for 3 empty, updates to 2, removes at 0, leaves an untagged Stupefied alone, swallows an `increaseCondition` rejection. Read the jah-tohl's real Brain Blisters and Brain Loss passive descriptions from the pf2e packs (`PF2E_DATA_PACKS_DIR`) and commit them as `tests/fixtures/npc-brain-passives.json`; decide the brain collector row from them (see Global Constraints).
+- [x] **Step 2: Run** `npx vitest run tests/npc-brain-collect.test.mjs tests/npc-self-parse.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces; update the fixture row's `expected`.
+- [x] **Step 4: Run** `npx vitest run tests/npc-brain-collect.test.mjs tests/npc-self-parse*.test.mjs tests/npc-corpse*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/npc-brain-collect.mjs scripts/npc-self-parse.mjs tests
 git commit -m "#1062: recognize Collect Brain; blister state and Stupefied helper"

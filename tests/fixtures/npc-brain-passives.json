@@ -1,0 +1,130 @@
+{
+ "jah-tohl": {
+  "Brain Blisters": {
+   "type": "action",
+   "name": "Brain Blisters",
+   "system": {
+    "actionType": {
+     "value": "passive"
+    },
+    "actions": {
+     "value": null
+    },
+    "traits": {
+     "value": []
+    },
+    "frequency": null,
+    "selfEffect": null,
+    "description": {
+     "value": "<p>A jah-tohl has seven brain blisters on its back that it uses to house stolen brains. A jah-tohl without all seven blisters full is @UUID[Compendium.pf2e.conditionitems.Item.Stupefied] with a value equal to the number of empty blisters.</p>"
+    }
+   }
+  },
+  "Brain Loss": {
+   "type": "action",
+   "name": "Brain Loss",
+   "system": {
+    "actionType": {
+     "value": "passive"
+    },
+    "actions": {
+     "value": null
+    },
+    "traits": {
+     "value": []
+    },
+    "frequency": null,
+    "selfEffect": null,
+    "description": {
+     "value": "<p>If a jah-tohl takes 30 damage from a critical hit or 25 mental damage, it must succeed at a DC 26 save (@Check[fortitude|dc:26]{Fortitude} for critical damage or @Check[will|dc:26]{Will} for mental damage) or one of its brain blisters is destroyed.</p>"
+    }
+   }
+  },
+  "Collect Brain": {
+   "type": "action",
+   "name": "Collect Brain",
+   "system": {
+    "actionType": {
+     "value": "action"
+    },
+    "actions": {
+     "value": 1
+    },
+    "traits": {
+     "value": [
+      "manipulate"
+     ]
+    },
+    "frequency": null,
+    "selfEffect": null,
+    "description": {
+     "value": "<p>The jah-tohl extracts the brain of a creature within its reach that has been dead for no more than 1 minute. It can then use an Interact action to secure the brain in one of its empty brain blisters and heal @Damage[20[healing]] Hit Points.</p>"
+    }
+   }
+  }
+ },
+ "brain-collector": {
+  "Brain Blisters": {
+   "type": "action",
+   "name": "Brain Blisters",
+   "system": {
+    "actionType": {
+     "value": "passive"
+    },
+    "actions": {
+     "value": null
+    },
+    "traits": {
+     "value": []
+    },
+    "frequency": null,
+    "selfEffect": null,
+    "description": {
+     "value": "<p>A brain collector has seven brain blisters on its back that it uses to house stolen brains. A brain collector without all seven blisters full is @UUID[Compendium.pf2e.conditionitems.Item.Stupefied] with a value equal to the number of empty blisters.</p>"
+    }
+   }
+  },
+  "Brain Loss": {
+   "type": "action",
+   "name": "Brain Loss",
+   "system": {
+    "actionType": {
+     "value": "passive"
+    },
+    "actions": {
+     "value": null
+    },
+    "traits": {
+     "value": []
+    },
+    "frequency": null,
+    "selfEffect": null,
+    "description": {
+     "value": "<p>If a brain collector takes 30 damage from a critical hit or takes 25 mental damage, it must succeed at a DC 29 save (@Check[fortitude|dc:29] for critical damage or @Check[will|dc:29] for mental damage) or one of its brain blisters is destroyed.</p>"
+    }
+   }
+  },
+  "Collect Brain": {
+   "type": "action",
+   "name": "Collect Brain",
+   "system": {
+    "actionType": {
+     "value": "action"
+    },
+    "actions": {
+     "value": 1
+    },
+    "traits": {
+     "value": [
+      "manipulate"
+     ]
+    },
+    "frequency": null,
+    "selfEffect": null,
+    "description": {
+     "value": "<p>The brain collector collects a brain of a creature that has been dead for no more than 1 minute. It can then use an Interact action to secure the brain in one of its empty brain blisters.</p>"
+    }
+   }
+  }
+ }
+}
