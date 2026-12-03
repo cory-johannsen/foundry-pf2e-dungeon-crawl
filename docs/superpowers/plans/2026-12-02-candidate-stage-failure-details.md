@@ -107,12 +107,12 @@ git commit -m "#1148: record candidate-stage failures and link them to the decis
 **Interfaces:**
 - `buildDecisionDetails(...)` gains `badges: string[]` (empty array when none; strictly `null` for non-GM as today), the joined linked line in `lines`.
 
-- [ ] **Step 1: Write failing tests**: the failed-stage lines ("failed (timeout) after 35.0 s — used deterministic candidates", the reason line, HTTP status), `ok-empty` quiet note without a badge, `ok` unchanged; the joined candidate+decision line; candidate-only and decision-only render individually; `badges: ["fallback"]` and the escaped `<span>` in the summary; reason text escaped; non-GM gets `null` and `visibleRecords` omits the new fields for non-GM; an old record without `status` and a hand-edited odd record both render without throwing; the log row, tracker/digest row, export and journal page output include the badge for a GM record (one assertion each).
-- [ ] **Step 2: Run** `npx vitest run tests/ai-decision-details.test.mjs tests/ai-action-log-view*.test.mjs tests/ai-action-digest*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4:** Run the `update-architecture-docs` skill's import-graph check; refresh `docs/architecture.md` only if an edge changed; bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 5: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Write failing tests**: the failed-stage lines ("failed (timeout) after 35.0 s — used deterministic candidates", the reason line, HTTP status), `ok-empty` quiet note without a badge, `ok` unchanged; the joined candidate+decision line; candidate-only and decision-only render individually; `badges: ["fallback"]` and the escaped `<span>` in the summary; reason text escaped; non-GM gets `null` and `visibleRecords` omits the new fields for non-GM; an old record without `status` and a hand-edited odd record both render without throwing; the log row, tracker/digest row, export and journal page output include the badge for a GM record (one assertion each).
+- [x] **Step 2: Run** `npx vitest run tests/ai-decision-details.test.mjs tests/ai-action-log-view*.test.mjs tests/ai-action-digest*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4:** Run the `update-architecture-docs` skill's import-graph check; refresh `docs/architecture.md` only if an edge changed; bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 5: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts docs module.json tests
 git commit -m "#1148: show candidate-stage failures and a fallback badge in the GM details"

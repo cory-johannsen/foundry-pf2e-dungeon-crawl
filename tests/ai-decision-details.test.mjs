@@ -252,3 +252,96 @@ describe("candidate stage block (#1009)", () => {
     expect(without).not.toContain("pf2edc-ai-candidate-stage");
   });
 });
+
+describe("candidate stage failure details (#1148)", () => {
+  const failed = (over = {}) => ({
+    status: "timeout", reason: "no response after 20 s", httpStatus: null, fallback: true, deterministicUsed: true,
+    meta: { clientMs: 20000 },
+    vocabulary: { total: 3, byType: { maneuver: 3 }, ids: [], moreCount: 0 },
+    picks: { returned: 0, accepted: 0, dropped: [], droppedMore: 0 },
+    ...over,
+  });
+
+  it("renders the failed lines: status, seconds, deterministic note and reason", () => {
+    const d = buildDecisionDetails({ candidateStage: failed() }, { isGM: true });
+    expect(d.stage.lines[0]).toBe("Candidate stage: failed (timeout) after 20.0 s — used deterministic candidates");
+    expect(d.stage.lines).toContain("Reason: no response after 20 s");
+    expect(d.stage.lines).toContain("Vocabulary: maneuver 3");
+    expect(d.stage.lines.join("\n")).not.toMatch(/picks|undefined|NaN/);
+  });
+
+  it("folds the HTTP status into the first line", () => {
+    const d = buildDecisionDetails({ candidateStage: failed({ status: "http", httpStatus: 502, reason: "boom", meta: { clientMs: 1200 } }) }, { isGM: true });
+    expect(d.stage.lines[0]).toBe("Candidate stage: failed (http, HTTP 502) after 1.2 s — used deterministic candidates");
+    expect(d.stage.lines[1]).toBe("Reason: boom");
+  });
+
+  it("ok-empty is a quiet note with no badge", () => {
+    const stage = { status: "ok-empty", fallback: false, vocabulary: { total: 3 }, picks: { returned: 0, accepted: 0, dropped: [], droppedMore: 0 } };
+    const d = buildDecisionDetails({ candidateStage: stage }, { isGM: true });
+    expect(d.stage.lines[0]).toBe("Candidate stage: no picks proposed");
+    expect(d.badges).toEqual([]);
+    expect(renderDecisionDetailsHtml(d)).not.toContain("pf2edc-ai-badge");
+  });
+
+  it("ok and a missing status render the existing #1009 lines unchanged", () => {
+    const base = { vocabulary: { total: 31, byType: {} }, picks: { returned: 8, accepted: 6, dropped: [], droppedMore: 0 } };
+    const old = buildDecisionDetails({ candidateStage: base }, { isGM: true });
+    const ok = buildDecisionDetails({ candidateStage: { ...base, status: "ok", fallback: false } }, { isGM: true });
+    expect(old.stage.lines).toEqual(["Candidate stage: 31 options → 8 picks (6 accepted)"]);
+    expect(ok.stage.lines).toEqual(old.stage.lines);
+    expect(old.badges).toEqual([]);
+    expect(ok.badges).toEqual([]);
+  });
+
+  it("joins both fallbacks into one line, replacing the plain Fallback line", () => {
+    const d = buildDecisionDetails({ candidateStage: failed(), fallbackReason: "error" }, { isGM: true });
+    expect(d.lines).toContain("Candidate stage fell back (timeout, 20.0 s) → deterministic candidates; decision stage fell back (the decision call failed)");
+    expect(d.lines.some((l) => l.startsWith("Fallback:"))).toBe(false);
+  });
+
+  it("candidate-only and decision-only render individually", () => {
+    const candOnly = buildDecisionDetails({ candidateStage: failed() }, { isGM: true });
+    expect(candOnly.lines.join("\n")).not.toContain("decision stage fell back");
+    const decOnly = buildDecisionDetails({ fallbackReason: "error", candidateStage: { status: "ok", vocabulary: { total: 1 } } }, { isGM: true });
+    expect(decOnly.lines).toContain("Fallback: the decision call failed");
+    expect(decOnly.lines.join("\n")).not.toContain("Candidate stage fell back");
+  });
+
+  it("badges: ['fallback'] and an escaped span inside the summary", () => {
+    const d = buildDecisionDetails({ candidateStage: failed() }, { isGM: true });
+    expect(d.badges).toEqual(["fallback"]);
+    const html = renderDecisionDetailsHtml(d);
+    expect(html).toContain('<summary>Details <span class="pf2edc-ai-badge">fallback</span></summary>');
+  });
+
+  it("escapes the reason", () => {
+    const html = renderDecisionDetailsHtml(buildDecisionDetails({ candidateStage: failed({ reason: "<img onerror=x>" }) }, { isGM: true }));
+    expect(html).not.toContain("<img");
+    expect(html).toContain("&lt;img onerror=x&gt;");
+  });
+
+  it("caps a hand-edited huge reason at 160 chars on one line", () => {
+    const d = buildDecisionDetails({ candidateStage: failed({ reason: "x\n".repeat(400) }) }, { isGM: true });
+    const line = d.stage.lines.find((l) => l.startsWith("Reason: "));
+    expect(line.length).toBeLessThanOrEqual("Reason: ".length + 160);
+    expect(line).not.toContain("\n");
+  });
+
+  it("is strictly null for a non-GM", () => {
+    expect(buildDecisionDetails({ candidateStage: failed(), fallbackReason: "error" }, { isGM: false })).toBeNull();
+  });
+
+  it("tolerates odd hand-edited fields without throwing", () => {
+    for (const odd of [
+      { status: 5, reason: {}, fallback: "yes", meta: "x" },
+      { status: "http", reason: null, httpStatus: "502", meta: { clientMs: "NaN" } },
+      { status: "bogus", fallback: true },
+      { status: "timeout", meta: { clientMs: -5 }, reason: ["a"] },
+    ]) {
+      expect(() => renderDecisionDetailsHtml(buildDecisionDetails({ candidateStage: odd, fallbackReason: 7 }, { isGM: true }))).not.toThrow();
+    }
+    const unknown = buildDecisionDetails({ candidateStage: { status: "bogus", fallback: true, vocabulary: { total: 1 } } }, { isGM: true });
+    expect(unknown.badges).toEqual([]);
+  });
+});

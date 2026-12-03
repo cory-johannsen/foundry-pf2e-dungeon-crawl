@@ -218,3 +218,15 @@ describe("#1153 builders scope", () => {
     expect(md).toContain("(truncated");
   });
 });
+
+describe("candidate-stage fallback in the export (#1148)", () => {
+  it("gm export carries the fallback badge and joined line; public export nothing", () => {
+    const stage = { status: "timeout", reason: "no response after 20 s", fallback: true, meta: { clientMs: 20000 } };
+    const e = enc({ records: [pub({ candidateStage: stage, fallbackReason: "error" })] });
+    const gm = buildHistoryMarkdown([e], { isGM: true, ...opts });
+    expect(gm).toContain("Badge: fallback");
+    expect(gm).toContain("Candidate stage fell back (timeout, 20.0 s)");
+    const pubMd = buildHistoryMarkdown([e], { isGM: false, ...opts });
+    expect(pubMd).not.toMatch(/Badge|fell back|no response/);
+  });
+});

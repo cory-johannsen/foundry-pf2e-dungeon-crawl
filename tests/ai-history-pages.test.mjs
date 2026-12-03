@@ -176,3 +176,15 @@ describe("dungeonNameFromJournalName (#1150)", () => {
     expect(gmJournalName("x").endsWith(GM_JOURNAL_SUFFIX)).toBe(true);
   });
 });
+
+describe("candidate-stage fallback badge in the journal page (#1148)", () => {
+  const recs = [{
+    combatantId: "c1", round: 1, turn: 0, index: 0, summary: "Stride", target: null,
+    result: { text: "moved", tone: "neutral" }, source: "fallback", fallbackReason: "error", visibility: "all",
+    candidateStage: { status: "network", reason: "fetch failed", fallback: true, meta: { clientMs: 800 } },
+  }];
+  it("GM page shows the badge; public page nothing", () => {
+    expect(buildGmPageHtml(recs, { names })).toContain('<span class="pf2edc-ai-badge">fallback</span>');
+    expect(buildPublicPageHtml(recs, { names })).not.toMatch(/badge|fetch failed/);
+  });
+});

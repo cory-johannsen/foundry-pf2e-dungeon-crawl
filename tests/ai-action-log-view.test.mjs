@@ -380,3 +380,17 @@ describe("advanceRoundState (#1003)", () => {
     expect(JSON.stringify([[...s0.expanded], [...s0.unread], [...s0.seen]])).toBe(snap);
   });
 });
+
+describe("candidate-stage fallback badge (#1148)", () => {
+  const failedStage = { status: "network", reason: "fetch failed", httpStatus: null, fallback: true, deterministicUsed: true, meta: { clientMs: 900 } };
+  it("shows the badge on a GM row only and never copies the new fields for a non-GM", () => {
+    const records = [rec({ candidateStage: failedStage })];
+    const gm = buildAiLogView(records, info, { isGM: true });
+    expect(gm.rows[0].detailsHtml).toContain('<span class="pf2edc-ai-badge">fallback</span>');
+    const player = buildAiLogView(records, info, { isGM: false });
+    expect(player.rows[0].detailsHtml).toBe("");
+    expect(JSON.stringify(player.rows)).not.toMatch(/fetch failed|network|badge/);
+    expect(visibleRecords(records, false)[0]).not.toHaveProperty("candidateStage");
+    expect(visibleRecords(records, true)[0].candidateStage.status).toBe("network");
+  });
+});
