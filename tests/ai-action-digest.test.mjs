@@ -188,3 +188,11 @@ describe("renderDigestRowHtml (#951, shared with #1006)", () => {
     expect(buildCombatantDigest(detailed, { combatantId: "c1", round: 1, isGM: true }).currentRound[0].meta).toEqual({ provider: "litellm" });
   });
 });
+
+describe("candidate-stage fallback badge in the tracker row (#1148)", () => {
+  it("shows for a GM, never for a non-GM", () => {
+    const r = rec({ candidateStage: { status: "http", reason: "boom", httpStatus: 502, fallback: true, meta: { clientMs: 500 } } });
+    expect(renderDigestRowHtml(r, true)).toContain('<span class="pf2edc-ai-badge">fallback</span>');
+    expect(renderDigestRowHtml(r, false)).not.toMatch(/badge|boom|fallback/);
+  });
+});

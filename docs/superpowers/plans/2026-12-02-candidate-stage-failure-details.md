@@ -44,11 +44,11 @@
 **Interfaces:**
 - `export class AgentServiceError extends Error { kind, status?, serviceMessage? }`; `postJson` throws it per Global Constraints.
 
-- [ ] **Step 1: Write failing tests**: a non-OK response throws `AgentServiceError` with `kind: "http"`, `status`, `serviceMessage` and the **exact existing message** (`agent-service-client: /v1/combat-candidates failed (502): boom`, and the `unknown error` variant); an abort/`TimeoutError` rejection gives `kind: "timeout"`; a rejected `fetch` (`TypeError`) gives `kind: "network"`; a non-JSON body gives `kind: "malformed"`; `err instanceof Error` still holds; `fetchCombatDecision`/`fetchFlavorCustomization` inherit the typing.
-- [ ] **Step 2: Run** `npx vitest run tests/agent-service-client.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints (wrap fetch and json in try/catch inside `postJson`).
-- [ ] **Step 4: Run** `npx vitest run tests/agent-service-client.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: a non-OK response throws `AgentServiceError` with `kind: "http"`, `status`, `serviceMessage` and the **exact existing message** (`agent-service-client: /v1/combat-candidates failed (502): boom`, and the `unknown error` variant); an abort/`TimeoutError` rejection gives `kind: "timeout"`; a rejected `fetch` (`TypeError`) gives `kind: "network"`; a non-JSON body gives `kind: "malformed"`; `err instanceof Error` still holds; `fetchCombatDecision`/`fetchFlavorCustomization` inherit the typing.
+- [x] **Step 2: Run** `npx vitest run tests/agent-service-client.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints (wrap fetch and json in try/catch inside `postJson`).
+- [x] **Step 4: Run** `npx vitest run tests/agent-service-client.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/agent-service-client.mjs tests
 git commit -m "#1148: typed agent-service client errors"
@@ -65,11 +65,11 @@ git commit -m "#1148: typed agent-service client errors"
 **Interfaces:**
 - `classifyCandidateStage({ error, response, timeoutSeconds }) -> { status, message?, httpStatus? }`, `isFallbackStatus(status) -> boolean`, `buildCandidateStageInfo({ meta, clientMs, vocabulary, picks, classification }) -> info` (new optional `classification`; the existing call shape keeps working).
 
-- [ ] **Step 1: Write failing tests**: every row of the spec table (timeout, network, http with and without `serviceMessage`, malformed JSON, other thrown value, non-array `picks`, empty `picks`, non-empty `picks`); messages collapsed to one line and capped at 160 chars; `fallback`/`deterministicUsed` flags; failure `meta = { clientMs }`, zero picks shape, vocabulary still summarized; success output unchanged byte-for-byte for the existing call shape (regression, #1009 tests untouched).
-- [ ] **Step 2: Run** `npx vitest run tests/agent-candidates-stage.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/agent-candidates*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: every row of the spec table (timeout, network, http with and without `serviceMessage`, malformed JSON, other thrown value, non-array `picks`, empty `picks`, non-empty `picks`); messages collapsed to one line and capped at 160 chars; `fallback`/`deterministicUsed` flags; failure `meta = { clientMs }`, zero picks shape, vocabulary still summarized; success output unchanged byte-for-byte for the existing call shape (regression, #1009 tests untouched).
+- [x] **Step 2: Run** `npx vitest run tests/agent-candidates-stage.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/agent-candidates*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/agent-candidates.mjs tests
 git commit -m "#1148: classify the candidate stage's outcome into a status and bounded reason"
@@ -86,11 +86,11 @@ git commit -m "#1148: classify the candidate stage's outcome into a status and b
 **Interfaces:**
 - `noteCandidateStageInfo(combat, combatantId, info)`, `takeCandidateStageInfo(combat, combatantId) -> info | null` (bounded `Map`, consumed once), `decisionInfo.candidateStage` on the first fallback record only.
 
-- [ ] **Step 1: Write failing tests (mocked loop with the injected `fetchCandidates`)**: a throwing call persists `maneuverPicks: []`, records `status`/`reason`/`clientMs`/`deterministicUsed`, is not retried this turn and re-arms the timer; `ok-empty` records no fallback; success unchanged; a classification throw is swallowed and the turn continues; decision-stage failure after a candidate-stage failure stores the info so `armAgentTimeout`'s first heuristic record carries `candidateStage` and the second does not; a successful decision after a stage failure attaches the block to the first model record and clears the side store; the store is bounded and a hand-advanced turn leaves nothing behind that attaches to a later turn (key includes round/turn).
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-candidate-stage.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/agent*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests (mocked loop with the injected `fetchCandidates`)**: a throwing call persists `maneuverPicks: []`, records `status`/`reason`/`clientMs`/`deterministicUsed`, is not retried this turn and re-arms the timer; `ok-empty` records no fallback; success unchanged; a classification throw is swallowed and the turn continues; decision-stage failure after a candidate-stage failure stores the info so `armAgentTimeout`'s first heuristic record carries `candidateStage` and the second does not; a successful decision after a stage failure attaches the block to the first model record and clears the side store; the store is bounded and a hand-advanced turn leaves nothing behind that attaches to a later turn (key includes round/turn).
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-candidate-stage.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/agent*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1148: record candidate-stage failures and link them to the decision-stage fallback"
@@ -107,12 +107,12 @@ git commit -m "#1148: record candidate-stage failures and link them to the decis
 **Interfaces:**
 - `buildDecisionDetails(...)` gains `badges: string[]` (empty array when none; strictly `null` for non-GM as today), the joined linked line in `lines`.
 
-- [ ] **Step 1: Write failing tests**: the failed-stage lines ("failed (timeout) after 35.0 s — used deterministic candidates", the reason line, HTTP status), `ok-empty` quiet note without a badge, `ok` unchanged; the joined candidate+decision line; candidate-only and decision-only render individually; `badges: ["fallback"]` and the escaped `<span>` in the summary; reason text escaped; non-GM gets `null` and `visibleRecords` omits the new fields for non-GM; an old record without `status` and a hand-edited odd record both render without throwing; the log row, tracker/digest row, export and journal page output include the badge for a GM record (one assertion each).
-- [ ] **Step 2: Run** `npx vitest run tests/ai-decision-details.test.mjs tests/ai-action-log-view*.test.mjs tests/ai-action-digest*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4:** Run the `update-architecture-docs` skill's import-graph check; refresh `docs/architecture.md` only if an edge changed; bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 5: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Write failing tests**: the failed-stage lines ("failed (timeout) after 35.0 s — used deterministic candidates", the reason line, HTTP status), `ok-empty` quiet note without a badge, `ok` unchanged; the joined candidate+decision line; candidate-only and decision-only render individually; `badges: ["fallback"]` and the escaped `<span>` in the summary; reason text escaped; non-GM gets `null` and `visibleRecords` omits the new fields for non-GM; an old record without `status` and a hand-edited odd record both render without throwing; the log row, tracker/digest row, export and journal page output include the badge for a GM record (one assertion each).
+- [x] **Step 2: Run** `npx vitest run tests/ai-decision-details.test.mjs tests/ai-action-log-view*.test.mjs tests/ai-action-digest*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4:** Run the `update-architecture-docs` skill's import-graph check; refresh `docs/architecture.md` only if an edge changed; bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 5: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts docs module.json tests
 git commit -m "#1148: show candidate-stage failures and a fallback badge in the GM details"

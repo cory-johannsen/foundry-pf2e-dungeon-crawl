@@ -1174,15 +1174,74 @@ export function classifyPicks(picks, vocabulary) {
   };
 }
 
-/** #1009: assembles the `candidateStage` object recorded on a turn's first action. */
-export function buildCandidateStageInfo({ meta, clientMs, vocabulary, picks }) {
+/** #1148: max length of a recorded candidate-stage failure reason. */
+export const CANDIDATE_STAGE_MESSAGE_CAP = 160;
+
+const FALLBACK_STATUSES = new Set(['timeout', 'network', 'http', 'malformed']);
+
+/** #1148: true exactly for the statuses where the turn used deterministic candidates. */
+export function isFallbackStatus(status) {
+  return FALLBACK_STATUSES.has(status);
+}
+
+function boundedMessage(value) {
+  let text;
+  try {
+    text = typeof value === 'string' ? value : String(value);
+  } catch {
+    text = 'unknown error';
+  }
+  text = text.replace(/\s+/g, ' ').trim();
+  return text.length > CANDIDATE_STAGE_MESSAGE_CAP ? text.slice(0, CANDIDATE_STAGE_MESSAGE_CAP) : text;
+}
+
+/**
+ * #1148: classifies the candidate stage call's outcome. Pure and total --
+ * never throws. `timeoutSeconds` is the client cap (CANDIDATES_TIMEOUT_MS / 1000).
+ */
+export function classifyCandidateStage({ error, response, timeoutSeconds } = {}) {
+  if (error !== undefined && error !== null) {
+    switch (error?.kind) {
+      case 'timeout':
+        return { status: 'timeout', message: boundedMessage(`no response after ${timeoutSeconds} s`) };
+      case 'http':
+        return {
+          status: 'http',
+          message: boundedMessage(error.serviceMessage ?? 'unknown error'),
+          ...(error.status !== undefined ? { httpStatus: error.status } : {}),
+        };
+      case 'malformed':
+        return { status: 'malformed', message: 'response was not JSON' };
+      case 'network':
+        return { status: 'network', message: boundedMessage(error.message ?? 'unknown error') };
+      default:
+        return { status: 'network', message: boundedMessage(error) };
+    }
+  }
+  const picks = response?.picks;
+  if (!Array.isArray(picks)) return { status: 'malformed', message: 'response had no picks array' };
+  return { status: picks.length === 0 ? 'ok-empty' : 'ok' };
+}
+
+/** #1009: assembles the `candidateStage` object recorded on a turn's first action.
+ * #1148: an optional `classification` adds status/reason/httpStatus/fallback/deterministicUsed. */
+export function buildCandidateStageInfo({ meta, clientMs, vocabulary, picks, classification }) {
   const merged = meta && typeof meta === 'object' && !Array.isArray(meta) ? { ...meta } : {};
   if (Number.isFinite(clientMs)) merged.clientMs = clientMs;
-  return {
+  const info = {
     ...(Object.keys(merged).length ? { meta: merged } : {}),
     vocabulary: summarizeVocabulary(vocabulary),
     picks: classifyPicks(picks, vocabulary),
   };
+  if (classification && typeof classification === 'object') {
+    const fallback = isFallbackStatus(classification.status);
+    info.status = classification.status;
+    info.reason = classification.message ?? null;
+    info.httpStatus = classification.httpStatus ?? null;
+    info.fallback = fallback;
+    info.deterministicUsed = fallback;
+  }
+  return info;
 }
 
 /**

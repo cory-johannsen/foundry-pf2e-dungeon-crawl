@@ -86,6 +86,7 @@ function detailBullets(row, details) {
     }
     if (details.moreCount > 0) out.push(`    - +${details.moreCount} more`);
   }
+  for (const badge of details?.badges ?? []) out.push(`  - Badge: ${escapeMarkdown(badge)}`);
   for (const line of details?.lines ?? []) out.push(`  - ${escapeMarkdown(line)}`);
   return out;
 }

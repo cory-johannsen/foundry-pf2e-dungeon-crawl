@@ -59,6 +59,7 @@ import {
   recordLastAction,
   liveExtraActions,
   buildCandidateStageInfo,
+  classifyCandidateStage,
 } from "./agent-candidates.mjs";
 import { evaluateRandomTableRoll, announceRandomTableRoll } from "./npc-random-table.mjs";
 import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget } from "./npc-ability-parse.mjs";
@@ -1651,6 +1652,37 @@ export function takeAgentFallbackReason(combat, combatantId) {
   return reason;
 }
 
+// #1148: the candidate-stage block of the current turn, kept beside the
+// fallback reasons (same turn key, bounded, consumed once) because the
+// loop-local `candidateStage` is lost when the decision call fails and the
+// loop returns -- armAgentTimeout takes it for the heuristic's first record.
+const candidateStageInfos = new Map();
+
+export function noteCandidateStageInfo(combat, combatantId, info) {
+  const key = agentTurnKey(combat, combatantId);
+  candidateStageInfos.delete(key);
+  candidateStageInfos.set(key, info);
+  while (candidateStageInfos.size > AGENT_FALLBACK_REASONS_MAX) {
+    candidateStageInfos.delete(candidateStageInfos.keys().next().value);
+  }
+}
+
+/** #1148: the stage info noted for this exact turn, consumed; null when none. */
+export function takeCandidateStageInfo(combat, combatantId) {
+  const key = agentTurnKey(combat, combatantId);
+  const info = candidateStageInfos.get(key) ?? null;
+  candidateStageInfos.delete(key);
+  return info;
+}
+
+function isTimeoutError(err) {
+  try {
+    return err?.kind === "timeout" || err?.name === "TimeoutError" || err?.name === "AbortError";
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Waits AGENT_TIMEOUT_MS, then fires the heuristic fallback for `combatant`
  * — but only if this exact timer is still the freshest thing watching this
@@ -1694,9 +1726,14 @@ export async function armAgentTimeout(combat, combatant, { playHeuristic = playH
     fallbackReason,
     meta: { provider: "heuristic", ...(fallbackReason === "timeout" ? { timeoutMs: AGENT_TIMEOUT_MS } : {}) },
   };
+  // #1148: the candidate-stage block rides on the first fallback record only.
+  let stageInfo = takeCandidateStageInfo(combat, combatant.id);
   await playHeuristic(combat, combatant, {
-    onAction: (candidate, result) =>
-      recordAgentAction(combat, combatant, candidate, result, null, "fallback", decisionInfo),
+    onAction: (candidate, result) => {
+      const info = stageInfo ? { ...decisionInfo, candidateStage: stageInfo } : decisionInfo;
+      stageInfo = null;
+      return recordAgentAction(combat, combatant, candidate, result, null, "fallback", info);
+    },
   });
 }
 
@@ -1778,8 +1815,10 @@ export async function runAgentDecisionLoop(
           ...(pending.npcSummonVocabulary ?? []),
         ];
         const candidatesStartedAt = performance.now();
+        let response = null;
+        let callError = null;
         try {
-          const response = await fetchCandidates({
+          response = await fetchCandidates({
             baseUrl,
             apiKey,
             context: pending.context,
@@ -1787,18 +1826,32 @@ export async function runAgentDecisionLoop(
             timeoutMs: CANDIDATES_TIMEOUT_MS,
           });
           picks = Array.isArray(response?.picks) ? response.picks : [];
+        } catch (err) {
+          callError = err ?? new Error("unknown error");
+          if (isTimeoutError(err)) {
+            console.error(`agent-service: combat-candidates call timed out after ${CANDIDATES_TIMEOUT_MS / 1000} s; continuing without picks`);
+          } else {
+            console.error("agent-service: combat-candidates call failed:", err?.message);
+          }
+        }
+        // #1148: classify success and failure alike (clientMs measured either
+        // way); a classification problem never breaks the turn.
+        try {
           candidateStage = buildCandidateStageInfo({
             meta: response?.meta,
             clientMs: Math.round(performance.now() - candidatesStartedAt),
             vocabulary: candidateVocabulary,
             picks,
+            classification: classifyCandidateStage({
+              error: callError,
+              response,
+              timeoutSeconds: CANDIDATES_TIMEOUT_MS / 1000,
+            }),
           });
+          noteCandidateStageInfo(combat, pending.combatantId, candidateStage);
         } catch (err) {
-          if (err?.name === "TimeoutError" || err?.name === "AbortError") {
-            console.error(`agent-service: combat-candidates call timed out after ${CANDIDATES_TIMEOUT_MS / 1000} s; continuing without picks`);
-          } else {
-            console.error("agent-service: combat-candidates call failed:", err.message);
-          }
+          candidateStage = null;
+          console.error("agent-service: classifying the candidate stage failed:", err?.message);
         }
         await setAgentTurnState(combat, pending.combatantId, {
           ...turnState,
@@ -1834,6 +1887,7 @@ export async function runAgentDecisionLoop(
     clearAgentFallbackReason(combat, pending.combatantId);
     const serviceMeta =
       decision?.meta && typeof decision.meta === "object" && !Array.isArray(decision.meta) ? decision.meta : {};
+    const decidedCombatantId = pending.combatantId;
     try {
       pending = await applyDecision(
         combat,
@@ -1843,6 +1897,8 @@ export async function runAgentDecisionLoop(
         { source: "model", meta: { ...serviceMeta, clientMs }, ...(candidateStage ? { candidateStage } : {}) },
       );
       candidateStage = null;
+      // #1148: handed to the first model record; nothing left to attach later.
+      takeCandidateStageInfo(combat, decidedCombatantId);
     } catch (err) {
       console.error("agent-service: applyAgentDecision failed:", err.message);
       noteAgentFallbackReason(combat, pending.combatantId, "apply-error");

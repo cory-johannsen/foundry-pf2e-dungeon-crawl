@@ -112,7 +112,7 @@ function usageText(meta) {
 
 /** The metadata lines, one per field present -- an absent field adds no
  * line (never "undefined"). */
-function metadataLines(record) {
+function metadataLines(record, failure = null) {
   const meta = plainObject(record?.meta);
   const lines = [];
   const model = modelText(meta);
@@ -126,7 +126,13 @@ function metadataLines(record) {
   if (reason) {
     let label = FALLBACK_LABELS[reason] ?? reason;
     if (reason === "timeout" && isFiniteNumber(meta.timeoutMs)) label = `timed out after ${Math.round(meta.timeoutMs / 1000)} s`;
-    lines.push(`Fallback: ${label}`);
+    // #1148: both stages fell back in one turn -> one joined line.
+    if (failure) {
+      const when = failure.seconds ? `${failure.status}, ${failure.seconds}` : failure.status;
+      lines.push(`Candidate stage fell back (${when}) → deterministic candidates; decision stage fell back (${label})`);
+    } else {
+      lines.push(`Fallback: ${label}`);
+    }
   }
   return lines;
 }
@@ -144,6 +150,24 @@ const DROP_REASON_LABELS = Object.freeze({
 
 const count = (v) => (Number.isInteger(v) && v >= 0 ? v : null);
 
+// #1148: statuses meaning the turn fell back to deterministic candidates --
+// mirrors agent-candidates.mjs's isFallbackStatus (this module imports nothing).
+const FALLBACK_STATUSES = new Set(["timeout", "network", "http", "malformed"]);
+const REASON_MAX = 160;
+
+/** `{status, seconds}` for a stage that fell back, else null. */
+function stageFailure(stage) {
+  if (typeof stage?.status !== "string" || !FALLBACK_STATUSES.has(stage.status)) return null;
+  const ms = plainObject(stage.meta).clientMs;
+  return { status: stage.status, seconds: isFiniteNumber(ms) && ms >= 0 ? seconds(ms) : null };
+}
+
+function boundedReason(reason) {
+  if (typeof reason !== "string") return null;
+  const text = reason.replace(/\s+/g, " ").trim();
+  return text ? text.slice(0, REASON_MAX) : null;
+}
+
 /** #1009: the "Candidate stage" lines for a record's `candidateStage`, or
  * null when it is absent/unusable. Every line is present only when its
  * fields exist; dropped entries are re-bounded here for a hand-edited flag. */
@@ -153,6 +177,23 @@ function candidateStageLines(stage) {
   const picks = plainObject(stage.picks);
   const meta = plainObject(stage.meta);
   const lines = [];
+
+  // #1148: a failed stage (the turn used deterministic candidates) gets its
+  // own lines instead of the picks summary; ok-empty is a quiet note.
+  const failure = stageFailure(stage);
+  if (failure) {
+    const http = Number.isInteger(stage.httpStatus) ? `, HTTP ${stage.httpStatus}` : "";
+    const after = failure.seconds ? ` after ${failure.seconds}` : "";
+    lines.push(`Candidate stage: failed (${failure.status}${http})${after} — used deterministic candidates`);
+    const reason = boundedReason(stage.reason);
+    if (reason) lines.push(`Reason: ${reason}`);
+    const failTypes = Object.entries(plainObject(vocab.byType))
+      .filter(([, n]) => count(n) !== null)
+      .map(([type, n]) => `${type} ${n}`);
+    if (failTypes.length) lines.push(`Vocabulary: ${failTypes.join(", ")}`);
+    return { lines, failure };
+  }
+  const quietEmpty = stage.status === "ok-empty";
 
   const total = count(vocab.total);
   const returned = count(picks.returned);
@@ -167,7 +208,8 @@ function candidateStageLines(stage) {
     if (accepted !== null) t += ` (${accepted} accepted${droppedCount ? `, ${droppedCount} dropped` : ""})`;
     head.push(t);
   }
-  if (head.length) lines.push(`Candidate stage: ${head.join(" → ")}`);
+  if (quietEmpty) lines.push("Candidate stage: no picks proposed");
+  else if (head.length) lines.push(`Candidate stage: ${head.join(" → ")}`);
 
   const model = modelText(meta);
   const latency = latencyText(meta);
@@ -208,11 +250,12 @@ export function buildDecisionDetails(record, { isGM } = {}) {
         .filter((a) => a && typeof a === "object")
         .map((a) => ({ summary: truncate(a.summary || a.id || "Action"), chosen: a.chosen === true }))
     : [];
-  const lines = metadataLines(record);
-  const stage = candidateStageLines(record.candidateStage);
-  if (!alternatives.length && !lines.length && !stage) return null;
+  const stageResult = candidateStageLines(record.candidateStage);
+  const failure = stageResult?.failure ?? null;
+  const lines = metadataLines(record, failure);
+  if (!alternatives.length && !lines.length && !stageResult) return null;
   const moreCount = Number.isInteger(record.moreCount) && record.moreCount > 0 ? record.moreCount : 0;
-  return { alternatives, moreCount, lines, stage };
+  return { alternatives, moreCount, lines, stage: stageResult ? { lines: stageResult.lines } : null, badges: failure ? ["fallback"] : [] };
 }
 
 /**
@@ -245,9 +288,12 @@ export function renderDecisionDetailsHtml(details, { gmVisibility = false } = {}
       details.stage.lines.map((l) => `<div>${escapeHtml(l)}</div>`).join("") +
       `</div>`
     : "";
+  const badges = (Array.isArray(details.badges) ? details.badges : [])
+    .map((b) => ` <span class="pf2edc-ai-badge">${escapeHtml(b)}</span>`)
+    .join("");
   const heading = details.alternatives.length ? `<div class="pf2edc-ai-alternatives-label">Alternatives considered</div>` : "";
   return (
     `<details class="pf2edc-ai-details"${gmVisibility ? ` data-visibility="gm"` : ""}>` +
-    `<summary>Details</summary>${heading}${alternatives}${lines}${stage}</details>`
+    `<summary>Details${badges}</summary>${heading}${alternatives}${lines}${stage}</details>`
   );
 }
