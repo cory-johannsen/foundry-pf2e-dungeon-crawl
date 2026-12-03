@@ -484,5 +484,12 @@
   "PF2EDC.SoundPreview.Title": "Sound Preview",
   "PF2EDC.Settings.AgentUserId.Name": "GM-less mode: Agent user",
   "PF2EDC.Settings.AgentUserId.Hint": "The user whose screen is kept free of toasts and popups during a GM-less run (the automated Agent seat). Leave on the default to use the user named Agent. A human GM or player is never silenced.",
-  "PF2EDC.Settings.AgentUserId.Default": "The user named Agent"
+  "PF2EDC.Settings.AgentUserId.Default": "The user named Agent",
+  "PF2EDC.Settings.TimeOfDay.Name": "Time of day affects encounters",
+  "PF2EDC.Settings.TimeOfDay.Hint": "Use the World Clock's time of day: nocturnal creatures are favored at night and diurnal ones by day (nothing is excluded), the customization agent is told the hour, and the dungeon tracker shows the phase. Dawn and dusk apply no bias.",
+  "PF2EDC.TimeOfDay.Dawn": "Dawn",
+  "PF2EDC.TimeOfDay.Day": "Day",
+  "PF2EDC.TimeOfDay.Dusk": "Dusk",
+  "PF2EDC.TimeOfDay.Night": "Night",
+  "PF2EDC.TimeOfDay.Chip": "Time of day"
 }

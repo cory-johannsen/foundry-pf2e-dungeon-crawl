@@ -65,7 +65,8 @@ door) each room's actual spawned content.
 `force-hostility.mjs`, `force-hostility-dialog.mjs`, `encounter-forces-dialog.mjs`, `encounter-pins.mjs`,
 `encounter-force-model.mjs`, `force-presets.mjs`,
 `creature-picker-dialog.mjs`, `environments.mjs` for the pure environment
-vocabulary, adjacency and fit logic, #1272) — the abstract
+vocabulary, adjacency and fit logic, #1272, `time-of-day.mjs` and
+`time-of-day-chip.mjs`, #903) — the abstract
 Encounter Deck (level-relative math, no bestiary knowledge) resolved
 against the live PF2e bestiary into real creatures, behind a swappable
 `generator-registry.mjs` contract so another module could supply its own
@@ -94,6 +95,16 @@ seeded map choice, fed by `data-loader.mjs`, also used by the dialog) and
 `encounter-scene.mjs` (Foundry glue: temporary scene creation, party and
 enemy edge placement, moving users, return and cleanup), called from
 `encounter-generator.mjs` and from `dungeon-combat.mjs` at combat end.
+Time of day (#903) adds `time-of-day.mjs` (the pure phase model, activity
+weights and `pickWeighted`, plus the small Foundry-side clock and setting
+readers; it imports nothing from the module, and `data-loader.mjs` imports its
+`normalizeActivity` for `loadCreatureActivity`). `encounter-generator.mjs`
+builds one weigher per force and passes it to `encounter-roster.mjs`, whose
+`pickCreature` picks through `pickWeighted` (a soft bias; with no or a neutral
+weigher the pick is exactly the unweighted one). `dungeon-customization-fulfillment.mjs`
+adds the phase to the agent request, `time-of-day-chip.mjs` is the tracker's phase
+chip (imported by `ui/dungeon-app.mjs`, hooked to `updateWorldTime` by `module.mjs`),
+and `module.mjs` registers the `timeOfDayAffectsEncounters` world setting.
 
 **Combat automation** (`dungeon-combat.mjs`, `stealth-detection.mjs`,
 `combat-rewards.mjs`, `agent-candidates.mjs`, `setup-timing.mjs`, `agent-action-display.mjs`, `maneuver-feat-modifiers.mjs`,
@@ -263,7 +274,10 @@ both route requests through the shared `node-fetch.mjs` transport and pick
 a model tier (`fast` vs `reasoning`, litellm's own aliases, configured in
 `litellm-config.yaml`) via the pure `tier-selection.mjs` classifier —
 `litellm` is the default combat-decision provider, `laya` remains
-selectable via `PF2EDC_AGENT_PROVIDER=laya`. `candidate-generator.mjs`
+selectable via `PF2EDC_AGENT_PROVIDER=laya`. `customization-generator.mjs` also
+accepts an optional `context.timeOfDay` (#903) and adds a time-of-day sentence
+only for the four allowlisted phases, dropping any other value before the context
+is dumped; no import edges changed there. `candidate-generator.mjs`
 (#909) is the litellm-only "reasoning model" stage that picks a tactical
 subset of a Foundry-enumerated maneuver and feat/class-action (#910:
 stances, Rage, Sudden Charge, Lunge, Twin Feint; #914: any one-action/free
@@ -762,6 +776,8 @@ graph LR
     scripts_force_hostility_mjs["force-hostility.mjs"]
     scripts_force_presets_mjs["force-presets.mjs"]
     scripts_generator_registry_mjs["generator-registry.mjs"]
+    scripts_time_of_day_chip_mjs["time-of-day-chip.mjs"]
+    scripts_time_of_day_mjs["time-of-day.mjs"]
     scripts_trait_picker_mjs["trait-picker.mjs"]
   end
   subgraph "Dungeon generation / sequencing"
@@ -855,6 +871,7 @@ graph LR
   scripts_creature_picker_dialog_mjs --> scripts_agent_seat_mjs
   scripts_creature_picker_dialog_mjs --> scripts_trait_picker_mjs
   scripts_data_loader_mjs --> scripts_encounter_maps_mjs
+  scripts_data_loader_mjs --> scripts_time_of_day_mjs
   scripts_default_generator_mjs --> scripts_dungeon_deck_mjs
   scripts_default_generator_mjs --> scripts_encounter_roster_mjs
   scripts_defensive_advance_mjs --> scripts_dungeon_combat_mjs
@@ -940,6 +957,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_condition_timers_mjs
   scripts_dungeon_combat_mjs --> scripts_stealth_detection_mjs
   scripts_dungeon_customization_fulfillment_mjs --> scripts_agent_service_client_mjs
+  scripts_dungeon_customization_fulfillment_mjs --> scripts_time_of_day_mjs
   scripts_dungeon_customization_fulfillment_mjs --> scripts_trap_combat_mjs
   scripts_dungeon_customization_fulfillment_mjs --> scripts_dungeon_runner_mjs
   scripts_dungeon_deck_mjs --> scripts_prng_mjs
@@ -1031,6 +1049,7 @@ graph LR
   scripts_encounter_generator_mjs --> scripts_environments_mjs
   scripts_encounter_generator_mjs --> scripts_encounter_maps_mjs
   scripts_encounter_generator_mjs --> scripts_encounter_scene_mjs
+  scripts_encounter_generator_mjs --> scripts_time_of_day_mjs
   scripts_encounter_generator_mjs --> scripts_creature_art_mjs
   scripts_encounter_generator_mjs --> scripts_dungeon_combat_mjs
   scripts_encounter_generator_mjs --> scripts_cover_items_mjs
@@ -1040,6 +1059,7 @@ graph LR
   scripts_encounter_generator_mjs --> scripts_force_budget_mjs
   scripts_encounter_maps_mjs --> scripts_environments_mjs
   scripts_encounter_roster_mjs --> scripts_environments_mjs
+  scripts_encounter_roster_mjs --> scripts_time_of_day_mjs
   scripts_encounter_scene_mjs --> scripts_cover_items_mjs
   scripts_feat_action_shapes_mjs --> scripts_npc_self_parse_mjs
   scripts_feat_action_shapes_mjs --> scripts_npc_ability_parse_mjs
@@ -1109,6 +1129,8 @@ graph LR
   scripts_module_mjs --> scripts_world_macros_mjs
   scripts_module_mjs --> scripts_terrain_region_behavior_mjs
   scripts_module_mjs --> scripts_game_clock_mjs
+  scripts_module_mjs --> scripts_time_of_day_mjs
+  scripts_module_mjs --> scripts_time_of_day_chip_mjs
   scripts_npc_ability_parse_mjs --> scripts_agent_candidates_mjs
   scripts_npc_ability_parse_mjs --> scripts_npc_ability_overrides_mjs
   scripts_npc_ability_parse_mjs --> scripts_npc_random_table_mjs
@@ -1178,6 +1200,7 @@ graph LR
   scripts_targeted_feat_actions_mjs --> scripts_marked_target_requirements_mjs
   scripts_targeted_feat_actions_mjs --> scripts_marked_toggle_effects_mjs
   scripts_terrain_region_behavior_mjs --> scripts_terrain_mjs
+  scripts_time_of_day_chip_mjs --> scripts_time_of_day_mjs
   scripts_trait_picker_mjs --> scripts_agent_seat_mjs
   scripts_trap_combat_mjs --> scripts_trap_mechanics_mjs
   scripts_trap_combat_mjs --> scripts_stealth_detection_mjs
@@ -1211,6 +1234,8 @@ graph LR
   scripts_ui_dungeon_app_mjs --> scripts_encounter_roster_mjs
   scripts_ui_dungeon_app_mjs --> scripts_choice_set_mjs
   scripts_ui_dungeon_app_mjs --> scripts_game_clock_mjs
+  scripts_ui_dungeon_app_mjs --> scripts_time_of_day_chip_mjs
+  scripts_ui_dungeon_app_mjs --> scripts_time_of_day_mjs
   scripts_ui_dungeon_app_mjs --> scripts_skill_challenge_mjs
   scripts_ui_dungeon_app_mjs --> scripts_puzzle_mjs
   scripts_ui_dungeon_app_mjs --> scripts_skill_challenge_mechanics_mjs

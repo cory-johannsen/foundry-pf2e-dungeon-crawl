@@ -1,0 +1,16 @@
+{
+  "ghoul": "nocturnal",
+  "ghast": "nocturnal",
+  "wight": "nocturnal",
+  "wraith": "nocturnal",
+  "specter": "nocturnal",
+  "shadow": "nocturnal",
+  "banshee": "nocturnal",
+  "nightmare": "nocturnal",
+  "vampire-servitor": "nocturnal",
+  "giant-bat": "nocturnal",
+  "vampire-bat-swarm": "nocturnal",
+  "eagle": "diurnal",
+  "giant-eagle": "diurnal",
+  "zephyr-hawk": "diurnal"
+}

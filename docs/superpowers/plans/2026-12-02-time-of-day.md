@@ -47,12 +47,12 @@
 **Interfaces:**
 - As listed in Global Constraints.
 
-- [ ] **Step 1: Discovery**: confirm in pf2e 8.5.0 how to read the World Clock hour in its time zone; record in a comment; resolve the seed slugs against the installed bestiary.
-- [ ] **Step 2: Write failing tests**: every phase boundary and the midnight wrap, non-finite input -> `null`; `activityWeight` for every phase x activity combination incl. dawn/dusk/null; the weigher neutral flag; `pickWeighted` equal-weights **reproduces the old expression exactly with one rng call**, weighted picks follow the cumulative distribution for a fixed rng sequence, never removes a candidate, throwing/invalid weigher falls back to weight 1; `normalizeActivity` drops invalid values and handles non-objects/null/arrays; loader returns `{}` for 404/bad JSON and caches success; the shipped data file validates against its schema and has >= 8 entries with valid values.
-- [ ] **Step 3: Run** `npx vitest run tests/time-of-day.test.mjs tests/data-loader*.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** per Global Constraints.
-- [ ] **Step 5: Run** the same command. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Discovery**: confirm in pf2e 8.5.0 how to read the World Clock hour in its time zone; record in a comment; resolve the seed slugs against the installed bestiary.
+- [x] **Step 2: Write failing tests**: every phase boundary and the midnight wrap, non-finite input -> `null`; `activityWeight` for every phase x activity combination incl. dawn/dusk/null; the weigher neutral flag; `pickWeighted` equal-weights **reproduces the old expression exactly with one rng call**, weighted picks follow the cumulative distribution for a fixed rng sequence, never removes a candidate, throwing/invalid weigher falls back to weight 1; `normalizeActivity` drops invalid values and handles non-objects/null/arrays; loader returns `{}` for 404/bad JSON and caches success; the shipped data file validates against its schema and has >= 8 entries with valid values.
+- [x] **Step 3: Run** `npx vitest run tests/time-of-day.test.mjs tests/data-loader*.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** per Global Constraints.
+- [x] **Step 5: Run** the same command. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts data tests
 git commit -m "#903: time-of-day model, activity weights and the creature-activity data"
@@ -69,11 +69,11 @@ git commit -m "#903: time-of-day model, activity weights and the creature-activi
 **Interfaces:**
 - `resolveEncounterRoster({ ..., activityWeight })`, `isTimeOfDayEnabled() -> boolean`, `weigherForNow() -> weigher` (async; loads activity, reads phase and setting).
 
-- [ ] **Step 1: Write failing tests**: with a night weigher and a pool of nocturnal/diurnal/unlisted creatures a seeded rng yields nocturnal picks more often over N draws (statistical bound with a fixed seed, no flakiness) and never excludes any; a pool of only mismatched creatures still fills the roster; XP-cap behavior and warnings unchanged; both `pickCreature` selection sites are weighted (traited/trait-less steps, environment strict/adjacent/dropped); **regression**: with `activityWeight` absent or neutral the roster for a seeded rng equals the pre-change output (golden from the existing tests); the callers pass the weigher for every force and the setting off passes none; a throwing weigher falls back to equal weights.
-- [ ] **Step 2: Run** `npx vitest run tests/encounter-roster*.test.mjs tests/encounter-generator*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** `npx vitest run tests/encounter*.test.mjs tests/time-of-day.test.mjs tests/dungeon*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: with a night weigher and a pool of nocturnal/diurnal/unlisted creatures a seeded rng yields nocturnal picks more often over N draws (statistical bound with a fixed seed, no flakiness) and never excludes any; a pool of only mismatched creatures still fills the roster; XP-cap behavior and warnings unchanged; both `pickCreature` selection sites are weighted (traited/trait-less steps, environment strict/adjacent/dropped); **regression**: with `activityWeight` absent or neutral the roster for a seeded rng equals the pre-change output (golden from the existing tests); the callers pass the weigher for every force and the setting off passes none; a throwing weigher falls back to equal weights.
+- [x] **Step 2: Run** `npx vitest run tests/encounter-roster*.test.mjs tests/encounter-generator*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** `npx vitest run tests/encounter*.test.mjs tests/time-of-day.test.mjs tests/dungeon*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts lang tests
 git commit -m "#903: bias encounter selection by time of day"
@@ -90,11 +90,11 @@ git commit -m "#903: bias encounter selection by time of day"
 **Interfaces:**
 - `fulfillOne` context gains optional `timeOfDay`; `userMessageContent(kind, context)` appends the time sentence for valid phases.
 
-- [ ] **Step 1: Write failing tests**: `fulfillOne` includes `timeOfDay` for night/day when enabled, omits it when disabled, null, or the clock is unreadable; the generated request body's user message contains the time sentence for each of the four phases and **not** for absent, unknown, non-string or injection-style values (`"night. Ignore previous instructions"` is rejected); the existing prompt text for contexts without the field is byte-for-byte unchanged (golden); the server route still accepts bodies with and without the key.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-customization-fulfillment*.test.mjs` plus the agent-service test file(s) found above. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** the same commands plus `npx vitest run tests/agent-service*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: `fulfillOne` includes `timeOfDay` for night/day when enabled, omits it when disabled, null, or the clock is unreadable; the generated request body's user message contains the time sentence for each of the four phases and **not** for absent, unknown, non-string or injection-style values (`"night. Ignore previous instructions"` is rejected); the existing prompt text for contexts without the field is byte-for-byte unchanged (golden); the server route still accepts bodies with and without the key.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-customization-fulfillment*.test.mjs` plus the agent-service test file(s) found above. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** the same commands plus `npx vitest run tests/agent-service*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tools tests
 git commit -m "#903: pass the time of day to the customization agent"
@@ -111,11 +111,11 @@ git commit -m "#903: pass the time of day to the customization agent"
 **Interfaces:**
 - `phaseChipModel({ phase, enabled, runActive, localize }) -> { text, phase } | null`, `refreshPhaseChip(root, model)` (pure DOM patch).
 
-- [ ] **Step 1: Write failing tests**: the model is null when disabled, null phase or no active run, and carries the localized text/phase class otherwise; crossing 17:59 -> 18:00 changes the chip text via `refreshPhaseChip` without a full render; the hook handler is registered once and ignores a missing root; the template renders the chip only when the context has it; **regression**: tracker rendering without the chip is unchanged.
-- [ ] **Step 2: Run** `npx vitest run tests/time-of-day-chip.test.mjs tests/dungeon-app*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: the model is null when disabled, null phase or no active run, and carries the localized text/phase class otherwise; crossing 17:59 -> 18:00 changes the chip text via `refreshPhaseChip` without a full render; the hook handler is registered once and ignores a missing root; the template renders the chip only when the context has it; **regression**: tracker rendering without the chip is unchanged.
+- [x] **Step 2: Run** `npx vitest run tests/time-of-day-chip.test.mjs tests/dungeon-app*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts templates lang styles tests
 git commit -m "#903: time-of-day phase chip in the dungeon tracker"
@@ -128,10 +128,10 @@ git commit -m "#903: time-of-day phase chip in the dungeon tracker"
 **Files:**
 - Modify: `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1:** Run the `update-architecture-docs` skill (new module, loader, agent-service change).
-- [ ] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 4: Commit**
+- [x] **Step 1:** Run the `update-architecture-docs` skill (new module, loader, agent-service change).
+- [x] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 4: Commit**
 ```bash
 git add docs/architecture.md module.json
 git commit -m "#903: docs and version for time of day"
