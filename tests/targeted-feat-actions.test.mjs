@@ -208,10 +208,22 @@ describe("classifyTargetEffect (#946)", () => {
     }
   });
 
-  it("'unsupported' for a TokenMark effect with a toggleable RollOption (Harsh Judgement, Nothing Personal, Devise a Stratagem without its #922 config)", () => {
+  it("'unsupported' for a TokenMark effect with a toggleable RollOption when no effect slug is given (Harsh Judgement, Nothing Personal, Devise a Stratagem without its #922 config)", () => {
     for (const slug of ["harsh-judgement", "nothing-personal", "devise-a-stratagem"]) {
       expect(classifyTargetEffect(rulesOf(slug)), slug).toBe("unsupported");
     }
+  });
+
+  it("#1046: 'marked' for a table-covered toggleable effect given its slug; Devise a Stratagem and unknown slugs stay 'unsupported'", () => {
+    expect(classifyTargetEffect(rulesOf("harsh-judgement"), "effect-harsh-judgement")).toBe("marked");
+    expect(classifyTargetEffect(rulesOf("nothing-personal"), "effect-nothing-personal")).toBe("marked");
+    expect(classifyTargetEffect(rulesOf("devise-a-stratagem"), "effect-devise-a-stratagem")).toBe("unsupported");
+    expect(classifyTargetEffect(rulesOf("harsh-judgement"), "effect-unknown")).toBe("unsupported");
+  });
+
+  it("#1046: a covered slug whose rules gained a second toggle is 'unsupported'", () => {
+    const rules = [...rulesOf("harsh-judgement"), { key: "RollOption", option: "extra", toggleable: true }];
+    expect(classifyTargetEffect(rules, "effect-harsh-judgement")).toBe("unsupported");
   });
 
   it("'unsupported' for a target-dependent effect with a ChoiceSet or GrantItem (Unfazed Assessment, Come and Get Me, Divine Weapon, Hunt Runelord, Intensified Element Stance)", () => {
@@ -243,10 +255,19 @@ describe("resolveTargetedSelfEffectConfig (#946)", () => {
 
   it("derives Smite / Duelist's Challenge / Size Up from their own data", () => {
     expect(resolveTargetedSelfEffectConfig(itemFor("smite"), effectFor("smite"))).toEqual({
-      markSlug: "smite", requiresSight: true, needsHearing: false, rangeFeet: null, targetNotMindless: false, requirements: [], exclusiveMark: true, suboption: null,
+      markSlug: "smite", requiresSight: true, needsHearing: false, rangeFeet: null, targetNotMindless: false, requirements: [], exclusiveMark: true, suboption: null, toggle: null,
     });
     expect(resolveTargetedSelfEffectConfig(itemFor("duelists-challenge"), effectFor("duelists-challenge"))).toMatchObject({ markSlug: "duelists-challenge", exclusiveMark: false });
     expect(resolveTargetedSelfEffectConfig(itemFor("size-up"), effectFor("size-up"))).toMatchObject({ markSlug: "size-up", needsHearing: true, targetNotMindless: true });
+  });
+
+  it("#1046: returns the toggle entry for covered effects and null toggle for ordinary marked effects", () => {
+    const effect = (slug) => ({ system: { slug: `effect-${slug}`, rules: rulesOf(slug) } });
+    const hj = resolveTargetedSelfEffectConfig(itemFor("harsh-judgement"), effect("harsh-judgement"));
+    expect(hj).toMatchObject({ markSlug: "harsh-judgement", toggle: { action: "seek" } });
+    const np = resolveTargetedSelfEffectConfig(itemFor("nothing-personal"), effect("nothing-personal"));
+    expect(np).toMatchObject({ markSlug: "nothing-personal", toggle: { action: "strike" } });
+    expect(resolveTargetedSelfEffectConfig(itemFor("smite"), effect("smite")).toggle).toBeNull();
   });
 
   it("null for a cursebound item even when its text is otherwise usable", () => {
@@ -255,7 +276,7 @@ describe("resolveTargetedSelfEffectConfig (#946)", () => {
   });
 
   it("null for a non-marked effect, or no description", () => {
-    expect(resolveTargetedSelfEffectConfig(itemFor("harsh-judgement"), effectFor("harsh-judgement"))).toBeNull();
+    expect(resolveTargetedSelfEffectConfig(itemFor("harsh-judgement"), effectFor("harsh-judgement"))).toBeNull(); // no slug -> toggle unsupported
     expect(resolveTargetedSelfEffectConfig(itemFor("point-blank-stance"), effectFor("point-blank-stance"))).toBeNull();
     expect(resolveTargetedSelfEffectConfig({ slug: "smite", system: {} }, effectFor("smite"))).toBeNull();
   });

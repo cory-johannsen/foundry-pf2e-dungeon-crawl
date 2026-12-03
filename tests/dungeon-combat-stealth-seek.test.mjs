@@ -172,6 +172,24 @@ describe("performSeek outcome table (#616)", () => {
     expect(roll.mock.calls.map((c) => c[1])).toEqual([18, 27]);
   });
 
+  it("#1046: aroundRoll wraps each sneaker's roll with that sneaker's id", async () => {
+    const me = mk("atk", 0, 0, -1, { type: "npc" });
+    const a = mk("a", 3, 0, 1, { stealthDc: 18 });
+    const b = mk("b", 3, 1, 1, { stealthDc: 27 });
+    const combat = mkCombat([me, a, b], me, { a: { atk: "hidden" }, b: { atk: "undetected" } });
+    const roll = outcomeRoll("failure", "failure");
+    const order = [];
+    const aroundRoll = vi.fn(async (id, run) => {
+      order.push(`before:${id}`);
+      const r = await run();
+      order.push(`after:${id}`);
+      return r;
+    });
+    await performSeek(combat, me, { ...quietDeps(roll), aroundRoll });
+    expect(aroundRoll.mock.calls.map((c) => c[0])).toEqual(["a", "b"]);
+    expect(order).toEqual(["before:a", "after:a", "before:b", "after:b"]);
+  });
+
   it("does nothing when the hostile has an observed target", async () => {
     const me = mk("atk", 0, 0, -1, { type: "npc" });
     const seen = mk("seen", 1, 0, 1);

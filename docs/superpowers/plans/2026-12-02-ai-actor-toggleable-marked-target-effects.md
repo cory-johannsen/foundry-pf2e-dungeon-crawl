@@ -48,11 +48,11 @@
 - `classifyToggleableMarked(effectSlug, rules) -> { covered: boolean, entry: entry | null }`: `covered` iff the rules contain at least one toggleable RollOption, an entry exists for the slug and `toggleEntryMatchesRules` holds.
 - `tools/audit-toggle-marked-effects.mjs`: exports `auditToggleMarkedEffects(effects) -> rows` (`{ slug, markSlug, toggles: [{option, domain}], actions: string[] (derived from `action:<x>` tokens in the effect's predicates), classification: "table" | "unsupported", reason }`), and a CLI that reads `PF2E_SYSTEM_PACKS_DIR`'s `feat-effects` pack source files (the same reading approach as `tools/build-creature-art-pack.mjs`), keeps effects with a `TokenMark` and at least one toggleable `RollOption`, and writes `tests/fixtures/marked-toggle-audit.json` (`{ generatedFrom, rows, effects: [{slug, rules}] }` -- the rules are stored so the test needs no packs). "table" means exactly one toggle, exactly one distinct action, no suboptions.
 
-- [ ] **Step 1: Write failing tests**: (a) `toggleEntryForEffect` for both slugs and an unknown slug; (b) `toggleEntryMatchesRules` against minimal rule arrays built from the spec's Investigation findings (true for the real shape; false when the `TokenMark` slug differs, when the option is missing, when a second unrelated toggleable RollOption exists, when two TokenMarks exist); (c) `classifyToggleableMarked` covered/not covered; (d) `auditToggleMarkedEffects` on inline fake effects (one clean table row, one with two toggles -> `unsupported`, one with a suboptions toggle -> `unsupported`, one without a TokenMark excluded); (e) fixture test: every row with `classification: "table"` has an entry in `MARKED_TOGGLE_EFFECTS` whose `toggleEntryMatchesRules` holds against the stored rules, and every table entry has a `table` row.
-- [ ] **Step 2: Run** `npx vitest run tests/marked-toggle-effects.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the module and tool; run `PF2E_SYSTEM_PACKS_DIR=<local pf2e packs> node tools/audit-toggle-marked-effects.mjs` to generate the fixture; reconcile the table with the audit (add an entry for every other `table` row the audit finds whose single toggle maps to Seek or Strike; leave the rest `unsupported`); record the audited counts in the PR description.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: (a) `toggleEntryForEffect` for both slugs and an unknown slug; (b) `toggleEntryMatchesRules` against minimal rule arrays built from the spec's Investigation findings (true for the real shape; false when the `TokenMark` slug differs, when the option is missing, when a second unrelated toggleable RollOption exists, when two TokenMarks exist); (c) `classifyToggleableMarked` covered/not covered; (d) `auditToggleMarkedEffects` on inline fake effects (one clean table row, one with two toggles -> `unsupported`, one with a suboptions toggle -> `unsupported`, one without a TokenMark excluded); (e) fixture test: every row with `classification: "table"` has an entry in `MARKED_TOGGLE_EFFECTS` whose `toggleEntryMatchesRules` holds against the stored rules, and every table entry has a `table` row.
+- [x] **Step 2: Run** `npx vitest run tests/marked-toggle-effects.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the module and tool; run `PF2E_SYSTEM_PACKS_DIR=<local pf2e packs> node tools/audit-toggle-marked-effects.mjs` to generate the fixture; reconcile the table with the audit (add an entry for every other `table` row the audit finds whose single toggle maps to Seek or Strike; leave the rest `unsupported`); record the audited counts in the PR description.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/marked-toggle-effects.mjs tools/audit-toggle-marked-effects.mjs tests/marked-toggle-effects.test.mjs tests/fixtures/marked-toggle-audit.json
 git commit -m "#1046: marked-effect toggle table and audit"
@@ -72,11 +72,11 @@ git commit -m "#1046: marked-effect toggle table and audit"
 - Update the doc comment of `classifyTargetEffect` (it currently says "-- #1046" as future work).
 - Other callers of `classifyTargetEffect` (`dungeon-combat.mjs` lines ~4971 and ~5135) pass `effectSource.system.slug` / the effect's slug where it is available; where it is not, they keep the one-argument call (those paths treat toggleable as unsupported, as today).
 
-- [ ] **Step 1: Write failing tests**: Harsh Judgement and Nothing Personal real-shaped rules with their slugs -> `marked`; the same rules without the slug argument -> `unsupported` (unchanged contract); an unknown slug with a toggleable RollOption -> `unsupported`; a covered slug whose rules gained a second toggle -> `unsupported`; Devise a Stratagem's explicit config still wins and is unaffected; `resolveTargetedSelfEffectConfig` returns `toggle` for covered effects and `toggle: null` for ordinary marked effects (Hunt Prey).
-- [ ] **Step 2: Run** `npx vitest run tests/targeted-feat-actions.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/targeted-feat-actions.test.mjs tests/marked-target*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: Harsh Judgement and Nothing Personal real-shaped rules with their slugs -> `marked`; the same rules without the slug argument -> `unsupported` (unchanged contract); an unknown slug with a toggleable RollOption -> `unsupported`; a covered slug whose rules gained a second toggle -> `unsupported`; Devise a Stratagem's explicit config still wins and is unaffected; `resolveTargetedSelfEffectConfig` returns `toggle` for covered effects and `toggle: null` for ordinary marked effects (Hunt Prey).
+- [x] **Step 2: Run** `npx vitest run tests/targeted-feat-actions.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/targeted-feat-actions.test.mjs tests/marked-target*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/targeted-feat-actions.mjs tests/targeted-feat-actions.test.mjs scripts/dungeon-combat.mjs
 git commit -m "#1046: classify table-covered toggleable marked effects as marked"
@@ -95,11 +95,11 @@ git commit -m "#1046: classify table-covered toggleable marked effects as marked
 - In the per-opponent loop, when `config.toggle` is set, skip the opponent unless `toggleBeneficiaryHolds(config.toggle, o, { hasReadyStrike: hasStratagemStrike(actor) })` (reuse the existing `hasStratagemStrike`, or a sibling `hasAnyReadyStrike(actor)` -- `a.type === "strike" && a.ready !== false` -- if `hasStratagemStrike`'s agile/ranged restriction is wrong for Nothing Personal; a normal weapon Strike qualifies). For Nothing Personal also skip when an existing effect for this item already carries `markedToggleUsedRound === combat round` is **not** required (the mark simply re-offers; the toggle logic handles it).
 - `effectSummary` for `config.toggle` entries: `summarizeMarkEffect(...)` result plus `` ` [${entry.penaltyNote}]` `` when `penaltyNote` is non-null.
 
-- [ ] **Step 1: Write failing tests** (fake actors/effects as the existing tests build them; `fromUuid` stubbed to return an effect with the real Harsh Judgement / Nothing Personal rules and slug): (a) Harsh Judgement offered for an opponent at 25 ft with line of sight; not offered at 40 ft, without line of sight, or when `demoralizeImmune`; (b) Nothing Personal offered with a ready Strike and not offered without one; (c) the Harsh Judgement entry's `effectSummary` contains "-1 to every Seek"; (d) ordinary marked effects (Hunt Prey fixture) are unaffected.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-targeted-self-effect-toggle.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/marked-toggle-effects.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests** (fake actors/effects as the existing tests build them; `fromUuid` stubbed to return an effect with the real Harsh Judgement / Nothing Personal rules and slug): (a) Harsh Judgement offered for an opponent at 25 ft with line of sight; not offered at 40 ft, without line of sight, or when `demoralizeImmune`; (b) Nothing Personal offered with a ready Strike and not offered without one; (c) the Harsh Judgement entry's `effectSummary` contains "-1 to every Seek"; (d) ordinary marked effects (Hunt Prey fixture) are unaffected.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-targeted-self-effect-toggle.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/marked-toggle-effects.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/marked-toggle-effects.mjs scripts/dungeon-combat.mjs tests/dungeon-combat-targeted-self-effect-toggle.test.mjs
 git commit -m "#1046: offer toggleable marked effects only with a beneficiary action"
@@ -118,11 +118,11 @@ git commit -m "#1046: offer toggleable marked effects only with a beneficiary ac
 - `performSeek(combat, hostile, deps)`: `deps.aroundRoll = (sneakerId, run) => run()` default; the per-sneaker `await d.rollPerception(hostile.actor, dc)` becomes `await d.aroundRoll(sneakerId, () => d.rollPerception(hostile.actor, dc))`. The production caller (`applyAgentDecision`'s `seek` branch, ~line 15991) passes `aroundRoll: (sneakerId, run) => withMarkedToggle(combat, combatant, sneakerCombatant(sneakerId), "seek", run).then((r) => { riders.push(...r.riders); return r.result; })` and puts the collected riders on `executionResult` (`executionResult.riders` if it is an object; the seek result is an array today -- wrap it as `{ seekResults, riders }` only when riders is non-empty, otherwise leave the array untouched so existing display code is unchanged).
 - `rollAndApplyStrikeAtVariant`: wrap the attack roll(s) in `withMarkedToggle(combat, combatant, target, "strike", run)`; its returned outcome is unchanged, and the riders are returned through the existing `extras` object if one is passed (`extras.riders = [...]`), else dropped.
 
-- [ ] **Step 1: Write failing tests** (fake combatant with `actor.toggleRollOption = vi.fn()`, effects with the flags above, fake `run`): (a) Seek toggle: marked target -> `toggleRollOption("perception","harsh-judgement:seek-condemned-foe", effectId, true)` before `run`, `false` after; (b) a Seek against a **different** sneaker -> no toggle calls; (c) `run` throwing -> the `false` call still happens and the error propagates; (d) `toggleRollOption` missing on the actor -> `run` still executes, a GM note is raised, no throw; (e) Nothing Personal: first Strike this round toggles and writes `markedToggleUsedRound`, a second Strike the same round does not toggle, the next round does again; (f) no matching effects -> no `toggleRollOption` calls and `run` result returned untouched; (g) riders contain "Harsh Judgement toggle applied"; (h) `performSeek` with `aroundRoll` invoked once per sneaker with the sneaker id; (i) a Demoralize maneuver against the marked creature never calls the helper (no toggle for demoralize).
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-marked-toggle.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces. Before relying on `toggleRollOption`'s argument order, confirm it against the installed system (`grep -n "toggleRollOption" <pf2e>/pf2e.mjs`, or the existing uses at `dungeon-combat.mjs` ~15140 and ~15259: `(domain, option, itemId, value, suboption?)`).
-- [ ] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/stealth*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests** (fake combatant with `actor.toggleRollOption = vi.fn()`, effects with the flags above, fake `run`): (a) Seek toggle: marked target -> `toggleRollOption("perception","harsh-judgement:seek-condemned-foe", effectId, true)` before `run`, `false` after; (b) a Seek against a **different** sneaker -> no toggle calls; (c) `run` throwing -> the `false` call still happens and the error propagates; (d) `toggleRollOption` missing on the actor -> `run` still executes, a GM note is raised, no throw; (e) Nothing Personal: first Strike this round toggles and writes `markedToggleUsedRound`, a second Strike the same round does not toggle, the next round does again; (f) no matching effects -> no `toggleRollOption` calls and `run` result returned untouched; (g) riders contain "Harsh Judgement toggle applied"; (h) `performSeek` with `aroundRoll` invoked once per sneaker with the sneaker id; (i) a Demoralize maneuver against the marked creature never calls the helper (no toggle for demoralize).
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-marked-toggle.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces. Before relying on `toggleRollOption`'s argument order, confirm it against the installed system (`grep -n "toggleRollOption" <pf2e>/pf2e.mjs`, or the existing uses at `dungeon-combat.mjs` ~15140 and ~15259: `(domain, option, itemId, value, suboption?)`).
+- [x] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/stealth*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/dungeon-combat.mjs tests/dungeon-combat-marked-toggle.test.mjs
 git commit -m "#1046: flip marked-effect toggles around Seek and Strike rolls"
@@ -135,10 +135,10 @@ git commit -m "#1046: flip marked-effect toggles around Seek and Strike rolls"
 **Files:**
 - Modify: `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1:** Run the `update-architecture-docs` skill: regenerate the import graph (`npm run architecture:graph`) so `marked-toggle-effects.mjs` and its importers appear; extend the #946/#922 marked-target paragraph to mention the toggle table, the offer gating and `withMarkedToggle`.
-- [ ] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 4: Commit**
+- [x] **Step 1:** Run the `update-architecture-docs` skill: regenerate the import graph (`npm run architecture:graph`) so `marked-toggle-effects.mjs` and its importers appear; extend the #946/#922 marked-target paragraph to mention the toggle table, the offer gating and `withMarkedToggle`.
+- [x] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 4: Commit**
 ```bash
 git add docs/architecture.md module.json
 git commit -m "#1046: architecture docs and version for toggleable marked effects"

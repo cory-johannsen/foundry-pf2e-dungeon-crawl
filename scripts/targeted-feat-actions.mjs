@@ -18,6 +18,7 @@
  */
 
 import { parseMarkedTargetRequirement } from "./marked-target-requirements.mjs";
+import { classifyToggleableMarked } from "./marked-toggle-effects.mjs";
 
 /**
  * #922's explicit configs, keyed by the ACTION item's slug (both are
@@ -156,15 +157,18 @@ export function stratagemManeuverNotes(stratagem, hasAthleticStrategist) {
  *   unattended: a ChoiceSet or GrantItem (#991), an `@target` injected
  *   value, several/slugless TokenMarks, or a `toggleable` RollOption --
  *   a bonus that only applies when the actor separately flips the toggle at
- *   the right roll (Harsh Judgement's Seek toggle, Nothing Personal's
- *   first-Strike toggle; binding the mark alone leaves only the effect's
- *   standing penalties -- #1046). Devise a Stratagem's own toggle is
- *   pre-selected by its explicit #922 config and never reaches this check.
+ *   the right roll. #1046: such an effect is `marked` instead when the
+ *   caller passes its `effectSlug` and MARKED_TOGGLE_EFFECTS covers it with
+ *   rules that still match (Harsh Judgement's Seek toggle, Nothing
+ *   Personal's first-Strike toggle); the module then flips the toggle around
+ *   the benefiting roll (withMarkedToggle). Without `effectSlug` a toggle
+ *   stays `unsupported`. Devise a Stratagem's own toggle is pre-selected by
+ *   its explicit #922 config and never reaches this check.
  *
  * The toggle/ChoiceSet/GrantItem checks apply only to target-dependent
  * effects; a `none` effect keeps #914's own gates unchanged.
  */
-export function classifyTargetEffect(rules = []) {
+export function classifyTargetEffect(rules = [], effectSlug = null) {
   const text = JSON.stringify(rules ?? []);
   const marks = (rules ?? []).filter((r) => r?.key === "TokenMark");
   const atTarget = /@target\b/.test(text);
@@ -172,7 +176,9 @@ export function classifyTargetEffect(rules = []) {
   if (!marks.length && !atTarget && !targetPredicate) return "none";
   if (rules.some((r) => r?.key === "ChoiceSet" || r?.key === "GrantItem")) return "unsupported";
   if (atTarget) return "unsupported";
-  if (rules.some((r) => r?.key === "RollOption" && r.toggleable)) return "unsupported";
+  if (rules.some((r) => r?.key === "RollOption" && r.toggleable) && !classifyToggleableMarked(effectSlug, rules).covered) {
+    return "unsupported";
+  }
   if (marks.length) return marks.length === 1 && marks[0].slug ? "marked" : "unsupported";
   return "targetConditional";
 }
@@ -290,7 +296,8 @@ export function resolveTargetedSelfEffectConfig(item, effectSource) {
     return { needsHearing: false, rangeFeet: null, targetNotMindless: false, requirements: [], ...explicit };
   }
   const rules = effectSource?.system?.rules ?? [];
-  if (classifyTargetEffect(rules) !== "marked") return null;
+  const effectSlug = effectSource?.system?.slug ?? null;
+  if (classifyTargetEffect(rules, effectSlug) !== "marked") return null;
   if ((item?.system?.traits?.value ?? []).includes("cursebound")) return null;
   const target = parseMarkedTargetRequirement(item?.system?.description?.value);
   if (!target) return null;
@@ -303,6 +310,7 @@ export function resolveTargetedSelfEffectConfig(item, effectSource) {
     requirements: target.requirements,
     exclusiveMark: target.reDesignates,
     suboption: null,
+    toggle: classifyToggleableMarked(effectSlug, rules).entry,
   };
 }
 
