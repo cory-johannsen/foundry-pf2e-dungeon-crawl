@@ -85,7 +85,8 @@ export async function applyEquipmentDamage(combat, attacker, target, op) {
     return { report: "update failed", applied: false, piece, error: true, name };
   }
   const state = result.nowDestroyed ? "destroyed" : result.nowBroken || result.wasBroken ? "broken" : `${result.newHp}/${equipment.max} HP`;
-  const owner = nameOf(target, "the target");
+  // #1051: an unattended item belongs to its loot actor, not to the target.
+  const owner = hasCandidate && op.candidate?.unattended ? (equipment.live?.parent?.name ?? "the loot") : nameOf(target, "the target");
   const source = op.source ? `${op.source}: ` : "";
   const verb = op.kind === "break" ? "breaks" : "damages";
   const publicLine = `<p>${esc(source)}${esc(nameOf(attacker, "An attacker"))} ${verb} ${esc(owner)}'s ${esc(name)} (${esc(state)}).</p>`;
@@ -164,7 +165,10 @@ async function damageRollOf(formula) {
  * The passive abilities that act on equipment, keyed by the NPC's own
  * ability name. `applies(ctx)` gates on the Strike's outcome and kind;
  * `run(combat, combatant, target, outcome, ctx)` returns report lines.
- * ctx: `{ trigger: "strike" | "disarm", strike, damageRoll, applyDefeat }`.
+ * ctx: `{ trigger: "strike" | "disarm", strike, damageRoll, applyDefeat,
+ * shieldBlocked?, reachSquares?, distanceSquares? }` (#1051: whether the
+ * target Shield Blocked this hit; the attacker's reach and the combat
+ * module's distance function, for unattended items).
  */
 export const PASSIVE_EQUIPMENT_RIDERS = Object.freeze({
   // "On a critical hit ... breaks the target's armor, if any ... If the
@@ -208,17 +212,33 @@ export const PASSIVE_EQUIPMENT_RIDERS = Object.freeze({
   }),
   // "If it succeeds at a tongue Strike or Disarm attempt, the vloriak deals
   // 2d6 untyped damage (doubled on a critical hit) to a metal item the
-  // target is wearing or holding, ignoring its Hardness." Unattended metal
-  // items and the Shield Block interaction are #1051.
+  // target is wearing or holding, ignoring its Hardness"; an unattended
+  // metal item takes it automatically; a metal shield used to Shield Block
+  // the tongue attack is automatically broken instead (#1051). One item per
+  // hit: armor > shield > held weapon > other worn/held metal, then loot.
   Rust: Object.freeze({
     applies: (outcome, ctx) => isHit(outcome) && (ctx.trigger === "disarm" || (ctx.trigger === "strike" && strikeIsTongue(ctx.strike))),
-    async run(combat, combatant, target, outcome) {
-      const { armor, shield } = resolveEquipmentTarget(target.actor, { anyShield: true });
-      const piece = armor && isMetalItem(armor.live) ? "armor" : shield && isMetalItem(shield.live) ? "shield" : null;
-      if (!piece) return [];
+    async run(combat, combatant, target, outcome, ctx = {}) {
+      const candidates = resolveEquipmentTargets(target.actor);
+      if (ctx.shieldBlocked) {
+        const shield = candidates.find((c) => c.role === "shield");
+        if (shield && isMetalItem(shield.snapshot.live)) {
+          const r = await applyEquipmentDamage(combat, combatant, target, { kind: "break", candidate: shield, source: "Rust" });
+          return [`Rust: ${r.report}`];
+        }
+      }
+      let chosen = chooseEquipmentTarget(candidates, { targeting: "metalItem", isMetal: isMetalItem });
+      if (!chosen) {
+        const unattended = collectUnattendedMetalItems(combat, combatant, {
+          reachSquares: ctx.reachSquares ?? 1,
+          distanceSquares: ctx.distanceSquares,
+        });
+        chosen = chooseEquipmentTarget(unattended, { targeting: "metalItem", isMetal: () => true });
+      }
+      if (!chosen) return ["Rust: no metal item"];
       const base = await rollPlain("2d6");
       const amount = isCritical(outcome) ? base.total * 2 : base.total;
-      const r = await applyEquipmentDamage(combat, combatant, target, { kind: "damage", piece, anyShield: true, amount, bypassHardness: true, source: "Rust" });
+      const r = await applyEquipmentDamage(combat, combatant, target, { kind: "damage", candidate: chosen, amount, bypassHardness: true, source: "Rust" });
       return [`Rust: ${r.report}`];
     },
   }),

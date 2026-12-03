@@ -210,3 +210,50 @@ describe("#979 passive equipment riders at the module's Strike seams", () => {
     expect(target.applyDamageCalls).toHaveLength(1);
   });
 });
+
+describe("#1051 Rust and Shield Block at the Strike seam", () => {
+  beforeEach(() => {
+    installFoundryStubs();
+    globalThis.Roll = class {
+      constructor(f) {
+        this.formula = f;
+      }
+      async evaluate() {
+        this.total = 7;
+        return this;
+      }
+    };
+  });
+
+  function steelPiece(name, baseItem, { type = "shield", hp = 20, hardness = 5, carryType = "held" } = {}) {
+    const system = { hp: { value: hp, max: 20, brokenThreshold: 10 }, hardness, baseItem, material: { type: null }, equipped: { carryType } };
+    return { name, type, system, isBroken: false, isDestroyed: false, update: async (d) => (system.hp.value = d["system.hp.value"]) };
+  }
+  const tongue = () => strikeAction({ slug: "tongue", label: "Tongue", damageTotal: 9 });
+
+  it("a metal shield that Shield Blocked the tongue Strike is broken and the armor is left alone", async () => {
+    const vloriak = npc({ id: "vloriak", x: 0, y: 0, disposition: -1, items: [passive("Rust")], strikes: [tongue()] });
+    const guard = npc({ id: "guard", x: 100, y: 0, disposition: 1, items: [reactionItem("Shield Block")], shield: { raised: true, broken: false, destroyed: false, hardness: 5, name: "Steel Shield" } });
+    guard.actor.heldShield = steelPiece("Steel Shield", "steel-shield");
+    guard.actor.wornArmor = steelPiece("Chain Mail", "chain-mail", { type: "armor", carryType: "worn" });
+    const combat = makeCombat({ combatants: [vloriak, guard] });
+
+    await rollAndApplyStrike(combat, vloriak, guard);
+
+    expect(guard.applyDamageCalls[0].shieldBlockRequest).toBe(true);
+    expect(guard.actor.heldShield.system.hp.value).toBe(10);
+    expect(guard.actor.wornArmor.system.hp.value).toBe(20);
+  });
+  it("without a Shield Block the armor takes the 2d6 instead", async () => {
+    const vloriak = npc({ id: "vloriak", x: 0, y: 0, disposition: -1, items: [passive("Rust")], strikes: [tongue()] });
+    const guard = npc({ id: "guard", x: 100, y: 0, disposition: 1 });
+    guard.actor.heldShield = steelPiece("Steel Shield", "steel-shield");
+    guard.actor.wornArmor = steelPiece("Chain Mail", "chain-mail", { type: "armor", carryType: "worn" });
+    const combat = makeCombat({ combatants: [vloriak, guard] });
+
+    await rollAndApplyStrike(combat, vloriak, guard);
+
+    expect(guard.actor.heldShield.system.hp.value).toBe(20);
+    expect(guard.actor.wornArmor.system.hp.value).toBe(13);
+  });
+});
