@@ -30,6 +30,7 @@ import { logCombatantLabel } from "./ui/ai-action-log-view.mjs";
 import { totalCombatXp } from "./combat-rewards.mjs";
 import {
   initAgentTurnState,
+  isExcluded,
   buildCandidateList,
   applyCandidateToTurnState,
   buildDecisionContext,
@@ -83,7 +84,8 @@ import { transformCombatant } from "./combatant-transform.mjs";
 import { standardArmorClass } from "./npc-corpse-targeting-parse.mjs";
 import { readBrainState, emptyBlisters, writeBrainState, syncBrainStupefied, clearHeldBrain, SECURE_BRAIN_SLUG } from "./npc-brain-collect.mjs";
 import { auraRadiusFeet, averageHealFormula } from "./npc-area-heal.mjs";
-import { dyingStakes, readTrapSoulGems, dyingTargetScore, soulReturnCandidates, useTrapSoulGem } from "./npc-dying-abilities.mjs";
+import { buildSoulStakesText, soulConfirmCardHtml, soulConfirmRecord, soulConfirmResolvedContent } from "./soul-confirm.mjs"; // #1188
+import { dyingStakes, readTrapSoulGems, dyingTargetScore, soulReturnCandidates, useTrapSoulGem, soulAbilityPolicy, targetIsPc, readSoulMode, readSoulTimeoutS, SOUL_ALWAYS_ALLOWED_FLAG } from "./npc-dying-abilities.mjs";
 import { isPcDead, writePcCorpseRecords, recordCorpseConsumed } from "./pc-corpses.mjs";
 import { corpseDisplayName, writeCorpseRecord, readCorpseRecord, corpsesNear, isConsumedBy, markConsumed, describeCorpseAge } from "./corpses.mjs";
 import { applyOutcomeEffects, createTimedEffectFromRules, timedEffectDuration, startSuffocating } from "./save-outcome-effects.mjs";
@@ -1841,13 +1843,17 @@ function isTimeoutError(err) {
  * this same turn's more-recently-armed timer or `runAgentDecisionLoop`).
  * `playHeuristic` is test-only dependency injection (#952).
  */
-export async function armAgentTimeout(combat, combatant, { playHeuristic = playHeuristicTurn } = {}) {
+export async function armAgentTimeout(
+  combat,
+  combatant,
+  { playHeuristic = playHeuristicTurn, resolveConfirm = resolveSoulConfirmTimeout, delayMs = AGENT_TIMEOUT_MS } = {},
+) {
   const armedRound = combat.round;
   const armedTurn = combat.turn;
   const armedCounter =
     currentStoredAgentTurnState(combat, combatant.id)?.counter ?? 0;
   const armedGeneration = nextAgentTimerGeneration(combat, combatant.id);
-  await new Promise((resolve) => setTimeout(resolve, AGENT_TIMEOUT_MS));
+  await new Promise((resolve) => setTimeout(resolve, delayMs));
   if (!game.combats.has(combat.id) || combat.combatant?.id !== combatant.id)
     return;
   // #1205: a later arm for this turn (a phase boundary) supersedes this one.
@@ -1856,6 +1862,23 @@ export async function armAgentTimeout(combat, combatant, { playHeuristic = playH
   const currentCounter =
     currentStoredAgentTurnState(combat, combatant.id)?.counter ?? 0;
   if (currentCounter !== armedCounter) return;
+  // #1188: a soul-ability confirm card is waiting for the GM -- the heuristic
+  // must not play over it. Keep watching until the card's own timeout, then
+  // resolve it as timed out (a decline: the AI re-decides without the pair).
+  const held = readPendingSoul(combat, combatant.id);
+  if (held) {
+    const remaining = Number(held.record.expiresAt) - Date.now();
+    if (remaining > 0) {
+      armAgentTimeout(combat, combatant, { playHeuristic, resolveConfirm, delayMs: Math.min(remaining, AGENT_TIMEOUT_MS) });
+      return;
+    }
+    try {
+      await resolveConfirm(combat, held.confirmId);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1188: timing out the soul-ability card failed:`, err?.message);
+    }
+    return;
+  }
   // #1205: the phase that was pending (null for a turn resumed after a reload,
   // which then reads as it always did).
   const timeoutPhase = takeAgentPhase(combat, combatant.id);
@@ -1959,6 +1982,9 @@ export async function runAgentDecisionLoop(
   let candidateStage = null;
   let armedForDecision = false;
   while (pending) {
+    // #1188: a soul-ability confirm card is waiting for the GM; the answer
+    // (or its timeout) resumes this loop, so stop deciding and arm nothing.
+    if (turnHasPendingConfirm(combat, pending.combatantId)) return;
     // #616: an unaware hostile has nothing to decide; end its turn now rather
     // than asking the agent service (or waiting out the fallback timeout).
     if (isUnawareHostile(combat, combatant)) {
@@ -5512,6 +5538,287 @@ export async function answerReactionConfirm(combatId, confirmId, accept, { cardM
   return use ? "used" : "declined";
 }
 
+// --- #1188: GM confirmation for soul abilities against dying PCs ------------
+
+const soulI18n = (key, data) => game.i18n.format(key, data);
+const soulEsc = (v) => foundry.utils.escapeHTML?.(String(v)) ?? String(v);
+
+/** Whether this turn's state has a confirm card set (an unreadable state reads as none). */
+function turnHasPendingConfirm(combat, combatantId) {
+  try {
+    return !!getAgentTurnState(combat, combatantId).pendingConfirm;
+  } catch {
+    return false;
+  }
+}
+
+/** The still-pending soul-ability record this turn is held on, or null. */
+function readPendingSoul(combat, combatantId) {
+  try {
+    const confirmId = currentStoredAgentTurnState(combat, combatantId)?.pendingConfirm;
+    if (!confirmId) return null;
+    const record = (combat.getFlag(MODULE_ID, "pendingReactions") ?? {})[confirmId];
+    return record?.kind === "soulAbility" && record.status === "pending" ? { confirmId, record } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Adds the declined/forbidden (ability, target) pair to this turn's exclusions
+ * (and applies `extra` to the same turn-state write). */
+async function excludeSoulPair(combat, combatantId, candidate, extra = {}) {
+  const ts = getAgentTurnState(combat, combatantId);
+  const pair = { abilitySlug: candidate.slug, targetId: candidate.targetId };
+  const has = ts.excludedCandidates.some((e) => e.abilitySlug === pair.abilitySlug && e.targetId === pair.targetId);
+  await setAgentTurnState(combat, combatantId, { ...ts, excludedCandidates: has ? ts.excludedCandidates : [...ts.excludedCandidates, pair], ...extra });
+}
+
+/**
+ * #1188: before a chosen Drain Soul / Trap Soul candidate spends anything,
+ * re-check the soul-ability policy against the LIVE setting. `offer` ->
+ * `{ proceed: true }`; `hide` -> the pair is excluded for the turn
+ * (`{ excluded: true }`); `confirm` -> a GM-whispered card is posted, the
+ * pending record is written to `pendingReactions` (kind `soulAbility`), the
+ * turn state stores `pendingConfirm` and `{ confirmPending: true, confirmId }`
+ * is returned -- the action stays unspent and nothing is rolled. A card that
+ * fails to post excludes the pair (the safe direction) with a console error.
+ * Never throws.
+ */
+export async function requestSoulConfirm(combat, combatant, candidate, { rationale = null, meta = null } = {}) {
+  try {
+    const target = combatantById(combat, candidate.targetId);
+    const policy = target ? soulPolicyFor(combat, target.actor, candidate.slug) : "hide";
+    if (policy === "offer") return { proceed: true };
+    const item = actorActionItems(combatant.actor).find((i) => i.id === candidate.itemId);
+    const descriptor = item ? parseSelfAbility(item) : null;
+    if (policy === "hide" || !descriptor || (descriptor.family !== "dyingDrain" && descriptor.family !== "dyingTrap")) {
+      await excludeSoulPair(combat, combatant.id, candidate);
+      return { excluded: true };
+    }
+    const targetName = target.name ?? target.actor?.name ?? target.id;
+    const { params } = descriptor;
+    const stakes = buildSoulStakesText({
+      family: descriptor.family, target: targetName, dc: params.dc,
+      dying: conditionValue(target.actor, "dying"), doomed: conditionValue(target.actor, "doomed"),
+      doomedByDegree: params.doomedByDegree, restrictRank: params.restrictRank, drained: params.drained,
+    });
+    const confirmId = foundry.utils.randomID();
+    try {
+      await updatePendingReactionMap(
+        combat,
+        confirmId,
+        soulConfirmRecord({
+          abilitySlug: candidate.slug, actorId: combatant.id, targetId: candidate.targetId, candidateId: candidate.id,
+          round: combat.round, turn: combat.turn, timeoutS: soulTimeoutNow(), now: Date.now(), rationale, meta,
+        }),
+      );
+      await ChatMessage.create({
+        content: soulConfirmCardHtml({
+          actorName: combatant.name ?? combatant.actor?.name ?? "The monster", targetName, abilityName: item.name, stakes, esc: soulEsc, t: soulI18n,
+        }),
+        whisper: ChatMessage.getWhisperRecipients("GM").map((u) => u.id),
+        flags: { [MODULE_ID]: { soulConfirm: { combatId: combat.id, confirmId } } },
+      });
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1188: posting the soul-ability confirmation card failed; ${item.name} on ${targetName} is not used this turn:`, err?.message);
+      await updatePendingReaction(combat, confirmId, { status: "failed" }).catch(() => {});
+      await excludeSoulPair(combat, combatant.id, candidate);
+      return { excluded: true };
+    }
+    const ts = getAgentTurnState(combat, combatant.id);
+    await setAgentTurnState(combat, combatant.id, { ...ts, pendingConfirm: confirmId });
+    // That write bumped the counter (superseding any earlier fallback timer);
+    // this watcher both guards the heuristic and resolves the card's timeout.
+    noteAgentPhase(combat, combatant.id, "decision");
+    armAgentTimeout(combat, combatant);
+    return { confirmPending: true, confirmId };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1188: the soul-ability confirmation failed; the ability is not used this turn:`, err?.message);
+    try {
+      await excludeSoulPair(combat, combatant.id, candidate);
+    } catch {
+      /* the action is still unspent */
+    }
+    return { excluded: true };
+  }
+}
+
+const SOUL_RESULT_KEYS = {
+  allowed: "PF2EDC.Dungeon.Combat.SoulConfirmAllowed",
+  alwaysAllowed: "PF2EDC.Dungeon.Combat.SoulConfirmAlwaysAllowed",
+  declined: "PF2EDC.Dungeon.Combat.SoulConfirmDeclined",
+  timedOut: "PF2EDC.Dungeon.Combat.SoulConfirmTimedOut",
+  expired: "PF2EDC.Dungeon.Combat.SoulConfirmExpired",
+};
+
+/** Why an allowed Drain Soul / Trap Soul can no longer run, or null when it still can. */
+function soulStaleReason(combat, combatant, rec) {
+  const target = combatantById(combat, rec.targetId);
+  if (!target || target.isDefeated) return "the target is no longer in the fight";
+  if (soulPolicyFor(combat, target.actor, rec.abilitySlug) === "hide") return "the setting no longer allows it";
+  const item = actorActionItems(combatant?.actor).find((i) => actionItemSlug(i) === rec.abilitySlug);
+  const descriptor = item ? parseSelfAbility(item) : null;
+  if (!descriptor) return "the ability is no longer available";
+  const found = resolveDyingTargets(combat, combatant, descriptor, { cap: Infinity }).some((t) => t.combatant.id === rec.targetId);
+  return found ? null : "the target is no longer dying or in reach";
+}
+
+/** #1188: the AI-history `confirmation` block for `outcome`. */
+function soulConfirmationRecord(rec, outcome, extra = {}) {
+  const answeredBy = outcome === "timedOut" || outcome === "expired" ? null : (game.user?.name ?? game.user?.id ?? null);
+  return {
+    requested: true,
+    answer: outcome === "aborted" ? "declined" : outcome,
+    ...(answeredBy ? { answeredBy } : {}),
+    ms: Math.max(0, Date.now() - Number(rec.postedAt ?? Date.now())),
+    ...extra,
+  };
+}
+
+/** #1188: logs a declined / timed-out / stale soul-ability card as a GM-only
+ * record naming the excluded (ability, target); never throws. */
+async function recordSoulDeclined(combat, combatant, rec, outcome, candidate) {
+  try {
+    const item = actorActionItems(combatant.actor).find((i) => actionItemSlug(i) === rec.abilitySlug);
+    const target = combatantById(combat, rec.targetId);
+    const abilityName = item?.name ?? rec.abilitySlug;
+    const targetName = target?.name ?? target?.actor?.name ?? rec.targetId;
+    const stub = { id: rec.candidateId, type: "npcSelf", family: "dyingDrain", slug: rec.abilitySlug, name: abilityName, targetId: rec.targetId, cost: null };
+    const text = outcome === "timedOut" ? "GM did not answer -- not used" : outcome === "expired" ? "confirmation expired -- not used" : outcome === "aborted" ? "no longer possible -- not used" : "declined by the GM -- not used";
+    await recordAgentAction(combat, combatant, stub, { performed: false, text, tone: "neutral" }, rec.rationale ?? null, "model", {
+      gmOnly: true,
+      confirmation: soulConfirmationRecord(rec, outcome, { excluded: { abilitySlug: candidate.slug, abilityName, targetId: candidate.targetId, targetName } }),
+    });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1188: recording the declined soul ability failed:`, err?.message);
+  }
+}
+
+/**
+ * #1188: settles a pending soul-ability card. `answer` is `allow`, `decline`,
+ * `always` (the GM's click) or `timedOut` (the watcher). Allow runs the stored
+ * decision through the normal executor with `confirmed: true`; a decline,
+ * timeout, stale target or a turn that moved on leaves the action unspent --
+ * a decline/timeout/stale answer also excludes the pair for the rest of the
+ * turn -- and the decision loop then resumes. Returns the outcome
+ * (`allowed | alwaysAllowed | declined | timedOut | expired | aborted`) or
+ * null when the card is not open. Never throws into the turn.
+ */
+async function settleSoulConfirm(combat, confirmId, answer, { cardMessage = null, resume = null, apply = null } = {}) {
+  const rec = (combat.getFlag(MODULE_ID, "pendingReactions") ?? {})[confirmId];
+  if (!rec || rec.kind !== "soulAbility" || rec.status !== "pending") {
+    ui.notifications?.info?.(game.i18n.localize("PF2EDC.Dungeon.Combat.SoulConfirmClosed"));
+    return null;
+  }
+  const doResume = resume ?? ((c, cb) => runAgentDecisionLoop(c, cb));
+  const doApply = apply ?? applyAgentDecision;
+  const combatant = combatantById(combat, rec.actorId);
+  const current = combat.combatant?.id === rec.actorId && combat.round === rec.round && combat.turn === rec.turn;
+  const candidate = { id: rec.candidateId, slug: rec.abilitySlug, targetId: rec.targetId };
+  let outcome = !current ? "expired" : answer === "decline" ? "declined" : answer === "timedOut" ? "timedOut" : answer === "always" ? "alwaysAllowed" : "allowed";
+  let run = outcome === "allowed" || outcome === "alwaysAllowed";
+  let staleReason = null;
+  if (run) {
+    staleReason = combatant ? soulStaleReason(combat, combatant, rec) : "the creature is no longer in the fight";
+    if (staleReason) {
+      run = false;
+      outcome = "aborted";
+    }
+  }
+  await updatePendingReaction(combat, confirmId, { status: outcome, answeredAt: Date.now(), answeredBy: game.user?.id ?? null });
+  if (outcome === "alwaysAllowed") {
+    const flag = combat.getFlag(MODULE_ID, SOUL_ALWAYS_ALLOWED_FLAG) ?? {};
+    await combat.setFlag(MODULE_ID, SOUL_ALWAYS_ALLOWED_FLAG, { ...flag, [rec.abilitySlug]: true });
+  }
+  if (current) {
+    if (run) await setAgentTurnState(combat, rec.actorId, { ...getAgentTurnState(combat, rec.actorId), pendingConfirm: null });
+    else await excludeSoulPair(combat, rec.actorId, candidate, { pendingConfirm: null });
+  }
+  if (cardMessage) {
+    try {
+      const text = staleReason
+        ? game.i18n.format("PF2EDC.Dungeon.Combat.SoulConfirmStale", { reason: staleReason })
+        : game.i18n.localize(SOUL_RESULT_KEYS[outcome]);
+      await cardMessage.update({
+        content: soulConfirmResolvedContent(cardMessage.content, text, { esc: soulEsc, t: soulI18n }),
+        [`flags.${MODULE_ID}.soulConfirm.resolved`]: true,
+      });
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1188: editing the soul-ability card failed:`, err?.message);
+    }
+  }
+  if (!current || !combatant) return outcome;
+  if (!run) {
+    // The declined (or timed-out / stale) pair leaves a GM-only record -- the
+    // action was not taken, so nothing about it is public.
+    await recordSoulDeclined(combat, combatant, rec, outcome, candidate);
+  }
+  const resumeTurn = () => {
+    try {
+      const p = doResume(combat, combatant);
+      p?.catch?.((err) => console.error(`${MODULE_ID} | #1188: resuming the AI turn failed:`, err?.message));
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1188: resuming the AI turn failed:`, err?.message);
+    }
+  };
+  if (!run) {
+    resumeTurn();
+    return outcome;
+  }
+  try {
+    const next = await doApply(combat, rec.actorId, rec.candidateId, rec.rationale ?? null, {
+      source: "model",
+      meta: rec.meta ?? null,
+      confirmed: true,
+      confirmation: soulConfirmationRecord(rec, outcome),
+    });
+    const stillCurrent = combat.combatant?.id === rec.actorId && combat.round === rec.round && combat.turn === rec.turn;
+    if (next || (stillCurrent && getAgentTurnState(combat, rec.actorId).actionsRemaining > 0)) resumeTurn();
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1188: running the allowed soul ability failed:`, err?.message);
+    noteAgentFallbackReason(combat, rec.actorId, "apply-error");
+  }
+  return outcome;
+}
+
+/**
+ * #1188: the GM's click on a soul-ability confirm card (`allow`, `decline`
+ * or `always`). Active-GM clients only; a closed or unknown card is ignored
+ * with a notice. See settleSoulConfirm.
+ */
+export async function answerSoulConfirm(combatId, confirmId, answer, opts = {}) {
+  if (!game.user?.isGM) return null;
+  const combat = game.combats?.get?.(combatId) ?? game.combats?.contents?.find((c) => c.id === combatId);
+  if (!combat) {
+    ui.notifications?.info?.(game.i18n.localize("PF2EDC.Dungeon.Combat.SoulConfirmClosed"));
+    return null;
+  }
+  return settleSoulConfirm(combat, confirmId, answer, opts);
+}
+
+/** #1188: the card's timeout elapsed (armAgentTimeout's watcher) -- a decline. */
+export async function resolveSoulConfirmTimeout(combat, confirmId, opts = {}) {
+  return settleSoulConfirm(combat, confirmId, "timedOut", opts);
+}
+
+/** #1188: combat end -- close every unresolved soul card of this combat as
+ * expired (nothing executes); a no-op for a combat without any. */
+export async function expireSoulConfirmsForCombat(combat) {
+  const text = game.i18n.localize(SOUL_RESULT_KEYS.expired);
+  for (const message of Array.from(game.messages?.contents ?? [])) {
+    const card = message?.flags?.[MODULE_ID]?.soulConfirm;
+    if (!card || card.combatId !== combat.id || card.resolved) continue;
+    try {
+      await message.update({
+        content: soulConfirmResolvedContent(message.content, text, { esc: soulEsc, t: soulI18n }),
+        [`flags.${MODULE_ID}.soulConfirm.resolved`]: true,
+      });
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1188: expiring a soul-ability card failed:`, err?.message);
+    }
+  }
+}
+
 /** #931: a dragged/keyboard move's path as one position per square --
  * origin first, then every square entered along each waypoint segment. */
 function expandMovementPath(points, gridSize) {
@@ -6587,19 +6894,62 @@ export function resolveDyingTargets(combat, combatant, descriptor, { cap = DYING
     .slice(0, cap);
 }
 
+/** #1188: the live soul-ability world settings, read through `game.settings`
+ * (a missing or unregistered setting reads as `automatic` / 120 s). */
+const soulSetting = (key) => globalThis.game?.settings?.get?.(MODULE_ID, key);
+export const soulModeNow = () => readSoulMode(soulSetting);
+export const soulTimeoutNow = () => readSoulTimeoutS(soulSetting);
+
+/**
+ * #1188: `"offer" | "confirm" | "hide"` for one (ability, target actor) pair
+ * against the LIVE setting. `gmPresent` is `!isGmLessCombat(combat)` (the
+ * hosted run's always-connected Agent account is a GM user, so the user list
+ * cannot tell -- #931's rule) and an active GM user; `alwaysAllowed` is the
+ * combat's "allow for the rest of this combat" flag for this ability slug.
+ * The `automatic` mode short-circuits before anything else is read.
+ */
+export function soulPolicyFor(combat, targetActor, abilitySlug) {
+  const mode = soulModeNow();
+  if (mode === "automatic") return "offer";
+  let isPc = false;
+  try {
+    isPc = targetIsPc(targetActor, globalThis.game?.actors?.party?.members);
+  } catch {
+    isPc = false;
+  }
+  let alwaysAllowed = false;
+  try {
+    alwaysAllowed = combat.getFlag?.(MODULE_ID, SOUL_ALWAYS_ALLOWED_FLAG)?.[abilitySlug] === true;
+  } catch {
+    alwaysAllowed = false;
+  }
+  const gmPresent = !isGmLessCombat(combat) && !!globalThis.game?.users?.activeGM;
+  return soulAbilityPolicy({ mode, targetIsPc: isPc, gmPresent, alwaysAllowed });
+}
+
 /** #1064: the Drain Soul / Trap Soul entries (one per eligible dying target);
- * Trap Soul additionally needs an unspent gem. */
+ * Trap Soul additionally needs an unspent gem. #1188: each (ability, target)
+ * pair goes through the soul-ability policy -- `hide` drops it, `confirm`
+ * keeps it marked `needsConfirm` (the executor holds it for a GM card). */
 function dyingEntries(combat, combatant, descriptor, base) {
   if (descriptor.family === "dyingTrap" && !(readTrapSoulGems(combatant.actor, globalThis.game?.time?.worldTime, descriptor.params.gems).used < descriptor.params.gems)) return [];
-  return resolveDyingTargets(combat, combatant, descriptor).map((t) => ({
-    ...base,
-    family: descriptor.family,
-    targetId: t.combatant.id,
-    affectedIds: [t.combatant.id],
-    stakes: dyingStakes(descriptor),
-    dyingScore: dyingTargetScore(t.dying, t.doomed),
-    summary: describeNpcSelfAbility(descriptor, { targetName: t.combatant.name ?? t.combatant.actor?.name ?? t.combatant.id, side: t.side, dying: t.dying }),
-  }));
+  const entries = [];
+  for (const t of resolveDyingTargets(combat, combatant, descriptor)) {
+    const policy = soulPolicyFor(combat, t.combatant.actor, base.slug);
+    if (policy === "hide") continue;
+    const summary = describeNpcSelfAbility(descriptor, { targetName: t.combatant.name ?? t.combatant.actor?.name ?? t.combatant.id, side: t.side, dying: t.dying });
+    entries.push({
+      ...base,
+      family: descriptor.family,
+      targetId: t.combatant.id,
+      affectedIds: [t.combatant.id],
+      stakes: dyingStakes(descriptor),
+      dyingScore: dyingTargetScore(t.dying, t.doomed),
+      summary: policy === "confirm" ? `${summary} -- requires GM confirmation` : summary,
+      ...(policy === "confirm" ? { needsConfirm: true } : {}),
+    });
+  }
+  return entries;
 }
 
 const EIGHT_DIRECTIONS = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
@@ -7615,7 +7965,7 @@ function featureContextFor(combat, combatant, turnState = null) {
 /** Reads back Combat's own per-turn agent bookkeeping, or a fresh one
  * (`initAgentTurnState()`) if this is the first decision seen for this exact
  * combatant/round/turn — see `currentStoredAgentTurnState` above. */
-function getAgentTurnState(combat, combatantId) {
+export function getAgentTurnState(combat, combatantId) {
   const stored = currentStoredAgentTurnState(combat, combatantId);
   return stored
     ? {
@@ -7630,6 +7980,9 @@ function getAgentTurnState(combat, combatantId) {
         extraActions: liveExtraActions(stored.extraActions, { round: combat.round, turn: combat.turn }),
         commanded: stored.commanded ?? [],
         divineSlotCastThisTurn: stored.divineSlotCastThisTurn ?? false,
+        // #1188: state stored before this field existed reads the defaults.
+        excludedCandidates: stored.excludedCandidates ?? [],
+        pendingConfirm: stored.pendingConfirm ?? null,
       }
     : initAgentTurnState();
 }
@@ -7641,7 +7994,7 @@ function getAgentTurnState(combat, combatantId) {
  * that counter at arm time and re-checks it before firing its fallback, so
  * a timer superseded by a real decision already applied can tell it's stale
  * instead of firing on top of a turn that's still being played. */
-async function setAgentTurnState(combat, combatantId, turnState) {
+export async function setAgentTurnState(combat, combatantId, turnState) {
   const counter =
     (currentStoredAgentTurnState(combat, combatantId)?.counter ?? 0) + 1;
   await combat.setFlag(MODULE_ID, "agentTurnState", {
@@ -7658,6 +8011,9 @@ async function setAgentTurnState(combat, combatantId, turnState) {
     extraActions: turnState.extraActions ?? [],
     commanded: turnState.commanded ?? [],
     divineSlotCastThisTurn: turnState.divineSlotCastThisTurn ?? false,
+    // #1188
+    excludedCandidates: turnState.excludedCandidates ?? [],
+    pendingConfirm: turnState.pendingConfirm ?? null,
     counter,
   });
 }
@@ -18906,6 +19262,8 @@ function agentDisplayName(combat, id) {
   return c.token?.name ?? c.name ?? null;
 }
 
+const SOUL_CONFIRMATION_ANSWERS = new Set(["allowed", "alwaysAllowed", "declined", "timedOut", "expired"]);
+
 /** #952: the record fields for `decisionInfo` = `{alternatives?,
  * moreCount?, meta?, fallbackReason?}`; absent ones are left off the record
  * entirely, so an old-style record and a details-free one look the same. */
@@ -18925,6 +19283,11 @@ export function decisionDetailFields(decisionInfo) {
   const stage = decisionInfo.candidateStage;
   if (stage && typeof stage === "object" && !Array.isArray(stage) && Object.keys(stage).length) {
     out.candidateStage = stage;
+  }
+  // #1188: the GM's answer on a soul-ability confirmation card.
+  const c = decisionInfo.confirmation;
+  if (c && typeof c === "object" && !Array.isArray(c) && c.requested === true && SOUL_CONFIRMATION_ANSWERS.has(c.answer)) {
+    out.confirmation = c;
   }
   return out;
 }
@@ -18972,7 +19335,8 @@ async function recordAgentAction(
     gmNote: display.gmNote,
     rationale: rationale || null,
     source,
-    visibility: combatant.token?.hidden === true ? "gm" : "all",
+    // #1188: a declined soul-ability record is GM-only (nothing was done).
+    visibility: combatant.token?.hidden === true || decisionInfo?.gmOnly === true ? "gm" : "all",
     // #952: GM-only decision details (#950's visibleRecords never passes
     // these to a non-GM).
     ...decisionDetailFields(decisionInfo),
@@ -18996,6 +19360,8 @@ export async function applyAgentDecision(
   rationale = null,
   decisionInfo = null,
 ) {
+  // #1188: nothing is decided while a soul-ability card waits for the GM.
+  if (readPendingSoul(combat, combatantId)) return null;
   const pending = await getPendingAgentTurn(combat);
   if (!pending || pending.combatantId !== combatantId) return null;
   const candidate = pending.candidates.find((c) => c.id === candidateId);
@@ -19010,6 +19376,7 @@ export async function applyAgentDecision(
     moreCount,
     meta: decisionInfo?.meta ?? null,
     candidateStage: decisionInfo?.candidateStage ?? null,
+    confirmation: decisionInfo?.confirmation ?? null, // #1188
   };
 
   const combatant = combat.combatant;
@@ -19333,6 +19700,18 @@ export async function applyAgentDecision(
     } else if (!result.attacks) hostileIds = [];
     executionResult = result;
   } else if (candidate.type === "npcSelf") {
+    // #1188: Drain Soul / Trap Soul on a PC the setting guards -- hold for the
+    // GM's card BEFORE any cost is spent or save rolled. Re-checked against the
+    // live setting; `confirmed` marks the run the GM already allowed.
+    if ((candidate.family === "dyingDrain" || candidate.family === "dyingTrap") && !decisionInfo?.confirmed) {
+      const hold = await requestSoulConfirm(combat, combatant, candidate, { rationale, meta: decisionInfo?.meta ?? null });
+      if (hold.confirmPending) return null;
+      if (hold.excluded) {
+        noteAgentPhase(combat, combatant.id, "decision");
+        armAgentTimeout(combat, combatant);
+        return getPendingAgentTurn(combat);
+      }
+    }
     // #934: a self-buff or self-heal -- not hostile, no attack.
     const result = await executeNpcSelfCandidate(combat, combatant, candidate);
     if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);

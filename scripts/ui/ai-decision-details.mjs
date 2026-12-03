@@ -111,6 +111,43 @@ function usageText(meta) {
   return cost !== null ? `Cost: ${costText(cost)}` : null;
 }
 
+// #1188: the GM-confirmation answers of a soul-ability card (Drain Soul /
+// Trap Soul on a dying PC) and how each reads in the log.
+const CONFIRMATION_CLAUSES = Object.freeze({
+  allowed: "GM allowed",
+  alwaysAllowed: "GM allowed for the rest of this combat",
+  declined: "GM declined -- re-decided",
+  timedOut: "GM did not answer in time -- re-decided",
+  expired: "GM confirmation expired",
+});
+const CONFIRMATION_VERBS = Object.freeze({
+  allowed: "allowed",
+  alwaysAllowed: "allowed for the rest of this combat",
+  declined: "declined",
+  timedOut: "timed out",
+  expired: "expired",
+});
+
+/** The short GM-only clause for a record's `confirmation`, or null. */
+export function confirmationClause(record) {
+  const answer = record?.confirmation?.answer;
+  return Object.hasOwn(CONFIRMATION_CLAUSES, answer) ? CONFIRMATION_CLAUSES[answer] : null;
+}
+
+/** The full-record lines for a record's `confirmation` (none when absent/malformed). */
+function confirmationLines(record) {
+  const c = record?.confirmation;
+  if (!confirmationClause(record)) return [];
+  const by = typeof c.answeredBy === "string" && c.answeredBy && c.answer !== "timedOut" && c.answer !== "expired" ? ` by ${c.answeredBy}` : "";
+  const after = isFiniteNumber(c.ms) && c.ms >= 0 ? ` after ${seconds(c.ms)}` : "";
+  const lines = [`GM confirmation: ${CONFIRMATION_VERBS[c.answer]}${by}${after}`];
+  const ex = c.excluded;
+  if (ex && typeof ex === "object" && (ex.abilityName || ex.abilitySlug)) {
+    lines.push(`Excluded this turn: ${truncate(ex.abilityName ?? ex.abilitySlug)} on ${truncate(ex.targetName ?? ex.targetId ?? "?")}`);
+  }
+  return lines;
+}
+
 /** The metadata lines, one per field present -- an absent field adds no
  * line (never "undefined"). */
 function metadataLines(record, failure = null) {
@@ -140,6 +177,7 @@ function metadataLines(record, failure = null) {
       lines.push(`Fallback: ${label}`);
     }
   }
+  lines.push(...confirmationLines(record));
   return lines;
 }
 

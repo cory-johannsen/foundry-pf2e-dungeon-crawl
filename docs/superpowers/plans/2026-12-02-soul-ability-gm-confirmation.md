@@ -49,11 +49,11 @@
 **Interfaces:**
 - `soulAbilityPolicy({ mode, targetIsPc, gmPresent, alwaysAllowed }) -> "offer"|"confirm"|"hide"`, `targetIsPc(actor, partyMembers) -> boolean`, `readSoulMode(getSetting) -> "automatic"|"confirm"|"never"`.
 
-- [ ] **Step 1: Write failing tests**: every row of the policy table (including `alwaysAllowed`, GM-less, non-PC, unknown mode); `targetIsPc` for human-owned and AI-controlled party characters, NPC allies, monsters and non-party characters; settings registered with the right defaults/ranges/choices; `readSoulMode`/timeout read fallbacks; the vocabulary: `hide` removes entries, `confirm` marks `needsConfirm` and annotates the summary, `automatic` output **identical** to #1064's (deep-equal against the pre-change fixture), non-PC targets untouched in all modes.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-dying-abilities.test.mjs tests/dungeon-combat-dying-abilities*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: every row of the policy table (including `alwaysAllowed`, GM-less, non-PC, unknown mode); `targetIsPc` for human-owned and AI-controlled party characters, NPC allies, monsters and non-party characters; settings registered with the right defaults/ranges/choices; `readSoulMode`/timeout read fallbacks; the vocabulary: `hide` removes entries, `confirm` marks `needsConfirm` and annotates the summary, `automatic` output **identical** to #1064's (deep-equal against the pre-change fixture), non-PC targets untouched in all modes.
+- [x] **Step 2: Run** `npx vitest run tests/npc-dying-abilities.test.mjs tests/dungeon-combat-dying-abilities*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts lang tests
 git commit -m "#1188: soul-ability setting, policy and vocabulary gate"
@@ -71,11 +71,11 @@ git commit -m "#1188: soul-ability setting, policy and vocabulary gate"
 **Interfaces:**
 - `buildSoulStakesText({ ability, target, dc, dying, doomed }) -> string`, `soulConfirmCardHtml(args) -> string`, `soulConfirmRecord({ abilitySlug, actorId, targetId, candidateId, round, turn, timeoutS, now }) -> record`, `soulConfirmActionFor(message, { isGM }) -> { combatId, confirmId, enabled } | null`.
 
-- [ ] **Step 1: Write failing tests**: stakes text per ability with the DC from the descriptor and the target's current dying/Doomed values (a different DC changes the text); card HTML has the three buttons with `data-pf2edc-soul` values, escapes hostile names, and contains no GM-only data outside the whisper; the record shape and `expiresAt` from the timeout setting; `soulConfirmActionFor` enabled only for the GM and unresolved; the binding ignores #931's cards (different flag) and vice versa (**regression**: `reactionConfirmActionFor` unchanged).
-- [ ] **Step 2: Run** `npx vitest run tests/soul-confirm.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** `npx vitest run tests/soul-confirm.test.mjs tests/npc-reactions*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: stakes text per ability with the DC from the descriptor and the target's current dying/Doomed values (a different DC changes the text); card HTML has the three buttons with `data-pf2edc-soul` values, escapes hostile names, and contains no GM-only data outside the whisper; the record shape and `expiresAt` from the timeout setting; `soulConfirmActionFor` enabled only for the GM and unresolved; the binding ignores #931's cards (different flag) and vice versa (**regression**: `reactionConfirmActionFor` unchanged).
+- [x] **Step 2: Run** `npx vitest run tests/soul-confirm.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** `npx vitest run tests/soul-confirm.test.mjs tests/npc-reactions*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts lang tests
 git commit -m "#1188: GM confirmation card for soul abilities"
@@ -92,11 +92,11 @@ git commit -m "#1188: GM confirmation card for soul abilities"
 **Interfaces:**
 - `requestSoulConfirm(combat, combatant, candidate) -> Promise<{ confirmPending: true, confirmId } | { proceed: true } | { excluded: true }>`, `answerSoulConfirm(combatId, confirmId, answer, { cardMessage }) -> Promise<"allowed"|"declined"|"timedOut"|"alwaysAllowed"|"expired"|null>`, `isExcluded(candidate, excluded) -> boolean`.
 
-- [ ] **Step 1: Write failing tests (mocked loop, fake timers)**: a `needsConfirm` candidate posts the card and holds (action unspent, no save rolled, `pendingConfirm` stored); Allow runs #1064's execution once (with `confirmed`), Decline excludes the pair and re-decides with the action unspent, timeout behaves as Decline; Allow-for-combat sets the flag, stops further prompts for that ability this combat and is gone with the combat; the 45 s fallback does not fire while pending and does after the record is closed; non-GM click ignored, closed/unknown id ignored with a notice; setting changed mid-wait honored; target no longer dying aborts unspent; card post failure excludes the pair; combat end expires pending cards; the three turn-state points default `excludedCandidates: []`/`pendingConfirm: null` and stored state from before this change reads those defaults; **regression**: `automatic` mode never posts a card and #931's reaction cards, `answerReactionConfirm` and the fallback timer behave as before.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-soul-confirm.test.mjs tests/agent-candidates*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/agent*.test.mjs tests/soul-confirm.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests (mocked loop, fake timers)**: a `needsConfirm` candidate posts the card and holds (action unspent, no save rolled, `pendingConfirm` stored); Allow runs #1064's execution once (with `confirmed`), Decline excludes the pair and re-decides with the action unspent, timeout behaves as Decline; Allow-for-combat sets the flag, stops further prompts for that ability this combat and is gone with the combat; the 45 s fallback does not fire while pending and does after the record is closed; non-GM click ignored, closed/unknown id ignored with a notice; setting changed mid-wait honored; target no longer dying aborts unspent; card post failure excludes the pair; combat end expires pending cards; the three turn-state points default `excludedCandidates: []`/`pendingConfirm: null` and stored state from before this change reads those defaults; **regression**: `automatic` mode never posts a card and #931's reaction cards, `answerReactionConfirm` and the fallback timer behave as before.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-soul-confirm.test.mjs tests/agent-candidates*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/agent*.test.mjs tests/soul-confirm.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1188: hold soul abilities for GM confirmation and re-decide on decline"
@@ -110,12 +110,12 @@ git commit -m "#1188: hold soul abilities for GM confirmation and re-decide on d
 - Modify: the AI history record builder and formatters (**find**: `recordAgentAction`/`decisionDetailFields` region of `dungeon-combat.mjs`, `ai-history-pages.mjs`, `ui/ai-action-log-view.mjs`), `docs/architecture.md`, `module.json`
 - Test: `tests/ai-history*.test.mjs` / `tests/ai-action-log*.test.mjs` (extend)
 
-- [ ] **Step 1: Write failing tests**: the `confirmation` field is recorded for each answer, the formatter clauses ("GM allowed", "GM declined -- re-decided"), the GM journal page shows the full record, a declined record shows the excluded `(ability, target)`, public/non-GM views show none of it, records without `confirmation` render as before.
-- [ ] **Step 2: Run** `npx vitest run tests/ai-history*.test.mjs tests/ai-action-log*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4:** Run the `update-architecture-docs` skill (new module and edges); bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 5: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Write failing tests**: the `confirmation` field is recorded for each answer, the formatter clauses ("GM allowed", "GM declined -- re-decided"), the GM journal page shows the full record, a declined record shows the excluded `(ability, target)`, public/non-GM views show none of it, records without `confirmation` render as before.
+- [x] **Step 2: Run** `npx vitest run tests/ai-history*.test.mjs tests/ai-action-log*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4:** Run the `update-architecture-docs` skill (new module and edges); bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 5: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts docs module.json tests
 git commit -m "#1188: record soul-ability confirmations in the AI history"

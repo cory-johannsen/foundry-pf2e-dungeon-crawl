@@ -1,7 +1,7 @@
 // tests/npc-dying-abilities.test.mjs
 import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
-import { recognizeDyingAbility, describeDyingAbility, soulReturnCandidates, readTrapSoulGems, useTrapSoulGem } from '../scripts/npc-dying-abilities.mjs';
+import { recognizeDyingAbility, describeDyingAbility, soulReturnCandidates, readTrapSoulGems, useTrapSoulGem, soulAbilityPolicy, targetIsPc, readSoulMode, readSoulTimeoutS } from '../scripts/npc-dying-abilities.mjs';
 import { parseSelfAbility, describeNpcSelfAbility, splitAbilityBlocks } from '../scripts/npc-self-parse.mjs';
 
 // #1064: real compiled text of the soul eater's Drain Soul and the demilich's
@@ -123,5 +123,69 @@ describe('Trap Soul gems (#1064)', () => {
     expect(readTrapSoulGems(actor, 1000 + 86399).used).toBe(2);
     expect(readTrapSoulGems(actor, 1000 + 86400).used).toBe(0);
     expect(await useTrapSoulGem(actor, 1000 + 86400)).toEqual({ used: 1, max: 10, resetAt: 1000 + 2 * 86400 });
+  });
+});
+
+// #1188: soul-ability GM confirmation -- the pure policy, who counts as a PC and the settings reads.
+describe('soulAbilityPolicy (#1188)', () => {
+  const p = (over) => soulAbilityPolicy({ mode: 'automatic', targetIsPc: true, gmPresent: true, alwaysAllowed: false, ...over });
+  it.each(['automatic', 'confirm', 'never', 'bogus', undefined])('a non-PC target is offered in mode %s', (mode) => {
+    expect(p({ mode, targetIsPc: false, gmPresent: false })).toBe('offer');
+  });
+  it('automatic offers a PC target with or without a GM', () => {
+    expect(p({})).toBe('offer');
+    expect(p({ gmPresent: false })).toBe('offer');
+  });
+  it('confirm asks the GM for a PC target, unless always allowed, and hides it GM-less', () => {
+    expect(p({ mode: 'confirm' })).toBe('confirm');
+    expect(p({ mode: 'confirm', alwaysAllowed: true })).toBe('offer');
+    expect(p({ mode: 'confirm', gmPresent: false })).toBe('hide');
+    expect(p({ mode: 'confirm', gmPresent: false, alwaysAllowed: true })).toBe('hide');
+  });
+  it('never hides a PC target in every case', () => {
+    expect(p({ mode: 'never' })).toBe('hide');
+    expect(p({ mode: 'never', alwaysAllowed: true })).toBe('hide');
+    expect(p({ mode: 'never', gmPresent: false })).toBe('hide');
+  });
+  it('an unknown mode reads as automatic', () => {
+    expect(p({ mode: 'bogus' })).toBe('offer');
+    expect(p({ mode: undefined })).toBe('offer');
+  });
+});
+
+describe('targetIsPc (#1188)', () => {
+  const party = [{ id: 'human', type: 'character' }, { id: 'ai', type: 'character' }, { id: 'ally', type: 'npc' }];
+  it('is true for party character actors, human- or AI-controlled alike', () => {
+    expect(targetIsPc({ id: 'human', type: 'character' }, party)).toBe(true);
+    expect(targetIsPc({ id: 'ai', type: 'character' }, party)).toBe(true);
+  });
+  it('is false for an NPC ally, a monster and a character outside the party', () => {
+    expect(targetIsPc({ id: 'ally', type: 'npc' }, party)).toBe(false);
+    expect(targetIsPc({ id: 'orc', type: 'npc' }, party)).toBe(false);
+    expect(targetIsPc({ id: 'stranger', type: 'character' }, party)).toBe(false);
+  });
+  it('is false for missing input', () => {
+    expect(targetIsPc(null, party)).toBe(false);
+    expect(targetIsPc({ id: 'human', type: 'character' }, null)).toBe(false);
+  });
+});
+
+describe('soul setting reads (#1188)', () => {
+  it('readSoulMode returns a valid choice and falls back to automatic', () => {
+    expect(readSoulMode(() => 'confirm')).toBe('confirm');
+    expect(readSoulMode(() => 'never')).toBe('never');
+    expect(readSoulMode(() => 'automatic')).toBe('automatic');
+    expect(readSoulMode(() => 'weird')).toBe('automatic');
+    expect(readSoulMode(() => undefined)).toBe('automatic');
+    expect(readSoulMode(() => { throw new Error('no settings'); })).toBe('automatic');
+    expect(readSoulMode(undefined)).toBe('automatic');
+  });
+  it('readSoulTimeoutS clamps to 15-900 and falls back to 120', () => {
+    expect(readSoulTimeoutS(() => 300)).toBe(300);
+    expect(readSoulTimeoutS(() => 5)).toBe(15);
+    expect(readSoulTimeoutS(() => 5000)).toBe(900);
+    expect(readSoulTimeoutS(() => 'abc')).toBe(120);
+    expect(readSoulTimeoutS(() => undefined)).toBe(120);
+    expect(readSoulTimeoutS(() => { throw new Error('x'); })).toBe(120);
   });
 });

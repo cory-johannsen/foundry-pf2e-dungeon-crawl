@@ -14,6 +14,8 @@ import {
   attemptSkillChallengeFor,
   skillLabel,
 } from "./ui/dungeon-app.mjs";
+import { SOUL_MODE_SETTING, SOUL_TIMEOUT_SETTING } from "./npc-dying-abilities.mjs"; // #1188
+import { bindSoulConfirmCard } from "./soul-confirm.mjs"; // #1188
 import { doorSoundForWallTransition, playDoorSound } from "./dungeon-sound.mjs";
 import { SoundPreviewApp } from "./ui/sound-preview-app.mjs";
 import { findTokenControl, marchingOrderSceneTool, refreshMarchingOrderWindow } from "./ui/marching-order-app.mjs";
@@ -105,6 +107,8 @@ import {
   handleAttackForRetaliation,
   handleTokenMoveForReactions,
   answerReactionConfirm,
+  answerSoulConfirm, // #1188
+  expireSoulConfirmsForCombat, // #1188
   answerPlayerReactionPrompt,
   cancelPlayerReactionPrompts,
   cancelPlayerReactionPromptsForReactor,
@@ -327,6 +331,29 @@ Hooks.once("init", () => {
     type: Number,
     range: { min: 0, max: 5000, step: 100 },
     default: 1200,
+  });
+  // #1188: optional GM confirmation before Drain Soul / Trap Soul hits a dying PC.
+  game.settings.register(MODULE_ID, SOUL_MODE_SETTING, {
+    name: "PF2EDC.Settings.SoulAbilitiesOnPcs.Name",
+    hint: "PF2EDC.Settings.SoulAbilitiesOnPcs.Hint",
+    scope: "world",
+    config: true,
+    type: String,
+    choices: {
+      automatic: "PF2EDC.Settings.SoulAbilitiesOnPcs.Automatic",
+      confirm: "PF2EDC.Settings.SoulAbilitiesOnPcs.Confirm",
+      never: "PF2EDC.Settings.SoulAbilitiesOnPcs.Never",
+    },
+    default: "automatic",
+  });
+  game.settings.register(MODULE_ID, SOUL_TIMEOUT_SETTING, {
+    name: "PF2EDC.Settings.SoulAbilityConfirmTimeoutS.Name",
+    hint: "PF2EDC.Settings.SoulAbilityConfirmTimeoutS.Hint",
+    scope: "world",
+    config: true,
+    type: Number,
+    range: { min: 15, max: 900, step: 5 },
+    default: 120,
   });
   // #600: lets a GM audition every dungeon-crawl sound effect without
   // triggering the real game event each one is tied to.
@@ -880,6 +907,12 @@ Hooks.on("renderChatMessageHTML", (message, html) => {
   }
 });
 
+/** #1188: Allow / Decline / Allow-for-the-combat buttons on a soul-ability
+ * confirm card (dungeon-combat.mjs's requestSoulConfirm). GM only. */
+Hooks.on("renderChatMessageHTML", (message, html) =>
+  bindSoulConfirmCard(message, html, { isGM: game.user.isGM, answer: answerSoulConfirm }),
+);
+
 /** #1386: Use / Decline buttons on a player reaction prompt card. A player
  * client relays its click to the GM client holding the pending prompt. */
 Hooks.on("renderChatMessageHTML", (message, html) =>
@@ -1194,6 +1227,10 @@ Hooks.on("deleteCombat", async (combat) => {
   // (whichever client holds it; a no-op elsewhere).
   cancelPlayerReactionPrompts(combat.id, "combat-ended");
   if (!(game.users?.activeGM?.isSelf ?? game.user?.isGM)) return;
+  // #1188: a soul-ability card still waiting for the GM expires with the fight.
+  await expireSoulConfirmsForCombat(combat).catch((err) =>
+    console.error("pf2e-dungeon-crawl | #1188: expiring soul-ability cards failed:", err?.message),
+  );
   await clearDetection(combat);
   // #1083: restore names/rings of force-spawned tokens.
   await clearForceDecorations(combat);
