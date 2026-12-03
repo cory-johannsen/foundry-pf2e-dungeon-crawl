@@ -190,10 +190,10 @@ git commit -m "#1030: Liberating Step"
 **Files:**
 - Modify: `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1:** Run the `update-architecture-docs` skill: regenerate the import graph (`npm run architecture:graph`) so `enemy-choice.mjs` and the new import edge into `dungeon-combat.mjs` appear, and extend the #962 champion-reactions prose to mention the three new reactions, the enemy-choice policy/card, and the `{ resistance, negate, after }` protection result.
+- [x] **Step 1:** Run the `update-architecture-docs` skill: regenerate the import graph (`npm run architecture:graph`) so `enemy-choice.mjs` and the new import edge into `dungeon-combat.mjs` appear, and extend the #962 champion-reactions prose to mention the three new reactions, the enemy-choice policy/card, and the `{ resistance, negate, after }` protection result.
 - [ ] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 4: Commit**
+- [x] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 4: Commit**
 ```bash
 git add docs/architecture.md module.json
 git commit -m "#1030: architecture docs and version for champion choice reactions"
