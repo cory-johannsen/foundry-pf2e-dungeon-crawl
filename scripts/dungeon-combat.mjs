@@ -15389,6 +15389,64 @@ async function applyNpcAllyHeal(combat, combatant, item, descriptor, candidate) 
   };
 }
 
+/** #1057: an areaHeal npcSelf (Halo Pulse). The aura radius and recipients are
+ * re-resolved from the live board (stale effect, unreadable aura or nobody
+ * inside -> nothing spent). Restoration rolls the heal ONCE (posted to chat)
+ * and applies the total to every recipient through the system's own
+ * `applyDamage` (negative damage, as applyNpcSelfHeal); a recipient that
+ * throws or is defeated meanwhile is skipped without failing the others. */
+async function applyNpcAreaHeal(combat, combatant, item, descriptor, candidate) {
+  const effect = descriptor.params.effects.find((e) => e.name === candidate.effect);
+  if (!effect) return { performed: false };
+  const radius = auraRadiusFeet(combatant.actor, descriptor.params.aura);
+  if (radius === null) return { performed: false };
+  const { allies, enemies } = resolveAreaHealRecipients(combat, combatant, radius);
+  const recipients = [...allies.map((c) => ({ c, side: "ally" })), ...enemies.map((c) => ({ c, side: "enemy" }))];
+  if (!recipients.length) return { performed: false };
+  const nameOf = (c) => c.name ?? c.actor?.name ?? c.id;
+  if (effect.kind !== "heal") return { performed: false };
+  const actor = combatant.actor;
+  let total;
+  try {
+    const roll = await new Roll(effect.formula, actor.getRollData?.() ?? {}).evaluate();
+    total = roll.total;
+    try {
+      await roll.toMessage?.({
+        speaker: typeof ChatMessage?.getSpeaker === "function" ? ChatMessage.getSpeaker({ actor, token: combatant.token }) : undefined,
+        flavor: `${item.name}: ${effect.name}`,
+      });
+    } catch (err) {
+      console.warn(`#1057: posting ${item.name}'s healing roll failed:`, err.message);
+    }
+  } catch (err) {
+    console.error(`#1057: rolling ${item.name}'s healing failed:`, err.message);
+    return { performed: false };
+  }
+  const perRecipient = [];
+  for (const { c, side } of recipients) {
+    if (c.isDefeated) continue;
+    const before = c.actor?.system?.attributes?.hp?.value;
+    try {
+      await c.actor.applyDamage({ damage: -total, token: c.token });
+    } catch (err) {
+      console.error(`#1057: applying ${item.name}'s healing to ${nameOf(c)} failed:`, err.message);
+      continue;
+    }
+    const after = c.actor?.system?.attributes?.hp?.value;
+    const healed = typeof before === "number" && typeof after === "number" ? Math.max(0, after - before) : 0;
+    perRecipient.push({ id: c.id, name: nameOf(c), healed, side });
+  }
+  if (!perRecipient.length) return { performed: false };
+  const healed = perRecipient.reduce((n, r) => n + r.healed, 0);
+  return {
+    performed: true,
+    healed,
+    text: `heals ${perRecipient.map((r) => `${r.name} for ${r.healed}`).join(", ")}`,
+    perRecipient,
+    tone: healed > 0 ? "success" : "neutral",
+  };
+}
+
 /** #934: executes an npcSelf candidate. The item is re-read and re-parsed
  * (it may have changed since the vocabulary was built); a stale or spent
  * one returns `{performed: false}` (nothing spent). After the effect/heal
@@ -15417,6 +15475,7 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate) {
   let result;
   if (descriptor.family === "selfHeal") result = await applyNpcSelfHeal(combatant, item, descriptor);
   else if (descriptor.family === "allyHeal") result = await applyNpcAllyHeal(combat, combatant, item, descriptor, candidate);
+  else if (descriptor.family === "areaHeal") result = await applyNpcAreaHeal(combat, combatant, item, descriptor, candidate);
   else if (ALLY_BUFF_FAMILIES.has(descriptor.family)) result = await applyNpcAllyEffect(combat, combatant, item, descriptor, candidate);
   else result = await applyNpcSelfEffect(combatant, item, descriptor);
   if (!result.performed) return result;

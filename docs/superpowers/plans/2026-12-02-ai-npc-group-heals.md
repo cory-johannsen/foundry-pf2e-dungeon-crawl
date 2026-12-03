@@ -76,7 +76,7 @@ git commit -m "#1057: recognize Halo Pulse as an area-heal ability"
 - [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-area-heal-vocabulary.test.mjs`. Expected: FAIL.
 - [x] **Step 3: Implement** per Interfaces.
 - [x] **Step 4: Run** `npx vitest run tests/dungeon-combat-npc-*.test.mjs tests/agent-candidates*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/dungeon-combat.mjs scripts/agent-candidates.mjs tests/dungeon-combat-npc-area-heal-vocabulary.test.mjs
 git commit -m "#1057: area-heal recipients, ranking and vocabulary entries"
@@ -93,10 +93,10 @@ git commit -m "#1057: area-heal recipients, ranking and vocabulary entries"
 **Interfaces:**
 - `applyNpcAreaHeal(combat, combatant, item, descriptor, candidate) -> result`: re-parse (stale/changed -> `{ performed: false }`); re-resolve recipients from the current board; roll the effect's formula **once** (post to chat as `applyNpcSelfHeal` does); for each recipient `try { await recipient.actor.applyDamage({ damage: -total, token: recipient.token }); measure regained HP } catch { log; skip }`; return `{ performed: true, healed: <sum>, text: "heals <names with amounts>", perRecipient: [{ id, name, healed, side }], tone }`; `{ performed: false }` when there are no recipients or the roll fails (nothing spent). The recharge is recorded by the existing post-success path of `executeNpcSelfCandidate`.
 
-- [ ] **Step 1: Write failing tests** (mocked Foundry as in the `applyNpcSelfHeal` tests): one `Roll` for three recipients; per-recipient regained amounts capped by max HP; an enemy is healed too (as written); a recipient whose `applyDamage` throws is skipped, the others healed; a recipient defeated since enumeration skipped; no recipients -> `performed: false` and no roll; the recharge is recorded once.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-area-heal-execute.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/npc-*.test.mjs`. Expected: PASS.
+- [x] **Step 1: Write failing tests** (mocked Foundry as in the `applyNpcSelfHeal` tests): one `Roll` for three recipients; per-recipient regained amounts capped by max HP; an enemy is healed too (as written); a recipient whose `applyDamage` throws is skipped, the others healed; a recipient defeated since enumeration skipped; no recipients -> `performed: false` and no roll; the recharge is recorded once.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-area-heal-execute.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/npc-*.test.mjs`. Expected: PASS.
 - [ ] **Step 5: Commit**
 ```bash
 git add scripts/dungeon-combat.mjs tests/dungeon-combat-npc-area-heal-execute.test.mjs
