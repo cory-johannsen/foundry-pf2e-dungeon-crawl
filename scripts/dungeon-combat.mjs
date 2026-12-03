@@ -76,6 +76,8 @@ import {
   auraHardnessReduction,
 } from "./strike-equipment-riders.mjs";
 import { parseSelfAbility, describeNpcSelfAbility } from "./npc-self-parse.mjs";
+import { transformCombatant } from "./combatant-transform.mjs";
+import { standardArmorClass } from "./npc-corpse-targeting-parse.mjs";
 import { readBrainState, emptyBlisters, writeBrainState, syncBrainStupefied, clearHeldBrain, SECURE_BRAIN_SLUG } from "./npc-brain-collect.mjs";
 import { auraRadiusFeet, averageHealFormula } from "./npc-area-heal.mjs";
 import { writeCorpseRecord, readCorpseRecord, corpsesNear, isConsumedBy, markConsumed, describeCorpseAge } from "./corpses.mjs";
@@ -6316,6 +6318,47 @@ function puppeteerEntries(combat, combatant, descriptor, base) {
   }));
 }
 
+/** #1063: the corpses `combatant` could Ravenous Repast right now: within
+ * its melee reach, dead no longer than the window, with the required trait
+ * and level in life, not already fed on by it, never its own, and only when
+ * it has the named Strike. Youngest first. */
+function eligibleRepastCorpses(combat, combatant, descriptor, slug) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const { params } = descriptor;
+  if (!npcStrikeActions(combatant.actor, params.strike, gridDistanceFt).length) return [];
+  const eater = combatant.token?.uuid ?? combatant.actor?.uuid;
+  return corpsesNear(Array.from(combat.scene?.tokens ?? []), combatant.token, {
+    withinFeet: npcMeleeReachFeet(combatant.actor),
+    maxAgeSeconds: params.windowSeconds,
+    now: globalThis.game?.time?.worldTime,
+    gridSize,
+    gridDistanceFt,
+    allowNonFlesh: true,
+    measure: (snapshot, from) => pf2eDistanceFeet(snapshot, from, gridSize, gridDistanceFt) / gridDistanceFt,
+  }).filter(
+    (c) =>
+      c.tokenId !== combatant.token?.id &&
+      (c.record.traits ?? []).includes(params.requiredTrait) &&
+      Number(c.record.level) >= params.minLevel &&
+      !isConsumedBy(c.record, eater, slug),
+  );
+}
+
+function repastEntries(combat, combatant, descriptor, base) {
+  return eligibleRepastCorpses(combat, combatant, descriptor, base.slug).map((corpse) => ({
+    ...base, family: "corpseStrikeTransform", targetId: corpse.tokenId, summary: describeNpcSelfAbility(descriptor),
+  }));
+}
+
+/** #1063: the AC a Strike against a corpse must beat -- the corpse actor's own
+ * AC while its token still has an actor, else the GM Core standard AC for the
+ * level recorded at death. */
+export function corpseArmorClass(token, record) {
+  const ac = token?.actor?.armorClass?.value;
+  return Number.isFinite(ac) ? ac : standardArmorClass(record?.level);
+}
+
 const INFUSED_FLAG = "infusedCorpse";
 const INFUSED_BY_FLAG = "infusedBy";
 
@@ -6445,6 +6488,14 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
         entries.push(...brainEntries(combat, combatant, descriptor, item, {
           itemId: item.id, slug, name: item.name, cost: descriptor.cost, traits: featGatingTraits(item),
           hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: null,
+        }));
+        continue;
+      }
+      if (descriptor.family === "corpseStrikeTransform") {
+        // #1063: Ravenous Repast, one entry per eligible holy corpse.
+        entries.push(...repastEntries(combat, combatant, descriptor, {
+          itemId: item.id, slug, name: item.name, cost: descriptor.cost, traits: featGatingTraits(item),
+          hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: selfEffectFrequencyLabel(descriptor.frequency),
         }));
         continue;
       }
@@ -15923,6 +15974,88 @@ async function applyNpcCorpseMoveBlast(combat, combatant, item, descriptor, cand
 
 const nameOfCombatantId = (combat, id) => (combat.combatants ?? []).find((c) => c.id === id)?.name ?? id;
 
+/** A degree of success (0-3) of `total` against `dc`, shifted by a natural 20/1. */
+function degreeVsDc(total, dc, natural) {
+  let degree = total >= dc + 10 ? 3 : total >= dc ? 2 : total <= dc - 10 ? 0 : 1;
+  if (natural === 20) degree = Math.min(3, degree + 1);
+  else if (natural === 1) degree = Math.max(0, degree - 1);
+  return degree;
+}
+
+/** #1063: Ravenous Repast -- the jaws Strike against the corpse (a direct
+ * attack roll against its AC; no executor attacks a non-combatant), the flat
+ * check, the transformation on success. The corpse is always spent and the
+ * action/frequency are spent by the caller (a failed flat check still costs
+ * them). The Strike's hit does not gate the flat check. */
+async function applyNpcCorpseStrikeTransform(combat, combatant, item, descriptor, candidate) {
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const { params } = descriptor;
+  const slug = actionItemSlug(item);
+  const corpse = eligibleRepastCorpses(combat, combatant, descriptor, slug).find((c) => c.tokenId === candidate.targetId);
+  if (!corpse) return { performed: false };
+  const [strike] = npcStrikeActions(combatant.actor, params.strike, gridDistanceFt);
+  const gmLines = [];
+  const corpseName = corpse.record.name ?? "creature";
+  const parts = [];
+
+  // The jaws Strike, with the turn's multiple attack penalty.
+  const ac = corpseArmorClass(corpse.token, corpse.record);
+  const modifier = Number(strike.action?.totalModifier);
+  if (Number.isFinite(modifier)) {
+    const { mapIncrement } = getAgentTurnState(combat, combatant.id);
+    const map = -5 * Math.min(2, Math.max(0, mapIncrement ?? 0));
+    const sign = modifier + map < 0 ? "-" : "+";
+    try {
+      const roll = new Roll(`1d20 ${sign} ${Math.abs(modifier + map)}`);
+      await roll.evaluate();
+      await roll.toMessage?.({ flavor: `${item.name}: ${strike.label ?? params.strike} Strike against ${corpseName} (AC ${ac})` });
+      const degree = degreeVsDc(roll.total, ac, naturalD20(roll));
+      parts.push(`${strike.label ?? params.strike} ${degree === 3 ? "critical hit" : degree === 2 ? "hit" : degree === 1 ? "miss" : "critical miss"} against AC ${ac} (${roll.total})`);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1063: ${item.name}'s Strike roll failed:`, err?.message);
+      gmLines.push(`${item.name}: the Strike roll failed -- resolve by hand`);
+    }
+  } else {
+    gmLines.push(`${item.name}: the ${params.strike} attack modifier is unreadable -- resolve the Strike by hand`);
+  }
+
+  // The flat check.
+  let success = false;
+  try {
+    const flat = new Roll("1d20");
+    await flat.evaluate();
+    await flat.toMessage?.({ flavor: `${item.name}: flat check DC ${params.flatDc}` });
+    success = flat.total >= params.flatDc;
+    parts.push(`flat check ${flat.total} vs DC ${params.flatDc}: ${success ? "success" : "failure"}`);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1063: ${item.name}'s flat check failed:`, err?.message);
+    gmLines.push(`${item.name}: the flat check failed -- resolve by hand`);
+  }
+
+  // The transformation.
+  let transformed = false;
+  if (success) {
+    const out = await transformCombatant(combat, combatant, params.transformInto, { note: "1 Hit Point in their soul ward" });
+    transformed = Boolean(out?.transformed);
+    if (transformed) parts.push(`transforms into a ${params.transformInto}`);
+    else gmLines.push(`${item.name}: could not transform into a ${params.transformInto} (${out?.reason ?? "unknown"}) -- change the token by hand`);
+  }
+
+  // The corpse is spent either way.
+  try {
+    await corpse.token.setFlag(MODULE_ID, "corpse", markConsumed(corpse.record, combatant.token?.uuid ?? combatant.actor?.uuid, slug));
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1063: marking ${corpseName}'s corpse consumed failed:`, err?.message);
+    gmLines.push(`${item.name}: could not record the corpse as consumed.`);
+  }
+  return {
+    performed: true,
+    text: `feeds on ${corpseName}: ${parts.join("; ")}`,
+    tone: transformed ? "success" : "neutral",
+    ...(gmLines.length ? { gmNote: gmLines.join("\n") } : {}),
+  };
+}
+
 /** #1063: Font of Death, step one -- re-validates the corpse and that no
  * infusion is live, then records the infusion on the actor and the corpse. */
 async function applyNpcInfuseCorpse(combat, combatant, item, descriptor, candidate) {
@@ -16048,6 +16181,7 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate) {
   let result;
   if (descriptor.family === "selfHeal") result = await applyNpcSelfHeal(combatant, item, descriptor);
   else if (descriptor.family === "corpseCollect") result = await applyNpcCollectBrain(combat, combatant, item, descriptor, candidate);
+  else if (descriptor.family === "corpseStrikeTransform") result = await applyNpcCorpseStrikeTransform(combat, combatant, item, descriptor, candidate);
   else if (descriptor.family === "corpseInfuse") result = await applyNpcInfuseCorpse(combat, combatant, item, descriptor, candidate);
   else if (descriptor.family === "corpseMoveBlast") result = await applyNpcCorpseMoveBlast(combat, combatant, item, descriptor, candidate);
   else if (descriptor.family === "allyHeal") result = await applyNpcAllyHeal(combat, combatant, item, descriptor, candidate);
