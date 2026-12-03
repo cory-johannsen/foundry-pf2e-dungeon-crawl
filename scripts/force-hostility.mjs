@@ -117,7 +117,30 @@ export function withRetaliation(forces, attackerForce, victimForce) {
 export async function recordAttack(combat, attacker, victim) {
   try {
     const forces = readForces(combat);
-    const next = withRetaliation(forces, forceIdOf(attacker), forceIdOf(victim));
+    const attackerForce = forceIdOf(attacker);
+    const victimForce = forceIdOf(victim);
+    const mode = retaliationFor(forces, victimForce);
+    if (mode !== "force") {
+      // #1225: per-creature responses write mutual grudge pairs only, never
+      // force-wide hostileTo edges. Party / same-force / unknown victim force
+      // are no-ops as in force mode; an `all`-mode side is already hostile.
+      if (!forces || attackerForce === victimForce) return;
+      if (attackerForce === PARTY_FORCE || victimForce === PARTY_FORCE) return;
+      if (!Object.hasOwn(forces, victimForce)) return;
+      if (forces[victimForce]?.hostility === "all") return;
+      if (Object.hasOwn(forces, attackerForce) && forces[attackerForce]?.hostility === "all") return;
+      const attackerToken = attacker?.token?.id ?? attacker?.tokenId;
+      const victimToken = victim?.token?.id ?? victim?.tokenId;
+      if (!attackerToken) return;
+      const victimSide = mode === "attackerOnly" ? `force:${victimForce}` : victimToken ? `token:${victimToken}` : null;
+      if (!victimSide) return;
+      const grudges = readGrudges(combat);
+      const next = addGrudge(grudges, `token:${attackerToken}`, victimSide);
+      if (next === grudges) return;
+      await combat.setFlag(MODULE_ID, "grudges", next);
+      return;
+    }
+    const next = withRetaliation(forces, attackerForce, victimForce);
     if (next === forces || JSON.stringify(next) === JSON.stringify(forces)) return;
     await combat.setFlag(MODULE_ID, "forces", next);
   } catch (err) {

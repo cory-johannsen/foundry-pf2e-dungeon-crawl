@@ -67,11 +67,11 @@ git commit -m "#1225: grudge pairs in the hostility relation"
 **Interfaces:**
 - `recordAttack(combat, attacker, victim)` unchanged signature; `buildForceTable(forces)` entries gain `retaliation`.
 
-- [ ] **Step 1: Write failing tests (stub combat with `getFlag`/`setFlag`)**: per mode the right pair is written (`attackerOnly` -> token/force pair, `victimOnly` -> token/token pair) and the `forces` flag is **not** modified by per-creature modes; `force` mode identical to today (deep-equal flag writes); de-duplication on repeat; a second victim adds a second pair; party/same-force/unknown-force/missing-token-id write nothing; an `all`-mode attacker writes nothing and does not throw; a `setFlag` rejection is logged and swallowed; a table entry without `retaliation` reads as `force`; `buildForceTable` includes `retaliation` (default `force`).
-- [ ] **Step 2: Run** `npx vitest run tests/force-hostility.test.mjs tests/encounter-generator*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** `npx vitest run tests/force-hostility.test.mjs tests/encounter*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests (stub combat with `getFlag`/`setFlag`)**: per mode the right pair is written (`attackerOnly` -> token/force pair, `victimOnly` -> token/token pair) and the `forces` flag is **not** modified by per-creature modes; `force` mode identical to today (deep-equal flag writes); de-duplication on repeat; a second victim adds a second pair; party/same-force/unknown-force/missing-token-id write nothing; an `all`-mode attacker writes nothing and does not throw; a `setFlag` rejection is logged and swallowed; a table entry without `retaliation` reads as `force`; `buildForceTable` includes `retaliation` (default `force`).
+- [x] **Step 2: Run** `npx vitest run tests/force-hostility.test.mjs tests/encounter-generator*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** `npx vitest run tests/force-hostility.test.mjs tests/encounter*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1225: record per-creature retaliation grudges"

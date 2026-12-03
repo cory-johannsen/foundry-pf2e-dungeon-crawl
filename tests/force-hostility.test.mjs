@@ -240,3 +240,96 @@ describe("areHostile with grudges (#1225)", () => {
     expect(areHostile(c, ogre1, gob1)).toBe(true);
   });
 });
+
+describe("recordAttack per victim-force retaliation (#1225)", () => {
+  const table = (f2ret, extra = {}) => ({
+    f1: { hostility: "players", hostileTo: [], retaliation: "force" },
+    f2: { hostility: "players", hostileTo: [], ...(f2ret ? { retaliation: f2ret } : {}) },
+    ...extra,
+  });
+  const live = (t, g) => {
+    const flags = { forces: t, ...(g ? { grudges: g } : {}) };
+    return {
+      flags,
+      getFlag: (m, k) => flags[k],
+      setFlag: vi.fn(async (m, k, v) => { flags[k] = v; }),
+    };
+  };
+
+  it("victimOnly writes a token/token pair and leaves the forces table alone", async () => {
+    const c = live(table("victimOnly"));
+    const before = structuredClone(c.flags.forces);
+    await recordAttack(c, ogre1, gob1);
+    expect(c.flags.grudges).toEqual([["token:ogre1", "token:gob1"]]);
+    expect(c.flags.forces).toEqual(before);
+    expect(c.setFlag).toHaveBeenCalledTimes(1);
+    expect(c.setFlag).toHaveBeenCalledWith(M, "grudges", expect.anything());
+  });
+  it("attackerOnly writes a token/force pair and leaves the forces table alone", async () => {
+    const c = live(table("attackerOnly"));
+    const before = structuredClone(c.flags.forces);
+    await recordAttack(c, ogre1, gob1);
+    expect(c.flags.grudges).toEqual([["token:ogre1", "force:f2"]]);
+    expect(c.flags.forces).toEqual(before);
+  });
+  it("force mode is identical to today (forces flag only, deep-equal, no grudges)", async () => {
+    const c = live(table("force"));
+    await recordAttack(c, ogre1, gob1);
+    expect(c.flags.forces).toEqual(withRetaliation(table("force"), "f1", "f2"));
+    expect(c.flags.grudges).toBeUndefined();
+    expect(c.setFlag).toHaveBeenCalledTimes(1);
+    expect(c.setFlag).toHaveBeenCalledWith(M, "forces", expect.anything());
+  });
+  it("a table entry without retaliation behaves as force", async () => {
+    const c = live(table(undefined));
+    await recordAttack(c, ogre1, gob1);
+    expect(c.flags.forces).toEqual(withRetaliation(table(undefined), "f1", "f2"));
+    expect(c.flags.grudges).toBeUndefined();
+  });
+  it("de-duplicates a repeat attack and the reverse-order pair", async () => {
+    const c = live(table("victimOnly"));
+    await recordAttack(c, ogre1, gob1);
+    await recordAttack(c, ogre1, gob1);
+    expect(c.setFlag).toHaveBeenCalledTimes(1);
+    const c2 = live(table("victimOnly"), [["token:gob1", "token:ogre1"]]);
+    await recordAttack(c2, ogre1, gob1);
+    expect(c2.setFlag).not.toHaveBeenCalled();
+  });
+  it("a second victim adds a second pair; goblin 1 only hostile to ogre afterwards", async () => {
+    const c = live(table("victimOnly"));
+    await recordAttack(c, ogre1, gob1);
+    expect(areHostile(c, ogre1, gob2)).toBe(false);
+    await recordAttack(c, ogre1, gob2);
+    expect(c.flags.grudges).toEqual([["token:ogre1", "token:gob1"], ["token:ogre1", "token:gob2"]]);
+    expect(areHostile(c, ogre1, gob2)).toBe(true);
+    expect(areHostile(c, ogre1, gob3)).toBe(false);
+  });
+  it("party, same-force, unknown-force and missing-token-id attacks write nothing", async () => {
+    const c = live(table("victimOnly"));
+    await recordAttack(c, partyP, gob1);
+    await recordAttack(c, ogre1, partyP);
+    await recordAttack(c, gob1, gob2);
+    await recordAttack(c, ogre1, mkT("x", "ghost"));
+    await recordAttack(c, { id: "n", token: { disposition: -1, flags: { [M]: { forceId: "f1" } } } }, gob1);
+    await recordAttack(c, ogre1, { id: "n2", token: { disposition: -1, flags: { [M]: { forceId: "f2" } } } });
+    expect(c.setFlag).not.toHaveBeenCalled();
+  });
+  it("an all-mode attacker writes nothing and does not throw", async () => {
+    const c = live(table("victimOnly", { f1: { hostility: "all", hostileTo: [] } }));
+    await expect(recordAttack(c, ogre1, gob1)).resolves.toBeUndefined();
+    expect(c.setFlag).not.toHaveBeenCalled();
+  });
+  it("a setFlag rejection is logged and swallowed", async () => {
+    const c = live(table("victimOnly"));
+    c.setFlag.mockRejectedValue(new Error("boom"));
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    await expect(recordAttack(c, ogre1, gob1)).resolves.toBeUndefined();
+    expect(spy).toHaveBeenCalled();
+    spy.mockRestore();
+  });
+  it("no forces table (legacy) writes nothing", async () => {
+    const c = live(null);
+    await recordAttack(c, ogre1, gob1);
+    expect(c.setFlag).not.toHaveBeenCalled();
+  });
+});
