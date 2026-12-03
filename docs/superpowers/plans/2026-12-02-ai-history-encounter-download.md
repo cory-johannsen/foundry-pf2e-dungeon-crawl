@@ -46,11 +46,11 @@
 **Interfaces:**
 - `slugify(text, { max, fallback }) -> string`; `exportFilename({ dungeonName, format, now, encounterLabel?, recordedAt? }) -> string`; `buildHistoryJson(encounters, { ..., scope })`, `buildHistoryMarkdown(encounters, { ..., scope })`.
 
-- [ ] **Step 1: Write failing tests**: slug rules (case, punctuation, non-ASCII, 60-char cap with trailing-dash re-trim, empty -> `encounter`), recorded-time stamp vs export-time fallback (missing and `NaN`), run filename unchanged (golden string), dungeon slug unchanged (40 chars, `run`); JSON `scope` field for both scopes with one `encounters` entry and `schemaVersion: 1`, deep-equal regression of the run output minus `scope`; Markdown single-encounter title and `Scope: encounter` line, run output identical to today; GM-only content absent for `isGM: false`; truncated and legacy encounters follow #1014's notes.
-- [ ] **Step 2: Run** `npx vitest run tests/ai-history-export.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: slug rules (case, punctuation, non-ASCII, 60-char cap with trailing-dash re-trim, empty -> `encounter`), recorded-time stamp vs export-time fallback (missing and `NaN`), run filename unchanged (golden string), dungeon slug unchanged (40 chars, `run`); JSON `scope` field for both scopes with one `encounters` entry and `schemaVersion: 1`, deep-equal regression of the run output minus `scope`; Markdown single-encounter title and `Scope: encounter` line, run output identical to today; GM-only content absent for `isGM: false`; truncated and legacy encounters follow #1014's notes.
+- [x] **Step 2: Run** `npx vitest run tests/ai-history-export.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1153: scope-aware history builders and encounter filenames"
