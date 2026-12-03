@@ -96,11 +96,11 @@ git commit -m "#1064: offer Drain Soul and Trap Soul against dying creatures"
 - `raiseDoomed(actor, by, { max = 4 } = {}) -> Promise<number>` returns the new doomed value (repeated `increaseCondition("doomed")`, stops at `max`; errors propagate to the caller's GM note).
 - `applyNpcDrainSoul(combat, combatant, item, descriptor, candidate)`: per Global Constraints; result includes `degree`, `doomed`, `died`, and a public announcement naming the creature, the degree and the stakes.
 
-- [ ] **Step 1: Write failing tests** (mocked Foundry): each degree raises Doomed by 0/1/2/3; stacking from Doomed 1; cap at 4; stale target -> `performed: false` with no save; death detected -> `soulDrained` flags written (token and actor) with `restrictRank: 8`, public line and GM whisper; no death -> no flags; `increaseCondition` rejection -> GM note and the save still reported.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-drain-soul.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces (including the death-detection discovery from Global Constraints).
-- [ ] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/npc-*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests** (mocked Foundry): each degree raises Doomed by 0/1/2/3; stacking from Doomed 1; cap at 4; stale target -> `performed: false` with no save; death detected -> `soulDrained` flags written (token and actor) with `restrictRank: 8`, public line and GM whisper; no death -> no flags; `increaseCondition` rejection -> GM note and the save still reported.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-drain-soul.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces (including the death-detection discovery from Global Constraints).
+- [x] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/npc-*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1064: Drain Soul executor with Doomed by degree and the death flag"
