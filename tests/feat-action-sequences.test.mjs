@@ -115,6 +115,22 @@ describe("validateSequence: rejections name the slug", () => {
   });
 });
 
+describe("validateSequence: action and rangeFeet (#1118 runner fields)", () => {
+  it("accepts a skillCheck action from the closed list and a rangeFeet on non-movement first steps", () => {
+    const skill = { kind: "skillCheck", skill: "deception", against: "perceptionDC", onSuccess: [] };
+    expect(ok({ steps: [{ ...skill, action: "feint" }] })).toEqual({ ok: true });
+    expect(ok({ steps: [{ ...skill, rangeFeet: 30 }] })).toEqual({ ok: true });
+    expect(ok({ dc: 20, steps: [{ kind: "save", save: "will", rangeFeet: 60, degrees: {} }] })).toEqual({ ok: true });
+  });
+  it("rejects an unknown action and a non-positive rangeFeet", () => {
+    const skill = { kind: "skillCheck", skill: "deception", against: "perceptionDC", onSuccess: [] };
+    bad({ steps: [{ ...skill, action: "bribe" }] });
+    bad({ steps: [{ ...skill, rangeFeet: 0 }] });
+    bad({ dc: 20, steps: [{ kind: "save", save: "will", rangeFeet: -5, degrees: {} }] });
+    bad({ steps: [{ kind: "stride", toward: "target", rangeFeet: 30 }] });
+  });
+});
+
 describe("summarizeSequence", () => {
   it("summarizes Scout's Charge deterministically", () => {
     expect(summarizeSequence(SCOUTS_CHARGE_PARAMS, "Goblin")).toBe("Stride, Feint Goblin, Strike Goblin");

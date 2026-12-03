@@ -89,11 +89,11 @@ git commit -m "#1118: higher-of-class-or-spell DC resolver and last-action requi
 **Interfaces:**
 - `runSequence({ descriptor, combat, combatant, target, deps }) -> Promise<{ performed: boolean, steps: StepResult[], refunded: boolean }>`; `deps` = `{ stride, skillCheck, strike, save, applyEffect, spendMythic, gainMythic, canSpendMythic, resolveDC }` (adapters in `dungeon-combat.mjs` bind the real executors).
 
-- [ ] **Step 1: Write failing tests (mocked executors)**: the Scout's Charge sequence runs Stride -> Feint -> Strike in order and lists each step; an early abort (no legal Feint target) skips later steps, refunds `spend` when nothing resolved and leaves the action unspent; partial resolution keeps resolved effects and still reports; mythic spend before step one, unaffordable drops the feat from the vocabulary, refund on early failure, never spent twice; vocabulary: one entry per legal target with the generated summary, none when `requires` fails or the DC is unresolved; execution through `applyAgentDecision` with literal-membership validation; a thrown step is caught, reported, and aborts per the rules.
-- [ ] **Step 2: Run** `npx vitest run tests/feat-action-sequence-run.test.mjs tests/dungeon-combat-targeted-feats*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/feat-action*.test.mjs tests/dungeon-combat*.test.mjs tests/mythic*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests (mocked executors)**: the Scout's Charge sequence runs Stride -> Feint -> Strike in order and lists each step; an early abort (no legal Feint target) skips later steps, refunds `spend` when nothing resolved and leaves the action unspent; partial resolution keeps resolved effects and still reports; mythic spend before step one, unaffordable drops the feat from the vocabulary, refund on early failure, never spent twice; vocabulary: one entry per legal target with the generated summary, none when `requires` fails or the DC is unresolved; execution through `applyAgentDecision` with literal-membership validation; a thrown step is caught, reported, and aborts per the rules.
+- [x] **Step 2: Run** `npx vitest run tests/feat-action-sequence-run.test.mjs tests/dungeon-combat-targeted-feats*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/feat-action*.test.mjs tests/dungeon-combat*.test.mjs tests/mythic*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1118: run sequence feats through the existing executors with abort and refund rules"

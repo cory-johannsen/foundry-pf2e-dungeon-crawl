@@ -13,6 +13,7 @@ export const SCOUTS_CHARGE_PARAMS = Object.freeze({
     { kind: "stride", toward: "target", endAdjacent: true },
     {
       kind: "skillCheck",
+      action: "feint",
       skill: "deception",
       alternateSkill: "stealth",
       against: "perceptionDC",

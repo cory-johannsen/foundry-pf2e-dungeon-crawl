@@ -208,6 +208,7 @@ import { rollStrikeDamage } from "./strike-damage.mjs";
 import { parseTargetedFeat, summarizeTargetedFeat } from "./feat-action-shapes.mjs";
 import { mythicSpendLevels } from "./feat-action-allowlist.mjs";
 import { canSpendMythic, gainMythic, mythicPoints, spendMythic } from "./mythic-points.mjs";
+import { resolveFeatDC, runSequence, sequenceRequirementsHold } from "./feat-action-sequences.mjs";
 import {
   ANTAGONIZE_FEAT_SLUG,
   readAntagonizeMap,
@@ -7810,6 +7811,67 @@ function mythicSpendSummary(descriptor, targetName, k) {
   return `${points}: ${summarizeTargetedFeat(descriptor, targetName)}${rider}`;
 }
 
+/** #1118: the Strike a sequence's `strike` step makes, as the strikePlus-shaped
+ * descriptor targetedStrikeActionAllowed/executeTargetedStrikeFeat read: its
+ * `weaponRequirement` (melee / a damage type) and its `onHit` conditions. */
+function sequenceStrikeDescriptor(step) {
+  const wr = step.weaponRequirement ?? {};
+  const onHit = { conditions: step.onHit ?? [] };
+  return {
+    shape: "strikePlus",
+    traits: [],
+    requirements: { weapon: wr.damageType ? { melee: true, damageType: wr.damageType } : null },
+    params: { melee: wr.melee === true || !!wr.damageType, degrees: { success: onHit, criticalSuccess: onHit } },
+  };
+}
+
+/** #1118: whether `actor` holds a ready Strike that satisfies a sequence's
+ * `weapon` predicate (the `requires` form of a weapon requirement). */
+function sequenceWeaponMatches(actor, predicate) {
+  const wr = { params: { melee: predicate.melee === true || !!predicate.damageType }, requirements: { weapon: predicate.damageType ? { melee: true, damageType: predicate.damageType } : null } };
+  return (actor?.system?.actions ?? []).some((a) => targetedStrikeActionAllowed(a, wr));
+}
+
+/** #1118: the legal targets of a `sequence` feat, one entry per opponent the
+ * FIRST step can start against (stride: any visible enemy; strike: within
+ * reach of an allowed ready Strike; skillCheck/save/applyEffect: visible and,
+ * with `rangeFeet`, within it), after the sequence's own gates: every strike
+ * step needs an allowed ready Strike, the DC must resolve, a Mythic spend must
+ * be affordable and the `requires` must hold for that target. */
+function sequenceVocabularyEntries(actor, item, descriptor, opponents, turnState, gridDistanceFt) {
+  const { params } = descriptor;
+  const dc = params.dc !== undefined ? resolveFeatDC(actor, params.dc) : null;
+  if (params.dc !== undefined && dc === null) return [];
+  if (params.spend?.mythic && !canSpendMythic(actor, params.spend.mythic)) return [];
+  const strikeSteps = params.steps.filter((st) => st.kind === "strike");
+  for (const st of strikeSteps) {
+    const pseudo = sequenceStrikeDescriptor(st);
+    if (!(actor.system?.actions ?? []).some((a) => targetedStrikeActionAllowed(a, pseudo))) return [];
+  }
+  const first = params.steps[0];
+  const entries = [];
+  for (const o of opponents ?? []) {
+    if (o.hasLineOfSight === false) continue;
+    if (first.kind === "strike") {
+      if (!targetedStrikeActionFor(actor, sequenceStrikeDescriptor(first), o.distanceSquares, gridDistanceFt)) continue;
+    } else if (first.kind !== "stride" && first.rangeFeet !== undefined && !(o.distanceFeet <= first.rangeFeet)) {
+      continue;
+    }
+    if (!sequenceRequirementsHold({ requires: params.requires, lastAction: turnState?.lastAction ?? null, target: o, weaponMatches: (p) => sequenceWeaponMatches(actor, p) })) continue;
+    entries.push({
+      itemId: item.id,
+      slug: item.slug,
+      name: item.name,
+      cost: descriptor.cost,
+      targetId: o.id,
+      traits: featGatingTraits(item),
+      attack: strikeSteps.length > 0,
+      effectSummary: summarizeTargetedFeat({ ...descriptor, dc }, o.name),
+    });
+  }
+  return entries;
+}
+
 /** #947: the targeted-action vocabulary (character actors only): every
  * action/feat item feat-action-shapes.mjs recognizes (Intimidating Strike,
  * Vicious Evisceration, Resounding Blow, Unbalancing Finisher, Instant
@@ -7832,6 +7894,10 @@ export function computeTargetedActionVocabularyEntries(actor, opponents, turnSta
       const descriptor = parseTargetedFeat(item);
       if (!descriptor) continue;
       if (!targetedActionUsable(actor, item, descriptor, turnState)) continue;
+      if (descriptor.shape === "sequence") {
+        entries.push(...sequenceVocabularyEntries(actor, item, descriptor, opponents, turnState, gridDistanceFt));
+        continue;
+      }
       const marked = descriptor.shape === "targetEffect" ? targetEffectMarkedTokens(actor, item) : [];
       // #1117: a Mythic-Point-spending feat is offered once per affordable
       // spend level; a non-mythic actor, or an unaffordable feat, never.
@@ -8781,7 +8847,7 @@ async function postMoveDisruptedNote(mover, disruptor) {
  * correction, #86) if already adjacent, if the combatant has no speed to
  * move with, or if no path to the target exists at all.
  */
-export async function stepToward(combat, combatant, target, distanceSquares) {
+export async function stepToward(combat, combatant, target, distanceSquares, { maxFeet = null } = {}) {
   const gridSize = combat.scene?.grid?.size ?? 100;
   const preSnap = rawPosition(combatant.token);
   await snapTokenToGrid(combatant.token, gridSize);
@@ -8800,7 +8866,8 @@ export async function stepToward(combat, combatant, target, distanceSquares) {
   // silently gave 0 in an earlier version of this function, so nothing ever
   // moved.
   const speedFt = combatant.actor?.system?.movement?.speeds?.land?.value ?? 0;
-  const speedSquares = Math.floor(speedFt / gridDistanceFt);
+  // #1118: a sequence's stride may cap the distance (`maxFeet`).
+  const speedSquares = Math.floor((maxFeet ? Math.min(speedFt, maxFeet) : speedFt) / gridDistanceFt);
   if (speedSquares <= 0) return "no-speed";
 
   const me = combatant.token;
@@ -15920,7 +15987,7 @@ const MANEUVER_CHECK_TIMEOUT_MS = 30000;
  * attack-trait maneuvers will use, #940). `skill` (#911) overrides the
  * statistic rolled; omitted, the macro uses the maneuver's base skill.
  */
-function runManeuverCheck(slug, combatant, target, { modifiers, skill } = {}) {
+function runManeuverCheck(slug, combatant, target, { modifiers, skill, dc = null } = {}) {
   return new Promise((resolve) => {
     let settled = false;
     const finish = (outcome) => {
@@ -15933,10 +16000,11 @@ function runManeuverCheck(slug, combatant, target, { modifiers, skill } = {}) {
     try {
       // The macro's default string-slug DC is not resolved against our
       // synthetic target in this system build, so pass a numeric DC.
-      let dcValue = null;
+      // #1118: a sequence step passes the DC it already resolved.
+      let dcValue = Number.isFinite(dc) ? dc : null;
       try {
         const dcSlug = MANEUVER_DEFS[slug]?.dcSlug;
-        dcValue = dcSlug ? target.actor?.getStatistic?.(dcSlug)?.dc?.value : null;
+        if (dcValue === null) dcValue = dcSlug ? target.actor?.getStatistic?.(dcSlug)?.dc?.value : null;
       } catch {
         dcValue = null;
       }
@@ -18700,7 +18768,7 @@ async function removeMythicExtraDiceEffect(actor, effectId) {
  * degree's own condition/duration through #915's condition helper, and
  * never on a target immune to the feat (its fear/mental/emotion traits) or
  * to the condition. No usable strike at execution time: nothing spent. */
-async function executeTargetedStrikeFeat(combat, combatant, item, descriptor, target, { extraDice = 0 } = {}) {
+async function executeTargetedStrikeFeat(combat, combatant, item, descriptor, target, { extraDice = 0, skipUse = false, mapExtra = 0 } = {}) {
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   if (!hasLineOfSight(combat, combatant.token, target.token)) return { performed: false };
@@ -18720,10 +18788,11 @@ async function executeTargetedStrikeFeat(combat, combatant, item, descriptor, ta
     extraDiceEffectId = await createMythicExtraDiceEffect(combatant.actor, item, extraDice);
     if (!extraDiceEffectId) return { performed: false };
   }
-  await spendTargetedFeatUse(item);
+  // #1118: a sequence posts the feat card / spends its use once itself.
+  if (!skipUse) await spendTargetedFeatUse(item);
   const actor = combatant.actor;
   const actionSlug = action.item?.slug ?? action.slug ?? action.label;
-  const { mapIncrement } = getAgentTurnState(combat, combatant.id);
+  const mapIncrement = getAgentTurnState(combat, combatant.id).mapIncrement + mapExtra;
   const hpBefore = hitPointsOf(target.actor);
   let outcome = null;
   if (finisher) await actor.toggleRollOption("all", "finisher", item.id, true, finisher.suboption);
@@ -18873,6 +18942,163 @@ async function executeTargetEffectFeat(combat, combatant, item, descriptor, targ
   return { performed: true, attacks: 0, text: "off-guard against its attacks", tone: "success" };
 }
 
+/** #1118: the step executors of a `sequence` feat, bound to the executors that
+ * already exist: movement (stepToward, #932), the system's skill-action macros
+ * (runManeuverCheck, #909), Strike-plus (executeTargetedStrikeFeat, #933),
+ * save outcomes (rollNpcAbilitySave + applyNpcAbilityDegree, #915/#935) and
+ * timed conditions. Each returns `{ started, text, ... }` (started: false =
+ * the step could not begin; nothing happened). Never throws a step's own
+ * "cannot": those are `started: false`; real failures throw and the runner
+ * reports and aborts. */
+function sequenceStepExecutors(combat, combatant, item, descriptor) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const actor = combatant.actor;
+  const conditionBlock = (conditions) => ({ none: false, conditions, penalties: [], immuneSeconds: null });
+  const immuneTo = (target, conditions) =>
+    target.actor?.isImmuneTo?.(item) === true || conditions.some((c) => target.actor?.isImmuneTo?.(c.slug) === true);
+  const worldTime = () => globalThis.game?.time?.worldTime ?? 0;
+  const gone = (target) => combatant.isDefeated || target.isDefeated;
+
+  return {
+    stride: async (step, { target }) => {
+      if (gone(target)) return { started: false, text: "no target to Stride toward" };
+      const before = chebyshevSquares(combatant.token, target.token, gridSize);
+      const moved = await stepToward(combat, combatant, target, before, { maxFeet: step.maxFeet ?? null });
+      if (moved === "no-speed" || moved === "no-route" || moved === "blocked") return { started: false, text: `cannot Stride (${moved})` };
+      const after = chebyshevSquares(combatant.token, target.token, gridSize);
+      const text = moved === "already-there" ? "already adjacent" : "strides";
+      if (gone(target) || moved === "disrupted") return { started: true, stop: true, text: `${text}; movement disrupted` };
+      if (step.endAdjacent === true && after > MELEE_REACH_SQUARES) return { started: true, stop: true, text: `${text}, ends out of reach` };
+      return { started: true, text };
+    },
+
+    skillCheck: async (step, { target, dc }) => {
+      if (gone(target)) return { started: false, text: "no target" };
+      if (!hasLineOfSight(combat, combatant.token, target.token)) return { started: false, text: "target not visible" };
+      // Feint: "You are within melee reach of the target you attempt to Feint."
+      if (step.action === "feint" && chebyshevSquares(combatant.token, target.token, gridSize) > MELEE_REACH_SQUARES) {
+        return { started: false, text: "not within melee reach to Feint" };
+      }
+      if (step.rangeFeet !== undefined && !(pf2eDistanceFeet(combatant.token, target.token, gridSize, gridDistanceFt) <= step.rangeFeet)) {
+        return { started: false, text: "out of range" };
+      }
+      const skills = [step.skill, step.alternateSkill].filter(Boolean);
+      const skill = skills.sort((a, b) => (actor.skills?.[b]?.mod ?? -Infinity) - (actor.skills?.[a]?.mod ?? -Infinity))[0] ?? step.skill;
+      const dcValue =
+        step.against === "perceptionDC"
+          ? (target.actor?.getStatistic?.("perception")?.dc?.value ?? target.actor?.perception?.dc?.value ?? null)
+          : dc;
+      if (!Number.isFinite(dcValue)) return { started: false, text: "no DC" };
+      let outcome;
+      if (step.action) {
+        outcome = await runManeuverCheck(step.action, combatant, target, { skill, dc: dcValue });
+      } else {
+        const roll = await actor.skills?.[skill]?.roll?.({ dc: { value: dcValue }, skipDialog: true, createMessage: true });
+        outcome = typeof roll?.degreeOfSuccess === "number" ? DEGREE_OUTCOMES[roll.degreeOfSuccess] : null;
+      }
+      if (!outcome) return { started: false, text: `${skill} check gave no result` };
+      const conditions = outcome === "criticalSuccess" ? (step.onCriticalSuccess ?? step.onSuccess) : outcome === "success" ? step.onSuccess : [];
+      let applied = "";
+      if (conditions.length && !immuneTo(target, conditions)) {
+        applied = await applyNpcAbilityDegree(combat, combatant, item, target, conditionBlock(conditions));
+      } else if (conditions.length) {
+        applied = "immune";
+      }
+      const note = outcome === "criticalFailure" ? step.onCriticalFailure?.approximate : undefined;
+      const noteText = note ? [].concat(note).map((a) => a.text).filter(Boolean).join(" ") : "";
+      return {
+        started: true,
+        outcome,
+        text: `${step.action === "feint" ? "Feint" : step.action === "demoralize" ? "Demoralize" : skill}: ${outcome}${applied ? ` (${applied})` : ""}`,
+        ...(noteText ? { gmNote: `${item.name}: ${noteText}` } : {}),
+      };
+    },
+
+    strike: async (step, { target, state }) => {
+      const result = await executeTargetedStrikeFeat(combat, combatant, item, sequenceStrikeDescriptor(step), target, {
+        extraDice: step.extraDice ?? 0,
+        skipUse: true,
+        mapExtra: (step.mapIncrement ?? 0) + (state.attacksMade ?? 0),
+      });
+      if (!result?.performed) return { started: false, text: "no Strike possible" };
+      state.attacksMade = (state.attacksMade ?? 0) + (result.attacks ?? 0);
+      return { started: true, ...result };
+    },
+
+    save: async (step, { target, dc }) => {
+      if (gone(target)) return { started: false, text: "no target" };
+      if (immuneTo(target, []) || worldTime() < getNpcAbilityImmunityUntil(combat, item.id, target.id)) {
+        return { started: false, text: "target is temporarily immune" };
+      }
+      if (step.rangeFeet !== undefined && !(pf2eDistanceFeet(combatant.token, target.token, gridSize, gridDistanceFt) <= step.rangeFeet)) {
+        return { started: false, text: "out of range" };
+      }
+      const stepDc = step.dc !== undefined ? resolveFeatDC(actor, step.dc) : dc;
+      if (!Number.isFinite(stepDc)) return { started: false, text: "no DC" };
+      const outcome = await rollNpcAbilitySave(combatant, target, item, {
+        save: step.save,
+        dc: stepDc,
+        traits: item.system?.traits?.value ?? [],
+        rollOptions: [],
+      });
+      if (!outcome) return { started: false, text: `${step.save} save gave no result`, gmNote: `${target.name}: no save result -- resolve ${item.name} by hand` };
+      if (step.immuneSeconds) await setNpcAbilityImmunityUntil(combat, item.id, target.id, worldTime() + step.immuneSeconds);
+      const block = step.degrees?.[outcome];
+      const applied = block ? await applyNpcAbilityDegree(combat, combatant, item, target, { penalties: [], immuneSeconds: null, ...block }, { dc: stepDc }) : "no effect";
+      return { started: true, outcome, text: `${step.save} DC ${stepDc}: ${outcome} (${applied})` };
+    },
+
+    applyEffect: async (step, { target }) => {
+      if (gone(target)) return { started: false, text: "no target" };
+      if (step.rangeFeet !== undefined && !(pf2eDistanceFeet(combatant.token, target.token, gridSize, gridDistanceFt) <= step.rangeFeet)) {
+        return { started: false, text: "out of range" };
+      }
+      const conditions = step.conditions.map((c) => ({ ...c, durationSeconds: step.durationSeconds }));
+      if (conditions.length && immuneTo(target, conditions)) return { started: true, text: "immune" };
+      const applied = conditions.length ? await applyNpcAbilityDegree(combat, combatant, item, target, conditionBlock(conditions)) : "no effect";
+      return { started: true, text: applied };
+    },
+  };
+}
+
+/** #1118: a `sequence` override feat -- an ordered list of steps run through the
+ * existing executors (feat-action-sequences.mjs runSequence owns the abort and
+ * refund rules). The Mythic spend, the DC and the `requires` are re-checked
+ * NOW (a reaction may have spent a point, or the last action record moved on)
+ * and the feat card / frequency are spent once, when the first step resolves.
+ * `performed: false` (nothing resolved) leaves the action unspent. */
+async function executeSequenceFeat(combat, combatant, item, descriptor, target) {
+  const actor = combatant.actor;
+  const params = descriptor.params;
+  const useId = `${item.id}:${foundry.utils.randomID?.() ?? Math.random().toString(36).slice(2)}`;
+  const deps = {
+    ...sequenceStepExecutors(combat, combatant, item, descriptor),
+    requirementsHold: () =>
+      sequenceRequirementsHold({
+        requires: params.requires,
+        lastAction: getAgentTurnState(combat, combatant.id).lastAction,
+        target,
+        weaponMatches: (p) => sequenceWeaponMatches(actor, p),
+      }),
+    resolveDC: (spec) => resolveFeatDC(actor, spec),
+    canSpendMythic: (n) => canSpendMythic(actor, n),
+    spendMythic: (n) => spendMythic(actor, n, { reason: item.name, useId }),
+    gainMythic: (n) => gainMythic(actor, n, { reason: `refund ${item.name}`, useId }),
+    onFirstResolved: () => spendTargetedFeatUse(item),
+  };
+  const result = await runSequence({ descriptor: { ...descriptor, slug: item.slug }, combat, combatant, target, deps });
+  if (result.gmNote) {
+    try {
+      const esc = (v) => foundry.utils.escapeHTML?.(String(v)) ?? String(v);
+      await whisperGmContent(`<p><strong>${esc(item.name)} (${esc(combatant.name)}):</strong> ${esc(result.gmNote).replace(/\n/g, "<br>")}</p>`);
+    } catch {
+      // The note also travels on the result (the turn card); whispering is best-effort.
+    }
+  }
+  return result;
+}
+
 /** #947: a targeted feat with no selfEffect (feat-action-shapes.mjs).
  * Re-parses the item and re-resolves the target under the detection filter
  * every executor uses; the turn gates were re-checked when
@@ -18887,6 +19113,7 @@ export async function executeTargetedActionFeat(combat, combatant, candidate) {
   const run = (extraDice = 0) => {
     if (descriptor.shape === "strikePlus") return executeTargetedStrikeFeat(combat, combatant, item, descriptor, target, { extraDice });
     if (descriptor.shape === "targetEffect") return executeTargetEffectFeat(combat, combatant, item, descriptor, target);
+    if (descriptor.shape === "sequence") return executeSequenceFeat(combat, combatant, item, descriptor, target);
     return { performed: false };
   };
   // #1117: a feat with reviewed Mythic Point metadata only runs at a spend

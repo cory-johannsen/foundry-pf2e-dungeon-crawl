@@ -28,6 +28,9 @@ const SKILLS = new Set([
 ]);
 const SAVES = new Set(["fortitude", "reflex", "will"]);
 const DEGREES = ["criticalSuccess", "success", "failure", "criticalFailure"];
+/** The system's own skill-action macros a skillCheck step may run
+ * (`game.pf2e.actions.<slug>`), so the action's roll options and notes apply. */
+const SKILL_ACTIONS = new Set(["feint", "demoralize"]);
 const DC_NAMES = new Set(["class", "spell", "higherOfClassSpell"]);
 const NAMED_DURATIONS = new Set(["actorNextTurnStart", "actorNextTurnEnd", "untilNextTurn"]);
 const CONDITION_SET = new Set(KNOWN_CONDITION_SLUGS);
@@ -100,6 +103,10 @@ function checkWeaponRequirement(req, where) {
   if (req.damageType !== undefined && !["bludgeoning", "piercing", "slashing"].includes(req.damageType)) fail(`${where}: bad weaponRequirement.damageType`);
 }
 
+function checkRange(step, where) {
+  if (step.rangeFeet !== undefined && !isPosNum(step.rangeFeet)) fail(`${where}: bad rangeFeet`);
+}
+
 function checkStep(step, index, params) {
   const where = `step ${index + 1}`;
   if (!isObj(step)) fail(`${where}: must be an object`);
@@ -113,7 +120,9 @@ function checkStep(step, index, params) {
       if (step.endAdjacent !== undefined && typeof step.endAdjacent !== "boolean") fail(`${where}: bad endAdjacent`);
       break;
     case "skillCheck":
-      allowedKeys(step, new Set(["kind", "skill", "alternateSkill", "against", "onSuccess", "onCriticalSuccess", "onCriticalFailure"]), where);
+      allowedKeys(step, new Set(["kind", "action", "skill", "alternateSkill", "against", "rangeFeet", "onSuccess", "onCriticalSuccess", "onCriticalFailure"]), where);
+      if (step.action !== undefined && !SKILL_ACTIONS.has(step.action)) fail(`${where}: unknown action ${JSON.stringify(step.action)}`);
+      checkRange(step, where);
       if (!SKILLS.has(step.skill)) fail(`${where}: unknown skill ${JSON.stringify(step.skill)}`);
       if (step.alternateSkill !== undefined && !SKILLS.has(step.alternateSkill)) fail(`${where}: unknown alternateSkill`);
       if (step.against !== "perceptionDC" && step.against !== "dc") fail(`${where}: against must be "perceptionDC" or "dc"`);
@@ -136,7 +145,8 @@ function checkStep(step, index, params) {
       checkConditions(step.onHit, `${where} onHit`);
       break;
     case "save": {
-      allowedKeys(step, new Set(["kind", "save", "dc", "degrees", "immuneSeconds"]), where);
+      allowedKeys(step, new Set(["kind", "save", "dc", "rangeFeet", "degrees", "immuneSeconds"]), where);
+      checkRange(step, where);
       if (!SAVES.has(step.save)) fail(`${where}: unknown save ${JSON.stringify(step.save)}`);
       if (step.dc === undefined ? !hasDc : !(DC_NAMES.has(step.dc) || isPosNum(step.dc))) fail(`${where}: save needs a valid dc`);
       if (!isObj(step.degrees)) fail(`${where}: degrees must be an object`);
@@ -146,7 +156,8 @@ function checkStep(step, index, params) {
       break;
     }
     case "applyEffect":
-      allowedKeys(step, new Set(["kind", "conditions", "durationSeconds", "approximate"]), where);
+      allowedKeys(step, new Set(["kind", "conditions", "durationSeconds", "rangeFeet", "approximate"]), where);
+      checkRange(step, where);
       checkConditions(step.conditions, `${where} conditions`);
       if (!step.conditions.length && step.approximate === undefined) fail(`${where}: applyEffect needs conditions`);
       if (!isPosNum(step.durationSeconds) && !NAMED_DURATIONS.has(step.durationSeconds)) fail(`${where}: applyEffect needs a durationSeconds`);
@@ -241,7 +252,7 @@ export function summarizeSequence(params, targetName, { dc = null } = {}) {
           parts.push("Stride");
           break;
         case "skillCheck":
-          parts.push(`${step.skill === "deception" ? "Feint" : `${step.skill} check on`} ${targetName}`);
+          parts.push(`${step.action === "feint" ? "Feint" : step.action === "demoralize" ? "Demoralize" : `${step.skill} check on`} ${targetName}`);
           break;
         case "strike":
           parts.push(`Strike ${targetName}`);
@@ -334,5 +345,132 @@ export function sequenceRequirementsHold({ requires, lastAction, target, weaponM
     return true;
   } catch {
     return false;
+  }
+}
+
+// --- the runner ---------------------------------------------------------------
+
+const errText = (err) => String(err?.message ?? err ?? "error");
+const STEP_DEP = { stride: "stride", skillCheck: "skillCheck", strike: "strike", save: "save", applyEffect: "applyEffect" };
+
+/**
+ * Runs a validated `sequence` descriptor against `target`, step by step,
+ * through injected executors (`deps.stride/skillCheck/strike/save/applyEffect`,
+ * each `(step, ctx) => Promise<{ started, ... }>`; dungeon-combat.mjs binds the
+ * real ones). Rules (#1118 spec):
+ *  - the DC (`deps.resolveDC`) must resolve and, when `params.spend.mythic` is
+ *    set, `deps.canSpendMythic` must hold -- otherwise nothing runs;
+ *  - the Mythic spend happens ONCE, before the first step; a failed spend runs
+ *    nothing;
+ *  - a step with `started: false` (no legal target, a requirement failing
+ *    mid-sequence, a throw) ABORTS: later steps are skipped, steps already
+ *    resolved keep their effects, and when NOTHING resolved the spend is
+ *    refunded once (`deps.gainMythic`) and the result is `performed: false`
+ *    so the action is not spent;
+ *  - a step reporting `stop: true` resolved but ends the sequence;
+ *  - a save/applyEffect degree's `approximate` goes to `deps.applyApproximate`
+ *    (failures only add a GM note);
+ *  - never throws: every failure is reported in the result.
+ * Returns `{ performed, attacks, strikeOutcomes, steps, refunded, text, tone,
+ * gmNote?, mythic? }`.
+ */
+export async function runSequence({ descriptor, combat, combatant, target, deps = {} } = {}) {
+  const none = (text) => ({ performed: false, attacks: 0, strikeOutcomes: [], steps: [], refunded: false, text, tone: "neutral" });
+  try {
+    const params = descriptor?.params;
+    const valid = validateSequence(params, { slug: descriptor?.slug ?? "sequence" });
+    if (!valid.ok) return none(valid.error);
+    if (typeof deps.requirementsHold === "function" && !deps.requirementsHold()) return none("requirement no longer holds");
+    const dc = params.dc !== undefined ? (deps.resolveDC?.(params.dc) ?? null) : null;
+    if (params.dc !== undefined && !Number.isFinite(dc)) return none("no DC available");
+
+    const spendN = params.spend?.mythic ?? 0;
+    const gmLines = [];
+    let mythic = null;
+    if (spendN) {
+      if (typeof deps.canSpendMythic !== "function" || !deps.canSpendMythic(spendN)) return none("cannot spend the Mythic Point");
+      try {
+        const spent = await deps.spendMythic(spendN);
+        if (!spent) return none("the Mythic Point was not spent");
+        mythic = { spent: spendN, before: spent.before, after: spent.after };
+      } catch (err) {
+        return none(`the Mythic Point write failed (${errText(err)})`);
+      }
+    }
+
+    const steps = [];
+    const texts = [];
+    const strikeOutcomes = [];
+    let attacks = 0;
+    let resolved = 0;
+    let tone = "neutral";
+    const state = {};
+    for (const [index, step] of params.steps.entries()) {
+      const record = { kind: step.kind, started: false };
+      steps.push(record);
+      let result;
+      try {
+        const run = deps[STEP_DEP[step.kind]];
+        if (typeof run !== "function") throw new Error(`no ${step.kind} executor`);
+        result = await run(step, { combat, combatant, target, dc, state, index });
+      } catch (err) {
+        record.error = errText(err);
+        texts.push(`${step.kind} failed: ${record.error}`);
+        break;
+      }
+      record.started = result?.started === true;
+      record.text = result?.text ?? null;
+      if (result?.outcome !== undefined) record.outcome = result.outcome;
+      if (result?.text) texts.push(result.text);
+      if (result?.gmNote) gmLines.push(result.gmNote);
+      if (!record.started) break;
+      resolved++;
+      if (resolved === 1) {
+        try {
+          await deps.onFirstResolved?.();
+        } catch (err) {
+          gmLines.push(`could not post the feat card (${errText(err)})`);
+        }
+      }
+      attacks += result.attacks ?? 0;
+      strikeOutcomes.push(...(result.strikeOutcomes ?? []));
+      if (result.tone) tone = result.tone;
+      // The degree's approximate result (save / applyEffect), reviewed per entry.
+      const approximate = step.kind === "save" ? step.degrees?.[result.outcome]?.approximate : step.kind === "applyEffect" ? step.approximate : undefined;
+      if (approximate !== undefined) {
+        try {
+          const applied = await deps.applyApproximate({ approximate, target, source: combatant, step, combat });
+          if (applied?.note) gmLines.push(applied.note);
+          if (applied?.text) texts.push(applied.text);
+        } catch (err) {
+          gmLines.push(`approximate result could not be applied (${errText(err)}) -- adjudicate by hand`);
+        }
+      }
+      if (result.stop) break;
+    }
+
+    let refunded = false;
+    if (!resolved && mythic) {
+      try {
+        const back = await deps.gainMythic(spendN);
+        refunded = !!back;
+        mythic = null;
+      } catch (err) {
+        gmLines.push(`the Mythic Point could not be refunded (${errText(err)}) -- restore it by hand`);
+      }
+    }
+    return {
+      performed: resolved > 0,
+      attacks,
+      strikeOutcomes,
+      steps,
+      refunded,
+      text: texts.join("; ") || "nothing happened",
+      tone: resolved ? tone : "neutral",
+      ...(gmLines.length ? { gmNote: gmLines.join("\n") } : {}),
+      ...(mythic ? { mythic } : {}),
+    };
+  } catch (err) {
+    return none(`sequence failed (${errText(err)})`);
   }
 }
