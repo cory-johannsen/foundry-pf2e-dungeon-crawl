@@ -207,6 +207,9 @@ describe("spellshape through the pending turn (#1120)", () => {
     await applyAgentDecision(combat, "atk", cast.id, "r");
     expect(foe.actor.applyDamage).toHaveBeenCalledTimes(2);
     expect(turnState(combat)).toMatchObject({ actionsRemaining: 1, pendingSpellshape: null });
+    // history: the cast records which spellshape it consumed (GM-only field)
+    const rec = combat.getFlag(MODULE_ID, "agentLog").find((r) => r.candidateId === cast.id);
+    expect(rec.spellshape).toEqual({ slug: "test-shape", consumedBy: "Burn vs opp" });
   });
   it("a cast that fails to start keeps the record, spends no action and posts a GM note", async () => {
     const { combat, entry } = spellActor({ createSave: false });
@@ -262,6 +265,7 @@ describe("setting the pending spellshape (#1120)", () => {
     expect(foe.actor.applyDamage).not.toHaveBeenCalled();
     const [record] = combat.getFlag(MODULE_ID, "agentLog");
     expect(record.result.text).toContain("stupefied 2");
+    expect(record.spellshape).toEqual({ slug: SHAPE_SLUG });
   });
   it("a second spellshape is not offered while one is pending", async () => {
     const { combat } = setup();

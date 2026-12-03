@@ -206,13 +206,14 @@ import {
 } from "./feat-effect-choices.mjs";
 import { rollStrikeDamage } from "./strike-damage.mjs";
 import { parseTargetedFeat, summarizeTargetedFeat } from "./feat-action-shapes.mjs";
-import { applyModificationToCast, describeModification, sameModification, spellshapeCastFailed } from "./spellshape-state.mjs";
+import { applyModificationToCast, describeModification, sameModification, spellshapeCastFailed, spellshapeHistory } from "./spellshape-state.mjs";
 import { mythicSpendLevels } from "./feat-action-allowlist.mjs";
 import {
   KINETIC_SLUGS,
   auraEffectSource,
   impulseElementOf,
   kineticAuraEntry,
+  kineticHistory,
   kineticRequiresHold,
   kineticState,
   loadJunctions,
@@ -7787,6 +7788,21 @@ function kineticImpulseRequirementsHold(actor, descriptor, { assumeAura = false,
     return kineticRequiresHold(descriptor.requires, { state, actionCost: descriptor.cost, impulseElement: impulseElementOf(descriptor.traits) });
   } catch {
     return false;
+  }
+}
+
+/** #1120: the `kinetic` / `spellshape` AI-history fields for an action just taken
+ * (`{}` for an ordinary action, so those records are unchanged). Never throws. */
+function historyStateFields(candidate, executionResult, combatant, round) {
+  try {
+    const out = {};
+    const kinetic = kineticHistory(candidate, executionResult, kineticState(combatant.actor, { round }));
+    if (kinetic) out.kinetic = kinetic;
+    const spellshape = spellshapeHistory(candidate);
+    if (spellshape) out.spellshape = spellshape;
+    return out;
+  } catch {
+    return {};
   }
 }
 
@@ -19350,15 +19366,18 @@ export async function executeTargetedActionFeat(combat, combatant, candidate) {
   if (descriptor.requires && !kineticImpulseRequirementsHold(combatant.actor, descriptor, { round: combat.round })) return { performed: false };
   let junctionNote = null;
   let junctionDone = false;
+  let junctionFired = false;
   const run = async (extraDice = 0) => {
     // #1120: the impulse junction resolves BEFORE the impulse's other effects, once.
     if (descriptor.requires && !junctionDone) {
       junctionDone = true;
       const j = await runKineticJunctionStep(combat, combatant, item, descriptor);
       junctionNote = j?.note ?? null;
+      junctionFired = !!j && j.skipped !== "unavailable";
     }
     const result = await runShape(extraDice);
-    return junctionNote && result ? { ...result, gmNote: [result.gmNote, junctionNote].filter(Boolean).join("\n") } : result;
+    if (!result) return result;
+    return { ...result, ...(junctionNote ? { gmNote: [result.gmNote, junctionNote].filter(Boolean).join("\n") } : {}), ...(junctionFired ? { junctionFired: true } : {}) };
   };
   const runShape = (extraDice = 0) => {
     if (descriptor.shape === "strikePlus") return executeTargetedStrikeFeat(combat, combatant, item, descriptor, target, { extraDice });
@@ -20013,6 +20032,8 @@ async function recordAgentAction(
     // these to a non-GM).
     ...decisionDetailFields(decisionInfo),
     ...(assessment ? { assessment } : {}),
+    // #1120: kinetic aura/junction state and spellshape use (GM-only fields).
+    ...historyStateFields(candidate, executionResult, combatant, round),
     // #1117: Mythic Points this action spent (GM-only fields).
     ...(Number.isInteger(executionResult?.mythic?.spent)
       ? { mythicSpent: executionResult.mythic.spent, mythicBefore: executionResult.mythic.before, mythicAfter: executionResult.mythic.after }

@@ -132,12 +132,12 @@ git commit -m "#1120: pending spellshape record applied to the next spell cast"
 - Modify: `scripts/feat-action-allowlist.mjs` (relaxed exclusion for allowlisted slugs; `FEAT_ALLOWLIST.kineticist`/`caster` entries), `scripts/feat-action-shapes.mjs` (the #999 exclusion rules), the AI history record builder and formatters
 - Test: `tests/feat-action-allowlist.test.mjs` (extend), `tests/ai-history*.test.mjs` (extend)
 
-- [ ] **Step 1: Owner checkpoint**: post the ranked `parses-with-state` / `parses-with-modification` rows on #1120 (with each row's `requires` or modification) and wait for the owner's approved slugs; add **only** approved slugs (until then the allowlists stay empty and the tests use fixture slugs).
-- [ ] **Step 2: Write failing tests**: an approved impulse slug is offered only when its predicates hold; an approved spellshape slug sets the record; a slug outside the predicate/modification set stays excluded with its reason; a drifted text disables the slug (fixture pin); history record fields `kinetic` and `spellshape`, the formatter clauses and the GM-page state; public pages unchanged for records without them.
-- [ ] **Step 3: Run** `npx vitest run tests/feat-action-allowlist.test.mjs tests/ai-history*.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** per the tests.
-- [ ] **Step 5: Run** `npx vitest run tests/feat-action*.test.mjs tests/ai-history*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Owner checkpoint**: post the ranked `parses-with-state` / `parses-with-modification` rows on #1120 (with each row's `requires` or modification) and wait for the owner's approved slugs; add **only** approved slugs (until then the allowlists stay empty and the tests use fixture slugs).
+- [x] **Step 2: Write failing tests**: an approved impulse slug is offered only when its predicates hold; an approved spellshape slug sets the record; a slug outside the predicate/modification set stays excluded with its reason; a drifted text disables the slug (fixture pin); history record fields `kinetic` and `spellshape`, the formatter clauses and the GM-page state; public pages unchanged for records without them.
+- [x] **Step 3: Run** `npx vitest run tests/feat-action-allowlist.test.mjs tests/ai-history*.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** per the tests.
+- [x] **Step 5: Run** `npx vitest run tests/feat-action*.test.mjs tests/ai-history*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1120: allowlist state-dependent impulses and spellshapes; kinetic and spellshape history"

@@ -112,7 +112,7 @@ export function applyPendingSpellshape(candidates, pending) {
       continue;
     }
     if (!applies(mod, c)) continue;
-    out.push({ ...c, spellshape: { slug: pending.slug, modification: mod }, summary: `${c.summary}${suffix}` });
+    out.push({ ...c, spellshape: { slug: pending.slug, modification: mod, baseSummary: c.summary }, summary: `${c.summary}${suffix}` });
   }
   return out;
 }
@@ -130,4 +130,15 @@ export function applyModificationToCast({ candidate, modification } = {}) {
     return { rider: { onFailure: sec(modification.onFailure), onCriticalFailure: sec(modification.onCriticalFailure) }, label };
   }
   return { extraDamage: [{ dice: modification.dice, damageType: modification.damageType }], label };
+}
+
+/** The AI-history `spellshape` field for an action just taken (GM-only): the feat
+ * that set the record -> `{ slug }`; a cast that consumed one -> `{ slug,
+ * consumedBy: <the spell's summary> }`; anything else -> null. */
+export function spellshapeHistory(candidate) {
+  if (candidate?.type === "feat" && candidate.kind === "spellshape" && typeof candidate.slug === "string") return { slug: candidate.slug };
+  if (candidate?.spellshape && typeof candidate.spellshape.slug === "string" && isSpellCandidate(candidate)) {
+    return { slug: candidate.spellshape.slug, consumedBy: String(candidate.spellshape.baseSummary ?? candidate.summary ?? "") };
+  }
+  return null;
 }

@@ -370,3 +370,13 @@ export async function runJunction({ combatant, impulse, round, deps = {} } = {})
     return { applied: false, note: "impulse junction step failed -- adjudicate by hand" };
   }
 }
+
+/** The AI-history `kinetic` field for an action just taken (GM-only): the Channel
+ * Elements action or an impulse gated on kinetic state -> `{ auraActive, element,
+ * junctionUsed }` (junctionUsed: THIS action fired the round's junction); anything
+ * else -> null. `state` is `kineticState(actor)` read after the action. */
+export function kineticHistory(candidate, executionResult, state) {
+  if (!state?.isKineticist) return null;
+  if (candidate?.kind !== "kineticAura" && !(Array.isArray(candidate?.requires) && candidate.requires.length)) return null;
+  return { auraActive: state.auraActive === true, element: state.auraElement ?? (candidate.kind === "kineticAura" ? state.elements?.[0] ?? null : impulseElementOf(candidate.traits)), junctionUsed: executionResult?.junctionFired === true };
+}

@@ -140,6 +140,25 @@ export function mythicClause(record) {
   return spent > 0 ? `(spent ${n} ${noun}, ${after} left)` : `(gained ${n} ${noun}, ${after} now)`;
 }
 
+/** #1120: the GM-only kinetic state clause for a record's `kinetic` field
+ * (`{ auraActive, element, junctionUsed }`), or null. */
+export function kineticClause(record) {
+  const k = record?.kinetic;
+  if (!k || typeof k !== "object" || typeof k.auraActive !== "boolean") return null;
+  if (!k.auraActive) return "(kinetic aura down)";
+  const element = typeof k.element === "string" && k.element ? ` (${k.element})` : "";
+  return `(kinetic aura up${element}${k.junctionUsed === true ? ", junction used" : ""})`;
+}
+
+/** #1120: the GM-only spellshape clause for a record's `spellshape` field
+ * (`{ slug, consumedBy? }`), or null. */
+export function spellshapeClause(record) {
+  const s = record?.spellshape;
+  if (!s || typeof s !== "object" || typeof s.slug !== "string" || !s.slug) return null;
+  const name = s.slug.split("-").filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(" ");
+  return typeof s.consumedBy === "string" && s.consumedBy ? `(${name} applied to ${s.consumedBy})` : `(${name} set for the next spell)`;
+}
+
 /** The short GM-only clause for a record's `confirmation`, or null. */
 export function confirmationClause(record) {
   const answer = record?.confirmation?.answer;

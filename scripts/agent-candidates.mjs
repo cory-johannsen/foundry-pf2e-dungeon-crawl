@@ -1372,6 +1372,8 @@ export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries =
       effectSummary: entry.effectSummary ?? null,
       // #1117: one entry per affordable Mythic Point spend level.
       ...(entry.mythicSpend ? { baseSlug: entry.baseSlug, mythicSpend: entry.mythicSpend, mythicCost: entry.mythicCost } : {}),
+      // #1120: the reviewed kinetic state predicates (carried for the AI history).
+      ...(entry.requires ? { requires: entry.requires } : {}),
     });
   }
   // #1120: Channel Elements (the kinetic aura) -- a self-targeted action, offered
@@ -1450,6 +1452,7 @@ export function buildFeatCandidates({ featVocabulary = [], picks = null, opponen
     if (match.kind === 'selfEffect') candidate.replacesStance = match.replacesStance ?? null;
     if (match.kind === 'targetedAction') candidate.attack = match.attack === true;
     if (match.kind === 'spellshape') candidate.modification = match.modification;
+    if (match.requires) candidate.requires = match.requires;
     if (match.mythicSpend) candidate.mythicSpend = match.mythicSpend;
     candidate.traits = match.traits ?? [];
     candidate.summary = pick.rationale ? `${label} — ${pick.rationale}` : label;

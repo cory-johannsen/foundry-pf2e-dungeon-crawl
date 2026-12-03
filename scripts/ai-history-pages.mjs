@@ -19,7 +19,7 @@
  * em/strong and <details> markup below survives a JournalEntryPage write
  * unchanged, while a <script> is stripped server-side anyway).
  */
-import { visibleRecords, assessmentClause, confirmationClause, mythicClause } from "./ui/ai-action-log-view.mjs";
+import { visibleRecords, assessmentClause, confirmationClause, mythicClause, kineticClause, spellshapeClause } from "./ui/ai-action-log-view.mjs";
 import { buildDecisionDetails, renderDecisionDetailsHtml } from "./ui/ai-decision-details.mjs";
 
 const TONES = new Set(["success", "failure", "neutral"]);
@@ -129,6 +129,10 @@ export function buildGmPageHtml(records, { names = {} } = {}) {
           if (learned) extras.push(`<p><strong>Strategic Assessment:</strong> ${escapeHtml(learned)}</p>`);
           const mythic = mythicClause(r);
           if (mythic) extras.push(`<p><strong>Mythic Points:</strong> ${escapeHtml(mythic)}</p>`);
+          const kinetic = kineticClause(r);
+          if (kinetic) extras.push(`<p><strong>Kinetic:</strong> ${escapeHtml(kinetic)}</p>`);
+          const shaped = spellshapeClause(r);
+          if (shaped) extras.push(`<p><strong>Spellshape:</strong> ${escapeHtml(shaped)}</p>`);
           const confirmed = confirmationClause(r);
           if (confirmed) extras.push(`<p><strong>GM confirmation:</strong> ${escapeHtml(confirmed)}</p>`);
           const details = renderDecisionDetailsHtml(buildDecisionDetails(r, { isGM: true }));

@@ -81,6 +81,8 @@ function detailBullets(row, details) {
   if (row.gmNote) out.push(`  - GM note: ${escapeMarkdown(row.gmNote)}`);
   if (row.assessmentText) out.push(`  - ${escapeMarkdown(row.assessmentText)}`);
   if (row.mythicText) out.push(`  - ${escapeMarkdown(row.mythicText)}`);
+  if (row.kineticText) out.push(`  - ${escapeMarkdown(row.kineticText)}`);
+  if (row.spellshapeText) out.push(`  - ${escapeMarkdown(row.spellshapeText)}`);
   if (details?.alternatives?.length) {
     out.push("  - Alternatives:");
     for (const a of details.alternatives) {
