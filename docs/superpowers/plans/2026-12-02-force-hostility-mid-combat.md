@@ -45,11 +45,11 @@
 **Interfaces:**
 - As listed in Global Constraints.
 
-- [ ] **Step 1: Write failing tests**: mode flips (valid, invalid, unknown id); pair add/remove with symmetry; locked pairs rejected when either force is `all`, including after a mode edit in the same call; normalization (duplicates, self-pairing, unknown ids, preserved extra fields like `retaliation`); input not mutated; merge with a concurrent retaliation pairing (edit applied to a table that already gained a pair); `changes` records and `describeHostilityChanges` text (including locked entries); `isPairLocked` for all four mode combinations; `listNonPartyForces`; `canEditForceHostility` (GM/non-GM, no table, 1 force, 2 forces); `areHostileForces` before/after each scenario (peace, undo retaliation, mode flip); malformed/null table -> no-op.
-- [ ] **Step 2: Run** `npx vitest run tests/force-hostility.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: mode flips (valid, invalid, unknown id); pair add/remove with symmetry; locked pairs rejected when either force is `all`, including after a mode edit in the same call; normalization (duplicates, self-pairing, unknown ids, preserved extra fields like `retaliation`); input not mutated; merge with a concurrent retaliation pairing (edit applied to a table that already gained a pair); `changes` records and `describeHostilityChanges` text (including locked entries); `isPairLocked` for all four mode combinations; `listNonPartyForces`; `canEditForceHostility` (GM/non-GM, no table, 1 force, 2 forces); `areHostileForces` before/after each scenario (peace, undo retaliation, mode flip); malformed/null table -> no-op.
+- [x] **Step 2: Run** `npx vitest run tests/force-hostility.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1224: pure hostility edit helpers"
