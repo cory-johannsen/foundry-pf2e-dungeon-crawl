@@ -44,11 +44,11 @@
 **Interfaces:**
 - `listAssessments`, `chooseAssessment`, `recordReveal`, `revealedKeys(runState, investigatorUuid, targetUuid) -> string[]` (as `kind:key`).
 
-- [ ] **Step 1: Write failing tests**: highest weakness/resistance across several entries and ties (stable by type name); lowest save with the Fortitude/Reflex/Will tie-break; immunity stability (first by sorted type); categories missing omitted; unreadable blocks empty; `chooseAssessment` priority order, skipping revealed, repeating the top one when all are known, `null` when empty; `recordReveal` immutability and no consecutive duplicates.
-- [ ] **Step 2: Run** `npx vitest run tests/strategic-assessment.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: highest weakness/resistance across several entries and ties (stable by type name); lowest save with the Fortitude/Reflex/Will tie-break; immunity stability (first by sorted type); categories missing omitted; unreadable blocks empty; `chooseAssessment` priority order, skipping revealed, repeating the top one when all are known, `null` when empty; `recordReveal` immutability and no consecutive duplicates.
+- [x] **Step 2: Run** `npx vitest run tests/strategic-assessment.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/strategic-assessment.mjs tests/strategic-assessment.test.mjs
 git commit -m "#1109: pure Strategic Assessment picker and reveal record"
