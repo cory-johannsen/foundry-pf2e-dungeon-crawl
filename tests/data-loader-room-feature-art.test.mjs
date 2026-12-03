@@ -33,3 +33,40 @@ describe("loadRoomFeatureArt", () => {
     expect(await loadRoomFeatureArt()).toEqual({});
   });
 });
+
+import { loadCreatureActivity } from "../scripts/data-loader.mjs";
+
+describe("loadCreatureActivity (#903)", () => {
+  beforeEach(() => invalidateCaches());
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("fetches, normalizes and caches a successful result", async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ ghoul: "nocturnal", bad: "maybe" }),
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    expect(await loadCreatureActivity()).toEqual({ ghoul: "nocturnal" });
+    expect(await loadCreatureActivity()).toEqual({ ghoul: "nocturnal" });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][0]).toBe("modules/pf2e-dungeon-crawl/data/creature-activity.json");
+  });
+  it("returns {} for a 404, bad JSON, a wrong shape or no fetch", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, json: async () => ({}) })));
+    expect(await loadCreatureActivity()).toEqual({});
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => { throw new Error("bad"); } })));
+    expect(await loadCreatureActivity()).toEqual({});
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => [1, 2] })));
+    expect(await loadCreatureActivity()).toEqual({});
+    vi.stubGlobal("fetch", undefined);
+    expect(await loadCreatureActivity()).toEqual({});
+  });
+  it("invalidateCaches resets the cache", async () => {
+    const fetchMock = vi.fn(async () => ({ ok: true, json: async () => ({ ghoul: "nocturnal" }) }));
+    vi.stubGlobal("fetch", fetchMock);
+    await loadCreatureActivity();
+    invalidateCaches();
+    await loadCreatureActivity();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+});

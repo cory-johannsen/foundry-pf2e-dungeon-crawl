@@ -47,12 +47,12 @@
 **Interfaces:**
 - As listed in Global Constraints.
 
-- [ ] **Step 1: Discovery**: confirm in pf2e 8.5.0 how to read the World Clock hour in its time zone; record in a comment; resolve the seed slugs against the installed bestiary.
-- [ ] **Step 2: Write failing tests**: every phase boundary and the midnight wrap, non-finite input -> `null`; `activityWeight` for every phase x activity combination incl. dawn/dusk/null; the weigher neutral flag; `pickWeighted` equal-weights **reproduces the old expression exactly with one rng call**, weighted picks follow the cumulative distribution for a fixed rng sequence, never removes a candidate, throwing/invalid weigher falls back to weight 1; `normalizeActivity` drops invalid values and handles non-objects/null/arrays; loader returns `{}` for 404/bad JSON and caches success; the shipped data file validates against its schema and has >= 8 entries with valid values.
-- [ ] **Step 3: Run** `npx vitest run tests/time-of-day.test.mjs tests/data-loader*.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** per Global Constraints.
-- [ ] **Step 5: Run** the same command. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Discovery**: confirm in pf2e 8.5.0 how to read the World Clock hour in its time zone; record in a comment; resolve the seed slugs against the installed bestiary.
+- [x] **Step 2: Write failing tests**: every phase boundary and the midnight wrap, non-finite input -> `null`; `activityWeight` for every phase x activity combination incl. dawn/dusk/null; the weigher neutral flag; `pickWeighted` equal-weights **reproduces the old expression exactly with one rng call**, weighted picks follow the cumulative distribution for a fixed rng sequence, never removes a candidate, throwing/invalid weigher falls back to weight 1; `normalizeActivity` drops invalid values and handles non-objects/null/arrays; loader returns `{}` for 404/bad JSON and caches success; the shipped data file validates against its schema and has >= 8 entries with valid values.
+- [x] **Step 3: Run** `npx vitest run tests/time-of-day.test.mjs tests/data-loader*.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** per Global Constraints.
+- [x] **Step 5: Run** the same command. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts data tests
 git commit -m "#903: time-of-day model, activity weights and the creature-activity data"

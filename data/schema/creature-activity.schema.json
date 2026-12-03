@@ -1,0 +1,7 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Deck of Many More Things — creature-activity.json",
+  "description": "Curated creature activity pattern by creature slug (#903). A creature not listed is treated as 'either'.",
+  "type": "object",
+  "additionalProperties": { "enum": ["nocturnal", "diurnal", "either"] }
+}

@@ -1,4 +1,5 @@
 import { parseCatalogue } from './encounter-maps.mjs';
+import { normalizeActivity } from './time-of-day.mjs';
 
 const MODULE_ID = 'pf2e-dungeon-crawl';
 
@@ -6,6 +7,7 @@ let SETPIECES_CACHE = null;
 let CREATURE_ART_CACHE = null;
 let ROOM_FEATURE_ART_CACHE = null;
 let CREATURE_ENVIRONMENTS_CACHE = null;
+let CREATURE_ACTIVITY_CACHE = null;
 
 export async function loadDungeonSetpieces() {
   if (SETPIECES_CACHE) return SETPIECES_CACHE;
@@ -60,6 +62,21 @@ export async function loadCreatureEnvironments() {
   }
 }
 
+/** Creature slug -> nocturnal/diurnal/either (#903). Never rejects: any
+ * failure (404, bad JSON, wrong shape, no fetch) yields `{}` (uncached), and
+ * invalid entries are dropped, so selection behaves exactly as without it. */
+export async function loadCreatureActivity() {
+  if (CREATURE_ACTIVITY_CACHE) return CREATURE_ACTIVITY_CACHE;
+  try {
+    const res = await fetch(`modules/${MODULE_ID}/data/creature-activity.json`);
+    if (!res.ok) return {};
+    CREATURE_ACTIVITY_CACHE = normalizeActivity(await res.json());
+    return CREATURE_ACTIVITY_CACHE;
+  } catch {
+    return {};
+  }
+}
+
 /** Bundled encounter battle-map catalogue (#1296). Never rejects: any failure
  * yields `[]` (no map scene is offered). */
 export async function loadEncounterMaps() {
@@ -78,4 +95,5 @@ export function invalidateCaches() {
   CREATURE_ART_CACHE = null;
   ROOM_FEATURE_ART_CACHE = null;
   CREATURE_ENVIRONMENTS_CACHE = null;
+  CREATURE_ACTIVITY_CACHE = null;
 }
