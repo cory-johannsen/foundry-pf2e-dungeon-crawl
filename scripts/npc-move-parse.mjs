@@ -321,6 +321,19 @@ export function affectedCreaturesAlongPath(combat, mover, path, { feet, gridSize
   return [...affected.values()];
 }
 
+/** #1388: advisory enemy/ally tally of a path-damage move's affected
+ * creatures. Rules as written, every creature on the path is damaged, so
+ * everyone `isEnemy` rejects (allies, neutrals) counts as an ally. */
+export function scorePathHits(affected, isEnemy) {
+  let enemies = 0;
+  let allies = 0;
+  for (const creature of affected ?? []) {
+    if (isEnemy(creature)) enemies += 1;
+    else allies += 1;
+  }
+  return { enemies, allies };
+}
+
 const POST_MOVE_ADJACENT_SENTENCE =
   /^If (?:it|they|he|she|the [\w'’ -]+?) ends? (?:that|the|its|this) (?:Stride|move|movement)[\w ]*? adjacent to at least one (?:other )?creature, [^.]*\.?$/;
 const POST_MOVE_SAVE_SENTENCE = /^Each adjacent creature (must succeed at an? @Check\[[^\]]+\][^.]*\.?)$/;
@@ -462,7 +475,8 @@ function baseDescriptor(item, plan, rechargeFormula) {
  *   (`modes`: the movement types the creature may use, e.g. ["land","fly"]
  *   for "Strides or Flies"; `repeat`: separate moves, e.g. 2 for "Strides
  *   twice"; `strike`: `{ limbs, timing: "end"|"any" }` or null), or
- *   `{ kind: "teleport", teleportFeet, suppressReactions }`.
+ *   `{ kind: "teleport", teleportFeet, suppressReactions }`; a Stride plan
+ *   may also carry `strideStrikeChain` (#1388: Dance of Burning War).
  * Never throws.
  */
 export function parseMovementAbility(item) {
@@ -473,10 +487,60 @@ export function parseMovementAbility(item) {
   }
 }
 
+/**
+ * #1388: Dance of Burning War's Stride/Strike chain. All-or-nothing: the
+ * five sentences below must match exactly (flavor, the opening Stride +
+ * melee Strike, the repeat-until-miss-or-N clause, the finishing flavor,
+ * the shared basic save), else null and the generic parser (which rejects
+ * the multi-part @Damage enricher) decides. Returns a descriptor whose plan
+ * is a plain Stride plan plus `strideStrikeChain: { maxStrikes, damage:
+ * [{ formula, type }], save, dc }` (every other rider null).
+ */
+const CHAIN_COUNT_WORDS = Object.freeze({ two: 2, three: 3, four: 4 });
+function parseStrideStrikeChain(item) {
+  if (item?.type !== undefined && item.type !== "action") return null;
+  const raw = item?.system?.description?.value;
+  if (!raw || typeof raw !== "string") return null;
+  if (!/Strikes? during the dance/.test(raw)) return null;
+  let damage = null;
+  const html = raw
+    .replace(/<p>\s*<strong>\s*Frequency\s*<\/strong>[\s\S]*?<\/p>/gi, " ")
+    .replace(/<hr\s*\/?>/gi, " ")
+    .replace(/<strong>\s*Effect\s*<\/strong>/gi, " ")
+    .replace(/@Damage\[((?:[^\[\]]+\[\w+\],?)+)\](?:\{[^}]*\})?/g, (_m, parts) => {
+      const parsed = parts.split(",").map((part) => /^(\d+d\d+(?:[+-]\d+)?)\[(\w+)\]$/.exec(part.trim()));
+      if (parsed.some((m) => !m)) return "@Damage[unparsed]";
+      damage = parsed.map((m) => ({ formula: m[1], type: m[2] }));
+      return "DAMAGEPARTS";
+    });
+  if (!damage || /@(?!Check\[)\w+\[/.test(html) || /\[\[/.test(html)) return null;
+  const sentences = splitSentences(plainText(html));
+  if (sentences.length !== 5) return null;
+  if (!/dance across the battlefield\.$/.test(sentences[0])) return null;
+  if (!/^The [\w'\u2019 -]+? Strides, then makes a melee Strike\.$/.test(sentences[1])) return null;
+  const repeat = /^If the Strike hits, the \w+ can Stride again and Strike again, repeating this until (?:they|it) (?:have|has) either missed with a Strike or made (?<n>\w+) Strikes total\.$/.exec(sentences[2]);
+  const maxStrikes = CHAIN_COUNT_WORDS[repeat?.groups.n];
+  if (!maxStrikes) return null;
+  if (!/^The \w+ then finishes the dance by calling down [\w ]+ through the cloud of ash\.$/.test(sentences[3])) return null;
+  const save = /^Each creature hit by a Strike during the dance takes DAMAGEPARTS with a @Check\[(?<save>\w+)\|dc:(?<dc>\d+)\|basic\] save\.$/.exec(sentences[4]);
+  if (!save) return null;
+  const move = parseMoveSentence("It Strides");
+  if (!move) return null;
+  const plan = {
+    kind: "move", strikeDamageBonus: null, ...move, suppressReactions: false, charge: null, pushOnHit: null,
+    pounceHidden: false, postMoveSave: null, pathDamage: null, grabOnHit: null, strideStrikes: null, postHitSave: null,
+    strideStrikeChain: { maxStrikes, damage, save: save.groups.save, dc: Number(save.groups.dc) },
+  };
+  return baseDescriptor(item, plan, null);
+}
+
 function parseMovementAbilityUnsafe(item) {
   // #986: Trample's text has no movement sentence; tried first.
   const trample = parseTrample(item);
   if (trample) return trample;
+  // #1388: Dance of Burning War's chain, also self-contained.
+  const chain = parseStrideStrikeChain(item);
+  if (chain) return chain;
   if (item?.type !== undefined && item.type !== "action") return null;
   const actionType = item?.system?.actionType?.value;
   if (actionType !== undefined && actionType !== "action" && actionType !== "free") return null;
@@ -610,13 +674,18 @@ export function npcMoveBudget(plan, speeds, gridDistanceFt = 5) {
  * reasoning model and the GM card see ("Stride twice, +10 ft each, toward
  * Goblin; triggers reactions"). The model never reads the ability's prose.
  */
-export function describeNpcMove(plan, { mode = null, feet = null, posture = null, targetName = null, count = null } = {}) {
+export function describeNpcMove(plan, { mode = null, feet = null, posture = null, targetName = null, count = null, hits = null } = {}) {
   if (!plan) return "";
   if (plan.kind === "trample") return describeTrample(plan, { count, targetName });
   const who = targetName ?? "the target";
   if (plan.kind === "teleport") {
     const where = posture === "away-from" ? `away from ${who}` : `next to ${who}`;
     return `teleport up to ${plan.teleportFeet} ft, ${where}; no reactions`;
+  }
+  if (plan.strideStrikeChain) {
+    const { maxStrikes, damage, save, dc } = plan.strideStrikeChain;
+    const dealt = damage.map((d) => `${d.formula} ${d.type}`).join(" + ");
+    return `Stride and Strike up to ${maxStrikes} times toward ${who}, ending on a miss; ${dealt} to each creature hit (basic ${save[0].toUpperCase()}${save.slice(1)} DC ${dc})`;
   }
   const verb = plan.jump ? "Leap" : (MODE_LABEL[mode] ?? MODE_LABEL[plan.modes?.[0]] ?? "Move");
   const times = plan.repeat === 2 ? " twice" : plan.repeat === 3 ? " three times" : "";
@@ -657,7 +726,13 @@ export function describeNpcMove(plan, { mode = null, feet = null, posture = null
   if (plan.pathDamage) {
     const { feet: reach, formula, type, save, dc } = plan.pathDamage;
     const where = reach === "adjacent" ? "every creature it passes adjacent to" : `every creature within ${reach} ft of its path`;
-    riders.push(`${formula} ${type} to ${where} (basic ${save} DC ${dc})`);
+    let rider = `${formula} ${type} to ${where} (basic ${save} DC ${dc})`;
+    if (hits) {
+      const enemies = hits.enemies ? `${hits.enemies} ${hits.enemies === 1 ? "enemy" : "enemies"}` : "no enemies";
+      const allies = hits.allies ? `, ${hits.allies} ${hits.allies === 1 ? "ally" : "allies"}` : "";
+      rider += `; ≈${enemies}${allies}`;
+    }
+    riders.push(rider);
   }
   if (plan.postMoveSave) riders.push(`${plan.postMoveSave.save} DC ${plan.postMoveSave.dc} save for adjacent creatures at the end`);
   if (riders.length) text += `; ${riders.join("; ")}`;

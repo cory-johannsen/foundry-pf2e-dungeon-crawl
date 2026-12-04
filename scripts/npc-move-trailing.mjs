@@ -241,3 +241,65 @@ export async function runStrideStrikes({ segments, start, opponents, endsOnCritF
   }
   return finish();
 }
+
+const CHAIN_COUNT_LABEL = Object.freeze({ 2: "two", 3: "three", 4: "four" });
+
+/**
+ * #1388: Dance of Burning War, rules as written. "Strides, then makes a
+ * melee Strike. If the Strike hits, [it] can Stride again and Strike again,
+ * repeating this until [it has] either missed with a Strike or made [N]
+ * Strikes total." Each round: pick a target (round 1 `firstTarget`, later
+ * `nextTarget(cell)`), Stride to it unless already in reach, Strike. A miss
+ * (failure or critical failure) ends the dance; a hit continues. Every
+ * Strike is its own sequential Strike, so the caller's multiple attack
+ * penalty accumulates across them. `hits` is the creatures a Strike hit,
+ * each once however many Strikes landed.
+ *
+ * Deps: canStrikeFrom(cell, opponent) -> action | null; nextTarget(cell,
+ * hitIds) -> opponent | null (a creature already hit takes the shared damage
+ * once, so a new one is the better pick); strideTo(opponent) -> Promise<{ disrupted, cell }>;
+ * strike(opponent, action) -> Promise<outcome>; isDown() -> boolean.
+ * Returns `{ attacks, strikeOutcomes, strikeRecords, hits, moveStatus, ended }`.
+ */
+export async function runStrideStrikeChain({ firstTarget, maxStrikes, start }, deps) {
+  const strikeOutcomes = [];
+  const strikeRecords = [];
+  const hits = [];
+  let cell = start;
+  let moveStatus = "moved";
+  let ended = null;
+  const finish = () => ({ attacks: strikeOutcomes.length, strikeOutcomes, strikeRecords, hits, moveStatus, ended });
+
+  for (let round = 0; round < maxStrikes; round += 1) {
+    if (deps.isDown()) return finish();
+    const target = round === 0 ? firstTarget : deps.nextTarget(cell, hits.map((h) => h.id));
+    if (!target) {
+      ended = "no target";
+      return finish();
+    }
+    if (!deps.canStrikeFrom(cell, target)) {
+      const stride = await deps.strideTo(target);
+      cell = stride.cell ?? cell;
+      if (stride.disrupted) {
+        moveStatus = "disrupted";
+        ended = "move disrupted";
+        return finish();
+      }
+    }
+    const action = deps.canStrikeFrom(cell, target);
+    if (!action) {
+      ended = "out of reach";
+      return finish();
+    }
+    const outcome = (await deps.strike(target, action)) ?? null;
+    strikeOutcomes.push(outcome);
+    strikeRecords.push({ slug: action.slug, targetId: target.id, outcome });
+    if (outcome === "failure" || outcome === "criticalFailure" || outcome === null) {
+      ended = "miss";
+      return finish();
+    }
+    if (!hits.some((h) => h.id === target.id)) hits.push(target);
+  }
+  ended = `${CHAIN_COUNT_LABEL[maxStrikes] ?? maxStrikes} Strikes`;
+  return finish();
+}

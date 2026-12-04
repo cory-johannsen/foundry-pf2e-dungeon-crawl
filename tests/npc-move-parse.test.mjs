@@ -1,7 +1,7 @@
 // tests/npc-move-parse.test.mjs
 import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
-import { parseMovementAbility, npcMoveBudget, describeNpcMove, parsePathDamage, affectedCreaturesAlongPath } from '../scripts/npc-move-parse.mjs';
+import { parseMovementAbility, npcMoveBudget, describeNpcMove, parsePathDamage, affectedCreaturesAlongPath, scorePathHits } from '../scripts/npc-move-parse.mjs';
 
 // #932: every description below is real, unedited compendium text (pf2e
 // 8.5.0 source data), read from the coverage slice fixture.
@@ -352,9 +352,33 @@ describe('parsePathDamage / fixtures (#1037)', () => {
     });
   });
 
-  it('Dance of Burning War is a Stride/Strike chain, not path damage: not parsed as either', () => {
+  it('Dance of Burning War is a Stride/Strike chain, not path damage', () => {
     expect(parsePathDamage('Each creature hit by a Strike during the dance takes 3d6 fire with a @Check[reflex|dc:34|basic] save.')).toBeNull();
-    expect(parseMovementAbility(pathItem('Dance of Burning War', DANCE_OF_BURNING_WAR, 3))).toBeNull();
+    const d = parseMovementAbility(pathItem('Dance of Burning War', DANCE_OF_BURNING_WAR, 3));
+    expect(d).toMatchObject({ cost: 3, rechargeFormula: null, mode: 'auto' });
+    expect(d.plan).toMatchObject({
+      kind: 'move', modes: ['land'], speedFactor: 1, repeat: 1, fixedFeet: null, bonusFeet: 0, straightLine: false,
+      strike: null, suppressReactions: false, strideStrikes: null, pathDamage: null, postMoveSave: null, charge: null,
+      strideStrikeChain: { maxStrikes: 3, damage: [{ formula: '3d6', type: 'fire' }, { formula: '3d6', type: 'electricity' }], save: 'reflex', dc: 34 },
+    });
+  });
+
+  it('Dance recognizer is all-or-nothing', () => {
+    const dance = (fn) => parseMovementAbility(pathItem('Dance of Burning War', fn(DANCE_OF_BURNING_WAR), 3));
+    expect(dance((t) => t.replace(' or made three Strikes total', ''))).toBeNull();
+    expect(dance((t) => t.replace('|basic]', ']'))).toBeNull();
+    expect(dance((t) => t.replace('Strikes total.', 'Strikes total. It also explodes.'))).toBeNull();
+  });
+
+  it('a two-part @Damage on a path-damage ability still parses to null', () => {
+    const text = SPINE_RAKE.replace('@Damage[(4d6+8)[slashing]]', '@Damage[3d6[fire],3d6[electricity]]');
+    expect(parseMovementAbility(pathItem('Spine Rake', text, 2))).toBeNull();
+  });
+
+  it('describes the Dance chain', () => {
+    const plan = parseMovementAbility(pathItem('Dance of Burning War', DANCE_OF_BURNING_WAR, 3)).plan;
+    expect(describeNpcMove(plan, { mode: 'land', feet: 40, posture: 'approach', targetName: 'Rogue' }))
+      .toBe('Stride and Strike up to 3 times toward Rogue, ending on a miss; 3d6 fire + 3d6 electricity to each creature hit (basic Reflex DC 34)');
   });
 
   it('rejects a non-basic save, a missing save and an unrecognized shape', () => {
@@ -487,5 +511,28 @@ describe('movement rider variants (#1345)', () => {
     const text = describeNpcMove(parse('Rhinoceros', 'Rhinoceros Charge').plan);
     expect(text).toContain('Reflex DC 21');
     expect(text).toContain('Prone');
+  });
+});
+
+describe('scorePathHits / hit counts in summaries (#1388)', () => {
+  const strafe = () => parseMovementAbility(pathItem('Flaming Strafe', FLAMING_STRAFE, 1)).plan;
+  const opts = { mode: 'fly', feet: 60, posture: 'approach', targetName: 'Goblin' };
+  it('counts enemies and treats everyone else as allies', () => {
+    const list = [{ hostile: true }, { hostile: true }, { hostile: false }, { hostile: false, neutral: true }];
+    expect(scorePathHits(list, (c) => c.hostile)).toEqual({ enemies: 2, allies: 2 });
+    expect(scorePathHits([], () => true)).toEqual({ enemies: 0, allies: 0 });
+  });
+  it('appends the advisory counts after the save rider', () => {
+    const t = (hits) => describeNpcMove(strafe(), { ...opts, hits });
+    expect(t({ enemies: 3, allies: 1 })).toContain('(basic reflex DC 37); ≈3 enemies, 1 ally');
+    expect(t({ enemies: 1, allies: 2 })).toContain('≈1 enemy, 2 allies');
+    expect(t({ enemies: 0, allies: 0 })).toMatch(/≈no enemies$/);
+    expect(t({ enemies: 0, allies: 2 })).toContain('≈no enemies, 2 allies');
+  });
+  it('leaves text unchanged without hits or for non-path-damage plans', () => {
+    expect(describeNpcMove(strafe(), opts)).not.toContain('≈');
+    const gallop = parse('Riding Horse', 'Gallop').plan;
+    const base = { mode: 'land', feet: 100, posture: 'approach', targetName: 'Goblin' };
+    expect(describeNpcMove(gallop, { ...base, hits: { enemies: 2, allies: 0 } })).toBe(describeNpcMove(gallop, base));
   });
 });

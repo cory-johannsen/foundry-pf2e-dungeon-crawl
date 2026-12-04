@@ -108,3 +108,44 @@ describe('applyCandidateToTurnState (npcMove)', () => {
     expect(moved).toMatchObject({ actionsRemaining: 2, mapIncrement: 0, flourishUsed: true });
   });
 });
+
+describe('buildNpcMoveVocabulary path-damage ordering (#1388)', () => {
+  const foe = (n) => ({ id: `f${n}`, name: `Foe${n}`, distanceSquares: 6 });
+  const strafe = (scores) => gallop({
+    slug: 'flaming-strafe', name: 'Flaming Strafe',
+    validPostures: scores.map(([enemies, allies], n) => ({ posture: 'approach', targetId: `f${n}`, hits: { enemies, allies } })),
+  });
+  const ids = (vocab) => vocab.map((v) => v.targetId);
+
+  it('orders options by enemies minus allies, highest first', () => {
+    const vocab = buildNpcMoveVocabulary({ npcMoveEntries: [strafe([[0, 0], [2, 0], [0, 1]])], opponents: [foe(0), foe(1), foe(2)] });
+    expect(ids(vocab)).toEqual(['f1', 'f0', 'f2']);
+  });
+
+  it('keeps the original order on ties', () => {
+    const vocab = buildNpcMoveVocabulary({ npcMoveEntries: [strafe([[1, 0], [2, 1], [1, 0]])], opponents: [foe(0), foe(1), foe(2)] });
+    expect(ids(vocab)).toEqual(['f0', 'f1', 'f2']);
+  });
+
+  it('keeps the best-scoring option when the cap would have cut it', () => {
+    const n = NPC_MOVE_VOCABULARY_CAP + 2;
+    const scores = Array.from({ length: n }, (_, i) => [i === n - 1 ? 5 : 0, 0]);
+    const opponents = Array.from({ length: n }, (_, i) => foe(i));
+    const vocab = buildNpcMoveVocabulary({ npcMoveEntries: [strafe(scores)], opponents });
+    expect(vocab).toHaveLength(NPC_MOVE_VOCABULARY_CAP);
+    expect(ids(vocab)[0]).toBe(`f${n - 1}`);
+  });
+
+  it('leaves entries without hits and strike entries untouched', () => {
+    const plain = buildNpcMoveVocabulary({ npcMoveEntries: [gallop({ validPostures: [{ posture: 'approach', targetId: 'f1' }, { posture: 'approach', targetId: 'f0' }] })], opponents: [foe(0), foe(1)] });
+    expect(ids(plain)).toEqual(['f0', 'f1']);
+    const swoop = { itemId: 'i2', slug: 'swoop', name: 'Swoop', cost: 2, kind: 'strike', strikeOptions: [{ posture: 'approach', targetId: 'f1' }, { posture: 'approach', targetId: 'f0' }] };
+    expect(ids(buildNpcMoveVocabulary({ npcMoveEntries: [swoop], opponents: [foe(0), foe(1)] }))).toEqual(['f1', 'f0']);
+  });
+
+  it('passes the option hits to describe', () => {
+    const seen = [];
+    buildNpcMoveVocabulary({ npcMoveEntries: [strafe([[3, 1]])], opponents: [foe(0)], describe: (e, o) => { seen.push(o.hits); return 'x'; } });
+    expect(seen).toEqual([{ enemies: 3, allies: 1 }]);
+  });
+});

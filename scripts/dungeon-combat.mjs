@@ -66,8 +66,8 @@ import {
 import { NOOP_TIMER, createSetupTimer, summarizeSetup, formatSetupLine } from "./setup-timing.mjs";
 import { evaluateRandomTableRoll, announceRandomTableRoll } from "./npc-random-table.mjs";
 import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget } from "./npc-ability-parse.mjs";
-import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreaturesAlongPath } from "./npc-move-parse.mjs";
-import { immuneToCriticalHits, doubleOnCrit, applyGrabOnHit, applyChargeExtraDamage, applyStrikeDamageBonus, applyPostHitSave, releaseExpiredGrab, splitStrides, runStrideStrikes } from "./npc-move-trailing.mjs";
+import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreaturesAlongPath, scorePathHits } from "./npc-move-parse.mjs";
+import { immuneToCriticalHits, doubleOnCrit, applyGrabOnHit, applyChargeExtraDamage, applyStrikeDamageBonus, applyPostHitSave, releaseExpiredGrab, splitStrides, runStrideStrikes, runStrideStrikeChain } from "./npc-move-trailing.mjs";
 import { makeTerrainContext } from "./terrain.mjs";
 import { unevenZoneFor, walkStepsBalanced } from "./terrain-balance.mjs";
 import { buildCellCost } from "./terrain-modes.mjs";
@@ -11547,8 +11547,8 @@ async function buildPendingAgentTurn(combat, timer) {
     opponents,
     hasRangedOrReach,
     turnState,
-    describe: (entry, { posture, targetName, count }) =>
-      describeNpcMove(entry.plan, { mode: entry.mode, feet: entry.feet, posture, targetName, count }),
+    describe: (entry, { posture, targetName, count, hits }) =>
+      describeNpcMove(entry.plan, { mode: entry.mode, feet: entry.feet, posture, targetName, count, hits }),
   });
 
   // #933: NPC Strike-plus abilities (Death Roll, Constrict, Wide Swing,
@@ -12757,6 +12757,17 @@ function planNpcMove(combat, combatant, descriptor, posture, target) {
       if (posture !== "approach") return { ok: false, reason: "posture" };
       if (!npcMoveStrikeActions(combatant.actor, [plan.strideStrikes.limb], gridDistanceFt).length) return { ok: false, reason: "no-ready-strike" };
     }
+    // #1388: Dance of Burning War -- the first Stride-and-Strike must be feasible.
+    if (plan.strideStrikeChain) {
+      if (posture !== "approach") return { ok: false, reason: "posture" };
+      const actions = npcMoveStrikeActions(combatant.actor, [], gridDistanceFt);
+      if (!actions.length) return { ok: false, reason: "no-ready-strike" };
+      const chainWalk = planPostureWalk(combat, combatant, "approach", target, budget.squares, { straightLine: false, mode: budget.mode });
+      if (chainWalk.status !== "ok") return { ok: false, reason: chainWalk.status, terrainKind: chainWalk.terrainKind };
+      const end = chainWalk.waypoint.steps.at(-1) ?? tokenCell(combatant.token, gridSize);
+      if (!npcMoveStrikeFrom(combat, combatant, target, end, actions, gridSize)) return { ok: false, reason: "out-of-reach" };
+      return { ok: true, kind: "move", budget, walk: chainWalk };
+    }
     const walk = planPostureWalk(combat, combatant, posture, target, budget.squares, { straightLine: plan.straightLine, mode: budget.mode });
     if (plan.strideStrikes && walk.status === "ok" && !walk.waypoint.steps.length) return { ok: false, reason: "already-in-reach" };
     return walk.status === "ok" ? { ok: true, kind: "move", budget, walk } : { ok: false, reason: walk.status, terrainKind: walk.terrainKind };
@@ -13065,11 +13076,22 @@ export function computeNpcMoveEntries(combat, combatant, targets, actionsRemaini
       // without water, no fly move under a ceiling); a terrain-free scene keeps
       // the unconditional entry.
       let validPostures;
-      if (plan.strideStrikes || makeTerrainContext(combat.scene, combat.scene?.grid?.size ?? 100)) {
+      if (plan.strideStrikes || plan.pathDamage || plan.strideStrikeChain || makeTerrainContext(combat.scene, combat.scene?.grid?.size ?? 100)) {
         validPostures = [];
+        const gridSize = combat.scene?.grid?.size ?? 100;
+        const enemyIds = plan.pathDamage ? new Set(combatantOpponents(combat, combatant).map((c) => c.id)) : null;
         for (const t of targets) {
           for (const posture of ["approach", "retreat"]) {
-            if (planNpcMove(combat, combatant, descriptor, posture, t).ok) validPostures.push({ posture, targetId: t.id });
+            const planned = planNpcMove(combat, combatant, descriptor, posture, t);
+            if (!planned.ok) continue;
+            const option = { posture, targetId: t.id };
+            if (plan.pathDamage) {
+              // #1388: advisory counts at the planning position (execution recomputes from the walked path).
+              const path = [planned.walk.start, ...planned.walk.waypoint.steps];
+              const affected = affectedCreaturesAlongPath(combat, combatant, path, { feet: plan.pathDamage.feet, gridSize, gridDistanceFt });
+              option.hits = scorePathHits(affected, (c) => enemyIds.has(c.id));
+            }
+            validPostures.push(option);
           }
         }
         if (!validPostures.length) continue;
@@ -13290,38 +13312,61 @@ export async function applyPathDamage(combat, mover, plan, path) {
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   const affected = affectedCreaturesAlongPath(combat, mover, path, { feet: rider.feet, gridSize, gridDistanceFt });
+  return rollSharedDamageAndSaves(combat, mover, affected, {
+    parts: [{ formula: rider.formula, type: rider.type }],
+    save: rider.save,
+    dc: rider.dc,
+    flavor: "along its path",
+    lead: "Path damage",
+  });
+}
+
+/**
+ * #1388: the damage-and-save body shared by path damage and Dance of Burning
+ * War. Rolls the damage ONCE (one `DamageRoll`; several `parts` become a
+ * pool `{(f1)[t1],(f2)[t2]}`, so each type is its own instance and per-type
+ * resistance applies), then every victim rolls its own basic save
+ * (rollSaveWithReactions) and takes that degree's share, independently.
+ * `victims` empty -> no roll. Returns `{ results: [{ targetId, outcome,
+ * text }], lines }`; a failed roll yields a hand-resolution line.
+ */
+async function rollSharedDamageAndSaves(combat, mover, victims, { parts, save, dc, flavor, lead = "Damage" }) {
   const results = [];
   const lines = [];
-  if (!affected.length) return { results, lines };
+  if (!victims.length) return { results, lines };
+  const label = parts.map((p) => `${p.formula} ${p.type}`).join(" + ");
   let damageRoll = null;
   try {
     const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
     if (DamageRollClass) {
-      damageRoll = new DamageRollClass(`(${rider.formula})[${rider.type}]`);
+      const formula = parts.length === 1
+        ? `(${parts[0].formula})[${parts[0].type}]`
+        : `{${parts.map((p) => `(${p.formula})[${p.type}]`).join(",")}}`;
+      damageRoll = new DamageRollClass(formula);
       await damageRoll.evaluate();
       await damageRoll.toMessage?.({
-        flavor: `<strong>${mover.name}</strong> (${rider.formula} ${rider.type} along its path)`,
+        flavor: `<strong>${mover.name}</strong> (${label} ${flavor})`,
         speaker: ChatMessage.getSpeaker({ actor: mover.actor, token: mover.token }),
       });
     }
   } catch (err) {
-    console.error(`${MODULE_ID} | #1037: rolling the path damage failed:`, err.message);
+    console.error(`${MODULE_ID} | #1037: rolling the shared damage failed:`, err.message);
     damageRoll = null;
   }
   if (!damageRoll) {
-    lines.push(`Path damage: the ${rider.formula} ${rider.type} roll failed; resolve it by hand for ${affected.map((t) => t.name).join(", ")}.`);
+    lines.push(`${lead}: the ${label} roll failed; resolve it by hand for ${victims.map((t) => t.name).join(", ")}.`);
     return { results, lines };
   }
   const prevShowCheck = game.user?.flags?.pf2e?.settings?.showCheckDialogs;
   await game.user?.update?.({ "flags.pf2e.settings.showCheckDialogs": false });
   try {
-    for (const victim of affected) {
+    for (const victim of victims) {
       try {
-        if (!victim.actor?.saves?.[rider.save]) {
-          lines.push(`${victim.name}: no ${rider.save} save -- resolve by hand`);
+        if (!victim.actor?.saves?.[save]) {
+          lines.push(`${victim.name}: no ${save} save -- resolve by hand`);
           continue;
         }
-        const outcome = await rollSaveWithReactions(combat, mover, victim, rider.save, rider.dc);
+        const outcome = await rollSaveWithReactions(combat, mover, victim, save, dc);
         if (!outcome) {
           lines.push(`${victim.name}: no save result -- resolve by hand`);
           continue;
@@ -13329,7 +13374,7 @@ export async function applyPathDamage(combat, mover, plan, path) {
         await applyBasicSaveDamage(damageRoll, outcome, victim);
         results.push({ targetId: victim.id, outcome, text: TRAMPLE_OUTCOME_TEXT[outcome] ?? "full damage" });
       } catch (err) {
-        console.error(`${MODULE_ID} | #1037: path damage to ${victim.name} failed:`, err.message);
+        console.error(`${MODULE_ID} | #1037: damage to ${victim.name} failed:`, err.message);
         lines.push(`${victim.name}: failed (${err.message}) -- resolve by hand`);
       }
     }
@@ -13392,6 +13437,9 @@ async function executeNpcMoveCandidate(combat, combatant, candidate) {
   if (planned.kind === "teleport") {
     await combatant.token.move({ x: planned.cell.gx * gridSize, y: planned.cell.gy * gridSize, action: "displace" });
     return { ...result, moveStatus: "teleported" };
+  }
+  if (planned.kind === "move" && plan.strideStrikeChain) {
+    return executeStrideStrikeChain(combat, combatant, planned, plan, result, target, { gridSize, gridDistanceFt, suppressReactions });
   }
   if (planned.kind === "move" && plan.strideStrikes) {
     return executeStrideStrikes(combat, combatant, planned, plan, result, target, { gridSize, gridDistanceFt, suppressReactions });
@@ -13472,6 +13520,75 @@ async function executeStrideStrikes(combat, combatant, planned, plan, result, ta
       ? `${run.attacks} Strike${run.attacks === 1 ? "" : "s"} at ${run.strikeRecords.map((r) => resolveCombatantName(combat, r.targetId)).join(", ")}${run.ended === "critical failure" ? "; a critical failure ended it" : ""}`
       : "no creature in reach during any Stride",
   ];
+  return result;
+}
+
+/** #1388: Dance of Burning War -- Stride, Strike, and while each Strike hits
+ * Stride again and Strike again (up to maxStrikes), then ONE shared damage
+ * roll with a basic save per distinct creature hit. The loop is
+ * npc-move-trailing.mjs's runStrideStrikeChain; the Strikes are sequential,
+ * so the multiple attack penalty accumulates (variant index = the turn's
+ * MAP plus the Strikes already made). */
+async function executeStrideStrikeChain(combat, combatant, planned, plan, result, target, { gridSize, gridDistanceFt, suppressReactions }) {
+  const chain = plan.strideStrikeChain;
+  const actions = npcMoveStrikeActions(combatant.actor, [], gridDistanceFt);
+  const { mapIncrement } = getAgentTurnState(combat, combatant.id);
+  const squares = planned.budget.squares;
+  const reachable = (opponent) => {
+    const here = tokenCell(combatant.token, gridSize);
+    if (npcMoveStrikeFrom(combat, combatant, opponent, here, actions, gridSize)) return true;
+    const walk = planPostureWalk(combat, combatant, "approach", opponent, squares, { mode: planned.budget.mode });
+    return walk.status === "ok" && !!npcMoveStrikeFrom(combat, combatant, opponent, walk.waypoint.steps.at(-1) ?? here, actions, gridSize);
+  };
+  let made = 0;
+  const run = await runStrideStrikeChain(
+    { firstTarget: target, maxStrikes: chain.maxStrikes, start: tokenCell(combatant.token, gridSize) },
+    {
+      canStrikeFrom: (cell, opponent) => npcMoveStrikeFrom(combat, combatant, opponent, cell, actions, gridSize),
+      nextTarget: (_cell, hitIds = []) => {
+        const candidates = detectableOpponents(combat, combatant).filter((c) => !c.isDefeated && c.token && reachable(c));
+        // A creature already hit takes the shared damage once however often it is hit again.
+        const fresh = candidates.filter((c) => !hitIds.includes(c.id));
+        const pool = fresh.length ? fresh : candidates;
+        pool.sort((a, b) => chebyshevSquares(combatant.token, a.token, gridSize) - chebyshevSquares(combatant.token, b.token, gridSize));
+        return pool[0] ?? null;
+      },
+      strideTo: async (opponent) => {
+        const walk = planPostureWalk(combat, combatant, "approach", opponent, squares, { mode: planned.budget.mode });
+        if (walk.status !== "ok") return { disrupted: false, cell: tokenCell(combatant.token, gridSize) };
+        const walked = await walkNpcMoveSteps(combat, combatant, walk.start, walk.waypoint.steps, gridSize, { suppressReactions });
+        return { disrupted: walked.disrupted || combatant.isDefeated === true, cell: tokenCell(combatant.token, gridSize) };
+      },
+      strike: async (opponent, action) => {
+        const variant = mapIncrement + made;
+        made += 1;
+        return rollAndApplyStrikeAtVariant(combat, combatant, opponent, action.slug, variant);
+      },
+      isDown: () => combatant.isDefeated === true,
+    },
+  );
+  result.moveStatus = run.moveStatus;
+  result.attacks = run.attacks;
+  result.strikeOutcomes = run.strikeOutcomes;
+  result.strikeRecords = run.strikeRecords;
+  // Skip any creature gone from the scene or already down (nothing left to damage).
+  const present = new Set([...(combat.combatants ?? [])].map((c) => c.id));
+  const victims = run.hits.filter((c) => present.has(c.id) && !c.isDefeated);
+  const strikeText = run.attacks
+    ? `${run.attacks} Strike${run.attacks === 1 ? "" : "s"} at ${run.strikeRecords.map((r) => resolveCombatantName(combat, r.targetId)).join(", ")}`
+    : "no Strike made";
+  if (!victims.length) {
+    result.riders = [`${strikeText}; no creature hit`];
+    return result;
+  }
+  const damage = await rollSharedDamageAndSaves(combat, combatant, victims, {
+    parts: chain.damage, save: chain.save, dc: chain.dc, flavor: "from the dance", lead: "Dance damage",
+  });
+  result.results = damage.results;
+  result.riders = [
+    `${strikeText}; ${chain.save[0].toUpperCase()}${chain.save.slice(1)} save: ${damage.results.map((r) => `${resolveCombatantName(combat, r.targetId)} ${r.text}`).join(", ") || "none rolled"}`,
+  ];
+  if (damage.lines.length) result.gmNote = [result.gmNote, ...damage.lines].filter(Boolean).join("\n");
   return result;
 }
 

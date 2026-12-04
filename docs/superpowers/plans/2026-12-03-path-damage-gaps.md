@@ -38,14 +38,14 @@
 **Interfaces:**
 - Produces: `scorePathHits(affected: Array<creature>, isEnemy: (c) => boolean): { enemies: number, allies: number }`; `describeNpcMove(plan, { ..., hits = null })` where `hits = { enemies, allies }`.
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
   - `scorePathHits([e1,e2,a1,n1], c => c.hostile)` → `{ enemies: 2, allies: 2 }` (neutral counts as allies); `scorePathHits([], …)` → `{0,0}`.
   - `describeNpcMove(flamingStrafePlan, { mode:'fly', feet:60, posture:'approach', targetName:'Goblin', hits:{enemies:3,allies:1} })` contains `; ≈3 enemies, 1 ally` after the `(basic reflex DC 37)` rider; `{enemies:1,allies:2}` → `≈1 enemy, 2 allies`; `{enemies:0,allies:0}` → `≈no enemies`; `{enemies:0,allies:2}` → `≈no enemies, 2 allies`.
   - Same plan without `hits`, and a non-path-damage plan with `hits`, produce unchanged text (existing tests must pass untouched).
-- [ ] **Step 2:** Run `npx vitest run tests/npc-move-parse.test.mjs` → FAIL (missing export).
-- [ ] **Step 3:** Implement both in `npc-move-parse.mjs`; the suffix is appended inside the `plan.pathDamage` rider string only when `hits` is given.
-- [ ] **Step 4:** Run the same file → PASS.
-- [ ] **Step 5:** Commit `#1388: scorePathHits and hit counts in path-damage summaries`.
+- [x] **Step 2:** Run `npx vitest run tests/npc-move-parse.test.mjs` → FAIL (missing export).
+- [x] **Step 3:** Implement both in `npc-move-parse.mjs`; the suffix is appended inside the `plan.pathDamage` rider string only when `hits` is given.
+- [x] **Step 4:** Run the same file → PASS.
+- [x] **Step 5:** Commit `#1388: scorePathHits and hit counts in path-damage summaries`.
 
 ### Task 2: Compute `hits` per option in `computeNpcMoveEntries`
 
@@ -57,11 +57,11 @@
 - Consumes: `scorePathHits`, `affectedCreaturesAlongPath(combat, mover, path, { feet, gridSize, gridDistanceFt })`, `planNpcMove(...)` result `{ ok, walk }` with `walk.start` and `walk.waypoint.steps`.
 - Produces: each `validPostures` element becomes `{ posture, targetId, hits?: { enemies, allies } }`; `hits` present only when `plan.pathDamage`. The condition for computing `validPostures` becomes `plan.strideStrikes || plan.pathDamage || terrain`.
 
-- [ ] **Step 1: Write failing tests** (reuse the fixture helpers in this file): in a terrain-free scene a Spine Rake entry now has `validPostures` whose `approach` option for a target has `hits` `{ enemies: 1, allies: 0 }` when only that enemy is adjacent to the walked path; placing an ally on the path gives `allies: 1`; an ability without `pathDamage` has no `hits` key and keeps `validPostures` undefined in a terrain-free scene. Enemy test = `combatantOpponents(combat, combatant)` membership by id (use the existing helper; hostile-to-mover is the same relation `affectedCreaturesAlongPath` callers use).
-- [ ] **Step 2:** `npx vitest run tests/dungeon-combat-npc-path-damage.test.mjs` → FAIL.
-- [ ] **Step 3:** Implement. Pass `hits` through the `describe` callback: `describe: (entry, { posture, targetName, count, hits }) => describeNpcMove(entry.plan, { …, hits })`.
-- [ ] **Step 4:** Run → PASS; run `npx vitest run tests/dungeon-combat-npc-move-execution.test.mjs tests/agent-candidates-npc-move.test.mjs` → PASS (no regressions).
-- [ ] **Step 5:** Commit `#1388: per-option enemy/ally counts for path-damage moves`.
+- [x] **Step 1: Write failing tests** (reuse the fixture helpers in this file): in a terrain-free scene a Spine Rake entry now has `validPostures` whose `approach` option for a target has `hits` `{ enemies: 1, allies: 0 }` when only that enemy is adjacent to the walked path; placing an ally on the path gives `allies: 1`; an ability without `pathDamage` has no `hits` key and keeps `validPostures` undefined in a terrain-free scene. Enemy test = `combatantOpponents(combat, combatant)` membership by id (use the existing helper; hostile-to-mover is the same relation `affectedCreaturesAlongPath` callers use).
+- [x] **Step 2:** `npx vitest run tests/dungeon-combat-npc-path-damage.test.mjs` → FAIL.
+- [x] **Step 3:** Implement. Pass `hits` through the `describe` callback: `describe: (entry, { posture, targetName, count, hits }) => describeNpcMove(entry.plan, { …, hits })`.
+- [x] **Step 4:** Run → PASS; run `npx vitest run tests/dungeon-combat-npc-move-execution.test.mjs tests/agent-candidates-npc-move.test.mjs` → PASS (no regressions).
+- [x] **Step 5:** Commit `#1388: per-option enemy/ally counts for path-damage moves`.
 
 ### Task 3: Score ordering in `buildNpcMoveVocabulary`
 
@@ -73,11 +73,11 @@
 - Consumes: `entry.validPostures[i].hits`.
 - Produces: for a `kind: 'move'` entry whose options carry `hits`, options are sorted by `enemies - allies` descending (stable; ties keep order) **before** `rank` is assigned by `forEach`.
 
-- [ ] **Step 1: Write failing tests:** (a) three options with scores 0, 2, -1 come out in rank order 2, 0, -1; (b) ties keep original order; (c) with more options than `NPC_MOVE_VOCABULARY_CAP` (8), the highest-score option placed last in input survives the cap; (d) an entry without `hits` and a `strike`/`teleport` entry are untouched; (e) `describe` is called with the option's `hits`.
-- [ ] **Step 2:** Run the file → FAIL.
-- [ ] **Step 3:** After the `validPostures` filter, carry each option's `hits` from the matching `validPostures` element, then `options.sort` by score (Array.sort is stable). Destructure `hits` in the `forEach` and pass to `describe`.
-- [ ] **Step 4:** Run the file → PASS.
-- [ ] **Step 5:** Commit `#1388: order path-damage options by enemy-minus-ally score before the cap`.
+- [x] **Step 1: Write failing tests:** (a) three options with scores 0, 2, -1 come out in rank order 2, 0, -1; (b) ties keep original order; (c) with more options than `NPC_MOVE_VOCABULARY_CAP` (8), the highest-score option placed last in input survives the cap; (d) an entry without `hits` and a `strike`/`teleport` entry are untouched; (e) `describe` is called with the option's `hits`.
+- [x] **Step 2:** Run the file → FAIL.
+- [x] **Step 3:** After the `validPostures` filter, carry each option's `hits` from the matching `validPostures` element, then `options.sort` by score (Array.sort is stable). Destructure `hits` in the `forEach` and pass to `describe`.
+- [x] **Step 4:** Run the file → PASS.
+- [x] **Step 5:** Commit `#1388: order path-damage options by enemy-minus-ally score before the cap`.
 
 ### Task 4: Parse Dance of Burning War into `strideStrikeChain`
 
@@ -90,11 +90,11 @@
 - Recognizer: after the existing Frequency/`<hr>`/Effect stripping, flatten, split sentences, then require exactly: (1) a flavor sentence ending "…dance across the battlefield." (drop; match `/dance across the battlefield\.$/`); (2) `/^The [\w'’ -]+? Strides, then makes a melee Strike\.$/`; (3) `/^If the Strike hits, the \w+ can Stride again and Strike again, repeating this until (?:they|it) (?:have|has) either missed with a Strike or made (?<n>\w+) Strikes total\.$/` with `n` via `{ three: 3 }`; (4) `/^The \w+ then finishes the dance by calling down [\w ]+ through the cloud of ash\.$/`; (5) `/^Each creature hit by a Strike during the dance takes <damage-part>(?:\{[^}]*\})? with a @Check\[(?<save>\w+)\|dc:(?<dc>\d+)\|basic\] save\.$/`. The `@Damage[A[t],B[t]]` enricher must be parsed here, before the generic flatten (which would otherwise misread/reject it): split on `,` into `(\d+d\d+(?:[+-]\d+)?)\[(\w+)\]` parts. Any sentence not matching → return null (fall through to the generic parser, which still rejects the multi-part enricher).
 - `describeNpcMove`: when `plan.strideStrikeChain`, return `Stride and Strike up to ${maxStrikes} times toward ${who}, ending on a miss; ${damage.map(d=>`${d.formula} ${d.type}`).join(' + ')} to each creature hit (basic ${Save} DC ${dc})` (spec wording; capitalize save as `Reflex`).
 
-- [ ] **Step 1: Write failing tests:** the verbatim `DANCE_OF_BURNING_WAR` fixture parses to the plan above (`toMatchObject` on `strideStrikeChain`, `cost: 3`, `frequency`); dropping the "three Strikes total" sentence → null; changing `dc` text shape (non-basic) → null; the same two-part `@Damage` on `SPINE_RAKE`-style text (`@Damage[3d6[fire],3d6[electricity]]` in place of its single part) → null; `describeNpcMove` output for the plan equals the spec string with target name; `parsePathDamage` on the Dance save sentence is still null.
-- [ ] **Step 2:** Run → FAIL.
-- [ ] **Step 3:** Implement; keep the recognizer self-contained so the guard "excludes strike/strideStrikes/postMoveSave/pathDamage" holds by construction (those stay null).
-- [ ] **Step 4:** Run `npx vitest run tests/npc-move-parse.test.mjs tests/npc-move-parse-coverage.test.mjs` → PASS. The coverage test may enumerate the real long-tail fixture (`tests/fixtures/npc-strike-long-tail.json`); update any expected count/list there that now includes Dance.
-- [ ] **Step 5:** Commit `#1388: parse Dance of Burning War as a Stride/Strike chain`.
+- [x] **Step 1: Write failing tests:** the verbatim `DANCE_OF_BURNING_WAR` fixture parses to the plan above (`toMatchObject` on `strideStrikeChain`, `cost: 3`, `frequency`); dropping the "three Strikes total" sentence → null; changing `dc` text shape (non-basic) → null; the same two-part `@Damage` on `SPINE_RAKE`-style text (`@Damage[3d6[fire],3d6[electricity]]` in place of its single part) → null; `describeNpcMove` output for the plan equals the spec string with target name; `parsePathDamage` on the Dance save sentence is still null.
+- [x] **Step 2:** Run → FAIL.
+- [x] **Step 3:** Implement; keep the recognizer self-contained so the guard "excludes strike/strideStrikes/postMoveSave/pathDamage" holds by construction (those stay null).
+- [x] **Step 4:** Run `npx vitest run tests/npc-move-parse.test.mjs tests/npc-move-parse-coverage.test.mjs` → PASS. The coverage test may enumerate the real long-tail fixture (`tests/fixtures/npc-strike-long-tail.json`); update any expected count/list there that now includes Dance.
+- [x] **Step 5:** Commit `#1388: parse Dance of Burning War as a Stride/Strike chain`.
 
 ### Task 5: `runStrideStrikeChain` loop
 
@@ -107,11 +107,11 @@
 - Deps: `canStrikeFrom(cell, opponent) -> action|null`; `nextTarget(cell, excludeIds?) -> opponent|null`; `strideTo(opponent) -> Promise<{ disrupted: boolean, cell }>`; `strike(opponent, action) -> Promise<outcome>` (outcome one of `criticalSuccess|success|failure|criticalFailure`); `isDown() -> boolean`.
 - Loop (per round, up to `maxStrikes`): target = round 1 `firstTarget`, else `nextTarget(cell)`; null → `ended: 'no target'`. If `canStrikeFrom(cell, target)` already, skip the Stride; else `strideTo`; a disrupted Stride → `moveStatus: 'disrupted'`, `ended: 'move disrupted'`. After the Stride, `canStrikeFrom` null → `ended: 'out of reach'`. Strike; push outcome and record `{ slug: action.slug, targetId, outcome }`. `failure|criticalFailure` → `ended: 'miss'`; `success|criticalSuccess` → push to `hits` (deduped by `id`) and continue. Stop at `maxStrikes` (`ended: 'three Strikes'`) or when `isDown()`.
 
-- [ ] **Step 1: Write failing tests** with stub deps: stops on a miss with no further `strideTo` call; stops at three Strikes; disrupted Stride ends it with `moveStatus: 'disrupted'` and no Strike that round; same creature hit twice appears once in `hits` but `attacks` is 2; follow-up targets chosen via `nextTarget` each round; `nextTarget` null after a hit → ends with the hits so far; Stride skipped when already in reach (`strideTo` not called); `isDown()` true stops before the next round; strikes are issued in order (spy call order, to prove MAP accumulates because each is a separate sequential Strike).
-- [ ] **Step 2:** Run `npx vitest run tests/npc-move-trailing.test.mjs` → FAIL.
-- [ ] **Step 3:** Implement per the loop above.
-- [ ] **Step 4:** Run → PASS.
-- [ ] **Step 5:** Commit `#1388: runStrideStrikeChain loop`.
+- [x] **Step 1: Write failing tests** with stub deps: stops on a miss with no further `strideTo` call; stops at three Strikes; disrupted Stride ends it with `moveStatus: 'disrupted'` and no Strike that round; same creature hit twice appears once in `hits` but `attacks` is 2; follow-up targets chosen via `nextTarget` each round; `nextTarget` null after a hit → ends with the hits so far; Stride skipped when already in reach (`strideTo` not called); `isDown()` true stops before the next round; strikes are issued in order (spy call order, to prove MAP accumulates because each is a separate sequential Strike).
+- [x] **Step 2:** Run `npx vitest run tests/npc-move-trailing.test.mjs` → FAIL.
+- [x] **Step 3:** Implement per the loop above.
+- [x] **Step 4:** Run → PASS.
+- [x] **Step 5:** Commit `#1388: runStrideStrikeChain loop`.
 
 ### Task 6: Dance entry offering and executor
 
@@ -127,11 +127,11 @@
 - `executeStrideStrikeChain(...)`: wires `runStrideStrikeChain` deps — `canStrikeFrom` = `npcMoveStrikeFrom` with the actions above; `nextTarget(cell, …)` = nearest (Chebyshev squares via existing `chebyshevSquares`) of `detectableOpponents(combat, combatant)` not defeated for which `planPostureWalk(... 'approach' ...)` with the land budget yields a walk ending in strike reach, rejecting any whose route is only through allies (the walk's own pathing already treats allies as blocking; a failed walk = not reachable); `strideTo` = plan walk from current cell, `walkNpcMoveSteps`, return `{ disrupted, cell: tokenCell(...) }` (skip is handled by the loop); `strike` = `rollAndApplyStrikeAtVariant(combat, combatant, opponent, action.slug, mapIncrement)` with `mapIncrement` re-read from `getAgentTurnState` each Strike plus the Strikes already made this dance (so MAP accumulates; mirror how other multi-Strike executors bump it); `isDown` = `combatant.isDefeated`.
   After the loop: if `run.hits` is empty → no roll, rider "no creature hit". Else `rollSharedDamageAndSaves(combat, combatant, run.hits (skip any now missing from the scene), { parts: plan.strideStrikeChain.damage, save, dc, flavor })`. Set `result.moveStatus`, `attacks`, `strikeOutcomes`, `strikeRecords`, `results`, and `riders = [\`${n} Strikes at A, B; Reflex save: A full damage, B half\`]` (use `resolveCombatantName` and the same `TRAMPLE_OUTCOME_TEXT` as path damage); damage-roll failure lines go to `result.gmNote` as `applyPathDamage` does.
 
-- [ ] **Step 1: Write failing tests** (mocked Foundry via the fixture): (a) Dance entry is offered with a ready melee Strike and an enemy reachable with Stride+Strike; not offered when out of reach, when frequency is 0, or with no melee Strike; (b) executing: Strike 1 misses → exactly one Strike, no damage roll, frequency spent; (c) Strike hits twice on the same creature then misses → one damage roll, one save for that creature; (d) two different creatures hit → one roll, two independent saves with their own degrees; (e) damage roll carries both fire and electricity types; (f) first Stride disrupted → frequency spent, no damage roll; (g) first Stride cannot begin at execution (target moved away) → `{ performed: false }`, frequency NOT spent; (h) `applyPathDamage` regression: existing Flaming Strafe/Spine Rake tests still pass after the helper extraction.
-- [ ] **Step 2:** Run the test file(s) → FAIL.
-- [ ] **Step 3:** Implement per Interfaces (helper extraction first, run existing path-damage tests green, then Dance).
-- [ ] **Step 4:** Run `npx vitest run` (full suite) → PASS.
-- [ ] **Step 5:** Commit `#1388: Dance of Burning War chain executor`.
+- [x] **Step 1: Write failing tests** (mocked Foundry via the fixture): (a) Dance entry is offered with a ready melee Strike and an enemy reachable with Stride+Strike; not offered when out of reach, when frequency is 0, or with no melee Strike; (b) executing: Strike 1 misses → exactly one Strike, no damage roll, frequency spent; (c) Strike hits twice on the same creature then misses → one damage roll, one save for that creature; (d) two different creatures hit → one roll, two independent saves with their own degrees; (e) damage roll carries both fire and electricity types; (f) first Stride disrupted → frequency spent, no damage roll; (g) first Stride cannot begin at execution (target moved away) → `{ performed: false }`, frequency NOT spent; (h) `applyPathDamage` regression: existing Flaming Strafe/Spine Rake tests still pass after the helper extraction.
+- [x] **Step 2:** Run the test file(s) → FAIL.
+- [x] **Step 3:** Implement per Interfaces (helper extraction first, run existing path-damage tests green, then Dance).
+- [x] **Step 4:** Run `npx vitest run` (full suite) → PASS.
+- [x] **Step 5:** Commit `#1388: Dance of Burning War chain executor`.
 
 ### Task 7: Live verification notes, version bump, docs check
 
@@ -139,10 +139,10 @@
 - Modify: `module.json` (`version` patch bump over current `main` at PR time)
 - Modify: `README`/feature docs only if they list supported NPC move abilities (grep `Flaming Strafe` under `docs/` and README; add Dance and the counts line wherever #1037's abilities are listed).
 
-- [ ] **Step 1:** `grep -rn "Flaming Strafe" README.md docs --include=*.md | grep -v superpowers` and update any capability list.
-- [ ] **Step 2:** Re-read `module.json` on fresh `origin/main`, bump patch, never reuse a number.
-- [ ] **Step 3:** `npx vitest run` → all PASS.
-- [ ] **Step 4:** Commit and open the PR; merge with `--subject/--body` that has no closing keyword (issue goes to `verification` for the live checks: phoenix shows counts and orders options by score; caldera oni's dance stops on a miss and burns only the creatures it hit). No `ops` ticket: deployment impact none.
+- [x] **Step 1:** `grep -rn "Flaming Strafe" README.md docs --include=*.md | grep -v superpowers` and update any capability list.
+- [x] **Step 2:** Re-read `module.json` on fresh `origin/main`, bump patch, never reuse a number.
+- [x] **Step 3:** `npx vitest run` → all PASS.
+- [x] **Step 4:** Commit and open the PR; merge with `--subject/--body` that has no closing keyword (issue goes to `verification` for the live checks: phoenix shows counts and orders options by score; caldera oni's dance stops on a miss and burns only the creatures it hit). No `ops` ticket: deployment impact none.
 
 ## Self-Review
 

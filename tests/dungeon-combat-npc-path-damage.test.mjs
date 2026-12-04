@@ -1,6 +1,6 @@
 // tests/dungeon-combat-npc-path-damage.test.mjs
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { applyAgentDecision, applyPathDamage } from "../scripts/dungeon-combat.mjs";
+import { applyAgentDecision, applyPathDamage, computeNpcMoveEntries } from "../scripts/dungeon-combat.mjs";
 import { G, installGlobals, makeCombatant, makeCombat, turnState } from "./helpers/feat-execution-fixture.mjs";
 
 // #1037: path-damage movement abilities. The description is real compendium
@@ -118,5 +118,36 @@ describe("applyPathDamage (#1037)", () => {
     expect(out.results).toEqual([]);
     expect(out.lines[0]).toContain("resolve it by hand");
     expect(c1.actor.saves.reflex.roll).not.toHaveBeenCalled();
+  });
+});
+
+describe("per-option hit counts (#1388)", () => {
+  const entryFor = (combat, mover, target) => computeNpcMoveEntries(combat, mover, [target], 3).find((e) => e.slug === "spine-rake");
+  const approach = (entry) => entry.validPostures.find((o) => o.posture === "approach");
+
+  it("counts the enemies adjacent to the walked path", () => {
+    const bystander = makeCombatant({ id: "by", gx: 3, gy: 1, disposition: 1 });
+    const { combat, mover, target } = setup([bystander]);
+    const opt = approach(entryFor(combat, mover, target));
+    expect(opt.hits.enemies).toBe(1);
+    expect(opt.hits.allies).toBe(0);
+  });
+
+  it("counts an ally on the path as an ally", () => {
+    const ally = makeCombatant({ id: "al", gx: 3, gy: 1, disposition: -1 });
+    const { combat, mover, target } = setup([ally]);
+    const opt = approach(entryFor(combat, mover, target));
+    expect(opt.hits.allies).toBe(1);
+  });
+
+  it("an ability without pathDamage gets no hits and no validPostures in a terrain-free scene", () => {
+    const gallop = { ...ability(), name: "Gallop", system: { ...ability().system, description: { value: "<p>The horse Strides twice.</p>" } } };
+    const mover = makeCombatant({ id: "npc", gx: 0, gy: 1, disposition: -1, action: [gallop], speed: 30 });
+    const target = makeCombatant({ id: "gob", gx: 12, gy: 1, disposition: 1 });
+    const combat = makeCombat(mover, [target], { picks: [], width: 20, actionsRemaining: 3, mapIncrement: 0 });
+    const entries = computeNpcMoveEntries(combat, mover, [target], 3);
+    for (const e of entries) {
+      expect(e.validPostures).toBeUndefined();
+    }
   });
 });
