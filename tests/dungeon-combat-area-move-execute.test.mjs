@@ -189,3 +189,57 @@ describe("Hurricane Blast end to end (#1104)", () => {
     expect(await run({ kind: "forcedMove", op: "orbit", direction: "clockwise", feet: 10 })).toMatch(/^moved \d+ of 10 ft clockwise$/);
   });
 });
+
+describe("Solidify Mist end to end (#1104)", () => {
+  const stalker = () => {
+    const e = entries.find((x) => x.actor === "Mist Stalker" && x.name === "Solidify Mist");
+    return { id: "sm1", name: "Solidify Mist", slug: "solidify-mist", type: "action", uuid: "Actor.ms.Item.sm1", img: "x.webp", system: e.item.system, update: vi.fn(async () => {}), toMessage: vi.fn(async () => {}) };
+  };
+  const build = ({ outcome = "failure", pcSize = "med" } = {}) => {
+    const s = setup({ item: stalker(), pcs: [{ id: "pc1", gx: 11, gy: 10, outcome }] });
+    s.flags.agentTurnState.maneuverPicks = [{ type: "solidifyMist", slug: "solidify-mist", rationale: "hold" }];
+    s.pcs[0].actor.system.traits.size.value = pcSize;
+    const created = [];
+    s.combat.scene.createEmbeddedDocuments = vi.fn(async (_t, data) => { created.push(...data); return data.map((d, i) => ({ ...d, id: `reg${i}` })); });
+    const flags = {};
+    s.pcs[0].token.setFlag = vi.fn(async (m, k, v) => { flags[k] = v; });
+    s.pcs[0].token.getFlag = (_m, k) => flags[k];
+    s.pcs[0].actor.decreaseCondition = vi.fn(async () => {});
+    return { ...s, created, flags };
+  };
+
+  it("creates the following zone and Immobilizes the one creature on a failed save, recording the marker", async () => {
+    const { combat, created, pcs, item } = build();
+    await decide(combat, "solidifyMist:sm1");
+    expect(created).toHaveLength(1);
+    expect(created[0].flags[MODULE].zone).toMatchObject({ followsSource: true, itemKey: "solidify-mist|djinni" });
+    expect(created[0].flags[MODULE].zone.expiresAtRoundTurn).toEqual({ round: 2, turn: 0 });
+    expect(pcs[0].actor.increaseCondition).toHaveBeenCalledWith("immobilized");
+    expect(pcs[0].token.setFlag).toHaveBeenCalledWith(MODULE, "solidifyMistHold", expect.objectContaining({ zoneRegionId: "reg0", escapeDC: 20 }));
+    expect(item.toMessage).toHaveBeenCalled();
+  });
+
+  it("a successful save leaves the zone with nobody held", async () => {
+    const { combat, created, pcs } = build({ outcome: "success" });
+    await decide(combat, "solidifyMist:sm1");
+    expect(created).toHaveLength(1);
+    expect(pcs[0].token.setFlag).not.toHaveBeenCalled();
+  });
+
+  it("a Large creature is not a candidate: the ability is not offered at all", async () => {
+    const { combat } = build({ pcSize: "lg" });
+    const { computeAreaMoveEntries } = await import("../scripts/dungeon-combat.mjs");
+    expect(computeAreaMoveEntries(combat, combat.combatants[0], 3)).toEqual([]);
+  });
+
+  it("a held NPC is offered the Escape action only while it carries the marker", async () => {
+    const { computeAreaMoveEntries } = await import("../scripts/dungeon-combat.mjs");
+    const { combat, pcs } = build();
+    const held = pcs[0];
+    held.actor.type = "npc";
+    expect(computeAreaMoveEntries(combat, held, 3).some((e) => e.type === "escapeMist")).toBe(false);
+    held.token.getFlag = () => ({ zoneRegionId: "reg0", escapeDC: 20 });
+    expect(computeAreaMoveEntries(combat, held, 3).filter((e) => e.type === "escapeMist")).toHaveLength(1);
+    expect(computeAreaMoveEntries(combat, held, 0).some((e) => e.type === "escapeMist")).toBe(false);
+  });
+});

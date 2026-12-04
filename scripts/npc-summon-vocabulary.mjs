@@ -17,7 +17,7 @@ export const NPC_SUMMON_VOCABULARY_CAP = 10;
 
 // #1097: dismissBeauty -- Dismiss of a lasting aura effect (aura-linked-save.mjs).
 // #1104: areaMove -- Hurricane Blast with the direction the AI scored best (area-move.mjs).
-const TYPE_RANK = { npcSummon: 0, commandMinion: 1, dismissSummon: 2, dismissBeauty: 3, areaMove: 4 };
+const TYPE_RANK = { npcSummon: 0, commandMinion: 1, dismissSummon: 2, dismissBeauty: 3, areaMove: 4, solidifyMist: 5, escapeMist: 6 };
 
 /**
  * Orders and caps the entries `computeNpcSummonEntries` produced. Summons
@@ -43,7 +43,8 @@ function candidateIdOf(entry) {
   if (entry.type === "npcSummon") return `npcSummon:${entry.itemId}${entry.creatureRef ? `:${entry.creatureRef.id}` : ""}`;
   if (entry.type === "commandMinion") return `commandMinion:${entry.itemId ?? "all"}:${entry.minionIds.join(",")}`;
   if (entry.type === "dismissBeauty") return `dismissBeauty:${(entry.effectIds ?? []).join(",")}`;
-  if (entry.type === "areaMove") return `areaMove:${entry.itemId}`;
+  if (entry.type === "areaMove" || entry.type === "solidifyMist") return `${entry.type}:${entry.itemId}`;
+  if (entry.type === "escapeMist") return "escapeMist";
   return `dismissSummon:${entry.itemId}`;
 }
 

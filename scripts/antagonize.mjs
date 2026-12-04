@@ -109,7 +109,7 @@ export function hostileTargetIdsOf(candidate) {
   const ids = [];
   if (SINGLE_TARGET_HOSTILE_TYPES.has(candidate.type) && candidate.targetId) ids.push(candidate.targetId);
   // #1104: Hurricane Blast moves the enemies in its aura (affectedIds lists only those).
-  if (AREA_HOSTILE_TYPES.has(candidate.type) || candidate.type === "npcAbility" || candidate.type === "areaMove") {
+  if (AREA_HOSTILE_TYPES.has(candidate.type) || candidate.type === "npcAbility" || candidate.type === "areaMove" || candidate.type === "solidifyMist") {
     ids.push(...(candidate.affectedIds ?? []));
   }
   if (candidate.type === "castChain") {

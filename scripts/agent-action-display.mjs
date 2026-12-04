@@ -93,6 +93,7 @@ const PER_TARGET_TYPES = new Set([
   "castDualArea",
   "castTargetCount",
   "npcAbility",
+  "solidifyMist", // #1104: the same {results, gmNote} shape
   "areaMove", // #1104: Hurricane Blast reports the npcAbility way ({ results, gmNote })
 ]);
 
@@ -126,7 +127,7 @@ export function publicActionLabel(candidate) {
     return "Move";
   }
   if (type === "maneuver") return MANEUVER_DEFS[candidate.slug]?.label ?? candidate.slug ?? "Maneuver";
-  if (type === "feat" || type === "npcAbility" || type === "npcMove" || type === "npcStrike" || type === "npcSelf" || type === "npcSummon" || type === "commandMinion" || type === "dismissSummon" || type === "dismissBeauty" || type === "areaMove") return candidate.name ?? candidate.slug ?? type;
+  if (type === "feat" || type === "npcAbility" || type === "npcMove" || type === "npcStrike" || type === "npcSelf" || type === "npcSummon" || type === "commandMinion" || type === "dismissSummon" || type === "dismissBeauty" || type === "areaMove" || type === "solidifyMist" || type === "escapeMist") return candidate.name ?? candidate.slug ?? type;
   // Every other builder in agent-candidates.mjs leads its summary with the
   // action/spell label, followed by one of these separators.
   const cut = summary.search(/ vs | \(hits | on | heals | \(variant | \(\d+ actions?\)| — | \[/);
@@ -192,7 +193,7 @@ function resultFor(candidate, executionResult, nameOf) {
   }
   if (PER_TARGET_TYPES.has(type)) {
     // npcAbility's executor returns {performed, results, gmNote}.
-    const entries = type === "npcAbility" || type === "areaMove" ? r?.results : r;
+    const entries = type === "npcAbility" || type === "areaMove" || type === "solidifyMist" ? r?.results : r;
     return describePerTarget(entries, nameOf);
   }
   if (type === "castHeal" || type === "castDualHeal") {
@@ -245,7 +246,7 @@ function resultFor(candidate, executionResult, nameOf) {
     }
     return describePerTarget(r.results, nameOf);
   }
-  if (type === "npcSelf" || type === "npcSummon" || type === "commandMinion" || type === "dismissSummon" || type === "dismissBeauty") {
+  if (type === "npcSelf" || type === "npcSummon" || type === "commandMinion" || type === "dismissSummon" || type === "dismissBeauty" || type === "escapeMist") {
     // #934: executeNpcSelfCandidate's {performed, text, tone[, healed]}.
     if (!r || typeof r !== "object" || typeof r.text !== "string" || !r.text) return null;
     return { text: r.text, tone: r.tone ?? "success" };
@@ -274,7 +275,7 @@ function targetIdFor(candidate) {
   if (!candidate?.targetId) return null;
   // #933: a Strike-plus ability against several targets names each in its result.
   if (candidate.type === "npcStrike" && (candidate.targetIds?.length ?? 0) > 1) return null;
-  if (PER_TARGET_TYPES.has(candidate.type) && candidate.type !== "npcAbility" && candidate.type !== "areaMove") return null;
+  if (PER_TARGET_TYPES.has(candidate.type) && candidate.type !== "npcAbility" && candidate.type !== "areaMove" && candidate.type !== "solidifyMist") return null;
   if (candidate.type === "npcAbility" && (candidate.affectedIds?.length ?? 0) > 1) return null;
   return candidate.targetId;
 }

@@ -13,6 +13,8 @@
  * flag, for the GM to adjudicate) rather than failing the whole ability.
  */
 
+import { roundTurnReached } from "./aura-linked-save.mjs";
+
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const TERRAIN_BEHAVIOR_TYPE = `${MODULE_ID}.terrain`;
 const ZONE_FLAG = "zone";
@@ -28,7 +30,7 @@ const zoneOf = (region) => region?.getFlag?.(MODULE_ID, ZONE_FLAG) ?? region?.fl
 
 /** The Region creation data for a zone (pure). */
 export function buildZoneRegionData({
-  name, shape, distanceFeet, center, terrain, durationSeconds = null, followsSource = false,
+  name, shape, distanceFeet, center, terrain, durationSeconds = null, expiresAtRoundTurn = null, followsSource = false,
   sourceTokenId = null, itemKey, worldTime = 0, gridSize = 100, gridDistance = 5, tokenRadiusPx = 0,
   behaviorRegistered = true,
 }) {
@@ -51,6 +53,9 @@ export function buildZoneRegionData({
           sourceTokenId,
           createdAtWorldTime: worldTime,
           expiresAtWorldTime: durationSeconds == null ? null : worldTime + durationSeconds,
+          // #1104: a zone that ends at a combat turn ("until the start of the
+          // source's next turn") rather than on the game clock.
+          expiresAtRoundTurn,
           followsSource: !!followsSource,
           terrain: system,
         },
@@ -104,11 +109,13 @@ async function removeRegions(scene, regions) {
 export const removeZonesOfSource = (scene, sourceTokenId, itemKey) =>
   removeRegions(scene, findZones(scene, { sourceTokenId, ...(itemKey !== undefined ? { itemKey } : {}) }));
 
-/** Removes zones whose expiry has passed; a zone with no expiry is left. */
-export async function sweepExpiredZones(scene, worldTime = globalThis.game?.time?.worldTime ?? 0) {
+/** Removes zones whose expiry has passed (the game clock, or -- when `now`
+ * `{ round, turn }` is given -- a round/turn expiry); a zone with no expiry is left. */
+export async function sweepExpiredZones(scene, worldTime = globalThis.game?.time?.worldTime ?? 0, now = null) {
   const due = regionsOf(scene).filter((region) => {
-    const expiry = zoneOf(region)?.expiresAtWorldTime;
-    return typeof expiry === "number" && worldTime >= expiry;
+    const zone = zoneOf(region);
+    if (typeof zone?.expiresAtWorldTime === "number" && worldTime >= zone.expiresAtWorldTime) return true;
+    return !!now && !!zone?.expiresAtRoundTurn && roundTurnReached(now, zone.expiresAtRoundTurn);
   });
   return removeRegions(scene, due);
 }
@@ -165,7 +172,7 @@ export function registerProseZoneHooks(Hooks, isActiveGM = () => globalThis.game
   Hooks.on("updateCombatant", (combatant, changes) => { if (isActiveGM()) removeZonesOfDefeatedSource(combatant, changes ?? {}); });
   Hooks.on("updateCombat", async (combat, changes) => {
     if (!isActiveGM() || (changes.turn === undefined && changes.round === undefined)) return;
-    await sweepExpiredZones(combat.scene).catch((err) => console.warn(`${MODULE_ID} | #984: zone sweep failed:`, err?.message));
+    await sweepExpiredZones(combat.scene, undefined, { round: combat.round ?? 0, turn: combat.turn ?? 0 }).catch((err) => console.warn(`${MODULE_ID} | #984: zone sweep failed:`, err?.message));
   });
   Hooks.on("deleteCombat", async (combat) => {
     if (!isActiveGM()) return;

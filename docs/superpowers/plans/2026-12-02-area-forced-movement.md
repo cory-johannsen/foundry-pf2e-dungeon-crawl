@@ -137,11 +137,11 @@ git commit -m "#1104: run Hurricane Blast with riders, hazard resolution and a p
 **Interfaces:**
 - `executeSolidifyMist(combat, combatant, candidate, deps) -> Promise<{ performed, text }>`, `freeIfLeftZone(tokenDoc, changes, deps) -> Promise<boolean>`, `escapeMistCandidates(combatant) -> candidate[]`, `executeEscapeMist(combatant, candidate, deps)`.
 
-- [ ] **Step 1: Write failing tests**: zone created with `followsSource` and difficult terrain expiring at the source's next turn start; zone failure -> action unspent, GM told, no save rolled; target picked among Medium-or-smaller enemies in the zone (a Large one is skipped; none -> zone only); failure applies Immobilized with the markers; success does nothing extra; leaving the zone frees it, staying does not, a non-marked token is never touched; zone expiry frees it; AI Escape candidate offered only with the marker, rolls the better of Acrobatics/Athletics vs DC 20 (injected rng), success removes it; players untouched.
-- [ ] **Step 2: Run** `npx vitest run tests/area-move-solidify.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces (run the zone-membership discovery).
-- [ ] **Step 4: Run** `npx vitest run tests/area-move*.test.mjs tests/prose*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: zone created with `followsSource` and difficult terrain expiring at the source's next turn start; zone failure -> action unspent, GM told, no save rolled; target picked among Medium-or-smaller enemies in the zone (a Large one is skipped; none -> zone only); failure applies Immobilized with the markers; success does nothing extra; leaving the zone frees it, staying does not, a non-marked token is never touched; zone expiry frees it; AI Escape candidate offered only with the marker, rolls the better of Acrobatics/Athletics vs DC 20 (injected rng), success removes it; players untouched.
+- [x] **Step 2: Run** `npx vitest run tests/area-move-solidify.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces (run the zone-membership discovery).
+- [x] **Step 4: Run** `npx vitest run tests/area-move*.test.mjs tests/prose*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1104: Solidify Mist terrain, single-target Immobilized and its endings"

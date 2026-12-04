@@ -566,3 +566,203 @@ export async function executeAreaMove(combat, combatant, candidate, deps) {
   const gmLines = [`${descriptor.save} DC ${descriptor.dc}`, `${areaMoveOptionLabel(candidate.option)}, ${areaMove.feet} ft`, ...notes];
   return { performed: true, results, gmNote: gmLines.join("\n") };
 }
+
+// ---------------------------------------------------------------------------
+// Solidify Mist: a following difficult-terrain zone and one Immobilized creature
+// ---------------------------------------------------------------------------
+
+/** The token flag holding the Immobilized-by-mist record: `{ zoneRegionId,
+ * escapeDC, sourceId, endsWhen }`. */
+export const SOLIDIFY_MARKER = "solidifyMistHold";
+
+/**
+ * Executes Solidify Mist: (1) the aura becomes difficult terrain -- a
+ * source-following zone -- until the start of the source's next turn; if the
+ * zone cannot be created the action is NOT spent, no save is rolled and the GM
+ * is told. (2) The source thickens the mist around ONE creature in the cloud
+ * that is Medium or smaller; the executor picks the nearest such enemy (ties
+ * by id), who rolls the save; on a failure or critical failure it is
+ * Immobilized until it Escapes or is no longer in the cloud. No qualifying
+ * creature leaves the zone alone (the action is still spent).
+ *
+ * `deps`: findItem, parse, createZone(item, spec) -> { regionId } (throws),
+ * enemiesInZone(combat, combatant, radiusFeet) -> [{ member, distanceFeet }],
+ * rollSave, applyDegree, markTarget(target, marker), spendUse, postCard, whisper.
+ * Returns { performed, results, gmNote }.
+ */
+export async function executeSolidifyMist(combat, combatant, candidate, deps) {
+  const item = deps.findItem(combatant, candidate.itemId);
+  const descriptor = item ? deps.parse(item) : null;
+  if (descriptor?.family !== "areaMove" || descriptor.areaMove?.kind !== "solidifyMist") return { performed: false };
+  if (descriptor.frequency && !(descriptor.frequency.value > 0)) return { performed: false };
+  const { zone, singleTargetSave } = descriptor.areaMove;
+
+  let regionId;
+  try {
+    ({ regionId } = await deps.createZone(item, zone));
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1104: ${item.name} zone failed:`, err?.message ?? err);
+    await deps.whisper(`<p>${item.name}: the difficult-terrain zone could not be created, so the action was not spent; resolve it by hand.</p>`);
+    return { performed: false };
+  }
+
+  await deps.spendUse(item);
+  try {
+    await deps.postCard(item);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1104: posting ${item.name} failed:`, err?.message ?? err);
+  }
+
+  const limit = sizeRank(singleTargetSave.maxSize);
+  const pick = deps
+    .enemiesInZone(combat, combatant, zone.distanceFeet)
+    .filter(({ member }) => {
+      const rank = sizeRank(actorSizeOf(member.actor));
+      return rank >= 0 && rank <= limit;
+    })
+    .sort((a, b) => a.distanceFeet - b.distanceFeet || String(a.member.id).localeCompare(String(b.member.id)))[0];
+
+  const results = [];
+  const gmLines = [`${descriptor.save} DC ${descriptor.dc}; difficult terrain until the start of ${combatant.name}'s next turn`];
+  if (pick) {
+    const target = pick.member;
+    try {
+      const outcome = await deps.rollSave(combatant, target, item, descriptor);
+      if (!outcome) {
+        results.push({ targetId: target.id, text: "no save result -- resolve by hand" });
+      } else {
+        const degree = descriptor.degrees[outcome];
+        if (!degree || degree.none) {
+          results.push({ targetId: target.id, outcome, applied: "not held" });
+        } else {
+          const applied = await deps.applyDegree(combat, combatant, item, target, degree, { dc: descriptor.dc });
+          // Only a clean Immobilized is bound to the mist: one that was
+          // negated, already present or failed to apply must not be removed by
+          // the mist's endings.
+          if (String(applied).split(", ").includes("immobilized")) {
+            await deps.markTarget(target, {
+              zoneRegionId: regionId,
+              escapeDC: descriptor.dc,
+              sourceId: combatant.id,
+              endsWhen: [...singleTargetSave.immobilized.endsWhen],
+            });
+          }
+          results.push({ targetId: target.id, outcome, applied });
+        }
+      }
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1104: ${item.name} on ${target?.name ?? target?.id} failed:`, err?.message ?? err);
+      results.push({ targetId: target.id, text: "could not be resolved -- resolve by hand" });
+    }
+  } else {
+    gmLines.push("no Medium or smaller enemy in the cloud; the zone alone was created");
+  }
+  return { performed: true, results, gmNote: gmLines.join("\n") };
+}
+
+/**
+ * A token that moved: if it carries a mist marker and its new position is
+ * outside the zone (or the zone is gone) it is freed. `deps`: markerOf(token),
+ * zoneRegion(scene, regionId), insideZone(region, tokenDoc, changes), free(token, marker).
+ */
+export async function freeIfLeftZone(tokenDoc, changes, deps) {
+  if (changes?.x === undefined && changes?.y === undefined) return false;
+  const marker = deps.markerOf(tokenDoc);
+  if (!marker) return false;
+  const region = deps.zoneRegion(tokenDoc.parent, marker.zoneRegionId);
+  if (region && deps.insideZone(region, tokenDoc, changes)) return false;
+  await deps.free(tokenDoc, marker);
+  return true;
+}
+
+/** Frees every token of `scene` marked with `regionId` (the zone expired or
+ * was removed). Returns how many were freed. */
+export async function freeTokensOfZone(scene, regionId, deps) {
+  let n = 0;
+  for (const token of Array.from(scene?.tokens?.contents ?? scene?.tokens ?? [])) {
+    const marker = deps.markerOf(token);
+    if (marker?.zoneRegionId !== regionId) continue;
+    try {
+      await deps.free(token, marker);
+      n++;
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1104: freeing ${token?.name ?? token?.id} from the mist failed:`, err?.message ?? err);
+    }
+  }
+  return n;
+}
+
+/** The Escape candidate for a creature held by the mist: an array of one, or
+ * none without the marker. */
+export function escapeMistCandidates(combatant, deps) {
+  const marker = deps.markerOf(combatant);
+  if (!marker) return [];
+  return [{ type: "escapeMist", slug: "escape-the-mist", name: "Escape the mist", cost: 1, dc: marker.escapeDC, summary: `Escape the mist (Athletics or Acrobatics vs DC ${marker.escapeDC})` }];
+}
+
+/** Escape: the better of Athletics and Acrobatics against the marker's DC
+ * (PF2e Escape allows unarmed attack, Acrobatics or Athletics; unarmed is not
+ * modelled). `deps`: markerOf, rollSkill(combatant, slug, dc) -> degree, free(combatant, marker). */
+export async function executeEscapeMist(combatant, deps) {
+  const marker = deps.markerOf(combatant);
+  if (!marker) return { performed: false };
+  const mod = (s) => Number(s?.mod ?? s?.check?.mod ?? 0);
+  const skills = ["athletics", "acrobatics"].map((slug) => ({ slug, stat: combatant.actor?.skills?.[slug] })).filter((s) => s.stat);
+  skills.sort((a, b) => mod(b.stat) - mod(a.stat));
+  const best = skills[0];
+  if (!best) return { performed: true, freed: false, text: `${combatant.name} has no Athletics or Acrobatics to Escape with; still Immobilized.` };
+  let outcome = null;
+  try {
+    outcome = await deps.rollSkill(combatant, best.slug, marker.escapeDC);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1104: the Escape roll failed:`, err?.message ?? err);
+  }
+  if (outcome === "success" || outcome === "criticalSuccess") {
+    await deps.free(combatant, marker);
+    return { performed: true, freed: true, text: `Escapes the mist (${best.slug} vs DC ${marker.escapeDC}, ${outcome}).` };
+  }
+  return { performed: true, freed: false, text: `Fails to Escape (${best.slug} vs DC ${marker.escapeDC}, ${outcome ?? "no result"}); still Immobilized.` };
+}
+
+/**
+ * GM-client hooks that end the mist's hold (#1104): a held token that moves out
+ * of the cloud is freed; the cloud moving with its source can leave one outside
+ * it; and the cloud's Region being removed (expiry at the source's next turn,
+ * the source defeated or its token deleted, combat end) frees everyone it held.
+ */
+export function registerAreaMoveHooks(Hooks, isActiveGM = () => globalThis.game?.users?.activeGM?.isSelf ?? globalThis.game?.user?.isGM) {
+  const deps = {
+    markerOf: (t) => (t?.document ?? t)?.getFlag?.(MODULE_ID, SOLIDIFY_MARKER) ?? null,
+    zoneRegion: (scene, id) => scene?.regions?.get?.(id) ?? null,
+    insideZone: (region, tokenDoc, changes) => {
+      const grid = tokenDoc.parent?.grid?.size ?? 100;
+      const point = {
+        x: (changes?.x ?? tokenDoc.x) + ((tokenDoc.width ?? 1) * grid) / 2,
+        y: (changes?.y ?? tokenDoc.y) + ((tokenDoc.height ?? 1) * grid) / 2,
+        elevation: changes?.elevation ?? tokenDoc.elevation ?? 0,
+      };
+      return !!region.testPoint?.(point);
+    },
+    free: async (tokenDoc) => {
+      await tokenDoc.actor?.decreaseCondition?.("immobilized", { forceRemove: true });
+      await tokenDoc.unsetFlag?.(MODULE_ID, SOLIDIFY_MARKER);
+    },
+  };
+  const guarded = (label, fn) => async (...args) => {
+    if (!isActiveGM()) return;
+    try {
+      await fn(...args);
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #1104: ${label} failed:`, err?.message);
+    }
+  };
+  Hooks.on("updateToken", guarded("leaves-the-mist check", (tokenDoc, changes) => freeIfLeftZone(tokenDoc, changes, deps)));
+  Hooks.on("updateRegion", guarded("mist re-check", async (region) => {
+    const scene = region.parent;
+    for (const token of Array.from(scene?.tokens?.contents ?? [])) {
+      const marker = deps.markerOf(token);
+      if (marker?.zoneRegionId === region.id && !deps.insideZone(region, token, {})) await deps.free(token, marker);
+    }
+  }));
+  Hooks.on("deleteRegion", guarded("mist release", (region) => freeTokensOfZone(region.parent, region.id, deps)));
+}

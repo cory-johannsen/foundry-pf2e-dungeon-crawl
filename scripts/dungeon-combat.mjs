@@ -152,7 +152,8 @@ import {
 } from "./pathfinding.mjs";
 import { footprint, overlaps } from "./placement.mjs";
 import { readPacingSetting, walkTokenThroughSteps } from "./token-walk.mjs";
-import { orbitToken, affectedSetInAura, chooseAreaMove, areaMoveSummary, planStraightLine, executeAreaMove, resolveForcedMoveHazards } from "./area-move.mjs";
+import { createZone, findZones } from "./prose-zones.mjs";
+import { sizeRank as areaSizeRank, actorSizeOf as areaActorSizeOf, orbitToken, affectedSetInAura, chooseAreaMove, areaMoveSummary, planStraightLine, executeAreaMove, resolveForcedMoveHazards, executeSolidifyMist, escapeMistCandidates, executeEscapeMist, SOLIDIFY_MARKER } from "./area-move.mjs";
 import { LOOTABLE_ITEM_TYPES } from "./treasure.mjs";
 import { markResolving, clearResolving, returnFromEncounterScene } from "./encounter-scene.mjs";
 import { coverFlatEffectData } from "./cover-items.mjs";
@@ -8129,7 +8130,13 @@ export function computeAreaMoveEntries(combat, combatant, actionsRemaining) {
   for (const item of actorActionItems(combatant.actor)) {
     try {
       const d = parseSaveAbility(item);
-      if (d?.family !== "areaMove" || d.areaMove.kind !== "hurricaneBlast") continue;
+      if (d?.family !== "areaMove") continue;
+      if (d.areaMove.kind === "solidifyMist") {
+        const entry = solidifyMistEntry(combat, combatant, item, d, actionsRemaining);
+        if (entry) entries.push(entry);
+        continue;
+      }
+      if (d.areaMove.kind !== "hurricaneBlast") continue;
       if (d.cost > actionsRemaining) continue;
       const uses = d.frequency?.value;
       if (d.frequency && !(typeof uses === "number" && uses > 0)) continue;
@@ -8162,7 +8169,66 @@ export function computeAreaMoveEntries(combat, combatant, actionsRemaining) {
       console.warn(`${MODULE_ID} | #1104: skipping unreadable area-move item ${item?.name ?? item?.id}:`, err?.message);
     }
   }
+  // #1104: a creature held by Solidify Mist may Escape (1 action).
+  if (actionsRemaining >= 1) {
+    for (const c of escapeMistCandidates(combatant, mistDeps(combat))) entries.push({ ...c, itemId: null, descriptorKey: "escapeMist" });
+  }
   return entries;
+}
+
+/** The token-flag marker of a creature held by Solidify Mist, or null. */
+function mistMarkerOf(tokenOrCombatant) {
+  const token = tokenOrCombatant?.token ?? tokenOrCombatant;
+  const doc = token?.document ?? token;
+  return doc?.getFlag?.(MODULE_ID, SOLIDIFY_MARKER) ?? null;
+}
+
+/** Frees a creature from Solidify Mist: removes Immobilized and the marker. */
+async function freeFromMist(combat, tokenOrCombatant) {
+  const token = tokenOrCombatant?.token ?? tokenOrCombatant;
+  const doc = token?.document ?? token;
+  const actor = tokenOrCombatant?.actor ?? doc?.actor;
+  await actor?.decreaseCondition?.("immobilized", { forceRemove: true });
+  await doc?.unsetFlag?.(MODULE_ID, SOLIDIFY_MARKER);
+}
+
+function mistDeps(combat) {
+  return {
+    markerOf: mistMarkerOf,
+    free: (t) => freeFromMist(combat, t),
+    rollSkill: async (c, slug, dc) => {
+      await c.actor?.skills?.[slug]?.roll?.({ dc: { value: dc }, createMessage: true });
+      return game.messages?.contents?.at?.(-1)?.flags?.pf2e?.context?.outcome ?? null;
+    },
+  };
+}
+
+/** The Solidify Mist candidate: offered when the ability is ready and a
+ * Medium-or-smaller enemy stands in its cloud (its action has no other use
+ * that the AI can value) and the cloud is not already up. */
+function solidifyMistEntry(combat, combatant, item, d, actionsRemaining) {
+  if (d.cost > actionsRemaining) return null;
+  const slug = actionItemSlug(item);
+  if (!isAbilityRecharged(combat, combatant.id, slug)) return null;
+  if (d.frequency && !(d.frequency.value > 0)) return null;
+  const sourceTokenId = combatant.token?.id ?? combatant.tokenId ?? null;
+  if (findZones(combat.scene, { sourceTokenId, itemKey: `${slug}|${combatant.id}` }).length) return null;
+  const deps = areaMoveDeps(combat, combatant, d.areaMove.zone.distanceFeet);
+  const maxRank = areaSizeRank(d.areaMove.singleTargetSave.maxSize);
+  const targets = combatantOpponents(combat, combatant).filter(
+    (m) => deps.distanceFeet(combatant.token, m.token) <= d.areaMove.zone.distanceFeet && areaSizeRank(areaActorSizeOf(m.actor)) >= 0 && areaSizeRank(areaActorSizeOf(m.actor)) <= maxRank,
+  );
+  if (!targets.length) return null;
+  return {
+    type: "solidifyMist",
+    itemId: item.id,
+    slug,
+    name: item.name,
+    cost: d.cost,
+    descriptorKey: d.areaMove.kind,
+    affectedIds: targets.map((m) => m.id),
+    summary: `${item.name}: difficult terrain in ${d.areaMove.zone.distanceFeet} ft and one Medium or smaller creature held (${d.save} DC ${d.dc})`,
+  };
 }
 
 /**
@@ -21169,6 +21235,55 @@ async function applyNpcAbilityDegree(combat, combatant, item, target, degree, { 
   return applied.join(", ") || "no effect";
 }
 
+/** #1104: executes a Solidify Mist candidate (area-move.mjs's executeSolidifyMist). */
+async function executeSolidifyMistCandidate(combat, combatant, candidate) {
+  return executeSolidifyMist(combat, combatant, candidate, {
+    findItem: (c, itemId) => actorActionItems(c.actor).find((i) => i.id === itemId) ?? null,
+    parse: parseSaveAbility,
+    createZone: async (item, zone) => {
+      const grid = combat.scene?.grid ?? {};
+      const gridSize = grid.size ?? 100;
+      const doc = combatant.token?.document ?? combatant.token;
+      const w = (doc?.width ?? 1) * gridSize;
+      const h = (doc?.height ?? 1) * gridSize;
+      const slug = actionItemSlug(item);
+      return createZone(combat.scene, {
+        name: item.name,
+        shape: zone.shape,
+        distanceFeet: zone.distanceFeet,
+        center: { x: (doc?.x ?? 0) + w / 2, y: (doc?.y ?? 0) + h / 2 },
+        tokenRadiusPx: w / 2,
+        gridSize,
+        gridDistance: grid.distance ?? 5,
+        terrain: zone.terrain,
+        expiresAtRoundTurn: resolveImmuneUntil("untilSourceNextTurn", { combat, source: combatant })?.roundTurn ?? null,
+        followsSource: zone.followsSource,
+        sourceTokenId: combatant.token?.id ?? combatant.tokenId ?? null,
+        itemKey: `${slug}|${combatant.id}`,
+      });
+    },
+    enemiesInZone: (_c, src, radiusFeet) => {
+      const deps = areaMoveDeps(combat, src, radiusFeet);
+      return combatantOpponents(combat, src)
+        .map((member) => ({ member, distanceFeet: deps.distanceFeet(src.token, member.token) }))
+        .filter((e) => e.distanceFeet <= radiusFeet);
+    },
+    rollSave: rollNpcAbilitySave,
+    applyDegree: applyNpcAbilityDegree,
+    markTarget: async (target, marker) => {
+      const doc = target.token?.document ?? target.token;
+      await doc?.setFlag?.(MODULE_ID, SOLIDIFY_MARKER, marker);
+    },
+    spendUse: async (item) => {
+      const uses = item.system?.frequency?.value;
+      if (typeof uses === "number") await item.update({ "system.frequency.value": Math.max(0, uses - 1) });
+      await setAbilityRecharge(combat, combatant.id, actionItemSlug(item), parseSaveAbility(item)?.rechargeFormula);
+    },
+    postCard: (item) => item.toMessage?.(),
+    whisper: whisperGmContent,
+  });
+}
+
 /** #1104: executes a Hurricane Blast candidate (area-move.mjs's
  * executeAreaMove over this file's save, degree and frequency machinery). */
 async function executeAreaMoveCandidate(combat, combatant, candidate) {
@@ -21961,6 +22076,15 @@ export async function applyAgentDecision(
   } else if (candidate.type === "areaMove") {
     // #1104: Hurricane Blast with the direction the AI scored best.
     const result = await executeAreaMoveCandidate(combat, combatant, candidate);
+    if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
+    executionResult = result;
+  } else if (candidate.type === "solidifyMist") {
+    // #1104: the zone, then the single Immobilized creature.
+    const result = await executeSolidifyMistCandidate(combat, combatant, candidate);
+    if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
+    executionResult = result;
+  } else if (candidate.type === "escapeMist") {
+    const result = await executeEscapeMist(combatant, mistDeps(combat));
     if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
     executionResult = result;
   } else if (candidate.type === "dismissBeauty") {
