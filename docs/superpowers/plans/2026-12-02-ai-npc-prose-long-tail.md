@@ -115,11 +115,11 @@ git commit -m "#1078: movable aura source and Direct Halo deploy/recall"
 **Interfaces:**
 - `classifyLongTail(row) -> { cls: "fire/light" | "aura-source" | "sense/communication" | "item-handling" | "unmodeled", served: boolean, reason }` (pure, heuristic text matching with the reviewed regex table in the file), `rankLongTail(rows, { environments }) -> ranked[]`; CLI writes the fixture `{ source, counts, groups: [{ ability, hash, cls, served, reason, creatureCount, score }] }` with no timestamps.
 
-- [ ] **Step 1: Write failing tests**: classifier cases (a fire-extinguish text, a halo/aura text, a telepathy text -> `sense/communication`, a stowing text -> `item-handling`, a contract text -> `unmodeled`); ranking and tie-break; deterministic output; the coverage ratchet (served groups have entries; `MIN_LONG_TAIL_ENTRIES` never drops; stale hash disables).
-- [ ] **Step 2: Run** `npx vitest run tests/audit-prose-long-tail.test.mjs tests/npc-prose-long-tail-coverage.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the tool, generate the fixture, post the counts (per class, top 20) on the issue, hand-write the extra entries (cap 8, reviewed against the real text), set the ratchet constants.
-- [ ] **Step 4: Run** `npx vitest run tests/npc-prose*.test.mjs tests/audit-prose-long-tail.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: classifier cases (a fire-extinguish text, a halo/aura text, a telepathy text -> `sense/communication`, a stowing text -> `item-handling`, a contract text -> `unmodeled`); ranking and tie-break; deterministic output; the coverage ratchet (served groups have entries; `MIN_LONG_TAIL_ENTRIES` never drops; stale hash disables).
+- [x] **Step 2: Run** `npx vitest run tests/audit-prose-long-tail.test.mjs tests/npc-prose-long-tail-coverage.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the tool, generate the fixture, post the counts (per class, top 20) on the issue, hand-write the extra entries (cap 8, reviewed against the real text), set the ratchet constants.
+- [x] **Step 4: Run** `npx vitest run tests/npc-prose*.test.mjs tests/audit-prose-long-tail.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add tools tests data
 git commit -m "#1078: ranked long-tail audit, growth entries and ratchet"

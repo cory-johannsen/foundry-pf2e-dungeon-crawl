@@ -1,0 +1,1915 @@
+{
+ "source": "tests/fixtures/npc-prose-audit.json rows with expressible \"no\" (#984's inventory of the five source books), classified by the concept they need and ranked by creatures x encounter frequency.",
+ "counts": {
+  "groups": 211,
+  "served": 1,
+  "byClass": {
+   "aura-source": 1,
+   "fire/light": 1,
+   "item-handling": 9,
+   "sense/communication": 28,
+   "unmodeled": 172
+  }
+ },
+ "groups": [
+  {
+   "ability": "Turn to Mist",
+   "hash": "00aa5a56583c90",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 2,
+   "score": 44
+  },
+  {
+   "ability": "Direct Halo",
+   "hash": "0b595dbd25551e",
+   "cls": "aura-source",
+   "served": true,
+   "reason": "movable aura source: deploy to a square, recall by Sustain",
+   "creatureCount": 6,
+   "score": 36
+  },
+  {
+   "ability": "Skip Between",
+   "hash": "0068c5f4ba0185",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 6,
+   "score": 36
+  },
+  {
+   "ability": "Activate Defenses",
+   "hash": "050bb420d2f4d7",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 11
+  },
+  {
+   "ability": "Breath Weapon",
+   "hash": "1c3edca7e57531",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 11
+  },
+  {
+   "ability": "Consume Flesh",
+   "hash": "077c958c523454",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 11
+  },
+  {
+   "ability": "Devour Soul",
+   "hash": "0ea5b643a7f467",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 11
+  },
+  {
+   "ability": "Fly Free",
+   "hash": "10db3d00aff41e",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 11
+  },
+  {
+   "ability": "Interpose",
+   "hash": "00a8ef83345b41",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 11
+  },
+  {
+   "ability": "Manifest",
+   "hash": "0ac4ffcf79312a",
+   "cls": "sense/communication",
+   "served": false,
+   "reason": "senses and communication belong to #1194",
+   "creatureCount": 1,
+   "score": 11
+  },
+  {
+   "ability": "Mundane Appearance",
+   "hash": "10fdc0f6283fac",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 11
+  },
+  {
+   "ability": "Orrery",
+   "hash": "16d5c9f9d89b68",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 11
+  },
+  {
+   "ability": "Reap",
+   "hash": "0c6bd50d6e0c8d",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 11
+  },
+  {
+   "ability": "Surge of Speed",
+   "hash": "18784b8ca8ec74",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 11
+  },
+  {
+   "ability": "Bramble Jump",
+   "hash": "1160a73a4f42ec",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 3,
+   "score": 9
+  },
+  {
+   "ability": "Emotional Frenzy",
+   "hash": "1098406b31ae05",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 2,
+   "score": 4
+  },
+  {
+   "ability": "Inspiration",
+   "hash": "08757c8dc84758",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 2,
+   "score": 4
+  },
+  {
+   "ability": "Manipulate Flames",
+   "hash": "1ab8752a6e971f",
+   "cls": "fire/light",
+   "served": false,
+   "reason": "names fire, but the effect is not putting a fire source out (control transfer, damage or a spell effect)",
+   "creatureCount": 2,
+   "score": 4
+  },
+  {
+   "ability": "Monitor Escape",
+   "hash": "0a55df90643f7e",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 2,
+   "score": 4
+  },
+  {
+   "ability": "Statue",
+   "hash": "1b4e0cc4603c80",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 2,
+   "score": 4
+  },
+  {
+   "ability": "Swarm Shape",
+   "hash": "12911f561d67c4",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 2,
+   "score": 4
+  },
+  {
+   "ability": "Trail of Runes",
+   "hash": "0fedcb6a94b4ff",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 2,
+   "score": 4
+  },
+  {
+   "ability": "Scratch",
+   "hash": "08ceff2fe6839d",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 3
+  },
+  {
+   "ability": "Bellowing Command",
+   "hash": "1ccd816ebc4c38",
+   "cls": "sense/communication",
+   "served": false,
+   "reason": "senses and communication belong to #1194",
+   "creatureCount": 1,
+   "score": 2
+  },
+  {
+   "ability": "Capsize",
+   "hash": "040b26ac22b39e",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 2
+  },
+  {
+   "ability": "Change Shape",
+   "hash": "022bce4a0b152b",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "a transformation (#1077's audit)",
+   "creatureCount": 1,
+   "score": 2
+  },
+  {
+   "ability": "Change Shape",
+   "hash": "07e817152ebb3d",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "a transformation (#1077's audit)",
+   "creatureCount": 1,
+   "score": 2
+  },
+  {
+   "ability": "Defender of the Seas",
+   "hash": "1690ca91e93baf",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 2
+  },
+  {
+   "ability": "Hold Still",
+   "hash": "04cc6b574b2631",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 2
+  },
+  {
+   "ability": "Icicle",
+   "hash": "114e80379d6b08",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 2
+  },
+  {
+   "ability": "Implant Eggs",
+   "hash": "11e1c21e3c21f8",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 2
+  },
+  {
+   "ability": "Inspiring Display",
+   "hash": "0e12d5bc429e4b",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 2
+  },
+  {
+   "ability": "Root",
+   "hash": "05dcd844c75239",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 2
+  },
+  {
+   "ability": "Shielded Charge",
+   "hash": "1108496bdd77ba",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 2
+  },
+  {
+   "ability": "Slither",
+   "hash": "05e83a5b555f37",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 2
+  },
+  {
+   "ability": "Spring Up",
+   "hash": "02a6bdd21d7726",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 2
+  },
+  {
+   "ability": "Tentacle Transfer",
+   "hash": "0859c5b647eec8",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 2
+  },
+  {
+   "ability": "Wrap in Coils",
+   "hash": "1887e6a8b9a57c",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 2
+  },
+  {
+   "ability": "Wrap in Coils",
+   "hash": "1f37b649c62c9f",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 2
+  },
+  {
+   "ability": "Abandon Corpse",
+   "hash": "0e4fec3b3721db",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Abandon Puppet",
+   "hash": "18be9ecb8ea74c",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Anchor",
+   "hash": "004031fa984be2",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Angled Entry",
+   "hash": "0ae46b91063961",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Angled Entry",
+   "hash": "125d5cbce2998f",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Animal Shield",
+   "hash": "1bb01d62007a79",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Aquatic Drag",
+   "hash": "0aed75548f3fbb",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Aquatic Drag",
+   "hash": "101e2077cd61a2",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Assisted Mount",
+   "hash": "01faa1c3a7bdac",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Awaken Tree",
+   "hash": "03345e29f8fe74",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Bark Orders",
+   "hash": "171eadf1ecc6e6",
+   "cls": "sense/communication",
+   "served": false,
+   "reason": "senses and communication belong to #1194",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Bide",
+   "hash": "196cb49835317d",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Blood Nourishment",
+   "hash": "03620f69363a6d",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Body Thief",
+   "hash": "0025513a5dcda8",
+   "cls": "sense/communication",
+   "served": false,
+   "reason": "senses and communication belong to #1194",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Body Thief",
+   "hash": "05ec1a70a82007",
+   "cls": "sense/communication",
+   "served": false,
+   "reason": "senses and communication belong to #1194",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Brilliance of Flame",
+   "hash": "1bcd4d84edc4ac",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Burrowing Concealment",
+   "hash": "02fbcfb6bf627d",
+   "cls": "sense/communication",
+   "served": false,
+   "reason": "senses and communication belong to #1194",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Call to Blood",
+   "hash": "0ca988c15d37f9",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Capsize",
+   "hash": "104390e9251743",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Cecaelia Jet",
+   "hash": "049ef082e8b14a",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Change Shape",
+   "hash": "01701f45214db4",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "a transformation (#1077's audit)",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Change Shape",
+   "hash": "082276688eb5d7",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "a transformation (#1077's audit)",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Change Shape",
+   "hash": "0857d0e5c4f934",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "a transformation (#1077's audit)",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Change Shape",
+   "hash": "08a7414f828dcc",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "a transformation (#1077's audit)",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Change Shape",
+   "hash": "0b2b6c9d2345e5",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "a transformation (#1077's audit)",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Change Shape",
+   "hash": "0b656390379c17",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "a transformation (#1077's audit)",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Change Shape",
+   "hash": "15a04a08d99578",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "a transformation (#1077's audit)",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Change Shape",
+   "hash": "1c2d88e734c4ab",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "a transformation (#1077's audit)",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Change Shape",
+   "hash": "1d708b101b6cc8",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "a transformation (#1077's audit)",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Change Shape",
+   "hash": "1f875c6a8cca19",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "a transformation (#1077's audit)",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Change Size",
+   "hash": "174d6cd006e502",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Chaotic Spawning",
+   "hash": "01a6e914d654d8",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Claim Trophy",
+   "hash": "006bf86f948fa5",
+   "cls": "sense/communication",
+   "served": false,
+   "reason": "senses and communication belong to #1194",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Claim Wealth",
+   "hash": "0ecc70724abe1b",
+   "cls": "item-handling",
+   "served": false,
+   "reason": "item handling is not modeled",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Clutch",
+   "hash": "18eaa7811ea67d",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Consume Death",
+   "hash": "05324007d5ec35",
+   "cls": "sense/communication",
+   "served": false,
+   "reason": "senses and communication belong to #1194",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Consume Death",
+   "hash": "0ce3edd97cdee0",
+   "cls": "sense/communication",
+   "served": false,
+   "reason": "senses and communication belong to #1194",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Create Golden Apple",
+   "hash": "116ddfc4eff08e",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "a transformation (#1077's audit)",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Create Golden Apple",
+   "hash": "12c49e9eb08d1c",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "a transformation (#1077's audit)",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Create Web Weaponry",
+   "hash": "16eb7aa8a11f0c",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Dead Tree",
+   "hash": "08b055c204120f",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Death Gasp",
+   "hash": "09f275cf69e306",
+   "cls": "item-handling",
+   "served": false,
+   "reason": "item handling is not modeled",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Death Gasp",
+   "hash": "09f4fa3ffdba7d",
+   "cls": "item-handling",
+   "served": false,
+   "reason": "item handling is not modeled",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Death Gasp",
+   "hash": "132794e9d1f500",
+   "cls": "item-handling",
+   "served": false,
+   "reason": "item handling is not modeled",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Deceptive Reposition",
+   "hash": "19c4cd6d88595e",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Deep Plunge",
+   "hash": "17e73dff25335e",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Demon Hunter",
+   "hash": "04add0c958efd6",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Diabolic Eye",
+   "hash": "1e73445d983276",
+   "cls": "sense/communication",
+   "served": false,
+   "reason": "senses and communication belong to #1194",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Dispelling Roar",
+   "hash": "06938455a74b6e",
+   "cls": "item-handling",
+   "served": false,
+   "reason": "item handling is not modeled",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Draft Contract",
+   "hash": "0a73bcf6530f6d",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Drag Below",
+   "hash": "034c68d5eba0fd",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Drain Water",
+   "hash": "07e3ac4d10fcd5",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Dune",
+   "hash": "17fd711d18960d",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Elf Step",
+   "hash": "018e98c803e43f",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Elf Step",
+   "hash": "0386b75b155c3a",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Encircling Command",
+   "hash": "0c84522e2761ac",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Ethereal Step",
+   "hash": "00429d32be2303",
+   "cls": "sense/communication",
+   "served": false,
+   "reason": "senses and communication belong to #1194",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Exhale Miasma",
+   "hash": "0337bc82c1bf39",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Exit Body",
+   "hash": "072cbe3e91fb6f",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Exit Body",
+   "hash": "0b7dc7a7f8177a",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Extend Limb",
+   "hash": "110f9f0d7adcd4",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Extend Vines",
+   "hash": "114cf9de6a73ee",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Feeding Time",
+   "hash": "0a2965aa746d3e",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Flight Commander of Dis",
+   "hash": "11d39f220347a1",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Focus Gaze",
+   "hash": "02bdd52dab3770",
+   "cls": "sense/communication",
+   "served": false,
+   "reason": "senses and communication belong to #1194",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Focus Gaze",
+   "hash": "062fd1b89517e3",
+   "cls": "sense/communication",
+   "served": false,
+   "reason": "senses and communication belong to #1194",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Focus Gaze",
+   "hash": "0fcc620732cfb5",
+   "cls": "sense/communication",
+   "served": false,
+   "reason": "senses and communication belong to #1194",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Focus Gaze",
+   "hash": "179fd2808abe20",
+   "cls": "sense/communication",
+   "served": false,
+   "reason": "senses and communication belong to #1194",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Focus Gaze",
+   "hash": "1a360a39b286ea",
+   "cls": "sense/communication",
+   "served": false,
+   "reason": "senses and communication belong to #1194",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Focus Gaze",
+   "hash": "1bf1eb3571c393",
+   "cls": "sense/communication",
+   "served": false,
+   "reason": "senses and communication belong to #1194",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Focus Gaze",
+   "hash": "1c4eda0acc4a84",
+   "cls": "sense/communication",
+   "served": false,
+   "reason": "senses and communication belong to #1194",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Focus Gaze",
+   "hash": "1ff2e39d3a7ca3",
+   "cls": "sense/communication",
+   "served": false,
+   "reason": "senses and communication belong to #1194",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Focused Gaze",
+   "hash": "19faacdf9be599",
+   "cls": "sense/communication",
+   "served": false,
+   "reason": "senses and communication belong to #1194",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Forge Weapon",
+   "hash": "054139872034e1",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Furious Fusillade",
+   "hash": "1eb09f0c5d8ad1",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Gift of Hospitality",
+   "hash": "0caec9fc9ebbad",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Glide",
+   "hash": "020233361ea332",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Grab Item",
+   "hash": "1f803cd51119a0",
+   "cls": "item-handling",
+   "served": false,
+   "reason": "item handling is not modeled",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Grab and Go",
+   "hash": "123499ae553d49",
+   "cls": "sense/communication",
+   "served": false,
+   "reason": "senses and communication belong to #1194",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Graft Flesh",
+   "hash": "075391305f53ca",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Guiding Angel",
+   "hash": "0e718674d7f99a",
+   "cls": "item-handling",
+   "served": false,
+   "reason": "item handling is not modeled",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Harmonize",
+   "hash": "1bb0c1eecaae0e",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Haul Away",
+   "hash": "06d3ff2e579ce7",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Implant",
+   "hash": "15f92ada664e40",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Implant Core",
+   "hash": "1aaed2c8b5bc05",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Ink Cloud",
+   "hash": "09985d8afdc66d",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Ink Cloud",
+   "hash": "1321071f45eec4",
+   "cls": "sense/communication",
+   "served": false,
+   "reason": "senses and communication belong to #1194",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Ink Cloud",
+   "hash": "13ca744f56b1fa",
+   "cls": "sense/communication",
+   "served": false,
+   "reason": "senses and communication belong to #1194",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Ink Cloud",
+   "hash": "166e2c2794a655",
+   "cls": "sense/communication",
+   "served": false,
+   "reason": "senses and communication belong to #1194",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Inspiration",
+   "hash": "0c37f82b1ab7f3",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Inspiration",
+   "hash": "0e3e065804155d",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Instant Repair",
+   "hash": "1465e08b9fb45f",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Jet",
+   "hash": "0419d0d4198887",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Jet",
+   "hash": "09b2a506be1e80",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Jet",
+   "hash": "139d858dc0812f",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Jet",
+   "hash": "149f336d047057",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Jet",
+   "hash": "14f75b1d8af712",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Jet",
+   "hash": "1d9951601fcf7f",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Liquid Leap",
+   "hash": "1906ff53ba0493",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Manifest Shawl",
+   "hash": "0847e9a3957c38",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Metal Blink",
+   "hash": "067fdec9dcae02",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Mindwarping Tide",
+   "hash": "01f301470b7ae5",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Mist Breath",
+   "hash": "056765f9bd531a",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Mobile Morph",
+   "hash": "09e3d8021671d1",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "a transformation (#1077's audit)",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Morphic Hands",
+   "hash": "0fa76c07039061",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "a transformation (#1077's audit)",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Muddy Field",
+   "hash": "1cdfd46ea8b991",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "a transformation (#1077's audit)",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Negate Levitation",
+   "hash": "12b4548960d28b",
+   "cls": "sense/communication",
+   "served": false,
+   "reason": "senses and communication belong to #1194",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Organ of Endless Water",
+   "hash": "0309ed3c4f82d1",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Perfect Camouflage",
+   "hash": "10dd692840e166",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Play the Pipes",
+   "hash": "15c842f560db42",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Predatory Grab",
+   "hash": "01d909569648ac",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Pruning",
+   "hash": "05f87cbe322f85",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Pruning",
+   "hash": "12cd9ac528b425",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Pruning",
+   "hash": "17bea8da147538",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Push or Pull 10 feet",
+   "hash": "04697012b8b59b",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Push or Pull 10 feet",
+   "hash": "080721cbcac225",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Push or Pull 5 feet",
+   "hash": "027c8f1b32497f",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Quick Escape",
+   "hash": "1cff303a70a140",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Quicken Pestilence",
+   "hash": "0485bae3d10706",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Raise Shields",
+   "hash": "0282cb7f74f737",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Rapid Erudition",
+   "hash": "0e05617da27095",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Rearrange Possessions",
+   "hash": "1d19a82b1aaeb4",
+   "cls": "item-handling",
+   "served": false,
+   "reason": "item handling is not modeled",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Recount Epic",
+   "hash": "176b88d1c853d9",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Reel In",
+   "hash": "017b19bb76f14b",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Ride Corpse",
+   "hash": "0eb2b1cbd69b60",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Rider's Bond",
+   "hash": "1b65d95111991f",
+   "cls": "sense/communication",
+   "served": false,
+   "reason": "senses and communication belong to #1194",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Ritual Gate",
+   "hash": "07e0058bdc85ce",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Running Reload",
+   "hash": "18905a1bfc7104",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Sand Spin",
+   "hash": "013c3dfa23d42e",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Scimitar Blitz",
+   "hash": "0375980b926ab2",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Screeching Advance",
+   "hash": "1472f2b893c398",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Scuttling Shift",
+   "hash": "1219540a35eb75",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "a transformation (#1077's audit)",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Shadow Blend",
+   "hash": "048f5ddb2b620f",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Shadowcloak",
+   "hash": "014eea470dd03d",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Siphon Scroll",
+   "hash": "07bf3494407b78",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Slither",
+   "hash": "152618942a7eaa",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Soul Crush",
+   "hash": "0e057052d8ad64",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Soul Crush",
+   "hash": "15d0d40716c40f",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Spray Pus",
+   "hash": "0ffc47a6013666",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Statue",
+   "hash": "1f51f083b73e43",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Stepping Decoy",
+   "hash": "10b345c46095cc",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Stone Stride",
+   "hash": "0d1830657973ef",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Sudden Destruction",
+   "hash": "052513743c564c",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Sugar Rush",
+   "hash": "003d0f367e51d5",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Swarm Getaway",
+   "hash": "106c61e07b89c5",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Swarm Shape",
+   "hash": "0ae6d9baf21ad6",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Swarm Shape",
+   "hash": "18d6f88b0badff",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Swim Together",
+   "hash": "08cb2b3493e331",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Tackle",
+   "hash": "12af57b4333de2",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Tactician of Cocytus",
+   "hash": "0b9335ab5ef614",
+   "cls": "sense/communication",
+   "served": false,
+   "reason": "senses and communication belong to #1194",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Take Prisoner",
+   "hash": "1a823d4d4cfe71",
+   "cls": "item-handling",
+   "served": false,
+   "reason": "item handling is not modeled",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Telepathic Ballad",
+   "hash": "031e50f4dcf8bd",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Throat Grab",
+   "hash": "178fa334b09564",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Throw Rock",
+   "hash": "023e7811b66680",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Tongue Reposition",
+   "hash": "03391fc6630496",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Toss Up and Gulp Down",
+   "hash": "02dc12eeda4e63",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Touch of Charity",
+   "hash": "18671304a97ca6",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Touch of Charity",
+   "hash": "1a6628c78cae41",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Transmit Memories",
+   "hash": "166c465f77d7ed",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Tree Meld",
+   "hash": "0509f4b2be78cb",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Tree Meld",
+   "hash": "17a9eb3bb720a3",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Undulate",
+   "hash": "03b7cc1140ac69",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Undulate",
+   "hash": "069c8d5c124599",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Undulate",
+   "hash": "16c954f847128c",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Unnatural Leap",
+   "hash": "02ddb57fd785b9",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Venomous Spray",
+   "hash": "1b976a0bf1e3a1",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Walk the Ethereal Line",
+   "hash": "0d5a7e87abeedb",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Walk the Ethereal Line",
+   "hash": "16376dc6a1a2e3",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Word Caller",
+   "hash": "08e85c88846a79",
+   "cls": "sense/communication",
+   "served": false,
+   "reason": "senses and communication belong to #1194",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Wrap in Coils",
+   "hash": "01ebdfd65b00c1",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Wrap in Coils",
+   "hash": "046c1fecb68f92",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
+   "ability": "Wrap in Coils",
+   "hash": "0bfe28b8d5db96",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "no closed primitive fits",
+   "creatureCount": 1,
+   "score": 1
+  }
+ ]
+}

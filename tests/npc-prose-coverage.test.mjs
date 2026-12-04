@@ -17,7 +17,8 @@ const { entries } = load("tests/fixtures/npc-prose-audit.json");
 const table = load("data/npc-prose-abilities.json");
 
 const CATEGORIES = new Set(["zone", "concealment", "selfState", "transformation", "senses", "other"]);
-const MIN_TABLE_ENTRIES = 3;
+// #984: 3 -> #1077: 12 transformation and prose entries -> #1078: +6 Drench, +1 Direct Halo.
+const MIN_TABLE_ENTRIES = 19;
 
 describe("prose-ability inventory (#984)", () => {
   it("covers the whole measured population", () => {

@@ -1,0 +1,137 @@
+#!/usr/bin/env node
+/**
+ * #1078: ranked audit of the prose-only NPC abilities #984/#1077 left
+ * unmodeled. Reads #984's inventory (tests/fixtures/npc-prose-audit.json),
+ * takes the rows no primitive could express (`expressible: "no"`), classifies
+ * each by what concept it would need, ranks them, and writes
+ * tests/fixtures/npc-prose-long-tail-audit.json (no timestamps, so a re-run
+ * is byte-identical).
+ *
+ *   node tools/audit-prose-long-tail.mjs [--report]
+ *
+ * Classes (heuristic text matching; every shipped table entry is hand-written
+ * and reviewed against its real text, the audit only proposes):
+ *   fire/light           a fire source the registry (#1078) can put out
+ *   aura-source          an aura that moves off its bearer (Direct Halo)
+ *   sense/communication  telepathy, languages, scent, detection (#1194)
+ *   item-handling        Interact / unattended items / stowing
+ *   unmodeled            nothing in the closed primitives fits
+ * `served` marks a group whose WHOLE text the #1078 primitives model, so the
+ * coverage ratchet (tests/npc-prose-long-tail-coverage.test.mjs) can demand
+ * a matching table entry for it.
+ *
+ * Ranking (the same definition as #1048 and the transformation audit):
+ *   encounterFrequency(creature) = environments.includes("any")
+ *       ? ENVIRONMENT_COUNT : environments.length   (missing creature => 1)
+ *   score = creatureCount x (sum of encounterFrequency over the group's
+ *       creatures; the fixture lists at most five names, the rest count 1)
+ * Ties break by ability name, then hash.
+ */
+import { readFileSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { environmentCount } from "./audit-transformations.mjs";
+
+export const CLASSES = Object.freeze(["fire/light", "aura-source", "sense/communication", "item-handling", "unmodeled"]);
+
+const AURA_SOURCE_RE = /\b(?:halo|aura)\b[^.]*\b(?:emanates? from|tosses?|relocat\w+|moves? (?:to|the))/i;
+const AURA_SERVED_RE = /\btosses? (?:their|its|his|her) halo to a square within \d+ feet\b[^]*\bemanates? from the halo\b/i;
+const FIRE_RE = /\b(?:puts? out|extinguish\w*|douses?|snuffs?)\b[^.]*\bfires?\b|\bmagic(?:al)? fire\b|\bfire spell\b|\bflames?\b|\bbonfire\b|\bcampfire\b|\btorch(?:es)?\b|\bcandles?\b|\blanterns?\b/i;
+const FIRE_SERVED_RE = /\bputs? out all fires in an? (?:@Template\[emanation\|distance:\d+\]|\d+-foot emanation)/i;
+const SENSE_RE = /\b(?:telepath\w*|languages?|speaks?|scent|detects?|messages?|senses?|hears?|sight|sees?)\b/i;
+const ITEM_RE = /\b(?:Interact|unattended|stows?|draws?|picks? up|wields?|steals?|item)\b/i;
+
+/**
+ * `{ cls, served, reason }` for one #984 inventory row (`{ ability, text,
+ * missingPrimitive, ... }`). Pure.
+ */
+export function classifyLongTail(row) {
+  const text = String(row?.text ?? "");
+  // #1077 owns the transformation family (its own audit and entries).
+  if (row?.category === "transformation") return { cls: "unmodeled", served: false, reason: "a transformation (#1077's audit)" };
+  if (AURA_SOURCE_RE.test(text)) {
+    const served = AURA_SERVED_RE.test(text);
+    return { cls: "aura-source", served, reason: served ? "movable aura source: deploy to a square, recall by Sustain" : "an aura that moves, but not by a tossed marker" };
+  }
+  if (FIRE_RE.test(text)) {
+    const served = FIRE_SERVED_RE.test(text);
+    return { cls: "fire/light", served, reason: served ? "fire-source registry: extinguish fires in an emanation" : "names fire, but the effect is not putting a fire source out (control transfer, damage or a spell effect)" };
+  }
+  if (SENSE_RE.test(text)) return { cls: "sense/communication", served: false, reason: "senses and communication belong to #1194" };
+  if (ITEM_RE.test(text)) return { cls: "item-handling", served: false, reason: "item handling is not modeled" };
+  return { cls: "unmodeled", served: false, reason: "no closed primitive fits" };
+}
+
+const keyOf = (name) => String(name).toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+
+/** Environments by creature slug (the part after the pack in `pack__slug`). */
+function bySlug(environments) {
+  const index = new Map();
+  for (const [key, envs] of Object.entries(environments ?? {})) {
+    const slug = key.slice(key.indexOf("__") + 2);
+    if (!index.has(slug)) index.set(slug, envs);
+  }
+  return index;
+}
+
+/** Ranked groups: `[{ ability, hash, cls, served, reason, creatureCount, score }]`. */
+export function rankLongTail(rows, { environments } = {}) {
+  const count = environmentCount(environments);
+  const index = bySlug(environments);
+  const frequency = (name) => {
+    const envs = index.get(keyOf(name));
+    if (!envs) return 1;
+    return envs.includes("any") ? count : envs.length;
+  };
+  const out = rows.map((row) => {
+    const names = row.creatures ?? [];
+    const unlisted = Math.max(0, (row.creatureCount ?? names.length) - names.length);
+    const freq = names.reduce((sum, n) => sum + frequency(n), 0) + unlisted;
+    return {
+      ability: row.ability,
+      hash: row.descriptionHash,
+      ...classifyLongTail(row),
+      creatureCount: row.creatureCount,
+      score: row.creatureCount * freq,
+    };
+  });
+  return out.sort((a, b) => b.score - a.score || (a.ability < b.ability ? -1 : a.ability > b.ability ? 1 : a.hash < b.hash ? -1 : a.hash > b.hash ? 1 : 0));
+}
+
+/** The groups still worth modeling: the rows #984 found inexpressible. */
+export function longTailRows(inventory) {
+  return (inventory?.entries ?? []).filter((e) => e.expressible === "no");
+}
+
+export function buildFixture(ranked, source) {
+  const tally = (pick) => {
+    const o = {};
+    for (const g of ranked) {
+      const k = pick(g);
+      o[k] = (o[k] ?? 0) + 1;
+    }
+    return Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1)));
+  };
+  return { source, counts: { groups: ranked.length, served: ranked.filter((g) => g.served).length, byClass: tally((g) => g.cls) }, groups: ranked };
+}
+
+export function buildReport(ranked, top = 20) {
+  const lines = ["# Prose long tail (#1078)", ""];
+  for (const cls of CLASSES) {
+    const subset = ranked.filter((g) => g.cls === cls);
+    lines.push(`## ${cls}: ${subset.length} groups, ${subset.reduce((n, g) => n + g.creatureCount, 0)} creatures, ${subset.filter((g) => g.served).length} served`, "");
+    lines.push("| # | Ability | Served | Creatures | Score | Reason |", "|---|---|---|---|---|---|");
+    subset.slice(0, top).forEach((g, i) => lines.push(`| ${i + 1} | ${g.ability} | ${g.served ? "yes" : "no"} | ${g.creatureCount} | ${g.score} | ${g.reason} |`));
+    lines.push("");
+  }
+  return lines.join("\n");
+}
+
+export const SOURCE = "tests/fixtures/npc-prose-audit.json rows with expressible \"no\" (#984's inventory of the five source books), classified by the concept they need and ranked by creatures x encounter frequency.";
+
+if (fileURLToPath(import.meta.url) === process.argv[1]) {
+  const load = (rel) => JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.url), "utf8"));
+  const environments = load("data/creature-environments.json").creatures;
+  const ranked = rankLongTail(longTailRows(load("tests/fixtures/npc-prose-audit.json")), { environments });
+  writeFileSync(new URL("../tests/fixtures/npc-prose-long-tail-audit.json", import.meta.url), JSON.stringify(buildFixture(ranked, SOURCE), null, 1) + "\n");
+  process.stdout.write(buildReport(ranked));
+}
