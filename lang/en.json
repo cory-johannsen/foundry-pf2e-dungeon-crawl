@@ -1,4 +1,5 @@
 {
+  "PF2EDC.ActionTracker.Inactive": "The PF2E Automated Action Tracker module is not active. Wasted and restricted actions for player characters will only be announced as reminders.",
   "PF2EDC.AiActionLog.ActionCount": "{count} actions",
   "PF2EDC.AiActionLog.AllCombatants": "All combatants",
   "PF2EDC.AiActionLog.AllRounds": "All rounds",

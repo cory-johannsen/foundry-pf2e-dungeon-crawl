@@ -255,6 +255,7 @@ async function applyOne(ctx, effect) {
         dc: only.dc ?? ctx.dc ?? null,
         abilityName: ctx.item?.name ?? "the ability",
         endsOn: effect.endsOn,
+        restricts: ["action"],
       });
       return describeOutcomeEffect(effect);
     }

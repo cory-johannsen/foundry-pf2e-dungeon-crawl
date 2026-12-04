@@ -12,8 +12,11 @@ Install by manifest URL in Foundry:
 https://raw.githubusercontent.com/cory-johannsen/foundry-pf2e-dungeon-crawl/main/module.json
 ```
 
-Requires the `pf2e` system (minimum v6.0.0) and Foundry v14. No other
-module is required.
+Requires the `pf2e` system (minimum v6.0.0), Foundry v14, and the
+[PF2E Automated Action Tracker](https://foundryvtt.com/packages/pf2e-auto-action-tracker)
+module (`pf2e-auto-action-tracker`, minimum v0.19.1; it brings `lib-wrapper` and
+`socketlib`). Wasted and restricted actions for player characters (#1094) are
+recorded through it; without it they are announced as reminders only.
 
 ## Usage
 

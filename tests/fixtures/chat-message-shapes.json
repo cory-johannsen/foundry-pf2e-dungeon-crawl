@@ -1,0 +1,21 @@
+{
+  "_note": "Pending-message shapes (flags.pf2e + message.item) as pf2e 8.5 builds them. Offline discovery (#1094): reconstructed from the existing tests' fixtures (tests/vicious-swing.test.mjs, antagonize.test.mjs, character-reaction-save-bonus.test.mjs) and the system's message construction; confirm against live messages in verification.",
+  "strike": { "flags": { "pf2e": { "context": { "type": "attack-roll", "action": "strike", "options": ["action:strike", "item:type:weapon"] }, "origin": { "type": "weapon" } } }, "item": { "name": "Longsword", "type": "weapon" } },
+  "spellAttack": { "flags": { "pf2e": { "context": { "type": "spell-attack-roll", "options": ["item:type:spell"] }, "origin": { "type": "spell" } } }, "item": { "name": "Produce Flame", "type": "spell" } },
+  "spellCast": { "flags": { "pf2e": { "origin": { "type": "spell" } } }, "item": { "name": "Heal", "type": "spell" } },
+  "spellCastContext": { "flags": { "pf2e": { "context": { "type": "spell-cast" }, "origin": { "type": "spell" } } }, "item": { "name": "Heal", "type": "spell" } },
+  "featAction": { "flags": { "pf2e": { "origin": { "type": "feat", "rollOptions": ["origin:item:slug:power-attack"] } } }, "item": { "name": "Power Attack", "type": "feat", "system": { "actionType": { "value": "action" } } } },
+  "featReaction": { "flags": { "pf2e": { "origin": { "type": "feat" } } }, "item": { "name": "Attack of Opportunity", "type": "feat", "system": { "actionType": { "value": "reaction" } } } },
+  "featFree": { "flags": { "pf2e": { "origin": { "type": "action" } } }, "item": { "name": "Release", "type": "action", "system": { "actionType": { "value": "free" } } } },
+  "featPassive": { "flags": { "pf2e": { "origin": { "type": "feat" } } }, "item": { "name": "Toughness", "type": "feat", "system": { "actionType": { "value": "passive" } } } },
+  "skillAction": { "flags": { "pf2e": { "context": { "type": "skill-check", "options": ["action:trip", "skill:athletics"] } } } },
+  "skillActionField": { "flags": { "pf2e": { "context": { "type": "skill-check", "action": "demoralize", "options": ["skill:intimidation"] } } } },
+  "plainSkill": { "flags": { "pf2e": { "context": { "type": "skill-check", "options": ["skill:athletics"] } } } },
+  "damage": { "flags": { "pf2e": { "context": { "type": "damage-roll" } } } },
+  "flatCheck": { "flags": { "pf2e": { "context": { "type": "flat-check" } } } },
+  "initiative": { "flags": { "pf2e": { "context": { "type": "initiative" } } } },
+  "fortitudeSave": { "flags": { "pf2e": { "context": { "type": "saving-throw", "statistic": "fortitude", "domains": ["all", "saving-throw", "fortitude", "fortitude-save"] } } } },
+  "reflexSave": { "flags": { "pf2e": { "context": { "type": "saving-throw", "statistic": "reflex", "domains": ["all", "saving-throw", "reflex"] } } } },
+  "noRoll": {},
+  "unknown": { "flags": { "pf2e": { "context": { "type": "something-new" } } } }
+}

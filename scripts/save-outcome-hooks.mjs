@@ -24,6 +24,74 @@ async function deleteEffects(actor, effects) {
   if (ids.length) await actor.deleteEmbeddedDocuments("Item", ids);
 }
 
+
+const warned = new Set();
+/** Test seam. */
+export function resetWarnOnce() {
+  warned.clear();
+}
+function warnOnce(deps, key, message) {
+  if (warned.has(key)) return;
+  warned.add(key);
+  (deps.warn ?? ((m) => console.warn(`${MODULE_ID} | #1094: ${m}`)))(message);
+}
+
+/** The public reminder card for a human's wasted actions (#987). */
+const wasteCard = (deps, name, n, waste) =>
+  deps.announce(`<p><strong>${name}</strong> must waste ${plural(n, "action")} this turn (${esc(waste.map((e) => e.name).join(", "))}).</p>`);
+
+/** #1094: a human-driven character's wasted actions go into the action
+ * tracker's log; the owners are whispered. Falls back to the public card. */
+async function humanWaste(combatant, actor, waste, n, name, deps) {
+  const owners = deps.playerOwnersOf?.(actor) ?? [];
+  const abilities = waste.map((e) => e.name).join(", ");
+  let result = null;
+  if (deps.trackerActive?.() && deps.appendWastedActions) {
+    result = await deps.appendWastedActions(combatant, { n, label: `Wasted: ${abilities}` });
+  } else if (deps.trackerActive) {
+    result = { written: false, reason: "inactive" };
+  } else {
+    result = { written: false, reason: "legacy" };
+  }
+  if (result.written) {
+    if (owners.length) await deps.whisperUsers(owners, `<p>${esc(abilities)} -- you must waste ${plural(result.cost ?? n, "action")}.</p>`);
+    else await wasteCard(deps, name, n, waste);
+    return;
+  }
+  if (result.reason === "duplicate" || result.reason === "no-capacity") return;
+  if (result.reason === "inactive") {
+    warnOnce(deps, "inactive", "the PF2E Automated Action Tracker is not active; wasted actions are announced as a reminder only.");
+  } else if (result.reason === "shape") {
+    warnOnce(deps, "shape", `unexpected action tracker flag shape (tracker version ${deps.trackerVersion?.() ?? "unknown"}); wasted actions are announced as a reminder only.`);
+  } else if (result.reason === "write-failed") {
+    await deps.whisper?.(`<p>Could not record ${name}'s wasted actions in the action tracker; they were announced instead.</p>`);
+  }
+  await wasteCard(deps, name, n, waste);
+}
+
+/** The human-driven tail of the turn start: delete the waste markers, then
+ * the restriction prompt. */
+async function finishHuman(combatant, actor, restrict, name, deps) {
+  const waste = findSaveOutcomeEffects(actor, "wasteActions");
+  await deleteEffects(actor, waste);
+  if (restrict.length) await restrictPrompt(actor, restrict, name, deps);
+}
+
+async function restrictPrompt(actor, restrict, name, deps) {
+  const owners = deps.playerOwnersOf?.(actor) ?? [];
+  for (const e of restrict) {
+    const s = stateOf(e);
+    const dc = s.dc ? ` (DC ${esc(s.dc)})` : "";
+    if (owners.length) {
+      await deps.whisperUsers(owners, `<p>${esc(s.abilityName ?? "The ability")} -- the only action you can take is a ${esc(s.save)} save${dc}; a success ends the restriction.</p>`);
+    } else {
+      await deps.announce(
+        `<p><strong>${name}</strong> can take no action except a ${esc(s.save)} save${s.dc ? ` (DC ${esc(s.dc)})` : ""} against ${esc(s.abilityName ?? "the ability")}; a success ends the restriction.</p>`,
+      );
+    }
+  }
+}
+
 /**
  * Turn start. deps: { isAgentControlled(combatant), initTurnState(),
  * setTurnState(combat, combatantId, state), announce(html) }.
@@ -44,18 +112,12 @@ export async function onCombatantTurnStart(combat, combatant, deps) {
         const fresh = deps.initTurnState();
         await deps.setTurnState(combat, combatant.id, { ...fresh, actionsRemaining: Math.max(0, fresh.actionsRemaining - n) });
       } else {
-        await deps.announce(`<p><strong>${name}</strong> must waste ${plural(n, "action")} this turn (${esc(waste.map((e) => e.name).join(", "))}).</p>`);
+        await humanWaste(combatant, actor, waste, n, name, deps);
+        return finishHuman(combatant, actor, restrict, name, deps);
       }
       await deleteEffects(actor, waste);
     }
-    if (restrict.length && !automatic) {
-      for (const e of restrict) {
-        const s = stateOf(e);
-        await deps.announce(
-          `<p><strong>${name}</strong> can take no action except a ${esc(s.save)} save${s.dc ? ` (DC ${esc(s.dc)})` : ""} against ${esc(s.abilityName ?? "the ability")}; a success ends the restriction.</p>`,
-        );
-      }
-    }
+    if (restrict.length && !automatic) await restrictPrompt(actor, restrict, name, deps);
   } catch (err) {
     console.error(`${MODULE_ID} | #987: turn-start outcome hook failed:`, err?.message);
   }
@@ -67,7 +129,9 @@ export function restrictionFor(actor) {
   try {
     const effect = findSaveOutcomeEffects(actor, "restrictActions")[0];
     const s = effect ? stateOf(effect) : null;
-    return s?.save ? { effectId: effect.id, save: s.save, dc: s.dc ?? null, abilityName: s.abilityName ?? "the ability" } : null;
+    return s?.save
+      ? { effectId: effect.id, save: s.save, dc: s.dc ?? null, abilityName: s.abilityName ?? "the ability", restricts: s.restricts ?? ["action"], allowOnce: s.allowOnce ?? null }
+      : null;
   } catch {
     return null;
   }

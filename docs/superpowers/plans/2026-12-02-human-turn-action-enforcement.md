@@ -50,12 +50,12 @@
 - `TRACKER_ID = "pf2e-auto-action-tracker"`; `trackerShapeOk(flags) -> boolean`; `buildWastedEntry({ cost, label }) -> entry`; `remainingCapacity({ flags, actor }) -> number | null` (null when unreadable); `planWastedWrite({ flags, n, label, actor }) -> { skip: "duplicate" | "no-capacity" | "shape" } | { update: { "flags.pf2e-auto-action-tracker.log": [...], "flags.pf2e-auto-action-tracker.actionsSpent": number }, cost }`.
 - `appendWastedActions(combatant, { n, label }, { isGM, warn }) -> Promise<{ written: boolean, cost?: number, reason?: string }>`: GM-only; `planWastedWrite`, then one `combatant.update`; errors -> `{ written: false, reason: "write-failed" }`.
 
-- [ ] **Step 1: Discovery**: read the installed tracker's system-entry writer and slot/capacity code (Global Constraints), and note in a comment above the module the exact flag fields it uses and the tracker version verified.
-- [ ] **Step 2: Write failing tests**: entry shape equals the tracker's system-entry shape plus `isQuickenedEligible: false`; clamp under capacity 3, Quickened 4 and Slowed 1 (capacity read from fixtures of real flags), 0 remaining -> `no-capacity`; duplicate label skip; shape-drift cases (log not an array, `actionsSpent` a string); `appendWastedActions` calls `update` once with both keys, refuses on a non-GM, returns `write-failed` on a rejected update.
-- [ ] **Step 3: Run** `npx vitest run tests/action-tracker-log.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** per Interfaces.
-- [ ] **Step 5: Run** the same command. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Discovery**: read the installed tracker's system-entry writer and slot/capacity code (Global Constraints), and note in a comment above the module the exact flag fields it uses and the tracker version verified.
+- [x] **Step 2: Write failing tests**: entry shape equals the tracker's system-entry shape plus `isQuickenedEligible: false`; clamp under capacity 3, Quickened 4 and Slowed 1 (capacity read from fixtures of real flags), 0 remaining -> `no-capacity`; duplicate label skip; shape-drift cases (log not an array, `actionsSpent` a string); `appendWastedActions` calls `update` once with both keys, refuses on a non-GM, returns `write-failed` on a rejected update.
+- [x] **Step 3: Run** `npx vitest run tests/action-tracker-log.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** per Interfaces.
+- [x] **Step 5: Run** the same command. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts/action-tracker-log.mjs tests/action-tracker-log.test.mjs
 git commit -m "#1094: adapter that records wasted actions in the action tracker's log"
@@ -73,11 +73,11 @@ git commit -m "#1094: adapter that records wasted actions in the action tracker'
 - For a human-driven combatant with `wasteActions`: if `deps.trackerActive()` then `appendWastedActions(...)` (label `Wasted: <ability names joined>`), on `written` delete the markers and whisper the owners (when any) "`<ability>` -- you must waste N action(s)"; on skip `duplicate` delete markers silently; on any other failure/absence post the public reminder card exactly as today and warn once (`warnOnce(key, message)` module-level `Set`). With no player owner, the card is posted even if the write succeeded (GM-run characters keep the card as spec says) -- the tracker write still happens.
 - `restrictActions` human branch: whisper the owners "`<ability>` -- the only action you can take is a `<save>` save (DC n)"; owners present -> no public card; none -> the existing card.
 
-- [ ] **Step 1: Write failing tests**: tracker active and write ok -> entry written once, marker deleted, owner whisper, no public card; repeated call -> no second entry; tracker inactive -> public card, one warning across two calls; write fails -> card + GM whisper; shape drift -> card + warning names the tracker version; AI-controlled path unchanged (regression); GM-run character (no owners) keeps the card; restrict prompt text.
-- [ ] **Step 2: Run** `npx vitest run tests/save-outcome-hooks-human.test.mjs tests/save-outcome*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/save-outcome*.test.mjs tests/action-tracker-log.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: tracker active and write ok -> entry written once, marker deleted, owner whisper, no public card; repeated call -> no second entry; tracker inactive -> public card, one warning across two calls; write fails -> card + GM whisper; shape drift -> card + warning names the tracker version; AI-controlled path unchanged (regression); GM-run character (no owners) keeps the card; restrict prompt text.
+- [x] **Step 2: Run** `npx vitest run tests/save-outcome-hooks-human.test.mjs tests/save-outcome*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/save-outcome*.test.mjs tests/action-tracker-log.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1094: waste actions in the tracker for human-driven turns, with a player prompt"
@@ -97,12 +97,12 @@ git commit -m "#1094: waste actions in the tracker for human-driven turns, with 
 - `decideRoll({ restriction, kind, label, save, isOwnTurn, allowOnce }) -> { block: boolean, reason?: string, consumeAllowOnce?: boolean }` pure: `other` -> allow; `escapeSave` matching `restriction.save` -> allow; `action` -> block only when `restricts` includes `"action"` and `isOwnTurn`; `reaction`/`free` -> block when `restricts` includes them (whole duration); `allowOnce.kind === kind` -> allow and consume.
 - `installActionRestriction()`: `Hooks.on("preCreateChatMessage", ...)` on every client: finds the module combat for the speaker's scene, the human-driven combatant (`isExcludedFromAutoPlay(...)` as `reaction-intercept.mjs`), its marker via `restrictionFor`, builds the decision, and on block: `return false`, posts the player whisper and the GM override card; `Hooks.on("createChatMessage", ...)` for the escape-save success (delete marker, whisper the player) on the GM client; the override button handler on the GM client sets `allowOnce`. Entire body in try/catch -> allow.
 
-- [ ] **Step 1: Discovery**: capture real pending-message shapes for a Strike, a spell cast, an action card (feat), a skill action, a plain skill check, a damage roll, a saving throw (from the existing tests' fixtures in `tests/reaction-intercept*.test.mjs` and, if available, live via the `foundry-rest` skill) and commit them as `tests/fixtures/chat-message-shapes.json`.
-- [ ] **Step 2: Write failing tests**: each fixture classifies as stated in Global Constraints; `decideRoll` matrix (action/reaction/free x restricts x own turn x allowOnce x escape save); install: blocks a restricted human's Strike on their turn (returns `false`, posts both whispers), allows their damage roll, allows the escape save and a success clears the marker, ignores AI combatants and non-combat scenes, exceptions allow, `allowOnce` lets exactly one through and re-prompts the next.
-- [ ] **Step 3: Run** `npx vitest run tests/action-restriction.test.mjs tests/action-restriction-install.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** per Interfaces.
-- [ ] **Step 5: Run** `npx vitest run tests/action-restriction*.test.mjs tests/reaction-intercept*.test.mjs tests/save-outcome*.test.mjs`. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Discovery**: capture real pending-message shapes for a Strike, a spell cast, an action card (feat), a skill action, a plain skill check, a damage roll, a saving throw (from the existing tests' fixtures in `tests/reaction-intercept*.test.mjs` and, if available, live via the `foundry-rest` skill) and commit them as `tests/fixtures/chat-message-shapes.json`.
+- [x] **Step 2: Write failing tests**: each fixture classifies as stated in Global Constraints; `decideRoll` matrix (action/reaction/free x restricts x own turn x allowOnce x escape save); install: blocks a restricted human's Strike on their turn (returns `false`, posts both whispers), allows their damage roll, allows the escape save and a success clears the marker, ignores AI combatants and non-combat scenes, exceptions allow, `allowOnce` lets exactly one through and re-prompts the next.
+- [x] **Step 3: Run** `npx vitest run tests/action-restriction.test.mjs tests/action-restriction-install.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** per Interfaces.
+- [x] **Step 5: Run** `npx vitest run tests/action-restriction*.test.mjs tests/reaction-intercept*.test.mjs tests/save-outcome*.test.mjs`. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1094: block disallowed rolls for restricted characters with a GM override"
@@ -119,11 +119,11 @@ git commit -m "#1094: block disallowed rolls for restricted characters with a GM
 **Interfaces:**
 - `module.json` `relationships.requires: [{ "id": "pf2e-auto-action-tracker", "type": "module", "manifest": "<the tracker's manifest URL as published in its README>", "compatibility": { "minimum": "0.19.1" } }]`; `checkActionTracker({ game, notify }) -> { active, version }` warns once per session when inactive.
 
-- [ ] **Step 1: Write failing tests**: `module.json` parses and lists the requirement with a minimum version; `checkActionTracker` warns once when inactive, never when active; the warning key exists in `lang/en.json`.
-- [ ] **Step 2: Run** `npx vitest run tests/action-tracker-dependency.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces (look up the tracker's real manifest URL from its installed `module.json` and the README; do not guess a URL).
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/module-manifest*.test.mjs` if such a test exists (`ls tests | grep manifest`). Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: `module.json` parses and lists the requirement with a minimum version; `checkActionTracker` warns once when inactive, never when active; the warning key exists in `lang/en.json`.
+- [x] **Step 2: Run** `npx vitest run tests/action-tracker-dependency.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces (look up the tracker's real manifest URL from its installed `module.json` and the README; do not guess a URL).
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/module-manifest*.test.mjs` if such a test exists (`ls tests | grep manifest`). Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add module.json scripts/module.mjs lang/en.json README.md tests
 git commit -m "#1094: require the action tracker module and warn when it is inactive"
@@ -136,10 +136,10 @@ git commit -m "#1094: require the action tracker module and warn when it is inac
 **Files:**
 - Modify: `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1:** Run the `update-architecture-docs` skill (new modules and the `save-outcome-hooks.mjs` imports); add one sentence on human-turn enforcement and its tracker dependency.
-- [ ] **Step 2:** Bump `module.json` `version` (patch; minor if the owner asks) after re-reading `origin/main`'s.
-- [ ] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 4: Commit**
+- [x] **Step 1:** Run the `update-architecture-docs` skill (new modules and the `save-outcome-hooks.mjs` imports); add one sentence on human-turn enforcement and its tracker dependency.
+- [x] **Step 2:** Bump `module.json` `version` (patch; minor if the owner asks) after re-reading `origin/main`'s.
+- [x] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 4: Commit**
 ```bash
 git add docs/architecture.md module.json
 git commit -m "#1094: docs and version for human-turn action enforcement"

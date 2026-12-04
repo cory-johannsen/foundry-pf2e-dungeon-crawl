@@ -161,7 +161,7 @@ describe("marker, breath and memory executors (#987)", () => {
     const [waste, restrict] = created(target);
     expect(waste.system.duration.unit).toBe("unlimited");
     expect(waste.flags[MODULE]).toEqual({ agentSelfEffect: true, saveOutcome: { kind: "wasteActions", n: 2 } });
-    expect(restrict.flags[MODULE].saveOutcome).toEqual({ kind: "restrictActions", save: "fortitude", dc: 26, abilityName: "Drown", endsOn: "saveSuccess" });
+    expect(restrict.flags[MODULE].saveOutcome).toEqual({ kind: "restrictActions", save: "fortitude", dc: 26, abilityName: "Drown", endsOn: "saveSuccess", restricts: ["action"] });
   });
 
   it("memoryLoss creates a descriptive rule-less effect (not agent-tagged) and whispers the GM", async () => {
