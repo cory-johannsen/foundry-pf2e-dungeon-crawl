@@ -42,6 +42,15 @@ describe("computeReadyNpcAbilities (#915)", () => {
     ]);
   });
 
+  it("never routes an area-move ability (Hurricane Blast, Solidify Mist) through the generic area/single-target lists (#1104)", () => {
+    const JAATHOOM = '<p><strong>Frequency</strong> once per round</p>\n<hr />\n<p><strong>Effect</strong> The jaathoom moves all creatures without the air trait in their turbulent skies aura 20 feet directly away, clockwise, or counterclockwise. A creature avoids being moved if it succeeds at a @Check[fortitude|dc:21] save.</p>';
+    const item = { ...actionItem({ id: "i9", name: "Hurricane Blast", description: JAATHOOM, cost: 1, traits: ["air", "arcane"] }) };
+    item.system.frequency = { max: 1, per: "round", value: 1 };
+    const actor = { itemTypes: { action: [item] } };
+    const combat = { getFlag: () => undefined, round: 1 };
+    expect(computeReadyNpcAbilities(combat, { id: "c1", actor })).toEqual({ readyAreaAbilities: [], readySingleTargetAbilities: [] });
+  });
+
   it("excludes an ability still on recharge cooldown (keyed by the name-derived slug, as breath weapons are)", () => {
     const actor = { itemTypes: { action: [actionItem({ id: "i1", name: "Terrifying Display", description: EMANATION })] } };
     const combat = { getFlag: (_m, k) => (k === "abilityRecharge" ? { c1: { "terrifying-display": { availableAtRound: 5 } } } : undefined), round: 1 };

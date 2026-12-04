@@ -124,7 +124,7 @@ import {
   riderOfMount,
 } from "./mount.mjs";
 import { loadProseAbilityTable } from "./npc-prose-table.mjs";
-import { formNote, formRestrictsStrike } from "./form-state.mjs";
+import { formNote, formRestrictsStrike, isRangedStrike } from "./form-state.mjs";
 import { buildNpcProseVocabulary } from "./npc-prose-abilities.mjs";
 import { executeNpcProseCandidate, endProseToggles, endForms, onFormEffectDeleted } from "./npc-prose-execute.mjs";
 import { auraCenterPoint, candidateHaloSquares, haloSquareLegal } from "./aura-source.mjs";
@@ -152,6 +152,8 @@ import {
 } from "./pathfinding.mjs";
 import { footprint, overlaps } from "./placement.mjs";
 import { readPacingSetting, walkTokenThroughSteps } from "./token-walk.mjs";
+import { createZone, findZones } from "./prose-zones.mjs";
+import { sizeRank as areaSizeRank, actorSizeOf as areaActorSizeOf, orbitToken, affectedSetInAura, chooseAreaMove, areaMoveSummary, planStraightLine, executeAreaMove, resolveForcedMoveHazards, executeSolidifyMist, escapeMistCandidates, executeEscapeMist, SOLIDIFY_MARKER } from "./area-move.mjs";
 import { LOOTABLE_ITEM_TYPES } from "./treasure.mjs";
 import { markResolving, clearResolving, returnFromEncounterScene } from "./encounter-scene.mjs";
 import { coverFlatEffectData } from "./cover-items.mjs";
@@ -3036,6 +3038,10 @@ export function computeReadyNpcAbilities(combat, combatant, targets = []) {
   for (const item of actorActionItems(combatant.actor)) {
     const descriptor = parseSaveAbility(item);
     if (!descriptor) continue;
+    // #1104: Hurricane Blast / Solidify Mist move or immobilize allies and
+    // pick one creature themselves -- they are offered through the
+    // area-move entries (computeNpcSummonEntries), never as a plain area save.
+    if (descriptor.family === "areaMove") continue;
     const uses = descriptor.frequency?.value;
     if (descriptor.frequency && !(typeof uses === "number" && uses > 0)) continue;
     const slug = actionItemSlug(item);
@@ -8026,6 +8032,205 @@ function mountSummonReadiness(combat, combatant, descriptor) {
   return { ok: true, stats, clockUnreadable: !Number.isFinite(now) && actor.getFlag?.(MODULE_ID, "mountLockoutUntil") != null };
 }
 
+/** True when a hazardous-flagged Region covers the centre of the cell block
+ * `member`'s footprint would occupy anchored at `cell`. Read only. */
+function hazardousRegionAt(combat, cell, member) {
+  const scene = combat.scene;
+  const gridSize = scene?.grid?.size ?? 100;
+  const fp = footprint(member.token, gridSize);
+  const elevation = member.token?.elevation ?? 0;
+  const point = { x: cell.gx * gridSize + (fp.gw * gridSize) / 2, y: cell.gy * gridSize + (fp.gh * gridSize) / 2, elevation };
+  return Array.from(scene?.regions?.contents ?? scene?.regions ?? []).some(
+    (region) => region?.getFlag?.(MODULE_ID, "hazardous") && region.testPoint?.(point),
+  );
+}
+
+/** Names of the untriggered trap hazards (#753) whose footprint overlaps the
+ * cells `member` would occupy anchored at `cell`. Read only. */
+function untriggeredTrapNamesAt(combat, cell, member) {
+  const scene = combat.scene;
+  const gridSize = scene?.grid?.size ?? 100;
+  const fp = footprint(member.token, gridSize);
+  const rect = { gx: cell.gx, gy: cell.gy, gw: fp.gw, gh: fp.gh };
+  const names = [];
+  for (const t of Array.from(scene?.tokens?.contents ?? scene?.tokens ?? [])) {
+    if (!t?.getFlag?.(MODULE_ID, "trapHazard")) continue;
+    if (t.actor?.getFlag?.(MODULE_ID, "trapTriggered")) continue;
+    if (overlaps(rect, footprint(t, gridSize))) names.push(t.name ?? t.actor?.name ?? "a trap");
+  }
+  return names;
+}
+
+/** True when `cell` is hazardous for `member`: a hazardous Region or an
+ * untriggered trap footprint. Read only. */
+function isHazardCellFor(combat, cell, member) {
+  return hazardousRegionAt(combat, cell, member) || untriggeredTrapNamesAt(combat, cell, member).length > 0;
+}
+
+/** #1104: what resolveForcedMoveHazards needs from this combat and scene. */
+function forcedMoveHazardDeps(combat) {
+  return {
+    dropOffs: (scene) => {
+      const list = scene?.getFlag?.(MODULE_ID, "dropOffs");
+      return Array.isArray(list) ? list.filter((d) => Number.isFinite(d?.gx) && Number.isFinite(d?.gy) && Number.isFinite(d?.feet)) : [];
+    },
+    isHazardousCell: (cell, member) => hazardousRegionAt(combat, cell, member),
+    untriggeredTrapsAt: (cell, member) => untriggeredTrapNamesAt(combat, cell, member ?? { token: { width: 1, height: 1, x: 0, y: 0 } }),
+    isPartyActor: (actor) => !!actor && (globalThis.game?.actors?.party?.members ?? []).some((m) => m.id === actor.id),
+    applyFall: async (target, fall) => {
+      const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
+      const roll = new DamageRollClass(`${fall.damage}[${fall.damageType}]`);
+      await roll.evaluate();
+      await target.actor.applyDamage({ damage: roll, token: target.token });
+      await applyDefeatIfReducedToZero(target);
+      if (fall.prone) await applyConditionWithReactions(combat, target, { slug: "prone", value: null, durationSeconds: null });
+    },
+  };
+}
+
+/** #1104: the deps area-move.mjs's chooser and executors need, bound to this
+ * combat and `source` (the aura bearer). */
+function areaMoveDeps(combat, source, radiusFeet) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridFeet = combat.scene?.grid?.distance ?? 5;
+  const opponentIds = new Set(combatantOpponents(combat, source).map((c) => c.id));
+  const allyIds = new Set(combatantAllies(combat, source).map((c) => c.id));
+  const friends = [source, ...combatantAllies(combat, source)];
+  const tokenAt = (cell, member) => ({ x: cell.gx * gridSize, y: cell.gy * gridSize, width: member.token?.width ?? 1, height: member.token?.height ?? 1 });
+  return {
+    gridSize,
+    gridFeet,
+    distanceFeet: (a, b) => pf2eDistanceFeet(a, b, gridSize, gridFeet),
+    isAlly: (_s, other) => allyIds.has(other.id),
+    isEnemy: (_s, member) => opponentIds.has(member.id),
+    cellOf: (member) => tokenCell(member.token, gridSize),
+    // "directly away": the straight, eight-way push (planStraightPush), not pushTokenAway's anchor projection.
+    planPush: (src, member, feet) => planStraightPushDestination(combat, src, member, feet),
+    context: forcedMoveContext,
+    adjacentToFriendly: (cell, member) =>
+      friends.some((f) => f.id !== member.id && f.token && chebyshevSquares(tokenAt(cell, member), f.token, gridSize) <= MELEE_REACH_SQUARES),
+    inAura: (cell, member) => pf2eDistanceFeet(source.token, tokenAt(cell, member), gridSize, gridFeet) <= radiusFeet,
+    isHazardCell: (cell, member) => isHazardCellFor(combat, cell, member),
+    isRangedAttacker: (combatant) => (combatant.actor?.system?.actions ?? []).some((a) => isRangedStrike(a)),
+  };
+}
+
+/**
+ * #1104: the Hurricane Blast entries `combatant` can use now -- one per
+ * ready ability, naming the best direction (push away / orbit clockwise /
+ * orbit counterclockwise) and how many enemies and allies it moves. An
+ * ability is not offered when its cost does not fit, its once-per-round use
+ * is spent (PF2e's own frequency refresh restores it at the creature's turn
+ * start), it is recharging, nobody is in the aura, or no direction is a net
+ * gain (area-move.mjs's chooseAreaMove). Never throws.
+ */
+export function computeAreaMoveEntries(combat, combatant, actionsRemaining) {
+  const entries = [];
+  if (combatant?.actor?.type !== "npc") return entries;
+  for (const item of actorActionItems(combatant.actor)) {
+    try {
+      const d = parseSaveAbility(item);
+      if (d?.family !== "areaMove") continue;
+      if (d.areaMove.kind === "solidifyMist") {
+        const entry = solidifyMistEntry(combat, combatant, item, d, actionsRemaining);
+        if (entry) entries.push(entry);
+        continue;
+      }
+      if (d.areaMove.kind !== "hurricaneBlast") continue;
+      if (d.cost > actionsRemaining) continue;
+      const uses = d.frequency?.value;
+      if (d.frequency && !(typeof uses === "number" && uses > 0)) continue;
+      const slug = actionItemSlug(item);
+      if (!isAbilityRecharged(combat, combatant.id, slug)) continue;
+      const radiusFeet = d.shape.distanceFeet;
+      const deps = areaMoveDeps(combat, combatant, radiusFeet);
+      const { members, notes } = affectedSetInAura(combat, combatant, {
+        radiusFeet,
+        excludeTraits: d.areaMove.targeting.excludeTraits,
+        includeAllies: d.areaMove.targeting.includeAllies,
+        ...deps,
+      });
+      for (const note of notes) console.warn(`${MODULE_ID} | #1104: ${item.name}: ${note}`);
+      if (!members.length) continue;
+      const best = chooseAreaMove({ combat, source: combatant, set: members, options: d.areaMove.choice, feet: d.areaMove.feet, deps });
+      if (!best) continue;
+      entries.push({
+        type: "areaMove",
+        itemId: item.id,
+        slug,
+        name: item.name,
+        cost: d.cost,
+        option: best.option,
+        descriptorKey: d.areaMove.kind,
+        affectedIds: members.filter((m) => deps.isEnemy(combatant, m)).map((m) => m.id),
+        summary: `${areaMoveSummary(item.name, best)} (${d.save} DC ${d.dc} to avoid it, ${d.areaMove.feet} ft)`,
+      });
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #1104: skipping unreadable area-move item ${item?.name ?? item?.id}:`, err?.message);
+    }
+  }
+  // #1104: a creature held by Solidify Mist may Escape (1 action).
+  if (actionsRemaining >= 1) {
+    for (const c of escapeMistCandidates(combatant, mistDeps(combat))) entries.push({ ...c, itemId: null, descriptorKey: "escapeMist" });
+  }
+  return entries;
+}
+
+/** The token-flag marker of a creature held by Solidify Mist, or null. */
+function mistMarkerOf(tokenOrCombatant) {
+  const token = tokenOrCombatant?.token ?? tokenOrCombatant;
+  const doc = token?.document ?? token;
+  return doc?.getFlag?.(MODULE_ID, SOLIDIFY_MARKER) ?? null;
+}
+
+/** Frees a creature from Solidify Mist: removes Immobilized and the marker. */
+async function freeFromMist(combat, tokenOrCombatant) {
+  const token = tokenOrCombatant?.token ?? tokenOrCombatant;
+  const doc = token?.document ?? token;
+  const actor = tokenOrCombatant?.actor ?? doc?.actor;
+  await actor?.decreaseCondition?.("immobilized", { forceRemove: true });
+  await doc?.unsetFlag?.(MODULE_ID, SOLIDIFY_MARKER);
+}
+
+function mistDeps(combat) {
+  return {
+    markerOf: mistMarkerOf,
+    free: (t) => freeFromMist(combat, t),
+    rollSkill: async (c, slug, dc) => {
+      await c.actor?.skills?.[slug]?.roll?.({ dc: { value: dc }, createMessage: true });
+      return game.messages?.contents?.at?.(-1)?.flags?.pf2e?.context?.outcome ?? null;
+    },
+  };
+}
+
+/** The Solidify Mist candidate: offered when the ability is ready and a
+ * Medium-or-smaller enemy stands in its cloud (its action has no other use
+ * that the AI can value) and the cloud is not already up. */
+function solidifyMistEntry(combat, combatant, item, d, actionsRemaining) {
+  if (d.cost > actionsRemaining) return null;
+  const slug = actionItemSlug(item);
+  if (!isAbilityRecharged(combat, combatant.id, slug)) return null;
+  if (d.frequency && !(d.frequency.value > 0)) return null;
+  const sourceTokenId = combatant.token?.id ?? combatant.tokenId ?? null;
+  if (findZones(combat.scene, { sourceTokenId, itemKey: `${slug}|${combatant.id}` }).length) return null;
+  const deps = areaMoveDeps(combat, combatant, d.areaMove.zone.distanceFeet);
+  const maxRank = areaSizeRank(d.areaMove.singleTargetSave.maxSize);
+  const targets = combatantOpponents(combat, combatant).filter(
+    (m) => deps.distanceFeet(combatant.token, m.token) <= d.areaMove.zone.distanceFeet && areaSizeRank(areaActorSizeOf(m.actor)) >= 0 && areaSizeRank(areaActorSizeOf(m.actor)) <= maxRank,
+  );
+  if (!targets.length) return null;
+  return {
+    type: "solidifyMist",
+    itemId: item.id,
+    slug,
+    name: item.name,
+    cost: d.cost,
+    descriptorKey: d.areaMove.kind,
+    affectedIds: targets.map((m) => m.id),
+    summary: `${item.name}: difficult terrain in ${d.areaMove.zone.distanceFeet} ft and one Medium or smaller creature held (${d.save} DC ${d.dc})`,
+  };
+}
+
 /**
  * #983: the NPC summon/conjure entries (npc-summon-parse.mjs) plus the
  * commands/dismissals for the summoner's live minions `combatant` can use
@@ -8054,6 +8259,9 @@ export async function computeNpcSummonEntries(combat, combatant, actionsRemainin
   for (const entry of dismissCandidates(combatant, combat)) {
     if (entry.cost <= actionsRemaining) entries.push(entry);
   }
+
+  // #1104: Hurricane Blast, with the direction the AI scored best.
+  entries.push(...computeAreaMoveEntries(combat, combatant, actionsRemaining));
 
   for (const item of items) {
     try {
@@ -9679,6 +9887,12 @@ export async function stepToward(combat, combatant, target, distanceSquares, { m
  * boxed in by walls or other combatants -- rather than throwing.
  */
 export async function pushTokenAway(combat, attacker, target, distanceSquares) {
+  await pushTokenAwayWithSteps(combat, attacker, target, distanceSquares);
+}
+
+/** #1104: pushTokenAway, returning the cells the target was walked through
+ * (empty when it did not move) so a forced move's hazards can be resolved. */
+async function pushTokenAwayWithSteps(combat, attacker, target, distanceSquares) {
   const gridSize = combat.scene?.grid?.size ?? 100;
   const preSnap = rawPosition(target.token);
   await snapTokenToGrid(target.token, gridSize);
@@ -9690,32 +9904,10 @@ export async function pushTokenAway(combat, attacker, target, distanceSquares) {
     gridSize,
     attacker,
   );
-  const moverFootprint = footprint(target.token, gridSize);
-  const start = tokenCell(target.token, gridSize);
-  const awayFrom = tokenCell(attacker.token, gridSize);
-  const bounds = sceneBounds(combat, gridSize);
-  const isBlocked = movementBlockedEdges(combat, target);
-  const path = posturePath(
-    start,
-    awayFrom,
-    "retreat",
-    distanceSquares,
-    isBlocked,
-    bounds,
-    moverFootprint,
-  );
-  if (!path) return;
-
-  const occupants = otherCombatantFootprints(combat, target, gridSize);
-  const waypoint = walkPath(
-    path,
-    awayFrom,
-    distanceSquares,
-    0,
-    occupants,
-    moverFootprint,
-  );
-  if (!waypoint) return;
+  const plan = planPushPath(combat, attacker, target, distanceSquares);
+  if (!plan?.path) return [];
+  const { start, awayFrom, path, occupants, waypoint } = plan;
+  if (!waypoint) return [];
   await walkTokenThroughSteps(target.token, waypoint.steps, gridSize);
   if (!preReported)
   await reportMoveOverlap({
@@ -9733,6 +9925,52 @@ export async function pushTokenAway(combat, attacker, target, distanceSquares) {
     stopWithin: 0,
     gridSize,
   });
+  return waypoint.steps;
+}
+
+/**
+ * #1104: the non-mutating half of pushTokenAway -- the path a push of
+ * `distanceSquares` directly away from `attacker` would take, and the
+ * waypoint (`{ cell, steps }`, or null when the target cannot move) the walk
+ * would end on, through the SAME posturePath/walkPath, walls and occupancy
+ * checks. Touches no token (reads the target's current cell by rounding).
+ * Returns `{ start, awayFrom, path, occupants, waypoint }`, or null when
+ * there is no path at all.
+ */
+function planPushPath(combat, attacker, target, distanceSquares) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const moverFootprint = footprint(target.token, gridSize);
+  const start = tokenCell(target.token, gridSize);
+  const awayFrom = tokenCell(attacker.token, gridSize);
+  const bounds = sceneBounds(combat, gridSize);
+  const isBlocked = movementBlockedEdges(combat, target);
+  const path = posturePath(
+    start,
+    awayFrom,
+    "retreat",
+    distanceSquares,
+    isBlocked,
+    bounds,
+    moverFootprint,
+  );
+  if (!path) return null;
+  const occupants = otherCombatantFootprints(combat, target, gridSize);
+  const waypoint = walkPath(
+    path,
+    awayFrom,
+    distanceSquares,
+    0,
+    occupants,
+    moverFootprint,
+  );
+  return { start, awayFrom, path, occupants, waypoint };
+}
+
+/** #1104: where pushing `target` `distanceSquares` directly away from
+ * `attacker` would leave it -- `{ cell, steps }` or null when it cannot move.
+ * Non-mutating (the AI's direction planner). */
+export function planPushDestination(combat, attacker, target, distanceSquares) {
+  return planPushPath(combat, attacker, target, distanceSquares)?.waypoint ?? null;
 }
 
 /**
@@ -9744,6 +9982,12 @@ export async function pushTokenAway(combat, attacker, target, distanceSquares) {
  * blocked pull, not an error.
  */
 export async function pullTokenToward(combat, source, target, distanceSquares) {
+  const { movedSquares } = await pullTokenTowardWithSteps(combat, source, target, distanceSquares);
+  return { movedSquares };
+}
+
+/** #1104: pullTokenToward, also returning the cells walked through. */
+async function pullTokenTowardWithSteps(combat, source, target, distanceSquares) {
   const gridSize = combat.scene?.grid?.size ?? 100;
   const preSnap = rawPosition(target.token);
   await snapTokenToGrid(target.token, gridSize);
@@ -9761,10 +10005,10 @@ export async function pullTokenToward(combat, source, target, distanceSquares) {
     sceneBounds(combat, gridSize),
     moverFootprint,
   );
-  if (!path) return { movedSquares: 0 };
+  if (!path) return { movedSquares: 0, steps: [] };
   const occupants = otherCombatantFootprints(combat, target, gridSize);
   const waypoint = walkPath(path, toward, distanceSquares, 1, occupants, moverFootprint);
-  if (!waypoint) return { movedSquares: 0 };
+  if (!waypoint) return { movedSquares: 0, steps: [] };
   await walkTokenThroughSteps(target.token, waypoint.steps, gridSize);
   if (!preReported)
     await reportMoveOverlap({
@@ -9782,7 +10026,7 @@ export async function pullTokenToward(combat, source, target, distanceSquares) {
       stopWithin: 1,
       gridSize,
     });
-  return { movedSquares: waypoint.steps.length };
+  return { movedSquares: waypoint.steps.length, steps: waypoint.steps };
 }
 
 /**
@@ -9822,20 +10066,105 @@ export async function moveTokenBy(combat, target, direction, distanceSquares) {
   return { movedSquares: waypoint.steps.length };
 }
 
-/** #987: a `forcedMove` save outcome (push or pull N feet from the acting
- * creature). Reports the distance actually moved; a blocked move is
- * reported, not an error. */
+/**
+ * #1104: pushes `target` `feet` in a straight line directly away from
+ * `source`'s space -- the eight-way direction closest to the vector between
+ * the two creatures' centres (area-move.mjs's directionAway), cell by cell,
+ * stopping at the first wall edge, occupied cell or scene edge (a forced
+ * move never detours around an obstacle). pushTokenAway projects from the
+ * anchor cells and sends a creature level with the pusher diagonally; this
+ * one does not. The distance is `feet` of PF2e movement (a diagonal push
+ * covers fewer squares). Returns `{ movedFeet, steps, stoppedBy }`; a blocked
+ * push is a result, not an error.
+ */
+export async function pushTokenStraight(combat, source, target, feet) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  await snapTokenToGrid(target.token, gridSize);
+  const plan = planStraightLine(forcedMoveContext(combat, source, target), feet);
+  if (plan.steps.length) await walkTokenThroughSteps(target.token, plan.steps, gridSize);
+  return { movedFeet: plan.movedFeet, steps: plan.steps, stoppedBy: plan.stoppedBy };
+}
+
+/** #1104: where a straight push of `feet` would leave `target` -- `{ cell,
+ * steps }` or null. Non-mutating (the AI's direction planner). */
+export function planStraightPushDestination(combat, source, target, feet) {
+  const { steps } = planStraightLine(forcedMoveContext(combat, source, target), feet);
+  return steps.length ? { cell: steps[steps.length - 1], steps } : null;
+}
+
+/** #1104: the live movement context orbit planning needs for `target`
+ * (planOrbit's `ctx`): the same walls, hostile/cover blocking and occupant
+ * footprints pushTokenAway uses, plus the source's own centre. Read only. */
+function forcedMoveContext(combat, source, target) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridFeet = combat.scene?.grid?.distance ?? 5;
+  const sourceFootprint = footprint(source.token, gridSize);
+  return {
+    gridSize,
+    gridFeet,
+    centerPx: {
+      x: sourceFootprint.gx * gridSize + (sourceFootprint.gw * gridSize) / 2,
+      y: sourceFootprint.gy * gridSize + (sourceFootprint.gh * gridSize) / 2,
+    },
+    start: tokenCell(target.token, gridSize),
+    moverFootprint: footprint(target.token, gridSize),
+    bounds: sceneBounds(combat, gridSize),
+    isBlocked: movementBlockedEdges(combat, target),
+    occupants: otherCombatantFootprints(combat, target, gridSize),
+  };
+}
+
+/** #1104: moves `target` `feet` clockwise/counterclockwise around `source`
+ * (area-move.mjs's orbitToken over this file's wall/occupancy machinery).
+ * Returns `{ moved, requested, stoppedBy, steps }`; a blocked orbit is a
+ * result, not an error. */
+export function orbitTokenAround(combat, source, target, feet, direction) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  return orbitToken(combat, source, target, feet, direction, {
+    snap: (t) => snapTokenToGrid(t.token, gridSize),
+    context: forcedMoveContext,
+    walk: walkTokenThroughSteps,
+  });
+}
+
+/** #987: a `forcedMove` save outcome (push, pull, or #1104 orbit N feet from
+ * or around the acting creature). Reports the distance actually moved; a
+ * blocked move is reported, not an error. #1104: after ANY forced move the
+ * creature's path is checked for falls and hazards (area-move.mjs's
+ * resolveForcedMoveHazards); where there are none the move is plain movement
+ * and the text is unchanged. */
 export async function executeForcedMoveOutcome(combat, combatant, target, effect) {
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridFeet = combat.scene?.grid?.distance ?? 5;
-  const squares = Math.floor(effect.feet / gridFeet);
-  const before = tokenCell(target.token, gridSize);
-  if (effect.op === "pull") await pullTokenToward(combat, combatant, target, squares);
-  else await pushTokenAway(combat, combatant, target, squares);
-  const after = tokenCell(target.token, gridSize);
-  const movedFeet = Math.max(Math.abs(after.gx - before.gx), Math.abs(after.gy - before.gy)) * gridFeet;
-  const verb = effect.op === "pull" ? "pulled" : "pushed";
-  return movedFeet === 0 ? `${verb} 0 of ${effect.feet} ft (blocked)` : `${verb} ${movedFeet} of ${effect.feet} ft`;
+  let text;
+  let steps = [];
+  if (effect.op === "orbit") {
+    const direction = effect.direction === "counterclockwise" ? "counterclockwise" : "clockwise";
+    const orbited = await orbitTokenAround(combat, combatant, target, effect.feet, direction);
+    steps = orbited.steps;
+    const why = orbited.stoppedBy ? ` (${orbited.stoppedBy})` : "";
+    text =
+      orbited.moved === 0
+        ? `moved 0 of ${effect.feet} ft${why || " (blocked)"}`
+        : `moved ${orbited.moved} of ${effect.feet} ft ${direction}${why}`;
+  } else if (effect.op === "push" && effect.straight) {
+    // #1104: a straight "directly away" push (Hurricane Blast).
+    const pushed = await pushTokenStraight(combat, combatant, target, effect.feet);
+    steps = pushed.steps;
+    const why = pushed.stoppedBy ? ` (${pushed.stoppedBy})` : "";
+    text = pushed.movedFeet === 0 ? `pushed 0 of ${effect.feet} ft${why || " (blocked)"}` : `pushed ${pushed.movedFeet} of ${effect.feet} ft${why}`;
+  } else {
+    const squares = Math.floor(effect.feet / gridFeet);
+    const before = tokenCell(target.token, gridSize);
+    if (effect.op === "pull") steps = (await pullTokenTowardWithSteps(combat, combatant, target, squares)).steps;
+    else steps = await pushTokenAwayWithSteps(combat, combatant, target, squares);
+    const after = tokenCell(target.token, gridSize);
+    const movedFeet = Math.max(Math.abs(after.gx - before.gx), Math.abs(after.gy - before.gy)) * gridFeet;
+    const verb = effect.op === "pull" ? "pulled" : "pushed";
+    text = movedFeet === 0 ? `${verb} 0 of ${effect.feet} ft (blocked)` : `${verb} ${movedFeet} of ${effect.feet} ft`;
+  }
+  const notes = await resolveForcedMoveHazards(combat, target, steps, forcedMoveHazardDeps(combat));
+  return notes.length ? `${text}; ${notes.join(" ")}` : text;
 }
 
 /**
@@ -20906,6 +21235,81 @@ async function applyNpcAbilityDegree(combat, combatant, item, target, degree, { 
   return applied.join(", ") || "no effect";
 }
 
+/** #1104: executes a Solidify Mist candidate (area-move.mjs's executeSolidifyMist). */
+async function executeSolidifyMistCandidate(combat, combatant, candidate) {
+  return executeSolidifyMist(combat, combatant, candidate, {
+    findItem: (c, itemId) => actorActionItems(c.actor).find((i) => i.id === itemId) ?? null,
+    parse: parseSaveAbility,
+    createZone: async (item, zone) => {
+      const grid = combat.scene?.grid ?? {};
+      const gridSize = grid.size ?? 100;
+      const doc = combatant.token?.document ?? combatant.token;
+      const w = (doc?.width ?? 1) * gridSize;
+      const h = (doc?.height ?? 1) * gridSize;
+      const slug = actionItemSlug(item);
+      return createZone(combat.scene, {
+        name: item.name,
+        shape: zone.shape,
+        distanceFeet: zone.distanceFeet,
+        center: { x: (doc?.x ?? 0) + w / 2, y: (doc?.y ?? 0) + h / 2 },
+        tokenRadiusPx: w / 2,
+        gridSize,
+        gridDistance: grid.distance ?? 5,
+        terrain: zone.terrain,
+        expiresAtRoundTurn: resolveImmuneUntil("untilSourceNextTurn", { combat, source: combatant })?.roundTurn ?? null,
+        followsSource: zone.followsSource,
+        sourceTokenId: combatant.token?.id ?? combatant.tokenId ?? null,
+        itemKey: `${slug}|${combatant.id}`,
+      });
+    },
+    enemiesInZone: (_c, src, radiusFeet) => {
+      const deps = areaMoveDeps(combat, src, radiusFeet);
+      return combatantOpponents(combat, src)
+        .map((member) => ({ member, distanceFeet: deps.distanceFeet(src.token, member.token) }))
+        .filter((e) => e.distanceFeet <= radiusFeet);
+    },
+    rollSave: rollNpcAbilitySave,
+    applyDegree: applyNpcAbilityDegree,
+    markTarget: async (target, marker) => {
+      const doc = target.token?.document ?? target.token;
+      await doc?.setFlag?.(MODULE_ID, SOLIDIFY_MARKER, marker);
+    },
+    spendUse: async (item) => {
+      const uses = item.system?.frequency?.value;
+      if (typeof uses === "number") await item.update({ "system.frequency.value": Math.max(0, uses - 1) });
+      await setAbilityRecharge(combat, combatant.id, actionItemSlug(item), parseSaveAbility(item)?.rechargeFormula);
+    },
+    postCard: (item) => item.toMessage?.(),
+    whisper: whisperGmContent,
+  });
+}
+
+/** #1104: executes a Hurricane Blast candidate (area-move.mjs's
+ * executeAreaMove over this file's save, degree and frequency machinery). */
+async function executeAreaMoveCandidate(combat, combatant, candidate) {
+  return executeAreaMove(combat, combatant, candidate, {
+    findItem: (c, itemId) => actorActionItems(c.actor).find((i) => i.id === itemId) ?? null,
+    parse: parseSaveAbility,
+    affectedSet: (_combat, c, descriptor) => {
+      const radiusFeet = descriptor.shape.distanceFeet;
+      return affectedSetInAura(combat, c, {
+        radiusFeet,
+        excludeTraits: descriptor.areaMove.targeting.excludeTraits,
+        includeAllies: descriptor.areaMove.targeting.includeAllies,
+        ...areaMoveDeps(combat, c, radiusFeet),
+      });
+    },
+    rollSave: rollNpcAbilitySave,
+    applyDegree: applyNpcAbilityDegree,
+    spendUse: async (item) => {
+      const uses = item.system?.frequency?.value;
+      if (typeof uses === "number") await item.update({ "system.frequency.value": Math.max(0, uses - 1) });
+    },
+    postCard: (item) => item.toMessage?.(),
+    whisper: whisperGmContent,
+  });
+}
+
 /** #915: executes a chosen NPC save ability: re-resolves its targets,
  * spends frequency/recharge (as the system's own use-action card and the
  * breath weapons do), posts the ability card, then rolls each target's save
@@ -20918,7 +21322,7 @@ async function applyNpcAbilityDegree(combat, combatant, item, target, degree, { 
 async function executeNpcAbilityCandidate(combat, combatant, candidate) {
   const item = actorActionItems(combatant.actor).find((i) => i.id === candidate.itemId);
   const descriptor = item ? parseSaveAbility(item) : null;
-  if (!descriptor) return { performed: false };
+  if (!descriptor || descriptor.family === "areaMove") return { performed: false }; // #1104: own executors
   let targets = detectableOpponents(combat, combatant).filter((c) =>
     (candidate.affectedIds ?? []).includes(c.id),
   );
@@ -21667,6 +22071,20 @@ export async function applyAgentDecision(
     executionResult = result;
   } else if (candidate.type === "dismissSummon") {
     const result = await executeDismissSummonCandidate(combat, combatant, candidate);
+    if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
+    executionResult = result;
+  } else if (candidate.type === "areaMove") {
+    // #1104: Hurricane Blast with the direction the AI scored best.
+    const result = await executeAreaMoveCandidate(combat, combatant, candidate);
+    if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
+    executionResult = result;
+  } else if (candidate.type === "solidifyMist") {
+    // #1104: the zone, then the single Immobilized creature.
+    const result = await executeSolidifyMistCandidate(combat, combatant, candidate);
+    if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
+    executionResult = result;
+  } else if (candidate.type === "escapeMist") {
+    const result = await executeEscapeMist(combatant, mistDeps(combat));
     if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
     executionResult = result;
   } else if (candidate.type === "dismissBeauty") {

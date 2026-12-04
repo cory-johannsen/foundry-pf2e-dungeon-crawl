@@ -1487,7 +1487,7 @@
      }
     }
    },
-   "expected": null
+   "expected": "auto"
   },
   {
    "pack": "pathfinder-monster-core",
@@ -4603,7 +4603,7 @@
      }
     }
    },
-   "expected": null
+   "expected": "auto"
   },
   {
    "pack": "pathfinder-monster-core-2",
@@ -7117,7 +7117,7 @@
      }
     }
    },
-   "expected": null
+   "expected": "auto"
   },
   {
    "pack": "pathfinder-bestiary",

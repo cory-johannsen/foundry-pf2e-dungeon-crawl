@@ -152,6 +152,7 @@ import {
 import { bindDismissCard } from "./aura-linked-save.mjs"; // #1097
 import { handleRepairForTinker, clearTinkerLimit } from "./npc-check-heal.mjs"; // #1176
 import { registerProseZoneHooks } from "./prose-zones.mjs";
+import { registerAreaMoveHooks } from "./area-move.mjs";
 import { registerAuraSourceHooks } from "./aura-source.mjs";
 import { subtractXpOnLevelUp } from "./dungeon-leveling.mjs";
 import { preserveCombatantFlagNamespaces } from "./combatant-flag-guard.mjs";
@@ -1190,6 +1191,7 @@ registerPlayerInitiativeHooks(Hooks);
 /** #984: prose-ability zones follow, expire with, and are cleaned up after
  * their source (prose-zones.mjs; active GM only, handled inside). */
 registerProseZoneHooks(Hooks);
+registerAreaMoveHooks(Hooks); // #1104: Solidify Mist endings
 // #1078: a deployed halo is recalled on defeat, token deletion and combat end; a dangling flag is swept at turn start.
 registerAuraSourceHooks(Hooks);
 

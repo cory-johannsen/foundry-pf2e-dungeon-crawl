@@ -53,11 +53,11 @@
 **Interfaces:**
 - `affectedSetInAura(...)`, `AREA_MOVE_ABILITIES` (frozen), `findAreaMoveAbility(item, plainText, saveType) -> descriptor | null` (fresh clone, same contract as `findNpcAbilityOverride`).
 
-- [ ] **Step 1: Write failing tests**: set membership by radius, source excluded, air trait excluded, `maxSize: "medium"`, allies included, unreadable size/trait skipped with a note; each real fixture item matches its entry and yields the descriptor fields; a drifted `verifiedText` disables it; a near-miss stays `reportOnly`; the three fixture rows' expectation becomes `auto`.
-- [ ] **Step 2: Run** `npx vitest run tests/area-move-set.test.mjs tests/npc-area-move-abilities.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces (hand-write the entries from the fixture texts).
-- [ ] **Step 4: Run** `npx vitest run tests/area-move*.test.mjs tests/npc-ability*.test.mjs tests/npc-save*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: set membership by radius, source excluded, air trait excluded, `maxSize: "medium"`, allies included, unreadable size/trait skipped with a note; each real fixture item matches its entry and yields the descriptor fields; a drifted `verifiedText` disables it; a near-miss stays `reportOnly`; the three fixture rows' expectation becomes `auto`.
+- [x] **Step 2: Run** `npx vitest run tests/area-move-set.test.mjs tests/npc-area-move-abilities.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces (hand-write the entries from the fixture texts).
+- [x] **Step 4: Run** `npx vitest run tests/area-move*.test.mjs tests/npc-ability*.test.mjs tests/npc-save*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1104: aura-affected-set helper and the reviewed area-move table"
@@ -74,11 +74,11 @@ git commit -m "#1104: aura-affected-set helper and the reviewed area-move table"
 **Interfaces:**
 - `orbitPath(...) -> cells[]`, `orbitToken(combat, source, target, feet, direction) -> Promise<{ moved, requested, stoppedBy }>`; `forcedMove { op: "orbit", direction, feet }` accepted by `executeForcedMoveOutcome`.
 
-- [ ] **Step 1: Write failing tests**: clockwise vs counterclockwise cell sequences around a source for radii 1, 2 and 3 cells (known coordinates, y-down convention), arc length for 20 ft at a 2-cell radius, a wall edge stop, an occupied-cell stop, radius clamp for an adjacent target, a same-cell target not moving; `executeForcedMoveOutcome` dispatches orbit and reports "moved N of 20 ft"; **regression**: push/pull outputs unchanged.
-- [ ] **Step 2: Run** `npx vitest run tests/area-move-orbit.test.mjs tests/dungeon-combat-npc-save-outcomes.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces (extract the non-mutating path planner pieces needed by Task 3 as `planOrbit`).
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: clockwise vs counterclockwise cell sequences around a source for radii 1, 2 and 3 cells (known coordinates, y-down convention), arc length for 20 ft at a 2-cell radius, a wall edge stop, an occupied-cell stop, radius clamp for an adjacent target, a same-cell target not moving; `executeForcedMoveOutcome` dispatches orbit and reports "moved N of 20 ft"; **regression**: push/pull outputs unchanged.
+- [x] **Step 2: Run** `npx vitest run tests/area-move-orbit.test.mjs tests/dungeon-combat-npc-save-outcomes.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces (extract the non-mutating path planner pieces needed by Task 3 as `planOrbit`).
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1104: orbit forced movement around the source"
@@ -95,11 +95,11 @@ git commit -m "#1104: orbit forced movement around the source"
 **Interfaces:**
 - `planPush(...)`/`planOrbit(...) -> destination cell` (non-mutating), `scoreAreaMove({ moves, source, combat }) -> number`, `chooseAreaMove(...)`, and the candidate `{ id, type: "areaMove", cost: 1, descriptorKey, option, summary }`.
 
-- [ ] **Step 1: Write failing tests**: a layout where "away" wins, one where orbit wins, one where every option scores <= 0 (candidate absent), allies penalized (an option that moves 2 allies into trouble loses), a hazard destination scores positive for enemies, the summary text and counts, no mutation of tokens during planning.
-- [ ] **Step 2: Run** `npx vitest run tests/area-move-choice.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces (weights as constants with the spec-open note).
-- [ ] **Step 4: Run** `npx vitest run tests/area-move*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: a layout where "away" wins, one where orbit wins, one where every option scores <= 0 (candidate absent), allies penalized (an option that moves 2 allies into trouble loses), a hazard destination scores positive for enemies, the summary text and counts, no mutation of tokens during planning.
+- [x] **Step 2: Run** `npx vitest run tests/area-move-choice.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces (weights as constants with the spec-open note).
+- [x] **Step 4: Run** `npx vitest run tests/area-move*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1104: choose the Hurricane Blast direction by enemy and ally displacement"
@@ -116,11 +116,11 @@ git commit -m "#1104: choose the Hurricane Blast direction by enemy and ally dis
 **Interfaces:**
 - `executeAreaMove(combat, combatant, candidate, deps) -> Promise<{ performed, text, results }>`, `resolveForcedMoveHazards(...) -> notes[]`, `fallDamage(feet) -> { formula, prone }`.
 
-- [ ] **Step 1: Write failing tests**: success no move; failure move; critical failure move plus Prone (Djinni) and no Prone (Jaathoom); a throwing save on one token does not stop the others; each result reported (including "0 of 20 ft (wall)"); trap footprint triggers, hazardous region applies, drop-off applies half-distance bludgeoning and Prone, plain cell does nothing, a hazard error is logged and the move stands; once-per-round refusal, reset at the source's turn start; **regression**: other area abilities unchanged.
-- [ ] **Step 2: Run** `npx vitest run tests/area-move-execute.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces (run the trap/frequency discoveries from Global Constraints).
-- [ ] **Step 4: Run** `npx vitest run tests/area-move*.test.mjs tests/dungeon-combat*.test.mjs tests/save-outcome*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: success no move; failure move; critical failure move plus Prone (Djinni) and no Prone (Jaathoom); a throwing save on one token does not stop the others; each result reported (including "0 of 20 ft (wall)"); trap footprint triggers, hazardous region applies, drop-off applies half-distance bludgeoning and Prone, plain cell does nothing, a hazard error is logged and the move stands; once-per-round refusal, reset at the source's turn start; **regression**: other area abilities unchanged.
+- [x] **Step 2: Run** `npx vitest run tests/area-move-execute.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces (run the trap/frequency discoveries from Global Constraints).
+- [x] **Step 4: Run** `npx vitest run tests/area-move*.test.mjs tests/dungeon-combat*.test.mjs tests/save-outcome*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1104: run Hurricane Blast with riders, hazard resolution and a per-round limit"
@@ -137,11 +137,11 @@ git commit -m "#1104: run Hurricane Blast with riders, hazard resolution and a p
 **Interfaces:**
 - `executeSolidifyMist(combat, combatant, candidate, deps) -> Promise<{ performed, text }>`, `freeIfLeftZone(tokenDoc, changes, deps) -> Promise<boolean>`, `escapeMistCandidates(combatant) -> candidate[]`, `executeEscapeMist(combatant, candidate, deps)`.
 
-- [ ] **Step 1: Write failing tests**: zone created with `followsSource` and difficult terrain expiring at the source's next turn start; zone failure -> action unspent, GM told, no save rolled; target picked among Medium-or-smaller enemies in the zone (a Large one is skipped; none -> zone only); failure applies Immobilized with the markers; success does nothing extra; leaving the zone frees it, staying does not, a non-marked token is never touched; zone expiry frees it; AI Escape candidate offered only with the marker, rolls the better of Acrobatics/Athletics vs DC 20 (injected rng), success removes it; players untouched.
-- [ ] **Step 2: Run** `npx vitest run tests/area-move-solidify.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces (run the zone-membership discovery).
-- [ ] **Step 4: Run** `npx vitest run tests/area-move*.test.mjs tests/prose*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: zone created with `followsSource` and difficult terrain expiring at the source's next turn start; zone failure -> action unspent, GM told, no save rolled; target picked among Medium-or-smaller enemies in the zone (a Large one is skipped; none -> zone only); failure applies Immobilized with the markers; success does nothing extra; leaving the zone frees it, staying does not, a non-marked token is never touched; zone expiry frees it; AI Escape candidate offered only with the marker, rolls the better of Acrobatics/Athletics vs DC 20 (injected rng), success removes it; players untouched.
+- [x] **Step 2: Run** `npx vitest run tests/area-move-solidify.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces (run the zone-membership discovery).
+- [x] **Step 4: Run** `npx vitest run tests/area-move*.test.mjs tests/prose*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1104: Solidify Mist terrain, single-target Immobilized and its endings"
@@ -154,11 +154,11 @@ git commit -m "#1104: Solidify Mist terrain, single-target Immobilized and its e
 **Files:**
 - Modify: the save-ability audit test/ratchet constants, `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1:** Raise the audit counts/ratchet constants for the three new `auto` rows.
-- [ ] **Step 2:** Run the `update-architecture-docs` skill (new modules and importers); add one sentence on area forced movement to the save-ability paragraph.
-- [ ] **Step 3:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 4: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1:** Raise the audit counts/ratchet constants for the three new `auto` rows.
+- [x] **Step 2:** Run the `update-architecture-docs` skill (new modules and importers); add one sentence on area forced movement to the save-ability paragraph.
+- [x] **Step 3:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 4: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add docs/architecture.md module.json tests
 git commit -m "#1104: audit counts, docs and version for area forced movement"

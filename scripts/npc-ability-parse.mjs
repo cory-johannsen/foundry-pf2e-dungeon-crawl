@@ -41,6 +41,7 @@
 import { AGENT_MELEE_REACH_SQUARES } from "./agent-candidates.mjs";
 import { findNpcAbilityOverride } from "./npc-ability-overrides.mjs";
 import { findAuraLinkedAbility } from "./npc-aura-linked-abilities.mjs";
+import { findAreaMoveAbility } from "./npc-area-move-abilities.mjs";
 import {
   parseRandomTable,
   parseSpellEffectEntry,
@@ -869,6 +870,22 @@ function parseRandomEntry(entryHtml) {
   return degree;
 }
 
+/** The reviewed table entry for `item` as `{ family, descriptor }`, or
+ * `null`: #935's override table first, then #1097's aura-linked table, then
+ * #1104's area-move table. Each matches on name + save + verified text. */
+function findReviewedEntry(item, plainText, saveType) {
+  const tables = [
+    ["override", findNpcAbilityOverride],
+    ["auraLinked", findAuraLinkedAbility],
+    ["areaMove", findAreaMoveAbility],
+  ];
+  for (const [family, find] of tables) {
+    const descriptor = find(item, plainText, saveType);
+    if (descriptor) return { family, descriptor };
+  }
+  return null;
+}
+
 /** #988: the placeholder degrees of a random-table ability: a success is no
  * effect, a failure applies the rolled entry (the executor substitutes it). */
 function randomTableDegrees() {
@@ -930,9 +947,8 @@ export function parseSaveAbility(item) {
     // #1096: a reviewed override may state the shape the text leaves out
     // (Curse of Darkness names no range: it follows the owb's own melee Strike).
     // #1097: the aura-linked table may do the same (the nymph queens state no numeric range).
-    const reviewed =
-      findNpcAbilityOverride(item, renderPlain(html), check.type) ??
-      findAuraLinkedAbility(item, renderPlain(html), check.type);
+    // #1104: and the area-move table (the aura's radius lives in a sibling aura item).
+    const reviewed = findReviewedEntry(item, renderPlain(html), check.type)?.descriptor;
     if (!reviewed?.shape) return null;
     shape = reviewed.shape;
   }
@@ -1047,25 +1063,17 @@ export function parseSaveAbility(item) {
 
   // #935: a reviewed hand-written outcome replaces the grammar's -- only
   // while the item's text still reads exactly as it did when reviewed.
-  const override = findNpcAbilityOverride(item, renderPlain(html), check.type);
-  if (override) {
+  // #1097: an aura-linked entry (prior state, greater outcome, once-per-turn
+  // limit, counteract) is a scoped exception to the all-or-nothing mode rule;
+  // its unmodelable pieces are GM notes. #1104: so is an area-move entry
+  // (Hurricane Blast, Solidify Mist: the source's direction choice, the zone
+  // and the executor-picked single target).
+  const reviewed = findReviewedEntry(item, renderPlain(html), check.type);
+  if (reviewed) {
     return {
       ...descriptor,
-      ...override,
-      family: "override",
-      mode: "auto",
-      reportReasons: [],
-    };
-  }
-  // #1097: a reviewed aura-linked entry (prior state, greater outcome,
-  // once-per-turn limit, counteract) -- a scoped exception to the
-  // all-or-nothing mode rule; its unmodelable pieces are GM notes.
-  const auraLinked = findAuraLinkedAbility(item, renderPlain(html), check.type);
-  if (auraLinked) {
-    return {
-      ...descriptor,
-      ...auraLinked,
-      family: "auraLinked",
+      ...reviewed.descriptor,
+      family: reviewed.family,
       mode: "auto",
       reportReasons: [],
     };
@@ -1188,7 +1196,22 @@ export function describeNpcAbility(descriptor) {
     return `${label}: ${effects.join(", ") || "no listed effect"}`;
   });
   const counteract = descriptor.counteract ? "; first counteracts a disguise or shape-change effect on the target" : "";
-  return `${head}${counteract}; ${parts.join("; ")}${describeGreater(descriptor)}`;
+  return `${head}${counteract}; ${parts.join("; ")}${describeGreater(descriptor)}${describeAreaMove(descriptor)}`;
+}
+
+/** #1104: the area-move clause of the summary: who is moved and how the
+ * source picks the direction, or what else Solidify Mist does. */
+function describeAreaMove(descriptor) {
+  const move = descriptor.areaMove;
+  if (!move) return "";
+  if (move.kind === "hurricaneBlast") {
+    const immune = (move.targeting?.excludeTraits ?? []).map((t) => `${t}-trait creatures unaffected`).join(", ");
+    return `; the source picks push away, orbit clockwise or orbit counterclockwise each use; allies in the aura are moved too${immune ? `; ${immune}` : ""}`;
+  }
+  if (move.kind === "solidifyMist") {
+    return `; also the aura becomes difficult terrain until the start of the source's next turn, and one Medium-or-smaller creature in it (the source's choice) is the one that saves`;
+  }
+  return "";
 }
 
 /** #1097: the aura-linked "already affected" clause of the summary. */

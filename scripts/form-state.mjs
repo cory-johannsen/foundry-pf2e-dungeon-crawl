@@ -92,7 +92,7 @@ export function formRequirementHolds(requirement, actor) {
   return false;
 }
 
-function isRangedStrike(action) {
+export function isRangedStrike(action) {
   const range = action?.item?.system?.range;
   const increment = typeof range === "number" ? range : range?.increment;
   if (Number.isFinite(increment) && increment > 0) return true;
