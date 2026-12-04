@@ -645,6 +645,110 @@ describe("#931 a player's own move provokes NPC reactions", () => {
   });
 });
 
+describe("#1409 a player's own move provokes approach reactions", () => {
+  const TELEKINETIC_DEFENSE =
+    "<p><strong>Trigger</strong> A creature approaches within 10 feet of the poltergeist</p>\n<hr />\n<p><strong>Effect</strong> The poltergeist makes a telekinetic object Strike against the triggering creature.</p>";
+  const approachItem = () => ({
+    id: "tk-item",
+    type: "action",
+    name: "Telekinetic Defense",
+    system: { actionType: { value: "reaction" }, rules: [], description: { value: TELEKINETIC_DEFENSE } },
+  });
+
+  function setup({ x = 600, extraItems = [], strikes = null, heroX = 0 } = {}) {
+    installFoundryStubs();
+    const tk = strikeAction({ slug: "telekinetic-object", label: "Telekinetic Object", reach: 10 });
+    const poltergeist = npc({ id: "poltergeist", x, y: 0, items: [approachItem(), ...extraItems], strikes: strikes ?? [tk] });
+    const hero = pc({ x: heroX, y: 0 });
+    const tokenDoc = { id: "pc-token", parent: { id: "scene1", grid: { size: GRID } }, move: vi.fn(async () => {}) };
+    const combat = makeCombat({ combatants: [hero, poltergeist], combatant: hero });
+    return { poltergeist, hero, tokenDoc, combat, tk };
+  }
+
+  it("a drag from out of range into range fires the reaction once", async () => {
+    const { tokenDoc, combat, tk } = setup();
+    await handleTokenMoveForReactions(tokenDoc, moveEvent([0, 0], [[400, 0]]));
+    expect(combat.flags.reactionUsed).toEqual({ poltergeist: 1 });
+    expect(tk.rollCalls).toHaveLength(1);
+  });
+
+  it("a drag that starts within range fires nothing", async () => {
+    const { tokenDoc, combat, tk } = setup();
+    await handleTokenMoveForReactions(tokenDoc, moveEvent([400, 0], [[700, 0]]));
+    expect(combat.flags.reactionUsed).toBeUndefined();
+    expect(tk.rollCalls).toHaveLength(0);
+  });
+
+  it("a drag passing through range and leaving fires once, not twice", async () => {
+    const { tokenDoc, combat, tk } = setup();
+    await handleTokenMoveForReactions(tokenDoc, moveEvent([0, 0], [[1200, 0]]));
+    expect(combat.flags.reactionUsed).toEqual({ poltergeist: 1 });
+    expect(tk.rollCalls).toHaveLength(1);
+  });
+
+  it("a single Step into range fires", async () => {
+    const { tokenDoc, combat, tk } = setup();
+    await handleTokenMoveForReactions(tokenDoc, moveEvent([300, 0], [[400, 0]]));
+    expect(combat.flags.reactionUsed).toEqual({ poltergeist: 1 });
+    expect(tk.rollCalls).toHaveLength(1);
+  });
+
+  it("a reactor that already used its reaction this round is skipped", async () => {
+    const { tokenDoc, combat, tk } = setup();
+    combat.flags.reactionUsed = { poltergeist: 1 };
+    await handleTokenMoveForReactions(tokenDoc, moveEvent([0, 0], [[400, 0]]));
+    expect(tk.rollCalls).toHaveLength(0);
+    expect(combat.flags.reactionUsed).toEqual({ poltergeist: 1 });
+  });
+
+  it("a reactor that fired in the move pass is not fired again", async () => {
+    const strike = strikeAction({ slug: "telekinetic-object", label: "Telekinetic Object", reach: 10 });
+    const { tokenDoc, combat } = setup({ extraItems: [reactionItem("Reactive Strike")], strikes: [strike] });
+    await handleTokenMoveForReactions(tokenDoc, moveEvent([300, 0], [[900, 0]]));
+    expect(combat.flags.reactionUsed).toEqual({ poltergeist: 1 });
+    expect(strike.rollCalls).toHaveLength(1);
+  });
+
+  it("no fire off the mover's own turn, for an agent-controlled mover, on a displace waypoint, or for a non-active-GM client", async () => {
+    let s = setup();
+    s.combat.combatant = s.poltergeist;
+    await handleTokenMoveForReactions(s.tokenDoc, moveEvent([0, 0], [[400, 0]]));
+    expect(s.tk.rollCalls).toHaveLength(0);
+
+    s = setup();
+    s.hero.getFlag = (_m, key) => (key === "agentControlled" ? true : undefined);
+    await handleTokenMoveForReactions(s.tokenDoc, moveEvent([0, 0], [[400, 0]]));
+    expect(s.tk.rollCalls).toHaveLength(0);
+
+    s = setup();
+    const ev = moveEvent([0, 0], [[400, 0]]);
+    ev.passed.waypoints[0].action = "displace";
+    await handleTokenMoveForReactions(s.tokenDoc, ev);
+    expect(s.tk.rollCalls).toHaveLength(0);
+
+    s = setup();
+    game.users.activeGM.isSelf = false;
+    game.user.isGM = false;
+    await handleTokenMoveForReactions(s.tokenDoc, moveEvent([0, 0], [[400, 0]]));
+    expect(s.tk.rollCalls).toHaveLength(0);
+  });
+
+  it("a move pass that disrupts skips the approach pass", async () => {
+    installFoundryStubs();
+    const tail = strikeAction({ slug: "tail", label: "Tail", reach: 10 });
+    const ogre = npc({ id: "ogre", x: 200, y: 0, items: [reactionItem("Twisting Tail", TWISTING_TAIL_RULES)], strikes: [tail] });
+    const tk = strikeAction({ slug: "telekinetic-object", label: "Telekinetic Object", reach: 10 });
+    const poltergeist = npc({ id: "poltergeist", x: -500, y: 0, items: [approachItem()], strikes: [tk] });
+    const hero = pc({ x: 100, y: 0 });
+    const tokenDoc = { id: "pc-token", parent: { id: "scene1", grid: { size: GRID } }, move: vi.fn(async () => {}) };
+    const combat = makeCombat({ combatants: [hero, ogre, poltergeist], combatant: hero });
+    await handleTokenMoveForReactions(tokenDoc, moveEvent([100, 0], [[-300, 0]]));
+    expect(tail.rollCalls).toHaveLength(1);
+    expect(tk.rollCalls).toHaveLength(0);
+    expect(combat.flags.reactionUsed).toEqual({ ogre: 1 });
+  });
+});
+
 describe("resolveReactions", () => {
   beforeEach(() => installFoundryStubs());
 

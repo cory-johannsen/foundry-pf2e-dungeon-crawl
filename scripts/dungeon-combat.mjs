@@ -6350,6 +6350,9 @@ function expandMovementPath(points, gridSize) {
  * moved), each at the square it fired on. A move of a single square is
  * treated as a Step, which triggers none of these (Player Core: Step
  * doesn't trigger reactions that move actions or leaving a square would).
+ * #1409: the approach pass ("a creature approaches within N feet", the
+ * actor-derived counter-Strikes) still runs for a Step and for any move
+ * that was not disrupted, once per reactor.
  * A disrupted move (Twisting Tail hit) ends where the reaction fired: in a
  * GM-less run the token is moved back there; with a GM present the GM gets
  * a note to adjudicate. Active GM only; registered in module.mjs.
@@ -6372,10 +6375,32 @@ export async function handleTokenMoveForReactions(tokenDoc, movement) {
     if (combat.combatant?.id !== mover.id) return;
     const gridSize = scene.grid?.size ?? 100;
     const path = expandMovementPath([movement.origin, ...waypoints], gridSize);
-    if (path.length <= 2) return;
-    const ran = await resolveStrikeReactions(combat, mover, { trigger: "move", path });
+    // A Step (one square) triggers none of the move-triggered Strikes, but
+    // still approaches a reactor (#1409).
+    const isStep = path.length <= 2;
+    const ran = isStep ? [] : await resolveStrikeReactions(combat, mover, { trigger: "move", path });
     const disrupting = ran.find((r) => r.result?.disrupted);
-    if (!disrupting || mover.isDefeated) return;
+    if (mover.isDefeated) return;
+    if (!disrupting) {
+      // #1409: "a creature approaches within N feet" counter-Strikes. After the
+      // fact, like the move pass; a disrupted move skips this (the token never
+      // reached the later squares).
+      const gridDistanceFt = scene.grid?.distance ?? 5;
+      const skipReactorIds = new Set(ran.map((r) => r.reactor.id));
+      const options = collectProximityReactionOptions(
+        combat,
+        mover,
+        { trigger: "proximityApproach", path, skipReactorIds },
+        gridSize,
+        gridDistanceFt,
+      );
+      if (options.length) {
+        await resolveReactions(combat, { trigger: "move", mover, options }, (chosen, decision) =>
+          executeCounterStrikeReaction(combat, chosen, mover, decision),
+        );
+      }
+      return;
+    }
     await postMoveDisruptedNote(mover, disrupting);
     const point = disrupting.ctx.point;
     // Wing Rebuff's push already moved the token; only a Twisting Tail-style
