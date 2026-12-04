@@ -8,9 +8,10 @@
  * never read or written here.
  */
 import {
-  applyHostilityEdit, canEditForceHostility, describeHostilityChanges,
-  forceIdOf, isPairLocked, listNonPartyForces, readForces,
+  applyAlliedEdit, applyHostilityEdit, canEditForceHostility, describeHostilityChanges,
+  isAlliedForce, isPairLocked, listNonPartyForces, rawForceIdOf, readForces,
 } from "./force-hostility.mjs";
+import { setForceAllied } from "./force-allied.mjs";
 import { autoResolveIfDecided, combatSideStatus } from "./dungeon-combat.mjs";
 import { seatDialog } from "./agent-seat.mjs";
 
@@ -23,16 +24,54 @@ function currentLabels() {
   return {
     partyOnly: tr(`${K}PartyOnly`), everyone: tr(`${K}Everyone`), mode: tr(`${K}Mode`), pairs: tr(`${K}Pairs`),
     locked: tr(`${K}Locked`), partyNote: tr(`${K}PartyNote`), endWarning: tr(`${K}EndWarning`),
+    allied: tr(`${K}Allied`), alliedNote: tr(`${K}AlliedNote`),
   };
 }
 
 const lockedText = (labels, name) => String(labels?.locked ?? "{force}").replace("{force}", name);
 const isHostile = (forces, a, b) => !!(forces[a]?.hostileTo?.includes(b) || forces[b]?.hostileTo?.includes(a));
 
-/** Would the combat end now? Mirrors the existing combat-end test (combatSideStatus). */
-export function wouldEndCombat(combat) {
+/**
+ * #1443: a read-only view of `combat` as if the pending allied edit
+ * (`{ [forceId]: boolean }`) were applied -- the flagged tokens friendly (or
+ * back to their recorded disposition) and the table's allied/flipped fields
+ * updated -- so combatSideStatus can say whether the edit would end the fight.
+ * Never touches the real combat, combatants or tokens.
+ */
+function previewCombat(combat, pending) {
+  let table = readForces(combat);
+  const flipTo = new Map(); // forceId -> true (allied) | false (un-allied)
+  for (const [id, allied] of Object.entries(pending ?? {})) {
+    if (!isAlliedForce(table, id) === !allied) continue;
+    flipTo.set(id, !!allied);
+  }
+  if (!flipTo.size || !table) return combat;
+  const recorded = {};
+  for (const [id, allied] of flipTo) {
+    recorded[id] = table[id]?.flipped ?? {};
+    table = applyAlliedEdit(table, id, allied, {}).forces;
+  }
+  const combatants = [...(combat.combatants ?? [])].map((c) => {
+    const token = c.token;
+    const id = rawForceIdOf(c);
+    if (!token || !id || !flipTo.has(id)) return c;
+    const disposition = flipTo.get(id) ? 1 : (recorded[id][token.id] ?? -1);
+    return {
+      id: c.id,
+      isDefeated: c.isDefeated,
+      actor: c.actor,
+      getFlag: (...a) => c.getFlag?.(...a),
+      token: { id: token.id, disposition, flags: token.flags, getFlag: (...a) => token.getFlag?.(...a) },
+    };
+  });
+  return { combatants, getFlag: (m, k) => (k === "forces" ? table : combat.getFlag?.(m, k)) };
+}
+
+/** Would the combat end now (or, with `edit.allied`, once that allied edit applied)? Mirrors the existing combat-end test (combatSideStatus). */
+export function wouldEndCombat(combat, edit = null) {
   try {
-    const { hostilesDefeated, partyDefeated } = combatSideStatus(combat);
+    const view = edit?.allied ? previewCombat(combat, edit.allied) : combat;
+    const { hostilesDefeated, partyDefeated } = combatSideStatus(view);
     return !!(hostilesDefeated || partyDefeated);
   } catch {
     return false;
@@ -45,8 +84,9 @@ export function forceNamesFor(combat, ids) {
   for (const id of ids) out[id] = id;
   for (const c of combat?.combatants ?? []) {
     const token = c?.token;
-    if (token?.disposition !== -1) continue;
-    const id = forceIdOf(c);
+    // #1443: any disposition -- an allied force's tokens are friendly.
+    const id = rawForceIdOf(c);
+    if (!id) continue;
     const name = token?.getFlag?.(MODULE_ID, "forceName") ?? token?.flags?.[MODULE_ID]?.forceName;
     if (name && Object.hasOwn(out, id)) out[id] = name;
   }
@@ -60,9 +100,11 @@ export function hostilityFormHtml({ forces, names = {}, labels = {}, endWarning 
   const rows = ids
     .map((id) => {
       const all = forces[id].hostility === "all";
-      return `<tr><td>${esc(nameOf(id))}</td><td><select name="mode-${esc(id)}" data-force="${esc(id)}">
+      const ally = forces[id].allied === true;
+      return `<tr><td>${esc(nameOf(id))}</td><td><select name="mode-${esc(id)}" data-force="${esc(id)}"${ally ? ` disabled title="${esc(labels.alliedNote)}"` : ""}>
         <option value="players"${all ? "" : " selected"}>${esc(labels.partyOnly)}</option>
-        <option value="all"${all ? " selected" : ""}>${esc(labels.everyone)}</option></select></td></tr>`;
+        <option value="all"${all ? " selected" : ""}>${esc(labels.everyone)}</option></select></td>
+        <td><label><input type="checkbox" name="allied-${esc(id)}" data-allied="${esc(id)}" data-initial="${ally ? 1 : 0}"${ally ? " checked" : ""}> ${esc(labels.allied)}</label></td></tr>`;
     })
     .join("");
   const head = ids.map((id) => `<th>${esc(nameOf(id))}</th>`).join("");
@@ -71,33 +113,41 @@ export function hostilityFormHtml({ forces, names = {}, labels = {}, endWarning 
       const cells = ids
         .map((b, j) => {
           if (j <= i) return `<td class="pf2edc-hostility-cell">&mdash;</td>`;
+          const alliedBy = forces[a].allied === true ? a : forces[b].allied === true ? b : null;
           const lockedBy = forces[a].hostility === "all" ? a : forces[b].hostility === "all" ? b : null;
           const on = isHostile(forces, a, b);
-          const note = lockedBy ? lockedText(labels, nameOf(lockedBy)) : "";
-          return `<td class="pf2edc-hostility-cell"><input type="checkbox" data-a="${esc(a)}" data-b="${esc(b)}" data-initial="${on ? 1 : 0}"${on ? " checked" : ""}${lockedBy ? ` disabled title="${esc(note)}"` : ""}></td>`;
+          const note = alliedBy ? String(labels.alliedNote ?? "") : lockedBy ? lockedText(labels, nameOf(lockedBy)) : "";
+          return `<td class="pf2edc-hostility-cell"><input type="checkbox" data-a="${esc(a)}" data-b="${esc(b)}" data-initial="${on ? 1 : 0}"${on ? " checked" : ""}${alliedBy || lockedBy ? ` disabled title="${esc(note)}"` : ""}></td>`;
         })
         .join("");
       return `<tr><th>${esc(nameOf(a))}</th>${cells}</tr>`;
     })
     .join("");
   return `<form class="pf2edc-hostility-form">
-    <table><thead><tr><th></th><th>${esc(labels.mode)}</th></tr></thead><tbody>${rows}</tbody></table>
+    <table><thead><tr><th></th><th>${esc(labels.mode)}</th><th>${esc(labels.allied)}</th></tr></thead><tbody>${rows}</tbody></table>
     <table><caption>${esc(labels.pairs)}</caption><thead><tr><th></th>${head}</tr></thead><tbody>${matrix}</tbody></table>
     <p class="pf2edc-hostility-note">${esc(labels.partyNote)}</p>
     ${endWarning ? `<p class="pf2edc-hostility-warning">${esc(labels.endWarning)}</p>` : ""}
   </form>`;
 }
 
-const pendingModes = (root, forces) => {
+const pendingModes = (root, forces, { skipDisabled = false } = {}) => {
   const modes = {};
-  for (const sel of root.querySelectorAll("select[data-force]")) modes[sel.dataset.force] = sel.value;
+  for (const sel of root.querySelectorAll("select[data-force]")) {
+    if (skipDisabled && sel.disabled) continue; // #1443: an allied force's mode is not editable
+    modes[sel.dataset.force] = sel.value;
+  }
   return modes;
 };
+
+/** #1443: forceId -> checked, for the allied checkboxes only (`initial` = current state). */
+const alliedBoxes = (root) =>
+  Array.from(root.querySelectorAll("input[type=checkbox][data-allied]")).filter((b) => b.dataset?.allied != null);
 
 /** Pure-ish: read the form. Only CHANGED modes/pairs are emitted; disabled (locked) boxes are skipped. */
 export function readHostilityForm(root, forces) {
   const modes = {};
-  for (const [id, value] of Object.entries(pendingModes(root, forces))) {
+  for (const [id, value] of Object.entries(pendingModes(root, forces, { skipDisabled: true }))) {
     if (forces?.[id] && forces[id].hostility !== value) modes[id] = value;
   }
   const pairs = [];
@@ -106,18 +156,31 @@ export function readHostilityForm(root, forces) {
     const initial = box.dataset.initial === "1";
     if (!!box.checked !== initial) pairs.push({ a: box.dataset.a, b: box.dataset.b, hostile: !!box.checked });
   }
-  return { modes, pairs };
+  const allied = {};
+  for (const box of alliedBoxes(root)) {
+    if (!!box.checked !== (box.dataset.initial === "1")) allied[box.dataset.allied] = !!box.checked;
+  }
+  // `allied` is emitted only when something changed (the #1224 edit shape is otherwise unchanged).
+  return Object.keys(allied).length ? { modes, pairs, allied } : { modes, pairs };
 }
 
 /** Re-evaluate each pair box's lock against the form's pending modes. */
 export function applyFormLocks(root, forces, { names = {}, labels = {} } = {}) {
   const pending = structuredClone(forces);
   for (const [id, value] of Object.entries(pendingModes(root, forces))) if (pending[id]) pending[id].hostility = value;
+  // #1443: a force ticked "allied" has its mode and pair controls switched off.
+  const allied = new Set(alliedBoxes(root).filter((b) => b.checked).map((b) => b.dataset.allied));
+  for (const sel of root.querySelectorAll("select[data-force]")) {
+    sel.disabled = allied.has(sel.dataset.force);
+    sel.title = sel.disabled ? String(labels.alliedNote ?? "") : "";
+  }
   for (const box of root.querySelectorAll("input[type=checkbox][data-a]")) {
     const { a, b } = box.dataset;
+    if (a == null) continue;
+    const alliedBy = allied.has(a) ? a : allied.has(b) ? b : null;
     const lockedBy = pending[a]?.hostility === "all" ? a : pending[b]?.hostility === "all" ? b : null;
-    box.disabled = isPairLocked(pending, a, b);
-    box.title = lockedBy ? lockedText(labels, names[lockedBy] ?? lockedBy) : "";
+    box.disabled = !!alliedBy || isPairLocked(pending, a, b);
+    box.title = alliedBy ? String(labels.alliedNote ?? "") : lockedBy ? lockedText(labels, names[lockedBy] ?? lockedBy) : "";
   }
 }
 
@@ -134,7 +197,18 @@ export function openForceHostilityDialog(combat, deps = {}) {
       render: (_event, dialog) => {
         const root = dialog?.element;
         if (!root?.addEventListener) return;
-        root.addEventListener("change", () => applyFormLocks(root, forces, { names, labels }));
+        root.addEventListener("change", () => {
+          applyFormLocks(root, forces, { names, labels });
+          // #1443: show the end warning when the pending allied edit would end the fight.
+          try {
+            const warning = root.querySelector?.(".pf2edc-hostility-warning");
+            const ends = wouldEndCombat(combat, readHostilityForm(root, forces));
+            if (warning) warning.hidden = !ends;
+            else if (ends) root.querySelector?.("form")?.insertAdjacentHTML?.("beforeend", `<p class="pf2edc-hostility-warning">${esc(labels.endWarning)}</p>`);
+          } catch {
+            /* cosmetic */
+          }
+        });
       },
       buttons: [
         { action: "apply", label: tr(`${K}Apply`), default: true, callback: (_e, _b, dialog) => readHostilityForm(dialog.element, forces) },
@@ -147,16 +221,19 @@ export function openForceHostilityDialog(combat, deps = {}) {
 }
 
 /**
- * Apply the GM's edit to the LIVE table: one write, a whisper, then the
- * combat-end check (result handed to `onResolved`). Never throws.
+ * Apply the GM's edit to the LIVE table: one write for the mode/pair edits,
+ * then (#1443) each changed allied entry through setForceAllied (which flips or
+ * restores the force's tokens), a whisper, then the combat-end check (result
+ * handed to `onResolved`) last. Never throws.
  */
 export async function applyHostilityEditToCombat(combat, edit, deps = {}) {
   const live = readForces(combat);
   if (!live) return { ok: false, reason: "no-table" };
   const setFlag = deps.setFlag ?? ((c, key, value) => c.setFlag(MODULE_ID, key, value));
   const resolve = deps.resolve ?? autoResolveIfDecided;
+  const setAllied = deps.setForceAllied ?? setForceAllied;
   const { forces: next, changes } = applyHostilityEdit(live, edit);
-  const written = JSON.stringify(next) !== JSON.stringify(live);
+  let written = JSON.stringify(next) !== JSON.stringify(live);
   if (written) {
     try {
       await setFlag(combat, "forces", next);
@@ -170,12 +247,36 @@ export async function applyHostilityEditToCombat(combat, edit, deps = {}) {
       return { ok: false, reason: "write-failed" };
     }
   }
+  // #1443: allied edits, against the table as just written.
+  for (const [id, allied] of Object.entries(edit?.allied ?? {})) {
+    if (typeof allied !== "boolean") continue;
+    const current = readForces(combat);
+    if (id === "party" || !current || !Object.hasOwn(current, id) || isAlliedForce(current, id) === allied) continue;
+    let result;
+    try {
+      result = await setAllied(combat, id, allied);
+    } catch (err) {
+      result = { ok: false, reason: err?.message ?? "error" };
+    }
+    if (result?.ok) {
+      changes.push({ kind: "allied", id, allied });
+      written = true;
+    } else {
+      console.error(`${MODULE_ID} | #1443: changing the allied state of force ${id} failed:`, result?.reason);
+      try {
+        globalThis.ui?.notifications?.error?.(tr(`${K}AlliedFailed`));
+      } catch {
+        /* cosmetic */
+      }
+    }
+  }
   if (changes.length) {
     try {
       const names = deps.nameOf ?? ((id) => forceNamesFor(combat, [id])[id]);
       const text = describeHostilityChanges(changes, names, {
         partyOnly: tr(`${K}PartyOnly`), everyone: tr(`${K}Everyone`),
         nowHostile: tr(`${K}NowHostile`), nowPeace: tr(`${K}NowPeace`), skipped: tr(`${K}Skipped`),
+        allied: tr(`${K}AlliedChange`), noLongerAllied: tr(`${K}NoLongerAllied`),
       });
       const whisper = deps.whisper ?? ((content) => globalThis.ChatMessage.create({
         content, whisper: globalThis.ChatMessage.getWhisperRecipients("GM").map((u) => u.id),
@@ -203,7 +304,7 @@ export async function openAndApplyForceHostility(combat, deps = {}) {
   return applyHostilityEditToCombat(combat, edit, deps);
 }
 
-/** The combat-tracker context-menu entry (GM-only, forces table with >= 2 non-party forces). */
+/** The combat-tracker context-menu entry (GM-only, forces table with >= 1 non-party force, #1443). */
 export function forceHostilityMenuItem({ getGame = () => globalThis.game, onResolved } = {}) {
   return {
     name: `${K}Entry`,

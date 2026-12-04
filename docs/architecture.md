@@ -62,7 +62,7 @@ door) each room's actual spawned content.
 **Encounter generation** (`encounter-generator.mjs`, `encounter-deck.mjs`,
 `encounter-roster.mjs`, `generator-registry.mjs`, `default-generator.mjs`,
 `creature-art.mjs`, `trait-picker.mjs`, `cover-items.mjs`, `force-budget.mjs`,
-`force-hostility.mjs`, `force-hostility-dialog.mjs`, `encounter-forces-dialog.mjs`, `encounter-pins.mjs`,
+`force-hostility.mjs`, `force-hostility-dialog.mjs`, `force-allied.mjs`, `encounter-forces-dialog.mjs`, `encounter-pins.mjs`,
 `encounter-force-model.mjs`, `force-presets.mjs`,
 `creature-picker-dialog.mjs`, `environments.mjs` for the pure environment
 vocabulary, adjacency and fit logic, #1272, `time-of-day.mjs` and
@@ -79,7 +79,11 @@ retaliation, consumed by `dungeon-combat.mjs`), and `encounter-forces-dialog.mjs
 hostility edits (#1224) add `force-hostility-dialog.mjs` (the GM's combat-tracker
 "Force hostility..." dialog and its apply path: it imports `force-hostility.mjs`'s
 pure `applyHostilityEdit`, `dungeon-combat.mjs`'s combat-end check and
-`agent-seat.mjs`'s `seatDialog`, and is imported by `module.mjs`). Pinned
+`agent-seat.mjs`'s `seatDialog`, and is imported by `module.mjs`). "Allied with the
+party" forces (#1443) add `force-allied.mjs` (flips a non-party force's tokens friendly
+and restores them, and flips late joiners; it imports `force-hostility.mjs`'s pure
+allied-table helpers, is imported by `force-hostility-dialog.mjs` for the editor's
+"Allied with party" control, and is registered by `module.mjs`). Pinned
 "required creatures" (#1222) add `encounter-pins.mjs` (pure pin model, budget
 math via `xpFor`, and the merge into a force's roster, used by the dialog and
 the generator) and `creature-picker-dialog.mjs` (the compendium search dialog
@@ -869,6 +873,7 @@ graph LR
     scripts_encounter_roster_mjs["encounter-roster.mjs"]
     scripts_encounter_scene_mjs["encounter-scene.mjs"]
     scripts_environments_mjs["environments.mjs"]
+    scripts_force_allied_mjs["force-allied.mjs"]
     scripts_force_budget_mjs["force-budget.mjs"]
     scripts_force_hostility_dialog_mjs["force-hostility-dialog.mjs"]
     scripts_force_hostility_mjs["force-hostility.mjs"]
@@ -1212,8 +1217,10 @@ graph LR
   scripts_feat_action_shapes_mjs --> scripts_spellshape_state_mjs
   scripts_feat_action_shapes_mjs --> scripts_feat_action_allowlist_mjs
   scripts_flanking_indicator_mjs --> scripts_placement_mjs
+  scripts_force_allied_mjs --> scripts_force_hostility_mjs
   scripts_force_budget_mjs --> scripts_encounter_roster_mjs
   scripts_force_hostility_dialog_mjs --> scripts_force_hostility_mjs
+  scripts_force_hostility_dialog_mjs --> scripts_force_allied_mjs
   scripts_force_hostility_dialog_mjs --> scripts_dungeon_combat_mjs
   scripts_force_hostility_dialog_mjs --> scripts_agent_seat_mjs
   scripts_force_presets_mjs --> scripts_encounter_force_model_mjs
@@ -1245,6 +1252,7 @@ graph LR
   scripts_module_mjs --> scripts_agent_seat_mjs
   scripts_module_mjs --> scripts_encounter_generator_mjs
   scripts_module_mjs --> scripts_force_hostility_dialog_mjs
+  scripts_module_mjs --> scripts_force_allied_mjs
   scripts_module_mjs --> scripts_ui_dungeon_app_mjs
   scripts_module_mjs --> scripts_npc_dying_abilities_mjs
   scripts_module_mjs --> scripts_soul_confirm_mjs

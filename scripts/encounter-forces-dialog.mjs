@@ -242,6 +242,7 @@ export function forceSectionHtml(force, index, labels = {}) {
     nameLabel = "Force name",
     hostilityLabel = "Hostile to",
     hostilityOptions = { players: "Party only", all: "Everyone" },
+    alliedLabel = "Allied with the party",
     retaliationLabel = "When attacked by another force",
     retaliationOptions = {
       force: "Whole forces turn hostile",
@@ -277,6 +278,7 @@ export function forceSectionHtml(force, index, labels = {}) {
       <div class="pf2edc-force-body">
       <div class="form-group"><label>${nameLabel}</label><input type="text" name="force-${id}-name" value="${esc(force.name)}" /></div>
       <div class="form-group"><label>${hostilityLabel}</label><select name="force-${id}-hostility">${options(HOSTILITIES, force.hostility, hostilityOptions)}</select></div>
+      <div class="form-group"><label><input type="checkbox" name="force-${id}-allied"${force.allied ? " checked" : ""} /> ${esc(alliedLabel)}</label></div>
       <div class="form-group"><label>${retaliationLabel}</label><select name="force-${id}-retaliation">${options(RETALIATIONS, force.retaliation, retaliationOptions)}</select></div>
       <div class="form-group"><label>${shareLabel}</label><input type="number" min="1" max="100" step="1" name="force-${id}-share" value="${force.share}" /></div>
       ${forceTierSelectHtml(force, labels)}
@@ -302,6 +304,7 @@ export function readForcesFromForm(root) {
         name: val(`force-${id}-name`),
         hostility: val(`force-${id}-hostility`),
         retaliation: val(`force-${id}-retaliation`),
+        allied: root.querySelector(`[name="force-${id}-allied"]`)?.checked === true,
         share: val(`force-${id}-share`),
         tier: val(`force-${id}-tier`),
         filters: {
@@ -444,6 +447,7 @@ function sectionLabels(regions, partyLevel) {
     nameLabel: L("ForceNameLabel"),
     hostilityLabel: L("ForceHostilityLabel"),
     hostilityOptions: { players: L("ForceHostilityPlayers"), all: L("ForceHostilityAll") },
+    alliedLabel: L("ForceAllied"),
     retaliationLabel: L("Retaliation"),
     retaliationOptions: {
       force: L("RetaliationForce"),

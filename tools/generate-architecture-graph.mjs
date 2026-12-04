@@ -245,6 +245,7 @@ const GROUPS = [
         "scripts/force-budget.mjs",
         "scripts/force-hostility.mjs",
         "scripts/force-hostility-dialog.mjs",
+        "scripts/force-allied.mjs",
         "scripts/encounter-forces-dialog.mjs",
         "scripts/encounter-pins.mjs",
         "scripts/encounter-force-model.mjs",

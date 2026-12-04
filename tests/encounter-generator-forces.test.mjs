@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, afterEach } from "vitest";
+import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 
 const spawnCreatures = vi.fn(async () => []);
 const api = {
@@ -76,6 +76,7 @@ const force = (id, over = {}) => ({
   name: over.name ?? id.toUpperCase(),
   hostility: over.hostility ?? "players",
   ...(over.retaliation !== undefined ? { retaliation: over.retaliation } : {}),
+  ...(over.allied ? { allied: true } : {}),
   share: over.share ?? 50,
   filters: {
     traits: [],
@@ -465,5 +466,56 @@ describe("battle-map scene (#1296)", () => {
     await expect(go(auto)).rejects.toThrow("boom");
     expect(returnFromEncounterScene).toHaveBeenCalledTimes(1);
     expect(returnFromEncounterScene).toHaveBeenCalledWith(sceneDims);
+  });
+});
+
+describe("allied forces at build time (#1443)", () => {
+  // earlier scene-mode tests leave makeFoundryApi returning the scene api
+  beforeEach(() => makeFoundryApi.mockReturnValue(api));
+  it("buildForceTable writes allied: true (and the recorded flipped map) only for allied forces", () => {
+    expect(buildForceTable([force("f1", { allied: true }), force("f2")])).toEqual({
+      f1: { hostility: "players", hostileTo: [], retaliation: "force", allied: true, flipped: {} },
+      f2: { hostility: "players", hostileTo: [], retaliation: "force" },
+    });
+    expect(buildForceTable([force("f1", { allied: true })], { f1: { tk1: -1 } }).f1.flipped).toEqual({ tk1: -1 });
+  });
+
+  it("spawns an allied force friendly (disposition 1) and records its tokens as flipped from -1", async () => {
+    install(4);
+    chooseEncounterForces.mockResolvedValue({
+      difficulty: "moderate",
+      forces: [force("f1"), force("f2", { allied: true })],
+    });
+    generateEncounterRoster.mockResolvedValue(roster());
+    spawnCreatures.mockImplementation(async (_e, o) => [{ name: "x", tokenId: `tok-${o.extraFlags[MODULE_ID].forceId}` }]);
+    await generateEncounter({ scene: { id: "scene1" } });
+    spawnCreatures.mockReset();
+    spawnCreatures.mockResolvedValue([]);
+    expect(startCombatForEncounterId.mock.calls[0][2].forces).toEqual({
+      f1: { hostility: "players", hostileTo: [], retaliation: "force" },
+      f2: { hostility: "players", hostileTo: [], retaliation: "force", allied: true, flipped: { "tok-f2": -1 } },
+    });
+  });
+
+  it("an allied force's tokens are created friendly; other forces stay hostile", async () => {
+    install(4);
+    chooseEncounterForces.mockResolvedValue({
+      difficulty: "moderate",
+      forces: [force("f1"), force("f2", { allied: true })],
+    });
+    generateEncounterRoster.mockResolvedValue(roster());
+    await generateEncounter({ scene: { id: "scene1" } });
+    const calls = spawnCreatures.mock.calls.map((c) => c[1]);
+    expect(calls.map((o) => [o.extraFlags[MODULE_ID].forceId, o.disposition])).toEqual([["f1", -1], ["f2", 1]]);
+  });
+
+  it("refuses to build when every force is allied (no opposition)", async () => {
+    install(4);
+    chooseEncounterForces.mockResolvedValue({ difficulty: "moderate", forces: [force("f1", { allied: true, share: 100 })] });
+    generateEncounterRoster.mockResolvedValue(roster());
+    await generateEncounter({ scene: { id: "scene1" } });
+    expect(spawnCreatures).not.toHaveBeenCalled();
+    expect(startCombatForEncounterId).not.toHaveBeenCalled();
+    expect(globalThis.ui.notifications.warn).toHaveBeenCalled();
   });
 });

@@ -44,11 +44,11 @@
   - `isAlliedForceCombatant(forces, combatant): boolean` — true when the combatant's token id is a key of some allied force's `flipped`, or its `rawForceIdOf` names an allied force.
   - `applyAlliedEdit(forces, id, allied, flippedMap): { forces, changed: boolean }` — pure, never mutates; sets `allied: true` with `flipped: flippedMap` (merged over existing) or, for `allied: false`, deletes `allied` and `flipped`; ignores `party`, unknown ids and a malformed table (returns it unchanged, `changed: false`); setting the current state is a no-op.
 
-- [ ] **Step 1: Write failing tests** for each function including: `rawForceIdOf` on a friendly flagged token returns its id while `forceIdOf` returns `party`; `applyAlliedEdit` set/clear round-trips equal to the original table (deep equal), preserves `retaliation`/`hostileTo`, no-ops for `party`, unknown id, repeated set; `isAlliedForceCombatant` by flipped token id and by flag.
-- [ ] **Step 2: Run** `npx vitest run tests/force-hostility.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** the four functions.
-- [ ] **Step 4: Run** — Expected: PASS.
-- [ ] **Step 5: Commit** `git add scripts/force-hostility.mjs tests/force-hostility.test.mjs && git commit -m "#1443: allied force table helpers"`
+- [x] **Step 1: Write failing tests** for each function including: `rawForceIdOf` on a friendly flagged token returns its id while `forceIdOf` returns `party`; `applyAlliedEdit` set/clear round-trips equal to the original table (deep equal), preserves `retaliation`/`hostileTo`, no-ops for `party`, unknown id, repeated set; `isAlliedForceCombatant` by flipped token id and by flag.
+- [x] **Step 2: Run** `npx vitest run tests/force-hostility.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** the four functions.
+- [x] **Step 4: Run** — Expected: PASS.
+- [x] **Step 5: Commit** `git add scripts/force-hostility.mjs tests/force-hostility.test.mjs && git commit -m "#1443: allied force table helpers"`
 
 ### Task 2: Party-defeat rule
 
@@ -60,11 +60,11 @@
 - Consumes: `readForces`, `isAlliedForceCombatant` (Task 1) from `scripts/force-hostility.mjs`.
 - Produces: `combatSideStatus(combat)` keeps its return shape.
 
-- [ ] **Step 1: Write failing tests** (extend the existing file's combatant/token stubs; set `combat.getFlag("forces")` to a table with `allied` + `flipped`): all party characters down + one standing allied-force creature → `partyDefeated: true`; hostiles all down with an allied creature standing → `hostilesDefeated: true`; allied creature down but a party character up → `partyDefeated: false`; a combat without a table behaves exactly as before.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-side-status.test.mjs` — Expected: the all-party-down case FAILS.
-- [ ] **Step 3: Implement:** when `readForces(combat)` exists, build the party group excluding combatants for which `isAlliedForceCombatant(forces, c)`; if that leaves the party group empty, keep `partyDefeated` false only when the group was empty before the exclusion (no party at all), as today.
-- [ ] **Step 4: Run** the side-status, force-hostility and existing combat-end tests (`npx vitest run tests/dungeon-combat-side-status.test.mjs tests/force-hostility*.test.mjs`) — Expected: PASS.
-- [ ] **Step 5: Commit** `git commit -am "#1443: allied-force creatures never keep the party from being defeated"`
+- [x] **Step 1: Write failing tests** (extend the existing file's combatant/token stubs; set `combat.getFlag("forces")` to a table with `allied` + `flipped`): all party characters down + one standing allied-force creature → `partyDefeated: true`; hostiles all down with an allied creature standing → `hostilesDefeated: true`; allied creature down but a party character up → `partyDefeated: false`; a combat without a table behaves exactly as before.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-side-status.test.mjs` — Expected: the all-party-down case FAILS.
+- [x] **Step 3: Implement:** when `readForces(combat)` exists, build the party group excluding combatants for which `isAlliedForceCombatant(forces, c)`; if that leaves the party group empty, keep `partyDefeated` false only when the group was empty before the exclusion (no party at all), as today.
+- [x] **Step 4: Run** the side-status, force-hostility and existing combat-end tests (`npx vitest run tests/dungeon-combat-side-status.test.mjs tests/force-hostility*.test.mjs`) — Expected: PASS.
+- [x] **Step 5: Commit** `git commit -am "#1443: allied-force creatures never keep the party from being defeated"`
 
 ### Task 3: Flip runtime and late joiners
 
@@ -79,11 +79,11 @@
   - `setForceAllied(combat, forceId, allied, deps = {}): Promise<{ ok: boolean, flipped: string[], reason?: string }>` — active GM only; allied=true: scan `combat.combatants` (minions/summons included) for tokens with `rawForceIdOf(token) === forceId` and `disposition !== 1`, compute `flippedMap` of `tokenId → original disposition`, write the table (`combat.setFlag(MODULE_ID, "forces", next)`) FIRST, then `token.update({ disposition: 1 })` per token (skip a throwing/missing token); allied=false: restore each `flipped` token to its recorded disposition (skip missing), then write the table with `allied`/`flipped` cleared. Returns `{ ok: false, reason: "no-table" | "not-gm" | "write-failed" }` on failure.
   - `handleCombatantCreatedForAlliedForce(combatant): Promise<void>` — on `createCombatant`: if the token's `rawForceIdOf` names an allied force and its disposition is not already 1, flip it and add it to that entry's `flipped`; no-op for tokens without the flag (summons) and for non-active-GM clients.
 
-- [ ] **Step 1: Write failing tests**: set allied flips every flagged token including a minion, keeps the `forceId` flag, records originals (`-1` and `0` both preserved); clear restores each to its original (neutral returns neutral) and clears the table fields; table written before tokens; a missing token is skipped and the table still written; non-GM returns `not-gm`; late joiner with the flag is flipped and recorded; a joiner without the flag is untouched; applying twice is idempotent.
-- [ ] **Step 2: Run** `npx vitest run tests/force-allied.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** both exports; register `Hooks.on("createCombatant", handleCombatantCreatedForAlliedForce)` in `module.mjs`.
-- [ ] **Step 4: Run** — Expected: PASS.
-- [ ] **Step 5: Commit** `git add scripts/force-allied.mjs scripts/module.mjs tests/force-allied.test.mjs && git commit -m "#1443: flip and restore allied force tokens"`
+- [x] **Step 1: Write failing tests**: set allied flips every flagged token including a minion, keeps the `forceId` flag, records originals (`-1` and `0` both preserved); clear restores each to its original (neutral returns neutral) and clears the table fields; table written before tokens; a missing token is skipped and the table still written; non-GM returns `not-gm`; late joiner with the flag is flipped and recorded; a joiner without the flag is untouched; applying twice is idempotent.
+- [x] **Step 2: Run** `npx vitest run tests/force-allied.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** both exports; register `Hooks.on("createCombatant", handleCombatantCreatedForAlliedForce)` in `module.mjs`.
+- [x] **Step 4: Run** — Expected: PASS.
+- [x] **Step 5: Commit** `git add scripts/force-allied.mjs scripts/module.mjs tests/force-allied.test.mjs && git commit -m "#1443: flip and restore allied force tokens"`
 
 ### Task 4: Editor and build time
 
@@ -99,11 +99,11 @@
   - Form edit gains `allied: { [forceId]: boolean }`; `applyHostilityEditToCombat` applies mode/pair edits via the existing helper, then each changed `allied` entry via `setForceAllied`, whispers a line via `describeHostilityChanges` (add `{ kind: "allied", id, allied }` rendering with new labels `Allied`, `NoLongerAllied`), and runs the existing combat-end check last.
   - Build time: the generator's force config accepts `allied: boolean`; when true the table entry is written `allied: true` and its tokens are created with `disposition: 1`, recording `flipped: { [tokenId]: -1 }` once created.
 
-- [ ] **Step 1: Write failing tests**: `forceNamesFor` returns the name of a force whose tokens are all friendly; `canEditForceHostility` true for a table with one non-party force and false with none and for non-GMs; the form shows an "Allied with party" checkbox per non-party force, mode and pair controls disabled with the explanation for an allied force while the allied control stays enabled; `readHostilityForm` returns `allied` changes only; `applyHostilityEditToCombat` with `{ allied: { g: true } }` calls `setForceAllied` once, whispers, and runs `resolve`; flipping the last hostile force ends in victory (`resolve` called after the flip); the end warning (`wouldEndCombat`) is true when allying the last hostile force would end the fight (compute from the table as if applied, via the same `combatSideStatus` stubs); generator: a force with `allied: true` yields `allied: true` and `disposition: 1` tokens, others unchanged.
-- [ ] **Step 2: Run** `npx vitest run tests/force-hostility-dialog.test.mjs tests/force-hostility.test.mjs` plus the generator test — Expected: FAIL.
-- [ ] **Step 3: Implement** the changes above; layout of the control and strings are the builder's call; add the lang keys (`...ForceHostility.Allied`, `AlliedNote`, `NoLongerAllied`, build-time label) and make `describeHostilityChanges` handle `kind: "allied"` (new default labels).
-- [ ] **Step 4: Run** the three test files and `npm test` — Expected: PASS (existing #1083/#1224/#1225 tests included).
-- [ ] **Step 5: Commit** `git commit -am "#1443: allied control in the force editor and builder"`
+- [x] **Step 1: Write failing tests**: `forceNamesFor` returns the name of a force whose tokens are all friendly; `canEditForceHostility` true for a table with one non-party force and false with none and for non-GMs; the form shows an "Allied with party" checkbox per non-party force, mode and pair controls disabled with the explanation for an allied force while the allied control stays enabled; `readHostilityForm` returns `allied` changes only; `applyHostilityEditToCombat` with `{ allied: { g: true } }` calls `setForceAllied` once, whispers, and runs `resolve`; flipping the last hostile force ends in victory (`resolve` called after the flip); the end warning (`wouldEndCombat`) is true when allying the last hostile force would end the fight (compute from the table as if applied, via the same `combatSideStatus` stubs); generator: a force with `allied: true` yields `allied: true` and `disposition: 1` tokens, others unchanged.
+- [x] **Step 2: Run** `npx vitest run tests/force-hostility-dialog.test.mjs tests/force-hostility.test.mjs` plus the generator test — Expected: FAIL.
+- [x] **Step 3: Implement** the changes above; layout of the control and strings are the builder's call; add the lang keys (`...ForceHostility.Allied`, `AlliedNote`, `NoLongerAllied`, build-time label) and make `describeHostilityChanges` handle `kind: "allied"` (new default labels).
+- [x] **Step 4: Run** the three test files and `npm test` — Expected: PASS (existing #1083/#1224/#1225 tests included).
+- [x] **Step 5: Commit** `git commit -am "#1443: allied control in the force editor and builder"`
 
 ### Task 5: Audit of raw `token.disposition` reads
 
@@ -129,12 +129,12 @@ Planner's preliminary screen of `scripts/dungeon-combat.mjs` (24 `disposition` m
 
 Also check the AI turn drivers: that a flipped NPC (not a party actor id) is still driven by the AI loop on its turn and targets hostile-force combatants through `combatantOpponents`; and that `resolveCombat` deletes surviving allied combatants (non-hostile cleanup) without XP/loot.
 
-- [ ] **Step 1: Write failing tests** in `tests/dungeon-combat-allied-force.test.mjs` for each row marked "Test:" above, plus: hostile-force combatant selects the allied creature as an opponent and the allied creature selects the hostile force's creature (`combatantOpponents` both ways); `resolveCombat` victory pays no XP/loot for an allied creature and removes it; AI loop includes the allied combatant.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-allied-force.test.mjs` — Expected: any real gap FAILS; rows that already work pass.
-- [ ] **Step 3: Fix** each failing read minimally (prefer routing through `forceIdOf`/`areHostile` over adding allied special cases), keeping the audit table in the PR description current.
-- [ ] **Step 4: Run** `npm test` — Expected: PASS.
-- [ ] **Step 5: Docs and version.** Run `update-architecture-docs` (new `scripts/force-allied.mjs`); bump `module.json`.
-- [ ] **Step 6: Commit and PR.** `git add -A scripts tests lang docs module.json && git commit -m "#1443: allied-with-party force state"`; open the PR with the audit table; automerge with explicit `--subject/--body` (no closing keyword) and move #1443 to `verification` (needs a live playtest: ally a force mid-combat, check targeting both ways, end of combat, un-allying).
+- [x] **Step 1: Write failing tests** in `tests/dungeon-combat-allied-force.test.mjs` for each row marked "Test:" above, plus: hostile-force combatant selects the allied creature as an opponent and the allied creature selects the hostile force's creature (`combatantOpponents` both ways); `resolveCombat` victory pays no XP/loot for an allied creature and removes it; AI loop includes the allied combatant.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-allied-force.test.mjs` — Expected: any real gap FAILS; rows that already work pass.
+- [x] **Step 3: Fix** each failing read minimally (prefer routing through `forceIdOf`/`areHostile` over adding allied special cases), keeping the audit table in the PR description current.
+- [x] **Step 4: Run** `npm test` — Expected: PASS.
+- [x] **Step 5: Docs and version.** Run `update-architecture-docs` (new `scripts/force-allied.mjs`); bump `module.json`.
+- [x] **Step 6: Commit and PR.** `git add -A scripts tests lang docs module.json && git commit -m "#1443: allied-with-party force state"`; open the PR with the audit table; automerge with explicit `--subject/--body` (no closing keyword) and move #1443 to `verification` (needs a live playtest: ally a force mid-combat, check targeting both ways, end of combat, un-allying).
 
 ## Self-review notes
 

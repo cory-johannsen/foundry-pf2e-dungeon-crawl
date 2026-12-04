@@ -19,6 +19,18 @@ export function forceIdOf(combatant) {
   return flagged || DEFAULT_FORCE;
 }
 
+/**
+ * #1443: the token's forceId flag regardless of disposition (an allied force's
+ * tokens are friendly, so forceIdOf reports them as party). Accepts a combatant
+ * or a token document.
+ */
+export function rawForceIdOf(subject) {
+  const token = subject?.token ?? subject;
+  const flagged =
+    token?.getFlag?.(MODULE_ID, "forceId") ?? token?.flags?.[MODULE_ID]?.forceId;
+  return typeof flagged === "string" && flagged ? flagged : null;
+}
+
 export function readForces(combat) {
   const table = combat?.getFlag?.(MODULE_ID, "forces");
   return table && typeof table === "object" && !Array.isArray(table) ? table : null;
@@ -165,9 +177,14 @@ export function isPairLocked(forces, a, b) {
   return forces?.[a]?.hostility === "all" || forces?.[b]?.hostility === "all";
 }
 
-/** GM-only, and only when the combat has a table with two or more non-party forces. */
+/**
+ * GM-only, and only when the combat has a table with at least one non-party
+ * force. #1443: one is enough so the "allied with the party" control is
+ * reachable for a single force; the pair editor still only has rows for
+ * pairs, which need two forces.
+ */
 export function canEditForceHostility(combat, user) {
-  return !!user?.isGM && listNonPartyForces(readForces(combat)).length >= 2;
+  return !!user?.isGM && listNonPartyForces(readForces(combat)).length >= 1;
 }
 
 /**
@@ -221,12 +238,65 @@ export function applyHostilityEdit(forces, edit) {
   return { forces: next, changes };
 }
 
+// ---- #1443: "allied with the party" forces ----------------------------------
+// An allied non-party force has `allied: true` and `flipped: { [tokenId]:
+// originalDisposition }` on its table entry; its tokens are set friendly
+// (disposition 1) so forceIdOf reports them as party. The forceId flag stays.
+
+/** The entry exists, is non-party and is marked allied. */
+export function isAlliedForce(forces, id) {
+  return (
+    isTable(forces) && id !== PARTY_FORCE && Object.hasOwn(forces, id) && isEntry(forces[id]) && forces[id].allied === true
+  );
+}
+
+/** Is this combatant a member of an allied force (recorded flipped token, or flagged)? */
+export function isAlliedForceCombatant(forces, combatant) {
+  if (!isTable(forces)) return false;
+  const tokenId = combatant?.token?.id ?? combatant?.tokenId;
+  const raw = rawForceIdOf(combatant);
+  if (raw && isAlliedForce(forces, raw)) return true;
+  if (tokenId == null) return false;
+  return Object.keys(forces).some(
+    (id) =>
+      isAlliedForce(forces, id) &&
+      isEntry(forces[id].flipped) &&
+      Object.hasOwn(forces[id].flipped, tokenId),
+  );
+}
+
+/**
+ * Pure: mark a non-party force allied (merging `flippedMap` over its recorded
+ * `flipped`) or clear the state. Never mutates; party, unknown ids, a malformed
+ * table and a repeat of the current state return `{ forces, changed: false }`.
+ */
+export function applyAlliedEdit(forces, id, allied, flippedMap) {
+  if (!isTable(forces) || id === PARTY_FORCE || !Object.hasOwn(forces, id) || !isEntry(forces[id])) {
+    return { forces, changed: false };
+  }
+  const entry = forces[id];
+  if (allied) {
+    const flipped = { ...(isEntry(entry.flipped) ? entry.flipped : {}), ...(isEntry(flippedMap) ? flippedMap : {}) };
+    if (entry.allied === true && JSON.stringify(flipped) === JSON.stringify(entry.flipped ?? {})) {
+      return { forces, changed: false };
+    }
+    return { forces: { ...structuredClone(forces), [id]: { ...structuredClone(entry), allied: true, flipped } }, changed: true };
+  }
+  if (!("allied" in entry) && !("flipped" in entry)) return { forces, changed: false };
+  const next = structuredClone(forces);
+  delete next[id].allied;
+  delete next[id].flipped;
+  return { forces: next, changed: true };
+}
+
 const DEFAULT_CHANGE_LABELS = {
   partyOnly: "Party only",
   everyone: "Everyone",
   nowHostile: "now hostile",
   nowPeace: "now at peace",
   skipped: "skipped (locked)",
+  allied: "allied with the party",
+  noLongerAllied: "no longer allied",
 };
 
 /** Pure: one-line GM record of `changes` (labels are localizable). */
@@ -237,6 +307,7 @@ export function describeHostilityChanges(changes, nameOf = (id) => id, labels = 
   for (const c of changes ?? []) {
     if (c.kind === "mode") parts.push(`${nameOf(c.id)} -> ${c.mode === "all" ? L.everyone : L.partyOnly}`);
     else if (c.kind === "pair") parts.push(`${nameOf(c.a)}-${nameOf(c.b)} ${c.hostile ? L.nowHostile : L.nowPeace}`);
+    else if (c.kind === "allied") parts.push(`${nameOf(c.id)} ${c.allied ? L.allied : L.noLongerAllied}`);
     else if (c.kind === "locked") locked.push(`${nameOf(c.a)}-${nameOf(c.b)}`);
   }
   if (locked.length) parts.push(`${L.skipped}: ${locked.join(", ")}`);

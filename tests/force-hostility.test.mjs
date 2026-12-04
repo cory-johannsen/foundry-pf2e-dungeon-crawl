@@ -500,13 +500,113 @@ describe("#1224 describeHostilityChanges", () => {
 
 describe("#1224 canEditForceHostility", () => {
   const two = { a: { hostility: "players", hostileTo: [] }, b: { hostility: "players", hostileTo: [] } };
-  it("needs a GM, a table and two non-party forces", () => {
+  it("needs a GM, a table and a non-party force (#1443: one is enough for the allied control)", () => {
     expect(canEditForceHostility(combatWith(two), { isGM: true })).toBe(true);
     expect(canEditForceHostility(combatWith(two), { isGM: false })).toBe(false);
     expect(canEditForceHostility(combatWith(two), null)).toBe(false);
     expect(canEditForceHostility(combatWith(null), { isGM: true })).toBe(false);
-    expect(canEditForceHostility(combatWith({ a: two.a }), { isGM: true })).toBe(false);
-    expect(canEditForceHostility(combatWith({ a: two.a, party: {} }), { isGM: true })).toBe(false);
+    expect(canEditForceHostility(combatWith({ a: two.a }), { isGM: true })).toBe(true);
+    expect(canEditForceHostility(combatWith({ a: two.a, party: {} }), { isGM: true })).toBe(true);
+    expect(canEditForceHostility(combatWith({ party: {} }), { isGM: true })).toBe(false);
+    expect(canEditForceHostility(combatWith({}), { isGM: true })).toBe(false);
     expect(canEditForceHostility(null, { isGM: true })).toBe(false);
+  });
+});
+
+// ---- #1443: allied-with-the-party force state --------------------------------
+import { rawForceIdOf, isAlliedForce, isAlliedForceCombatant, applyAlliedEdit } from "../scripts/force-hostility.mjs";
+
+describe("#1443 rawForceIdOf", () => {
+  it("returns the flag regardless of disposition; forceIdOf stays party for a friendly token", () => {
+    const friendly = mk("a", 1, "g");
+    expect(rawForceIdOf(friendly)).toBe("g");
+    expect(forceIdOf(friendly)).toBe("party");
+    expect(rawForceIdOf(mk("b", -1, "g"))).toBe("g");
+    expect(rawForceIdOf(mk("c", 0, "g"))).toBe("g");
+  });
+  it("accepts a token (not a combatant) and getFlag", () => {
+    expect(rawForceIdOf({ getFlag: (m, k) => (k === "forceId" ? "h" : undefined) })).toBe("h");
+    expect(rawForceIdOf({ disposition: 1, flags: { [M]: { forceId: "k" } } })).toBe("k");
+  });
+  it("is null without a flag or token", () => {
+    expect(rawForceIdOf(mk("a", -1))).toBeNull();
+    expect(rawForceIdOf(null)).toBeNull();
+    expect(rawForceIdOf({})).toBeNull();
+  });
+});
+
+describe("#1443 isAlliedForce / isAlliedForceCombatant", () => {
+  const table = () => ({
+    party: { hostility: "players", hostileTo: [] },
+    g: { hostility: "players", hostileTo: [], allied: true, flipped: { t1: -1, t2: 0 } },
+    h: { hostility: "players", hostileTo: [] },
+  });
+  it("isAlliedForce needs an existing non-party entry with allied === true", () => {
+    expect(isAlliedForce(table(), "g")).toBe(true);
+    expect(isAlliedForce(table(), "h")).toBe(false);
+    expect(isAlliedForce(table(), "nope")).toBe(false);
+    expect(isAlliedForce({ party: { allied: true } }, "party")).toBe(false);
+    expect(isAlliedForce(null, "g")).toBe(false);
+    expect(isAlliedForce({ g: { allied: "yes" } }, "g")).toBe(false);
+  });
+  it("isAlliedForceCombatant matches by flipped token id", () => {
+    const c = { id: "c1", token: { id: "t2", disposition: 1 } };
+    expect(isAlliedForceCombatant(table(), c)).toBe(true);
+    expect(isAlliedForceCombatant(table(), { id: "c2", token: { id: "zz", disposition: 1 } })).toBe(false);
+  });
+  it("isAlliedForceCombatant matches by forceId flag on an allied force", () => {
+    expect(isAlliedForceCombatant(table(), mk("n", 1, "g"))).toBe(true);
+    expect(isAlliedForceCombatant(table(), mk("n", -1, "h"))).toBe(false);
+    expect(isAlliedForceCombatant(table(), mk("n", 1))).toBe(false);
+    expect(isAlliedForceCombatant(null, mk("n", 1, "g"))).toBe(false);
+  });
+});
+
+describe("#1443 applyAlliedEdit", () => {
+  const base = () => ({
+    party: { hostility: "players", hostileTo: [] },
+    g: { hostility: "players", hostileTo: ["h"], retaliation: "attackerOnly" },
+    h: { hostility: "all", hostileTo: ["g"] },
+  });
+  it("sets allied + flipped without mutating, preserving other fields", () => {
+    const t = base();
+    const snapshot = structuredClone(t);
+    const { forces, changed } = applyAlliedEdit(t, "g", true, { t1: -1 });
+    expect(t).toEqual(snapshot);
+    expect(changed).toBe(true);
+    expect(forces.g).toEqual({ ...snapshot.g, allied: true, flipped: { t1: -1 } });
+    expect(forces.h).toEqual(snapshot.h);
+  });
+  it("set then clear round-trips to the original table", () => {
+    const t = base();
+    const on = applyAlliedEdit(t, "g", true, { t1: -1, t2: 0 }).forces;
+    const off = applyAlliedEdit(on, "g", false, {});
+    expect(off.changed).toBe(true);
+    expect(off.forces).toEqual(t);
+  });
+  it("merges a later flippedMap over the existing one", () => {
+    const on = applyAlliedEdit(base(), "g", true, { t1: -1 }).forces;
+    const more = applyAlliedEdit(on, "g", true, { t2: 0 });
+    expect(more.changed).toBe(true);
+    expect(more.forces.g.flipped).toEqual({ t1: -1, t2: 0 });
+  });
+  it("is a no-op for party, unknown ids, repeats and malformed tables", () => {
+    const t = base();
+    expect(applyAlliedEdit(t, "party", true, {})).toEqual({ forces: t, changed: false });
+    expect(applyAlliedEdit(t, "zzz", true, {})).toEqual({ forces: t, changed: false });
+    expect(applyAlliedEdit(t, "g", false, {})).toEqual({ forces: t, changed: false });
+    const on = applyAlliedEdit(t, "g", true, { t1: -1 }).forces;
+    expect(applyAlliedEdit(on, "g", true, { t1: -1 }).changed).toBe(false);
+    expect(applyAlliedEdit(null, "g", true, {})).toEqual({ forces: null, changed: false });
+    expect(applyAlliedEdit([], "g", true, {}).changed).toBe(false);
+  });
+});
+
+describe("#1443 describeHostilityChanges allied", () => {
+  const nameOf = (id) => ({ g: "Goblins" })[id] ?? id;
+  it("renders allied and no-longer-allied with default and custom labels", () => {
+    expect(describeHostilityChanges([{ kind: "allied", id: "g", allied: true }], nameOf)).toBe("Goblins allied with the party");
+    expect(describeHostilityChanges([{ kind: "allied", id: "g", allied: false }], nameOf)).toBe("Goblins no longer allied");
+    expect(describeHostilityChanges([{ kind: "allied", id: "g", allied: true }], nameOf, { allied: "ALLY" })).toBe("Goblins ALLY");
   });
 });

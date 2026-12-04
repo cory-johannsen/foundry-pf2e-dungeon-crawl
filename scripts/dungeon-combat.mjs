@@ -15,7 +15,7 @@
  * these files — is what stitches "combat resolved" to "advance the room."
  */
 import { makeFoundryApi, SIZE_ORDER } from "./foundry-api.mjs";
-import { areHostile, forceIdOf, readForces, recordAttack } from "./force-hostility.mjs";
+import { areHostile, forceIdOf, isAlliedForceCombatant, readForces, recordAttack } from "./force-hostility.mjs";
 import {
   partitionInitiativeRollers,
   pendingInitiativeIds,
@@ -1146,12 +1146,20 @@ export function combatSideStatus(combat) {
     if (c.getFlag?.(MODULE_ID, "minionOf")) continue;
     (c.token?.disposition === -1 ? groups.hostile : groups.party).push(c);
   }
+  // #1443: a creature of a force allied with the party fights on the party's
+  // side (hostilesDefeated is unchanged) but never keeps the party from being
+  // defeated -- the party loses when its own characters and other friendly
+  // combatants are down, even with an allied creature still standing.
+  const forces = readForces(combat);
+  const partyGroup = forces
+    ? groups.party.filter((c) => !isAlliedForceCombatant(forces, c))
+    : groups.party;
   return {
     hostilesDefeated:
       groups.hostile.length > 0 && groups.hostile.every((c) => c.isDefeated),
     partyDefeated:
       groups.party.length > 0 &&
-      groups.party.every((c) => c.isDefeated || isDownedCharacter(c)),
+      partyGroup.every((c) => c.isDefeated || isDownedCharacter(c)),
   };
 }
 
