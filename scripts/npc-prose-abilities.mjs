@@ -106,6 +106,36 @@ export function buildNpcProseVocabulary(combat, combatant, actionsRemaining, dep
       if (!deps.isAbilityRecharged(combat, combatant.id, slug)) continue;
       const on = isProseToggleOn(actor, entry);
       if (!on && !entry.requirements.every((r) => proseRequirementHolds(r, actor))) continue;
+      // #1078: Drench is offered only while a lit fire is within its emanation
+      // (an empty registry means "not offered", never a guess).
+      const fireStep = entry.steps.find((s) => s.op === "extinguishFires");
+      let summary = on ? entry.offSummary : entry.summary;
+      if (fireStep) {
+        const fires = deps.fireSourcesNear?.(combatant, fireStep.radiusFeet) ?? [];
+        if (!fires.length) continue;
+        summary = `${item.name}: extinguish ${fires.length} ${fires.length === 1 ? "fire" : "fires"} within ${fireStep.radiusFeet} ft`;
+      }
+      // #1078: Direct Halo is offered once per good square (the best three).
+      const haloStep = on ? null : entry.steps.find((s) => s.op === "deployAuraSource");
+      if (haloStep) {
+        for (const square of deps.haloSquares?.(combat, combatant, haloStep) ?? []) {
+          entries.push({
+            type: "npcSelf",
+            family: "prose",
+            itemId: item.id,
+            slug: `${slug}:on:${square.gx},${square.gy}`,
+            name: item.name,
+            cost,
+            traits: [],
+            tier: 2,
+            entryKey: entry.key,
+            mode: "on",
+            point: { x: square.x, y: square.y },
+            summary: `${item.name}: toss the halo ${square.distanceFeet} ft away: ${square.allies} ${square.allies === 1 ? "ally" : "allies"} in the aura, ${square.enemies} ${square.enemies === 1 ? "enemy" : "enemies"}`,
+          });
+        }
+        continue;
+      }
       entries.push({
         type: "npcSelf",
         family: "prose",
@@ -117,7 +147,7 @@ export function buildNpcProseVocabulary(combat, combatant, actionsRemaining, dep
         tier: 2,
         entryKey: entry.key,
         mode: on ? "off" : "on",
-        summary: on ? entry.offSummary : entry.summary,
+        summary,
       });
     } catch (err) {
       console.warn(`${MODULE_ID} | #984: skipping unreadable prose-table item ${item?.name ?? item?.id}:`, err?.message);

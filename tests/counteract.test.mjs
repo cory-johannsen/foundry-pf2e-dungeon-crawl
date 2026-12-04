@@ -67,6 +67,10 @@ describe("parseCounteractStats (#1021)", () => {
   it("reads an ordinal rank and a plain modifier", () => {
     expect(parseCounteractStats("(counteract modifier +33, counteract rank 10th)")).toEqual({ rank: 10, modifier: 33 });
   });
+  it("reads a modifier whose inline roll is tagged with the ability's own name (Drench, #1078)", () => {
+    const html = "<p>attempts to counteract magical fires ([[/r 1d20+7 #Drench]]{+7} counteract modifier).</p>";
+    expect(parseCounteractStats(html)).toEqual({ rank: null, modifier: 7 });
+  });
   it("is null where the text states no number", () => {
     expect(parseCounteractStats("The lich then attempts to counteract the triggering spell.")).toEqual({ rank: null, modifier: null });
   });

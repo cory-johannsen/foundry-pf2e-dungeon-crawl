@@ -126,6 +126,8 @@ import { loadProseAbilityTable } from "./npc-prose-table.mjs";
 import { formNote, formRestrictsStrike } from "./form-state.mjs";
 import { buildNpcProseVocabulary } from "./npc-prose-abilities.mjs";
 import { executeNpcProseCandidate, endProseToggles, endForms, onFormEffectDeleted } from "./npc-prose-execute.mjs";
+import { auraCenterPoint, candidateHaloSquares, haloSquareLegal } from "./aura-source.mjs";
+import { extinguish as extinguishFireSource, fireSourcesInEmanation, fireSourcesOnScene } from "./fire-sources.mjs";
 import {
   spawnSummonCreature,
   stripSummonLoot,
@@ -7247,10 +7249,12 @@ export function resolveCheckHealTargets(combat, combatant, descriptor, _item) {
   return [...rank("heal", 1), ...rank("damage", -1)];
 }
 
-/** #1057: where an aura is centered -- the bearer's token today; the future
- * movable halo ("Direct Halo") swaps this one seam. */
+/** #1057: where an aura is centered -- the bearer's token, or (#1078) the
+ * point its halo was tossed to while a Direct Halo marker is out. The point
+ * has the token-like shape `{x, y, width: 1, height: 1}`. */
 export function auraCenterOf(combatant) {
-  return combatant.token;
+  const scene = combatant.combat?.scene ?? combatant.parent?.scene ?? combatant.token?.parent ?? null;
+  return auraCenterPoint(combatant.actor, scene) ?? combatant.token;
 }
 
 /** #1057: every non-defeated combatant other than the bearer within
@@ -19016,6 +19020,30 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate) {
 
 // --- #984: prose-table NPC abilities ----------------------------------------
 
+/**
+ * #1078: the board `candidateHaloSquares` reads -- the bearer's footprint, the
+ * wall-aware line of effect (walls block, creatures do not), and every other
+ * living combatant split into the bearer's allies and everyone else (the same
+ * split `resolveAreaHealRecipients` uses for the aura).
+ */
+export function haloBoard(combat, combatant) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const isBlocked = sceneWallBlockedEdges(combat);
+  const footprintOf = (c) => ({ id: c.id, x: c.token.x, y: c.token.y, width: c.token.width ?? 1, height: c.token.height ?? 1 });
+  const allyIds = new Set(combatantAllies(combat, combatant).map((c) => c.id));
+  const others = Array.from(combat.combatants ?? []).filter((c) => c.id !== combatant.id && !c.isDefeated && c.token && c.actor);
+  return {
+    gridSize,
+    gridDistanceFt,
+    origin: footprintOf(combatant),
+    lineOfEffect: (from, to) => sightLineClear(from, to, isBlocked),
+    distanceFeet: (a, b) => pf2eDistanceFeet(a, b, gridSize, gridDistanceFt),
+    allies: others.filter((c) => allyIds.has(c.id)).map(footprintOf),
+    enemies: others.filter((c) => !allyIds.has(c.id)).map(footprintOf),
+  };
+}
+
 /** The Foundry-owned helpers the prose-ability files take by injection. */
 async function proseDeps() {
   return {
@@ -19036,6 +19064,24 @@ async function proseDeps() {
     createLinkedEffect: (combatant, item, uuid) =>
       applyBestiaryEffect(combatant, item, combatant, uuid.replace(/^.*\.Item\./, ""), { flags: { [MODULE_ID]: { agentSelfEffect: true } } }),
     announce: (content) => ChatMessage.create({ content: foundry.utils.escapeHTML?.(content) ?? content }),
+    // #1078: Drench -- the lit fires in the creature's emanation, and putting one out.
+    fireSourcesNear: (combatant, feet) => {
+      const scene = combatant?.parent?.scene ?? combatant?.combat?.scene ?? combatant?.token?.parent ?? null;
+      const token = combatant?.token?.document ?? combatant?.token;
+      if (!scene || !token) return [];
+      return fireSourcesInEmanation(fireSourcesOnScene(scene), token, feet, { gridSize: scene.grid?.size ?? 100, gridDistanceFt: scene.grid?.distance ?? 5 });
+    },
+    // #1078: Direct Halo -- the best squares to toss it to, and re-validating the chosen one.
+    haloSquares: (combat, combatant, step) => {
+      const radius = auraRadiusFeet(combatant.actor, step.auraName ?? "Inspiring Presence");
+      if (radius === null) return [];
+      return candidateHaloSquares(haloBoard(combat, combatant), { rangeFeet: step.rangeFeet, auraRadiusFeet: radius });
+    },
+    haloSquareLegal: (combat, combatant, point, step) => haloSquareLegal(haloBoard(combat, combatant), point, { rangeFeet: step.rangeFeet }),
+    extinguishFire: (source) => {
+      const scene = game.scenes?.get?.(source.sceneId) ?? canvas?.scene;
+      return extinguishFireSource(scene, source);
+    },
   };
 }
 

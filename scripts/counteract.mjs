@@ -48,7 +48,10 @@ export function parseCounteractStats(html) {
   const text = stripHtml(html);
   const rank = /counteract rank (\d+)/i.exec(text)?.[1];
   const modifier =
-    /\[\[\/r 1d20\s*([+-]\s*\d+)\s*#Counteract/i.exec(String(html ?? ""))?.[1] ?? /counteract modifier\s*([+-]\d+)/i.exec(text)?.[1];
+    /\[\[\/r 1d20\s*([+-]\s*\d+)\s*#Counteract/i.exec(String(html ?? ""))?.[1] ??
+    // #1078: Drench tags its inline roll with the ability's own name.
+    (/counteract/i.test(text) ? /\[\[\/r 1d20\s*([+-]\s*\d+)\s*#\w+/i.exec(String(html ?? ""))?.[1] : undefined) ??
+    /counteract modifier\s*([+-]\d+)/i.exec(text)?.[1];
   return {
     rank: rank != null ? Number(rank) : null,
     modifier: modifier != null ? Number(modifier.replace(/\s+/g, "")) : null,

@@ -17,6 +17,8 @@ import { createZone, removeZonesOfSource } from "./prose-zones.mjs";
 import { scheduleConditionRemoval } from "./condition-timers.mjs";
 import { activeToggleList, getActiveToggle, isProseToggleOn, proseRequirementHolds, setActiveToggleList } from "./npc-prose-abilities.mjs";
 import { currentForm, enterForm, formEffectId, leaveForm } from "./form-state.mjs";
+import { deployAura, recallAura } from "./aura-source.mjs";
+import { counteractRank, parseCounteractStats, rollCounteract } from "./counteract.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -105,10 +107,56 @@ export async function endForms(combat, deps) {
   }
 }
 
+/** The creature's own spell DC (an NPC's `attributes.spellDC`, else its first spellcasting statistic), or null. */
+function creatureSpellDc(actor) {
+  const direct = actor?.system?.attributes?.spellDC?.value;
+  if (Number.isFinite(direct)) return direct;
+  const entry = Array.from(actor?.spellcasting?.contents ?? actor?.spellcasting ?? [])[0];
+  const dc = entry?.statistic?.dc?.value;
+  return Number.isFinite(dc) ? dc : null;
+}
+
+/**
+ * #1078: the counteract attempt against one magical fire (Drench). Modifier
+ * and rank are the item's stated numbers when present; else the creature's
+ * spell DC - 10 and half its level rounded up (the rules' counteract rank
+ * for a non-spell effect). The target's DC and rank come from the fire
+ * (`casterDc`, `spellRank`); a fire that doesn't carry them can't be rolled
+ * and is reported for the GM. Returns { counteracted, detail, unresolved? }.
+ */
+export function counteractFireSource(combatant, item, source, rng = Math.random) {
+  const stats = parseCounteractStats(item?.system?.description?.value);
+  const actor = combatant?.actor;
+  const spellDc = creatureSpellDc(actor);
+  const modifier = stats.modifier ?? (spellDc != null ? spellDc - 10 : null);
+  const rank = stats.rank ?? counteractRank({ level: actor?.system?.details?.level?.value ?? actor?.level ?? 0 });
+  if (modifier == null || !Number.isFinite(source?.casterDc) || !Number.isFinite(source?.spellRank)) {
+    return { counteracted: false, unresolved: true, detail: `counteract the magical ${source?.kind ?? "fire"} by hand (the fire's DC or rank is not recorded)` };
+  }
+  const result = rollCounteract({ modifier, dc: source.casterDc, counteractorRank: rank, targetRank: source.spellRank, rng });
+  return { counteracted: result.counteracted, detail: `${source.kind}: counteract ${result.total} vs DC ${source.casterDc} (${result.degree})` };
+}
+
 async function runStep(step, ctx) {
   const { combat, combatant, item, entry, deps, report } = ctx;
   const actor = combatant.actor;
   switch (step.op) {
+    case "deployAuraSource": {
+      const point = ctx.candidate?.point;
+      if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) throw new Error("no square chosen for the halo");
+      if (!deps.haloSquareLegal?.(combat, combatant, point, step)) throw new Error("that square is out of range or has no line of effect");
+      await deployAura(actor, combat.scene, point);
+      report.applied.push("halo tossed");
+      try {
+        await deps.announce?.(`${actor.name ?? "A creature"} tosses their halo away; their aura now emanates from it.`);
+      } catch (err) {
+        console.warn(`${MODULE_ID} | #1078: announcing the halo failed:`, err?.message);
+      }
+      return;
+    }
+    case "recallAuraSource":
+      if (await recallAura(actor, combat.scene)) report.applied.push("halo recalled");
+      return;
     case "applyCondition": {
       // A toggle's own untilToggledOff conditions are applied by the toggle
       // mechanism (native roll option or the manual fallback).
@@ -201,13 +249,50 @@ async function runStep(step, ctx) {
       if (!(await deps.createLinkedEffect(combatant, item, step.uuid))) throw new Error(`linked effect ${step.uuid} not created`);
       report.applied.push("linked effect");
       return;
+    case "extinguishFires": {
+      const fires = deps.fireSourcesNear?.(combatant, step.radiusFeet) ?? [];
+      if (!fires.length) throw new Error("no lit fire in range");
+      let out = 0;
+      let resisted = 0;
+      for (const source of fires) {
+        try {
+          if (source.magical) {
+            const attempt = counteractFireSource(combatant, item, source, deps.rng);
+            if (!attempt.counteracted) {
+              resisted += 1;
+              report.notes.push(attempt.detail);
+              continue;
+            }
+          }
+          const result = await deps.extinguishFire(source);
+          if (result?.extinguished) out += 1;
+          else {
+            resisted += 1;
+            if (result?.note) report.notes.push(result.note);
+          }
+        } catch (err) {
+          resisted += 1;
+          report.notes.push(`could not put out ${source?.kind ?? "a fire"}: ${err?.message ?? err}`);
+        }
+      }
+      if (out) {
+        try {
+          await deps.announce?.(`${actor.name ?? "A creature"} puts out ${out} ${out === 1 ? "fire" : "fires"}.`);
+        } catch (err) {
+          console.warn(`${MODULE_ID} | #1078: announcing the extinguished fires failed:`, err?.message);
+        }
+      }
+      report.applied.push(`extinguished ${out}`);
+      report.text = `${item.name}: extinguished ${out}, resisted ${resisted}`;
+      return;
+    }
     default:
       throw new Error(`unknown op ${step.op}`);
   }
 }
 
 /** Zones and forms are the steps whose failure leaves the action unspent. */
-const ABORTS_ACTION = new Set(["createZone", "assumeForm"]);
+const ABORTS_ACTION = new Set(["createZone", "assumeForm", "extinguishFires"]);
 
 export async function executeNpcProseCandidate(combat, combatant, candidate, deps) {
   const actor = combatant?.actor;
@@ -242,6 +327,15 @@ export async function executeNpcProseCandidate(combat, combatant, candidate, dep
     }
     const removed = await removeZonesOfSource(combat.scene, sourceTokenId, entry.key);
     await setActiveToggleList(actor, activeToggleList(actor).filter((t) => t.stateKey !== entry.key));
+    // #1078: steps that run on turning off (Direct Halo's recall).
+    for (const step of entry.offSteps ?? []) {
+      try {
+        await runStep(step, { combat, combatant, item, entry, deps, report, candidate });
+      } catch (err) {
+        console.error(`${MODULE_ID} | #1078: ${item.name} off-step ${step.op} failed:`, err?.message);
+        report.failed.push(`${step.op}: ${err?.message ?? err}`);
+      }
+    }
     return await finish({ combat, combatant, item, entry, turnOn, report, removedZones: removed.length, deps });
   }
 
@@ -253,13 +347,18 @@ export async function executeNpcProseCandidate(combat, combatant, candidate, dep
       return { performed: false };
     }
   }
-  const ctx = { combat, combatant, item, entry, deps, report };
+  const ctx = { combat, combatant, item, entry, deps, report, candidate };
   for (const step of entry.steps) {
     try {
       await runStep(step, ctx);
     } catch (err) {
       console.error(`${MODULE_ID} | #984: ${item.name} step ${step.op} failed:`, err?.message);
       report.failed.push(`${step.op}: ${err?.message ?? err}`);
+      // #1078: a halo that could not be tossed leaves the ability off and the action unspent.
+      if (step.op === "deployAuraSource") {
+        if (entry.toggleVia) await toggleProseEntry(actor, item, entry, false).catch(() => {});
+        return { performed: false };
+      }
       if (ABORTS_ACTION.has(step.op) && !report.applied.length && !entry.toggleVia) return { performed: false };
     }
   }
@@ -286,7 +385,7 @@ async function finish({ combat, combatant, item, entry, turnOn, report, removedZ
   for (const n of report.notes) gm.push(`${item.name}: ${n}`);
   for (const f of report.failed) gm.push(`${item.name}: step failed (${f})`);
   const base = turnOn ? entry.summary : (entry.offSummary ?? `${item.name}: ended`);
-  const text = report.failed.length ? `${base} (partly applied; see GM note)` : base;
+  const text = report.failed.length ? `${report.text ?? base} (partly applied; see GM note)` : (report.text ?? base);
   return {
     performed: true,
     text,

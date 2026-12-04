@@ -49,11 +49,11 @@
 - `fireSourcesInEmanation(sources, center, feet, { gridSize, gridDistanceFt }) -> FireSource[]` (pure; lit only; edge-to-edge from the center footprint like `creaturesInEmanation`).
 - `extinguish(scene, source) -> Promise<{ extinguished: boolean, note?: string }>` per Global Constraints; per-source try/catch.
 
-- [ ] **Step 1: Write failing tests**: tagged token/tile populate; a warm torch-animation light token populates and a blue one does not; scene scoping (other scene ignored); emanation boundaries (5 ft in, 10 ft out) and footprint-aware distance; unlit excluded; `extinguish` turns a token light off and records `restoreLight`, deletes a spell-fire region, leaves a `hazard` untouched with a note; one failing update does not stop the others.
-- [ ] **Step 2: Run** `npx vitest run tests/fire-sources.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces (run the spell-fire discovery from Global Constraints).
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: tagged token/tile populate; a warm torch-animation light token populates and a blue one does not; scene scoping (other scene ignored); emanation boundaries (5 ft in, 10 ft out) and footprint-aware distance; unlit excluded; `extinguish` turns a token light off and records `restoreLight`, deletes a spell-fire region, leaves a `hazard` untouched with a note; one failing update does not stop the others.
+- [x] **Step 2: Run** `npx vitest run tests/fire-sources.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces (run the spell-fire discovery from Global Constraints).
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/fire-sources.mjs tests/fire-sources.test.mjs
 git commit -m "#1078: scene fire-source registry with emanation queries and extinguish"
@@ -71,11 +71,11 @@ git commit -m "#1078: scene fire-source registry with emanation queries and exti
 - `{ op: "extinguishFires", radiusFeet: 5 }` (validator: positive number; entry `requirements` unchanged). Executor: collect fires, extinguish non-magical, counteract magical (`deps.counteractFire(combatant, item, source) -> { counteracted, detail }` using `rollCounteract` per Global Constraints), report `"extinguished n, resisted m"`; nothing in range -> `{ performed: false }` (nothing spent).
 - Vocabulary summary: `extinguish N fire(s) within 5 ft` built from the live count.
 
-- [ ] **Step 1: Write failing tests**: validator accepts/rejects the new ops; Drench vocabulary hidden with no fires and offered with one (summary count); executor: non-magical extinguished automatically, magical counteracted with the item's stated modifier or the DC-10 / rank 1 default (injected rng), failure leaves lit and reports, usage text, no fire -> `performed: false`.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-prose-execute-fire.test.mjs tests/npc-prose-table.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces; hand-write the Drench entries per real hash.
-- [ ] **Step 4: Run** `npx vitest run tests/npc-prose*.test.mjs tests/fire-sources.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: validator accepts/rejects the new ops; Drench vocabulary hidden with no fires and offered with one (summary count); executor: non-magical extinguished automatically, magical counteracted with the item's stated modifier or the DC-10 / rank 1 default (injected rng), failure leaves lit and reports, usage text, no fire -> `performed: false`.
+- [x] **Step 2: Run** `npx vitest run tests/npc-prose-execute-fire.test.mjs tests/npc-prose-table.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces; hand-write the Drench entries per real hash.
+- [x] **Step 4: Run** `npx vitest run tests/npc-prose*.test.mjs tests/fire-sources.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts data tests
 git commit -m "#1078: Drench extinguishes fires, counteracting magical ones"
@@ -94,11 +94,11 @@ git commit -m "#1078: Drench extinguishes fires, counteracting magical ones"
 - `deployedAuraSource(actor, scene) -> { x, y, markerId } | null` (null and cleaned when the marker is gone), `deployAura(actor, scene, point, { marker }) -> Promise`, `recallAura(actor, scene) -> Promise<boolean>` (idempotent), `candidateHaloSquares(combat, combatant, { rangeFeet, auraRadiusFeet }) -> [{ x, y, allies, enemies, score, distanceFeet }]` (pure over the board; best three returned).
 - `auraCenterOf(combatant)` per Global Constraints; vocabulary entries for the three best squares and the generated recall entry (`mode: "recall"`) while deployed.
 
-- [ ] **Step 1: Write failing tests**: `candidateHaloSquares` ranking (allies minus enemies), range and wall limits; deploy writes flags and marker, recall removes them, double recall no-op; `auraCenterOf` returns the point while deployed and the token otherwise, including after the marker is deleted; Halo Pulse recipients (`resolveAreaHealRecipients`) follow the halo; defeat/combat end/turn-start dangling-flag cleanups; Direct Halo hidden for a dragon with no readable Inspiring Presence radius.
-- [ ] **Step 2: Run** `npx vitest run tests/aura-source.test.mjs tests/npc-prose-execute-halo.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces (run the marker and `pf2eDistanceFeet`-point discoveries from Global Constraints).
-- [ ] **Step 4: Run** `npx vitest run tests/aura-source.test.mjs tests/npc-prose*.test.mjs tests/dungeon-combat*.test.mjs tests/npc-area-heal*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: `candidateHaloSquares` ranking (allies minus enemies), range and wall limits; deploy writes flags and marker, recall removes them, double recall no-op; `auraCenterOf` returns the point while deployed and the token otherwise, including after the marker is deleted; Halo Pulse recipients (`resolveAreaHealRecipients`) follow the halo; defeat/combat end/turn-start dangling-flag cleanups; Direct Halo hidden for a dragon with no readable Inspiring Presence radius.
+- [x] **Step 2: Run** `npx vitest run tests/aura-source.test.mjs tests/npc-prose-execute-halo.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces (run the marker and `pf2eDistanceFeet`-point discoveries from Global Constraints).
+- [x] **Step 4: Run** `npx vitest run tests/aura-source.test.mjs tests/npc-prose*.test.mjs tests/dungeon-combat*.test.mjs tests/npc-area-heal*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts data tests
 git commit -m "#1078: movable aura source and Direct Halo deploy/recall"
@@ -115,11 +115,11 @@ git commit -m "#1078: movable aura source and Direct Halo deploy/recall"
 **Interfaces:**
 - `classifyLongTail(row) -> { cls: "fire/light" | "aura-source" | "sense/communication" | "item-handling" | "unmodeled", served: boolean, reason }` (pure, heuristic text matching with the reviewed regex table in the file), `rankLongTail(rows, { environments }) -> ranked[]`; CLI writes the fixture `{ source, counts, groups: [{ ability, hash, cls, served, reason, creatureCount, score }] }` with no timestamps.
 
-- [ ] **Step 1: Write failing tests**: classifier cases (a fire-extinguish text, a halo/aura text, a telepathy text -> `sense/communication`, a stowing text -> `item-handling`, a contract text -> `unmodeled`); ranking and tie-break; deterministic output; the coverage ratchet (served groups have entries; `MIN_LONG_TAIL_ENTRIES` never drops; stale hash disables).
-- [ ] **Step 2: Run** `npx vitest run tests/audit-prose-long-tail.test.mjs tests/npc-prose-long-tail-coverage.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the tool, generate the fixture, post the counts (per class, top 20) on the issue, hand-write the extra entries (cap 8, reviewed against the real text), set the ratchet constants.
-- [ ] **Step 4: Run** `npx vitest run tests/npc-prose*.test.mjs tests/audit-prose-long-tail.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: classifier cases (a fire-extinguish text, a halo/aura text, a telepathy text -> `sense/communication`, a stowing text -> `item-handling`, a contract text -> `unmodeled`); ranking and tie-break; deterministic output; the coverage ratchet (served groups have entries; `MIN_LONG_TAIL_ENTRIES` never drops; stale hash disables).
+- [x] **Step 2: Run** `npx vitest run tests/audit-prose-long-tail.test.mjs tests/npc-prose-long-tail-coverage.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the tool, generate the fixture, post the counts (per class, top 20) on the issue, hand-write the extra entries (cap 8, reviewed against the real text), set the ratchet constants.
+- [x] **Step 4: Run** `npx vitest run tests/npc-prose*.test.mjs tests/audit-prose-long-tail.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add tools tests data
 git commit -m "#1078: ranked long-tail audit, growth entries and ratchet"
@@ -132,10 +132,10 @@ git commit -m "#1078: ranked long-tail audit, growth entries and ratchet"
 **Files:**
 - Modify: `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1:** Run the `update-architecture-docs` skill (new modules `fire-sources.mjs`, `aura-source.mjs`; the audit tool; the changed `auraCenterOf` consumers); add one sentence on the fire-source registry and the movable aura source to the prose-table paragraph.
-- [ ] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 4: Commit**
+- [x] **Step 1:** Run the `update-architecture-docs` skill (new modules `fire-sources.mjs`, `aura-source.mjs`; the audit tool; the changed `auraCenterOf` consumers); add one sentence on the fire-source registry and the movable aura source to the prose-table paragraph.
+- [x] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 4: Commit**
 ```bash
 git add docs/architecture.md module.json
 git commit -m "#1078: docs and version for the prose long tail"
