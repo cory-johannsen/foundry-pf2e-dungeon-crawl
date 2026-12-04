@@ -104,11 +104,11 @@ git commit -m "#1422: wire Crumble with terrain test and surfacing"
 **Interfaces:**
 - Consumes: Task 0's findings, Task 1's `executeInvokingReaction`. Produces `findMagicalDarknessAt(scene, point) -> { name, rank, dc, remove } | null` (extended by #1424) and `collectDarknessCounteractOptions(combat, subject, event)`.
 
-- [ ] **Step 1: Write failing tests**: darkness-trait area recognized vs a non-darkness spell area; rank and DC resolution including the missing-caster fallback (`dc: null`); enter and begin-turn emission only for the reactor's own movement/turn; counteract success removes the area, failure leaves it, removal failure notifies the GM; reaction spent on attempt but not when `dc` is null; fixture shapes copied from Task 0's note.
-- [ ] **Step 2: Run** `npx vitest run tests/magical-darkness.test.mjs tests/npc-reaction-overwhelming-light-wiring.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints and Task 0's note.
-- [ ] **Step 4: Run** `npx vitest run tests/npc-reaction*.test.mjs tests/counteract*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: darkness-trait area recognized vs a non-darkness spell area; rank and DC resolution including the missing-caster fallback (`dc: null`); enter and begin-turn emission only for the reactor's own movement/turn; counteract success removes the area, failure leaves it, removal failure notifies the GM; reaction spent on attempt but not when `dc` is null; fixture shapes copied from Task 0's note.
+- [x] **Step 2: Run** `npx vitest run tests/magical-darkness.test.mjs tests/npc-reaction-overwhelming-light-wiring.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints and Task 0's note.
+- [x] **Step 4: Run** `npx vitest run tests/npc-reaction*.test.mjs tests/counteract*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests docs/superpowers/notes
 git commit -m "#1422: wire Overwhelming Light to darkness areas"

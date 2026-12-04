@@ -70,6 +70,7 @@ import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreatures
 import { immuneToCriticalHits, doubleOnCrit, applyGrabOnHit, applyChargeExtraDamage, applyStrikeDamageBonus, applyPostHitSave, releaseExpiredGrab, splitStrides, runStrideStrikes, runStrideStrikeChain } from "./npc-move-trailing.mjs";
 import { makeTerrainContext } from "./terrain.mjs";
 import { isAtopRockOrEarth } from "./rock-earth-terrain.mjs";
+import { findMagicalDarknessAreasAt } from "./magical-darkness.mjs";
 import { unevenZoneFor, walkStepsBalanced } from "./terrain-balance.mjs";
 import { buildCellCost } from "./terrain-modes.mjs";
 import { sizeAtMost, trampleBudget, trampleSetAlong, rankTrampleRoutes, trampleMultiplier } from "./npc-trample.mjs";
@@ -3535,6 +3536,96 @@ function findSurfacingCell(combat, combatant, start, speedSquares, gridSize) {
   return null;
 }
 
+// --- #1422: Overwhelming Light (counteractEffect) ---------------------------
+
+/** The centre point of a token-shaped position, for Region containment. */
+function positionCentre(pos, gridSize, elevation = 0) {
+  return { x: pos.x + ((pos.width ?? 1) * gridSize) / 2, y: pos.y + ((pos.height ?? 1) * gridSize) / 2, elevation };
+}
+
+/**
+ * #1422: Overwhelming Light options for `subject` itself (RAW: the reactor
+ * "enters an area of magical darkness or begins its turn in an area of magical
+ * darkness" -- only its own movement and turn count). `event = { trigger:
+ * "enteredOrBeganInDarkness", path? }`. Without `path` (the begin-turn case)
+ * the area at the subject's own square counts. With `path` (the positions of a
+ * move, origin first) a darkness area counts when some later position is
+ * inside it and the previous one was not, so it was entered, passing through
+ * included; staying inside one area is not entering it. A recognized area
+ * with no resolvable caster DC is not offered (nothing to roll against).
+ * Gates: agent-controlled, not defeated/downed/burrowed, reaction unused.
+ * Returns `[{ reactor, def, ctx: { item, darkness } }]`; never throws.
+ */
+export function collectDarknessCounteractOptions(combat, subject, event) {
+  try {
+    if (event?.trigger !== "enteredOrBeganInDarkness") return [];
+    if (!subject || subject.isDefeated || !subject.actor || !subject.token) return [];
+    if (isBurrowedCombatant(subject) || isDownedCharacter(subject)) return [];
+    if (!subject.getFlag?.(MODULE_ID, "agentControlled")) return [];
+    if (getReactionUsed(combat, subject.id, combat.round)) return [];
+    const found = reactionItemsFor(subject.actor).find(
+      ({ def }) => def.kind === "counteractEffect" && def.triggers.includes(event.trigger),
+    );
+    if (!found) return [];
+    const scene = combat.scene;
+    const gridSize = scene?.grid?.size ?? 100;
+    const elevation = subject.token.elevation ?? 0;
+    const areasAt = (pos) => findMagicalDarknessAreasAt(scene, positionCentre(pos, gridSize, elevation));
+    let darkness = null;
+    if (Array.isArray(event.path) && event.path.length) {
+      let previous = new Set(areasAt(event.path[0]).map((a) => a.id));
+      for (const pos of event.path.slice(1)) {
+        const here = areasAt(pos);
+        const entered = here.filter((a) => !previous.has(a.id) && a.dc != null);
+        if (entered.length) {
+          darkness = entered[0];
+          break;
+        }
+        previous = new Set(here.map((a) => a.id));
+      }
+    } else {
+      const here = areasAt(subject.token);
+      darkness = here.find((a) => a.dc != null) ?? null;
+    }
+    if (!darkness) return [];
+    const { name, rank, dc, remove } = darkness;
+    return [{ reactor: subject, def: found.def, ctx: { item: found.item, darkness: { name, rank, dc, remove } } }];
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1422: Overwhelming Light option collection failed:`, err?.message ?? err);
+    return [];
+  }
+}
+
+/**
+ * #1422: offers and resolves Overwhelming Light for `subject`'s own movement
+ * (`path` = the positions walked, origin first) or turn start (`path` null).
+ * Returns what ran; never throws.
+ */
+async function resolveDarknessReactions(combat, subject, { path = null } = {}) {
+  try {
+    if (!subject || subject.isDefeated || !subject.token || !isModuleCombat(combat)) return [];
+    const options = collectDarknessCounteractOptions(combat, subject, { trigger: "enteredOrBeganInDarkness", path });
+    if (!options.length) return [];
+    return await resolveReactions(
+      combat,
+      { trigger: "enteredOrBeganInDarkness", mover: null, subject, options },
+      (chosen) => executeInvokingReaction(combat, chosen),
+    );
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1422: Overwhelming Light check failed:`, err?.message ?? err);
+    return [];
+  }
+}
+
+/** #1422: `resolveDarknessReactions` for a walk of `steps` (grid cells) from
+ * `startCell`, the movement-end seams' call. */
+async function resolveDarknessAfterWalk(combat, combatant, startCell, steps, gridSize) {
+  if (!steps?.length) return [];
+  const token = combatant.token;
+  const path = [startCell, ...steps].map((cell) => positionAt(cell, token, gridSize));
+  return resolveDarknessReactions(combat, combatant, { path });
+}
+
 /** #1344: reactors already offered the end-of-turn trigger for a subject this
  * turn (`${combat.id}:${subject.id}` -> Set of reactor ids), so a Stride that
  * ends adjacent and a turn end that follows never offer the same reactor
@@ -3615,6 +3706,8 @@ export async function runProximityTurnReactions(combat, changes) {
     // #1422: a Crumble-burrowed creature surfaces BEFORE its own start-of-turn reactions.
     if (current && isBurrowedCombatant(current)) await surfaceBurrowed(combat, current);
     if (current) await resolveProximityTurnReactions(combat, current, { trigger: "proximityStartTurn" });
+    // #1422: Overwhelming Light for a creature that begins its turn in magical darkness.
+    if (current) await resolveDarknessReactions(combat, current);
   } catch (err) {
     console.error(`${MODULE_ID} | #1344: proximity turn reactions failed:`, err?.message ?? err);
   } finally {
@@ -9385,6 +9478,8 @@ export async function stepToward(combat, combatant, target, distanceSquares, { m
   // #1344: a Stride that ends adjacent also offers the end-of-turn trigger
   // (deduplicated against the turn end that follows).
   await resolveProximityTurnReactions(combat, combatant, { trigger: "proximityEndTurn" });
+  // #1422: Overwhelming Light for a mover that entered magical darkness.
+  await resolveDarknessAfterWalk(combat, combatant, start, waypoint.steps, gridSize);
   return walk.disrupted ? "disrupted" : "moved";
 }
 
@@ -12707,6 +12802,8 @@ export async function strideByPosture(
     await offerReactiveStrikesAgainst(combat, combatant, { trigger: "strideEnd", allowPlayers: true });
     // #1344: see stepToward -- end-of-turn proximity trigger, deduplicated.
     await resolveProximityTurnReactions(combat, combatant, { trigger: "proximityEndTurn" });
+    // #1422: Overwhelming Light for a mover that entered magical darkness.
+    await resolveDarknessAfterWalk(combat, combatant, plan.start, plan.waypoint.steps, gridSize);
   }
   return walk.disrupted ? "disrupted" : "moved";
 }

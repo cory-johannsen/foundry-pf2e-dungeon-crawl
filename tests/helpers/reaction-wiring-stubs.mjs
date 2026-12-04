@@ -119,6 +119,8 @@ export function makeCombat(combatants, { detection = null, walls = [], round = 2
     turns: combatants,
     scene: {
       id: "scene1",
+      width: 20 * GRID,
+      height: 20 * GRID,
       grid: { size: GRID, distance: FT },
       tokens: [],
       walls: { contents: walls },
@@ -145,3 +147,60 @@ export function terrainRegion(kinds, { x0 = 0, y0 = 0, x1 = 99, y1 = 99, extra =
 }
 
 export const sq = (gx, gy) => ({ x: gx * GRID, y: gy * GRID, width: 1, height: 1 });
+
+// --- darkness-area fixtures (shapes copied from
+// docs/superpowers/notes/2026-12-02-darkness-area-origin-flags.md) -----------
+
+/** A placed spell-area Region as pf2e's `placeRegionFromItem` builds it: no
+ * behaviors, `flags.pf2e.origin` with the origin actor/item UUID strings. The
+ * area covers squares [x0..x1] x [y0..y1]. */
+export function spellAreaRegion({
+  id = "area1",
+  name = "Darkness",
+  slug = "darkness",
+  traits = ["concentrate", "darkness", "manipulate"],
+  actor = "Actor.caster1",
+  uuid = "Actor.caster1.Item.spell1",
+  castRank = 2,
+  rollOptions,
+  type = "spell",
+  x0 = 0,
+  y0 = 0,
+  x1 = 99,
+  y1 = 99,
+  deleteImpl = null,
+} = {}) {
+  const origin = { name, slug, traits, actor, uuid, type, castRank, variant: null };
+  origin.rollOptions = rollOptions ?? [`origin:item:${slug}`, ...traits.map((t) => `origin:item:trait:${t}`), ...(castRank === null ? [] : [`origin:item:rank:${castRank}`])];
+  if (castRank === null) delete origin.castRank;
+  const region = {
+    id,
+    name,
+    behaviors: [],
+    flags: { pf2e: { origin, areaShape: "burst" } },
+    deleted: false,
+    testPoint: ({ x, y }) => x >= x0 * GRID && x < (x1 + 1) * GRID && y >= y0 * GRID && y < (y1 + 1) * GRID,
+    async delete() {
+      if (deleteImpl) return deleteImpl();
+      this.deleted = true;
+      return this;
+    },
+  };
+  return region;
+}
+
+/** Stubs `fromUuidSync` with a caster actor owning a spell whose spellcasting
+ * entry statistic has `dc` (pass `dc: null` for "entry cannot be resolved",
+ * `actor: false` for a deleted caster). */
+export function installCaster({ dc = 30, actor = true, level = 2, entry = true } = {}) {
+  const spell = { id: "spell1", level: undefined, system: { level: { value: level } } };
+  spell.spellcasting = entry ? { statistic: { dc: { value: dc } } } : null;
+  const caster = { id: "caster1", items: { get: (id) => (id === "spell1" ? spell : null) } };
+  globalThis.fromUuidSync = (uuid) => {
+    if (!actor) return null;
+    if (uuid === "Actor.caster1") return caster;
+    if (uuid === "Actor.caster1.Item.spell1") return spell;
+    return null;
+  };
+  return { caster, spell };
+}
