@@ -99,3 +99,68 @@ describe("combatSideStatus", () => {
     expect(combatSideStatus(hostileOnly)).toEqual({ hostilesDefeated: true, partyDefeated: false });
   });
 });
+
+// ---- #1443: allied-force creatures never keep the party from being defeated ----
+describe("combatSideStatus with an allied force (#1443)", () => {
+  const alliedTable = () => ({
+    party: { hostility: "players", hostileTo: [] },
+    g: { hostility: "players", hostileTo: [], allied: true, flipped: { tg: -1 } },
+    h: { hostility: "players", hostileTo: [] },
+  });
+  const withTable = (combatants, table = alliedTable()) => ({
+    combatants,
+    getFlag: (m, k) => (k === "forces" ? table : undefined),
+  });
+  const ally = (over = {}) => {
+    const c = makeCombatant({ disposition: 1, actorType: "npc", ...over });
+    c.token.id = "tg";
+    return c;
+  };
+
+  it("all party characters down with a standing allied creature is still partyDefeated", () => {
+    const combat = withTable([
+      makeCombatant({ disposition: -1 }),
+      makeCombatant({ disposition: 1, isDefeated: true }),
+      ally(),
+    ]);
+    expect(combatSideStatus(combat).partyDefeated).toBe(true);
+  });
+
+  it("all hostiles down with an allied creature standing is hostilesDefeated", () => {
+    const combat = withTable([
+      makeCombatant({ disposition: -1, isDefeated: true }),
+      makeCombatant({ disposition: 1 }),
+      ally(),
+    ]);
+    const r = combatSideStatus(combat);
+    expect(r.hostilesDefeated).toBe(true);
+    expect(r.partyDefeated).toBe(false);
+  });
+
+  it("a downed allied creature does not defeat the party while a character is up", () => {
+    const combat = withTable([
+      makeCombatant({ disposition: -1 }),
+      makeCombatant({ disposition: 1 }),
+      ally({ isDefeated: true }),
+    ]);
+    expect(combatSideStatus(combat).partyDefeated).toBe(false);
+  });
+
+  it("a non-allied friendly NPC still counts toward the party side", () => {
+    const combat = withTable([
+      makeCombatant({ disposition: -1 }),
+      makeCombatant({ disposition: 1, isDefeated: true }),
+      makeCombatant({ disposition: 1, actorType: "npc" }),
+    ]);
+    expect(combatSideStatus(combat).partyDefeated).toBe(false);
+  });
+
+  it("a combat with a table but no allied force behaves as before", () => {
+    const plain = { party: { hostility: "players", hostileTo: [] }, h: { hostility: "players", hostileTo: [] } };
+    const combat = withTable(
+      [makeCombatant({ disposition: -1 }), makeCombatant({ disposition: 1, isDefeated: true })],
+      plain,
+    );
+    expect(combatSideStatus(combat).partyDefeated).toBe(true);
+  });
+});

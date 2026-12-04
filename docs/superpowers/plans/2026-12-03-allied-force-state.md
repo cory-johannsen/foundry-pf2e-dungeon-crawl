@@ -60,11 +60,11 @@
 - Consumes: `readForces`, `isAlliedForceCombatant` (Task 1) from `scripts/force-hostility.mjs`.
 - Produces: `combatSideStatus(combat)` keeps its return shape.
 
-- [ ] **Step 1: Write failing tests** (extend the existing file's combatant/token stubs; set `combat.getFlag("forces")` to a table with `allied` + `flipped`): all party characters down + one standing allied-force creature → `partyDefeated: true`; hostiles all down with an allied creature standing → `hostilesDefeated: true`; allied creature down but a party character up → `partyDefeated: false`; a combat without a table behaves exactly as before.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-side-status.test.mjs` — Expected: the all-party-down case FAILS.
-- [ ] **Step 3: Implement:** when `readForces(combat)` exists, build the party group excluding combatants for which `isAlliedForceCombatant(forces, c)`; if that leaves the party group empty, keep `partyDefeated` false only when the group was empty before the exclusion (no party at all), as today.
-- [ ] **Step 4: Run** the side-status, force-hostility and existing combat-end tests (`npx vitest run tests/dungeon-combat-side-status.test.mjs tests/force-hostility*.test.mjs`) — Expected: PASS.
-- [ ] **Step 5: Commit** `git commit -am "#1443: allied-force creatures never keep the party from being defeated"`
+- [x] **Step 1: Write failing tests** (extend the existing file's combatant/token stubs; set `combat.getFlag("forces")` to a table with `allied` + `flipped`): all party characters down + one standing allied-force creature → `partyDefeated: true`; hostiles all down with an allied creature standing → `hostilesDefeated: true`; allied creature down but a party character up → `partyDefeated: false`; a combat without a table behaves exactly as before.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-side-status.test.mjs` — Expected: the all-party-down case FAILS.
+- [x] **Step 3: Implement:** when `readForces(combat)` exists, build the party group excluding combatants for which `isAlliedForceCombatant(forces, c)`; if that leaves the party group empty, keep `partyDefeated` false only when the group was empty before the exclusion (no party at all), as today.
+- [x] **Step 4: Run** the side-status, force-hostility and existing combat-end tests (`npx vitest run tests/dungeon-combat-side-status.test.mjs tests/force-hostility*.test.mjs`) — Expected: PASS.
+- [x] **Step 5: Commit** `git commit -am "#1443: allied-force creatures never keep the party from being defeated"`
 
 ### Task 3: Flip runtime and late joiners
 
