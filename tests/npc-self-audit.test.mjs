@@ -17,7 +17,7 @@ describe('classifyRemainder (#1024)', () => {
   // Real not-offered rows, one per shape (chosen from the audited remainder).
   it.each([
     ['Ragewight (3-4)', 'Rage', 'characterLinkedEffect'],
-    ['Corpselight', 'Death Light', 'statefulResource'],
+    ['Areelu Vorlesh', 'Undying Myth', 'statefulResource'],
     ['Khurfel', 'Wicked Bite', 'conditionalRider'],
     ['Capstan Swabbie', 'Jury-Rig', 'multiStep'],
   ])('%s: %s -> %s', (actor, name, shape) => {

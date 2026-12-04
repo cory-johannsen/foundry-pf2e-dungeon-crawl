@@ -105,12 +105,14 @@
 
 Repeat Steps 1-6 for each candidate, taken in `ranked` order (gap shapes only), stopping at 8 offered ability names or when no further candidate fits. Candidates that need new state, tracking, or a new subsystem are skipped (they stay ticketed in Task 5), not partly implemented. Likely top names (Drink Blood, Consume Flesh, Rage, Wicked Bite, Drink Essence, Death Gasp) are expected to mostly fail the fit test; do not force them.
 
-- [ ] **Step 1: Fit check.** Read the ability's real compendium text (all slice rows with that name) and its PF2e rule (Monster Core / Bestiary). Decide fit: closed grammar + predicate set or a small self-contained extension, whole. If not, skip and note the reason for Task 5.
-- [ ] **Step 2: Write failing tests** naming the reviewer and source book in a comment: positive test parsing the real slice item and asserting `family` and key `params`; near-miss negative test (a one-word-different text → `null`); a rules citation comment.
-- [ ] **Step 3: Run** them — Expected: FAIL.
-- [ ] **Step 4: Implement** the extension in `scripts/npc-self-parse.mjs` (signatures of existing helpers such as `parseRequirementClause` unchanged unless needed; add, don't rewrite).
-- [ ] **Step 5: Regenerate** `UPDATE_NPC_SELF_AUDIT=1 npx vitest run tests/npc-self-parse-coverage.test.mjs`; confirm only the widened rows moved from not-offered to offered and no existing row's `summary` changed. Update the family-count assertion and the "711 / N offered" test title to the new numbers, and raise `MIN_OFFERED_COUNT` to the new `offeredCount`.
-- [ ] **Step 6: Run** the full parser tests `npx vitest run tests/npc-self-parse*.test.mjs tests/npc-self-audit.test.mjs` — Expected: PASS apart from the Task 3 ticket guard. Commit `#1024: offer <ability name>`.
+- [x] **Step 1: Fit check.** Read the ability's real compendium text (all slice rows with that name) and its PF2e rule (Monster Core / Bestiary). Decide fit: closed grammar + predicate set or a small self-contained extension, whole. If not, skip and note the reason for Task 5.
+- [x] **Step 2: Write failing tests** naming the reviewer and source book in a comment: positive test parsing the real slice item and asserting `family` and key `params`; near-miss negative test (a one-word-different text → `null`); a rules citation comment.
+- [x] **Step 3: Run** them — Expected: FAIL.
+- [x] **Step 4: Implement** the extension in `scripts/npc-self-parse.mjs` (signatures of existing helpers such as `parseRequirementClause` unchanged unless needed; add, don't rewrite).
+- [x] **Step 5: Regenerate** `UPDATE_NPC_SELF_AUDIT=1 npx vitest run tests/npc-self-parse-coverage.test.mjs`; confirm only the widened rows moved from not-offered to offered and no existing row's `summary` changed. Update the family-count assertion and the "711 / N offered" test title to the new numbers, and raise `MIN_OFFERED_COUNT` to the new `offeredCount`.
+- [x] **Step 6: Run** the full parser tests `npx vitest run tests/npc-self-parse*.test.mjs tests/npc-self-audit.test.mjs` — Expected: PASS apart from the Task 3 ticket guard. Commit `#1024: offer <ability name>`.
+
+**Outcome (worker-3):** zero widenings. Fit check over the golden `ranked` gap rows and a probe (re-parse each not-offered row with its Requirements/Trigger/Frequency block removed) found no ability the closed grammar can take whole: every near-miss needs state or evaluator support the module lacks (action history, regeneration/form state, held-weapon hands, corpse/grab target state, a character-formula effect, an unlimited-duration effect), or is a deliberate #934 exclusion (Hobgoblin Phalanx "protects their allies", pinned by an existing test; Close Ranks' effect item is absent from the local pf2e data, so its numbers are unverifiable). Skipped candidates are named in the shape tickets (Task 5). `MIN_OFFERED_COUNT` stays 97.
 
 If any widening adds an import to `scripts/npc-self-parse.mjs`, run the `update-architecture-docs` skill in this task.
 

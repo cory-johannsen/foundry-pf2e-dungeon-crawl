@@ -16,10 +16,10 @@
     "conditionalRider": 77,
     "handledElsewhere": 40,
     "multiStep": 17,
-    "notSelfBuff": 94,
+    "notSelfBuff": 97,
     "requirementPredicate": 108,
     "selfEffectOutsideGrammar": 37,
-    "statefulResource": 22,
+    "statefulResource": 19,
     "strikeRider": 50,
     "unmodeledTarget": 132
   },
@@ -76,8 +76,8 @@
       {
         "ability": "Filth Wave",
         "creatureCount": 5,
-        "shape": "statefulResource",
-        "blockedBy": "per-creature tracked state (Mythic Points, bonded host, inhabited body, one-off pieces, regeneration) the AI cannot read"
+        "shape": "notSelfBuff",
+        "blockedBy": null
       },
       {
         "ability": "Hurl Net",
@@ -1072,8 +1072,8 @@
       {
         "ability": "Death Light",
         "creatureCount": 1,
-        "shape": "statefulResource",
-        "blockedBy": "per-creature tracked state (Mythic Points, bonded host, inhabited body, one-off pieces, regeneration) the AI cannot read"
+        "shape": "notSelfBuff",
+        "blockedBy": null
       },
       {
         "ability": "Defensive Assault",
@@ -2188,8 +2188,8 @@
       {
         "ability": "Spray Hot Wax",
         "creatureCount": 1,
-        "shape": "statefulResource",
-        "blockedBy": "per-creature tracked state (Mythic Points, bonded host, inhabited body, one-off pieces, regeneration) the AI cannot read"
+        "shape": "notSelfBuff",
+        "blockedBy": null
       },
       {
         "ability": "Spray Musk",
@@ -2492,8 +2492,8 @@
       "ability": "Death Light",
       "family": null,
       "summary": null,
-      "shape": "statefulResource",
-      "blockedBy": "per-creature tracked state (Mythic Points, bonded host, inhabited body, one-off pieces, regeneration) the AI cannot read"
+      "shape": "notSelfBuff",
+      "blockedBy": null
     },
     {
       "creature": "Dread Wisp",
@@ -4668,8 +4668,8 @@
       "ability": "Filth Wave",
       "family": null,
       "summary": null,
-      "shape": "statefulResource",
-      "blockedBy": "per-creature tracked state (Mythic Points, bonded host, inhabited body, one-off pieces, regeneration) the AI cannot read"
+      "shape": "notSelfBuff",
+      "blockedBy": null
     },
     {
       "creature": "Umbral Gnome Warrior (BB)",
@@ -4768,8 +4768,8 @@
       "ability": "Spray Hot Wax",
       "family": null,
       "summary": null,
-      "shape": "statefulResource",
-      "blockedBy": "per-creature tracked state (Mythic Points, bonded host, inhabited body, one-off pieces, regeneration) the AI cannot read"
+      "shape": "notSelfBuff",
+      "blockedBy": null
     },
     {
       "creature": "Scented Candle Homunculus",

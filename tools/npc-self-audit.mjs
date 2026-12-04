@@ -71,8 +71,8 @@ const PATTERNS = [
   {
     shape: "statefulResource",
     blockedBy: "per-creature tracked state (Mythic Points, bonded host, inhabited body, one-off pieces, regeneration) the AI cannot read",
-    test: (t) => /\b(Mythic Points?|Bonded with|Inhabiting|regeneration is|on (?:his|her|their|its) person|since the last time|hasn't used this ability|can't (?:Consume|use) [A-Z]\w+ (?:for|again))\b/i.test(t)
-      || (/\[healing\]/i.test(html) && /\b(eats?|consumes?|devours?|dunk|draws? in|suitable rock|body of water|cluster|cauldron|wall or floor|can't \w+( \w+)? for \d+ hours)\b/i.test(t)) || /\bcan't [A-Z][\w ]+ for \[\[/.test(t),
+    test: (t) => /\b(Mythic Points?|Bonded with|Inhabiting|regeneration is|on (?:his|her|their|its) person|since the last time|hasn't used this ability)\b/i.test(t)
+      || (/\[healing\]/i.test(html) && !/@Check\[/.test(html) && /\b(eats?|consumes?|devours?|dunk|draws? in|suitable rock|body of water|cluster|cauldron|wall or floor|can't \w+( \w+)? for \d+ hours)\b/i.test(t)) || /\bcan't [A-Z][\w ]+ for \[\[/.test(t),
   },
   {
     shape: "conditionalRider",
