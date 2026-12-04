@@ -120,6 +120,7 @@ import {
   clearBrainHeld,
   clearInfusedCorpses,
   runSaveOutcomeTurnStart,
+  bindCurseSuppressCard, // #1096
   expireImpalingGrabs,
   runSaveOutcomeTurnEnd,
   runBreathMessage, // #1095
@@ -1295,6 +1296,9 @@ Hooks.on("pf2e.endTurn", (combatant) => {
   // #987: air tracking and suffocation checks (save-outcome-hooks.mjs).
   runSaveOutcomeTurnEnd(combatant);
 });
+
+/** #1096: the curse card's "Suppress curse (1 action)" button. */
+Hooks.on("renderChatMessageHTML", (message, html) => bindCurseSuppressCard(message, html));
 
 /** #616: a sneaker's attack roll reveals it (active GM only, handled inside). */
 Hooks.on("createChatMessage", handleStealthBreakMessage);

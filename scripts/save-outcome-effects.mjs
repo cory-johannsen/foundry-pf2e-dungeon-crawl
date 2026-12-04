@@ -183,11 +183,19 @@ const hasAgentFlags = (extra = {}) => ({ [MODULE_ID]: { agentSelfEffect: true, .
 async function createRuleElementEffect(ctx, effect) {
   const built = buildRuleElementOutcome(effect, ctx.item, ctx);
   if (effect.originDeity) await markServant(ctx.combatant?.actor, effect.originDeity);
-  await createTimedEffectFromRules(ctx.combatant, ctx.item, ctx.target, built.rules, built.durationSeconds, {
+  const created = await createTimedEffectFromRules(ctx.combatant, ctx.item, ctx.target, built.rules, built.durationSeconds, {
     name: built.name,
     description: built.description,
     flags: hasAgentFlags(built.flags ?? {}),
   });
+  // #1096: a suppressible curse on a human-driven creature gets its action card.
+  if (created && built.flags?.curse?.suppressible && ctx.curseApplied) {
+    try {
+      await ctx.curseApplied(created, ctx.target);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1096: curse follow-up failed:`, err?.message);
+    }
+  }
   return describeOutcomeEffect(effect);
 }
 

@@ -89,7 +89,7 @@ import { dyingStakes, readTrapSoulGems, dyingTargetScore, soulReturnCandidates, 
 import { isPcDead, writePcCorpseRecords, recordCorpseConsumed } from "./pc-corpses.mjs";
 import { corpseDisplayName, writeCorpseRecord, readCorpseRecord, corpsesNear, isConsumedBy, markConsumed, describeCorpseAge } from "./corpses.mjs";
 import { handleBreathMessage, bindSuffocationCard, registerAirActions, markModuleDeletion } from "./breath-hooks.mjs";
-import { isUnlimitedCurse } from "./curse.mjs";
+import { isUnlimitedCurse, restoreCursesOf, postCurseCard, bindCurseCard } from "./curse.mjs";
 import { applyOutcomeEffects, createTimedEffectFromRules, timedEffectDuration, startSuffocating } from "./save-outcome-effects.mjs";
 import {
   onCombatantTurnStart as saveOutcomeTurnStart,
@@ -98,6 +98,8 @@ import {
   executeEscapeSave,
   restrictionFor,
   resolveSuffocationRoll,
+  suppressCurseCandidates,
+  executeSuppressCurse,
 } from "./save-outcome-hooks.mjs";
 import { appendWastedActions, TRACKER_ID } from "./action-tracker-log.mjs";
 import { parseSummonAbility, describeNpcSummon, SUMMON_SPELL_TABLE, SUMMON_RESTRICTIONS } from "./npc-summon-parse.mjs";
@@ -12187,7 +12189,14 @@ async function buildPendingAgentTurn(combat, timer) {
     name: combat.combatants.find((c) => c.id === id)?.name ?? id,
   }));
   // #987: a restrictActions outcome narrows the AI's options to its escape save.
-  const candidates = restrictCandidates(dropRestrictedStrikes(buildCandidateList({
+  // #1096: a suppressible curse worth an action joins the list before the restriction narrows it.
+  const withCurseCandidates = (list) => {
+    const extra = suppressCurseCandidates(combatant.actor, { actionsRemaining: turnState.actionsRemaining });
+    if (!extra.length) return list;
+    const end = list.findIndex((c) => c.type === "endTurn");
+    return end < 0 ? [...list, ...extra] : [...list.slice(0, end), ...extra, ...list.slice(end)];
+  };
+  const candidates = restrictCandidates(withCurseCandidates(dropRestrictedStrikes(buildCandidateList({
     seekTargets,
     opponents,
     readyActions,
@@ -12220,7 +12229,7 @@ async function buildPendingAgentTurn(combat, timer) {
       gridSize,
     ),
     hasRangedOrReach,
-  }), stratagemRestriction(combatant.getFlag?.(MODULE_ID, "stratagemNoStrike"), combat)), combatant.actor, turnState.actionsRemaining);
+  }), stratagemRestriction(combatant.getFlag?.(MODULE_ID, "stratagemNoStrike"), combat))), combatant.actor, turnState.actionsRemaining);
   return {
     combatId: combat.id,
     combatantId: combatant.id,
@@ -16510,6 +16519,40 @@ function saveOutcomeDeps() {
   };
 }
 
+/** #1096: collaborators for the curse card (posting and the suppress button). */
+function curseCardDeps() {
+  return {
+    createMessage: (data) => ChatMessage.create(data),
+    playerOwnersOf: (actor) =>
+      (game.users?.filter?.((u) => !u.isGM && actor?.testUserPermission?.(u, "OWNER")) ?? []).map((u) => u.id),
+    gmIds: () => (game.users?.filter?.((u) => u.isGM) ?? []).map((u) => u.id),
+  };
+}
+
+/** #1096: module.mjs's renderChatMessageHTML hook -- binds the curse card's
+ * "Suppress curse (1 action)" button for the effect's owner or the GM. */
+export function bindCurseSuppressCard(message, html) {
+  bindCurseCard(message, html, {
+    fromUuid: (uuid) => fromUuid(uuid),
+    canAct: (actor) => game.user?.isGM === true || actor?.testUserPermission?.(game.user, "OWNER") === true,
+    combatantFor: (actor) => {
+      const combat = game.combat ?? null;
+      const combatant = combat?.combatants?.find?.((c) => c.actorId === actor?.id) ?? null;
+      return { combat, combatant };
+    },
+    humanDeps: () => ({
+      announce: (text) => ChatMessage.create({ content: text }),
+      trackerActive: () => game.modules?.get(TRACKER_ID)?.active === true,
+      appendWastedActions: (c, args) =>
+        appendWastedActions(c, args, {
+          isGM: game.user?.isGM === true,
+          warn: (m) => console.warn(`${MODULE_ID} | #1096: ${m}`),
+        }),
+    }),
+    notify: (m) => ui.notifications?.warn?.(m),
+  });
+}
+
 /** #987: module.mjs's updateCombat hook -- the start of the current
  * combatant's turn (waste/restrict-actions outcomes). Active GM only. */
 export async function runSaveOutcomeTurnStart(combat) {
@@ -18904,6 +18947,14 @@ async function executeTargetedSelfEffectFeat(combat, combatant, candidate) {
  * creature of this fight (#946 spec, mark lifecycle). A failed removal is
  * logged and reported to the GM, never thrown. */
 export async function cleanupAgentSelfEffects(combat) {
+  // #1096: a curse suppressed for "a round" does not stay off past the fight.
+  for (const combatant of combat?.combatants ?? []) {
+    try {
+      await restoreCursesOf(combatant?.actor);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1096: restoring suppressed curses at combat end failed:`, err?.message);
+    }
+  }
   await cleanupAgentSelfEffectsPass(combat);
   await sweepOrphanedGrantedConditions(combat);
 }
@@ -19990,6 +20041,7 @@ async function applyNpcAbilityDegree(combat, combatant, item, target, degree, { 
           dc,
           forcedMove: (effect) => executeForcedMoveOutcome(combat, combatant, target, effect),
           whisper: whisperGmContent,
+          curseApplied: (effect, curseTarget) => postCurseCard(effect, curseTarget, curseCardDeps()),
         },
         degree.effects,
       )),
@@ -20684,6 +20736,12 @@ export async function applyAgentDecision(
     }
     // #934: a self-buff or self-heal -- not hostile, no attack.
     const result = await executeNpcSelfCandidate(combat, combatant, candidate);
+    if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
+    executionResult = result;
+  } else if (candidate.type === "suppressCurse") {
+    // #1096: suppress a suppressible curse for a round (1 action). A failed
+    // disable spends nothing and the GM is told why.
+    const result = await executeSuppressCurse(combatant, candidate, { combat, whisper: whisperGmContent });
     if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
     executionResult = result;
   } else if (candidate.type === "saveOutcomeEscape") {

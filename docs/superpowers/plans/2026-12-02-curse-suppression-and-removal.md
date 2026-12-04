@@ -70,12 +70,12 @@ git commit -m "#1096: curse flags with counteract level/DC, unlimited curses sur
 **Interfaces:**
 - `suppressCurse(effect, { combat, combatant }) -> Promise<{ ok: boolean, reason?: string }>`, `restoreCurse(effect) -> Promise<boolean>`, `shouldSuppressCurse({ actor, curse, bestDamageType }) -> boolean` (pure), `suppressCurseCandidates(actor, ctx) -> candidate[]`, `executeSuppressCurse(combatant, candidate, deps) -> Promise<{ performed, text }>`.
 
-- [ ] **Step 1: Discovery**: pick the rule-disable mechanism (Global Constraints) by reading how the system treats an effect with an emptied `system.rules`/disabled flag; record the choice in a comment.
-- [ ] **Step 2: Write failing tests**: candidate offered only for a suppressible, not-suppressed curse and only when `shouldSuppressCurse`; cost 1; suppression stashes and empties the rules and sets `suppressedUntil`; restore at that combatant's next turn start puts the original rules back and clears the marker (and a second restore is a no-op); a throwing update leaves the curse untouched and returns `{ ok: false }` with the action not spent; human action path applies the same call and, with the tracker adapter module present, logs a 1-cost entry (mock the adapter import); All Becomes Flame text end to end through the existing parser keeps `suppressible`.
-- [ ] **Step 3: Run** `npx vitest run tests/curse-suppression.test.mjs tests/save-outcome*.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** per Interfaces.
-- [ ] **Step 5: Run** `npx vitest run tests/curse*.test.mjs tests/save-outcome*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Discovery**: pick the rule-disable mechanism (Global Constraints) by reading how the system treats an effect with an emptied `system.rules`/disabled flag; record the choice in a comment.
+- [x] **Step 2: Write failing tests**: candidate offered only for a suppressible, not-suppressed curse and only when `shouldSuppressCurse`; cost 1; suppression stashes and empties the rules and sets `suppressedUntil`; restore at that combatant's next turn start puts the original rules back and clears the marker (and a second restore is a no-op); a throwing update leaves the curse untouched and returns `{ ok: false }` with the action not spent; human action path applies the same call and, with the tracker adapter module present, logs a 1-cost entry (mock the adapter import); All Becomes Flame text end to end through the existing parser keeps `suppressible`.
+- [x] **Step 3: Run** `npx vitest run tests/curse-suppression.test.mjs tests/save-outcome*.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** per Interfaces.
+- [x] **Step 5: Run** `npx vitest run tests/curse*.test.mjs tests/save-outcome*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1096: suppress a suppressible curse for a round (AI candidate and player action)"
