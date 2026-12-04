@@ -28,7 +28,7 @@ describe("registerAiActionLogTab", () => {
     const Sidebar = { TABS: {} };
     const uiConfig = {};
     const warn = vi.fn();
-    expect(registerAiActionLogTab({ Sidebar, AbstractSidebarTab: baseTab(), ui: uiConfig, warn })).toBe(true);
+    expect(registerAiActionLogTab({ Sidebar, AbstractSidebarTab: baseTab(), HandlebarsApplicationMixin: (B) => B, ui: uiConfig, warn })).toBe(true);
     expect(Sidebar.TABS.pf2edcAiLog).toEqual({ tooltip: "PF2EDC.AiActionLog.Tab", icon: "fa-solid fa-scroll" });
     expect(uiConfig.pf2edcAiLog.tabName).toBe("pf2edcAiLog");
     expect(warn).not.toHaveBeenCalled();
@@ -36,14 +36,14 @@ describe("registerAiActionLogTab", () => {
   it("warns once when Sidebar has no TABS", () => {
     const warn = vi.fn();
     const uiConfig = {};
-    expect(registerAiActionLogTab({ Sidebar: {}, AbstractSidebarTab: baseTab(), ui: uiConfig, warn })).toBe(false);
+    expect(registerAiActionLogTab({ Sidebar: {}, AbstractSidebarTab: baseTab(), HandlebarsApplicationMixin: (B) => B, ui: uiConfig, warn })).toBe(false);
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn.mock.calls[0][0]).toMatch(/^pf2e-dungeon-crawl \| #1004:/);
     expect(uiConfig).toEqual({});
   });
   it("warns once for a frozen TABS", () => {
     const warn = vi.fn();
-    expect(registerAiActionLogTab({ Sidebar: { TABS: Object.freeze({}) }, AbstractSidebarTab: baseTab(), ui: {}, warn })).toBe(false);
+    expect(registerAiActionLogTab({ Sidebar: { TABS: Object.freeze({}) }, AbstractSidebarTab: baseTab(), HandlebarsApplicationMixin: (B) => B, ui: {}, warn })).toBe(false);
     expect(warn).toHaveBeenCalledTimes(1);
   });
   it("warns once without AbstractSidebarTab", () => {
@@ -53,7 +53,7 @@ describe("registerAiActionLogTab", () => {
   });
   it("is idempotent", () => {
     const warn = vi.fn();
-    const deps = { Sidebar: { TABS: {} }, AbstractSidebarTab: baseTab(), ui: {}, warn };
+    const deps = { Sidebar: { TABS: {} }, AbstractSidebarTab: baseTab(), HandlebarsApplicationMixin: (B) => B, ui: {}, warn };
     expect(registerAiActionLogTab(deps)).toBe(true);
     expect(registerAiActionLogTab(deps)).toBe(true);
     expect(warn).not.toHaveBeenCalled();
@@ -63,13 +63,72 @@ describe("registerAiActionLogTab", () => {
 describe("createAiActionLogTab", () => {
   it("_onActivate calls base once and renders once", async () => {
     const Base = baseTab();
-    const Tab = createAiActionLogTab(Base);
+    const Tab = createAiActionLogTab(Base, (B) => B);
     const t = new Tab();
     t.render = vi.fn();
     await t._onActivate();
     expect(t.baseActivated).toBe(1);
     expect(t.render).toHaveBeenCalledTimes(1);
     expect(Tab.tabName).toBe(AI_LOG_TAB_ID);
+  });
+});
+
+// #1004 live failure: Foundry's Application base enforces that renderable
+// classes implement _renderHTML/_replaceHTML (supplied by the Handlebars mixin).
+function abstractSidebarTab() {
+  class Abstract {
+    async _renderHTML() {
+      throw new Error("abstract _renderHTML");
+    }
+    _replaceHTML() {
+      throw new Error("abstract _replaceHTML");
+    }
+    render() {}
+  }
+  return Abstract;
+}
+function stubHandlebarsMixin(Base) {
+  return class Hbs extends Base {
+    async _renderHTML() {
+      return Object.keys(this.constructor.PARTS ?? {});
+    }
+    _replaceHTML() {}
+  };
+}
+
+describe("createAiActionLogTab render contract (#1004)", () => {
+  it("implements the abstract render methods via the Handlebars mixin and has a template part", () => {
+    const Abstract = abstractSidebarTab();
+    const Tab = createAiActionLogTab(Abstract, stubHandlebarsMixin);
+    expect(Tab.prototype._renderHTML).not.toBe(Abstract.prototype._renderHTML);
+    expect(Tab.prototype._replaceHTML).not.toBe(Abstract.prototype._replaceHTML);
+    expect(Tab.PARTS.main.template).toMatch(/templates\/ai-action-log\.hbs$/);
+    expect(typeof Tab.prototype._prepareContext).toBe("function");
+    expect(typeof Tab.prototype.setFilters).toBe("function");
+  });
+  it("registerAiActionLogTab wraps the base with the supplied mixin", () => {
+    const uiConfig = {};
+    registerAiActionLogTab({
+      Sidebar: { TABS: {} },
+      AbstractSidebarTab: abstractSidebarTab(),
+      HandlebarsApplicationMixin: stubHandlebarsMixin,
+      ui: uiConfig,
+      warn: vi.fn(),
+    });
+    expect(uiConfig.pf2edcAiLog.prototype._renderHTML.toString()).toContain("PARTS");
+  });
+  it("registration warns (never throws) when the Handlebars mixin is missing", () => {
+    const warn = vi.fn();
+    expect(
+      registerAiActionLogTab({
+        Sidebar: { TABS: {} },
+        AbstractSidebarTab: abstractSidebarTab(),
+        HandlebarsApplicationMixin: null,
+        ui: {},
+        warn,
+      }),
+    ).toBe(false);
+    expect(warn).toHaveBeenCalledTimes(1);
   });
 });
 
