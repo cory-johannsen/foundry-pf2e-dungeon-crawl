@@ -43,17 +43,17 @@
   - `classifyRemainder(item: object, proseEntries: object[]): { shape: string, blockedBy: string | null, handlers?: string[] }` — for a row `parseSelfAbility` does not offer. Ordered: `handledElsewhere` (handlers non-empty; `blockedBy: null`, `handlers` set) → `strikeRider` → `notSelfBuff` → gap shapes → `unclassified` (`blockedBy: null`).
   - `GAP_SHAPES: readonly string[]` — the gap shape names (those needing a ticket); `NON_GAP_SHAPES = ['handledElsewhere','strikeRider','notSelfBuff']`.
 
-- [ ] **Step 1: Pull the real remainder to design the pattern table.** Write a throwaway script in the scratchpad (not committed) that loads the slice, keeps rows where `parseSelfAbility(entry.item) === null`, drops those with `handlersFor` non-empty, and prints name + rendered text (`renderPlain`) grouped by name with counts. Read the top ~40 groups and the glossary-stub shape (Grab, Improved Grab, Knockdown, Rend, Throw Rock) to decide the ordered pattern table. Expected gap shapes (spec examples; settle from data): `requirementPredicate`, `conditionalRider`, `statefulResource`, `multiStep`, `characterLinkedEffect`, `unmodeledTarget`.
-- [ ] **Step 2: Write failing tests** in `tests/npc-self-audit.test.mjs` using real slice rows looked up by `entry.actor`/`entry.name` (from `tests/fixtures/npc-self-ability-slice.json`):
+- [x] **Step 1: Pull the real remainder to design the pattern table.** Write a throwaway script in the scratchpad (not committed) that loads the slice, keeps rows where `parseSelfAbility(entry.item) === null`, drops those with `handlersFor` non-empty, and prints name + rendered text (`renderPlain`) grouped by name with counts. Read the top ~40 groups and the glossary-stub shape (Grab, Improved Grab, Knockdown, Rend, Throw Rock) to decide the ordered pattern table. Expected gap shapes (spec examples; settle from data): `requirementPredicate`, `conditionalRider`, `statefulResource`, `multiStep`, `characterLinkedEffect`, `unmodeledTarget`.
+- [x] **Step 2: Write failing tests** in `tests/npc-self-audit.test.mjs` using real slice rows looked up by `entry.actor`/`entry.name` (from `tests/fixtures/npc-self-ability-slice.json`):
   - one real row per shape asserting `classifyRemainder(row.item, prose).shape` equals it (rows chosen in Step 1; include Rage on the ragewight → `characterLinkedEffect`, Grab or Knockdown → `strikeRider`);
   - `handledElsewhere`: a row that `parseSaveAbility` claims returns `{ shape: 'handledElsewhere', handlers: ['save'] }`;
   - ordering: a synthetic item claimed by both a parser and a prose entry returns both handlers sorted, same result with the prose list reversed;
   - a handler that throws (monkeypatch via a malformed item `{ type: 'action', system: null }`) yields no handler and no exception;
   - no real not-offered slice row classifies as `unclassified` (this is the guard; it fails until the table is complete).
-- [ ] **Step 3: Run** `npx vitest run tests/npc-self-audit.test.mjs` — Expected: FAIL (module missing).
-- [ ] **Step 4: Implement** `handlersFor`, `classifyRemainder`, `GAP_SHAPES` in `tools/npc-self-audit.mjs`. Pattern table is an ordered array of `{ shape, test(text, item) , blockedBy }` over `renderPlain(item.system.description.value)` plus traits; first match wins. Iterate against Step 1's data until no row is `unclassified`. Each `blockedBy` is a one-line capability name.
-- [ ] **Step 5: Run the test** — Expected: PASS.
-- [ ] **Step 6: Commit** `git add tools/npc-self-audit.mjs tests/npc-self-audit.test.mjs && git commit -m "#1024: self-parse remainder classifier"`
+- [x] **Step 3: Run** `npx vitest run tests/npc-self-audit.test.mjs` — Expected: FAIL (module missing).
+- [x] **Step 4: Implement** `handlersFor`, `classifyRemainder`, `GAP_SHAPES` in `tools/npc-self-audit.mjs`. Pattern table is an ordered array of `{ shape, test(text, item) , blockedBy }` over `renderPlain(item.system.description.value)` plus traits; first match wins. Iterate against Step 1's data until no row is `unclassified`. Each `blockedBy` is a one-line capability name.
+- [x] **Step 5: Run the test** — Expected: PASS.
+- [x] **Step 6: Commit** `git add tools/npc-self-audit.mjs tests/npc-self-audit.test.mjs && git commit -m "#1024: self-parse remainder classifier"`
 
 ### Task 2: Audit builder and ratchet
 
