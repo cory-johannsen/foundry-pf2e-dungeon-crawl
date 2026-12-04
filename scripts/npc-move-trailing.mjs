@@ -255,8 +255,9 @@ const CHAIN_COUNT_LABEL = Object.freeze({ 2: "two", 3: "three", 4: "four" });
  * penalty accumulates across them. `hits` is the creatures a Strike hit,
  * each once however many Strikes landed.
  *
- * Deps: canStrikeFrom(cell, opponent) -> action | null; nextTarget(cell) ->
- * opponent | null; strideTo(opponent) -> Promise<{ disrupted, cell }>;
+ * Deps: canStrikeFrom(cell, opponent) -> action | null; nextTarget(cell,
+ * hitIds) -> opponent | null (a creature already hit takes the shared damage
+ * once, so a new one is the better pick); strideTo(opponent) -> Promise<{ disrupted, cell }>;
  * strike(opponent, action) -> Promise<outcome>; isDown() -> boolean.
  * Returns `{ attacks, strikeOutcomes, strikeRecords, hits, moveStatus, ended }`.
  */
@@ -271,7 +272,7 @@ export async function runStrideStrikeChain({ firstTarget, maxStrikes, start }, d
 
   for (let round = 0; round < maxStrikes; round += 1) {
     if (deps.isDown()) return finish();
-    const target = round === 0 ? firstTarget : deps.nextTarget(cell);
+    const target = round === 0 ? firstTarget : deps.nextTarget(cell, hits.map((h) => h.id));
     if (!target) {
       ended = "no target";
       return finish();
