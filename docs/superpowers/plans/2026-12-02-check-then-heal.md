@@ -46,11 +46,11 @@
 **Interfaces:**
 - `parseCheckHeal(item) -> descriptor | null`, `applyLevelGate({ degree, targetLevel, actorLevel, gate }) -> degree`, `chooseTinkerDamageType(target) -> "bludgeoning"|"piercing"|"slashing"`, `describeCheckHeal(descriptor, { targetName, dc, gateNote }) -> string`.
 
-- [ ] **Step 1: Write failing tests** from the real fixture texts: each of Instinctual Tinker (Morlock, Warped Brew Morlock, Vool) and Uncanny Tinker parses to the expected degree table, gate mode, repair-limit flag and damage option (assert the dice and the effect UUID per degree); near-misses -> `null` (wrong skill, wrong DC, missing gate sentence, extra trailing sentence, Vool's stake pick ability); `applyLevelGate` for both modes (success/crit -> failure, crit failure unchanged, target at exactly double is allowed); `chooseTinkerDamageType` ties and weakness selection; summary text deterministic; **regression**: `parseSelfAbility` on Dero Medicine, other npcSelf abilities and non-tinker items unchanged.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-check-heal.test.mjs tests/npc-self-parse.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests** from the real fixture texts: each of Instinctual Tinker (Morlock, Warped Brew Morlock, Vool) and Uncanny Tinker parses to the expected degree table, gate mode, repair-limit flag and damage option (assert the dice and the effect UUID per degree); near-misses -> `null` (wrong skill, wrong DC, missing gate sentence, extra trailing sentence, Vool's stake pick ability); `applyLevelGate` for both modes (success/crit -> failure, crit failure unchanged, target at exactly double is allowed); `chooseTinkerDamageType` ties and weakness selection; summary text deterministic; **regression**: `parseSelfAbility` on Dero Medicine, other npcSelf abilities and non-tinker items unchanged.
+- [x] **Step 2: Run** `npx vitest run tests/npc-check-heal.test.mjs tests/npc-self-parse.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1176: recognize the Tinker check-then-heal abilities"
