@@ -5,7 +5,64 @@
   "familyCounts": {
     "blocks": 26,
     "inline": 28,
-    "override": 4
+    "override": 4,
+    "auraLinked": 8
+  },
+  "auraLinked": {
+    "count": 8,
+    "gmNoted": [
+      {
+        "creature": "Dryad Queen",
+        "ability": "Focus Beauty",
+        "notes": [
+          "Dryad queen: this creature can't use hostile actions against her for 1 hour (not enforced by the module)."
+        ]
+      },
+      {
+        "creature": "Giylea",
+        "ability": "Focus Gaze",
+        "notes": [
+          "Giylea's All-Knowing Eyes: any Deception check it attempts until the end of its next turn is reduced one degree of success; Stupefied 1 until then if it is disguised or shapeshifted (apply by hand)."
+        ]
+      },
+      {
+        "creature": "Medusa",
+        "ability": "Focus Gaze",
+        "notes": [
+          "Medusa's Focus Gaze: petrified permanently because the target was already slowed (the module cannot tell whether petrifying gaze caused it)."
+        ]
+      },
+      {
+        "creature": "Naiad Queen",
+        "ability": "Focus Beauty",
+        "notes": [
+          "Naiad queen: it is Stunned 1 again each time it starts its turn in her aura for the next 24 hours, even if it can't see her (not tracked by the module).",
+          "Naiad queen: the blindness lasts until its vision is restored (sound body or a similar effect); remove it by hand, or the queen can Dismiss it."
+        ]
+      },
+      {
+        "creature": "Evangelist",
+        "ability": "Focus Gaze",
+        "notes": [
+          "Evangelist is concealed from this creature while it remains frightened."
+        ]
+      },
+      {
+        "creature": "Hesperid Queen",
+        "ability": "Focus Beauty",
+        "notes": [
+          "Hesperid queen: the target departs her domain as quickly and efficiently as it can for 1 hour, then forgets reaching the domain and everything that happened in it (not enforced by the module)."
+        ]
+      },
+      {
+        "creature": "Lampad Queen",
+        "ability": "Focus Beauty",
+        "notes": [
+          "Lampad queen: while confused by this effect its confused actions never include harming her (apply by hand).",
+          "Lampad queen: the confusion intensifies: the target no longer gets a flat check to end it when it takes damage (not enforced by the module)."
+        ]
+      }
+    ]
   },
   "effectKindCounts": {
     "auraMarker": 4,
@@ -1508,6 +1565,9 @@
       "reasons": [],
       "effectKinds": [
         "auraMarker"
+      ],
+      "gmNotes": [
+        "Dryad queen: this creature can't use hostile actions against her for 1 hour (not enforced by the module)."
       ]
     },
     {
@@ -1647,7 +1707,10 @@
       "mode": "auto",
       "family": "auraLinked",
       "summary": "will DC 37, single target within 30 ft; first counteracts a disguise or shape-change effect on the target; success: no effect; failure: no listed effect; critical failure: no listed effect",
-      "reasons": []
+      "reasons": [],
+      "gmNotes": [
+        "Giylea's All-Knowing Eyes: any Deception check it attempts until the end of its next turn is reduced one degree of success; Stupefied 1 until then if it is disguised or shapeshifted (apply by hand)."
+      ]
     },
     {
       "creature": "Gnome Bard",
@@ -1832,7 +1895,10 @@
       "mode": "auto",
       "family": "auraLinked",
       "summary": "fortitude DC 25, single target within 30 ft; success: no effect; failure: slowed 1 (1 minute); critical failure: slowed 1 (1 minute); failure when already slowed: petrified, GM notes the rest",
-      "reasons": []
+      "reasons": [],
+      "gmNotes": [
+        "Medusa's Focus Gaze: petrified permanently because the target was already slowed (the module cannot tell whether petrifying gaze caused it)."
+      ]
     },
     {
       "creature": "Megaprimatus",
@@ -1899,6 +1965,10 @@
       "reasons": [],
       "effectKinds": [
         "auraMarker"
+      ],
+      "gmNotes": [
+        "Naiad queen: it is Stunned 1 again each time it starts its turn in her aura for the next 24 hours, even if it can't see her (not tracked by the module).",
+        "Naiad queen: the blindness lasts until its vision is restored (sound body or a similar effect); remove it by hand, or the queen can Dismiss it."
       ]
     },
     {
@@ -2533,7 +2603,10 @@
       "mode": "auto",
       "family": "auraLinked",
       "summary": "will DC 21, single target within 30 ft; success: no effect; failure: frightened 2; critical failure: frightened 3; failure when already frightened: frightened 2, GM notes the rest",
-      "reasons": []
+      "reasons": [],
+      "gmNotes": [
+        "Evangelist is concealed from this creature while it remains frightened."
+      ]
     },
     {
       "creature": "Exscinder",
@@ -2616,6 +2689,9 @@
       "reasons": [],
       "effectKinds": [
         "auraMarker"
+      ],
+      "gmNotes": [
+        "Hesperid queen: the target departs her domain as quickly and efficiently as it can for 1 hour, then forgets reaching the domain and everything that happened in it (not enforced by the module)."
       ]
     },
     {
@@ -2710,6 +2786,10 @@
       "reasons": [],
       "effectKinds": [
         "auraMarker"
+      ],
+      "gmNotes": [
+        "Lampad queen: while confused by this effect its confused actions never include harming her (apply by hand).",
+        "Lampad queen: the confusion intensifies: the target no longer gets a flat check to end it when it takes damage (not enforced by the module)."
       ]
     },
     {

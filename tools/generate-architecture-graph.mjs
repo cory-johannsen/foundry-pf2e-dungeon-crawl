@@ -98,6 +98,8 @@ const GROUPS = [
         "scripts/maneuver-feat-modifiers.mjs",
         "scripts/npc-ability-parse.mjs",
         "scripts/npc-ability-overrides.mjs",
+        "scripts/npc-aura-linked-abilities.mjs",
+        "scripts/aura-linked-save.mjs",
         "scripts/npc-save-outcome-parse.mjs",
         "scripts/npc-random-table.mjs",
         "scripts/save-outcome-effects.mjs",

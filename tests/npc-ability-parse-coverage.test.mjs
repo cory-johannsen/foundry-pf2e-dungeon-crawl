@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { parseSaveAbility, describeNpcAbility } from '../scripts/npc-ability-parse.mjs';
 import { findRandomRoll } from '../scripts/npc-random-table.mjs';
+import { auraLinkedAuditRows } from '../scripts/npc-aura-linked-abilities.mjs';
 
 // #915: the spec's data-driven coverage audit. The fixture is the full
 // 369-ability slice (active 1-3 action / free NPC actions with a
@@ -38,6 +39,15 @@ const effectKinds = (descriptor) => [
   ...new Set(Object.values(descriptor.degrees).flatMap((d) => (d?.effects ?? []).map((e) => e.kind))),
 ].sort();
 
+/** #1097: the GM-noted pieces of an aura-linked descriptor (normal and greater blocks). */
+const auraGmNotes = (descriptor) => [
+  ...new Set(
+    [...Object.values(descriptor.degrees), ...Object.values(descriptor.greater ?? {})]
+      .map((block) => block?.gmNote)
+      .filter(Boolean),
+  ),
+];
+
 function auditRow(entry) {
   const descriptor = parse(entry);
   const mode = descriptor?.mode ?? null;
@@ -50,6 +60,8 @@ function auditRow(entry) {
     reasons: mode === 'reportOnly' ? descriptor.reportReasons : [],
     // #987: which custom outcome kinds an automatic ability applies.
     ...(mode === 'auto' && effectKinds(descriptor).length ? { effectKinds: effectKinds(descriptor) } : {}),
+    // #1097: the pieces of an aura-linked ability left to the GM.
+    ...(mode === 'auto' && descriptor.family === 'auraLinked' && auraGmNotes(descriptor).length ? { gmNotes: auraGmNotes(descriptor) } : {}),
   };
 }
 
@@ -94,6 +106,13 @@ function buildAudit(rows) {
       blocks: count((r) => r.family === 'blocks'),
       inline: count((r) => r.family === 'inline'),
       override: count((r) => r.family === 'override'),
+      auraLinked: count((r) => r.family === 'auraLinked'),
+    },
+    // #1097: aura-linked save abilities (Focus Gaze / Focus Beauty) and the
+    // pieces of them the module leaves to the GM.
+    auraLinked: {
+      count: count((r) => r.family === 'auraLinked'),
+      gmNoted: rows.filter((r) => r.gmNotes?.length).map((r) => ({ creature: r.creature, ability: r.ability, notes: r.gmNotes })),
     },
     // #987: one counter per custom outcome kind (abilities using it).
     effectKindCounts: Object.fromEntries(
@@ -189,6 +208,29 @@ describe('custom outcome kind counters (#987)', () => {
     expect(golden.effectKindCounts).toEqual({
       auraMarker: 4, breath: 1, damageTypeCurse: 2, restrictActions: 1, rollTwiceModifier: 1, nextRollModifier: 1, wasteActions: 1, traitCurse: 2,
     });
+  });
+});
+
+describe('aura-linked counter and gmNoted pieces (#1097)', () => {
+  it('counts the eight Focus Gaze / Focus Beauty rows served by the reviewed aura-linked table', () => {
+    expect(golden.familyCounts.auraLinked).toBe(8);
+    expect(golden.auraLinked.count).toBe(8);
+    expect(golden.rows.filter((r) => r.family === 'auraLinked').map((r) => r.creature).sort()).toEqual([
+      'Dryad Queen', 'Evangelist', 'Giylea', 'Hesperid Queen', 'Lampad Queen', 'Medusa', 'Naiad Queen', 'Thanadaemon',
+    ]);
+  });
+
+  it('lists every gmNoted piece so the remaining gaps stay visible', () => {
+    const noted = Object.fromEntries(golden.auraLinked.gmNoted.map((g) => [g.creature, g.notes]));
+    expect(Object.keys(noted).sort()).toEqual(['Dryad Queen', 'Evangelist', 'Giylea', 'Hesperid Queen', 'Lampad Queen', 'Medusa', 'Naiad Queen']);
+    expect(noted['Thanadaemon']).toBeUndefined();
+    expect(noted['Hesperid Queen'].join(' ')).toMatch(/departs her domain/);
+    expect(noted['Evangelist'].join(' ')).toMatch(/concealed from this creature/);
+  });
+
+  it('agrees with the table\'s own audit rows', () => {
+    const fromTable = auraLinkedAuditRows().filter((r) => r.gmNotes.length).flatMap((r) => r.creatures).sort();
+    expect(golden.auraLinked.gmNoted.map((g) => g.creature).sort()).toEqual(fromTable);
   });
 });
 

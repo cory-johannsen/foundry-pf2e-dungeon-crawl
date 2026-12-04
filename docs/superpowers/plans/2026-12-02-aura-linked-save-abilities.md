@@ -137,11 +137,11 @@ git commit -m "#1097: Dismiss for lasting aura effects"
 **Files:**
 - Modify: the golden audit test/tool for save abilities (`grep -ln "npc-save-ability-slice" tests tools` for the owner; add the `auraLinked` counter and the `gmNote` list), `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1:** Add the `auraLinked` counter and `gmNote`d pieces list to the audit output and assert both in its test.
-- [ ] **Step 2:** Run the `update-architecture-docs` skill (new modules and the `npc-ability-parse.mjs` import); add one sentence on aura-linked save abilities to the save-ability paragraph.
-- [ ] **Step 3:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 4: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1:** Add the `auraLinked` counter and `gmNote`d pieces list to the audit output and assert both in its test.
+- [x] **Step 2:** Run the `update-architecture-docs` skill (new modules and the `npc-ability-parse.mjs` import); add one sentence on aura-linked save abilities to the save-ability paragraph.
+- [x] **Step 3:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 4: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add docs/architecture.md module.json tests tools
 git commit -m "#1097: audit counters, docs and version for aura-linked save abilities"
