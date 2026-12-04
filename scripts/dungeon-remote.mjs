@@ -45,6 +45,7 @@ import { clampLevelCount } from "./dungeon-levels.mjs";
 import { useStairs } from "./dungeon-stairs.mjs";
 import { attemptTrapDisableForScene } from "./trap-combat.mjs";
 import { runFollowMoveNow, resnapTokenNow } from "./dungeon-follow.mjs";
+import { lootCorpseToStash } from "./loot-to-stash.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const DEFAULT_TIMEOUT_MS = 15_000;
@@ -155,6 +156,10 @@ export const DUNGEON_ACTIONS = {
   // followers; setMarchingOrder re-validates the list is a pure permutation.
   setMarchingOrder: (args) =>
     setMarchingOrder(args.sceneId, args.orderedActorIds),
+  // #1067: Loot to Stash on a corpse's loot sheet; lootCorpseToStash
+  // re-validates that the actor is a corpse and re-reads it live.
+  lootToStash: (args) =>
+    lootCorpseToStash(args.actorUuid, { sceneId: args.sceneId }),
 };
 
 /**

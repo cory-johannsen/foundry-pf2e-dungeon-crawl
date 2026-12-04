@@ -44,11 +44,11 @@
   - `corpseHasLoot(actor): boolean` — any lootable item or positive coin.
   - `lootCorpseToStash(actorUuid, { party = game.actors?.party, postChatCard = defaultPost } = {}): Promise<{ items: number, coins: boolean, coinText: string } | null>` — `null` when the actor is not a lootable corpse or is empty.
 
-- [ ] **Step 1: Write failing tests** (use the actor/token stubs from `tests/dungeon-combat-encounter-scene.test.mjs`, `npc()` style, plus `fromUuid` stub): moves all items and coins and posts the card with the counts; removes the moved items and zeroes coins; partly looted moves only the rest; second call returns `null` and creates no party items; a chest actor (no record) and a PC-record corpse return `null`; party `createEmbeddedDocuments` throwing leaves the corpse's items and coins intact, shows `LootFailed`, and does not post the card; no party returns a zero result without removing anything.
-- [ ] **Step 2: Run** `npx vitest run tests/loot-to-stash.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** the three exports. `lootCorpseToStash` resolves the actor with `fromUuid`, checks `isLootableCorpseActor` and `corpseHasLoot`, calls `moveLootToParty([{ actor }], party)`, and only on success deletes the moved items via `actor.deleteEmbeddedDocuments("Item", ids)` and zeroes coins through the actor's inventory API (confirm the coin-removal call in pf2e 8.5; fall back to deleting coin treasure items); notification and card as in Global Constraints.
-- [ ] **Step 4: Run** — Expected: PASS.
-- [ ] **Step 5: Commit** `git add scripts/loot-to-stash.mjs tests/loot-to-stash.test.mjs && git commit -m "#1067: GM-side loot-to-stash transfer"`
+- [x] **Step 1: Write failing tests** (use the actor/token stubs from `tests/dungeon-combat-encounter-scene.test.mjs`, `npc()` style, plus `fromUuid` stub): moves all items and coins and posts the card with the counts; removes the moved items and zeroes coins; partly looted moves only the rest; second call returns `null` and creates no party items; a chest actor (no record) and a PC-record corpse return `null`; party `createEmbeddedDocuments` throwing leaves the corpse's items and coins intact, shows `LootFailed`, and does not post the card; no party returns a zero result without removing anything.
+- [x] **Step 2: Run** `npx vitest run tests/loot-to-stash.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** the three exports. `lootCorpseToStash` resolves the actor with `fromUuid`, checks `isLootableCorpseActor` and `corpseHasLoot`, calls `moveLootToParty([{ actor }], party)`, and only on success deletes the moved items via `actor.deleteEmbeddedDocuments("Item", ids)` and zeroes coins through the actor's inventory API (confirm the coin-removal call in pf2e 8.5; fall back to deleting coin treasure items); notification and card as in Global Constraints.
+- [x] **Step 4: Run** — Expected: PASS.
+- [x] **Step 5: Commit** `git add scripts/loot-to-stash.mjs tests/loot-to-stash.test.mjs && git commit -m "#1067: GM-side loot-to-stash transfer"`
 
 ### Task 2: Relay action and permissions
 
@@ -60,11 +60,11 @@
 - Consumes: `lootCorpseToStash` (Task 1); `requestDungeonAction(actionName, args)` (the client sender at `dungeon-remote.mjs` ~line 108; read its exact signature before use).
 - Produces: relay action `lootToStash` with args `{ sceneId, actorUuid }`.
 
-- [ ] **Step 1: Write failing tests**: `isAuthorizedRequest("lootToStash", userId, activeRun, { ownsPartyCharacter: true })` is true; false with no run, a completed run, or `ownsPartyCharacter: false` for a non-host; `canUserSendWidenedAction("lootToStash", ...)` follows the same rule; `WIDENED_ACTIONS.has("lootToStash")`.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-permissions.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** the two one-line additions and the import.
-- [ ] **Step 4: Run** the same test plus `npx vitest run tests/loot-to-stash.test.mjs` — Expected: PASS.
-- [ ] **Step 5: Commit** `git commit -am "#1067: relay the loot-to-stash action"`
+- [x] **Step 1: Write failing tests**: `isAuthorizedRequest("lootToStash", userId, activeRun, { ownsPartyCharacter: true })` is true; false with no run, a completed run, or `ownsPartyCharacter: false` for a non-host; `canUserSendWidenedAction("lootToStash", ...)` follows the same rule; `WIDENED_ACTIONS.has("lootToStash")`.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-permissions.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** the two one-line additions and the import.
+- [x] **Step 4: Run** the same test plus `npx vitest run tests/loot-to-stash.test.mjs` — Expected: PASS.
+- [x] **Step 5: Commit** `git commit -am "#1067: relay the loot-to-stash action"`
 
 ### Task 3: Button on the loot sheet
 
@@ -76,12 +76,12 @@
 - Consumes: `isLootableCorpseActor`, `corpseHasLoot`, `requestDungeonAction`.
 - Produces: `renderLootStashButton(sheet, html): void` — inserts a `<button type="button" data-action="loot-to-stash">` with `game.i18n.localize("PF2EDC.Encounter.LootToStashButton")` into the sheet header/content when `sheet.actor` qualifies and `corpseHasLoot`; on click: GM calls `lootCorpseToStash(actor.uuid)` directly, a non-GM calls `requestDungeonAction("lootToStash", { sceneId, actorUuid })`; the button is disabled while the request is in flight.
 
-- [ ] **Step 1: Write failing tests** with a jsdom-free DOM stub as used by other render-hook tests (look at how `tests/` tests `bindAiActionLogCardLink` for the idiom): button added for a qualifying corpse sheet; not added for a chest, a character, or an empty corpse; a click as GM calls `lootCorpseToStash` once; a click as non-GM sends `requestDungeonAction("lootToStash", ...)` and not the direct call.
-- [ ] **Step 2: Run** — Expected: FAIL.
-- [ ] **Step 3: Implement.** Find the loot sheet's render hook for the installed pf2e 8.5 in `<pf2e install>/pf2e.mjs` or by `console.log(Hooks.events)` style lookup in a test world (the spec leaves the hook name to the builder; typical: `renderLootActorSheetPF2e` / `renderActorSheetPF2e`, filter on `sheet.actor.type === "loot"`) and register it in `module.mjs` beside other `Hooks.on("render...")` calls. Add the two lang strings.
-- [ ] **Step 4: Run** `npx vitest run tests/loot-to-stash.test.mjs tests/dungeon-permissions.test.mjs` then `npm test` — Expected: PASS.
-- [ ] **Step 5: Docs and version.** Run `update-architecture-docs`; bump `module.json` (patch).
-- [ ] **Step 6: Commit** `git add -A scripts tests lang docs module.json && git commit -m "#1067: Loot to Stash button on corpse loot sheets"`, open the PR, automerge with explicit `--subject/--body` (no closing keyword) and move #1067 to `verification` (needs a live playtest as a non-GM player on a dungeon-run corpse; confirm the button, the stash, the chat card, and #902's cleanup if it has merged).
+- [x] **Step 1: Write failing tests** with a jsdom-free DOM stub as used by other render-hook tests (look at how `tests/` tests `bindAiActionLogCardLink` for the idiom): button added for a qualifying corpse sheet; not added for a chest, a character, or an empty corpse; a click as GM calls `lootCorpseToStash` once; a click as non-GM sends `requestDungeonAction("lootToStash", ...)` and not the direct call.
+- [x] **Step 2: Run** — Expected: FAIL.
+- [x] **Step 3: Implement.** Find the loot sheet's render hook for the installed pf2e 8.5 in `<pf2e install>/pf2e.mjs` or by `console.log(Hooks.events)` style lookup in a test world (the spec leaves the hook name to the builder; typical: `renderLootActorSheetPF2e` / `renderActorSheetPF2e`, filter on `sheet.actor.type === "loot"`) and register it in `module.mjs` beside other `Hooks.on("render...")` calls. Add the two lang strings.
+- [x] **Step 4: Run** `npx vitest run tests/loot-to-stash.test.mjs tests/dungeon-permissions.test.mjs` then `npm test` — Expected: PASS.
+- [x] **Step 5: Docs and version.** Run `update-architecture-docs`; bump `module.json` (patch).
+- [x] **Step 6: Commit** `git add -A scripts tests lang docs module.json && git commit -m "#1067: Loot to Stash button on corpse loot sheets"`, open the PR, automerge with explicit `--subject/--body` (no closing keyword) and move #1067 to `verification` (needs a live playtest as a non-GM player on a dungeon-run corpse; confirm the button, the stash, the chat card, and #902's cleanup if it has merged).
 
 ## Self-review notes
 
