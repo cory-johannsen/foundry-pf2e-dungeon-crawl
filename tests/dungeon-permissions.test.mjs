@@ -502,3 +502,29 @@ describe("#852 setMarchingOrder relay authorization", () => {
     expect(send({ id: "p", isGM: false }, null)).toBe(false);
   });
 });
+
+describe("#1067 lootToStash relay authorization", () => {
+  const partyMembers = [{ id: "c1", type: "character", ownership: { p: 3 } }];
+  const run = { hostUserId: "h" };
+
+  it("is a widened action", () => {
+    expect(WIDENED_ACTIONS.has("lootToStash")).toBe(true);
+  });
+
+  it("authorises a party-character owner during an active run only", () => {
+    expect(isAuthorizedRequest("lootToStash", "p", run, { ownsPartyCharacter: true })).toBe(true);
+    expect(isAuthorizedRequest("lootToStash", "p", null, { ownsPartyCharacter: true })).toBe(false);
+    expect(isAuthorizedRequest("lootToStash", "p", { ...run, completed: true }, { ownsPartyCharacter: true })).toBe(false);
+    expect(isAuthorizedRequest("lootToStash", "x", run, { ownsPartyCharacter: false })).toBe(false);
+    expect(isAuthorizedRequest("lootToStash", "h", run)).toBe(true);
+  });
+
+  it("canUserSendWidenedAction follows the same rule", () => {
+    const send = (user, r = run) => canUserSendWidenedAction("lootToStash", user, r, partyMembers);
+    expect(send({ id: "g", isGM: true })).toBe(true);
+    expect(send({ id: "p", isGM: false })).toBe(true);
+    expect(send({ id: "x", isGM: false })).toBe(false);
+    expect(send({ id: "p", isGM: false }, null)).toBe(false);
+    expect(send({ id: "p", isGM: false }, { ...run, completed: true })).toBe(false);
+  });
+});

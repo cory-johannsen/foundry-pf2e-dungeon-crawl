@@ -100,6 +100,9 @@ export const WIDENED_ACTIONS = new Set([
   // #95: taking the stairs between levels of a multi-level dungeon. useStairs
   // re-validates eligibility (goal resolved / level links) GM-side.
   "useStairs",
+  // #1067: the Loot to Stash button on a corpse's loot sheet. The GM handler
+  // re-validates the actor is a defeated-hostile corpse and re-reads it live.
+  "lootToStash",
 ]);
 
 /**

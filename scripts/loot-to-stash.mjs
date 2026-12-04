@@ -44,13 +44,15 @@ const inFlight = new Set();
  */
 export async function lootCorpseToStash(
   actorUuid,
-  { party = globalThis.game?.actors?.party, postChatCard = defaultPost } = {},
+  { party = globalThis.game?.actors?.party, postChatCard = defaultPost, sceneId = null } = {},
 ) {
   if (!actorUuid || inFlight.has(actorUuid)) return null;
   inFlight.add(actorUuid);
   try {
     const actor = await globalThis.fromUuid(actorUuid);
     if (!isLootableCorpseActor(actor) || !corpseHasLoot(actor) || !party) return null;
+    // A relayed request names the run scene it was authorized against.
+    if (sceneId && corpseToken(actor)?.parent?.id !== sceneId) return null;
     // Ids to remove, read before the move: every lootable item (coins are
     // treasure items too, so deleting them zeroes the coin totals).
     const ids = Array.from(actor.items)

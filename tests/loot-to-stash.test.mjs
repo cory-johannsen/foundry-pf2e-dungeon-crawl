@@ -138,6 +138,15 @@ describe("lootCorpseToStash", () => {
     expect(chest.deleteEmbeddedDocuments).not.toHaveBeenCalled();
   });
 
+  it("a relayed request for a corpse on a different scene is refused", async () => {
+    const a = lootActor();
+    a.token.parent = { id: "sceneA" };
+    actors[a.uuid] = a;
+    expect(await lootCorpseToStash(a.uuid, { party, postChatCard: post, sceneId: "sceneB" })).toBeNull();
+    expect(party.createEmbeddedDocuments).not.toHaveBeenCalled();
+    expect(await lootCorpseToStash(a.uuid, { party, postChatCard: post, sceneId: "sceneA" })).not.toBeNull();
+  });
+
   it("a party write failure leaves the corpse intact, warns, posts nothing", async () => {
     const a = lootActor({ items: [{ id: "i1", type: "weapon", system: {} }, coinItem(3)], coins: { gp: 3 } });
     actors[a.uuid] = a;

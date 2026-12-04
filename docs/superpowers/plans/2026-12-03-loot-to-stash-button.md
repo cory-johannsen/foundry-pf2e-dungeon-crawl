@@ -60,11 +60,11 @@
 - Consumes: `lootCorpseToStash` (Task 1); `requestDungeonAction(actionName, args)` (the client sender at `dungeon-remote.mjs` ~line 108; read its exact signature before use).
 - Produces: relay action `lootToStash` with args `{ sceneId, actorUuid }`.
 
-- [ ] **Step 1: Write failing tests**: `isAuthorizedRequest("lootToStash", userId, activeRun, { ownsPartyCharacter: true })` is true; false with no run, a completed run, or `ownsPartyCharacter: false` for a non-host; `canUserSendWidenedAction("lootToStash", ...)` follows the same rule; `WIDENED_ACTIONS.has("lootToStash")`.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-permissions.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** the two one-line additions and the import.
-- [ ] **Step 4: Run** the same test plus `npx vitest run tests/loot-to-stash.test.mjs` — Expected: PASS.
-- [ ] **Step 5: Commit** `git commit -am "#1067: relay the loot-to-stash action"`
+- [x] **Step 1: Write failing tests**: `isAuthorizedRequest("lootToStash", userId, activeRun, { ownsPartyCharacter: true })` is true; false with no run, a completed run, or `ownsPartyCharacter: false` for a non-host; `canUserSendWidenedAction("lootToStash", ...)` follows the same rule; `WIDENED_ACTIONS.has("lootToStash")`.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-permissions.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** the two one-line additions and the import.
+- [x] **Step 4: Run** the same test plus `npx vitest run tests/loot-to-stash.test.mjs` — Expected: PASS.
+- [x] **Step 5: Commit** `git commit -am "#1067: relay the loot-to-stash action"`
 
 ### Task 3: Button on the loot sheet
 
