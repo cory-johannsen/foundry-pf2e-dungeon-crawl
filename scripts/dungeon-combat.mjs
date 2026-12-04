@@ -330,6 +330,7 @@ import {
 import { splitmix32, seedFromString } from "./prng.mjs";
 import { unableToChoose, chooseEnemyOutcomeByPolicy, ironCommandDice, ironCommandExtraSpiritDamage } from "./enemy-choice.mjs"; // #1030
 import { scheduleConditionRemoval } from "./condition-timers.mjs"; // #1030
+import { classifyTinkerTarget, applyLevelGate, chooseTinkerDamageType, degreeName, TINKER_FLAG } from "./npc-check-heal.mjs"; // #1176
 import {
   DETECTION,
   applySeekOutcome,
@@ -7134,6 +7135,64 @@ export function resolveAllyHealTargets(combat, combatant, descriptor, item, effe
     .map(({ c }) => c);
 }
 
+const CHECK_HEAL_CAP = 3;
+
+/** #1176: the creatures an NPC Tinker (checkHeal) ability could act on:
+ * combatants, plus hazard tokens that are not combatants (a hazard's side is
+ * its token disposition against the actor's: equal = allied, opposite =
+ * enemy, neutral = neither). */
+function checkHealPool(combat, combatant) {
+  const allies = new Set(combatantAllies(combat, combatant).map((c) => c.id));
+  const enemies = new Set(combatantOpponents(combat, combatant).map((c) => c.id));
+  const pool = [];
+  const seenTokens = new Set();
+  for (const c of combat.combatants ?? []) {
+    if (c.token?.id) seenTokens.add(c.token.id);
+    if (c.id === combatant.id || c.isDefeated || !c.actor || !c.token) continue;
+    pool.push({ c, side: allies.has(c.id) ? "ally" : enemies.has(c.id) ? "enemy" : null });
+  }
+  const mine = combatant.token?.disposition;
+  for (const token of Array.from(combat.scene?.tokens ?? [])) {
+    if (!token?.actor || token.actor.type !== "hazard" || seenTokens.has(token.id)) continue;
+    const theirs = token.disposition;
+    const side = typeof mine === "number" && typeof theirs === "number" ? (theirs === mine ? "ally" : theirs * mine < 0 ? "enemy" : null) : null;
+    pool.push({ c: { id: token.id, name: token.name, actor: token.actor, token, isDefeated: false, isHazardToken: true }, side });
+  }
+  return pool;
+}
+
+/**
+ * #1176: the legal targets of a checkHeal ability right now, one entry per
+ * (target, mode). Heal mode: adjacent allied constructs/hazards below max HP
+ * and not flagged repaired, lowest HP fraction first; damage mode: adjacent
+ * enemy constructs/hazards, highest HP fraction first; each capped at 3.
+ * A target above the level gate is dropped (`noSuccess`) or kept with a
+ * note (`noBetterThanFailure`). Computed by the vocabulary builder and
+ * again by the executor.
+ */
+export function resolveCheckHealTargets(combat, combatant, descriptor, _item) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const actorLevel = combatant.actor?.system?.details?.level?.value;
+  if (!Number.isFinite(actorLevel)) return [];
+  const legal = [];
+  for (const { c, side } of checkHealPool(combat, combatant)) {
+    if (!side) continue;
+    const info = classifyTinkerTarget({ descriptor, actor: c.actor, actorLevel, side, moduleId: MODULE_ID });
+    if (!info) continue;
+    const distance = pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt);
+    if (distance > descriptor.reach) continue;
+    if (!hasLineOfSight(combat, combatant.token, c.token)) continue;
+    legal.push({ combatant: c, mode: info.mode, dc: info.dc, level: info.level, fraction: info.fraction, gateNote: info.gateNote, distance });
+  }
+  const rank = (mode, dir) =>
+    legal
+      .filter((e) => e.mode === mode)
+      .sort((a, b) => dir * (a.fraction - b.fraction) || a.distance - b.distance || String(a.combatant.id).localeCompare(String(b.combatant.id)))
+      .slice(0, CHECK_HEAL_CAP);
+  return [...rank("heal", 1), ...rank("damage", -1)];
+}
+
 /** #1057: where an aura is centered -- the bearer's token today; the future
  * movable halo ("Direct Halo") swaps this one seam. */
 export function auraCenterOf(combatant) {
@@ -7787,6 +7846,20 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
             affectedIds: [target.id],
             hpFraction: hp.value / hp.max,
             summary: describeNpcSelfAbility(descriptor, { allyNames: targetName ? [targetName] : [], targetHp: { value: hp.value, max: hp.max } }),
+          });
+        }
+        continue;
+      }
+      if (descriptor.family === "checkHeal") {
+        // #1176: one entry per legal (target, mode).
+        for (const t of resolveCheckHealTargets(combat, combatant, descriptor.params, item)) {
+          const targetName = t.combatant.name ?? t.combatant.actor?.name ?? t.combatant.id;
+          entries.push({
+            ...base,
+            targetId: t.combatant.id,
+            affectedIds: [t.combatant.id],
+            checkMode: t.mode,
+            summary: describeNpcSelfAbility(descriptor, { checkHeal: { mode: t.mode, targetName, dc: t.dc, gateNote: t.gateNote } }),
           });
         }
         continue;
@@ -17990,6 +18063,134 @@ async function applyNpcAllyHeal(combat, combatant, item, descriptor, candidate) 
   };
 }
 
+/**
+ * #1176: rolls `skillSlug` for `actor` against a numeric DC through the
+ * system's own skill statistic (the call #8875's balance check uses; pf2e
+ * 8.5.0 resolves it to a roll whose `degreeOfSuccess` is 0-3). Dialogs are
+ * suppressed. `{ degree, total }` or `null` when the roll could not be made.
+ */
+export async function rollSkillAgainstDc(actor, skillSlug, dc, { createMessage = true } = {}) {
+  try {
+    const statistic = actor?.skills?.[skillSlug] ?? actor?.getStatistic?.(skillSlug);
+    if (typeof statistic?.roll !== "function" || !Number.isFinite(dc)) return null;
+    const roll = await withDialogsSuppressed(() => statistic.roll({ dc: { value: dc }, createMessage }));
+    const degree = degreeName(roll?.degreeOfSuccess);
+    return degree ? { degree, total: roll.total } : null;
+  } catch (err) {
+    console.error(`#1176: ${skillSlug} check failed:`, err.message);
+    return null;
+  }
+}
+
+/** #1176: the +1 circumstance attack bonus as a 1-minute timed effect, used
+ * when the ability's linked bestiary effect cannot be resolved. */
+function tinkerFallbackEffectSource(combatant, item, target) {
+  return {
+    type: "effect",
+    name: "Effect: Tinker (+1 circumstance bonus to attack rolls)",
+    img: item.img,
+    flags: { [MODULE_ID]: { agentSelfEffect: true } },
+    system: {
+      slug: "effect-tinker-fallback",
+      description: { value: "<p>+1 circumstance bonus to attack rolls.</p>" },
+      duration: { value: 1, unit: "minutes", sustained: false, expiry: "turn-start" },
+      rules: [{ key: "FlatModifier", selector: "attack-roll", type: "circumstance", value: 1 }],
+      tokenIcon: { show: true },
+      context: {
+        origin: { actor: combatant.actor.uuid, token: combatant.token?.uuid ?? null, item: item.uuid, spellcasting: null, rollOptions: [] },
+        target: { actor: target.actor.uuid, token: target.token?.uuid ?? null },
+        roll: null,
+      },
+    },
+  };
+}
+
+/** #1176: Instinctual / Uncanny Tinker. The target is re-resolved from the
+ * live board (stale/illegal -> nothing spent); the Crafting check rolls
+ * against its Fortitude DC (a failed roll spends nothing); the level gate
+ * downgrades the degree; then the degree applies: heal (capped at max HP,
+ * repair limit set only when HP was restored) plus the linked effect, or
+ * damage (engineer), or the self-damage of a critical failure, which lands
+ * even if the target was destroyed meanwhile. */
+async function applyNpcCheckHeal(combat, combatant, item, descriptor, candidate) {
+  const params = descriptor.params;
+  const live = resolveCheckHealTargets(combat, combatant, params, item).find((e) => e.combatant.id === candidate.targetId);
+  if (!live) return { performed: false };
+  const { combatant: target, mode } = live;
+  const targetName = target.name ?? target.actor?.name ?? target.id;
+  const rolled = await rollSkillAgainstDc(combatant.actor, params.skill, live.dc);
+  if (!rolled) return { performed: false };
+  const degree = applyLevelGate({ degree: rolled.degree, targetLevel: live.level, actorLevel: combatant.actor.system.details.level.value, gate: params.levelGate });
+  const block = params.degrees[degree];
+  const result = { performed: true, degree, target: { id: target.id, name: targetName }, tone: "neutral" };
+  const notes = [];
+  const gm = [];
+  if (degree === "criticalFailure" && block?.selfDamage) {
+    try {
+      const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
+      const roll = new DamageRollClass(`${block.selfDamage}[bludgeoning]`);
+      await roll.evaluate();
+      await roll.toMessage?.({ flavor: `${item.name}: injures themself (typically bludgeoning, piercing or slashing)` });
+      await combatant.actor.applyDamage({ damage: roll, token: combatant.token });
+      await applyDefeatIfReducedToZero(combatant);
+      result.selfDamage = roll.total;
+      notes.push(`injures themself for ${roll.total}`);
+    } catch (err) {
+      console.error(`#1176: applying ${item.name}'s self-damage failed:`, err.message);
+      gm.push(`${item.name}: self-damage could not be applied; roll ${block.selfDamage} by hand.`);
+    }
+    result.tone = "failure";
+  } else if (block && mode === "heal" && block.heal) {
+    const healed = await applyNpcSelfHeal(combatant, item, { params: { formula: block.heal } }, { target });
+    if (!healed.performed) return { performed: false };
+    result.healed = healed.healed;
+    result.tone = "success";
+    notes.push(`repairs ${targetName} for ${healed.healed} HP`);
+    if (params.repairLimit && healed.healed > 0) {
+      try {
+        await target.actor.setFlag(MODULE_ID, TINKER_FLAG, { round: combat.round ?? 0, sourceId: combatant.id });
+      } catch (err) {
+        console.error(`#1176: recording the repair limit on ${targetName} failed:`, err.message);
+        gm.push(`${item.name}: could not record the repair limit on ${targetName}; it should not be tinkered again until Repaired.`);
+      }
+    }
+    if (block.effectUuid) {
+      try {
+        const effect = await fromUuid(block.effectUuid);
+        const source = typeof effect?.toObject === "function"
+          ? agentSelfEffectSource(combatant, item, effect, target)
+          : (console.debug(`#1176: ${block.effectUuid} did not resolve; using the fallback +1 attack effect`), tinkerFallbackEffectSource(combatant, item, target));
+        await target.actor.createEmbeddedDocuments("Item", [source]);
+        result.effect = source.name;
+      } catch (err) {
+        console.error(`#1176: applying ${item.name}'s effect to ${targetName} failed:`, err.message);
+        gm.push(`${item.name}: could not apply the +1 attack bonus effect to ${targetName}; add it manually.`);
+      }
+    }
+  } else if (block && mode === "damage" && block.damage) {
+    try {
+      const type = chooseTinkerDamageType(target);
+      const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
+      const roll = new DamageRollClass(`${block.damage}[${type}]`);
+      await roll.evaluate();
+      await roll.toMessage?.({ flavor: `${item.name}: ${type} damage to ${targetName}` });
+      await target.actor.applyDamage({ damage: roll, token: target.token });
+      if (!target.isHazardToken) await applyDefeatIfReducedToZero(target);
+      result.damaged = roll.total;
+      result.tone = "success";
+      notes.push(`deals ${roll.total} ${type} damage to ${targetName}`);
+    } catch (err) {
+      console.error(`#1176: applying ${item.name}'s damage failed:`, err.message);
+      return { performed: false };
+    }
+  } else {
+    notes.push(`tinkers with ${targetName} without effect`);
+  }
+  result.text = notes.join("; ");
+  if (gm.length) result.gmNote = gm.join("\n");
+  return result;
+}
+
 /** #1057: Repulsion -- every creature in the aura saves (the existing NPC
  * save executor); a failure or critical failure is pushed straight away from
  * the aura center by the squares needed to leave it (wall-limited by
@@ -18713,6 +18914,7 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate) {
   else if (descriptor.family === "corpseInfuse") result = await applyNpcInfuseCorpse(combat, combatant, item, descriptor, candidate);
   else if (descriptor.family === "corpseMoveBlast") result = await applyNpcCorpseMoveBlast(combat, combatant, item, descriptor, candidate);
   else if (descriptor.family === "allyHeal") result = await applyNpcAllyHeal(combat, combatant, item, descriptor, candidate);
+  else if (descriptor.family === "checkHeal") result = await applyNpcCheckHeal(combat, combatant, item, descriptor, candidate);
   else if (descriptor.family === "areaHeal") result = await applyNpcAreaHeal(combat, combatant, item, descriptor, candidate);
   else if (ALLY_BUFF_FAMILIES.has(descriptor.family)) result = await applyNpcAllyEffect(combat, combatant, item, descriptor, candidate);
   else result = await applyNpcSelfEffect(combatant, item, descriptor);

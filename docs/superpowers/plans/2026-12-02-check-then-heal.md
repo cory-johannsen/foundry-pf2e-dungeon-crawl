@@ -67,12 +67,12 @@ git commit -m "#1176: recognize the Tinker check-then-heal abilities"
 **Interfaces:**
 - `resolveCheckHealTargets(combat, combatant, descriptor, item) -> Array<{ combatant, mode, gateNote? }>`, `applyNpcCheckHeal(combat, combatant, item, descriptor, candidate) -> Promise<result>`, `rollSkillAgainstDc(actor, skillSlug, dc, { target }) -> Promise<{ degree, total } | null>`.
 
-- [ ] **Step 1: Discovery**: confirm in pf2e 8.5.0 the skill roll call and degree property names, and how hazard tokens expose HP and Fortitude DC; record them in comments.
-- [ ] **Step 2: Write failing tests** (mocked Foundry): heal and damage targets (adjacency, construct/hazard filter, ally vs enemy side, repaired-flag exclusion, DC-less hazard excluded, defeated excluded), level-gate filtering/note, ranking and cap of 3, deterministic summaries; execution for each degree of each variant (healing capped at max HP, `tinkerRepaired` set only when HP was restored, damage through the normal path with the chosen type and `applyDefeatIfReducedToZero`, effect created and agent-tagged, fallback effect when `fromUuid` fails, self-damage on critical failure even if the target is gone), level-gate downgrade at execution, stale target -> `performed: false` and action unspent, roll failure -> unspent, effect failure -> degree still applies plus `gmNote`; **regression**: #1056 flat heals, #909 skill checks, #935 grammar tests unchanged.
-- [ ] **Step 3: Run** `npx vitest run tests/npc-check-heal-exec.test.mjs tests/dungeon-combat-npc-self*.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** per Global Constraints.
-- [ ] **Step 5: Run** `npx vitest run tests/npc-check-heal*.test.mjs tests/npc-self*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Discovery**: confirm in pf2e 8.5.0 the skill roll call and degree property names, and how hazard tokens expose HP and Fortitude DC; record them in comments.
+- [x] **Step 2: Write failing tests** (mocked Foundry): heal and damage targets (adjacency, construct/hazard filter, ally vs enemy side, repaired-flag exclusion, DC-less hazard excluded, defeated excluded), level-gate filtering/note, ranking and cap of 3, deterministic summaries; execution for each degree of each variant (healing capped at max HP, `tinkerRepaired` set only when HP was restored, damage through the normal path with the chosen type and `applyDefeatIfReducedToZero`, effect created and agent-tagged, fallback effect when `fromUuid` fails, self-damage on critical failure even if the target is gone), level-gate downgrade at execution, stale target -> `performed: false` and action unspent, roll failure -> unspent, effect failure -> degree still applies plus `gmNote`; **regression**: #1056 flat heals, #909 skill checks, #935 grammar tests unchanged.
+- [x] **Step 3: Run** `npx vitest run tests/npc-check-heal-exec.test.mjs tests/dungeon-combat-npc-self*.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** per Global Constraints.
+- [x] **Step 5: Run** `npx vitest run tests/npc-check-heal*.test.mjs tests/npc-self*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1176: offer and execute check-then-heal Tinker abilities"

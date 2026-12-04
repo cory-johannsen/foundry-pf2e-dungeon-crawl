@@ -245,3 +245,39 @@ export function tinkerHpFraction(actor) {
 export function isTinkerRepaired(actor, moduleId) {
   return Boolean(actor?.flags?.[moduleId]?.[TINKER_FLAG]);
 }
+
+/**
+ * Whether (and how) `actor` is a legal Tinker target right now. `side` is
+ * "ally" (heal mode) or "enemy" (damage mode, only when the ability has a
+ * damage option); `moduleId` names the flag namespace of the repair limit.
+ * `{ mode, dc, level, fraction, gateNote }` or `null`. A hazard or construct
+ * whose Fortitude DC, level or HP cannot be read is never offered.
+ */
+export function classifyTinkerTarget({ descriptor, actor, actorLevel, side, moduleId }) {
+  const kind = tinkerTargetKind(actor);
+  if (!kind || !descriptor.targetKinds.includes(kind)) return null;
+  const dc = tinkerFortitudeDc(actor);
+  const level = tinkerLevel(actor);
+  const fraction = tinkerHpFraction(actor);
+  if (dc === null || level === null || fraction === null) return null;
+  if (!(actor.system.attributes.hp.value > 0)) return null;
+  const gate = descriptor.levelGate;
+  const over = exceedsLevelGate({ targetLevel: level, actorLevel, gate });
+  if (over && gate.mode === "noSuccess") return null;
+  const gateNote = over ? levelGateNote({ targetLevel: level, actorLevel }) : null;
+  if (side === "ally") {
+    if (!(fraction < 1)) return null;
+    if (descriptor.repairLimit && isTinkerRepaired(actor, moduleId)) return null;
+    return { mode: "heal", dc, level, fraction, gateNote };
+  }
+  if (side === "enemy") {
+    if (!descriptor.degrees.criticalSuccess.damage) return null;
+    return { mode: "damage", dc, level, fraction, gateNote };
+  }
+  return null;
+}
+
+/** Maps a pf2e `degreeOfSuccess` number (0-3) to its name. */
+export function degreeName(value) {
+  return DEGREE_ORDER[value] ?? null;
+}
