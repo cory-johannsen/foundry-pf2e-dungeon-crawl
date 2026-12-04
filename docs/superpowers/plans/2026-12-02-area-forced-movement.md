@@ -74,11 +74,11 @@ git commit -m "#1104: aura-affected-set helper and the reviewed area-move table"
 **Interfaces:**
 - `orbitPath(...) -> cells[]`, `orbitToken(combat, source, target, feet, direction) -> Promise<{ moved, requested, stoppedBy }>`; `forcedMove { op: "orbit", direction, feet }` accepted by `executeForcedMoveOutcome`.
 
-- [ ] **Step 1: Write failing tests**: clockwise vs counterclockwise cell sequences around a source for radii 1, 2 and 3 cells (known coordinates, y-down convention), arc length for 20 ft at a 2-cell radius, a wall edge stop, an occupied-cell stop, radius clamp for an adjacent target, a same-cell target not moving; `executeForcedMoveOutcome` dispatches orbit and reports "moved N of 20 ft"; **regression**: push/pull outputs unchanged.
-- [ ] **Step 2: Run** `npx vitest run tests/area-move-orbit.test.mjs tests/dungeon-combat-npc-save-outcomes.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces (extract the non-mutating path planner pieces needed by Task 3 as `planOrbit`).
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: clockwise vs counterclockwise cell sequences around a source for radii 1, 2 and 3 cells (known coordinates, y-down convention), arc length for 20 ft at a 2-cell radius, a wall edge stop, an occupied-cell stop, radius clamp for an adjacent target, a same-cell target not moving; `executeForcedMoveOutcome` dispatches orbit and reports "moved N of 20 ft"; **regression**: push/pull outputs unchanged.
+- [x] **Step 2: Run** `npx vitest run tests/area-move-orbit.test.mjs tests/dungeon-combat-npc-save-outcomes.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces (extract the non-mutating path planner pieces needed by Task 3 as `planOrbit`).
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1104: orbit forced movement around the source"

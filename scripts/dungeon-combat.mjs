@@ -152,6 +152,7 @@ import {
 } from "./pathfinding.mjs";
 import { footprint, overlaps } from "./placement.mjs";
 import { readPacingSetting, walkTokenThroughSteps } from "./token-walk.mjs";
+import { orbitToken } from "./area-move.mjs";
 import { LOOTABLE_ITEM_TYPES } from "./treasure.mjs";
 import { markResolving, clearResolving, returnFromEncounterScene } from "./encounter-scene.mjs";
 import { coverFlatEffectData } from "./cover-items.mjs";
@@ -9826,12 +9827,55 @@ export async function moveTokenBy(combat, target, direction, distanceSquares) {
   return { movedSquares: waypoint.steps.length };
 }
 
-/** #987: a `forcedMove` save outcome (push or pull N feet from the acting
- * creature). Reports the distance actually moved; a blocked move is
- * reported, not an error. */
+/** #1104: the live movement context orbit planning needs for `target`
+ * (planOrbit's `ctx`): the same walls, hostile/cover blocking and occupant
+ * footprints pushTokenAway uses, plus the source's own centre. Read only. */
+function forcedMoveContext(combat, source, target) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridFeet = combat.scene?.grid?.distance ?? 5;
+  const sourceFootprint = footprint(source.token, gridSize);
+  return {
+    gridSize,
+    gridFeet,
+    centerPx: {
+      x: sourceFootprint.gx * gridSize + (sourceFootprint.gw * gridSize) / 2,
+      y: sourceFootprint.gy * gridSize + (sourceFootprint.gh * gridSize) / 2,
+    },
+    start: tokenCell(target.token, gridSize),
+    moverFootprint: footprint(target.token, gridSize),
+    bounds: sceneBounds(combat, gridSize),
+    isBlocked: movementBlockedEdges(combat, target),
+    occupants: otherCombatantFootprints(combat, target, gridSize),
+  };
+}
+
+/** #1104: moves `target` `feet` clockwise/counterclockwise around `source`
+ * (area-move.mjs's orbitToken over this file's wall/occupancy machinery).
+ * Returns `{ moved, requested, stoppedBy, steps }`; a blocked orbit is a
+ * result, not an error. */
+export function orbitTokenAround(combat, source, target, feet, direction) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  return orbitToken(combat, source, target, feet, direction, {
+    snap: (t) => snapTokenToGrid(t.token, gridSize),
+    context: forcedMoveContext,
+    walk: walkTokenThroughSteps,
+  });
+}
+
+/** #987: a `forcedMove` save outcome (push, pull, or #1104 orbit N feet from
+ * or around the acting creature). Reports the distance actually moved; a
+ * blocked move is reported, not an error. */
 export async function executeForcedMoveOutcome(combat, combatant, target, effect) {
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridFeet = combat.scene?.grid?.distance ?? 5;
+  if (effect.op === "orbit") {
+    const direction = effect.direction === "counterclockwise" ? "counterclockwise" : "clockwise";
+    const orbited = await orbitTokenAround(combat, combatant, target, effect.feet, direction);
+    const why = orbited.stoppedBy ? ` (${orbited.stoppedBy})` : "";
+    return orbited.moved === 0
+      ? `moved 0 of ${effect.feet} ft${why || " (blocked)"}`
+      : `moved ${orbited.moved} of ${effect.feet} ft ${direction}${why}`;
+  }
   const squares = Math.floor(effect.feet / gridFeet);
   const before = tokenCell(target.token, gridSize);
   if (effect.op === "pull") await pullTokenToward(combat, combatant, target, squares);

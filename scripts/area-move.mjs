@@ -85,3 +85,150 @@ export function affectedSetInAura(combat, source, opts = {}) {
   }
   return { members, notes };
 }
+
+// ---------------------------------------------------------------------------
+// The orbit operation: moving a creature around the source along its ring
+// ---------------------------------------------------------------------------
+
+/** Samples per cell of arc length when walking a ring; fine enough that no
+ * two consecutive samples skip a grid cell. */
+const ORBIT_SAMPLES_PER_CELL = 16;
+
+const cheb = (a, b) => Math.max(Math.abs(a.gx - b.gx), Math.abs(a.gy - b.gy));
+
+/** The cells strictly between `a` and `b` along a straight line, plus `b`
+ * (used only to bridge a gap between two samples, which the sampling density
+ * should make impossible). */
+function bridge(a, b) {
+  const n = cheb(a, b);
+  const out = [];
+  for (let i = 1; i <= n; i += 1) {
+    out.push({ gx: Math.round(a.gx + ((b.gx - a.gx) * i) / n), gy: Math.round(a.gy + ((b.gy - a.gy) * i) / n) });
+  }
+  return out;
+}
+
+/** PF2e movement cost of one step: a diagonal costs 1 for the first, 2 for
+ * the second, and so on alternately (Player Core, "Measuring Distance"). */
+function stepCost(prev, next, diagonalsSoFar) {
+  const diagonal = prev.gx !== next.gx && prev.gy !== next.gy;
+  if (!diagonal) return { cost: 1, diagonalsSoFar };
+  const count = diagonalsSoFar + 1;
+  return { cost: count % 2 === 0 ? 2 : 1, diagonalsSoFar: count };
+}
+
+/**
+ * The grid cells a creature passes through when moved `feet` around
+ * `center` (pixels; the source's own centre) starting at the anchor cell
+ * `start`, in order, EXCLUDING the start cell. Pure.
+ *
+ * Convention: y increases downward, as on the map, so `clockwise` is
+ * clockwise as seen on the map (a creature east of the source moves toward
+ * the south first) and `counterclockwise` the opposite.
+ *
+ * The target's polar position around the source is rotated by the arc length
+ * of `feet` at its current radius (radius clamped to at least one cell, so a
+ * too-close target orbits the source's own ring), sampled finely and
+ * discretized to the cells the arc crosses. The move is then capped at
+ * `feet` of PF2e movement (every second diagonal counts double), so a path
+ * that needs more cells than the arc is long still never moves farther than
+ * the effect says.
+ *
+ * `footprint` ({ gw, gh }, default 1x1) is the mover's size: the anchor is
+ * the top-left cell, and the ring is walked by the mover's centre.
+ */
+export function orbitPath({ center, start, feet, direction, gridSize = 100, gridFeet = 5, footprint = { gw: 1, gh: 1 } }) {
+  if (!(feet > 0)) return [];
+  const gw = footprint.gw ?? 1;
+  const gh = footprint.gh ?? 1;
+  const cx = center.x / gridSize;
+  const cy = center.y / gridSize;
+  const dx = start.gx + gw / 2 - cx;
+  const dy = start.gy + gh / 2 - cy;
+  const distance = Math.hypot(dx, dy);
+  if (distance < 1e-9) return []; // sharing the source's centre: no ring to follow
+  const radius = Math.max(distance, 1);
+  const arcCells = feet / gridFeet;
+  const sweep = (direction === "counterclockwise" ? -1 : 1) * (arcCells / radius);
+  const theta0 = Math.atan2(dy, dx);
+  const samples = Math.max(2, Math.ceil(arcCells * ORBIT_SAMPLES_PER_CELL));
+  const anchorAt = (theta) => ({
+    gx: Math.floor(cx + radius * Math.cos(theta) - gw / 2 + 0.5 + 1e-9),
+    gy: Math.floor(cy + radius * Math.sin(theta) - gh / 2 + 0.5 + 1e-9),
+  });
+  const visited = [];
+  let last = { gx: start.gx, gy: start.gy };
+  for (let i = 1; i <= samples; i += 1) {
+    const cell = anchorAt(theta0 + (sweep * i) / samples);
+    if (cell.gx === last.gx && cell.gy === last.gy) continue;
+    for (const step of bridge(last, cell)) visited.push(step);
+    last = cell;
+  }
+  // Cap at `feet` of movement.
+  const budget = Math.floor(feet / gridFeet);
+  const out = [];
+  let spent = 0;
+  let diagonals = 0;
+  let prev = { gx: start.gx, gy: start.gy };
+  for (const cell of visited) {
+    const next = stepCost(prev, cell, diagonals);
+    if (spent + next.cost > budget) break;
+    spent += next.cost;
+    diagonals = next.diagonalsSoFar;
+    out.push(cell);
+    prev = cell;
+  }
+  return out;
+}
+
+const rectsOverlap = (a, b) => a.gx < b.gx + b.gw && b.gx < a.gx + a.gw && a.gy < b.gy + b.gh && b.gy < a.gy + a.gh;
+
+/**
+ * Plans an orbit without moving anything. `ctx` is the live movement
+ * context: { gridSize, gridFeet, centerPx (the source's centre, pixels),
+ * start ({gx,gy}), moverFootprint ({gw,gh}), bounds ({gx0,gy0,gx1,gy1}|null),
+ * isBlocked(fromCell, toCell) (walls, and any creature the mover cannot
+ * enter), occupants (footprints no one may end on or enter) }.
+ *
+ * Walks the ring cell by cell and stops at the last legal cell: an occupied
+ * cell stops it ("occupied"), as does a wall edge or the scene's bounds
+ * ("wall"). Returns { steps, movedFeet, requested, stoppedBy }; a blocked
+ * move is a result, not an error.
+ */
+export function planOrbit(ctx, feet, direction) {
+  const { gridSize, gridFeet, start, moverFootprint = { gw: 1, gh: 1 }, bounds = null, isBlocked = () => false, occupants = [] } = ctx;
+  const path = orbitPath({ center: ctx.centerPx, start, feet, direction, gridSize, gridFeet, footprint: moverFootprint });
+  const steps = [];
+  let stoppedBy = null;
+  let spent = 0;
+  let diagonals = 0;
+  let prev = { gx: start.gx, gy: start.gy };
+  for (const cell of path) {
+    const rect = { gx: cell.gx, gy: cell.gy, gw: moverFootprint.gw ?? 1, gh: moverFootprint.gh ?? 1 };
+    if (occupants.some((o) => rectsOverlap(rect, o))) { stoppedBy = "occupied"; break; }
+    const outOfBounds = bounds && (cell.gx < bounds.gx0 || cell.gy < bounds.gy0 || cell.gx > bounds.gx1 || cell.gy > bounds.gy1);
+    if (outOfBounds || isBlocked(prev, cell)) { stoppedBy = "wall"; break; }
+    const next = stepCost(prev, cell, diagonals);
+    spent += next.cost;
+    diagonals = next.diagonalsSoFar;
+    steps.push({ gx: cell.gx, gy: cell.gy });
+    prev = cell;
+  }
+  return { steps, movedFeet: spent * gridFeet, requested: feet, stoppedBy };
+}
+
+/**
+ * Moves `target` `feet` clockwise or counterclockwise around `source`,
+ * through the same wall and occupancy checks as pushTokenAway (the caller's
+ * `deps` expose them): `deps.snap(target)` corrects an off-grid token first,
+ * `deps.context(combat, source, target)` returns planOrbit's context, and
+ * `deps.walk(token, steps, gridSize)` writes the hops. Returns
+ * { moved (feet), requested, stoppedBy: "wall"|"occupied"|null, steps }.
+ */
+export async function orbitToken(combat, source, target, feet, direction, deps) {
+  await deps.snap(target);
+  const ctx = deps.context(combat, source, target);
+  const plan = planOrbit(ctx, feet, direction);
+  if (plan.steps.length) await deps.walk(target.token, plan.steps, ctx.gridSize);
+  return { moved: plan.movedFeet, requested: feet, stoppedBy: plan.stoppedBy, steps: plan.steps };
+}
