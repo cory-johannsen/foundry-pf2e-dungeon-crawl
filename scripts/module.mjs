@@ -188,6 +188,7 @@ import {
   mergeRoomKindTimeCosts,
 } from "./game-clock.mjs";
 import { TIME_OF_DAY_SETTING } from "./time-of-day.mjs";
+import { LIGHT_VISIBILITY_SETTING, injectLightFlagFields } from "./light-adapter.mjs"; // #1424
 import { registerPhaseChipHook } from "./time-of-day-chip.mjs";
 import { registerMountHooks } from "./mount.mjs"; // #1069
 
@@ -304,6 +305,17 @@ Hooks.once("init", () => {
   game.settings.register(MODULE_ID, TIME_OF_DAY_SETTING, {
     name: "PF2EDC.Settings.TimeOfDay.Name",
     hint: "PF2EDC.Settings.TimeOfDay.Hint",
+    scope: "world",
+    config: true,
+    type: Boolean,
+    default: true,
+  });
+  // #1424: magical darkness / dim light / darkness change what an observer
+  // can see; the module's own actions (detection, AI targeting, attack flat
+  // checks, candidate facts) honour it unless this is switched off.
+  game.settings.register(MODULE_ID, LIGHT_VISIBILITY_SETTING, {
+    name: "PF2EDC.Settings.LightVisibility.Name",
+    hint: "PF2EDC.Settings.LightVisibility.Hint",
     scope: "world",
     config: true,
     type: Boolean,
@@ -1308,6 +1320,11 @@ Hooks.on("pf2e.endTurn", (combatant) => {
   decayFrightenedAtEndOfTurn(combatant);
   // #987: air tracking and suffocation checks (save-outcome-hooks.mjs).
   runSaveOutcomeTurnEnd(combatant);
+});
+
+/** #1424: Magical / Rank fields on the ambient light sheet (stored as module flags). */
+Hooks.on("renderAmbientLightConfig", (app, html) => {
+  injectLightFlagFields(html?.[0] ?? html, app?.document ?? app?.object, (k) => game.i18n.localize(k));
 });
 
 /** #1096: the curse card's "Suppress curse (1 action)" button. */

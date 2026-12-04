@@ -119,3 +119,46 @@ describe("findMagicalDarknessAt", () => {
     spy.mockRestore();
   });
 });
+
+// #1424: findMagicalDarknessAt also recognizes a native ambient light that the
+// GM flagged Magical with negative luminosity (no spell DC: dc is null, so
+// Overwhelming Light is not offered; remove deletes the light document).
+describe("findMagicalDarknessAt: GM-placed magical darkness lights (#1424)", () => {
+  const FLAGS = "pf2e-dungeon-crawl";
+  const lightDoc = ({ x = 250, y = 250, luminosity = -1, negative = false, magical = true, rank = 3, bright = 20, dim = 20, hidden = false } = {}) => ({
+    id: "gmDark",
+    x,
+    y,
+    hidden,
+    config: { bright, dim, luminosity, negative },
+    flags: magical === undefined ? {} : { [FLAGS]: { magical, rank } },
+    deleted: false,
+    async delete() {
+      this.deleted = true;
+    },
+  });
+  const withLights = (lights, regions = []) => ({ grid: { size: GRID, distance: 5 }, regions, lights, tokens: [], environment: { darknessLevel: 0 } });
+
+  it("returns { name, rank, dc: null, remove } for a flagged negative-luminosity light covering the point", async () => {
+    const doc = lightDoc({ rank: 3 });
+    const found = findMagicalDarknessAt(withLights([doc]), inside);
+    expect(Object.keys(found).sort()).toEqual(["dc", "name", "rank", "remove"]);
+    expect(found).toMatchObject({ rank: 3, dc: null });
+    await found.remove();
+    expect(doc.deleted).toBe(true);
+  });
+  it("config.negative also marks darkness; an unranked light reads rank 0", () => {
+    expect(findMagicalDarknessAt(withLights([lightDoc({ luminosity: 0.5, negative: true, rank: null })]), inside)).toMatchObject({ rank: 0, dc: null });
+  });
+  it("ignores a non-magical darkness light, a positive light, a hidden light and a point outside its radius", () => {
+    expect(findMagicalDarknessAt(withLights([lightDoc({ magical: false })]), inside)).toBeNull();
+    expect(findMagicalDarknessAt(withLights([lightDoc({ luminosity: 0.5 })]), inside)).toBeNull();
+    expect(findMagicalDarknessAt(withLights([lightDoc({ hidden: true })]), inside)).toBeNull();
+    expect(findMagicalDarknessAt(withLights([lightDoc({ x: 5000, y: 5000 })]), inside)).toBeNull();
+  });
+  it("a spell area still wins (with its DC) over a flagged light at the same point", () => {
+    installCaster({ dc: 33 });
+    const found = findMagicalDarknessAt(withLights([lightDoc()], [spellAreaRegion({ castRank: 2 })]), inside);
+    expect(found).toMatchObject({ name: "Darkness", rank: 2, dc: 33 });
+  });
+});

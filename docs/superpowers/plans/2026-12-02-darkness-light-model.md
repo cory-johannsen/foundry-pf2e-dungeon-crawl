@@ -50,7 +50,7 @@
 - [x] **Step 2: Run** `npx vitest run tests/light-model.test.mjs`. Expected: FAIL.
 - [x] **Step 3: Implement** per Global Constraints (quote the Player Core wording in comments).
 - [x] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1424: pure light and visibility model"
@@ -67,10 +67,10 @@ git commit -m "#1424: pure light and visibility model"
 **Interfaces:**
 - `readLightSources(scene) -> source[]`, `visibilityBetween(combat, observerToken, targetToken) -> "clear"|"concealed"|"hidden"` (honors the setting; never throws), `lightFactsFor(scene, token) -> { light, magical }`.
 
-- [ ] **Step 1: Write failing tests (stub scene)**: ambient lights with positive/negative luminosity become `light`/`darkness` sources; flags read through `normalizeLightFlags`; a spell Region darkness (shape from #1422's note) normalizes with its rank; an uninterpretable source is skipped and logged; `visibilityBetween` returns `clear` with the setting off and on any thrown read; `findMagicalDarknessAt` regression (same outputs as #1422 for spell Regions) plus the flagged-light case (`dc: null`); the render hook injects Magical/Rank fields and persists flags (stub the sheet HTML).
-- [ ] **Step 2: Run** `npx vitest run tests/light-adapter.test.mjs tests/magical-darkness.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints and #1422's origin-flags note.
-- [ ] **Step 4: Run** `npx vitest run tests/light*.test.mjs tests/magical-darkness.test.mjs tests/npc-reaction-overwhelming-light-wiring.test.mjs`. Expected: PASS.
+- [x] **Step 1: Write failing tests (stub scene)**: ambient lights with positive/negative luminosity become `light`/`darkness` sources; flags read through `normalizeLightFlags`; a spell Region darkness (shape from #1422's note) normalizes with its rank; an uninterpretable source is skipped and logged; `visibilityBetween` returns `clear` with the setting off and on any thrown read; `findMagicalDarknessAt` regression (same outputs as #1422 for spell Regions) plus the flagged-light case (`dc: null`); the render hook injects Magical/Rank fields and persists flags (stub the sheet HTML).
+- [x] **Step 2: Run** `npx vitest run tests/light-adapter.test.mjs tests/magical-darkness.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints and #1422's origin-flags note.
+- [x] **Step 4: Run** `npx vitest run tests/light*.test.mjs tests/magical-darkness.test.mjs tests/npc-reaction-overwhelming-light-wiring.test.mjs`. Expected: PASS.
 - [ ] **Step 5: Commit**
 ```bash
 git add scripts lang tests
