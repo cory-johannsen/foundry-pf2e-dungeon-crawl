@@ -25,7 +25,7 @@ import { findRandomRoll } from '../scripts/npc-random-table.mjs';
 // The automatic count may never drop below MIN_AUTO_COUNT; raising coverage
 // raises the golden file's own autoCount, and MIN_AUTO_COUNT is raised with
 // it in the same change.
-const MIN_AUTO_COUNT = 58;
+const MIN_AUTO_COUNT = 66;
 
 const SLICE_URL = new URL('./fixtures/npc-save-ability-slice.json', import.meta.url);
 const AUDIT_URL = new URL('./fixtures/npc-save-ability-audit.json', import.meta.url);
@@ -134,10 +134,10 @@ describe('npc save-ability parser coverage (#915)', () => {
     expect(entries).toHaveLength(369);
   });
 
-  it('classifies the slice as 58 auto / 133 reportOnly / 178 not offered (#1096: both Curse of Darkness rows are auto via the override; #988: Draxie Dust leaves reportOnly -- unresolvable spell outcomes mean not offered; #935: 51 / 139 / 179; #915 baseline: 16 / 174 / 179)', () => {
+  it('classifies the slice as 66 auto / 129 reportOnly / 174 not offered (#1097: the eight aura-linked Focus Gaze / Focus Beauty rows are auto via the reviewed aura-linked table; 58 / 133 / 178; #1096: both Curse of Darkness rows are auto via the override; #988: Draxie Dust leaves reportOnly -- unresolvable spell outcomes mean not offered; #935: 51 / 139 / 179; #915 baseline: 16 / 174 / 179)', () => {
     const counts = { auto: 0, reportOnly: 0, none: 0 };
     for (const entry of entries) counts[classify(entry) ?? 'none'] += 1;
-    expect(counts).toEqual({ auto: 58, reportOnly: 133, none: 178 });
+    expect(counts).toEqual({ auto: 66, reportOnly: 129, none: 174 });
   });
 
   it('matches every entry\'s snapshot classification', () => {
@@ -187,7 +187,7 @@ describe('randomTable shape and remainder inventory (#988)', () => {
 describe('custom outcome kind counters (#987)', () => {
   it('counts the abilities using each new outcome kind', () => {
     expect(golden.effectKindCounts).toEqual({
-      breath: 1, damageTypeCurse: 2, restrictActions: 1, rollTwiceModifier: 1, nextRollModifier: 1, wasteActions: 1, traitCurse: 2,
+      auraMarker: 4, breath: 1, damageTypeCurse: 2, restrictActions: 1, rollTwiceModifier: 1, nextRollModifier: 1, wasteActions: 1, traitCurse: 2,
     });
   });
 });

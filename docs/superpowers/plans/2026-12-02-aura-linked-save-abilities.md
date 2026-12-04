@@ -56,11 +56,11 @@
 **Interfaces:**
 - `AURA_LINKED_ABILITIES` (frozen), `findAuraLinkedAbility(item, plainText, saveType) -> descriptor | null` (fresh copy; same matching contract as `findNpcAbilityOverride`), `auraLinkedAuditRows() -> [{ name, creatures, gmNotes }]`.
 
-- [ ] **Step 1: Write failing tests**: each named entry matches its real fixture item and returns a descriptor with the expected `priorState`, normal and greater blocks; changing one `verifiedText` string disables the entry (falls back to `reportOnly`); callers cannot mutate the table; a near-miss item with the same name but different text stays `reportOnly`; the golden fixture expectations move to `auto` for the nine rows.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-aura-linked-abilities.test.mjs tests/npc-ability-parse*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces (hand-write the entries against the fixture texts; add the reviewer comments).
-- [ ] **Step 4: Run** `npx vitest run tests/npc-aura-linked-abilities.test.mjs tests/npc-ability*.test.mjs tests/npc-save*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: each named entry matches its real fixture item and returns a descriptor with the expected `priorState`, normal and greater blocks; changing one `verifiedText` string disables the entry (falls back to `reportOnly`); callers cannot mutate the table; a near-miss item with the same name but different text stays `reportOnly`; the golden fixture expectations move to `auto` for the nine rows.
+- [x] **Step 2: Run** `npx vitest run tests/npc-aura-linked-abilities.test.mjs tests/npc-ability-parse*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces (hand-write the entries against the fixture texts; add the reviewer comments).
+- [x] **Step 4: Run** `npx vitest run tests/npc-aura-linked-abilities.test.mjs tests/npc-ability*.test.mjs tests/npc-save*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1097: reviewed table of aura-linked save abilities"
