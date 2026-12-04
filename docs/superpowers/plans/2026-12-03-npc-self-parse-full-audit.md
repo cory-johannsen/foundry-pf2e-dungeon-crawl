@@ -125,11 +125,11 @@ If any widening adds an import to `scripts/npc-self-parse.mjs`, run the `update-
 - Consumes: final golden `shapeCounts`/`ranked` for gap shapes.
 - Produces: `shapeTickets` filled in the golden file.
 
-- [ ] **Step 1:** For each gap shape with `shapeCounts > 0`, file one GitHub issue (`gh issue create`): list the abilities and creature counts in that shape, name the missing capability, link `tests/fixtures/npc-self-ability-audit.json`, label `enhancement`. Include any widening candidate skipped in Task 4 under its shape with the reason. Record the issue number per shape.
-- [ ] **Step 2:** Make the regenerate take tickets: add the shape→issue map to the existing golden's `shapeTickets` (edit the JSON by hand to add them, then run the regenerate so `ranked[].ticket` and `shapeTickets` are rewritten consistently; the regenerate preserves `shapeTickets` per Task 3).
-- [ ] **Step 3: Run** `UPDATE_NPC_SELF_AUDIT=1 npx vitest run tests/npc-self-parse-coverage.test.mjs`, then plain `npx vitest run tests/npc-self-parse-coverage.test.mjs tests/npc-self-audit.test.mjs` — Expected: all PASS including the ticket guard.
-- [ ] **Step 4:** Run the whole suite `npm test`; Expected: PASS.
-- [ ] **Step 5: Commit** `git commit -am "#1024: ticket remaining gap shapes in the golden audit"`.
+- [x] **Step 1:** For each gap shape with `shapeCounts > 0`, file one GitHub issue (`gh issue create`): list the abilities and creature counts in that shape, name the missing capability, link `tests/fixtures/npc-self-ability-audit.json`, label `enhancement`. Include any widening candidate skipped in Task 4 under its shape with the reason. Record the issue number per shape.
+- [x] **Step 2:** Make the regenerate take tickets: add the shape→issue map to the existing golden's `shapeTickets` (edit the JSON by hand to add them, then run the regenerate so `ranked[].ticket` and `shapeTickets` are rewritten consistently; the regenerate preserves `shapeTickets` per Task 3).
+- [x] **Step 3: Run** `UPDATE_NPC_SELF_AUDIT=1 npx vitest run tests/npc-self-parse-coverage.test.mjs`, then plain `npx vitest run tests/npc-self-parse-coverage.test.mjs tests/npc-self-audit.test.mjs` — Expected: all PASS including the ticket guard.
+- [x] **Step 4:** Run the whole suite `npm test`; Expected: PASS.
+- [x] **Step 5: Commit** `git commit -am "#1024: ticket remaining gap shapes in the golden audit"`.
 
 ### Task 6: Version bump and PR
 
@@ -137,8 +137,8 @@ If any widening adds an import to `scripts/npc-self-parse.mjs`, run the `update-
 - Modify: `module.json`
 
 - [x] **Step 1:** Bump `version` by one patch above the highest on `origin/main` (re-fetch first; never reuse).
-- [ ] **Step 2:** Open the PR with `gh pr create`, automerge per project rules; merge with the project's usual squash. Per the issue-status rules, apply `in progress` only for the worker; no `verification` label is needed (no live behaviour beyond tests) unless a widened ability changes in-game AI choices, in which case keep the issue open at `verification` with an explicit `--subject/--body` merge.
-- [ ] **Step 3:** Comment the PR number, final `offeredCount`, and filed shape tickets on #1024.
+- [x] **Step 2:** Open the PR with `gh pr create`, automerge per project rules; merge with the project's usual squash. Per the issue-status rules, apply `in progress` only for the worker; no `verification` label is needed (no live behaviour beyond tests) unless a widened ability changes in-game AI choices, in which case keep the issue open at `verification` with an explicit `--subject/--body` merge.
+- [x] **Step 3:** Comment the PR number, final `offeredCount`, and filed shape tickets on #1024.
 
 ## Self-review notes
 
