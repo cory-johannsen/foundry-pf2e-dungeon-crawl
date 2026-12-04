@@ -256,7 +256,7 @@ describe("#951 wiring", () => {
   it("module.mjs registers the tracker/hover detail and module.json loads its stylesheet", () => {
     const moduleSrc = readFileSync(join(process.cwd(), "scripts/module.mjs"), "utf8");
     expect(moduleSrc).toMatch(/import \{ registerAiActionDetail \} from "\.\/ui\/ai-action-detail\.mjs";/);
-    expect(moduleSrc).toMatch(/^registerAiActionDetail\(\);$/m);
+    expect(moduleSrc).toMatch(/^safeRegister\("registerAiActionDetail", \(\) => registerAiActionDetail\(\)\);$/m);
     const manifest = JSON.parse(readFileSync(join(process.cwd(), "module.json"), "utf8"));
     expect(manifest.styles).toContain("styles/ai-action-detail.css");
   });

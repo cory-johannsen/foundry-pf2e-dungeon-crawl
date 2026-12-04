@@ -521,6 +521,14 @@ export function registerStrategicAssessment() {
     }
   });
 
+  // #1568: `game.socket` does not exist during module top-level evaluation,
+  // so the socket receiver registers once the world is ready.
+  Hooks.once("ready", registerStrategicAssessmentSocket);
+}
+
+/** The GM-side socket receiver for relayed reveal requests (needs `game.socket`,
+ * so it runs from the `ready` hook, never at module load). */
+export function registerStrategicAssessmentSocket() {
   game.socket.on(SOCKET, (msg, senderId) => {
     if (msg?.type !== "assessment-reveal") return;
     // The sender must be a real user; the request is applied by the active GM only.

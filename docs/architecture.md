@@ -21,7 +21,7 @@ across the module rather than being a one-off pattern:
   `dungeon-deck.mjs`, `trap-mechanics.mjs`, `puzzle-mechanics.mjs`,
   `skill-challenge-mechanics.mjs`, `treasure.mjs`, `room-feature-tokens.mjs`, `agent-candidates.mjs`, `setup-timing.mjs`,
   `maneuver-feat-modifiers.mjs`, `npc-ability-parse.mjs`, `npc-ability-overrides.mjs`, `npc-save-outcome-parse.mjs`, `npc-random-table.mjs`, `save-outcome-hooks.mjs`, `breath-math.mjs`, `breath-hooks.mjs`, `curse.mjs`, `npc-move-parse.mjs`, `npc-move-trailing.mjs`, `npc-trample.mjs`, `npc-strike-shapes.mjs`, `equipment-damage.mjs`, `metal-items.mjs`, `strike-equipment-riders.mjs`, `iwr-adjustments.mjs`, `form-state.mjs`, `npc-self-parse.mjs`, `npc-ally-heal-parse.mjs`, `npc-check-heal.mjs`, `npc-area-heal.mjs`, `npc-brain-collect.mjs`, `npc-corpse-targeting-parse.mjs`, `npc-dying-abilities.mjs`, `soul-confirm.mjs`, `combatant-transform.mjs`, `npc-summon-parse.mjs`, `npc-summon.mjs`, `npc-summon-vocabulary.mjs`, `summon-derive.mjs`, `condition-timers.mjs`, `npc-prose-table.mjs`, `npc-prose-toggle.mjs`, `npc-prose-abilities.mjs`, `npc-prose-execute.mjs`, `prose-zones.mjs`, `terrain.mjs`, `terrain-modes.mjs`, `terrain-balance.mjs`, `terrain-region-behavior.mjs`, `corpses.mjs`, `self-effect-denylist.mjs`, `self-effect-summary.mjs`, `feat-effect-choices.mjs`,
-  `targeted-feat-actions.mjs`, `strategic-assessment.mjs`, `magical-darkness.mjs`, `rock-earth-terrain.mjs`, `marked-target-requirements.mjs`, `marked-toggle-effects.mjs`, `feat-requirement-predicates.mjs`, `agent-feature-state.mjs`, `feat-action-shapes.mjs`, `feat-action-overrides.mjs`, `feat-action-sequences.mjs`, `feat-action-allowlist.mjs`, `mythic-points.mjs`, `kinetic-requires.mjs`, `kinetic-state.mjs`, `spellshape-pending.mjs`, `spellshape-state.mjs`, `antagonize.mjs`, `combatant-flag-guard.mjs`, `npc-reactions.mjs`, `player-reactions.mjs`, `player-initiative.mjs`, `player-initiative-hooks.mjs`, `npc-reactions-death.mjs`, `npc-reactions-other-death.mjs`, `ostovite-chariot.mjs`, `npc-ambush.mjs`, `npc-reactions-bespoke.mjs`, `npc-reactions-saves.mjs`, `npc-reactions-spells.mjs`, `npc-reactions-ally.mjs`, `spell-intercept.mjs`, `counteract.mjs`, `npc-reaction-triggers.mjs`, `npc-reaction-overrides.mjs`, `npc-reaction-text.mjs`, `combat-rewards.mjs`, `dungeon-follow-mechanics.mjs`, `cover-items.mjs`,
+  `targeted-feat-actions.mjs`, `strategic-assessment.mjs`, `safe-register.mjs`, `magical-darkness.mjs`, `rock-earth-terrain.mjs`, `marked-target-requirements.mjs`, `marked-toggle-effects.mjs`, `feat-requirement-predicates.mjs`, `agent-feature-state.mjs`, `feat-action-shapes.mjs`, `feat-action-overrides.mjs`, `feat-action-sequences.mjs`, `feat-action-allowlist.mjs`, `mythic-points.mjs`, `kinetic-requires.mjs`, `kinetic-state.mjs`, `spellshape-pending.mjs`, `spellshape-state.mjs`, `antagonize.mjs`, `combatant-flag-guard.mjs`, `npc-reactions.mjs`, `player-reactions.mjs`, `player-initiative.mjs`, `player-initiative-hooks.mjs`, `npc-reactions-death.mjs`, `npc-reactions-other-death.mjs`, `ostovite-chariot.mjs`, `npc-ambush.mjs`, `npc-reactions-bespoke.mjs`, `npc-reactions-saves.mjs`, `npc-reactions-spells.mjs`, `npc-reactions-ally.mjs`, `spell-intercept.mjs`, `counteract.mjs`, `npc-reaction-triggers.mjs`, `npc-reaction-overrides.mjs`, `npc-reaction-text.mjs`, `combat-rewards.mjs`, `dungeon-follow-mechanics.mjs`, `cover-items.mjs`,
   `encounter-deck.mjs`, `dungeon-layout.mjs`, and `dungeon-retreat.mjs` are all this shape.
 - A **Foundry-glue** file that touches `game`/`Actor`/`ChatMessage`/`Scene`
   and calls into its pure sibling for the actual decision logic.
@@ -808,6 +808,7 @@ graph LR
     scripts_reaction_intercept_html_mjs["reaction-intercept-html.mjs"]
     scripts_reaction_intercept_mjs["reaction-intercept.mjs"]
     scripts_rock_earth_terrain_mjs["rock-earth-terrain.mjs"]
+    scripts_safe_register_mjs["safe-register.mjs"]
     scripts_save_outcome_effects_mjs["save-outcome-effects.mjs"]
     scripts_save_outcome_hooks_mjs["save-outcome-hooks.mjs"]
     scripts_self_effect_denylist_mjs["self-effect-denylist.mjs"]
@@ -1257,6 +1258,7 @@ graph LR
   scripts_module_mjs --> scripts_flanking_indicator_mjs
   scripts_module_mjs --> scripts_cover_indicator_mjs
   scripts_module_mjs --> scripts_ui_ai_action_detail_mjs
+  scripts_module_mjs --> scripts_safe_register_mjs
   scripts_module_mjs --> scripts_strategic_assessment_mjs
   scripts_module_mjs --> scripts_ui_trap_disable_dialog_mjs
   scripts_module_mjs --> scripts_ui_puzzle_stage_dialog_mjs

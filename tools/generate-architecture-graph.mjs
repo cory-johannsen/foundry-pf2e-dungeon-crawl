@@ -161,6 +161,7 @@ const GROUPS = [
         "scripts/spellshape-state.mjs",
         "scripts/antagonize.mjs",
         "scripts/combatant-flag-guard.mjs",
+        "scripts/safe-register.mjs",
         "scripts/combatant-write-relay.mjs",
         "scripts/defensive-advance-logic.mjs",
         "scripts/strike-damage.mjs",

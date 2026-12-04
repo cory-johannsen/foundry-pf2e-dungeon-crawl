@@ -3,13 +3,17 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 const MODULE_ID = "pf2e-dungeon-crawl";
 
 describe("registerStrategicAssessment (#1109)", () => {
-  let hooks, socketHandlers, created, runs;
+  let hooks, onceHooks, socketHandlers, created, runs;
   beforeEach(() => {
     hooks = {};
     socketHandlers = [];
     created = [];
     runs = { S: { rooms: {} } };
-    globalThis.Hooks = { on: (name, fn) => ((hooks[name] ??= []).push(fn), 1) };
+    onceHooks = {};
+    globalThis.Hooks = {
+      on: (name, fn) => ((hooks[name] ??= []).push(fn), 1),
+      once: (name, fn) => ((onceHooks[name] ??= []).push(fn), 1),
+    };
     globalThis.ChatMessage = {
       create: vi.fn(async (d) => (created.push(d), { id: "c1" })),
       getWhisperRecipients: () => [{ id: "gm1" }],
@@ -35,6 +39,10 @@ describe("registerStrategicAssessment (#1109)", () => {
     registerStrategicAssessment();
     expect(hooks.createChatMessage).toHaveLength(1);
     expect(hooks.renderChatMessageHTML).toHaveLength(1);
+    // #1568: the socket listener is NOT registered at load, only on `ready`.
+    expect(socketHandlers).toHaveLength(0);
+    expect(onceHooks.ready).toHaveLength(1);
+    for (const fn of onceHooks.ready) fn();
     expect(socketHandlers).toHaveLength(1);
     await hooks.createChatMessage[0]({
       id: "m",
@@ -47,9 +55,16 @@ describe("registerStrategicAssessment (#1109)", () => {
     expect(created[0].flags[MODULE_ID].assessment.current).toBe("weakness:fire");
   });
 
+  it("registers without game.socket present (pre-init) and does not throw", async () => {
+    delete globalThis.game.socket;
+    const { registerStrategicAssessment } = await import("../scripts/strategic-assessment.mjs");
+    expect(() => registerStrategicAssessment()).not.toThrow();
+  });
+
   it("the socket handler applies a request from the active GM and ignores other message types", async () => {
     const { registerStrategicAssessment } = await import("../scripts/strategic-assessment.mjs");
     registerStrategicAssessment();
+    for (const fn of onceHooks.ready) fn();
     await socketHandlers[0]({ type: "other" }, "u1");
     expect(runs.S.assessmentReveals).toBeUndefined();
     await socketHandlers[0]({ type: "assessment-reveal", sceneId: "S", investigatorUuid: "A", targetUuid: "T", assessment: { kind: "save", key: "will", text: "t" } }, "u1");
