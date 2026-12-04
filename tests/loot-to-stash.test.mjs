@@ -4,6 +4,7 @@ import {
   isLootableCorpseActor,
   corpseHasLoot,
   lootCorpseToStash,
+  renderLootStashButton,
 } from "../scripts/loot-to-stash.mjs";
 
 const MODULE = "pf2e-dungeon-crawl";
@@ -178,5 +179,84 @@ describe("lootCorpseToStash", () => {
     err.mockRestore();
     expect(r.items).toBe(1);
     expect(corpseHasLoot(a)).toBe(false);
+  });
+});
+
+describe("renderLootStashButton", () => {
+  function fakeDom() {
+    const made = [];
+    globalThis.document = {
+      createElement: () => {
+        const b = { dataset: {}, listeners: {}, disabled: false, addEventListener(t, f) { this.listeners[t] = f; } };
+        made.push(b);
+        return b;
+      },
+    };
+    const header = { append: vi.fn() };
+    const root = { querySelector: (sel) => (sel.includes("sheet-header") ? header : null) };
+    return { made, header, root };
+  }
+  const click = (b) => b.listeners.click({ preventDefault: vi.fn() });
+
+  it("adds a localized button for a corpse with loot (jQuery-style html too)", () => {
+    const { made, header, root } = fakeDom();
+    expect(renderLootStashButton({ actor: lootActor() }, [root])).toBe(true);
+    expect(made[0]).toMatchObject({ type: "button", textContent: "PF2EDC.Encounter.LootToStashButton" });
+    expect(made[0].dataset.action).toBe("loot-to-stash");
+    expect(header.append).toHaveBeenCalledWith(made[0]);
+  });
+
+  it("adds nothing for a chest, a character, an empty corpse or a repeat render", () => {
+    const { made, root } = fakeDom();
+    expect(renderLootStashButton({ actor: lootActor({ record: null }) }, root)).toBe(false);
+    expect(renderLootStashButton({ actor: lootActor({ type: "character" }) }, root)).toBe(false);
+    expect(renderLootStashButton({ actor: lootActor({ items: [] }) }, root)).toBe(false);
+    expect(renderLootStashButton({ actor: null }, root)).toBe(false);
+    const dup = { querySelector: () => ({}) };
+    expect(renderLootStashButton({ actor: lootActor() }, dup)).toBe(false);
+    expect(made).toHaveLength(0);
+  });
+
+  it("GM click loots directly", async () => {
+    const { made, root } = fakeDom();
+    globalThis.game.user = { isGM: true };
+    const lootNow = vi.fn(async () => {});
+    const relay = vi.fn();
+    const actor = lootActor();
+    renderLootStashButton({ actor }, root, { lootNow, relay });
+    await click(made[0]);
+    expect(lootNow).toHaveBeenCalledWith(actor.uuid);
+    expect(relay).not.toHaveBeenCalled();
+  });
+
+  it("non-GM click relays lootToStash with scene and actor uuid, disabled in flight", async () => {
+    const { made, root } = fakeDom();
+    globalThis.game.user = { isGM: false };
+    const lootNow = vi.fn();
+    let release;
+    const relay = vi.fn(() => new Promise((r) => (release = r)));
+    const actor = lootActor();
+    actor.token.parent = { id: "sceneA" };
+    renderLootStashButton({ actor }, root, { lootNow, relay });
+    const p = click(made[0]);
+    expect(made[0].disabled).toBe(true);
+    await click(made[0]);
+    expect(relay).toHaveBeenCalledTimes(1);
+    release(true);
+    await p;
+    expect(relay).toHaveBeenCalledWith("lootToStash", { sceneId: "sceneA", actorUuid: actor.uuid });
+    expect(lootNow).not.toHaveBeenCalled();
+    expect(made[0].disabled).toBe(false);
+  });
+});
+
+describe("wiring (#1067)", () => {
+  it("module.mjs hooks the loot sheet render and the lang keys exist", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync(new URL("../scripts/module.mjs", import.meta.url), "utf8");
+    expect(src).toMatch(/Hooks\.on\("renderLootSheetPF2e", \(sheet, html\) => renderLootStashButton\(sheet, html\)\)/);
+    const lang = JSON.parse(readFileSync(new URL("../lang/en.json", import.meta.url), "utf8"));
+    expect(lang["PF2EDC.Encounter.LootToStashButton"]).toBeTruthy();
+    expect(lang["PF2EDC.Encounter.LootToStashDone"]).toContain("{items}");
   });
 });

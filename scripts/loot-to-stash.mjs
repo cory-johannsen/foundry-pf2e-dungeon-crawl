@@ -126,7 +126,8 @@ export function renderLootStashButton(
     // The sheet re-renders when the corpse changes; re-enable if it stays open.
     button.disabled = false;
   });
-  const host = root.querySelector(".sheet-body, .window-content, form") ?? root;
-  host.prepend(button);
+  // PF2e 8.5's loot sheet is ApplicationV1; its header is `.sheet-header`.
+  const host = root.querySelector(".sheet-header, .sheet-body, .window-content, form") ?? root;
+  host.append(button);
   return true;
 }

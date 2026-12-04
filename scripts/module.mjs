@@ -1,5 +1,6 @@
 import { onPcDeadSignal, onPcReviveSignal } from "./pc-corpses.mjs";
 import { handleCorpseLootChange, cancelPendingCorpseRechecks } from "./corpse-cleanup.mjs";
+import { renderLootStashButton } from "./loot-to-stash.mjs";
 import { loadSpellEffectIndex } from "./npc-random-table.mjs";
 import { returnAfterHandDeletedCombat } from "./encounter-scene.mjs";
 import { EMPTY_LIBRARY, FORCE_PRESETS_SETTING } from "./force-presets.mjs";
@@ -1378,6 +1379,10 @@ Hooks.on("deleteItem", handleFormEffectDeleted);
 Hooks.on("deleteItem", (item) => handleCorpseLootChange(item?.parent));
 Hooks.on("updateItem", (item) => handleCorpseLootChange(item?.parent));
 Hooks.on("deleteCombat", () => cancelPendingCorpseRechecks());
+
+/** #1067: Loot to Stash button on a defeated hostile's native loot sheet
+ * (PF2e 8.5's LootSheetPF2e is ApplicationV1, so `html` is a jQuery object). */
+Hooks.on("renderLootSheetPF2e", (sheet, html) => renderLootStashButton(sheet, html));
 Hooks.on("canvasReady", () => cancelPendingCorpseRechecks());
 
 Hooks.on("getSceneControlButtons", (controls) => {
