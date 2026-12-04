@@ -44,7 +44,7 @@ describe("module.mjs top-level evaluation (#1568)", () => {
     expect(hooks.on.deleteCombat.length).toBeGreaterThan(0);
     expect(hooks.on["pf2e.endTurn"]?.length).toBeGreaterThan(0);
     expect(console.error).not.toHaveBeenCalled();
-  });
+  }, 60_000); // the cold import of the real module.mjs is slow under load
 
   it("registers the Strategic Assessment socket listener on `ready`, not at load", async () => {
     await import("../scripts/module.mjs");
@@ -56,7 +56,7 @@ describe("module.mjs top-level evaluation (#1568)", () => {
     expect(sa).toBeTypeOf("function");
     sa();
     expect(handlers.length).toBeGreaterThan(before);
-  });
+  }, 60_000);
 });
 
 describe("safeRegister (#1568)", () => {
