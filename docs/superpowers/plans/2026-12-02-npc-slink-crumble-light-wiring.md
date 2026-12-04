@@ -60,11 +60,11 @@ git commit -m "#1422: record darkness area origin flags"
 **Interfaces:**
 - Produces `collectEscapeMoveOptions(combat, subject, event, gridSize, gridDistanceFt) -> [{ reactor, def, ctx }]` and `executeInvokingReaction(combat, option) -> Promise<result>` (dispatch on `def.kind`) used by Tasks 2 and 4.
 
-- [ ] **Step 1: Write failing tests**: adjacent agent viper offered Slink on subject turn end; non-adjacent, defeated, used-reaction and player-controlled reactors not offered; Stride-end plus turn-end for one subject offers once; no legal square -> `moved: false`, reaction unspent; moved token ends > 5 ft from foes and the move provokes no reactions (`suppressReactions`).
-- [ ] **Step 2: Run** `npx vitest run tests/npc-reaction-slink-wiring.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** `npx vitest run tests/npc-reaction*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: adjacent agent viper offered Slink on subject turn end; non-adjacent, defeated, used-reaction and player-controlled reactors not offered; Stride-end plus turn-end for one subject offers once; no legal square -> `moved: false`, reaction unspent; moved token ends > 5 ft from foes and the move provokes no reactions (`suppressReactions`).
+- [x] **Step 2: Run** `npx vitest run tests/npc-reaction-slink-wiring.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** `npx vitest run tests/npc-reaction*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1422: offer Slink on proximity end-of-turn"

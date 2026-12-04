@@ -2164,6 +2164,15 @@ export async function runAgentDecisionLoop(
   }
 }
 
+/** #1422: whether `combatant`'s token is burrowed (Crumble: `hidden` plus the
+ * `burrowed` token flag). Burrowed creatures are excluded from target
+ * selection and from the reaction collectors until they surface. */
+export function isBurrowedCombatant(combatant) {
+  const token = combatant?.token;
+  const flag = token?.getFlag?.(MODULE_ID, "burrowed") ?? token?.flags?.[MODULE_ID]?.burrowed;
+  return Boolean(flag);
+}
+
 /** Every other still-alive combatant on the opposing side (token disposition
  * differs from `combatant`'s own) — "opposing side" here is just disposition,
  * the same two-bucket split combatSideStatus already uses. #1083: a combat
@@ -2213,7 +2222,8 @@ function combatantTargets(combat, combatant) {
  * unfiltered `combatantOpponents`. */
 function detectableOpponents(combat, combatant) {
   const matrix = combat.getFlag?.(MODULE_ID, "detection");
-  const opponents = combatantOpponents(combat, combatant);
+  // #1422: a Crumble-burrowed creature is underground, not a valid target.
+  const opponents = combatantOpponents(combat, combatant).filter((c) => !isBurrowedCombatant(c));
   if (!matrix) return opponents;
   return opponents.filter((c) =>
     canTargetState(stateFor(matrix, c.id, combatant.id)),
@@ -3227,6 +3237,70 @@ export function collectProximityReactionOptions(combat, subject, event, gridSize
   return options;
 }
 
+/**
+ * #1422: Slink-shaped (`kind: "escapeMove"`) options for `subject`'s end of
+ * turn / Stride end: an agent-controlled, not-defeated, not-burrowed opponent
+ * of `subject` with its reaction unused that observed the subject, has line of
+ * sight, and is adjacent (Chebyshev <= 1 square, so the viper's own space
+ * counts). RAW (Monster Core viper): "A creature ends its movement adjacent to
+ * the viper or within the viper's space." Same gates as
+ * `collectProximityReactionOptions`; `event = { trigger, skipReactorIds? }`.
+ * `ctx` is `{ item, subject }`. Never throws.
+ */
+export function collectEscapeMoveOptions(combat, subject, event, gridSize, gridDistanceFt) {
+  const options = [];
+  try {
+    if (event?.trigger !== "proximityEndTurn") return options;
+    void gridDistanceFt;
+    const matrix = combat.getFlag?.(MODULE_ID, "detection");
+    const skip = event.skipReactorIds ?? null;
+    for (const reactor of combatantOpponents(combat, subject)) {
+      if (reactor.id === subject.id || reactor.isDefeated || !reactor.actor || !reactor.token) continue;
+      if (skip?.has(reactor.id) || isBurrowedCombatant(reactor)) continue;
+      if (isDownedCharacter(reactor)) continue;
+      if (!reactor.getFlag?.(MODULE_ID, "agentControlled")) continue;
+      if (getReactionUsed(combat, reactor.id, combat.round)) continue;
+      if (!canTargetState(stateFor(matrix, subject.id, reactor.id))) continue;
+      const found = reactionItemsFor(reactor.actor).find(({ def }) => def.kind === "escapeMove" && def.triggers.includes(event.trigger));
+      if (!found) continue;
+      if (!isAdjacentSquares(chebyshevSquares(reactor.token, subject.token, gridSize))) continue;
+      if (!hasLineOfSight(combat, reactor.token, subject.token)) continue;
+      options.push({ reactor, def: found.def, ctx: { item: found.item, subject } });
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1422: Slink option collection failed:`, err?.message ?? err);
+    return [];
+  }
+  return options;
+}
+
+/** #1422: the `def.kind`s `executeInvokingReaction` dispatches. */
+const INVOKING_REACTION_KINDS = new Set(["escapeMove", "burrowAway", "counteractEffect"]);
+
+/**
+ * #1422: the one executor for the ability-invoking/moving reactions (#1027):
+ * dispatches on `option.def.kind` to `executeEscapeMove` (Slink),
+ * `executeCrumble` or `executeOverwhelmingLight`. It never spends the
+ * reaction itself -- each executor does, only when its effect applies.
+ * `deps.strideByPosture` is a test seam. Never throws.
+ */
+export async function executeInvokingReaction(combat, option, deps = {}) {
+  const { reactor, def, ctx = {} } = option ?? {};
+  try {
+    if (def?.kind === "escapeMove") {
+      return await executeEscapeMove(combat, reactor, ctx.subject, def, { strideByPosture: deps.strideByPosture ?? strideByPosture });
+    }
+    if (def?.kind === "burrowAway") return await executeCrumble(combat, reactor, ctx.item);
+    if (def?.kind === "counteractEffect") {
+      return await executeOverwhelmingLight(combat, reactor, ctx.darkness, { item: ctx.item, remove: ctx.darkness?.remove, rng: deps.rng });
+    }
+    return { skipped: true, reason: "unknown-kind" };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1422: ${reactor?.name}'s ${def?.label} failed:`, err?.message ?? err);
+    return { skipped: true, reason: "error" };
+  }
+}
+
 /** #1344: reactors already offered the end-of-turn trigger for a subject this
  * turn (`${combat.id}:${subject.id}` -> Set of reactor ids), so a Stride that
  * ends adjacent and a turn end that follows never offer the same reactor
@@ -3258,6 +3332,8 @@ export async function resolveProximityTurnReactions(combat, subject, { trigger, 
     const gridSize = combat.scene?.grid?.size ?? 100;
     const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
     let options = collectProximityReactionOptions(combat, subject, { trigger }, gridSize, gridDistanceFt);
+    // #1422: Slink-shaped options join the same pool (and the same dedupe set).
+    options.push(...collectEscapeMoveOptions(combat, subject, { trigger }, gridSize, gridDistanceFt));
     let offered = null;
     if (trigger === "proximityEndTurn") {
       const key = `${combat.id}:${subject.id}`;
@@ -3270,7 +3346,10 @@ export async function resolveProximityTurnReactions(combat, subject, { trigger, 
     return await resolveReactions(
       combat,
       { trigger, mover: subject, options },
-      (chosen, decision) => executeCounterStrikeReaction(combat, chosen, subject, decision),
+      (chosen, decision) =>
+        INVOKING_REACTION_KINDS.has(chosen.def.kind)
+          ? executeInvokingReaction(combat, chosen)
+          : executeCounterStrikeReaction(combat, chosen, subject, decision),
       { requestDecisionFor },
     );
   } catch (err) {
