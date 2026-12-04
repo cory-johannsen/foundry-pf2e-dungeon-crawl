@@ -19,6 +19,18 @@ export function forceIdOf(combatant) {
   return flagged || DEFAULT_FORCE;
 }
 
+/**
+ * #1443: the token's forceId flag regardless of disposition (an allied force's
+ * tokens are friendly, so forceIdOf reports them as party). Accepts a combatant
+ * or a token document.
+ */
+export function rawForceIdOf(subject) {
+  const token = subject?.token ?? subject;
+  const flagged =
+    token?.getFlag?.(MODULE_ID, "forceId") ?? token?.flags?.[MODULE_ID]?.forceId;
+  return typeof flagged === "string" && flagged ? flagged : null;
+}
+
 export function readForces(combat) {
   const table = combat?.getFlag?.(MODULE_ID, "forces");
   return table && typeof table === "object" && !Array.isArray(table) ? table : null;
@@ -219,6 +231,57 @@ export function applyHostilityEdit(forces, edit) {
     );
   }
   return { forces: next, changes };
+}
+
+// ---- #1443: "allied with the party" forces ----------------------------------
+// An allied non-party force has `allied: true` and `flipped: { [tokenId]:
+// originalDisposition }` on its table entry; its tokens are set friendly
+// (disposition 1) so forceIdOf reports them as party. The forceId flag stays.
+
+/** The entry exists, is non-party and is marked allied. */
+export function isAlliedForce(forces, id) {
+  return (
+    isTable(forces) && id !== PARTY_FORCE && Object.hasOwn(forces, id) && isEntry(forces[id]) && forces[id].allied === true
+  );
+}
+
+/** Is this combatant a member of an allied force (recorded flipped token, or flagged)? */
+export function isAlliedForceCombatant(forces, combatant) {
+  if (!isTable(forces)) return false;
+  const tokenId = combatant?.token?.id ?? combatant?.tokenId;
+  const raw = rawForceIdOf(combatant);
+  if (raw && isAlliedForce(forces, raw)) return true;
+  if (tokenId == null) return false;
+  return Object.keys(forces).some(
+    (id) =>
+      isAlliedForce(forces, id) &&
+      isEntry(forces[id].flipped) &&
+      Object.hasOwn(forces[id].flipped, tokenId),
+  );
+}
+
+/**
+ * Pure: mark a non-party force allied (merging `flippedMap` over its recorded
+ * `flipped`) or clear the state. Never mutates; party, unknown ids, a malformed
+ * table and a repeat of the current state return `{ forces, changed: false }`.
+ */
+export function applyAlliedEdit(forces, id, allied, flippedMap) {
+  if (!isTable(forces) || id === PARTY_FORCE || !Object.hasOwn(forces, id) || !isEntry(forces[id])) {
+    return { forces, changed: false };
+  }
+  const entry = forces[id];
+  if (allied) {
+    const flipped = { ...(isEntry(entry.flipped) ? entry.flipped : {}), ...(isEntry(flippedMap) ? flippedMap : {}) };
+    if (entry.allied === true && JSON.stringify(flipped) === JSON.stringify(entry.flipped ?? {})) {
+      return { forces, changed: false };
+    }
+    return { forces: { ...structuredClone(forces), [id]: { ...structuredClone(entry), allied: true, flipped } }, changed: true };
+  }
+  if (!("allied" in entry) && !("flipped" in entry)) return { forces, changed: false };
+  const next = structuredClone(forces);
+  delete next[id].allied;
+  delete next[id].flipped;
+  return { forces: next, changed: true };
 }
 
 const DEFAULT_CHANGE_LABELS = {

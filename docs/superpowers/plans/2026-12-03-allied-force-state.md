@@ -44,11 +44,11 @@
   - `isAlliedForceCombatant(forces, combatant): boolean` — true when the combatant's token id is a key of some allied force's `flipped`, or its `rawForceIdOf` names an allied force.
   - `applyAlliedEdit(forces, id, allied, flippedMap): { forces, changed: boolean }` — pure, never mutates; sets `allied: true` with `flipped: flippedMap` (merged over existing) or, for `allied: false`, deletes `allied` and `flipped`; ignores `party`, unknown ids and a malformed table (returns it unchanged, `changed: false`); setting the current state is a no-op.
 
-- [ ] **Step 1: Write failing tests** for each function including: `rawForceIdOf` on a friendly flagged token returns its id while `forceIdOf` returns `party`; `applyAlliedEdit` set/clear round-trips equal to the original table (deep equal), preserves `retaliation`/`hostileTo`, no-ops for `party`, unknown id, repeated set; `isAlliedForceCombatant` by flipped token id and by flag.
-- [ ] **Step 2: Run** `npx vitest run tests/force-hostility.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** the four functions.
-- [ ] **Step 4: Run** — Expected: PASS.
-- [ ] **Step 5: Commit** `git add scripts/force-hostility.mjs tests/force-hostility.test.mjs && git commit -m "#1443: allied force table helpers"`
+- [x] **Step 1: Write failing tests** for each function including: `rawForceIdOf` on a friendly flagged token returns its id while `forceIdOf` returns `party`; `applyAlliedEdit` set/clear round-trips equal to the original table (deep equal), preserves `retaliation`/`hostileTo`, no-ops for `party`, unknown id, repeated set; `isAlliedForceCombatant` by flipped token id and by flag.
+- [x] **Step 2: Run** `npx vitest run tests/force-hostility.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** the four functions.
+- [x] **Step 4: Run** — Expected: PASS.
+- [x] **Step 5: Commit** `git add scripts/force-hostility.mjs tests/force-hostility.test.mjs && git commit -m "#1443: allied force table helpers"`
 
 ### Task 2: Party-defeat rule
 
