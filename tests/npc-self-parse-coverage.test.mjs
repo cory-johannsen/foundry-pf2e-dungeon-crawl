@@ -23,10 +23,10 @@ describe('npc self-buff/heal parser coverage (#934)', () => {
     expect(entries).toHaveLength(711);
   });
 
-  it('classifies the slice as 26 selfEffectAction / 6 linkedEffectSelf / 44 selfHeal / 7 allyEffectArea / 5 allyHeal / 4 areaHeal / 1 corpseCollect / 618 not offered', () => {
-    const counts = { selfEffectAction: 0, linkedEffectSelf: 0, selfHeal: 0, allyEffectArea: 0, allyEffectSingle: 0, allyHeal: 0, areaHeal: 0, corpseCollect: 0, none: 0 };
+  it('classifies the slice as 26 selfEffectAction / 6 linkedEffectSelf / 44 selfHeal / 7 allyEffectArea / 5 allyHeal / 4 areaHeal / 1 corpseCollect / 4 checkHeal / 614 not offered', () => {
+    const counts = { selfEffectAction: 0, linkedEffectSelf: 0, selfHeal: 0, allyEffectArea: 0, allyEffectSingle: 0, allyHeal: 0, areaHeal: 0, corpseCollect: 0, checkHeal: 0, none: 0 };
     for (const entry of entries) counts[classify(entry) ?? 'none'] += 1;
-    expect(counts).toEqual({ selfEffectAction: 26, linkedEffectSelf: 6, selfHeal: 44, allyEffectArea: 7, allyEffectSingle: 0, allyHeal: 5, areaHeal: 4, corpseCollect: 1, none: 618 });
+    expect(counts).toEqual({ selfEffectAction: 26, linkedEffectSelf: 6, selfHeal: 44, allyEffectArea: 7, allyEffectSingle: 0, allyHeal: 5, areaHeal: 4, corpseCollect: 1, checkHeal: 4, none: 614 });
   });
 
   it("matches every entry's snapshot classification", () => {

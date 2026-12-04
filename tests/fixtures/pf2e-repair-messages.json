@@ -1,0 +1,9 @@
+{
+  "_note": "#1176: the relevant shape of a pf2e 8.5.0 Repair action chat message (ChatMessagePF2e.toObject()): flags.pf2e.context is built by the check roll (options sorted, target = { actor, token } uuids, outcome set when a DC applied). Pinned from pf2e.mjs checkContext/rollCheck.",
+  "criticalSuccess": { "flags": { "pf2e": { "context": { "type": "skill-check", "options": ["action:repair", "check:statistic:crafting", "target:trait:construct"], "outcome": "criticalSuccess", "target": { "actor": "Actor.golem", "token": "Scene.s.Token.golem" } } } } },
+  "success": { "flags": { "pf2e": { "context": { "type": "skill-check", "options": ["action:repair"], "outcome": "success", "target": { "actor": "Actor.golem", "token": "Scene.s.Token.golem" } } } } },
+  "failure": { "flags": { "pf2e": { "context": { "type": "skill-check", "options": ["action:repair"], "outcome": "failure", "target": { "actor": "Actor.golem", "token": null } } } } },
+  "criticalFailure": { "flags": { "pf2e": { "context": { "type": "skill-check", "options": ["action:repair"], "outcome": "criticalFailure", "target": { "actor": "Actor.golem", "token": null } } } } },
+  "otherAction": { "flags": { "pf2e": { "context": { "type": "skill-check", "options": ["action:treat-wounds"], "outcome": "success", "target": { "actor": "Actor.golem" } } } } },
+  "noTarget": { "flags": { "pf2e": { "context": { "type": "skill-check", "options": ["action:repair"], "outcome": "success", "target": null } } } }
+}

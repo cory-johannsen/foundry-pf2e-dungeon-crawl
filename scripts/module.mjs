@@ -146,6 +146,7 @@ import {
   registerChampionGrabReactions,
   recordMythicEvent,
 } from "./dungeon-combat.mjs";
+import { handleRepairForTinker, clearTinkerLimit } from "./npc-check-heal.mjs"; // #1176
 import { registerProseZoneHooks } from "./prose-zones.mjs";
 import { subtractXpOnLevelUp } from "./dungeon-leveling.mjs";
 import { preserveCombatantFlagNamespaces } from "./combatant-flag-guard.mjs";
@@ -394,6 +395,12 @@ Hooks.once("ready", async () => {
   const module = game.modules.get(MODULE_ID);
   module.api = {
     generateEncounter: (options) => generateEncounter(options),
+    // #1176: GM-only: clear a Tinker target's once-until-Repaired limit
+    // (token or actor uuid), for a repair done off the system's Repair action.
+    clearTinkerLimit: async (uuid) => {
+      if (!game.user.isGM) return false;
+      return clearTinkerLimit(await fromUuid(uuid));
+    },
     // #950: the AI Action Log window, optionally pre-filtered
     // ({combatantId?, round?}); open to every user.
     openAiActionLog: (filters) => openAiActionLog(filters),
@@ -1323,6 +1330,8 @@ installAirActions();
  * Active GM only, handled inside. */
 Hooks.on("createChatMessage", handleDemoralizeForAntagonize);
 Hooks.on("createChatMessage", handleAntagonizeHostileMessage);
+/** #1176: a successful Repair clears a Tinker target's once-until-Repaired limit. */
+Hooks.on("createChatMessage", (message) => handleRepairForTinker(message, { isActiveGm: game.users?.activeGM?.isSelf ?? game.user?.isGM ?? false, fromUuid }));
 Hooks.on("deleteItem", handleFrightenedRemovedForAntagonize);
 
 /** #933: a Grabbed/Restrained condition removed from an actor (Escape, the

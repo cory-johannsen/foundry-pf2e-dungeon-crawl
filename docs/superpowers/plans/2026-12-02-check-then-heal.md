@@ -46,11 +46,11 @@
 **Interfaces:**
 - `parseCheckHeal(item) -> descriptor | null`, `applyLevelGate({ degree, targetLevel, actorLevel, gate }) -> degree`, `chooseTinkerDamageType(target) -> "bludgeoning"|"piercing"|"slashing"`, `describeCheckHeal(descriptor, { targetName, dc, gateNote }) -> string`.
 
-- [ ] **Step 1: Write failing tests** from the real fixture texts: each of Instinctual Tinker (Morlock, Warped Brew Morlock, Vool) and Uncanny Tinker parses to the expected degree table, gate mode, repair-limit flag and damage option (assert the dice and the effect UUID per degree); near-misses -> `null` (wrong skill, wrong DC, missing gate sentence, extra trailing sentence, Vool's stake pick ability); `applyLevelGate` for both modes (success/crit -> failure, crit failure unchanged, target at exactly double is allowed); `chooseTinkerDamageType` ties and weakness selection; summary text deterministic; **regression**: `parseSelfAbility` on Dero Medicine, other npcSelf abilities and non-tinker items unchanged.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-check-heal.test.mjs tests/npc-self-parse.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests** from the real fixture texts: each of Instinctual Tinker (Morlock, Warped Brew Morlock, Vool) and Uncanny Tinker parses to the expected degree table, gate mode, repair-limit flag and damage option (assert the dice and the effect UUID per degree); near-misses -> `null` (wrong skill, wrong DC, missing gate sentence, extra trailing sentence, Vool's stake pick ability); `applyLevelGate` for both modes (success/crit -> failure, crit failure unchanged, target at exactly double is allowed); `chooseTinkerDamageType` ties and weakness selection; summary text deterministic; **regression**: `parseSelfAbility` on Dero Medicine, other npcSelf abilities and non-tinker items unchanged.
+- [x] **Step 2: Run** `npx vitest run tests/npc-check-heal.test.mjs tests/npc-self-parse.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1176: recognize the Tinker check-then-heal abilities"
@@ -67,12 +67,12 @@ git commit -m "#1176: recognize the Tinker check-then-heal abilities"
 **Interfaces:**
 - `resolveCheckHealTargets(combat, combatant, descriptor, item) -> Array<{ combatant, mode, gateNote? }>`, `applyNpcCheckHeal(combat, combatant, item, descriptor, candidate) -> Promise<result>`, `rollSkillAgainstDc(actor, skillSlug, dc, { target }) -> Promise<{ degree, total } | null>`.
 
-- [ ] **Step 1: Discovery**: confirm in pf2e 8.5.0 the skill roll call and degree property names, and how hazard tokens expose HP and Fortitude DC; record them in comments.
-- [ ] **Step 2: Write failing tests** (mocked Foundry): heal and damage targets (adjacency, construct/hazard filter, ally vs enemy side, repaired-flag exclusion, DC-less hazard excluded, defeated excluded), level-gate filtering/note, ranking and cap of 3, deterministic summaries; execution for each degree of each variant (healing capped at max HP, `tinkerRepaired` set only when HP was restored, damage through the normal path with the chosen type and `applyDefeatIfReducedToZero`, effect created and agent-tagged, fallback effect when `fromUuid` fails, self-damage on critical failure even if the target is gone), level-gate downgrade at execution, stale target -> `performed: false` and action unspent, roll failure -> unspent, effect failure -> degree still applies plus `gmNote`; **regression**: #1056 flat heals, #909 skill checks, #935 grammar tests unchanged.
-- [ ] **Step 3: Run** `npx vitest run tests/npc-check-heal-exec.test.mjs tests/dungeon-combat-npc-self*.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** per Global Constraints.
-- [ ] **Step 5: Run** `npx vitest run tests/npc-check-heal*.test.mjs tests/npc-self*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Discovery**: confirm in pf2e 8.5.0 the skill roll call and degree property names, and how hazard tokens expose HP and Fortitude DC; record them in comments.
+- [x] **Step 2: Write failing tests** (mocked Foundry): heal and damage targets (adjacency, construct/hazard filter, ally vs enemy side, repaired-flag exclusion, DC-less hazard excluded, defeated excluded), level-gate filtering/note, ranking and cap of 3, deterministic summaries; execution for each degree of each variant (healing capped at max HP, `tinkerRepaired` set only when HP was restored, damage through the normal path with the chosen type and `applyDefeatIfReducedToZero`, effect created and agent-tagged, fallback effect when `fromUuid` fails, self-damage on critical failure even if the target is gone), level-gate downgrade at execution, stale target -> `performed: false` and action unspent, roll failure -> unspent, effect failure -> degree still applies plus `gmNote`; **regression**: #1056 flat heals, #909 skill checks, #935 grammar tests unchanged.
+- [x] **Step 3: Run** `npx vitest run tests/npc-check-heal-exec.test.mjs tests/dungeon-combat-npc-self*.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** per Global Constraints.
+- [x] **Step 5: Run** `npx vitest run tests/npc-check-heal*.test.mjs tests/npc-self*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1176: offer and execute check-then-heal Tinker abilities"
@@ -89,12 +89,12 @@ git commit -m "#1176: offer and execute check-then-heal Tinker abilities"
 **Interfaces:**
 - `isRepairSuccess(message) -> { targetUuid } | null`, `clearTinkerLimit(actorOrToken) -> Promise<boolean>`.
 
-- [ ] **Step 1: Discovery**: capture the shape of a real pf2e Repair action chat message (success and critical success) and pin it as a fixture.
-- [ ] **Step 2: Write failing tests**: a Repair success/critical success on a flagged target clears the flag; a failure or critical failure does not; a Repair on an unflagged target does nothing; only the active GM acts; the GM action clears the flag; combat end leaves the flag; hook errors are swallowed and logged.
-- [ ] **Step 3: Run** `npx vitest run tests/npc-check-heal-repair.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement**.
-- [ ] **Step 5: Run** the same command. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Discovery**: capture the shape of a real pf2e Repair action chat message (success and critical success) and pin it as a fixture.
+- [x] **Step 2: Write failing tests**: a Repair success/critical success on a flagged target clears the flag; a failure or critical failure does not; a Repair on an unflagged target does nothing; only the active GM acts; the GM action clears the flag; combat end leaves the flag; hook errors are swallowed and logged.
+- [x] **Step 3: Run** `npx vitest run tests/npc-check-heal-repair.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement**.
+- [x] **Step 5: Run** the same command. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1176: clear the Tinker repair limit on a successful Repair"
@@ -108,10 +108,10 @@ git commit -m "#1176: clear the Tinker repair limit on a successful Repair"
 - Modify: the NPC-ability audit tool (**find it**; extend to list Tinker as modeled and near-misses with reasons), `docs/architecture.md`, `module.json`
 - Test: the audit tool's existing test (extend)
 
-- [ ] **Step 1:** Extend the audit and its test (each fixture Tinker ability reported as modeled; a mutated text reported as unparsed with a reason).
-- [ ] **Step 2:** Run the `update-architecture-docs` skill (new module and its imports); bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 4: Commit**
+- [x] **Step 1:** Extend the audit and its test (each fixture Tinker ability reported as modeled; a mutated text reported as unparsed with a reason).
+- [x] **Step 2:** Run the `update-architecture-docs` skill (new module and its imports); bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 4: Commit**
 ```bash
 git add tools tests docs module.json
 git commit -m "#1176: audit, docs and version for check-then-heal"

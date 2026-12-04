@@ -35,6 +35,7 @@
 
 import { KNOWN_CONDITION_SLUGS } from "./npc-ability-parse.mjs";
 import { recognizeAllyHeal, describeAllyHeal } from "./npc-ally-heal-parse.mjs";
+import { parseCheckHeal, describeCheckHeal } from "./npc-check-heal.mjs";
 import { recognizeAreaHeal, describeAreaHeal } from "./npc-area-heal.mjs";
 import { recognizeCollectBrain, describeCorpseCollect, describeBrainSecure } from "./npc-brain-collect.mjs";
 import { recognizeCorpseTargeting, describeCorpseTargeting } from "./npc-corpse-targeting-parse.mjs";
@@ -591,6 +592,24 @@ function parseUnsafe(item) {
   if (blocks.trigger != null || blocks.other) return null;
   // A Frequency paragraph must also be the structured system.frequency.
   if (blocks.frequency != null && !item.system?.frequency) return null;
+  // #1176: Instinctual/Uncanny Tinker (a Crafting check, then a degree-keyed
+  // heal) have their own closed prose, with a @Check, so they are
+  // recognized before the check screen below.
+  const checkHeal = parseCheckHeal(item);
+  if (checkHeal) {
+    return {
+      family: "checkHeal",
+      cost: checkHeal.cost,
+      frequency: null,
+      requirements: [],
+      rechargeFormula: null,
+      crossRecharge: null,
+      glowRider: false,
+      corpse: null,
+      conditions: [],
+      params: checkHeal,
+    };
+  }
   // #1062: Collect Brain is a two-step corpse ability with its own prose, so
   // it is recognized before the corpse-word screens below.
   const collectBrain = recognizeCollectBrain(item, { splitAbilityBlocks, renderPlain, findHealingEnrichers, replaceHealingEnrichers, normalizeHealingFormula });
@@ -724,7 +743,9 @@ function parseUnsafe(item) {
  * -- it never reads the ability's prose. Effect families get the linked
  * effect's own #914 summary when the caller has one; a heal states its
  * formula and the creature's current HP percentage. */
-export function describeNpcSelfAbility(descriptor, { hpFraction = null, effectSummary = null, durationLabel = null, allyNames = [], corpse = null, targetHp = null, blast = null, targetName = null, side = null, dying = null } = {}) {
+export function describeNpcSelfAbility(descriptor, { hpFraction = null, effectSummary = null, durationLabel = null, allyNames = [], corpse = null, targetHp = null, blast = null, targetName = null, side = null, dying = null, checkHeal = null } = {}) {
+  // #1176: a Tinker entry names its target, DC and mode.
+  if (descriptor.family === "checkHeal") return describeCheckHeal(descriptor.params, { mode: "heal", targetName: "an adjacent construct or hazard", dc: "?", ...checkHeal });
   // #1064: the dying-creature families describe one dying target.
   if (descriptor.family === "dyingDrain" || descriptor.family === "dyingTrap") return describeDyingAbility(descriptor, { targetName: targetName ?? undefined, side: side ?? undefined, dying: dying ?? undefined });
   // #1063: the corpse-targeting families describe themselves.
