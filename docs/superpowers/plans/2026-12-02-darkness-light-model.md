@@ -1,6 +1,6 @@
 # General Darkness and Light Handling Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Add a light model (how bright is a point; is the light or darkness magical and of what rank), a per-observer visibility calculation (clear / concealed / hidden) from PF2e's light and darkness rules, and use it in the module's **own actions only**: the #616 detection matrix, AI targeting, module attack executors (DC 5 / DC 11 flat checks) and light facts on AI movement candidates. GMs place areas with Foundry's native ambient lights (negative luminosity = darkness) plus two module flags (Magical, Rank).
 
@@ -46,10 +46,10 @@
 **Interfaces:**
 - Produces `lightAt`, `visibilityOf`, `sensesOf`, `BASELINE_THRESHOLDS`, `normalizeLightFlags(flags) -> { magical, rank }`.
 
-- [ ] **Step 1: Write failing tests**: `lightAt` for each source kind alone, overlapping sources, non-magical light in magical darkness (does not shine), magical light of higher/equal/lower rank, baseline thresholds, points outside every source; `visibilityOf` dim and dark targets with and without low-light, darkvision, greater darkvision, precise non-visual; magical-darkness vs darkvision/greater darkvision; the blinded observer; clear cases; `sensesOf` per sense and none; `normalizeLightFlags` malformed -> non-magical, invalid rank -> `null`.
-- [ ] **Step 2: Run** `npx vitest run tests/light-model.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints (quote the Player Core wording in comments).
-- [ ] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 1: Write failing tests**: `lightAt` for each source kind alone, overlapping sources, non-magical light in magical darkness (does not shine), magical light of higher/equal/lower rank, baseline thresholds, points outside every source; `visibilityOf` dim and dark targets with and without low-light, darkvision, greater darkvision, precise non-visual; magical-darkness vs darkvision/greater darkvision; the blinded observer; clear cases; `sensesOf` per sense and none; `normalizeLightFlags` malformed -> non-magical, invalid rank -> `null`.
+- [x] **Step 2: Run** `npx vitest run tests/light-model.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints (quote the Player Core wording in comments).
+- [x] **Step 4: Run** the same command. Expected: PASS.
 - [ ] **Step 5: Commit**
 ```bash
 git add scripts tests
