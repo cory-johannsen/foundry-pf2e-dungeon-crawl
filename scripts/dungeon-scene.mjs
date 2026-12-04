@@ -89,6 +89,7 @@ import {
 import { canRetreat, hasNoWayForward, roomDisplayLabel, roomTileName, openChildren } from "./dungeon-retreat.mjs";
 import { depthBiasFor, applyDifficultyShift, trapRollSucceeds, corridorTrapRollSucceeds } from "./dungeon-deck.mjs";
 import { startCombatForRoom } from "./dungeon-combat.mjs";
+import { sweepEmptiedCorpses } from "./corpse-cleanup.mjs";
 import { refillMythicPoints } from "./mythic-points.mjs";
 import { loadDungeonSetpieces, loadRoomFeatureArt, loadCreatureArt } from "./data-loader.mjs";
 import { findCreatureArt, creatureArtPath } from "./creature-art.mjs";
@@ -1690,6 +1691,17 @@ export async function sweepLooseNpcActors(scene, { deleteTokens = true } = {}) {
   return npcActorIds.length;
 }
 
+/** #902: removes emptied, unusable loot corpses from `scene` (active GM
+ * only); never throws, so it can't block a room advance or run end. */
+async function sweepEmptiedCorpsesSafely(scene) {
+  try {
+    return await sweepEmptiedCorpses(scene);
+  } catch (err) {
+    console.error("pf2e-dungeon-crawl | #902: emptied-corpse sweep failed:", err?.message ?? err);
+    return 0;
+  }
+}
+
 /** #617: fully heals and clears every active condition from every current
  * party member -- called at both dungeon-run-ending points
  * (teardownDungeonRun's Abandon path, sweepCompletedDungeonScene's
@@ -1752,6 +1764,7 @@ export async function sweepCompletedDungeonScene(
   { healAndClearParty = healAndClearPartyConditions } = {},
 ) {
   await runPartyHealSafely(healAndClearParty);
+  await sweepEmptiedCorpsesSafely(scene);
   return sweepLooseNpcActors(scene);
 }
 
@@ -1785,6 +1798,7 @@ export async function teardownDungeonRun(
   }
 
   await runPartyHealSafely(healAndClearParty);
+  await sweepEmptiedCorpsesSafely(scene);
   const deletedNpcActorCount = await sweepLooseNpcActors(scene);
   await scene.delete();
 
@@ -2566,6 +2580,7 @@ export async function handleDungeonDoorOpened(sceneId, wallId, deps = {}) {
         const revisit = await advanceToRoom({ sceneId, roomId, revealedTokenIds: [] });
       if (revisit.ok) {
         await relockSiblingDoors(scene, state.currentRoomId, roomId, openChildren(revisit.state, state.currentRoomId));
+        await sweepEmptiedCorpsesSafely(scene);
       }
       const { rank, col } = state.layoutPositionByRoomId[roomId];
       focusCameraOnRoom(scene, roomId, rank, col, state.seed);
@@ -2601,6 +2616,9 @@ export async function handleDungeonDoorOpened(sceneId, wallId, deps = {}) {
       await advanceGameTime(
         feetToMinutesAtSlowestSpeed(room?.corridorLengthFeet ?? 0, partyMembers) * 60,
       );
+      // #902: clear emptied, unusable corpses left behind (the clock is now
+      // current, so corpse-ability age windows are read fresh).
+      await sweepEmptiedCorpsesSafely(scene);
     }
     const { rank, col } = state.layoutPositionByRoomId[roomId];
     focusCameraOnRoom(scene, roomId, rank, col, state.seed);
