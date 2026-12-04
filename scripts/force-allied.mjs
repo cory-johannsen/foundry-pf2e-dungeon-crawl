@@ -38,8 +38,21 @@ function findToken(combat, tokenId) {
   return combat?.scene?.tokens?.get?.(tokenId) ?? null;
 }
 
+// PF2e (8.5.0, TokenDocumentPF2e.prepareBaseData) overwrites `token.disposition`
+// with a value derived from the actor's `system.details.alliance` (party ->
+// friendly, opposition -> hostile, none -> neutral), so writing only the token's
+// source disposition would not stick. The flip therefore writes the actor's
+// alliance (an unlinked token's synthetic actor writes to its own delta) and also
+// the token source disposition so the stored value agrees. PF2e's own
+// isAllyOf/isEnemyOf and flanking read the alliance, so they follow too. A
+// dispositions -> alliance mapping is exact for the three states we restore.
+const ALLIANCE_FOR_DISPOSITION = { 1: "party", [-1]: "opposition", 0: null };
+
 async function updateToken(token, disposition) {
   try {
+    if (token.actor?.update && Object.hasOwn(ALLIANCE_FOR_DISPOSITION, disposition)) {
+      await token.actor.update({ "system.details.alliance": ALLIANCE_FOR_DISPOSITION[disposition] });
+    }
     await token.update({ disposition });
     return true;
   } catch (err) {

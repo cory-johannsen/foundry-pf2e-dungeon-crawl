@@ -13,6 +13,16 @@ function token(id, disposition, forceId, { throws = false, log } = {}) {
       log?.push(`token:${id}`);
       Object.assign(t, data);
     }),
+    // PF2e derives token.disposition from actor.system.details.alliance (pf2e.mjs
+    // TokenDocumentPF2e.prepareBaseData), so a flip must write the alliance too.
+    actor: {
+      alliance: disposition > 0 ? "party" : disposition < 0 ? "opposition" : null,
+      update: vi.fn(async (data) => {
+        if (throws) throw new Error("gone");
+        log?.push(`actor:${id}`);
+        t.actor.alliance = data["system.details.alliance"];
+      }),
+    },
   };
   return t;
 }
@@ -51,6 +61,8 @@ describe("setForceAllied (#1443)", () => {
     expect([a, b, minion].map((t) => t.disposition)).toEqual([1, 1, 1]);
     expect(other.disposition).toBe(-1);
     expect(a.flags[M].forceId).toBe("g");
+    expect([a, b, minion].map((t) => t.actor.alliance)).toEqual(["party", "party", "party"]);
+    expect(other.actor.alliance).toBe("opposition");
     const g = combat.getFlag(M, "forces").g;
     expect(g.allied).toBe(true);
     expect(g.flipped).toEqual({ a: -1, b: 0, m: -1 });
@@ -66,6 +78,8 @@ describe("setForceAllied (#1443)", () => {
     expect(r.ok).toBe(true);
     expect(a.disposition).toBe(-1);
     expect(b.disposition).toBe(0);
+    expect(a.actor.alliance).toBe("opposition");
+    expect(b.actor.alliance).toBeNull();
     expect(combat.getFlag(M, "forces")).toEqual(table());
   });
 
@@ -84,7 +98,7 @@ describe("setForceAllied (#1443)", () => {
     const a = token("a", -1, "g", { log });
     const combat = mkCombat(table(), [a], log);
     await setForceAllied(combat, "g", true, gm);
-    expect(log).toEqual(["table", "token:a"]);
+    expect(log).toEqual(["table", "actor:a", "token:a"]);
   });
 
   it("restores tokens before clearing the table when un-allying", async () => {
@@ -94,7 +108,7 @@ describe("setForceAllied (#1443)", () => {
     await setForceAllied(combat, "g", true, gm);
     log.length = 0;
     await setForceAllied(combat, "g", false, gm);
-    expect(log).toEqual(["token:a", "table"]);
+    expect(log).toEqual(["actor:a", "token:a", "table"]);
   });
 
   it("skips a throwing or missing token but still writes the table", async () => {
@@ -160,6 +174,7 @@ describe("handleCombatantCreatedForAlliedForce (#1443)", () => {
     const late = token("late", -1, "g");
     await handleCombatantCreatedForAlliedForce(comb(late, combat), gm);
     expect(late.disposition).toBe(1);
+    expect(late.actor.alliance).toBe("party");
     expect(combat.getFlag(M, "forces").g.flipped).toEqual({ a: -1, late: -1 });
   });
 
