@@ -1194,6 +1194,8 @@ graph LR
   scripts_encounter_roster_mjs --> scripts_environments_mjs
   scripts_encounter_roster_mjs --> scripts_time_of_day_mjs
   scripts_encounter_scene_mjs --> scripts_cover_items_mjs
+  scripts_encounter_scene_mjs --> scripts_environments_mjs
+  scripts_encounter_scene_mjs --> scripts_light_model_mjs
   scripts_feat_action_allowlist_mjs --> scripts_kinetic_requires_mjs
   scripts_feat_action_allowlist_mjs --> scripts_spellshape_state_mjs
   scripts_feat_action_overrides_mjs --> scripts_npc_self_parse_mjs

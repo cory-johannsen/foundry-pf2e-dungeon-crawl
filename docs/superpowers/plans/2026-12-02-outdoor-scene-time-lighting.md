@@ -83,10 +83,10 @@ git commit -m "#1459: outdoor encounter scenes sync darkness to world time"
 **Files:**
 - Modify: `docs/architecture.md` (only if an import edge changed), `module.json`
 
-- [ ] **Step 1:** Run the `update-architecture-docs` import-graph check; refresh `docs/architecture.md` only if an edge changed.
-- [ ] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 4: Commit**
+- [x] **Step 1:** Run the `update-architecture-docs` import-graph check; refresh `docs/architecture.md` only if an edge changed.
+- [x] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 4: Commit**
 ```bash
 git add docs module.json
 git commit -m "#1459: docs and version for outdoor scene time lighting"
