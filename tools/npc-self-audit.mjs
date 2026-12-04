@@ -128,5 +128,71 @@ export function classifyRemainder(item, proseEntries) {
   return { shape: "unclassified", blockedBy: null };
 }
 
-// auditRow / buildAudit / ratchetViolations: added with Task 2.
-export { parseSelfAbility, describeNpcSelfAbility };
+/** One golden-audit row for a slice entry. Offered rows carry the family and
+ * the deterministic summary the reasoning model sees; not-offered rows carry
+ * the classifier's shape (and handlers, when another parser claims them). */
+export function auditRow(entry, proseEntries) {
+  const descriptor = parseSelfAbility(entry.item);
+  const base = { creature: entry.actor, ability: entry.name };
+  if (descriptor) return { ...base, family: descriptor.family, summary: describeNpcSelfAbility(descriptor) };
+  const { shape, blockedBy, handlers } = classifyRemainder(entry.item, proseEntries);
+  return { ...base, family: null, summary: null, shape, blockedBy, ...(handlers ? { handlers } : {}) };
+}
+
+const sortedObject = (obj) => Object.fromEntries(Object.entries(obj).sort(([a], [b]) => a.localeCompare(b)));
+
+/** The golden audit: counts, the ranked remainder grouped by ability name,
+ * and the shape -> ticket map. `tickets` is echoed for shapes present. */
+export function buildAudit(rows, tickets = {}) {
+  const offered = rows.filter((r) => r.family);
+  const familyCounts = {};
+  for (const r of offered) familyCounts[r.family] = (familyCounts[r.family] ?? 0) + 1;
+  const shapeCounts = {};
+  const groups = new Map();
+  for (const r of rows) {
+    if (r.family) continue;
+    shapeCounts[r.shape] = (shapeCounts[r.shape] ?? 0) + 1;
+    const g = groups.get(r.ability) ?? { ability: r.ability, creatureCount: 0, shape: r.shape, blockedBy: r.blockedBy ?? null };
+    g.creatureCount += 1;
+    groups.set(r.ability, g);
+  }
+  const ranked = [...groups.values()]
+    .sort((a, b) => b.creatureCount - a.creatureCount || a.ability.localeCompare(b.ability))
+    .map((g) => (tickets[g.shape] != null ? { ...g, ticket: tickets[g.shape] } : g));
+  return {
+    offeredCount: offered.length,
+    notOfferedCount: rows.length - offered.length,
+    familyCounts: sortedObject(familyCounts),
+    shapeCounts: sortedObject(shapeCounts),
+    remainder: { ranked },
+    shapeTickets: sortedObject(Object.fromEntries(Object.entries(tickets).filter(([shape]) => shape in shapeCounts))),
+    rows,
+  };
+}
+
+/** What the ratchet fails on: an offered row that was lost or silently
+ * re-meant, and an offered total below the floor. */
+export function ratchetViolations(liveRows, goldenRows, floor) {
+  const violations = [];
+  // A creature can carry two same-named abilities with different text
+  // (Orc Commander's Battle Cry), so rows pair by creature+ability+ordinal.
+  const keyed = (rows) => {
+    const seen = new Map();
+    return rows.map((r) => {
+      const base = `${r.creature}::${r.ability}`;
+      const n = seen.get(base) ?? 0;
+      seen.set(base, n + 1);
+      return [`${base}#${n}`, r];
+    });
+  };
+  const live = new Map(keyed(liveRows));
+  for (const [key, golden] of keyed(goldenRows)) {
+    if (!golden.family) continue;
+    const row = live.get(key);
+    if (!row?.family) violations.push(`lost: ${golden.creature}: ${golden.ability}`);
+    else if (row.summary !== golden.summary) violations.push(`changed: ${golden.creature}: ${golden.ability}`);
+  }
+  const offeredCount = liveRows.filter((r) => r.family).length;
+  if (offeredCount < floor) violations.push(`offered count ${offeredCount} < ${floor}`);
+  return violations;
+}

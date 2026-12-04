@@ -68,11 +68,11 @@
   - `buildAudit(rows, tickets: Record<string,number> = {}): { offeredCount, notOfferedCount, familyCounts, shapeCounts, remainder: { ranked: {ability, creatureCount, shape, blockedBy, ticket?}[] }, shapeTickets: Record<string,number>, rows }`. `ranked` groups not-offered rows by ability name (first row's shape), sorted by `creatureCount` desc then name; `shapeCounts` and `familyCounts` have sorted keys; `shapeTickets` echoes `tickets` for shapes present.
   - `ratchetViolations(liveRows, goldenRows, floor): string[]` — `lost: <creature>: <ability>` (golden offered, live not), `changed: ...` (summary differs), `offered count N < floor`.
 
-- [ ] **Step 1: Write failing tests**: (a) `auditRow` on a real offered selfHeal row has `family`, non-null `summary`, no `shape`; on a not-offered row has `shape`; (b) two rows with the same ability name, different creatures, make one `ranked` group with `creatureCount: 2`; (c) `buildAudit(rows)` called twice gives byte-identical `JSON.stringify` (determinism); (d) ratchet: dropping an offered row yields `lost:` and (when it crosses the floor) `offered count`; altering a summary yields exactly `changed: ...`.
-- [ ] **Step 2: Run** the test file — Expected: FAIL.
-- [ ] **Step 3: Implement** the three functions in `tools/npc-self-audit.mjs` (same structure as `auditRow`/`buildRemainder`/`buildAudit`/`ratchetViolations` in `tests/npc-ability-parse-coverage.test.mjs`).
-- [ ] **Step 4: Run** — Expected: PASS.
-- [ ] **Step 5: Commit** `git commit -am "#1024: self-parse audit builder and ratchet"`
+- [x] **Step 1: Write failing tests**: (a) `auditRow` on a real offered selfHeal row has `family`, non-null `summary`, no `shape`; on a not-offered row has `shape`; (b) two rows with the same ability name, different creatures, make one `ranked` group with `creatureCount: 2`; (c) `buildAudit(rows)` called twice gives byte-identical `JSON.stringify` (determinism); (d) ratchet: dropping an offered row yields `lost:` and (when it crosses the floor) `offered count`; altering a summary yields exactly `changed: ...`.
+- [x] **Step 2: Run** the test file — Expected: FAIL.
+- [x] **Step 3: Implement** the three functions in `tools/npc-self-audit.mjs` (same structure as `auditRow`/`buildRemainder`/`buildAudit`/`ratchetViolations` in `tests/npc-ability-parse-coverage.test.mjs`).
+- [x] **Step 4: Run** — Expected: PASS.
+- [x] **Step 5: Commit** `git commit -am "#1024: self-parse audit builder and ratchet"`
 
 ### Task 3: Wire the coverage test, golden file, floor
 
