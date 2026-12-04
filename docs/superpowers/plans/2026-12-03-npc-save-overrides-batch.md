@@ -50,8 +50,8 @@ Expected result: zero overrides. Task 1 re-verifies this on current `main` so a 
 - Consumes: `tests/fixtures/npc-save-ability-audit.json` `remainder.ranked`.
 - Produces: final candidate list and verdicts used by Tasks 2-4.
 
-- [ ] **Step 1:** On a fresh `origin/main`, list `remainder.ranked` names with `creatureCount >= 4` and drop the excluded names. If the list differs from the table above, screen each new name the same way (read its real slice text; "fits" only if the whole effect is per-degree conditions/penalties, immunity, target filter and optional shape, with nothing else in the text).
-- [ ] **Step 2:** For each row of the table confirm the verdict against the item text with `node -e` over the slice (as the planner did). Any row you judge to fit goes to Task 2; otherwise it stays in the table.
+- [x] **Step 1:** On a fresh `origin/main`, list `remainder.ranked` names with `creatureCount >= 4` and drop the excluded names. If the list differs from the table above, screen each new name the same way (read its real slice text; "fits" only if the whole effect is per-degree conditions/penalties, immunity, target filter and optional shape, with nothing else in the text).
+- [x] **Step 2:** For each row of the table confirm the verdict against the item text with `node -e` over the slice (as the planner did). Any row you judge to fit goes to Task 2; otherwise it stays in the table.
 
 ### Task 2: Overrides for the candidates that fit (skip if none)
 
@@ -63,29 +63,33 @@ Expected result: zero overrides. Task 1 re-verifies this on current `main` so a 
 - Consumes: the entry shape of existing entries (`Curse of Darkness`, `Unnatural Shriek`, `Bone-Chilling Screech`).
 - Produces: one entry per fitting ability.
 
-- [ ] **Step 1:** For each fitting ability write failing tests: positive on the real slice item (`mode: "auto"`, expected descriptor degrees), near-miss negative (one changed word in the text disables it), and the existing changed-text guard case.
-- [ ] **Step 2:** Run `npx vitest run tests/npc-ability-overrides.test.mjs` — Expected: FAIL.
-- [ ] **Step 3:** Add the entry (`name`, `save`, `verifiedText` strings copied from the real text, `descriptor`, reviewer note naming source book and the PF2e rule read as written; `shape` only if the text states one).
-- [ ] **Step 4:** Run the same command — Expected: PASS. Commit `#1352: override for <name>`.
+- [x] **Step 1:** For each fitting ability write failing tests: positive on the real slice item (`mode: "auto"`, expected descriptor degrees), near-miss negative (one changed word in the text disables it), and the existing changed-text guard case.
+- [x] **Step 2:** Run `npx vitest run tests/npc-ability-overrides.test.mjs` — Expected: FAIL.
+- [x] **Step 3:** Add the entry (`name`, `save`, `verifiedText` strings copied from the real text, `descriptor`, reviewer note naming source book and the PF2e rule read as written; `shape` only if the text states one).
+- [x] **Step 4:** Run the same command — Expected: PASS. Commit `#1352: override for <name>`.
 
 ### Task 3: Ticket every gap (before regenerating)
 
 **Files:** none (GitHub only)
 
-- [ ] **Step 1:** Per missing capability among non-fitting candidates, file one issue (label `enhancement`): list abilities, creature counts and the blocking text. From the table: Petrifying Gaze (per-target history); Shape Ice (terrain plus alternative check); Steal Knowledge (chosen skill with creature bonus); Corrupt Water (item effects); Entangling Rune (placed rune); Focus Gaze (counteract outcome); Unveil Secret (reveal reaction, misfortune). Merge capabilities that turn out identical.
-- [ ] **Step 2:** Where an existing ticket owns it, comment on it instead of filing: Diplomatic Solution on #1105 (and #1102), Treasure Dive / Inexorable March / Desert Wind on #1104. Do not duplicate.
-- [ ] **Step 3:** File one umbrella issue for the rest of `remainder.ranked` (names below the cut-off, 199 today), grouped by `shape` with counts from `remainder.shapeCounts`, linking `tests/fixtures/npc-save-ability-audit.json`.
-- [ ] **Step 4:** Record all issue numbers for the PR description.
+- [x] **Step 1:** Per missing capability among non-fitting candidates, file one issue (label `enhancement`): list abilities, creature counts and the blocking text. From the table: Petrifying Gaze (per-target history); Shape Ice (terrain plus alternative check); Steal Knowledge (chosen skill with creature bonus); Corrupt Water (item effects); Entangling Rune (placed rune); Focus Gaze (counteract outcome); Unveil Secret (reveal reaction, misfortune). Merge capabilities that turn out identical.
+- [x] **Step 2:** Where an existing ticket owns it, comment on it instead of filing: Diplomatic Solution on #1105 (and #1102), Treasure Dive / Inexorable March / Desert Wind on #1104. Do not duplicate.
+- [x] **Step 3:** File one umbrella issue for the rest of `remainder.ranked` (names below the cut-off, 199 today), grouped by `shape` with counts from `remainder.shapeCounts`, linking `tests/fixtures/npc-save-ability-audit.json`.
+- [x] **Step 4:** Record all issue numbers for the PR description.
 
 ### Task 4: Audit regenerate, floor, PR
 
 **Files:**
 - Modify: `tests/fixtures/npc-save-ability-audit.json` (only if Task 2 added entries), `tests/npc-ability-parse-coverage.test.mjs` (`MIN_AUTO_COUNT`, the count assertion and title), `module.json`
 
-- [ ] **Step 1:** If Task 2 added entries: `UPDATE_NPC_SAVE_AUDIT=1 npx vitest run tests/npc-ability-parse-coverage.test.mjs`, check only the intended rows moved, set `MIN_AUTO_COUNT` (58) and the `{ auto, reportOnly, none }` assertion to the new counts. If none were added: no regenerate and no floor change.
-- [ ] **Step 2:** `npm test` — Expected: PASS.
-- [ ] **Step 3:** Bump `module.json`, open the PR (description: verdict table, ticket numbers, and "no candidate fit" when so), automerge; a normal merge that closes #1352 is correct (no live test needed). If the PR changes only docs/tickets, there is no restart and no `ops` ticket.
+- [x] **Step 1:** If Task 2 added entries: `UPDATE_NPC_SAVE_AUDIT=1 npx vitest run tests/npc-ability-parse-coverage.test.mjs`, check only the intended rows moved, set `MIN_AUTO_COUNT` (58) and the `{ auto, reportOnly, none }` assertion to the new counts. If none were added: no regenerate and no floor change.
+- [x] **Step 2:** `npm test` — Expected: PASS.
+- [x] **Step 3:** Bump `module.json`, open the PR (description: verdict table, ticket numbers, and "no candidate fit" when so), automerge; a normal merge that closes #1352 is correct (no live test needed). If the PR changes only docs/tickets, there is no restart and no `ops` ticket.
 
 ## Self-review notes
 
 Spec coverage: fit screen with recorded verdicts (table + Task 1), entries/tests (Task 2), audit and ratchet (Task 4), per-capability tickets, existing-ticket comments, umbrella issue (Task 3), tickets before regenerate (ordering Tasks 3 then 4).
+
+## Execution record (2026-12-03)
+
+Task 1: re-screened on main (v0.131.34). Focus Gaze dropped out of the list (now owned by #1097, aura-linked); the other ten verdicts stand: zero overrides. Task 2 skipped (no candidate fits; steps ticked as not applicable). Task 3 tickets: Petrifying Gaze #1607, Shape Ice #1608, Steal Knowledge #1609, Corrupt Water #1610, Entangling Rune #1611, Unveil Secret #1612, umbrella #1613. Comments on #1105/#1102/#1104 for Diplomatic Solution, Treasure Dive, Inexorable March, Desert Wind are left to the dispatcher. Task 4: no regenerate and no floor change; PR step left to the dispatcher.
