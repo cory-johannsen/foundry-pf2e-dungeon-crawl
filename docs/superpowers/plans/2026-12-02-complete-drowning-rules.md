@@ -132,10 +132,10 @@ git commit -m "#1095: Spoke and Breathes again actions, restore air on expiry"
 **Files:**
 - Modify: `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1:** Run the `update-architecture-docs` skill (new `breath-math.mjs`, `breath-hooks.mjs` and their imports); add one sentence on the complete drowning rules to the save-outcome paragraph.
-- [ ] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 4: Commit**
+- [x] **Step 1:** Run the `update-architecture-docs` skill (new `breath-math.mjs`, `breath-hooks.mjs` and their imports); add one sentence on the complete drowning rules to the save-outcome paragraph.
+- [x] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 4: Commit**
 ```bash
 git add docs/architecture.md module.json
 git commit -m "#1095: docs and version for the complete drowning rules"
