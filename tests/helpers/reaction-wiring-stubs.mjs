@@ -11,6 +11,16 @@ export function installStubs() {
     WALL_DOOR_TYPES: { NONE: 0, DOOR: 1, SECRET: 2 },
     WALL_DOOR_STATES: { CLOSED: 0, OPEN: 1, LOCKED: 2 },
   };
+  // setAbilityRecharge rolls "1d4"; a fixed total keeps the recharge deterministic.
+  globalThis.Roll = class {
+    constructor(formula) {
+      this.formula = formula;
+    }
+    async evaluate() {
+      this.total = 2;
+      return this;
+    }
+  };
   globalThis.ChatMessage = {
     calls: [],
     create: async (data) => {
@@ -70,18 +80,20 @@ export function creature(id, gx, gy, { disposition = 1, reactions = [], agent = 
       this.updates.push(data);
       for (const [k, v] of Object.entries(data)) {
         const m = /^flags\.[^.]+\.(.+)$/.exec(k);
-        if (m) tokenFlags[m[1]] = v;
+        if (m && m[1].startsWith("-=")) delete tokenFlags[m[1].slice(2)];
+        else if (m) tokenFlags[m[1]] = v;
         else this[k] = v;
       }
     },
   };
-  return {
+  const combatant = {
     id,
     name: id,
     isDefeated: defeated,
     tokenId: token.id,
     token,
     getFlag: (_m, key) => flags[key],
+    actorId: `${id}-a`,
     actor: {
       id: `${id}-a`,
       uuid: `Actor.${id}`,
@@ -92,11 +104,13 @@ export function creature(id, gx, gy, { disposition = 1, reactions = [], agent = 
       applyDamage: async () => {},
     },
   };
+  combatant.actor.combatant = combatant;
+  return combatant;
 }
 
 export function makeCombat(combatants, { detection = null, walls = [], round = 2, regions = [] } = {}) {
   const flags = { detection, dungeonSlot: 1 };
-  return {
+  const combat = {
     // Unique per combat: module-level dedupe maps key on the combat id.
     id: `combat${++combatSeq}`,
     round,
@@ -110,11 +124,23 @@ export function makeCombat(combatants, { detection = null, walls = [], round = 2
       walls: { contents: walls },
       regions: Object.assign([...regions], { contents: regions }),
     },
+    combatant: null,
     getFlag: (_m, key) => (key === "reactionUsed" ? flags.reactionUsed : flags[key]),
     setFlag: async (_m, key, value) => {
       flags[key] = value;
     },
     flags,
+  };
+  for (const c of combatants) c.parent = combat;
+  return combat;
+}
+
+/** A Region stub with terrain behaviors of the given kinds (plus any raw
+ * extra behaviors) covering the square rectangle [x0..x1] x [y0..y1]. */
+export function terrainRegion(kinds, { x0 = 0, y0 = 0, x1 = 99, y1 = 99, extra = [] } = {}) {
+  return {
+    behaviors: [...kinds.map((kind) => ({ type: "pf2e-dungeon-crawl.terrain", system: { kind } })), ...extra],
+    testPoint: ({ x, y }) => x >= x0 * GRID && x < (x1 + 1) * GRID && y >= y0 * GRID && y < (y1 + 1) * GRID,
   };
 }
 

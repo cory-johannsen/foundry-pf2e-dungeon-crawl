@@ -82,11 +82,11 @@ git commit -m "#1422: offer Slink on proximity end-of-turn"
 **Interfaces:**
 - Consumes: Task 1's `executeInvokingReaction`. Produces `isAtopRockOrEarth`, `collectBurrowOptions(combat, target, event)`, `surfaceBurrowed(combat, combatant) -> Promise<{ surfaced: boolean }>`.
 
-- [ ] **Step 1: Write failing tests**: terrain truth table (stone, rubble, none, difficulty-only Region eligible; water, lava, chasm, mixed with water ineligible); hostile vs non-hostile and unidentified-source damage; 0 HP not offered; recharge blocks a second Crumble; one HP drop emits once across seam + fallback; token hidden and flagged after Crumble; `surfaceBurrowed` onto a free square, no-free-square retry with GM whisper, and surfacing happens before the creature's own start-of-turn reactions; burrowed tokens skipped by collectors.
-- [ ] **Step 2: Run** `npx vitest run tests/rock-earth-terrain.test.mjs tests/npc-reaction-crumble-wiring.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** `npx vitest run tests/npc-reaction*.test.mjs tests/terrain*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: terrain truth table (stone, rubble, none, difficulty-only Region eligible; water, lava, chasm, mixed with water ineligible); hostile vs non-hostile and unidentified-source damage; 0 HP not offered; recharge blocks a second Crumble; one HP drop emits once across seam + fallback; token hidden and flagged after Crumble; `surfaceBurrowed` onto a free square, no-free-square retry with GM whisper, and surfacing happens before the creature's own start-of-turn reactions; burrowed tokens skipped by collectors.
+- [x] **Step 2: Run** `npx vitest run tests/rock-earth-terrain.test.mjs tests/npc-reaction-crumble-wiring.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** `npx vitest run tests/npc-reaction*.test.mjs tests/terrain*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1422: wire Crumble with terrain test and surfacing"
