@@ -7,6 +7,7 @@ import { EMPTY_LIBRARY, FORCE_PRESETS_SETTING } from "./force-presets.mjs";
 import { AGENT_USER_SETTING, agentUserChoices, installToastGate, refreshAgentUserChoices } from "./agent-seat.mjs"; // #1269
 import { generateEncounter } from "./encounter-generator.mjs";
 import { forceHostilityMenuItem } from "./force-hostility-dialog.mjs"; // #1224
+import { handleCombatantCreatedForAlliedForce } from "./force-allied.mjs"; // #1443
 import {
   DungeonApp,
   resolveCurrentRoom,
@@ -1178,6 +1179,8 @@ Hooks.on("updateCombat", async (combat, changes) => {
 });
 
 /** #983: a summoner flagged defeated takes its summons with it, same turn. */
+// #1443: a late joiner carrying an allied force's forceId flag becomes friendly.
+Hooks.on("createCombatant", (combatant) => handleCombatantCreatedForAlliedForce(combatant));
 Hooks.on("updateCombatant", (combatant, changes) => dismissSummonsOfDefeatedSummoner(combatant, changes ?? {}));
 
 /** #1327: auto-start / Start now / stale-flag cleanup for player-rolled initiative. */

@@ -79,11 +79,11 @@
   - `setForceAllied(combat, forceId, allied, deps = {}): Promise<{ ok: boolean, flipped: string[], reason?: string }>` — active GM only; allied=true: scan `combat.combatants` (minions/summons included) for tokens with `rawForceIdOf(token) === forceId` and `disposition !== 1`, compute `flippedMap` of `tokenId → original disposition`, write the table (`combat.setFlag(MODULE_ID, "forces", next)`) FIRST, then `token.update({ disposition: 1 })` per token (skip a throwing/missing token); allied=false: restore each `flipped` token to its recorded disposition (skip missing), then write the table with `allied`/`flipped` cleared. Returns `{ ok: false, reason: "no-table" | "not-gm" | "write-failed" }` on failure.
   - `handleCombatantCreatedForAlliedForce(combatant): Promise<void>` — on `createCombatant`: if the token's `rawForceIdOf` names an allied force and its disposition is not already 1, flip it and add it to that entry's `flipped`; no-op for tokens without the flag (summons) and for non-active-GM clients.
 
-- [ ] **Step 1: Write failing tests**: set allied flips every flagged token including a minion, keeps the `forceId` flag, records originals (`-1` and `0` both preserved); clear restores each to its original (neutral returns neutral) and clears the table fields; table written before tokens; a missing token is skipped and the table still written; non-GM returns `not-gm`; late joiner with the flag is flipped and recorded; a joiner without the flag is untouched; applying twice is idempotent.
-- [ ] **Step 2: Run** `npx vitest run tests/force-allied.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** both exports; register `Hooks.on("createCombatant", handleCombatantCreatedForAlliedForce)` in `module.mjs`.
-- [ ] **Step 4: Run** — Expected: PASS.
-- [ ] **Step 5: Commit** `git add scripts/force-allied.mjs scripts/module.mjs tests/force-allied.test.mjs && git commit -m "#1443: flip and restore allied force tokens"`
+- [x] **Step 1: Write failing tests**: set allied flips every flagged token including a minion, keeps the `forceId` flag, records originals (`-1` and `0` both preserved); clear restores each to its original (neutral returns neutral) and clears the table fields; table written before tokens; a missing token is skipped and the table still written; non-GM returns `not-gm`; late joiner with the flag is flipped and recorded; a joiner without the flag is untouched; applying twice is idempotent.
+- [x] **Step 2: Run** `npx vitest run tests/force-allied.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** both exports; register `Hooks.on("createCombatant", handleCombatantCreatedForAlliedForce)` in `module.mjs`.
+- [x] **Step 4: Run** — Expected: PASS.
+- [x] **Step 5: Commit** `git add scripts/force-allied.mjs scripts/module.mjs tests/force-allied.test.mjs && git commit -m "#1443: flip and restore allied force tokens"`
 
 ### Task 4: Editor and build time
 
