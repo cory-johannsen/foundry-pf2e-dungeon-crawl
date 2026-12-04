@@ -633,5 +633,35 @@
    "offered": false,
    "html": "<p><strong>Trigger</strong> An enemy damages the archon's ally and both are within 15 feet of the archon</p>\n<hr />\n<p><strong>Effect</strong> The ally gains resistance 3 to all damage against the triggering damage and the archon can make a Strike against the enemy.</p>"
   }
- ]
+ ],
+ "registryInvoking": {
+  "note": "#1422: registry-wired (not derived) reactions; the derived counts above are unchanged",
+  "offered": 3,
+  "rows": [
+   {
+    "creature": "Viper",
+    "reaction": "Slink",
+    "defId": "slink",
+    "kind": "escapeMove",
+    "trigger": "proximityEndTurn",
+    "html": "<p><strong>Trigger</strong> A creature ends its movement adjacent to the viper or within the viper's space.</p>\n<hr />\n<p><strong>Effect</strong> The viper Strides, Climbs, or Swims up to 10 feet (or up to the relevant Speed, if that Speed is less than 10 feet). It must end its movement in a location that isn't within 5 feet of a foe. This movement doesn't trigger reactions.</p>"
+   },
+   {
+    "creature": "Living Landslide",
+    "reaction": "Crumble",
+    "defId": "crumble",
+    "kind": "burrowAway",
+    "trigger": "damagedAtopTerrain",
+    "html": "<p><strong>Trigger</strong> The living landslide takes damage from a hostile source while atop rock or earth</p>\n<hr />\n<p><strong>Effect</strong> The living landslide crumbles into the ground, Burrowing down 10 feet. This Burrowing does not trigger reactions.</p>\n<p>The living landslide can't Crumble again for [[/gmr 1d4 #Recharge Crumble]]{1d4 rounds}.</p>"
+   },
+   {
+    "creature": "Shining Child",
+    "reaction": "Overwhelming Light",
+    "defId": "overwhelming-light",
+    "kind": "counteractEffect",
+    "trigger": "enteredOrBeganInDarkness",
+    "html": "<p><strong>Trigger</strong> The shining child enters an area of magical darkness or begins its turn in an area of magical darkness</p>\n<hr />\n<p><strong>Effect</strong> The shining child attempts to counteract the magical darkness (counteract rank 7, counteract modifier [[/r 1d20+23 #Counteract]]{+23}).</p>"
+   }
+  ]
+ }
 }

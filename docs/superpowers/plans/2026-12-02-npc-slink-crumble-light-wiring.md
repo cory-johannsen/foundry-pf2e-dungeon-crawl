@@ -121,11 +121,11 @@ git commit -m "#1422: wire Overwhelming Light to darkness areas"
 **Files:**
 - Modify: `tests/fixtures/npc-other-reaction-audit.json`, `tests/npc-reaction-other-coverage.test.mjs`, `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1:** Add the three items to the audit fixture and raise the offered count; confirm no other count changes.
-- [ ] **Step 2:** Run the `update-architecture-docs` skill (two new modules and their edges).
-- [ ] **Step 3:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 4: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1:** Add the three items to the audit fixture and raise the offered count; confirm no other count changes.
+- [x] **Step 2:** Run the `update-architecture-docs` skill (two new modules and their edges).
+- [x] **Step 3:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 4: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add tests docs/architecture.md module.json
 git commit -m "#1422: audit fixture, docs and version"
