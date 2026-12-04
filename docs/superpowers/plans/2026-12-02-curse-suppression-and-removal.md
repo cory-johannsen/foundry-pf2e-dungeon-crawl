@@ -132,8 +132,8 @@ git commit -m "#1096: Curse of Darkness grants Light Blindness and a grayscale t
 **Files:**
 - Modify: `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1:** Run the `update-architecture-docs` skill (new `curse.mjs` and its importers); add one sentence on curse suppression/removal to the save-outcome paragraph.
-- [ ] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 1:** Run the `update-architecture-docs` skill (new `curse.mjs` and its importers); add one sentence on curse suppression/removal to the save-outcome paragraph.
+- [x] **Step 2:** (SKIPPED by instruction: worker-2 bumps `module.json` at merge) Bump `module.json` `version` (patch).
 - [ ] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
 - [ ] **Step 4: Commit**
 ```bash

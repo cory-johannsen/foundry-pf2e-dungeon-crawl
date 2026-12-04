@@ -104,6 +104,7 @@ const GROUPS = [
         "scripts/save-outcome-hooks.mjs",
         "scripts/breath-math.mjs",
         "scripts/breath-hooks.mjs",
+        "scripts/curse.mjs",
         "scripts/npc-move-parse.mjs",
         "scripts/npc-move-trailing.mjs",
         "scripts/npc-trample.mjs",

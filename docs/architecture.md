@@ -20,7 +20,7 @@ across the module rather than being a one-off pattern:
   functions over plain data, fully unit-testable without a live world.
   `dungeon-deck.mjs`, `trap-mechanics.mjs`, `puzzle-mechanics.mjs`,
   `skill-challenge-mechanics.mjs`, `treasure.mjs`, `room-feature-tokens.mjs`, `agent-candidates.mjs`, `setup-timing.mjs`,
-  `maneuver-feat-modifiers.mjs`, `npc-ability-parse.mjs`, `npc-ability-overrides.mjs`, `npc-save-outcome-parse.mjs`, `npc-random-table.mjs`, `save-outcome-hooks.mjs`, `breath-math.mjs`, `breath-hooks.mjs`, `npc-move-parse.mjs`, `npc-move-trailing.mjs`, `npc-trample.mjs`, `npc-strike-shapes.mjs`, `equipment-damage.mjs`, `metal-items.mjs`, `strike-equipment-riders.mjs`, `iwr-adjustments.mjs`, `form-state.mjs`, `npc-self-parse.mjs`, `npc-ally-heal-parse.mjs`, `npc-area-heal.mjs`, `npc-brain-collect.mjs`, `npc-corpse-targeting-parse.mjs`, `npc-dying-abilities.mjs`, `soul-confirm.mjs`, `combatant-transform.mjs`, `npc-summon-parse.mjs`, `npc-summon.mjs`, `npc-summon-vocabulary.mjs`, `summon-derive.mjs`, `condition-timers.mjs`, `npc-prose-table.mjs`, `npc-prose-toggle.mjs`, `npc-prose-abilities.mjs`, `npc-prose-execute.mjs`, `prose-zones.mjs`, `terrain.mjs`, `terrain-modes.mjs`, `terrain-balance.mjs`, `terrain-region-behavior.mjs`, `corpses.mjs`, `self-effect-denylist.mjs`, `self-effect-summary.mjs`, `feat-effect-choices.mjs`,
+  `maneuver-feat-modifiers.mjs`, `npc-ability-parse.mjs`, `npc-ability-overrides.mjs`, `npc-save-outcome-parse.mjs`, `npc-random-table.mjs`, `save-outcome-hooks.mjs`, `breath-math.mjs`, `breath-hooks.mjs`, `curse.mjs`, `npc-move-parse.mjs`, `npc-move-trailing.mjs`, `npc-trample.mjs`, `npc-strike-shapes.mjs`, `equipment-damage.mjs`, `metal-items.mjs`, `strike-equipment-riders.mjs`, `iwr-adjustments.mjs`, `form-state.mjs`, `npc-self-parse.mjs`, `npc-ally-heal-parse.mjs`, `npc-area-heal.mjs`, `npc-brain-collect.mjs`, `npc-corpse-targeting-parse.mjs`, `npc-dying-abilities.mjs`, `soul-confirm.mjs`, `combatant-transform.mjs`, `npc-summon-parse.mjs`, `npc-summon.mjs`, `npc-summon-vocabulary.mjs`, `summon-derive.mjs`, `condition-timers.mjs`, `npc-prose-table.mjs`, `npc-prose-toggle.mjs`, `npc-prose-abilities.mjs`, `npc-prose-execute.mjs`, `prose-zones.mjs`, `terrain.mjs`, `terrain-modes.mjs`, `terrain-balance.mjs`, `terrain-region-behavior.mjs`, `corpses.mjs`, `self-effect-denylist.mjs`, `self-effect-summary.mjs`, `feat-effect-choices.mjs`,
   `targeted-feat-actions.mjs`, `strategic-assessment.mjs`, `marked-target-requirements.mjs`, `marked-toggle-effects.mjs`, `feat-requirement-predicates.mjs`, `agent-feature-state.mjs`, `feat-action-shapes.mjs`, `feat-action-overrides.mjs`, `feat-action-sequences.mjs`, `feat-action-allowlist.mjs`, `mythic-points.mjs`, `kinetic-requires.mjs`, `kinetic-state.mjs`, `spellshape-pending.mjs`, `spellshape-state.mjs`, `antagonize.mjs`, `combatant-flag-guard.mjs`, `npc-reactions.mjs`, `player-reactions.mjs`, `player-initiative.mjs`, `player-initiative-hooks.mjs`, `npc-reactions-death.mjs`, `npc-reactions-other-death.mjs`, `ostovite-chariot.mjs`, `npc-ambush.mjs`, `npc-reactions-bespoke.mjs`, `npc-reactions-saves.mjs`, `npc-reactions-spells.mjs`, `npc-reactions-ally.mjs`, `spell-intercept.mjs`, `counteract.mjs`, `npc-reaction-triggers.mjs`, `npc-reaction-overrides.mjs`, `npc-reaction-text.mjs`, `combat-rewards.mjs`, `dungeon-follow-mechanics.mjs`, `cover-items.mjs`,
   `encounter-deck.mjs`, `dungeon-layout.mjs`, and `dungeon-retreat.mjs` are all this shape.
 - A **Foundry-glue** file that touches `game`/`Actor`/`ChatMessage`/`Scene`
@@ -108,7 +108,7 @@ and `module.mjs` registers the `timeOfDayAffectsEncounters` world setting.
 
 **Combat automation** (`dungeon-combat.mjs`, `stealth-detection.mjs`,
 `combat-rewards.mjs`, `agent-candidates.mjs`, `setup-timing.mjs`, `agent-action-display.mjs`, `maneuver-feat-modifiers.mjs`,
-`npc-ability-parse.mjs`, `npc-ability-overrides.mjs`, `npc-save-outcome-parse.mjs`, `npc-random-table.mjs`, `save-outcome-hooks.mjs`, `breath-math.mjs`, `breath-hooks.mjs`, `npc-move-parse.mjs`, `npc-move-trailing.mjs`, `npc-trample.mjs`, `npc-strike-shapes.mjs`, `equipment-damage.mjs`, `metal-items.mjs`, `strike-equipment-riders.mjs`, `iwr-adjustments.mjs`, `form-state.mjs`, `npc-self-parse.mjs`, `npc-ally-heal-parse.mjs`, `npc-area-heal.mjs`, `npc-brain-collect.mjs`, `npc-corpse-targeting-parse.mjs`, `npc-dying-abilities.mjs`, `soul-confirm.mjs`, `combatant-transform.mjs`, `npc-summon-parse.mjs`, `npc-summon.mjs`, `npc-summon-vocabulary.mjs`, `summon-derive.mjs`, `mount.mjs`, `condition-timers.mjs`, `npc-prose-table.mjs`, `npc-prose-toggle.mjs`, `npc-prose-abilities.mjs`, `npc-prose-execute.mjs`, `prose-zones.mjs`, `terrain.mjs`, `terrain-modes.mjs`, `terrain-balance.mjs`, `terrain-region-behavior.mjs`, `corpses.mjs`, `self-effect-denylist.mjs`, `self-effect-summary.mjs`, `feat-effect-choices.mjs`,
+`npc-ability-parse.mjs`, `npc-ability-overrides.mjs`, `npc-save-outcome-parse.mjs`, `npc-random-table.mjs`, `save-outcome-hooks.mjs`, `breath-math.mjs`, `breath-hooks.mjs`, `curse.mjs`, `npc-move-parse.mjs`, `npc-move-trailing.mjs`, `npc-trample.mjs`, `npc-strike-shapes.mjs`, `equipment-damage.mjs`, `metal-items.mjs`, `strike-equipment-riders.mjs`, `iwr-adjustments.mjs`, `form-state.mjs`, `npc-self-parse.mjs`, `npc-ally-heal-parse.mjs`, `npc-area-heal.mjs`, `npc-brain-collect.mjs`, `npc-corpse-targeting-parse.mjs`, `npc-dying-abilities.mjs`, `soul-confirm.mjs`, `combatant-transform.mjs`, `npc-summon-parse.mjs`, `npc-summon.mjs`, `npc-summon-vocabulary.mjs`, `summon-derive.mjs`, `mount.mjs`, `condition-timers.mjs`, `npc-prose-table.mjs`, `npc-prose-toggle.mjs`, `npc-prose-abilities.mjs`, `npc-prose-execute.mjs`, `prose-zones.mjs`, `terrain.mjs`, `terrain-modes.mjs`, `terrain-balance.mjs`, `terrain-region-behavior.mjs`, `corpses.mjs`, `self-effect-denylist.mjs`, `self-effect-summary.mjs`, `feat-effect-choices.mjs`,
 `targeted-feat-actions.mjs`, `strategic-assessment.mjs`, `marked-target-requirements.mjs`, `marked-toggle-effects.mjs`, `feat-requirement-predicates.mjs`, `agent-feature-state.mjs`, `feat-action-shapes.mjs`, `feat-action-overrides.mjs`, `feat-action-sequences.mjs`, `feat-action-allowlist.mjs`, `mythic-points.mjs`, `kinetic-requires.mjs`, `kinetic-state.mjs`, `spellshape-pending.mjs`, `spellshape-state.mjs`, `antagonize.mjs`, `combatant-flag-guard.mjs`, `npc-reactions.mjs`, `player-reactions.mjs`, `player-initiative.mjs`, `player-initiative-hooks.mjs`, `npc-reactions-death.mjs`, `npc-reactions-other-death.mjs`, `ostovite-chariot.mjs`, `npc-ambush.mjs`, `npc-reactions-bespoke.mjs`, `npc-reactions-saves.mjs`, `npc-reactions-spells.mjs`, `npc-reactions-ally.mjs`, `spell-intercept.mjs`, `counteract.mjs`, `npc-reaction-triggers.mjs`, `npc-reaction-overrides.mjs`, `npc-reaction-text.mjs`, `dungeon-strike-riders.mjs`, `dungeon-critical-deck.mjs`,
 `flanking-indicator.mjs`, `dungeon-leveling.mjs`) — wires a spawned encounter into a real PF2e
 `Combat`, and auto-applies whatever Critical Hit/Fumble Deck directives
@@ -361,7 +361,7 @@ recognized from their @Check/@Template/condition-link text by the pure
 rolled and reported to the GM otherwise; #935 widened it with an
 inline-outcome grammar, penalty outcomes applied as synthesized effect
 items, target filters, and the reviewed per-ability override table
-`npc-ability-overrides.mjs`, guarded by a golden-file coverage audit; #987 added custom outcome kinds -- waste/restrict actions, next-roll modifiers, curses, forced movement, suffocation, resistance edits, memory loss -- recognized by the pure `npc-save-outcome-parse.mjs`, built as effect items by `save-outcome-effects.mjs` and enforced at turn start/end by `save-outcome-hooks.mjs`; #1095 completes the Drowning and Suffocating rules -- pure air arithmetic and Breath Control in `breath-math.mjs`, critical-hit/critical-failure/spell-cast air loss, GM-confirmed player suffocation saves and the "Spoke"/"Breathes again" actions in `breath-hooks.mjs`; #988's `npc-random-table.mjs` adds the "roll 1dN, apply the matching list entry" shape and the spell-effects index that decides whether a spell outcome is applicable) and NPC movement-ability (#932:
+`npc-ability-overrides.mjs`, guarded by a golden-file coverage audit; #987 added custom outcome kinds -- waste/restrict actions, next-roll modifiers, curses, forced movement, suffocation, resistance edits, memory loss -- recognized by the pure `npc-save-outcome-parse.mjs`, built as effect items by `save-outcome-effects.mjs` and enforced at turn start/end by `save-outcome-hooks.mjs`; #1095 completes the Drowning and Suffocating rules -- pure air arithmetic and Breath Control in `breath-math.mjs`, critical-hit/critical-failure/spell-cast air loss, GM-confirmed player suffocation saves and the "Spoke"/"Breathes again" actions in `breath-hooks.mjs`; #988's `npc-random-table.mjs` adds the "roll 1dN, apply the matching list entry" shape and the spell-effects index that decides whether a spell outcome is applicable; #1096's `curse.mjs` gives every curse effect a counteract level/DC record, lets a cursed creature suppress a `suppressible` curse for a round, removes a curse when a PF2e counteract check (or the GM) beats it, and applies Curse of Darkness's granted item and grayscale token) and NPC movement-ability (#932:
 Gallop, Swift Leap, Swoop, Eagle Dive, Phase Jump and the like, recognized
 by the pure `npc-move-parse.mjs` closed grammar; `dungeon-combat.mjs` plans
 the route, Strike point or teleport square and resolves move-triggered
@@ -737,6 +737,7 @@ graph LR
     scripts_counteract_mjs["counteract.mjs"]
     scripts_cover_calc_mjs["cover-calc.mjs"]
     scripts_cover_indicator_mjs["cover-indicator.mjs"]
+    scripts_curse_mjs["curse.mjs"]
     scripts_defensive_advance_logic_mjs["defensive-advance-logic.mjs"]
     scripts_defensive_advance_mjs["defensive-advance.mjs"]
     scripts_dungeon_combat_mjs["dungeon-combat.mjs"]
@@ -963,6 +964,8 @@ graph LR
   scripts_cover_items_mjs --> scripts_prng_mjs
   scripts_creature_picker_dialog_mjs --> scripts_agent_seat_mjs
   scripts_creature_picker_dialog_mjs --> scripts_trait_picker_mjs
+  scripts_curse_mjs --> scripts_counteract_mjs
+  scripts_curse_mjs --> scripts_npc_reactions_mjs
   scripts_data_loader_mjs --> scripts_encounter_maps_mjs
   scripts_data_loader_mjs --> scripts_time_of_day_mjs
   scripts_default_generator_mjs --> scripts_dungeon_deck_mjs
@@ -1002,6 +1005,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_pc_corpses_mjs
   scripts_dungeon_combat_mjs --> scripts_corpses_mjs
   scripts_dungeon_combat_mjs --> scripts_breath_hooks_mjs
+  scripts_dungeon_combat_mjs --> scripts_curse_mjs
   scripts_dungeon_combat_mjs --> scripts_save_outcome_effects_mjs
   scripts_dungeon_combat_mjs --> scripts_save_outcome_hooks_mjs
   scripts_dungeon_combat_mjs --> scripts_action_tracker_log_mjs
@@ -1322,9 +1326,11 @@ graph LR
   scripts_room_description_mjs --> scripts_dungeon_runner_mjs
   scripts_save_outcome_effects_mjs --> scripts_npc_save_outcome_parse_mjs
   scripts_save_outcome_effects_mjs --> scripts_breath_math_mjs
+  scripts_save_outcome_effects_mjs --> scripts_curse_mjs
   scripts_save_outcome_hooks_mjs --> scripts_save_outcome_effects_mjs
   scripts_save_outcome_hooks_mjs --> scripts_breath_hooks_mjs
   scripts_save_outcome_hooks_mjs --> scripts_breath_math_mjs
+  scripts_save_outcome_hooks_mjs --> scripts_curse_mjs
   scripts_skill_challenge_mechanics_mjs --> scripts_prng_mjs
   scripts_skill_challenge_mechanics_mjs --> scripts_dungeon_deck_mjs
   scripts_skill_challenge_mjs --> scripts_skill_critical_failure_flavor_mjs
