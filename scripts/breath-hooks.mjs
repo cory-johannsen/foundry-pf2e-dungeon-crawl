@@ -214,3 +214,111 @@ export function bindSuffocationCard(message, html, { isGm, makeDeps }) {
     console.error(`${MODULE_ID} | #1095: suffocation card binding failed:`, err?.message ?? err);
   }
 }
+
+const AIR_KINDS = new Set(["remainingAir", "suffocating"]);
+
+/**
+ * Ends holding-the-breath / suffocation: deletes the air and suffocating
+ * markers and, when the creature is Unconscious with HP above 0, removes
+ * Unconscious (a 0-HP creature stays down). Idempotent; never throws.
+ */
+export async function restoreAir(actor, _deps = {}) {
+  const none = { restored: false, unconsciousRemoved: false };
+  try {
+    const markers = [...findSaveOutcomeEffects(actor, "remainingAir"), ...findSaveOutcomeEffects(actor, "suffocating")];
+    if (!markers.length) return none;
+    const ids = markers.map((e) => e.id).filter(Boolean);
+    markModuleDeletion(ids);
+    if (ids.length) await actor.deleteEmbeddedDocuments("Item", ids);
+    let unconsciousRemoved = false;
+    const hp = actor.system?.attributes?.hp?.value ?? 0;
+    if (hp > 0 && actor.getCondition?.("unconscious")) {
+      if (actor.decreaseCondition) await actor.decreaseCondition("unconscious", { forceRemove: true });
+      else await actor.toggleStatusEffect?.("unconscious", { active: false });
+      unconsciousRemoved = true;
+    }
+    return { restored: true, unconsciousRemoved };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1095: restoring air failed:`, err?.message ?? err);
+    return none;
+  }
+}
+
+/** deleteItem listener: an air/suffocation effect that expired on its own
+ * (not deleted by this module) restores the creature. GM only. */
+export async function handleAirEffectDeleted(item, deps) {
+  try {
+    const kind = item?.flags?.[MODULE_ID]?.saveOutcome?.kind;
+    if (!AIR_KINDS.has(kind)) return;
+    if (consumeModuleDeletion(item.id)) return;
+    if (!deps.isActiveGm() || !item.parent) return;
+    await restoreAir(item.parent, deps);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1095: air expiry handler failed:`, err?.message ?? err);
+  }
+}
+
+/** The GM's air-action card (the v14 effect sheet exposes no context-menu
+ * hook we can rely on, so the actions live on a whispered card). */
+export function buildAirCard({ name }) {
+  return (
+    `<div class="pf2edc-air-card"><p><strong>${name}</strong>: air</p>` +
+    `<button type="button" data-action="spoke">Spoke (lose all air)</button> ` +
+    `<button type="button" data-action="breathe">Breathes again</button></div>`
+  );
+}
+
+/**
+ * GM clicked an air-card action. deps: { isGm(), findSubject(card),
+ * startSuffocating, announce }. Returns "spoke" | "restored" | "none".
+ */
+export async function onAirCardClick({ action, message, deps }) {
+  try {
+    if (!deps.isGm()) return "none";
+    const card = message?.getFlag?.(MODULE_ID, "airCard");
+    const subject = card ? deps.findSubject(card) : null;
+    if (!subject?.actor) return "none";
+    const name = esc(subject.name ?? subject.actor.name ?? "The creature");
+    if (action === "spoke") return (await dropToZero(subject, deps)) ? "spoke" : "none";
+    if (action === "breathe") {
+      const r = await restoreAir(subject.actor, deps);
+      if (!r.restored) return "none";
+      await deps.announce(`<p><strong>${name}</strong> breathes again.</p>`);
+      return "restored";
+    }
+    return "none";
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1095: air action failed:`, err?.message ?? err);
+    return "none";
+  }
+}
+
+/**
+ * Installs the GM air actions and the expiry listener. deps: { isActiveGm(),
+ * isGm(), findSubject(card), startSuffocating, announce, whisperAirCard(html,
+ * card) }.
+ */
+export function registerAirActions(deps, hooks = globalThis.Hooks) {
+  hooks.on("createItem", async (item) => {
+    try {
+      if (!AIR_KINDS.has(item?.flags?.[MODULE_ID]?.saveOutcome?.kind) || !deps.isActiveGm()) return;
+      const actor = item.parent;
+      if (!actor) return;
+      const token = actor.getActiveTokens?.()?.[0];
+      await deps.whisperAirCard(buildAirCard({ name: esc(token?.name ?? actor.name) }), { actorId: actor.id, tokenId: token?.id ?? null });
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1095: air card post failed:`, err?.message ?? err);
+    }
+  });
+  hooks.on("deleteItem", (item) => handleAirEffectDeleted(item, deps));
+  hooks.on("renderChatMessageHTML", (message, html) => {
+    try {
+      if (!deps.isGm() || !message?.getFlag?.(MODULE_ID, "airCard")) return;
+      for (const button of html?.querySelectorAll?.(".pf2edc-air-card button[data-action]") ?? []) {
+        button.addEventListener("click", () => onAirCardClick({ action: button.dataset.action, message, deps }));
+      }
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1095: air card binding failed:`, err?.message ?? err);
+    }
+  });
+}

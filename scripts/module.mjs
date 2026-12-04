@@ -124,6 +124,7 @@ import {
   runSaveOutcomeTurnEnd,
   runBreathMessage, // #1095
   bindSuffocationCardRender, // #1095
+  installAirActions, // #1095
   endMarksOnCombatantGone,
   handleRemovedFromPlayMarkerDeleted,
   decayFrightenedAtEndOfTurn,
@@ -1300,6 +1301,7 @@ Hooks.on("createChatMessage", handleStealthBreakMessage);
 /** #1095: critical hits / critical save failures / spell casts cost air. */
 Hooks.on("createChatMessage", runBreathMessage);
 Hooks.on("renderChatMessageHTML", bindSuffocationCardRender);
+installAirActions();
 
 /** #920: Antagonize -- a successful targeted Demoralize by an actor with the
  * feat floors the target's Frightened at 1 (the AI's own Demoralize records

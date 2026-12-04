@@ -114,12 +114,12 @@ git commit -m "#1095: GM-confirmed suffocation saves for player characters"
 **Interfaces:**
 - `restoreAir(actor, deps) -> Promise<{ restored: boolean, unconsciousRemoved: boolean }>` (deletes air + suffocating markers, removes Unconscious only when HP > 0; idempotent), `registerAirActions()` adding **"Spoke (lose all air)"** (calls `dropToZero`) and **"Breathes again"** (calls `restoreAir`) for GMs on a `Remaining Air` / suffocating effect.
 
-- [ ] **Step 1: Discovery**: confirm how a v14 effect item exposes a GM context action (see Global Constraints) and the condition-removal call; record the decision in the PR description.
-- [ ] **Step 2: Write failing tests**: Breathes again clears both markers and removes Unconscious at HP > 0, keeps it at HP 0; no markers -> `restored: false`; Spoke zeros air once; the expiry listener restores on natural expiry but not on module-initiated deletions (`dropToZero`, escape success); non-GM sees no actions.
-- [ ] **Step 3: Run** `npx vitest run tests/breath-restore.test.mjs tests/breath-hooks.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** per Interfaces.
-- [ ] **Step 5: Run** `npx vitest run tests/breath*.test.mjs tests/suffocation-player-saves.test.mjs tests/save-outcome*.test.mjs`. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Discovery**: confirm how a v14 effect item exposes a GM context action (see Global Constraints) and the condition-removal call; record the decision in the PR description.
+- [x] **Step 2: Write failing tests**: Breathes again clears both markers and removes Unconscious at HP > 0, keeps it at HP 0; no markers -> `restored: false`; Spoke zeros air once; the expiry listener restores on natural expiry but not on module-initiated deletions (`dropToZero`, escape success); non-GM sees no actions.
+- [x] **Step 3: Run** `npx vitest run tests/breath-restore.test.mjs tests/breath-hooks.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** per Interfaces.
+- [x] **Step 5: Run** `npx vitest run tests/breath*.test.mjs tests/suffocation-player-saves.test.mjs tests/save-outcome*.test.mjs`. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1095: Spoke and Breathes again actions, restore air on expiry"

@@ -88,7 +88,7 @@ import { buildSoulStakesText, soulConfirmCardHtml, soulConfirmRecord, soulConfir
 import { dyingStakes, readTrapSoulGems, dyingTargetScore, soulReturnCandidates, useTrapSoulGem, soulAbilityPolicy, targetIsPc, readSoulMode, readSoulTimeoutS, SOUL_ALWAYS_ALLOWED_FLAG } from "./npc-dying-abilities.mjs";
 import { isPcDead, writePcCorpseRecords, recordCorpseConsumed } from "./pc-corpses.mjs";
 import { corpseDisplayName, writeCorpseRecord, readCorpseRecord, corpsesNear, isConsumedBy, markConsumed, describeCorpseAge } from "./corpses.mjs";
-import { handleBreathMessage, bindSuffocationCard } from "./breath-hooks.mjs";
+import { handleBreathMessage, bindSuffocationCard, registerAirActions, markModuleDeletion } from "./breath-hooks.mjs";
 import { applyOutcomeEffects, createTimedEffectFromRules, timedEffectDuration, startSuffocating } from "./save-outcome-effects.mjs";
 import {
   onCombatantTurnStart as saveOutcomeTurnStart,
@@ -16427,6 +16427,23 @@ export function bindSuffocationCardRender(message, html) {
   bindSuffocationCard(message, html, { isGm: () => game.user?.isGM === true, makeDeps: saveOutcomeDeps });
 }
 
+/** #1095: the GM "Spoke" / "Breathes again" actions and the air-expiry listener. */
+export function installAirActions() {
+  registerAirActions({
+    isActiveGm: isActiveGmClient,
+    isGm: () => game.user?.isGM === true,
+    findSubject: (card) => resolveBreathSubject({ tokenId: card.tokenId, actorId: card.actorId }),
+    startSuffocating: (c) => startSuffocating({ combatant: c, item: null, target: c, dc: null }, null),
+    announce: (html) => ChatMessage.create({ content: html }),
+    whisperAirCard: (html, card) =>
+      ChatMessage.create({
+        content: html,
+        whisper: ChatMessage.getWhisperRecipients("GM").map((u) => u.id),
+        flags: { [MODULE_ID]: { airCard: card } },
+      }),
+  });
+}
+
 /** #1095: module.mjs's createChatMessage hook -- a critical hit / critical
  * save failure costs a round of air, a spell cast all of it. */
 export async function runBreathMessage(message) {
@@ -18815,6 +18832,7 @@ async function cleanupAgentSelfEffectsPass(combat) {
           !!e.flags?.[MODULE_ID]?.[REMOVED_FROM_PLAY_FLAG]),
     );
     if (!toRemove.length) continue;
+    markModuleDeletion(toRemove.map((e) => e.id)); // #1095: not an air-effect expiry
     // #1118: show the tokens again first (the delete hook is idempotent with this).
     await restoreFromPlay(actor, removedFromPlayDeps, { markers: toRemove.map((e) => e.flags?.[MODULE_ID]?.[REMOVED_FROM_PLAY_FLAG]).filter(Boolean) });
     try {

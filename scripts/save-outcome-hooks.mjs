@@ -13,7 +13,7 @@
  */
 
 import { findSaveOutcomeEffects } from "./save-outcome-effects.mjs";
-import { dropToZero, buildSuffocationCard } from "./breath-hooks.mjs";
+import { dropToZero, buildSuffocationCard, markModuleDeletion } from "./breath-hooks.mjs";
 import { suffocationDc, suffocationDamageFormula, subtractAir, endOfTurnLoss } from "./breath-math.mjs";
 
 export { suffocationDc, suffocationDamageFormula };
@@ -25,6 +25,7 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 async function deleteEffects(actor, effects) {
   const ids = effects.map((e) => e.id).filter(Boolean);
+  markModuleDeletion(ids); // #1095: a module deletion is not an air-effect expiry
   if (ids.length) await actor.deleteEmbeddedDocuments("Item", ids);
 }
 
