@@ -172,6 +172,7 @@ import {
 import { registerFlankedIndicator } from "./flanking-indicator.mjs";
 import { registerCoverIndicator } from "./cover-indicator.mjs";
 import { registerAiActionDetail } from "./ui/ai-action-detail.mjs";
+import { safeRegister } from "./safe-register.mjs";
 import { registerStrategicAssessment } from "./strategic-assessment.mjs";
 import { promptTrapDisable } from "./ui/trap-disable-dialog.mjs";
 import { promptPuzzleStage } from "./ui/puzzle-stage-dialog.mjs";
@@ -1201,22 +1202,22 @@ Hooks.on("updateToken", (tokenDoc, changes) => handleTrapTokenMove(tokenDoc, cha
 
 /** #1069: a mounted rider's steed token follows it (and, in later hooks,
  * dismounts it); registered in mount.mjs. */
-registerMountHooks(Hooks);
+safeRegister("registerMountHooks", () => registerMountHooks(Hooks));
 
 /** #769: client-side, write-nothing "Flanked" badge on flanked tokens in combat. */
-registerFlankedIndicator();
-registerCoverIndicator(); // #1441
+safeRegister("registerFlankedIndicator", () => registerFlankedIndicator());
+safeRegister("registerCoverIndicator", () => registerCoverIndicator()); // #1441
 
 /** #1117: AI mythic characters' calling-specific Mythic Point gains (mythic-points.mjs). */
-registerMythicGainHooks(Hooks, { recordEvent: recordMythicEvent });
+safeRegister("registerMythicGainHooks", () => registerMythicGainHooks(Hooks, { recordEvent: recordMythicEvent }));
 
 /** #951: an AI combatant's latest action under its Combat Tracker row
  * (click to expand) and in a tooltip over its hovered token -- every
  * client, read-only; the GM alone sees rationale and hidden actors. */
-registerAiActionDetail();
+safeRegister("registerAiActionDetail", () => registerAiActionDetail());
 
 /** #1109: Strategic Assessment reveals on a Devise-substituted Strike hit. */
-registerStrategicAssessment();
+safeRegister("registerStrategicAssessment", () => registerStrategicAssessment());
 
 /** #202: reactive/triggered NPC abilities (ranged-Strike-triggered Reactive
  * Strike/Attack of Opportunity). */
@@ -1252,8 +1253,8 @@ Hooks.on("createChatMessage", handleManualStrikeDamage);
 
 /** #1278: a player's Defensive Advance raises their shield and auto-Strikes
  * the targeted enemy when the first movement ends in melee reach. */
-registerDefensiveAdvanceHooks();
-registerViciousSwingHooks();
+safeRegister("registerDefensiveAdvanceHooks", () => registerDefensiveAdvanceHooks());
+safeRegister("registerViciousSwingHooks", () => registerViciousSwingHooks());
 
 /** #616: remove the Stealth display conditions this module applied and the
  * detection flags when a combat ends (active GM only, so it runs once). */
@@ -1321,7 +1322,7 @@ Hooks.on("createChatMessage", handleStealthBreakMessage);
 /** #1095: critical hits / critical save failures / spell casts cost air. */
 Hooks.on("createChatMessage", runBreathMessage);
 Hooks.on("renderChatMessageHTML", bindSuffocationCardRender);
-installAirActions();
+safeRegister("installAirActions", () => installAirActions());
 
 /** #920: Antagonize -- a successful targeted Demoralize by an actor with the
  * feat floors the target's Frightened at 1 (the AI's own Demoralize records
