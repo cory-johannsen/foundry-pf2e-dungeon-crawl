@@ -129,12 +129,12 @@ Planner's preliminary screen of `scripts/dungeon-combat.mjs` (24 `disposition` m
 
 Also check the AI turn drivers: that a flipped NPC (not a party actor id) is still driven by the AI loop on its turn and targets hostile-force combatants through `combatantOpponents`; and that `resolveCombat` deletes surviving allied combatants (non-hostile cleanup) without XP/loot.
 
-- [ ] **Step 1: Write failing tests** in `tests/dungeon-combat-allied-force.test.mjs` for each row marked "Test:" above, plus: hostile-force combatant selects the allied creature as an opponent and the allied creature selects the hostile force's creature (`combatantOpponents` both ways); `resolveCombat` victory pays no XP/loot for an allied creature and removes it; AI loop includes the allied combatant.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-allied-force.test.mjs` — Expected: any real gap FAILS; rows that already work pass.
-- [ ] **Step 3: Fix** each failing read minimally (prefer routing through `forceIdOf`/`areHostile` over adding allied special cases), keeping the audit table in the PR description current.
-- [ ] **Step 4: Run** `npm test` — Expected: PASS.
-- [ ] **Step 5: Docs and version.** Run `update-architecture-docs` (new `scripts/force-allied.mjs`); bump `module.json`.
-- [ ] **Step 6: Commit and PR.** `git add -A scripts tests lang docs module.json && git commit -m "#1443: allied-with-party force state"`; open the PR with the audit table; automerge with explicit `--subject/--body` (no closing keyword) and move #1443 to `verification` (needs a live playtest: ally a force mid-combat, check targeting both ways, end of combat, un-allying).
+- [x] **Step 1: Write failing tests** in `tests/dungeon-combat-allied-force.test.mjs` for each row marked "Test:" above, plus: hostile-force combatant selects the allied creature as an opponent and the allied creature selects the hostile force's creature (`combatantOpponents` both ways); `resolveCombat` victory pays no XP/loot for an allied creature and removes it; AI loop includes the allied combatant.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-allied-force.test.mjs` — Expected: any real gap FAILS; rows that already work pass.
+- [x] **Step 3: Fix** each failing read minimally (prefer routing through `forceIdOf`/`areHostile` over adding allied special cases), keeping the audit table in the PR description current.
+- [x] **Step 4: Run** `npm test` — Expected: PASS.
+- [x] **Step 5: Docs and version.** Run `update-architecture-docs` (new `scripts/force-allied.mjs`); bump `module.json`.
+- [x] **Step 6: Commit and PR.** `git add -A scripts tests lang docs module.json && git commit -m "#1443: allied-with-party force state"`; open the PR with the audit table; automerge with explicit `--subject/--body` (no closing keyword) and move #1443 to `verification` (needs a live playtest: ally a force mid-combat, check targeting both ways, end of combat, un-allying).
 
 ## Self-review notes
 
