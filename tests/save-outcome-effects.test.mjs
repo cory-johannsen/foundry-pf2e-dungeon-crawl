@@ -190,6 +190,16 @@ describe("marker, breath and memory executors (#987)", () => {
     expect(target.actor.createEmbeddedDocuments).toHaveBeenCalledTimes(1);
   });
 
+  it("breath: Breath Control multiplies the rounds by 25 at creation (#1095)", async () => {
+    const target = makeTarget({ con: 2 });
+    target.actor.itemTypes.feat = [{ slug: "breath-control" }];
+    const doc = { toObject: () => ({ _id: "x", name: "Effect: Remaining Air", system: { badge: { type: "counter", value: 1, max: 1 } }, flags: {} }) };
+    globalThis.game.packs.set("pf2e.other-effects", { index: [{ _id: "x", name: "Effect: Remaining Air" }], getDocument: vi.fn(async () => doc) });
+    await applyOutcomeEffects(ctx(target), [{ kind: "breath", holdBreath: true, suffocating: false, escape: null }]);
+    const [source] = created(target);
+    expect(source.system.badge).toMatchObject({ value: 175, max: 175 });
+  });
+
   it("breath: a missing Remaining Air item is reported for the GM to apply by hand", async () => {
     const target = makeTarget();
     const lines = await applyOutcomeEffects(ctx(target), [{ kind: "breath", holdBreath: true, suffocating: false, escape: null }]);

@@ -12,7 +12,10 @@
  * and that turn); a human-driven character gets a reminder instead.
  */
 
-import { findSaveOutcomeEffects, SUFFOCATION_BASE_DC } from "./save-outcome-effects.mjs";
+import { findSaveOutcomeEffects } from "./save-outcome-effects.mjs";
+import { suffocationDc, suffocationDamageFormula, subtractAir, endOfTurnLoss } from "./breath-math.mjs";
+
+export { suffocationDc, suffocationDamageFormula };
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const esc = (v) => globalThis.foundry?.utils?.escapeHTML?.(String(v)) ?? String(v);
@@ -175,16 +178,6 @@ export async function executeEscapeSave(combatant, candidate, deps) {
   return { performed: true, outcome, text: escaped ? "escaped" : "still restricted" };
 }
 
-/** PF2e "Drowning and Suffocating": DC 20, +5 on each check after the first. */
-export function suffocationDc(checks) {
-  return SUFFOCATION_BASE_DC + 5 * checks;
-}
-
-/** PF2e: 1d10 on a failed check, +1d10 on each check after the first. */
-export function suffocationDamageFormula(checks) {
-  return `${checks + 1}d10`;
-}
-
 /**
  * Turn end. deps: { isAgentControlled(combatant), attackedOrCast(combat,
  * combatant) -> boolean, startSuffocating(combatant), rollSave(combatant,
@@ -212,8 +205,7 @@ async function tickAir(combat, combatant, effect, deps, name) {
     await deleteEffects(actor, [effect]);
     return;
   }
-  const loss = deps.attackedOrCast(combat, combatant) ? 2 : 1;
-  const next = (effect.system?.badge?.value ?? 0) - loss;
+  const next = subtractAir(effect.system?.badge?.value ?? 0, endOfTurnLoss(deps.attackedOrCast(combat, combatant)));
   if (next > 0) {
     await effect.update({ "system.badge.value": next });
     return;

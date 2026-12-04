@@ -14,12 +14,13 @@
  */
 
 import { describeOutcomeEffect } from "./npc-save-outcome-parse.mjs";
+import { SUFFOCATION_BASE_DC, maxAirRounds, extensionFactor } from "./breath-math.mjs";
+
+export { SUFFOCATION_BASE_DC };
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const REMAINING_AIR_PACK = "pf2e.other-effects";
 const REMAINING_AIR_NAME = "Effect: Remaining Air";
-/** PF2e "Drowning and Suffocating": the first suffocation save's DC. */
-export const SUFFOCATION_BASE_DC = 20;
 
 const esc = (v) => globalThis.foundry?.utils?.escapeHTML?.(String(v)) ?? String(v);
 
@@ -203,8 +204,7 @@ export async function startSuffocating(ctx, escape = null) {
 }
 
 /** Creates the system's own `Effect: Remaining Air` on the target at
- * `5 + Constitution modifier` rounds (what the item's own rules set its
- * maximum to), unless it already tracks air. Throws when the item cannot be
+ * `5 + Constitution modifier` rounds (x25 with Breath Control; #1095), unless it already tracks air. Throws when the item cannot be
  * found in the compendium. */
 async function ensureRemainingAir(ctx, { whileGrabbed = false } = {}) {
   const actor = ctx.target.actor;
@@ -213,7 +213,8 @@ async function ensureRemainingAir(ctx, { whileGrabbed = false } = {}) {
   const entry = pack?.index?.find?.((e) => e.name === REMAINING_AIR_NAME);
   const doc = entry ? await pack.getDocument(entry._id) : null;
   if (!doc) throw new Error(`${REMAINING_AIR_NAME} is not in ${REMAINING_AIR_PACK}`);
-  const rounds = 5 + (actor.abilities?.con?.mod ?? actor.system?.abilities?.con?.mod ?? 0);
+  const conMod = actor.abilities?.con?.mod ?? actor.system?.abilities?.con?.mod ?? 0;
+  const rounds = maxAirRounds({ conMod, extensionFactor: extensionFactor(actor) });
   const source = doc.toObject();
   source._id = null;
   source.system.badge = { ...(source.system.badge ?? {}), type: "counter", value: rounds, max: rounds };

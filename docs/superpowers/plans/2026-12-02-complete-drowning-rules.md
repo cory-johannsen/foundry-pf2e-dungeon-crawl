@@ -46,12 +46,12 @@
 **Interfaces:**
 - `maxAirRounds({ conMod, extensionFactor = 1 }) -> number` (`max(1, (5 + conMod) * extensionFactor)`), `subtractAir(current, loss) -> number` (clamp 0), `endOfTurnLoss(attackedOrCast) -> 1 | 2`, `suffocationDc(checks)`, `suffocationDamageFormula(checks)` (moved here, behavior identical), `extensionFactor(actor) -> number` (feat slug `breath-control` -> 25; unknown -> 1; never throws).
 
-- [ ] **Step 1: Discovery**: find how Breath Control appears on a real PF2e actor (slug in the system's feats pack, `pf2e.feats-srd`; confirm it exists and its rule text, noting the multiplier in a comment).
-- [ ] **Step 2: Write failing tests**: max air for Con +2, 0 and -5 (floor 1), with factor 25; `subtractAir` clamp; end-of-turn loss; DC/damage progression for checks 0..3 (`20/25/30/35`, `1d10/2d10/3d10/4d10`); `extensionFactor` with and without the feat and with a malformed actor; `ensureRemainingAir` creates `max` rounds including the factor (and an existing effect is untouched).
-- [ ] **Step 3: Run** `npx vitest run tests/breath-math.test.mjs tests/save-outcome-effects*.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** per Interfaces (move, don't copy, the two suffocation helpers; keep old imports working).
-- [ ] **Step 5: Run** `npx vitest run tests/breath-math.test.mjs tests/save-outcome*.test.mjs`. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Discovery**: find how Breath Control appears on a real PF2e actor (slug in the system's feats pack, `pf2e.feats-srd`; confirm it exists and its rule text, noting the multiplier in a comment).
+- [x] **Step 2: Write failing tests**: max air for Con +2, 0 and -5 (floor 1), with factor 25; `subtractAir` clamp; end-of-turn loss; DC/damage progression for checks 0..3 (`20/25/30/35`, `1d10/2d10/3d10/4d10`); `extensionFactor` with and without the feat and with a malformed actor; `ensureRemainingAir` creates `max` rounds including the factor (and an existing effect is untouched).
+- [x] **Step 3: Run** `npx vitest run tests/breath-math.test.mjs tests/save-outcome-effects*.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** per Interfaces (move, don't copy, the two suffocation helpers; keep old imports working).
+- [x] **Step 5: Run** `npx vitest run tests/breath-math.test.mjs tests/save-outcome*.test.mjs`. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1095: breath math module and Breath Control air extension"
