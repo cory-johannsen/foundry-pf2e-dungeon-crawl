@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   createEncounterScene,
+  encounterSceneOptions,
+  playabilityWarning,
   enterEncounterScene,
   returnFromEncounterScene,
   markResolving,
@@ -202,5 +204,157 @@ describe("spawnPartyTokens", () => {
     await api.spawnPartyTokens([actor], { area: { x: 64, y: 64, width: 64, height: 64 } });
     expect(created).toHaveLength(1);
     expect(created[0].x === 64 && created[0].y === 64).toBe(false);
+  });
+});
+
+describe("encounterSceneOptions (#1459)", () => {
+  const forest = { id: "m1", environments: ["forest"] };
+  it("returns the vision/darkness/flag fragment for an outdoor map when enabled", () => {
+    expect(encounterSceneOptions(forest, { enabled: true })).toEqual({
+      tokenVision: true,
+      environment: { globalLight: { enabled: false } },
+      flags: { pf2e: { syncDarkness: "enabled" } },
+    });
+  });
+  it("is null when disabled, indoor, or malformed", () => {
+    expect(encounterSceneOptions(forest, { enabled: false })).toBeNull();
+    expect(encounterSceneOptions(forest)).toBeNull();
+    expect(encounterSceneOptions({ environments: ["cave"] }, { enabled: true })).toBeNull();
+    expect(encounterSceneOptions(null, { enabled: true })).toBeNull();
+  });
+});
+
+describe("playabilityWarning (#1459)", () => {
+  it("warns only in the dark with nobody able to see", () => {
+    expect(playabilityWarning({ darkness: 0.75, partyCanSee: false })).toBe(true);
+    expect(playabilityWarning({ darkness: 0.9, partyCanSee: true })).toBe(false);
+    expect(playabilityWarning({ darkness: 0.5, partyCanSee: false })).toBe(false);
+    expect(playabilityWarning({ darkness: undefined, partyCanSee: false })).toBe(false);
+  });
+});
+
+describe("createEncounterScene outdoor time lighting (#1459)", () => {
+  const base = (map) => ({
+    name: "Encounter: Mossy Glade",
+    levels: [{ name: "Level", background: { src: `modules/${MOD}/${map.file}` } }],
+    width: 1920, height: 1024,
+    grid: { size: 64, distance: 5, units: "ft" },
+    padding: 0, tokenVision: false, fog: { exploration: false },
+    environment: { globalLight: { enabled: true } },
+    flags: { [MOD]: { encounterScene: { originSceneId: "orig", encounterId: "e1", mapId: map.id, environment: "forest" } } },
+  });
+  const args = (map, extra = {}) => ({ map, originSceneId: "orig", encounterId: "e1", environment: "forest", ...extra });
+  const outdoor = { id: "m1", label: "Mossy Glade", file: "a.webp", environments: ["forest"] };
+  let whispers;
+  const party = (members) => { game.actors = { party: { members } }; };
+  beforeEach(() => {
+    whispers = [];
+    globalThis.ChatMessage = {
+      getWhisperRecipients: () => [{ id: "gm1" }],
+      create: vi.fn(async (d) => whispers.push(d)),
+    };
+    globalThis.game.pf2e = { settings: { worldClock: { syncDarkness: true } } };
+    party([]);
+  });
+
+  it("outdoor map + enabled: merges the fragment and keeps the module flags", async () => {
+    await createEncounterScene(args(outdoor, { outdoorTimeLighting: true }));
+    const arg = Scene.create.mock.calls[0][0];
+    expect(arg.tokenVision).toBe(true);
+    expect(arg.environment).toEqual({ globalLight: { enabled: false } });
+    expect(arg.flags.pf2e).toEqual({ syncDarkness: "enabled" });
+    expect(arg.flags[MOD]).toEqual(base(outdoor).flags[MOD]);
+    expect(arg.levels).toEqual(base(outdoor).levels);
+  });
+
+  it("setting off, indoor map, or non-outdoor map: argument deep-equals today's", async () => {
+    await createEncounterScene(args(outdoor));
+    await createEncounterScene(args(outdoor, { outdoorTimeLighting: false }));
+    const cave = { ...outdoor, environments: ["cave"] };
+    await createEncounterScene(args(cave, { outdoorTimeLighting: true }));
+    const none = { id: "m1", label: "Mossy Glade", file: "a.webp" };
+    await createEncounterScene(args(none, { outdoorTimeLighting: true }));
+    for (const [i, m] of [outdoor, outdoor, cave, none].entries()) {
+      expect(Scene.create.mock.calls[i][0]).toEqual(base(m));
+    }
+    expect(whispers).toEqual([]);
+  });
+
+  it("a create rejection retries once with today's exact arguments and whispers", async () => {
+    Scene.create.mockRejectedValueOnce(new Error("bad option"));
+    const scene = await createEncounterScene(args(outdoor, { outdoorTimeLighting: true }));
+    expect(Scene.create).toHaveBeenCalledTimes(2);
+    expect(Scene.create.mock.calls[1][0]).toEqual(base(outdoor));
+    expect(scene.id).toBe("new");
+    expect(whispers).toHaveLength(1);
+    expect(whispers[0].content).toBe("PF2EDC.Encounter.OutdoorLighting.Skipped");
+    expect(whispers[0].whisper).toEqual(["gm1"]);
+  });
+
+  it("a second failure propagates as today", async () => {
+    Scene.create.mockRejectedValue(new Error("boom"));
+    await expect(createEncounterScene(args(outdoor, { outdoorTimeLighting: true }))).rejects.toThrow("boom");
+    expect(Scene.create).toHaveBeenCalledTimes(2);
+  });
+
+  it("a plain (non-outdoor) failure is not retried", async () => {
+    Scene.create.mockRejectedValue(new Error("boom"));
+    await expect(createEncounterScene(args(outdoor))).rejects.toThrow("boom");
+    expect(Scene.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("world-clock sync off whispers but still creates with the scene flag", async () => {
+    game.pf2e.settings.worldClock.syncDarkness = false;
+    await createEncounterScene(args(outdoor, { outdoorTimeLighting: true }));
+    expect(Scene.create.mock.calls[0][0].flags.pf2e.syncDarkness).toBe("enabled");
+    expect(whispers.map((w) => w.content)).toEqual(["PF2EDC.Encounter.OutdoorLighting.SyncOff"]);
+  });
+
+  const dark = (over = {}) => {
+    Scene.create = vi.fn(async (d) => ({ ...d, id: "new", environment: { ...d.environment, darknessLevel: 0.9 }, ...over }));
+  };
+  const actor = (senses, light = { bright: 0, dim: 0 }) => ({
+    system: { perception: { senses } },
+    prototypeToken: { light },
+  });
+
+  it("dark scene and nobody can see: whispers NoLight", async () => {
+    dark();
+    party([actor([{ type: "hearing" }])]);
+    await createEncounterScene(args(outdoor, { outdoorTimeLighting: true }));
+    expect(whispers.map((w) => w.content)).toEqual(["PF2EDC.Encounter.OutdoorLighting.NoLight"]);
+  });
+
+  it("dark but a member has darkvision or a light: no whisper", async () => {
+    dark();
+    party([actor([{ type: "darkvision" }])]);
+    await createEncounterScene(args(outdoor, { outdoorTimeLighting: true }));
+    party([actor([], { bright: 20, dim: 40 })]);
+    await createEncounterScene(args(outdoor, { outdoorTimeLighting: true }));
+    expect(whispers).toEqual([]);
+  });
+
+  it("day scene: no playability whisper", async () => {
+    Scene.create = vi.fn(async (d) => ({ ...d, id: "new", environment: { ...d.environment, darknessLevel: 0 } }));
+    party([actor([])]);
+    await createEncounterScene(args(outdoor, { outdoorTimeLighting: true }));
+    expect(whispers).toEqual([]);
+  });
+
+  it("unreadable actor counts as able to see", async () => {
+    dark();
+    party([{ get system() { throw new Error("nope"); } }]);
+    await createEncounterScene(args(outdoor, { outdoorTimeLighting: true }));
+    expect(whispers).toEqual([]);
+  });
+
+  it("a failing whisper is ignored and never blocks creation", async () => {
+    game.pf2e.settings.worldClock.syncDarkness = false;
+    ChatMessage.create = vi.fn(async () => { throw new Error("chat down"); });
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    const scene = await createEncounterScene(args(outdoor, { outdoorTimeLighting: true }));
+    expect(scene.id).toBe("new");
+    expect(err).toHaveBeenCalled();
+    err.mockRestore();
   });
 });
