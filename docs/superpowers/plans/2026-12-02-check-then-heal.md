@@ -89,12 +89,12 @@ git commit -m "#1176: offer and execute check-then-heal Tinker abilities"
 **Interfaces:**
 - `isRepairSuccess(message) -> { targetUuid } | null`, `clearTinkerLimit(actorOrToken) -> Promise<boolean>`.
 
-- [ ] **Step 1: Discovery**: capture the shape of a real pf2e Repair action chat message (success and critical success) and pin it as a fixture.
-- [ ] **Step 2: Write failing tests**: a Repair success/critical success on a flagged target clears the flag; a failure or critical failure does not; a Repair on an unflagged target does nothing; only the active GM acts; the GM action clears the flag; combat end leaves the flag; hook errors are swallowed and logged.
-- [ ] **Step 3: Run** `npx vitest run tests/npc-check-heal-repair.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement**.
-- [ ] **Step 5: Run** the same command. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Discovery**: capture the shape of a real pf2e Repair action chat message (success and critical success) and pin it as a fixture.
+- [x] **Step 2: Write failing tests**: a Repair success/critical success on a flagged target clears the flag; a failure or critical failure does not; a Repair on an unflagged target does nothing; only the active GM acts; the GM action clears the flag; combat end leaves the flag; hook errors are swallowed and logged.
+- [x] **Step 3: Run** `npx vitest run tests/npc-check-heal-repair.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement**.
+- [x] **Step 5: Run** the same command. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1176: clear the Tinker repair limit on a successful Repair"

@@ -281,3 +281,48 @@ export function classifyTinkerTarget({ descriptor, actor, actorLevel, side, modu
 export function degreeName(value) {
   return DEGREE_ORDER[value] ?? null;
 }
+
+// ---- Repair limit clearing ----
+
+const TINKER_MODULE_ID = "pf2e-dungeon-crawl";
+
+/**
+ * `{ targetUuid }` for a pf2e Repair action chat message that succeeded or
+ * critically succeeded against a target (`flags.pf2e.context`: `options`
+ * carries `action:repair`, `outcome`, `target.actor` uuid), else `null`.
+ */
+export function isRepairSuccess(message) {
+  const context = message?.flags?.pf2e?.context;
+  if (!context || !Array.isArray(context.options) || !context.options.includes("action:repair")) return null;
+  if (context.outcome !== "success" && context.outcome !== "criticalSuccess") return null;
+  const targetUuid = context.target?.actor ?? message?.flags?.pf2e?.target?.actor ?? null;
+  return typeof targetUuid === "string" && targetUuid ? { targetUuid } : null;
+}
+
+/** Clears the once-until-Repaired flag on an actor or token. `true` when a
+ * flag was cleared; never throws. */
+export async function clearTinkerLimit(actorOrToken, moduleId = TINKER_MODULE_ID) {
+  try {
+    const actor = actorOrToken?.actor ?? actorOrToken;
+    if (!actor || !isTinkerRepaired(actor, moduleId)) return false;
+    await actor.unsetFlag(moduleId, TINKER_FLAG);
+    return true;
+  } catch (err) {
+    console.error(`${moduleId} | #1176: clearing the Tinker repair limit failed:`, err?.message);
+    return false;
+  }
+}
+
+/** `createChatMessage` handler: a successful Repair on a creature or hazard
+ * that carries the limit clears it. Active GM only; never throws. */
+export async function handleRepairForTinker(message, { isActiveGm, fromUuid }) {
+  try {
+    if (!isActiveGm) return;
+    const repair = isRepairSuccess(message);
+    if (!repair) return;
+    const doc = await fromUuid(repair.targetUuid);
+    await clearTinkerLimit(doc);
+  } catch (err) {
+    console.error(`${TINKER_MODULE_ID} | #1176: Repair hook failed:`, err?.message);
+  }
+}
