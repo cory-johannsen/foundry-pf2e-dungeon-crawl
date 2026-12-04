@@ -154,11 +154,11 @@ git commit -m "#1104: Solidify Mist terrain, single-target Immobilized and its e
 **Files:**
 - Modify: the save-ability audit test/ratchet constants, `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1:** Raise the audit counts/ratchet constants for the three new `auto` rows.
-- [ ] **Step 2:** Run the `update-architecture-docs` skill (new modules and importers); add one sentence on area forced movement to the save-ability paragraph.
-- [ ] **Step 3:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 4: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1:** Raise the audit counts/ratchet constants for the three new `auto` rows.
+- [x] **Step 2:** Run the `update-architecture-docs` skill (new modules and importers); add one sentence on area forced movement to the save-ability paragraph.
+- [x] **Step 3:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 4: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add docs/architecture.md module.json tests
 git commit -m "#1104: audit counts, docs and version for area forced movement"
