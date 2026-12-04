@@ -415,3 +415,154 @@ export function chooseAreaMove({ combat, source, set, options, feet, deps }) {
   }
   return best;
 }
+
+// ---------------------------------------------------------------------------
+// Falls and hazards after a forced move
+// ---------------------------------------------------------------------------
+
+const MODULE_ID = "pf2e-dungeon-crawl";
+
+/**
+ * PF2e falling (Player Core, "Falling"; the GM screen's rules text): more
+ * than 5 feet is bludgeoning damage equal to half the distance fallen, and a
+ * creature that takes any damage lands Prone. Pure.
+ */
+export function fallDamage(feet) {
+  const damage = feet > 5 ? Math.floor(feet / 2) : 0;
+  return { formula: damage > 0 ? String(damage) : null, damage, damageType: "bludgeoning", prone: damage > 0 };
+}
+
+/**
+ * After any forced move: what the creature's path and landing cell trigger.
+ * `steps` is the cells it was moved through, in order (empty when it did not
+ * move: nothing happens). `deps`:
+ *   dropOffs(scene) -> [{ gx, gy, feet }]   cells the scene marks as descents
+ *     (scene flag `pf2e-dungeon-crawl.dropOffs`; no generator emits it yet);
+ *   isHazardousCell(cell, target)           a Region the scene flags hazardous;
+ *   untriggeredTrapsAt(cell) -> [name]      untriggered #753 trap footprints;
+ *   isPartyActor(actor)                     party tokens already trigger traps
+ *     through the movement hook (trap-combat.mjs handleTrapTokenMove, on every
+ *     displace hop), so only a non-party creature is reported;
+ *   applyFall(target, fall, { feet, cell }) applies the damage and Prone.
+ * Failures are logged and reported as a note and never undo the move.
+ * Returns the notes (GM-facing lines), `[]` for plain movement.
+ */
+export async function resolveForcedMoveHazards(combat, target, steps, deps) {
+  const notes = [];
+  if (!steps?.length) return notes;
+  const name = target?.name ?? "A creature";
+  // Drop-offs: the first descent on the path is the one that matters.
+  try {
+    const dropOffs = deps.dropOffs?.(combat?.scene) ?? [];
+    const hit = steps.map((cell) => dropOffs.find((d) => d.gx === cell.gx && d.gy === cell.gy)).find(Boolean);
+    if (hit) {
+      const fall = fallDamage(hit.feet);
+      if (!fall.damage) {
+        notes.push(`${name} falls ${hit.feet} ft: no damage.`);
+      } else {
+        try {
+          await deps.applyFall(target, fall, { feet: hit.feet, cell: { gx: hit.gx, gy: hit.gy } });
+          notes.push(`${name} falls ${hit.feet} ft: ${fall.damage} bludgeoning damage and lands Prone.`);
+        } catch (err) {
+          console.error(`${MODULE_ID} | #1104: applying ${name}'s fall failed:`, err?.message ?? err);
+          notes.push(`${name} falls ${hit.feet} ft ( ${fall.damage} bludgeoning damage and Prone ) -- resolve by hand.`);
+        }
+      }
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1104: reading the scene's drop-offs failed:`, err?.message ?? err);
+  }
+  // Hazardous terrain regions: their own behaviours fire from the token move
+  // itself; the GM is told.
+  try {
+    if (steps.some((cell) => deps.isHazardousCell?.(cell, target))) notes.push(`${name} was moved into a hazardous region.`);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1104: checking hazardous regions failed:`, err?.message ?? err);
+  }
+  // Traps.
+  try {
+    if (!deps.isPartyActor?.(target?.actor)) {
+      const names = new Set(steps.flatMap((cell) => deps.untriggeredTrapsAt?.(cell, target) ?? []));
+      for (const trap of names) notes.push(`${name} was moved over ${trap}; the module triggers traps for party tokens only -- resolve it by hand if it should go off.`);
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1104: checking traps failed:`, err?.message ?? err);
+  }
+  return notes;
+}
+
+// ---------------------------------------------------------------------------
+// Executing Hurricane Blast
+// ---------------------------------------------------------------------------
+
+/** The concrete forced-move effect for the source's chosen `option`. */
+function moveEffectFor(option, feet) {
+  if (option === "push") return { kind: "forcedMove", op: "push", feet, directionFrom: "source", straight: true };
+  return { kind: "forcedMove", op: "orbit", direction: option === "orbit-ccw" ? "counterclockwise" : "clockwise", feet };
+}
+
+/**
+ * Executes one Hurricane Blast with the direction the candidate carries:
+ * refuses (action unspent) when the once-per-round use is gone, the option is
+ * not one of the ability's, or nobody is in the aura; otherwise spends the use,
+ * posts the ability card, and for each creature in the aura -- independently,
+ * one failure never stops the others -- rolls its save: success none, failure
+ * the move, critical failure the move and the entry's rider (Prone for the
+ * Djinni). The move is applied before the rider. Returns { performed, results,
+ * gmNote } (the npcAbility result shape the turn card reads).
+ *
+ * `deps`: findItem(combatant, itemId), parse(item), affectedSet(combat,
+ * combatant, descriptor) -> { members, notes }, rollSave(combatant, target,
+ * item, descriptor) -> degree | null, applyDegree(combat, combatant, item,
+ * target, degree, { dc }) -> text, spendUse(item), postCard(item),
+ * whisper(html). The once-per-round limit is the item's own frequency counter,
+ * which PF2e itself refreshes at the creature's turn start.
+ */
+export async function executeAreaMove(combat, combatant, candidate, deps) {
+  const item = deps.findItem(combatant, candidate.itemId);
+  const descriptor = item ? deps.parse(item) : null;
+  if (descriptor?.family !== "areaMove" || descriptor.areaMove?.kind !== "hurricaneBlast") return { performed: false };
+  const { areaMove } = descriptor;
+  if (!areaMove.choice.includes(candidate.option)) return { performed: false };
+  if (descriptor.frequency && !(descriptor.frequency.value > 0)) {
+    await deps.whisper(`<p>${item.name}: already used this round (once per round); it is available again at the start of ${combatant.name}'s next turn.</p>`);
+    return { performed: false };
+  }
+  const { members, notes } = deps.affectedSet(combat, combatant, descriptor);
+  if (!members.length) return { performed: false };
+
+  await deps.spendUse(item);
+  try {
+    await deps.postCard(item);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1104: posting ${item.name} failed:`, err?.message ?? err);
+  }
+
+  const move = moveEffectFor(candidate.option, areaMove.feet);
+  const results = [];
+  for (const target of members) {
+    try {
+      const outcome = await deps.rollSave(combatant, target, item, descriptor);
+      if (!outcome) {
+        results.push({ targetId: target.id, text: "no save result -- resolve by hand" });
+        continue;
+      }
+      const degree = descriptor.degrees[outcome];
+      if (!degree || degree.none) {
+        results.push({ targetId: target.id, outcome, applied: "avoids being moved" });
+        continue;
+      }
+      const effects = (degree.effects ?? []).map((e) => (e.kind === "forcedMove" && e.op === "areaChoice" ? { ...move, feet: e.feet ?? move.feet } : e));
+      const parts = [await deps.applyDegree(combat, combatant, item, target, { ...degree, conditions: [], penalties: [], effects }, { dc: descriptor.dc })];
+      if (degree.conditions?.length) {
+        parts.push(await deps.applyDegree(combat, combatant, item, target, { ...degree, effects: [], penalties: [] }, { dc: descriptor.dc }));
+      }
+      results.push({ targetId: target.id, outcome, applied: parts.filter(Boolean).join(", ") });
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1104: ${item.name} on ${target?.name ?? target?.id} failed:`, err?.message ?? err);
+      results.push({ targetId: target.id, text: "could not be resolved -- resolve by hand" });
+    }
+  }
+  const gmLines = [`${descriptor.save} DC ${descriptor.dc}`, `${areaMoveOptionLabel(candidate.option)}, ${areaMove.feet} ft`, ...notes];
+  return { performed: true, results, gmNote: gmLines.join("\n") };
+}

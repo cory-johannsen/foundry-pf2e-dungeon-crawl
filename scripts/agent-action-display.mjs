@@ -93,6 +93,7 @@ const PER_TARGET_TYPES = new Set([
   "castDualArea",
   "castTargetCount",
   "npcAbility",
+  "areaMove", // #1104: Hurricane Blast reports the npcAbility way ({ results, gmNote })
 ]);
 
 /** Single-target types whose executor returns the target's save outcome. */
@@ -125,7 +126,7 @@ export function publicActionLabel(candidate) {
     return "Move";
   }
   if (type === "maneuver") return MANEUVER_DEFS[candidate.slug]?.label ?? candidate.slug ?? "Maneuver";
-  if (type === "feat" || type === "npcAbility" || type === "npcMove" || type === "npcStrike" || type === "npcSelf" || type === "npcSummon" || type === "commandMinion" || type === "dismissSummon" || type === "dismissBeauty") return candidate.name ?? candidate.slug ?? type;
+  if (type === "feat" || type === "npcAbility" || type === "npcMove" || type === "npcStrike" || type === "npcSelf" || type === "npcSummon" || type === "commandMinion" || type === "dismissSummon" || type === "dismissBeauty" || type === "areaMove") return candidate.name ?? candidate.slug ?? type;
   // Every other builder in agent-candidates.mjs leads its summary with the
   // action/spell label, followed by one of these separators.
   const cut = summary.search(/ vs | \(hits | on | heals | \(variant | \(\d+ actions?\)| — | \[/);
@@ -191,7 +192,7 @@ function resultFor(candidate, executionResult, nameOf) {
   }
   if (PER_TARGET_TYPES.has(type)) {
     // npcAbility's executor returns {performed, results, gmNote}.
-    const entries = type === "npcAbility" ? r?.results : r;
+    const entries = type === "npcAbility" || type === "areaMove" ? r?.results : r;
     return describePerTarget(entries, nameOf);
   }
   if (type === "castHeal" || type === "castDualHeal") {
@@ -273,7 +274,7 @@ function targetIdFor(candidate) {
   if (!candidate?.targetId) return null;
   // #933: a Strike-plus ability against several targets names each in its result.
   if (candidate.type === "npcStrike" && (candidate.targetIds?.length ?? 0) > 1) return null;
-  if (PER_TARGET_TYPES.has(candidate.type) && candidate.type !== "npcAbility") return null;
+  if (PER_TARGET_TYPES.has(candidate.type) && candidate.type !== "npcAbility" && candidate.type !== "areaMove") return null;
   if (candidate.type === "npcAbility" && (candidate.affectedIds?.length ?? 0) > 1) return null;
   return candidate.targetId;
 }

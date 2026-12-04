@@ -116,11 +116,11 @@ git commit -m "#1104: choose the Hurricane Blast direction by enemy and ally dis
 **Interfaces:**
 - `executeAreaMove(combat, combatant, candidate, deps) -> Promise<{ performed, text, results }>`, `resolveForcedMoveHazards(...) -> notes[]`, `fallDamage(feet) -> { formula, prone }`.
 
-- [ ] **Step 1: Write failing tests**: success no move; failure move; critical failure move plus Prone (Djinni) and no Prone (Jaathoom); a throwing save on one token does not stop the others; each result reported (including "0 of 20 ft (wall)"); trap footprint triggers, hazardous region applies, drop-off applies half-distance bludgeoning and Prone, plain cell does nothing, a hazard error is logged and the move stands; once-per-round refusal, reset at the source's turn start; **regression**: other area abilities unchanged.
-- [ ] **Step 2: Run** `npx vitest run tests/area-move-execute.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces (run the trap/frequency discoveries from Global Constraints).
-- [ ] **Step 4: Run** `npx vitest run tests/area-move*.test.mjs tests/dungeon-combat*.test.mjs tests/save-outcome*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: success no move; failure move; critical failure move plus Prone (Djinni) and no Prone (Jaathoom); a throwing save on one token does not stop the others; each result reported (including "0 of 20 ft (wall)"); trap footprint triggers, hazardous region applies, drop-off applies half-distance bludgeoning and Prone, plain cell does nothing, a hazard error is logged and the move stands; once-per-round refusal, reset at the source's turn start; **regression**: other area abilities unchanged.
+- [x] **Step 2: Run** `npx vitest run tests/area-move-execute.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces (run the trap/frequency discoveries from Global Constraints).
+- [x] **Step 4: Run** `npx vitest run tests/area-move*.test.mjs tests/dungeon-combat*.test.mjs tests/save-outcome*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1104: run Hurricane Blast with riders, hazard resolution and a per-round limit"
