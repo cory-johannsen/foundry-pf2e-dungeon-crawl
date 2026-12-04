@@ -196,14 +196,25 @@ const rectsOverlap = (a, b) => a.gx < b.gx + b.gw && b.gx < a.gx + a.gw && a.gy 
  * move is a result, not an error.
  */
 export function planOrbit(ctx, feet, direction) {
-  const { gridSize, gridFeet, start, moverFootprint = { gw: 1, gh: 1 }, bounds = null, isBlocked = () => false, occupants = [] } = ctx;
+  const { gridSize, gridFeet, start, moverFootprint = { gw: 1, gh: 1 } } = ctx;
   const path = orbitPath({ center: ctx.centerPx, start, feet, direction, gridSize, gridFeet, footprint: moverFootprint });
+  return walkCells(ctx, path, feet);
+}
+
+/**
+ * Walks `cells` (the planned route from `ctx.start`, in order) and stops at
+ * the last legal cell: an occupied cell stops it ("occupied"), as does a wall
+ * edge or the scene's bounds ("wall"). Shared by orbits and straight pushes.
+ * Returns { steps, movedFeet, requested, stoppedBy }.
+ */
+function walkCells(ctx, cells, feet) {
+  const { gridFeet, start, moverFootprint = { gw: 1, gh: 1 }, bounds = null, isBlocked = () => false, occupants = [] } = ctx;
   const steps = [];
   let stoppedBy = null;
   let spent = 0;
   let diagonals = 0;
   let prev = { gx: start.gx, gy: start.gy };
-  for (const cell of path) {
+  for (const cell of cells) {
     const rect = { gx: cell.gx, gy: cell.gy, gw: moverFootprint.gw ?? 1, gh: moverFootprint.gh ?? 1 };
     if (occupants.some((o) => rectsOverlap(rect, o))) { stoppedBy = "occupied"; break; }
     const outOfBounds = bounds && (cell.gx < bounds.gx0 || cell.gy < bounds.gy0 || cell.gx > bounds.gx1 || cell.gy > bounds.gy1);
@@ -215,6 +226,28 @@ export function planOrbit(ctx, feet, direction) {
     prev = cell;
   }
   return { steps, movedFeet: spent * gridFeet, requested: feet, stoppedBy };
+}
+
+/**
+ * Plans a straight push of `feet` directly away from the source (same `ctx`
+ * as planOrbit): the eight-way direction closest to the vector from the
+ * source's centre to the mover's (directionAway), one cell at a time, never
+ * detouring around an obstacle. A diagonal push covers fewer squares (20 ft
+ * is 3 diagonal squares). Non-mutating.
+ */
+export function planStraightLine(ctx, feet) {
+  const { gridSize, gridFeet, start, moverFootprint = { gw: 1, gh: 1 } } = ctx;
+  const gw = moverFootprint.gw ?? 1;
+  const gh = moverFootprint.gh ?? 1;
+  const direction = directionAway(
+    { x: ctx.centerPx.x / gridSize, y: ctx.centerPx.y / gridSize },
+    { x: start.gx + gw / 2, y: start.gy + gh / 2 },
+  );
+  if (!direction) return { steps: [], movedFeet: 0, requested: feet, stoppedBy: null };
+  const squares = straightMoveSquares(feet, gridFeet, direction);
+  const cells = [];
+  for (let i = 1; i <= squares; i += 1) cells.push({ gx: start.gx + direction.dx * i, gy: start.gy + direction.dy * i });
+  return { ...walkCells(ctx, cells, feet), direction };
 }
 
 /**
@@ -231,4 +264,154 @@ export async function orbitToken(combat, source, target, feet, direction, deps) 
   const plan = planOrbit(ctx, feet, direction);
   if (plan.steps.length) await deps.walk(target.token, plan.steps, ctx.gridSize);
   return { moved: plan.movedFeet, requested: feet, stoppedBy: plan.stoppedBy, steps: plan.steps };
+}
+
+// ---------------------------------------------------------------------------
+// Straight "directly away" movement
+// ---------------------------------------------------------------------------
+
+const TAN_HALF_OCTANT = Math.tan(Math.PI / 8);
+
+/**
+ * The eight-way grid direction `{ dx, dy }` (each -1, 0 or 1) closest to the
+ * vector from `from` to `to` (centres, in cells; y down), or null when they
+ * coincide. "Directly away" from a source: a target level with the source
+ * goes straight along the row, one at a knight's angle goes along the nearer
+ * of the two axes or the diagonal. Pure.
+ */
+export function directionAway(from, to) {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  if (Math.abs(dx) < 1e-9 && Math.abs(dy) < 1e-9) return null;
+  return {
+    dx: Math.abs(dx) >= Math.abs(dy) * TAN_HALF_OCTANT ? Math.sign(dx) : 0,
+    dy: Math.abs(dy) >= Math.abs(dx) * TAN_HALF_OCTANT ? Math.sign(dy) : 0,
+  };
+}
+
+const isDiagonal = (direction) => !!direction && direction.dx !== 0 && direction.dy !== 0;
+
+/** PF2e movement cost, in squares, of `n` steps in one direction: a
+ * diagonal run costs n + floor(n / 2) (every second diagonal counts double). */
+const runCost = (n, direction) => (isDiagonal(direction) ? n + Math.floor(n / 2) : n);
+
+/** How many squares `feet` of forced movement covers going `direction`:
+ * 20 ft is 4 squares straight but only 3 diagonal squares (5 + 10 + 5). */
+export function straightMoveSquares(feet, gridFeet, direction) {
+  const units = Math.floor(feet / gridFeet);
+  let n = units;
+  while (n > 0 && runCost(n, direction) > units) n -= 1;
+  return Math.max(0, n);
+}
+
+/** The feet `squares` squares cost going `direction`. */
+export function straightMoveFeet(squares, direction, gridFeet) {
+  return runCost(squares, direction) * gridFeet;
+}
+
+// ---------------------------------------------------------------------------
+// AI direction choice
+// ---------------------------------------------------------------------------
+
+/**
+ * Scoring weights for a Hurricane Blast direction. PLANNING DECISION: the
+ * spec leaves the exact numbers open; these are fixed constants chosen so one
+ * clearly useful displacement outweighs the small "moved at all" terms and
+ * an ally displaced the same way cancels it.
+ *   enemyDisplaced   an enemy moved out of melee reach of the source's allies,
+ *                    out of the source's aura, or into a hazard
+ *   enemyMovedRanged an enemy moved at all while the source is a ranged attacker
+ *   allyDisplaced    an ally moved the same way (out of reach/aura, into a hazard)
+ *   allyMoved        an ally moved at all
+ */
+export const AREA_MOVE_WEIGHTS = Object.freeze({ enemyDisplaced: 3, enemyMovedRanged: 1, allyDisplaced: -3, allyMoved: -1 });
+
+const OPTION_LABELS = Object.freeze({ push: "push away", "orbit-cw": "orbit clockwise", "orbit-ccw": "orbit counterclockwise" });
+
+/** "push away" / "orbit clockwise" / "orbit counterclockwise". */
+export function areaMoveOptionLabel(option) {
+  return OPTION_LABELS[option] ?? String(option);
+}
+
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+/** "Hurricane Blast: orbit clockwise, moves 3 enemies, 1 ally". */
+export function areaMoveSummary(name, { option, moved }) {
+  const parts = [];
+  if (moved.enemies) parts.push(plural(moved.enemies, "enemy", "enemies"));
+  if (moved.allies) parts.push(plural(moved.allies, "ally", "allies"));
+  return `${name}: ${areaMoveOptionLabel(option)}${parts.length ? `, moves ${parts.join(", ")}` : ""}`;
+}
+
+/**
+ * The destination cell of pushing `member` `feet` directly away from
+ * `source`, without moving anything. `planner(source, member, feet)` is
+ * dungeon-combat's non-mutating straight-push planner (the same walls and
+ * occupancy checks as every forced move) returning `{ cell, steps }` or null.
+ */
+export function planPush({ source, member, feet, planner }) {
+  const plan = planner(source, member, feet);
+  return plan?.cell ?? null;
+}
+
+/** Where `option` would send `member`: its destination cell, or null when it
+ * cannot move at all. Never moves a token. */
+function optionDestination(option, { combat, source, member, feet, deps }) {
+  if (deps.destination) return deps.destination(option, source, member);
+  if (option === "push") return planPush({ source, member, feet, planner: deps.planPush });
+  const plan = planOrbit(deps.context(combat, source, member), feet, option === "orbit-ccw" ? "counterclockwise" : "clockwise");
+  return plan.steps.length ? plan.steps[plan.steps.length - 1] : null;
+}
+
+/**
+ * Scores one direction's `moves` ([{ member, enemy, from, to }], from the
+ * planner; a member whose `to` equals `from` did not move). See
+ * AREA_MOVE_WEIGHTS. `deps`: adjacentToFriendly(cell, member) (within melee
+ * reach of the source or one of its allies), inAura(cell, member),
+ * isHazardCell(cell, member), isRangedAttacker(source).
+ */
+export function scoreAreaMove({ moves, source, deps }) {
+  const w = AREA_MOVE_WEIGHTS;
+  const ranged = !!deps.isRangedAttacker?.(source);
+  let score = 0;
+  for (const { member, enemy, from, to } of moves) {
+    if (!to || (to.gx === from.gx && to.gy === from.gy)) continue;
+    const displaced =
+      (deps.adjacentToFriendly(from, member) && !deps.adjacentToFriendly(to, member)) ||
+      (deps.inAura(from, member) && !deps.inAura(to, member)) ||
+      !!deps.isHazardCell(to, member);
+    if (enemy) score += (displaced ? w.enemyDisplaced : 0) + (ranged ? w.enemyMovedRanged : 0);
+    else score += (displaced ? w.allyDisplaced : 0) + w.allyMoved;
+  }
+  return score;
+}
+
+/**
+ * The best direction for the source to use, or `null` when none is a net
+ * gain (the ability is then not offered this turn). Simulates each of
+ * `options` for every member of `set` with the non-mutating planners and
+ * scores it (scoreAreaMove); the first option wins a tie, so the order of
+ * `options` is the tie-break. Returns `{ option, score, moved: { enemies,
+ * allies } }`. `deps` adds `cellOf(member)` and `isEnemy(source, member)` to
+ * scoreAreaMove's, plus either `destination(option, source, member)` or the
+ * planners (`planPush`, `context`).
+ */
+export function chooseAreaMove({ combat, source, set, options, feet, deps }) {
+  let best = null;
+  for (const option of options) {
+    const moves = set.map((member) => {
+      const from = deps.cellOf(member);
+      return { member, enemy: !!deps.isEnemy(source, member), from, to: optionDestination(option, { combat, source, member, feet, deps }) ?? from };
+    });
+    const score = scoreAreaMove({ moves, source, deps });
+    if (score > 0 && (!best || score > best.score)) {
+      const movedMoves = moves.filter((m) => m.to.gx !== m.from.gx || m.to.gy !== m.from.gy);
+      best = {
+        option,
+        score,
+        moved: { enemies: movedMoves.filter((m) => m.enemy).length, allies: movedMoves.filter((m) => !m.enemy).length },
+      };
+    }
+  }
+  return best;
 }

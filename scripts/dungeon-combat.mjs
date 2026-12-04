@@ -124,7 +124,7 @@ import {
   riderOfMount,
 } from "./mount.mjs";
 import { loadProseAbilityTable } from "./npc-prose-table.mjs";
-import { formNote, formRestrictsStrike } from "./form-state.mjs";
+import { formNote, formRestrictsStrike, isRangedStrike } from "./form-state.mjs";
 import { buildNpcProseVocabulary } from "./npc-prose-abilities.mjs";
 import { executeNpcProseCandidate, endProseToggles, endForms, onFormEffectDeleted } from "./npc-prose-execute.mjs";
 import { auraCenterPoint, candidateHaloSquares, haloSquareLegal } from "./aura-source.mjs";
@@ -152,7 +152,7 @@ import {
 } from "./pathfinding.mjs";
 import { footprint, overlaps } from "./placement.mjs";
 import { readPacingSetting, walkTokenThroughSteps } from "./token-walk.mjs";
-import { orbitToken } from "./area-move.mjs";
+import { orbitToken, affectedSetInAura, chooseAreaMove, areaMoveSummary, planStraightLine } from "./area-move.mjs";
 import { LOOTABLE_ITEM_TYPES } from "./treasure.mjs";
 import { markResolving, clearResolving, returnFromEncounterScene } from "./encounter-scene.mjs";
 import { coverFlatEffectData } from "./cover-items.mjs";
@@ -8031,6 +8031,105 @@ function mountSummonReadiness(combat, combatant, descriptor) {
   return { ok: true, stats, clockUnreadable: !Number.isFinite(now) && actor.getFlag?.(MODULE_ID, "mountLockoutUntil") != null };
 }
 
+/** True when `cell` (top-left anchor of `member`'s footprint) is hazardous
+ * for it: a hazardous-flagged Region covers the cell's centre, or an
+ * untriggered trap token's footprint overlaps it (#753). Read only. */
+function isHazardCellFor(combat, cell, member) {
+  const scene = combat.scene;
+  const gridSize = scene?.grid?.size ?? 100;
+  const fp = footprint(member.token, gridSize);
+  const rect = { gx: cell.gx, gy: cell.gy, gw: fp.gw, gh: fp.gh };
+  const elevation = member.token?.elevation ?? 0;
+  const point = { x: cell.gx * gridSize + (fp.gw * gridSize) / 2, y: cell.gy * gridSize + (fp.gh * gridSize) / 2, elevation };
+  for (const region of Array.from(scene?.regions?.contents ?? scene?.regions ?? [])) {
+    if (region?.getFlag?.(MODULE_ID, "hazardous") && region.testPoint?.(point)) return true;
+  }
+  for (const t of Array.from(scene?.tokens?.contents ?? scene?.tokens ?? [])) {
+    if (!t?.getFlag?.(MODULE_ID, "trapHazard")) continue;
+    if (t.actor?.getFlag?.(MODULE_ID, "trapTriggered")) continue;
+    if (overlaps(rect, footprint(t, gridSize))) return true;
+  }
+  return false;
+}
+
+/** #1104: the deps area-move.mjs's chooser and executors need, bound to this
+ * combat and `source` (the aura bearer). */
+function areaMoveDeps(combat, source, radiusFeet) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridFeet = combat.scene?.grid?.distance ?? 5;
+  const opponentIds = new Set(combatantOpponents(combat, source).map((c) => c.id));
+  const allyIds = new Set(combatantAllies(combat, source).map((c) => c.id));
+  const friends = [source, ...combatantAllies(combat, source)];
+  const tokenAt = (cell, member) => ({ x: cell.gx * gridSize, y: cell.gy * gridSize, width: member.token?.width ?? 1, height: member.token?.height ?? 1 });
+  return {
+    gridSize,
+    gridFeet,
+    distanceFeet: (a, b) => pf2eDistanceFeet(a, b, gridSize, gridFeet),
+    isAlly: (_s, other) => allyIds.has(other.id),
+    isEnemy: (_s, member) => opponentIds.has(member.id),
+    cellOf: (member) => tokenCell(member.token, gridSize),
+    // "directly away": the straight, eight-way push (planStraightPush), not pushTokenAway's anchor projection.
+    planPush: (src, member, feet) => planStraightPushDestination(combat, src, member, feet),
+    context: forcedMoveContext,
+    adjacentToFriendly: (cell, member) =>
+      friends.some((f) => f.id !== member.id && f.token && chebyshevSquares(tokenAt(cell, member), f.token, gridSize) <= MELEE_REACH_SQUARES),
+    inAura: (cell, member) => pf2eDistanceFeet(source.token, tokenAt(cell, member), gridSize, gridFeet) <= radiusFeet,
+    isHazardCell: (cell, member) => isHazardCellFor(combat, cell, member),
+    isRangedAttacker: (combatant) => (combatant.actor?.system?.actions ?? []).some((a) => isRangedStrike(a)),
+  };
+}
+
+/**
+ * #1104: the Hurricane Blast entries `combatant` can use now -- one per
+ * ready ability, naming the best direction (push away / orbit clockwise /
+ * orbit counterclockwise) and how many enemies and allies it moves. An
+ * ability is not offered when its cost does not fit, its once-per-round use
+ * is spent (PF2e's own frequency refresh restores it at the creature's turn
+ * start), it is recharging, nobody is in the aura, or no direction is a net
+ * gain (area-move.mjs's chooseAreaMove). Never throws.
+ */
+export function computeAreaMoveEntries(combat, combatant, actionsRemaining) {
+  const entries = [];
+  if (combatant?.actor?.type !== "npc") return entries;
+  for (const item of actorActionItems(combatant.actor)) {
+    try {
+      const d = parseSaveAbility(item);
+      if (d?.family !== "areaMove" || d.areaMove.kind !== "hurricaneBlast") continue;
+      if (d.cost > actionsRemaining) continue;
+      const uses = d.frequency?.value;
+      if (d.frequency && !(typeof uses === "number" && uses > 0)) continue;
+      const slug = actionItemSlug(item);
+      if (!isAbilityRecharged(combat, combatant.id, slug)) continue;
+      const radiusFeet = d.shape.distanceFeet;
+      const deps = areaMoveDeps(combat, combatant, radiusFeet);
+      const { members, notes } = affectedSetInAura(combat, combatant, {
+        radiusFeet,
+        excludeTraits: d.areaMove.targeting.excludeTraits,
+        includeAllies: d.areaMove.targeting.includeAllies,
+        ...deps,
+      });
+      for (const note of notes) console.warn(`${MODULE_ID} | #1104: ${item.name}: ${note}`);
+      if (!members.length) continue;
+      const best = chooseAreaMove({ combat, source: combatant, set: members, options: d.areaMove.choice, feet: d.areaMove.feet, deps });
+      if (!best) continue;
+      entries.push({
+        type: "areaMove",
+        itemId: item.id,
+        slug,
+        name: item.name,
+        cost: d.cost,
+        option: best.option,
+        descriptorKey: d.areaMove.kind,
+        affectedIds: members.filter((m) => deps.isEnemy(combatant, m)).map((m) => m.id),
+        summary: `${areaMoveSummary(item.name, best)} (${d.save} DC ${d.dc} to avoid it, ${d.areaMove.feet} ft)`,
+      });
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #1104: skipping unreadable area-move item ${item?.name ?? item?.id}:`, err?.message);
+    }
+  }
+  return entries;
+}
+
 /**
  * #983: the NPC summon/conjure entries (npc-summon-parse.mjs) plus the
  * commands/dismissals for the summoner's live minions `combatant` can use
@@ -8059,6 +8158,9 @@ export async function computeNpcSummonEntries(combat, combatant, actionsRemainin
   for (const entry of dismissCandidates(combatant, combat)) {
     if (entry.cost <= actionsRemaining) entries.push(entry);
   }
+
+  // #1104: Hurricane Blast, with the direction the AI scored best.
+  entries.push(...computeAreaMoveEntries(combat, combatant, actionsRemaining));
 
   for (const item of items) {
     try {
@@ -9695,31 +9797,9 @@ export async function pushTokenAway(combat, attacker, target, distanceSquares) {
     gridSize,
     attacker,
   );
-  const moverFootprint = footprint(target.token, gridSize);
-  const start = tokenCell(target.token, gridSize);
-  const awayFrom = tokenCell(attacker.token, gridSize);
-  const bounds = sceneBounds(combat, gridSize);
-  const isBlocked = movementBlockedEdges(combat, target);
-  const path = posturePath(
-    start,
-    awayFrom,
-    "retreat",
-    distanceSquares,
-    isBlocked,
-    bounds,
-    moverFootprint,
-  );
-  if (!path) return;
-
-  const occupants = otherCombatantFootprints(combat, target, gridSize);
-  const waypoint = walkPath(
-    path,
-    awayFrom,
-    distanceSquares,
-    0,
-    occupants,
-    moverFootprint,
-  );
+  const plan = planPushPath(combat, attacker, target, distanceSquares);
+  if (!plan?.path) return;
+  const { start, awayFrom, path, occupants, waypoint } = plan;
   if (!waypoint) return;
   await walkTokenThroughSteps(target.token, waypoint.steps, gridSize);
   if (!preReported)
@@ -9738,6 +9818,51 @@ export async function pushTokenAway(combat, attacker, target, distanceSquares) {
     stopWithin: 0,
     gridSize,
   });
+}
+
+/**
+ * #1104: the non-mutating half of pushTokenAway -- the path a push of
+ * `distanceSquares` directly away from `attacker` would take, and the
+ * waypoint (`{ cell, steps }`, or null when the target cannot move) the walk
+ * would end on, through the SAME posturePath/walkPath, walls and occupancy
+ * checks. Touches no token (reads the target's current cell by rounding).
+ * Returns `{ start, awayFrom, path, occupants, waypoint }`, or null when
+ * there is no path at all.
+ */
+function planPushPath(combat, attacker, target, distanceSquares) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const moverFootprint = footprint(target.token, gridSize);
+  const start = tokenCell(target.token, gridSize);
+  const awayFrom = tokenCell(attacker.token, gridSize);
+  const bounds = sceneBounds(combat, gridSize);
+  const isBlocked = movementBlockedEdges(combat, target);
+  const path = posturePath(
+    start,
+    awayFrom,
+    "retreat",
+    distanceSquares,
+    isBlocked,
+    bounds,
+    moverFootprint,
+  );
+  if (!path) return null;
+  const occupants = otherCombatantFootprints(combat, target, gridSize);
+  const waypoint = walkPath(
+    path,
+    awayFrom,
+    distanceSquares,
+    0,
+    occupants,
+    moverFootprint,
+  );
+  return { start, awayFrom, path, occupants, waypoint };
+}
+
+/** #1104: where pushing `target` `distanceSquares` directly away from
+ * `attacker` would leave it -- `{ cell, steps }` or null when it cannot move.
+ * Non-mutating (the AI's direction planner). */
+export function planPushDestination(combat, attacker, target, distanceSquares) {
+  return planPushPath(combat, attacker, target, distanceSquares)?.waypoint ?? null;
 }
 
 /**
@@ -9825,6 +9950,32 @@ export async function moveTokenBy(combat, target, direction, distanceSquares) {
   if (!waypoint) return { movedSquares: 0 };
   await walkTokenThroughSteps(target.token, waypoint.steps, gridSize);
   return { movedSquares: waypoint.steps.length };
+}
+
+/**
+ * #1104: pushes `target` `feet` in a straight line directly away from
+ * `source`'s space -- the eight-way direction closest to the vector between
+ * the two creatures' centres (area-move.mjs's directionAway), cell by cell,
+ * stopping at the first wall edge, occupied cell or scene edge (a forced
+ * move never detours around an obstacle). pushTokenAway projects from the
+ * anchor cells and sends a creature level with the pusher diagonally; this
+ * one does not. The distance is `feet` of PF2e movement (a diagonal push
+ * covers fewer squares). Returns `{ movedFeet, steps, stoppedBy }`; a blocked
+ * push is a result, not an error.
+ */
+export async function pushTokenStraight(combat, source, target, feet) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  await snapTokenToGrid(target.token, gridSize);
+  const plan = planStraightLine(forcedMoveContext(combat, source, target), feet);
+  if (plan.steps.length) await walkTokenThroughSteps(target.token, plan.steps, gridSize);
+  return { movedFeet: plan.movedFeet, steps: plan.steps, stoppedBy: plan.stoppedBy };
+}
+
+/** #1104: where a straight push of `feet` would leave `target` -- `{ cell,
+ * steps }` or null. Non-mutating (the AI's direction planner). */
+export function planStraightPushDestination(combat, source, target, feet) {
+  const { steps } = planStraightLine(forcedMoveContext(combat, source, target), feet);
+  return steps.length ? { cell: steps[steps.length - 1], steps } : null;
 }
 
 /** #1104: the live movement context orbit planning needs for `target`

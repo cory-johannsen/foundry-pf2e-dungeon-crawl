@@ -95,11 +95,11 @@ git commit -m "#1104: orbit forced movement around the source"
 **Interfaces:**
 - `planPush(...)`/`planOrbit(...) -> destination cell` (non-mutating), `scoreAreaMove({ moves, source, combat }) -> number`, `chooseAreaMove(...)`, and the candidate `{ id, type: "areaMove", cost: 1, descriptorKey, option, summary }`.
 
-- [ ] **Step 1: Write failing tests**: a layout where "away" wins, one where orbit wins, one where every option scores <= 0 (candidate absent), allies penalized (an option that moves 2 allies into trouble loses), a hazard destination scores positive for enemies, the summary text and counts, no mutation of tokens during planning.
-- [ ] **Step 2: Run** `npx vitest run tests/area-move-choice.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces (weights as constants with the spec-open note).
-- [ ] **Step 4: Run** `npx vitest run tests/area-move*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: a layout where "away" wins, one where orbit wins, one where every option scores <= 0 (candidate absent), allies penalized (an option that moves 2 allies into trouble loses), a hazard destination scores positive for enemies, the summary text and counts, no mutation of tokens during planning.
+- [x] **Step 2: Run** `npx vitest run tests/area-move-choice.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces (weights as constants with the spec-open note).
+- [x] **Step 4: Run** `npx vitest run tests/area-move*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1104: choose the Hurricane Blast direction by enemy and ally displacement"
