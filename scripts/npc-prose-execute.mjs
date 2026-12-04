@@ -17,6 +17,7 @@ import { createZone, removeZonesOfSource } from "./prose-zones.mjs";
 import { scheduleConditionRemoval } from "./condition-timers.mjs";
 import { activeToggleList, getActiveToggle, isProseToggleOn, proseRequirementHolds, setActiveToggleList } from "./npc-prose-abilities.mjs";
 import { currentForm, enterForm, formEffectId, leaveForm } from "./form-state.mjs";
+import { deployAura, recallAura } from "./aura-source.mjs";
 import { counteractRank, parseCounteractStats, rollCounteract } from "./counteract.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -140,6 +141,22 @@ async function runStep(step, ctx) {
   const { combat, combatant, item, entry, deps, report } = ctx;
   const actor = combatant.actor;
   switch (step.op) {
+    case "deployAuraSource": {
+      const point = ctx.candidate?.point;
+      if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) throw new Error("no square chosen for the halo");
+      if (!deps.haloSquareLegal?.(combat, combatant, point, step)) throw new Error("that square is out of range or has no line of effect");
+      await deployAura(actor, combat.scene, point);
+      report.applied.push("halo tossed");
+      try {
+        await deps.announce?.(`${actor.name ?? "A creature"} tosses their halo away; their aura now emanates from it.`);
+      } catch (err) {
+        console.warn(`${MODULE_ID} | #1078: announcing the halo failed:`, err?.message);
+      }
+      return;
+    }
+    case "recallAuraSource":
+      if (await recallAura(actor, combat.scene)) report.applied.push("halo recalled");
+      return;
     case "applyCondition": {
       // A toggle's own untilToggledOff conditions are applied by the toggle
       // mechanism (native roll option or the manual fallback).
@@ -310,6 +327,15 @@ export async function executeNpcProseCandidate(combat, combatant, candidate, dep
     }
     const removed = await removeZonesOfSource(combat.scene, sourceTokenId, entry.key);
     await setActiveToggleList(actor, activeToggleList(actor).filter((t) => t.stateKey !== entry.key));
+    // #1078: steps that run on turning off (Direct Halo's recall).
+    for (const step of entry.offSteps ?? []) {
+      try {
+        await runStep(step, { combat, combatant, item, entry, deps, report, candidate });
+      } catch (err) {
+        console.error(`${MODULE_ID} | #1078: ${item.name} off-step ${step.op} failed:`, err?.message);
+        report.failed.push(`${step.op}: ${err?.message ?? err}`);
+      }
+    }
     return await finish({ combat, combatant, item, entry, turnOn, report, removedZones: removed.length, deps });
   }
 
@@ -321,13 +347,18 @@ export async function executeNpcProseCandidate(combat, combatant, candidate, dep
       return { performed: false };
     }
   }
-  const ctx = { combat, combatant, item, entry, deps, report };
+  const ctx = { combat, combatant, item, entry, deps, report, candidate };
   for (const step of entry.steps) {
     try {
       await runStep(step, ctx);
     } catch (err) {
       console.error(`${MODULE_ID} | #984: ${item.name} step ${step.op} failed:`, err?.message);
       report.failed.push(`${step.op}: ${err?.message ?? err}`);
+      // #1078: a halo that could not be tossed leaves the ability off and the action unspent.
+      if (step.op === "deployAuraSource") {
+        if (entry.toggleVia) await toggleProseEntry(actor, item, entry, false).catch(() => {});
+        return { performed: false };
+      }
       if (ABORTS_ACTION.has(step.op) && !report.applied.length && !entry.toggleVia) return { performed: false };
     }
   }

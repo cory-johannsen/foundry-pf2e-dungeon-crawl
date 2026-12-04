@@ -148,6 +148,7 @@ import {
 } from "./dungeon-combat.mjs";
 import { handleRepairForTinker, clearTinkerLimit } from "./npc-check-heal.mjs"; // #1176
 import { registerProseZoneHooks } from "./prose-zones.mjs";
+import { registerAuraSourceHooks } from "./aura-source.mjs";
 import { subtractXpOnLevelUp } from "./dungeon-leveling.mjs";
 import { preserveCombatantFlagNamespaces } from "./combatant-flag-guard.mjs";
 import { installCheckRollInterception } from "./check-roll-install.mjs";
@@ -1183,6 +1184,8 @@ registerPlayerInitiativeHooks(Hooks);
 /** #984: prose-ability zones follow, expire with, and are cleaned up after
  * their source (prose-zones.mjs; active GM only, handled inside). */
 registerProseZoneHooks(Hooks);
+// #1078: a deployed halo is recalled on defeat, token deletion and combat end; a dangling flag is swept at turn start.
+registerAuraSourceHooks(Hooks);
 
 /** #950: an open AI Action Log window follows the viewed combat's agentLog
  * (every client -- the flag replicates), a combat starting/ending, and a

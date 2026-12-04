@@ -94,11 +94,11 @@ git commit -m "#1078: Drench extinguishes fires, counteracting magical ones"
 - `deployedAuraSource(actor, scene) -> { x, y, markerId } | null` (null and cleaned when the marker is gone), `deployAura(actor, scene, point, { marker }) -> Promise`, `recallAura(actor, scene) -> Promise<boolean>` (idempotent), `candidateHaloSquares(combat, combatant, { rangeFeet, auraRadiusFeet }) -> [{ x, y, allies, enemies, score, distanceFeet }]` (pure over the board; best three returned).
 - `auraCenterOf(combatant)` per Global Constraints; vocabulary entries for the three best squares and the generated recall entry (`mode: "recall"`) while deployed.
 
-- [ ] **Step 1: Write failing tests**: `candidateHaloSquares` ranking (allies minus enemies), range and wall limits; deploy writes flags and marker, recall removes them, double recall no-op; `auraCenterOf` returns the point while deployed and the token otherwise, including after the marker is deleted; Halo Pulse recipients (`resolveAreaHealRecipients`) follow the halo; defeat/combat end/turn-start dangling-flag cleanups; Direct Halo hidden for a dragon with no readable Inspiring Presence radius.
-- [ ] **Step 2: Run** `npx vitest run tests/aura-source.test.mjs tests/npc-prose-execute-halo.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces (run the marker and `pf2eDistanceFeet`-point discoveries from Global Constraints).
-- [ ] **Step 4: Run** `npx vitest run tests/aura-source.test.mjs tests/npc-prose*.test.mjs tests/dungeon-combat*.test.mjs tests/npc-area-heal*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: `candidateHaloSquares` ranking (allies minus enemies), range and wall limits; deploy writes flags and marker, recall removes them, double recall no-op; `auraCenterOf` returns the point while deployed and the token otherwise, including after the marker is deleted; Halo Pulse recipients (`resolveAreaHealRecipients`) follow the halo; defeat/combat end/turn-start dangling-flag cleanups; Direct Halo hidden for a dragon with no readable Inspiring Presence radius.
+- [x] **Step 2: Run** `npx vitest run tests/aura-source.test.mjs tests/npc-prose-execute-halo.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces (run the marker and `pf2eDistanceFeet`-point discoveries from Global Constraints).
+- [x] **Step 4: Run** `npx vitest run tests/aura-source.test.mjs tests/npc-prose*.test.mjs tests/dungeon-combat*.test.mjs tests/npc-area-heal*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts data tests
 git commit -m "#1078: movable aura source and Direct Halo deploy/recall"
