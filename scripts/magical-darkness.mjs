@@ -22,9 +22,7 @@
  *    spellcasting entry): needs live verification on a real caster. Any
  *    unresolved step gives `dc: null` and the caller does nothing.
  */
-import { counteractRank } from "./counteract.mjs";
-
-const RANK_OPTION = /^origin:item:rank:(\d+)$/;
+import { originRank, flaggedDarknessLightsAt } from "./light-adapter.mjs";
 
 const listOf = (collection) => Array.from(collection?.contents ?? collection ?? []);
 
@@ -35,16 +33,6 @@ function resolveSync(uuid) {
   } catch {
     return null;
   }
-}
-
-function rankOf(origin, item) {
-  if (Number.isFinite(origin.castRank)) return counteractRank({ rank: origin.castRank });
-  for (const option of origin.rollOptions ?? []) {
-    const m = RANK_OPTION.exec(option);
-    if (m) return counteractRank({ rank: Number(m[1]) });
-  }
-  const level = item?.system?.level?.value ?? item?.level;
-  return Number.isFinite(level) ? counteractRank({ rank: level }) : null;
 }
 
 function spellDcOf(item) {
@@ -68,7 +56,7 @@ export function findMagicalDarknessAreasAt(scene, point) {
       if (!region.testPoint?.(point)) continue;
       const actor = resolveSync(origin.actor);
       const item = actor ? resolveSync(origin.uuid) ?? actor.items?.get?.(String(origin.uuid ?? "").split(".").pop()) ?? null : null;
-      const rank = rankOf(origin, item);
+      const rank = originRank(origin, item);
       const dc = rank == null ? null : spellDcOf(item);
       found.push({
         id: region.id ?? region.name ?? null,
@@ -85,15 +73,32 @@ export function findMagicalDarknessAreasAt(scene, point) {
 }
 
 /**
- * The magical-darkness spell area at `point`, or `null`: `{ name, rank, dc,
- * remove }`. With several overlapping areas the first whose DC resolves wins
- * (else the first). `remove()` deletes the area (rejects on failure so the
- * executor can tell the GM).
+ * The magical darkness at `point`, or `null`: `{ name, rank, dc, remove }`.
+ * A darkness-trait spell area wins (with several overlapping the first whose
+ * DC resolves, else the first); failing that (#1424) a GM-placed native
+ * ambient light flagged Magical with negative luminosity counts, with `dc:
+ * null` (no spell DC, so Overwhelming Light is not offered) and a `remove`
+ * that deletes the light document. `remove()` rejects on failure so the
+ * executor can tell the GM.
  */
 export function findMagicalDarknessAt(scene, point) {
   const areas = findMagicalDarknessAreasAt(scene, point);
   const pick = areas.find((a) => a.dc != null) ?? areas[0];
-  if (!pick) return null;
-  const { name, rank, dc, remove } = pick;
-  return { name, rank, dc, remove };
+  if (pick) {
+    const { name, rank, dc, remove } = pick;
+    return { name, rank, dc, remove };
+  }
+  try {
+    const light = flaggedDarknessLightsAt(scene, point)[0];
+    if (!light) return null;
+    return {
+      name: "magical darkness",
+      rank: light.rank ?? 0,
+      dc: null,
+      remove: async () => light.ref.delete(),
+    };
+  } catch (err) {
+    console.warn("pf2e-dungeon-crawl | #1424: ignoring an unreadable darkness light:", err?.message ?? err);
+    return null;
+  }
 }

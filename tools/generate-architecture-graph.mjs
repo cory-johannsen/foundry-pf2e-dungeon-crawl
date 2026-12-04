@@ -182,6 +182,8 @@ const GROUPS = [
         "scripts/spell-intercept.mjs",
         "scripts/counteract.mjs",
         "scripts/magical-darkness.mjs",
+        "scripts/light-model.mjs",
+        "scripts/light-adapter.mjs",
         "scripts/npc-reaction-triggers.mjs",
         "scripts/character-reaction-feats.mjs",
         "scripts/character-reaction-overrides.mjs",

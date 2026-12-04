@@ -21,7 +21,7 @@ across the module rather than being a one-off pattern:
   `dungeon-deck.mjs`, `trap-mechanics.mjs`, `puzzle-mechanics.mjs`,
   `skill-challenge-mechanics.mjs`, `treasure.mjs`, `room-feature-tokens.mjs`, `agent-candidates.mjs`, `setup-timing.mjs`,
   `maneuver-feat-modifiers.mjs`, `npc-ability-parse.mjs`, `npc-ability-overrides.mjs`, `npc-save-outcome-parse.mjs`, `npc-random-table.mjs`, `save-outcome-hooks.mjs`, `breath-math.mjs`, `breath-hooks.mjs`, `curse.mjs`, `npc-move-parse.mjs`, `npc-move-trailing.mjs`, `npc-trample.mjs`, `npc-strike-shapes.mjs`, `equipment-damage.mjs`, `metal-items.mjs`, `strike-equipment-riders.mjs`, `iwr-adjustments.mjs`, `form-state.mjs`, `npc-self-parse.mjs`, `npc-ally-heal-parse.mjs`, `npc-check-heal.mjs`, `npc-area-heal.mjs`, `npc-brain-collect.mjs`, `npc-corpse-targeting-parse.mjs`, `npc-dying-abilities.mjs`, `soul-confirm.mjs`, `combatant-transform.mjs`, `npc-summon-parse.mjs`, `npc-summon.mjs`, `npc-summon-vocabulary.mjs`, `summon-derive.mjs`, `condition-timers.mjs`, `npc-prose-table.mjs`, `npc-prose-toggle.mjs`, `npc-prose-abilities.mjs`, `npc-prose-execute.mjs`, `prose-zones.mjs`, `terrain.mjs`, `terrain-modes.mjs`, `terrain-balance.mjs`, `terrain-region-behavior.mjs`, `corpses.mjs`, `self-effect-denylist.mjs`, `self-effect-summary.mjs`, `feat-effect-choices.mjs`,
-  `targeted-feat-actions.mjs`, `strategic-assessment.mjs`, `safe-register.mjs`, `magical-darkness.mjs`, `rock-earth-terrain.mjs`, `marked-target-requirements.mjs`, `marked-toggle-effects.mjs`, `feat-requirement-predicates.mjs`, `agent-feature-state.mjs`, `feat-action-shapes.mjs`, `feat-action-overrides.mjs`, `feat-action-sequences.mjs`, `feat-action-allowlist.mjs`, `mythic-points.mjs`, `kinetic-requires.mjs`, `kinetic-state.mjs`, `spellshape-pending.mjs`, `spellshape-state.mjs`, `antagonize.mjs`, `combatant-flag-guard.mjs`, `npc-reactions.mjs`, `player-reactions.mjs`, `player-initiative.mjs`, `player-initiative-hooks.mjs`, `npc-reactions-death.mjs`, `npc-reactions-other-death.mjs`, `ostovite-chariot.mjs`, `npc-ambush.mjs`, `npc-reactions-bespoke.mjs`, `npc-reactions-saves.mjs`, `npc-reactions-spells.mjs`, `npc-reactions-ally.mjs`, `spell-intercept.mjs`, `counteract.mjs`, `npc-reaction-triggers.mjs`, `npc-reaction-overrides.mjs`, `npc-reaction-text.mjs`, `combat-rewards.mjs`, `dungeon-follow-mechanics.mjs`, `cover-items.mjs`,
+  `targeted-feat-actions.mjs`, `strategic-assessment.mjs`, `safe-register.mjs`, `magical-darkness.mjs`, `light-model.mjs`, `light-adapter.mjs`, `rock-earth-terrain.mjs`, `marked-target-requirements.mjs`, `marked-toggle-effects.mjs`, `feat-requirement-predicates.mjs`, `agent-feature-state.mjs`, `feat-action-shapes.mjs`, `feat-action-overrides.mjs`, `feat-action-sequences.mjs`, `feat-action-allowlist.mjs`, `mythic-points.mjs`, `kinetic-requires.mjs`, `kinetic-state.mjs`, `spellshape-pending.mjs`, `spellshape-state.mjs`, `antagonize.mjs`, `combatant-flag-guard.mjs`, `npc-reactions.mjs`, `player-reactions.mjs`, `player-initiative.mjs`, `player-initiative-hooks.mjs`, `npc-reactions-death.mjs`, `npc-reactions-other-death.mjs`, `ostovite-chariot.mjs`, `npc-ambush.mjs`, `npc-reactions-bespoke.mjs`, `npc-reactions-saves.mjs`, `npc-reactions-spells.mjs`, `npc-reactions-ally.mjs`, `spell-intercept.mjs`, `counteract.mjs`, `npc-reaction-triggers.mjs`, `npc-reaction-overrides.mjs`, `npc-reaction-text.mjs`, `combat-rewards.mjs`, `dungeon-follow-mechanics.mjs`, `cover-items.mjs`,
   `encounter-deck.mjs`, `dungeon-layout.mjs`, and `dungeon-retreat.mjs` are all this shape.
 - A **Foundry-glue** file that touches `game`/`Actor`/`ChatMessage`/`Scene`
   and calls into its pure sibling for the actual decision logic.
@@ -180,6 +180,7 @@ for saves the module rolls, `handleSaveRollForReactions` (a `createChatMessage`
 hook) for saves the system rolls, `applyConditionWithReactions` and a `createItem`
 hook for conditions.
 `magical-darkness.mjs` (#1422) finds a darkness-trait spell-area Region at a point (rank, caster DC, remove) for Overwhelming Light, and `rock-earth-terrain.mjs` (#1422) answers "atop rock or earth" for Crumble from `terrain.mjs`; both are imported by `dungeon-combat.mjs`'s Slink/Crumble/Overwhelming Light collectors and emitters.
+`light-model.mjs` (#1424, pure) is the light and visibility model: `lightAt(sources, point)` (bright / dim / dark plus whether it is magical and its rank, with Darkness suppressing non-magical light and magical light of equal or lower rank), `visibilityOf` (per observer: clear / concealed / hidden from darkvision, greater darkvision, low-light vision and precise non-visual senses), `sensesOf(actor)` and `flatCheckDcFor`. `light-adapter.mjs` is its thin Foundry adapter: it reads `scene.lights` (negative luminosity = darkness; module flags Magical and Rank on the sheet), the scene baseline darkness, token lights and darkness spell Regions into model sources, exposes the single `visibilityBetween(combat, observerToken, targetToken)` entry point and `movementLightFacts`, and injects the Magical/Rank fields into the ambient light sheet (hooked by `module.mjs`, which also registers the `lightAffectsVisibility` world setting). `magical-darkness.mjs` imports the adapter (rank logic and flagged-light darkness); `dungeon-combat.mjs` uses `visibilityBetween` in `detectableOpponents` (via `stealth-detection.mjs`'s `effectiveDetection`) and for the DC 5 / DC 11 flat checks on module-run Strikes, and attaches the facts to movement candidates through `agent-candidates.mjs`'s pure `withLightFacts`. Players' own rolls are never intercepted.
 `counteract.mjs` (#1021, pure) is the Counteract Table (rank, degree, roll);
 `npc-reactions-spells.mjs` (pure) reads each spell-counteracting reaction item's
 own text into a reviewed variant and handles Counterspell's slot lookup/expenditure
@@ -758,6 +759,8 @@ graph LR
     scripts_iwr_adjustments_mjs["iwr-adjustments.mjs"]
     scripts_kinetic_requires_mjs["kinetic-requires.mjs"]
     scripts_kinetic_state_mjs["kinetic-state.mjs"]
+    scripts_light_adapter_mjs["light-adapter.mjs"]
+    scripts_light_model_mjs["light-model.mjs"]
     scripts_magical_darkness_mjs["magical-darkness.mjs"]
     scripts_maneuver_feat_modifiers_mjs["maneuver-feat-modifiers.mjs"]
     scripts_marked_target_requirements_mjs["marked-target-requirements.mjs"]
@@ -997,6 +1000,8 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_terrain_mjs
   scripts_dungeon_combat_mjs --> scripts_rock_earth_terrain_mjs
   scripts_dungeon_combat_mjs --> scripts_magical_darkness_mjs
+  scripts_dungeon_combat_mjs --> scripts_light_adapter_mjs
+  scripts_dungeon_combat_mjs --> scripts_light_model_mjs
   scripts_dungeon_combat_mjs --> scripts_terrain_balance_mjs
   scripts_dungeon_combat_mjs --> scripts_terrain_modes_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_trample_mjs
@@ -1210,7 +1215,9 @@ graph LR
   scripts_kinetic_state_mjs --> scripts_npc_self_parse_mjs
   scripts_kinetic_state_mjs --> scripts_feat_action_shapes_mjs
   scripts_kinetic_state_mjs --> scripts_kinetic_requires_mjs
-  scripts_magical_darkness_mjs --> scripts_counteract_mjs
+  scripts_light_adapter_mjs --> scripts_light_model_mjs
+  scripts_light_adapter_mjs --> scripts_counteract_mjs
+  scripts_magical_darkness_mjs --> scripts_light_adapter_mjs
   scripts_marked_target_requirements_mjs --> scripts_npc_self_parse_mjs
   scripts_module_mjs --> scripts_pc_corpses_mjs
   scripts_module_mjs --> scripts_npc_random_table_mjs
@@ -1270,6 +1277,7 @@ graph LR
   scripts_module_mjs --> scripts_terrain_region_behavior_mjs
   scripts_module_mjs --> scripts_game_clock_mjs
   scripts_module_mjs --> scripts_time_of_day_mjs
+  scripts_module_mjs --> scripts_light_adapter_mjs
   scripts_module_mjs --> scripts_time_of_day_chip_mjs
   scripts_module_mjs --> scripts_mount_mjs
   scripts_mount_mjs --> scripts_placement_mjs

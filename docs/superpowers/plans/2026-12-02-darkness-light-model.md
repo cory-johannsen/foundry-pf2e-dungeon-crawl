@@ -1,6 +1,6 @@
 # General Darkness and Light Handling Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Add a light model (how bright is a point; is the light or darkness magical and of what rank), a per-observer visibility calculation (clear / concealed / hidden) from PF2e's light and darkness rules, and use it in the module's **own actions only**: the #616 detection matrix, AI targeting, module attack executors (DC 5 / DC 11 flat checks) and light facts on AI movement candidates. GMs place areas with Foundry's native ambient lights (negative luminosity = darkness) plus two module flags (Magical, Rank).
 
@@ -46,11 +46,11 @@
 **Interfaces:**
 - Produces `lightAt`, `visibilityOf`, `sensesOf`, `BASELINE_THRESHOLDS`, `normalizeLightFlags(flags) -> { magical, rank }`.
 
-- [ ] **Step 1: Write failing tests**: `lightAt` for each source kind alone, overlapping sources, non-magical light in magical darkness (does not shine), magical light of higher/equal/lower rank, baseline thresholds, points outside every source; `visibilityOf` dim and dark targets with and without low-light, darkvision, greater darkvision, precise non-visual; magical-darkness vs darkvision/greater darkvision; the blinded observer; clear cases; `sensesOf` per sense and none; `normalizeLightFlags` malformed -> non-magical, invalid rank -> `null`.
-- [ ] **Step 2: Run** `npx vitest run tests/light-model.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints (quote the Player Core wording in comments).
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: `lightAt` for each source kind alone, overlapping sources, non-magical light in magical darkness (does not shine), magical light of higher/equal/lower rank, baseline thresholds, points outside every source; `visibilityOf` dim and dark targets with and without low-light, darkvision, greater darkvision, precise non-visual; magical-darkness vs darkvision/greater darkvision; the blinded observer; clear cases; `sensesOf` per sense and none; `normalizeLightFlags` malformed -> non-magical, invalid rank -> `null`.
+- [x] **Step 2: Run** `npx vitest run tests/light-model.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints (quote the Player Core wording in comments).
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1424: pure light and visibility model"
@@ -67,11 +67,11 @@ git commit -m "#1424: pure light and visibility model"
 **Interfaces:**
 - `readLightSources(scene) -> source[]`, `visibilityBetween(combat, observerToken, targetToken) -> "clear"|"concealed"|"hidden"` (honors the setting; never throws), `lightFactsFor(scene, token) -> { light, magical }`.
 
-- [ ] **Step 1: Write failing tests (stub scene)**: ambient lights with positive/negative luminosity become `light`/`darkness` sources; flags read through `normalizeLightFlags`; a spell Region darkness (shape from #1422's note) normalizes with its rank; an uninterpretable source is skipped and logged; `visibilityBetween` returns `clear` with the setting off and on any thrown read; `findMagicalDarknessAt` regression (same outputs as #1422 for spell Regions) plus the flagged-light case (`dc: null`); the render hook injects Magical/Rank fields and persists flags (stub the sheet HTML).
-- [ ] **Step 2: Run** `npx vitest run tests/light-adapter.test.mjs tests/magical-darkness.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints and #1422's origin-flags note.
-- [ ] **Step 4: Run** `npx vitest run tests/light*.test.mjs tests/magical-darkness.test.mjs tests/npc-reaction-overwhelming-light-wiring.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests (stub scene)**: ambient lights with positive/negative luminosity become `light`/`darkness` sources; flags read through `normalizeLightFlags`; a spell Region darkness (shape from #1422's note) normalizes with its rank; an uninterpretable source is skipped and logged; `visibilityBetween` returns `clear` with the setting off and on any thrown read; `findMagicalDarknessAt` regression (same outputs as #1422 for spell Regions) plus the flagged-light case (`dc: null`); the render hook injects Magical/Rank fields and persists flags (stub the sheet HTML).
+- [x] **Step 2: Run** `npx vitest run tests/light-adapter.test.mjs tests/magical-darkness.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints and #1422's origin-flags note.
+- [x] **Step 4: Run** `npx vitest run tests/light*.test.mjs tests/magical-darkness.test.mjs tests/npc-reaction-overwhelming-light-wiring.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts lang tests
 git commit -m "#1424: light adapter, ambient-light flags and darkness wrapper"
@@ -88,11 +88,11 @@ git commit -m "#1424: light adapter, ambient-light flags and darkness wrapper"
 **Interfaces:**
 - Consumes: Task 2's `visibilityBetween`, `lightFactsFor`. Produces `flatCheckDcFor(visibility) -> 5 | 11 | null` (pure) and `withLightFacts(candidates, facts) -> candidates`.
 
-- [ ] **Step 1: Write failing tests**: flat-check DCs 5 and 11 and none for clear; a failed check misses with a chat note and no damage; a passed check proceeds; a roll error is reported to the GM and the attack proceeds; the setting off applies nothing; detection matrix: `hidden`/`concealed` inputs mapped without changing existing states when `clear`; AI targeting drops targets hidden to the actor; movement candidates carry `light`, `magical`, `foeLight`, `myViewOfFoe`, `foeViewOfMe` and the non-trivial summary suffix, and carry none when the setting is off.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-light.test.mjs tests/agent-candidates*.test.mjs tests/stealth-detection*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** `npx vitest run tests/agent-candidates*.test.mjs tests/stealth*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: flat-check DCs 5 and 11 and none for clear; a failed check misses with a chat note and no damage; a passed check proceeds; a roll error is reported to the GM and the attack proceeds; the setting off applies nothing; detection matrix: `hidden`/`concealed` inputs mapped without changing existing states when `clear`; AI targeting drops targets hidden to the actor; movement candidates carry `light`, `magical`, `foeLight`, `myViewOfFoe`, `foeViewOfMe` and the non-trivial summary suffix, and carry none when the setting is off.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-light.test.mjs tests/agent-candidates*.test.mjs tests/stealth-detection*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** `npx vitest run tests/agent-candidates*.test.mjs tests/stealth*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts lang tests
 git commit -m "#1424: apply visibility to detection, attacks, targeting and candidates"
@@ -105,9 +105,9 @@ git commit -m "#1424: apply visibility to detection, attacks, targeting and cand
 **Files:**
 - Modify: `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1:** Run the `update-architecture-docs` skill (new file(s) and edges).
-- [ ] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 1:** Run the `update-architecture-docs` skill (new file(s) and edges).
+- [x] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
 - [ ] **Step 4: Commit**
 ```bash
 git add docs/architecture.md module.json

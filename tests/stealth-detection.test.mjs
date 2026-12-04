@@ -10,6 +10,7 @@ import {
   applySeekOutcome,
   hostileAwareness,
   uniformCondition,
+  effectiveDetection,
 } from "../scripts/stealth-detection.mjs";
 
 describe("DETECTION", () => {
@@ -281,5 +282,26 @@ describe("initialDetection coverBonus (#1452)", () => {
     expect(spy).toHaveBeenCalledWith("s", "h");
     expect(m.s).toEqual({ h: "observed" });
     expect(initialDetection({ sneakers, hostiles: [{ id: "h", dc: 15 }], coverBonus: () => "2" }).s).toEqual({ h: "observed" });
+  });
+});
+
+describe("effectiveDetection (#1424: light visibility as an extra input)", () => {
+  it("a target that is hidden by light to the observer reads as hidden when the matrix says observed or has no entry", () => {
+    expect(effectiveDetection(DETECTION.OBSERVED, "hidden")).toBe(DETECTION.HIDDEN);
+    expect(effectiveDetection(undefined, "hidden")).toBe(DETECTION.HIDDEN);
+    expect(effectiveDetection(null, "hidden")).toBe(DETECTION.HIDDEN);
+  });
+  it("never alters the matrix's own states (unnoticed / undetected / hidden stay)", () => {
+    for (const s of [DETECTION.UNNOTICED, DETECTION.UNDETECTED, DETECTION.HIDDEN]) {
+      expect(effectiveDetection(s, "hidden")).toBe(s);
+      expect(effectiveDetection(s, "clear")).toBe(s);
+    }
+  });
+  it("concealed and clear leave the state untouched (concealed stays targetable, with a flat check)", () => {
+    expect(effectiveDetection(DETECTION.OBSERVED, "concealed")).toBe(DETECTION.OBSERVED);
+    expect(effectiveDetection(DETECTION.OBSERVED, "clear")).toBe(DETECTION.OBSERVED);
+    expect(effectiveDetection(undefined, "clear")).toBeUndefined();
+    expect(canTargetState(effectiveDetection(DETECTION.OBSERVED, "concealed"))).toBe(true);
+    expect(canTargetState(effectiveDetection(DETECTION.OBSERVED, "hidden"))).toBe(false);
   });
 });

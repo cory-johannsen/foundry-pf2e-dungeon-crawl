@@ -62,6 +62,7 @@ import {
   liveExtraActions,
   buildCandidateStageInfo,
   classifyCandidateStage,
+  withLightFacts, // #1424
 } from "./agent-candidates.mjs";
 import { NOOP_TIMER, createSetupTimer, summarizeSetup, formatSetupLine } from "./setup-timing.mjs";
 import { evaluateRandomTableRoll, announceRandomTableRoll } from "./npc-random-table.mjs";
@@ -71,6 +72,8 @@ import { immuneToCriticalHits, doubleOnCrit, applyGrabOnHit, applyChargeExtraDam
 import { makeTerrainContext } from "./terrain.mjs";
 import { isAtopRockOrEarth } from "./rock-earth-terrain.mjs";
 import { findMagicalDarknessAreasAt } from "./magical-darkness.mjs";
+import { visibilityBetween, movementLightFacts } from "./light-adapter.mjs"; // #1424
+import { flatCheckDcFor } from "./light-model.mjs"; // #1424
 import { unevenZoneFor, walkStepsBalanced } from "./terrain-balance.mjs";
 import { buildCellCost } from "./terrain-modes.mjs";
 import { sizeAtMost, trampleBudget, trampleSetAlong, rankTrampleRoutes, trampleMultiplier } from "./npc-trample.mjs";
@@ -341,6 +344,7 @@ import {
   stateFor,
   afterAttack,
   uniformCondition,
+  effectiveDetection, // #1424
 } from "./stealth-detection.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -2230,10 +2234,58 @@ function detectableOpponents(combat, combatant) {
   const matrix = combat.getFlag?.(MODULE_ID, "detection");
   // #1422: a Crumble-burrowed creature is underground, not a valid target.
   const opponents = combatantOpponents(combat, combatant).filter((c) => !isBurrowedCombatant(c));
-  if (!matrix) return opponents;
+  // #1424: a target the light model reads as hidden to THIS observer (darkness
+  // it cannot see through) is dropped like any other hidden state; concealed
+  // stays targetable (the Strike rolls a flat check instead). Reads degrade
+  // to clear, and the lightAffectsVisibility setting switches it off.
   return opponents.filter((c) =>
-    canTargetState(stateFor(matrix, c.id, combatant.id)),
+    canTargetState(
+      effectiveDetection(
+        matrix ? stateFor(matrix, c.id, combatant.id) : undefined,
+        visibilityBetween(combat, combatant.token, c.token),
+      ),
+    ),
   );
+}
+
+/**
+ * #1424: before a module-run Strike, the flat check PF2e requires against a
+ * concealed (DC 5) or hidden (DC 11) target, by the attacker's own view of it
+ * (Concealed / Hidden conditions). Returns true when the check FAILED and the
+ * attack misses (reported in chat, no damage). A clear target rolls nothing; a
+ * roll that cannot be made is reported to the GM and the attack proceeds as it
+ * would without the check. Players' own rolls never reach this. Never throws.
+ */
+async function lightFlatCheckMisses(combat, attacker, target) {
+  try {
+    const visibility = visibilityBetween(combat, attacker?.token, target?.token);
+    const dc = flatCheckDcFor(visibility);
+    if (dc === null) return false;
+    const esc = (v) => foundry.utils?.escapeHTML?.(String(v)) ?? String(v);
+    let total;
+    try {
+      const flat = new Roll("1d20");
+      await flat.evaluate();
+      await flat.toMessage?.({ flavor: `${attacker.name}: flat check DC ${dc} (${target.name} is ${visibility})` });
+      total = Number(flat.total);
+      if (!Number.isFinite(total)) throw new Error("no flat check total");
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1424: the ${visibility} flat check failed:`, err?.message ?? err);
+      await ChatMessage.create({
+        content: `<p>${esc(attacker.name)}'s DC ${dc} flat check against ${esc(target.name)} (${esc(visibility)}) could not be rolled: the Strike proceeds without it.</p>`,
+        whisper: ChatMessage.getWhisperRecipients("GM").map((u) => u.id),
+      });
+      return false;
+    }
+    if (total >= dc) return false;
+    await ChatMessage.create({
+      content: `<p>${esc(attacker.name)}'s Strike against ${esc(target.name)} fails the DC ${dc} flat check (rolled ${total}): the target is ${esc(visibility)}, so the attack has no effect.</p>`,
+    });
+    return true;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1424: the light flat check errored:`, err?.message ?? err);
+    return false;
+  }
 }
 
 /** #616: re-resolve an opponent by id for executing an agent decision, under
@@ -11553,6 +11605,8 @@ export async function rollAndApplyStrike(combat, combatant, target) {
   if (!strike) return null;
   // #1083: retaliation is recorded only for an attack that actually proceeds.
   if (readForces(combat)) await recordAttack(combat, combatant, target);
+  // #1424: a concealed (DC 5) / hidden (DC 11) target needs a flat check first.
+  if (await lightFlatCheckMisses(combat, combatant, target)) return "failure";
 
   const prevShowCheck = game.user.flags?.pf2e?.settings?.showCheckDialogs;
   const prevShowDamage = game.user.flags?.pf2e?.settings?.showDamageDialogs;
@@ -12683,7 +12737,9 @@ async function buildPendingAgentTurn(combat, timer) {
     const end = list.findIndex((c) => c.type === "endTurn");
     return end < 0 ? [...list, ...extra] : [...list.slice(0, end), ...extra, ...list.slice(end)];
   };
-  const candidates = restrictCandidates(withCurseCandidates(dropRestrictedStrikes(buildCandidateList({
+  // #1424: information only -- the light of the mover's square and each target's.
+  const lightFacts = movementLightFacts(combat, combatant, rawOpponents);
+  const candidates = withLightFacts(restrictCandidates(withCurseCandidates(dropRestrictedStrikes(buildCandidateList({
     seekTargets,
     opponents,
     readyActions,
@@ -12716,7 +12772,7 @@ async function buildPendingAgentTurn(combat, timer) {
       gridSize,
     ),
     hasRangedOrReach,
-  }), stratagemRestriction(combatant.getFlag?.(MODULE_ID, "stratagemNoStrike"), combat))), combatant.actor, turnState.actionsRemaining);
+  }), stratagemRestriction(combatant.getFlag?.(MODULE_ID, "stratagemNoStrike"), combat))), combatant.actor, turnState.actionsRemaining), lightFacts);
   return {
     combatId: combat.id,
     combatantId: combatant.id,
@@ -15601,6 +15657,8 @@ async function rollAndApplyStrikeAtVariant(
   if (!strike) return null;
   // #1083: see rollAndApplyStrike -- record only an attack that proceeds.
   if (readForces(combat)) await recordAttack(combat, combatant, target);
+  // #1424: see rollAndApplyStrike -- the concealed/hidden flat check.
+  if (await lightFlatCheckMisses(combat, combatant, target)) return "failure";
 
   const prevShowCheck = game.user.flags?.pf2e?.settings?.showCheckDialogs;
   const prevShowDamage = game.user.flags?.pf2e?.settings?.showDamageDialogs;
