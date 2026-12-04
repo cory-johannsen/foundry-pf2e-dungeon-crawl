@@ -195,3 +195,56 @@ describe("resolveCombat on an encounter scene (#1296)", () => {
     expect(isResolving("s1")).toBe(false);
   });
 });
+
+describe("resolveCombat on a standalone encounter (#1309)", () => {
+  function setupStandalone() {
+    setup(false);
+    // The room-slot lookup (first getFlag call) must find the combat; after
+    // that the combat reports no dungeonSlot, i.e. a standalone fight.
+    let lookedUp = false;
+    combat.getFlag = () => {
+      if (lookedUp) return undefined;
+      lookedUp = true;
+      return 1;
+    };
+  }
+  it("victory pays the party stash and posts the card", async () => {
+    setupStandalone();
+    await run("victory");
+    expect(party.createEmbeddedDocuments).toHaveBeenCalled();
+    expect(party.inventory.addCoins).toHaveBeenCalled();
+    expect(api.postChatCard).toHaveBeenCalledWith({ content: "PF2EDC.Encounter.LootToParty|1|3 gp" });
+    expect(Actor.createDocuments).not.toHaveBeenCalled();
+    expect(returnFromEncounterScene).not.toHaveBeenCalled();
+  });
+  it("defeat pays nothing", async () => {
+    setupStandalone();
+    await run("defeat");
+    expect(party.createEmbeddedDocuments).not.toHaveBeenCalled();
+    expect(api.postChatCard).not.toHaveBeenCalled();
+  });
+  it("a transfer failure warns and combat still resolves", async () => {
+    setupStandalone();
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    party.createEmbeddedDocuments = vi.fn(async () => {
+      throw new Error("x");
+    });
+    await run("victory");
+    err.mockRestore();
+    expect(ui.notifications.warn).toHaveBeenCalledWith("PF2EDC.Encounter.LootFailed");
+    expect(order).toContain("delete");
+  });
+  it("a standalone victory with nothing carried posts no card and no warning", async () => {
+    setupStandalone();
+    combat.combatants = [npc("n1", [{ type: "effect" }], { gp: 0 })];
+    await run("victory");
+    expect(api.postChatCard).not.toHaveBeenCalled();
+    expect(ui.notifications.warn).not.toHaveBeenCalled();
+  });
+  it("a flagged scene on a dungeon-run combat pays only once", async () => {
+    setup(true);
+    await run("victory");
+    expect(party.createEmbeddedDocuments).toHaveBeenCalledTimes(1);
+    expect(api.postChatCard).toHaveBeenCalledTimes(1);
+  });
+});
