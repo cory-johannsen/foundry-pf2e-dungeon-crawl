@@ -44,11 +44,11 @@
 **Interfaces:**
 - Produces `isOutdoorMap(map) -> boolean` and the two constants.
 
-- [ ] **Step 1: Write failing tests**: each outdoor environment true, each indoor false, mixed false, empty/missing/unknown/non-array false, union of the two lists equals `ENVIRONMENTS`, never throws on `null`/`undefined`.
-- [ ] **Step 2: Run** `npx vitest run tests/environments.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: each outdoor environment true, each indoor false, mixed false, empty/missing/unknown/non-array false, union of the two lists equals `ENVIRONMENTS`, never throws on `null`/`undefined`.
+- [x] **Step 2: Run** `npx vitest run tests/environments.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1459: classify outdoor encounter maps"

@@ -7,6 +7,18 @@ export const ENVIRONMENTS = [
 ];
 export const ANY = "any";
 
+// #1459: open-sky environments follow the world clock; the rest are enclosed.
+export const OUTDOOR_ENVIRONMENTS = ["forest", "swamp", "desert", "urban", "mountain", "arctic", "plains"];
+export const INDOOR_ENVIRONMENTS = ["cave", "underground-ruin", "underwater", "planar"];
+
+/** True only for a non-empty environments list with at least one outdoor and no indoor entry. */
+export function isOutdoorMap(map) {
+  const envs = map?.environments;
+  if (!Array.isArray(envs) || !envs.length) return false;
+  if (envs.some((e) => INDOOR_ENVIRONMENTS.includes(e))) return false;
+  return envs.some((e) => OUTDOOR_ENVIRONMENTS.includes(e));
+}
+
 export const ADJACENCY = {
   forest: ["swamp", "plains", "mountain"],
   swamp: ["forest", "underwater"],

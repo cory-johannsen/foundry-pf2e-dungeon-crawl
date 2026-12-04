@@ -101,3 +101,28 @@ describe("seededRng (#1296)", () => {
     expect(new Set(sa).size).toBe(3);
   });
 });
+
+import { OUTDOOR_ENVIRONMENTS, INDOOR_ENVIRONMENTS, isOutdoorMap } from "../scripts/environments.mjs";
+
+describe("isOutdoorMap (#1459)", () => {
+  it("the outdoor and indoor lists partition ENVIRONMENTS exactly", () => {
+    expect([...OUTDOOR_ENVIRONMENTS, ...INDOOR_ENVIRONMENTS].sort()).toEqual([...ENVIRONMENTS].sort());
+    expect(OUTDOOR_ENVIRONMENTS.filter((e) => INDOOR_ENVIRONMENTS.includes(e))).toEqual([]);
+  });
+  it.each(["forest", "swamp", "desert", "urban", "mountain", "arctic", "plains"])("%s is outdoor", (e) => {
+    expect(isOutdoorMap({ environments: [e] })).toBe(true);
+  });
+  it.each(["cave", "underground-ruin", "underwater", "planar"])("%s is not outdoor", (e) => {
+    expect(isOutdoorMap({ environments: [e] })).toBe(false);
+  });
+  it("mixed outdoor plus indoor is not outdoor; several outdoor is", () => {
+    expect(isOutdoorMap({ environments: ["forest", "cave"] })).toBe(false);
+    expect(isOutdoorMap({ environments: ["forest", "plains"] })).toBe(true);
+  });
+  it("empty, missing, unknown and non-array values are not outdoor and never throw", () => {
+    for (const m of [{ environments: [] }, {}, { environments: ["nonsense"] }, { environments: "forest" },
+      { environments: null }, null, undefined, "x", 5]) {
+      expect(isOutdoorMap(m)).toBe(false);
+    }
+  });
+});
