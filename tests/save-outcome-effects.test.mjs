@@ -124,6 +124,22 @@ describe("rule-element outcome executors (#987)", () => {
     expect(source.flags[MODULE].saveOutcome).toEqual({ kind: "damageTypeCurse", suppressible: true });
   });
 
+  it("damageTypeCurse records the counteract level (actor), DC (ability) and suppressible (#1096)", async () => {
+    const target = makeTarget();
+    await applyOutcomeEffects(ctx(target), [{ kind: "damageTypeCurse", to: "fire", durationSeconds: 3600, suppressible: true }]);
+    const [source] = created(target);
+    expect(source.flags[MODULE].curse).toEqual({
+      sourceAbility: "Mask of Fate",
+      counteractLevel: 7,
+      counteractDC: 21,
+      suppressible: true,
+      suppressedUntil: null,
+      removableOnlyBy: null,
+      grantedItemIds: [],
+    });
+    expect(source.system.description.value).not.toMatch(/not automated/);
+  });
+
   it("traitEdit creates one Resistance/Weakness/Immunity rule per listed entry", async () => {
     const target = makeTarget();
     await applyOutcomeEffects(ctx(target), [

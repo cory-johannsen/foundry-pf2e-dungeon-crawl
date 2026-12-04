@@ -17,6 +17,7 @@ import { describeOutcomeEffect } from "./npc-save-outcome-parse.mjs";
 import { SUFFOCATION_BASE_DC, maxAirRounds, extensionFactor } from "./breath-math.mjs";
 
 export { SUFFOCATION_BASE_DC };
+import { buildCurseRecord } from "./curse.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const REMAINING_AIR_PACK = "pf2e.other-effects";
@@ -107,7 +108,7 @@ async function markServant(actor, deity) {
 
 /** The rule elements, name, duration and description of one rule-element
  * outcome kind (pure; `null` for a kind that is not rule-element based). */
-export function buildRuleElementOutcome(effect, item) {
+export function buildRuleElementOutcome(effect, item, ctx = null) {
   const abilityName = item?.name ?? "NPC ability";
   switch (effect.kind) {
     case "nextRollModifier":
@@ -149,8 +150,17 @@ export function buildRuleElementOutcome(effect, item) {
         name: `${abilityName} (cursed: ${effect.to} damage)`,
         durationSeconds: effect.durationSeconds,
         rules: [{ key: "DamageAlteration", selectors: ["damage"], mode: "override", property: "damage-type", value: effect.to }],
-        description: `<p>Cursed: any damage this creature would deal becomes ${effect.to} damage, regardless of the original damage type.${effect.suppressible ? " It can temporarily suppress the curse for 1 round as an action (not automated)." : ""}</p>`,
-        flags: { saveOutcome: { kind: "damageTypeCurse", suppressible: effect.suppressible === true } },
+        description: `<p>Cursed: any damage this creature would deal becomes ${effect.to} damage, regardless of the original damage type.${effect.suppressible ? " It can temporarily suppress the curse for 1 round as an action." : ""}</p>`,
+        flags: {
+          saveOutcome: { kind: "damageTypeCurse", suppressible: effect.suppressible === true },
+          // #1096: the counteract level/DC, suppression state and removal rules.
+          curse: buildCurseRecord({
+            sourceAbility: abilityName,
+            actor: ctx?.combatant?.actor,
+            dc: ctx?.dc ?? null,
+            suppressible: effect.suppressible === true,
+          }),
+        },
       };
     case "traitEdit":
       return {
@@ -171,7 +181,7 @@ export function buildRuleElementOutcome(effect, item) {
 const hasAgentFlags = (extra = {}) => ({ [MODULE_ID]: { agentSelfEffect: true, ...extra } });
 
 async function createRuleElementEffect(ctx, effect) {
-  const built = buildRuleElementOutcome(effect, ctx.item);
+  const built = buildRuleElementOutcome(effect, ctx.item, ctx);
   if (effect.originDeity) await markServant(ctx.combatant?.actor, effect.originDeity);
   await createTimedEffectFromRules(ctx.combatant, ctx.item, ctx.target, built.rules, built.durationSeconds, {
     name: built.name,

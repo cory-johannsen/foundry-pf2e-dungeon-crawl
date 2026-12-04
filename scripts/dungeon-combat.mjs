@@ -89,6 +89,7 @@ import { dyingStakes, readTrapSoulGems, dyingTargetScore, soulReturnCandidates, 
 import { isPcDead, writePcCorpseRecords, recordCorpseConsumed } from "./pc-corpses.mjs";
 import { corpseDisplayName, writeCorpseRecord, readCorpseRecord, corpsesNear, isConsumedBy, markConsumed, describeCorpseAge } from "./corpses.mjs";
 import { handleBreathMessage, bindSuffocationCard, registerAirActions, markModuleDeletion } from "./breath-hooks.mjs";
+import { isUnlimitedCurse } from "./curse.mjs";
 import { applyOutcomeEffects, createTimedEffectFromRules, timedEffectDuration, startSuffocating } from "./save-outcome-effects.mjs";
 import {
   onCombatantTurnStart as saveOutcomeTurnStart,
@@ -18941,6 +18942,8 @@ async function cleanupAgentSelfEffectsPass(combat) {
     const toRemove = (actor.itemTypes?.effect ?? []).filter(
       (e) =>
         e.flags?.[MODULE_ID]?.agentSelfEffect === true &&
+        // #1096: an unlimited curse (Curse of Darkness) outlives the fight.
+        !isUnlimitedCurse(e) &&
         (e.system?.duration?.unit === "unlimited" ||
           !!e.flags?.[MODULE_ID]?.markTargetTokenUuid ||
           // #991: Come and Get Me ends with the rage, so with the encounter.

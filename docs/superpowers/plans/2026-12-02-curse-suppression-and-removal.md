@@ -49,11 +49,11 @@
 **Interfaces:**
 - `buildCurseRecord({ sourceAbility, actor, dc, rankHint, suppressible, removableOnlyBy = null }) -> { sourceAbility, counteractLevel, counteractDC, suppressible, suppressedUntil: null, removableOnlyBy, grantedItemIds: [] }`, `findCurses(actor) -> effect[]` (effects with `flags...curse`), `isUnlimitedCurse(effect) -> boolean`.
 
-- [ ] **Step 1: Write failing tests**: record built from a level-11 actor and DC 32 (level from the actor, DC from the context); `damageTypeCurse` application writes the record and keeps `suppressible`; `findCurses`/`isUnlimitedCurse`; combat-end cleanup removes a timed curse and keeps an unlimited one; **regression**: existing damage-type curse tests unchanged except the description wording.
-- [ ] **Step 2: Run** `npx vitest run tests/curse.test.mjs tests/save-outcome-effects.test.mjs tests/dungeon-combat-npc-save-outcomes.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: record built from a level-11 actor and DC 32 (level from the actor, DC from the context); `damageTypeCurse` application writes the record and keeps `suppressible`; `findCurses`/`isUnlimitedCurse`; combat-end cleanup removes a timed curse and keeps an unlimited one; **regression**: existing damage-type curse tests unchanged except the description wording.
+- [x] **Step 2: Run** `npx vitest run tests/curse.test.mjs tests/save-outcome-effects.test.mjs tests/dungeon-combat-npc-save-outcomes.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1096: curse flags with counteract level/DC, unlimited curses survive combat end"

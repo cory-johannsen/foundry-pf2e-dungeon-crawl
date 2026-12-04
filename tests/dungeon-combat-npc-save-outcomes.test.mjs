@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
-import { applyAgentDecision } from "../scripts/dungeon-combat.mjs";
+import { applyAgentDecision, cleanupAgentSelfEffects } from "../scripts/dungeon-combat.mjs";
 
 // #987: the custom save outcomes through the real applyAgentDecision ->
 // getPendingAgentTurn path (harness copied from
@@ -163,5 +163,17 @@ describe("custom save outcomes, end to end (#987)", () => {
     expect(pcs[0].actor.increaseCondition).toHaveBeenCalledWith("unconscious");
     const [marker] = effectsOf(pcs[0]);
     expect(marker.flags[MODULE].saveOutcome).toEqual({ kind: "suffocating", checks: 0, escape: { save: "fortitude", dc: 26 } });
+  });
+});
+
+describe("combat-end cleanup of curses (#1096)", () => {
+  it("removes a timed agent effect that is unlimited but keeps an unlimited curse", async () => {
+    const timedCurse = { id: "t", flags: { [MODULE]: { agentSelfEffect: true, curse: { sourceAbility: "x" } } }, system: { duration: { unit: "hours" } } };
+    const unlimitedCurse = { id: "u", flags: { [MODULE]: { agentSelfEffect: true, curse: { sourceAbility: "Curse of Darkness" } } }, system: { duration: { unit: "unlimited" } } };
+    const unlimitedPlain = { id: "p", flags: { [MODULE]: { agentSelfEffect: true } }, system: { duration: { unit: "unlimited" } } };
+    const actor = { itemTypes: { effect: [timedCurse, unlimitedCurse, unlimitedPlain] }, items: [], deleteEmbeddedDocuments: vi.fn() };
+    await cleanupAgentSelfEffects({ combatants: [{ actor }] });
+    expect(actor.deleteEmbeddedDocuments).toHaveBeenCalledTimes(1);
+    expect(actor.deleteEmbeddedDocuments).toHaveBeenCalledWith("Item", ["p"]);
   });
 });
