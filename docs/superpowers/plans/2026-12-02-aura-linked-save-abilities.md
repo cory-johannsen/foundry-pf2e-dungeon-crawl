@@ -56,11 +56,11 @@
 **Interfaces:**
 - `AURA_LINKED_ABILITIES` (frozen), `findAuraLinkedAbility(item, plainText, saveType) -> descriptor | null` (fresh copy; same matching contract as `findNpcAbilityOverride`), `auraLinkedAuditRows() -> [{ name, creatures, gmNotes }]`.
 
-- [ ] **Step 1: Write failing tests**: each named entry matches its real fixture item and returns a descriptor with the expected `priorState`, normal and greater blocks; changing one `verifiedText` string disables the entry (falls back to `reportOnly`); callers cannot mutate the table; a near-miss item with the same name but different text stays `reportOnly`; the golden fixture expectations move to `auto` for the nine rows.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-aura-linked-abilities.test.mjs tests/npc-ability-parse*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces (hand-write the entries against the fixture texts; add the reviewer comments).
-- [ ] **Step 4: Run** `npx vitest run tests/npc-aura-linked-abilities.test.mjs tests/npc-ability*.test.mjs tests/npc-save*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: each named entry matches its real fixture item and returns a descriptor with the expected `priorState`, normal and greater blocks; changing one `verifiedText` string disables the entry (falls back to `reportOnly`); callers cannot mutate the table; a near-miss item with the same name but different text stays `reportOnly`; the golden fixture expectations move to `auto` for the nine rows.
+- [x] **Step 2: Run** `npx vitest run tests/npc-aura-linked-abilities.test.mjs tests/npc-ability-parse*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces (hand-write the entries against the fixture texts; add the reviewer comments).
+- [x] **Step 4: Run** `npx vitest run tests/npc-aura-linked-abilities.test.mjs tests/npc-ability*.test.mjs tests/npc-save*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1097: reviewed table of aura-linked save abilities"
@@ -78,11 +78,11 @@ git commit -m "#1097: reviewed table of aura-linked save abilities"
 **Interfaces:**
 - `evaluatePriorState({ target, priorState, source }) -> { affected: boolean, error?: string }`, `pickBlock({ descriptor, degree, affected }) -> OutcomeBlock | null` (greater only for `failure`/`criticalFailure` when `affected` and a greater block exists; else the normal degree block), `collectGmNotes(block) -> string[]`.
 
-- [ ] **Step 1: Write failing tests**: condition and aura predicates (right/wrong origin, missing effect, thrown error -> not affected + error string); `pickBlock` matrix (failure with/without prior state, success never greater, critical failure falls back to the failure greater block when no critical one is defined); executor (stubbed degrees): Medusa on a Slowed target petrifies on failure, not on an unaffected one (Slowed applied instead); queen failure without the aura applies the aura effect and with it applies the greater effect; notes whispered with the exact text; the marker effects are created; **regression**: abilities with no `priorState` run exactly as before.
-- [ ] **Step 2: Run** `npx vitest run tests/aura-linked-save.test.mjs tests/dungeon-combat-npc-save-outcomes.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/aura-linked-save.test.mjs tests/dungeon-combat*.test.mjs tests/save-outcome*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: condition and aura predicates (right/wrong origin, missing effect, thrown error -> not affected + error string); `pickBlock` matrix (failure with/without prior state, success never greater, critical failure falls back to the failure greater block when no critical one is defined); executor (stubbed degrees): Medusa on a Slowed target petrifies on failure, not on an unaffected one (Slowed applied instead); queen failure without the aura applies the aura effect and with it applies the greater effect; notes whispered with the exact text; the marker effects are created; **regression**: abilities with no `priorState` run exactly as before.
+- [x] **Step 2: Run** `npx vitest run tests/aura-linked-save.test.mjs tests/dungeon-combat-npc-save-outcomes.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/aura-linked-save.test.mjs tests/dungeon-combat*.test.mjs tests/save-outcome*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1097: apply the greater effect when the target was already affected"
@@ -99,11 +99,11 @@ git commit -m "#1097: apply the greater effect when the target was already affec
 **Interfaces:**
 - `oncePerTurnGuard(state, abilityName, targetId) -> { allowed: boolean }`, `recordUse(state, abilityName, targetId) -> state`, `resolveImmuneUntil(value, { combat, source }) -> { worldTime? , roundTurn? }`, `findDisguiseEffect(actor) -> effect | null`, `runCounteractStep({ source, target, counteract, deps }) -> { performed, removed, note }`.
 
-- [ ] **Step 1: Write failing tests**: second use same target same turn refused with no save rolled; different target allowed; cleared on the next turn; candidate list omits an already-used target; immunity `"untilSourceNextTurn"` set after the save and expiring at the source's next turn start; temporary-immune target not offered; Giylea counteracts a disguise effect (injected rng) and removes it on success, leaves it on failure, notes "nothing to counteract" without one, and still proceeds to the save.
-- [ ] **Step 2: Run** `npx vitest run tests/aura-linked-save-turn.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/aura-linked-save*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: second use same target same turn refused with no save rolled; different target allowed; cleared on the next turn; candidate list omits an already-used target; immunity `"untilSourceNextTurn"` set after the save and expiring at the source's next turn start; temporary-immune target not offered; Giylea counteracts a disguise effect (injected rng) and removes it on success, leaves it on failure, notes "nothing to counteract" without one, and still proceeds to the save.
+- [x] **Step 2: Run** `npx vitest run tests/aura-linked-save-turn.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/aura-linked-save*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1097: once-per-turn limit, source-turn immunity and Giylea's counteract"
@@ -120,11 +120,11 @@ git commit -m "#1097: once-per-turn limit, source-turn immunity and Giylea's cou
 **Interfaces:**
 - `dismissCandidates(combatant, combat) -> candidate[]` (`{ id: "dismissBeauty", type: "dismissBeauty", cost: 1, effectIds, summary }`, offered per Global Constraints), `executeDismiss(combatant, candidate, deps) -> Promise<{ performed, text }>` (deletes the effects, announces, respects `concentrate`), `gmDismiss(effect)`.
 
-- [ ] **Step 1: Write failing tests**: candidate only for a Naiad-style `dismissible` effect on an ally/neutral target, never one on an enemy (dismissing would only help the enemy); executes and removes it; GM action removes any dismissible effect; non-dismissible effects untouched.
-- [ ] **Step 2: Run** `npx vitest run tests/aura-linked-dismiss.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/aura-linked*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: candidate only for a Naiad-style `dismissible` effect on an ally/neutral target, never one on an enemy (dismissing would only help the enemy); executes and removes it; GM action removes any dismissible effect; non-dismissible effects untouched.
+- [x] **Step 2: Run** `npx vitest run tests/aura-linked-dismiss.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/aura-linked*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1097: Dismiss for lasting aura effects"
@@ -137,11 +137,11 @@ git commit -m "#1097: Dismiss for lasting aura effects"
 **Files:**
 - Modify: the golden audit test/tool for save abilities (`grep -ln "npc-save-ability-slice" tests tools` for the owner; add the `auraLinked` counter and the `gmNote` list), `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1:** Add the `auraLinked` counter and `gmNote`d pieces list to the audit output and assert both in its test.
-- [ ] **Step 2:** Run the `update-architecture-docs` skill (new modules and the `npc-ability-parse.mjs` import); add one sentence on aura-linked save abilities to the save-ability paragraph.
-- [ ] **Step 3:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 4: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1:** Add the `auraLinked` counter and `gmNote`d pieces list to the audit output and assert both in its test.
+- [x] **Step 2:** Run the `update-architecture-docs` skill (new modules and the `npc-ability-parse.mjs` import); add one sentence on aura-linked save abilities to the save-ability paragraph.
+- [x] **Step 3:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 4: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add docs/architecture.md module.json tests tools
 git commit -m "#1097: audit counters, docs and version for aura-linked save abilities"

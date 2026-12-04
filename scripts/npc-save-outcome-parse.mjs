@@ -313,6 +313,10 @@ export function describeOutcomeEffect(effect) {
         effect.grantsItem?.name ? `gains ${effect.grantsItem.name}` : null,
         effect.tokenFilter === "grayscale" ? "washed out to gray" : null,
       ].filter(Boolean).join(", ") || "no listed trait"}${effect.wishIfTargetTrait ? `; on a ${effect.wishIfTargetTrait} only a Wish removes it` : ""}`;
+    // #1097: aura-linked save abilities.
+    case "auraMarker": return "affected by its nymph's beauty aura";
+    case "hostileActionBlock": return "can't use hostile actions against the source (1 hour)";
+    case "untilVisionRestored": return "blinded until its vision is restored";
     default: return effect.kind;
   }
 }

@@ -40,6 +40,7 @@
 
 import { AGENT_MELEE_REACH_SQUARES } from "./agent-candidates.mjs";
 import { findNpcAbilityOverride } from "./npc-ability-overrides.mjs";
+import { findAuraLinkedAbility } from "./npc-aura-linked-abilities.mjs";
 import {
   parseRandomTable,
   parseSpellEffectEntry,
@@ -928,7 +929,10 @@ export function parseSaveAbility(item) {
   } else {
     // #1096: a reviewed override may state the shape the text leaves out
     // (Curse of Darkness names no range: it follows the owb's own melee Strike).
-    const reviewed = findNpcAbilityOverride(item, renderPlain(html), check.type);
+    // #1097: the aura-linked table may do the same (the nymph queens state no numeric range).
+    const reviewed =
+      findNpcAbilityOverride(item, renderPlain(html), check.type) ??
+      findAuraLinkedAbility(item, renderPlain(html), check.type);
     if (!reviewed?.shape) return null;
     shape = reviewed.shape;
   }
@@ -1053,6 +1057,19 @@ export function parseSaveAbility(item) {
       reportReasons: [],
     };
   }
+  // #1097: a reviewed aura-linked entry (prior state, greater outcome,
+  // once-per-turn limit, counteract) -- a scoped exception to the
+  // all-or-nothing mode rule; its unmodelable pieces are GM notes.
+  const auraLinked = findAuraLinkedAbility(item, renderPlain(html), check.type);
+  if (auraLinked) {
+    return {
+      ...descriptor,
+      ...auraLinked,
+      family: "auraLinked",
+      mode: "auto",
+      reportReasons: [],
+    };
+  }
   return descriptor;
 }
 
@@ -1104,10 +1121,15 @@ export function npcAbilityExcludesTarget(descriptor, actor) {
 }
 
 export { durationLabel as npcAbilityDurationLabel };
+export { renderPlain as renderNpcAbilityPlain };
 
 const DEGREE_SUMMARY_LABELS = { success: "success", failure: "failure", criticalFailure: "critical failure" };
 
 function durationLabel(durationSeconds) {
+  // #1097: a rolled duration ("1d4 rounds"), resolved when the block applies.
+  if (durationSeconds && typeof durationSeconds === "object" && durationSeconds.dice) {
+    return `${durationSeconds.dice} ${durationSeconds.unit ?? "rounds"}`;
+  }
   if (durationSeconds === "untilNextTurn") return "until end of its next turn";
   if (typeof durationSeconds === "string" && durationSeconds.startsWith("while:")) {
     return `while ${durationSeconds.slice("while:".length)}`;
@@ -1163,7 +1185,24 @@ export function describeNpcAbility(descriptor) {
     });
     effects.push(...(degree.penalties ?? []).map(describeNpcPenalty));
     effects.push(...(degree.effects ?? []).map(describeOutcomeEffect));
-    return `${label}: ${effects.join(", ")}`;
+    return `${label}: ${effects.join(", ") || "no listed effect"}`;
   });
-  return `${head}; ${parts.join("; ")}`;
+  const counteract = descriptor.counteract ? "; first counteracts a disguise or shape-change effect on the target" : "";
+  return `${head}${counteract}; ${parts.join("; ")}${describeGreater(descriptor)}`;
+}
+
+/** #1097: the aura-linked "already affected" clause of the summary. */
+function describeGreater(descriptor) {
+  const { priorState, greater } = descriptor;
+  if (!priorState || !greater?.failure) return "";
+  const when = priorState.kind === "condition" ? `already ${priorState.slug}` : "already affected by its nymph's beauty aura";
+  const effects = (block) => [
+    ...block.conditions.map((c) => {
+      const name = c.value != null ? `${c.slug} ${c.value}` : c.slug;
+      return c.durationSeconds != null ? `${name} (${durationLabel(c.durationSeconds)})` : name;
+    }),
+    ...(block.effects ?? []).map(describeOutcomeEffect),
+    ...(block.gmNote ? ["GM notes the rest"] : []),
+  ].join(", ") || "no further effect";
+  return `; failure when ${when}: ${effects(greater.failure)}`;
 }

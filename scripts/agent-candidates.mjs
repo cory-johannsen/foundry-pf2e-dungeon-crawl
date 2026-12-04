@@ -42,10 +42,12 @@ export function initAgentTurnState() {
   // #1120: pendingSpellshape ({ slug, modification, setAtAction } | null) -- a spellshape
   // feat's modification waiting for the next spell cast this turn; cleared when that
   // spell is cast or the turn ends unused.
+  // #1097: usedOnTargets ({ [abilityName]: targetId[] }) -- the once-per-turn
+  // per-target limit of Focus Beauty; fresh (empty) every turn.
   // #978: lastAction (the immediately preceding action this turn, for
   // last-action-gated follow-ups) and extraActions (restricted extra actions,
   // Quickened for Strike/Stride only) are per-turn too.
-  return { actionsRemaining: MAX_ACTIONS_PER_TURN, mapIncrement: 0, maneuverPicks: null, flourishUsed: false, stanceUsed: false, finisherUsed: false, lastAction: null, extraActions: [], commanded: [], divineSlotCastThisTurn: false, excludedCandidates: [], pendingConfirm: null, pendingSpellshape: null };
+  return { actionsRemaining: MAX_ACTIONS_PER_TURN, mapIncrement: 0, maneuverPicks: null, flourishUsed: false, stanceUsed: false, finisherUsed: false, lastAction: null, extraActions: [], commanded: [], divineSlotCastThisTurn: false, excludedCandidates: [], pendingConfirm: null, pendingSpellshape: null, usedOnTargets: {} };
 }
 
 const HIT_OUTCOMES = new Set(['success', 'criticalSuccess']);

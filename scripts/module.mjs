@@ -149,6 +149,7 @@ import {
   registerChampionGrabReactions,
   recordMythicEvent,
 } from "./dungeon-combat.mjs";
+import { bindDismissCard } from "./aura-linked-save.mjs"; // #1097
 import { handleRepairForTinker, clearTinkerLimit } from "./npc-check-heal.mjs"; // #1176
 import { registerProseZoneHooks } from "./prose-zones.mjs";
 import { registerAuraSourceHooks } from "./aura-source.mjs";
@@ -1337,6 +1338,14 @@ Hooks.on("renderAmbientLightConfig", (app, html) => {
 
 /** #1096: the curse card's "Suppress curse (1 action)" button. */
 Hooks.on("renderChatMessageHTML", (message, html) => bindCurseSuppressCard(message, html));
+/** #1097: the GM's "Dismiss effect" button on a lasting aura effect's card. */
+Hooks.on("renderChatMessageHTML", (message, html) =>
+  bindDismissCard(message, html, {
+    isGM: () => game.user?.isGM === true,
+    fromUuid: (uuid) => fromUuid(uuid),
+    notify: (text) => ui.notifications?.info(text),
+  }),
+);
 /** #1096: a counteract check against a cursed creature removes the curse. */
 Hooks.on("createChatMessage", (message) => runCounteractCurseMessage(message));
 /** #1096: Curse of Darkness's grayscale token filter follows the token flag. */

@@ -15,7 +15,8 @@
 /** At most this many summon entries go to the reasoning model per turn. */
 export const NPC_SUMMON_VOCABULARY_CAP = 10;
 
-const TYPE_RANK = { npcSummon: 0, commandMinion: 1, dismissSummon: 2 };
+// #1097: dismissBeauty -- Dismiss of a lasting aura effect (aura-linked-save.mjs).
+const TYPE_RANK = { npcSummon: 0, commandMinion: 1, dismissSummon: 2, dismissBeauty: 3 };
 
 /**
  * Orders and caps the entries `computeNpcSummonEntries` produced. Summons
@@ -40,6 +41,7 @@ export function buildNpcSummonVocabulary({ npcSummonEntries = [], turnState = nu
 function candidateIdOf(entry) {
   if (entry.type === "npcSummon") return `npcSummon:${entry.itemId}${entry.creatureRef ? `:${entry.creatureRef.id}` : ""}`;
   if (entry.type === "commandMinion") return `commandMinion:${entry.itemId ?? "all"}:${entry.minionIds.join(",")}`;
+  if (entry.type === "dismissBeauty") return `dismissBeauty:${(entry.effectIds ?? []).join(",")}`;
   return `dismissSummon:${entry.itemId}`;
 }
 

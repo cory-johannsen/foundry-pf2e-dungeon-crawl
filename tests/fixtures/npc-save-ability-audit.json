@@ -1,13 +1,71 @@
 {
-  "autoCount": 58,
-  "reportOnlyCount": 133,
-  "notOfferedCount": 178,
+  "autoCount": 66,
+  "reportOnlyCount": 129,
+  "notOfferedCount": 174,
   "familyCounts": {
     "blocks": 26,
     "inline": 28,
-    "override": 4
+    "override": 4,
+    "auraLinked": 8
+  },
+  "auraLinked": {
+    "count": 8,
+    "gmNoted": [
+      {
+        "creature": "Dryad Queen",
+        "ability": "Focus Beauty",
+        "notes": [
+          "Dryad queen: this creature can't use hostile actions against her for 1 hour (not enforced by the module)."
+        ]
+      },
+      {
+        "creature": "Giylea",
+        "ability": "Focus Gaze",
+        "notes": [
+          "Giylea's All-Knowing Eyes: any Deception check it attempts until the end of its next turn is reduced one degree of success; Stupefied 1 until then if it is disguised or shapeshifted (apply by hand)."
+        ]
+      },
+      {
+        "creature": "Medusa",
+        "ability": "Focus Gaze",
+        "notes": [
+          "Medusa's Focus Gaze: petrified permanently because the target was already slowed (the module cannot tell whether petrifying gaze caused it)."
+        ]
+      },
+      {
+        "creature": "Naiad Queen",
+        "ability": "Focus Beauty",
+        "notes": [
+          "Naiad queen: it is Stunned 1 again each time it starts its turn in her aura for the next 24 hours, even if it can't see her (not tracked by the module).",
+          "Naiad queen: the blindness lasts until its vision is restored (sound body or a similar effect); remove it by hand, or the queen can Dismiss it."
+        ]
+      },
+      {
+        "creature": "Evangelist",
+        "ability": "Focus Gaze",
+        "notes": [
+          "Evangelist is concealed from this creature while it remains frightened."
+        ]
+      },
+      {
+        "creature": "Hesperid Queen",
+        "ability": "Focus Beauty",
+        "notes": [
+          "Hesperid queen: the target departs her domain as quickly and efficiently as it can for 1 hour, then forgets reaching the domain and everything that happened in it (not enforced by the module)."
+        ]
+      },
+      {
+        "creature": "Lampad Queen",
+        "ability": "Focus Beauty",
+        "notes": [
+          "Lampad queen: while confused by this effect its confused actions never include harming her (apply by hand).",
+          "Lampad queen: the confusion intensifies: the target no longer gets a flat check to end it when it takes damage (not enforced by the module)."
+        ]
+      }
+    ]
   },
   "effectKindCounts": {
+    "auraMarker": 4,
     "breath": 1,
     "damageTypeCurse": 2,
     "nextRollModifier": 1,
@@ -17,19 +75,19 @@
     "wasteActions": 1
   },
   "reasonCounts": {
-    "inlineRoll": 26,
-    "multipleChecks": 13,
+    "inlineRoll": 24,
+    "multipleChecks": 12,
     "openEndedEffect": 4,
     "targetFilter": 4,
     "unparsedBlock": 52,
-    "unparsedInline": 76
+    "unparsedInline": 72
   },
   "remainder": {
     "shapeCounts": {
       "blockUnparsed": 52,
       "inlineRoll": 1,
-      "inlineUnparsed": 76,
-      "notOffered": 176,
+      "inlineUnparsed": 72,
+      "notOffered": 172,
       "openEndedEffect": 2,
       "randomTable": 1,
       "targetFilter": 3
@@ -91,18 +149,6 @@
       },
       {
         "ability": "Entangling Rune",
-        "creatureCount": 4,
-        "shape": "inlineUnparsed",
-        "blockedBy": "no recognizable outcome text"
-      },
-      {
-        "ability": "Focus Beauty",
-        "creatureCount": 4,
-        "shape": "notOffered",
-        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
-      },
-      {
-        "ability": "Focus Gaze",
         "creatureCount": 4,
         "shape": "inlineUnparsed",
         "blockedBy": "no recognizable outcome text"
@@ -1513,10 +1559,16 @@
     {
       "creature": "Dryad Queen",
       "ability": "Focus Beauty",
-      "mode": null,
-      "family": null,
-      "summary": null,
-      "reasons": []
+      "mode": "auto",
+      "family": "auraLinked",
+      "summary": "will DC 30, single target within 30 ft; success: no effect; failure: immobilized (1 minute), affected by its nymph's beauty aura; critical failure: immobilized (1 minute), affected by its nymph's beauty aura; failure when already affected by its nymph's beauty aura: immobilized (1 minute), affected by its nymph's beauty aura, can't use hostile actions against the source (1 hour), GM notes the rest",
+      "reasons": [],
+      "effectKinds": [
+        "auraMarker"
+      ],
+      "gmNotes": [
+        "Dryad queen: this creature can't use hostile actions against her for 1 hour (not enforced by the module)."
+      ]
     },
     {
       "creature": "Elemental Avalanche",
@@ -1652,12 +1704,12 @@
     {
       "creature": "Giylea",
       "ability": "Focus Gaze",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "will DC 37, single target within 30 ft; outcome resolved by the GM",
-      "reasons": [
-        "unparsedInline",
-        "inlineRoll"
+      "mode": "auto",
+      "family": "auraLinked",
+      "summary": "will DC 37, single target within 30 ft; first counteracts a disguise or shape-change effect on the target; success: no effect; failure: no listed effect; critical failure: no listed effect",
+      "reasons": [],
+      "gmNotes": [
+        "Giylea's All-Knowing Eyes: any Deception check it attempts until the end of its next turn is reduced one degree of success; Stupefied 1 until then if it is disguised or shapeshifted (apply by hand)."
       ]
     },
     {
@@ -1840,11 +1892,12 @@
     {
       "creature": "Medusa",
       "ability": "Focus Gaze",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "fortitude DC 25, single target within 30 ft; outcome resolved by the GM",
-      "reasons": [
-        "unparsedInline"
+      "mode": "auto",
+      "family": "auraLinked",
+      "summary": "fortitude DC 25, single target within 30 ft; success: no effect; failure: slowed 1 (1 minute); critical failure: slowed 1 (1 minute); failure when already slowed: petrified, GM notes the rest",
+      "reasons": [],
+      "gmNotes": [
+        "Medusa's Focus Gaze: petrified permanently because the target was already slowed (the module cannot tell whether petrifying gaze caused it)."
       ]
     },
     {
@@ -1906,10 +1959,17 @@
     {
       "creature": "Naiad Queen",
       "ability": "Focus Beauty",
-      "mode": null,
-      "family": null,
-      "summary": null,
-      "reasons": []
+      "mode": "auto",
+      "family": "auraLinked",
+      "summary": "will DC 23, single target within 30 ft; success: no effect; failure: stunned 1, affected by its nymph's beauty aura; critical failure: stunned 1, affected by its nymph's beauty aura; failure when already affected by its nymph's beauty aura: stunned 1, blinded, affected by its nymph's beauty aura, blinded until its vision is restored, GM notes the rest",
+      "reasons": [],
+      "effectKinds": [
+        "auraMarker"
+      ],
+      "gmNotes": [
+        "Naiad queen: it is Stunned 1 again each time it starts its turn in her aura for the next 24 hours, even if it can't see her (not tracked by the module).",
+        "Naiad queen: the blindness lasts until its vision is restored (sound body or a similar effect); remove it by hand, or the queen can Dismiss it."
+      ]
     },
     {
       "creature": "Nosoi",
@@ -2540,11 +2600,12 @@
     {
       "creature": "Evangelist",
       "ability": "Focus Gaze",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "will DC 21, single target within 30 ft; outcome resolved by the GM",
-      "reasons": [
-        "unparsedInline"
+      "mode": "auto",
+      "family": "auraLinked",
+      "summary": "will DC 21, single target within 30 ft; success: no effect; failure: frightened 2; critical failure: frightened 3; failure when already frightened: frightened 2, GM notes the rest",
+      "reasons": [],
+      "gmNotes": [
+        "Evangelist is concealed from this creature while it remains frightened."
       ]
     },
     {
@@ -2622,10 +2683,16 @@
     {
       "creature": "Hesperid Queen",
       "ability": "Focus Beauty",
-      "mode": null,
-      "family": null,
-      "summary": null,
-      "reasons": []
+      "mode": "auto",
+      "family": "auraLinked",
+      "summary": "will DC 38, single target within 30 ft; success: no effect; failure: stunned (1 round), affected by its nymph's beauty aura; critical failure: stunned (1 round), affected by its nymph's beauty aura; failure when already affected by its nymph's beauty aura: stunned (1 round), affected by its nymph's beauty aura, GM notes the rest",
+      "reasons": [],
+      "effectKinds": [
+        "auraMarker"
+      ],
+      "gmNotes": [
+        "Hesperid queen: the target departs her domain as quickly and efficiently as it can for 1 hour, then forgets reaching the domain and everything that happened in it (not enforced by the module)."
+      ]
     },
     {
       "creature": "Hippopotamus",
@@ -2713,10 +2780,17 @@
     {
       "creature": "Lampad Queen",
       "ability": "Focus Beauty",
-      "mode": null,
-      "family": null,
-      "summary": null,
-      "reasons": []
+      "mode": "auto",
+      "family": "auraLinked",
+      "summary": "will DC 33, single target within 30 ft; success: no effect; failure: confused (1 minute), affected by its nymph's beauty aura; critical failure: confused (1 minute), affected by its nymph's beauty aura; failure when already affected by its nymph's beauty aura: confused (1 minute), affected by its nymph's beauty aura, GM notes the rest",
+      "reasons": [],
+      "effectKinds": [
+        "auraMarker"
+      ],
+      "gmNotes": [
+        "Lampad queen: while confused by this effect its confused actions never include harming her (apply by hand).",
+        "Lampad queen: the confusion intensifies: the target no longer gets a flat check to end it when it takes damage (not enforced by the module)."
+      ]
     },
     {
       "creature": "Lampad",
@@ -3111,14 +3185,10 @@
     {
       "creature": "Thanadaemon",
       "ability": "Focus Gaze",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "will DC 33, single target within 30 ft; outcome resolved by the GM",
-      "reasons": [
-        "unparsedInline",
-        "multipleChecks",
-        "inlineRoll"
-      ]
+      "mode": "auto",
+      "family": "auraLinked",
+      "summary": "will DC 33, single target within 30 ft; success: no effect; failure: frightened 2; critical failure: frightened 2; failure when already frightened: fleeing (1d4 rounds)",
+      "reasons": []
     },
     {
       "creature": "Thanatotic Titan",

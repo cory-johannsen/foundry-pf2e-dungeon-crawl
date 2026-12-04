@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
-import { applyAgentDecision, cleanupAgentSelfEffects } from "../scripts/dungeon-combat.mjs";
+import { applyAgentDecision, cleanupAgentSelfEffects, computeReadyNpcAbilities } from "../scripts/dungeon-combat.mjs";
 
 // #987: the custom save outcomes through the real applyAgentDecision ->
 // getPendingAgentTurn path (harness copied from
@@ -22,15 +22,15 @@ function makeToken({ x, y, disposition }) {
   return { x, y, disposition, width: 1, height: 1, update: vi.fn(), move: vi.fn() };
 }
 
-function makeCombatant({ id, gx, gy, disposition, level = 1, outcome = "failure", items = [], traits = [] }) {
+function makeCombatant({ id, gx, gy, disposition, level = 1, outcome = "failure", items = [], traits = [], conditionSlugs = [], effects = [] }) {
   const flags = { agentControlled: true };
-  const conditions = [];
+  const conditions = conditionSlugs.map((slug) => ({ slug, value: null }));
   const actor = {
     type: "npc",
     level,
     conditions,
     items,
-    itemTypes: { weapon: [], action: items, feat: [], effect: [] },
+    itemTypes: { weapon: [], action: items, feat: [], effect: effects },
     skills: {},
     attributes: { immunities: [] },
     getCondition: vi.fn((slug) => conditions.find((c) => c.slug === slug) ?? null),
@@ -62,9 +62,9 @@ function abilityItem({ id = "ab1", name = "Hag Touch", description, traits = [],
   };
 }
 
-function setup({ item = abilityItem(), outcomes = { pc1: "failure" }, pcTraits = {}, pick = { type: "npcAbility", slug: "hag-touch", targetId: "pc1", rationale: "r" } } = {}) {
+function setup({ item = abilityItem(), outcomes = { pc1: "failure" }, pcTraits = {}, pcState = {}, pick = { type: "npcAbility", slug: "hag-touch", targetId: "pc1", rationale: "r" } } = {}) {
   const npc = makeCombatant({ id: "hag", gx: 0, gy: 0, disposition: -1, level: 5, items: [item] });
-  const pcs = Object.entries(outcomes).map(([id, outcome], i) => makeCombatant({ id, gx: 1, gy: i, disposition: 1, outcome, traits: pcTraits[id] ?? [] }));
+  const pcs = Object.entries(outcomes).map(([id, outcome], i) => makeCombatant({ id, gx: 1, gy: i, disposition: 1, outcome, traits: pcTraits[id] ?? [], ...(pcState[id] ?? {}) }));
   const flags = {
     dungeonSlot: "slot-1",
     agentTurnState: { combatantId: "hag", round: 1, turn: 0, actionsRemaining: 3, mapIncrement: 0, maneuverPicks: [pick], counter: 1 },
@@ -213,5 +213,214 @@ describe("combat-end cleanup of curses (#1096)", () => {
     await cleanupAgentSelfEffects({ combatants: [{ actor }] });
     expect(actor.deleteEmbeddedDocuments).toHaveBeenCalledTimes(1);
     expect(actor.deleteEmbeddedDocuments).toHaveBeenCalledWith("Item", ["p"]);
+  });
+});
+
+describe("aura-linked save abilities end to end (#1097)", () => {
+  const conditionCalls = (pc) => pc.actor.increaseCondition.mock.calls.map((c) => c[0]);
+  const whispers = () => ChatMessage.create.mock.calls.map((c) => c[0].content).join("\n");
+  const focus = (actor, name, setupArgs = {}) =>
+    setup({ item: realItem(actor, name), pick: pick(name === "Focus Gaze" ? "focus-gaze" : "focus-beauty"), ...setupArgs });
+  const auraOf = (npc) => ({ flags: { [MODULE]: { auraSlug: "nymphs-beauty", auraSourceActorUuid: npc.actor.uuid } } });
+
+  it("Medusa's Focus Gaze petrifies a failed save by an already-Slowed target", async () => {
+    const { pcs, combat } = focus("Medusa", "Focus Gaze", { pcState: { pc1: { conditionSlugs: ["slowed"] } } });
+    await applyAgentDecision(combat, "hag", "npcAbility:ab1:pc1", "r");
+    expect(conditionCalls(pcs[0])).toEqual(["petrified"]);
+    expect(whispers()).toContain("petrified permanently because the target was already slowed");
+  });
+
+  it("on a target that was not already Slowed a failed save only Slows it", async () => {
+    const { pcs, combat } = focus("Medusa", "Focus Gaze");
+    await applyAgentDecision(combat, "hag", "npcAbility:ab1:pc1", "r");
+    expect(conditionCalls(pcs[0])).toEqual(["slowed"]);
+    expect(whispers()).not.toContain("petrified");
+  });
+
+  it("a prior-state lookup error never applies the greater effect and tells the GM", async () => {
+    const { pcs, combat } = focus("Medusa", "Focus Gaze");
+    pcs[0].actor.hasCondition = () => { throw new Error("lookup exploded"); };
+    await applyAgentDecision(combat, "hag", "npcAbility:ab1:pc1", "r");
+    expect(conditionCalls(pcs[0])).toEqual(["slowed"]);
+    expect(whispers()).toContain("prior-state lookup failed");
+  });
+
+  it("a success never applies the greater block, even on an already-Slowed target", async () => {
+    const { pcs, combat } = focus("Medusa", "Focus Gaze", { outcomes: { pc1: "success" }, pcState: { pc1: { conditionSlugs: ["slowed"] } } });
+    await applyAgentDecision(combat, "hag", "npcAbility:ab1:pc1", "r");
+    expect(conditionCalls(pcs[0])).toEqual([]);
+  });
+
+  it("a queen's failed Focus Beauty on an unaffected target applies the aura effect and its normal condition", async () => {
+    const { pcs, combat } = focus("Dryad Queen", "Focus Beauty");
+    await applyAgentDecision(combat, "hag", "npcAbility:ab1:pc1", "r");
+    const created = effectsOf(pcs[0]);
+    expect(created.map((e) => e.flags[MODULE].saveOutcome?.kind)).toEqual(["auraMarker"]);
+    expect(created[0].flags[MODULE]).toMatchObject({ auraSlug: "nymphs-beauty", auraSourceActorUuid: "Actor.hag", agentSelfEffect: true });
+    expect(conditionCalls(pcs[0])).toEqual(["immobilized"]);
+    expect(whispers()).not.toContain("hostile actions");
+  });
+
+  it("with the aura already on the target the Dryad Queen's greater effect lands, with its GM note", async () => {
+    const { npc, pcs, combat } = focus("Dryad Queen", "Focus Beauty");
+    pcs[0].actor.itemTypes.effect.push(auraOf(npc));
+    await applyAgentDecision(combat, "hag", "npcAbility:ab1:pc1", "r");
+    expect(effectsOf(pcs[0]).map((e) => e.flags[MODULE].saveOutcome?.kind)).toEqual(["auraMarker", "hostileActionBlock"]);
+    expect(whispers()).toContain("this creature can't use hostile actions against her for 1 hour");
+  });
+
+  it("the Naiad Queen's greater effect Blinds with an unlimited, dismissible marker the GM removes", async () => {
+    const { npc, pcs, combat } = focus("Naiad Queen", "Focus Beauty");
+    pcs[0].actor.itemTypes.effect.push(auraOf(npc));
+    await applyAgentDecision(combat, "hag", "npcAbility:ab1:pc1", "r");
+    expect(conditionCalls(pcs[0])).toContain("blinded");
+    const marker = effectsOf(pcs[0]).find((e) => e.flags[MODULE].saveOutcome?.kind === "untilVisionRestored");
+    expect(marker.system.duration.unit).toBe("unlimited");
+    expect(marker.flags[MODULE].agentSelfEffect).toBeUndefined();
+    expect(marker.flags[MODULE].dismissible).toEqual({ sourceActorUuid: "Actor.hag", sourceTokenUuid: null, conditions: ["blinded"] });
+  });
+
+  it("the Hesperid Queen's greater effect is a GM note only", async () => {
+    const { npc, pcs, combat } = focus("Hesperid Queen", "Focus Beauty");
+    pcs[0].actor.itemTypes.effect.push(auraOf(npc));
+    await applyAgentDecision(combat, "hag", "npcAbility:ab1:pc1", "r");
+    expect(whispers()).toContain("departs her domain as quickly and efficiently as it can for 1 hour");
+  });
+
+  it("Thanadaemon: not frightened is Frightened 2 (no incapacitation on the save); already frightened is Fleeing 1d4 rounds under incapacitation", async () => {
+    const plain = focus("Thanadaemon", "Focus Gaze");
+    await applyAgentDecision(plain.combat, "hag", "npcAbility:ab1:pc1", "r");
+    expect(conditionCalls(plain.pcs[0])).toEqual(["frightened"]);
+    expect(plain.pcs[0].actor.saves.will.roll.mock.calls[0][0].extraRollOptions).not.toContain("incapacitation");
+
+    const scared = focus("Thanadaemon", "Focus Gaze", { pcState: { pc1: { conditionSlugs: ["frightened"] } } });
+    await applyAgentDecision(scared.combat, "hag", "npcAbility:ab1:pc1", "r");
+    expect(conditionCalls(scared.pcs[0])).toEqual(["fleeing"]);
+    expect(scared.pcs[0].actor.saves.will.roll.mock.calls[0][0].extraRollOptions).toContain("incapacitation");
+    const expiry = scared.combat.getFlag(MODULE, "npcAbilityExpiry");
+    expect(expiry[0]).toMatchObject({ conditionSlug: "fleeing", expiresAtWorldTime: 1012 });
+  });
+});
+
+describe("aura-linked turn limits, immunity and counteract (#1097)", () => {
+  const focus = (actor, name, setupArgs = {}) =>
+    setup({ item: realItem(actor, name), pick: pick(name === "Focus Gaze" ? "focus-gaze" : "focus-beauty"), ...setupArgs });
+  const usedFlag = (flags, name, ids) => {
+    flags.agentTurnState.usedOnTargets = { [name]: ids };
+  };
+
+  it("the first Focus Beauty records the target on the turn state; the same target again is refused with no save and no action spent", async () => {
+    const first = focus("Dryad Queen", "Focus Beauty");
+    await applyAgentDecision(first.combat, "hag", "npcAbility:ab1:pc1", "r");
+    expect(first.flags.agentTurnState.usedOnTargets).toEqual({ "Focus Beauty": ["pc1"] });
+    expect(first.flags.agentTurnState.actionsRemaining).toBe(2);
+
+    const second = focus("Dryad Queen", "Focus Beauty");
+    usedFlag(second.flags, "Focus Beauty", ["pc1"]);
+    await applyAgentDecision(second.combat, "hag", "npcAbility:ab1:pc1", "r");
+    expect(second.pcs[0].actor.saves.will.roll).not.toHaveBeenCalled();
+    expect(second.pcs[0].actor.increaseCondition).not.toHaveBeenCalled();
+    expect(second.flags.agentTurnState.actionsRemaining).toBe(3);
+  });
+
+  it("a different target the same turn works", async () => {
+    const { flags, pcs, combat } = focus("Dryad Queen", "Focus Beauty", { outcomes: { pc1: "failure", pc2: "failure" } });
+    usedFlag(flags, "Focus Beauty", ["pc2"]);
+    await applyAgentDecision(combat, "hag", "npcAbility:ab1:pc1", "r");
+    expect(pcs[0].actor.saves.will.roll).toHaveBeenCalled();
+    expect(flags.agentTurnState.usedOnTargets).toEqual({ "Focus Beauty": ["pc2", "pc1"] });
+  });
+
+  it("the candidate list marks an already-used target as not offered", () => {
+    const { npc, pcs, combat, flags } = focus("Dryad Queen", "Focus Beauty", { outcomes: { pc1: "failure", pc2: "failure" } });
+    usedFlag(flags, "Focus Beauty", ["pc1"]);
+    const { readySingleTargetAbilities } = computeReadyNpcAbilities(combat, npc, pcs);
+    expect(readySingleTargetAbilities[0].immuneIds).toEqual(["pc1"]);
+  });
+
+  it("Medusa's immunity lasts until the start of her next turn: set after the save, the target is not offered until then", async () => {
+    const { npc, pcs, combat, flags } = focus("Medusa", "Focus Gaze");
+    await applyAgentDecision(combat, "hag", "npcAbility:ab1:pc1", "r");
+    expect(flags.npcAbilityTurnImmunity.ab1.pc1).toEqual({ round: 2, turn: 0 });
+    expect(computeReadyNpcAbilities(combat, npc, pcs).readySingleTargetAbilities[0].immuneIds).toEqual(["pc1"]);
+    combat.round = 2;
+    expect(computeReadyNpcAbilities(combat, npc, pcs).readySingleTargetAbilities[0].immuneIds).toEqual([]);
+  });
+
+  describe("Giylea's counteract", () => {
+    const disguise = (dc) => ({
+      slug: "spell-effect-illusory-disguise", name: "Spell Effect: Illusory Disguise", level: 3,
+      system: { traits: { value: ["polymorph"] }, level: { value: 3 }, context: { origin: {} } },
+      origin: { spellcasting: { contents: [{ statistic: { dc: { value: dc } } }] } },
+      delete: vi.fn(async () => {}),
+    });
+
+    it("removes a disguise effect it counteracts and still rolls the save", async () => {
+      vi.spyOn(Math, "random").mockReturnValue(0.99);
+      const effect = disguise(20);
+      const { pcs, combat } = focus("Giylea", "Focus Gaze", { pcState: { pc1: { effects: [effect] } } });
+      await applyAgentDecision(combat, "hag", "npcAbility:ab1:pc1", "r");
+      expect(effect.delete).toHaveBeenCalled();
+      expect(pcs[0].actor.saves.will.roll).toHaveBeenCalled();
+    });
+
+    it("leaves the disguise on a failed counteract", async () => {
+      vi.spyOn(Math, "random").mockReturnValue(0);
+      const effect = disguise(60);
+      const { pcs, combat } = focus("Giylea", "Focus Gaze", { pcState: { pc1: { effects: [effect] } } });
+      await applyAgentDecision(combat, "hag", "npcAbility:ab1:pc1", "r");
+      expect(effect.delete).not.toHaveBeenCalled();
+      expect(pcs[0].actor.saves.will.roll).toHaveBeenCalled();
+    });
+
+    it("with no disguise it notes nothing was countered and still rolls the save", async () => {
+      const { pcs, combat } = focus("Giylea", "Focus Gaze");
+      await applyAgentDecision(combat, "hag", "npcAbility:ab1:pc1", "r");
+      expect(pcs[0].actor.saves.will.roll).toHaveBeenCalled();
+      const log = combat.getFlag(MODULE, "agentLog");
+      expect(JSON.stringify(log)).toMatch(/nothing to counteract/i);
+    });
+  });
+});
+
+describe("Dismiss for lasting aura effects (#1097)", () => {
+  const blindFx = () => ({
+    id: "fx1", uuid: "Actor.ally.Item.fx1", name: "Focus Beauty: blinded until vision is restored",
+    flags: { [MODULE]: { dismissible: { sourceActorUuid: "Actor.hag", sourceTokenUuid: null, conditions: ["blinded"] } } },
+    delete: vi.fn(async () => {}),
+  });
+
+  it("the Naiad Queen's lasting blindness posts a GM card with a Dismiss button", async () => {
+    const { npc, pcs, combat } = setup({ item: realItem("Naiad Queen", "Focus Beauty"), pick: pick("focus-beauty") });
+    pcs[0].actor.itemTypes.effect.push({ flags: { [MODULE]: { auraSlug: "nymphs-beauty", auraSourceActorUuid: npc.actor.uuid } } });
+    pcs[0].actor.createEmbeddedDocuments = vi.fn(async (_t, data) => data.map((d) => ({ ...d, uuid: "Actor.pc1.Item.made" })));
+    await applyAgentDecision(combat, "hag", "npcAbility:ab1:pc1", "r");
+    const cards = ChatMessage.create.mock.calls.map((c) => c[0]).filter((m) => m.flags?.[MODULE]?.auraDismissCard);
+    expect(cards).toHaveLength(1);
+    expect(cards[0].content).toContain("data-aura-dismiss");
+  });
+
+  it("offers Dismiss only for a dismissible effect on an ally, and executing it ends the effect and the condition", async () => {
+    const item = abilityItem({ id: "ab1", name: "Strike", description: "<p>nothing</p>" });
+    const npc = makeCombatant({ id: "hag", gx: 0, gy: 0, disposition: -1, level: 5, items: [item] });
+    const fx = blindFx();
+    const ally = makeCombatant({ id: "ally", gx: 1, gy: 0, disposition: -1, effects: [fx] });
+    const pc = makeCombatant({ id: "pc1", gx: 2, gy: 0, disposition: 1, effects: [{ ...blindFx(), id: "fx2", uuid: "Actor.pc1.Item.fx2" }] });
+    const flags = {
+      dungeonSlot: "slot-1",
+      agentTurnState: { combatantId: "hag", round: 1, turn: 0, actionsRemaining: 3, mapIncrement: 0, maneuverPicks: [{ type: "dismissBeauty", slug: "dismiss-beauty", rationale: "r" }], counter: 1 },
+    };
+    const combatants = [npc, ally, pc];
+    const combat = {
+      id: "combat-1", round: 1, turn: 0, combatant: npc, combatants, turns: combatants,
+      getFlag: (_m, k) => flags[k], setFlag: async (_m, k, v) => { flags[k] = v; },
+      scene: { id: "s", grid: { size: G, distance: 5 }, width: 8 * G, height: 4 * G, walls: { contents: [] }, regions: [], createEmbeddedDocuments: vi.fn(async () => []), deleteEmbeddedDocuments: vi.fn(async () => {}) },
+    };
+    ally.actor.decreaseCondition = vi.fn(async () => {});
+    await applyAgentDecision(combat, "hag", `dismissBeauty:${fx.uuid}`, "r");
+    expect(fx.delete).toHaveBeenCalled();
+    expect(ally.actor.decreaseCondition).toHaveBeenCalledWith("blinded", { forceRemove: true });
+    expect(pc.actor.itemTypes.effect[0].delete).not.toHaveBeenCalled();
+    expect(flags.agentTurnState.actionsRemaining).toBe(2);
   });
 });

@@ -1,0 +1,188 @@
+// tests/npc-aura-linked-abilities.test.mjs
+import { readFileSync } from 'node:fs';
+import { describe, it, expect } from 'vitest';
+import {
+  AURA_LINKED_ABILITIES,
+  findAuraLinkedAbility,
+  auraLinkedAuditRows,
+} from '../scripts/npc-aura-linked-abilities.mjs';
+import { parseSaveAbility, KNOWN_CONDITION_SLUGS, renderNpcAbilityPlain } from '../scripts/npc-ability-parse.mjs';
+
+// #1097: the reviewed table of aura-linked save abilities. Each entry is
+// checked against the real compendium text in the committed slice: a changed
+// text fails here and, at runtime, disables the entry (reportOnly).
+const { entries } = JSON.parse(
+  readFileSync(new URL('./fixtures/npc-save-ability-slice.json', import.meta.url), 'utf8'),
+);
+const row = (actor, name) => entries.find((e) => e.actor === actor && e.name === name);
+const withName = (entry) => ({ ...entry.item, name: entry.name });
+const parseRow = (actor, name) => parseSaveAbility(withName(row(actor, name)));
+const plain = (entry) => renderNpcAbilityPlain(entry.item.system.description.value);
+
+const NAMED = [
+  ['Medusa', 'Focus Gaze'],
+  ['Evangelist', 'Focus Gaze'],
+  ['Thanadaemon', 'Focus Gaze'],
+  ['Giylea', 'Focus Gaze'],
+  ['Dryad Queen', 'Focus Beauty'],
+  ['Naiad Queen', 'Focus Beauty'],
+  ['Lampad Queen', 'Focus Beauty'],
+  ['Hesperid Queen', 'Focus Beauty'],
+];
+const DEGREES = ['criticalSuccess', 'success', 'failure', 'criticalFailure'];
+
+describe('AURA_LINKED_ABILITIES (#1097)', () => {
+  it('every named row parses to an automatic aura-linked descriptor', () => {
+    for (const [actor, name] of NAMED) {
+      const d = parseRow(actor, name);
+      expect(d?.mode, `${actor}: ${name}`).toBe('auto');
+      expect(d.family, `${actor}: ${name}`).toBe('auraLinked');
+      expect(d.reportReasons).toEqual([]);
+    }
+  });
+
+  it('the save, DC, cost and traits still come from the item itself', () => {
+    expect(parseRow('Medusa', 'Focus Gaze')).toMatchObject({ save: 'fortitude', dc: 25, cost: 1 });
+    expect(parseRow('Giylea', 'Focus Gaze')).toMatchObject({ save: 'will', dc: 37 });
+    expect(parseRow('Naiad Queen', 'Focus Beauty')).toMatchObject({ save: 'will', dc: 23 });
+    expect(parseRow('Dryad Queen', 'Focus Beauty').dc).toBe(30);
+    expect(parseRow('Lampad Queen', 'Focus Beauty').dc).toBe(33);
+    expect(parseRow('Medusa', 'Focus Gaze').traits).toContain('incapacitation');
+  });
+
+  it('the queens, whose text states no numeric range, are offered within their 30 ft aura', () => {
+    for (const actor of ['Dryad Queen', 'Naiad Queen', 'Lampad Queen', 'Hesperid Queen']) {
+      expect(parseRow(actor, 'Focus Beauty').shape, actor).toEqual({ rangeFeet: 30 });
+    }
+  });
+
+  it('prior state: conditions for the gazes, the nymph\'s beauty aura for the queens', () => {
+    expect(parseRow('Medusa', 'Focus Gaze').priorState).toEqual({ kind: 'condition', slug: 'slowed' });
+    expect(parseRow('Evangelist', 'Focus Gaze').priorState).toEqual({ kind: 'condition', slug: 'frightened' });
+    expect(parseRow('Thanadaemon', 'Focus Gaze').priorState).toEqual({ kind: 'condition', slug: 'frightened' });
+    expect(parseRow('Giylea', 'Focus Gaze').priorState ?? null).toBeNull();
+    for (const actor of ['Dryad Queen', 'Naiad Queen', 'Lampad Queen', 'Hesperid Queen']) {
+      expect(parseRow(actor, 'Focus Beauty').priorState, actor).toEqual({ kind: 'auraEffect', auraSlug: 'nymphs-beauty' });
+    }
+  });
+
+  it('Medusa: Slowed 1 normally, Petrified permanently when already slowed', () => {
+    const d = parseRow('Medusa', 'Focus Gaze');
+    expect(d.degrees.failure.conditions).toEqual([{ slug: 'slowed', value: 1, durationSeconds: 60 }]);
+    expect(d.greater.failure.conditions).toEqual([{ slug: 'petrified', value: null, durationSeconds: null }]);
+    expect(d.degrees.success.none).toBe(true);
+    expect(d.immuneUntil).toBe('untilSourceNextTurn');
+  });
+
+  it('Evangelist: Frightened 2 (3 on a critical failure); already frightened adds a concealment note', () => {
+    const d = parseRow('Evangelist', 'Focus Gaze');
+    expect(d.degrees.failure.conditions).toEqual([{ slug: 'frightened', value: 2, durationSeconds: null }]);
+    expect(d.degrees.criticalFailure.conditions).toEqual([{ slug: 'frightened', value: 3, durationSeconds: null }]);
+    expect(d.greater.failure.gmNote).toMatch(/concealed from this creature while it remains frightened/i);
+    expect(d.greater.failure.conditions).toEqual(d.degrees.failure.conditions);
+    expect(d.greater.criticalFailure.conditions).toEqual(d.degrees.criticalFailure.conditions);
+  });
+
+  it('Thanadaemon: Frightened 2; already frightened becomes Fleeing for 1d4 rounds with the incapacitation trait', () => {
+    const d = parseRow('Thanadaemon', 'Focus Gaze');
+    expect(d.degrees.failure.conditions).toEqual([{ slug: 'frightened', value: 2, durationSeconds: null }]);
+    expect(d.greater.failure.conditions).toEqual([{ slug: 'fleeing', value: null, durationSeconds: { dice: '1d4', unit: 'rounds' } }]);
+    expect(d.greater.saveTraits).toEqual(['incapacitation']);
+  });
+
+  it('Giylea: no normal condition, counteracts a disguise, immune until the giylea\'s next turn', () => {
+    const d = parseRow('Giylea', 'Focus Gaze');
+    expect(d.counteract).toEqual({ rank: 8, modifier: 29, targets: 'disguise' });
+    expect(d.immuneUntil).toBe('untilSourceNextTurn');
+    for (const key of DEGREES) expect(d.degrees[key].conditions).toEqual([]);
+    expect(d.greater ?? null).toBeNull();
+  });
+
+  it('queens: once per turn per target, the aura on a normal failure, and each one\'s greater effect', () => {
+    for (const actor of ['Dryad Queen', 'Naiad Queen', 'Lampad Queen', 'Hesperid Queen']) {
+      const d = parseRow(actor, 'Focus Beauty');
+      expect(d.oncePerTurnPerTarget, actor).toBe(true);
+      expect(d.degrees.failure.effects.map((e) => e.kind), actor).toContain('auraMarker');
+      expect(d.degrees.success.none, actor).toBe(true);
+    }
+    const dryad = parseRow('Dryad Queen', 'Focus Beauty');
+    expect(dryad.degrees.failure.conditions).toEqual([{ slug: 'immobilized', value: null, durationSeconds: 60 }]);
+    expect(dryad.greater.failure.effects.map((e) => e.kind)).toContain('hostileActionBlock');
+    const naiad = parseRow('Naiad Queen', 'Focus Beauty');
+    expect(naiad.greater.failure.conditions.map((c) => c.slug)).toContain('blinded');
+    expect(naiad.greater.failure.effects.map((e) => e.kind)).toContain('untilVisionRestored');
+    expect(naiad.dismissible).toBe(true);
+    for (const actor of ['Lampad Queen', 'Hesperid Queen']) {
+      const d = parseRow(actor, 'Focus Beauty');
+      expect(d.greater.failure.gmNote, actor).toBeTruthy();
+      expect(d.dismissible ?? false, actor).toBe(false);
+    }
+    expect(parseRow('Hesperid Queen', 'Focus Beauty').greater.failure.gmNote).toMatch(/departs/i);
+    expect(parseRow('Lampad Queen', 'Focus Beauty').greater.failure.gmNote).toMatch(/flat check/i);
+  });
+
+  it('every block is complete: four degrees of known conditions', () => {
+    for (const entry of AURA_LINKED_ABILITIES) {
+      expect(entry.verifiedText.length, entry.name).toBeGreaterThan(0);
+      for (const key of DEGREES) {
+        const block = entry.descriptor.degrees[key];
+        expect(block, `${entry.name} ${key}`).toBeTruthy();
+        for (const c of block.conditions) expect(KNOWN_CONDITION_SLUGS).toContain(c.slug);
+      }
+      for (const block of Object.values(entry.descriptor.greater ?? {})) {
+        if (typeof block !== 'object' || !block.conditions) continue;
+        for (const c of block.conditions) expect(KNOWN_CONDITION_SLUGS).toContain(c.slug);
+      }
+    }
+  });
+
+  it('every entry matches its real fixture item and carries a reviewer comment-backed verifiedText', () => {
+    for (const [actor, name] of NAMED) {
+      const entry = row(actor, name);
+      const found = findAuraLinkedAbility({ name }, plain(entry), parseRow(actor, name).save);
+      expect(found, `${actor}: ${name}`).toBeTruthy();
+    }
+  });
+
+  it('a changed verifiedText string disables the entry: the ability falls back to its old classification', () => {
+    const medusa = row('Medusa', 'Focus Gaze');
+    const drifted = {
+      ...withName(medusa),
+      system: { ...medusa.item.system, description: { value: medusa.item.system.description.value.replace('permanently', 'for a year') } },
+    };
+    const d = parseSaveAbility(drifted);
+    expect(d?.mode).toBe('reportOnly');
+    expect(d.family).not.toBe('auraLinked');
+    // The queens are not offered at all without their entry.
+    const queen = row('Dryad Queen', 'Focus Beauty');
+    const driftedQueen = { ...withName(queen), system: { ...queen.item.system, description: { value: queen.item.system.description.value.replace('1 hour', '1 day') } } };
+    expect(parseSaveAbility(driftedQueen)).toBeNull();
+  });
+
+  it('a near-miss with the same name but a different text stays as it was (reportOnly), and other Focus Gaze rows are untouched', () => {
+    const near = { type: 'action', name: 'Focus Gaze', system: { actionType: { value: 'action' }, actions: { value: 1 }, traits: { value: [] }, frequency: null, description: { value: '<p>The foo stares at a creature within 30 feet. It must attempt a @Check[will|dc:20] save.</p>' } } };
+    const d = parseSaveAbility(near);
+    expect(d?.family ?? null).not.toBe('auraLinked');
+    expect(parseSaveAbility({ ...row('Shemhazian', 'Focused Gaze').item, name: 'Focused Gaze' }).mode).toBe('reportOnly');
+  });
+
+  it('callers cannot mutate the table', () => {
+    const medusa = row('Medusa', 'Focus Gaze');
+    const found = findAuraLinkedAbility({ name: 'Focus Gaze' }, plain(medusa), 'fortitude');
+    found.degrees.failure.conditions.push({ slug: 'blinded' });
+    found.greater.failure.conditions.length = 0;
+    const again = findAuraLinkedAbility({ name: 'Focus Gaze' }, plain(medusa), 'fortitude');
+    expect(again.degrees.failure.conditions).toHaveLength(1);
+    expect(again.greater.failure.conditions).toHaveLength(1);
+    expect(Object.isFrozen(AURA_LINKED_ABILITIES)).toBe(true);
+  });
+
+  it('auraLinkedAuditRows lists each creature and its gmNoted pieces', () => {
+    const rows = auraLinkedAuditRows();
+    expect(rows.map((r) => r.name).sort()).toEqual(['Focus Beauty', 'Focus Beauty', 'Focus Beauty', 'Focus Beauty', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze']);
+    const hesperid = rows.find((r) => r.creatures.includes('Hesperid Queen'));
+    expect(hesperid.gmNotes.length).toBeGreaterThan(0);
+    expect(rows.find((r) => r.creatures.includes('Medusa')).gmNotes).toHaveLength(1);
+    expect(rows.find((r) => r.creatures.includes('Thanadaemon')).gmNotes).toEqual([]);
+  });
+});
