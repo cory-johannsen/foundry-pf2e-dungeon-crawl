@@ -43,6 +43,7 @@ import { findNpcAbilityOverride } from "./npc-ability-overrides.mjs";
 import { findAuraLinkedAbility } from "./npc-aura-linked-abilities.mjs";
 import { findAreaMoveAbility } from "./npc-area-move-abilities.mjs";
 import { findSustainedAbility } from "./npc-sustained-abilities.mjs";
+import { targetingExcludes } from "./sustained-effects.mjs";
 import {
   parseRandomTable,
   parseSpellEffectEntry,
@@ -1125,6 +1126,8 @@ export function actorHasPersistentDamage(actor, type) {
 }
 
 export function npcAbilityExcludesTarget(descriptor, actor) {
+  // #1102: a sustainable ability's mode-of-being / type targeting.
+  if (actor && targetingExcludes(descriptor?.targeting, actor)) return true;
   const filter = descriptor?.targetFilter;
   if (!filter || !actor) return false;
   if (filter.needsBreath && actorDoesNotBreathe(actor)) return true;

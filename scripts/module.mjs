@@ -97,6 +97,10 @@ import {
   applyErosionAuraTurnStart,
   sweepExpiredManeuverRiders,
   sweepExpiredNpcAbilityConditions,
+  sweepSustainedEffects,
+  runSustainedTurnStart,
+  handleAttackEndsCompulsion,
+  clearSustainingForCombat,
   settleNpcAbilityConditionsAtCombatEnd,
   getPendingAgentTurn,
   measureAgentSetup,
@@ -1152,6 +1156,10 @@ Hooks.on("updateCombat", async (combat, changes) => {
   await sweepExpiredNpcAbilityConditions(combat).catch((err) =>
     console.error("pf2e-dungeon-crawl | #915: npc-ability condition sweep failed:", err.message),
   );
+  // #1102: sustained save effects lapse when their source does not Sustain.
+  await sweepSustainedEffects(combat).catch((err) =>
+    console.error("pf2e-dungeon-crawl | #1102: sustained-effect sweep failed:", err.message),
+  );
   // #920: Antagonize floors end after a full round without sensing the
   // antagonizer (sampled here, at turn changes) or once Frightened is gone.
   await sweepAntagonizeFloors(combat).catch((err) =>
@@ -1168,6 +1176,10 @@ Hooks.on("updateCombat", async (combat, changes) => {
   // #1019: a creature Reawaken! returned to life gets its Dying 1 now.
   await applyDuePendingReawakens(combat).catch((err) =>
     console.error("pf2e-dungeon-crawl | #1019: Reawaken! turn start failed:", err.message),
+  );
+  // #1102: a compelled creature's range check / reminder before its turn is played.
+  await runSustainedTurnStart(combat).catch((err) =>
+    console.error("pf2e-dungeon-crawl | #1102: sustained turn start failed:", err.message),
   );
   // #987: a wasted-action outcome is applied before the AI's turn is played.
   await runSaveOutcomeTurnStart(combat).catch((err) =>
@@ -1272,6 +1284,9 @@ Hooks.on("createChatMessage", handleAttackRollForOtherReactions);
  * pending Self-Destruct. */
 Hooks.on("createChatMessage", async (message) => onCombatAutoResolved(await handleSelfDestructCancelCheck(message)));
 
+/** #1102: an attack on a creature fascinated/compelled by a sustained effect ends it for that creature. */
+Hooks.on("createChatMessage", handleAttackEndsCompulsion);
+
 /** #1083: an attack on another force makes that force hostile to the attacker. */
 Hooks.on("createChatMessage", handleAttackForRetaliation);
 
@@ -1316,6 +1331,10 @@ Hooks.on("deleteCombat", async (combat) => {
   // #984: prose-table toggles (Go Dark, Conjure Storm) still on.
   await endProseTogglesAtCombatEnd(combat).catch((err) =>
     console.error("pf2e-dungeon-crawl | #984: ending prose toggles failed:", err.message),
+  );
+  // #1102: sustained save-effect records and Mark Target effects end with the fight.
+  await clearSustainingForCombat(combat).catch((err) =>
+    console.error("pf2e-dungeon-crawl | #1102: clearing sustained records failed:", err?.message),
   );
   // #915: timed NPC-ability conditions that outlive the fight.
   await settleNpcAbilityConditionsAtCombatEnd(combat).catch((err) =>

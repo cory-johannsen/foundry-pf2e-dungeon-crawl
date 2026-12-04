@@ -127,7 +127,7 @@ export function publicActionLabel(candidate) {
     return "Move";
   }
   if (type === "maneuver") return MANEUVER_DEFS[candidate.slug]?.label ?? candidate.slug ?? "Maneuver";
-  if (type === "feat" || type === "npcAbility" || type === "npcMove" || type === "npcStrike" || type === "npcSelf" || type === "npcSummon" || type === "commandMinion" || type === "dismissSummon" || type === "dismissBeauty" || type === "areaMove" || type === "solidifyMist" || type === "escapeMist") return candidate.name ?? candidate.slug ?? type;
+  if (type === "feat" || type === "npcAbility" || type === "npcMove" || type === "npcStrike" || type === "npcSelf" || type === "npcSummon" || type === "commandMinion" || type === "dismissSummon" || type === "dismissBeauty" || type === "areaMove" || type === "solidifyMist" || type === "escapeMist" || type === "sustain" || type === "dismissMark") return candidate.name ?? candidate.slug ?? type;
   // Every other builder in agent-candidates.mjs leads its summary with the
   // action/spell label, followed by one of these separators.
   const cut = summary.search(/ vs | \(hits | on | heals | \(variant | \(\d+ actions?\)| — | \[/);
@@ -246,7 +246,7 @@ function resultFor(candidate, executionResult, nameOf) {
     }
     return describePerTarget(r.results, nameOf);
   }
-  if (type === "npcSelf" || type === "npcSummon" || type === "commandMinion" || type === "dismissSummon" || type === "dismissBeauty" || type === "escapeMist") {
+  if (type === "npcSelf" || type === "npcSummon" || type === "commandMinion" || type === "dismissSummon" || type === "dismissBeauty" || type === "escapeMist" || type === "sustain" || type === "dismissMark") {
     // #934: executeNpcSelfCandidate's {performed, text, tone[, healed]}.
     if (!r || typeof r !== "object" || typeof r.text !== "string" || !r.text) return null;
     return { text: r.text, tone: r.tone ?? "success" };

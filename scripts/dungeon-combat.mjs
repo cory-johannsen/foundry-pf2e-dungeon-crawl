@@ -108,6 +108,23 @@ import {
   suppressCurseCandidates,
   executeSuppressCurse,
 } from "./save-outcome-hooks.mjs";
+import {
+  readSustaining,
+  recordSustaining,
+  isImmuneToAbility,
+  escalate,
+  sustainFlags,
+  buildSustainCandidates,
+  executeSustain,
+  buildDismissCandidates,
+  executeDismissMark,
+  lapseReason,
+  compulsionOf,
+  compelledCandidates,
+  compulsionRangeEnds,
+  entriesEndedByAttack,
+  extendMarkEffect,
+} from "./sustained-effects.mjs";
 import { appendWastedActions, TRACKER_ID } from "./action-tracker-log.mjs";
 import { parseSummonAbility, describeNpcSummon, SUMMON_SPELL_TABLE, SUMMON_RESTRICTIONS } from "./npc-summon-parse.mjs";
 import { buildNpcSummonVocabulary } from "./npc-summon-vocabulary.mjs";
@@ -3107,7 +3124,8 @@ export function computeReadyNpcAbilities(combat, combatant, targets = []) {
         // #935: outside the ability's stated targets ("Any non-boggard").
         if (npcAbilityExcludesTarget(descriptor, t.actor)) return true;
         try {
-          return t.actor?.isImmuneTo?.(item) === true;
+          // #1102: Haunting Melody affects mindless creatures.
+          return isImmuneToAbility(t.actor, item, descriptor.targeting);
         } catch {
           return false;
         }
@@ -13170,7 +13188,9 @@ async function buildPendingAgentTurn(combat, timer) {
   };
   // #1424: information only -- the light of the mover's square and each target's.
   const lightFacts = movementLightFacts(combat, combatant, rawOpponents);
-  const candidates = withLightFacts(restrictCandidates(withCurseCandidates(dropRestrictedStrikes(buildCandidateList({
+  // #1102: Sustain / Dismiss join the list; a compelled creature is narrowed to moving toward its source.
+  const withSustained = (list) => withCompulsion(withSustainCandidates(list, combat, combatant, turnState.actionsRemaining, rawOpponents, rawAllies), combat, combatant);
+  const candidates = withLightFacts(restrictCandidates(withSustained(withCurseCandidates(dropRestrictedStrikes(buildCandidateList({
     seekTargets,
     opponents,
     readyActions,
@@ -13203,7 +13223,7 @@ async function buildPendingAgentTurn(combat, timer) {
       gridSize,
     ),
     hasRangedOrReach,
-  }), stratagemRestriction(combatant.getFlag?.(MODULE_ID, "stratagemNoStrike"), combat))), combatant.actor, turnState.actionsRemaining), lightFacts);
+  }), stratagemRestriction(combatant.getFlag?.(MODULE_ID, "stratagemNoStrike"), combat)))), combatant.actor, turnState.actionsRemaining), lightFacts);
   return {
     combatId: combat.id,
     combatantId: combatant.id,
@@ -18060,6 +18080,17 @@ async function dropHeldItem(actor) {
   return item;
 }
 
+/** #1102: Hypnosis's critical failure -- "fascinated creatures drop whatever
+ * items they are carrying": every held item stops being held. */
+async function dropAllHeldItems(actor) {
+  let dropped = 0;
+  for (let i = 0; i < 4; i += 1) {
+    if (!(await dropHeldItem(actor))) break;
+    dropped += 1;
+  }
+  return dropped ? `drops ${dropped} held item${dropped === 1 ? "" : "s"}` : "drops nothing (no held items)";
+}
+
 /** PF2e RAW outcome table for the five basic maneuvers, verbatim from the
  * installed system's lang/action-en.json (see this feature's spec) -- none
  * of the five macros auto-apply their own outcome, so every effect here is
@@ -21175,27 +21206,37 @@ async function applyTimedPenalty(combatant, item, target, penalty) {
  * duration is tracked for removal: rounds
  * count from the NPC's own turn (a duration ends at the start of the
  * creator's turn), and "until the end of its next turn" from the target's. */
-async function applyNpcAbilityDegree(combat, combatant, item, target, degree, { dc = null } = {}) {
+async function applyNpcAbilityDegree(combat, combatant, item, target, degree, { dc = null, sustain = null, refresh = false, extraCtx = null } = {}) {
   if (!degree) return "no effect";
+  // #1102: a sustainable ability's expiry entries carry the sustain tag (the
+  // source and ability) so a Sustain can move them and a lapse can remove them.
+  const recordExpiry = (entry) => recordNpcAbilityExpiry(combat, sustain ? { ...entry, sustain } : entry);
   const applied = [];
   for (const condition of degree.none ? [] : degree.conditions) {
     const name = condition.value != null ? `${condition.slug} ${condition.value}` : condition.slug;
     try {
-      const conditionResult = await applyConditionWithReactions(combat, target, condition, { source: combatant }); // #960
+      // #1102: a Sustain refreshes a condition already in place; it is not a new incoming condition.
+      const present = refresh ? target.actor?.getCondition?.(condition.slug) : null;
+      const conditionResult =
+        present && (condition.value == null || (present.value ?? 0) >= condition.value)
+          ? false
+          : await applyConditionWithReactions(combat, target, condition, { source: combatant }); // #960
       if (conditionResult === "negated") {
         applied.push(`${name} (negated)`);
         continue;
       }
       if (!conditionResult) {
         applied.push(`${name} (already at least that)`);
-        continue;
+        // #1102: a Sustain still moves the expiry of a condition already in place.
+        if (!refresh) continue;
+      } else {
+        applied.push(name);
       }
-      applied.push(name);
       const duration = condition.durationSeconds;
       if (duration === "actorNextTurnStart" || duration === "actorNextTurnEnd") {
         // #947: a character feat's "until the start/end of YOUR next turn"
         // counts from the acting combatant's own turn.
-        await recordNpcAbilityExpiry(combat, {
+        await recordExpiry({
           targetId: target.id,
           conditionSlug: condition.slug,
           expiry: {
@@ -21208,7 +21249,7 @@ async function applyNpcAbilityDegree(combat, combatant, item, target, degree, { 
           source: item.name,
         });
       } else if (duration === "untilNextTurn") {
-        await recordNpcAbilityExpiry(combat, {
+        await recordExpiry({
           targetId: target.id,
           conditionSlug: condition.slug,
           expiry: { untilRoundTurn: endOfTargetsNextTurn(combat, target.id) },
@@ -21217,7 +21258,7 @@ async function applyNpcAbilityDegree(combat, combatant, item, target, degree, { 
         });
       } else if (typeof duration === "string" && duration.startsWith("while:")) {
         // #933: Gnaw's "Slowed 1 as long as it remains sickened".
-        await recordNpcAbilityExpiry(combat, {
+        await recordExpiry({
           targetId: target.id,
           conditionSlug: condition.slug,
           expiry: { whileCondition: duration.slice("while:".length) },
@@ -21225,7 +21266,7 @@ async function applyNpcAbilityDegree(combat, combatant, item, target, degree, { 
           source: item.name,
         });
       } else if (typeof duration === "number") {
-        await recordNpcAbilityExpiry(combat, {
+        await recordExpiry({
           targetId: target.id,
           conditionSlug: condition.slug,
           expiry: {
@@ -21264,6 +21305,8 @@ async function applyNpcAbilityDegree(combat, combatant, item, target, degree, { 
           target,
           dc,
           forcedMove: (effect) => executeForcedMoveOutcome(combat, combatant, target, effect),
+          dropHeldItems: () => dropAllHeldItems(target.actor), // #1102
+          ...(extraCtx ?? {}),
           whisper: whisperGmContent,
           curseApplied: (effect, curseTarget) => postCurseCard(effect, curseTarget, curseCardDeps()),
           // #1097: a lasting, dismissible effect gets the GM's Dismiss card.
@@ -21420,11 +21463,17 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
   const results = [];
   const usedTargetIds = [];
   const gmLines = [`${descriptor.save} DC ${descriptor.dc}`];
+  // #1102: a sustainable ability records who it affected, on the source actor.
+  const sustain = descriptor.sustain ?? null;
+  const abilitySlug = actionItemSlug(item);
+  const sustainTag = sustain ? { sourceId: combatant.id, abilitySlug } : null;
+  const priorEntry = sustain ? readSustaining(combatant.actor)[abilitySlug] : null;
+  const sustained = [];
   if (rolled) gmLines.push(`Rolled ${rolled.total} on the d${descriptor.random.die}: ${rolled.entry.text}`);
   for (const target of targets) {
     try {
       if (
-        target.actor?.isImmuneTo?.(item) === true ||
+        isImmuneToAbility(target.actor, item, descriptor.targeting) ||
         worldTime < getNpcAbilityImmunityUntil(combat, item.id, target.id)
       ) {
         results.push({ targetId: target.id, text: "immune" });
@@ -21476,8 +21525,32 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
           degree = resolved.block;
           auraNotes = [...collectGmNotes(picked), ...resolved.notes];
         }
-        const applied = await applyNpcAbilityDegree(combat, combatant, item, target, degree, { dc: descriptor.dc });
+        let sustainOptions = {};
+        let record = null;
+        if (sustain && degree && !degree.none) {
+          // #1102: escalation raises this ability's condition on a target it already affects.
+          const prior = priorEntry?.targets?.find((t) => t.id === target.id) ?? null;
+          const escalated = escalatedDegree(degree, outcome, descriptor.escalation, prior);
+          degree = escalated.degree;
+          record = {
+            id: target.id,
+            outcome,
+            ...(escalated.values ? { values: escalated.values } : {}),
+            ...(descriptor.compulsion && (!descriptor.compulsion.criticalFailureOnly || outcome === "criticalFailure") ? { compelled: true } : {}),
+          };
+          sustainOptions = {
+            sustain: sustainTag,
+            extraCtx: {
+              effectFlags: { sustained: sustainFlags({ sourceTokenId: combatant.token?.id ?? null, abilitySlug, maxRounds: sustain.maxRounds ?? null }) },
+              effectCreated: (effect) => {
+                record.effectId = effect.id;
+              },
+            },
+          };
+        }
+        const applied = await applyNpcAbilityDegree(combat, combatant, item, target, degree, { dc: descriptor.dc, ...sustainOptions });
         for (const note of auraNotes) await whisperGmContent(`<p>${item.name} vs ${target.name}: ${note}</p>`);
+        if (record) sustained.push(record);
         results.push({ targetId: target.id, outcome, applied });
       } else {
         const text = descriptor.degreeText?.[outcome];
@@ -21490,7 +21563,11 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
       gmLines.push(`${target.name}: failed (${err.message}) -- resolve by hand`);
     }
   }
+  if (sustain && sustained.length) {
+    await recordSustaining(combatant.actor, abilitySlug, buildSustainingEntry({ combat, combatant, item, descriptor, abilitySlug, sustained, priorEntry }));
+  }
   if (descriptor.riderText) gmLines.push(`Also applies (by hand): ${descriptor.riderText}`);
+  if (descriptor.mode === "auto" && descriptor.family === "sustained") gmLines.push("Outcome from the reviewed sustained-ability table");
   // #935: where an automatic outcome came from, for the GM's review.
   if (descriptor.mode === "auto" && descriptor.family === "inline") gmLines.push("Outcome parsed from the ability's inline text");
   if (descriptor.mode === "auto" && descriptor.family === "override") gmLines.push("Outcome from the reviewed override table");
@@ -21509,6 +21586,324 @@ async function rollDiceTotal(dice) {
   const roll = new Roll(dice);
   await roll.evaluate();
   return roll.total;
+}
+
+// ---------------------------------------------------------------------------
+// #1102: sustainable save-ability effects. sustained-effects.mjs holds the pure
+// half (targeting, escalation, the `sustaining` record, candidates, lapse,
+// compulsion, Mark Target); this is the Foundry-touching glue. The affected
+// creatures carry ordinary conditions whose expiry entries (npcAbilityExpiry)
+// are tagged `sustain: { sourceId, abilitySlug }`, so the existing turn-end
+// sweep lapses them and a Sustain just moves them.
+// ---------------------------------------------------------------------------
+
+/** #1102: the degree with `escalation`'s condition raised for a target the
+ * ability already affects (a failure +1, a critical failure +2, never above
+ * the cap), and the per-condition values to record for it. */
+function escalatedDegree(degree, outcome, escalation, prior) {
+  const carried = prior?.values ?? null;
+  if (!escalation || !degree?.conditions?.some((c) => c.slug === escalation.condition)) return { degree, values: carried };
+  const next = escalate({ current: prior?.values?.[escalation.condition] ?? 0, degree: outcome, escalation });
+  if (next == null) return { degree, values: carried };
+  return {
+    degree: { ...degree, conditions: degree.conditions.map((c) => (c.slug === escalation.condition ? { ...c, value: next } : c)) },
+    values: { ...(carried ?? {}), [escalation.condition]: next },
+  };
+}
+
+/** #1102: the `sustaining` record a use of a sustainable ability leaves on its source. */
+function buildSustainingEntry({ combat, combatant, item, descriptor, abilitySlug, sustained, priorEntry }) {
+  const { sustain } = descriptor;
+  const reRolled = new Set(sustained.map((t) => t.id));
+  return {
+    abilityName: item.name,
+    actionName: sustain.actionName ?? "Sustain",
+    itemId: item.id,
+    abilitySlug,
+    combatId: combat.id,
+    sourceCombatantId: combatant.id,
+    targets: [...(priorEntry?.targets ?? []).filter((t) => !reRolled.has(t.id)), ...sustained],
+    roundsSustained: 0,
+    maxRounds: sustain.maxRounds ?? null,
+    repeatsWithoutSave: sustain.repeatsWithoutSave === true,
+    until: sustain.expiry ? endOfTargetsNextTurn(combat, combatant.id) : null,
+    shape: descriptor.shape ?? null,
+    dismissible: sustain.dismissible === true,
+    allyDesignation: sustain.allyDesignation ?? null,
+    trustedAllies: [],
+    compulsion: descriptor.compulsion ?? null,
+    sourcePos: { x: combatant.token?.x ?? 0, y: combatant.token?.y ?? 0 },
+  };
+}
+
+const sustainedAlive = (c) => !!c && !c.isDefeated && (c.actor?.system?.attributes?.hp?.value ?? 1) > 0;
+const sustainTagMatches = (e, sourceId, slug, targetId = null) =>
+  e?.sustain?.sourceId === sourceId && e.sustain.abilitySlug === slug && (targetId === null || e.targetId === targetId);
+
+/** Removes the tracked expiries (and the conditions they track) of one
+ * sustained ability, optionally for a single target. */
+async function endSustainedConditions(combat, sourceId, slug, targetId = null) {
+  const current = combat.getFlag?.(MODULE_ID, "npcAbilityExpiry") ?? [];
+  const removed = current.filter((e) => sustainTagMatches(e, sourceId, slug, targetId));
+  if (!removed.length) return;
+  await combat.setFlag(MODULE_ID, "npcAbilityExpiry", current.filter((e) => !removed.includes(e)));
+  for (const entry of removed) await removeTrackedCondition(combat, entry);
+}
+
+/** Drops combatant `targetId` from a sustained use (its conditions end too). */
+async function endSustainedOnTarget(combat, sourceActor, slug, entry, targetId) {
+  await endSustainedConditions(combat, entry.sourceCombatantId, slug, targetId);
+  const targets = (entry.targets ?? []).filter((t) => t.id !== targetId);
+  await recordSustaining(sourceActor, slug, targets.length ? { ...entry, targets } : null);
+}
+
+/** #1102: whether the source has moved from where it used the ability
+ * (Hypnosis: "if the naga moves"). */
+const sustainSourceMoved = (entry, source) =>
+  !!entry.sourcePos && (source?.token?.x !== entry.sourcePos.x || source?.token?.y !== entry.sourcePos.y);
+
+function sustainTargetInArea(combat, source, target, entry) {
+  const shape = entry.shape ?? {};
+  if (!shape.areaType) return true;
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  return pf2eDistanceFeet(source.token, target.token, gridSize, gridDistanceFt) <= (shape.distanceFeet ?? 0);
+}
+
+/** A refreshing ability needs the target to still carry its effect; one that
+ * repeats without a save restores it, so only presence in the area matters. */
+function sustainHasEffect(source, target, entry, t) {
+  if (entry.repeatsWithoutSave) return true;
+  const item = actorActionItems(source.actor).find((i) => i.id === entry.itemId);
+  const degree = item ? parseSaveAbility(item)?.degrees?.[t.outcome] : null;
+  const slugs = (degree?.conditions ?? []).map((c) => c.slug);
+  return slugs.length === 0 || slugs.some((slug) => !!target.actor?.getCondition?.(slug));
+}
+
+/** Moves one target's expiry to the source's next turn end (re-applying the
+ * degree's conditions without a roll: restoring any that ended). */
+async function refreshSustainedTarget(combat, source, target, t, entry) {
+  const item = actorActionItems(source.actor).find((i) => i.id === entry.itemId);
+  const descriptor = item ? parseSaveAbility(item) : null;
+  const degree = descriptor?.degrees?.[t.outcome];
+  if (!degree || degree.none) return;
+  const current = combat.getFlag?.(MODULE_ID, "npcAbilityExpiry") ?? [];
+  const stale = current.filter((e) => sustainTagMatches(e, source.id, entry.abilitySlug, target.id));
+  if (stale.length) await combat.setFlag(MODULE_ID, "npcAbilityExpiry", current.filter((e) => !stale.includes(e)));
+  // Conditions only: a repeat never re-grants an effect item or re-drops items.
+  const repeat = { ...degree, effects: [], immuneSeconds: null };
+  await applyNpcAbilityDegree(combat, source, item, target, repeat, {
+    dc: descriptor.dc,
+    sustain: { sourceId: source.id, abilitySlug: entry.abilitySlug },
+    refresh: true,
+  });
+}
+
+function sustainAlliesInView(combat, source, entry) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const trusted = new Set(entry.trustedAllies ?? []);
+  return combatantAllies(combat, source)
+    .filter((c) => hasLineOfSight(combat, source.token, c.token))
+    .map((c) => ({
+      tokenId: c.tokenId ?? c.token?.id ?? c.token?.document?.id ?? null,
+      name: c.name,
+      distance: chebyshevSquares(source.token, c.token, gridSize),
+      trusted: trusted.has(c.tokenId ?? c.token?.id),
+    }))
+    .filter((c) => c.tokenId);
+}
+
+async function extendSustainedMark(combat, source, target, t, entry, designated) {
+  const effect = t.effectId ? target.actor?.items?.get?.(t.effectId) : null;
+  if (!effect) throw new Error("the mark effect is gone");
+  const signatures = designated
+    .map((tokenId) => Array.from(combat.combatants ?? []).find((c) => (c.tokenId ?? c.token?.id) === tokenId)?.actor?.signature)
+    .filter(Boolean);
+  await effect.update(extendMarkEffect(effect, signatures, designated));
+}
+
+function sustainDepsFor(combat, combatant) {
+  return {
+    combat,
+    targetOf: (id) => combatantById(combat, id),
+    isAlive: sustainedAlive,
+    inArea: (target, entry) => sustainTargetInArea(combat, combatant, target, entry),
+    hasEffect: (target, entry, t) => sustainHasEffect(combatant, target, entry, t),
+    refreshTarget: (target, t, entry) => refreshSustainedTarget(combat, combatant, target, t, entry),
+    nextUntil: () => endOfTargetsNextTurn(combat, combatant.id),
+    sourcePos: () => ({ x: combatant.token?.x ?? 0, y: combatant.token?.y ?? 0 }),
+    alliesInView: (entry) => sustainAlliesInView(combat, combatant, entry).filter((c) => !c.trusted),
+    extendMark: (target, t, entry, designated) => extendSustainedMark(combat, combatant, target, t, entry, designated),
+    whisper: whisperGmContent,
+  };
+}
+
+function dismissDepsFor(combat) {
+  return {
+    targetOf: (id) => combatantById(combat, id),
+    removeMark: async (target, t) => {
+      if (t.effectId && target.actor?.items?.get?.(t.effectId)) await target.actor.deleteEmbeddedDocuments("Item", [t.effectId]);
+    },
+  };
+}
+
+/** The AI's Sustain / Dismiss candidates for `combatant`, placed before
+ * "end turn" in `list` (the same slot #1096's curse candidates use). */
+function withSustainCandidates(list, combat, combatant, actionsRemaining, rawOpponents, rawAllies) {
+  try {
+    const opponentIds = new Set(rawOpponents.map((o) => o.id));
+    const ctx = {
+      actionsRemaining,
+      isAffectedEnemy: (t) => opponentIds.has(t.id),
+      isHostileAlive: (t) => opponentIds.has(t.id),
+      alliesAvailable: (entry) => sustainAlliesInView(combat, combatant, entry).filter((c) => !c.trusted).length,
+    };
+    const extra = [...buildSustainCandidates(combatant.actor, ctx), ...buildDismissCandidates(combatant.actor, ctx)];
+    if (!extra.length) return list;
+    const end = list.findIndex((c) => c.type === "endTurn");
+    return end < 0 ? [...list, ...extra] : [...list.slice(0, end), ...extra, ...list.slice(end)];
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1102: building Sustain candidates failed:`, err?.message);
+    return list;
+  }
+}
+
+const compulsionReported = new Set();
+
+/** #1102: a compelled AI creature's candidates are narrowed to moving toward
+ * the source (or doing nothing), the way #987's restriction narrows to its
+ * escape save. */
+function withCompulsion(list, combat, combatant) {
+  try {
+    const compulsion = compulsionOf(combat, combatant.id, { sourceMoved: sustainSourceMoved });
+    if (!compulsion) return list;
+    const source = combatantById(combat, compulsion.sourceCombatantId);
+    const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+    return compelledCandidates(list, combatant, {
+      compulsion,
+      isAgentControlled: (c) => c.getFlag?.(MODULE_ID, "agentControlled") === true,
+      isAdjacent: () =>
+        !!source && pf2eDistanceFeet(combatant.token, source.token, combat.scene?.grid?.size ?? 100, gridDistanceFt) <= gridDistanceFt,
+      report: (text) => {
+        const key = `${combat.id}:${combat.round}:${combatant.id}`;
+        if (compulsionReported.has(key)) return;
+        compulsionReported.add(key);
+        whisperGmContent(`<p>${text}</p>`).catch(() => {});
+      },
+    });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1102: narrowing a compelled creature's candidates failed:`, err?.message);
+    return list;
+  }
+}
+
+/** #1102: module.mjs's updateCombat hook -- lapses sustained effects whose
+ * source did not Sustain by its turn end, ends turn-limited effects at once
+ * when the source is dead/unconscious/gone, and prunes Mark Target records
+ * whose marks are gone. GM only. Never throws. */
+export async function sweepSustainedEffects(combat) {
+  if (!isActiveGmClient()) return;
+  const now = { round: combat.round ?? 0, turn: combat.turn ?? 0 };
+  for (const source of Array.from(combat?.combatants ?? [])) {
+    try {
+      for (const [slug, entry] of Object.entries(readSustaining(source.actor))) {
+        if (!entry || entry.combatId !== combat.id) continue;
+        const reason = lapseReason(entry, { sourceAlive: sustainedAlive(source), now });
+        if (reason === "sourceLost") {
+          await endSustainedConditions(combat, source.id, slug);
+          await recordSustaining(source.actor, slug, null);
+        } else if (reason === "expired") {
+          await recordSustaining(source.actor, slug, null);
+        } else if (!entry.until) {
+          const keep = (entry.targets ?? []).filter((t) => {
+            const c = combatantById(combat, t.id);
+            if (!c || c.isDefeated) return false;
+            return !(t.effectId && c.actor?.items?.get && !c.actor.items.get(t.effectId));
+          });
+          if (keep.length !== (entry.targets ?? []).length) await recordSustaining(source.actor, slug, keep.length ? { ...entry, targets: keep } : null);
+        }
+      }
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1102: sustained-effect sweep failed:`, err?.message);
+    }
+  }
+}
+
+/** #1102: at the start of a compelled creature's turn: Hypnosis ends for a
+ * creature that cannot end its turn within its stay-within range; a
+ * human-driven compelled creature is reminded what it must do. GM only. */
+export async function runSustainedTurnStart(combat) {
+  if (!isActiveGmClient()) return;
+  const combatant = combat?.combatant;
+  if (!combatant) return;
+  try {
+    const found = compulsionOf(combat, combatant.id, { sourceMoved: sustainSourceMoved });
+    if (!found) return;
+    const source = combatantById(combat, found.sourceCombatantId);
+    if (!source) return;
+    const gridSize = combat.scene?.grid?.size ?? 100;
+    const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+    const distanceFeet = pf2eDistanceFeet(combatant.token, source.token, gridSize, gridDistanceFt);
+    const esc = (v) => foundry.utils?.escapeHTML?.(String(v)) ?? String(v);
+    const speed = combatant.actor?.system?.attributes?.speed?.total ?? combatant.actor?.system?.movement?.speeds?.land?.value ?? 25;
+    if (compulsionRangeEnds({ distanceFeet, stayWithin: found.compulsion.stayWithin, reachFeet: speed * 3 })) {
+      await endSustainedOnTarget(combat, found.entryActor, found.abilitySlug, found.entry, combatant.id);
+      await ChatMessage.create({ content: `<p><strong>${esc(combatant.name)}</strong> is too far from ${esc(source.name)} to end its turn within ${found.compulsion.stayWithin} feet: ${esc(found.abilityName)} ends for it.</p>` });
+      return;
+    }
+    if (combatant.getFlag?.(MODULE_ID, "agentControlled") === true) return;
+    const deps = saveOutcomeDeps();
+    const owners = deps.playerOwnersOf(combatant.actor);
+    const text = `<p><strong>${esc(combatant.name)}</strong> is compelled by ${esc(found.abilityName)}: it must spend each of its actions moving closer to ${esc(source.name)} as expediently as possible, and stays still and doesn't act once adjacent. It ends if the creature is attacked.</p>`;
+    if (owners.length) await deps.whisperUsers(owners, text);
+    else await deps.announce(text);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1102: compulsion turn start failed:`, err?.message);
+  }
+}
+
+/** #1102: an attack on a creature a sustained effect fascinates/compels ends
+ * the effect for it ("if the creature is attacked, the fascination ends").
+ * Registered on createChatMessage; active GM only. Never throws. */
+export async function handleAttackEndsCompulsion(message) {
+  try {
+    if (!isActiveGmClient()) return;
+    const context = message?.flags?.pf2e?.context;
+    if (context?.type !== "attack-roll") return;
+    const sceneId = message.speaker?.scene;
+    const targetTokenId = context.target?.token?.split(".").pop();
+    if (!sceneId || !targetTokenId) return;
+    const combat = game.combats.contents.find((c) => c.scene?.id === sceneId && isModuleCombat(c));
+    const victim = combat?.combatants?.find((c) => c.tokenId === targetTokenId);
+    if (!victim) return;
+    for (const { actor, slug, entry } of entriesEndedByAttack(combat, victim.id)) {
+      await endSustainedOnTarget(combat, actor, slug, entry, victim.id);
+      await victim.actor?.decreaseCondition?.("fascinated", { forceRemove: true });
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1102: ending a compulsion on attack failed:`, err?.message);
+  }
+}
+
+/** #1102: when a combat ends, its sustained records and Mark Target effects
+ * go with it ("1 day or until combat end"). Called from module.mjs's
+ * deleteCombat hook. */
+export async function clearSustainingForCombat(combat) {
+  for (const source of Array.from(combat?.combatants ?? [])) {
+    try {
+      for (const [slug, entry] of Object.entries(readSustaining(source.actor))) {
+        if (!entry || entry.combatId !== combat.id) continue;
+        for (const t of entry.targets ?? []) {
+          if (!t.effectId) continue;
+          const target = combatantById(combat, t.id);
+          if (target?.actor?.items?.get?.(t.effectId)) await target.actor.deleteEmbeddedDocuments("Item", [t.effectId]);
+        }
+        await recordSustaining(source.actor, slug, null);
+      }
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1102: clearing sustained records at combat end failed:`, err?.message);
+    }
+  }
 }
 
 async function whisperGmContent(content) {
@@ -22101,6 +22496,16 @@ export async function applyAgentDecision(
     // #1096: suppress a suppressible curse for a round (1 action). A failed
     // disable spends nothing and the GM is told why.
     const result = await executeSuppressCurse(combatant, candidate, { combat, whisper: whisperGmContent });
+    if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
+    executionResult = result;
+  } else if (candidate.type === "sustain") {
+    // #1102: Sustain a live save-ability effect (1 action); nothing left to
+    // sustain spends nothing.
+    const result = await executeSustain(combatant, candidate, sustainDepsFor(combat, combatant));
+    if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
+    executionResult = result;
+  } else if (candidate.type === "dismissMark") {
+    const result = await executeDismissMark(combatant, candidate, dismissDepsFor(combat));
     if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
     executionResult = result;
   } else if (candidate.type === "saveOutcomeEscape") {
