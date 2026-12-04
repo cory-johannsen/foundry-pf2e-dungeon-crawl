@@ -1540,7 +1540,7 @@
      }
     }
    },
-   "expected": null
+   "expected": "auto"
   },
   {
    "pack": "pathfinder-monster-core",

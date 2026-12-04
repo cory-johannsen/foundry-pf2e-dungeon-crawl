@@ -1,10 +1,10 @@
 {
-  "autoCount": 73,
+  "autoCount": 74,
   "reportOnlyCount": 125,
-  "notOfferedCount": 171,
+  "notOfferedCount": 170,
   "familyCounts": {
     "blocks": 26,
-    "inline": 28,
+    "inline": 29,
     "override": 4,
     "auraLinked": 8,
     "areaMove": 3
@@ -70,6 +70,7 @@
     "breath": 1,
     "damageTypeCurse": 2,
     "dropHeldItems": 1,
+    "expose": 1,
     "forcedMove": 2,
     "grantEffect": 1,
     "nextRollModifier": 1,
@@ -91,7 +92,7 @@
       "blockUnparsed": 50,
       "inlineRoll": 1,
       "inlineUnparsed": 70,
-      "notOffered": 169,
+      "notOffered": 168,
       "openEndedEffect": 2,
       "randomTable": 1,
       "targetFilter": 3
@@ -1106,12 +1107,6 @@
         "blockedBy": "outcome text outside the #935/#987 grammars"
       },
       {
-        "ability": "Spit Venom",
-        "creatureCount": 1,
-        "shape": "notOffered",
-        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
-      },
-      {
         "ability": "Spore Domination",
         "creatureCount": 1,
         "shape": "blockUnparsed",
@@ -1815,10 +1810,13 @@
     {
       "creature": "Jungle Drake",
       "ability": "Spit Venom",
-      "mode": null,
-      "family": null,
-      "summary": null,
-      "reasons": []
+      "mode": "auto",
+      "family": "inline",
+      "summary": "reflex DC 24, 10-ft burst; success: no effect; failure: exposed to jungle drake venom; critical failure: exposed to jungle drake venom",
+      "reasons": [],
+      "effectKinds": [
+        "expose"
+      ]
     },
     {
       "creature": "Lamia Matriarch",

@@ -53,6 +53,7 @@ import {
 } from "./npc-random-table.mjs";
 import {
   extractOutcomeEffects,
+  extractExposeEffects,
   parseScopeAllSuffix,
   parseCurseDurationSuffix,
   applyEffectsReference,
@@ -338,6 +339,11 @@ function parseOutcomeText(rawText, { effects: allowEffects = false } = {}) {
     if (!extracted) return null;
     outcomeEffects = extracted.effects;
     text = extracted.remaining;
+  } else {
+    // #1103: the inline grammar allows the exposure kind (and no other).
+    const exposed = extractExposeEffects(text);
+    outcomeEffects = exposed.effects;
+    text = exposed.remaining;
   }
   // A single-use "next roll" modifier no #987 phrase consumed is never a timed penalty.
   if (/\bthe next\b|\bnext (?:saving throw|roll|attack|check|d20)\b/i.test(text)) return null;
@@ -925,7 +931,7 @@ export function parseSaveAbility(item) {
 
   const templateMatch = /@Template\[(?:type:)?(\w+)\|distance:(\d+)[^\]]*\]/.exec(html);
   const rangeText = preamblePlain.replace(/@Template\[[^\]]*\](\{[^}]*\})?/g, " ");
-  const rangeMatch = /\b(?:within|up to) (\d+) feet\b/i.exec(rangeText);
+  const rangeMatch = /\b(?:within|up to|to a range of) (\d+) feet\b/i.exec(rangeText);
   // "Creatures within 30 feet of the aqudel must attempt ..." (Strobe) is
   // an emanation, not one target in range; #935: so is "Each non-aberration
   // creature within 120 feet" (Unnatural Shriek).

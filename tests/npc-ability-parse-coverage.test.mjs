@@ -27,7 +27,7 @@ import { areaMoveAuditRows } from '../scripts/npc-area-move-abilities.mjs';
 // The automatic count may never drop below MIN_AUTO_COUNT; raising coverage
 // raises the golden file's own autoCount, and MIN_AUTO_COUNT is raised with
 // it in the same change.
-const MIN_AUTO_COUNT = 73;
+const MIN_AUTO_COUNT = 74;
 
 const SLICE_URL = new URL('./fixtures/npc-save-ability-slice.json', import.meta.url);
 const AUDIT_URL = new URL('./fixtures/npc-save-ability-audit.json', import.meta.url);
@@ -155,10 +155,10 @@ describe('npc save-ability parser coverage (#915)', () => {
     expect(entries).toHaveLength(369);
   });
 
-  it('classifies the slice as 73 auto / 125 reportOnly / 171 not offered (#1102: Haunting Melody, Soul Scream, Hypnosis and Mark Target are auto via the sustained table; 69 / 129 / 171; #1104: Hurricane Blast x2 and Solidify Mist are auto via the reviewed area-move table; 66 / 129 / 174; #1097: the eight aura-linked Focus Gaze / Focus Beauty rows are auto via the reviewed aura-linked table; 58 / 133 / 178; #1096: both Curse of Darkness rows are auto via the override; #988: Draxie Dust leaves reportOnly -- unresolvable spell outcomes mean not offered; #935: 51 / 139 / 179; #915 baseline: 16 / 174 / 179)', () => {
+  it('classifies the slice as 74 auto / 125 reportOnly / 170 not offered (#1103: Spit Venom is auto via the expose kind and the "to a range of N feet" shape; 73 / 125 / 171; #1102: Haunting Melody, Soul Scream, Hypnosis and Mark Target are auto via the sustained table; 69 / 129 / 171; #1104: Hurricane Blast x2 and Solidify Mist are auto via the reviewed area-move table; 66 / 129 / 174; #1097: the eight aura-linked Focus Gaze / Focus Beauty rows are auto via the reviewed aura-linked table; 58 / 133 / 178; #1096: both Curse of Darkness rows are auto via the override; #988: Draxie Dust leaves reportOnly -- unresolvable spell outcomes mean not offered; #935: 51 / 139 / 179; #915 baseline: 16 / 174 / 179)', () => {
     const counts = { auto: 0, reportOnly: 0, none: 0 };
     for (const entry of entries) counts[classify(entry) ?? 'none'] += 1;
-    expect(counts).toEqual({ auto: 73, reportOnly: 125, none: 171 });
+    expect(counts).toEqual({ auto: 74, reportOnly: 125, none: 170 });
   });
 
   it('matches every entry\'s snapshot classification', () => {
@@ -208,7 +208,7 @@ describe('randomTable shape and remainder inventory (#988)', () => {
 describe('custom outcome kind counters (#987)', () => {
   it('counts the abilities using each new outcome kind', () => {
     expect(golden.effectKindCounts).toEqual({
-      auraMarker: 4, breath: 1, damageTypeCurse: 2, dropHeldItems: 1, forcedMove: 2, grantEffect: 1, restrictActions: 1, rollTwiceModifier: 1, nextRollModifier: 1, wasteActions: 1, traitCurse: 2,
+      auraMarker: 4, breath: 1, damageTypeCurse: 2, dropHeldItems: 1, forcedMove: 2, grantEffect: 1, restrictActions: 1, rollTwiceModifier: 1, nextRollModifier: 1, wasteActions: 1, traitCurse: 2, expose: 1,
     });
   });
 });

@@ -50,11 +50,11 @@
 **Interfaces:**
 - New effect `{ kind: "expose", affliction: string, source: "sourceItem" | "compendium" | "table", saveOnExposure: true }`; `source` is `"sourceItem"` at parse time (the resolver refines it). `extractOutcomeEffects` returns it for the three closed patterns; an unconditional "Regardless of the result" yields an `expose` for **every** degree.
 
-- [ ] **Step 1: Write failing tests**: Spit Venom's failure block -> `expose` "jungle drake venom"; Flash Web's "become Immobilized and exposed to numbing toxin" -> condition plus `expose`; Steal Breath's "Regardless of the result ... exposed to black apoxia" -> `expose` on all four degrees; a near-miss ("is exposed to the elements", "exposed to" with no noun) stays `reportOnly` (invalid); `describeOutcomeEffect` text; **regression**: existing grammar tests unchanged.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-save-outcome-parse.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the patterns with `take(...)`, keeping the affliction name lazy-matched up to the sentence end (use the real texts as the fixtures).
-- [ ] **Step 4: Run** `npx vitest run tests/npc-save-outcome-parse.test.mjs tests/npc-ability-parse*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: Spit Venom's failure block -> `expose` "jungle drake venom"; Flash Web's "become Immobilized and exposed to numbing toxin" -> condition plus `expose`; Steal Breath's "Regardless of the result ... exposed to black apoxia" -> `expose` on all four degrees; a near-miss ("is exposed to the elements", "exposed to" with no noun) stays `reportOnly` (invalid); `describeOutcomeEffect` text; **regression**: existing grammar tests unchanged.
+- [x] **Step 2: Run** `npx vitest run tests/npc-save-outcome-parse.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the patterns with `take(...)`, keeping the affliction name lazy-matched up to the sentence end (use the real texts as the fixtures).
+- [x] **Step 4: Run** `npx vitest run tests/npc-save-outcome-parse.test.mjs tests/npc-ability-parse*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1103: parse 'exposed to <affliction>' outcomes"
