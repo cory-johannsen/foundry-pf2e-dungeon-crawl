@@ -45,11 +45,11 @@
   - `isCorpseUsable(token, livingTokens, now): boolean`
   - `isRemovableCorpse(token, livingTokens, now): boolean` = has a non-PC corpse record, `token.actor` exists, `isLootEmpty(token.actor)`, and not `isCorpseUsable`.
 
-- [ ] **Step 1: Write failing tests** (snapshots as plain objects with `getFlag`, as `tests/corpses.test.mjs` builds them): empty vs one item vs coins-only vs only a non-lootable `effect`/`melee` item; `corpseAbilitiesOf` returns the 60 s window for a Collect Brain item and the 3600 s window for a Consume Flesh item (use the real slice items from `tests/fixtures/npc-self-ability-slice.json`, as `tests/npc-self-parse-corpse.test.mjs` does); usable when a living creature's window covers the age, not usable at age window + 1, not usable when `isConsumedBy` for an `oncePerCorpse` ability, not usable with no capable creature; `isRemovableCorpse` false for a PC record, for a token with no record, for a non-empty actor, and for a missing actor.
-- [ ] **Step 2: Run** `npx vitest run tests/corpse-cleanup.test.mjs` — Expected: FAIL (module missing).
-- [ ] **Step 3: Implement** the four functions per the signatures above.
-- [ ] **Step 4: Run** the test file — Expected: PASS.
-- [ ] **Step 5: Commit** `git add scripts/corpse-cleanup.mjs tests/corpse-cleanup.test.mjs && git commit -m "#902: pure corpse cleanup checks"`
+- [x] **Step 1: Write failing tests** (snapshots as plain objects with `getFlag`, as `tests/corpses.test.mjs` builds them): empty vs one item vs coins-only vs only a non-lootable `effect`/`melee` item; `corpseAbilitiesOf` returns the 60 s window for a Collect Brain item and the 3600 s window for a Consume Flesh item (use the real slice items from `tests/fixtures/npc-self-ability-slice.json`, as `tests/npc-self-parse-corpse.test.mjs` does); usable when a living creature's window covers the age, not usable at age window + 1, not usable when `isConsumedBy` for an `oncePerCorpse` ability, not usable with no capable creature; `isRemovableCorpse` false for a PC record, for a token with no record, for a non-empty actor, and for a missing actor.
+- [x] **Step 2: Run** `npx vitest run tests/corpse-cleanup.test.mjs` — Expected: FAIL (module missing).
+- [x] **Step 3: Implement** the four functions per the signatures above.
+- [x] **Step 4: Run** the test file — Expected: PASS.
+- [x] **Step 5: Commit** `git add scripts/corpse-cleanup.mjs tests/corpse-cleanup.test.mjs && git commit -m "#902: pure corpse cleanup checks"`
 
 ### Task 2: Delayed re-check and removal
 
@@ -66,11 +66,11 @@
   - `cancelPendingCorpseRechecks(): void`
   - `livingSceneTokens(scene): token[]` — tokens with an actor, not in the party (`partyActorIds()`), whose combatant (if any) is not defeated.
 
-- [ ] **Step 1: Write failing tests** with vitest fake timers: an emptied corpse is removed after the delay (token deleted before actor); a partly emptied one is kept; loot re-added during the delay cancels it; three rapid `scheduleCorpseRecheck` calls delete once; a non-active-GM client schedules nothing; a throwing `token.delete` logs and does not throw; `cancelPendingCorpseRechecks` stops a pending removal.
-- [ ] **Step 2: Run** — Expected: FAIL.
-- [ ] **Step 3: Implement** with a module-level `Map<tokenId, timeoutId>`.
-- [ ] **Step 4: Run** — Expected: PASS.
-- [ ] **Step 5: Commit** `git commit -am "#902: delayed corpse re-check and removal"`
+- [x] **Step 1: Write failing tests** with vitest fake timers: an emptied corpse is removed after the delay (token deleted before actor); a partly emptied one is kept; loot re-added during the delay cancels it; three rapid `scheduleCorpseRecheck` calls delete once; a non-active-GM client schedules nothing; a throwing `token.delete` logs and does not throw; `cancelPendingCorpseRechecks` stops a pending removal.
+- [x] **Step 2: Run** — Expected: FAIL.
+- [x] **Step 3: Implement** with a module-level `Map<tokenId, timeoutId>`.
+- [x] **Step 4: Run** — Expected: PASS.
+- [x] **Step 5: Commit** `git commit -am "#902: delayed corpse re-check and removal"`
 
 ### Task 3: Hooks and sweeps
 
@@ -81,12 +81,12 @@
 **Interfaces:**
 - Produces: `sweepEmptiedCorpses(scene): Promise<number>` — removes every `isRemovableCorpse` token on `scene` (active GM only), returns the count; `handleCorpseLootChange(parentActor): void` — finds the scene token(s) whose `actor.id === parentActor.id` on the viewed scene and calls `scheduleCorpseRecheck`; ignores actors that are not `type === "loot"`.
 
-- [ ] **Step 1: Write failing tests**: `sweepEmptiedCorpses` removes an empty unusable corpse, keeps a usable one, keeps a non-empty one, never touches a PC corpse or a prop; `handleCorpseLootChange` schedules for a loot actor and ignores a character actor.
-- [ ] **Step 2: Run** — Expected: FAIL.
-- [ ] **Step 3: Implement** both functions; register `Hooks.on("deleteItem", (item) => handleCorpseLootChange(item.parent))`, `Hooks.on("updateItem", (item) => handleCorpseLootChange(item.parent))` (quantity decrement from a transfer) and `Hooks.on("updateActor", (actor, changes) => handleCorpseLootChange(actor))` only when `changes.system?.currency` or `changes.system?.details`-style coin change is present (check what a pf2e loot actor writes when coins are removed; gate on that path so unrelated actor updates schedule nothing); also `Hooks.on("combatEnd"/"canvasReady", cancelPendingCorpseRechecks)` per the existing hook names the module uses for combat or scene change. Call `sweepEmptiedCorpses(scene)` after a successful `advanceToRoom` in `dungeon-scene.mjs` (~lines 2566 and 2588) and at the head of `sweepCompletedDungeonScene` and `teardownDungeonRun`'s sweep, ahead of `sweepLooseNpcActors`; wrap each call in try/catch so it never blocks room advance or run end.
-- [ ] **Step 4: Run** `npx vitest run tests/corpse-cleanup.test.mjs` then `npm test` — Expected: PASS, including the existing run-end sweep tests.
-- [ ] **Step 5: Update docs and version.** Run the `update-architecture-docs` skill; bump `module.json` (patch).
-- [ ] **Step 6: Commit** `git add -A scripts tests docs module.json && git commit -m "#902: clean up emptied loot corpses"`, open the PR, automerge with explicit `--subject/--body` (no closing keyword) and move #902 to `verification` because it needs a live loot-and-wait playtest.
+- [x] **Step 1: Write failing tests**: `sweepEmptiedCorpses` removes an empty unusable corpse, keeps a usable one, keeps a non-empty one, never touches a PC corpse or a prop; `handleCorpseLootChange` schedules for a loot actor and ignores a character actor.
+- [x] **Step 2: Run** — Expected: FAIL.
+- [x] **Step 3: Implement** both functions; register `Hooks.on("deleteItem", (item) => handleCorpseLootChange(item.parent))`, `Hooks.on("updateItem", (item) => handleCorpseLootChange(item.parent))` (quantity decrement from a transfer) and `Hooks.on("updateActor", (actor, changes) => handleCorpseLootChange(actor))` only when `changes.system?.currency` or `changes.system?.details`-style coin change is present (check what a pf2e loot actor writes when coins are removed; gate on that path so unrelated actor updates schedule nothing); also `Hooks.on("combatEnd"/"canvasReady", cancelPendingCorpseRechecks)` per the existing hook names the module uses for combat or scene change. Call `sweepEmptiedCorpses(scene)` after a successful `advanceToRoom` in `dungeon-scene.mjs` (~lines 2566 and 2588) and at the head of `sweepCompletedDungeonScene` and `teardownDungeonRun`'s sweep, ahead of `sweepLooseNpcActors`; wrap each call in try/catch so it never blocks room advance or run end.
+- [x] **Step 4: Run** `npx vitest run tests/corpse-cleanup.test.mjs` then `npm test` — Expected: PASS, including the existing run-end sweep tests.
+- [x] **Step 5: Update docs and version.** Run the `update-architecture-docs` skill; bump `module.json` (patch).
+- [x] **Step 6: Commit** `git add -A scripts tests docs module.json && git commit -m "#902: clean up emptied loot corpses"`, open the PR, automerge with explicit `--subject/--body` (no closing keyword) and move #902 to `verification` because it needs a live loot-and-wait playtest.
 
 ## Self-review notes
 

@@ -1,4 +1,5 @@
 import { onPcDeadSignal, onPcReviveSignal } from "./pc-corpses.mjs";
+import { handleCorpseLootChange, cancelPendingCorpseRechecks } from "./corpse-cleanup.mjs";
 import { loadSpellEffectIndex } from "./npc-random-table.mjs";
 import { returnAfterHandDeletedCombat } from "./encounter-scene.mjs";
 import { EMPTY_LIBRARY, FORCE_PRESETS_SETTING } from "./force-presets.mjs";
@@ -1368,6 +1369,16 @@ Hooks.on("deleteItem", handleRemovedFromPlayMarkerDeleted);
  * ends the form -- record cleared, scraps line posted. Active GM only,
  * handled inside. */
 Hooks.on("deleteItem", handleFormEffectDeleted);
+
+/** #902: an emptied loot corpse is removed after a short delay unless a living
+ * creature could still use it. PF2e loot actors hold coins as `treasure`
+ * items, so taking loot or coins is an item delete, or a quantity update.
+ * Active GM only, handled inside; a combat or scene change cancels pending
+ * re-checks (the next sweep catches them). */
+Hooks.on("deleteItem", (item) => handleCorpseLootChange(item?.parent));
+Hooks.on("updateItem", (item) => handleCorpseLootChange(item?.parent));
+Hooks.on("deleteCombat", () => cancelPendingCorpseRechecks());
+Hooks.on("canvasReady", () => cancelPendingCorpseRechecks());
 
 Hooks.on("getSceneControlButtons", (controls) => {
   const tokenControl = findTokenControl(controls);
