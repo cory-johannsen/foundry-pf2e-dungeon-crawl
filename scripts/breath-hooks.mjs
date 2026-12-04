@@ -151,3 +151,66 @@ export async function handleBreathMessage(message, deps) {
     console.error(`${MODULE_ID} | #1095: breath message handler failed:`, err?.message ?? err);
   }
 }
+
+/** The GM's confirmation card for a player character's suffocation save. */
+export function buildSuffocationCard({ name, dc, checks }) {
+  return (
+    `<div class="pf2edc-suffocation-card" data-checks="${checks}">` +
+    `<p>Roll <strong>${name}</strong>'s DC ${dc} Fortitude save vs suffocation.</p>` +
+    `<button type="button" data-action="roll">Roll</button> <button type="button" data-action="skip">Skip</button></div>`
+  );
+}
+
+/**
+ * GM clicked a card button. deps: { findCombatant(flags), resolveSuffocationRoll,
+ * resolveCard(message, text), announce(html), rollSave, ... }. Returns
+ * "rolled" | "skipped" | "stale" | "retry". Never throws.
+ */
+export async function onSuffocationCardClick({ action, message, deps }) {
+  try {
+    const card = message?.getFlag?.(MODULE_ID, "suffocationCard");
+    if (!card || card.resolved) return "stale";
+    const combatant = deps.findCombatant(card);
+    const effect = combatant?.actor ? findSaveOutcomeEffects(combatant.actor, "suffocating")[0] : null;
+    if (!effect || (effect.flags?.[MODULE_ID]?.saveOutcome?.checks ?? 0) !== card.checks) return "stale";
+    const name = esc(combatant.name ?? combatant.actor.name ?? "The creature");
+    if (action === "skip") {
+      await deps.resolveCard(message, "Skipped");
+      await deps.announce(`<p><strong>${name}</strong>'s suffocation save was skipped (GM to resolve).</p>`);
+      return "skipped";
+    }
+    let resolved = false;
+    try {
+      resolved = await deps.resolveSuffocationRoll(combatant, effect, deps, name, { fromCard: true });
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1095: suffocation roll failed:`, err?.message ?? err);
+    }
+    if (!resolved) return "retry";
+    await deps.resolveCard(message, "Rolled");
+    return "rolled";
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1095: suffocation card click failed:`, err?.message ?? err);
+    return "retry";
+  }
+}
+
+/** renderChatMessageHTML (GM client): binds the card's buttons. */
+export function bindSuffocationCard(message, html, { isGm, makeDeps }) {
+  try {
+    if (!isGm() || !message?.getFlag?.(MODULE_ID, "suffocationCard")) return;
+    const root = html?.querySelector?.(".pf2edc-suffocation-card");
+    if (!root) return;
+    for (const button of root.querySelectorAll("button[data-action]")) {
+      button.addEventListener("click", async () => {
+        button.disabled = true;
+        const result = await onSuffocationCardClick({ action: button.dataset.action, message, deps: makeDeps() });
+        if (result === "retry") {
+          button.disabled = false;
+          button.textContent = "Roll again";
+        }
+      });
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1095: suffocation card binding failed:`, err?.message ?? err);
+  }
+}

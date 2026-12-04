@@ -113,13 +113,13 @@ describe("breath/suffocation turn-end hook (#987)", () => {
     expect(plain.update).toHaveBeenCalled();
   });
 
-  it("a human-driven character gets a reminder, not an automatic roll", async () => {
+  it("a human-driven character gets a GM confirmation card, not an automatic roll (#1095)", async () => {
     const marker = effect("s", { kind: "suffocating", checks: 0 });
     const c = makeCombatant({ type: "character", effects: [marker] });
-    const deps = makeDeps({ isAgentControlled: () => false });
+    const deps = makeDeps({ isAgentControlled: () => false, whisperCard: vi.fn(async () => {}) });
     await onCombatantTurnEnd({}, c, deps);
     expect(deps.rollSave).not.toHaveBeenCalled();
-    expect(deps.announce).toHaveBeenCalledWith(expect.stringContaining("DC 20 Fortitude save"));
+    expect(deps.whisperCard).toHaveBeenCalledWith(expect.stringContaining("DC 20 Fortitude save"), expect.objectContaining({ checks: 0, dc: 20 }));
   });
 
   it("whileGrabbed ties the air effect to the grabbed/restrained condition", async () => {

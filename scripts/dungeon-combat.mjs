@@ -88,7 +88,7 @@ import { buildSoulStakesText, soulConfirmCardHtml, soulConfirmRecord, soulConfir
 import { dyingStakes, readTrapSoulGems, dyingTargetScore, soulReturnCandidates, useTrapSoulGem, soulAbilityPolicy, targetIsPc, readSoulMode, readSoulTimeoutS, SOUL_ALWAYS_ALLOWED_FLAG } from "./npc-dying-abilities.mjs";
 import { isPcDead, writePcCorpseRecords, recordCorpseConsumed } from "./pc-corpses.mjs";
 import { corpseDisplayName, writeCorpseRecord, readCorpseRecord, corpsesNear, isConsumedBy, markConsumed, describeCorpseAge } from "./corpses.mjs";
-import { handleBreathMessage } from "./breath-hooks.mjs";
+import { handleBreathMessage, bindSuffocationCard } from "./breath-hooks.mjs";
 import { applyOutcomeEffects, createTimedEffectFromRules, timedEffectDuration, startSuffocating } from "./save-outcome-effects.mjs";
 import {
   onCombatantTurnStart as saveOutcomeTurnStart,
@@ -96,6 +96,7 @@ import {
   restrictCandidates,
   executeEscapeSave,
   restrictionFor,
+  resolveSuffocationRoll,
 } from "./save-outcome-hooks.mjs";
 import { appendWastedActions, TRACKER_ID } from "./action-tracker-log.mjs";
 import { parseSummonAbility, describeNpcSummon, SUMMON_SPELL_TABLE, SUMMON_RESTRICTIONS } from "./npc-summon-parse.mjs";
@@ -16350,6 +16351,20 @@ function saveOutcomeDeps() {
     setTurnState: setAgentTurnState,
     announce: (html) => ChatMessage.create({ content: html }),
     whisper: whisperGmContent,
+    // #1095: GM-confirmed player suffocation saves (world setting, default on).
+    suffocationConfirm: () => game.settings.get(MODULE_ID, "suffocationConfirm") !== false,
+    whisperCard: (html, card) =>
+      ChatMessage.create({
+        content: html,
+        whisper: ChatMessage.getWhisperRecipients("GM").map((u) => u.id),
+        flags: { [MODULE_ID]: { suffocationCard: card } },
+      }),
+    findCombatant: (card) => game.combats?.get?.(card.combatId)?.combatants?.find?.((x) => x.tokenId === card.tokenId || x.actor?.id === card.actorId) ?? null,
+    resolveSuffocationRoll,
+    resolveCard: async (message, text) => {
+      await message.setFlag(MODULE_ID, "suffocationCard", { ...message.getFlag(MODULE_ID, "suffocationCard"), resolved: true });
+      await message.update({ content: `<p>${text}.</p>` });
+    },
     // #1094: human-driven turn enforcement through the action tracker.
     trackerActive: () => game.modules?.get(TRACKER_ID)?.active === true,
     trackerVersion: () => game.modules?.get(TRACKER_ID)?.version ?? "unknown",
@@ -16405,6 +16420,11 @@ function resolveBreathSubject(c) {
   if (combatant?.actor) return combatant;
   const actor = tokenDoc?.actor ?? (c.actorId ? game.actors?.get?.(c.actorId) : null);
   return actor ? { actor, name: tokenDoc?.name ?? actor.name, token: tokenDoc } : null;
+}
+
+/** #1095: module.mjs's renderChatMessageHTML hook -- the GM's suffocation card buttons. */
+export function bindSuffocationCardRender(message, html) {
+  bindSuffocationCard(message, html, { isGm: () => game.user?.isGM === true, makeDeps: saveOutcomeDeps });
 }
 
 /** #1095: module.mjs's createChatMessage hook -- a critical hit / critical

@@ -93,11 +93,11 @@ git commit -m "#1095: lose air on critical hits, critical save failures and spel
 - `buildSuffocationCard({ name, dc, checks, ids }) -> html` (the two buttons carry `data-action="roll|skip"`), `onSuffocationCardClick({ action, message, deps }) -> Promise<"rolled" | "skipped" | "stale" | "retry">` (GM only).
 - `suffocationCheck` for a non-agent character: setting on -> whisper the card and return; setting off -> `resolveSuffocationRoll` immediately; `resolveSuffocationRoll(combatant, effect, deps, name)` holds the existing monster outcome path unchanged (success/escape, critical failure kill, failure damage, `checks + 1`).
 
-- [ ] **Step 1: Write failing tests**: with the setting on, a player's suffocation check posts exactly one GM whisper and rolls nothing; with it off the roll happens at once exactly as for a monster; Roll applies `(checks+1)d10` damage on failure and advances `checks`; critical failure marks dead; success without escape just advances; Skip does not advance `checks` and posts the public note; a second click on the same card and a card for an older `checks` value are `stale`; a throwing `rollSave` returns `retry` and keeps the card; **regression**: monster/NPC suffocation unchanged.
-- [ ] **Step 2: Run** `npx vitest run tests/suffocation-player-saves.test.mjs tests/save-outcome*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: with the setting on, a player's suffocation check posts exactly one GM whisper and rolls nothing; with it off the roll happens at once exactly as for a monster; Roll applies `(checks+1)d10` damage on failure and advances `checks`; critical failure marks dead; success without escape just advances; Skip does not advance `checks` and posts the public note; a second click on the same card and a card for an older `checks` value are `stale`; a throwing `rollSave` returns `retry` and keeps the card; **regression**: monster/NPC suffocation unchanged.
+- [x] **Step 2: Run** `npx vitest run tests/suffocation-player-saves.test.mjs tests/save-outcome*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts lang tests
 git commit -m "#1095: GM-confirmed suffocation saves for player characters"

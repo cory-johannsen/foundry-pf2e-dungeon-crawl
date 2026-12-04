@@ -123,6 +123,7 @@ import {
   expireImpalingGrabs,
   runSaveOutcomeTurnEnd,
   runBreathMessage, // #1095
+  bindSuffocationCardRender, // #1095
   endMarksOnCombatantGone,
   handleRemovedFromPlayMarkerDeleted,
   decayFrightenedAtEndOfTurn,
@@ -217,6 +218,15 @@ Hooks.once("init", () => {
     type: String,
     default: "",
     choices: agentUserChoices(game.users, game.i18n.localize("PF2EDC.Settings.AgentUserId.Default")),
+  });
+  // #1095: GM confirmation before a player character's suffocation save rolls.
+  game.settings.register(MODULE_ID, "suffocationConfirm", {
+    name: "PF2EDC.Settings.SuffocationConfirm.Name",
+    hint: "PF2EDC.Settings.SuffocationConfirm.Hint",
+    scope: "world",
+    config: true,
+    type: Boolean,
+    default: true,
   });
   // #1236: the History window's last-viewed run (per browser, hidden).
   game.settings.register(MODULE_ID, "aiHistoryLastRun", { scope: "client", config: false, type: Object, default: {} });
@@ -1289,6 +1299,7 @@ Hooks.on("pf2e.endTurn", (combatant) => {
 Hooks.on("createChatMessage", handleStealthBreakMessage);
 /** #1095: critical hits / critical save failures / spell casts cost air. */
 Hooks.on("createChatMessage", runBreathMessage);
+Hooks.on("renderChatMessageHTML", bindSuffocationCardRender);
 
 /** #920: Antagonize -- a successful targeted Demoralize by an actor with the
  * feat floors the target's Frightened at 1 (the AI's own Demoralize records
