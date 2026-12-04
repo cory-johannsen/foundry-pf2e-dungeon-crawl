@@ -84,14 +84,14 @@
 - Consumes: Task 2 exports; prose entries via `validateProseTable(JSON.parse(readFileSync('data/npc-prose-abilities.json'))).entries` from `scripts/npc-prose-table.mjs` (sync; do not call `loadProseAbilityTable`, which uses `fetch`).
 - Produces: `MIN_OFFERED_COUNT = 93` constant; env flag `UPDATE_NPC_SELF_AUDIT`; golden file.
 
-- [ ] **Step 1: Extend the test file** (keep the existing 711 / family-count / snapshot tests): add the header comment describing the regenerate command (`UPDATE_NPC_SELF_AUDIT=1 npx vitest run tests/npc-self-parse-coverage.test.mjs`) and `MIN_OFFERED_COUNT`; build `liveRows`; regenerate branch writes `buildAudit(liveRows, existingTickets)` where `existingTickets` comes from the current golden's `shapeTickets` (empty object if the file is missing); add tests:
+- [x] **Step 1: Extend the test file** (keep the existing 711 / family-count / snapshot tests): add the header comment describing the regenerate command (`UPDATE_NPC_SELF_AUDIT=1 npx vitest run tests/npc-self-parse-coverage.test.mjs`) and `MIN_OFFERED_COUNT`; build `liveRows`; regenerate branch writes `buildAudit(liveRows, existingTickets)` where `existingTickets` comes from the current golden's `shapeTickets` (empty object if the file is missing); add tests:
   - golden matches live row-for-row and `buildAudit(liveRows, golden.shapeTickets)` deep-equals golden (freshness);
   - `golden.offeredCount >= MIN_OFFERED_COUNT` and `ratchetViolations(liveRows, golden.rows, MIN_OFFERED_COUNT)` is `[]`;
   - no row has `shape: 'unclassified'`;
   - every shape in `GAP_SHAPES` with `shapeCounts[shape] > 0` has a numeric `golden.shapeTickets[shape]`;
   - `offeredCount + notOfferedCount === 711`.
-- [ ] **Step 2: Generate** `UPDATE_NPC_SELF_AUDIT=1 npx vitest run tests/npc-self-parse-coverage.test.mjs`. The ticket-guard test fails by design until Task 5; all others must pass. Review the golden: `offeredCount` 93, `familyCounts` matches the existing 26/6/44/7/5/4/1 assertions.
-- [ ] **Step 3: Commit** `git add -A tests tools && git commit -m "#1024: golden audit, ratchet floor 93"` (the ticket-guard test is expected red at this commit only; do not push before Task 5).
+- [x] **Step 2: Generate** `UPDATE_NPC_SELF_AUDIT=1 npx vitest run tests/npc-self-parse-coverage.test.mjs`. The ticket-guard test fails by design until Task 5; all others must pass. Review the golden: `offeredCount` 93, `familyCounts` matches the existing 26/6/44/7/5/4/1 assertions.
+- [x] **Step 3: Commit** `git add -A tests tools && git commit -m "#1024: golden audit, ratchet floor 93"` (the ticket-guard test is expected red at this commit only; do not push before Task 5).
 
 ### Task 4: Widening batch (up to 8 ability names)
 
