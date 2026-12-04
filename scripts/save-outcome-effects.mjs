@@ -332,8 +332,52 @@ async function createMarker(ctx, label, saveOutcome) {
   });
 }
 
+/** #1097: the effect a failed Focus Beauty leaves ("affected as if by the
+ * aura"). It carries the source so the queen's next Focus Beauty can tell the
+ * target was already affected (aura-linked-save.mjs `isAuraEffectFrom`). */
+async function applyAuraMarker(ctx, effect) {
+  const source = ctx.combatant;
+  await createTimedEffectFromRules(source, ctx.item, ctx.target, [], effect.durationSeconds ?? null, {
+    name: `Nymph's Beauty (${source?.name ?? source?.actor?.name ?? "queen"})`,
+    description: `<p>Affected by ${esc(source?.name ?? "the nymph queen")}'s nymph's beauty aura. A failed Focus Beauty against it now has a greater effect.</p>`,
+    flags: hasAgentFlags({
+      saveOutcome: { kind: "auraMarker" },
+      auraSlug: effect.auraSlug,
+      auraSourceTokenUuid: source?.token?.uuid ?? null,
+      auraSourceActorUuid: source?.actor?.uuid ?? null,
+    }),
+  });
+  return describeOutcomeEffect(effect);
+}
+
 async function applyOne(ctx, effect) {
   switch (effect.kind) {
+    case "auraMarker":
+      return applyAuraMarker(ctx, effect);
+    case "hostileActionBlock":
+      // Enforcement is the GM's: a descriptive marker with the source named.
+      await createTimedEffectFromRules(ctx.combatant, ctx.item, ctx.target, [], effect.durationSeconds ?? null, {
+        name: `${ctx.item?.name ?? "NPC ability"}: no hostile actions against ${ctx.combatant?.name ?? "the source"}`,
+        description: `<p>Can't use hostile actions against ${esc(ctx.combatant?.name ?? "the source")} (not enforced by the module), from ${esc(ctx.item?.name ?? "an NPC ability")}.</p>`,
+        flags: hasAgentFlags({ saveOutcome: { kind: "hostileActionBlock", sourceActorUuid: ctx.combatant?.actor?.uuid ?? null } }),
+      });
+      return describeOutcomeEffect(effect);
+    case "untilVisionRestored":
+      // Unlimited and not agent-tagged: the blindness outlives the fight
+      // until the GM removes it (or the source Dismisses it).
+      await createTimedEffectFromRules(ctx.combatant, ctx.item, ctx.target, [], null, {
+        name: `${ctx.item?.name ?? "NPC ability"}: blinded until vision is restored`,
+        description: `<p>Effectively blinded until its vision is restored with sound body or a similar effect, from ${esc(ctx.item?.name ?? "an NPC ability")}. The GM removes it.</p>`,
+        flags: {
+          [MODULE_ID]: {
+            saveOutcome: { kind: "untilVisionRestored" },
+            ...(effect.dismissible
+              ? { dismissible: { sourceActorUuid: ctx.combatant?.actor?.uuid ?? null, sourceTokenUuid: ctx.combatant?.token?.uuid ?? null } }
+              : {}),
+          },
+        },
+      });
+      return describeOutcomeEffect(effect);
     case "nextRollModifier":
     case "rollTwiceModifier":
     case "damageTypeCurse":

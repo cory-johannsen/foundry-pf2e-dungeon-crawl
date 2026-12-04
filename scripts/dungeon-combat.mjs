@@ -66,6 +66,7 @@ import {
 } from "./agent-candidates.mjs";
 import { NOOP_TIMER, createSetupTimer, summarizeSetup, formatSetupLine } from "./setup-timing.mjs";
 import { evaluateRandomTableRoll, announceRandomTableRoll } from "./npc-random-table.mjs";
+import { evaluatePriorState, pickBlock, collectGmNotes, resolveBlockDurations } from "./aura-linked-save.mjs";
 import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreaturesAlongPath, scorePathHits } from "./npc-move-parse.mjs";
 import { immuneToCriticalHits, doubleOnCrit, applyGrabOnHit, applyChargeExtraDamage, applyStrikeDamageBonus, applyPostHitSave, releaseExpiredGrab, splitStrides, runStrideStrikes, runStrideStrikeChain } from "./npc-move-trailing.mjs";
@@ -20929,7 +20930,18 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
         results.push({ targetId: target.id, text: "unaffected" });
         continue;
       }
-      const outcome = await rollNpcAbilitySave(combatant, target, item, descriptor);
+      // #1097: an aura-linked ability reads "already affected" BEFORE the save.
+      let priorAffected = false;
+      if (descriptor.priorState) {
+        const prior = evaluatePriorState({ target, priorState: descriptor.priorState, source: combatant });
+        priorAffected = prior.affected;
+        if (prior.error) {
+          await whisperGmContent(`<p>${item.name}: prior-state lookup failed for ${target.name} (${prior.error}); treated as not already affected.</p>`);
+        }
+      }
+      const saveTraits = priorAffected ? (descriptor.greater?.saveTraits ?? []) : [];
+      const saveDescriptor = saveTraits.length ? { ...descriptor, traits: [...new Set([...descriptor.traits, ...saveTraits])] } : descriptor;
+      const outcome = await rollNpcAbilitySave(combatant, target, item, saveDescriptor);
       if (!outcome) {
         results.push({ targetId: target.id, text: "no save result" });
         gmLines.push(`${target.name}: no save result -- resolve by hand`);
@@ -20940,8 +20952,18 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
       }
       if (descriptor.mode === "auto") {
         // #988: a failed save applies the rolled table entry.
-        const degree = rolled && descriptor.degrees[outcome]?.randomTable ? rolled.entry.outcome : descriptor.degrees[outcome];
+        let degree = rolled && descriptor.degrees[outcome]?.randomTable ? rolled.entry.outcome : descriptor.degrees[outcome];
+        let auraNotes = [];
+        if (descriptor.family === "auraLinked") {
+          // #1097: the greater block for an already-affected failure, a rolled
+          // duration resolved once, and the GM notes for what can't be modeled.
+          const picked = pickBlock({ descriptor, degree: outcome, affected: priorAffected });
+          const resolved = await resolveBlockDurations(picked, rollDiceTotal);
+          degree = resolved.block;
+          auraNotes = [...collectGmNotes(picked), ...resolved.notes];
+        }
         const applied = await applyNpcAbilityDegree(combat, combatant, item, target, degree, { dc: descriptor.dc });
+        for (const note of auraNotes) await whisperGmContent(`<p>${item.name} vs ${target.name}: ${note}</p>`);
         results.push({ targetId: target.id, outcome, applied });
       } else {
         const text = descriptor.degreeText?.[outcome];
@@ -20958,7 +20980,15 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
   // #935: where an automatic outcome came from, for the GM's review.
   if (descriptor.mode === "auto" && descriptor.family === "inline") gmLines.push("Outcome parsed from the ability's inline text");
   if (descriptor.mode === "auto" && descriptor.family === "override") gmLines.push("Outcome from the reviewed override table");
+  if (descriptor.mode === "auto" && descriptor.family === "auraLinked") gmLines.push("Outcome from the reviewed aura-linked table");
   return { performed: true, results, gmNote: gmLines.join("\n") };
+}
+
+/** #1097: rolls `dice` ("1d4") and returns the total. */
+async function rollDiceTotal(dice) {
+  const roll = new Roll(dice);
+  await roll.evaluate();
+  return roll.total;
 }
 
 async function whisperGmContent(content) {

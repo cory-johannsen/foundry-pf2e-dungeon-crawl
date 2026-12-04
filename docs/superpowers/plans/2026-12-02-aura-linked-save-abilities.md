@@ -78,11 +78,11 @@ git commit -m "#1097: reviewed table of aura-linked save abilities"
 **Interfaces:**
 - `evaluatePriorState({ target, priorState, source }) -> { affected: boolean, error?: string }`, `pickBlock({ descriptor, degree, affected }) -> OutcomeBlock | null` (greater only for `failure`/`criticalFailure` when `affected` and a greater block exists; else the normal degree block), `collectGmNotes(block) -> string[]`.
 
-- [ ] **Step 1: Write failing tests**: condition and aura predicates (right/wrong origin, missing effect, thrown error -> not affected + error string); `pickBlock` matrix (failure with/without prior state, success never greater, critical failure falls back to the failure greater block when no critical one is defined); executor (stubbed degrees): Medusa on a Slowed target petrifies on failure, not on an unaffected one (Slowed applied instead); queen failure without the aura applies the aura effect and with it applies the greater effect; notes whispered with the exact text; the marker effects are created; **regression**: abilities with no `priorState` run exactly as before.
-- [ ] **Step 2: Run** `npx vitest run tests/aura-linked-save.test.mjs tests/dungeon-combat-npc-save-outcomes.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/aura-linked-save.test.mjs tests/dungeon-combat*.test.mjs tests/save-outcome*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: condition and aura predicates (right/wrong origin, missing effect, thrown error -> not affected + error string); `pickBlock` matrix (failure with/without prior state, success never greater, critical failure falls back to the failure greater block when no critical one is defined); executor (stubbed degrees): Medusa on a Slowed target petrifies on failure, not on an unaffected one (Slowed applied instead); queen failure without the aura applies the aura effect and with it applies the greater effect; notes whispered with the exact text; the marker effects are created; **regression**: abilities with no `priorState` run exactly as before.
+- [x] **Step 2: Run** `npx vitest run tests/aura-linked-save.test.mjs tests/dungeon-combat-npc-save-outcomes.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/aura-linked-save.test.mjs tests/dungeon-combat*.test.mjs tests/save-outcome*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1097: apply the greater effect when the target was already affected"
