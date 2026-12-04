@@ -321,6 +321,19 @@ export function affectedCreaturesAlongPath(combat, mover, path, { feet, gridSize
   return [...affected.values()];
 }
 
+/** #1388: advisory enemy/ally tally of a path-damage move's affected
+ * creatures. Rules as written, every creature on the path is damaged, so
+ * everyone `isEnemy` rejects (allies, neutrals) counts as an ally. */
+export function scorePathHits(affected, isEnemy) {
+  let enemies = 0;
+  let allies = 0;
+  for (const creature of affected ?? []) {
+    if (isEnemy(creature)) enemies += 1;
+    else allies += 1;
+  }
+  return { enemies, allies };
+}
+
 const POST_MOVE_ADJACENT_SENTENCE =
   /^If (?:it|they|he|she|the [\w'’ -]+?) ends? (?:that|the|its|this) (?:Stride|move|movement)[\w ]*? adjacent to at least one (?:other )?creature, [^.]*\.?$/;
 const POST_MOVE_SAVE_SENTENCE = /^Each adjacent creature (must succeed at an? @Check\[[^\]]+\][^.]*\.?)$/;
@@ -610,7 +623,7 @@ export function npcMoveBudget(plan, speeds, gridDistanceFt = 5) {
  * reasoning model and the GM card see ("Stride twice, +10 ft each, toward
  * Goblin; triggers reactions"). The model never reads the ability's prose.
  */
-export function describeNpcMove(plan, { mode = null, feet = null, posture = null, targetName = null, count = null } = {}) {
+export function describeNpcMove(plan, { mode = null, feet = null, posture = null, targetName = null, count = null, hits = null } = {}) {
   if (!plan) return "";
   if (plan.kind === "trample") return describeTrample(plan, { count, targetName });
   const who = targetName ?? "the target";
@@ -657,7 +670,13 @@ export function describeNpcMove(plan, { mode = null, feet = null, posture = null
   if (plan.pathDamage) {
     const { feet: reach, formula, type, save, dc } = plan.pathDamage;
     const where = reach === "adjacent" ? "every creature it passes adjacent to" : `every creature within ${reach} ft of its path`;
-    riders.push(`${formula} ${type} to ${where} (basic ${save} DC ${dc})`);
+    let rider = `${formula} ${type} to ${where} (basic ${save} DC ${dc})`;
+    if (hits) {
+      const enemies = hits.enemies ? `${hits.enemies} ${hits.enemies === 1 ? "enemy" : "enemies"}` : "no enemies";
+      const allies = hits.allies ? `, ${hits.allies} ${hits.allies === 1 ? "ally" : "allies"}` : "";
+      rider += `; ≈${enemies}${allies}`;
+    }
+    riders.push(rider);
   }
   if (plan.postMoveSave) riders.push(`${plan.postMoveSave.save} DC ${plan.postMoveSave.dc} save for adjacent creatures at the end`);
   if (riders.length) text += `; ${riders.join("; ")}`;

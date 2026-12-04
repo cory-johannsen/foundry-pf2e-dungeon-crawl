@@ -38,14 +38,14 @@
 **Interfaces:**
 - Produces: `scorePathHits(affected: Array<creature>, isEnemy: (c) => boolean): { enemies: number, allies: number }`; `describeNpcMove(plan, { ..., hits = null })` where `hits = { enemies, allies }`.
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
   - `scorePathHits([e1,e2,a1,n1], c => c.hostile)` → `{ enemies: 2, allies: 2 }` (neutral counts as allies); `scorePathHits([], …)` → `{0,0}`.
   - `describeNpcMove(flamingStrafePlan, { mode:'fly', feet:60, posture:'approach', targetName:'Goblin', hits:{enemies:3,allies:1} })` contains `; ≈3 enemies, 1 ally` after the `(basic reflex DC 37)` rider; `{enemies:1,allies:2}` → `≈1 enemy, 2 allies`; `{enemies:0,allies:0}` → `≈no enemies`; `{enemies:0,allies:2}` → `≈no enemies, 2 allies`.
   - Same plan without `hits`, and a non-path-damage plan with `hits`, produce unchanged text (existing tests must pass untouched).
-- [ ] **Step 2:** Run `npx vitest run tests/npc-move-parse.test.mjs` → FAIL (missing export).
-- [ ] **Step 3:** Implement both in `npc-move-parse.mjs`; the suffix is appended inside the `plan.pathDamage` rider string only when `hits` is given.
-- [ ] **Step 4:** Run the same file → PASS.
-- [ ] **Step 5:** Commit `#1388: scorePathHits and hit counts in path-damage summaries`.
+- [x] **Step 2:** Run `npx vitest run tests/npc-move-parse.test.mjs` → FAIL (missing export).
+- [x] **Step 3:** Implement both in `npc-move-parse.mjs`; the suffix is appended inside the `plan.pathDamage` rider string only when `hits` is given.
+- [x] **Step 4:** Run the same file → PASS.
+- [x] **Step 5:** Commit `#1388: scorePathHits and hit counts in path-damage summaries`.
 
 ### Task 2: Compute `hits` per option in `computeNpcMoveEntries`
 

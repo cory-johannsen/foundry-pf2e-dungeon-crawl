@@ -1,7 +1,7 @@
 // tests/npc-move-parse.test.mjs
 import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
-import { parseMovementAbility, npcMoveBudget, describeNpcMove, parsePathDamage, affectedCreaturesAlongPath } from '../scripts/npc-move-parse.mjs';
+import { parseMovementAbility, npcMoveBudget, describeNpcMove, parsePathDamage, affectedCreaturesAlongPath, scorePathHits } from '../scripts/npc-move-parse.mjs';
 
 // #932: every description below is real, unedited compendium text (pf2e
 // 8.5.0 source data), read from the coverage slice fixture.
@@ -487,5 +487,28 @@ describe('movement rider variants (#1345)', () => {
     const text = describeNpcMove(parse('Rhinoceros', 'Rhinoceros Charge').plan);
     expect(text).toContain('Reflex DC 21');
     expect(text).toContain('Prone');
+  });
+});
+
+describe('scorePathHits / hit counts in summaries (#1388)', () => {
+  const strafe = () => parseMovementAbility(pathItem('Flaming Strafe', FLAMING_STRAFE, 1)).plan;
+  const opts = { mode: 'fly', feet: 60, posture: 'approach', targetName: 'Goblin' };
+  it('counts enemies and treats everyone else as allies', () => {
+    const list = [{ hostile: true }, { hostile: true }, { hostile: false }, { hostile: false, neutral: true }];
+    expect(scorePathHits(list, (c) => c.hostile)).toEqual({ enemies: 2, allies: 2 });
+    expect(scorePathHits([], () => true)).toEqual({ enemies: 0, allies: 0 });
+  });
+  it('appends the advisory counts after the save rider', () => {
+    const t = (hits) => describeNpcMove(strafe(), { ...opts, hits });
+    expect(t({ enemies: 3, allies: 1 })).toContain('(basic reflex DC 37); ≈3 enemies, 1 ally');
+    expect(t({ enemies: 1, allies: 2 })).toContain('≈1 enemy, 2 allies');
+    expect(t({ enemies: 0, allies: 0 })).toMatch(/≈no enemies$/);
+    expect(t({ enemies: 0, allies: 2 })).toContain('≈no enemies, 2 allies');
+  });
+  it('leaves text unchanged without hits or for non-path-damage plans', () => {
+    expect(describeNpcMove(strafe(), opts)).not.toContain('≈');
+    const gallop = parse('Riding Horse', 'Gallop').plan;
+    const base = { mode: 'land', feet: 100, posture: 'approach', targetName: 'Goblin' };
+    expect(describeNpcMove(gallop, { ...base, hits: { enemies: 2, allies: 0 } })).toBe(describeNpcMove(gallop, base));
   });
 });
