@@ -107,11 +107,11 @@
 - Deps: `canStrikeFrom(cell, opponent) -> action|null`; `nextTarget(cell, excludeIds?) -> opponent|null`; `strideTo(opponent) -> Promise<{ disrupted: boolean, cell }>`; `strike(opponent, action) -> Promise<outcome>` (outcome one of `criticalSuccess|success|failure|criticalFailure`); `isDown() -> boolean`.
 - Loop (per round, up to `maxStrikes`): target = round 1 `firstTarget`, else `nextTarget(cell)`; null → `ended: 'no target'`. If `canStrikeFrom(cell, target)` already, skip the Stride; else `strideTo`; a disrupted Stride → `moveStatus: 'disrupted'`, `ended: 'move disrupted'`. After the Stride, `canStrikeFrom` null → `ended: 'out of reach'`. Strike; push outcome and record `{ slug: action.slug, targetId, outcome }`. `failure|criticalFailure` → `ended: 'miss'`; `success|criticalSuccess` → push to `hits` (deduped by `id`) and continue. Stop at `maxStrikes` (`ended: 'three Strikes'`) or when `isDown()`.
 
-- [ ] **Step 1: Write failing tests** with stub deps: stops on a miss with no further `strideTo` call; stops at three Strikes; disrupted Stride ends it with `moveStatus: 'disrupted'` and no Strike that round; same creature hit twice appears once in `hits` but `attacks` is 2; follow-up targets chosen via `nextTarget` each round; `nextTarget` null after a hit → ends with the hits so far; Stride skipped when already in reach (`strideTo` not called); `isDown()` true stops before the next round; strikes are issued in order (spy call order, to prove MAP accumulates because each is a separate sequential Strike).
-- [ ] **Step 2:** Run `npx vitest run tests/npc-move-trailing.test.mjs` → FAIL.
-- [ ] **Step 3:** Implement per the loop above.
-- [ ] **Step 4:** Run → PASS.
-- [ ] **Step 5:** Commit `#1388: runStrideStrikeChain loop`.
+- [x] **Step 1: Write failing tests** with stub deps: stops on a miss with no further `strideTo` call; stops at three Strikes; disrupted Stride ends it with `moveStatus: 'disrupted'` and no Strike that round; same creature hit twice appears once in `hits` but `attacks` is 2; follow-up targets chosen via `nextTarget` each round; `nextTarget` null after a hit → ends with the hits so far; Stride skipped when already in reach (`strideTo` not called); `isDown()` true stops before the next round; strikes are issued in order (spy call order, to prove MAP accumulates because each is a separate sequential Strike).
+- [x] **Step 2:** Run `npx vitest run tests/npc-move-trailing.test.mjs` → FAIL.
+- [x] **Step 3:** Implement per the loop above.
+- [x] **Step 4:** Run → PASS.
+- [x] **Step 5:** Commit `#1388: runStrideStrikeChain loop`.
 
 ### Task 6: Dance entry offering and executor
 

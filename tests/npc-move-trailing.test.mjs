@@ -1,6 +1,6 @@
 // tests/npc-move-trailing.test.mjs
 import { describe, it, expect, vi } from 'vitest';
-import { applyGrabOnHit, applyChargeExtraDamage, releaseExpiredGrab, splitStrides, runStrideStrikes, applyPostHitSave, applyStrikeDamageBonus, doubleOnCrit } from '../scripts/npc-move-trailing.mjs';
+import { applyGrabOnHit, applyChargeExtraDamage, releaseExpiredGrab, splitStrides, runStrideStrikes, runStrideStrikeChain, applyPostHitSave, applyStrikeDamageBonus, doubleOnCrit } from '../scripts/npc-move-trailing.mjs';
 
 // #1038: Impaling Charge's grab and extra damage (real compendium text,
 // Narwhal), plus the grab's expiry at the start of the grabber's turn.
@@ -367,5 +367,97 @@ describe('doubleOnCrit (#1430)', () => {
     const r = roll();
     expect(await doubleOnCrit(r, 'success', {})).toBe(r);
     expect(await doubleOnCrit(r, 'criticalSuccess', { attributes: { immunities: [{ type: 'critical-hits' }] } })).toBe(r);
+  });
+});
+
+describe('runStrideStrikeChain (#1388, Dance of Burning War)', () => {
+  const foe = (id) => ({ id, name: id });
+  /** Stubs: `outcomes` are consumed per Strike; `inReach` ids are Strikeable without a Stride. */
+  function deps({ outcomes, targets = [], inReach = [], disruptAt = null, downAfter = null } = {}) {
+    const calls = [];
+    let strikes = 0;
+    let strides = 0;
+    const queue = [...targets];
+    return {
+      calls,
+      canStrikeFrom: vi.fn((cell, opp) => (inReach.includes(opp.id) || cell === `at:${opp.id}` ? { slug: 'jaws' } : null)),
+      nextTarget: vi.fn(() => queue.shift() ?? null),
+      strideTo: vi.fn(async (opp) => {
+        strides += 1;
+        calls.push('stride');
+        return { disrupted: disruptAt === strides, cell: `at:${opp.id}` };
+      }),
+      strike: vi.fn(async (opp) => {
+        strikes += 1;
+        calls.push(`strike:${opp.id}`);
+        return outcomes[strikes - 1];
+      }),
+      isDown: vi.fn(() => downAfter !== null && strikes >= downAfter),
+    };
+  }
+  const run = (d, first = foe('a'), max = 3) => runStrideStrikeChain({ firstTarget: first, maxStrikes: max, start: 'far' }, d);
+
+  it('ends on a miss with no further Stride', async () => {
+    const d = deps({ outcomes: ['failure'] });
+    const r = await run(d);
+    expect(r).toMatchObject({ attacks: 1, strikeOutcomes: ['failure'], ended: 'miss', moveStatus: 'moved', hits: [] });
+    expect(d.strideTo).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops at three Strikes when all hit', async () => {
+    const d = deps({ outcomes: ['success', 'criticalSuccess', 'success', 'success'], targets: [foe('b'), foe('c'), foe('d')] });
+    const r = await run(d);
+    expect(r.attacks).toBe(3);
+    expect(r.ended).toBe('three Strikes');
+    expect(r.hits.map((h) => h.id)).toEqual(['a', 'b', 'c']);
+    expect(r.strikeRecords[1]).toEqual({ slug: 'jaws', targetId: 'b', outcome: 'criticalSuccess' });
+  });
+
+  it('a disrupted Stride ends it with no Strike that round', async () => {
+    const d = deps({ outcomes: [], disruptAt: 1 });
+    const r = await run(d);
+    expect(r).toMatchObject({ attacks: 0, moveStatus: 'disrupted', ended: 'move disrupted' });
+    expect(d.strike).not.toHaveBeenCalled();
+  });
+
+  it('hitting the same creature twice lists it once but counts both attacks', async () => {
+    const d = deps({ outcomes: ['success', 'success', 'failure'], targets: [foe('a'), foe('a')] });
+    const r = await run(d);
+    expect(r.attacks).toBe(3);
+    expect(r.hits.map((h) => h.id)).toEqual(['a']);
+  });
+
+  it('chooses each follow-up target via nextTarget and ends with hits so far when none remain', async () => {
+    const d = deps({ outcomes: ['success', 'success'], targets: [foe('b')] });
+    const r = await run(d);
+    expect(r.ended).toBe('no target');
+    expect(r.hits.map((h) => h.id)).toEqual(['a', 'b']);
+    expect(d.nextTarget).toHaveBeenCalledTimes(2);
+  });
+
+  it('skips the Stride when already in reach', async () => {
+    const d = deps({ outcomes: ['failure'], inReach: ['a'] });
+    await run(d);
+    expect(d.strideTo).not.toHaveBeenCalled();
+  });
+
+  it('ends out of reach when the Stride does not get the Strike in reach', async () => {
+    const d = deps({ outcomes: [] });
+    d.canStrikeFrom.mockReturnValue(null);
+    const r = await run(d);
+    expect(r).toMatchObject({ attacks: 0, ended: 'out of reach' });
+  });
+
+  it('stops before the next round when the mover is down', async () => {
+    const d = deps({ outcomes: ['success', 'success'], targets: [foe('b')], downAfter: 1 });
+    const r = await run(d);
+    expect(r.attacks).toBe(1);
+    expect(d.nextTarget).not.toHaveBeenCalled();
+  });
+
+  it('issues Strides and Strikes strictly in order', async () => {
+    const d = deps({ outcomes: ['success', 'success', 'failure'], targets: [foe('b'), foe('c')] });
+    await run(d);
+    expect(d.calls).toEqual(['stride', 'strike:a', 'stride', 'strike:b', 'stride', 'strike:c']);
   });
 });
