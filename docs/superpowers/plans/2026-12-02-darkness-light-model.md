@@ -71,7 +71,7 @@ git commit -m "#1424: pure light and visibility model"
 - [x] **Step 2: Run** `npx vitest run tests/light-adapter.test.mjs tests/magical-darkness.test.mjs`. Expected: FAIL.
 - [x] **Step 3: Implement** per Global Constraints and #1422's origin-flags note.
 - [x] **Step 4: Run** `npx vitest run tests/light*.test.mjs tests/magical-darkness.test.mjs tests/npc-reaction-overwhelming-light-wiring.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 ```bash
 git add scripts lang tests
 git commit -m "#1424: light adapter, ambient-light flags and darkness wrapper"
@@ -88,10 +88,10 @@ git commit -m "#1424: light adapter, ambient-light flags and darkness wrapper"
 **Interfaces:**
 - Consumes: Task 2's `visibilityBetween`, `lightFactsFor`. Produces `flatCheckDcFor(visibility) -> 5 | 11 | null` (pure) and `withLightFacts(candidates, facts) -> candidates`.
 
-- [ ] **Step 1: Write failing tests**: flat-check DCs 5 and 11 and none for clear; a failed check misses with a chat note and no damage; a passed check proceeds; a roll error is reported to the GM and the attack proceeds; the setting off applies nothing; detection matrix: `hidden`/`concealed` inputs mapped without changing existing states when `clear`; AI targeting drops targets hidden to the actor; movement candidates carry `light`, `magical`, `foeLight`, `myViewOfFoe`, `foeViewOfMe` and the non-trivial summary suffix, and carry none when the setting is off.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-light.test.mjs tests/agent-candidates*.test.mjs tests/stealth-detection*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** `npx vitest run tests/agent-candidates*.test.mjs tests/stealth*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 1: Write failing tests**: flat-check DCs 5 and 11 and none for clear; a failed check misses with a chat note and no damage; a passed check proceeds; a roll error is reported to the GM and the attack proceeds; the setting off applies nothing; detection matrix: `hidden`/`concealed` inputs mapped without changing existing states when `clear`; AI targeting drops targets hidden to the actor; movement candidates carry `light`, `magical`, `foeLight`, `myViewOfFoe`, `foeViewOfMe` and the non-trivial summary suffix, and carry none when the setting is off.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-light.test.mjs tests/agent-candidates*.test.mjs tests/stealth-detection*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** `npx vitest run tests/agent-candidates*.test.mjs tests/stealth*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
 - [ ] **Step 5: Commit**
 ```bash
 git add scripts lang tests

@@ -240,3 +240,13 @@ export function sensesOf(actor) {
   if (out.darkvision) out.lowLight = true;
   return out;
 }
+
+/** The flat-check DC a module-run attack must beat against a target of this
+ * visibility: concealed 5, hidden 11 (Concealed / Hidden conditions: "must
+ * succeed at a DC 5 / DC 11 flat check when targeting you with an attack,
+ * spell, or other effect"; area effects are not subject to it), else none. */
+export function flatCheckDcFor(visibility) {
+  if (visibility === "concealed") return 5;
+  if (visibility === "hidden") return 11;
+  return null;
+}

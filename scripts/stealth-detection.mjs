@@ -83,6 +83,18 @@ export function canTargetState(state) {
   return state === undefined || state === null || state === DETECTION.OBSERVED;
 }
 
+/**
+ * #1424: fold what the observer can SEE (light, per observer) into a matrix
+ * state. A target the light model reads as `hidden` to the observer is
+ * `HIDDEN` for it unless the matrix already holds a state (unnoticed /
+ * undetected / hidden are never altered, and "concealed" or "clear" change
+ * nothing: a concealed target stays targetable behind a flat check).
+ */
+export function effectiveDetection(state, visibility) {
+  if (visibility === "hidden" && canTargetState(state)) return DETECTION.HIDDEN;
+  return state;
+}
+
 /** The hostile's view of the sneaker; observed when the pair is not in the matrix. */
 export function stateFor(matrix, sneakerId, hostileId) {
   return matrix?.[sneakerId]?.[hostileId] ?? DETECTION.OBSERVED;

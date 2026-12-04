@@ -226,6 +226,36 @@ export function lightFactsFor(scene, token) {
   }
 }
 
+/**
+ * #1424: the `withLightFacts` input for `mover`'s turn: the mover's own
+ * square and, per opponent combatant, that opponent's square and both views.
+ * `null` with the setting off or on any failure (candidates then carry no
+ * light fields).
+ */
+export function movementLightFacts(combat, mover, opponents) {
+  try {
+    if (!lightVisibilityEnabled()) return null;
+    const scene = combat?.scene;
+    const self = lightFactsFor(scene, mover?.token);
+    if (!self) return null;
+    const foes = {};
+    for (const o of opponents ?? []) {
+      const theirs = lightFactsFor(scene, o?.token);
+      if (!theirs) continue;
+      foes[o.id] = {
+        foeLight: theirs.light,
+        foeMagical: theirs.magical,
+        myViewOfFoe: visibilityBetween(combat, mover.token, o.token),
+        foeViewOfMe: visibilityBetween(combat, o.token, mover.token),
+      };
+    }
+    return { self, foes };
+  } catch (err) {
+    logOnce(`movefacts:${err?.message}`, "could not build light facts:", err?.message ?? err);
+    return null;
+  }
+}
+
 /** Magical-darkness ambient lights covering `point`: the model's own
  * `darkness` sources that came from a GM-placed light (spell Regions keep
  * their DC logic in magical-darkness.mjs). */

@@ -157,6 +157,42 @@ export function buildMovementCandidates({ opponents, hazard = null, hasRangedOrR
   return candidates;
 }
 
+const LIGHT_WORDS = { dark: 'darkness', dim: 'dim light' };
+const lightPhrase = (light, magical) => (light === 'dark' && magical ? 'magical darkness' : LIGHT_WORDS[light] ?? null);
+
+/**
+ * #1424: attach light facts to the stride candidates, as plain information
+ * (no scoring, penalty or override). Stride candidates are posture-based --
+ * there is no destination square at candidate time -- so the facts describe
+ * the mover's CURRENT square (`light`, `magical`) and, for a stride toward or
+ * away from an opponent, that opponent's square (`foeLight`, `foeMagical`) plus
+ * both views (`myViewOfFoe`, `foeViewOfMe`: clear / concealed / hidden). The
+ * summary gains a short suffix only when some fact is non-trivial. `facts` is
+ * `{ self: { light, magical }, foes: { [opponentId]: { foeLight, foeMagical,
+ * myViewOfFoe, foeViewOfMe } } }`; a missing/empty `facts` (setting off or
+ * unreadable scene) returns the list unchanged. Never mutates its input.
+ */
+export function withLightFacts(candidates, facts) {
+  if (!Array.isArray(candidates) || !facts || typeof facts !== 'object' || !facts.self || typeof facts.self !== 'object') return candidates;
+  const self = facts.self;
+  return candidates.map((c) => {
+    if (!c || c.type !== 'stride') return c;
+    const foe = c.targetId != null && facts.foes && typeof facts.foes === 'object' ? facts.foes[c.targetId] : null;
+    const parts = [];
+    const mine = lightPhrase(self.light, self.magical);
+    if (mine) parts.push(`you are in ${mine}`);
+    const added = { light: self.light, magical: Boolean(self.magical) };
+    if (foe) {
+      Object.assign(added, { foeLight: foe.foeLight, foeMagical: Boolean(foe.foeMagical), myViewOfFoe: foe.myViewOfFoe, foeViewOfMe: foe.foeViewOfMe });
+      const theirs = lightPhrase(foe.foeLight, foe.foeMagical);
+      if (theirs) parts.push(`target is in ${theirs}`);
+      if (foe.myViewOfFoe && foe.myViewOfFoe !== 'clear') parts.push(`you see the target as ${foe.myViewOfFoe}`);
+      if (foe.foeViewOfMe && foe.foeViewOfMe !== 'clear') parts.push(`the target sees you as ${foe.foeViewOfMe}`);
+    }
+    return { ...c, ...added, ...(parts.length ? { summary: `${c.summary} (${parts.join('; ')})` } : {}) };
+  });
+}
+
 /**
  * One candidate per ready action x each opponent currently within that
  * action's own reach, at the strike variant matching the turn's current
