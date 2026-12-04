@@ -1,0 +1,134 @@
+// tests/npc-self-audit.test.mjs
+import { readFileSync } from 'node:fs';
+import { describe, it, expect } from 'vitest';
+import { parseSelfAbility } from '../scripts/npc-self-parse.mjs';
+import { validateProseTable } from '../scripts/npc-prose-table.mjs';
+import { handlersFor, classifyRemainder, GAP_SHAPES, NON_GAP_SHAPES, auditRow, buildAudit, ratchetViolations } from '../tools/npc-self-audit.mjs';
+
+const { entries } = JSON.parse(readFileSync(new URL('./fixtures/npc-self-ability-slice.json', import.meta.url), 'utf8'));
+const prose = validateProseTable(JSON.parse(readFileSync(new URL('../data/npc-prose-abilities.json', import.meta.url), 'utf8'))).entries;
+const find = (actor, name) => {
+  const entry = entries.find((e) => e.actor === actor && e.name === name);
+  if (!entry) throw new Error(`no slice row ${actor}: ${name}`);
+  return entry;
+};
+
+describe('classifyRemainder (#1024)', () => {
+  // Real not-offered rows, one per shape (chosen from the audited remainder).
+  it.each([
+    ['Ragewight (3-4)', 'Rage', 'characterLinkedEffect'],
+    ['Areelu Vorlesh', 'Undying Myth', 'statefulResource'],
+    ['Khurfel', 'Wicked Bite', 'conditionalRider'],
+    ['Capstan Swabbie', 'Jury-Rig', 'multiStep'],
+  ])('%s: %s -> %s', (actor, name, shape) => {
+    const row = find(actor, name);
+    expect(parseSelfAbility(row.item)).toBeNull();
+    const result = classifyRemainder(row.item, prose);
+    expect(result.shape).toBe(shape);
+    expect(result.blockedBy).toEqual(expect.any(String));
+  });
+
+  it('classifies Strike riders, non-self-buffs, requirement predicates and target/self-effect gaps from real rows', () => {
+    const shapeOf = (name) => {
+      const row = entries.find((e) => e.name === name && !parseSelfAbility(e.item));
+      return classifyRemainder(row.item, prose).shape;
+    };
+    expect(shapeOf('Break Legs!')).toBe('strikeRider');
+    expect(shapeOf('Caustic Mucus')).toBe('notSelfBuff');
+    expect(shapeOf('Drink Blood')).toBe('requirementPredicate');
+    expect(shapeOf('Harden Chitin')).toBe('selfEffectOutsideGrammar');
+    expect(shapeOf('Guiding Words')).toBe('unmodeledTarget');
+  });
+
+  it('a row claimed by the save parser is handledElsewhere with no blockedBy', () => {
+    const row = find('Vaklish', 'Disturbing Vision');
+    expect(classifyRemainder(row.item, prose)).toEqual({ shape: 'handledElsewhere', blockedBy: null, handlers: ['save'] });
+  });
+
+  it('lists every claiming handler, sorted, independent of prose-entry order', () => {
+    const item = find('Vaklish', 'Disturbing Vision').item;
+    const fakeEntry = { name: item.name, fixture: { descriptionHash: 'x' } };
+    expect(handlersFor(item, [fakeEntry])).toEqual(['save']);
+    // Make the prose entry match by hash: reuse the real hash function.
+    return import('../scripts/npc-prose-table.mjs').then(({ descriptionHash }) => {
+      const hit = { name: item.name, fixture: { descriptionHash: descriptionHash(item.system.description.value) } };
+      const other = { name: 'Other', fixture: { descriptionHash: 'y' } };
+      expect(handlersFor(item, [hit, other])).toEqual(['prose', 'save']);
+      expect(handlersFor(item, [other, hit])).toEqual(['prose', 'save']);
+    });
+  });
+
+  it('a throwing parser is not a handler and does not throw', () => {
+    const bad = { type: 'action', system: null };
+    expect(handlersFor(bad, prose)).toEqual([]);
+    expect(() => classifyRemainder(bad, prose)).not.toThrow();
+  });
+
+  it('has disjoint gap and non-gap shape lists', () => {
+    expect(GAP_SHAPES.filter((s) => NON_GAP_SHAPES.includes(s))).toEqual([]);
+  });
+
+  it('classifies no real not-offered slice row as unclassified', () => {
+    const unclassified = entries
+      .filter((e) => !parseSelfAbility(e.item))
+      .filter((e) => classifyRemainder(e.item, prose).shape === 'unclassified')
+      .map((e) => `${e.actor}: ${e.name}`);
+    expect(unclassified).toEqual([]);
+  });
+});
+
+describe('auditRow / buildAudit / ratchetViolations (#1024)', () => {
+  const offered = entries.find((e) => parseSelfAbility(e.item)?.family === 'selfHeal');
+  const rows = entries.map((e) => auditRow(e, prose));
+
+  it('an offered row has family and summary, no shape', () => {
+    const row = auditRow(offered, prose);
+    expect(row).toMatchObject({ creature: offered.actor, ability: offered.name, family: 'selfHeal', summary: expect.any(String) });
+    expect(row.summary).not.toBe('');
+    expect(row).not.toHaveProperty('shape');
+  });
+
+  it('a not-offered row has a null family and summary plus its shape', () => {
+    const row = auditRow(find('Khurfel', 'Wicked Bite'), prose);
+    expect(row).toMatchObject({ family: null, summary: null, shape: 'conditionalRider' });
+  });
+
+  it('same ability name on two creatures is one ranked group; different text stays separate rows', () => {
+    const a = find('Ragewight (3-4)', 'Rage');
+    const b = find('Ragewight (5-6)', 'Rage');
+    const audit = buildAudit([auditRow(a, prose), auditRow(b, prose)]);
+    expect(audit.remainder.ranked).toHaveLength(1);
+    expect(audit.remainder.ranked[0]).toMatchObject({ ability: 'Rage', creatureCount: 2, shape: 'characterLinkedEffect' });
+    expect(audit.rows).toHaveLength(2);
+  });
+
+  it('is deterministic and ranks by creature count then name', () => {
+    const one = JSON.stringify(buildAudit(rows));
+    expect(JSON.stringify(buildAudit(rows))).toBe(one);
+    const ranked = buildAudit(rows).remainder.ranked;
+    for (let i = 1; i < ranked.length; i += 1) {
+      const [p, c] = [ranked[i - 1], ranked[i]];
+      expect(p.creatureCount > c.creatureCount || (p.creatureCount === c.creatureCount && p.ability.localeCompare(c.ability) <= 0)).toBe(true);
+    }
+  });
+
+  it('echoes tickets only for shapes present, onto ranked groups', () => {
+    const audit = buildAudit(rows, { conditionalRider: 5, noSuchShape: 9 });
+    expect(audit.shapeTickets).toEqual({ conditionalRider: 5 });
+    expect(audit.remainder.ranked.find((g) => g.shape === 'conditionalRider').ticket).toBe(5);
+    expect(audit.offeredCount + audit.notOfferedCount).toBe(rows.length);
+  });
+
+  it('ratchet flags a lost row (and the floor), and a changed summary', () => {
+    const idx = rows.findIndex((r) => r.family);
+    const floor = rows.filter((r) => r.family).length;
+    const lost = rows.map((r, i) => (i === idx ? { ...r, family: null, summary: null, shape: 'multiStep' } : r));
+    expect(ratchetViolations(lost, rows, floor)).toEqual([
+      `lost: ${rows[idx].creature}: ${rows[idx].ability}`,
+      `offered count ${floor - 1} < ${floor}`,
+    ]);
+    const changed = rows.map((r, i) => (i === idx ? { ...r, summary: `${r.summary}; x` } : r));
+    expect(ratchetViolations(changed, rows, floor)).toEqual([`changed: ${rows[idx].creature}: ${rows[idx].ability}`]);
+    expect(ratchetViolations(rows, rows, floor)).toEqual([]);
+  });
+});

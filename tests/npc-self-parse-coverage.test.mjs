@@ -1,7 +1,9 @@
 // tests/npc-self-parse-coverage.test.mjs
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { parseSelfAbility } from '../scripts/npc-self-parse.mjs';
+import { validateProseTable } from '../scripts/npc-prose-table.mjs';
+import { auditRow, buildAudit, ratchetViolations, GAP_SHAPES } from '../tools/npc-self-audit.mjs';
 
 // #934: the spec's data-driven coverage audit. The fixture is every active
 // (1-3 action or free) NPC action in the installed pf2e system's compiled
@@ -12,9 +14,38 @@ import { parseSelfAbility } from '../scripts/npc-self-parse.mjs';
 // explicit diff and #1024 can measure widened coverage against it. (Some
 // parsed effect abilities are still dropped at runtime by the effect's own
 // rule checks -- isUnsafeSelfEffectForNpc -- which this pure audit can't see.)
-const { entries } = JSON.parse(
-  readFileSync(new URL('./fixtures/npc-self-ability-slice.json', import.meta.url), 'utf8'),
-);
+//
+// #1024: the ratchet. tests/fixtures/npc-self-ability-audit.json is the
+// committed golden audit -- one row per slice ability with its family and the
+// deterministic summary the reasoning model sees (offered), or the classified
+// remainder shape and the capability that blocks it (not offered), plus a
+// ranked remainder inventory and the gap-shape -> ticket map. Every parser
+// change shows up as a reviewable diff of that file. Regenerate it after a
+// deliberate change with:
+//   UPDATE_NPC_SELF_AUDIT=1 npx vitest run tests/npc-self-parse-coverage.test.mjs
+// The offered count may never drop below MIN_OFFERED_COUNT; widening the
+// grammar raises the golden file's own offeredCount and MIN_OFFERED_COUNT is
+// raised with it in the same change. (The plan's 93 predates #1176's four
+// checkHeal rows; the live count when this was written was 97.)
+const MIN_OFFERED_COUNT = 97;
+
+const SLICE_URL = new URL('./fixtures/npc-self-ability-slice.json', import.meta.url);
+const AUDIT_URL = new URL('./fixtures/npc-self-ability-audit.json', import.meta.url);
+const { entries } = JSON.parse(readFileSync(SLICE_URL, 'utf8'));
+const proseEntries = validateProseTable(
+  JSON.parse(readFileSync(new URL('../data/npc-prose-abilities.json', import.meta.url), 'utf8')),
+).entries;
+const liveRows = entries.map((entry) => auditRow(entry, proseEntries));
+if (process.env.UPDATE_NPC_SELF_AUDIT) {
+  let existingTickets = {};
+  try {
+    existingTickets = JSON.parse(readFileSync(AUDIT_URL, 'utf8')).shapeTickets ?? {};
+  } catch {
+    // no golden yet
+  }
+  writeFileSync(AUDIT_URL, `${JSON.stringify(buildAudit(liveRows, existingTickets), null, 2)}\n`);
+}
+const golden = JSON.parse(readFileSync(AUDIT_URL, 'utf8'));
 
 const classify = (entry) => parseSelfAbility(entry.item)?.family ?? null;
 
@@ -34,5 +65,36 @@ describe('npc self-buff/heal parser coverage (#934)', () => {
       .filter((entry) => classify(entry) !== entry.expected)
       .map((entry) => `${entry.actor}: ${entry.name} (${entry.expected} -> ${classify(entry)})`);
     expect(mismatches).toEqual([]);
+  });
+});
+
+describe('npc self-parse golden audit ratchet (#1024)', () => {
+  it('matches the committed golden audit row for row, and the golden is fresh (regenerate deliberately, see the header)', () => {
+    expect(golden.rows).toHaveLength(entries.length);
+    const mismatches = liveRows
+      .map((row, i) => ({ row, golden: golden.rows[i] }))
+      .filter(({ row, golden: g }) => JSON.stringify(row) !== JSON.stringify(g))
+      .map(({ row }) => `${row.creature}: ${row.ability}`);
+    expect(mismatches).toEqual([]);
+    expect(buildAudit(liveRows, golden.shapeTickets)).toEqual(golden);
+  });
+
+  it('never drops below the floor, and the golden file never claims less than it', () => {
+    expect(golden.offeredCount).toBeGreaterThanOrEqual(MIN_OFFERED_COUNT);
+    expect(golden.offeredCount).toBe(golden.rows.filter((r) => r.family).length);
+    expect(ratchetViolations(liveRows, golden.rows, MIN_OFFERED_COUNT)).toEqual([]);
+  });
+
+  it('offered plus not offered is the whole 711-row slice', () => {
+    expect(golden.offeredCount + golden.notOfferedCount).toBe(711);
+  });
+
+  it('classifies every not-offered row (no unclassified)', () => {
+    expect(golden.rows.filter((r) => r.shape === 'unclassified').map((r) => `${r.creature}: ${r.ability}`)).toEqual([]);
+  });
+
+  it('has a ticket for every gap shape that still has rows', () => {
+    const missing = GAP_SHAPES.filter((shape) => golden.shapeCounts[shape] > 0 && typeof golden.shapeTickets[shape] !== 'number');
+    expect(missing).toEqual([]);
   });
 });
