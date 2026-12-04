@@ -1339,7 +1339,8 @@ async function resolveCombatInner(combat, outcome, api, encScene) {
   // converted corpse (teardownDungeonRun's Abandon-time sweep,
   // sweepCompletedDungeonScene's goal-room sweep — both fire only for a
   // dungeonSlot-flagged scene). A standalone encounter (encounterId-only)
-  // has no such trigger, so its defeated hostiles never convert to loot.
+  // has no such trigger, so its defeated hostiles never convert to corpses;
+  // their gear and coins are paid to the party stash instead (#1309).
   const isDungeonRunCombat = combat.getFlag(MODULE_ID, "dungeonSlot") != null;
   // #983: summoned minions are worth no XP and no loot, and are deleted
   // (token and temporary actor) before anything below converts or counts
@@ -1388,8 +1389,9 @@ async function resolveCombatInner(combat, outcome, api, encScene) {
     const partyLevel = await api.partyLevel();
     const totalXp = totalCombatXp(hostileLevels, partyLevel);
     await api.grantPartyXp(totalXp, "combat");
-    // #1296: scene encounters pay their loot straight to the party.
-    if (encScene) {
+    // #1296: scene encounters and standalone fights pay their loot straight
+    // to the party (#1309).
+    if (encScene || !isDungeonRunCombat) {
       let moved = null;
       try {
         moved = await moveLootToParty(defeatedHostileCombatants, game.actors?.party);
