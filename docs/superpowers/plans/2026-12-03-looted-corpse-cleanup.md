@@ -45,11 +45,11 @@
   - `isCorpseUsable(token, livingTokens, now): boolean`
   - `isRemovableCorpse(token, livingTokens, now): boolean` = has a non-PC corpse record, `token.actor` exists, `isLootEmpty(token.actor)`, and not `isCorpseUsable`.
 
-- [ ] **Step 1: Write failing tests** (snapshots as plain objects with `getFlag`, as `tests/corpses.test.mjs` builds them): empty vs one item vs coins-only vs only a non-lootable `effect`/`melee` item; `corpseAbilitiesOf` returns the 60 s window for a Collect Brain item and the 3600 s window for a Consume Flesh item (use the real slice items from `tests/fixtures/npc-self-ability-slice.json`, as `tests/npc-self-parse-corpse.test.mjs` does); usable when a living creature's window covers the age, not usable at age window + 1, not usable when `isConsumedBy` for an `oncePerCorpse` ability, not usable with no capable creature; `isRemovableCorpse` false for a PC record, for a token with no record, for a non-empty actor, and for a missing actor.
-- [ ] **Step 2: Run** `npx vitest run tests/corpse-cleanup.test.mjs` — Expected: FAIL (module missing).
-- [ ] **Step 3: Implement** the four functions per the signatures above.
-- [ ] **Step 4: Run** the test file — Expected: PASS.
-- [ ] **Step 5: Commit** `git add scripts/corpse-cleanup.mjs tests/corpse-cleanup.test.mjs && git commit -m "#902: pure corpse cleanup checks"`
+- [x] **Step 1: Write failing tests** (snapshots as plain objects with `getFlag`, as `tests/corpses.test.mjs` builds them): empty vs one item vs coins-only vs only a non-lootable `effect`/`melee` item; `corpseAbilitiesOf` returns the 60 s window for a Collect Brain item and the 3600 s window for a Consume Flesh item (use the real slice items from `tests/fixtures/npc-self-ability-slice.json`, as `tests/npc-self-parse-corpse.test.mjs` does); usable when a living creature's window covers the age, not usable at age window + 1, not usable when `isConsumedBy` for an `oncePerCorpse` ability, not usable with no capable creature; `isRemovableCorpse` false for a PC record, for a token with no record, for a non-empty actor, and for a missing actor.
+- [x] **Step 2: Run** `npx vitest run tests/corpse-cleanup.test.mjs` — Expected: FAIL (module missing).
+- [x] **Step 3: Implement** the four functions per the signatures above.
+- [x] **Step 4: Run** the test file — Expected: PASS.
+- [x] **Step 5: Commit** `git add scripts/corpse-cleanup.mjs tests/corpse-cleanup.test.mjs && git commit -m "#902: pure corpse cleanup checks"`
 
 ### Task 2: Delayed re-check and removal
 
