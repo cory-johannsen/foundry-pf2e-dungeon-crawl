@@ -139,10 +139,10 @@
 - Modify: `module.json` (`version` patch bump over current `main` at PR time)
 - Modify: `README`/feature docs only if they list supported NPC move abilities (grep `Flaming Strafe` under `docs/` and README; add Dance and the counts line wherever #1037's abilities are listed).
 
-- [ ] **Step 1:** `grep -rn "Flaming Strafe" README.md docs --include=*.md | grep -v superpowers` and update any capability list.
-- [ ] **Step 2:** Re-read `module.json` on fresh `origin/main`, bump patch, never reuse a number.
-- [ ] **Step 3:** `npx vitest run` → all PASS.
-- [ ] **Step 4:** Commit and open the PR; merge with `--subject/--body` that has no closing keyword (issue goes to `verification` for the live checks: phoenix shows counts and orders options by score; caldera oni's dance stops on a miss and burns only the creatures it hit). No `ops` ticket: deployment impact none.
+- [x] **Step 1:** `grep -rn "Flaming Strafe" README.md docs --include=*.md | grep -v superpowers` and update any capability list.
+- [x] **Step 2:** Re-read `module.json` on fresh `origin/main`, bump patch, never reuse a number.
+- [x] **Step 3:** `npx vitest run` → all PASS.
+- [x] **Step 4:** Commit and open the PR; merge with `--subject/--body` that has no closing keyword (issue goes to `verification` for the live checks: phoenix shows counts and orders options by score; caldera oni's dance stops on a miss and burns only the creatures it hit). No `ops` ticket: deployment impact none.
 
 ## Self-Review
 
