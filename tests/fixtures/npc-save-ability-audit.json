@@ -1,12 +1,13 @@
 {
-  "autoCount": 66,
+  "autoCount": 69,
   "reportOnlyCount": 129,
-  "notOfferedCount": 174,
+  "notOfferedCount": 171,
   "familyCounts": {
     "blocks": 26,
     "inline": 28,
     "override": 4,
-    "auraLinked": 8
+    "auraLinked": 8,
+    "areaMove": 3
   },
   "auraLinked": {
     "count": 8,
@@ -68,6 +69,7 @@
     "auraMarker": 4,
     "breath": 1,
     "damageTypeCurse": 2,
+    "forcedMove": 2,
     "nextRollModifier": 1,
     "restrictActions": 1,
     "rollTwiceModifier": 1,
@@ -87,7 +89,7 @@
       "blockUnparsed": 52,
       "inlineRoll": 1,
       "inlineUnparsed": 72,
-      "notOffered": 172,
+      "notOffered": 169,
       "openEndedEffect": 2,
       "randomTable": 1,
       "targetFilter": 3
@@ -173,12 +175,6 @@
       },
       {
         "ability": "Fling",
-        "creatureCount": 2,
-        "shape": "notOffered",
-        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
-      },
-      {
-        "ability": "Hurricane Blast",
         "creatureCount": 2,
         "shape": "notOffered",
         "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
@@ -1096,12 +1092,6 @@
         "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
       },
       {
-        "ability": "Solidify Mist",
-        "creatureCount": 1,
-        "shape": "notOffered",
-        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
-      },
-      {
         "ability": "Song of the Swamp",
         "creatureCount": 1,
         "shape": "blockUnparsed",
@@ -1828,10 +1818,13 @@
     {
       "creature": "Jaathoom",
       "ability": "Hurricane Blast",
-      "mode": null,
-      "family": null,
-      "summary": null,
-      "reasons": []
+      "mode": "auto",
+      "family": "areaMove",
+      "summary": "fortitude DC 21, 20-ft emanation; success: no effect; failure: moved 20 ft (away, clockwise or counterclockwise, the source's choice); critical failure: moved 20 ft (away, clockwise or counterclockwise, the source's choice); the source picks push away, orbit clockwise or orbit counterclockwise each use; allies in the aura are moved too; air-trait creatures unaffected",
+      "reasons": [],
+      "effectKinds": [
+        "forcedMove"
+      ]
     },
     {
       "creature": "Jaathoom",
@@ -2839,9 +2832,9 @@
     {
       "creature": "Mist Stalker",
       "ability": "Solidify Mist",
-      "mode": null,
-      "family": null,
-      "summary": null,
+      "mode": "auto",
+      "family": "areaMove",
+      "summary": "reflex DC 20, 15-ft emanation; success: no effect; failure: immobilized; critical failure: immobilized; also the aura becomes difficult terrain until the start of the source's next turn, and one Medium-or-smaller creature in it (the source's choice) is the one that saves",
       "reasons": []
     },
     {
@@ -3649,10 +3642,13 @@
     {
       "creature": "Djinni",
       "ability": "Hurricane Blast",
-      "mode": null,
-      "family": null,
-      "summary": null,
-      "reasons": []
+      "mode": "auto",
+      "family": "areaMove",
+      "summary": "fortitude DC 21, 20-ft emanation; success: no effect; failure: moved 20 ft (away, clockwise or counterclockwise, the source's choice); critical failure: prone, moved 20 ft (away, clockwise or counterclockwise, the source's choice); the source picks push away, orbit clockwise or orbit counterclockwise each use; allies in the aura are moved too; air-trait creatures unaffected",
+      "reasons": [],
+      "effectKinds": [
+        "forcedMove"
+      ]
     },
     {
       "creature": "Efreeti",

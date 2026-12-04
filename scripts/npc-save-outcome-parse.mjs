@@ -15,6 +15,12 @@
  *   rollTwiceModifier   { mode: "worse"|"better", scope: "nextOne"|"allWithinWindow", selector, windowSeconds, predicate, note }
  *   damageTypeCurse     { to, durationSeconds, suppressible }
  *   forcedMove          { op: "push"|"pull", feet, directionFrom: "source" }
+ *                       #1104 (reviewed area-move table only, never parsed from text):
+ *                       { op: "orbit", direction: "clockwise"|"counterclockwise", feet }
+ *                       moves the target around the source along the ring it stands on;
+ *                       { op: "areaChoice", feet } is the generic Hurricane Blast move whose
+ *                       direction the source picks per use (executeAreaMove resolves it to
+ *                       a push or an orbit before it is applied).
  *   breath              { holdBreath, suffocating, escape: {save, dc:null}|null }
  *   traitEdit           { resistances[], weaknesses[], immunities[], durationSeconds }
  *   memoryLoss          { scope: "targetMemory" | "lastMinutes:N" }
@@ -293,7 +299,12 @@ export function describeOutcomeEffect(effect) {
       return `${effect.scope === "nextOne" ? "next" : "all"} ${effect.selector} roll twice, take ${effect.mode === "worse" ? "worse" : "better"}${effect.windowSeconds ? ` (${durationLabel(effect.windowSeconds)})` : ""}`;
     case "damageTypeCurse":
       return `cursed: damage dealt becomes ${effect.to} (${durationLabel(effect.durationSeconds)})`;
-    case "forcedMove": return `${effect.op === "push" ? "pushed" : "pulled"} ${effect.feet} ft`;
+    case "forcedMove":
+      // #1104: an orbit moves the target around the source; an areaChoice is
+      // moved in whichever direction the source picks.
+      if (effect.op === "orbit") return `moved ${effect.feet} ft ${effect.direction === "counterclockwise" ? "counterclockwise" : "clockwise"} around the source`;
+      if (effect.op === "areaChoice") return `moved ${effect.feet} ft (away, clockwise or counterclockwise, the source's choice)`;
+      return `${effect.op === "push" ? "pushed" : "pulled"} ${effect.feet} ft`;
     case "breath":
       return [effect.holdBreath ? "holding breath" : null, effect.suffocating ? "suffocating" : null, effect.escape ? `escape: ${effect.escape.save} save` : null]
         .filter(Boolean).join(", ") || "breath";

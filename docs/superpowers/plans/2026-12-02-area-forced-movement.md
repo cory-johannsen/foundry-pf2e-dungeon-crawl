@@ -53,11 +53,11 @@
 **Interfaces:**
 - `affectedSetInAura(...)`, `AREA_MOVE_ABILITIES` (frozen), `findAreaMoveAbility(item, plainText, saveType) -> descriptor | null` (fresh clone, same contract as `findNpcAbilityOverride`).
 
-- [ ] **Step 1: Write failing tests**: set membership by radius, source excluded, air trait excluded, `maxSize: "medium"`, allies included, unreadable size/trait skipped with a note; each real fixture item matches its entry and yields the descriptor fields; a drifted `verifiedText` disables it; a near-miss stays `reportOnly`; the three fixture rows' expectation becomes `auto`.
-- [ ] **Step 2: Run** `npx vitest run tests/area-move-set.test.mjs tests/npc-area-move-abilities.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces (hand-write the entries from the fixture texts).
-- [ ] **Step 4: Run** `npx vitest run tests/area-move*.test.mjs tests/npc-ability*.test.mjs tests/npc-save*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: set membership by radius, source excluded, air trait excluded, `maxSize: "medium"`, allies included, unreadable size/trait skipped with a note; each real fixture item matches its entry and yields the descriptor fields; a drifted `verifiedText` disables it; a near-miss stays `reportOnly`; the three fixture rows' expectation becomes `auto`.
+- [x] **Step 2: Run** `npx vitest run tests/area-move-set.test.mjs tests/npc-area-move-abilities.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces (hand-write the entries from the fixture texts).
+- [x] **Step 4: Run** `npx vitest run tests/area-move*.test.mjs tests/npc-ability*.test.mjs tests/npc-save*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1104: aura-affected-set helper and the reviewed area-move table"

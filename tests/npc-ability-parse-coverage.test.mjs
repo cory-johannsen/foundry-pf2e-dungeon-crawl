@@ -4,6 +4,7 @@ import { describe, it, expect } from 'vitest';
 import { parseSaveAbility, describeNpcAbility } from '../scripts/npc-ability-parse.mjs';
 import { findRandomRoll } from '../scripts/npc-random-table.mjs';
 import { auraLinkedAuditRows } from '../scripts/npc-aura-linked-abilities.mjs';
+import { areaMoveAuditRows } from '../scripts/npc-area-move-abilities.mjs';
 
 // #915: the spec's data-driven coverage audit. The fixture is the full
 // 369-ability slice (active 1-3 action / free NPC actions with a
@@ -26,7 +27,7 @@ import { auraLinkedAuditRows } from '../scripts/npc-aura-linked-abilities.mjs';
 // The automatic count may never drop below MIN_AUTO_COUNT; raising coverage
 // raises the golden file's own autoCount, and MIN_AUTO_COUNT is raised with
 // it in the same change.
-const MIN_AUTO_COUNT = 66;
+const MIN_AUTO_COUNT = 69;
 
 const SLICE_URL = new URL('./fixtures/npc-save-ability-slice.json', import.meta.url);
 const AUDIT_URL = new URL('./fixtures/npc-save-ability-audit.json', import.meta.url);
@@ -107,6 +108,7 @@ function buildAudit(rows) {
       inline: count((r) => r.family === 'inline'),
       override: count((r) => r.family === 'override'),
       auraLinked: count((r) => r.family === 'auraLinked'),
+      areaMove: count((r) => r.family === 'areaMove'),
     },
     // #1097: aura-linked save abilities (Focus Gaze / Focus Beauty) and the
     // pieces of them the module leaves to the GM.
@@ -153,10 +155,10 @@ describe('npc save-ability parser coverage (#915)', () => {
     expect(entries).toHaveLength(369);
   });
 
-  it('classifies the slice as 66 auto / 129 reportOnly / 174 not offered (#1097: the eight aura-linked Focus Gaze / Focus Beauty rows are auto via the reviewed aura-linked table; 58 / 133 / 178; #1096: both Curse of Darkness rows are auto via the override; #988: Draxie Dust leaves reportOnly -- unresolvable spell outcomes mean not offered; #935: 51 / 139 / 179; #915 baseline: 16 / 174 / 179)', () => {
+  it('classifies the slice as 69 auto / 129 reportOnly / 171 not offered (#1104: Hurricane Blast x2 and Solidify Mist are auto via the reviewed area-move table; 66 / 129 / 174; #1097: the eight aura-linked Focus Gaze / Focus Beauty rows are auto via the reviewed aura-linked table; 58 / 133 / 178; #1096: both Curse of Darkness rows are auto via the override; #988: Draxie Dust leaves reportOnly -- unresolvable spell outcomes mean not offered; #935: 51 / 139 / 179; #915 baseline: 16 / 174 / 179)', () => {
     const counts = { auto: 0, reportOnly: 0, none: 0 };
     for (const entry of entries) counts[classify(entry) ?? 'none'] += 1;
-    expect(counts).toEqual({ auto: 66, reportOnly: 129, none: 174 });
+    expect(counts).toEqual({ auto: 69, reportOnly: 129, none: 171 });
   });
 
   it('matches every entry\'s snapshot classification', () => {
@@ -206,7 +208,7 @@ describe('randomTable shape and remainder inventory (#988)', () => {
 describe('custom outcome kind counters (#987)', () => {
   it('counts the abilities using each new outcome kind', () => {
     expect(golden.effectKindCounts).toEqual({
-      auraMarker: 4, breath: 1, damageTypeCurse: 2, restrictActions: 1, rollTwiceModifier: 1, nextRollModifier: 1, wasteActions: 1, traitCurse: 2,
+      auraMarker: 4, breath: 1, damageTypeCurse: 2, forcedMove: 2, restrictActions: 1, rollTwiceModifier: 1, nextRollModifier: 1, wasteActions: 1, traitCurse: 2,
     });
   });
 });
@@ -231,6 +233,26 @@ describe('aura-linked counter and gmNoted pieces (#1097)', () => {
   it('agrees with the table\'s own audit rows', () => {
     const fromTable = auraLinkedAuditRows().filter((r) => r.gmNotes.length).flatMap((r) => r.creatures).sort();
     expect(golden.auraLinked.gmNoted.map((g) => g.creature).sort()).toEqual(fromTable);
+  });
+});
+
+describe('area-move family counter (#1104)', () => {
+  it('counts the Hurricane Blast (x2) and Solidify Mist rows served by the reviewed area-move table', () => {
+    expect(golden.familyCounts.areaMove).toBe(3);
+    expect(golden.rows.filter((r) => r.family === 'areaMove').map((r) => `${r.creature}: ${r.ability}`).sort()).toEqual([
+      'Djinni: Hurricane Blast', 'Jaathoom: Hurricane Blast', 'Mist Stalker: Solidify Mist',
+    ]);
+  });
+
+  it('leaves the remainder inventory: neither ability is "notOffered" any more', () => {
+    const names = golden.remainder.ranked.map((g) => g.ability);
+    expect(names).not.toContain('Hurricane Blast');
+    expect(names).not.toContain('Solidify Mist');
+  });
+
+  it('agrees with the table\'s own audit rows', () => {
+    const fromTable = areaMoveAuditRows().flatMap((r) => r.creatures).sort();
+    expect(golden.rows.filter((r) => r.family === 'areaMove').map((r) => r.creature).sort()).toEqual(fromTable);
   });
 });
 

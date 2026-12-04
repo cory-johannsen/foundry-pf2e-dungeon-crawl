@@ -3036,6 +3036,10 @@ export function computeReadyNpcAbilities(combat, combatant, targets = []) {
   for (const item of actorActionItems(combatant.actor)) {
     const descriptor = parseSaveAbility(item);
     if (!descriptor) continue;
+    // #1104: Hurricane Blast / Solidify Mist move or immobilize allies and
+    // pick one creature themselves -- they are offered through the
+    // area-move entries (computeNpcSummonEntries), never as a plain area save.
+    if (descriptor.family === "areaMove") continue;
     const uses = descriptor.frequency?.value;
     if (descriptor.frequency && !(typeof uses === "number" && uses > 0)) continue;
     const slug = actionItemSlug(item);
@@ -20918,7 +20922,7 @@ async function applyNpcAbilityDegree(combat, combatant, item, target, degree, { 
 async function executeNpcAbilityCandidate(combat, combatant, candidate) {
   const item = actorActionItems(combatant.actor).find((i) => i.id === candidate.itemId);
   const descriptor = item ? parseSaveAbility(item) : null;
-  if (!descriptor) return { performed: false };
+  if (!descriptor || descriptor.family === "areaMove") return { performed: false }; // #1104: own executors
   let targets = detectableOpponents(combat, combatant).filter((c) =>
     (candidate.affectedIds ?? []).includes(c.id),
   );
