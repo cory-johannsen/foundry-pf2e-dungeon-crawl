@@ -1,11 +1,11 @@
 {
-  "autoCount": 56,
+  "autoCount": 58,
   "reportOnlyCount": 133,
-  "notOfferedCount": 180,
+  "notOfferedCount": 178,
   "familyCounts": {
     "blocks": 26,
     "inline": 28,
-    "override": 2
+    "override": 4
   },
   "effectKindCounts": {
     "breath": 1,
@@ -13,6 +13,7 @@
     "nextRollModifier": 1,
     "restrictActions": 1,
     "rollTwiceModifier": 1,
+    "traitCurse": 2,
     "wasteActions": 1
   },
   "reasonCounts": {
@@ -28,7 +29,7 @@
       "blockUnparsed": 52,
       "inlineRoll": 1,
       "inlineUnparsed": 76,
-      "notOffered": 178,
+      "notOffered": 176,
       "openEndedEffect": 2,
       "randomTable": 1,
       "targetFilter": 3
@@ -114,12 +115,6 @@
       },
       {
         "ability": "Change Size",
-        "creatureCount": 2,
-        "shape": "notOffered",
-        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
-      },
-      {
-        "ability": "Curse of Darkness",
         "creatureCount": 2,
         "shape": "notOffered",
         "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
@@ -2865,18 +2860,24 @@
     {
       "creature": "Owb Prophet",
       "ability": "Curse of Darkness",
-      "mode": null,
-      "family": null,
-      "summary": null,
-      "reasons": []
+      "mode": "auto",
+      "family": "override",
+      "summary": "fortitude DC 32, single target within 5 ft (taking persistent cold damage only); success: no effect; failure: cursed (unlimited): gains Light Blindness, washed out to gray; on a caligni only a Wish removes it; critical failure: cursed (unlimited): gains Light Blindness, washed out to gray; on a caligni only a Wish removes it",
+      "reasons": [],
+      "effectKinds": [
+        "traitCurse"
+      ]
     },
     {
       "creature": "Owb",
       "ability": "Curse of Darkness",
-      "mode": null,
-      "family": null,
-      "summary": null,
-      "reasons": []
+      "mode": "auto",
+      "family": "override",
+      "summary": "fortitude DC 23, single target within 5 ft (taking persistent cold damage only); success: no effect; failure: cursed (unlimited): gains Light Blindness, washed out to gray; on a caligni only a Wish removes it; critical failure: cursed (unlimited): gains Light Blindness, washed out to gray; on a caligni only a Wish removes it",
+      "reasons": [],
+      "effectKinds": [
+        "traitCurse"
+      ]
     },
     {
       "creature": "Pairaka",

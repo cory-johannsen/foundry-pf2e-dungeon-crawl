@@ -926,7 +926,11 @@ export function parseSaveAbility(item) {
   } else if (/\btouch(?:es|ing)?\b/i.test(preamblePlain)) {
     shape = { rangeFeet: AGENT_MELEE_REACH_FEET };
   } else {
-    return null;
+    // #1096: a reviewed override may state the shape the text leaves out
+    // (Curse of Darkness names no range: it follows the owb's own melee Strike).
+    const reviewed = findNpcAbilityOverride(item, renderPlain(html), check.type);
+    if (!reviewed?.shape) return null;
+    shape = reviewed.shape;
   }
 
   const rechargeMatch = /\[\[\/gmr (\d+d\d+) #Recharge/.exec(html);
@@ -1073,10 +1077,21 @@ export function actorDoesNotBreathe(actor) {
   );
 }
 
+/** #1096: whether `actor` carries a persistent-damage condition of `type`
+ * (the system's `persistent-damage` condition, `system.persistent.damageType`). */
+export function actorHasPersistentDamage(actor, type) {
+  const conditions = actor?.itemTypes?.condition ?? Array.from(actor?.conditions ?? []);
+  return Array.from(conditions).some(
+    (c) => (c?.slug ?? c?.system?.slug) === "persistent-damage" && c?.system?.persistent?.damageType === type,
+  );
+}
+
 export function npcAbilityExcludesTarget(descriptor, actor) {
   const filter = descriptor?.targetFilter;
   if (!filter || !actor) return false;
   if (filter.needsBreath && actorDoesNotBreathe(actor)) return true;
+  // #1096: "one creature taking persistent cold damage" (Curse of Darkness).
+  if (filter.requiresPersistentDamage && !actorHasPersistentDamage(actor, filter.requiresPersistentDamage)) return true;
   const traits = actor.traits instanceof Set ? actor.traits : new Set(actor.system?.traits?.value ?? []);
   if ((filter.excludeTraits ?? []).some((t) => traits.has(t))) return true;
   const name = String(actor.name ?? "").toLowerCase();
@@ -1131,7 +1146,7 @@ export function describeNpcAbility(descriptor) {
     : `single target within ${shape.rangeFeet} ft`;
   const filter = descriptor.targetFilter;
   const filterLabel = filter
-    ? ` (${[...(filter.excludeTraits ?? []), ...(filter.excludeNames ?? [])].map((t) => `non-${t}`).concat(filter.livingOnly ? ["living"] : []).join(", ")} only)`
+    ? ` (${[...(filter.excludeTraits ?? []), ...(filter.excludeNames ?? [])].map((t) => `non-${t}`).concat(filter.livingOnly ? ["living"] : []).concat(filter.requiresPersistentDamage ? [`taking persistent ${filter.requiresPersistentDamage} damage`] : []).join(", ")} only)`
     : "";
   const head = `${descriptor.save} DC ${descriptor.dc}, ${shapeLabel}${filterLabel}`;
   if (descriptor.mode !== "auto") return `${head}; outcome resolved by the GM`;

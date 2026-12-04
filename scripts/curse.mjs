@@ -253,8 +253,8 @@ export function refreshTokenFilter(token, pixi = globalThis.PIXI) {
 }
 
 /** Sets the filter on every token of `actor`; returns whether all succeeded. */
-export async function applyCurseTokenFilter(actor, filter = "grayscale") {
-  const docs = actor?.getActiveTokens?.(false, true) ?? [];
+export async function applyCurseTokenFilter(actor, filter = "grayscale", tokenDoc = null) {
+  const docs = tokenDoc?.setFlag ? [tokenDoc] : (actor?.getActiveTokens?.(false, true) ?? []);
   let ok = true;
   for (const doc of docs) ok = (await applyTokenFilter(doc, filter)) && ok;
   return ok;

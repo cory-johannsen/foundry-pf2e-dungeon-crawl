@@ -33,8 +33,9 @@ describe('NPC_ABILITY_OVERRIDES (#935)', () => {
       for (const key of DEGREES) {
         const degree = override.descriptor.degrees[key];
         expect(degree, `${override.name} ${key}`).toBeTruthy();
-        expect(Object.keys(degree).sort()).toEqual(['conditions', 'immuneSeconds', 'none', 'penalties']);
-        const effects = degree.conditions.length + degree.penalties.length;
+        // #1096: a degree may also carry custom outcome `effects` (Curse of Darkness).
+        expect(Object.keys(degree).filter((k) => k !== 'effects').sort()).toEqual(['conditions', 'immuneSeconds', 'none', 'penalties']);
+        const effects = degree.conditions.length + degree.penalties.length + (degree.effects?.length ?? 0);
         expect(degree.none ? effects === 0 : effects > 0, `${override.name} ${key}`).toBe(true);
         for (const c of degree.conditions) expect(KNOWN_CONDITION_SLUGS).toContain(c.slug);
       }
@@ -45,7 +46,8 @@ describe('NPC_ABILITY_OVERRIDES (#935)', () => {
     for (const override of NPC_ABILITY_OVERRIDES) {
       for (const entry of entries.filter((e) => e.name === override.name)) {
         // Without its name the item can't match an override: the grammar alone.
-        expect(parseSaveAbility(entry.item)?.mode, `${entry.actor}: ${entry.name}`).toBe('reportOnly');
+        // #1096: null (not offered) counts too -- Curse of Darkness states no range, so only its override offers it.
+        expect(['reportOnly', undefined], `${entry.actor}: ${entry.name}`).toContain(parseSaveAbility(entry.item)?.mode);
       }
     }
   });
@@ -96,7 +98,7 @@ describe('NPC_ABILITY_OVERRIDES (#935)', () => {
 
   it('matches by name and save type only, and hands out a fresh copy', () => {
     const entry = entries.find((e) => e.actor === 'Argorth' && e.name === 'Unnatural Shriek');
-    const plain = NPC_ABILITY_OVERRIDES[0].verifiedText.join(' ');
+    const plain = NPC_ABILITY_OVERRIDES.find((o) => o.name === 'Unnatural Shriek').verifiedText.join(' ');
     expect(findNpcAbilityOverride({ name: 'Other Shriek' }, plain, 'will')).toBeNull();
     expect(findNpcAbilityOverride({ name: 'Unnatural Shriek' }, plain, 'fortitude')).toBeNull();
     expect(findNpcAbilityOverride(entry.item, plain, 'will')).toBeNull(); // no name

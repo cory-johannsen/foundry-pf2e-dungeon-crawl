@@ -115,11 +115,11 @@ git commit -m "#1096: remove curses through counteract results and GM actions, w
 **Interfaces:**
 - Parser: the Curse of Darkness text yields a failure-degree effect `{ kind: "curseOfDarkness"?` -- **use the existing `damageTypeCurse`-style shape** or a new kind named `traitCurse` (choose the smaller change; name it in the grammar comment) with `{ grantsItem, tokenFilter: "grayscale", durationSeconds: null, immuneSeconds: 60, removableOnly?: "caliniOverride" }`; `applyTokenFilter(token, "grayscale")`/`clearTokenFilter(token)`.
 
-- [ ] **Step 1: Write failing tests**: both Owb texts parse to the effect with all four fields and the fixture expectation is `auto`; applying it creates the curse effect (unlimited), the Light Blindness item (id recorded in `grantedItemIds`), the filter, and the 60-second immunity window **even on a successful save**; caligni target -> `removableOnlyBy: "wish"`, other target -> `null`; unresolved compendium item or a throwing filter -> curse still applies, GM told; ending the curse (Task 3's `removeCurse`) removes the item and filter; near-miss text stays `reportOnly`; all other fixture rows unchanged (audit ratchet).
-- [ ] **Step 2: Run** `npx vitest run tests/npc-save-outcome-parse.test.mjs tests/save-outcome-effects.test.mjs tests/curse-darkness.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces (verify the Light Blindness uuid against the pack first).
-- [ ] **Step 4: Run** `npx vitest run tests/curse*.test.mjs tests/npc-save-outcome-parse.test.mjs tests/save-outcome*.test.mjs tests/dungeon-combat-npc-save-outcomes.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: both Owb texts parse to the effect with all four fields and the fixture expectation is `auto`; applying it creates the curse effect (unlimited), the Light Blindness item (id recorded in `grantedItemIds`), the filter, and the 60-second immunity window **even on a successful save**; caligni target -> `removableOnlyBy: "wish"`, other target -> `null`; unresolved compendium item or a throwing filter -> curse still applies, GM told; ending the curse (Task 3's `removeCurse`) removes the item and filter; near-miss text stays `reportOnly`; all other fixture rows unchanged (audit ratchet).
+- [x] **Step 2: Run** `npx vitest run tests/npc-save-outcome-parse.test.mjs tests/save-outcome-effects.test.mjs tests/curse-darkness.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces (verify the Light Blindness uuid against the pack first).
+- [x] **Step 4: Run** `npx vitest run tests/curse*.test.mjs tests/npc-save-outcome-parse.test.mjs tests/save-outcome*.test.mjs tests/dungeon-combat-npc-save-outcomes.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1096: Curse of Darkness grants Light Blindness and a grayscale token, unremovable on caligni"

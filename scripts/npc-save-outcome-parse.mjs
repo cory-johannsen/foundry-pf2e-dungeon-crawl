@@ -19,6 +19,9 @@
  *   traitEdit           { resistances[], weaknesses[], immunities[], durationSeconds }
  *   memoryLoss          { scope: "targetMemory" | "lastMinutes:N" }
  *   spellEffect         { spellName, spellUuid, resolvable }  (#988, random-table entries only)
+ *   traitCurse          { grantsItem: {uuid, name}|null, tokenFilter: "grayscale"|null, durationSeconds: null (unlimited),
+ *                         wishIfTargetTrait: string|null }  (#1096; reviewed override only -- Curse of Darkness.
+ *                         The ability's own "temporarily immune" window is the descriptor's immuneSeconds, not an effect field.)
  * `dc: null` means "the ability's own DC" (filled in when applied).
  */
 
@@ -305,6 +308,11 @@ export function describeOutcomeEffect(effect) {
         ? `loses its last ${effect.scope.slice("lastMinutes:".length)} minutes of memory`
         : "loses the target memory";
     case "spellEffect": return `takes the effects of the ${effect.spellName} spell`;
+    case "traitCurse":
+      return `cursed (${effect.durationSeconds == null ? "unlimited" : durationLabel(effect.durationSeconds)}): ${[
+        effect.grantsItem?.name ? `gains ${effect.grantsItem.name}` : null,
+        effect.tokenFilter === "grayscale" ? "washed out to gray" : null,
+      ].filter(Boolean).join(", ") || "no listed trait"}${effect.wishIfTargetTrait ? `; on a ${effect.wishIfTargetTrait} only a Wish removes it` : ""}`;
     default: return effect.kind;
   }
 }
