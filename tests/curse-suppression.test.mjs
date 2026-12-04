@@ -187,8 +187,14 @@ describe("curse card (#1096)", () => {
     expect(data.whisper.sort()).toEqual(["gm", "u1"]);
     expect(data.content).toContain('data-curse-suppress="Actor.pc.Item.curse1"');
     expect(data.flags[MODULE].curseCard.effectUuid).toBe("Actor.pc.Item.curse1");
-    expect(await postCurseCard(effect, { actor: {} }, { ...deps, playerOwnersOf: () => [] })).toBe(false);
-    expect(await postCurseCard({ ...makeEffect({ suppressible: false }), uuid: "x" }, { actor: {} }, deps)).toBe(false);
+    // No player owners / non-suppressible: still a (GM) card, but without the suppress button.
+    createMessage.mockClear();
+    expect(await postCurseCard(effect, { actor: {} }, { ...deps, playerOwnersOf: () => [] })).toBe(true);
+    expect(createMessage.mock.calls[0][0].content).not.toContain("data-curse-suppress");
+    createMessage.mockClear();
+    await postCurseCard({ ...makeEffect({ suppressible: false }), uuid: "x" }, { actor: {} }, deps);
+    expect(createMessage.mock.calls[0][0].content).not.toContain("data-curse-suppress");
+    expect(await postCurseCard({ id: "nocurse", flags: {} }, { actor: {} }, deps)).toBe(false);
     expect(await postCurseCard(effect, {}, { ...deps, createMessage: async () => { throw new Error("x"); } })).toBe(false);
   });
 
@@ -197,7 +203,7 @@ describe("curse card (#1096)", () => {
     effect.parent = { id: "a1", name: "Pc" };
     let handler;
     const button = { addEventListener: (_e, fn) => (handler = fn), disabled: false };
-    const html = { querySelector: () => button };
+    const html = { querySelector: (sel) => (sel === "[data-curse-suppress]" ? button : null) };
     const message = { flags: { [MODULE]: { curseCard: { effectUuid: "u" } } } };
     const notify = vi.fn();
     const base = {

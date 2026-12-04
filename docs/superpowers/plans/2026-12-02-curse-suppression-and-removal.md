@@ -93,12 +93,12 @@ git commit -m "#1096: suppress a suppressible curse for a round (AI candidate an
 **Interfaces:**
 - `classifyCounteractMessage(message) -> { targetActorId, degree, total, counteractorRank, originSlug } | null` (pure, never throws), `counteractBeatsCurse({ result, curse }) -> boolean` using `counteractOutcome` from `counteract.mjs`, `removeCurse(effect, { reason }) -> Promise` (deletes the effect, its `grantedItemIds`, clears the token filter, announces), `handleCounteractMessage(message, deps)` (GM client only), `gmCounteractCurse(effect, { modifier, rank }, deps)`, `gmRemoveWish(effect)`.
 
-- [ ] **Step 1: Discovery**: capture a real counteract card from PF2e 8.5 (a Dispel/Remove Curse-style spell cast or the system's counteract button; `foundry-rest` skill if live) into the fixture file and note the flag paths in a comment.
-- [ ] **Step 2: Write failing tests**: success removes the curse and its granted items and announces; failure leaves it; no curse on the target does nothing; rank/level edges (equal rank success, one rank higher success vs critical success, three higher critical, failure only vs lower); unreadable message ignored with a logged error; `removableOnlyBy: "wish"` ignores an ordinary success with a note but a message whose origin slug is `wish` removes it; GM counteract action calls `rollCounteract` with the chosen modifier (injected rng) and applies the same rule; "Remove (Wish)" removes unconditionally; non-GM clients ignore everything.
-- [ ] **Step 3: Run** `npx vitest run tests/curse-removal.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** per Interfaces.
-- [ ] **Step 5: Run** `npx vitest run tests/curse*.test.mjs tests/counteract*.test.mjs`. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Discovery**: capture a real counteract card from PF2e 8.5 (a Dispel/Remove Curse-style spell cast or the system's counteract button; `foundry-rest` skill if live) into the fixture file and note the flag paths in a comment.
+- [x] **Step 2: Write failing tests**: success removes the curse and its granted items and announces; failure leaves it; no curse on the target does nothing; rank/level edges (equal rank success, one rank higher success vs critical success, three higher critical, failure only vs lower); unreadable message ignored with a logged error; `removableOnlyBy: "wish"` ignores an ordinary success with a note but a message whose origin slug is `wish` removes it; GM counteract action calls `rollCounteract` with the chosen modifier (injected rng) and applies the same rule; "Remove (Wish)" removes unconditionally; non-GM clients ignore everything.
+- [x] **Step 3: Run** `npx vitest run tests/curse-removal.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** per Interfaces.
+- [x] **Step 5: Run** `npx vitest run tests/curse*.test.mjs tests/counteract*.test.mjs`. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1096: remove curses through counteract results and GM actions, with a Wish-only variant"

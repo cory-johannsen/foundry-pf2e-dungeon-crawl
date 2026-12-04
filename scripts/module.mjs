@@ -121,6 +121,8 @@ import {
   clearInfusedCorpses,
   runSaveOutcomeTurnStart,
   bindCurseSuppressCard, // #1096
+  runCounteractCurseMessage, // #1096
+  refreshCurseTokenFilter, // #1096
   expireImpalingGrabs,
   runSaveOutcomeTurnEnd,
   runBreathMessage, // #1095
@@ -1299,6 +1301,10 @@ Hooks.on("pf2e.endTurn", (combatant) => {
 
 /** #1096: the curse card's "Suppress curse (1 action)" button. */
 Hooks.on("renderChatMessageHTML", (message, html) => bindCurseSuppressCard(message, html));
+/** #1096: a counteract check against a cursed creature removes the curse. */
+Hooks.on("createChatMessage", (message) => runCounteractCurseMessage(message));
+/** #1096: Curse of Darkness's grayscale token filter follows the token flag. */
+Hooks.on("refreshToken", (token) => refreshCurseTokenFilter(token));
 
 /** #616: a sneaker's attack roll reveals it (active GM only, handled inside). */
 Hooks.on("createChatMessage", handleStealthBreakMessage);

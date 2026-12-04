@@ -89,7 +89,7 @@ import { dyingStakes, readTrapSoulGems, dyingTargetScore, soulReturnCandidates, 
 import { isPcDead, writePcCorpseRecords, recordCorpseConsumed } from "./pc-corpses.mjs";
 import { corpseDisplayName, writeCorpseRecord, readCorpseRecord, corpsesNear, isConsumedBy, markConsumed, describeCorpseAge } from "./corpses.mjs";
 import { handleBreathMessage, bindSuffocationCard, registerAirActions, markModuleDeletion } from "./breath-hooks.mjs";
-import { isUnlimitedCurse, restoreCursesOf, postCurseCard, bindCurseCard } from "./curse.mjs";
+import { isUnlimitedCurse, restoreCursesOf, postCurseCard, bindCurseCard, handleCounteractMessage, refreshTokenFilter } from "./curse.mjs";
 import { applyOutcomeEffects, createTimedEffectFromRules, timedEffectDuration, startSuffocating } from "./save-outcome-effects.mjs";
 import {
   onCombatantTurnStart as saveOutcomeTurnStart,
@@ -16529,12 +16529,66 @@ function curseCardDeps() {
   };
 }
 
+/** #1096: collaborators for removing a curse (announce, GM whisper). */
+function curseGmDeps() {
+  return { announce: (html) => ChatMessage.create({ content: html }), whisper: whisperGmContent };
+}
+
+/** #1096: the GM's counteract modifier and rank for "Counteract curse". */
+async function promptCurseCounteract() {
+  const DialogV2 = foundry.applications.api.DialogV2;
+  const content =
+    `<div class="form-group"><label>Counteract modifier</label><input type="number" name="modifier" value="0" step="1"></div>` +
+    `<div class="form-group"><label>Counteract rank</label><input type="number" name="rank" value="1" min="0" step="1"></div>`;
+  const result = await DialogV2.prompt({
+    window: { title: "Counteract curse" },
+    content,
+    ok: {
+      label: "Counteract",
+      callback: (_event, button) => ({
+        modifier: Number(button.form.elements.modifier.value),
+        rank: Number(button.form.elements.rank.value),
+      }),
+    },
+    rejectClose: false,
+  });
+  return result && Number.isFinite(result.modifier) && Number.isFinite(result.rank) ? result : null;
+}
+
+/** #1096: module.mjs's createChatMessage hook -- a PF2e counteract check aimed
+ * at a cursed creature removes the curse when it beats it (active GM only). */
+export async function runCounteractCurseMessage(message) {
+  await handleCounteractMessage(message, {
+    isActiveGm: isActiveGmClient,
+    targetActors: async (msg, result) => {
+      if (result.targetActorUuid) {
+        const actor = await fromUuid(result.targetActorUuid);
+        return actor ? [actor.actor ?? actor] : [];
+      }
+      // A spell's own Counteract button records no target: use the roller's targeted tokens.
+      const author = game.users?.get?.(msg.author?.id ?? msg.author ?? msg.user?.id);
+      return Array.from(author?.targets ?? [])
+        .map((t) => t.actor)
+        .filter(Boolean);
+    },
+    ...curseGmDeps(),
+  });
+}
+
+/** #1096: module.mjs's refreshToken hook -- the curse's grayscale token filter. */
+export function refreshCurseTokenFilter(token) {
+  refreshTokenFilter(token);
+}
+
 /** #1096: module.mjs's renderChatMessageHTML hook -- binds the curse card's
  * "Suppress curse (1 action)" button for the effect's owner or the GM. */
 export function bindCurseSuppressCard(message, html) {
   bindCurseCard(message, html, {
     fromUuid: (uuid) => fromUuid(uuid),
+    isGM: () => game.user?.isGM === true,
     canAct: (actor) => game.user?.isGM === true || actor?.testUserPermission?.(game.user, "OWNER") === true,
+    promptCounteract: promptCurseCounteract,
+    gmDeps: curseGmDeps,
     combatantFor: (actor) => {
       const combat = game.combat ?? null;
       const combatant = combat?.combatants?.find?.((c) => c.actorId === actor?.id) ?? null;

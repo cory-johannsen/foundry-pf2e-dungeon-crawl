@@ -188,8 +188,8 @@ async function createRuleElementEffect(ctx, effect) {
     description: built.description,
     flags: hasAgentFlags(built.flags ?? {}),
   });
-  // #1096: a suppressible curse on a human-driven creature gets its action card.
-  if (created && built.flags?.curse?.suppressible && ctx.curseApplied) {
+  // #1096: a curse gets its action card (suppress / counteract / Wish).
+  if (created && built.flags?.curse && ctx.curseApplied) {
     try {
       await ctx.curseApplied(created, ctx.target);
     } catch (err) {
