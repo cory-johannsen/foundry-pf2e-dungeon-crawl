@@ -46,12 +46,12 @@
 **Interfaces:**
 - `maxAirRounds({ conMod, extensionFactor = 1 }) -> number` (`max(1, (5 + conMod) * extensionFactor)`), `subtractAir(current, loss) -> number` (clamp 0), `endOfTurnLoss(attackedOrCast) -> 1 | 2`, `suffocationDc(checks)`, `suffocationDamageFormula(checks)` (moved here, behavior identical), `extensionFactor(actor) -> number` (feat slug `breath-control` -> 25; unknown -> 1; never throws).
 
-- [ ] **Step 1: Discovery**: find how Breath Control appears on a real PF2e actor (slug in the system's feats pack, `pf2e.feats-srd`; confirm it exists and its rule text, noting the multiplier in a comment).
-- [ ] **Step 2: Write failing tests**: max air for Con +2, 0 and -5 (floor 1), with factor 25; `subtractAir` clamp; end-of-turn loss; DC/damage progression for checks 0..3 (`20/25/30/35`, `1d10/2d10/3d10/4d10`); `extensionFactor` with and without the feat and with a malformed actor; `ensureRemainingAir` creates `max` rounds including the factor (and an existing effect is untouched).
-- [ ] **Step 3: Run** `npx vitest run tests/breath-math.test.mjs tests/save-outcome-effects*.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** per Interfaces (move, don't copy, the two suffocation helpers; keep old imports working).
-- [ ] **Step 5: Run** `npx vitest run tests/breath-math.test.mjs tests/save-outcome*.test.mjs`. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Discovery**: find how Breath Control appears on a real PF2e actor (slug in the system's feats pack, `pf2e.feats-srd`; confirm it exists and its rule text, noting the multiplier in a comment).
+- [x] **Step 2: Write failing tests**: max air for Con +2, 0 and -5 (floor 1), with factor 25; `subtractAir` clamp; end-of-turn loss; DC/damage progression for checks 0..3 (`20/25/30/35`, `1d10/2d10/3d10/4d10`); `extensionFactor` with and without the feat and with a malformed actor; `ensureRemainingAir` creates `max` rounds including the factor (and an existing effect is untouched).
+- [x] **Step 3: Run** `npx vitest run tests/breath-math.test.mjs tests/save-outcome-effects*.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** per Interfaces (move, don't copy, the two suffocation helpers; keep old imports working).
+- [x] **Step 5: Run** `npx vitest run tests/breath-math.test.mjs tests/save-outcome*.test.mjs`. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1095: breath math module and Breath Control air extension"
@@ -70,12 +70,12 @@ git commit -m "#1095: breath math module and Breath Control air extension"
 - `classifyBreathMessage(message) -> { kind: "criticalHit" | "criticalSaveFailure" | "spellCast" | null, actorId?, tokenId? }` (pure, never throws, uses the fixtures).
 - `loseAirRound(actor, deps) -> Promise<"decremented" | "dropped" | "none">`, `dropToZero(combatant, deps) -> Promise<boolean>`, `handleBreathMessage(message, deps) -> Promise<void>` (GM client only, de-duplicated by message id).
 
-- [ ] **Step 1: Discovery**: capture the three message shapes (Strike critical hit card, critical-failure saving-throw card vs a damaging spell, spell-cast card) into the fixture file, recording the exact flag paths used for target token, outcome and "damaging" in a comment in `breath-hooks.mjs`.
-- [ ] **Step 2: Write failing tests**: each fixture classifies as stated; critical hit on a breath-holder subtracts 1 and a normal hit, a non-holder and a missing outcome do nothing; critical save failure vs damaging subtracts 1, vs non-damaging nothing; one subtraction per message id (replay does nothing); a drop to 0 runs `dropToZero` exactly once and a second source in the same turn is a no-op; a spell-cast card zeros the air and starts suffocating once; non-GM clients ignore; a thrown error is caught and logged.
-- [ ] **Step 3: Run** `npx vitest run tests/breath-hooks.test.mjs tests/save-outcome-hooks*.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** per Interfaces; refactor `tickAir`'s zero path to `dropToZero`.
-- [ ] **Step 5: Run** `npx vitest run tests/breath-hooks.test.mjs tests/save-outcome*.test.mjs`. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Discovery**: capture the three message shapes (Strike critical hit card, critical-failure saving-throw card vs a damaging spell, spell-cast card) into the fixture file, recording the exact flag paths used for target token, outcome and "damaging" in a comment in `breath-hooks.mjs`.
+- [x] **Step 2: Write failing tests**: each fixture classifies as stated; critical hit on a breath-holder subtracts 1 and a normal hit, a non-holder and a missing outcome do nothing; critical save failure vs damaging subtracts 1, vs non-damaging nothing; one subtraction per message id (replay does nothing); a drop to 0 runs `dropToZero` exactly once and a second source in the same turn is a no-op; a spell-cast card zeros the air and starts suffocating once; non-GM clients ignore; a thrown error is caught and logged.
+- [x] **Step 3: Run** `npx vitest run tests/breath-hooks.test.mjs tests/save-outcome-hooks*.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** per Interfaces; refactor `tickAir`'s zero path to `dropToZero`.
+- [x] **Step 5: Run** `npx vitest run tests/breath-hooks.test.mjs tests/save-outcome*.test.mjs`. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1095: lose air on critical hits, critical save failures and spell casts"
@@ -93,11 +93,11 @@ git commit -m "#1095: lose air on critical hits, critical save failures and spel
 - `buildSuffocationCard({ name, dc, checks, ids }) -> html` (the two buttons carry `data-action="roll|skip"`), `onSuffocationCardClick({ action, message, deps }) -> Promise<"rolled" | "skipped" | "stale" | "retry">` (GM only).
 - `suffocationCheck` for a non-agent character: setting on -> whisper the card and return; setting off -> `resolveSuffocationRoll` immediately; `resolveSuffocationRoll(combatant, effect, deps, name)` holds the existing monster outcome path unchanged (success/escape, critical failure kill, failure damage, `checks + 1`).
 
-- [ ] **Step 1: Write failing tests**: with the setting on, a player's suffocation check posts exactly one GM whisper and rolls nothing; with it off the roll happens at once exactly as for a monster; Roll applies `(checks+1)d10` damage on failure and advances `checks`; critical failure marks dead; success without escape just advances; Skip does not advance `checks` and posts the public note; a second click on the same card and a card for an older `checks` value are `stale`; a throwing `rollSave` returns `retry` and keeps the card; **regression**: monster/NPC suffocation unchanged.
-- [ ] **Step 2: Run** `npx vitest run tests/suffocation-player-saves.test.mjs tests/save-outcome*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: with the setting on, a player's suffocation check posts exactly one GM whisper and rolls nothing; with it off the roll happens at once exactly as for a monster; Roll applies `(checks+1)d10` damage on failure and advances `checks`; critical failure marks dead; success without escape just advances; Skip does not advance `checks` and posts the public note; a second click on the same card and a card for an older `checks` value are `stale`; a throwing `rollSave` returns `retry` and keeps the card; **regression**: monster/NPC suffocation unchanged.
+- [x] **Step 2: Run** `npx vitest run tests/suffocation-player-saves.test.mjs tests/save-outcome*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts lang tests
 git commit -m "#1095: GM-confirmed suffocation saves for player characters"
@@ -114,12 +114,12 @@ git commit -m "#1095: GM-confirmed suffocation saves for player characters"
 **Interfaces:**
 - `restoreAir(actor, deps) -> Promise<{ restored: boolean, unconsciousRemoved: boolean }>` (deletes air + suffocating markers, removes Unconscious only when HP > 0; idempotent), `registerAirActions()` adding **"Spoke (lose all air)"** (calls `dropToZero`) and **"Breathes again"** (calls `restoreAir`) for GMs on a `Remaining Air` / suffocating effect.
 
-- [ ] **Step 1: Discovery**: confirm how a v14 effect item exposes a GM context action (see Global Constraints) and the condition-removal call; record the decision in the PR description.
-- [ ] **Step 2: Write failing tests**: Breathes again clears both markers and removes Unconscious at HP > 0, keeps it at HP 0; no markers -> `restored: false`; Spoke zeros air once; the expiry listener restores on natural expiry but not on module-initiated deletions (`dropToZero`, escape success); non-GM sees no actions.
-- [ ] **Step 3: Run** `npx vitest run tests/breath-restore.test.mjs tests/breath-hooks.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** per Interfaces.
-- [ ] **Step 5: Run** `npx vitest run tests/breath*.test.mjs tests/suffocation-player-saves.test.mjs tests/save-outcome*.test.mjs`. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Discovery**: confirm how a v14 effect item exposes a GM context action (see Global Constraints) and the condition-removal call; record the decision in the PR description.
+- [x] **Step 2: Write failing tests**: Breathes again clears both markers and removes Unconscious at HP > 0, keeps it at HP 0; no markers -> `restored: false`; Spoke zeros air once; the expiry listener restores on natural expiry but not on module-initiated deletions (`dropToZero`, escape success); non-GM sees no actions.
+- [x] **Step 3: Run** `npx vitest run tests/breath-restore.test.mjs tests/breath-hooks.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** per Interfaces.
+- [x] **Step 5: Run** `npx vitest run tests/breath*.test.mjs tests/suffocation-player-saves.test.mjs tests/save-outcome*.test.mjs`. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1095: Spoke and Breathes again actions, restore air on expiry"
@@ -132,10 +132,10 @@ git commit -m "#1095: Spoke and Breathes again actions, restore air on expiry"
 **Files:**
 - Modify: `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1:** Run the `update-architecture-docs` skill (new `breath-math.mjs`, `breath-hooks.mjs` and their imports); add one sentence on the complete drowning rules to the save-outcome paragraph.
-- [ ] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 4: Commit**
+- [x] **Step 1:** Run the `update-architecture-docs` skill (new `breath-math.mjs`, `breath-hooks.mjs` and their imports); add one sentence on the complete drowning rules to the save-outcome paragraph.
+- [x] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 4: Commit**
 ```bash
 git add docs/architecture.md module.json
 git commit -m "#1095: docs and version for the complete drowning rules"

@@ -88,6 +88,7 @@ import { buildSoulStakesText, soulConfirmCardHtml, soulConfirmRecord, soulConfir
 import { dyingStakes, readTrapSoulGems, dyingTargetScore, soulReturnCandidates, useTrapSoulGem, soulAbilityPolicy, targetIsPc, readSoulMode, readSoulTimeoutS, SOUL_ALWAYS_ALLOWED_FLAG } from "./npc-dying-abilities.mjs";
 import { isPcDead, writePcCorpseRecords, recordCorpseConsumed } from "./pc-corpses.mjs";
 import { corpseDisplayName, writeCorpseRecord, readCorpseRecord, corpsesNear, isConsumedBy, markConsumed, describeCorpseAge } from "./corpses.mjs";
+import { handleBreathMessage, bindSuffocationCard, registerAirActions, markModuleDeletion } from "./breath-hooks.mjs";
 import { applyOutcomeEffects, createTimedEffectFromRules, timedEffectDuration, startSuffocating } from "./save-outcome-effects.mjs";
 import {
   onCombatantTurnStart as saveOutcomeTurnStart,
@@ -95,6 +96,7 @@ import {
   restrictCandidates,
   executeEscapeSave,
   restrictionFor,
+  resolveSuffocationRoll,
 } from "./save-outcome-hooks.mjs";
 import { appendWastedActions, TRACKER_ID } from "./action-tracker-log.mjs";
 import { parseSummonAbility, describeNpcSummon, SUMMON_SPELL_TABLE, SUMMON_RESTRICTIONS } from "./npc-summon-parse.mjs";
@@ -16349,6 +16351,20 @@ function saveOutcomeDeps() {
     setTurnState: setAgentTurnState,
     announce: (html) => ChatMessage.create({ content: html }),
     whisper: whisperGmContent,
+    // #1095: GM-confirmed player suffocation saves (world setting, default on).
+    suffocationConfirm: () => game.settings.get(MODULE_ID, "suffocationConfirm") !== false,
+    whisperCard: (html, card) =>
+      ChatMessage.create({
+        content: html,
+        whisper: ChatMessage.getWhisperRecipients("GM").map((u) => u.id),
+        flags: { [MODULE_ID]: { suffocationCard: card } },
+      }),
+    findCombatant: (card) => game.combats?.get?.(card.combatId)?.combatants?.find?.((x) => x.tokenId === card.tokenId || x.actor?.id === card.actorId) ?? null,
+    resolveSuffocationRoll,
+    resolveCard: async (message, text) => {
+      await message.setFlag(MODULE_ID, "suffocationCard", { ...message.getFlag(MODULE_ID, "suffocationCard"), resolved: true });
+      await message.update({ content: `<p>${text}.</p>` });
+    },
     // #1094: human-driven turn enforcement through the action tracker.
     trackerActive: () => game.modules?.get(TRACKER_ID)?.active === true,
     trackerVersion: () => game.modules?.get(TRACKER_ID)?.version ?? "unknown",
@@ -16390,6 +16406,53 @@ export async function runSaveOutcomeTurnEnd(combatant) {
   if (!isActiveGmClient()) return;
   const combat = combatant?.parent ?? combatant?.combat ?? null;
   if (combat) await saveOutcomeTurnEnd(combat, combatant, saveOutcomeDeps());
+}
+
+/** #1095: the actor (as a combatant when in combat) a breath-relevant chat
+ * message is about: the victim of a critical hit, or the speaker of a save /
+ * spell card. */
+function resolveBreathSubject(c) {
+  const tokenId = c.tokenId ?? null;
+  let tokenDoc = null;
+  if (c.tokenUuid && typeof fromUuidSync === "function") tokenDoc = fromUuidSync(c.tokenUuid);
+  tokenDoc ??= tokenId ? game.scenes?.viewed?.tokens?.get?.(tokenId) ?? canvas?.scene?.tokens?.get?.(tokenId) : null;
+  const combatant = tokenId ? game.combat?.combatants?.find?.((x) => x.tokenId === tokenId) : null;
+  if (combatant?.actor) return combatant;
+  const actor = tokenDoc?.actor ?? (c.actorId ? game.actors?.get?.(c.actorId) : null);
+  return actor ? { actor, name: tokenDoc?.name ?? actor.name, token: tokenDoc } : null;
+}
+
+/** #1095: module.mjs's renderChatMessageHTML hook -- the GM's suffocation card buttons. */
+export function bindSuffocationCardRender(message, html) {
+  bindSuffocationCard(message, html, { isGm: () => game.user?.isGM === true, makeDeps: saveOutcomeDeps });
+}
+
+/** #1095: the GM "Spoke" / "Breathes again" actions and the air-expiry listener. */
+export function installAirActions() {
+  registerAirActions({
+    isActiveGm: isActiveGmClient,
+    isGm: () => game.user?.isGM === true,
+    findSubject: (card) => resolveBreathSubject({ tokenId: card.tokenId, actorId: card.actorId }),
+    startSuffocating: (c) => startSuffocating({ combatant: c, item: null, target: c, dc: null }, null),
+    announce: (html) => ChatMessage.create({ content: html }),
+    whisperAirCard: (html, card) =>
+      ChatMessage.create({
+        content: html,
+        whisper: ChatMessage.getWhisperRecipients("GM").map((u) => u.id),
+        flags: { [MODULE_ID]: { airCard: card } },
+      }),
+  });
+}
+
+/** #1095: module.mjs's createChatMessage hook -- a critical hit / critical
+ * save failure costs a round of air, a spell cast all of it. */
+export async function runBreathMessage(message) {
+  await handleBreathMessage(message, {
+    isActiveGm: isActiveGmClient,
+    resolveSubject: resolveBreathSubject,
+    startSuffocating: (c) => startSuffocating({ combatant: c, item: null, target: c, dc: null }, null),
+    announce: (html) => ChatMessage.create({ content: html }),
+  });
 }
 
 /** #920: true on the one client that should mutate state from a global
@@ -18769,6 +18832,7 @@ async function cleanupAgentSelfEffectsPass(combat) {
           !!e.flags?.[MODULE_ID]?.[REMOVED_FROM_PLAY_FLAG]),
     );
     if (!toRemove.length) continue;
+    markModuleDeletion(toRemove.map((e) => e.id)); // #1095: not an air-effect expiry
     // #1118: show the tokens again first (the delete hook is idempotent with this).
     await restoreFromPlay(actor, removedFromPlayDeps, { markers: toRemove.map((e) => e.flags?.[MODULE_ID]?.[REMOVED_FROM_PLAY_FLAG]).filter(Boolean) });
     try {

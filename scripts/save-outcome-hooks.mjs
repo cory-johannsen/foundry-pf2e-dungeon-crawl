@@ -12,7 +12,11 @@
  * and that turn); a human-driven character gets a reminder instead.
  */
 
-import { findSaveOutcomeEffects, SUFFOCATION_BASE_DC } from "./save-outcome-effects.mjs";
+import { findSaveOutcomeEffects } from "./save-outcome-effects.mjs";
+import { dropToZero, buildSuffocationCard, markModuleDeletion } from "./breath-hooks.mjs";
+import { suffocationDc, suffocationDamageFormula, subtractAir, endOfTurnLoss } from "./breath-math.mjs";
+
+export { suffocationDc, suffocationDamageFormula };
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const esc = (v) => globalThis.foundry?.utils?.escapeHTML?.(String(v)) ?? String(v);
@@ -21,6 +25,7 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 async function deleteEffects(actor, effects) {
   const ids = effects.map((e) => e.id).filter(Boolean);
+  markModuleDeletion(ids); // #1095: a module deletion is not an air-effect expiry
   if (ids.length) await actor.deleteEmbeddedDocuments("Item", ids);
 }
 
@@ -175,16 +180,6 @@ export async function executeEscapeSave(combatant, candidate, deps) {
   return { performed: true, outcome, text: escaped ? "escaped" : "still restricted" };
 }
 
-/** PF2e "Drowning and Suffocating": DC 20, +5 on each check after the first. */
-export function suffocationDc(checks) {
-  return SUFFOCATION_BASE_DC + 5 * checks;
-}
-
-/** PF2e: 1d10 on a failed check, +1d10 on each check after the first. */
-export function suffocationDamageFormula(checks) {
-  return `${checks + 1}d10`;
-}
-
 /**
  * Turn end. deps: { isAgentControlled(combatant), attackedOrCast(combat,
  * combatant) -> boolean, startSuffocating(combatant), rollSave(combatant,
@@ -212,48 +207,64 @@ async function tickAir(combat, combatant, effect, deps, name) {
     await deleteEffects(actor, [effect]);
     return;
   }
-  const loss = deps.attackedOrCast(combat, combatant) ? 2 : 1;
-  const next = (effect.system?.badge?.value ?? 0) - loss;
+  const next = subtractAir(effect.system?.badge?.value ?? 0, endOfTurnLoss(deps.attackedOrCast(combat, combatant)));
   if (next > 0) {
     await effect.update({ "system.badge.value": next });
     return;
   }
-  await deleteEffects(actor, [effect]);
-  await deps.startSuffocating(combatant);
-  await deps.announce(`<p><strong>${name}</strong> runs out of air, falls unconscious and begins suffocating.</p>`);
+  await dropToZero(combatant, deps);
 }
 
 async function suffocationCheck(combat, combatant, effect, deps, name) {
   const actor = combatant.actor;
+  const checks = stateOf(effect).checks ?? 0;
+  const automatic = deps.isAgentControlled(combatant) || actor.type !== "character";
+  // #1095: a player character's save waits for the GM (setting
+  // `suffocationConfirm`, default on); with it off it rolls like a monster.
+  if (!automatic && (deps.suffocationConfirm?.() ?? true)) {
+    const dc = suffocationDc(checks);
+    await deps.whisperCard(buildSuffocationCard({ name, dc, checks }), {
+      actorId: actor.id,
+      tokenId: combatant.tokenId ?? combatant.token?.id ?? null,
+      combatId: combat?.id ?? null,
+      checks,
+      dc,
+    });
+    return;
+  }
+  await resolveSuffocationRoll(combatant, effect, deps, name);
+}
+
+/**
+ * One suffocation save and its outcome (the monster path, also used by the GM
+ * confirmation card): success keeps going (and ends an escapable suffocation),
+ * failure applies (checks+1)d10, critical failure kills; `checks + 1` is
+ * written. Returns false when the save produced no result (nothing advanced).
+ * `fromCard` suppresses the by-hand whisper (the card stays usable instead).
+ */
+export async function resolveSuffocationRoll(combatant, effect, deps, name, { fromCard = false } = {}) {
+  const actor = combatant.actor;
   const state = stateOf(effect);
   const checks = state.checks ?? 0;
   const dc = suffocationDc(checks);
-  const automatic = deps.isAgentControlled(combatant) || actor.type !== "character";
-  if (!automatic) {
-    // Full automation for player characters is out of scope (#1095).
-    await deps.announce(
-      `<p><strong>${name}</strong> is suffocating: attempt a DC ${dc} Fortitude save at the end of this turn; a failure deals ${suffocationDamageFormula(checks)} damage, a critical failure is death. Each later check, the DC rises by 5 and the damage by 1d10.</p>`,
-    );
-    await effect.update({ [`flags.${MODULE_ID}.saveOutcome.checks`]: checks + 1 });
-    return;
-  }
   const outcome = await deps.rollSave(combatant, { save: "fortitude", dc });
   if (!outcome) {
-    await deps.whisper(`<p>${name}'s suffocation save (DC ${dc}) had no result: resolve it by hand.</p>`);
-    return;
+    if (!fromCard) await deps.whisper(`<p>${name}'s suffocation save (DC ${dc}) had no result: resolve it by hand.</p>`);
+    return false;
   }
   if (outcome === "success" || outcome === "criticalSuccess") {
     if (state.escape) {
       await deleteEffects(actor, [effect]);
       await deps.announce(`<p><strong>${name}</strong> coughs up the water and can breathe again.</p>`);
-      return;
+      return true;
     }
   } else if (outcome === "criticalFailure") {
     await deps.announce(`<p><strong>${name}</strong> fails the suffocation save critically and dies.</p>`);
     await deps.kill(combatant);
-    return;
+    return true;
   } else {
     await deps.applyDamage(combatant, suffocationDamageFormula(checks));
   }
   await effect.update({ [`flags.${MODULE_ID}.saveOutcome.checks`]: checks + 1 });
+  return true;
 }
