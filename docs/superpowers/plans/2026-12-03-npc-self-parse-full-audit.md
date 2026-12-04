@@ -136,7 +136,7 @@ If any widening adds an import to `scripts/npc-self-parse.mjs`, run the `update-
 **Files:**
 - Modify: `module.json`
 
-- [ ] **Step 1:** Bump `version` by one patch above the highest on `origin/main` (re-fetch first; never reuse).
+- [x] **Step 1:** Bump `version` by one patch above the highest on `origin/main` (re-fetch first; never reuse).
 - [ ] **Step 2:** Open the PR with `gh pr create`, automerge per project rules; merge with the project's usual squash. Per the issue-status rules, apply `in progress` only for the worker; no `verification` label is needed (no live behaviour beyond tests) unless a widened ability changes in-game AI choices, in which case keep the issue open at `verification` with an explicit `--subject/--body` merge.
 - [ ] **Step 3:** Comment the PR number, final `offeredCount`, and filed shape tickets on #1024.
 

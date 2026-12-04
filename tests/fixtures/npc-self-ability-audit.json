@@ -29,37 +29,43 @@
         "ability": "Drink Blood",
         "creatureCount": 26,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Consume Flesh",
         "creatureCount": 14,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Rage",
         "creatureCount": 14,
         "shape": "characterLinkedEffect",
-        "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+        "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
+        "ticket": 1584
       },
       {
         "ability": "Wicked Bite",
         "creatureCount": 10,
         "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "ticket": 1587
       },
       {
         "ability": "Drink Essence",
         "creatureCount": 9,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Death Gasp",
         "creatureCount": 8,
         "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
+        "ticket": 1589
       },
       {
         "ability": "Sandstorm",
@@ -71,7 +77,8 @@
         "ability": "Undying Myth",
         "creatureCount": 6,
         "shape": "statefulResource",
-        "blockedBy": "per-creature tracked state (Mythic Points, bonded host, inhabited body, one-off pieces, regeneration) the AI cannot read"
+        "blockedBy": "per-creature tracked state (Mythic Points, bonded host, inhabited body, one-off pieces, regeneration) the AI cannot read",
+        "ticket": 1585
       },
       {
         "ability": "Filth Wave",
@@ -89,37 +96,43 @@
         "ability": "Inspiration",
         "creatureCount": 5,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Blood Frenzy",
         "creatureCount": 4,
         "shape": "characterLinkedEffect",
-        "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+        "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
+        "ticket": 1584
       },
       {
         "ability": "Drain Thoughts",
         "creatureCount": 4,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Fanatical Frenzy",
         "creatureCount": 4,
         "shape": "characterLinkedEffect",
-        "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+        "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
+        "ticket": 1584
       },
       {
         "ability": "Feast",
         "creatureCount": 4,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Forced Regeneration",
         "creatureCount": 4,
         "shape": "statefulResource",
-        "blockedBy": "per-creature tracked state (Mythic Points, bonded host, inhabited body, one-off pieces, regeneration) the AI cannot read"
+        "blockedBy": "per-creature tracked state (Mythic Points, bonded host, inhabited body, one-off pieces, regeneration) the AI cannot read",
+        "ticket": 1585
       },
       {
         "ability": "Gleaming Armor",
@@ -131,43 +144,50 @@
         "ability": "Guiding Words",
         "creatureCount": 4,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Rime Shield",
         "creatureCount": 4,
         "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "ticket": 1587
       },
       {
         "ability": "Volcanic Purge",
         "creatureCount": 4,
         "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "ticket": 1587
       },
       {
         "ability": "Word of Advice",
         "creatureCount": 4,
         "shape": "multiStep",
-        "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one"
+        "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one",
+        "ticket": 1588
       },
       {
         "ability": "Word of Caution",
         "creatureCount": 4,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Abandon Body",
         "creatureCount": 3,
         "shape": "statefulResource",
-        "blockedBy": "per-creature tracked state (Mythic Points, bonded host, inhabited body, one-off pieces, regeneration) the AI cannot read"
+        "blockedBy": "per-creature tracked state (Mythic Points, bonded host, inhabited body, one-off pieces, regeneration) the AI cannot read",
+        "ticket": 1585
       },
       {
         "ability": "Blood Soak",
         "creatureCount": 3,
         "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "ticket": 1587
       },
       {
         "ability": "Break Legs!",
@@ -179,31 +199,36 @@
         "ability": "Challenge Foe",
         "creatureCount": 3,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Drain Qi",
         "creatureCount": 3,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Feed",
         "creatureCount": 3,
         "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "ticket": 1587
       },
       {
         "ability": "Inspire Envoy",
         "creatureCount": 3,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Interpose",
         "creatureCount": 3,
         "shape": "statefulResource",
-        "blockedBy": "per-creature tracked state (Mythic Points, bonded host, inhabited body, one-off pieces, regeneration) the AI cannot read"
+        "blockedBy": "per-creature tracked state (Mythic Points, bonded host, inhabited body, one-off pieces, regeneration) the AI cannot read",
+        "ticket": 1585
       },
       {
         "ability": "Manipulate Luck",
@@ -215,13 +240,15 @@
         "ability": "Prepare Fangs",
         "creatureCount": 3,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Profane Gift",
         "creatureCount": 3,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Sea Chantey",
@@ -239,7 +266,8 @@
         "ability": "Twin Parry",
         "creatureCount": 3,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Vomit Tar",
@@ -251,7 +279,8 @@
         "ability": "Arcane Consumption",
         "creatureCount": 2,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Assume Fiery Form",
@@ -263,7 +292,8 @@
         "ability": "Battle Cry",
         "creatureCount": 2,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Blade Barrage",
@@ -275,13 +305,15 @@
         "ability": "Bodyguard's Defense",
         "creatureCount": 2,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Bound in Death",
         "creatureCount": 2,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Caustic Mucus",
@@ -311,7 +343,8 @@
         "ability": "Crimson Shroud",
         "creatureCount": 2,
         "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
+        "ticket": 1589
       },
       {
         "ability": "Death Gaze",
@@ -323,13 +356,15 @@
         "ability": "Debilitating Strike",
         "creatureCount": 2,
         "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "ticket": 1587
       },
       {
         "ability": "Demon-Touched Weapon",
         "creatureCount": 2,
         "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "ticket": 1587
       },
       {
         "ability": "Devil's Cursed Breath",
@@ -347,13 +382,15 @@
         "ability": "Divine Weapon",
         "creatureCount": 2,
         "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "ticket": 1587
       },
       {
         "ability": "Drain Blood",
         "creatureCount": 2,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Draining Touch",
@@ -365,25 +402,29 @@
         "ability": "Drunken Rage",
         "creatureCount": 2,
         "shape": "characterLinkedEffect",
-        "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+        "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
+        "ticket": 1584
       },
       {
         "ability": "Ectoplasmic Form",
         "creatureCount": 2,
         "shape": "multiStep",
-        "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one"
+        "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one",
+        "ticket": 1588
       },
       {
         "ability": "Feed on Magic",
         "creatureCount": 2,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Feed on Sorrow",
         "creatureCount": 2,
         "shape": "multiStep",
-        "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one"
+        "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one",
+        "ticket": 1588
       },
       {
         "ability": "Fiddle",
@@ -401,13 +442,15 @@
         "ability": "Hunt Prey",
         "creatureCount": 2,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Icy Protection",
         "creatureCount": 2,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Inflict Lesser Warpwave",
@@ -419,7 +462,8 @@
         "ability": "Inspiring Display",
         "creatureCount": 2,
         "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "ticket": 1587
       },
       {
         "ability": "Invoke Rune",
@@ -431,25 +475,29 @@
         "ability": "Lantern of Hope",
         "creatureCount": 2,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Lawbringer",
         "creatureCount": 2,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Monologue",
         "creatureCount": 2,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Raise Defenses",
         "creatureCount": 2,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Remove Face",
@@ -461,25 +509,29 @@
         "ability": "Restorative Familiar",
         "creatureCount": 2,
         "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "ticket": 1587
       },
       {
         "ability": "Shackling Cold",
         "creatureCount": 2,
         "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "ticket": 1587
       },
       {
         "ability": "Share Defenses",
         "creatureCount": 2,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Slurp Blood",
         "creatureCount": 2,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Song of the Swamp",
@@ -491,7 +543,8 @@
         "ability": "Soulfire Inhalation",
         "creatureCount": 2,
         "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "ticket": 1587
       },
       {
         "ability": "Splintered Ground",
@@ -509,31 +562,36 @@
         "ability": "Stitch Skin",
         "creatureCount": 2,
         "shape": "statefulResource",
-        "blockedBy": "per-creature tracked state (Mythic Points, bonded host, inhabited body, one-off pieces, regeneration) the AI cannot read"
+        "blockedBy": "per-creature tracked state (Mythic Points, bonded host, inhabited body, one-off pieces, regeneration) the AI cannot read",
+        "ticket": 1585
       },
       {
         "ability": "Suck Blood",
         "creatureCount": 2,
         "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "ticket": 1587
       },
       {
         "ability": "Swig",
         "creatureCount": 2,
         "shape": "multiStep",
-        "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one"
+        "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one",
+        "ticket": 1588
       },
       {
         "ability": "Tainted Rage",
         "creatureCount": 2,
         "shape": "characterLinkedEffect",
-        "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+        "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
+        "ticket": 1584
       },
       {
         "ability": "Take Root",
         "creatureCount": 2,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Thatchling's Curse",
@@ -545,37 +603,43 @@
         "ability": "Unleash Psyche",
         "creatureCount": 2,
         "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "ticket": 1587
       },
       {
         "ability": "Word of Heroism",
         "creatureCount": 2,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Absorb Memories",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Absorb Sin",
         "creatureCount": 1,
         "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "ticket": 1587
       },
       {
         "ability": "Absorb the Bloom",
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
+        "ticket": 1589
       },
       {
         "ability": "Accelerating Inquest",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Accursed Breath",
@@ -587,7 +651,8 @@
         "ability": "Activate Defenses",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Adaptive Strike",
@@ -599,7 +664,8 @@
         "ability": "Aldori Parry",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Align the Stars",
@@ -611,7 +677,8 @@
         "ability": "All Are One",
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
+        "ticket": 1589
       },
       {
         "ability": "Amalgam",
@@ -623,37 +690,43 @@
         "ability": "Ancestral Response",
         "creatureCount": 1,
         "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "ticket": 1587
       },
       {
         "ability": "Apprentice's Ambition",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Armag's Rage",
         "creatureCount": 1,
         "shape": "characterLinkedEffect",
-        "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+        "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
+        "ticket": 1584
       },
       {
         "ability": "Artificer's Command",
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
+        "ticket": 1589
       },
       {
         "ability": "Asp Stance",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Avenge the Fallen",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Bad Deal",
@@ -665,19 +738,22 @@
         "ability": "Badger Rage",
         "creatureCount": 1,
         "shape": "characterLinkedEffect",
-        "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+        "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
+        "ticket": 1584
       },
       {
         "ability": "Bark Orders",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Beseech the Spirits",
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
+        "ticket": 1589
       },
       {
         "ability": "Bite of the Asp Stance",
@@ -695,7 +771,8 @@
         "ability": "Black Cat Curse",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Blackaxe - Rejuvenating Deforestation",
@@ -707,25 +784,29 @@
         "ability": "Blood Drain",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Blood in the Water",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Bloodletting",
         "creatureCount": 1,
         "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "ticket": 1587
       },
       {
         "ability": "Body Shield",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Body Spout",
@@ -737,7 +818,8 @@
         "ability": "Bond in Light",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Bone Drink",
@@ -749,7 +831,8 @@
         "ability": "Bosun's Command",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Brand of the Impenitent",
@@ -761,73 +844,85 @@
         "ability": "Breach the Abyss",
         "creatureCount": 1,
         "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "ticket": 1587
       },
       {
         "ability": "Breach the Outer Rifts",
         "creatureCount": 1,
         "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "ticket": 1587
       },
       {
         "ability": "Breach the Pit",
         "creatureCount": 1,
         "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "ticket": 1587
       },
       {
         "ability": "Brimstone Blessing",
         "creatureCount": 1,
         "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "ticket": 1587
       },
       {
         "ability": "Bully the Departed",
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
+        "ticket": 1589
       },
       {
         "ability": "Bully's Rage",
         "creatureCount": 1,
         "shape": "characterLinkedEffect",
-        "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+        "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
+        "ticket": 1584
       },
       {
         "ability": "Call Dancers",
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
+        "ticket": 1589
       },
       {
         "ability": "Call to Action",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Call to Blood",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Call to Halt",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Captain's Command",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Carrion Eater",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Cataclysm Brand",
@@ -839,73 +934,85 @@
         "ability": "Catchy Slogan",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Celestial Rage",
         "creatureCount": 1,
         "shape": "characterLinkedEffect",
-        "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+        "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
+        "ticket": 1584
       },
       {
         "ability": "Change Characters",
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
+        "ticket": 1589
       },
       {
         "ability": "Change Shape",
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
+        "ticket": 1589
       },
       {
         "ability": "Chant of Dominance",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Chaotic Spawning",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Chemical Fertilizer",
         "creatureCount": 1,
         "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "ticket": 1587
       },
       {
         "ability": "Chromatic Aegis",
         "creatureCount": 1,
         "shape": "statefulResource",
-        "blockedBy": "per-creature tracked state (Mythic Points, bonded host, inhabited body, one-off pieces, regeneration) the AI cannot read"
+        "blockedBy": "per-creature tracked state (Mythic Points, bonded host, inhabited body, one-off pieces, regeneration) the AI cannot read",
+        "ticket": 1585
       },
       {
         "ability": "Chug",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Cite Precedent",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Claim Corpse",
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
+        "ticket": 1589
       },
       {
         "ability": "Cleansing Earth",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Cloak of Subversion",
@@ -917,19 +1024,22 @@
         "ability": "Close Ranks",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Commanding Draw",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Commanding Shout",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Compelled Performance",
@@ -947,13 +1057,15 @@
         "ability": "Conduct the Experiment",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Conductive Downpour",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Construct Trap",
@@ -965,25 +1077,29 @@
         "ability": "Consume Berries",
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
+        "ticket": 1589
       },
       {
         "ability": "Consume Confusion",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Consume Essence",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Consume Living Metal",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Consume Masterpiece",
@@ -1001,25 +1117,29 @@
         "ability": "Consume Organ",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Consume Sacrifice",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Consume Soul",
         "creatureCount": 1,
         "shape": "multiStep",
-        "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one"
+        "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one",
+        "ticket": 1588
       },
       {
         "ability": "Consume Stone",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Consume Tattooed Flesh",
@@ -1031,13 +1151,15 @@
         "ability": "Consume Thoughts",
         "creatureCount": 1,
         "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "ticket": 1587
       },
       {
         "ability": "Crush Chitin",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Crystalline Dust Form",
@@ -1061,13 +1183,15 @@
         "ability": "Damned Restoration",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Davai!",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Death Light",
@@ -1085,7 +1209,8 @@
         "ability": "Defensive Slam",
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
+        "ticket": 1589
       },
       {
         "ability": "Defensive Slice",
@@ -1097,7 +1222,8 @@
         "ability": "Denounce",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Depth Charge",
@@ -1115,7 +1241,8 @@
         "ability": "Devour Soul",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Diplomatic Immunity",
@@ -1127,7 +1254,8 @@
         "ability": "Dire Warning",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Dirt Breath",
@@ -1145,13 +1273,15 @@
         "ability": "Divine Frenzy",
         "creatureCount": 1,
         "shape": "characterLinkedEffect",
-        "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+        "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
+        "ticket": 1584
       },
       {
         "ability": "Don Mask",
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
+        "ticket": 1589
       },
       {
         "ability": "Downcast",
@@ -1163,19 +1293,22 @@
         "ability": "Drain Dreams",
         "creatureCount": 1,
         "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "ticket": 1587
       },
       {
         "ability": "Drain Light",
         "creatureCount": 1,
         "shape": "multiStep",
-        "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one"
+        "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one",
+        "ticket": 1588
       },
       {
         "ability": "Drink Emotions",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Droning Wings",
@@ -1187,19 +1320,22 @@
         "ability": "Dueling Dance",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Dunk in Wax",
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
+        "ticket": 1589
       },
       {
         "ability": "Eat a Pickle",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Elemental Aura",
@@ -1217,7 +1353,8 @@
         "ability": "Engaging Duel",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Engulf",
@@ -1229,7 +1366,8 @@
         "ability": "Enraging Whistle",
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
+        "ticket": 1589
       },
       {
         "ability": "Enslave Soul",
@@ -1241,7 +1379,8 @@
         "ability": "Evoke Fault",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Exalt the Little Ones",
@@ -1259,7 +1398,8 @@
         "ability": "Extract Bones",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Extract Fear",
@@ -1271,25 +1411,29 @@
         "ability": "Eye Pluck",
         "creatureCount": 1,
         "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "ticket": 1587
       },
       {
         "ability": "Feast on Illness",
         "creatureCount": 1,
         "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "ticket": 1587
       },
       {
         "ability": "Feed on Blood",
         "creatureCount": 1,
         "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "ticket": 1587
       },
       {
         "ability": "Feed on Despair",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Fetid Screech",
@@ -1301,13 +1445,15 @@
         "ability": "Fickle Prophecy",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Fiery Rhetoric",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Flurry of Blows",
@@ -1325,19 +1471,22 @@
         "ability": "Fold Form",
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
+        "ticket": 1589
       },
       {
         "ability": "Forest Step",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Fox's Wager",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Funereal Dirge",
@@ -1349,7 +1498,8 @@
         "ability": "Fungal Possession",
         "creatureCount": 1,
         "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "ticket": 1587
       },
       {
         "ability": "Furious Possession",
@@ -1361,7 +1511,8 @@
         "ability": "Gift of Hospitality",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Gnaw and Chew",
@@ -1373,19 +1524,22 @@
         "ability": "Goblin Song",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Grab Debris",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Grasping Tendrils",
         "creatureCount": 1,
         "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "ticket": 1587
       },
       {
         "ability": "Guard Charge",
@@ -1409,7 +1563,8 @@
         "ability": "Harden Chitin",
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
+        "ticket": 1589
       },
       {
         "ability": "Harrow Burst",
@@ -1439,13 +1594,15 @@
         "ability": "Healing Pulse",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Heart Break",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Heart Ripper",
@@ -1463,7 +1620,8 @@
         "ability": "Hobgoblin Phalanx",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Howl of Vengeful Fury",
@@ -1475,25 +1633,29 @@
         "ability": "Hunt Will",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Hunted Fear",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Hunter's Onslaught",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Hunter's Precision",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Hurtful Critique",
@@ -1505,19 +1667,22 @@
         "ability": "Hypnotic Stare",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "I Am the Law!",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Imbue Righteousness",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Ingest Magic",
@@ -1529,13 +1694,15 @@
         "ability": "Inhale Light",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Inspired Recitation",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Interest is Due!",
@@ -1559,25 +1726,29 @@
         "ability": "Jury-Rig",
         "creatureCount": 1,
         "shape": "multiStep",
-        "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one"
+        "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one",
+        "ticket": 1588
       },
       {
         "ability": "Keep Up With Me!",
         "creatureCount": 1,
         "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "ticket": 1587
       },
       {
         "ability": "Kharnas's Blessing",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Leader's Command",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Lick Rust",
@@ -1589,7 +1760,8 @@
         "ability": "Lifedrinker",
         "creatureCount": 1,
         "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "ticket": 1587
       },
       {
         "ability": "Light of Truth",
@@ -1601,13 +1773,15 @@
         "ability": "Living Shield",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Living Shields",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Lonely Dirge",
@@ -1625,7 +1799,8 @@
         "ability": "Magnificent…!",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Mangling Rend",
@@ -1649,31 +1824,36 @@
         "ability": "Medic!",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Medical Malpractice",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Mend Soul",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Metabolize Mutagen",
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
+        "ticket": 1589
       },
       {
         "ability": "Mortal Reflection",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Motivating Assault",
@@ -1685,37 +1865,43 @@
         "ability": "My Turn!",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Nature's Patient Healing",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Necrotic Infusion",
         "creatureCount": 1,
         "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "ticket": 1587
       },
       {
         "ability": "Never Fall",
         "creatureCount": 1,
         "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "ticket": 1587
       },
       {
         "ability": "No Quarter!",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "No Retreat",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Noxious Exhalation",
@@ -1727,37 +1913,43 @@
         "ability": "Numbing Strike",
         "creatureCount": 1,
         "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "ticket": 1587
       },
       {
         "ability": "Oceanic Armor",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "One for All",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Overdrive Engine",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Overtake Soul",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Painted Replica",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Paired Spikes",
@@ -1769,19 +1961,22 @@
         "ability": "Pallid Curse",
         "creatureCount": 1,
         "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "ticket": 1587
       },
       {
         "ability": "Paracountess's Parry",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Parasitic Rejuvenation",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Parry Dance",
@@ -1793,43 +1988,50 @@
         "ability": "Pilgrim's Ward",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Pinpoint Weakness",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Plunderer's Command",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Poison Frenzy",
         "creatureCount": 1,
         "shape": "characterLinkedEffect",
-        "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+        "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
+        "ticket": 1584
       },
       {
         "ability": "Pray to the Rotting God",
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
+        "ticket": 1589
       },
       {
         "ability": "Precise Debilitations",
         "creatureCount": 1,
         "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "ticket": 1587
       },
       {
         "ability": "Primal Sink",
         "creatureCount": 1,
         "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "ticket": 1587
       },
       {
         "ability": "Pry",
@@ -1859,19 +2061,22 @@
         "ability": "Pyre's Mercy",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Raise Bone Wall",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Rampant Growth",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Ravenous Breath Weapon",
@@ -1883,31 +2088,36 @@
         "ability": "Read the Cards",
         "creatureCount": 1,
         "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "ticket": 1587
       },
       {
         "ability": "Rebuild",
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
+        "ticket": 1589
       },
       {
         "ability": "Recalibrate",
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
+        "ticket": 1589
       },
       {
         "ability": "Recount Epic",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Recovery",
         "creatureCount": 1,
         "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "ticket": 1587
       },
       {
         "ability": "Reflective Arrows",
@@ -1919,25 +2129,29 @@
         "ability": "Regain Anonymity",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Remember, You're Under Oath",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Reminder of Doom",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Renewed Vigor",
         "creatureCount": 1,
         "shape": "characterLinkedEffect",
-        "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+        "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
+        "ticket": 1584
       },
       {
         "ability": "Repentant Defiance",
@@ -1949,19 +2163,22 @@
         "ability": "Restore Final Herald",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Restore My Masterpiece",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Revealing Hypothesis",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Revert Form",
@@ -1973,7 +2190,8 @@
         "ability": "Ride the Moonbeams",
         "creatureCount": 1,
         "shape": "multiStep",
-        "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one"
+        "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one",
+        "ticket": 1588
       },
       {
         "ability": "Roast",
@@ -1985,7 +2203,8 @@
         "ability": "Ruinous Rage",
         "creatureCount": 1,
         "shape": "characterLinkedEffect",
-        "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+        "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
+        "ticket": 1584
       },
       {
         "ability": "Rupturing Shriek",
@@ -2003,25 +2222,29 @@
         "ability": "Sage's Analysis",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Sanguine Rain",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Scent of Blood",
         "creatureCount": 1,
         "shape": "characterLinkedEffect",
-        "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+        "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
+        "ticket": 1584
       },
       {
         "ability": "Scraping Clamor",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Scream of Despair",
@@ -2033,7 +2256,8 @@
         "ability": "Self-Repair",
         "creatureCount": 1,
         "shape": "multiStep",
-        "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one"
+        "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one",
+        "ticket": 1588
       },
       {
         "ability": "Sentry's Aim",
@@ -2045,55 +2269,64 @@
         "ability": "Serve Tea",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Shadow Rapier",
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
+        "ticket": 1589
       },
       {
         "ability": "Shadow Step",
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
+        "ticket": 1589
       },
       {
         "ability": "Shed Armor",
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
+        "ticket": 1589
       },
       {
         "ability": "Shelyn's Thanks",
         "creatureCount": 1,
         "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "ticket": 1587
       },
       {
         "ability": "Sheriff's Blessing",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Sight Prey",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Silver Sustenance",
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
+        "ticket": 1589
       },
       {
         "ability": "Siphon Blood",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Siphoning Grip",
@@ -2105,7 +2338,8 @@
         "ability": "Sixfold Flurry",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Skin Net",
@@ -2123,7 +2357,8 @@
         "ability": "Smothering Grasp",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Snack",
@@ -2135,37 +2370,43 @@
         "ability": "Soak Cap",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Song of the Skies",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Soul Crush",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Soul Feeding",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Soul Gorge",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Soul Lock",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Spinning Shield",
@@ -2177,7 +2418,8 @@
         "ability": "Spotlight",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Spray Blinding Musk",
@@ -2225,19 +2467,22 @@
         "ability": "Stay in the Fight!",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Sting of the Lash",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Stoke the Fervent",
         "creatureCount": 1,
         "shape": "characterLinkedEffect",
-        "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+        "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
+        "ticket": 1584
       },
       {
         "ability": "Stolen Scream",
@@ -2249,19 +2494,22 @@
         "ability": "Subsume",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Suck Innards",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Surgical Rend",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Swallow Whole",
@@ -2279,37 +2527,43 @@
         "ability": "Technology Control",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Telepathic Ballad",
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
+        "ticket": 1589
       },
       {
         "ability": "Tempest Rage",
         "creatureCount": 1,
         "shape": "characterLinkedEffect",
-        "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+        "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
+        "ticket": 1584
       },
       {
         "ability": "There, There",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Thrash",
         "creatureCount": 1,
         "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "ticket": 1587
       },
       {
         "ability": "Thus Always to Tyrants",
         "creatureCount": 1,
         "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "ticket": 1587
       },
       {
         "ability": "To Shreds",
@@ -2327,7 +2581,8 @@
         "ability": "Tooth Tug",
         "creatureCount": 1,
         "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "ticket": 1587
       },
       {
         "ability": "Totems of the Past",
@@ -2339,7 +2594,8 @@
         "ability": "Unbelievable Connection",
         "creatureCount": 1,
         "shape": "multiStep",
-        "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one"
+        "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one",
+        "ticket": 1588
       },
       {
         "ability": "Vengeful Fibers",
@@ -2357,37 +2613,43 @@
         "ability": "Vigor of the Damned",
         "creatureCount": 1,
         "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1586
       },
       {
         "ability": "Vitality of Hell",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Wallow",
         "creatureCount": 1,
         "shape": "multiStep",
-        "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one"
+        "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one",
+        "ticket": 1588
       },
       {
         "ability": "Warded Casting",
         "creatureCount": 1,
         "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "ticket": 1587
       },
       {
         "ability": "Warning Hoot",
         "creatureCount": 1,
         "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
+        "ticket": 1587
       },
       {
         "ability": "Water Healing",
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
+        "ticket": 1589
       },
       {
         "ability": "Whirlwind Form",
@@ -2423,13 +2685,15 @@
         "ability": "Word of Vigor",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1590
       },
       {
         "ability": "Words of Encouragement",
         "creatureCount": 1,
         "shape": "multiStep",
-        "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one"
+        "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one",
+        "ticket": 1588
       },
       {
         "ability": "Wrath of Fate",
@@ -2445,7 +2709,15 @@
       }
     ]
   },
-  "shapeTickets": {},
+  "shapeTickets": {
+    "characterLinkedEffect": 1584,
+    "conditionalRider": 1587,
+    "multiStep": 1588,
+    "requirementPredicate": 1586,
+    "selfEffectOutsideGrammar": 1589,
+    "statefulResource": 1585,
+    "unmodeledTarget": 1590
+  },
   "rows": [
     {
       "creature": "Aller Rosk",
