@@ -41,9 +41,9 @@
 **Files:**
 - Create: `docs/superpowers/notes/2026-12-02-darkness-area-origin-flags.md` (findings; commit with Task 3)
 
-- [ ] **Step 1:** Using the `foundry-rest` skill (or an in-world console), cast Darkness from an actor in a test scene and dump the placed document: its type (Region with a Template behavior vs MeasuredTemplate), its `flags.pf2e.origin` (actor uuid, item uuid, rank/level, traits) and its shape data.
-- [ ] **Step 2:** Record in the note: the document type, the exact flag paths for origin item/actor, whether rank and the caster's spell DC are recoverable, and the fallback (spell level, caster spellcasting entry DC) when not. If the flags do not carry enough, record the gap and file a comment on #1424.
-- [ ] **Step 3:** Commit the note.
+- [x] **Step 1:** Using the `foundry-rest` skill (or an in-world console), cast Darkness from an actor in a test scene and dump the placed document: its type (Region with a Template behavior vs MeasuredTemplate), its `flags.pf2e.origin` (actor uuid, item uuid, rank/level, traits) and its shape data.
+- [x] **Step 2:** Record in the note: the document type, the exact flag paths for origin item/actor, whether rank and the caster's spell DC are recoverable, and the fallback (spell level, caster spellcasting entry DC) when not. If the flags do not carry enough, record the gap and file a comment on #1424.
+- [x] **Step 3:** Commit the note.
 ```bash
 git add docs/superpowers/notes
 git commit -m "#1422: record darkness area origin flags"
