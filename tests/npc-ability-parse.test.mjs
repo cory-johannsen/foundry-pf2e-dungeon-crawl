@@ -571,8 +571,10 @@ describe('target filters (#935)', () => {
     expect(d.immuneSeconds).toBe(60);
   });
 
-  it('"living or undead" is not a filter the module can test', () => {
-    expect(parseSaveAbility(fixtureItem('Nosoi', 'Haunting Melody')).mode).toBe('reportOnly');
+  it('"living or undead" is not a filter the grammar can test (#1102: only the reviewed sustained table states it, as targeting.allowModes)', () => {
+    const { name: _name, ...nameless } = fixtureItem('Nosoi', 'Haunting Melody');
+    expect(parseSaveAbility(nameless).mode).toBe('reportOnly');
+    expect(parseSaveAbility(fixtureItem('Nosoi', 'Haunting Melody')).targeting.allowModes).toEqual(['living', 'undead']);
   });
 
   it('npcAbilityExcludesTarget tests the target\'s traits, name and mode of being', () => {
