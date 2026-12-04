@@ -17,6 +17,7 @@ import { describeOutcomeEffect } from "./npc-save-outcome-parse.mjs";
 import { SUFFOCATION_BASE_DC, maxAirRounds, extensionFactor } from "./breath-math.mjs";
 
 export { SUFFOCATION_BASE_DC };
+import { buildCurseRecord, applyCurseTokenFilter } from "./curse.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const REMAINING_AIR_PACK = "pf2e.other-effects";
@@ -107,7 +108,7 @@ async function markServant(actor, deity) {
 
 /** The rule elements, name, duration and description of one rule-element
  * outcome kind (pure; `null` for a kind that is not rule-element based). */
-export function buildRuleElementOutcome(effect, item) {
+export function buildRuleElementOutcome(effect, item, ctx = null) {
   const abilityName = item?.name ?? "NPC ability";
   switch (effect.kind) {
     case "nextRollModifier":
@@ -149,8 +150,17 @@ export function buildRuleElementOutcome(effect, item) {
         name: `${abilityName} (cursed: ${effect.to} damage)`,
         durationSeconds: effect.durationSeconds,
         rules: [{ key: "DamageAlteration", selectors: ["damage"], mode: "override", property: "damage-type", value: effect.to }],
-        description: `<p>Cursed: any damage this creature would deal becomes ${effect.to} damage, regardless of the original damage type.${effect.suppressible ? " It can temporarily suppress the curse for 1 round as an action (not automated)." : ""}</p>`,
-        flags: { saveOutcome: { kind: "damageTypeCurse", suppressible: effect.suppressible === true } },
+        description: `<p>Cursed: any damage this creature would deal becomes ${effect.to} damage, regardless of the original damage type.${effect.suppressible ? " It can temporarily suppress the curse for 1 round as an action." : ""}</p>`,
+        flags: {
+          saveOutcome: { kind: "damageTypeCurse", suppressible: effect.suppressible === true },
+          // #1096: the counteract level/DC, suppression state and removal rules.
+          curse: buildCurseRecord({
+            sourceAbility: abilityName,
+            actor: ctx?.combatant?.actor,
+            dc: ctx?.dc ?? null,
+            suppressible: effect.suppressible === true,
+          }),
+        },
       };
     case "traitEdit":
       return {
@@ -171,13 +181,21 @@ export function buildRuleElementOutcome(effect, item) {
 const hasAgentFlags = (extra = {}) => ({ [MODULE_ID]: { agentSelfEffect: true, ...extra } });
 
 async function createRuleElementEffect(ctx, effect) {
-  const built = buildRuleElementOutcome(effect, ctx.item);
+  const built = buildRuleElementOutcome(effect, ctx.item, ctx);
   if (effect.originDeity) await markServant(ctx.combatant?.actor, effect.originDeity);
-  await createTimedEffectFromRules(ctx.combatant, ctx.item, ctx.target, built.rules, built.durationSeconds, {
+  const created = await createTimedEffectFromRules(ctx.combatant, ctx.item, ctx.target, built.rules, built.durationSeconds, {
     name: built.name,
     description: built.description,
     flags: hasAgentFlags(built.flags ?? {}),
   });
+  // #1096: a curse gets its action card (suppress / counteract / Wish).
+  if (created && built.flags?.curse && ctx.curseApplied) {
+    try {
+      await ctx.curseApplied(created, ctx.target);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1096: curse follow-up failed:`, err?.message);
+    }
+  }
   return describeOutcomeEffect(effect);
 }
 
@@ -229,6 +247,80 @@ async function applyBreath(ctx, effect) {
   if (effect.suffocating) parts.push(await startSuffocating(ctx, effect.escape));
   else if (effect.escape && !effect.holdBreath) parts.push("escape noted");
   return parts.join(", ") || describeOutcomeEffect(effect);
+}
+
+const actorHasTrait = (actor, trait) => {
+  const traits = actor?.traits instanceof Set ? actor.traits : new Set(actor?.system?.traits?.value ?? []);
+  return traits.has(trait);
+};
+
+/**
+ * #1096: a curse whose effect is unmodeled traits (Curse of Darkness): a
+ * granted item (Light Blindness), a grayscale token and an unlimited
+ * duration, recorded in one curse effect so removing it undoes all of it.
+ * The granted item and the token filter are best effort: if either cannot be
+ * applied the curse still lands and the GM is told.
+ */
+async function applyTraitCurse(ctx, effect) {
+  const actor = ctx.target.actor;
+  const abilityName = ctx.item?.name ?? "Curse";
+  const wish = effect.wishIfTargetTrait ? actorHasTrait(actor, effect.wishIfTargetTrait) : false;
+  const record = buildCurseRecord({
+    sourceAbility: abilityName,
+    actor: ctx.combatant?.actor,
+    dc: ctx.dc ?? null,
+    removableOnlyBy: wish ? "wish" : null,
+  });
+  record.tokenFilter = effect.tokenFilter ?? null;
+  const targetName = ctx.target.name ?? actor.name ?? "The creature";
+
+  let granted = null;
+  if (effect.grantsItem?.uuid) {
+    try {
+      const doc = await (ctx.fromUuid ?? globalThis.fromUuid)(effect.grantsItem.uuid);
+      if (typeof doc?.toObject !== "function") throw new Error(`${effect.grantsItem.uuid} not found`);
+      const source = doc.toObject();
+      delete source._id;
+      const [made] = (await actor.createEmbeddedDocuments("Item", [source])) ?? [];
+      granted = made ?? null;
+      if (made?.id) record.grantedItemIds = [made.id];
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1096: granting ${effect.grantsItem.name ?? "the item"} failed:`, err?.message);
+      await ctx.whisper?.(`<p>${esc(abilityName)}: could not give <strong>${esc(targetName)}</strong> ${esc(effect.grantsItem.name ?? "the granted item")} (${esc(err?.message)}): add it by hand. The curse still applies.</p>`);
+    }
+  }
+
+  const traitLines = [
+    effect.grantsItem?.name ? `The creature gains ${esc(effect.grantsItem.name)}.` : null,
+    effect.tokenFilter === "grayscale" ? "Its coloration turns to washed out shades of gray, along with all equipment it carries, wields, or wears." : null,
+    "These effects have an unlimited duration.",
+    wish ? "The curse can't be removed short of a Wish ritual or similar powerful magic." : null,
+  ].filter(Boolean);
+  let created;
+  try {
+    created = await createTimedEffectFromRules(ctx.combatant, ctx.item, ctx.target, [], effect.durationSeconds ?? null, {
+      name: `${abilityName} (cursed)`,
+      description: `<p>${traitLines.join(" ")}</p>`,
+      flags: hasAgentFlags({ saveOutcome: { kind: "traitCurse" }, curse: record }),
+    });
+  } catch (err) {
+    // Nothing keeps the granted item without its curse effect: take it back.
+    if (granted?.id) await actor.deleteEmbeddedDocuments("Item", [granted.id]).catch(() => {});
+    throw err;
+  }
+
+  if (effect.tokenFilter) {
+    const ok = await applyCurseTokenFilter(actor, effect.tokenFilter, ctx.target.token);
+    if (!ok) await ctx.whisper?.(`<p>${esc(abilityName)}: could not wash <strong>${esc(targetName)}</strong>'s token out to gray: adjust it by hand. The curse still applies.</p>`);
+  }
+  if (created && ctx.curseApplied) {
+    try {
+      await ctx.curseApplied(created, ctx.target);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1096: curse follow-up failed:`, err?.message);
+    }
+  }
+  return describeOutcomeEffect(effect) + (wish ? " (Wish only)" : "");
 }
 
 /** Marker effects for the outcomes the turn hooks enforce. */
@@ -289,6 +381,8 @@ async function applyOne(ctx, effect) {
       await ctx.target.actor.createEmbeddedDocuments("Item", [source]);
       return describeOutcomeEffect(effect);
     }
+    case "traitCurse":
+      return applyTraitCurse(ctx, effect);
     case "memoryLoss": {
       const lostWhat = effect.scope?.startsWith("lastMinutes:")
         ? `lost its last ${effect.scope.slice("lastMinutes:".length)} minutes of memory`

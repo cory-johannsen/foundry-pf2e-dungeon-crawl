@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
-import { applyAgentDecision } from "../scripts/dungeon-combat.mjs";
+import { applyAgentDecision, cleanupAgentSelfEffects } from "../scripts/dungeon-combat.mjs";
 
 // #987: the custom save outcomes through the real applyAgentDecision ->
 // getPendingAgentTurn path (harness copied from
@@ -163,5 +163,55 @@ describe("custom save outcomes, end to end (#987)", () => {
     expect(pcs[0].actor.increaseCondition).toHaveBeenCalledWith("unconscious");
     const [marker] = effectsOf(pcs[0]);
     expect(marker.flags[MODULE].saveOutcome).toEqual({ kind: "suffocating", checks: 0, escape: { save: "fortitude", dc: 26 } });
+  });
+});
+
+describe("Curse of Darkness end to end (#1096)", () => {
+  const burning = { slug: "persistent-damage", system: { persistent: { damageType: "cold" } } };
+  const prepare = (outcome, traits = []) => {
+    const s = setup({ item: realItem("Owb", "Curse of Darkness"), outcomes: { pc1: outcome }, pcTraits: { pc1: traits }, pick: pick("curse-of-darkness") });
+    const actor = s.pcs[0].actor;
+    actor.itemTypes.condition = [burning];
+    actor.itemTypes.effect = [];
+    let n = 0;
+    actor.createEmbeddedDocuments = vi.fn(async (_t, data) => data.map((d) => ({ ...d, id: `new-${++n}` })));
+    s.pcs[0].token.setFlag = vi.fn(async () => {});
+    globalThis.fromUuid = vi.fn(async () => ({ toObject: () => ({ _id: "src", name: "Light Blindness", type: "action", system: {}, flags: {} }) }));
+    return s;
+  };
+
+  it("a failed save curses the victim, grants Light Blindness and records the 1-minute immunity", async () => {
+    const { pcs, combat, flags } = prepare("failure");
+    await applyAgentDecision(combat, "hag", "npcAbility:ab1:pc1", "r");
+    const [item, curse] = effectsOf(pcs[0]);
+    expect(item.name).toBe("Light Blindness");
+    expect(curse.flags[MODULE].curse).toMatchObject({ sourceAbility: "Curse of Darkness", counteractDC: 23, removableOnlyBy: null, grantedItemIds: ["new-1"] });
+    expect(pcs[0].token.setFlag).toHaveBeenCalledWith(MODULE, "tokenFilter", "grayscale");
+    expect(flags.npcAbilityImmunity.ab1.pc1).toBe(1000 + 60);
+  });
+
+  it("a successful save still gives the 1-minute immunity but no curse", async () => {
+    const { pcs, combat, flags } = prepare("success");
+    await applyAgentDecision(combat, "hag", "npcAbility:ab1:pc1", "r");
+    expect(effectsOf(pcs[0])).toEqual([]);
+    expect(flags.npcAbilityImmunity.ab1.pc1).toBe(1000 + 60);
+  });
+
+  it("a caligni victim's curse is Wish-only", async () => {
+    const { pcs, combat } = prepare("criticalFailure", ["caligni"]);
+    await applyAgentDecision(combat, "hag", "npcAbility:ab1:pc1", "r");
+    expect(effectsOf(pcs[0])[1].flags[MODULE].curse.removableOnlyBy).toBe("wish");
+  });
+});
+
+describe("combat-end cleanup of curses (#1096)", () => {
+  it("removes a timed agent effect that is unlimited but keeps an unlimited curse", async () => {
+    const timedCurse = { id: "t", flags: { [MODULE]: { agentSelfEffect: true, curse: { sourceAbility: "x" } } }, system: { duration: { unit: "hours" } } };
+    const unlimitedCurse = { id: "u", flags: { [MODULE]: { agentSelfEffect: true, curse: { sourceAbility: "Curse of Darkness" } } }, system: { duration: { unit: "unlimited" } } };
+    const unlimitedPlain = { id: "p", flags: { [MODULE]: { agentSelfEffect: true } }, system: { duration: { unit: "unlimited" } } };
+    const actor = { itemTypes: { effect: [timedCurse, unlimitedCurse, unlimitedPlain] }, items: [], deleteEmbeddedDocuments: vi.fn() };
+    await cleanupAgentSelfEffects({ combatants: [{ actor }] });
+    expect(actor.deleteEmbeddedDocuments).toHaveBeenCalledTimes(1);
+    expect(actor.deleteEmbeddedDocuments).toHaveBeenCalledWith("Item", ["p"]);
   });
 });

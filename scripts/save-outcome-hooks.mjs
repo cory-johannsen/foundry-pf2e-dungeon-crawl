@@ -17,6 +17,7 @@ import { dropToZero, buildSuffocationCard, markModuleDeletion } from "./breath-h
 import { suffocationDc, suffocationDamageFormula, subtractAir, endOfTurnLoss } from "./breath-math.mjs";
 
 export { suffocationDc, suffocationDamageFormula };
+import { findCurses, curseOf, shouldSuppressCurse, suppressCurse, restoreCursesOf } from "./curse.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const esc = (v) => globalThis.foundry?.utils?.escapeHTML?.(String(v)) ?? String(v);
@@ -106,6 +107,8 @@ export async function onCombatantTurnStart(combat, combatant, deps) {
   try {
     const actor = combatant?.actor;
     if (!actor) return;
+    // #1096: a curse suppressed for a round comes back at its bearer's next turn start.
+    await restoreSuppressedCurses(actor, combatant, deps);
     const waste = findSaveOutcomeEffects(actor, "wasteActions");
     const restrict = findSaveOutcomeEffects(actor, "restrictActions");
     if (!waste.length && !restrict.length) return;
@@ -126,6 +129,60 @@ export async function onCombatantTurnStart(combat, combatant, deps) {
   } catch (err) {
     console.error(`${MODULE_ID} | #987: turn-start outcome hook failed:`, err?.message);
   }
+}
+
+async function restoreSuppressedCurses(actor, combatant, deps) {
+  try {
+    const restored = await restoreCursesOf(actor);
+    for (const effect of restored) {
+      await deps.announce?.(
+        `<p><strong>${esc(combatant.name ?? actor.name ?? "The creature")}</strong>: the curse from ${esc(curseOf(effect)?.sourceAbility ?? effect.name)} is no longer suppressed.</p>`,
+      );
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1096: restoring suppressed curses failed:`, err?.message);
+  }
+}
+
+/**
+ * #1096: the AI's "suppress curse" candidates -- one cost-1 candidate per
+ * suppressible, not-yet-suppressed curse on `actor` that is worth suppressing
+ * (shouldSuppressCurse: the creature is weak to the cursed type, or the curse
+ * overrides its best Strike's damage type). `ctx.actionsRemaining` gates the
+ * cost. A neutral curse yields nothing.
+ */
+export function suppressCurseCandidates(actor, ctx = {}) {
+  try {
+    if ((ctx.actionsRemaining ?? 3) < 1) return [];
+    return findCurses(actor)
+      .filter((effect) => shouldSuppressCurse({ actor, curse: curseOf(effect), effect, bestDamageType: ctx.bestDamageType }))
+      .map((effect) => ({
+        id: `suppressCurse:${effect.id}`,
+        type: "suppressCurse",
+        cost: 1,
+        effectId: effect.id,
+        name: "Suppress curse",
+        summary: `Suppress the curse from ${curseOf(effect).sourceAbility} until the start of your next turn (1 action)`,
+      }));
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1096: building suppress-curse candidates failed:`, err?.message);
+    return [];
+  }
+}
+
+/** Executes a chosen suppressCurse candidate. `performed: false` (no action
+ * spent) when the curse is gone or the disable failed -- the GM is told why.
+ * deps: { combat, whisper(html) }. */
+export async function executeSuppressCurse(combatant, candidate, deps = {}) {
+  const effect = findCurses(combatant?.actor).find((e) => e.id === candidate.effectId);
+  if (!effect) return { performed: false };
+  const result = await suppressCurse(effect, { combat: deps.combat ?? combatant.combat ?? null, combatant });
+  const name = esc(combatant.name ?? combatant.actor?.name ?? "The creature");
+  if (!result.ok) {
+    await deps.whisper?.(`<p><strong>${name}</strong> could not suppress the curse from ${esc(curseOf(effect)?.sourceAbility ?? effect.name)}: ${esc(result.reason)}. The curse stays active and no action was spent.</p>`);
+    return { performed: false };
+  }
+  return { performed: true, attacks: 0, text: "suppresses the curse until the start of its next turn" };
 }
 
 /** The restrictActions marker on `actor`, or `null`; an unreadable one is

@@ -49,11 +49,11 @@
 **Interfaces:**
 - `buildCurseRecord({ sourceAbility, actor, dc, rankHint, suppressible, removableOnlyBy = null }) -> { sourceAbility, counteractLevel, counteractDC, suppressible, suppressedUntil: null, removableOnlyBy, grantedItemIds: [] }`, `findCurses(actor) -> effect[]` (effects with `flags...curse`), `isUnlimitedCurse(effect) -> boolean`.
 
-- [ ] **Step 1: Write failing tests**: record built from a level-11 actor and DC 32 (level from the actor, DC from the context); `damageTypeCurse` application writes the record and keeps `suppressible`; `findCurses`/`isUnlimitedCurse`; combat-end cleanup removes a timed curse and keeps an unlimited one; **regression**: existing damage-type curse tests unchanged except the description wording.
-- [ ] **Step 2: Run** `npx vitest run tests/curse.test.mjs tests/save-outcome-effects.test.mjs tests/dungeon-combat-npc-save-outcomes.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: record built from a level-11 actor and DC 32 (level from the actor, DC from the context); `damageTypeCurse` application writes the record and keeps `suppressible`; `findCurses`/`isUnlimitedCurse`; combat-end cleanup removes a timed curse and keeps an unlimited one; **regression**: existing damage-type curse tests unchanged except the description wording.
+- [x] **Step 2: Run** `npx vitest run tests/curse.test.mjs tests/save-outcome-effects.test.mjs tests/dungeon-combat-npc-save-outcomes.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1096: curse flags with counteract level/DC, unlimited curses survive combat end"
@@ -70,12 +70,12 @@ git commit -m "#1096: curse flags with counteract level/DC, unlimited curses sur
 **Interfaces:**
 - `suppressCurse(effect, { combat, combatant }) -> Promise<{ ok: boolean, reason?: string }>`, `restoreCurse(effect) -> Promise<boolean>`, `shouldSuppressCurse({ actor, curse, bestDamageType }) -> boolean` (pure), `suppressCurseCandidates(actor, ctx) -> candidate[]`, `executeSuppressCurse(combatant, candidate, deps) -> Promise<{ performed, text }>`.
 
-- [ ] **Step 1: Discovery**: pick the rule-disable mechanism (Global Constraints) by reading how the system treats an effect with an emptied `system.rules`/disabled flag; record the choice in a comment.
-- [ ] **Step 2: Write failing tests**: candidate offered only for a suppressible, not-suppressed curse and only when `shouldSuppressCurse`; cost 1; suppression stashes and empties the rules and sets `suppressedUntil`; restore at that combatant's next turn start puts the original rules back and clears the marker (and a second restore is a no-op); a throwing update leaves the curse untouched and returns `{ ok: false }` with the action not spent; human action path applies the same call and, with the tracker adapter module present, logs a 1-cost entry (mock the adapter import); All Becomes Flame text end to end through the existing parser keeps `suppressible`.
-- [ ] **Step 3: Run** `npx vitest run tests/curse-suppression.test.mjs tests/save-outcome*.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** per Interfaces.
-- [ ] **Step 5: Run** `npx vitest run tests/curse*.test.mjs tests/save-outcome*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Discovery**: pick the rule-disable mechanism (Global Constraints) by reading how the system treats an effect with an emptied `system.rules`/disabled flag; record the choice in a comment.
+- [x] **Step 2: Write failing tests**: candidate offered only for a suppressible, not-suppressed curse and only when `shouldSuppressCurse`; cost 1; suppression stashes and empties the rules and sets `suppressedUntil`; restore at that combatant's next turn start puts the original rules back and clears the marker (and a second restore is a no-op); a throwing update leaves the curse untouched and returns `{ ok: false }` with the action not spent; human action path applies the same call and, with the tracker adapter module present, logs a 1-cost entry (mock the adapter import); All Becomes Flame text end to end through the existing parser keeps `suppressible`.
+- [x] **Step 3: Run** `npx vitest run tests/curse-suppression.test.mjs tests/save-outcome*.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** per Interfaces.
+- [x] **Step 5: Run** `npx vitest run tests/curse*.test.mjs tests/save-outcome*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1096: suppress a suppressible curse for a round (AI candidate and player action)"
@@ -93,12 +93,12 @@ git commit -m "#1096: suppress a suppressible curse for a round (AI candidate an
 **Interfaces:**
 - `classifyCounteractMessage(message) -> { targetActorId, degree, total, counteractorRank, originSlug } | null` (pure, never throws), `counteractBeatsCurse({ result, curse }) -> boolean` using `counteractOutcome` from `counteract.mjs`, `removeCurse(effect, { reason }) -> Promise` (deletes the effect, its `grantedItemIds`, clears the token filter, announces), `handleCounteractMessage(message, deps)` (GM client only), `gmCounteractCurse(effect, { modifier, rank }, deps)`, `gmRemoveWish(effect)`.
 
-- [ ] **Step 1: Discovery**: capture a real counteract card from PF2e 8.5 (a Dispel/Remove Curse-style spell cast or the system's counteract button; `foundry-rest` skill if live) into the fixture file and note the flag paths in a comment.
-- [ ] **Step 2: Write failing tests**: success removes the curse and its granted items and announces; failure leaves it; no curse on the target does nothing; rank/level edges (equal rank success, one rank higher success vs critical success, three higher critical, failure only vs lower); unreadable message ignored with a logged error; `removableOnlyBy: "wish"` ignores an ordinary success with a note but a message whose origin slug is `wish` removes it; GM counteract action calls `rollCounteract` with the chosen modifier (injected rng) and applies the same rule; "Remove (Wish)" removes unconditionally; non-GM clients ignore everything.
-- [ ] **Step 3: Run** `npx vitest run tests/curse-removal.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** per Interfaces.
-- [ ] **Step 5: Run** `npx vitest run tests/curse*.test.mjs tests/counteract*.test.mjs`. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Discovery**: capture a real counteract card from PF2e 8.5 (a Dispel/Remove Curse-style spell cast or the system's counteract button; `foundry-rest` skill if live) into the fixture file and note the flag paths in a comment.
+- [x] **Step 2: Write failing tests**: success removes the curse and its granted items and announces; failure leaves it; no curse on the target does nothing; rank/level edges (equal rank success, one rank higher success vs critical success, three higher critical, failure only vs lower); unreadable message ignored with a logged error; `removableOnlyBy: "wish"` ignores an ordinary success with a note but a message whose origin slug is `wish` removes it; GM counteract action calls `rollCounteract` with the chosen modifier (injected rng) and applies the same rule; "Remove (Wish)" removes unconditionally; non-GM clients ignore everything.
+- [x] **Step 3: Run** `npx vitest run tests/curse-removal.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** per Interfaces.
+- [x] **Step 5: Run** `npx vitest run tests/curse*.test.mjs tests/counteract*.test.mjs`. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1096: remove curses through counteract results and GM actions, with a Wish-only variant"
@@ -115,11 +115,11 @@ git commit -m "#1096: remove curses through counteract results and GM actions, w
 **Interfaces:**
 - Parser: the Curse of Darkness text yields a failure-degree effect `{ kind: "curseOfDarkness"?` -- **use the existing `damageTypeCurse`-style shape** or a new kind named `traitCurse` (choose the smaller change; name it in the grammar comment) with `{ grantsItem, tokenFilter: "grayscale", durationSeconds: null, immuneSeconds: 60, removableOnly?: "caliniOverride" }`; `applyTokenFilter(token, "grayscale")`/`clearTokenFilter(token)`.
 
-- [ ] **Step 1: Write failing tests**: both Owb texts parse to the effect with all four fields and the fixture expectation is `auto`; applying it creates the curse effect (unlimited), the Light Blindness item (id recorded in `grantedItemIds`), the filter, and the 60-second immunity window **even on a successful save**; caligni target -> `removableOnlyBy: "wish"`, other target -> `null`; unresolved compendium item or a throwing filter -> curse still applies, GM told; ending the curse (Task 3's `removeCurse`) removes the item and filter; near-miss text stays `reportOnly`; all other fixture rows unchanged (audit ratchet).
-- [ ] **Step 2: Run** `npx vitest run tests/npc-save-outcome-parse.test.mjs tests/save-outcome-effects.test.mjs tests/curse-darkness.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces (verify the Light Blindness uuid against the pack first).
-- [ ] **Step 4: Run** `npx vitest run tests/curse*.test.mjs tests/npc-save-outcome-parse.test.mjs tests/save-outcome*.test.mjs tests/dungeon-combat-npc-save-outcomes.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: both Owb texts parse to the effect with all four fields and the fixture expectation is `auto`; applying it creates the curse effect (unlimited), the Light Blindness item (id recorded in `grantedItemIds`), the filter, and the 60-second immunity window **even on a successful save**; caligni target -> `removableOnlyBy: "wish"`, other target -> `null`; unresolved compendium item or a throwing filter -> curse still applies, GM told; ending the curse (Task 3's `removeCurse`) removes the item and filter; near-miss text stays `reportOnly`; all other fixture rows unchanged (audit ratchet).
+- [x] **Step 2: Run** `npx vitest run tests/npc-save-outcome-parse.test.mjs tests/save-outcome-effects.test.mjs tests/curse-darkness.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces (verify the Light Blindness uuid against the pack first).
+- [x] **Step 4: Run** `npx vitest run tests/curse*.test.mjs tests/npc-save-outcome-parse.test.mjs tests/save-outcome*.test.mjs tests/dungeon-combat-npc-save-outcomes.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1096: Curse of Darkness grants Light Blindness and a grayscale token, unremovable on caligni"
@@ -132,10 +132,10 @@ git commit -m "#1096: Curse of Darkness grants Light Blindness and a grayscale t
 **Files:**
 - Modify: `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1:** Run the `update-architecture-docs` skill (new `curse.mjs` and its importers); add one sentence on curse suppression/removal to the save-outcome paragraph.
-- [ ] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 4: Commit**
+- [x] **Step 1:** Run the `update-architecture-docs` skill (new `curse.mjs` and its importers); add one sentence on curse suppression/removal to the save-outcome paragraph.
+- [x] **Step 2:** (SKIPPED by instruction: worker-2 bumps `module.json` at merge) Bump `module.json` `version` (patch).
+- [x] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 4: Commit**
 ```bash
 git add docs/architecture.md module.json
 git commit -m "#1096: docs and version for curse suppression and removal"

@@ -1,0 +1,52 @@
+{
+  "_note": "NOT captured live. Derived from the PF2e 8.5 system source (pf2e.mjs): SpellPF2e#rollCounteract (notes per outcome with the localized 'Counteract the target if its counteract rank is {rank} or less' / 'is less than {rank}' texts, rank / rank+1 / rank+3), the counteract Statistic (slug 'counteract' -> domain 'counteract-check', roll option 'check:statistic:counteract') and CheckPF2e.roll's message flags (flags.pf2e.context: type, domains, options, notes, target, outcome (null without a DC), dc; flags.pf2e.origin from the rolling item). A spell's own Counteract button passes no target and no item, so target/origin are absent there; replace with a real capture at the live check (issue #1096).",
+  "shapes": {
+    "spellButtonNoTarget": {
+      "flags": {
+        "pf2e": {
+          "context": {
+            "type": "check",
+            "domains": ["all", "check", "counteract-check", "charisma-based"],
+            "options": ["check:statistic:counteract", "check:type:counteract", "action:counteract"],
+            "target": null,
+            "outcome": null,
+            "dc": null,
+            "notes": [
+              { "selector": "counteract-check", "title": "", "text": "<p>If you're counteracting an affliction, the DC is in the affliction's stat block.</p>", "outcome": [] },
+              { "selector": "counteract-check", "title": "Critical Failure", "text": "You fail to counteract the target.", "outcome": ["criticalFailure"] },
+              { "selector": "counteract-check", "title": "Failure", "text": "Counteract the target if its counteract rank is less than 3.", "outcome": ["failure"] },
+              { "selector": "counteract-check", "title": "Success", "text": "Counteract the target if its counteract rank is 4 or less.", "outcome": ["success"] },
+              { "selector": "counteract-check", "title": "Critical Success", "text": "Counteract the target if its counteract rank is 6 or less.", "outcome": ["criticalSuccess"] }
+            ]
+          }
+        }
+      },
+      "rolls": [{ "total": 31, "dice": [{ "total": 14 }] }]
+    },
+    "targetedWish": {
+      "flags": {
+        "pf2e": {
+          "context": {
+            "type": "check",
+            "domains": ["all", "check", "counteract-check"],
+            "options": ["check:statistic:counteract", "item:slug:wish"],
+            "target": { "actor": "Actor.caligni", "token": "Scene.s.Token.t" },
+            "notes": [
+              { "selector": "counteract-check", "text": "Counteract the target if its counteract rank is 10 or less.", "outcome": ["success"] }
+            ]
+          },
+          "origin": { "type": "spell", "uuid": "Compendium.pf2e.spells-srd.Item.6dDtGIUerazSHIOu", "rollOptions": ["origin:item:slug:wish"] }
+        }
+      },
+      "rolls": [{ "total": 40, "dice": [{ "total": 18 }] }]
+    },
+    "notCounteract": {
+      "flags": {
+        "pf2e": {
+          "context": { "type": "saving-throw", "domains": ["all", "saving-throw", "will"], "options": ["check:statistic:will"], "notes": [] }
+        }
+      },
+      "rolls": [{ "total": 20, "dice": [{ "total": 10 }] }]
+    }
+  }
+}

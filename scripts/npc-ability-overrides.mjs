@@ -26,7 +26,49 @@ const degree = (conditions = [], { none = false, immuneSeconds = null } = {}) =>
   immuneSeconds,
 });
 
+/** #1096: Curse of Darkness's failure outcome -- an unlimited curse that
+ * grants Light Blindness (glossary id verified in pf2e's
+ * bestiary-ability-glossary-srd pack), washes the token to grayscale, and is
+ * unremovable short of Wish on a caligni. */
+const CURSE_OF_DARKNESS = Object.freeze({
+  kind: "traitCurse",
+  grantsItem: { uuid: "Compendium.pf2e.bestiary-ability-glossary-srd.Item.I0HYG0ctCLP5JRsW", name: "Light Blindness" },
+  tokenFilter: "grayscale",
+  durationSeconds: null,
+  wishIfTargetTrait: "caligni",
+});
+
 export const NPC_ABILITY_OVERRIDES = Object.freeze([
+  {
+    name: "Curse of Darkness",
+    save: "fortitude",
+    // Owb and Owb Prophet (Monster Core 2). Reviewer note: the text has no
+    // degree blocks. "On a failure" covers failure and critical failure; a
+    // success has no effect. The immunity applies "regardless of the result",
+    // hence descriptor-level. No range is stated: the target is a creature
+    // already taking persistent cold damage from the owb's melee burning cold
+    // Strike, so it is offered within melee reach and only to targets carrying
+    // persistent cold damage (targetFilter.requiresPersistentDamage). The
+    // equipment's coloration is flavor only (#1208). A caligni victim gets the
+    // unremovable-except-by-Wish variant (applied from the target's traits).
+    verifiedText: [
+      "The owb inflicts a curse on one creature taking persistent cold damage from their burning cold Strike",
+      "On a failure, the creature gains @UUID[Compendium.pf2e.bestiary-ability-glossary-srd.Item.Light Blindness] and its coloration turns to washed out shades of gray, along with all equipment it carries, wields, or wears. These effects have an unlimited duration.",
+      "Regardless of the result of its save, the creature is temporarily immune for 1 minute.",
+      "If the owb uses this ability on a caligni, the curse can't be removed short of a",
+    ],
+    descriptor: {
+      shape: { rangeFeet: 5 },
+      immuneSeconds: 60,
+      targetFilter: { excludeTraits: [], excludeNames: [], livingOnly: false, requiresPersistentDamage: "cold" },
+      degrees: {
+        criticalSuccess: degree([], { none: true }),
+        success: degree([], { none: true }),
+        failure: { none: false, conditions: [], penalties: [], immuneSeconds: null, effects: [{ ...CURSE_OF_DARKNESS }] },
+        criticalFailure: { none: false, conditions: [], penalties: [], immuneSeconds: null, effects: [{ ...CURSE_OF_DARKNESS }] },
+      },
+    },
+  },
   {
     name: "Unnatural Shriek",
     save: "will",
