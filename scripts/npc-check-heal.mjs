@@ -42,7 +42,9 @@ const NAMED = {
     /^Success As critical success, but the target regains DMG\(([^|)]+)\|healing\) Hit Points or the morlock deals DMG\(([^|)]+)\|untyped\) damage\. /,
   critFailure:
     /^Critical Failure The morlock injures (?:itself|themself), taking DMG\(([^|)]+)\|(?:untyped|none)\) damage \(typically bludgeoning, piercing, or slashing, but potentially a different type at the GM's discretion\)\. /,
-  effect: /^LINK\((Compendium\.pf2e\.bestiary-effects\.Item\.[A-Za-z0-9]+)\|Effect: .*?\)(?: |$)/,
+  // The compiled packs carry an id with an `Effect: ...` label; the raw pack
+  // source carries the effect's name and no label (the audit reads that).
+  effect: /^LINK\((Compendium\.pf2e\.bestiary-effects\.Item\.[^|]+)\|(?:Effect: )?.*?\)(?: |$)/,
 };
 
 /**

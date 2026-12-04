@@ -108,10 +108,10 @@ git commit -m "#1176: clear the Tinker repair limit on a successful Repair"
 - Modify: the NPC-ability audit tool (**find it**; extend to list Tinker as modeled and near-misses with reasons), `docs/architecture.md`, `module.json`
 - Test: the audit tool's existing test (extend)
 
-- [ ] **Step 1:** Extend the audit and its test (each fixture Tinker ability reported as modeled; a mutated text reported as unparsed with a reason).
-- [ ] **Step 2:** Run the `update-architecture-docs` skill (new module and its imports); bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 4: Commit**
+- [x] **Step 1:** Extend the audit and its test (each fixture Tinker ability reported as modeled; a mutated text reported as unparsed with a reason).
+- [x] **Step 2:** Run the `update-architecture-docs` skill (new module and its imports); bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 4: Commit**
 ```bash
 git add tools tests docs module.json
 git commit -m "#1176: audit, docs and version for check-then-heal"
