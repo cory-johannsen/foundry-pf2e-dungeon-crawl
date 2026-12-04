@@ -135,7 +135,7 @@ git commit -m "#1078: ranked long-tail audit, growth entries and ratchet"
 - [x] **Step 1:** Run the `update-architecture-docs` skill (new modules `fire-sources.mjs`, `aura-source.mjs`; the audit tool; the changed `auraCenterOf` consumers); add one sentence on the fire-source registry and the movable aura source to the prose-table paragraph.
 - [x] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
 - [x] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 ```bash
 git add docs/architecture.md module.json
 git commit -m "#1078: docs and version for the prose long tail"
