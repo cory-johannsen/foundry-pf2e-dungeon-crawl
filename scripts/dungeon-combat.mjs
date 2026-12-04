@@ -69,6 +69,8 @@ import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExc
 import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreaturesAlongPath, scorePathHits } from "./npc-move-parse.mjs";
 import { immuneToCriticalHits, doubleOnCrit, applyGrabOnHit, applyChargeExtraDamage, applyStrikeDamageBonus, applyPostHitSave, releaseExpiredGrab, splitStrides, runStrideStrikes, runStrideStrikeChain } from "./npc-move-trailing.mjs";
 import { makeTerrainContext } from "./terrain.mjs";
+import { isAtopRockOrEarth } from "./rock-earth-terrain.mjs";
+import { findMagicalDarknessAreasAt } from "./magical-darkness.mjs";
 import { unevenZoneFor, walkStepsBalanced } from "./terrain-balance.mjs";
 import { buildCellCost } from "./terrain-modes.mjs";
 import { sizeAtMost, trampleBudget, trampleSetAlong, rankTrampleRoutes, trampleMultiplier } from "./npc-trample.mjs";
@@ -1640,6 +1642,7 @@ export async function autoDefeatZeroHpNpcs(actor, changes = null) {
 export function handleOstoviteActorPreUpdate(actor, changes, options) {
   try {
     if (typeof changes?.system?.attributes?.hp?.value !== "number") return;
+    rememberHpBeforeUpdate(actor);
     stashHpBefore(actor, changes, options);
     if (!cachedOstoviteTables()) void loadOstoviteTables();
   } catch (err) {
@@ -2164,6 +2167,15 @@ export async function runAgentDecisionLoop(
   }
 }
 
+/** #1422: whether `combatant`'s token is burrowed (Crumble: `hidden` plus the
+ * `burrowed` token flag). Burrowed creatures are excluded from target
+ * selection and from the reaction collectors until they surface. */
+export function isBurrowedCombatant(combatant) {
+  const token = combatant?.token;
+  const flag = token?.getFlag?.(MODULE_ID, "burrowed") ?? token?.flags?.[MODULE_ID]?.burrowed;
+  return Boolean(flag);
+}
+
 /** Every other still-alive combatant on the opposing side (token disposition
  * differs from `combatant`'s own) — "opposing side" here is just disposition,
  * the same two-bucket split combatSideStatus already uses. #1083: a combat
@@ -2213,7 +2225,8 @@ function combatantTargets(combat, combatant) {
  * unfiltered `combatantOpponents`. */
 function detectableOpponents(combat, combatant) {
   const matrix = combat.getFlag?.(MODULE_ID, "detection");
-  const opponents = combatantOpponents(combat, combatant);
+  // #1422: a Crumble-burrowed creature is underground, not a valid target.
+  const opponents = combatantOpponents(combat, combatant).filter((c) => !isBurrowedCombatant(c));
   if (!matrix) return opponents;
   return opponents.filter((c) =>
     canTargetState(stateFor(matrix, c.id, combatant.id)),
@@ -3186,9 +3199,11 @@ export function collectProximityReactionOptions(combat, subject, event, gridSize
   const matrix = combat.getFlag?.(MODULE_ID, "detection");
   const skip = event.skipReactorIds ?? null;
   const options = [];
+  // #1422: a burrowed creature (Crumble) is underground: it neither reacts nor is reacted to.
+  if (isBurrowedCombatant(subject)) return options;
   for (const reactor of combatantOpponents(combat, subject)) {
     if (reactor.id === subject.id || reactor.isDefeated || !reactor.actor || !reactor.token) continue;
-    if (skip?.has(reactor.id)) continue;
+    if (skip?.has(reactor.id) || isBurrowedCombatant(reactor)) continue;
     if (isDownedCharacter(reactor)) continue;
     if (!reactor.getFlag?.(MODULE_ID, "agentControlled")) continue;
     if (getReactionUsed(combat, reactor.id, combat.round)) continue;
@@ -3227,6 +3242,390 @@ export function collectProximityReactionOptions(combat, subject, event, gridSize
   return options;
 }
 
+/**
+ * #1422: Slink-shaped (`kind: "escapeMove"`) options for `subject`'s end of
+ * turn / Stride end: an agent-controlled, not-defeated, not-burrowed opponent
+ * of `subject` with its reaction unused that observed the subject, has line of
+ * sight, and is adjacent (Chebyshev <= 1 square, so the viper's own space
+ * counts). RAW (Monster Core viper): "A creature ends its movement adjacent to
+ * the viper or within the viper's space." Same gates as
+ * `collectProximityReactionOptions`; `event = { trigger, skipReactorIds? }`.
+ * `ctx` is `{ item, subject }`. Never throws.
+ */
+export function collectEscapeMoveOptions(combat, subject, event, gridSize, gridDistanceFt) {
+  const options = [];
+  try {
+    if (event?.trigger !== "proximityEndTurn") return options;
+    void gridDistanceFt;
+    const matrix = combat.getFlag?.(MODULE_ID, "detection");
+    const skip = event.skipReactorIds ?? null;
+    for (const reactor of combatantOpponents(combat, subject)) {
+      if (reactor.id === subject.id || reactor.isDefeated || !reactor.actor || !reactor.token) continue;
+      if (skip?.has(reactor.id) || isBurrowedCombatant(reactor)) continue;
+      if (isDownedCharacter(reactor)) continue;
+      if (!reactor.getFlag?.(MODULE_ID, "agentControlled")) continue;
+      if (getReactionUsed(combat, reactor.id, combat.round)) continue;
+      if (!canTargetState(stateFor(matrix, subject.id, reactor.id))) continue;
+      const found = reactionItemsFor(reactor.actor).find(({ def }) => def.kind === "escapeMove" && def.triggers.includes(event.trigger));
+      if (!found) continue;
+      if (!isAdjacentSquares(chebyshevSquares(reactor.token, subject.token, gridSize))) continue;
+      if (!hasLineOfSight(combat, reactor.token, subject.token)) continue;
+      options.push({ reactor, def: found.def, ctx: { item: found.item, subject } });
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1422: Slink option collection failed:`, err?.message ?? err);
+    return [];
+  }
+  return options;
+}
+
+/** #1422: the `def.kind`s `executeInvokingReaction` dispatches. */
+const INVOKING_REACTION_KINDS = new Set(["escapeMove", "burrowAway", "counteractEffect"]);
+
+/**
+ * #1422: the one executor for the ability-invoking/moving reactions (#1027):
+ * dispatches on `option.def.kind` to `executeEscapeMove` (Slink),
+ * `executeCrumble` or `executeOverwhelmingLight`. It never spends the
+ * reaction itself -- each executor does, only when its effect applies.
+ * `deps.strideByPosture` is a test seam. Never throws.
+ */
+export async function executeInvokingReaction(combat, option, deps = {}) {
+  const { reactor, def, ctx = {} } = option ?? {};
+  try {
+    if (def?.kind === "escapeMove") {
+      return await executeEscapeMove(combat, reactor, ctx.subject, def, { strideByPosture: deps.strideByPosture ?? strideByPosture });
+    }
+    if (def?.kind === "burrowAway") return await executeCrumble(combat, reactor, ctx.item);
+    if (def?.kind === "counteractEffect") {
+      return await executeOverwhelmingLight(combat, reactor, ctx.darkness, { item: ctx.item, remove: ctx.darkness?.remove, rng: deps.rng });
+    }
+    return { skipped: true, reason: "unknown-kind" };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1422: ${reactor?.name}'s ${def?.label} failed:`, err?.message ?? err);
+    return { skipped: true, reason: "error" };
+  }
+}
+
+// --- #1422: Crumble (burrowAway) emitters, collector and surfacing ---------
+
+/** `actor uuid (or id)` -> the HP it had before its latest HP-changing update
+ * (written by the preUpdateActor handler); the damage seam's baseline. */
+const hpBeforeUpdate = new Map();
+
+function actorKey(actor) {
+  return actor?.uuid ?? actor?.id ?? null;
+}
+
+function rememberHpBeforeUpdate(actor) {
+  const key = actorKey(actor);
+  const hp = actor?.system?.attributes?.hp?.value;
+  if (key && Number.isFinite(hp)) hpBeforeUpdate.set(key, hp);
+}
+
+/** combat id -> Set of `combatantId:round:turn:hpAfter` keys already offered
+ * Crumble, so one HP drop never emits twice (damage seam + updateActor
+ * fallback). Pruned of finished combats on every emission. */
+const crumbleEmitted = new Map();
+
+function crumbleAlreadyEmitted(combat, target, hpAfter) {
+  for (const id of [...crumbleEmitted.keys()]) {
+    if (id !== combat.id && !game.combats?.get?.(id)) crumbleEmitted.delete(id);
+  }
+  const keys = crumbleEmitted.get(combat.id) ?? new Set();
+  const key = `${target.id}:${combat.round}:${combat.turn ?? 0}:${hpAfter}`;
+  if (keys.has(key)) return true;
+  keys.add(key);
+  crumbleEmitted.set(combat.id, keys);
+  return false;
+}
+
+/**
+ * #1422: whether HP lost by `target` came from a hostile source. A known
+ * `source` combatant counts when it is an opponent of `target`. When the
+ * source is unknown (system-applied damage, and the module's damage seam,
+ * which is not told the attacker) the creature whose turn it is stands in:
+ * hostile only when that creature is an opponent of `target` (so persistent
+ * damage on its own turn, an ally's turn or no active turn is not hostile).
+ */
+function damageSourceIsHostile(combat, target, source) {
+  const who = source ?? combat.combatant ?? null;
+  if (!who || who.id === target.id) return false;
+  return combatantOpponents(combat, target).some((c) => c.id === who.id);
+}
+
+/**
+ * #1422: the Crumble option for `target` after a hostile hit: `event =
+ * { trigger: "damagedAtopTerrain", source? }`. Agent-controlled, not
+ * defeated, still above 0 HP (a dropped creature is the #959 death-reaction
+ * path's), not already burrowed, reaction unused, Crumble recharged, a real
+ * burrowing Crumble item (`parseCrumbleDepthFeet`), and atop rock or earth
+ * (`isAtopRockOrEarth`). Returns `[{ reactor, def, ctx: { item, source } }]`.
+ * Never throws.
+ */
+export function collectBurrowOptions(combat, target, event) {
+  try {
+    if (event?.trigger !== "damagedAtopTerrain") return [];
+    if (!target || target.isDefeated || !target.actor || !target.token) return [];
+    if (isBurrowedCombatant(target) || isDownedCharacter(target)) return [];
+    if (!target.getFlag?.(MODULE_ID, "agentControlled")) return [];
+    if ((target.actor.system?.attributes?.hp?.value ?? 0) <= 0) return [];
+    if (getReactionUsed(combat, target.id, combat.round)) return [];
+    const found = reactionItemsFor(target.actor).find(
+      ({ def }) => def.kind === "burrowAway" && def.triggers.includes(event.trigger),
+    );
+    if (!found || parseCrumbleDepthFeet(found.item) == null) return [];
+    if (!isAbilityRecharged(combat, target.id, actionItemSlug(found.item))) return [];
+    if (!isAtopRockOrEarth(combat.scene, target.token)) return [];
+    return [{ reactor: target, def: found.def, ctx: { item: found.item, source: event.source ?? null } }];
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1422: Crumble option collection failed:`, err?.message ?? err);
+    return [];
+  }
+}
+
+/**
+ * #1422: emits `damagedAtopTerrain` for `target` (a combatant) whose HP fell
+ * from `hpBefore` to `hpAfter`, resolving Crumble through `resolveReactions`.
+ * Active GM and module combats only; deduplicated per (combatant, round, turn,
+ * HP) so the damage seam and the `updateActor` fallback never both run for one
+ * drop. Returns `{ emitted, reason? }`. Never throws.
+ */
+export async function emitDamagedAtopTerrain(combat, target, { hpBefore, hpAfter, source = null } = {}) {
+  try {
+    if (!combat || !target || !isModuleCombat(combat)) return { emitted: false, reason: "not-module-combat" };
+    if (!(game.users?.activeGM?.isSelf ?? game.user?.isGM)) return { emitted: false, reason: "not-active-gm" };
+    if (!(Number.isFinite(hpBefore) && Number.isFinite(hpAfter) && hpAfter < hpBefore)) return { emitted: false, reason: "no-damage" };
+    if (crumbleAlreadyEmitted(combat, target, hpAfter)) return { emitted: false, reason: "duplicate" };
+    if (!damageSourceIsHostile(combat, target, source)) return { emitted: false, reason: "not-hostile" };
+    const options = collectBurrowOptions(combat, target, { trigger: "damagedAtopTerrain", source });
+    if (!options.length) return { emitted: false, reason: "not-offered" };
+    const ran = await resolveReactions(
+      combat,
+      { trigger: "damagedAtopTerrain", mover: null, subject: target, options },
+      (chosen) => executeInvokingReaction(combat, chosen),
+    );
+    return { emitted: true, ran };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1422: damagedAtopTerrain emit failed:`, err?.message ?? err);
+    return { emitted: false, reason: "error" };
+  }
+}
+
+/** The module combat and combatant `actor` is fighting as (null when none). */
+function locateCombatantForActor(actor) {
+  for (const combat of game.combats?.contents ?? []) {
+    if (!isModuleCombat(combat)) continue;
+    const combatant = combat.combatants.find((cb) => cb.actor === actor || (cb.actor?.uuid && cb.actor.uuid === actor?.uuid));
+    if (combatant) return { combat, combatant };
+  }
+  return null;
+}
+
+/**
+ * #1422: the `updateActor` fallback -- HP dropped for a module-combat
+ * combatant (system-applied damage; the source is unknown, so the current
+ * turn decides hostility). Hooked from module.mjs's updateActor handler.
+ * Returns `{ emitted, reason? }`. Never throws.
+ */
+export async function handleCrumbleActorUpdate(actor, changes, options) {
+  try {
+    if (typeof changes?.system?.attributes?.hp?.value !== "number") return { emitted: false, reason: "no-hp-change" };
+    const located = locateCombatantForActor(actor);
+    if (!located) return { emitted: false, reason: "no-combatant" };
+    const hpAfter = actor.system?.attributes?.hp?.value;
+    let hpBefore = options?.pf2edcHpBefore ?? hpBeforeUpdate.get(actorKey(actor));
+    if (!Number.isFinite(hpBefore) && Number.isFinite(options?.damageTaken) && options.damageTaken > 0 && Number.isFinite(hpAfter)) {
+      hpBefore = hpAfter + options.damageTaken;
+    }
+    return await emitDamagedAtopTerrain(located.combat, located.combatant, { hpBefore, hpAfter });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1422: Crumble updateActor fallback failed:`, err?.message ?? err);
+    return { emitted: false, reason: "error" };
+  }
+}
+
+/** #1422: the module's damage seam (`applyDefeatIfReducedToZero`, run after
+ * every damage application this module makes): a creature still above 0 HP
+ * whose HP fell since its last HP-changing update gets its Crumble check.
+ * The seam is not told the attacker, so the source is the current turn's
+ * creature, exactly like the fallback. Never throws. */
+async function crumbleAtDamageSeam(target) {
+  try {
+    const combat = target?.parent ?? target?.combat ?? null;
+    if (!combat || !target?.actor) return;
+    const hpAfter = target.actor.system?.attributes?.hp?.value;
+    const hpBefore = hpBeforeUpdate.get(actorKey(target.actor));
+    if (!(hpAfter > 0)) return;
+    await emitDamagedAtopTerrain(combat, target, { hpBefore, hpAfter });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1422: Crumble damage-seam check failed:`, err?.message ?? err);
+  }
+}
+
+/**
+ * #1422: brings a Crumble-burrowed creature back up at the start of its turn.
+ * Burrowing down is vertical, so it surfaces on the nearest unoccupied,
+ * in-bounds, passable square within its Speed of the burrow point (its own
+ * square when free), reachable around walls. It then un-hides and the
+ * `burrowed` flag is cleared. With no such square it stays hidden one more
+ * turn and the GM is whispered (the next turn start retries); a failure is
+ * logged and whispered, never thrown. Returns `{ surfaced, reason? }`.
+ */
+export async function surfaceBurrowed(combat, combatant) {
+  if (!isBurrowedCombatant(combatant)) return { surfaced: false, reason: "not-burrowed" };
+  const esc = (v) => foundry.utils?.escapeHTML?.(String(v)) ?? String(v);
+  try {
+    const token = combatant.token;
+    const gridSize = combat.scene?.grid?.size ?? 100;
+    const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+    const speeds = moverSpeedsOf(combatant.actor);
+    const speedFt = speeds.land ?? Math.max(0, ...Object.values(speeds));
+    const speedSquares = Math.floor(speedFt / gridDistanceFt);
+    const start = tokenCell(token, gridSize);
+    const spot = findSurfacingCell(combat, combatant, start, speedSquares, gridSize);
+    if (!spot) {
+      await whisperGmContent(
+        `<p><strong>${esc(combatant.name)}</strong> cannot surface: no free square within its Speed of its burrow point. It stays burrowed and hidden one more turn and will try again.</p>`,
+      );
+      return { surfaced: false, reason: "no-free-square" };
+    }
+    if (spot.gx !== start.gx || spot.gy !== start.gy) {
+      await token.move({ x: spot.gx * gridSize, y: spot.gy * gridSize, action: "displace" });
+    }
+    await token.update({ hidden: false, [`flags.${MODULE_ID}.-=burrowed`]: null });
+    await postPublicChat(`<p><strong>${esc(combatant.name)}</strong> surfaces from the ground.</p>`);
+    return { surfaced: true };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1422: surfacing ${combatant?.name} failed:`, err?.message ?? err);
+    try {
+      await whisperGmContent(`<p><strong>${esc(combatant?.name)}</strong> failed to surface automatically; it stays burrowed and hidden. Surface it by hand if needed.</p>`);
+    } catch {
+      /* the log above is the record */
+    }
+    return { surfaced: false, reason: "error" };
+  }
+}
+
+/** The nearest free square (ring by ring from `start`, within `speedSquares`)
+ * a surfacing creature may take: in bounds, not occupied, passable terrain,
+ * reachable around walls within its Speed. Null when none. */
+function findSurfacingCell(combat, combatant, start, speedSquares, gridSize) {
+  const occupants = otherCombatantFootprints(combat, combatant, gridSize);
+  const moverFootprint = footprint(combatant.token, gridSize);
+  const bounds = sceneBounds(combat, gridSize);
+  const cost = buildMoverCellCost(combat, combatant, "land");
+  const walls = sceneWallBlockedEdges(combat);
+  for (let radius = 0; radius <= speedSquares; radius += 1) {
+    const ring = [];
+    for (let dx = -radius; dx <= radius; dx += 1) {
+      for (let dy = -radius; dy <= radius; dy += 1) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) === radius) ring.push({ gx: start.gx + dx, gy: start.gy + dy });
+      }
+    }
+    for (const cell of ring) {
+      if (bounds && (cell.gx < bounds.gx0 || cell.gy < bounds.gy0 || cell.gx > bounds.gx1 || cell.gy > bounds.gy1)) continue;
+      if (cellOccupied(cell, occupants, moverFootprint)) continue;
+      if (cost && !(cost(cell) < Infinity)) continue;
+      if (radius > 0) {
+        const path = findPath(start, cell, walls, bounds, 20000, moverFootprint, cost);
+        if (!path || path.length - 1 > speedSquares) continue;
+      }
+      return cell;
+    }
+  }
+  return null;
+}
+
+// --- #1422: Overwhelming Light (counteractEffect) ---------------------------
+
+/** The centre point of a token-shaped position, for Region containment. */
+function positionCentre(pos, gridSize, elevation = 0) {
+  return { x: pos.x + ((pos.width ?? 1) * gridSize) / 2, y: pos.y + ((pos.height ?? 1) * gridSize) / 2, elevation };
+}
+
+/**
+ * #1422: Overwhelming Light options for `subject` itself (RAW: the reactor
+ * "enters an area of magical darkness or begins its turn in an area of magical
+ * darkness" -- only its own movement and turn count). `event = { trigger:
+ * "enteredOrBeganInDarkness", path? }`. Without `path` (the begin-turn case)
+ * the area at the subject's own square counts. With `path` (the positions of a
+ * move, origin first) a darkness area counts when some later position is
+ * inside it and the previous one was not, so it was entered, passing through
+ * included; staying inside one area is not entering it. A recognized area
+ * with no resolvable caster DC is not offered (nothing to roll against).
+ * Gates: agent-controlled, not defeated/downed/burrowed, reaction unused.
+ * Returns `[{ reactor, def, ctx: { item, darkness } }]`; never throws.
+ */
+export function collectDarknessCounteractOptions(combat, subject, event) {
+  try {
+    if (event?.trigger !== "enteredOrBeganInDarkness") return [];
+    if (!subject || subject.isDefeated || !subject.actor || !subject.token) return [];
+    if (isBurrowedCombatant(subject) || isDownedCharacter(subject)) return [];
+    if (!subject.getFlag?.(MODULE_ID, "agentControlled")) return [];
+    if (getReactionUsed(combat, subject.id, combat.round)) return [];
+    const found = reactionItemsFor(subject.actor).find(
+      ({ def }) => def.kind === "counteractEffect" && def.triggers.includes(event.trigger),
+    );
+    if (!found) return [];
+    const scene = combat.scene;
+    const gridSize = scene?.grid?.size ?? 100;
+    const elevation = subject.token.elevation ?? 0;
+    const areasAt = (pos) => findMagicalDarknessAreasAt(scene, positionCentre(pos, gridSize, elevation));
+    let darkness = null;
+    if (Array.isArray(event.path) && event.path.length) {
+      let previous = new Set(areasAt(event.path[0]).map((a) => a.id));
+      for (const pos of event.path.slice(1)) {
+        const here = areasAt(pos);
+        const entered = here.filter((a) => !previous.has(a.id) && a.dc != null);
+        if (entered.length) {
+          darkness = entered[0];
+          break;
+        }
+        previous = new Set(here.map((a) => a.id));
+      }
+    } else {
+      const here = areasAt(subject.token);
+      darkness = here.find((a) => a.dc != null) ?? null;
+    }
+    if (!darkness) return [];
+    const { name, rank, dc, remove } = darkness;
+    return [{ reactor: subject, def: found.def, ctx: { item: found.item, darkness: { name, rank, dc, remove } } }];
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1422: Overwhelming Light option collection failed:`, err?.message ?? err);
+    return [];
+  }
+}
+
+/**
+ * #1422: offers and resolves Overwhelming Light for `subject`'s own movement
+ * (`path` = the positions walked, origin first) or turn start (`path` null).
+ * Returns what ran; never throws.
+ */
+async function resolveDarknessReactions(combat, subject, { path = null } = {}) {
+  try {
+    if (!subject || subject.isDefeated || !subject.token || !isModuleCombat(combat)) return [];
+    const options = collectDarknessCounteractOptions(combat, subject, { trigger: "enteredOrBeganInDarkness", path });
+    if (!options.length) return [];
+    return await resolveReactions(
+      combat,
+      { trigger: "enteredOrBeganInDarkness", mover: null, subject, options },
+      (chosen) => executeInvokingReaction(combat, chosen),
+    );
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1422: Overwhelming Light check failed:`, err?.message ?? err);
+    return [];
+  }
+}
+
+/** #1422: `resolveDarknessReactions` for a walk of `steps` (grid cells) from
+ * `startCell`, the movement-end seams' call. */
+async function resolveDarknessAfterWalk(combat, combatant, startCell, steps, gridSize) {
+  if (!steps?.length) return [];
+  const token = combatant.token;
+  const path = [startCell, ...steps].map((cell) => positionAt(cell, token, gridSize));
+  return resolveDarknessReactions(combat, combatant, { path });
+}
+
 /** #1344: reactors already offered the end-of-turn trigger for a subject this
  * turn (`${combat.id}:${subject.id}` -> Set of reactor ids), so a Stride that
  * ends adjacent and a turn end that follows never offer the same reactor
@@ -3258,6 +3657,8 @@ export async function resolveProximityTurnReactions(combat, subject, { trigger, 
     const gridSize = combat.scene?.grid?.size ?? 100;
     const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
     let options = collectProximityReactionOptions(combat, subject, { trigger }, gridSize, gridDistanceFt);
+    // #1422: Slink-shaped options join the same pool (and the same dedupe set).
+    options.push(...collectEscapeMoveOptions(combat, subject, { trigger }, gridSize, gridDistanceFt));
     let offered = null;
     if (trigger === "proximityEndTurn") {
       const key = `${combat.id}:${subject.id}`;
@@ -3270,7 +3671,10 @@ export async function resolveProximityTurnReactions(combat, subject, { trigger, 
     return await resolveReactions(
       combat,
       { trigger, mover: subject, options },
-      (chosen, decision) => executeCounterStrikeReaction(combat, chosen, subject, decision),
+      (chosen, decision) =>
+        INVOKING_REACTION_KINDS.has(chosen.def.kind)
+          ? executeInvokingReaction(combat, chosen)
+          : executeCounterStrikeReaction(combat, chosen, subject, decision),
       { requestDecisionFor },
     );
   } catch (err) {
@@ -3299,7 +3703,11 @@ export async function runProximityTurnReactions(combat, changes) {
     const previous = previousId ? combat.combatants?.get?.(previousId) ?? null : null;
     if (previous) await resolveProximityTurnReactions(combat, previous, { trigger: "proximityEndTurn" });
     clearProximityEndTurnOffered(combat);
+    // #1422: a Crumble-burrowed creature surfaces BEFORE its own start-of-turn reactions.
+    if (current && isBurrowedCombatant(current)) await surfaceBurrowed(combat, current);
     if (current) await resolveProximityTurnReactions(combat, current, { trigger: "proximityStartTurn" });
+    // #1422: Overwhelming Light for a creature that begins its turn in magical darkness.
+    if (current) await resolveDarknessReactions(combat, current);
   } catch (err) {
     console.error(`${MODULE_ID} | #1344: proximity turn reactions failed:`, err?.message ?? err);
   } finally {
@@ -4084,8 +4492,8 @@ export async function executeEscapeMove(combat, reactor, attacker, def, { stride
  * #1027: Crumble -- "crumbles into the ground, Burrowing down N feet. This
  * Burrowing does not trigger reactions." (N is the item's own: 10, 15 or 20.)
  * Burrowing down is vertical: the token does not change squares. It is hidden
- * and flagged `burrowed: { depthFeet, round }` (surfacing is not modeled
- * yet). Recharge: "can't Crumble again for 1d4 rounds" through the shared
+ * and flagged `burrowed: { depthFeet, round }` (`surfaceBurrowed` brings it
+ * back up at the start of its next turn). Recharge: "can't Crumble again for 1d4 rounds" through the shared
  * `abilityRecharge` store. A same-named item that is not the burrowing
  * reaction (`parseCrumbleDepthFeet` is null) never runs, and a failed write
  * aborts before the reaction is spent. Returns `{ burrowed, depthFeet? }`.
@@ -4104,7 +4512,7 @@ export async function executeCrumble(combat, reactor, item) {
       reactor,
       reactionDefById("crumble"),
       `crumbles into the ground, Burrowing down ${depthFeet} feet.`,
-      "Burrowed: the token is hidden until the GM surfaces it (automatic surfacing is not modeled).",
+      "Burrowed: the token is hidden and surfaces automatically at the start of its next turn.",
     );
     return { burrowed: true, depthFeet };
   } catch (err) {
@@ -9070,6 +9478,8 @@ export async function stepToward(combat, combatant, target, distanceSquares, { m
   // #1344: a Stride that ends adjacent also offers the end-of-turn trigger
   // (deduplicated against the turn end that follows).
   await resolveProximityTurnReactions(combat, combatant, { trigger: "proximityEndTurn" });
+  // #1422: Overwhelming Light for a mover that entered magical darkness.
+  await resolveDarknessAfterWalk(combat, combatant, start, waypoint.steps, gridSize);
   return walk.disrupted ? "disrupted" : "moved";
 }
 
@@ -9281,6 +9691,8 @@ export async function executeForcedMoveOutcome(combat, combatant, target, effect
  * as "already handled."
  */
 export async function applyDefeatIfReducedToZero(target) {
+  // #1422: the damage seam's Crumble check (a creature still on its feet).
+  await crumbleAtDamageSeam(target);
   if ((target.actor?.system?.attributes?.hp?.value ?? 1) > 0) return;
   // #1156: a chariot destroyed by this same hit lands its transition (marker,
   // stat changes) before the defeat; resolves at once when none is running.
@@ -12390,6 +12802,8 @@ export async function strideByPosture(
     await offerReactiveStrikesAgainst(combat, combatant, { trigger: "strideEnd", allowPlayers: true });
     // #1344: see stepToward -- end-of-turn proximity trigger, deduplicated.
     await resolveProximityTurnReactions(combat, combatant, { trigger: "proximityEndTurn" });
+    // #1422: Overwhelming Light for a mover that entered magical darkness.
+    await resolveDarknessAfterWalk(combat, combatant, plan.start, plan.waypoint.steps, gridSize);
   }
   return walk.disrupted ? "disrupted" : "moved";
 }

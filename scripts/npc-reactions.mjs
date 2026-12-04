@@ -103,8 +103,11 @@ export const REACTION_TRIGGERS = Object.freeze([
   "walkedOverBuriedBeforeInitiative",
   // #1027: the reactor takes damage from a hostile source while atop rock or
   // earth (Crumble) / enters or begins its turn in magical darkness
-  // (Overwhelming Light). No emitter yet: the rows below exist so the items
-  // are recognized and their executors are callable.
+  // (Overwhelming Light). #1422 wired the emitters: Crumble from the damage
+  // seam and the updateActor HP-drop fallback (collectBurrowOptions),
+  // Overwhelming Light from the reactor's own movement end and turn start
+  // (collectDarknessCounteractOptions); Slink rides proximityEndTurn
+  // (collectEscapeMoveOptions).
   "damagedAtopTerrain",
   "enteredOrBeganInDarkness",
 ]);

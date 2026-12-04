@@ -41,9 +41,9 @@
 **Files:**
 - Create: `docs/superpowers/notes/2026-12-02-darkness-area-origin-flags.md` (findings; commit with Task 3)
 
-- [ ] **Step 1:** Using the `foundry-rest` skill (or an in-world console), cast Darkness from an actor in a test scene and dump the placed document: its type (Region with a Template behavior vs MeasuredTemplate), its `flags.pf2e.origin` (actor uuid, item uuid, rank/level, traits) and its shape data.
-- [ ] **Step 2:** Record in the note: the document type, the exact flag paths for origin item/actor, whether rank and the caster's spell DC are recoverable, and the fallback (spell level, caster spellcasting entry DC) when not. If the flags do not carry enough, record the gap and file a comment on #1424.
-- [ ] **Step 3:** Commit the note.
+- [x] **Step 1:** Using the `foundry-rest` skill (or an in-world console), cast Darkness from an actor in a test scene and dump the placed document: its type (Region with a Template behavior vs MeasuredTemplate), its `flags.pf2e.origin` (actor uuid, item uuid, rank/level, traits) and its shape data.
+- [x] **Step 2:** Record in the note: the document type, the exact flag paths for origin item/actor, whether rank and the caster's spell DC are recoverable, and the fallback (spell level, caster spellcasting entry DC) when not. If the flags do not carry enough, record the gap and file a comment on #1424.
+- [x] **Step 3:** Commit the note.
 ```bash
 git add docs/superpowers/notes
 git commit -m "#1422: record darkness area origin flags"
@@ -60,11 +60,11 @@ git commit -m "#1422: record darkness area origin flags"
 **Interfaces:**
 - Produces `collectEscapeMoveOptions(combat, subject, event, gridSize, gridDistanceFt) -> [{ reactor, def, ctx }]` and `executeInvokingReaction(combat, option) -> Promise<result>` (dispatch on `def.kind`) used by Tasks 2 and 4.
 
-- [ ] **Step 1: Write failing tests**: adjacent agent viper offered Slink on subject turn end; non-adjacent, defeated, used-reaction and player-controlled reactors not offered; Stride-end plus turn-end for one subject offers once; no legal square -> `moved: false`, reaction unspent; moved token ends > 5 ft from foes and the move provokes no reactions (`suppressReactions`).
-- [ ] **Step 2: Run** `npx vitest run tests/npc-reaction-slink-wiring.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** `npx vitest run tests/npc-reaction*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: adjacent agent viper offered Slink on subject turn end; non-adjacent, defeated, used-reaction and player-controlled reactors not offered; Stride-end plus turn-end for one subject offers once; no legal square -> `moved: false`, reaction unspent; moved token ends > 5 ft from foes and the move provokes no reactions (`suppressReactions`).
+- [x] **Step 2: Run** `npx vitest run tests/npc-reaction-slink-wiring.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** `npx vitest run tests/npc-reaction*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1422: offer Slink on proximity end-of-turn"
@@ -82,11 +82,11 @@ git commit -m "#1422: offer Slink on proximity end-of-turn"
 **Interfaces:**
 - Consumes: Task 1's `executeInvokingReaction`. Produces `isAtopRockOrEarth`, `collectBurrowOptions(combat, target, event)`, `surfaceBurrowed(combat, combatant) -> Promise<{ surfaced: boolean }>`.
 
-- [ ] **Step 1: Write failing tests**: terrain truth table (stone, rubble, none, difficulty-only Region eligible; water, lava, chasm, mixed with water ineligible); hostile vs non-hostile and unidentified-source damage; 0 HP not offered; recharge blocks a second Crumble; one HP drop emits once across seam + fallback; token hidden and flagged after Crumble; `surfaceBurrowed` onto a free square, no-free-square retry with GM whisper, and surfacing happens before the creature's own start-of-turn reactions; burrowed tokens skipped by collectors.
-- [ ] **Step 2: Run** `npx vitest run tests/rock-earth-terrain.test.mjs tests/npc-reaction-crumble-wiring.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** `npx vitest run tests/npc-reaction*.test.mjs tests/terrain*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: terrain truth table (stone, rubble, none, difficulty-only Region eligible; water, lava, chasm, mixed with water ineligible); hostile vs non-hostile and unidentified-source damage; 0 HP not offered; recharge blocks a second Crumble; one HP drop emits once across seam + fallback; token hidden and flagged after Crumble; `surfaceBurrowed` onto a free square, no-free-square retry with GM whisper, and surfacing happens before the creature's own start-of-turn reactions; burrowed tokens skipped by collectors.
+- [x] **Step 2: Run** `npx vitest run tests/rock-earth-terrain.test.mjs tests/npc-reaction-crumble-wiring.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** `npx vitest run tests/npc-reaction*.test.mjs tests/terrain*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1422: wire Crumble with terrain test and surfacing"
@@ -104,11 +104,11 @@ git commit -m "#1422: wire Crumble with terrain test and surfacing"
 **Interfaces:**
 - Consumes: Task 0's findings, Task 1's `executeInvokingReaction`. Produces `findMagicalDarknessAt(scene, point) -> { name, rank, dc, remove } | null` (extended by #1424) and `collectDarknessCounteractOptions(combat, subject, event)`.
 
-- [ ] **Step 1: Write failing tests**: darkness-trait area recognized vs a non-darkness spell area; rank and DC resolution including the missing-caster fallback (`dc: null`); enter and begin-turn emission only for the reactor's own movement/turn; counteract success removes the area, failure leaves it, removal failure notifies the GM; reaction spent on attempt but not when `dc` is null; fixture shapes copied from Task 0's note.
-- [ ] **Step 2: Run** `npx vitest run tests/magical-darkness.test.mjs tests/npc-reaction-overwhelming-light-wiring.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints and Task 0's note.
-- [ ] **Step 4: Run** `npx vitest run tests/npc-reaction*.test.mjs tests/counteract*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: darkness-trait area recognized vs a non-darkness spell area; rank and DC resolution including the missing-caster fallback (`dc: null`); enter and begin-turn emission only for the reactor's own movement/turn; counteract success removes the area, failure leaves it, removal failure notifies the GM; reaction spent on attempt but not when `dc` is null; fixture shapes copied from Task 0's note.
+- [x] **Step 2: Run** `npx vitest run tests/magical-darkness.test.mjs tests/npc-reaction-overwhelming-light-wiring.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints and Task 0's note.
+- [x] **Step 4: Run** `npx vitest run tests/npc-reaction*.test.mjs tests/counteract*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests docs/superpowers/notes
 git commit -m "#1422: wire Overwhelming Light to darkness areas"
@@ -121,11 +121,11 @@ git commit -m "#1422: wire Overwhelming Light to darkness areas"
 **Files:**
 - Modify: `tests/fixtures/npc-other-reaction-audit.json`, `tests/npc-reaction-other-coverage.test.mjs`, `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1:** Add the three items to the audit fixture and raise the offered count; confirm no other count changes.
-- [ ] **Step 2:** Run the `update-architecture-docs` skill (two new modules and their edges).
-- [ ] **Step 3:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 4: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1:** Add the three items to the audit fixture and raise the offered count; confirm no other count changes.
+- [x] **Step 2:** Run the `update-architecture-docs` skill (two new modules and their edges).
+- [x] **Step 3:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 4: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add tests docs/architecture.md module.json
 git commit -m "#1422: audit fixture, docs and version"

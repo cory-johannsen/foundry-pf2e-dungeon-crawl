@@ -81,6 +81,7 @@ import {
   maybeResolveCombatForActor,
   maybeResolveCombatForCondition,
   autoDefeatZeroHpNpcs,
+  handleCrumbleActorUpdate,
   handleOstoviteActorPreUpdate,
   handleOstoviteActorUpdate,
   detonateDuePendingBlasts,
@@ -1020,6 +1021,8 @@ Hooks.on("updateActor", async (actor, changes, options) => {
   // #1156: a destroyed bone chariot lands its transition before the defeat.
   await handleOstoviteActorUpdate(actor, changes, options);
   await autoDefeatZeroHpNpcs(actor, changes);
+  // #1422: a Crumble creature damaged by a hostile source atop rock or earth.
+  await handleCrumbleActorUpdate(actor, changes, options);
   // #1065: a party character raised above 0 HP is alive again; its corpse
   // record goes (a dead one is written by autoDefeatZeroHpNpcs above).
   if (typeof changes?.system?.attributes?.hp?.value === "number" && changes.system.attributes.hp.value > 0) {
