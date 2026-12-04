@@ -163,6 +163,34 @@ describe('forceSectionHtml', () => {
   });
 });
 
+describe('allied force control (#1443)', () => {
+  it('renders an Allied with the party checkbox, checked when the force is allied', () => {
+    const off = forceSectionHtml(defaultForce(0), 0, { alliedLabel: 'Allied with the party' });
+    expect(off).toMatch(/<input[^>]*type="checkbox"[^>]*name="force-f1-allied"(?![^>]*checked)[^>]*>/);
+    expect(off).toContain('Allied with the party');
+    const on = forceSectionHtml(defaultForce(0, { allied: true }), 0, {});
+    expect(on).toMatch(/name="force-f1-allied"[^>]*checked/);
+  });
+  it('normalizeForce keeps allied only when true', () => {
+    expect(normalizeForce({ allied: true }, 0).allied).toBe(true);
+    expect(normalizeForce({ allied: 'yes' }, 0)).not.toHaveProperty('allied');
+    expect(normalizeForce({}, 0)).not.toHaveProperty('allied');
+  });
+  it('readForcesFromForm reads the checkbox', () => {
+    const root = {
+      querySelectorAll: () => [{ dataset: { force: 'f1' } }, { dataset: { force: 'f2' } }],
+      querySelector: (sel) => {
+        if (sel.includes('force-f2-allied')) return { checked: true };
+        if (sel.includes('force-f1-allied')) return { checked: false };
+        return { value: '' };
+      },
+    };
+    const [a, b] = readForcesFromForm(root);
+    expect(a).not.toHaveProperty('allied');
+    expect(b.allied).toBe(true);
+  });
+});
+
 describe('readForcesFromForm', () => {
   it('reads every fieldset', () => {
     const vals = {

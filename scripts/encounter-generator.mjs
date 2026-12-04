@@ -72,10 +72,23 @@ export const forceRingColor = (index) =>
 // #1225: mirrors force-hostility's RETALIATIONS (kept local to avoid a new import edge).
 const RETALIATION_MODES = ["force", "attackerOnly", "victimOnly"];
 
-/** #1083: the combat forces table for the surviving forces. */
-export function buildForceTable(forces) {
+/**
+ * #1083: the combat forces table for the surviving forces. #1443: an allied
+ * force (spawned friendly) gets `allied: true` and `flipped`, the tokens created
+ * for it (`flippedByForce[forceId]`, tokenId -> original disposition -1) so the
+ * mid-combat editor can restore them later.
+ */
+export function buildForceTable(forces, flippedByForce = {}) {
   return Object.fromEntries(
-    forces.map((f) => [f.id, { hostility: f.hostility, hostileTo: [], retaliation: RETALIATION_MODES.includes(f.retaliation) ? f.retaliation : "force" }]),
+    forces.map((f) => [
+      f.id,
+      {
+        hostility: f.hostility,
+        hostileTo: [],
+        retaliation: RETALIATION_MODES.includes(f.retaliation) ? f.retaliation : "force",
+        ...(f.allied === true ? { allied: true, flipped: { ...(flippedByForce[f.id] ?? {}) } } : {}),
+      },
+    ]),
   );
 }
 
@@ -141,8 +154,13 @@ async function spawnEncounterTokens(
     originOffsetCells = null,
     ringColor = null,
     nameSuffix = null,
+    // #1443: an allied force's creatures are created friendly (disposition 1:
+    // spawnCreatures sets the party alliance and skips loot/ambush for them).
+    allied = false,
   } = {},
 ) {
+  const foeDisposition = allied ? 1 : -1;
+  const spawned = [];
   const nearActorId = findFocusActorId(partyMembers);
   const place = (hidden) => ({
     nearActorId,
@@ -159,7 +177,7 @@ async function spawnEncounterTokens(
     const entries = roster.foes
       .flatMap((f) => Array(f.count ?? 1).fill({ pack: f.pack, id: f.id }))
       .map(withArt);
-    await api.spawnCreatures(entries, { ...place(false), disposition: -1 });
+    spawned.push(...((await api.spawnCreatures(entries, { ...place(false), disposition: foeDisposition })) ?? []));
   }
   if (roster.friend) {
     const entries = [
@@ -193,7 +211,7 @@ async function spawnEncounterTokens(
     const entries = roster.twins.map((t) =>
       withArt({ pack: t.pack, id: t.id }),
     );
-    await api.spawnCreatures(entries, { ...place(false), disposition: -1 });
+    spawned.push(...((await api.spawnCreatures(entries, { ...place(false), disposition: foeDisposition })) ?? []));
   }
   if (roster.lurker) {
     // Hidden: the book has the lurker ambush once the party is distracted, not
@@ -201,8 +219,9 @@ async function spawnEncounterTokens(
     const entries = [
       withArt({ pack: roster.lurker.pack, id: roster.lurker.id }),
     ];
-    await api.spawnCreatures(entries, { ...place(true), disposition: -1 });
+    spawned.push(...((await api.spawnCreatures(entries, { ...place(true), disposition: foeDisposition })) ?? []));
   }
+  return spawned;
 }
 
 /**
@@ -273,6 +292,11 @@ async function generateForces({
   isBoss,
 }) {
   const { difficulty, forces } = chosen;
+  // #1443: a build with no opposition at all is not a fight.
+  if (forces.length > 0 && forces.every((f) => f.allied === true)) {
+    ui.notifications.warn(game.i18n.localize("PF2EDC.Encounter.ForceAllAllied"));
+    return;
+  }
   const sceneOpts = chosen.scene?.enabled ? chosen.scene : null;
   // #1226: "perForce" gives every force its own tier budget and skips the
   // shares gate (shares stay in the data, unused); anything else is "split".
@@ -442,6 +466,7 @@ async function generateForces({
     friendArea = strip(edges.party);
     await spawnApi.spawnPartyTokens(partyMembers, { area: strip(edges.party) });
   }
+  const flippedByForce = {};
   for (const { force, roster, index } of survivors) {
     const mode = force.placement?.mode ?? "nearParty";
     // Per-force region placement is ignored while a battle-map scene is created.
@@ -464,21 +489,28 @@ async function generateForces({
       extraFlags ?? {},
       { inplace: false },
     );
-    await spawnEncounterTokens(spawnApi, roster, partyMembers, {
+    const spawnedForForce = await spawnEncounterTokens(spawnApi, roster, partyMembers, {
       originArea,
       forceHidden,
       extraFlags: flags,
       creatureArt,
       placementArea,
       friendArea,
+      allied: force.allied === true,
       originOffsetCells:
         placementArea ? null : NEAR_PARTY_OFFSETS[index % NEAR_PARTY_OFFSETS.length],
       ringColor: forceRingColor(index),
       nameSuffix: force.name || null,
     });
+    if (force.allied === true) {
+      // #1443: record the created tokens as flipped from hostile (-1).
+      flippedByForce[force.id] = Object.fromEntries(
+        (spawnedForForce ?? []).filter((t) => t?.tokenId).map((t) => [t.tokenId, -1]),
+      );
+    }
   }
   if (!originArea) {
-    const forceTable = buildForceTable(survivors.map((s) => s.force));
+    const forceTable = buildForceTable(survivors.map((s) => s.force), flippedByForce);
     if (chosenMap && sceneOpts.start !== "auto") {
       await stageCombatForEncounterId(combatScene, encounterId, { forces: forceTable });
     } else {

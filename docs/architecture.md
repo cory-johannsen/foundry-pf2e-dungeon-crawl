@@ -82,7 +82,8 @@ pure `applyHostilityEdit`, `dungeon-combat.mjs`'s combat-end check and
 `agent-seat.mjs`'s `seatDialog`, and is imported by `module.mjs`). "Allied with the
 party" forces (#1443) add `force-allied.mjs` (flips a non-party force's tokens friendly
 and restores them, and flips late joiners; it imports `force-hostility.mjs`'s pure
-allied-table helpers and is registered by `module.mjs`). Pinned
+allied-table helpers, is imported by `force-hostility-dialog.mjs` for the editor's
+"Allied with party" control, and is registered by `module.mjs`). Pinned
 "required creatures" (#1222) add `encounter-pins.mjs` (pure pin model, budget
 math via `xpFor`, and the merge into a force's roster, used by the dialog and
 the generator) and `creature-picker-dialog.mjs` (the compendium search dialog
@@ -1219,6 +1220,7 @@ graph LR
   scripts_force_allied_mjs --> scripts_force_hostility_mjs
   scripts_force_budget_mjs --> scripts_encounter_roster_mjs
   scripts_force_hostility_dialog_mjs --> scripts_force_hostility_mjs
+  scripts_force_hostility_dialog_mjs --> scripts_force_allied_mjs
   scripts_force_hostility_dialog_mjs --> scripts_dungeon_combat_mjs
   scripts_force_hostility_dialog_mjs --> scripts_agent_seat_mjs
   scripts_force_presets_mjs --> scripts_encounter_force_model_mjs

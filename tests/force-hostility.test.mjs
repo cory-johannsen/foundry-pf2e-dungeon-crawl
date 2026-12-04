@@ -500,13 +500,15 @@ describe("#1224 describeHostilityChanges", () => {
 
 describe("#1224 canEditForceHostility", () => {
   const two = { a: { hostility: "players", hostileTo: [] }, b: { hostility: "players", hostileTo: [] } };
-  it("needs a GM, a table and two non-party forces", () => {
+  it("needs a GM, a table and a non-party force (#1443: one is enough for the allied control)", () => {
     expect(canEditForceHostility(combatWith(two), { isGM: true })).toBe(true);
     expect(canEditForceHostility(combatWith(two), { isGM: false })).toBe(false);
     expect(canEditForceHostility(combatWith(two), null)).toBe(false);
     expect(canEditForceHostility(combatWith(null), { isGM: true })).toBe(false);
-    expect(canEditForceHostility(combatWith({ a: two.a }), { isGM: true })).toBe(false);
-    expect(canEditForceHostility(combatWith({ a: two.a, party: {} }), { isGM: true })).toBe(false);
+    expect(canEditForceHostility(combatWith({ a: two.a }), { isGM: true })).toBe(true);
+    expect(canEditForceHostility(combatWith({ a: two.a, party: {} }), { isGM: true })).toBe(true);
+    expect(canEditForceHostility(combatWith({ party: {} }), { isGM: true })).toBe(false);
+    expect(canEditForceHostility(combatWith({}), { isGM: true })).toBe(false);
     expect(canEditForceHostility(null, { isGM: true })).toBe(false);
   });
 });
@@ -597,5 +599,14 @@ describe("#1443 applyAlliedEdit", () => {
     expect(applyAlliedEdit(on, "g", true, { t1: -1 }).changed).toBe(false);
     expect(applyAlliedEdit(null, "g", true, {})).toEqual({ forces: null, changed: false });
     expect(applyAlliedEdit([], "g", true, {}).changed).toBe(false);
+  });
+});
+
+describe("#1443 describeHostilityChanges allied", () => {
+  const nameOf = (id) => ({ g: "Goblins" })[id] ?? id;
+  it("renders allied and no-longer-allied with default and custom labels", () => {
+    expect(describeHostilityChanges([{ kind: "allied", id: "g", allied: true }], nameOf)).toBe("Goblins allied with the party");
+    expect(describeHostilityChanges([{ kind: "allied", id: "g", allied: false }], nameOf)).toBe("Goblins no longer allied");
+    expect(describeHostilityChanges([{ kind: "allied", id: "g", allied: true }], nameOf, { allied: "ALLY" })).toBe("Goblins ALLY");
   });
 });

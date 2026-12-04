@@ -177,9 +177,14 @@ export function isPairLocked(forces, a, b) {
   return forces?.[a]?.hostility === "all" || forces?.[b]?.hostility === "all";
 }
 
-/** GM-only, and only when the combat has a table with two or more non-party forces. */
+/**
+ * GM-only, and only when the combat has a table with at least one non-party
+ * force. #1443: one is enough so the "allied with the party" control is
+ * reachable for a single force; the pair editor still only has rows for
+ * pairs, which need two forces.
+ */
 export function canEditForceHostility(combat, user) {
-  return !!user?.isGM && listNonPartyForces(readForces(combat)).length >= 2;
+  return !!user?.isGM && listNonPartyForces(readForces(combat)).length >= 1;
 }
 
 /**
@@ -290,6 +295,8 @@ const DEFAULT_CHANGE_LABELS = {
   nowHostile: "now hostile",
   nowPeace: "now at peace",
   skipped: "skipped (locked)",
+  allied: "allied with the party",
+  noLongerAllied: "no longer allied",
 };
 
 /** Pure: one-line GM record of `changes` (labels are localizable). */
@@ -300,6 +307,7 @@ export function describeHostilityChanges(changes, nameOf = (id) => id, labels = 
   for (const c of changes ?? []) {
     if (c.kind === "mode") parts.push(`${nameOf(c.id)} -> ${c.mode === "all" ? L.everyone : L.partyOnly}`);
     else if (c.kind === "pair") parts.push(`${nameOf(c.a)}-${nameOf(c.b)} ${c.hostile ? L.nowHostile : L.nowPeace}`);
+    else if (c.kind === "allied") parts.push(`${nameOf(c.id)} ${c.allied ? L.allied : L.noLongerAllied}`);
     else if (c.kind === "locked") locked.push(`${nameOf(c.a)}-${nameOf(c.b)}`);
   }
   if (locked.length) parts.push(`${L.skipped}: ${locked.join(", ")}`);

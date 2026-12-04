@@ -67,5 +67,7 @@ export function normalizeForce(raw = {}, index = 0) {
     },
     placement: { mode: raw.placement?.mode || "nearParty" },
     pinned: normalizePins(raw.pinned),
+    // #1443: allied with the party (spawned friendly); present only when true.
+    ...(raw.allied === true ? { allied: true } : {}),
   };
 }
