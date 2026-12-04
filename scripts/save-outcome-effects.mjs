@@ -323,6 +323,42 @@ async function applyTraitCurse(ctx, effect) {
   return describeOutcomeEffect(effect) + (wish ? " (Wish only)" : "");
 }
 
+/**
+ * #1102: a compendium effect item granted as the outcome (Mark Target's
+ * "Effect: Venator's Mark"), with the acting NPC as its origin so the system's
+ * own `origin:` predicates read the right creature. `ctx.effectFlags` is
+ * merged into the module flags (the sustaining source/ability) and
+ * `ctx.effectCreated(effect)` receives the created item. The target already
+ * carrying the effect from the same origin is left alone.
+ */
+async function applyGrantEffect(ctx, effect) {
+  const actor = ctx.target.actor;
+  const originUuid = ctx.combatant?.actor?.uuid ?? null;
+  const already = (actor?.itemTypes?.effect ?? []).some(
+    (e) => e.name === effect.name && (e.system?.context?.origin?.actor ?? null) === originUuid,
+  );
+  if (already) return `${describeOutcomeEffect(effect)} (already)`;
+  const doc = await (ctx.fromUuid ?? globalThis.fromUuid)(effect.uuid);
+  if (typeof doc?.toObject !== "function") throw new Error(`${effect.name ?? effect.uuid} not found`);
+  const source = doc.toObject();
+  delete source._id;
+  source.flags = {
+    ...source.flags,
+    [MODULE_ID]: { ...source.flags?.[MODULE_ID], agentSelfEffect: true, saveOutcome: { kind: "grantEffect" }, ...(ctx.effectFlags ?? {}) },
+  };
+  source.system = {
+    ...source.system,
+    context: {
+      origin: { actor: originUuid, token: ctx.combatant?.token?.uuid ?? null, item: ctx.item?.uuid ?? null, spellcasting: null, rollOptions: [] },
+      target: { actor: actor?.uuid ?? null, token: ctx.target?.token?.uuid ?? null },
+      roll: null,
+    },
+  };
+  const [created] = (await actor.createEmbeddedDocuments("Item", [source])) ?? [];
+  if (created) ctx.effectCreated?.(created);
+  return describeOutcomeEffect(effect);
+}
+
 /** Marker effects for the outcomes the turn hooks enforce. */
 async function createMarker(ctx, label, saveOutcome) {
   await createTimedEffectFromRules(ctx.combatant, ctx.item, ctx.target, [], null, {
@@ -428,6 +464,11 @@ async function applyOne(ctx, effect) {
     }
     case "traitCurse":
       return applyTraitCurse(ctx, effect);
+    case "grantEffect":
+      return applyGrantEffect(ctx, effect);
+    case "dropHeldItems":
+      // #1102: the caller drops what the target carries (Hypnosis).
+      return ctx.dropHeldItems ? ctx.dropHeldItems() : `${describeOutcomeEffect(effect)} (apply by hand)`;
     case "memoryLoss": {
       const lostWhat = effect.scope?.startsWith("lastMinutes:")
         ? `lost its last ${effect.scope.slice("lastMinutes:".length)} minutes of memory`
