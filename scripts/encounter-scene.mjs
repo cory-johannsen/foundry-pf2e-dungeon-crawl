@@ -3,6 +3,8 @@
  * Foundry-bound; the pure map/edge helpers live in encounter-maps.mjs.
  */
 import { MODULE_ID } from "./cover-items.mjs";
+import { isOutdoorMap } from "./environments.mjs";
+import { BASELINE_THRESHOLDS } from "./light-model.mjs";
 
 const SCENE_WIDTH = 1920;
 const GRID = 64;
@@ -14,8 +16,65 @@ export const markResolving = (sceneId) => void resolving.add(sceneId);
 export const clearResolving = (sceneId) => void resolving.delete(sceneId);
 export const isResolving = (sceneId) => resolving.has(sceneId);
 
-export async function createEncounterScene({ map, originSceneId, encounterId, environment } = {}) {
-  return Scene.create({
+const LOG = "pf2e-dungeon-crawl | #1459:";
+
+/**
+ * #1459: the Scene.create fragment that makes an outdoor encounter scene follow
+ * the world clock through PF2e's own darkness sync. Verified against pf2e 8.5.0
+ * (`scene.darknessSyncedToTime`): `flags.pf2e.syncDarkness === "enabled"` syncs
+ * regardless of the world-clock default. The module never writes darkness.
+ * Null unless `enabled` and the map is outdoor.
+ */
+export function encounterSceneOptions(map, { enabled } = {}) {
+  if (!enabled || !isOutdoorMap(map)) return null;
+  return {
+    tokenVision: true,
+    environment: { globalLight: { enabled: false } },
+    flags: { pf2e: { syncDarkness: "enabled" } },
+  };
+}
+
+/** Dark scene (same threshold as the light model's baseline) and nobody who can see. */
+export function playabilityWarning({ darkness, partyCanSee } = {}) {
+  return Number.isFinite(darkness) && darkness >= BASELINE_THRESHOLDS.dark && !partyCanSee;
+}
+
+const SEEING_SENSES = new Set(["darkvision", "greater-darkvision", "low-light-vision"]);
+
+/** Whether any party member has a light, darkvision or low-light vision. Unreadable -> true (no false alarm). */
+function partyCanSeeInDark() {
+  try {
+    const members = [...(game.actors?.party?.members ?? [])];
+    if (!members.length) return true;
+    return members.some((a) => {
+      try {
+        const raw = a.system?.perception?.senses;
+        const list = Array.isArray(raw) ? raw : Array.from(raw?.values?.() ?? []);
+        if (list.some((x) => SEEING_SENSES.has(x?.type ?? x?.slug))) return true;
+        const lights = [a.prototypeToken?.light, ...[...(a.getActiveTokens?.() ?? [])].map((t) => t.document?.light ?? t.light)];
+        return lights.some((l) => Number(l?.bright) > 0 || Number(l?.dim) > 0);
+      } catch {
+        return true;
+      }
+    });
+  } catch {
+    return true;
+  }
+}
+
+async function whisperGM(key) {
+  try {
+    await ChatMessage.create({
+      content: game.i18n.localize(key),
+      whisper: ChatMessage.getWhisperRecipients("GM").map((u) => u.id),
+    });
+  } catch (err) {
+    console.error(`${LOG} GM whisper failed`, err);
+  }
+}
+
+export async function createEncounterScene({ map, originSceneId, encounterId, environment, outdoorTimeLighting = false } = {}) {
+  const data = {
     name: `Encounter: ${map.label ?? map.id}`,
     // Foundry v14 dropped Scene#background; the art lives on the level.
     levels: [{ name: "Level", background: { src: `modules/${MODULE_ID}/${map.file}` } }],
@@ -31,7 +90,42 @@ export async function createEncounterScene({ map, originSceneId, encounterId, en
         encounterScene: { originSceneId, encounterId, mapId: map.id, environment },
       },
     },
-  });
+  };
+  const extra = encounterSceneOptions(map, { enabled: outdoorTimeLighting });
+  if (!extra) return Scene.create(data);
+
+  let scene;
+  try {
+    scene = await Scene.create({
+      ...data,
+      ...extra,
+      environment: { ...data.environment, ...extra.environment },
+      flags: { ...data.flags, ...extra.flags },
+    });
+  } catch (err) {
+    // Creation is never blocked by the outdoor options: retry exactly as before.
+    console.error(`${LOG} outdoor lighting options rejected, retrying without`, err);
+    scene = await Scene.create(data);
+    await whisperGM("PF2EDC.Encounter.OutdoorLighting.Skipped");
+    return scene;
+  }
+
+  try {
+    if (game.pf2e?.settings?.worldClock?.syncDarkness === false) {
+      // The scene flag still forces the sync; this just flags the world default.
+      await whisperGM("PF2EDC.Encounter.OutdoorLighting.SyncOff");
+    }
+    // Needs live verification: PF2e writes the synced darkness onto the scene
+    // when it is viewed, so right after creation this is often still 0 (then
+    // no whisper). Undefined/unreadable darkness skips the whisper.
+    const darkness = Number(scene?.environment?.darknessLevel);
+    if (playabilityWarning({ darkness, partyCanSee: partyCanSeeInDark() })) {
+      await whisperGM("PF2EDC.Encounter.OutdoorLighting.NoLight");
+    }
+  } catch (err) {
+    console.error(`${LOG} outdoor lighting whispers failed`, err);
+  }
+  return scene;
 }
 
 /** Activating moves every connected user (GM included) onto the scene. */

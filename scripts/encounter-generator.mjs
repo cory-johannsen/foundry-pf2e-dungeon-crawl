@@ -31,7 +31,7 @@ import {
   enterEncounterScene,
   returnFromEncounterScene,
 } from "./encounter-scene.mjs";
-import { weigherForNow } from "./time-of-day.mjs";
+import { weigherForNow, isTimeOfDayEnabled } from "./time-of-day.mjs";
 import { findCreatureArt, creatureArtPath } from "./creature-art.mjs";
 import {
   startCombatForEncounterId,
@@ -426,6 +426,7 @@ async function generateForces({
       originSceneId: scene.id,
       encounterId,
       environment,
+      outdoorTimeLighting: isTimeOfDayEnabled(),
     });
     await enterEncounterScene(newScene);
     spawnApi = makeFoundryApi(newScene);

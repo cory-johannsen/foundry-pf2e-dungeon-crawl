@@ -44,11 +44,11 @@
 **Interfaces:**
 - Produces `isOutdoorMap(map) -> boolean` and the two constants.
 
-- [ ] **Step 1: Write failing tests**: each outdoor environment true, each indoor false, mixed false, empty/missing/unknown/non-array false, union of the two lists equals `ENVIRONMENTS`, never throws on `null`/`undefined`.
-- [ ] **Step 2: Run** `npx vitest run tests/environments.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: each outdoor environment true, each indoor false, mixed false, empty/missing/unknown/non-array false, union of the two lists equals `ENVIRONMENTS`, never throws on `null`/`undefined`.
+- [x] **Step 2: Run** `npx vitest run tests/environments.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1459: classify outdoor encounter maps"
@@ -65,12 +65,12 @@ git commit -m "#1459: classify outdoor encounter maps"
 **Interfaces:**
 - Consumes: Task 1's `isOutdoorMap`; #903's `isTimeOfDayEnabled()`. Produces `encounterSceneOptions(map, { enabled })`, `createEncounterScene({ ..., outdoorTimeLighting = false })`, `playabilityWarning({ darkness, partyCanSee }) -> boolean` (pure).
 
-- [ ] **Step 1: Re-verify the PF2e names**: grep the installed `pf2e.mjs` for `flags.pf2e.syncDarkness` and `worldClock.syncDarkness` (lines ~3726/3754) and for how PF2e exposes the synced darkness; record any difference in the commit message and adjust the constants above.
-- [ ] **Step 2: Write failing tests (stub `Scene.create`, `game`)**: the option fragment for outdoor+enabled; null otherwise; merged `Scene.create` arguments deep-equal today's for the regression cases; the fragment's `flags` merge keeps the module's own flags; the fallback retry on rejection with whisper; both whispers' conditions (world-clock off; dark + no light/vision; day; unreadable actors) and that neither blocks creation; a failed whisper is logged and ignored.
-- [ ] **Step 3: Run** `npx vitest run tests/encounter-scene.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** per Global Constraints.
-- [ ] **Step 5: Run** `npx vitest run tests/encounter-scene.test.mjs tests/environments.test.mjs tests/encounter*.test.mjs`. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Re-verify the PF2e names**: grep the installed `pf2e.mjs` for `flags.pf2e.syncDarkness` and `worldClock.syncDarkness` (lines ~3726/3754) and for how PF2e exposes the synced darkness; record any difference in the commit message and adjust the constants above.
+- [x] **Step 2: Write failing tests (stub `Scene.create`, `game`)**: the option fragment for outdoor+enabled; null otherwise; merged `Scene.create` arguments deep-equal today's for the regression cases; the fragment's `flags` merge keeps the module's own flags; the fallback retry on rejection with whisper; both whispers' conditions (world-clock off; dark + no light/vision; day; unreadable actors) and that neither blocks creation; a failed whisper is logged and ignored.
+- [x] **Step 3: Run** `npx vitest run tests/encounter-scene.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** per Global Constraints.
+- [x] **Step 5: Run** `npx vitest run tests/encounter-scene.test.mjs tests/environments.test.mjs tests/encounter*.test.mjs`. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts lang tests
 git commit -m "#1459: outdoor encounter scenes sync darkness to world time"
@@ -83,10 +83,10 @@ git commit -m "#1459: outdoor encounter scenes sync darkness to world time"
 **Files:**
 - Modify: `docs/architecture.md` (only if an import edge changed), `module.json`
 
-- [ ] **Step 1:** Run the `update-architecture-docs` import-graph check; refresh `docs/architecture.md` only if an edge changed.
-- [ ] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 4: Commit**
+- [x] **Step 1:** Run the `update-architecture-docs` import-graph check; refresh `docs/architecture.md` only if an edge changed.
+- [x] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 4: Commit**
 ```bash
 git add docs module.json
 git commit -m "#1459: docs and version for outdoor scene time lighting"
