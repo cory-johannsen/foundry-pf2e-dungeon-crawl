@@ -1,0 +1,177 @@
+import { describe, it, expect, vi } from "vitest";
+import {
+  FIRE_LIGHT_CONFIG,
+  isFireLight,
+  fireSourcesOnScene,
+  registerSpellFire,
+  fireSourcesInEmanation,
+  extinguish,
+} from "../scripts/fire-sources.mjs";
+
+// #1078: the scene fire-source registry.
+const MODULE_ID = "pf2e-dungeon-crawl";
+const GRID = { gridSize: 100, gridDistanceFt: 5 };
+
+const list = (arr) => ({ contents: arr, get: (id) => arr.find((d) => d.id === id) });
+function doc(id, fields, flag) {
+  const d = {
+    id, width: 1, height: 1, x: 0, y: 0, light: { dim: 0, bright: 0, color: null, animation: { type: null } },
+    ...fields,
+    flags: flag ? { [MODULE_ID]: { fireSource: flag } } : {},
+    update: vi.fn(async () => d),
+  };
+  return d;
+}
+function sceneWith({ tokens = [], tiles = [], regions = [], flags = {} } = {}) {
+  const scene = {
+    id: "scene1", tokens: list(tokens), tiles: list(tiles), regions: list(regions),
+    flags: { [MODULE_ID]: flags },
+    getFlag: (m, k) => scene.flags[m]?.[k],
+    setFlag: vi.fn(async (m, k, v) => { scene.flags[m] = { ...(scene.flags[m] ?? {}), [k]: v }; }),
+    deleteEmbeddedDocuments: vi.fn(async () => []),
+  };
+  return scene;
+}
+
+describe("isFireLight / FIRE_LIGHT_CONFIG", () => {
+  it("is frozen and matches a warm torch-animated light", () => {
+    expect(Object.isFrozen(FIRE_LIGHT_CONFIG)).toBe(true);
+    expect(isFireLight({ dim: 20, bright: 10, color: "#ff8800", animation: { type: "torch" } })).toBe(true);
+    expect(isFireLight({ dim: 20, bright: 10, color: "#ff3300", animation: { type: "flame" } })).toBe(true);
+  });
+  it("rejects a blue light, a non-fire animation, and an unlit config", () => {
+    expect(isFireLight({ dim: 20, bright: 0, color: "#3366ff", animation: { type: "torch" } })).toBe(false);
+    expect(isFireLight({ dim: 20, bright: 0, color: "#ff8800", animation: { type: "pulse" } })).toBe(false);
+    expect(isFireLight({ dim: 0, bright: 0, color: "#ff8800", animation: { type: "torch" } })).toBe(false);
+    expect(isFireLight({})).toBe(false);
+    expect(isFireLight(null)).toBe(false);
+  });
+});
+
+describe("fireSourcesOnScene", () => {
+  it("reads tagged tokens and tiles", () => {
+    const scene = sceneWith({
+      tokens: [doc("t1", { x: 200, y: 300 }, { kind: "brazier" })],
+      tiles: [doc("l1", { x: 0, y: 100 }, { kind: "campfire", magical: true, spellRank: 3, casterDc: 25 })],
+    });
+    const sources = fireSourcesOnScene(scene);
+    expect(sources).toHaveLength(2);
+    expect(sources.find((s) => s.tokenId === "t1")).toMatchObject({ kind: "brazier", sceneId: "scene1", magical: false, lit: true, position: { x: 200, y: 300 } });
+    expect(sources.find((s) => s.tileId === "l1")).toMatchObject({ kind: "campfire", magical: true, spellRank: 3, casterDc: 25, lit: true });
+  });
+  it("picks up a warm torch-animation light token and ignores a blue one", () => {
+    const scene = sceneWith({
+      tokens: [
+        doc("warm", { light: { dim: 20, bright: 10, color: "#ff8800", animation: { type: "torch" } } }),
+        doc("blue", { light: { dim: 20, bright: 10, color: "#3366ff", animation: { type: "torch" } } }),
+      ],
+    });
+    const sources = fireSourcesOnScene(scene);
+    expect(sources.map((s) => s.tokenId)).toEqual(["warm"]);
+    expect(sources[0]).toMatchObject({ kind: "torch", magical: false, lit: true });
+  });
+  it("a tagged source flagged lit:false is unlit, and a tagged token is not counted twice", () => {
+    const scene = sceneWith({
+      tokens: [doc("t1", { light: { dim: 20, bright: 10, color: "#ff8800", animation: { type: "torch" } } }, { kind: "brazier", lit: false })],
+    });
+    const sources = fireSourcesOnScene(scene);
+    expect(sources).toHaveLength(1);
+    expect(sources[0].lit).toBe(false);
+  });
+  it("reads spell-fire registrations stored on the scene", () => {
+    const scene = sceneWith({ flags: { spellFires: [{ id: "sf1", regionId: "r1", position: { x: 500, y: 500 }, magical: true, spellRank: 2, casterDc: 22 }] } });
+    expect(fireSourcesOnScene(scene)).toEqual([
+      expect.objectContaining({ id: "spell:sf1", kind: "spellFire", magical: true, spellRank: 2, casterDc: 22, lit: true, regionId: "r1" }),
+    ]);
+  });
+  it("only reads the scene it is given (another scene's torch is never seen)", () => {
+    const other = sceneWith({ tokens: [doc("t9", {}, { kind: "torch" })] });
+    const mine = sceneWith();
+    expect(fireSourcesOnScene(mine)).toEqual([]);
+    expect(fireSourcesOnScene(other)).toHaveLength(1);
+    expect(fireSourcesOnScene(null)).toEqual([]);
+  });
+});
+
+describe("registerSpellFire", () => {
+  it("stores the registration on the scene and it reads back", async () => {
+    const scene = sceneWith();
+    const source = await registerSpellFire(scene, { regionId: "r7", position: { x: 100, y: 100 }, magical: true, spellRank: 4, casterDc: 30 });
+    expect(source.id).toMatch(/^spell:/);
+    expect(scene.setFlag).toHaveBeenCalledWith(MODULE_ID, "spellFires", expect.any(Array));
+    expect(fireSourcesOnScene(scene)).toHaveLength(1);
+  });
+});
+
+describe("fireSourcesInEmanation", () => {
+  const src = (x, y, extra = {}) => ({ id: `s${x}-${y}`, kind: "torch", lit: true, magical: false, position: { x, y }, ...extra });
+  const center = { x: 500, y: 500, width: 1, height: 1 };
+  it("covers a fire at the 5 ft edge and not one at 10 ft", () => {
+    const hits = fireSourcesInEmanation([src(600, 500), src(700, 500)], center, 5, GRID);
+    expect(hits.map((s) => s.id)).toEqual(["s600-500"]);
+  });
+  it("counts a diagonal neighbour in a 5 ft emanation (squares, not feet-by-diagonal)", () => {
+    expect(fireSourcesInEmanation([src(600, 600)], center, 5, GRID)).toHaveLength(1);
+  });
+  it("is footprint aware: a large creature's far edge reaches farther", () => {
+    const big = { x: 500, y: 500, width: 3, height: 3 };
+    expect(fireSourcesInEmanation([src(800, 600)], big, 5, GRID)).toHaveLength(1);
+    expect(fireSourcesInEmanation([src(900, 600)], big, 5, GRID)).toHaveLength(0);
+  });
+  it("excludes unlit sources", () => {
+    expect(fireSourcesInEmanation([src(600, 500, { lit: false })], center, 5, GRID)).toEqual([]);
+  });
+});
+
+describe("extinguish", () => {
+  it("turns a token light off and records restoreLight", async () => {
+    const token = doc("t1", { light: { dim: 20, bright: 10, color: "#ff8800", animation: { type: "torch" } } }, { kind: "brazier" });
+    const scene = sceneWith({ tokens: [token] });
+    const [source] = fireSourcesOnScene(scene);
+    const result = await extinguish(scene, source);
+    expect(result.extinguished).toBe(true);
+    const update = token.update.mock.calls[0][0];
+    expect(update["light.dim"]).toBe(0);
+    expect(update["light.bright"]).toBe(0);
+    expect(update[`flags.${MODULE_ID}.fireSource`]).toMatchObject({ kind: "brazier", lit: false, restoreLight: { dim: 20, bright: 10 } });
+  });
+  it("marks a tagged tile unlit", async () => {
+    const tile = doc("l1", {}, { kind: "campfire" });
+    const scene = sceneWith({ tiles: [tile] });
+    const [source] = fireSourcesOnScene(scene);
+    expect((await extinguish(scene, source)).extinguished).toBe(true);
+    expect(tile.update.mock.calls[0][0][`flags.${MODULE_ID}.fireSource`]).toMatchObject({ lit: false });
+  });
+  it("deletes a spell-fire region and drops its registration", async () => {
+    const scene = sceneWith({ flags: { spellFires: [{ id: "sf1", regionId: "r1", position: { x: 0, y: 0 }, magical: true }] } });
+    const [source] = fireSourcesOnScene(scene);
+    expect((await extinguish(scene, source)).extinguished).toBe(true);
+    expect(scene.deleteEmbeddedDocuments).toHaveBeenCalledWith("Region", ["r1"]);
+    expect(fireSourcesOnScene(scene)).toEqual([]);
+  });
+  it("leaves a hazard untouched, with a note for the GM", async () => {
+    const token = doc("h1", {}, { kind: "hazard" });
+    const scene = sceneWith({ tokens: [token] });
+    const [source] = fireSourcesOnScene(scene);
+    const result = await extinguish(scene, source);
+    expect(result.extinguished).toBe(false);
+    expect(result.note).toMatch(/hazard/i);
+    expect(token.update).not.toHaveBeenCalled();
+  });
+  it("never touches an unlit source", async () => {
+    const token = doc("t1", {}, { kind: "torch", lit: false });
+    const scene = sceneWith({ tokens: [token] });
+    const [source] = fireSourcesOnScene(scene);
+    expect((await extinguish(scene, source)).extinguished).toBe(false);
+    expect(token.update).not.toHaveBeenCalled();
+  });
+  it("a failing update is reported, not thrown", async () => {
+    const token = doc("t1", {}, { kind: "torch" });
+    token.update = vi.fn(async () => { throw new Error("boom"); });
+    const scene = sceneWith({ tokens: [token] });
+    const [source] = fireSourcesOnScene(scene);
+    const result = await extinguish(scene, source);
+    expect(result).toMatchObject({ extinguished: false });
+    expect(result.note).toMatch(/boom/);
+  });
+});

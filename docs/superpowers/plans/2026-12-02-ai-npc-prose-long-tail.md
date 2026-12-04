@@ -49,11 +49,11 @@
 - `fireSourcesInEmanation(sources, center, feet, { gridSize, gridDistanceFt }) -> FireSource[]` (pure; lit only; edge-to-edge from the center footprint like `creaturesInEmanation`).
 - `extinguish(scene, source) -> Promise<{ extinguished: boolean, note?: string }>` per Global Constraints; per-source try/catch.
 
-- [ ] **Step 1: Write failing tests**: tagged token/tile populate; a warm torch-animation light token populates and a blue one does not; scene scoping (other scene ignored); emanation boundaries (5 ft in, 10 ft out) and footprint-aware distance; unlit excluded; `extinguish` turns a token light off and records `restoreLight`, deletes a spell-fire region, leaves a `hazard` untouched with a note; one failing update does not stop the others.
-- [ ] **Step 2: Run** `npx vitest run tests/fire-sources.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces (run the spell-fire discovery from Global Constraints).
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: tagged token/tile populate; a warm torch-animation light token populates and a blue one does not; scene scoping (other scene ignored); emanation boundaries (5 ft in, 10 ft out) and footprint-aware distance; unlit excluded; `extinguish` turns a token light off and records `restoreLight`, deletes a spell-fire region, leaves a `hazard` untouched with a note; one failing update does not stop the others.
+- [x] **Step 2: Run** `npx vitest run tests/fire-sources.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces (run the spell-fire discovery from Global Constraints).
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/fire-sources.mjs tests/fire-sources.test.mjs
 git commit -m "#1078: scene fire-source registry with emanation queries and extinguish"
