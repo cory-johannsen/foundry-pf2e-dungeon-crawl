@@ -73,11 +73,11 @@
 - Consumes: `entry.validPostures[i].hits`.
 - Produces: for a `kind: 'move'` entry whose options carry `hits`, options are sorted by `enemies - allies` descending (stable; ties keep order) **before** `rank` is assigned by `forEach`.
 
-- [ ] **Step 1: Write failing tests:** (a) three options with scores 0, 2, -1 come out in rank order 2, 0, -1; (b) ties keep original order; (c) with more options than `NPC_MOVE_VOCABULARY_CAP` (8), the highest-score option placed last in input survives the cap; (d) an entry without `hits` and a `strike`/`teleport` entry are untouched; (e) `describe` is called with the option's `hits`.
-- [ ] **Step 2:** Run the file → FAIL.
-- [ ] **Step 3:** After the `validPostures` filter, carry each option's `hits` from the matching `validPostures` element, then `options.sort` by score (Array.sort is stable). Destructure `hits` in the `forEach` and pass to `describe`.
-- [ ] **Step 4:** Run the file → PASS.
-- [ ] **Step 5:** Commit `#1388: order path-damage options by enemy-minus-ally score before the cap`.
+- [x] **Step 1: Write failing tests:** (a) three options with scores 0, 2, -1 come out in rank order 2, 0, -1; (b) ties keep original order; (c) with more options than `NPC_MOVE_VOCABULARY_CAP` (8), the highest-score option placed last in input survives the cap; (d) an entry without `hits` and a `strike`/`teleport` entry are untouched; (e) `describe` is called with the option's `hits`.
+- [x] **Step 2:** Run the file → FAIL.
+- [x] **Step 3:** After the `validPostures` filter, carry each option's `hits` from the matching `validPostures` element, then `options.sort` by score (Array.sort is stable). Destructure `hits` in the `forEach` and pass to `describe`.
+- [x] **Step 4:** Run the file → PASS.
+- [x] **Step 5:** Commit `#1388: order path-damage options by enemy-minus-ally score before the cap`.
 
 ### Task 4: Parse Dance of Burning War into `strideStrikeChain`
 

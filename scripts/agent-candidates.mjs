@@ -1595,6 +1595,14 @@ export function buildNpcMoveVocabulary({ npcMoveEntries = [], opponents = [], ha
       if (entry.validPostures) {
         options = options.filter((o) => entry.validPostures.some((v) => v.posture === o.posture && v.targetId === o.targetId));
       }
+      // #1388: path-damage options carry advisory enemy/ally counts; order them
+      // by enemies minus allies (stable) BEFORE ranks are assigned, so the cap
+      // keeps the best ones.
+      if (entry.validPostures?.some((v) => v.hits)) {
+        options = options.map((o) => ({ ...o, hits: entry.validPostures.find((v) => v.posture === o.posture && v.targetId === o.targetId)?.hits ?? null }));
+        const score = (o) => (o.hits ? o.hits.enemies - o.hits.allies : 0);
+        options.sort((a, b) => score(b) - score(a));
+      }
     } else if (entry.kind === 'strike') {
       options = entry.strikeOptions ?? [];
     } else if (entry.kind === 'teleport') {
@@ -1605,10 +1613,10 @@ export function buildNpcMoveVocabulary({ npcMoveEntries = [], opponents = [], ha
     } else {
       continue;
     }
-    options.forEach(({ posture, targetId, trampleCount }, rank) => {
+    options.forEach(({ posture, targetId, trampleCount, hits }, rank) => {
       const targetName = nameOf(targetId);
       if (!targetName) return;
-      const summary = describe ? describe(entry, { posture, targetName, count: trampleCount ?? null }) : `${entry.name} (${posture}) ${targetName}`;
+      const summary = describe ? describe(entry, { posture, targetName, count: trampleCount ?? null, hits: hits ?? null }) : `${entry.name} (${posture}) ${targetName}`;
       ranked.push({
         rank,
         entry: {
