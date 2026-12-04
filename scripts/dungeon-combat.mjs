@@ -66,7 +66,7 @@ import {
 import { NOOP_TIMER, createSetupTimer, summarizeSetup, formatSetupLine } from "./setup-timing.mjs";
 import { evaluateRandomTableRoll, announceRandomTableRoll } from "./npc-random-table.mjs";
 import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget } from "./npc-ability-parse.mjs";
-import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreaturesAlongPath } from "./npc-move-parse.mjs";
+import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreaturesAlongPath, scorePathHits } from "./npc-move-parse.mjs";
 import { immuneToCriticalHits, doubleOnCrit, applyGrabOnHit, applyChargeExtraDamage, applyStrikeDamageBonus, applyPostHitSave, releaseExpiredGrab, splitStrides, runStrideStrikes } from "./npc-move-trailing.mjs";
 import { makeTerrainContext } from "./terrain.mjs";
 import { unevenZoneFor, walkStepsBalanced } from "./terrain-balance.mjs";
@@ -11547,8 +11547,8 @@ async function buildPendingAgentTurn(combat, timer) {
     opponents,
     hasRangedOrReach,
     turnState,
-    describe: (entry, { posture, targetName, count }) =>
-      describeNpcMove(entry.plan, { mode: entry.mode, feet: entry.feet, posture, targetName, count }),
+    describe: (entry, { posture, targetName, count, hits }) =>
+      describeNpcMove(entry.plan, { mode: entry.mode, feet: entry.feet, posture, targetName, count, hits }),
   });
 
   // #933: NPC Strike-plus abilities (Death Roll, Constrict, Wide Swing,
@@ -13065,11 +13065,22 @@ export function computeNpcMoveEntries(combat, combatant, targets, actionsRemaini
       // without water, no fly move under a ceiling); a terrain-free scene keeps
       // the unconditional entry.
       let validPostures;
-      if (plan.strideStrikes || makeTerrainContext(combat.scene, combat.scene?.grid?.size ?? 100)) {
+      if (plan.strideStrikes || plan.pathDamage || makeTerrainContext(combat.scene, combat.scene?.grid?.size ?? 100)) {
         validPostures = [];
+        const gridSize = combat.scene?.grid?.size ?? 100;
+        const enemyIds = plan.pathDamage ? new Set(combatantOpponents(combat, combatant).map((c) => c.id)) : null;
         for (const t of targets) {
           for (const posture of ["approach", "retreat"]) {
-            if (planNpcMove(combat, combatant, descriptor, posture, t).ok) validPostures.push({ posture, targetId: t.id });
+            const planned = planNpcMove(combat, combatant, descriptor, posture, t);
+            if (!planned.ok) continue;
+            const option = { posture, targetId: t.id };
+            if (plan.pathDamage) {
+              // #1388: advisory counts at the planning position (execution recomputes from the walked path).
+              const path = [planned.walk.start, ...planned.walk.waypoint.steps];
+              const affected = affectedCreaturesAlongPath(combat, combatant, path, { feet: plan.pathDamage.feet, gridSize, gridDistanceFt });
+              option.hits = scorePathHits(affected, (c) => enemyIds.has(c.id));
+            }
+            validPostures.push(option);
           }
         }
         if (!validPostures.length) continue;

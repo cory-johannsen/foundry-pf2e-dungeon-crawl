@@ -57,11 +57,11 @@
 - Consumes: `scorePathHits`, `affectedCreaturesAlongPath(combat, mover, path, { feet, gridSize, gridDistanceFt })`, `planNpcMove(...)` result `{ ok, walk }` with `walk.start` and `walk.waypoint.steps`.
 - Produces: each `validPostures` element becomes `{ posture, targetId, hits?: { enemies, allies } }`; `hits` present only when `plan.pathDamage`. The condition for computing `validPostures` becomes `plan.strideStrikes || plan.pathDamage || terrain`.
 
-- [ ] **Step 1: Write failing tests** (reuse the fixture helpers in this file): in a terrain-free scene a Spine Rake entry now has `validPostures` whose `approach` option for a target has `hits` `{ enemies: 1, allies: 0 }` when only that enemy is adjacent to the walked path; placing an ally on the path gives `allies: 1`; an ability without `pathDamage` has no `hits` key and keeps `validPostures` undefined in a terrain-free scene. Enemy test = `combatantOpponents(combat, combatant)` membership by id (use the existing helper; hostile-to-mover is the same relation `affectedCreaturesAlongPath` callers use).
-- [ ] **Step 2:** `npx vitest run tests/dungeon-combat-npc-path-damage.test.mjs` → FAIL.
-- [ ] **Step 3:** Implement. Pass `hits` through the `describe` callback: `describe: (entry, { posture, targetName, count, hits }) => describeNpcMove(entry.plan, { …, hits })`.
-- [ ] **Step 4:** Run → PASS; run `npx vitest run tests/dungeon-combat-npc-move-execution.test.mjs tests/agent-candidates-npc-move.test.mjs` → PASS (no regressions).
-- [ ] **Step 5:** Commit `#1388: per-option enemy/ally counts for path-damage moves`.
+- [x] **Step 1: Write failing tests** (reuse the fixture helpers in this file): in a terrain-free scene a Spine Rake entry now has `validPostures` whose `approach` option for a target has `hits` `{ enemies: 1, allies: 0 }` when only that enemy is adjacent to the walked path; placing an ally on the path gives `allies: 1`; an ability without `pathDamage` has no `hits` key and keeps `validPostures` undefined in a terrain-free scene. Enemy test = `combatantOpponents(combat, combatant)` membership by id (use the existing helper; hostile-to-mover is the same relation `affectedCreaturesAlongPath` callers use).
+- [x] **Step 2:** `npx vitest run tests/dungeon-combat-npc-path-damage.test.mjs` → FAIL.
+- [x] **Step 3:** Implement. Pass `hits` through the `describe` callback: `describe: (entry, { posture, targetName, count, hits }) => describeNpcMove(entry.plan, { …, hits })`.
+- [x] **Step 4:** Run → PASS; run `npx vitest run tests/dungeon-combat-npc-move-execution.test.mjs tests/agent-candidates-npc-move.test.mjs` → PASS (no regressions).
+- [x] **Step 5:** Commit `#1388: per-option enemy/ally counts for path-damage moves`.
 
 ### Task 3: Score ordering in `buildNpcMoveVocabulary`
 
