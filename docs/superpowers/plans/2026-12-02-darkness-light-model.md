@@ -92,7 +92,7 @@ git commit -m "#1424: light adapter, ambient-light flags and darkness wrapper"
 - [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-light.test.mjs tests/agent-candidates*.test.mjs tests/stealth-detection*.test.mjs`. Expected: FAIL.
 - [x] **Step 3: Implement** per Global Constraints.
 - [x] **Step 4: Run** `npx vitest run tests/agent-candidates*.test.mjs tests/stealth*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 ```bash
 git add scripts lang tests
 git commit -m "#1424: apply visibility to detection, attacks, targeting and candidates"
@@ -105,9 +105,9 @@ git commit -m "#1424: apply visibility to detection, attacks, targeting and cand
 **Files:**
 - Modify: `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1:** Run the `update-architecture-docs` skill (new file(s) and edges).
-- [ ] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 1:** Run the `update-architecture-docs` skill (new file(s) and edges).
+- [x] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
 - [ ] **Step 4: Commit**
 ```bash
 git add docs/architecture.md module.json
