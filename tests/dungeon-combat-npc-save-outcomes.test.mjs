@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
-import { applyAgentDecision, cleanupAgentSelfEffects } from "../scripts/dungeon-combat.mjs";
+import { applyAgentDecision, cleanupAgentSelfEffects, computeReadyNpcAbilities } from "../scripts/dungeon-combat.mjs";
 
 // #987: the custom save outcomes through the real applyAgentDecision ->
 // getPendingAgentTurn path (harness copied from
@@ -299,5 +299,86 @@ describe("aura-linked save abilities end to end (#1097)", () => {
     expect(scared.pcs[0].actor.saves.will.roll.mock.calls[0][0].extraRollOptions).toContain("incapacitation");
     const expiry = scared.combat.getFlag(MODULE, "npcAbilityExpiry");
     expect(expiry[0]).toMatchObject({ conditionSlug: "fleeing", expiresAtWorldTime: 1012 });
+  });
+});
+
+describe("aura-linked turn limits, immunity and counteract (#1097)", () => {
+  const focus = (actor, name, setupArgs = {}) =>
+    setup({ item: realItem(actor, name), pick: pick(name === "Focus Gaze" ? "focus-gaze" : "focus-beauty"), ...setupArgs });
+  const usedFlag = (flags, name, ids) => {
+    flags.agentTurnState.usedOnTargets = { [name]: ids };
+  };
+
+  it("the first Focus Beauty records the target on the turn state; the same target again is refused with no save and no action spent", async () => {
+    const first = focus("Dryad Queen", "Focus Beauty");
+    await applyAgentDecision(first.combat, "hag", "npcAbility:ab1:pc1", "r");
+    expect(first.flags.agentTurnState.usedOnTargets).toEqual({ "Focus Beauty": ["pc1"] });
+    expect(first.flags.agentTurnState.actionsRemaining).toBe(2);
+
+    const second = focus("Dryad Queen", "Focus Beauty");
+    usedFlag(second.flags, "Focus Beauty", ["pc1"]);
+    await applyAgentDecision(second.combat, "hag", "npcAbility:ab1:pc1", "r");
+    expect(second.pcs[0].actor.saves.will.roll).not.toHaveBeenCalled();
+    expect(second.pcs[0].actor.increaseCondition).not.toHaveBeenCalled();
+    expect(second.flags.agentTurnState.actionsRemaining).toBe(3);
+  });
+
+  it("a different target the same turn works", async () => {
+    const { flags, pcs, combat } = focus("Dryad Queen", "Focus Beauty", { outcomes: { pc1: "failure", pc2: "failure" } });
+    usedFlag(flags, "Focus Beauty", ["pc2"]);
+    await applyAgentDecision(combat, "hag", "npcAbility:ab1:pc1", "r");
+    expect(pcs[0].actor.saves.will.roll).toHaveBeenCalled();
+    expect(flags.agentTurnState.usedOnTargets).toEqual({ "Focus Beauty": ["pc2", "pc1"] });
+  });
+
+  it("the candidate list marks an already-used target as not offered", () => {
+    const { npc, pcs, combat, flags } = focus("Dryad Queen", "Focus Beauty", { outcomes: { pc1: "failure", pc2: "failure" } });
+    usedFlag(flags, "Focus Beauty", ["pc1"]);
+    const { readySingleTargetAbilities } = computeReadyNpcAbilities(combat, npc, pcs);
+    expect(readySingleTargetAbilities[0].immuneIds).toEqual(["pc1"]);
+  });
+
+  it("Medusa's immunity lasts until the start of her next turn: set after the save, the target is not offered until then", async () => {
+    const { npc, pcs, combat, flags } = focus("Medusa", "Focus Gaze");
+    await applyAgentDecision(combat, "hag", "npcAbility:ab1:pc1", "r");
+    expect(flags.npcAbilityTurnImmunity.ab1.pc1).toEqual({ round: 2, turn: 0 });
+    expect(computeReadyNpcAbilities(combat, npc, pcs).readySingleTargetAbilities[0].immuneIds).toEqual(["pc1"]);
+    combat.round = 2;
+    expect(computeReadyNpcAbilities(combat, npc, pcs).readySingleTargetAbilities[0].immuneIds).toEqual([]);
+  });
+
+  describe("Giylea's counteract", () => {
+    const disguise = (dc) => ({
+      slug: "spell-effect-illusory-disguise", name: "Spell Effect: Illusory Disguise", level: 3,
+      system: { traits: { value: ["polymorph"] }, level: { value: 3 }, context: { origin: {} } },
+      origin: { spellcasting: { contents: [{ statistic: { dc: { value: dc } } }] } },
+      delete: vi.fn(async () => {}),
+    });
+
+    it("removes a disguise effect it counteracts and still rolls the save", async () => {
+      vi.spyOn(Math, "random").mockReturnValue(0.99);
+      const effect = disguise(20);
+      const { pcs, combat } = focus("Giylea", "Focus Gaze", { pcState: { pc1: { effects: [effect] } } });
+      await applyAgentDecision(combat, "hag", "npcAbility:ab1:pc1", "r");
+      expect(effect.delete).toHaveBeenCalled();
+      expect(pcs[0].actor.saves.will.roll).toHaveBeenCalled();
+    });
+
+    it("leaves the disguise on a failed counteract", async () => {
+      vi.spyOn(Math, "random").mockReturnValue(0);
+      const effect = disguise(60);
+      const { pcs, combat } = focus("Giylea", "Focus Gaze", { pcState: { pc1: { effects: [effect] } } });
+      await applyAgentDecision(combat, "hag", "npcAbility:ab1:pc1", "r");
+      expect(effect.delete).not.toHaveBeenCalled();
+      expect(pcs[0].actor.saves.will.roll).toHaveBeenCalled();
+    });
+
+    it("with no disguise it notes nothing was countered and still rolls the save", async () => {
+      const { pcs, combat } = focus("Giylea", "Focus Gaze");
+      await applyAgentDecision(combat, "hag", "npcAbility:ab1:pc1", "r");
+      expect(pcs[0].actor.saves.will.roll).toHaveBeenCalled();
+      const log = combat.getFlag(MODULE, "agentLog");
+      expect(JSON.stringify(log)).toMatch(/nothing to counteract/i);
+    });
   });
 });

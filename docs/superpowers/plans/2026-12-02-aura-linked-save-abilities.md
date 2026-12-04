@@ -99,11 +99,11 @@ git commit -m "#1097: apply the greater effect when the target was already affec
 **Interfaces:**
 - `oncePerTurnGuard(state, abilityName, targetId) -> { allowed: boolean }`, `recordUse(state, abilityName, targetId) -> state`, `resolveImmuneUntil(value, { combat, source }) -> { worldTime? , roundTurn? }`, `findDisguiseEffect(actor) -> effect | null`, `runCounteractStep({ source, target, counteract, deps }) -> { performed, removed, note }`.
 
-- [ ] **Step 1: Write failing tests**: second use same target same turn refused with no save rolled; different target allowed; cleared on the next turn; candidate list omits an already-used target; immunity `"untilSourceNextTurn"` set after the save and expiring at the source's next turn start; temporary-immune target not offered; Giylea counteracts a disguise effect (injected rng) and removes it on success, leaves it on failure, notes "nothing to counteract" without one, and still proceeds to the save.
-- [ ] **Step 2: Run** `npx vitest run tests/aura-linked-save-turn.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/aura-linked-save*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: second use same target same turn refused with no save rolled; different target allowed; cleared on the next turn; candidate list omits an already-used target; immunity `"untilSourceNextTurn"` set after the save and expiring at the source's next turn start; temporary-immune target not offered; Giylea counteracts a disguise effect (injected rng) and removes it on success, leaves it on failure, notes "nothing to counteract" without one, and still proceeds to the save.
+- [x] **Step 2: Run** `npx vitest run tests/aura-linked-save-turn.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/aura-linked-save*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1097: once-per-turn limit, source-turn immunity and Giylea's counteract"

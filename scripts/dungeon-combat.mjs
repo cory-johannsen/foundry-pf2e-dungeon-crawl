@@ -66,7 +66,7 @@ import {
 } from "./agent-candidates.mjs";
 import { NOOP_TIMER, createSetupTimer, summarizeSetup, formatSetupLine } from "./setup-timing.mjs";
 import { evaluateRandomTableRoll, announceRandomTableRoll } from "./npc-random-table.mjs";
-import { evaluatePriorState, pickBlock, collectGmNotes, resolveBlockDurations } from "./aura-linked-save.mjs";
+import { evaluatePriorState, pickBlock, collectGmNotes, resolveBlockDurations, oncePerTurnGuard, recordUse, resolveImmuneUntil, roundTurnReached, runCounteractStep } from "./aura-linked-save.mjs";
 import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreaturesAlongPath, scorePathHits } from "./npc-move-parse.mjs";
 import { immuneToCriticalHits, doubleOnCrit, applyGrabOnHit, applyChargeExtraDamage, applyStrikeDamageBonus, applyPostHitSave, releaseExpiredGrab, splitStrides, runStrideStrikes, runStrideStrikeChain } from "./npc-move-trailing.mjs";
@@ -3041,9 +3041,13 @@ export function computeReadyNpcAbilities(combat, combatant, targets = []) {
     const slug = actionItemSlug(item);
     if (!isAbilityRecharged(combat, combatant.id, slug)) continue;
     const worldTime = globalThis.game?.time?.worldTime ?? 0;
+    // #1097: Focus Beauty is once per turn per target.
+    const usedThisTurn = descriptor.oncePerTurnPerTarget ? getAgentTurnState(combat, combatant.id) : null;
     const immuneIds = targets
       .filter((t) => {
         if (worldTime < getNpcAbilityImmunityUntil(combat, item.id, t.id)) return true;
+        if (isNpcAbilityTurnImmune(combat, item.id, t.id)) return true;
+        if (usedThisTurn && !oncePerTurnGuard(usedThisTurn, item.name, t.id).allowed) return true;
         // #935: outside the ability's stated targets ("Any non-boggard").
         if (npcAbilityExcludesTarget(descriptor, t.actor)) return true;
         try {
@@ -8793,6 +8797,8 @@ export function getAgentTurnState(combat, combatantId) {
         pendingConfirm: stored.pendingConfirm ?? null,
         // #1120: state stored before this field existed reads null.
         pendingSpellshape: stored.pendingSpellshape ?? null,
+        // #1097: state stored before this field existed reads {}.
+        usedOnTargets: stored.usedOnTargets ?? {},
       }
     : initAgentTurnState();
 }
@@ -8826,6 +8832,8 @@ export async function setAgentTurnState(combat, combatantId, turnState) {
     pendingConfirm: turnState.pendingConfirm ?? null,
     // #1120
     pendingSpellshape: turnState.pendingSpellshape ?? null,
+    // #1097
+    usedOnTargets: turnState.usedOnTargets ?? {},
     counter,
   });
 }
@@ -17529,6 +17537,27 @@ export async function setNpcAbilityImmunityUntil(combat, itemId, targetId, world
   });
 }
 
+/** #1097: an NPC ability's "temporarily immune until the start of the
+ * source's next turn" window, as a `{ round, turn }` expiry keyed by ability
+ * item then target (a sibling of the worldTime windows above). */
+export function getNpcAbilityTurnImmunity(combat, itemId, targetId) {
+  return combat.getFlag(MODULE_ID, "npcAbilityTurnImmunity")?.[itemId]?.[targetId] ?? null;
+}
+
+export async function setNpcAbilityTurnImmunity(combat, itemId, targetId, roundTurn) {
+  const current = combat.getFlag(MODULE_ID, "npcAbilityTurnImmunity") ?? {};
+  await combat.setFlag(MODULE_ID, "npcAbilityTurnImmunity", {
+    ...current,
+    [itemId]: { ...(current[itemId] ?? {}), [targetId]: roundTurn },
+  });
+}
+
+/** True while `targetId` is inside that window. */
+function isNpcAbilityTurnImmune(combat, itemId, targetId) {
+  const expiry = getNpcAbilityTurnImmunity(combat, itemId, targetId);
+  return !!expiry && !roundTurnReached({ round: combat.round ?? 0, turn: combat.turn ?? 0 }, expiry);
+}
+
 /** #915: tracks a condition an NPC ability applied with a duration, for
  * sweepExpiredNpcAbilityConditions. A sibling of #911's
  * recordManeuverRiderExpiry under its own flag (same entry/expiry shapes),
@@ -20882,10 +20911,22 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
   const item = actorActionItems(combatant.actor).find((i) => i.id === candidate.itemId);
   const descriptor = item ? parseSaveAbility(item) : null;
   if (!descriptor) return { performed: false };
-  const targets = detectableOpponents(combat, combatant).filter((c) =>
+  let targets = detectableOpponents(combat, combatant).filter((c) =>
     (candidate.affectedIds ?? []).includes(c.id),
   );
   if (!targets.length) return { performed: false };
+
+  // #1097: once per turn per target (Focus Beauty): a repeat is refused and
+  // reported before anything is rolled or spent.
+  if (descriptor.oncePerTurnPerTarget) {
+    const turnState = getAgentTurnState(combat, combatant.id);
+    const refused = targets.filter((t) => !oncePerTurnGuard(turnState, item.name, t.id).allowed);
+    if (refused.length) {
+      await whisperGmContent(`<p>${item.name}: already focused on ${refused.map((t) => t.name).join(", ")} this turn.</p>`);
+      targets = targets.filter((t) => !refused.includes(t));
+      if (!targets.length) return { performed: false };
+    }
+  }
 
   // #988: a random-table ability rolls its die once per use, before any
   // save; a failed roll leaves the action unspent and tells the GM.
@@ -20915,6 +20956,7 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
   // "apply by hand" instructions and the rider text are GM-only (gmNote).
   const worldTime = globalThis.game?.time?.worldTime ?? 0;
   const results = [];
+  const usedTargetIds = [];
   const gmLines = [`${descriptor.save} DC ${descriptor.dc}`];
   if (rolled) gmLines.push(`Rolled ${rolled.total} on the d${descriptor.random.die}: ${rolled.entry.text}`);
   for (const target of targets) {
@@ -20929,6 +20971,12 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
       if (npcAbilityExcludesTarget(descriptor, target.actor)) {
         results.push({ targetId: target.id, text: "unaffected" });
         continue;
+      }
+      // #1097: Giylea first counteracts a disguise / shape-change effect.
+      if (descriptor.counteract) {
+        const step = await runCounteractStep({ source: combatant, target, counteract: descriptor.counteract });
+        gmLines.push(`${target.name}: ${step.note}`);
+        if (step.performed) await whisperGmContent(`<p>${item.name} vs ${target.name}: ${step.note}.</p>`);
       }
       // #1097: an aura-linked ability reads "already affected" BEFORE the save.
       let priorAffected = false;
@@ -20950,6 +20998,10 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
       if (descriptor.immuneSeconds) {
         await setNpcAbilityImmunityUntil(combat, item.id, target.id, worldTime + descriptor.immuneSeconds);
       }
+      // #1097: "temporarily immune until the start of the source's next turn".
+      const immuneWindow = descriptor.immuneUntil ? resolveImmuneUntil(descriptor.immuneUntil, { combat, source: combatant }) : null;
+      if (immuneWindow?.roundTurn) await setNpcAbilityTurnImmunity(combat, item.id, target.id, immuneWindow.roundTurn);
+      if (descriptor.oncePerTurnPerTarget) usedTargetIds.push(target.id);
       if (descriptor.mode === "auto") {
         // #988: a failed save applies the rolled table entry.
         let degree = rolled && descriptor.degrees[outcome]?.randomTable ? rolled.entry.outcome : descriptor.degrees[outcome];
@@ -20981,7 +21033,13 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
   if (descriptor.mode === "auto" && descriptor.family === "inline") gmLines.push("Outcome parsed from the ability's inline text");
   if (descriptor.mode === "auto" && descriptor.family === "override") gmLines.push("Outcome from the reviewed override table");
   if (descriptor.mode === "auto" && descriptor.family === "auraLinked") gmLines.push("Outcome from the reviewed aura-linked table");
-  return { performed: true, results, gmNote: gmLines.join("\n") };
+  return {
+    performed: true,
+    results,
+    gmNote: gmLines.join("\n"),
+    // #1097: recorded on the turn state by applyAgentDecision.
+    ...(usedTargetIds.length ? { auraUsed: { abilityName: item.name, targetIds: usedTargetIds } } : {}),
+  };
 }
 
 /** #1097: rolls `dice` ("1d4") and returns the total. */
@@ -21654,6 +21712,13 @@ export async function applyAgentDecision(
   if (divineCast.offerChanged) {
     const feat = (combatant.actor?.itemTypes?.feat ?? combatant.actor?.items?.contents ?? []).find((i) => i.slug === "divine-weapon");
     if (feat && !actorAlreadyHasEffectFrom(combatant.actor, feat, null)) nextTurnState.maneuverPicks = null;
+  }
+  // #1097: Focus Beauty's once-per-turn record (the executor cannot write the
+  // turn state itself: this write would supersede it).
+  if (executionResult?.auraUsed) {
+    let recorded = nextTurnState;
+    for (const targetId of executionResult.auraUsed.targetIds) recorded = recordUse(recorded, executionResult.auraUsed.abilityName, targetId);
+    nextTurnState.usedOnTargets = recorded.usedOnTargets;
   }
   await setAgentTurnState(combat, combatantId, nextTurnState);
 

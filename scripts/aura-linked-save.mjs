@@ -8,6 +8,8 @@
  * dungeon-combat.mjs wires it to the save executor.
  */
 
+import { counteractRank, rollCounteract as defaultRollCounteract } from "./counteract.mjs";
+
 const MODULE_ID = "pf2e-dungeon-crawl";
 const SECONDS_PER_ROUND = 6;
 
@@ -97,4 +99,113 @@ export async function resolveBlockDurations(block, roll) {
     conditions.push({ ...condition, durationSeconds: rounds * SECONDS_PER_ROUND });
   }
   return { block: { ...block, conditions }, notes };
+}
+
+// ---------------------------------------------------------------------------
+// Once per turn per target (agent turn state `usedOnTargets`)
+// ---------------------------------------------------------------------------
+
+/** `{ allowed: false }` when `abilityName` was already used on `targetId`
+ * this turn. `state` is the agent turn state ({ usedOnTargets }). */
+export function oncePerTurnGuard(state, abilityName, targetId) {
+  return { allowed: !(state?.usedOnTargets?.[abilityName] ?? []).includes(targetId) };
+}
+
+/** A copy of `state` with `targetId` recorded as used for `abilityName`. */
+export function recordUse(state, abilityName, targetId) {
+  const used = state?.usedOnTargets ?? {};
+  const list = used[abilityName] ?? [];
+  return { ...state, usedOnTargets: { ...used, [abilityName]: list.includes(targetId) ? list : [...list, targetId] } };
+}
+
+// ---------------------------------------------------------------------------
+// "Temporarily immune until the start of the source's next turn"
+// ---------------------------------------------------------------------------
+
+/** The `{ round, turn }` at which the source's next turn starts, as a
+ * `roundTurn` expiry. Only `"untilSourceNextTurn"` is symbolic here; the
+ * numeric `immuneSeconds` windows (#935) are handled where they were. `null`
+ * when there is no window or the source has no turn in `combat.turns`. */
+export function resolveImmuneUntil(value, { combat, source }) {
+  if (value !== "untilSourceNextTurn") return null;
+  const turns = Array.from(combat?.turns ?? []);
+  const index = turns.findIndex((c) => c.id === source?.id);
+  if (index < 0) return null;
+  const round = combat.round ?? 0;
+  const turn = combat.turn ?? 0;
+  return { roundTurn: { round: index > turn ? round : round + 1, turn: index } };
+}
+
+/** Whether `now` ({ round, turn }) is at or past `expiry` (a window ends at
+ * the start of its expiry turn). No expiry is "reached". */
+export function roundTurnReached(now, expiry) {
+  if (!expiry) return true;
+  return now.round > expiry.round || (now.round === expiry.round && now.turn >= expiry.turn);
+}
+
+// ---------------------------------------------------------------------------
+// Giylea's counteract of a disguise / shape-change effect
+// ---------------------------------------------------------------------------
+
+/** The target's disguise or altered-shape effect, or null. Identified by the
+ * PF2e `polymorph` trait first (every shape-altering effect carries it),
+ * then by a slug naming a disguise (illusion disguises such as Illusory
+ * Disguise carry `illusion` but not `polymorph`). */
+export function findDisguiseEffect(actor) {
+  const effects = Array.from(actor?.itemTypes?.effect ?? []);
+  const traits = (e) => e?.system?.traits?.value ?? [];
+  return effects.find((e) => traits(e).includes("polymorph")) ?? effects.find((e) => /disguise/.test(String(e?.slug ?? ""))) ?? null;
+}
+
+/** The counteract DC of an effect: the origin caster's spell DC (a spell
+ * effect's counteract DC), or null when it cannot be determined. */
+async function defaultResolveDc(effect) {
+  const origin = effect?.origin ?? null;
+  const entries = origin?.spellcasting;
+  const list = Array.from(entries?.contents ?? entries ?? []);
+  const entryId = effect?.system?.context?.origin?.spellcasting?.id;
+  const entry = (entryId && entries?.get?.(entryId)) || list[0];
+  const dc = entry?.statistic?.dc?.value;
+  return Number.isFinite(dc) ? dc : null;
+}
+
+/** An effect's counteract rank: half its level rounded up (a spell effect's
+ * level tracks its spell's rank). */
+async function defaultResolveRank(effect) {
+  return counteractRank({ level: effect?.system?.level?.value ?? effect?.level ?? 0 });
+}
+
+/**
+ * Before the save: counteract the target's disguise effect with the stated
+ * `counteract` ({ rank, modifier }). Never throws. `deps` (all optional):
+ * `resolveDc(effect)`, `resolveRank(effect)`, `rollCounteract`, `rng`,
+ * `removeEffect(effect)`. Returns `{ performed, removed, note }`.
+ */
+export async function runCounteractStep({ source, target, counteract, deps = {} }) {
+  try {
+    const effect = findDisguiseEffect(target?.actor);
+    if (!effect) return { performed: false, removed: false, note: "nothing to counteract (no disguise or shape-change effect)" };
+    const label = effect.name ?? effect.slug ?? "the disguise effect";
+    const dc = await (deps.resolveDc ?? defaultResolveDc)(effect);
+    if (dc == null) return { performed: false, removed: false, note: `${label}: could not determine its counteract DC; counteract it by hand` };
+    const targetRank = await (deps.resolveRank ?? defaultResolveRank)(effect);
+    const roll = (deps.rollCounteract ?? defaultRollCounteract)({
+      modifier: counteract.modifier,
+      dc,
+      counteractorRank: counteract.rank,
+      targetRank,
+      rng: deps.rng,
+    });
+    if (!roll.counteracted) {
+      return { performed: true, removed: false, note: `counteract ${roll.total} vs DC ${dc} (${roll.degree}): ${label} holds` };
+    }
+    try {
+      await (deps.removeEffect ?? ((e) => e.delete()))(effect);
+    } catch (err) {
+      return { performed: true, removed: false, note: `counteracted ${label} (${roll.total} vs DC ${dc}) but removing it failed (${err?.message}); remove it by hand` };
+    }
+    return { performed: true, removed: true, note: `counteracted ${label} (${roll.total} vs DC ${dc}, ${roll.degree})` };
+  } catch (err) {
+    return { performed: false, removed: false, note: `counteract failed (${err?.message}); resolve it by hand` };
+  }
 }
