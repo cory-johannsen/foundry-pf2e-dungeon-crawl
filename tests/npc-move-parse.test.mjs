@@ -352,9 +352,33 @@ describe('parsePathDamage / fixtures (#1037)', () => {
     });
   });
 
-  it('Dance of Burning War is a Stride/Strike chain, not path damage: not parsed as either', () => {
+  it('Dance of Burning War is a Stride/Strike chain, not path damage', () => {
     expect(parsePathDamage('Each creature hit by a Strike during the dance takes 3d6 fire with a @Check[reflex|dc:34|basic] save.')).toBeNull();
-    expect(parseMovementAbility(pathItem('Dance of Burning War', DANCE_OF_BURNING_WAR, 3))).toBeNull();
+    const d = parseMovementAbility(pathItem('Dance of Burning War', DANCE_OF_BURNING_WAR, 3));
+    expect(d).toMatchObject({ cost: 3, rechargeFormula: null, mode: 'auto' });
+    expect(d.plan).toMatchObject({
+      kind: 'move', modes: ['land'], speedFactor: 1, repeat: 1, fixedFeet: null, bonusFeet: 0, straightLine: false,
+      strike: null, suppressReactions: false, strideStrikes: null, pathDamage: null, postMoveSave: null, charge: null,
+      strideStrikeChain: { maxStrikes: 3, damage: [{ formula: '3d6', type: 'fire' }, { formula: '3d6', type: 'electricity' }], save: 'reflex', dc: 34 },
+    });
+  });
+
+  it('Dance recognizer is all-or-nothing', () => {
+    const dance = (fn) => parseMovementAbility(pathItem('Dance of Burning War', fn(DANCE_OF_BURNING_WAR), 3));
+    expect(dance((t) => t.replace(' or made three Strikes total', ''))).toBeNull();
+    expect(dance((t) => t.replace('|basic]', ']'))).toBeNull();
+    expect(dance((t) => t.replace('Strikes total.', 'Strikes total. It also explodes.'))).toBeNull();
+  });
+
+  it('a two-part @Damage on a path-damage ability still parses to null', () => {
+    const text = SPINE_RAKE.replace('@Damage[(4d6+8)[slashing]]', '@Damage[3d6[fire],3d6[electricity]]');
+    expect(parseMovementAbility(pathItem('Spine Rake', text, 2))).toBeNull();
+  });
+
+  it('describes the Dance chain', () => {
+    const plan = parseMovementAbility(pathItem('Dance of Burning War', DANCE_OF_BURNING_WAR, 3)).plan;
+    expect(describeNpcMove(plan, { mode: 'land', feet: 40, posture: 'approach', targetName: 'Rogue' }))
+      .toBe('Stride and Strike up to 3 times toward Rogue, ending on a miss; 3d6 fire + 3d6 electricity to each creature hit (basic Reflex DC 34)');
   });
 
   it('rejects a non-basic save, a missing save and an unrecognized shape', () => {
