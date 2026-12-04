@@ -75,3 +75,87 @@ export function isRemovableCorpse(token, livingTokens, now) {
   if (!token.actor || !isLootEmpty(token.actor)) return false;
   return !isCorpseUsable(token, livingTokens, now);
 }
+
+// ---- runtime half ----
+
+/** One constant: how long an emptied corpse lingers before the re-check. */
+export const CORPSE_CLEANUP_DELAY_MS = 5000;
+
+const pendingRechecks = new Map();
+
+const isActiveGm = () => !!globalThis.game?.users?.activeGM?.isSelf;
+
+/** Living creatures on `scene`: have an actor, not in the party, not
+ * defeated, and not themselves a corpse. */
+export function livingSceneTokens(scene) {
+  const party = new Set((globalThis.game?.actors?.party?.members ?? []).map((m) => m.id));
+  return Array.from(scene?.tokens ?? []).filter(
+    (t) => t.actor && !party.has(t.actor.id) && !t.combatant?.isDefeated && !readCorpseRecord(t),
+  );
+}
+
+/** Deletes the corpse token, then its loot actor. Logs and returns false on
+ * failure (the run-end sweep is the safety net). */
+export async function removeCorpse(token) {
+  try {
+    const actorId = token.actor?.id;
+    await token.delete();
+    if (actorId) await globalThis.Actor.deleteDocuments([actorId]);
+    return true;
+  } catch (err) {
+    console.error("pf2e-dungeon-crawl | #902: removing a looted corpse failed:", err?.message ?? err);
+    return false;
+  }
+}
+
+/** Re-checks `token` after the delay and removes it if still removable. One
+ * timer per token id; a new call replaces the old. Active GM only. */
+export function scheduleCorpseRecheck(
+  token,
+  { delayMs = CORPSE_CLEANUP_DELAY_MS, now = () => globalThis.game?.time?.worldTime, living = () => livingSceneTokens(token.parent) } = {},
+) {
+  if (!isActiveGm() || !token?.id) return;
+  clearTimeout(pendingRechecks.get(token.id));
+  const timer = setTimeout(async () => {
+    pendingRechecks.delete(token.id);
+    try {
+      if (!isActiveGm()) return;
+      if (isRemovableCorpse(token, living(), now())) await removeCorpse(token);
+    } catch (err) {
+      console.error("pf2e-dungeon-crawl | #902: corpse re-check failed:", err?.message ?? err);
+    }
+  }, delayMs);
+  pendingRechecks.set(token.id, timer);
+}
+
+/** Cancels every pending re-check (combat or scene change). */
+export function cancelPendingCorpseRechecks() {
+  for (const timer of pendingRechecks.values()) clearTimeout(timer);
+  pendingRechecks.clear();
+}
+
+/** Removes every removable corpse on `scene` (active GM only); returns the count. */
+export async function sweepEmptiedCorpses(scene) {
+  if (!isActiveGm()) return 0;
+  const tokens = Array.from(scene?.tokens ?? []);
+  const livingTokens = livingSceneTokens(scene);
+  const now = globalThis.game?.time?.worldTime;
+  let removed = 0;
+  for (const token of tokens) {
+    try {
+      if (isRemovableCorpse(token, livingTokens, now) && (await removeCorpse(token))) removed += 1;
+    } catch (err) {
+      console.error("pf2e-dungeon-crawl | #902: corpse sweep failed:", err?.message ?? err);
+    }
+  }
+  return removed;
+}
+
+/** Hook handler: a loot actor's inventory changed; re-check its scene token(s). */
+export function handleCorpseLootChange(parentActor) {
+  if (!parentActor || parentActor.type !== "loot") return;
+  const scene = globalThis.game?.scenes?.viewed ?? globalThis.game?.canvas?.scene;
+  for (const token of Array.from(scene?.tokens ?? [])) {
+    if (token.actor?.id === parentActor.id) scheduleCorpseRecheck(token);
+  }
+}

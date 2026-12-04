@@ -66,11 +66,11 @@
   - `cancelPendingCorpseRechecks(): void`
   - `livingSceneTokens(scene): token[]` — tokens with an actor, not in the party (`partyActorIds()`), whose combatant (if any) is not defeated.
 
-- [ ] **Step 1: Write failing tests** with vitest fake timers: an emptied corpse is removed after the delay (token deleted before actor); a partly emptied one is kept; loot re-added during the delay cancels it; three rapid `scheduleCorpseRecheck` calls delete once; a non-active-GM client schedules nothing; a throwing `token.delete` logs and does not throw; `cancelPendingCorpseRechecks` stops a pending removal.
-- [ ] **Step 2: Run** — Expected: FAIL.
-- [ ] **Step 3: Implement** with a module-level `Map<tokenId, timeoutId>`.
-- [ ] **Step 4: Run** — Expected: PASS.
-- [ ] **Step 5: Commit** `git commit -am "#902: delayed corpse re-check and removal"`
+- [x] **Step 1: Write failing tests** with vitest fake timers: an emptied corpse is removed after the delay (token deleted before actor); a partly emptied one is kept; loot re-added during the delay cancels it; three rapid `scheduleCorpseRecheck` calls delete once; a non-active-GM client schedules nothing; a throwing `token.delete` logs and does not throw; `cancelPendingCorpseRechecks` stops a pending removal.
+- [x] **Step 2: Run** — Expected: FAIL.
+- [x] **Step 3: Implement** with a module-level `Map<tokenId, timeoutId>`.
+- [x] **Step 4: Run** — Expected: PASS.
+- [x] **Step 5: Commit** `git commit -am "#902: delayed corpse re-check and removal"`
 
 ### Task 3: Hooks and sweeps
 
@@ -81,8 +81,8 @@
 **Interfaces:**
 - Produces: `sweepEmptiedCorpses(scene): Promise<number>` — removes every `isRemovableCorpse` token on `scene` (active GM only), returns the count; `handleCorpseLootChange(parentActor): void` — finds the scene token(s) whose `actor.id === parentActor.id` on the viewed scene and calls `scheduleCorpseRecheck`; ignores actors that are not `type === "loot"`.
 
-- [ ] **Step 1: Write failing tests**: `sweepEmptiedCorpses` removes an empty unusable corpse, keeps a usable one, keeps a non-empty one, never touches a PC corpse or a prop; `handleCorpseLootChange` schedules for a loot actor and ignores a character actor.
-- [ ] **Step 2: Run** — Expected: FAIL.
+- [x] **Step 1: Write failing tests**: `sweepEmptiedCorpses` removes an empty unusable corpse, keeps a usable one, keeps a non-empty one, never touches a PC corpse or a prop; `handleCorpseLootChange` schedules for a loot actor and ignores a character actor.
+- [x] **Step 2: Run** — Expected: FAIL.
 - [ ] **Step 3: Implement** both functions; register `Hooks.on("deleteItem", (item) => handleCorpseLootChange(item.parent))`, `Hooks.on("updateItem", (item) => handleCorpseLootChange(item.parent))` (quantity decrement from a transfer) and `Hooks.on("updateActor", (actor, changes) => handleCorpseLootChange(actor))` only when `changes.system?.currency` or `changes.system?.details`-style coin change is present (check what a pf2e loot actor writes when coins are removed; gate on that path so unrelated actor updates schedule nothing); also `Hooks.on("combatEnd"/"canvasReady", cancelPendingCorpseRechecks)` per the existing hook names the module uses for combat or scene change. Call `sweepEmptiedCorpses(scene)` after a successful `advanceToRoom` in `dungeon-scene.mjs` (~lines 2566 and 2588) and at the head of `sweepCompletedDungeonScene` and `teardownDungeonRun`'s sweep, ahead of `sweepLooseNpcActors`; wrap each call in try/catch so it never blocks room advance or run end.
 - [ ] **Step 4: Run** `npx vitest run tests/corpse-cleanup.test.mjs` then `npm test` — Expected: PASS, including the existing run-end sweep tests.
 - [ ] **Step 5: Update docs and version.** Run the `update-architecture-docs` skill; bump `module.json` (patch).
