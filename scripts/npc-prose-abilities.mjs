@@ -8,6 +8,7 @@
  */
 import { matchProseEntry } from "./npc-prose-table.mjs";
 import { rollOptionIsOn } from "./npc-prose-toggle.mjs";
+import { currentForm, formRequirementHolds } from "./form-state.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const TOGGLES_FLAG = "activeToggles";
@@ -42,6 +43,8 @@ function hasCondition(actor, slug) {
 
 /** A table requirement ("hasCondition:x" / "notHasCondition:x") against the actor. */
 export function proseRequirementHolds(requirement, actor) {
+  // #1077: form predicates read the module's own form record.
+  if (/^(?:inForm|notInForm)(?::|$)/.test(String(requirement))) return formRequirementHolds(requirement, actor);
   const [kind, slug] = String(requirement).split(":");
   if (kind === "hasCondition") return hasCondition(actor, slug);
   if (kind === "notHasCondition") return !hasCondition(actor, slug);
@@ -78,6 +81,24 @@ export function buildNpcProseVocabulary(combat, combatant, actionsRemaining, dep
         continue;
       }
       if (!entry) continue;
+      // #1077: while the creature is in the form this ability put it in, a
+      // Dismiss entry is offered (the ability's own frequency/cost don't gate it).
+      const form = currentForm(actor);
+      if (form && form.entryKey === entry.key && form.dismissCost != null && form.dismissCost <= actionsRemaining) {
+        entries.push({
+          type: "npcSelf",
+          family: "prose",
+          itemId: item.id,
+          slug: `${deps.actionItemSlug(item)}:dismiss`,
+          name: `Dismiss ${form.name ?? form.slug}`,
+          cost: form.dismissCost,
+          traits: [],
+          tier: 2,
+          entryKey: entry.key,
+          mode: "dismiss",
+          summary: `dismiss ${form.name ?? form.slug}: return to true form`,
+        });
+      }
       const cost = entry.cost;
       if (cost > actionsRemaining) continue;
       if (!frequencyAvailable(item)) continue;

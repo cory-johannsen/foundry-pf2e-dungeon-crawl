@@ -113,8 +113,9 @@ import {
   riderOfMount,
 } from "./mount.mjs";
 import { loadProseAbilityTable } from "./npc-prose-table.mjs";
+import { formNote, formRestrictsStrike } from "./form-state.mjs";
 import { buildNpcProseVocabulary } from "./npc-prose-abilities.mjs";
-import { executeNpcProseCandidate, endProseToggles } from "./npc-prose-execute.mjs";
+import { executeNpcProseCandidate, endProseToggles, endForms, onFormEffectDeleted } from "./npc-prose-execute.mjs";
 import {
   spawnSummonCreature,
   stripSummonLoot,
@@ -7592,6 +7593,12 @@ function hasStratagemStrike(actor) {
   });
 }
 
+/** #1077: whether the actor's form forbids the Strike named `slug`. */
+function formBlocksStrikeSlug(actor, slug) {
+  const action = (actor?.system?.actions ?? []).find((a) => a.type === "strike" && (a.item?.slug ?? a.slug ?? a.label) === slug);
+  return !!action && formRestrictsStrike(actor, action);
+}
+
 /** #1051: a Strike the owner can actually make. PF2e leaves `ready` true for
  * a weapon that is broken or destroyed (it only checks equipped/hands), so
  * the module excludes them from every Strike candidate/vocabulary it builds. */
@@ -7602,7 +7609,9 @@ export function strikeUsable(action) {
     action.item?.isBroken !== true &&
     action.item?.isDestroyed !== true &&
     // #1156: the ostovite's bone spike needs its chariot.
-    strikeAvailable(action, chariotFlagState(action.item?.actor))
+    strikeAvailable(action, chariotFlagState(action.item?.actor)) &&
+    // #1077: a form that can't attack (Crystalline Dust Form) removes the Strike.
+    !formRestrictsStrike(action.item?.actor, action)
   );
 }
 
@@ -12166,6 +12175,8 @@ async function buildPendingAgentTurn(combat, timer) {
     conditions: Array.from(combatant.actor?.conditions ?? []).map(
       (c) => c.slug,
     ),
+    // #1077: e.g. "in Crystalline Dust Form: cannot Strike".
+    ...(formNote(combatant.actor) ? { formNote: formNote(combatant.actor) } : {}),
   };
 
   const seekTargets = seekableSneakerIds(combat, combatant).map((id) => ({
@@ -14059,7 +14070,7 @@ function circumstanceModifier(slug, label, value) {
  * ChoiceSet (Hurl Net) -- that choice pre-selected so no prompt opens. The
  * link is name-based, which `fromUuid` doesn't resolve, so the pack index
  * is searched by name. Returns true when the effect was created. */
-async function applyBestiaryEffect(combatant, item, target, effectName, { selection = null } = {}) {
+async function applyBestiaryEffect(combatant, item, target, effectName, { selection = null, flags = null } = {}) {
   try {
     const pack = game.packs?.get?.("pf2e.bestiary-effects");
     const index = await pack?.getIndex?.();
@@ -14068,6 +14079,7 @@ async function applyBestiaryEffect(combatant, item, target, effectName, { select
     if (typeof doc?.toObject !== "function") return false;
     const source = doc.toObject();
     delete source._id;
+    if (flags) source.flags = foundry.utils.mergeObject(source.flags ?? {}, flags);
     if (selection) {
       for (const rule of source.system?.rules ?? []) {
         if (rule?.key === "ChoiceSet") rule.selection = selection;
@@ -18060,7 +18072,23 @@ async function proseDeps() {
     record: recordNpcAbilityExpiry,
     endOfNextTurn: endOfTargetsNextTurn,
     createTimedEffectFromRules,
+    // #1077: transformations.
+    loadFormBase: async ({ pack, name }) => {
+      const p = game.packs?.get?.(pack);
+      const entry = Array.from((await p?.getIndex?.()) ?? []).find((e) => e.name === name);
+      const doc = entry ? await p.getDocument(entry._id) : null;
+      return typeof doc?.toObject === "function" ? doc.toObject() : null;
+    },
+    createLinkedEffect: (combatant, item, uuid) =>
+      applyBestiaryEffect(combatant, item, combatant, uuid.replace(/^.*\.Item\./, ""), { flags: { [MODULE_ID]: { agentSelfEffect: true } } }),
+    announce: (content) => ChatMessage.create({ content: foundry.utils.escapeHTML?.(content) ?? content }),
   };
+}
+
+/** #1077: module.mjs's `deleteItem` hook -- a form effect that expired or was deleted ends the form. Active GM only. */
+export async function handleFormEffectDeleted(item) {
+  if (!isActiveGmClient()) return;
+  await onFormEffectDeleted(item, await proseDeps());
 }
 
 /** #984: the prose-family entries for `combatant` (buildNpcProseVocabulary). */
@@ -18075,7 +18103,9 @@ export async function computeNpcProseEntries(combat, combatant, actionsRemaining
 
 /** #984: combat-end -- every prose toggle still on is turned off. */
 export async function endProseTogglesAtCombatEnd(combat) {
-  await endProseToggles(combat, await proseDeps());
+  const deps = await proseDeps();
+  await endProseToggles(combat, deps);
+  await endForms(combat, deps); // #1077
 }
 
 // --- #983: NPC summon/conjure execution ------------------------------------
@@ -20180,6 +20210,9 @@ export async function applyAgentDecision(
       },
     });
     executionResult = seekRiders.length ? { seekResults, riders: seekRiders } : seekResults;
+  } else if (candidate.type === "strike" && formBlocksStrikeSlug(combatant.actor, candidate.actionSlug)) {
+    // #1077: the creature assumed a form earlier this turn that can't Strike.
+    executionResult = { skipped: "in a form that cannot Strike" };
   } else if (candidate.type === "strike") {
     const target = resolveOpponentForTurn(combat, combatant, candidate.targetId);
     if (target) {

@@ -74,7 +74,9 @@ export async function createTimedEffectFromRules(
     },
     flags: flags ?? { [MODULE_ID]: { npcAbilityPenalty: true } },
   };
-  await target.actor.createEmbeddedDocuments("Item", [source]);
+  // #1077: the created effect is returned so a caller can record its uuid.
+  const [created] = (await target.actor.createEmbeddedDocuments("Item", [source])) ?? [];
+  return created ?? null;
 }
 
 const SELECTOR_LABELS = { "saving-throw": "saving throw", "attack-roll": "attack roll", "skill-check": "skill check", all: "check" };

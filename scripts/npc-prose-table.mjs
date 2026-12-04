@@ -11,11 +11,19 @@ import { renderPlain } from "./npc-self-parse.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
-export const PROSE_OPS = Object.freeze(["applyCondition", "removeCondition", "applyEffect", "createZone", "note"]);
-export const PROSE_EFFECT_RULE_KEYS = Object.freeze(["FlatModifier", "DamageDice", "Resistance", "Sense"]);
+export const PROSE_OPS = Object.freeze(["applyCondition", "removeCondition", "applyEffect", "createZone", "note", "assumeForm", "leaveForm", "grantLinkedEffect"]);
+/** #1077: BaseSpeed/CreatureSize/ActorTraits/Weakness let a form effect change
+ * speed, size, traits and weaknesses; the set stays closed (BattleForm, which
+ * replaces the whole stat block, is never allowed). */
+export const PROSE_EFFECT_RULE_KEYS = Object.freeze(["FlatModifier", "DamageDice", "Resistance", "Sense", "BaseSpeed", "CreatureSize", "ActorTraits", "Weakness"]);
+/** #1077: the packs a form's base effect may be cloned from. */
+export const FORM_BASE_PACKS = Object.freeze(["pf2e.spell-effects", "pf2e.bestiary-effects"]);
+export const FORM_RESTRICTS = Object.freeze(["melee-attack", "ranged-attack"]);
+export const LINKED_EFFECT_UUID_RE = /^Compendium\.pf2e\.bestiary-effects\.Item\.[A-Za-z0-9][A-Za-z0-9 :._'-]*$/;
 export const PROSE_DURATION_KEYWORDS = Object.freeze(["untilStartOfNextTurn", "untilEndOfNextTurn", "untilToggledOff"]);
 const TERRAIN_KINDS = ["water", "lava", "chasm", "rubble", "stone", "climbable", "ceiling", "uneven"];
-const REQUIREMENT_RE = /^(?:not)?HasCondition:[a-z][a-z-]*$/;
+const REQUIREMENT_RE = /^(?:(?:not)?HasCondition:[a-z][a-z-]*|inForm(?::[a-z][a-z0-9-]*)?|notInForm)$/;
+const SLUG_RE = /^[a-z0-9][a-z0-9-]*$/;
 
 /**
  * cyrb53: a small, fast, well-distributed 53-bit string hash (pure JS, so it
@@ -92,6 +100,39 @@ function validateStep(step, where, problems) {
     case "note":
       if (!isStr(step.text)) problems.push(`${where}: text required`);
       break;
+    case "assumeForm": {
+      if (!SLUG_RE.test(String(step.slug ?? ""))) problems.push(`${where}: slug must be kebab-case`);
+      if (!isStr(step.name)) problems.push(`${where}: name required`);
+      const hasBase = step.base !== undefined;
+      const hasRules = step.rules !== undefined;
+      if (hasBase === hasRules) problems.push(`${where}: exactly one of base and rules is required`);
+      if (hasBase) {
+        if (!isObj(step.base) || !FORM_BASE_PACKS.includes(step.base.pack) || !isStr(step.base.name)) problems.push(`${where}: base must be { pack: ${FORM_BASE_PACKS.join("|")}, name }`);
+      }
+      const checkRules = (rules, what) => {
+        if (!Array.isArray(rules) || !rules.length) return problems.push(`${where}: ${what} must be a non-empty list`);
+        for (const rule of rules) if (!PROSE_EFFECT_RULE_KEYS.includes(rule?.key)) problems.push(`${where}: rule element ${JSON.stringify(rule?.key)} is not allowed`);
+      };
+      if (hasRules) checkRules(step.rules, "rules");
+      if (step.removeRules !== undefined) {
+        if (!hasBase) problems.push(`${where}: removeRules only applies to a base effect`);
+        if (!Array.isArray(step.removeRules) || !step.removeRules.length || step.removeRules.some((r) => !isObj(r) || !isStr(r.key) || !isStr(r.selector) || (r.slug !== undefined && !isStr(r.slug)))) problems.push(`${where}: removeRules must be a list of { key, selector, slug? }`);
+      }
+      if (step.selections !== undefined) {
+        if (!hasBase) problems.push(`${where}: selections only applies to a base effect`);
+        if (!isObj(step.selections) || Object.values(step.selections).some((v) => !(isStr(v) || (isObj(v) && Object.values(v).every((x) => isStr(x) || isNum(x)))))) problems.push(`${where}: selections must map choice flags to a string or a flat { key: string|number } value`);
+      }
+      if (step.durationSeconds !== undefined && !(isNum(step.durationSeconds) && step.durationSeconds > 0)) problems.push(`${where}: durationSeconds must be a positive number`);
+      if (step.dismissCost !== undefined && step.dismissCost !== 0 && step.dismissCost !== 1) problems.push(`${where}: dismissCost must be 0 or 1`);
+      if (step.restricts !== undefined && !(Array.isArray(step.restricts) && step.restricts.length && step.restricts.every((r) => FORM_RESTRICTS.includes(r)))) problems.push(`${where}: restricts must be a list of ${FORM_RESTRICTS.join("/")}`);
+      if (step.scraps !== undefined && typeof step.scraps !== "boolean") problems.push(`${where}: scraps must be boolean`);
+      break;
+    }
+    case "leaveForm":
+      break;
+    case "grantLinkedEffect":
+      if (!LINKED_EFFECT_UUID_RE.test(String(step.uuid ?? ""))) problems.push(`${where}: uuid must be a Compendium.pf2e.bestiary-effects.Item.<name> link`);
+      break;
     default:
   }
 }
@@ -103,7 +144,7 @@ export function validateProseEntry(entry) {
   if (!isObj(entry)) return [`${where}: must be an object`];
   for (const field of ["key", "name", "source", "summary", "reviewer"]) if (!isStr(entry[field])) problems.push(`${where}: ${field} required`);
   if (!(Number.isInteger(entry.cost) && entry.cost >= 0 && entry.cost <= 3)) problems.push(`${where}: cost must be 0-3`);
-  if (!Array.isArray(entry.requirements) || entry.requirements.some((r) => !REQUIREMENT_RE.test(String(r)))) problems.push(`${where}: requirements must be hasCondition:<slug> / notHasCondition:<slug>`);
+  if (!Array.isArray(entry.requirements) || entry.requirements.some((r) => !REQUIREMENT_RE.test(String(r)))) problems.push(`${where}: requirements must be hasCondition:<slug> / notHasCondition:<slug> / inForm[:<slug>] / notInForm`);
   if (!Array.isArray(entry.limitations) || entry.limitations.some((l) => !isStr(l))) problems.push(`${where}: limitations must be a list of strings`);
   if (!Array.isArray(entry.steps)) problems.push(`${where}: steps must be a list`);
   else entry.steps.forEach((step, i) => validateStep(step, `${where} step ${i}`, problems));

@@ -133,6 +133,7 @@ import {
   handleGrabConditionRemovedForGrabState,
   sweepSummonLifetimes,
   endProseTogglesAtCombatEnd,
+  handleFormEffectDeleted,
   dismissSummonsOfDefeatedSummoner,
   isSummonRemovalRunning,
   registerChampionGrabReactions,
@@ -1303,6 +1304,11 @@ Hooks.on("deleteItem", handleGrabConditionRemovedForGrabState);
 /** #1118: a removeFromPlay marker effect that expired or was removed (by
  * hand, or by combat-end cleanup) shows its creature's token again. */
 Hooks.on("deleteItem", handleRemovedFromPlayMarkerDeleted);
+
+/** #1077: a form effect (an NPC transformation) that expired or was deleted
+ * ends the form -- record cleared, scraps line posted. Active GM only,
+ * handled inside. */
+Hooks.on("deleteItem", handleFormEffectDeleted);
 
 Hooks.on("getSceneControlButtons", (controls) => {
   const tokenControl = findTokenControl(controls);

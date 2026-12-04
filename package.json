@@ -15,6 +15,7 @@
     "packs:check": "node tools/check-creature-art-pack.mjs",
     "audit:character-reactions": "node tools/audit-character-reactions.mjs",
     "audit:environments": "node tools/audit-creature-environments.mjs",
+    "audit:transformations": "node tools/audit-transformations.mjs",
     "tokens": "node tools/generate-token-art.mjs",
     "tokens:check": "node tools/check-token-art.mjs",
     "tokens:import": "node tools/import-token.mjs",

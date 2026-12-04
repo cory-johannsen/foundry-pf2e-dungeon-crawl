@@ -48,11 +48,11 @@
 **Interfaces:**
 - `currentForm(actor) -> record | null` (validates the effect item still exists via `actor.items.get(effectId)` / `fromUuidSync`-free lookup by the stored item id; stale -> `null`), `enterForm(actor, record) -> Promise` (leaves any existing form first), `leaveForm(actor, { reason } = {}) -> Promise<record | null>` (removes the effect item if present, unsets the flag, returns the removed record; idempotent), `formRequirementHolds(requirement, actor) -> boolean` for `inForm`, `inForm:<slug>`, `notInForm`, `formRestrictsStrike(actor, action) -> boolean` (`restricts` includes `melee-attack` for a melee action or `ranged-attack` for a ranged one).
 
-- [ ] **Step 1: Write failing tests** (fake actor with `getFlag/setFlag/unsetFlag`, `items`): enter/leave/idempotence; stale record (effect missing) -> `null` and cleaned; entering a second form removes the first effect; each requirement string; restriction by action kind.
-- [ ] **Step 2: Run** `npx vitest run tests/form-state.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests** (fake actor with `getFlag/setFlag/unsetFlag`, `items`): enter/leave/idempotence; stale record (effect missing) -> `null` and cleaned; entering a second form removes the first effect; each requirement string; restriction by action kind.
+- [x] **Step 2: Run** `npx vitest run tests/form-state.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/form-state.mjs tests/form-state.test.mjs
 git commit -m "#1077: record and read an actor's current form"
@@ -70,11 +70,11 @@ git commit -m "#1077: record and read an actor's current form"
 - New ops: `{ op: "assumeForm", slug, name, base?: { pack, name }, removeRules?: [{ key, selector }], rules?: [...], durationSeconds?: number, dismissCost?: 0 | 1, restricts?: [...], scraps?: boolean }` (exactly one of `base` / `rules`), `{ op: "leaveForm" }`, `{ op: "grantLinkedEffect", uuid }` (a `Compendium.pf2e.bestiary-effects.Item.<id>` uuid). Requirements regex accepts `inForm`, `inForm:<slug>`, `notInForm` in addition to the condition forms.
 - Validators reject: both/neither of `base` and `rules`, a disallowed rule key (incl. `BattleForm`), `dismissCost` outside 0/1, non-bestiary-effects uuids, `restricts` values outside the closed list.
 
-- [ ] **Step 1: Write failing tests**: valid examples of each op pass both validators (hand + schema); each rejection above fails with a specific problem text; an entry using `inForm` validates; `proseRequirementHolds("inForm", actor)` delegates.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-prose-table.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the validator and schema changes.
-- [ ] **Step 4: Run** `npx vitest run tests/npc-prose*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: valid examples of each op pass both validators (hand + schema); each rejection above fails with a specific problem text; an entry using `inForm` validates; `proseRequirementHolds("inForm", actor)` delegates.
+- [x] **Step 2: Run** `npx vitest run tests/npc-prose-table.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the validator and schema changes.
+- [x] **Step 4: Run** `npx vitest run tests/npc-prose*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/npc-prose-table.mjs scripts/npc-prose-abilities.mjs data/npc-prose-abilities.schema.json tests
 git commit -m "#1077: transform ops, form requirements and rule keys in the prose table"
@@ -95,11 +95,11 @@ git commit -m "#1077: transform ops, form requirements and rule keys in the pros
 - `onFormEffectDeleted(item)` (GM client): if the deleted item is a recorded form effect, `leaveForm` + scraps; `endForms(combat)` at combat end for every combatant.
 - `scraps` line: public chat once per record (`record.scrapsPosted` guard).
 
-- [ ] **Step 1: Write failing tests** (mocked deps): Rushed Transformation entry (base clone minus Deception rule, 60 s duration) creates the effect, writes the record, spends frequency; effect creation failure leaves no record and `performed: false`; Dismiss entry offered only while in form and with the right cost; Dismiss/expiry/combat end each clear the record and post scraps exactly once; Revert Form not offered out of form, offered in form, ends the form and creates the linked effect; assuming a second form removes the first effect.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-prose-execute-form.test.mjs tests/npc-prose-vocabulary-form.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/npc-prose*.test.mjs tests/dungeon-combat*.test.mjs tests/form-state.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests** (mocked deps): Rushed Transformation entry (base clone minus Deception rule, 60 s duration) creates the effect, writes the record, spends frequency; effect creation failure leaves no record and `performed: false`; Dismiss entry offered only while in form and with the right cost; Dismiss/expiry/combat end each clear the record and post scraps exactly once; Revert Form not offered out of form, offered in form, ends the form and creates the linked effect; assuming a second form removes the first effect.
+- [x] **Step 2: Run** `npx vitest run tests/npc-prose-execute-form.test.mjs tests/npc-prose-vocabulary-form.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/npc-prose*.test.mjs tests/dungeon-combat*.test.mjs tests/form-state.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1077: execute transformations, Dismiss entries, scraps and expiry cleanup"
@@ -116,11 +116,11 @@ git commit -m "#1077: execute transformations, Dismiss entries, scraps and expir
 **Interfaces:**
 - A Strike candidate/vocabulary source filters out any action for which `formRestrictsStrike(actor, action)` holds; spells, movement and the creature's other abilities are unaffected; `formNote: "in <form name>: cannot Strike"` appears in the candidate context entry for the actor while the restriction is active.
 
-- [ ] **Step 1: Write failing tests**: in dust form (`restricts` both) no melee or ranged Strike candidates and a ready spell candidate remains; after `leaveForm` the Strikes return; melee-only restriction keeps ranged Strikes; the context note text.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-form-restriction.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces (discover every Strike-assembly site with `grep -n "strikeUsable\|a.type === \"strike\"" scripts/dungeon-combat.mjs`).
-- [ ] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/agent-candidates*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: in dust form (`restricts` both) no melee or ranged Strike candidates and a ready spell candidate remains; after `leaveForm` the Strikes return; melee-only restriction keeps ranged Strikes; the context note text.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-form-restriction.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces (discover every Strike-assembly site with `grep -n "strikeUsable\|a.type === \"strike\"" scripts/dungeon-combat.mjs`).
+- [x] **Step 4: Run** `npx vitest run tests/dungeon-combat*.test.mjs tests/agent-candidates*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1077: forms can restrict Strikes (dust form cannot attack)"
@@ -136,12 +136,12 @@ git commit -m "#1077: forms can restrict Strikes (dust form cannot attack)"
 
 **Interfaces:** three table entries per real text variant (a separate entry for each distinct description hash among the creatures that carry the ability), each `{ key, name, source, cost, requirements, steps, limitations, summary, reviewer, fixture: { name, cost, descriptionHash } }` with the steps from Global Constraints (`assumeForm`, `leaveForm` + `grantLinkedEffect`, `assumeForm` with inline `BaseSpeed fly 40` and `CreatureSize tiny`, `restricts: ["melee-attack","ranged-attack"]`, `dismissCost: 1`).
 
-- [ ] **Step 1: Read** the real items (Rushed Transformation across the six dragons, Revert Form, Crystalline Dust Form) from the audit fixture or the packs, list the distinct hashes, and record each entry's `reviewer` note (book, what was verified: the linked effect id, rule elements, durations).
-- [ ] **Step 2: Write failing tests**: every shipped transformation entry validates (both validators); each real item matches its entry by hash and a one-character-edited copy is stale; `limitations` records anything not modeled (e.g. Humanoid Form's other effects that the cloned spell effect covers, the "fits through tiny apertures" note beyond size).
-- [ ] **Step 3: Run** `npx vitest run tests/npc-transformation-entries.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** the data entries.
-- [ ] **Step 5: Run** `npx vitest run tests/npc-prose*.test.mjs tests/npc-transformation-entries.test.mjs`. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Read** the real items (Rushed Transformation across the six dragons, Revert Form, Crystalline Dust Form) from the audit fixture or the packs, list the distinct hashes, and record each entry's `reviewer` note (book, what was verified: the linked effect id, rule elements, durations).
+- [x] **Step 2: Write failing tests**: every shipped transformation entry validates (both validators); each real item matches its entry by hash and a one-character-edited copy is stale; `limitations` records anything not modeled (e.g. Humanoid Form's other effects that the cloned spell effect covers, the "fits through tiny apertures" note beyond size).
+- [x] **Step 3: Run** `npx vitest run tests/npc-transformation-entries.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** the data entries.
+- [x] **Step 5: Run** `npx vitest run tests/npc-prose*.test.mjs tests/npc-transformation-entries.test.mjs`. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add data/npc-prose-abilities.json tests/npc-transformation-entries.test.mjs
 git commit -m "#1077: Rushed Transformation, Revert Form and Crystalline Dust Form entries"
@@ -158,11 +158,11 @@ git commit -m "#1077: Rushed Transformation, Revert Form and Crystalline Dust Fo
 **Interfaces:**
 - `classifyTransformation(item) -> { cls: "table-clean" | "needs-battleform" | "unsupported", reason, proposal? }` (pure; `table-clean` only when every sentence maps to the closed vocabulary -- a spell-effect base or allowed rule elements, a duration, an optional Dismiss -- and the text contains no BattleForm-style stat replacement), `rankTransformations(rows, { environments }) -> ranked[]` (grouped by name+hash, `creaturesSharingName`, encounter frequency summed, `score` product, ties by name), CLI writes the fixture `{ source, counts, groups: [{ name, hash, cls, reason, score, creatures, proposal? }] }` deterministically (no timestamps).
 
-- [ ] **Step 1: Write failing tests**: classifier on inline snippets of each class (Humanoid Form-like, dust form, a battle-form-like "uses the statistics of", an unsupported prose); ranking order and tie-break; deterministic output; the coverage ratchet (every `table-clean` group within the cap has an entry, `MIN_TRANSFORM_ENTRIES` never drops, stale hash test).
-- [ ] **Step 2: Run** `npx vitest run tests/audit-transformations.test.mjs tests/npc-transformation-coverage.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the tool, generate the fixture, post the counts (per class, top 30) on the issue, hand-write the additional entries (rank order, cap 27 beyond the named three) and set `MIN_TRANSFORM_ENTRIES`.
-- [ ] **Step 4: Run** `npx vitest run tests/npc-*.test.mjs tests/audit-transformations.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: classifier on inline snippets of each class (Humanoid Form-like, dust form, a battle-form-like "uses the statistics of", an unsupported prose); ranking order and tie-break; deterministic output; the coverage ratchet (every `table-clean` group within the cap has an entry, `MIN_TRANSFORM_ENTRIES` never drops, stale hash test).
+- [x] **Step 2: Run** `npx vitest run tests/audit-transformations.test.mjs tests/npc-transformation-coverage.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the tool, generate the fixture, post the counts (per class, top 30) on the issue, hand-write the additional entries (rank order, cap 27 beyond the named three) and set `MIN_TRANSFORM_ENTRIES`.
+- [x] **Step 4: Run** `npx vitest run tests/npc-*.test.mjs tests/audit-transformations.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add tools/audit-transformations.mjs tests data/npc-prose-abilities.json
 git commit -m "#1077: transformation audit, ranked growth and coverage ratchet"
@@ -175,10 +175,10 @@ git commit -m "#1077: transformation audit, ranked growth and coverage ratchet"
 **Files:**
 - Modify: `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1:** Run the `update-architecture-docs` skill (new module `form-state.mjs` and its importers; the audit tool); add one sentence on the form record and the transform ops to the prose-table paragraph.
-- [ ] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 4: Commit**
+- [x] **Step 1:** Run the `update-architecture-docs` skill (new module `form-state.mjs` and its importers; the audit tool); add one sentence on the form record and the transform ops to the prose-table paragraph.
+- [ ] **Step 2:** (deferred to the caller) Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 4: Commit**
 ```bash
 git add docs/architecture.md module.json
 git commit -m "#1077: docs and version for transformation abilities"
