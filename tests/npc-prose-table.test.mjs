@@ -189,3 +189,39 @@ describe("transform ops and form requirements (#1077)", () => {
     expect(proseRequirementHolds("notInForm", { items: new Map(), getFlag: () => undefined })).toBe(true);
   });
 });
+
+describe("fire and aura-source ops (#1078)", () => {
+  const both = (entry) => ({ hand: validateProseEntry(entry), schema: ajvValidate([entry]) });
+  const plain = () => {
+    const e = base();
+    delete e.toggleVia;
+    delete e.offSummary;
+    return e;
+  };
+  const withSteps = (steps, extra = {}) => ({ ...plain(), steps, ...extra });
+
+  it("accepts extinguishFires, deployAuraSource and an offSteps recall under both validators", () => {
+    const fire = both(withSteps([{ op: "extinguishFires", radiusFeet: 5 }]));
+    expect(fire.hand).toEqual([]);
+    expect(fire.schema, JSON.stringify(ajvValidate.errors)).toBe(true);
+    const halo = both(withSteps([{ op: "deployAuraSource", rangeFeet: 90, auraName: "Inspiring Presence" }], { toggleVia: { kind: "manual" }, offSummary: "recall", offSteps: [{ op: "recallAuraSource" }] }));
+    expect(halo.hand).toEqual([]);
+    expect(halo.schema, JSON.stringify(ajvValidate.errors)).toBe(true);
+  });
+
+  const rejects = [
+    ["extinguishFires without a radius", [{ op: "extinguishFires" }], {}, /radiusFeet/],
+    ["extinguishFires with a negative radius", [{ op: "extinguishFires", radiusFeet: -5 }], {}, /radiusFeet/],
+    ["deployAuraSource without a range", [{ op: "deployAuraSource" }], {}, /rangeFeet/],
+    ["offSteps on a non-toggle entry", [], { offSteps: [{ op: "recallAuraSource" }] }, /offSteps needs toggleVia/],
+    ["a bad offStep", [], { toggleVia: { kind: "manual" }, offSummary: "x", offSteps: [{ op: "runScript" }] }, /unknown op/],
+  ];
+  for (const [label, steps, extra, re] of rejects) {
+    it(`rejects ${label}`, () => {
+      const r = both(withSteps(steps, extra));
+      expect(r.hand.join()).toMatch(re);
+      // The JSON schema does not express "offSteps needs toggleVia" (the runtime validator does).
+      if (!label.startsWith("offSteps on")) expect(r.schema).toBe(false);
+    });
+  }
+});

@@ -126,6 +126,7 @@ import { loadProseAbilityTable } from "./npc-prose-table.mjs";
 import { formNote, formRestrictsStrike } from "./form-state.mjs";
 import { buildNpcProseVocabulary } from "./npc-prose-abilities.mjs";
 import { executeNpcProseCandidate, endProseToggles, endForms, onFormEffectDeleted } from "./npc-prose-execute.mjs";
+import { extinguish as extinguishFireSource, fireSourcesInEmanation, fireSourcesOnScene } from "./fire-sources.mjs";
 import {
   spawnSummonCreature,
   stripSummonLoot,
@@ -19036,6 +19037,17 @@ async function proseDeps() {
     createLinkedEffect: (combatant, item, uuid) =>
       applyBestiaryEffect(combatant, item, combatant, uuid.replace(/^.*\.Item\./, ""), { flags: { [MODULE_ID]: { agentSelfEffect: true } } }),
     announce: (content) => ChatMessage.create({ content: foundry.utils.escapeHTML?.(content) ?? content }),
+    // #1078: Drench -- the lit fires in the creature's emanation, and putting one out.
+    fireSourcesNear: (combatant, feet) => {
+      const scene = combatant?.parent?.scene ?? combatant?.combat?.scene ?? combatant?.token?.parent ?? null;
+      const token = combatant?.token?.document ?? combatant?.token;
+      if (!scene || !token) return [];
+      return fireSourcesInEmanation(fireSourcesOnScene(scene), token, feet, { gridSize: scene.grid?.size ?? 100, gridDistanceFt: scene.grid?.distance ?? 5 });
+    },
+    extinguishFire: (source) => {
+      const scene = game.scenes?.get?.(source.sceneId) ?? canvas?.scene;
+      return extinguishFireSource(scene, source);
+    },
   };
 }
 

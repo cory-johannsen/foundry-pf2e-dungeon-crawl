@@ -1824,6 +1824,8 @@ export function buildNpcSelfVocabulary({ npcSelfEntries = [], turnState = null }
         ...(entry.frequencyLabel ? { frequencyLabel: entry.frequencyLabel } : {}),
         // #984: a prose-table ability's toggle direction and table key.
         ...(entry.entryKey ? { entryKey: entry.entryKey, mode: entry.mode } : {}),
+        // #1078: a chosen square (Direct Halo): one entry per candidate square.
+        ...(entry.point ? { point: entry.point } : {}),
       },
       affected: entry.affectedIds?.length ?? 0,
     }))
@@ -1849,7 +1851,7 @@ export function buildNpcSelfCandidates({ npcSelfVocabulary = [], picks = null })
     // single-ally buff only the pick naming that ally.
     for (const match of npcSelfVocabulary.filter((v) => v.slug === pick.slug && (v.targetId == null || v.targetId === pick.targetId))) {
       if (pick.itemId !== undefined && pick.itemId !== match.itemId) continue;
-      const id = `npcSelf:${match.itemId}${match.effect ? `:${match.effect}` : ''}${match.targetId ? `:${match.targetId}` : ''}`;
+      const id = `npcSelf:${match.itemId}${match.effect ? `:${match.effect}` : ''}${match.targetId ? `:${match.targetId}` : ''}${match.point ? `:${match.point.x},${match.point.y}` : ''}`;
       if (seen.has(id)) continue;
       seen.add(id);
       const label = `${match.name}: ${match.summary}`;
@@ -1859,6 +1861,7 @@ export function buildNpcSelfCandidates({ npcSelfVocabulary = [], picks = null })
         ...(match.affectedIds ? { affectedIds: match.affectedIds } : {}),
         ...(match.effect ? { effect: match.effect } : {}),
         ...(match.entryKey ? { entryKey: match.entryKey, mode: match.mode } : {}),
+        ...(match.point ? { point: match.point } : {}),
         ...(match.needsConfirm ? { needsConfirm: true } : {}),
         summary: pick.rationale ? `${label} — ${pick.rationale}` : label,
       });

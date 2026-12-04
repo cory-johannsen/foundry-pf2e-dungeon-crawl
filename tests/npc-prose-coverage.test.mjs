@@ -42,7 +42,8 @@ describe("prose-ability inventory (#984)", () => {
   it("the rows marked shipped are exactly the table's entries, with matching hashes", () => {
     const shipped = entries.filter((e) => e.shipped);
     // #1077's transformation entries come from a wider scan (tests/npc-transformation-coverage.test.mjs).
-    const own = table.filter((e) => !e.steps.some((s) => ["assumeForm", "leaveForm", "grantLinkedEffect"].includes(s.op)));
+    // #1078's entries are covered by tests/npc-prose-long-tail-coverage.test.mjs.
+    const own = table.filter((e) => !e.steps.some((s) => ["assumeForm", "leaveForm", "grantLinkedEffect", "extinguishFires", "deployAuraSource"].includes(s.op)));
     expect(shipped.map((e) => e.ability).sort()).toEqual(own.map((e) => e.name).sort());
     for (const row of shipped) {
       const entry = table.find((t) => t.name === row.ability);

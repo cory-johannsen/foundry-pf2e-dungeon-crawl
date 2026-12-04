@@ -286,5 +286,143 @@
     "summary": "Size Alteration: grow to Huge for 1 minute (4th-rank Enlarge: Clumsy 1, +4 status bonus to melee Strike damage, more reach); can Dismiss",
     "reviewer": "Read from Gambulami (strength-of-thousands-bestiary; 2 actions, polymorph primal). Effect: clones pf2e.spell-effects 'Spell Effect: Enlarge' with its ChoiceSet 'enlarge' pre-selected to the effect's own 4th-rank Huge option {damage 4, reach 15, size huge} (never an invented value), 60 s, tagged agentSelfEffect; Dismiss is the generated entry.",
     "fixture": { "name": "Size Alteration", "cost": 2, "descriptionHash": "0c8403e02fec5a" }
+  },
+  {
+    "key": "drench|water-mephit",
+    "name": "Drench",
+    "source": "pathfinder-bestiary",
+    "cost": 1,
+    "requirements": [],
+    "steps": [
+      {
+        "op": "extinguishFires",
+        "radiusFeet": 5
+      }
+    ],
+    "limitations": [
+      "Ongoing fire damage on creatures is untouched; only fire sources registered in the scene fire registry (scripts/fire-sources.mjs) are put out"
+    ],
+    "summary": "Drench: put out all fires in a 5-foot emanation (non-magical ones automatically, magical ones by a counteract check)",
+    "reviewer": "Text read against the real water mephit item (pathfinder-bestiary): 1 action, puts out all fires in a 5-foot emanation; non-magical fires are extinguished automatically and magical fires counteracted at the item's stated modifier. Counteract rank is half the creature's level rounded up (Player Core, Counteracting) unless the item states one; the fire's DC and rank come from its registry record.",
+    "fixture": {
+      "name": "Drench",
+      "cost": 1,
+      "descriptionHash": "02fa3c0a53f974"
+    }
+  },
+  {
+    "key": "drench|water-scamp",
+    "name": "Drench",
+    "source": "pathfinder-monster-core",
+    "cost": 1,
+    "requirements": [],
+    "steps": [
+      {
+        "op": "extinguishFires",
+        "radiusFeet": 5
+      }
+    ],
+    "limitations": [
+      "Ongoing fire damage on creatures is untouched; only fire sources registered in the scene fire registry (scripts/fire-sources.mjs) are put out"
+    ],
+    "summary": "Drench: put out all fires in a 5-foot emanation (non-magical ones automatically, magical ones by a counteract check)",
+    "reviewer": "Text read against the real water scamp item (pathfinder-monster-core): 1 action, puts out all fires in a 5-foot emanation; non-magical fires are extinguished automatically and magical fires counteracted at the item's stated modifier. Counteract rank is half the creature's level rounded up (Player Core, Counteracting) unless the item states one; the fire's DC and rank come from its registry record.",
+    "fixture": {
+      "name": "Drench",
+      "cost": 1,
+      "descriptionHash": "0cfdda2b325230"
+    }
+  },
+  {
+    "key": "drench|living-waterfall",
+    "name": "Drench",
+    "source": "pathfinder-monster-core",
+    "cost": 1,
+    "requirements": [],
+    "steps": [
+      {
+        "op": "extinguishFires",
+        "radiusFeet": 5
+      }
+    ],
+    "limitations": [
+      "Ongoing fire damage on creatures is untouched; only fire sources registered in the scene fire registry (scripts/fire-sources.mjs) are put out"
+    ],
+    "summary": "Drench: put out all fires in a 5-foot emanation (non-magical ones automatically, magical ones by a counteract check)",
+    "reviewer": "Text read against the real living waterfall item (pathfinder-monster-core): 1 action, puts out all fires in a 5-foot emanation; non-magical fires are extinguished automatically and magical fires counteracted at the item's stated modifier. Counteract rank is half the creature's level rounded up (Player Core, Counteracting) unless the item states one; the fire's DC and rank come from its registry record.",
+    "fixture": {
+      "name": "Drench",
+      "cost": 1,
+      "descriptionHash": "10ba1f372501a6"
+    }
+  },
+  {
+    "key": "drench|muraxi",
+    "name": "Drench",
+    "source": "pfs-season-1-bestiary",
+    "cost": 1,
+    "requirements": [],
+    "steps": [
+      {
+        "op": "extinguishFires",
+        "radiusFeet": 5
+      }
+    ],
+    "limitations": [
+      "Ongoing fire damage on creatures is untouched; only fire sources registered in the scene fire registry (scripts/fire-sources.mjs) are put out"
+    ],
+    "summary": "Drench: put out all fires in a 5-foot emanation (non-magical ones automatically, magical ones by a counteract check)",
+    "reviewer": "Text read against the real Muraxi (PFS quests 3-4 and 5-6) item (pfs-season-1-bestiary): 1 action, puts out all fires in a 5-foot emanation; non-magical fires are extinguished automatically and magical fires counteracted at the item's stated modifier. Counteract rank is half the creature's level rounded up (Player Core, Counteracting) unless the item states one; the fire's DC and rank come from its registry record.",
+    "fixture": {
+      "name": "Drench",
+      "cost": 1,
+      "descriptionHash": "038c239b95bd70"
+    }
+  },
+  {
+    "key": "drench|tidal-master",
+    "name": "Drench",
+    "source": "pathfinder-bestiary",
+    "cost": 1,
+    "requirements": [],
+    "steps": [
+      {
+        "op": "extinguishFires",
+        "radiusFeet": 10
+      }
+    ],
+    "limitations": [
+      "Ongoing fire damage on creatures is untouched; only fire sources registered in the scene fire registry (scripts/fire-sources.mjs) are put out"
+    ],
+    "summary": "Drench: put out all fires in a 10-foot emanation (non-magical ones automatically, magical ones by a counteract check)",
+    "reviewer": "Text read against the real tidal master item (pathfinder-bestiary): 1 action, puts out all fires in a 10-foot emanation; non-magical fires are extinguished automatically and magical fires counteracted at the item's stated modifier. Counteract rank is half the creature's level rounded up (Player Core, Counteracting) unless the item states one; the fire's DC and rank come from its registry record.",
+    "fixture": {
+      "name": "Drench",
+      "cost": 1,
+      "descriptionHash": "12dfc46654e8f9"
+    }
+  },
+  {
+    "key": "drench|elemental-tsunami",
+    "name": "Drench",
+    "source": "pathfinder-monster-core",
+    "cost": 1,
+    "requirements": [],
+    "steps": [
+      {
+        "op": "extinguishFires",
+        "radiusFeet": 20
+      }
+    ],
+    "limitations": [
+      "Ongoing fire damage on creatures is untouched; only fire sources registered in the scene fire registry (scripts/fire-sources.mjs) are put out"
+    ],
+    "summary": "Drench: put out all fires in a 20-foot emanation (non-magical ones automatically, magical ones by a counteract check)",
+    "reviewer": "Text read against the real elemental tsunami (and the Kingmaker and Runelords copies) item (pathfinder-monster-core): 1 action, puts out all fires in a 20-foot emanation; non-magical fires are extinguished automatically and magical fires counteracted at the item's stated modifier. Counteract rank is half the creature's level rounded up (Player Core, Counteracting) unless the item states one; the fire's DC and rank come from its registry record.",
+    "fixture": {
+      "name": "Drench",
+      "cost": 1,
+      "descriptionHash": "1872826e7bc58f"
+    }
   }
 ]

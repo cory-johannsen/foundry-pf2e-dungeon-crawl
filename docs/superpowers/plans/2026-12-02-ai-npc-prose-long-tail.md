@@ -71,11 +71,11 @@ git commit -m "#1078: scene fire-source registry with emanation queries and exti
 - `{ op: "extinguishFires", radiusFeet: 5 }` (validator: positive number; entry `requirements` unchanged). Executor: collect fires, extinguish non-magical, counteract magical (`deps.counteractFire(combatant, item, source) -> { counteracted, detail }` using `rollCounteract` per Global Constraints), report `"extinguished n, resisted m"`; nothing in range -> `{ performed: false }` (nothing spent).
 - Vocabulary summary: `extinguish N fire(s) within 5 ft` built from the live count.
 
-- [ ] **Step 1: Write failing tests**: validator accepts/rejects the new ops; Drench vocabulary hidden with no fires and offered with one (summary count); executor: non-magical extinguished automatically, magical counteracted with the item's stated modifier or the DC-10 / rank 1 default (injected rng), failure leaves lit and reports, usage text, no fire -> `performed: false`.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-prose-execute-fire.test.mjs tests/npc-prose-table.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces; hand-write the Drench entries per real hash.
-- [ ] **Step 4: Run** `npx vitest run tests/npc-prose*.test.mjs tests/fire-sources.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: validator accepts/rejects the new ops; Drench vocabulary hidden with no fires and offered with one (summary count); executor: non-magical extinguished automatically, magical counteracted with the item's stated modifier or the DC-10 / rank 1 default (injected rng), failure leaves lit and reports, usage text, no fire -> `performed: false`.
+- [x] **Step 2: Run** `npx vitest run tests/npc-prose-execute-fire.test.mjs tests/npc-prose-table.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces; hand-write the Drench entries per real hash.
+- [x] **Step 4: Run** `npx vitest run tests/npc-prose*.test.mjs tests/fire-sources.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts data tests
 git commit -m "#1078: Drench extinguishes fires, counteracting magical ones"

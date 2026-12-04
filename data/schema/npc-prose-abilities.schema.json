@@ -319,10 +319,18 @@
               "type": "object",
               "additionalProperties": {
                 "oneOf": [
-                  { "type": "string", "minLength": 1 },
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  },
                   {
                     "type": "object",
-                    "additionalProperties": { "type": ["string", "number"] }
+                    "additionalProperties": {
+                      "type": [
+                        "string",
+                        "number"
+                      ]
+                    }
                   }
                 ]
               }
@@ -408,6 +416,56 @@
             "uuid": {
               "type": "string",
               "pattern": "^Compendium\\.pf2e\\.bestiary-effects\\.Item\\.[A-Za-z0-9][A-Za-z0-9 :._'-]*$"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "op",
+            "radiusFeet"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "extinguishFires"
+            },
+            "radiusFeet": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "op",
+            "rangeFeet"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "deployAuraSource"
+            },
+            "rangeFeet": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "auraName": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "recallAuraSource"
             }
           }
         }
@@ -538,6 +596,12 @@
               "type": "string",
               "pattern": "^[0-9a-f]{14}$"
             }
+          }
+        },
+        "offSteps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/step"
           }
         }
       }

@@ -11,7 +11,7 @@ import { renderPlain } from "./npc-self-parse.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
-export const PROSE_OPS = Object.freeze(["applyCondition", "removeCondition", "applyEffect", "createZone", "note", "assumeForm", "leaveForm", "grantLinkedEffect"]);
+export const PROSE_OPS = Object.freeze(["applyCondition", "removeCondition", "applyEffect", "createZone", "note", "assumeForm", "leaveForm", "grantLinkedEffect", "extinguishFires", "deployAuraSource", "recallAuraSource"]);
 /** #1077: BaseSpeed/CreatureSize/ActorTraits/Weakness let a form effect change
  * speed, size, traits and weaknesses; the set stays closed (BattleForm, which
  * replaces the whole stat block, is never allowed). */
@@ -133,6 +133,15 @@ function validateStep(step, where, problems) {
     case "grantLinkedEffect":
       if (!LINKED_EFFECT_UUID_RE.test(String(step.uuid ?? ""))) problems.push(`${where}: uuid must be a Compendium.pf2e.bestiary-effects.Item.<name> link`);
       break;
+    case "extinguishFires":
+      if (!(isNum(step.radiusFeet) && step.radiusFeet > 0)) problems.push(`${where}: radiusFeet must be a positive number`);
+      break;
+    case "deployAuraSource":
+      if (!(isNum(step.rangeFeet) && step.rangeFeet > 0)) problems.push(`${where}: rangeFeet must be a positive number`);
+      if (step.auraName !== undefined && !isStr(step.auraName)) problems.push(`${where}: auraName must be a non-empty string`);
+      break;
+    case "recallAuraSource":
+      break;
     default:
   }
 }
@@ -148,6 +157,14 @@ export function validateProseEntry(entry) {
   if (!Array.isArray(entry.limitations) || entry.limitations.some((l) => !isStr(l))) problems.push(`${where}: limitations must be a list of strings`);
   if (!Array.isArray(entry.steps)) problems.push(`${where}: steps must be a list`);
   else entry.steps.forEach((step, i) => validateStep(step, `${where} step ${i}`, problems));
+  // #1078: steps run when a toggle entry is turned off (Direct Halo's recall).
+  if (entry.offSteps !== undefined) {
+    if (!Array.isArray(entry.offSteps)) problems.push(`${where}: offSteps must be a list`);
+    else {
+      if (entry.toggleVia === undefined) problems.push(`${where}: offSteps needs toggleVia`);
+      entry.offSteps.forEach((step, i) => validateStep(step, `${where} offStep ${i}`, problems));
+    }
+  }
   const via = entry.toggleVia;
   if (via !== undefined) {
     if (!isObj(via) || !["rollOption", "manual"].includes(via.kind)) problems.push(`${where}: toggleVia.kind must be rollOption or manual`);

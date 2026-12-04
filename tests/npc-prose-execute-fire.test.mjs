@@ -1,0 +1,138 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { readFileSync } from "node:fs";
+import { executeNpcProseCandidate, counteractFireSource } from "../scripts/npc-prose-execute.mjs";
+import { buildNpcProseVocabulary } from "../scripts/npc-prose-abilities.mjs";
+import { descriptionHash, validateProseTable } from "../scripts/npc-prose-table.mjs";
+
+// #1078: Drench -- extinguish fires in an emanation, counteracting magical ones.
+const HTML = "<p>The mephit puts out all fires in a @Template[emanation|distance:5].</p><p>It extinguishes all non-magical fires automatically and attempts to counteract magical fires ([[/r 1d20+7 #Drench]]{+7} counteract modifier).</p>";
+const entry = {
+  key: "drench|test", name: "Drench", source: "x", cost: 1, requirements: [], limitations: ["not modeled thing"], reviewer: "r",
+  summary: "Drench: put out all fires",
+  steps: [{ op: "extinguishFires", radiusFeet: 5 }],
+  fixture: { name: "Drench", cost: 1, descriptionHash: descriptionHash(HTML) },
+};
+const torch = { id: "token:t1", kind: "torch", magical: false, lit: true, position: { x: 100, y: 100 } };
+const magic = { id: "spell:s1", kind: "spellFire", magical: true, spellRank: 3, casterDc: 25, lit: true, position: { x: 100, y: 200 } };
+
+function setup({ fires = [torch], rng } = {}) {
+  const item = { id: "i1", name: "Drench", system: { description: { value: HTML }, frequency: null }, toMessage: vi.fn(async () => {}), update: vi.fn() };
+  const actor = { name: "Mephit", type: "npc", level: 3, system: { attributes: { spellDC: { value: 20 } }, details: { level: { value: 3 } } }, getFlag: () => undefined, items: new Map() };
+  const combatant = { id: "c1", actor, token: { id: "tk" } };
+  const deps = {
+    table: [entry],
+    actorActionItems: () => [item],
+    actionItemSlug: () => "drench",
+    isAbilityRecharged: () => true,
+    fireSourcesNear: vi.fn(() => fires),
+    extinguishFire: vi.fn(async () => ({ extinguished: true })),
+    announce: vi.fn(async () => {}),
+    rng,
+  };
+  return { item, combatant, deps, combat: { scene: {} } };
+}
+const candidate = { type: "npcSelf", family: "prose", itemId: "i1", entryKey: "drench|test", mode: "on" };
+
+describe("Drench vocabulary", () => {
+  beforeEach(() => vi.spyOn(console, "warn").mockImplementation(() => {}));
+  it("is hidden when no lit fire is near and offered with a live count when one is", () => {
+    const none = setup({ fires: [] });
+    expect(buildNpcProseVocabulary(none.combat, none.combatant, 3, none.deps)).toEqual([]);
+    const one = setup({ fires: [torch] });
+    const out = buildNpcProseVocabulary(one.combat, one.combatant, 3, one.deps);
+    expect(out).toHaveLength(1);
+    expect(out[0].summary).toBe("Drench: extinguish 1 fire within 5 ft");
+    const two = setup({ fires: [torch, magic] });
+    expect(buildNpcProseVocabulary(two.combat, two.combatant, 3, two.deps)[0].summary).toBe("Drench: extinguish 2 fires within 5 ft");
+  });
+  it("is hidden when the deps cannot see fires at all", () => {
+    const s = setup();
+    delete s.deps.fireSourcesNear;
+    expect(buildNpcProseVocabulary(s.combat, s.combatant, 3, s.deps)).toEqual([]);
+  });
+});
+
+describe("Drench execution", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  it("extinguishes non-magical fires automatically and announces them", async () => {
+    const s = setup();
+    const res = await executeNpcProseCandidate(s.combat, s.combatant, candidate, s.deps);
+    expect(res).toMatchObject({ performed: true, text: "Drench: extinguished 1, resisted 0", tone: "success" });
+    expect(s.deps.extinguishFire).toHaveBeenCalledWith(torch);
+    expect(s.deps.announce).toHaveBeenCalledWith("Mephit puts out 1 fire.");
+    expect(s.item.toMessage).toHaveBeenCalled();
+  });
+
+  it("a magical fire that wins the counteract stays lit and is reported; non-magical ones still go out", async () => {
+    const s = setup({ fires: [torch, magic], rng: () => 0 }); // natural 1
+    const res = await executeNpcProseCandidate(s.combat, s.combatant, candidate, s.deps);
+    expect(res.text).toBe("Drench: extinguished 1, resisted 1");
+    expect(s.deps.extinguishFire).toHaveBeenCalledTimes(1);
+    expect(s.deps.extinguishFire).toHaveBeenCalledWith(torch);
+    expect(res.gmNote).toMatch(/spellFire: counteract/);
+  });
+
+  it("a magical fire that loses the counteract is extinguished", async () => {
+    const s = setup({ fires: [magic], rng: () => 0.99 }); // natural 20
+    const res = await executeNpcProseCandidate(s.combat, s.combatant, candidate, s.deps);
+    expect(res.text).toBe("Drench: extinguished 1, resisted 0");
+    expect(s.deps.extinguishFire).toHaveBeenCalledWith(magic);
+  });
+
+  it("no lit fire in range: nothing is performed or spent", async () => {
+    const s = setup({ fires: [] });
+    const res = await executeNpcProseCandidate(s.combat, s.combatant, candidate, s.deps);
+    expect(res).toEqual({ performed: false });
+    expect(s.item.toMessage).not.toHaveBeenCalled();
+    expect(s.deps.announce).not.toHaveBeenCalled();
+  });
+
+  it("one fire failing to go out does not stop the others, and the failure is a GM note", async () => {
+    const hazard = { id: "token:h", kind: "hazard", magical: false, lit: true, position: { x: 0, y: 0 } };
+    const s = setup({ fires: [hazard, torch] });
+    s.deps.extinguishFire = vi.fn(async (src) => (src === hazard ? { extinguished: false, note: "a hazard is adjudicated by hand" } : { extinguished: true }));
+    const res = await executeNpcProseCandidate(s.combat, s.combatant, candidate, s.deps);
+    expect(res.text).toBe("Drench: extinguished 1, resisted 1");
+    expect(res.gmNote).toMatch(/hazard is adjudicated by hand/);
+    s.deps.extinguishFire = vi.fn(async () => { throw new Error("boom"); });
+    const res2 = await executeNpcProseCandidate(s.combat, s.combatant, candidate, s.deps);
+    expect(res2.performed).toBe(true);
+    expect(res2.gmNote).toMatch(/boom/);
+  });
+});
+
+describe("counteractFireSource", () => {
+  const combatant = { actor: { level: 3, system: { attributes: { spellDC: { value: 20 } }, details: { level: { value: 3 } } } } };
+  const item = (html) => ({ system: { description: { value: html } } });
+  it("uses the item's stated modifier and half the creature's level (rounded up) as the rank", () => {
+    // natural 12 + 7 = 19 vs DC 25: failure; rank 2 vs a rank-3 fire -> fails
+    const r = counteractFireSource(combatant, item(HTML), magic, () => 11 / 20);
+    expect(r.counteracted).toBe(false);
+    expect(r.detail).toMatch(/counteract 19 vs DC 25/);
+  });
+  it("falls back to spell DC - 10 when the item states no modifier", () => {
+    // natural 20 + (20 - 10) = 30 vs DC 25: crit success; rank 2 counteracts rank 3 (up to +3)
+    const r = counteractFireSource(combatant, item("<p>puts out all fires</p>"), magic, () => 0.99);
+    expect(r.counteracted).toBe(true);
+    expect(r.detail).toMatch(/counteract 30/);
+  });
+  it("cannot roll without the fire's DC and rank, or any modifier: reported for the GM", () => {
+    expect(counteractFireSource(combatant, item(HTML), { kind: "spellFire", magical: true }, () => 0.5)).toMatchObject({ counteracted: false, unresolved: true });
+    const bare = { actor: { level: 3 } };
+    expect(counteractFireSource(bare, item("<p>x</p>"), magic, () => 0.5)).toMatchObject({ unresolved: true });
+  });
+});
+
+describe("shipped Drench entries", () => {
+  const table = JSON.parse(readFileSync(new URL("../data/npc-prose-abilities.json", import.meta.url), "utf8"));
+  const drenches = table.filter((e) => e.name === "Drench");
+  it("six reviewed variants validate, each with its own hash and radius", () => {
+    expect(validateProseTable(table).problems).toEqual([]);
+    expect(drenches.map((e) => e.steps[0].radiusFeet).sort((a, b) => a - b)).toEqual([5, 5, 5, 5, 10, 20]);
+    expect(new Set(drenches.map((e) => e.fixture.descriptionHash)).size).toBe(6);
+  });
+});
