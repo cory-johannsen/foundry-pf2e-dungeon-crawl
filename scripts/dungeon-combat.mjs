@@ -88,6 +88,7 @@ import { buildSoulStakesText, soulConfirmCardHtml, soulConfirmRecord, soulConfir
 import { dyingStakes, readTrapSoulGems, dyingTargetScore, soulReturnCandidates, useTrapSoulGem, soulAbilityPolicy, targetIsPc, readSoulMode, readSoulTimeoutS, SOUL_ALWAYS_ALLOWED_FLAG } from "./npc-dying-abilities.mjs";
 import { isPcDead, writePcCorpseRecords, recordCorpseConsumed } from "./pc-corpses.mjs";
 import { corpseDisplayName, writeCorpseRecord, readCorpseRecord, corpsesNear, isConsumedBy, markConsumed, describeCorpseAge } from "./corpses.mjs";
+import { handleBreathMessage } from "./breath-hooks.mjs";
 import { applyOutcomeEffects, createTimedEffectFromRules, timedEffectDuration, startSuffocating } from "./save-outcome-effects.mjs";
 import {
   onCombatantTurnStart as saveOutcomeTurnStart,
@@ -16390,6 +16391,31 @@ export async function runSaveOutcomeTurnEnd(combatant) {
   if (!isActiveGmClient()) return;
   const combat = combatant?.parent ?? combatant?.combat ?? null;
   if (combat) await saveOutcomeTurnEnd(combat, combatant, saveOutcomeDeps());
+}
+
+/** #1095: the actor (as a combatant when in combat) a breath-relevant chat
+ * message is about: the victim of a critical hit, or the speaker of a save /
+ * spell card. */
+function resolveBreathSubject(c) {
+  const tokenId = c.tokenId ?? null;
+  let tokenDoc = null;
+  if (c.tokenUuid && typeof fromUuidSync === "function") tokenDoc = fromUuidSync(c.tokenUuid);
+  tokenDoc ??= tokenId ? game.scenes?.viewed?.tokens?.get?.(tokenId) ?? canvas?.scene?.tokens?.get?.(tokenId) : null;
+  const combatant = tokenId ? game.combat?.combatants?.find?.((x) => x.tokenId === tokenId) : null;
+  if (combatant?.actor) return combatant;
+  const actor = tokenDoc?.actor ?? (c.actorId ? game.actors?.get?.(c.actorId) : null);
+  return actor ? { actor, name: tokenDoc?.name ?? actor.name, token: tokenDoc } : null;
+}
+
+/** #1095: module.mjs's createChatMessage hook -- a critical hit / critical
+ * save failure costs a round of air, a spell cast all of it. */
+export async function runBreathMessage(message) {
+  await handleBreathMessage(message, {
+    isActiveGm: isActiveGmClient,
+    resolveSubject: resolveBreathSubject,
+    startSuffocating: (c) => startSuffocating({ combatant: c, item: null, target: c, dc: null }, null),
+    announce: (html) => ChatMessage.create({ content: html }),
+  });
 }
 
 /** #920: true on the one client that should mutate state from a global

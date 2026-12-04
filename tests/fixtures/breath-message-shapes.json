@@ -1,0 +1,30 @@
+{
+  "_note": "#1095 offline discovery: pending chat-message shapes (flags.pf2e + speaker + item) as pf2e 8.5 builds them, reconstructed from tests/fixtures/chat-message-shapes.json, reaction-intercept.mjs (context.target.token, context.outcome) and mythic-points.mjs (the 'damaging-effect' save option). Confirm against live cards in verification.",
+  "criticalHit": {
+    "speaker": { "scene": "S1", "token": "atk", "actor": "A1" },
+    "flags": { "pf2e": { "context": { "type": "attack-roll", "action": "strike", "outcome": "criticalSuccess", "options": ["action:strike"], "target": { "actor": "Actor.T1", "token": "Scene.S1.Token.tgt" } }, "origin": { "type": "weapon" } } },
+    "item": { "name": "Longsword", "type": "weapon" }
+  },
+  "normalHit": {
+    "speaker": { "scene": "S1", "token": "atk", "actor": "A1" },
+    "flags": { "pf2e": { "context": { "type": "attack-roll", "action": "strike", "outcome": "success", "target": { "actor": "Actor.T1", "token": "Scene.S1.Token.tgt" } } } }
+  },
+  "criticalSaveFailureDamaging": {
+    "speaker": { "scene": "S1", "token": "vic", "actor": "V1" },
+    "flags": { "pf2e": { "context": { "type": "saving-throw", "outcome": "criticalFailure", "options": ["saving-throw", "damaging-effect", "area-effect"] } } }
+  },
+  "criticalSaveFailureNonDamaging": {
+    "speaker": { "scene": "S1", "token": "vic", "actor": "V1" },
+    "flags": { "pf2e": { "context": { "type": "saving-throw", "outcome": "criticalFailure", "options": ["saving-throw", "mental"] } } }
+  },
+  "spellCast": {
+    "speaker": { "scene": "S1", "token": "cst", "actor": "C1" },
+    "flags": { "pf2e": { "origin": { "type": "spell" } } },
+    "item": { "name": "Heal", "type": "spell" }
+  },
+  "spellCastContext": {
+    "speaker": { "scene": "S1", "token": "cst", "actor": "C1" },
+    "flags": { "pf2e": { "context": { "type": "spell-cast" }, "origin": { "type": "spell" } } },
+    "item": { "name": "Heal", "type": "spell" }
+  }
+}

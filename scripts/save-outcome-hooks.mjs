@@ -13,6 +13,7 @@
  */
 
 import { findSaveOutcomeEffects } from "./save-outcome-effects.mjs";
+import { dropToZero } from "./breath-hooks.mjs";
 import { suffocationDc, suffocationDamageFormula, subtractAir, endOfTurnLoss } from "./breath-math.mjs";
 
 export { suffocationDc, suffocationDamageFormula };
@@ -210,9 +211,7 @@ async function tickAir(combat, combatant, effect, deps, name) {
     await effect.update({ "system.badge.value": next });
     return;
   }
-  await deleteEffects(actor, [effect]);
-  await deps.startSuffocating(combatant);
-  await deps.announce(`<p><strong>${name}</strong> runs out of air, falls unconscious and begins suffocating.</p>`);
+  await dropToZero(combatant, deps);
 }
 
 async function suffocationCheck(combat, combatant, effect, deps, name) {

@@ -70,12 +70,12 @@ git commit -m "#1095: breath math module and Breath Control air extension"
 - `classifyBreathMessage(message) -> { kind: "criticalHit" | "criticalSaveFailure" | "spellCast" | null, actorId?, tokenId? }` (pure, never throws, uses the fixtures).
 - `loseAirRound(actor, deps) -> Promise<"decremented" | "dropped" | "none">`, `dropToZero(combatant, deps) -> Promise<boolean>`, `handleBreathMessage(message, deps) -> Promise<void>` (GM client only, de-duplicated by message id).
 
-- [ ] **Step 1: Discovery**: capture the three message shapes (Strike critical hit card, critical-failure saving-throw card vs a damaging spell, spell-cast card) into the fixture file, recording the exact flag paths used for target token, outcome and "damaging" in a comment in `breath-hooks.mjs`.
-- [ ] **Step 2: Write failing tests**: each fixture classifies as stated; critical hit on a breath-holder subtracts 1 and a normal hit, a non-holder and a missing outcome do nothing; critical save failure vs damaging subtracts 1, vs non-damaging nothing; one subtraction per message id (replay does nothing); a drop to 0 runs `dropToZero` exactly once and a second source in the same turn is a no-op; a spell-cast card zeros the air and starts suffocating once; non-GM clients ignore; a thrown error is caught and logged.
-- [ ] **Step 3: Run** `npx vitest run tests/breath-hooks.test.mjs tests/save-outcome-hooks*.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** per Interfaces; refactor `tickAir`'s zero path to `dropToZero`.
-- [ ] **Step 5: Run** `npx vitest run tests/breath-hooks.test.mjs tests/save-outcome*.test.mjs`. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Discovery**: capture the three message shapes (Strike critical hit card, critical-failure saving-throw card vs a damaging spell, spell-cast card) into the fixture file, recording the exact flag paths used for target token, outcome and "damaging" in a comment in `breath-hooks.mjs`.
+- [x] **Step 2: Write failing tests**: each fixture classifies as stated; critical hit on a breath-holder subtracts 1 and a normal hit, a non-holder and a missing outcome do nothing; critical save failure vs damaging subtracts 1, vs non-damaging nothing; one subtraction per message id (replay does nothing); a drop to 0 runs `dropToZero` exactly once and a second source in the same turn is a no-op; a spell-cast card zeros the air and starts suffocating once; non-GM clients ignore; a thrown error is caught and logged.
+- [x] **Step 3: Run** `npx vitest run tests/breath-hooks.test.mjs tests/save-outcome-hooks*.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** per Interfaces; refactor `tickAir`'s zero path to `dropToZero`.
+- [x] **Step 5: Run** `npx vitest run tests/breath-hooks.test.mjs tests/save-outcome*.test.mjs`. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1095: lose air on critical hits, critical save failures and spell casts"
