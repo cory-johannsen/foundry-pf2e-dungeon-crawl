@@ -66,7 +66,7 @@ import {
 } from "./agent-candidates.mjs";
 import { NOOP_TIMER, createSetupTimer, summarizeSetup, formatSetupLine } from "./setup-timing.mjs";
 import { evaluateRandomTableRoll, announceRandomTableRoll } from "./npc-random-table.mjs";
-import { evaluatePriorState, pickBlock, collectGmNotes, resolveBlockDurations, oncePerTurnGuard, recordUse, resolveImmuneUntil, roundTurnReached, runCounteractStep } from "./aura-linked-save.mjs";
+import { evaluatePriorState, pickBlock, collectGmNotes, resolveBlockDurations, oncePerTurnGuard, recordUse, resolveImmuneUntil, roundTurnReached, runCounteractStep, dismissCandidates, executeDismiss, postDismissCard } from "./aura-linked-save.mjs";
 import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreaturesAlongPath, scorePathHits } from "./npc-move-parse.mjs";
 import { immuneToCriticalHits, doubleOnCrit, applyGrabOnHit, applyChargeExtraDamage, applyStrikeDamageBonus, applyPostHitSave, releaseExpiredGrab, splitStrides, runStrideStrikes, runStrideStrikeChain } from "./npc-move-trailing.mjs";
@@ -8048,6 +8048,12 @@ export async function computeNpcSummonEntries(combat, combatant, actionsRemainin
   const getApi = () => (api ??= makeFoundryApi(combat.scene));
   const items = actorActionItems(actor);
   const parsedByItemId = new Map();
+
+  // #1097: Dismiss for the lasting effects this creature placed on an ally or
+  // neutral creature (cost 1, concentrate).
+  for (const entry of dismissCandidates(combatant, combat)) {
+    if (entry.cost <= actionsRemaining) entries.push(entry);
+  }
 
   for (const item of items) {
     try {
@@ -20881,6 +20887,8 @@ async function applyNpcAbilityDegree(combat, combatant, item, target, degree, { 
           forcedMove: (effect) => executeForcedMoveOutcome(combat, combatant, target, effect),
           whisper: whisperGmContent,
           curseApplied: (effect, curseTarget) => postCurseCard(effect, curseTarget, curseCardDeps()),
+          // #1097: a lasting, dismissible effect gets the GM's Dismiss card.
+          dismissibleApplied: (effect, effectTarget) => postDismissCard(effect, effectTarget, curseCardDeps()),
         },
         degree.effects,
       )),
@@ -21659,6 +21667,11 @@ export async function applyAgentDecision(
     executionResult = result;
   } else if (candidate.type === "dismissSummon") {
     const result = await executeDismissSummonCandidate(combat, combatant, candidate);
+    if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
+    executionResult = result;
+  } else if (candidate.type === "dismissBeauty") {
+    // #1097: the Naiad Queen's Dismiss of her lasting effect.
+    const result = await executeDismiss(combatant, candidate, { combat, announce: (html) => announceSummon(combat, html) });
     if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
     executionResult = result;
   } else if (candidate.type === "npcStrike") {

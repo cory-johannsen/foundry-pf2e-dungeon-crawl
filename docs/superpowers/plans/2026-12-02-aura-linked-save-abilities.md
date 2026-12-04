@@ -120,11 +120,11 @@ git commit -m "#1097: once-per-turn limit, source-turn immunity and Giylea's cou
 **Interfaces:**
 - `dismissCandidates(combatant, combat) -> candidate[]` (`{ id: "dismissBeauty", type: "dismissBeauty", cost: 1, effectIds, summary }`, offered per Global Constraints), `executeDismiss(combatant, candidate, deps) -> Promise<{ performed, text }>` (deletes the effects, announces, respects `concentrate`), `gmDismiss(effect)`.
 
-- [ ] **Step 1: Write failing tests**: candidate only for a Naiad-style `dismissible` effect on an ally/neutral target, never one on an enemy (dismissing would only help the enemy); executes and removes it; GM action removes any dismissible effect; non-dismissible effects untouched.
-- [ ] **Step 2: Run** `npx vitest run tests/aura-linked-dismiss.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/aura-linked*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: candidate only for a Naiad-style `dismissible` effect on an ally/neutral target, never one on an enemy (dismissing would only help the enemy); executes and removes it; GM action removes any dismissible effect; non-dismissible effects untouched.
+- [x] **Step 2: Run** `npx vitest run tests/aura-linked-dismiss.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/aura-linked*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1097: Dismiss for lasting aura effects"

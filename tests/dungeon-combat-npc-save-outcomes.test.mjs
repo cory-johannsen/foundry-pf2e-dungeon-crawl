@@ -277,7 +277,7 @@ describe("aura-linked save abilities end to end (#1097)", () => {
     const marker = effectsOf(pcs[0]).find((e) => e.flags[MODULE].saveOutcome?.kind === "untilVisionRestored");
     expect(marker.system.duration.unit).toBe("unlimited");
     expect(marker.flags[MODULE].agentSelfEffect).toBeUndefined();
-    expect(marker.flags[MODULE].dismissible).toEqual({ sourceActorUuid: "Actor.hag", sourceTokenUuid: null });
+    expect(marker.flags[MODULE].dismissible).toEqual({ sourceActorUuid: "Actor.hag", sourceTokenUuid: null, conditions: ["blinded"] });
   });
 
   it("the Hesperid Queen's greater effect is a GM note only", async () => {
@@ -380,5 +380,47 @@ describe("aura-linked turn limits, immunity and counteract (#1097)", () => {
       const log = combat.getFlag(MODULE, "agentLog");
       expect(JSON.stringify(log)).toMatch(/nothing to counteract/i);
     });
+  });
+});
+
+describe("Dismiss for lasting aura effects (#1097)", () => {
+  const blindFx = () => ({
+    id: "fx1", uuid: "Actor.ally.Item.fx1", name: "Focus Beauty: blinded until vision is restored",
+    flags: { [MODULE]: { dismissible: { sourceActorUuid: "Actor.hag", sourceTokenUuid: null, conditions: ["blinded"] } } },
+    delete: vi.fn(async () => {}),
+  });
+
+  it("the Naiad Queen's lasting blindness posts a GM card with a Dismiss button", async () => {
+    const { npc, pcs, combat } = setup({ item: realItem("Naiad Queen", "Focus Beauty"), pick: pick("focus-beauty") });
+    pcs[0].actor.itemTypes.effect.push({ flags: { [MODULE]: { auraSlug: "nymphs-beauty", auraSourceActorUuid: npc.actor.uuid } } });
+    pcs[0].actor.createEmbeddedDocuments = vi.fn(async (_t, data) => data.map((d) => ({ ...d, uuid: "Actor.pc1.Item.made" })));
+    await applyAgentDecision(combat, "hag", "npcAbility:ab1:pc1", "r");
+    const cards = ChatMessage.create.mock.calls.map((c) => c[0]).filter((m) => m.flags?.[MODULE]?.auraDismissCard);
+    expect(cards).toHaveLength(1);
+    expect(cards[0].content).toContain("data-aura-dismiss");
+  });
+
+  it("offers Dismiss only for a dismissible effect on an ally, and executing it ends the effect and the condition", async () => {
+    const item = abilityItem({ id: "ab1", name: "Strike", description: "<p>nothing</p>" });
+    const npc = makeCombatant({ id: "hag", gx: 0, gy: 0, disposition: -1, level: 5, items: [item] });
+    const fx = blindFx();
+    const ally = makeCombatant({ id: "ally", gx: 1, gy: 0, disposition: -1, effects: [fx] });
+    const pc = makeCombatant({ id: "pc1", gx: 2, gy: 0, disposition: 1, effects: [{ ...blindFx(), id: "fx2", uuid: "Actor.pc1.Item.fx2" }] });
+    const flags = {
+      dungeonSlot: "slot-1",
+      agentTurnState: { combatantId: "hag", round: 1, turn: 0, actionsRemaining: 3, mapIncrement: 0, maneuverPicks: [{ type: "dismissBeauty", slug: "dismiss-beauty", rationale: "r" }], counter: 1 },
+    };
+    const combatants = [npc, ally, pc];
+    const combat = {
+      id: "combat-1", round: 1, turn: 0, combatant: npc, combatants, turns: combatants,
+      getFlag: (_m, k) => flags[k], setFlag: async (_m, k, v) => { flags[k] = v; },
+      scene: { id: "s", grid: { size: G, distance: 5 }, width: 8 * G, height: 4 * G, walls: { contents: [] }, regions: [], createEmbeddedDocuments: vi.fn(async () => []), deleteEmbeddedDocuments: vi.fn(async () => {}) },
+    };
+    ally.actor.decreaseCondition = vi.fn(async () => {});
+    await applyAgentDecision(combat, "hag", `dismissBeauty:${fx.uuid}`, "r");
+    expect(fx.delete).toHaveBeenCalled();
+    expect(ally.actor.decreaseCondition).toHaveBeenCalledWith("blinded", { forceRemove: true });
+    expect(pc.actor.itemTypes.effect[0].delete).not.toHaveBeenCalled();
+    expect(flags.agentTurnState.actionsRemaining).toBe(2);
   });
 });

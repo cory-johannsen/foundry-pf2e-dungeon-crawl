@@ -209,3 +209,136 @@ export async function runCounteractStep({ source, target, counteract, deps = {} 
     return { performed: false, removed: false, note: `counteract failed (${err?.message}); resolve it by hand` };
   }
 }
+
+// ---------------------------------------------------------------------------
+// Dismiss (the Naiad Queen's "can Dismiss the effect")
+// ---------------------------------------------------------------------------
+
+const dismissibleOf = (effect) => effect?.flags?.[MODULE_ID]?.dismissible ?? null;
+const dispositionOf = (combatant) => combatant?.token?.disposition ?? combatant?.token?.document?.disposition ?? 0;
+const effectsOnCombatant = (combatant) => Array.from(combatant?.actor?.itemTypes?.effect ?? []);
+
+/** Whether `source` should Dismiss `effect` (on `targetCombatant`): the effect
+ * is dismissible and came from `source`, and its holder is an ally or a
+ * neutral creature -- ending an effect on an enemy would only help the enemy. */
+export function shouldDismiss(effect, source, targetCombatant) {
+  const dismissible = dismissibleOf(effect);
+  if (!dismissible || dismissible.sourceActorUuid !== source?.actor?.uuid) return false;
+  return dispositionOf(targetCombatant) * dispositionOf(source) >= 0;
+}
+
+/** The Dismiss candidate (cost 1, concentrate) listing every live dismissible
+ * effect `combatant` should end; `[]` when there is none. */
+export function dismissCandidates(combatant, combat) {
+  const found = [];
+  for (const other of Array.from(combat?.combatants ?? [])) {
+    if (other.id === combatant.id) continue;
+    for (const effect of effectsOnCombatant(other)) {
+      if (shouldDismiss(effect, combatant, other)) found.push({ effect, holder: other });
+    }
+  }
+  if (!found.length) return [];
+  const holders = [...new Set(found.map((f) => f.holder.name ?? f.holder.actor?.name ?? "a creature"))];
+  return [
+    {
+      type: "dismissBeauty",
+      id: "dismissBeauty",
+      slug: "dismiss-beauty",
+      name: "Dismiss",
+      cost: 1,
+      traits: ["concentrate"],
+      effectIds: found.map((f) => f.effect.uuid),
+      summary: `ends a lasting effect it placed on ${holders.join(", ")} (an ally or neutral creature), 1 action`,
+    },
+  ];
+}
+
+/** Ends one dismissible effect: deletes it and the conditions it stands for
+ * (`dismissible.conditions`, e.g. Blinded). */
+async function endDismissibleEffect(effect, actor) {
+  const target = actor ?? effect.parent ?? effect.actor ?? null;
+  await effect.delete();
+  for (const slug of dismissibleOf(effect)?.conditions ?? []) {
+    try {
+      await target?.decreaseCondition?.(slug, { forceRemove: true });
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1097: removing ${slug} on dismiss failed:`, err?.message);
+    }
+  }
+}
+
+/** Executes a Dismiss candidate: ends each still-live effect it lists. Never
+ * throws. deps: { combat, announce(html) }. */
+export async function executeDismiss(combatant, candidate, deps = {}) {
+  try {
+    const wanted = new Set(candidate.effectIds ?? []);
+    const ended = [];
+    for (const other of Array.from(deps.combat?.combatants ?? [])) {
+      for (const effect of effectsOnCombatant(other)) {
+        if (!wanted.has(effect.uuid) || !dismissibleOf(effect)) continue;
+        await endDismissibleEffect(effect, other.actor);
+        ended.push(other.name ?? other.actor?.name ?? "a creature");
+      }
+    }
+    if (!ended.length) return { performed: false };
+    await deps.announce?.(`<p><strong>${combatant.name}</strong> dismisses its effect on ${ended.join(", ")}.</p>`);
+    return { performed: true, text: `dismissed its effect on ${ended.join(", ")}`, tone: "neutral", attacks: 0 };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1097: dismiss failed:`, err?.message);
+    return { performed: false };
+  }
+}
+
+/** The GM's Dismiss: ends any dismissible effect, whoever the source or
+ * holder. False for an effect that is not dismissible. */
+export async function gmDismiss(effect) {
+  if (!dismissibleOf(effect)) return false;
+  await endDismissibleEffect(effect);
+  return true;
+}
+
+const escapeHtml = (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+/** Posts the GM's Dismiss card for a freshly created dismissible effect.
+ * Never throws. deps: { createMessage(data), gmIds() -> userIds }. */
+export async function postDismissCard(effect, target, deps) {
+  try {
+    if (!dismissibleOf(effect) || !effect.uuid) return false;
+    await deps.createMessage({
+      content:
+        `<p><strong>${escapeHtml(target?.name ?? target?.actor?.name ?? "A creature")}</strong>: ${escapeHtml(effect.name ?? "a lasting effect")}.</p>` +
+        `<button type="button" data-aura-dismiss="${escapeHtml(effect.uuid)}" data-gm-only>Dismiss effect</button>`,
+      whisper: deps.gmIds?.() ?? [],
+      flags: { [MODULE_ID]: { auraDismissCard: { effectUuid: effect.uuid } } },
+    });
+    return true;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1097: posting the dismiss card failed:`, err?.message);
+    return false;
+  }
+}
+
+/** renderChatMessageHTML: binds the Dismiss card's button (GM only).
+ * deps: { isGM(), fromUuid(uuid), notify(text) }. */
+export function bindDismissCard(message, html, deps) {
+  const card = message?.flags?.[MODULE_ID]?.auraDismissCard;
+  if (!card) return;
+  const root = html?.querySelector ? html : html?.[0];
+  if (!root?.querySelector) return;
+  if (deps.isGM?.() !== true) {
+    for (const el of root.querySelectorAll?.("[data-gm-only]") ?? []) el.remove?.();
+  }
+  const button = root.querySelector("[data-aura-dismiss]");
+  if (!button) return;
+  button.addEventListener("click", async (event) => {
+    event.preventDefault();
+    if (deps.isGM?.() !== true) return;
+    try {
+      const effect = await deps.fromUuid(card.effectUuid);
+      if (!effect) return deps.notify?.("The effect is already gone.");
+      if (await gmDismiss(effect)) button.disabled = true;
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1097: the dismiss card button failed:`, err?.message);
+    }
+  });
+}

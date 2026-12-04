@@ -365,18 +365,19 @@ async function applyOne(ctx, effect) {
     case "untilVisionRestored":
       // Unlimited and not agent-tagged: the blindness outlives the fight
       // until the GM removes it (or the source Dismisses it).
-      await createTimedEffectFromRules(ctx.combatant, ctx.item, ctx.target, [], null, {
+      const created = await createTimedEffectFromRules(ctx.combatant, ctx.item, ctx.target, [], null, {
         name: `${ctx.item?.name ?? "NPC ability"}: blinded until vision is restored`,
         description: `<p>Effectively blinded until its vision is restored with sound body or a similar effect, from ${esc(ctx.item?.name ?? "an NPC ability")}. The GM removes it.</p>`,
         flags: {
           [MODULE_ID]: {
             saveOutcome: { kind: "untilVisionRestored" },
             ...(effect.dismissible
-              ? { dismissible: { sourceActorUuid: ctx.combatant?.actor?.uuid ?? null, sourceTokenUuid: ctx.combatant?.token?.uuid ?? null } }
+              ? { dismissible: { sourceActorUuid: ctx.combatant?.actor?.uuid ?? null, sourceTokenUuid: ctx.combatant?.token?.uuid ?? null, conditions: ["blinded"] } }
               : {}),
           },
         },
       });
+      if (created && effect.dismissible) await ctx.dismissibleApplied?.(created, ctx.target);
       return describeOutcomeEffect(effect);
     case "nextRollModifier":
     case "rollTwiceModifier":
