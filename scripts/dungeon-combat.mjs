@@ -97,7 +97,7 @@ import { isPcDead, writePcCorpseRecords, recordCorpseConsumed } from "./pc-corps
 import { corpseDisplayName, writeCorpseRecord, readCorpseRecord, corpsesNear, isConsumedBy, markConsumed, describeCorpseAge } from "./corpses.mjs";
 import { handleBreathMessage, bindSuffocationCard, registerAirActions, markModuleDeletion } from "./breath-hooks.mjs";
 import { isUnlimitedCurse, restoreCursesOf, postCurseCard, bindCurseCard, handleCounteractMessage, isCounteractMessage, refreshTokenFilter } from "./curse.mjs";
-import { applyOutcomeEffects, createTimedEffectFromRules, timedEffectDuration, startSuffocating } from "./save-outcome-effects.mjs";
+import { applyOutcomeEffects, createTimedEffectFromRules, timedEffectDuration, startSuffocating, removeStealKnowledgePartner } from "./save-outcome-effects.mjs";
 import {
   onCombatantTurnStart as saveOutcomeTurnStart,
   onCombatantTurnEnd as saveOutcomeTurnEnd,
@@ -19600,6 +19600,12 @@ async function proseDeps() {
 export async function handleFormEffectDeleted(item) {
   if (!isActiveGmClient()) return;
   await onFormEffectDeleted(item, await proseDeps());
+}
+
+/** #1609: module.mjs's `deleteItem` hook -- deleting one Steal Knowledge effect deletes its partner. Active GM only. */
+export async function handleStealKnowledgePartnerDeleted(item) {
+  if (!isActiveGmClient()) return;
+  await removeStealKnowledgePartner(item, { fromUuid: (uuid) => globalThis.fromUuid(uuid) });
 }
 
 /** #984: the prose-family entries for `combatant` (buildNpcProseVocabulary). */

@@ -1,11 +1,11 @@
 {
-  "autoCount": 88,
-  "reportOnlyCount": 112,
+  "autoCount": 94,
+  "reportOnlyCount": 106,
   "notOfferedCount": 169,
   "familyCounts": {
     "blocks": 26,
     "inline": 29,
-    "override": 12,
+    "override": 18,
     "auraLinked": 14,
     "areaMove": 3
   },
@@ -169,6 +169,7 @@
   "effectKindCounts": {
     "auraMarker": 4,
     "breath": 2,
+    "chosenSkillPair": 6,
     "damageTypeCurse": 2,
     "dropHeldItems": 1,
     "expose": 3,
@@ -185,12 +186,12 @@
     "multipleChecks": 6,
     "openEndedEffect": 3,
     "targetFilter": 3,
-    "unparsedBlock": 50,
+    "unparsedBlock": 44,
     "unparsedInline": 57
   },
   "remainder": {
     "shapeCounts": {
-      "blockUnparsed": 50,
+      "blockUnparsed": 44,
       "inlineRoll": 1,
       "inlineUnparsed": 57,
       "notOffered": 167,
@@ -210,12 +211,6 @@
         "creatureCount": 6,
         "shape": "notOffered",
         "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
-      },
-      {
-        "ability": "Steal Knowledge",
-        "creatureCount": 6,
-        "shape": "blockUnparsed",
-        "blockedBy": "outcome text outside the #935/#987 grammars"
       },
       {
         "ability": "Treasure Dive",
@@ -3375,11 +3370,12 @@
     {
       "creature": "Whisper Dragon (Adult, Spellcaster)",
       "ability": "Steal Knowledge",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "will DC 28, single target within 60 ft; outcome resolved by the GM",
-      "reasons": [
-        "unparsedBlock"
+      "mode": "auto",
+      "family": "override",
+      "summary": "will DC 28, single target within 60 ft; success: no effect; failure: Steal Knowledge: -1/+1 to the target's highest skill; critical failure: Steal Knowledge: -2/+2 to the target's highest skill",
+      "reasons": [],
+      "effectKinds": [
+        "chosenSkillPair"
       ]
     },
     {
@@ -3403,11 +3399,12 @@
     {
       "creature": "Whisper Dragon (Adult)",
       "ability": "Steal Knowledge",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "will DC 28, single target within 60 ft; outcome resolved by the GM",
-      "reasons": [
-        "unparsedBlock"
+      "mode": "auto",
+      "family": "override",
+      "summary": "will DC 28, single target within 60 ft; success: no effect; failure: Steal Knowledge: -1/+1 to the target's highest skill; critical failure: Steal Knowledge: -2/+2 to the target's highest skill",
+      "reasons": [],
+      "effectKinds": [
+        "chosenSkillPair"
       ]
     },
     {
@@ -3431,11 +3428,12 @@
     {
       "creature": "Whisper Dragon (Ancient, Spellcaster)",
       "ability": "Steal Knowledge",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "will DC 35, single target within 60 ft; outcome resolved by the GM",
-      "reasons": [
-        "unparsedBlock"
+      "mode": "auto",
+      "family": "override",
+      "summary": "will DC 35, single target within 60 ft; success: no effect; failure: Steal Knowledge: -1/+1 to the target's highest skill; critical failure: Steal Knowledge: -2/+2 to the target's highest skill",
+      "reasons": [],
+      "effectKinds": [
+        "chosenSkillPair"
       ]
     },
     {
@@ -3469,11 +3467,12 @@
     {
       "creature": "Whisper Dragon (Ancient)",
       "ability": "Steal Knowledge",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "will DC 35, single target within 60 ft; outcome resolved by the GM",
-      "reasons": [
-        "unparsedBlock"
+      "mode": "auto",
+      "family": "override",
+      "summary": "will DC 35, single target within 60 ft; success: no effect; failure: Steal Knowledge: -1/+1 to the target's highest skill; critical failure: Steal Knowledge: -2/+2 to the target's highest skill",
+      "reasons": [],
+      "effectKinds": [
+        "chosenSkillPair"
       ]
     },
     {
@@ -3507,11 +3506,12 @@
     {
       "creature": "Whisper Dragon (Young, Spellcaster)",
       "ability": "Steal Knowledge",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "will DC 23, single target within 60 ft; outcome resolved by the GM",
-      "reasons": [
-        "unparsedBlock"
+      "mode": "auto",
+      "family": "override",
+      "summary": "will DC 23, single target within 60 ft; success: no effect; failure: Steal Knowledge: -1/+1 to the target's highest skill; critical failure: Steal Knowledge: -2/+2 to the target's highest skill",
+      "reasons": [],
+      "effectKinds": [
+        "chosenSkillPair"
       ]
     },
     {
@@ -3525,11 +3525,12 @@
     {
       "creature": "Whisper Dragon (Young)",
       "ability": "Steal Knowledge",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "will DC 23, single target within 60 ft; outcome resolved by the GM",
-      "reasons": [
-        "unparsedBlock"
+      "mode": "auto",
+      "family": "override",
+      "summary": "will DC 23, single target within 60 ft; success: no effect; failure: Steal Knowledge: -1/+1 to the target's highest skill; critical failure: Steal Knowledge: -2/+2 to the target's highest skill",
+      "reasons": [],
+      "effectKinds": [
+        "chosenSkillPair"
       ]
     },
     {

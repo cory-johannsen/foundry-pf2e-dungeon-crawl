@@ -149,6 +149,7 @@ import {
   sweepSummonLifetimes,
   endProseTogglesAtCombatEnd,
   handleFormEffectDeleted,
+  handleStealKnowledgePartnerDeleted,
   dismissSummonsOfDefeatedSummoner,
   isSummonRemovalRunning,
   registerChampionGrabReactions,
@@ -1423,6 +1424,10 @@ Hooks.on("deleteItem", handleRemovedFromPlayMarkerDeleted);
  * ends the form -- record cleared, scraps line posted. Active GM only,
  * handled inside. */
 Hooks.on("deleteItem", handleFormEffectDeleted);
+
+/** #1609: deleting one half of a Steal Knowledge pair (target dies, the GM
+ * removes it) deletes the other. Active GM only, handled inside. */
+Hooks.on("deleteItem", handleStealKnowledgePartnerDeleted);
 
 /** #902: an emptied loot corpse is removed after a short delay unless a living
  * creature could still use it. PF2e loot actors hold coins as `treasure`

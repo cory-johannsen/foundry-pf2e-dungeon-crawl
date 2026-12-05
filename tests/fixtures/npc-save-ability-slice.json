@@ -6115,7 +6115,7 @@
      }
     }
    },
-   "expected": "reportOnly"
+   "expected": "auto"
   },
   {
    "pack": "pathfinder-monster-core-2",
@@ -6200,7 +6200,7 @@
      }
     }
    },
-   "expected": "reportOnly"
+   "expected": "auto"
   },
   {
    "pack": "pathfinder-monster-core-2",
@@ -6285,7 +6285,7 @@
      }
     }
    },
-   "expected": "reportOnly"
+   "expected": "auto"
   },
   {
    "pack": "pathfinder-monster-core-2",
@@ -6400,7 +6400,7 @@
      }
     }
    },
-   "expected": "reportOnly"
+   "expected": "auto"
   },
   {
    "pack": "pathfinder-monster-core-2",
@@ -6515,7 +6515,7 @@
      }
     }
    },
-   "expected": "reportOnly"
+   "expected": "auto"
   },
   {
    "pack": "pathfinder-monster-core-2",
@@ -6572,7 +6572,7 @@
      }
     }
    },
-   "expected": "reportOnly"
+   "expected": "auto"
   },
   {
    "pack": "pathfinder-monster-core-2",
