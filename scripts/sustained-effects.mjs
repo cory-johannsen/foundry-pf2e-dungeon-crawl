@@ -272,6 +272,23 @@ export function compulsionRangeEnds({ distanceFeet, stayWithin, reachFeet = 0 })
   return distanceFeet - reachFeet > stayWithin;
 }
 
+/** #1626: slugs of `actor`'s sustaining records that still wait for their
+ * source to move (a compulsion marked `onlyIfSourceMoved`, `sourceMoved` not
+ * yet true). */
+export function pendingMoveMarks(actor) {
+  return Object.entries(readSustaining(actor))
+    .filter(([, e]) => e?.compulsion?.onlyIfSourceMoved === true && e.sourceMoved !== true)
+    .map(([slug]) => slug);
+}
+
+/** #1626: whether two points fall in different grid cells (a real move, as
+ * opposed to sub-cell drift or its resnap correction). Non-finite -> false. */
+export function cellChanged(from, to, gridSize) {
+  const nums = [from?.x, from?.y, to?.x, to?.y, gridSize];
+  if (!nums.every((n) => typeof n === "number" && Number.isFinite(n)) || gridSize <= 0) return false;
+  return Math.round(from.x / gridSize) !== Math.round(to.x / gridSize) || Math.round(from.y / gridSize) !== Math.round(to.y / gridSize);
+}
+
 /** The live compulsion on combatant `combatantId`, or `null`:
  * `{ sourceCombatantId, abilitySlug, abilityName, compulsion, entryActor }`.
  * A compulsion with `onlyIfSourceMoved` binds only once the source has moved
