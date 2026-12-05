@@ -3,6 +3,7 @@ import {
   runAgentDecisionLoop,
   armAgentTimeout,
   noteCandidateStageInfo,
+  noteCandidateFailureRun,
   takeCandidateStageInfo,
   AGENT_TIMEOUT_MS,
   CANDIDATES_TIMEOUT_MS,
@@ -210,5 +211,159 @@ describe("candidate stage link to the decision-stage fallback (#1148)", () => {
     noteCandidateStageInfo(first, "atk", { status: "first" });
     for (let i = 0; i < 250; i += 1) noteCandidateStageInfo(makeCombat(), "atk", { status: "x" });
     expect(takeCandidateStageInfo(first, "atk")).toBeNull();
+  });
+});
+
+describe("candidate failure GM whisper (#1234)", () => {
+  const FLAG = "candidateFailureRun";
+  const fail = (status = "timeout", reason = "no response after 20 s") => ({ status, reason, fallback: true });
+  const ok = { status: "ok", fallback: false };
+  let created;
+  function setup({ threshold, activeGm = true, createRejects = false } = {}) {
+    created = [];
+    globalThis.ChatMessage = {
+      getWhisperRecipients: () => [{ id: "gm1" }, { id: "gm2" }],
+      create: vi.fn(async (d) => {
+        if (createRejects) throw new Error("chat down");
+        created.push(d);
+      }),
+    };
+    installGame({
+      users: { activeGM: { isSelf: activeGm } },
+      i18n: {
+        format: (key, data) => `${key}|${data.count}|${data.detail}`,
+        localize: (k) => k,
+      },
+      settings: {
+        get: (_m, key) => ({ agentServiceUrl: "https://agent.example", agentServiceApiKey: "k", candidateFailureWhisperThreshold: threshold })[key],
+      },
+    });
+  }
+  afterEach(() => {
+    delete globalThis.ChatMessage;
+  });
+
+  it("whispers the GMs exactly once at the third consecutive failure", async () => {
+    setup();
+    const combat = makeCombat();
+    for (let i = 0; i < 2; i++) await noteCandidateFailureRun(combat, fail());
+    expect(created).toHaveLength(0);
+    await noteCandidateFailureRun(combat, fail("http", "boom"));
+    expect(created).toHaveLength(1);
+    expect(created[0].whisper).toEqual(["gm1", "gm2"]);
+    expect(created[0].content).toBe("PF2EDC.Dungeon.Combat.CandidateFailureWhisper|3|http: boom");
+    await noteCandidateFailureRun(combat, fail());
+    await noteCandidateFailureRun(combat, fail());
+    expect(created).toHaveLength(1);
+    expect(combat.flags[FLAG]).toEqual({ run: 5, notified: true });
+  });
+
+  it("an ok stage clears the run and a new run of three whispers again", async () => {
+    setup();
+    const combat = makeCombat();
+    for (let i = 0; i < 3; i++) await noteCandidateFailureRun(combat, fail());
+    await noteCandidateFailureRun(combat, ok);
+    expect(combat.flags[FLAG]).toEqual({ run: 0, notified: false });
+    for (let i = 0; i < 3; i++) await noteCandidateFailureRun(combat, fail());
+    expect(created).toHaveLength(2);
+  });
+
+  it("failures from different combatants share one run (via the loop)", async () => {
+    setup();
+    const combat = makeCombat();
+    for (const id of ["a", "b", "c"]) {
+      const deps = loopDeps({
+        fetchCandidates: vi.fn().mockRejectedValue(new AgentServiceError("x", { kind: "network" })),
+        getPending: vi.fn().mockResolvedValue({ ...pendingTurn(), combatantId: id }),
+        applyDecision: vi.fn().mockResolvedValueOnce({ ...pendingTurn(), combatantId: id }).mockResolvedValueOnce(null),
+      });
+      await runLoop(combat, deps);
+    }
+    expect(created).toHaveLength(1);
+    expect(created[0].content).toContain("|3|network: ");
+  });
+
+  it("threshold 0 never whispers or writes the flag; a lowered threshold applies mid-combat", async () => {
+    setup({ threshold: 0 });
+    const combat = makeCombat();
+    for (let i = 0; i < 4; i++) await noteCandidateFailureRun(combat, fail());
+    expect(created).toHaveLength(0);
+    setup({ threshold: 2 });
+    await noteCandidateFailureRun(combat, fail());
+    expect(created).toHaveLength(1);
+  });
+
+  it("invalid stored thresholds fall back to 3", async () => {
+    for (const bad of [-1, 2.5, "x", null]) {
+      setup({ threshold: bad });
+      const combat = makeCombat();
+      for (let i = 0; i < 2; i++) await noteCandidateFailureRun(combat, fail());
+      expect(created).toHaveLength(0);
+      await noteCandidateFailureRun(combat, fail());
+      expect(created).toHaveLength(1);
+    }
+  });
+
+  it("a client that is not the active GM neither writes nor whispers", async () => {
+    setup({ activeGm: false });
+    const combat = makeCombat();
+    for (let i = 0; i < 3; i++) await noteCandidateFailureRun(combat, fail());
+    expect(created).toHaveLength(0);
+    expect(combat.setFlag).not.toHaveBeenCalled();
+  });
+
+  it("does not write the flag when the state is unchanged", async () => {
+    setup();
+    const combat = makeCombat();
+    await noteCandidateFailureRun(combat, ok);
+    await noteCandidateFailureRun(combat, null);
+    expect(combat.setFlag).not.toHaveBeenCalled();
+  });
+
+  it("a stored run of 2 whispers on the next failure", async () => {
+    setup();
+    const combat = makeCombat();
+    combat.flags[FLAG] = { run: 2, notified: false };
+    await noteCandidateFailureRun(combat, fail());
+    expect(created).toHaveLength(1);
+  });
+
+  it("escapes HTML in the reason and renders a null reason without a dangling colon", async () => {
+    setup({ threshold: 1 });
+    await noteCandidateFailureRun(makeCombat(), fail("http", "<b>x</b>"));
+    expect(created[0].content).toContain("&lt;b&gt;x&lt;/b&gt;");
+    expect(created[0].content).not.toContain("<b>");
+    setup({ threshold: 1 });
+    await noteCandidateFailureRun(makeCombat(), { status: "malformed", reason: null, fallback: true });
+    expect(created[0].content.endsWith("|malformed")).toBe(true);
+  });
+
+  it("a rejecting setFlag or ChatMessage.create never breaks the turn or loses the stage", async () => {
+    setup({ threshold: 1, createRejects: true });
+    const combat = makeCombat();
+    const realSet = combat.setFlag.getMockImplementation();
+    combat.setFlag.mockImplementation(async (m, key, value) => {
+      if (key === FLAG) throw new Error("flag down");
+      return realSet(m, key, value);
+    });
+    const deps = loopDeps({ fetchCandidates: vi.fn().mockRejectedValue(new AgentServiceError("x", { kind: "timeout" })) });
+    await runLoop(combat, deps);
+    expect(deps.applyDecision.mock.calls[0][4].candidateStage).toMatchObject({ status: "timeout", fallback: true });
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining("agent-service:"), expect.anything());
+
+    setup({ threshold: 1, createRejects: true });
+    const combat2 = makeCombat();
+    const deps2 = loopDeps({ fetchCandidates: vi.fn().mockRejectedValue(new AgentServiceError("x", { kind: "timeout" })) });
+    await runLoop(combat2, deps2);
+    expect(deps2.applyDecision.mock.calls[0][4].candidateStage).toMatchObject({ status: "timeout" });
+  });
+
+  it("a throwing setting read is swallowed", async () => {
+    setup();
+    globalThis.game.settings.get = (_m, key) => {
+      if (key === "candidateFailureWhisperThreshold") throw new Error("no setting");
+      return undefined;
+    };
+    await expect(noteCandidateFailureRun(makeCombat(), fail())).resolves.toBeUndefined();
   });
 });
