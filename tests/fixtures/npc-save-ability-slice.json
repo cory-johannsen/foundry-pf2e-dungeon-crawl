@@ -6690,7 +6690,7 @@
      }
     }
    },
-   "expected": "reportOnly"
+   "expected": "auto"
   },
   {
    "pack": "pathfinder-bestiary",
@@ -6721,7 +6721,7 @@
      }
     }
    },
-   "expected": "reportOnly"
+   "expected": "auto"
   },
   {
    "pack": "pathfinder-bestiary",
@@ -6752,7 +6752,7 @@
      }
     }
    },
-   "expected": "reportOnly"
+   "expected": "auto"
   },
   {
    "pack": "pathfinder-bestiary",
@@ -6783,7 +6783,7 @@
      }
     }
    },
-   "expected": "reportOnly"
+   "expected": "auto"
   },
   {
    "pack": "pathfinder-bestiary",

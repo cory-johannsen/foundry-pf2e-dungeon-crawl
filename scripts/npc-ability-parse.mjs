@@ -39,6 +39,7 @@
  */
 
 import { AGENT_MELEE_REACH_SQUARES } from "./agent-candidates.mjs";
+import { atRiskItems } from "./liquid-items.mjs";
 import { findNpcAbilityOverride } from "./npc-ability-overrides.mjs";
 import { findAuraLinkedAbility } from "./npc-aura-linked-abilities.mjs";
 import { findAreaMoveAbility } from "./npc-area-move-abilities.mjs";
@@ -1142,7 +1143,7 @@ export function actorHasPersistentDamage(actor, type) {
   );
 }
 
-export function npcAbilityExcludesTarget(descriptor, actor) {
+export function npcAbilityExcludesTarget(descriptor, actor, { sourceLevel = null } = {}) {
   // #1102: a sustainable ability's mode-of-being / type targeting.
   if (actor && targetingExcludes(descriptor?.targeting, actor)) return true;
   const filter = descriptor?.targetFilter;
@@ -1153,6 +1154,8 @@ export function npcAbilityExcludesTarget(descriptor, actor) {
   if (filter.requiresSight && (actor.hasCondition?.("blinded") ?? !!actor.getCondition?.("blinded"))) return true;
   // #1096: "one creature taking persistent cold damage" (Curse of Darkness).
   if (filter.requiresPersistentDamage && !actorHasPersistentDamage(actor, filter.requiresPersistentDamage)) return true;
+  // #1610: Corrupt Water -- a target with no liquid magic/alchemical item below the source's level makes no save.
+  if (filter.requiresAtRiskLiquids && !atRiskItems(actor, sourceLevel).length) return true;
   // #1103: "adjacent to a living creature that is Paralyzed, Slowed, Stunned, or Unconscious" (Steal Breath).
   if (filter.requiresAnyCondition?.length && !filter.requiresAnyCondition.some((slug) => actor.hasCondition?.(slug) ?? !!actor.getCondition?.(slug))) return true;
   const traits = actor.traits instanceof Set ? actor.traits : new Set(actor.system?.traits?.value ?? []);
@@ -1215,7 +1218,7 @@ export function describeNpcAbility(descriptor) {
     : `single target within ${shape.rangeFeet} ft`;
   const filter = descriptor.targetFilter;
   const filterParts = filter
-    ? [...(filter.excludeTraits ?? []), ...(filter.excludeNames ?? [])].map((t) => `non-${t}`).concat(filter.livingOnly ? ["living"] : []).concat(filter.requiresSight ? ["sighted"] : []).concat(filter.requiresPersistentDamage ? [`taking persistent ${filter.requiresPersistentDamage} damage`] : []).concat(filter.requiresAnyCondition?.length ? [`${filter.requiresAnyCondition.join("/")}`] : [])
+    ? [...(filter.excludeTraits ?? []), ...(filter.excludeNames ?? [])].map((t) => `non-${t}`).concat(filter.livingOnly ? ["living"] : []).concat(filter.requiresSight ? ["sighted"] : []).concat(filter.requiresPersistentDamage ? [`taking persistent ${filter.requiresPersistentDamage} damage`] : []).concat(filter.requiresAnyCondition?.length ? [`${filter.requiresAnyCondition.join("/")}`] : []).concat(filter.requiresAtRiskLiquids ? ["carrying liquid items below its level"] : [])
     : [];
   const filterLabel = filterParts.length ? ` (${filterParts.join(", ")} only)` : "";
   const sustainLabel = descriptor.sustain ? ", sustainable" : "";

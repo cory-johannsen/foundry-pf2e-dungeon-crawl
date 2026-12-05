@@ -105,6 +105,8 @@ const GROUPS = [
         "scripts/npc-sustained-abilities.mjs",
         "scripts/sustained-effects.mjs",
         "scripts/sustained-effects-dialog.mjs",
+        "scripts/liquid-items.mjs",
+        "scripts/item-destruction-dialog.mjs",
         "scripts/npc-save-outcome-parse.mjs",
         "scripts/npc-random-table.mjs",
         "scripts/save-outcome-effects.mjs",

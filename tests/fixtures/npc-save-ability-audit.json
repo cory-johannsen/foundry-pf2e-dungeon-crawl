@@ -1,11 +1,11 @@
 {
-  "autoCount": 94,
-  "reportOnlyCount": 106,
+  "autoCount": 98,
+  "reportOnlyCount": 102,
   "notOfferedCount": 169,
   "familyCounts": {
     "blocks": 26,
     "inline": 29,
-    "override": 18,
+    "override": 22,
     "auraLinked": 14,
     "areaMove": 3
   },
@@ -116,6 +116,34 @@
       ]
     },
     {
+      "creature": "Black Dragon (Adult, Spellcaster)",
+      "ability": "Corrupt Water",
+      "notes": [
+        "Corrupt Water: 10 cubic feet of liquid within 90 feet is permanently befouled (undrinkable, can't support water-breathing life); apply to the environment by hand."
+      ]
+    },
+    {
+      "creature": "Black Dragon (Adult)",
+      "ability": "Corrupt Water",
+      "notes": [
+        "Corrupt Water: 10 cubic feet of liquid within 90 feet is permanently befouled (undrinkable, can't support water-breathing life); apply to the environment by hand."
+      ]
+    },
+    {
+      "creature": "Black Dragon (Ancient, Spellcaster)",
+      "ability": "Corrupt Water",
+      "notes": [
+        "Corrupt Water: 10 cubic feet of liquid within 90 feet is permanently befouled (undrinkable, can't support water-breathing life); apply to the environment by hand."
+      ]
+    },
+    {
+      "creature": "Black Dragon (Ancient)",
+      "ability": "Corrupt Water",
+      "notes": [
+        "Corrupt Water: 10 cubic feet of liquid within 90 feet is permanently befouled (undrinkable, can't support water-breathing life); apply to the environment by hand."
+      ]
+    },
+    {
       "creature": "White Dragon (Adult, Spellcaster)",
       "ability": "Shape Ice",
       "notes": [
@@ -171,6 +199,7 @@
     "breath": 2,
     "chosenSkillPair": 6,
     "damageTypeCurse": 2,
+    "destroyLiquids": 4,
     "dropHeldItems": 1,
     "expose": 3,
     "forcedMove": 2,
@@ -187,13 +216,13 @@
     "openEndedEffect": 3,
     "targetFilter": 3,
     "unparsedBlock": 44,
-    "unparsedInline": 57
+    "unparsedInline": 53
   },
   "remainder": {
     "shapeCounts": {
       "blockUnparsed": 44,
       "inlineRoll": 1,
-      "inlineUnparsed": 57,
+      "inlineUnparsed": 53,
       "notOffered": 167,
       "openEndedEffect": 2,
       "randomTable": 1,
@@ -223,12 +252,6 @@
         "creatureCount": 5,
         "shape": "notOffered",
         "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
-      },
-      {
-        "ability": "Corrupt Water",
-        "creatureCount": 4,
-        "shape": "inlineUnparsed",
-        "blockedBy": "no recognizable outcome text"
       },
       {
         "ability": "Desert Wind",
@@ -3560,41 +3583,57 @@
     {
       "creature": "Black Dragon (Adult, Spellcaster)",
       "ability": "Corrupt Water",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "will DC 28, single target within 90 ft; outcome resolved by the GM",
-      "reasons": [
-        "unparsedInline"
+      "mode": "auto",
+      "family": "override",
+      "summary": "will DC 28, 90-ft emanation (carrying liquid items below its level only); success: no effect; failure: liquid magic and alchemical items below the source's level are destroyed (GM confirms); critical failure: liquid magic and alchemical items below the source's level are destroyed (GM confirms)",
+      "reasons": [],
+      "effectKinds": [
+        "destroyLiquids"
+      ],
+      "gmNotes": [
+        "Corrupt Water: 10 cubic feet of liquid within 90 feet is permanently befouled (undrinkable, can't support water-breathing life); apply to the environment by hand."
       ]
     },
     {
       "creature": "Black Dragon (Adult)",
       "ability": "Corrupt Water",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "will DC 28, single target within 90 ft; outcome resolved by the GM",
-      "reasons": [
-        "unparsedInline"
+      "mode": "auto",
+      "family": "override",
+      "summary": "will DC 28, 90-ft emanation (carrying liquid items below its level only); success: no effect; failure: liquid magic and alchemical items below the source's level are destroyed (GM confirms); critical failure: liquid magic and alchemical items below the source's level are destroyed (GM confirms)",
+      "reasons": [],
+      "effectKinds": [
+        "destroyLiquids"
+      ],
+      "gmNotes": [
+        "Corrupt Water: 10 cubic feet of liquid within 90 feet is permanently befouled (undrinkable, can't support water-breathing life); apply to the environment by hand."
       ]
     },
     {
       "creature": "Black Dragon (Ancient, Spellcaster)",
       "ability": "Corrupt Water",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "will DC 35, single target within 90 ft; outcome resolved by the GM",
-      "reasons": [
-        "unparsedInline"
+      "mode": "auto",
+      "family": "override",
+      "summary": "will DC 35, 90-ft emanation (carrying liquid items below its level only); success: no effect; failure: liquid magic and alchemical items below the source's level are destroyed (GM confirms); critical failure: liquid magic and alchemical items below the source's level are destroyed (GM confirms)",
+      "reasons": [],
+      "effectKinds": [
+        "destroyLiquids"
+      ],
+      "gmNotes": [
+        "Corrupt Water: 10 cubic feet of liquid within 90 feet is permanently befouled (undrinkable, can't support water-breathing life); apply to the environment by hand."
       ]
     },
     {
       "creature": "Black Dragon (Ancient)",
       "ability": "Corrupt Water",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "will DC 35, single target within 90 ft; outcome resolved by the GM",
-      "reasons": [
-        "unparsedInline"
+      "mode": "auto",
+      "family": "override",
+      "summary": "will DC 35, 90-ft emanation (carrying liquid items below its level only); success: no effect; failure: liquid magic and alchemical items below the source's level are destroyed (GM confirms); critical failure: liquid magic and alchemical items below the source's level are destroyed (GM confirms)",
+      "reasons": [],
+      "effectKinds": [
+        "destroyLiquids"
+      ],
+      "gmNotes": [
+        "Corrupt Water: 10 cubic feet of liquid within 90 feet is permanently befouled (undrinkable, can't support water-breathing life); apply to the environment by hand."
       ]
     },
     {

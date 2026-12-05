@@ -167,3 +167,46 @@ describe('Steal Knowledge (#1609)', () => {
     expect(parseSaveAbility(changed)?.family).not.toBe('override');
   });
 });
+
+describe('Corrupt Water (#1610)', () => {
+  const dragons = entries.filter((e) => e.name === 'Corrupt Water');
+  // Scarhorn (level 14, DC 31) and Ilthuliak (level 21, DC 41) are not in the
+  // slice; their item text is the pf2e pack's (seven-dooms-for-sandpoint-bestiary,
+  // kingmaker-bestiary), identical to the Black Dragons' except the DC.
+  const withDc = (dc) => ({
+    ...withName(dragons[0]),
+    system: { ...dragons[0].item.system, description: { value: dragons[0].item.system.description.value.replace('dc:28', `dc:${dc}`) } },
+  });
+
+  it('the four Black Dragon rows plus Scarhorn and Ilthuliak resolve to the override with their own DC', () => {
+    expect(dragons).toHaveLength(4);
+    const rows = [...dragons.map((e) => [withName(e), /dc:(\d+)/.exec(e.item.system.description.value)[1]]), [withDc(31), '31'], [withDc(41), '41']];
+    for (const [item, dc] of rows) {
+      const d = parseSaveAbility(item);
+      expect(d.mode).toBe('auto');
+      expect(d.family).toBe('override');
+      expect(d.save).toBe('will');
+      expect(d.dc).toBe(Number(dc));
+      expect(d.shape).toEqual({ areaType: 'emanation', distanceFeet: 90 });
+      expect(d.affectsAllies).toBe(false);
+      expect(d.targetFilter.requiresAtRiskLiquids).toBe(true);
+      expect(d.frequency).toMatchObject({ max: 1, per: 'day' });
+      expect(d.degrees.criticalSuccess.none).toBe(true);
+      expect(d.degrees.success.none).toBe(true);
+      for (const key of ['failure', 'criticalFailure']) {
+        expect(d.degrees[key].none).toBe(false);
+        expect(d.degrees[key].effects).toEqual([{ kind: 'destroyLiquids' }]);
+        expect(d.degrees[key].gmNote).toContain('10 cubic feet of liquid within 90 feet is permanently befouled');
+      }
+    }
+  });
+
+  it('a changed verified text disables the entry', () => {
+    const e = dragons[0];
+    const edited = {
+      ...withName(e),
+      system: { ...e.item.system, description: { value: e.item.system.description.value.replace('lower level than the dragon', 'higher level than the dragon') } },
+    };
+    expect(parseSaveAbility(edited).family).not.toBe('override');
+  });
+});
