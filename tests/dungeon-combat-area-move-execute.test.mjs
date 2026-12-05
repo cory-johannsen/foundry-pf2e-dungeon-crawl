@@ -243,3 +243,88 @@ describe("Solidify Mist end to end (#1104)", () => {
     expect(computeAreaMoveEntries(combat, held, 0).some((e) => e.type === "escapeMist")).toBe(false);
   });
 });
+
+describe("Entangling Rune end to end (#1611)", () => {
+  const dragonRune = (actor = "Rune Dragon (Adult)") => {
+    const e = entries.find((x) => x.actor === actor && x.name === "Entangling Rune");
+    return { id: "er1", name: "Entangling Rune", slug: "entangling-rune", type: "action", uuid: "Actor.rd.Item.er1", img: "x.webp", system: e.item.system, update: vi.fn(async () => {}), toMessage: vi.fn(async () => {}) };
+  };
+  const build = ({ pcs = [{ id: "pc1", gx: 13, gy: 10 }], extra = [] } = {}) => {
+    globalThis.CONFIG.RegionBehavior = { dataModels: { "pf2e-dungeon-crawl.trigger": class {} } };
+    const s = setup({ item: dragonRune(), pcs });
+    s.flags.agentTurnState.maneuverPicks = [{ type: "entanglingRune", slug: "entangling-rune", rationale: "trap them" }];
+    const created = [];
+    s.combat.scene.createEmbeddedDocuments = vi.fn(async (_t, data) => { created.push(...data); return data.map((d, i) => ({ ...d, id: `reg${i}` })); });
+    s.combat.scene.tokens = extra;
+    return { ...s, created };
+  };
+  const entriesFor = async (combat) => (await import("../scripts/dungeon-combat.mjs")).computeAreaMoveEntries(combat, combat.combatants[0], 3);
+
+  it("is offered with a burst centred on the enemy and places a 60 s persistent trigger Region", async () => {
+    const { combat, created, item } = build({ extra: [{ id: "tk-pc1", x: 1300, y: 1000, width: 1, height: 1 }, { id: "tk-far", x: 2900, y: 2900, width: 1, height: 1 }] });
+    const [entry] = (await entriesFor(combat)).filter((e) => e.type === "entanglingRune");
+    expect(entry).toMatchObject({ itemId: "er1", cost: 1, center: { x: 1350, y: 1050 }, affectedIds: ["pc1"] });
+    await decide(combat, "entanglingRune:er1");
+    expect(created).toHaveLength(1);
+    expect(created[0].behaviors.map((b) => b.type)).toEqual(["pf2e-dungeon-crawl.trigger"]);
+    expect(created[0].shapes[0]).toMatchObject({ type: "circle", x: 1350, y: 1050, radius: 200 });
+    const zone = created[0].flags[MODULE].zone;
+    expect(zone).toMatchObject({ itemKey: "entangling-rune|djinni", persistsWithoutSource: true, expiresAtWorldTime: 1060 });
+    expect(zone.rune).toMatchObject({ state: "armed", dc: 34, insideAtCreation: ["tk-pc1"] });
+    expect(item.toMessage).not.toHaveBeenCalled();
+    expect(globalThis.ChatMessage.create).toHaveBeenCalledWith(expect.objectContaining({ content: expect.stringContaining("data-rune-remove") }));
+  });
+
+  it("is not offered when the enemy is beyond 60 ft, or an ally would be caught, or one of its runes is already up", async () => {
+    expect((await entriesFor(build({ pcs: [{ id: "pc1", gx: 25, gy: 10 }] }).combat)).filter((e) => e.type === "entanglingRune")).toEqual([]);
+    const withAlly = build();
+    const ally = withAlly.combat.combatants.find((c) => c.id === "pc1");
+    ally.token.disposition = -1; // an ally of the dragon in the burst; no enemy left
+    expect((await entriesFor(withAlly.combat)).filter((e) => e.type === "entanglingRune")).toEqual([]);
+    const up = build();
+    up.combat.scene.regions = [{ getFlag: () => ({ sourceTokenId: null, itemKey: "entangling-rune|djinni" }) }];
+    expect((await entriesFor(up.combat)).filter((e) => e.type === "entanglingRune")).toEqual([]);
+  });
+
+  it("a held creature is offered Escape the rune", async () => {
+    const { combat, pcs } = build();
+    const held = pcs[0];
+    held.actor.type = "npc";
+    held.token.getFlag = () => ({ zoneRegionId: "reg0", escapeDC: 34 });
+    expect((await entriesFor(combat).then(() => import("../scripts/dungeon-combat.mjs"))).computeAreaMoveEntries(combat, held, 3).filter((e) => e.type === "escapeRune")).toHaveLength(1);
+  });
+});
+
+describe("Entangling Rune wiring (#1611)", () => {
+  it("registers the trigger handler, frees the held creature when the rune Region is deleted, and relays a player's Remove click", async () => {
+    const { registerTriggerRuneWiring, bindRuneCardButton } = await import("../scripts/dungeon-combat.mjs");
+    const { setTriggerHandler } = await import("../scripts/trigger-region-behavior.mjs");
+    const hooks = {};
+    globalThis.Hooks = { on: (name, fn) => { hooks[name] = fn; } };
+    const socketOn = vi.fn();
+    const emit = vi.fn();
+    globalThis.game.socket = { on: socketOn, emit };
+    globalThis.game.users = { activeGM: { isSelf: true }, get: () => null };
+    registerTriggerRuneWiring();
+    expect(socketOn).toHaveBeenCalledWith("module.pf2e-dungeon-crawl", expect.any(Function));
+
+    const freed = [];
+    const held = { id: "t1", getFlag: (_m, k) => (k === "runeHold" ? { zoneRegionId: "reg1" } : undefined), unsetFlag: vi.fn(async () => { freed.push("flag"); }), actor: { decreaseCondition: vi.fn(async () => { freed.push("cond"); }) } };
+    const region = { id: "reg1", getFlag: () => ({ rune: { state: "holding" } }), parent: { tokens: { contents: [held] } } };
+    await hooks.deleteRegion(region);
+    expect(freed.sort()).toEqual(["cond", "flag"]);
+    await hooks.deleteRegion({ id: "other", getFlag: () => ({}), parent: region.parent }); // not a rune: nothing
+    expect(freed).toHaveLength(2);
+
+    // a player's click: relayed with the controlled token
+    globalThis.game.user = { isGM: false };
+    globalThis.ui = { notifications: { warn: vi.fn() } };
+    globalThis.canvas = { tokens: { controlled: [{ document: { id: "tkP" } }] } };
+    let click;
+    const button = { addEventListener: (_e, fn) => { click = fn; } };
+    bindRuneCardButton({ flags: { "pf2e-dungeon-crawl": { runeCard: { regionId: "reg1", sceneId: "s" } } } }, { querySelector: () => button });
+    await click({ preventDefault() {} });
+    expect(emit).toHaveBeenCalledWith("module.pf2e-dungeon-crawl", { type: "rune-remove-request", sceneId: "s", regionId: "reg1", tokenId: "tkP" });
+    setTriggerHandler(null);
+  });
+});

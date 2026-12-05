@@ -130,6 +130,8 @@ import {
   clearInfusedCorpses,
   runSaveOutcomeTurnStart,
   bindCurseSuppressCard, // #1096
+  registerTriggerRuneWiring, // #1611
+  bindRuneCardButton, // #1611
   runCounteractCurseMessage, // #1096
   refreshCurseTokenFilter, // #1096
   expireImpalingGrabs,
@@ -198,6 +200,7 @@ import { registerGenerator } from "./generator-registry.mjs";
 import { DefaultGenerator } from "./default-generator.mjs";
 import { ensureWorldMacros } from "./world-macros.mjs";
 import { registerTerrainRegionBehavior } from "./terrain-region-behavior.mjs";
+import { registerTriggerRegionBehavior } from "./trigger-region-behavior.mjs"; // #1611
 import {
   ROOM_KIND_TIME_COST_DEFAULTS,
   isValidRoomKindTimeCostUpdate,
@@ -218,6 +221,12 @@ Hooks.once("init", () => {
     registerTerrainRegionBehavior();
   } catch (err) {
     console.error(`${MODULE_ID} | #973: registering the Terrain Region behavior failed:`, err?.message ?? err);
+  }
+  // #1611: the Trigger Region behavior (Entangling Rune); its handler is wired from dungeon-combat.mjs.
+  try {
+    registerTriggerRegionBehavior();
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1611: registering the Trigger Region behavior failed:`, err?.message ?? err);
   }
   game.settings.register(MODULE_ID, "dungeonRuns", {
     scope: "world",
@@ -644,6 +653,7 @@ Hooks.once("ready", async () => {
 
 Hooks.once("ready", registerDungeonActionSocket);
 Hooks.once("ready", registerCombatantWriteRelay);
+Hooks.once("ready", registerTriggerRuneWiring); // #1611
 // #1034: pre-roll AC-bonus reactions via a guarded Check.roll wrapper (GM client).
 Hooks.once("ready", installCheckRollInterception);
 // #1030: Liberating Step reacts to a recorded grab/restrain of a champion's ally.
@@ -1380,6 +1390,8 @@ Hooks.on("renderAmbientLightConfig", (app, html) => {
 
 /** #1096: the curse card's "Suppress curse (1 action)" button. */
 Hooks.on("renderChatMessageHTML", (message, html) => bindCurseSuppressCard(message, html));
+/** #1611: the Entangling Rune card's "Remove rune (Interact)" button. */
+Hooks.on("renderChatMessageHTML", (message, html) => bindRuneCardButton(message, html));
 /** #1097: the GM's "Dismiss effect" button on a lasting aura effect's card. */
 Hooks.on("renderChatMessageHTML", (message, html) =>
   bindDismissCard(message, html, {

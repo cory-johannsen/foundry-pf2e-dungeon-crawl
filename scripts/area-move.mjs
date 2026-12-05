@@ -703,7 +703,7 @@ export function escapeMistCandidates(combatant, deps) {
 /** Escape: the better of Athletics and Acrobatics against the marker's DC
  * (PF2e Escape allows unarmed attack, Acrobatics or Athletics; unarmed is not
  * modelled). `deps`: markerOf, rollSkill(combatant, slug, dc) -> degree, free(combatant, marker). */
-export async function executeEscapeMist(combatant, deps) {
+export async function executeEscapeMist(combatant, deps, { subject = "the mist" } = {}) {
   const marker = deps.markerOf(combatant);
   if (!marker) return { performed: false };
   const mod = (s) => Number(s?.mod ?? s?.check?.mod ?? 0);
@@ -719,10 +719,21 @@ export async function executeEscapeMist(combatant, deps) {
   }
   if (outcome === "success" || outcome === "criticalSuccess") {
     await deps.free(combatant, marker);
-    return { performed: true, freed: true, text: `Escapes the mist (${best.slug} vs DC ${marker.escapeDC}, ${outcome}).` };
+    return { performed: true, freed: true, text: `Escapes ${subject} (${best.slug} vs DC ${marker.escapeDC}, ${outcome}).` };
   }
   return { performed: true, freed: false, text: `Fails to Escape (${best.slug} vs DC ${marker.escapeDC}, ${outcome ?? "no result"}); still Immobilized.` };
 }
+
+/** #1611: the Escape candidate for a creature held by an Entangling Rune
+ * (same marker shape as the mist's; the DC is the rune's save DC). */
+export function escapeRuneCandidates(combatant, deps) {
+  const marker = deps.markerOf(combatant);
+  if (!marker) return [];
+  return [{ type: "escapeRune", slug: "escape-the-rune", name: "Escape the rune", cost: 1, dc: marker.escapeDC, summary: `Escape the rune (Athletics or Acrobatics vs DC ${marker.escapeDC})` }];
+}
+
+/** #1611: Escape from a rune: the mist's Escape roll, reported as the rune. */
+export const executeEscapeRune = (combatant, deps) => executeEscapeMist(combatant, deps, { subject: "the rune" });
 
 /**
  * GM-client hooks that end the mist's hold (#1104): a held token that moves out

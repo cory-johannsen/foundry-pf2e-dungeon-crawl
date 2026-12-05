@@ -14,9 +14,11 @@
  */
 
 import { roundTurnReached } from "./aura-linked-save.mjs";
+import { TRIGGER_BEHAVIOR_TYPE } from "./trigger-rune.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const TERRAIN_BEHAVIOR_TYPE = `${MODULE_ID}.terrain`;
+export { TRIGGER_BEHAVIOR_TYPE };
 const ZONE_FLAG = "zone";
 
 /** Pixels from a token's center to the edge of an emanation/burst. */
@@ -33,7 +35,11 @@ export function buildZoneRegionData({
   name, shape, distanceFeet, center, terrain, durationSeconds = null, expiresAtRoundTurn = null, followsSource = false,
   sourceTokenId = null, itemKey, worldTime = 0, gridSize = 100, gridDistance = 5, tokenRadiusPx = 0,
   behaviorRegistered = true,
+  // #1611: a trigger zone (Entangling Rune) carries the trigger behavior and a
+  // rune state instead of terrain, and may outlive its source.
+  behavior = "terrain", rune = null, persistsWithoutSource = false,
 }) {
+  const trigger = behavior === "trigger";
   const radius = zoneRadiusPx({ shape, distanceFeet, gridSize, gridDistance, tokenRadiusPx });
   const { excludeSource, ...terrainParams } = terrain ?? {};
   const system = {
@@ -42,10 +48,10 @@ export function buildZoneRegionData({
   };
   return {
     name,
-    color: terrain?.kind === "uneven" ? "#7a6a1e" : "#3a5f8f",
+    color: trigger ? "#8f3a6a" : terrain?.kind === "uneven" ? "#7a6a1e" : "#3a5f8f",
     visibility: 2,
     shapes: [{ type: "circle", x: center.x, y: center.y, radius, hole: false }],
-    behaviors: behaviorRegistered ? [{ type: TERRAIN_BEHAVIOR_TYPE, name, system }] : [],
+    behaviors: !behaviorRegistered ? [] : trigger ? [{ type: TRIGGER_BEHAVIOR_TYPE, name, system: {} }] : [{ type: TERRAIN_BEHAVIOR_TYPE, name, system }],
     flags: {
       [MODULE_ID]: {
         [ZONE_FLAG]: {
@@ -57,7 +63,7 @@ export function buildZoneRegionData({
           // source's next turn") rather than on the game clock.
           expiresAtRoundTurn,
           followsSource: !!followsSource,
-          terrain: system,
+          ...(trigger ? { rune, persistsWithoutSource: !!persistsWithoutSource } : { terrain: system }),
         },
       },
     },
@@ -70,7 +76,11 @@ export function buildZoneRegionData({
  * (the caller reports it and spends nothing).
  */
 export async function createZone(scene, params, { worldTime = globalThis.game?.time?.worldTime ?? 0, behaviorRegistered } = {}) {
-  const registered = behaviorRegistered ?? !!globalThis.CONFIG?.RegionBehavior?.dataModels?.[TERRAIN_BEHAVIOR_TYPE];
+  const trigger = params?.behavior === "trigger";
+  const registered = behaviorRegistered ?? !!globalThis.CONFIG?.RegionBehavior?.dataModels?.[trigger ? TRIGGER_BEHAVIOR_TYPE : TERRAIN_BEHAVIOR_TYPE];
+  // A trigger zone without its behavior could never fire: refuse rather than
+  // leave an inert Region (the caller reports it and spends nothing).
+  if (trigger && !registered) throw new Error("the trigger Region behavior is not registered");
   const data = buildZoneRegionData({ ...params, worldTime, behaviorRegistered: registered });
   const [region] = await scene.createEmbeddedDocuments("Region", [data]);
   if (!region?.id) throw new Error("the Region was not created");
@@ -108,6 +118,11 @@ async function removeRegions(scene, regions) {
 /** Removes every zone of `sourceTokenId` (optionally one `itemKey`). */
 export const removeZonesOfSource = (scene, sourceTokenId, itemKey) =>
   removeRegions(scene, findZones(scene, { sourceTokenId, ...(itemKey !== undefined ? { itemKey } : {}) }));
+
+/** #1611: a zone that outlives its source (`persistsWithoutSource`) is skipped
+ * by the source-defeat and source-deletion cleanups. */
+const removeNonPersistentZonesOfSource = (scene, sourceTokenId) =>
+  removeRegions(scene, findZones(scene, { sourceTokenId }).filter((region) => !zoneOf(region)?.persistsWithoutSource));
 
 /** Removes zones whose expiry has passed (the game clock, or -- when `now`
  * `{ round, turn }` is given -- a round/turn expiry); a zone with no expiry is left. */
@@ -148,7 +163,7 @@ export async function followSourceToken(tokenDoc, changes) {
 /** A deleted source token takes its zones with it. */
 export async function removeZonesOfDeletedToken(tokenDoc) {
   try {
-    await removeZonesOfSource(tokenDoc?.parent, tokenDoc?.id);
+    await removeNonPersistentZonesOfSource(tokenDoc?.parent, tokenDoc?.id);
   } catch (err) {
     console.warn(`${MODULE_ID} | #984: cleaning up zones of a deleted token failed:`, err?.message);
   }
@@ -159,7 +174,7 @@ export async function removeZonesOfDefeatedSource(combatant, changes) {
   try {
     if (changes?.defeated !== true) return;
     const scene = combatant?.combat?.scene ?? combatant?.parent?.scene ?? combatant?.token?.parent;
-    if (combatant?.tokenId) await removeZonesOfSource(scene, combatant.tokenId);
+    if (combatant?.tokenId) await removeNonPersistentZonesOfSource(scene, combatant.tokenId);
   } catch (err) {
     console.warn(`${MODULE_ID} | #984: cleaning up zones of a defeated combatant failed:`, err?.message);
   }

@@ -1,13 +1,13 @@
 {
-  "autoCount": 98,
-  "reportOnlyCount": 102,
+  "autoCount": 102,
+  "reportOnlyCount": 98,
   "notOfferedCount": 169,
   "familyCounts": {
     "blocks": 26,
     "inline": 29,
     "override": 22,
     "auraLinked": 14,
-    "areaMove": 3
+    "areaMove": 7
   },
   "auraLinked": {
     "count": 14,
@@ -216,13 +216,13 @@
     "openEndedEffect": 3,
     "targetFilter": 3,
     "unparsedBlock": 44,
-    "unparsedInline": 53
+    "unparsedInline": 49
   },
   "remainder": {
     "shapeCounts": {
       "blockUnparsed": 44,
       "inlineRoll": 1,
-      "inlineUnparsed": 53,
+      "inlineUnparsed": 49,
       "notOffered": 167,
       "openEndedEffect": 2,
       "randomTable": 1,
@@ -255,12 +255,6 @@
       },
       {
         "ability": "Desert Wind",
-        "creatureCount": 4,
-        "shape": "inlineUnparsed",
-        "blockedBy": "no recognizable outcome text"
-      },
-      {
-        "ability": "Entangling Rune",
         "creatureCount": 4,
         "shape": "inlineUnparsed",
         "blockedBy": "no recognizable outcome text"
@@ -3059,42 +3053,34 @@
     {
       "creature": "Rune Dragon (Adult, Spellcaster)",
       "ability": "Entangling Rune",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "reflex DC 34, 10-ft burst; outcome resolved by the GM",
-      "reasons": [
-        "unparsedInline"
-      ]
+      "mode": "auto",
+      "family": "areaMove",
+      "summary": "reflex DC 34, 10-ft burst; success: no effect; failure: immobilized (1 minute); critical failure: immobilized (1 minute); also places a trapping rune for 1 minute that holds one creature at a time (any creature but the source that enters it or ends its turn in it saves), lasting after the source is gone; Escape or an adjacent creature's Interact removes it",
+      "reasons": []
     },
     {
       "creature": "Rune Dragon (Adult)",
       "ability": "Entangling Rune",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "reflex DC 34, 10-ft burst; outcome resolved by the GM",
-      "reasons": [
-        "unparsedInline"
-      ]
+      "mode": "auto",
+      "family": "areaMove",
+      "summary": "reflex DC 34, 10-ft burst; success: no effect; failure: immobilized (1 minute); critical failure: immobilized (1 minute); also places a trapping rune for 1 minute that holds one creature at a time (any creature but the source that enters it or ends its turn in it saves), lasting after the source is gone; Escape or an adjacent creature's Interact removes it",
+      "reasons": []
     },
     {
       "creature": "Rune Dragon (Ancient, Spellcaster)",
       "ability": "Entangling Rune",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "reflex DC 41, 10-ft burst; outcome resolved by the GM",
-      "reasons": [
-        "unparsedInline"
-      ]
+      "mode": "auto",
+      "family": "areaMove",
+      "summary": "reflex DC 41, 10-ft burst; success: no effect; failure: immobilized (1 minute); critical failure: immobilized (1 minute); also places a trapping rune for 1 minute that holds one creature at a time (any creature but the source that enters it or ends its turn in it saves), lasting after the source is gone; Escape or an adjacent creature's Interact removes it",
+      "reasons": []
     },
     {
       "creature": "Rune Dragon (Ancient)",
       "ability": "Entangling Rune",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "reflex DC 41, 10-ft burst; outcome resolved by the GM",
-      "reasons": [
-        "unparsedInline"
-      ]
+      "mode": "auto",
+      "family": "areaMove",
+      "summary": "reflex DC 41, 10-ft burst; success: no effect; failure: immobilized (1 minute); critical failure: immobilized (1 minute); also places a trapping rune for 1 minute that holds one creature at a time (any creature but the source that enters it or ends its turn in it saves), lasting after the source is gone; Escape or an adjacent creature's Interact removes it",
+      "reasons": []
     },
     {
       "creature": "Rusalka",

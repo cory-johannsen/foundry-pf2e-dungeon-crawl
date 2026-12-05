@@ -1,7 +1,7 @@
 /**
  * #1104: the reviewed table of area forced-movement and zone-plus-save
  * abilities -- "Hurricane Blast" (Jaathoom, Djinni) and "Solidify Mist"
- * (Mist Stalker). Neither fits the #935 grammar: the aura they act in is a
+ * (Mist Stalker), plus #1611's "Entangling Rune" (Rune Dragon). None fits the #935 grammar: the aura they act in is a
  * separate aura item of the same creature (the ability text names no radius),
  * Hurricane Blast moves every creature in the aura in a direction the source
  * CHOOSES per use, and Solidify Mist both reshapes the terrain and forces a
@@ -24,6 +24,7 @@
 const noEffect = () => ({ none: true, conditions: [], penalties: [], immuneSeconds: null, effects: [] });
 const prone = { slug: "prone", value: null, durationSeconds: null };
 const immobilized = { slug: "immobilized", value: null, durationSeconds: null };
+const heldOneMinute = { slug: "immobilized", value: null, durationSeconds: 60 };
 /** The generic "move this creature" effect of a Hurricane Blast failure; the
  * direction is the source's per-use choice (resolved by executeAreaMove). */
 const moved = (feet) => ({ kind: "forcedMove", op: "areaChoice", feet });
@@ -130,6 +131,41 @@ export const AREA_MOVE_ABILITIES = Object.freeze([
       },
     },
   },
+  {
+    name: "Entangling Rune",
+    save: "reflex",
+    // Rune Dragon, four rows (Adult and Ancient, each with a Spellcaster
+    // variant; Monster Core 2; arcane; 1 action; no frequency). Reviewer note:
+    // a trapping rune in a 10-foot burst within 60 feet (the parser reads the
+    // shape and the DC, 34 or 41, from each item). A creature other than the
+    // dragon that enters it or ends its turn in it rolls the save; success
+    // removes the rune, failure Immobilizes for 1 minute or until it Escapes
+    // (a critical failure is a failure; the text states no Escape DC, so the
+    // save DC is used). The rune holds one creature at a time and vanishes on
+    // a success against it, a successful Escape, after 1 minute, or when an
+    // adjacent creature uses Interact. It outlives the dragon (the text ties
+    // its lifetime to those conditions only).
+    verifiedText: [
+      "creates a large trapping rune in a",
+      "A creature other than the dragon that enters a trapped area or ends their turn in the trapped area activates the rune, causing it to entangle them.",
+      "save or become Immobilized for 1 minute or until it Escapes.",
+      "The rune can trap only a single creature at a time.",
+      "The rune vanishes either when a creature succeeds against the rune, when a creature successfully Escapes the rune, or after 1 minute.",
+      "A creature adjacent to the rune can use an Interact action to remove the rune.",
+    ],
+    descriptor: {
+      areaMove: {
+        kind: "entanglingRune",
+        zone: { shape: "burst", distanceFeet: 10, durationSeconds: 60, persistsWithoutSource: true },
+      },
+      degrees: {
+        criticalSuccess: noEffect(),
+        success: noEffect(),
+        failure: { none: false, conditions: [heldOneMinute], penalties: [], immuneSeconds: null, effects: [] },
+        criticalFailure: { none: false, conditions: [heldOneMinute], penalties: [], immuneSeconds: null, effects: [] },
+      },
+    },
+  },
 ]);
 
 /** The reviewed area-move descriptor for `item`, or `null`: matched by name
@@ -146,9 +182,15 @@ export function findAreaMoveAbility(item, plainText, saveType) {
   return entry ? structuredClone(entry.descriptor) : null;
 }
 
-const CREATURES = Object.freeze(["Jaathoom", "Djinni", "Mist Stalker"]);
+// The creatures each entry serves, in table order.
+const CREATURES = Object.freeze([
+  ["Jaathoom"],
+  ["Djinni"],
+  ["Mist Stalker"],
+  ["Rune Dragon (Adult)", "Rune Dragon (Adult, Spellcaster)", "Rune Dragon (Ancient)", "Rune Dragon (Ancient, Spellcaster)"],
+]);
 
-/** Every entry's name and creature, for the golden audit. */
+/** Every entry's name and creatures, for the golden audit. */
 export function areaMoveAuditRows() {
-  return AREA_MOVE_ABILITIES.map((entry, i) => ({ name: entry.name, creatures: [CREATURES[i]] }));
+  return AREA_MOVE_ABILITIES.map((entry, i) => ({ name: entry.name, creatures: [...CREATURES[i]] }));
 }

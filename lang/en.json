@@ -507,6 +507,7 @@
   "PF2EDC.Ostovite.Scuttles": "{name} scuttles away.",
   "PF2EDC.Region.Terrain.Kind": "Terrain kind",
   "PF2EDC.Region.Terrain.Label": "Dungeon Crawl Terrain",
+  "PF2EDC.Region.Trigger.Label": "Dungeon Crawl Trigger Zone",
   "PF2EDC.SceneControl.AgentLoopStatusLabel": "Agent Loop Status",
   "PF2EDC.SceneControl.AiActionLogLabel": "AI Action Log",
   "PF2EDC.SceneControl.MarchingOrderLabel": "Marching Order",

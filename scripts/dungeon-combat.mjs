@@ -174,8 +174,10 @@ import {
 } from "./pathfinding.mjs";
 import { footprint, overlaps } from "./placement.mjs";
 import { readPacingSetting, walkTokenThroughSteps } from "./token-walk.mjs";
-import { createZone, findZones } from "./prose-zones.mjs";
-import { sizeRank as areaSizeRank, actorSizeOf as areaActorSizeOf, orbitToken, affectedSetInAura, chooseAreaMove, areaMoveSummary, planStraightLine, executeAreaMove, resolveForcedMoveHazards, executeSolidifyMist, escapeMistCandidates, executeEscapeMist, SOLIDIFY_MARKER } from "./area-move.mjs";
+import { createZone, findZones, removeZone } from "./prose-zones.mjs";
+import { executeEntanglingRune, onRuneEvent, removeRune, freeRuneHeld, interactRemoveRune, handleRuneRemoveRequest, runeCardHtml, runeCardFlags, bindRuneCard, RUNE_MARKER } from "./trigger-rune.mjs"; // #1611
+import { setTriggerHandler } from "./trigger-region-behavior.mjs"; // #1611
+import { sizeRank as areaSizeRank, actorSizeOf as areaActorSizeOf, orbitToken, affectedSetInAura, chooseAreaMove, areaMoveSummary, planStraightLine, executeAreaMove, resolveForcedMoveHazards, executeSolidifyMist, escapeMistCandidates, executeEscapeMist, escapeRuneCandidates, executeEscapeRune, SOLIDIFY_MARKER } from "./area-move.mjs";
 import { LOOTABLE_ITEM_TYPES } from "./treasure.mjs";
 import { markResolving, clearResolving, returnFromEncounterScene } from "./encounter-scene.mjs";
 import { coverFlatEffectData } from "./cover-items.mjs";
@@ -8226,6 +8228,11 @@ export function computeAreaMoveEntries(combat, combatant, actionsRemaining) {
         if (entry) entries.push(entry);
         continue;
       }
+      if (d.areaMove.kind === "entanglingRune") {
+        const entry = entanglingRuneEntry(combat, combatant, item, d, actionsRemaining);
+        if (entry) entries.push(entry);
+        continue;
+      }
       if (d.areaMove.kind !== "hurricaneBlast") continue;
       if (d.cost > actionsRemaining) continue;
       const uses = d.frequency?.value;
@@ -8262,6 +8269,8 @@ export function computeAreaMoveEntries(combat, combatant, actionsRemaining) {
   // #1104: a creature held by Solidify Mist may Escape (1 action).
   if (actionsRemaining >= 1) {
     for (const c of escapeMistCandidates(combatant, mistDeps(combat))) entries.push({ ...c, itemId: null, descriptorKey: "escapeMist" });
+    // #1611: a creature held by an Entangling Rune may Escape too (1 action).
+    for (const c of escapeRuneCandidates(combatant, runeDeps(combat))) entries.push({ ...c, itemId: null, descriptorKey: "escapeRune" });
   }
   return entries;
 }
@@ -8291,6 +8300,246 @@ function mistDeps(combat) {
       return game.messages?.contents?.at?.(-1)?.flags?.pf2e?.context?.outcome ?? null;
     },
   };
+}
+
+
+// ---------------------------------------------------------------------------
+// #1611: Entangling Rune (trigger-rune.mjs over the trigger Region behavior)
+// ---------------------------------------------------------------------------
+
+/** The token-flag marker of a creature held by an Entangling Rune, or null. */
+function runeMarkerOf(tokenOrCombatant) {
+  const token = tokenOrCombatant?.token ?? tokenOrCombatant;
+  const doc = token?.document ?? token;
+  return doc?.getFlag?.(MODULE_ID, RUNE_MARKER) ?? null;
+}
+
+/** Frees a creature held by a rune: removes Immobilized (tolerating its
+ * absence) and the marker. */
+async function freeFromRuneHold(tokenOrCombatant) {
+  const token = tokenOrCombatant?.token ?? tokenOrCombatant;
+  const doc = token?.document ?? token;
+  const actor = tokenOrCombatant?.actor ?? doc?.actor;
+  try {
+    await actor?.decreaseCondition?.("immobilized", { forceRemove: true });
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1611: removing Immobilized from a rune hold failed:`, err?.message);
+  }
+  await doc?.unsetFlag?.(MODULE_ID, RUNE_MARKER);
+}
+
+/** The deps trigger-rune.mjs's removal functions need, bound to a scene. */
+function runeRemovalDeps(scene) {
+  return { markerOf: runeMarkerOf, free: (t) => freeFromRuneHold(t), removeZone: (regionId) => removeZone(scene, regionId) };
+}
+
+/** Escape from a rune: Athletics/Acrobatics vs the save DC; a success frees
+ * the creature AND removes the rune (it vanishes when a creature Escapes it). */
+function runeDeps(combat) {
+  return {
+    markerOf: runeMarkerOf,
+    free: async (t, marker) => {
+      await freeFromRuneHold(t);
+      await removeRune(combat.scene, marker.zoneRegionId, runeRemovalDeps(combat.scene));
+    },
+    rollSkill: mistDeps(combat).rollSkill,
+  };
+}
+
+/** The Entangling Rune candidate: offered when the ability is ready, no rune
+ * of this dragon is up and some enemy within the stated range (with line of
+ * sight) can be caught: the burst is centred on the enemy whose 10 ft burst
+ * catches the most enemies and no ally (none when allies would be caught). */
+function entanglingRuneEntry(combat, combatant, item, d, actionsRemaining) {
+  if (d.cost > actionsRemaining) return null;
+  const slug = actionItemSlug(item);
+  if (!isAbilityRecharged(combat, combatant.id, slug)) return null;
+  if (d.frequency && !(d.frequency.value > 0)) return null;
+  const sourceTokenId = combatant.token?.id ?? combatant.tokenId ?? null;
+  if (findZones(combat.scene, { sourceTokenId, itemKey: `${slug}|${combatant.id}` }).length) return null;
+  const { distanceFeet: burstFeet, rangeFeet } = d.shape;
+  const deps = areaMoveDeps(combat, combatant, burstFeet);
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const enemies = combatantOpponents(combat, combatant);
+  const allies = combatantAllies(combat, combatant);
+  let best = null;
+  for (const center of enemies) {
+    if (deps.distanceFeet(combatant.token, center.token) > rangeFeet || !hasLineOfSight(combat, combatant.token, center.token)) continue;
+    const caught = enemies.filter((e) => deps.distanceFeet(center.token, e.token) <= burstFeet).length;
+    const friends = allies.filter((a) => deps.distanceFeet(center.token, a.token) <= burstFeet).length;
+    if (friends > 0 || caught < 1) continue;
+    if (!best || caught > best.caught || (caught === best.caught && String(center.id) < String(best.center.id))) best = { center, caught };
+  }
+  if (!best) return null;
+  const point = tokenCenter(best.center.token, gridSize);
+  return {
+    type: "entanglingRune",
+    itemId: item.id,
+    slug,
+    name: item.name,
+    cost: d.cost,
+    descriptorKey: d.areaMove.kind,
+    center: { x: point.x, y: point.y },
+    affectedIds: enemies.filter((e) => deps.distanceFeet(best.center.token, e.token) <= burstFeet).map((e) => e.id),
+    summary: `${item.name}: a ${burstFeet} ft trapping rune near ${best.center.name ?? best.center.id} that holds one creature that enters or ends its turn in it (${d.save} DC ${d.dc})`,
+  };
+}
+
+/** #1611: the trigger-behavior zone and the rune card, over executeEntanglingRune. */
+async function executeEntanglingRuneCandidate(combat, combatant, candidate) {
+  return executeEntanglingRune(combat, combatant, candidate, {
+    findItem: (c, itemId) => actorActionItems(c.actor).find((i) => i.id === itemId) ?? null,
+    parse: parseSaveAbility,
+    createZone: async (item, zone, { center, rune }) => {
+      const grid = combat.scene?.grid ?? {};
+      return createZone(combat.scene, {
+        name: item.name,
+        shape: zone.shape,
+        distanceFeet: zone.distanceFeet,
+        center,
+        gridSize: grid.size ?? 100,
+        gridDistance: grid.distance ?? 5,
+        behavior: "trigger",
+        rune,
+        persistsWithoutSource: zone.persistsWithoutSource,
+        durationSeconds: zone.durationSeconds,
+        sourceTokenId: rune.sourceTokenId,
+        itemKey: `${actionItemSlug(item)}|${combatant.id}`,
+      });
+    },
+    insideTokens: (center, radiusFeet) => {
+      const gridSize = combat.scene?.grid?.size ?? 100;
+      const gridFeet = combat.scene?.grid?.distance ?? 5;
+      const radiusPx = (radiusFeet / gridFeet) * gridSize;
+      return Array.from(combat.scene?.tokens?.contents ?? combat.scene?.tokens ?? [])
+        .filter((t) => {
+          const c = tokenCenter(t, gridSize);
+          return Math.hypot(c.x - center.x, c.y - center.y) <= radiusPx;
+        })
+        .map((t) => t.id);
+    },
+    spendUse: async (item) => {
+      const uses = item.system?.frequency?.value;
+      if (typeof uses === "number") await item.update({ "system.frequency.value": Math.max(0, uses - 1) });
+      await setAbilityRecharge(combat, combatant.id, actionItemSlug(item), parseSaveAbility(item)?.rechargeFormula);
+    },
+    postCard: async (item, { regionId }) => {
+      const descriptor = parseSaveAbility(item);
+      await ChatMessage.create({
+        content: runeCardHtml(item.name, { regionId, dc: descriptor?.dc }),
+        flags: runeCardFlags(regionId, combat.scene?.id ?? null),
+      });
+    },
+    whisper: whisperGmContent,
+  });
+}
+
+/** #1611: the live context of a rune event -- the combat, the dragon's
+ * combatant (or, once it is gone, a stand-in over its actor), the triggering
+ * creature's combatant and the ability's item and descriptor; null when any
+ * piece cannot be resolved. */
+function resolveRuneContext({ rune, tokenDocument }) {
+  const combat = game.combat ?? null;
+  if (!combat) return null;
+  const target = Array.from(combat.combatants ?? []).find((c) => c.tokenId === tokenDocument.id || c.token?.id === tokenDocument.id);
+  if (!target?.actor) return null;
+  let source = Array.from(combat.combatants ?? []).find((c) => c.tokenId === rune.sourceTokenId || c.token?.id === rune.sourceTokenId || c.id === rune.sourceCombatantId);
+  let actor = source?.actor ?? game.actors?.get?.(rune.sourceActorId) ?? null;
+  const item = actorActionItems(actor).find((i) => i.id === rune.itemId) ?? null;
+  const descriptor = item ? parseSaveAbility(item) : null;
+  if (!item || descriptor?.areaMove?.kind !== "entanglingRune") return null;
+  source = source ?? { id: rune.sourceCombatantId ?? null, name: actor?.name ?? "The rune", actor, combat };
+  return { combat, source, target, item, descriptor };
+}
+
+function runeEventDeps() {
+  return {
+    isActiveGM: isActiveGmClient,
+    runeOf: (region) => region?.getFlag?.(MODULE_ID, "zone")?.rune ?? null,
+    writeRune: async (region, rune) => {
+      const zone = region.getFlag?.(MODULE_ID, "zone") ?? {};
+      await region.setFlag?.(MODULE_ID, "zone", { ...zone, rune });
+    },
+    resolve: resolveRuneContext,
+    rollSave: rollNpcAbilitySave,
+    applyDegree: applyNpcAbilityDegree,
+    markTarget: async (target, marker) => {
+      const doc = target.token?.document ?? target.token;
+      await doc?.setFlag?.(MODULE_ID, RUNE_MARKER, marker);
+    },
+    removeZone: (region) => removeRune(region.parent, region.id, runeRemovalDeps(region.parent)),
+    whisper: whisperGmContent,
+  };
+}
+
+/** The deps interactRemoveRune needs on `scene`. */
+function runeInteractDeps(scene) {
+  const gridSizePx = scene?.grid?.size ?? 100;
+  return {
+    regionOf: (sc, id) => sc?.regions?.get?.(id) ?? null,
+    geometry: (region) => {
+      const shape = region.shapes?.[0] ?? region._source?.shapes?.[0] ?? {};
+      return { center: { x: shape.x, y: shape.y }, radiusPx: shape.radius };
+    },
+    gridSizePx,
+    removeRune: (regionId) => removeRune(scene, regionId, runeRemovalDeps(scene)),
+  };
+}
+
+const RUNE_SOCKET = `module.${MODULE_ID}`;
+
+/** The token as interactRemoveRune reads it: { center, sizePx }. */
+function runeTokenView(tokenDoc, gridSize) {
+  if (!tokenDoc) return null;
+  return { center: tokenCenter(tokenDoc, gridSize), sizePx: (tokenDoc.width ?? 1) * gridSize };
+}
+
+/** #1611: module.mjs's ready hook -- connects the trigger Region behavior to
+ * the rune handler, frees held creatures when a rune Region goes away
+ * (expiry, Remove, combat end), and receives players' Remove clicks. */
+export function registerTriggerRuneWiring() {
+  setTriggerHandler((args) => onRuneEvent(args, runeEventDeps()));
+  Hooks.on("deleteRegion", async (region) => {
+    try {
+      if (!isActiveGmClient() || !region?.getFlag?.(MODULE_ID, "zone")?.rune) return;
+      await freeRuneHeld(region.parent, region.id, runeRemovalDeps(region.parent));
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #1611: releasing a rune's held creature failed:`, err?.message);
+    }
+  });
+  game.socket?.on?.(RUNE_SOCKET, (msg, senderId) =>
+    handleRuneRemoveRequest(msg, senderId, {
+      isActiveGM: isActiveGmClient,
+      sceneOf: (id) => game.scenes?.get?.(id) ?? null,
+      tokenOf: (scene, id) => runeTokenView(scene.tokens?.get?.(id), scene.grid?.size ?? 100),
+      ownsToken: (userId, scene, id) => {
+        const user = game.users?.get?.(userId);
+        return !!user && scene.tokens?.get?.(id)?.actor?.testUserPermission?.(user, "OWNER") === true;
+      },
+      isGMUser: (userId) => game.users?.get?.(userId)?.isGM === true,
+      reply: (userId, text) => ChatMessage.create({ content: `<p>${text}</p>`, whisper: [userId] }),
+      ...runeInteractDeps(game.scenes?.get?.(msg?.sceneId)),
+    }),
+  );
+}
+
+/** #1611: module.mjs's renderChatMessageHTML hook -- the rune card's "Remove
+ * rune (Interact)" button. The GM acts directly; a player's click is relayed
+ * to the active GM client with the player's controlled token. */
+export function bindRuneCardButton(message, html) {
+  bindRuneCard(message, html, {
+    request: async ({ sceneId, regionId }) => {
+      if (game.user?.isGM) {
+        const scene = game.scenes?.get?.(sceneId);
+        const result = await interactRemoveRune({ scene, regionId, token: null, isGM: true }, runeInteractDeps(scene));
+        if (!result.ok) ui.notifications?.warn?.(result.text);
+        return;
+      }
+      const tokenId = canvas?.tokens?.controlled?.[0]?.document?.id ?? null;
+      if (!tokenId) return ui.notifications?.warn?.("Select your token first.");
+      game.socket.emit(RUNE_SOCKET, { type: "rune-remove-request", sceneId, regionId, tokenId });
+    },
+  });
 }
 
 /** The Solidify Mist candidate: offered when the ability is ready and a
@@ -22848,6 +23097,15 @@ export async function applyAgentDecision(
     executionResult = result;
   } else if (candidate.type === "escapeMist") {
     const result = await executeEscapeMist(combatant, mistDeps(combat));
+    if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
+    executionResult = result;
+  } else if (candidate.type === "entanglingRune") {
+    // #1611: the trapping rune's Region.
+    const result = await executeEntanglingRuneCandidate(combat, combatant, candidate);
+    if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
+    executionResult = result;
+  } else if (candidate.type === "escapeRune") {
+    const result = await executeEscapeRune(combatant, runeDeps(combat));
     if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
     executionResult = result;
   } else if (candidate.type === "dismissBeauty") {

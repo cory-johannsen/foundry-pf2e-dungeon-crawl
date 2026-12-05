@@ -25,11 +25,18 @@ const ROWS = [
   ['Djinni', 'Hurricane Blast'],
   ['Mist Stalker', 'Solidify Mist'],
 ];
+// #1611: the four Rune Dragon Entangling Rune rows (DC 34 adult, 41 ancient).
+const RUNE_ROWS = [
+  ['Rune Dragon (Adult)', 34],
+  ['Rune Dragon (Adult, Spellcaster)', 34],
+  ['Rune Dragon (Ancient)', 41],
+  ['Rune Dragon (Ancient, Spellcaster)', 41],
+];
 
 describe('AREA_MOVE_ABILITIES (#1104)', () => {
   it('is frozen and has one entry per reviewed creature ability', () => {
     expect(Object.isFrozen(AREA_MOVE_ABILITIES)).toBe(true);
-    expect(AREA_MOVE_ABILITIES).toHaveLength(3);
+    expect(AREA_MOVE_ABILITIES).toHaveLength(4);
   });
 
   it('every reviewed row parses to an automatic areaMove descriptor with no report reasons', () => {
@@ -92,6 +99,30 @@ describe('AREA_MOVE_ABILITIES (#1104)', () => {
     expect(d.degrees.criticalFailure.conditions).toEqual([{ slug: 'immobilized', value: null, durationSeconds: null }]);
   });
 
+  it('Entangling Rune (#1611): all four Rune Dragon rows are auto areaMove with their own DC and a 10 ft burst within 60 ft', () => {
+    for (const [actor, dc] of RUNE_ROWS) {
+      const d = parseRow(actor, 'Entangling Rune');
+      expect(d?.mode, actor).toBe('auto');
+      expect(d.family, actor).toBe('areaMove');
+      expect(d.reportReasons).toEqual([]);
+      expect(d).toMatchObject({ save: 'reflex', dc, cost: 1 });
+      expect(d.shape).toEqual({ areaType: 'burst', distanceFeet: 10, rangeFeet: 60 });
+      expect(d.areaMove.kind).toBe('entanglingRune');
+      expect(d.areaMove.zone).toEqual({ shape: 'burst', distanceFeet: 10, durationSeconds: 60, persistsWithoutSource: true });
+      expect(d.degrees.success.none).toBe(true);
+      expect(d.degrees.criticalSuccess.none).toBe(true);
+      expect(d.degrees.failure.conditions).toEqual([{ slug: 'immobilized', value: null, durationSeconds: 60 }]);
+      expect(d.degrees.criticalFailure.conditions).toEqual([{ slug: 'immobilized', value: null, durationSeconds: 60 }]);
+      expect(describeNpcAbility(d)).toMatch(/rune/i);
+    }
+  });
+
+  it('a drifted Entangling Rune text disables the entry', () => {
+    const entry = row('Rune Dragon (Adult)', 'Entangling Rune');
+    const drifted = { ...withName(entry), system: { ...entry.item.system, description: { value: entry.item.system.description.value.replace('only a single creature', 'two creatures').replace('trap only a single creature at a time', 'trap two creatures at a time') } } };
+    expect(parseSaveAbility(drifted)?.mode).not.toBe('auto');
+  });
+
   it('each entry still matches its real fixture text (a drifted text fails here and disables the entry at runtime)', () => {
     for (const [actor, name] of ROWS) {
       const entry = row(actor, name);
@@ -141,7 +172,9 @@ describe('AREA_MOVE_ABILITIES (#1104)', () => {
       'Jaathoom: Hurricane Blast',
       'Djinni: Hurricane Blast',
       'Mist Stalker: Solidify Mist',
+      'Rune Dragon (Adult): Entangling Rune',
     ]);
+    expect(areaMoveAuditRows()[3].creatures.sort()).toEqual(RUNE_ROWS.map(([a]) => a).sort());
   });
 });
 
