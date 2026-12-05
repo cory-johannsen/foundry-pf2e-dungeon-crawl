@@ -78,7 +78,7 @@
         "creatureCount": 6,
         "shape": "statefulResource",
         "blockedBy": "per-creature tracked state (Mythic Points, bonded host, inhabited body, one-off pieces, regeneration) the AI cannot read",
-        "ticket": 1585
+        "ticket": 1675
       },
       {
         "ability": "Filth Wave",
@@ -132,7 +132,7 @@
         "creatureCount": 4,
         "shape": "statefulResource",
         "blockedBy": "per-creature tracked state (Mythic Points, bonded host, inhabited body, one-off pieces, regeneration) the AI cannot read",
-        "ticket": 1585
+        "ticket": 1671
       },
       {
         "ability": "Gleaming Armor",
@@ -180,7 +180,7 @@
         "creatureCount": 3,
         "shape": "statefulResource",
         "blockedBy": "per-creature tracked state (Mythic Points, bonded host, inhabited body, one-off pieces, regeneration) the AI cannot read",
-        "ticket": 1585
+        "ticket": 1674
       },
       {
         "ability": "Blood Soak",
@@ -228,7 +228,7 @@
         "creatureCount": 3,
         "shape": "statefulResource",
         "blockedBy": "per-creature tracked state (Mythic Points, bonded host, inhabited body, one-off pieces, regeneration) the AI cannot read",
-        "ticket": 1585
+        "ticket": 1673
       },
       {
         "ability": "Manipulate Luck",
@@ -563,7 +563,7 @@
         "creatureCount": 2,
         "shape": "statefulResource",
         "blockedBy": "per-creature tracked state (Mythic Points, bonded host, inhabited body, one-off pieces, regeneration) the AI cannot read",
-        "ticket": 1585
+        "ticket": 1672
       },
       {
         "ability": "Suck Blood",
@@ -984,7 +984,7 @@
         "creatureCount": 1,
         "shape": "statefulResource",
         "blockedBy": "per-creature tracked state (Mythic Points, bonded host, inhabited body, one-off pieces, regeneration) the AI cannot read",
-        "ticket": 1585
+        "neverOffered": "a unique, GM-narrated adventure-ending scene (destroys a hazard, becomes immune, vanishes)"
       },
       {
         "ability": "Chug",
@@ -2719,22 +2719,30 @@
     "unmodeledTarget": 1590
   },
   "abilityTickets": {
+    "Abandon Body": 1674,
     "Armag's Rage": 1668,
     "Badger Rage": 1668,
     "Blood Frenzy": 1669,
     "Bully's Rage": 1586,
     "Celestial Rage": 1668,
+    "Chromatic Aegis": {
+      "neverOffered": "a unique, GM-narrated adventure-ending scene (destroys a hazard, becomes immune, vanishes)"
+    },
     "Divine Frenzy": 1668,
     "Drunken Rage": 1668,
     "Fanatical Frenzy": 1668,
+    "Forced Regeneration": 1671,
+    "Interpose": 1673,
     "Poison Frenzy": 1669,
     "Rage": 1668,
     "Renewed Vigor": 1668,
     "Ruinous Rage": 1668,
     "Scent of Blood": 1668,
+    "Stitch Skin": 1672,
     "Stoke the Fervent": 1590,
     "Tainted Rage": 1668,
-    "Tempest Rage": 1668
+    "Tempest Rage": 1668,
+    "Undying Myth": 1675
   },
   "rows": [
     {
