@@ -1268,6 +1268,25 @@ export function classifyCandidateStage({ error, response, timeoutSeconds } = {})
   return { status: picks.length === 0 ? 'ok-empty' : 'ok' };
 }
 
+/**
+ * #1234: advances the per-combat run of consecutive candidate-stage fallbacks.
+ * Returns the new `{ run, notified }` state and whether the GM should be told
+ * now (exactly once per outage, when the run first reaches `threshold`; a
+ * threshold of 0 disables). A stage with no classification leaves the state
+ * unchanged. Pure and total; never mutates `prev`.
+ */
+export function nextFailureRun(prev, stage, threshold) {
+  const run0 = Number.isFinite(prev?.run) && prev.run > 0 ? Math.floor(prev.run) : 0;
+  const state0 = { run: run0, notified: prev?.notified === true && run0 > 0 };
+  if (stage?.status === 'ok' || stage?.status === 'ok-empty') {
+    return { state: { run: 0, notified: false }, whisper: false };
+  }
+  if (stage?.fallback !== true) return { state: state0, whisper: false };
+  const run = state0.run + 1;
+  const whisper = threshold > 0 && !state0.notified && run >= threshold;
+  return { state: { run, notified: state0.notified || whisper }, whisper };
+}
+
 /** #1009: assembles the `candidateStage` object recorded on a turn's first action.
  * #1148: an optional `classification` adds status/reason/httpStatus/fallback/deterministicUsed. */
 export function buildCandidateStageInfo({ meta, clientMs, vocabulary, picks, classification }) {

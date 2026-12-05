@@ -9,6 +9,7 @@ import {
   classifyCandidateStage,
   isFallbackStatus,
   CANDIDATE_STAGE_MESSAGE_CAP,
+  nextFailureRun,
 } from '../scripts/agent-candidates.mjs';
 
 function bigVocab() {
@@ -175,5 +176,54 @@ describe('buildCandidateStageInfo with classification (#1148)', () => {
   it('merges response meta when present', () => {
     const out = buildCandidateStageInfo({ meta: { model: 'm' }, clientMs: 3, vocabulary, picks: [], classification: { status: 'ok-empty' } });
     expect(out.meta).toEqual({ model: 'm', clientMs: 3 });
+  });
+});
+
+describe('nextFailureRun (#1234)', () => {
+  const fail = { status: 'timeout', fallback: true };
+  const ok = { status: 'ok', fallback: false };
+  const empty = { status: 'ok-empty', fallback: false };
+  function feed(stages, threshold, start) {
+    let state = start;
+    const whispers = [];
+    for (const s of stages) {
+      const r = nextFailureRun(state, s, threshold);
+      state = r.state;
+      whispers.push(r.whisper);
+    }
+    return { state, whispers };
+  }
+  it('whispers once when the run reaches the threshold, then keeps counting silently', () => {
+    const { state, whispers } = feed([fail, fail, fail, fail, fail], 3);
+    expect(whispers).toEqual([false, false, true, false, false]);
+    expect(state).toEqual({ run: 5, notified: true });
+  });
+  it('ok and ok-empty reset, and a later run whispers again', () => {
+    for (const reset of [ok, empty]) {
+      const { state, whispers } = feed([fail, fail, fail, reset, fail, fail, fail], 3);
+      expect(whispers).toEqual([false, false, true, false, false, false, true]);
+      expect(state).toEqual({ run: 3, notified: true });
+      expect(nextFailureRun({ run: 4, notified: true }, reset, 3).state).toEqual({ run: 0, notified: false });
+    }
+  });
+  it('threshold 0 never whispers; threshold 1 whispers on the first failure', () => {
+    expect(feed([fail, fail, fail, fail], 0).whispers).toEqual([false, false, false, false]);
+    expect(feed([fail, fail], 1).whispers).toEqual([true, false]);
+  });
+  it('null or signal-less stages leave the state unchanged', () => {
+    const prev = { run: 2, notified: false };
+    for (const stage of [null, undefined, {}, { status: 'weird' }]) {
+      expect(nextFailureRun(prev, stage, 3)).toEqual({ state: prev, whisper: false });
+    }
+  });
+  it('malformed prev behaves as fresh', () => {
+    for (const prev of [undefined, null, 'x', { run: NaN, notified: 'yes' }, { run: -2 }]) {
+      expect(nextFailureRun(prev, fail, 3)).toEqual({ state: { run: 1, notified: false }, whisper: false });
+    }
+  });
+  it('does not mutate prev', () => {
+    const prev = Object.freeze({ run: 2, notified: false });
+    expect(nextFailureRun(prev, fail, 3).whisper).toBe(true);
+    expect(prev).toEqual({ run: 2, notified: false });
   });
 });

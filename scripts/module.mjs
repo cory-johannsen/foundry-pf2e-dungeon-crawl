@@ -242,6 +242,16 @@ Hooks.once("init", () => {
     type: Boolean,
     default: true,
   });
+  // #1234: consecutive candidate-stage failures before the GM is whispered (0 = off).
+  game.settings.register(MODULE_ID, "candidateFailureWhisperThreshold", {
+    name: "PF2EDC.Settings.CandidateFailureWhisperThreshold.Name",
+    hint: "PF2EDC.Settings.CandidateFailureWhisperThreshold.Hint",
+    scope: "world",
+    config: true,
+    type: Number,
+    default: 3,
+    range: { min: 0, max: 20, step: 1 },
+  });
   // #1236: the History window's last-viewed run (per browser, hidden).
   game.settings.register(MODULE_ID, "aiHistoryLastRun", { scope: "client", config: false, type: Object, default: {} });
   // #1152: last-used journal-sheet download format (hidden, per browser).

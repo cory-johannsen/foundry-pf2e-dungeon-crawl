@@ -62,6 +62,7 @@ import {
   liveExtraActions,
   buildCandidateStageInfo,
   classifyCandidateStage,
+  nextFailureRun,
   withLightFacts, // #1424
 } from "./agent-candidates.mjs";
 import { NOOP_TIMER, createSetupTimer, summarizeSetup, formatSetupLine } from "./setup-timing.mjs";
@@ -1816,6 +1817,47 @@ export function takeCandidateStageInfo(combat, combatantId) {
   return info;
 }
 
+// #1234: tell the GM once per outage when the candidate stage keeps falling
+// back. The run lives in a combat flag (shared by every AI combatant); only
+// the active GM writes it and whispers. Best effort: never throws.
+const CANDIDATE_FAILURE_FLAG = "candidateFailureRun";
+const CANDIDATE_FAILURE_DEFAULT_THRESHOLD = 3;
+
+function readCandidateFailureThreshold() {
+  const raw = game.settings.get(MODULE_ID, "candidateFailureWhisperThreshold");
+  return Number.isInteger(raw) && raw >= 0 ? raw : CANDIDATE_FAILURE_DEFAULT_THRESHOLD;
+}
+
+function escapeChatHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+}
+
+export async function noteCandidateFailureRun(combat, stage, deps = {}) {
+  try {
+    const isActiveGm = deps.isActiveGm ?? (() => game.users?.activeGM?.isSelf === true);
+    if (!isActiveGm()) return;
+    const threshold = (deps.getThreshold ?? readCandidateFailureThreshold)();
+    const prev = combat.getFlag(MODULE_ID, CANDIDATE_FAILURE_FLAG);
+    const { state, whisper } = nextFailureRun(prev, stage, threshold);
+    const before = { run: Number.isFinite(prev?.run) ? prev.run : 0, notified: prev?.notified === true };
+    if (before.run !== state.run || before.notified !== state.notified) {
+      await combat.setFlag(MODULE_ID, CANDIDATE_FAILURE_FLAG, state);
+    }
+    if (!whisper) return;
+    const createMessage = deps.createMessage ?? ((data) => ChatMessage.create(data));
+    await createMessage({
+      content: game.i18n.format("PF2EDC.Dungeon.Combat.CandidateFailureWhisper", {
+        count: escapeChatHtml(state.run),
+        // "status: reason", or just the status when there is no reason.
+        detail: escapeChatHtml(stage?.reason ? `${stage.status}: ${stage.reason}` : stage?.status),
+      }),
+      whisper: ChatMessage.getWhisperRecipients("GM").map((u) => u.id),
+    });
+  } catch (err) {
+    console.error("agent-service: candidate failure whisper failed:", err?.message);
+  }
+}
+
 // #1205: the phase of the turn the fallback timer is currently watching
 // ("setup" | "candidates" | "decision"), kept beside the fallback reasons
 // (same turn key, bounded, consumed when the timer fires). A turn resumed
@@ -2111,6 +2153,13 @@ export async function runAgentDecisionLoop(
             }),
           });
           noteCandidateStageInfo(combat, pending.combatantId, candidateStage);
+          // #1234: best effort; noteCandidateFailureRun never throws, and the
+          // outer guard keeps even a synchronous surprise out of the turn.
+          try {
+            await noteCandidateFailureRun(combat, candidateStage);
+          } catch (err) {
+            console.error("agent-service: candidate failure whisper failed:", err?.message);
+          }
         } catch (err) {
           candidateStage = null;
           console.error("agent-service: classifying the candidate stage failed:", err?.message);
