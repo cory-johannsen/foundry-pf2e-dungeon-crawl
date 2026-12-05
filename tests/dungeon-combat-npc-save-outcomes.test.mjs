@@ -760,6 +760,33 @@ describe("Steal Knowledge end to end (#1609)", () => {
   });
 });
 
+describe("Unveil Secret end to end (#1612)", () => {
+  const prepare = (outcome, actor = "Whisper Dragon (Adult)") =>
+    setup({ item: realItem(actor, "Unveil Secret"), outcomes: { pc1: outcome }, pick: pick("unveil-secret") });
+  const markers = (pc) => effectsOf(pc).filter((e) => e.flags?.[MODULE]?.unveilSecret);
+
+  it("a failed Will save: Frightened 1 and the marker naming the dragon", async () => {
+    const { npc, pcs, combat } = prepare("failure");
+    await applyAgentDecision(combat, "hag", "npcAbility:ab1:pc1", "r");
+    expect(pcs[0].actor.increaseCondition).toHaveBeenCalledWith("frightened", expect.anything());
+    const [m] = markers(pcs[0]);
+    expect(m.name).toBe("Unveil Secret");
+    expect(m.flags[MODULE].unveilSecret).toMatchObject({ sourceActorUuid: npc.actor.uuid, lockedCondition: "frightened" });
+  });
+
+  it("a critical failure is a failure; a success and a critical success apply nothing", async () => {
+    const crit = prepare("criticalFailure", "Whisper Dragon (Ancient)");
+    await applyAgentDecision(crit.combat, "hag", "npcAbility:ab1:pc1", "r");
+    expect(markers(crit.pcs[0])).toHaveLength(1);
+    for (const outcome of ["success", "criticalSuccess"]) {
+      const s = prepare(outcome);
+      await applyAgentDecision(s.combat, "hag", "npcAbility:ab1:pc1", "r");
+      expect(s.pcs[0].actor.increaseCondition).not.toHaveBeenCalled();
+      expect(markers(s.pcs[0])).toEqual([]);
+    }
+  });
+});
+
 describe("Corrupt Water end to end (#1610)", () => {
   const potion = (id, level, quantity = 1) => ({
     id, name: id, type: "consumable",

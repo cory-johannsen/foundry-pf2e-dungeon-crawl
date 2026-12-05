@@ -35,6 +35,10 @@
  *                         (#1609; reviewed override only -- Steal Knowledge. A paired status penalty on the
  *                         target and bonus on the actor for the target's highest-modifier core skill;
  *                         `skill` is filled in only in the applied summary.)
+ *   unveilSecret        { durationSeconds }
+ *                         (#1612; reviewed override only -- Unveil Secret. Creates the module marker effect that
+ *                         locks Frightened and lets the dragon reveal the secret; the Frightened 1 itself is the
+ *                         degree's ordinary condition.)
  * `dc: null` means "the ability's own DC" (filled in when applied).
  */
 
@@ -369,6 +373,7 @@ export function describeOutcomeEffect(effect) {
       const skill = effect.skill ? effect.skill[0].toUpperCase() + effect.skill.slice(1) : "the target's highest skill";
       return `Steal Knowledge: -${effect.magnitude}/+${effect.magnitude} to ${skill}`;
     }
+    case "unveilSecret": return "can't reduce Frightened for 1 minute or until the dragon reveals the secret (a reaction: roll twice, take the lower)";
     case "expose": return `exposed to ${effect.affliction}`;
     // #1097: aura-linked save abilities.
     case "auraMarker": return "affected by its nymph's beauty aura";

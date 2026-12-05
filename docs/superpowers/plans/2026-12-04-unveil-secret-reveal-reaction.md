@@ -45,11 +45,11 @@
 **Interfaces:**
 - Produces: `shouldBlockFrightenedChange({ item, changes, markerLive, isGm }) -> boolean`; `aiRevealPolicy(rollContext) -> boolean`; `markerOf(actor) -> marker | null`; `applyUnveilSecret(ctx, effect) -> Promise<string>` (creates/replaces the marker); `handlePreUpdateItem(item, changes)` / `handlePreDeleteItem(item, options, userId)` returning `false` to cancel.
 
-- [ ] **Step 1: Write failing tests**: lowering a Frightened value with a live marker is blocked, raising is allowed, other conditions are untouched, no marker -> allowed, expired/deleted marker -> allowed; the deletion path behaves as decided in Global Constraints; `aiRevealPolicy` true for attack-roll and saving-throw, false for skill/perception/flat/unknown; `applyUnveilSecret` creates the 60 s marker with the source flags and replaces an earlier one from the same dragon; success/critical success create nothing; `describeOutcomeEffect` text.
-- [ ] **Step 2: Run** `npx vitest run tests/unveil-secret.test.mjs tests/save-outcome-unveil-secret.test.mjs tests/save-outcome*.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints (run the pf2e end-of-turn-reduction discovery first and record the finding in the PR).
-- [ ] **Step 4: Run** the same command — Expected: PASS.
-- [ ] **Step 5: Commit** `git add scripts tests && git commit -m "#1612: Unveil Secret marker, Frightened lock and AI reveal policy"`
+- [x] **Step 1: Write failing tests**: lowering a Frightened value with a live marker is blocked, raising is allowed, other conditions are untouched, no marker -> allowed, expired/deleted marker -> allowed; the deletion path behaves as decided in Global Constraints; `aiRevealPolicy` true for attack-roll and saving-throw, false for skill/perception/flat/unknown; `applyUnveilSecret` creates the 60 s marker with the source flags and replaces an earlier one from the same dragon; success/critical success create nothing; `describeOutcomeEffect` text.
+- [x] **Step 2: Run** `npx vitest run tests/unveil-secret.test.mjs tests/save-outcome-unveil-secret.test.mjs tests/save-outcome*.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints (run the pf2e end-of-turn-reduction discovery first and record the finding in the PR).
+- [x] **Step 4: Run** the same command — Expected: PASS.
+- [x] **Step 5: Commit** `git add scripts tests && git commit -m "#1612: Unveil Secret marker, Frightened lock and AI reveal policy"`
 
 ### Task 2: The reveal through the Check.roll wrapper
 
@@ -61,11 +61,11 @@
 - Consumes: Task 1 helpers and `getReactionUsed`/`markReactionUsed`.
 - Produces: `unveilSecretDecision(combat, roller, check, context, collab, randomId) -> decision | null` returning `{ reroll: true, pick: lower, onReroll, flags, describe }` per the wrapper contract; the `rerollDeciderFor` option `unveilSecret`.
 
-- [ ] **Step 1: Write failing tests**: a check by an affected creature with the AI dragon policy true returns a decision whose `pick` returns the lower roll (second lower -> second, first lower or tie -> first); `onReroll` spends the dragon's reaction and the marker is ended after posting; policy false (Perception) -> null; no reaction available -> null; no marker -> null; human dragon with the prompt answering Hold or timing out -> null and nothing spent; Reveal -> decision; another reroll option already chosen -> reveal not offered; player-client roll: the decision carries the commit flag and the GM-side commit handler spends the reaction once (idempotent on repeat); wrapper not installed path: the chat note is posted on application (Task 1 integration); existing #1034/#1035/#1117 tests unchanged.
-- [ ] **Step 2: Run** `npx vitest run tests/check-roll-intercept.test.mjs tests/unveil-secret-reveal.test.mjs tests/reaction-intercept*.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints (discover the GM relay used by #1035's `commitSaveReroll` and reuse it).
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/check-roll*.test.mjs` — Expected: PASS.
-- [ ] **Step 5: Commit** `git add scripts tests && git commit -m "#1612: reveal reaction through the Check.roll wrapper"`
+- [x] **Step 1: Write failing tests**: a check by an affected creature with the AI dragon policy true returns a decision whose `pick` returns the lower roll (second lower -> second, first lower or tie -> first); `onReroll` spends the dragon's reaction and the marker is ended after posting; policy false (Perception) -> null; no reaction available -> null; no marker -> null; human dragon with the prompt answering Hold or timing out -> null and nothing spent; Reveal -> decision; another reroll option already chosen -> reveal not offered; player-client roll: the decision carries the commit flag and the GM-side commit handler spends the reaction once (idempotent on repeat); wrapper not installed path: the chat note is posted on application (Task 1 integration); existing #1034/#1035/#1117 tests unchanged.
+- [x] **Step 2: Run** `npx vitest run tests/check-roll-intercept.test.mjs tests/unveil-secret-reveal.test.mjs tests/reaction-intercept*.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints (discover the GM relay used by #1035's `commitSaveReroll` and reuse it).
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/check-roll*.test.mjs` — Expected: PASS.
+- [x] **Step 5: Commit** `git add scripts tests && git commit -m "#1612: reveal reaction through the Check.roll wrapper"`
 
 ### Task 3: The entry, docs and audit
 
@@ -75,11 +75,11 @@
 
 **Interfaces:** Consumes Tasks 1 and 2.
 
-- [ ] **Step 1: Write failing tests**: all four rows (real texts) resolve to `mode: "auto"`, `family: "override"`, each with its own DC and `save: "will"`; a changed `verifiedText` does not match; end to end through the executor: a failed Will save applies Frightened 1 (60 s) and the marker, success applies neither; the audit fixture changes only for these rows and the summary entry, ratchet constants updated.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-ability-overrides.test.mjs tests/dungeon-combat-npc-save-outcomes.test.mjs` plus the audit test — Expected: FAIL.
-- [ ] **Step 3: Implement** the entry (reviewer comment: DCs, critical failure = failure, the lock paths and their collateral, AI policy, one-reroll-per-roll precedence) and lang keys; regenerate the audit fixture; run the `update-architecture-docs` skill (new file, new edges) and add one sentence on the Unveil Secret reveal to the reaction-interception paragraph; bump `module.json` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 4: Run** `npx vitest run tests/unveil-secret*.test.mjs tests/check-roll*.test.mjs tests/reaction-intercept*.test.mjs tests/npc-ability*.test.mjs tests/save-outcome*.test.mjs tests/dungeon-combat-npc*.test.mjs` and the audit test, then the full `npx vitest run` — Expected: PASS.
-- [ ] **Step 5: Commit** `git add scripts lang tests docs module.json && git commit -m "#1612: Unveil Secret override"`
+- [x] **Step 1: Write failing tests**: all four rows (real texts) resolve to `mode: "auto"`, `family: "override"`, each with its own DC and `save: "will"`; a changed `verifiedText` does not match; end to end through the executor: a failed Will save applies Frightened 1 (60 s) and the marker, success applies neither; the audit fixture changes only for these rows and the summary entry, ratchet constants updated.
+- [x] **Step 2: Run** `npx vitest run tests/npc-ability-overrides.test.mjs tests/dungeon-combat-npc-save-outcomes.test.mjs` plus the audit test — Expected: FAIL.
+- [x] **Step 3: Implement** the entry (reviewer comment: DCs, critical failure = failure, the lock paths and their collateral, AI policy, one-reroll-per-roll precedence) and lang keys; regenerate the audit fixture; run the `update-architecture-docs` skill (new file, new edges) and add one sentence on the Unveil Secret reveal to the reaction-interception paragraph; bump `module.json` (patch) after re-reading `origin/main`'s.
+- [x] **Step 4: Run** `npx vitest run tests/unveil-secret*.test.mjs tests/check-roll*.test.mjs tests/reaction-intercept*.test.mjs tests/npc-ability*.test.mjs tests/save-outcome*.test.mjs tests/dungeon-combat-npc*.test.mjs` and the audit test, then the full `npx vitest run` — Expected: PASS.
+- [x] **Step 5: Commit** `git add scripts lang tests docs module.json && git commit -m "#1612: Unveil Secret override"`
 
 ### Planner decisions (spec was silent)
 

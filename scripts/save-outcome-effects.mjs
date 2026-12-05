@@ -9,6 +9,7 @@
  * the caller (dungeon-combat.mjs), so this file imports no other module code.
  *
  * #1609: chosenSkillPair (Steal Knowledge) pairs a target penalty with an actor bonus.
+ * #1612: unveilSecret (Unveil Secret) creates the marker effect that locks Frightened (unveil-secret.mjs).
  * #1610: destroyLiquids (Corrupt Water) only QUEUES the target's at-risk items
  * (ctx.queueDestruction); the GM-confirmed dialog is the sole deleter.
  *
@@ -24,6 +25,7 @@ export { SUFFOCATION_BASE_DC };
 import { buildCurseRecord, applyCurseTokenFilter } from "./curse.mjs";
 import { applyExposure } from "./afflictions.mjs";
 import { atRiskItems } from "./liquid-items.mjs";
+import { applyUnveilSecret } from "./unveil-secret.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const REMAINING_AIR_PACK = "pf2e.other-effects";
@@ -498,6 +500,9 @@ async function applyOne(ctx, effect) {
       return applyChosenSkillPair(ctx, effect);
     case "auraMarker":
       return applyAuraMarker(ctx, effect);
+    case "unveilSecret":
+      await applyUnveilSecret(ctx, effect, { createEffect: createTimedEffectFromRules });
+      return describeOutcomeEffect(effect);
     case "hostileActionBlock":
       // Enforcement is the GM's: a descriptive marker with the source named.
       await createTimedEffectFromRules(ctx.combatant, ctx.item, ctx.target, [], effect.durationSeconds ?? null, {

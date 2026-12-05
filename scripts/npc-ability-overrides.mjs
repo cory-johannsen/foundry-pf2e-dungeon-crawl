@@ -117,6 +117,45 @@ export const NPC_ABILITY_OVERRIDES = Object.freeze([
     },
   },
   {
+    name: "Unveil Secret",
+    save: "will",
+    // Whisper Dragon, Adult and Ancient, each with a Spellcaster variant
+    // (Monster Core 2): one shared text, so one entry. Reviewer notes (#1612,
+    // owner-approved design):
+    // - the DC (30 or 37) is read from each item's own @Check, so the verified
+    //   strings stop short of it; two actions, within 60 feet (the item's own);
+    // - a failure and a critical failure both apply (the text has no degree
+    //   blocks): Frightened 1 for 1 minute plus the module's "Unveil Secret"
+    //   marker effect; a success and a critical success do nothing;
+    // - "can't reduce their frightened condition" is enforced by the marker:
+    //   a lowered value, the module's own end-of-turn decay (#943) and a
+    //   non-GM deletion of Frightened are blocked while it lives; raising is
+    //   allowed. Collateral: a counteract or a player removing Frightened by
+    //   hand is blocked too (a plain deletion cannot be told from a reduction
+    //   to 0); a GM is never blocked, and deleting the marker effect lifts
+    //   the lock;
+    // - the reveal reaction rides the Check.roll wrapper: an AI dragon reveals
+    //   on the creature's first attack roll or saving throw (never on a skill
+    //   or Perception check), a person-controlled dragon gets a Reveal/Hold
+    //   prompt (a timeout is Hold). The check is rolled twice, the LOWER result
+    //   applies, the dragon's reaction is spent and the marker ends. A roll that
+    //   already has another reroll decision (Cat's Luck, Shift Fate, Distracting
+    //   Frolic, Rewrite Fate) is not also revealed.
+    verifiedText: [
+      "The dragon delves into the mind of a creature within 60 feet to scour for secrets, learning something the creature would find embarrassing or shameful unless they succeed",
+      "The target becomes Frightened 1 and can't reduce their frightened condition for 1 minute or until the dragon reveals the secret.",
+      "As a reaction when the affected creature attempts a check, the dragon can reveal their secret to discomfit them, requiring them to roll twice and take the lower result; this is a misfortune effect.",
+    ],
+    descriptor: {
+      degrees: {
+        criticalSuccess: degree([], { none: true }),
+        success: degree([], { none: true }),
+        failure: degree([{ slug: "frightened", value: 1, durationSeconds: 60 }], { effects: [{ kind: "unveilSecret", durationSeconds: 60 }] }),
+        criticalFailure: degree([{ slug: "frightened", value: 1, durationSeconds: 60 }], { effects: [{ kind: "unveilSecret", durationSeconds: 60 }] }),
+      },
+    },
+  },
+  {
     name: "Flash Web",
     save: "reflex",
     // Shriezyx (Monster Core 2). Reviewer note: "become Immobilized and

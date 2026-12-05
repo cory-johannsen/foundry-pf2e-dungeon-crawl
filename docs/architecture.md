@@ -257,6 +257,7 @@ rolls there): Cat's Luck, Shift Fate and Distracting Frolic roll the save twice 
 pick the winner using `npc-reactions-saves.mjs`'s pure rules, and create exactly one chat
 message whose flag the active GM's `reaction-intercept.mjs` hook commits; held for at most the
 `reactionHoldTimeoutMs` setting, with #960's after-the-fact path as the fallback.
+#1612 adds Unveil Secret's reveal to the same decider: `unveil-secret.mjs` (pure rules, the Frightened lock hooks and the Reveal/Hold prompt relay) lets a dragon spend its reaction so a marked creature's check is rolled twice and the lower result kept, committed by the GM like #1035.
 `reaction-intercept.mjs` (#963) is the player-flow counterpart: `preCreateChatMessage` turns a
 player Strike's hit into a miss when an AC-bonus reaction applies (committed by the active GM's
 `createChatMessage`), `preCreateItem` cancels a negated condition and a guarded `applyDamage`
@@ -851,6 +852,7 @@ graph LR
     scripts_terrain_mjs["terrain.mjs"]
     scripts_trigger_region_behavior_mjs["trigger-region-behavior.mjs"]
     scripts_trigger_rune_mjs["trigger-rune.mjs"]
+    scripts_unveil_secret_mjs["unveil-secret.mjs"]
     scripts_vicious_swing_logic_mjs["vicious-swing-logic.mjs"]
     scripts_vicious_swing_mjs["vicious-swing.mjs"]
   end
@@ -980,11 +982,13 @@ graph LR
   scripts_character_reaction_feats_mjs --> scripts_character_reaction_overrides_mjs
   scripts_character_reaction_overrides_mjs --> scripts_npc_reaction_text_mjs
   scripts_check_roll_install_mjs --> scripts_check_roll_intercept_mjs
+  scripts_check_roll_install_mjs --> scripts_unveil_secret_mjs
   scripts_check_roll_install_mjs --> scripts_mythic_points_mjs
   scripts_check_roll_install_mjs --> scripts_dungeon_combat_mjs
   scripts_check_roll_install_mjs --> scripts_reaction_intercept_mjs
   scripts_check_roll_intercept_mjs --> scripts_npc_reactions_saves_mjs
   scripts_check_roll_intercept_mjs --> scripts_mythic_points_mjs
+  scripts_check_roll_intercept_mjs --> scripts_unveil_secret_mjs
   scripts_choice_prompts_mjs --> scripts_agent_seat_mjs
   scripts_combat_rewards_mjs --> scripts_encounter_roster_mjs
   scripts_corpse_cleanup_mjs --> scripts_corpses_mjs
@@ -1047,6 +1051,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_breath_hooks_mjs
   scripts_dungeon_combat_mjs --> scripts_curse_mjs
   scripts_dungeon_combat_mjs --> scripts_item_destruction_dialog_mjs
+  scripts_dungeon_combat_mjs --> scripts_unveil_secret_mjs
   scripts_dungeon_combat_mjs --> scripts_save_outcome_effects_mjs
   scripts_dungeon_combat_mjs --> scripts_save_outcome_hooks_mjs
   scripts_dungeon_combat_mjs --> scripts_sustained_effects_mjs
@@ -1268,6 +1273,7 @@ graph LR
   scripts_magical_darkness_mjs --> scripts_light_adapter_mjs
   scripts_marked_target_requirements_mjs --> scripts_npc_self_parse_mjs
   scripts_module_mjs --> scripts_pc_corpses_mjs
+  scripts_module_mjs --> scripts_unveil_secret_mjs
   scripts_module_mjs --> scripts_corpse_cleanup_mjs
   scripts_module_mjs --> scripts_loot_to_stash_mjs
   scripts_module_mjs --> scripts_npc_random_table_mjs
@@ -1416,6 +1422,7 @@ graph LR
   scripts_save_outcome_effects_mjs --> scripts_curse_mjs
   scripts_save_outcome_effects_mjs --> scripts_afflictions_mjs
   scripts_save_outcome_effects_mjs --> scripts_liquid_items_mjs
+  scripts_save_outcome_effects_mjs --> scripts_unveil_secret_mjs
   scripts_save_outcome_hooks_mjs --> scripts_save_outcome_effects_mjs
   scripts_save_outcome_hooks_mjs --> scripts_breath_hooks_mjs
   scripts_save_outcome_hooks_mjs --> scripts_breath_math_mjs

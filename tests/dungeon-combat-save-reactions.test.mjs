@@ -10,6 +10,7 @@ import {
   getReactionUsed,
   answerReactionConfirm,
   commitSaveRerollReaction,
+  commitUnveilSecretReveal,
   isModuleRollingSave,
 } from "../scripts/dungeon-combat.mjs";
 
@@ -515,5 +516,58 @@ describe("system-rolled save reroll commit (#1035)", () => {
     await rollSaveWithReactions(makeCombat([target]), null, target, "reflex", 15);
     expect(during).toBe(true);
     expect(isModuleRollingSave()).toBe(false);
+  });
+});
+
+describe("Unveil Secret reveal commit (#1612)", () => {
+  const recordFor = (over = {}) => ({ commitId: "u1", dragonId: "dragon", rollerId: "pc", markerId: "m1", round: 1, ...over });
+  const setup = () => {
+    const dragon = creature({ id: "dragon" });
+    const pc = creature({ id: "pc", disposition: 1, type: "character", agentControlled: false });
+    const marker = { id: "m1", delete: async () => { pc.actor.items.splice(0, 1); } };
+    pc.actor.items = Object.assign([marker], { get: (id) => pc.actor.items.find((i) => i.id === id) });
+    return { dragon, pc, marker, combat: makeCombat([dragon, pc]) };
+  };
+
+  it("spends the dragon's reaction, ends the marker and announces, once", async () => {
+    const { combat, pc } = setup();
+    expect(await commitUnveilSecretReveal(combat, recordFor())).toBe(true);
+    expect(getReactionUsed(combat, "dragon", 1)).toBe(true);
+    expect(pc.actor.items).toHaveLength(0);
+    expect(ChatMessage.calls.at(-1).content).toContain("UnveilSecretRevealChat");
+    // a duplicate finds the reaction spent: nothing is spent or announced twice
+    expect(await commitUnveilSecretReveal(combat, recordFor())).toBe(false);
+    expect(ChatMessage.calls.filter((c) => c.content.includes("UnveilSecretRevealChat"))).toHaveLength(1);
+  });
+
+  it("a dragon whose reaction was already spent does not spend again, but the marker still ends", async () => {
+    const { combat, pc } = setup();
+    combat.flags.reactionUsed = { dragon: 1 };
+    expect(await commitUnveilSecretReveal(combat, recordFor())).toBe(false);
+    expect(pc.actor.items).toHaveLength(0);
+  });
+
+  it("a stale round or unknown combatant commits nothing", async () => {
+    const { combat, pc } = setup();
+    expect(await commitUnveilSecretReveal(combat, recordFor({ round: 0 }))).toBe(false);
+    expect(await commitUnveilSecretReveal(combat, recordFor({ dragonId: "ghost" }))).toBe(false);
+    expect(getReactionUsed(combat, "dragon", 1)).toBe(false);
+    expect(pc.actor.items).toHaveLength(1);
+  });
+
+  it("the after-the-fact save handler skips a card the reveal already shaped", async () => {
+    const dragon = creature({ id: "dragon", items: [reactionItem("Golden Luck")], saves: saves(saveStat([])) });
+    const combat = makeCombat([dragon]);
+    const message = {
+      id: "sysmsgU",
+      speaker: { token: "dragon-token" },
+      flags: { pf2e: { context: { type: "saving-throw", outcome: "failure", dc: { value: 20 }, domains: ["reflex"], options: [] } }, "pf2e-dungeon-crawl": { unveilSecretReveal: recordFor() } },
+      rolls: [{ total: 12, ...d20(6) }],
+      updates: [],
+      update: async (u) => message.updates.push(u),
+    };
+    await handleSaveRollForReactions(message);
+    expect(getReactionUsed(combat, "dragon", 1)).toBe(false);
+    expect(message.updates).toEqual([]);
   });
 });

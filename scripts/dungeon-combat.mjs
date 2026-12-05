@@ -98,6 +98,7 @@ import { corpseDisplayName, writeCorpseRecord, readCorpseRecord, corpsesNear, is
 import { handleBreathMessage, bindSuffocationCard, registerAirActions, markModuleDeletion } from "./breath-hooks.mjs";
 import { isUnlimitedCurse, restoreCursesOf, postCurseCard, bindCurseCard, handleCounteractMessage, isCounteractMessage, refreshTokenFilter } from "./curse.mjs";
 import { confirmDestruction, applyDestruction } from "./item-destruction-dialog.mjs";
+import { isFrightenedLocked } from "./unveil-secret.mjs";
 import { applyOutcomeEffects, createTimedEffectFromRules, timedEffectDuration, startSuffocating, removeStealKnowledgePartner } from "./save-outcome-effects.mjs";
 import {
   onCombatantTurnStart as saveOutcomeTurnStart,
@@ -11125,6 +11126,37 @@ export async function commitSaveRerollReaction(combat, c) {
 }
 
 /**
+ * #1612: commits an Unveil Secret reveal that already shaped a check's one chat
+ * card. `c` is the card's `unveilSecretReveal` flag. Active GM only (the caller
+ * checks). The marker is ended whenever the commit arrives (the lower roll
+ * already happened); the dragon's reaction is spent only if it still has one.
+ * Returns true when the reaction was spent now, false when it was already spent
+ * or the record is stale (nothing is spent or announced twice).
+ */
+export async function commitUnveilSecretReveal(combat, c) {
+  const members = Array.from(combat?.combatants ?? []);
+  const dragon = members.find((m) => m.id === c?.dragonId);
+  const roller = members.find((m) => m.id === c?.rollerId);
+  if (!dragon || combat.round !== c.round) return false;
+  try {
+    const marker = roller?.actor?.items?.get?.(c.markerId);
+    if (marker) await marker.delete();
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1612: could not end the Unveil Secret effect:`, err?.message ?? err);
+  }
+  if (getReactionUsed(combat, dragon.id, combat.round)) return false;
+  await markReactionUsed(combat, dragon.id, combat.round);
+  const esc = (v) => foundry.utils.escapeHTML?.(String(v)) ?? String(v);
+  await ChatMessage.create({
+    content: game.i18n.format("PF2EDC.Dungeon.Combat.UnveilSecretRevealChat", {
+      name: esc(dragon.name),
+      target: esc(roller?.name ?? "the creature"),
+    }),
+  });
+  return true;
+}
+
+/**
  * #960: executes one chosen `saveRolled` reaction. `state.event` is the save
  * as it currently stands (an earlier reactor may already have changed it);
  * a stale option is skipped without spending anything. On success it marks
@@ -11428,7 +11460,7 @@ export async function handleSaveRollForReactions(message) {
     if (context?.type !== "saving-throw" || !context.outcome) return;
     if (message.id && handledSaveMessages.has(message.id)) return;
     // #1035: a reroll reaction already shaped this card before it existed.
-    if (message.flags?.[MODULE_ID]?.saveRerollReaction) return;
+    if (message.flags?.[MODULE_ID]?.saveRerollReaction || message.flags?.[MODULE_ID]?.unveilSecretReveal) return;
     const found = findCombatantByTokenId(message.speaker?.token);
     if (!found || !isModuleCombat(found.combat)) return;
     const { combat, combatant: saver } = found;
@@ -17701,6 +17733,8 @@ export async function decayFrightenedAtEndOfTurn(combatant) {
   try {
     const condition = actor.getCondition("frightened");
     if (!condition) return;
+    // #1612: Unveil Secret locks Frightened until the secret is revealed or 1 minute passes.
+    if (isFrightenedLocked(actor)) return;
     // #920: Antagonize holds Frightened at 1 while any antagonizer's floor
     // lasts (antagonize.mjs).
     const floor = frightenedFloorFor(actor);

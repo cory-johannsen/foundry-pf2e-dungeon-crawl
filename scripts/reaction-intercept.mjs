@@ -37,6 +37,7 @@ import {
   collectSaveReactionOptions,
   commitPlayerSpellReaction,
   commitSaveRerollReaction,
+  commitUnveilSecretReveal,
   executeAcBonusReaction,
   executeConditionReaction,
   executeShieldBlock,
@@ -124,6 +125,12 @@ export function collectSaveRerollOptions(combat, saver, event) {
 /** #1035: reserves a reactor locally the moment its reroll actually happens. */
 export function reserveSaveRerollReactor(reactor, combat) {
   spentLocally.add(spentKey(reactor, combat));
+}
+
+/** #1612: whether `dragon` may still reveal a secret this round: its reaction
+ * is unspent in the authoritative flag and not reserved by this client. */
+export function unveilReactionAvailable(combat, dragon) {
+  return !getReactionUsed(combat, dragon.id, combat.round) && !spentLocally.has(spentKey(dragon, combat));
 }
 
 /** #1035: `rerollDecider` errors count toward the per-phase auto-disable. */
@@ -391,6 +398,30 @@ export async function commitSaveReroll(message) {
     }
   } catch (err) {
     console.error(`${MODULE_ID} | #1035: save-reroll commit failed:`, err?.message ?? err);
+  }
+}
+
+/**
+ * #1612: createChatMessage, ACTIVE GM only: commits an Unveil Secret reveal that
+ * shaped this check's card (the dragon's reaction is spent, the marker ends).
+ * Idempotent per `commitId`; never throws.
+ */
+export async function commitUnveilSecret(message) {
+  try {
+    if (!isActiveGmClient()) return;
+    const c = message?.flags?.[MODULE_ID]?.unveilSecretReveal;
+    if (!c?.commitId || committedIds.has(c.commitId)) return;
+    committedIds.add(c.commitId);
+    const combat = game.combats?.get?.(c.combatId);
+    if (!combat) return;
+    const spent = await commitUnveilSecretReveal(combat, c);
+    if (!spent) {
+      await whisperGm(
+        "<p>An Unveil Secret reveal arrived after the dragon's reaction was already spent (or no longer valid). The check card already shows the lower roll and stands; the Unveil Secret effect was ended.</p>",
+      );
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1612: Unveil Secret commit failed:`, err?.message ?? err);
   }
 }
 
@@ -678,6 +709,7 @@ export function registerReactionInterception() {
   Hooks.on("createChatMessage", commitInterceptedAttack);
   Hooks.on("createChatMessage", commitInterceptedSpell);
   Hooks.on("createChatMessage", commitSaveReroll);
+  Hooks.on("createChatMessage", commitUnveilSecret);
   Hooks.on("preCreateItem", (item, data) => interceptCreateItem(item, data));
   Hooks.once("ready", onReady);
 }

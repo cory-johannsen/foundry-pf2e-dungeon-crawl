@@ -104,3 +104,23 @@ describe("decayFrightenedAtEndOfTurn", () => {
     });
   });
 });
+
+describe("decayFrightenedAtEndOfTurn with Unveil Secret (#1612)", () => {
+  // The system never decays Frightened; this module does (#943), so the
+  // lock is honored here: the end-of-turn reduction is the path to stop.
+  const marker = (over = {}) => ({ isExpired: false, flags: { "pf2e-dungeon-crawl": { unveilSecret: { lockedCondition: "frightened" } } }, ...over });
+
+  it("does not decrease Frightened while a live Unveil Secret marker locks it", async () => {
+    const combatant = combatantWithCondition(1);
+    combatant.actor.itemTypes = { effect: [marker()] };
+    await decayFrightenedAtEndOfTurn(combatant);
+    expect(combatant.actor.decreaseCondition).not.toHaveBeenCalled();
+  });
+
+  it("decreases again once the marker is gone or expired", async () => {
+    const combatant = combatantWithCondition(2);
+    combatant.actor.itemTypes = { effect: [marker({ isExpired: true })] };
+    await decayFrightenedAtEndOfTurn(combatant);
+    expect(combatant.actor.decreaseCondition).toHaveBeenCalledWith("frightened");
+  });
+});

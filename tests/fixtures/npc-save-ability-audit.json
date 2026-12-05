@@ -1,11 +1,11 @@
 {
-  "autoCount": 102,
-  "reportOnlyCount": 98,
+  "autoCount": 106,
+  "reportOnlyCount": 94,
   "notOfferedCount": 169,
   "familyCounts": {
     "blocks": 26,
     "inline": 29,
-    "override": 22,
+    "override": 26,
     "auraLinked": 14,
     "areaMove": 7
   },
@@ -208,6 +208,7 @@
     "restrictActions": 1,
     "rollTwiceModifier": 1,
     "traitCurse": 2,
+    "unveilSecret": 4,
     "wasteActions": 1
   },
   "reasonCounts": {
@@ -216,13 +217,13 @@
     "openEndedEffect": 3,
     "targetFilter": 3,
     "unparsedBlock": 44,
-    "unparsedInline": 49
+    "unparsedInline": 45
   },
   "remainder": {
     "shapeCounts": {
       "blockUnparsed": 44,
       "inlineRoll": 1,
-      "inlineUnparsed": 49,
+      "inlineUnparsed": 45,
       "notOffered": 167,
       "openEndedEffect": 2,
       "randomTable": 1,
@@ -255,12 +256,6 @@
       },
       {
         "ability": "Desert Wind",
-        "creatureCount": 4,
-        "shape": "inlineUnparsed",
-        "blockedBy": "no recognizable outcome text"
-      },
-      {
-        "ability": "Unveil Secret",
         "creatureCount": 4,
         "shape": "inlineUnparsed",
         "blockedBy": "no recognizable outcome text"
@@ -3390,11 +3385,12 @@
     {
       "creature": "Whisper Dragon (Adult, Spellcaster)",
       "ability": "Unveil Secret",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "will DC 30, single target within 60 ft; outcome resolved by the GM",
-      "reasons": [
-        "unparsedInline"
+      "mode": "auto",
+      "family": "override",
+      "summary": "will DC 30, single target within 60 ft; success: no effect; failure: frightened 1 (1 minute), can't reduce Frightened for 1 minute or until the dragon reveals the secret (a reaction: roll twice, take the lower); critical failure: frightened 1 (1 minute), can't reduce Frightened for 1 minute or until the dragon reveals the secret (a reaction: roll twice, take the lower)",
+      "reasons": [],
+      "effectKinds": [
+        "unveilSecret"
       ]
     },
     {
@@ -3419,11 +3415,12 @@
     {
       "creature": "Whisper Dragon (Adult)",
       "ability": "Unveil Secret",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "will DC 30, single target within 60 ft; outcome resolved by the GM",
-      "reasons": [
-        "unparsedInline"
+      "mode": "auto",
+      "family": "override",
+      "summary": "will DC 30, single target within 60 ft; success: no effect; failure: frightened 1 (1 minute), can't reduce Frightened for 1 minute or until the dragon reveals the secret (a reaction: roll twice, take the lower); critical failure: frightened 1 (1 minute), can't reduce Frightened for 1 minute or until the dragon reveals the secret (a reaction: roll twice, take the lower)",
+      "reasons": [],
+      "effectKinds": [
+        "unveilSecret"
       ]
     },
     {
@@ -3458,11 +3455,12 @@
     {
       "creature": "Whisper Dragon (Ancient, Spellcaster)",
       "ability": "Unveil Secret",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "will DC 37, single target within 60 ft; outcome resolved by the GM",
-      "reasons": [
-        "unparsedInline"
+      "mode": "auto",
+      "family": "override",
+      "summary": "will DC 37, single target within 60 ft; success: no effect; failure: frightened 1 (1 minute), can't reduce Frightened for 1 minute or until the dragon reveals the secret (a reaction: roll twice, take the lower); critical failure: frightened 1 (1 minute), can't reduce Frightened for 1 minute or until the dragon reveals the secret (a reaction: roll twice, take the lower)",
+      "reasons": [],
+      "effectKinds": [
+        "unveilSecret"
       ]
     },
     {
@@ -3497,11 +3495,12 @@
     {
       "creature": "Whisper Dragon (Ancient)",
       "ability": "Unveil Secret",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "will DC 37, single target within 60 ft; outcome resolved by the GM",
-      "reasons": [
-        "unparsedInline"
+      "mode": "auto",
+      "family": "override",
+      "summary": "will DC 37, single target within 60 ft; success: no effect; failure: frightened 1 (1 minute), can't reduce Frightened for 1 minute or until the dragon reveals the secret (a reaction: roll twice, take the lower); critical failure: frightened 1 (1 minute), can't reduce Frightened for 1 minute or until the dragon reveals the secret (a reaction: roll twice, take the lower)",
+      "reasons": [],
+      "effectKinds": [
+        "unveilSecret"
       ]
     },
     {

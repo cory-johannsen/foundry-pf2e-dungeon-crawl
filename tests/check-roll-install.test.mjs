@@ -12,12 +12,14 @@ vi.mock("../scripts/dungeon-combat.mjs", () => ({
   isModuleCombat: mocks.moduleCombat,
   isModuleRollingSave: mocks.rolling,
   markReactionUsed: vi.fn(),
+  getReactionUsed: vi.fn(() => false),
   recordMythicEvent: mocks.recordEvent,
 }));
 vi.mock("../scripts/reaction-intercept.mjs", () => ({
   collectSaveRerollOptions: mocks.collect,
   recordSaveRerollError: vi.fn(),
   reserveSaveRerollReactor: vi.fn(),
+  unveilReactionAvailable: vi.fn(() => true),
   saveRerollHoldMs: mocks.holdMs,
   reactionInterceptionSettingOn: () => true,
 }));
@@ -207,3 +209,37 @@ describe("installCheckRollInterception: Rewrite Fate for AI mythic actors (#1117
   });
 });
 
+
+describe("installCheckRollInterception: Unveil Secret reveal (#1612)", () => {
+  const marker = { id: "m1", isExpired: false, delete: vi.fn(async () => {}), flags: { "pf2e-dungeon-crawl": { unveilSecret: { sourceCombatantId: "cd", lockedCondition: "frightened" } } } };
+  beforeEach(() => {
+    marker.delete.mockClear();
+    game.combat = {
+      id: "cmb",
+      round: 2,
+      combatants: [
+        { id: "cpc", tokenId: "t-pc", isDefeated: false, actor: { id: "pc", itemTypes: { effect: [marker] } }, getFlag: () => false },
+        { id: "cd", tokenId: "t-d", isDefeated: false, actor: { id: "d" }, getFlag: (_m, k) => (k === "agentControlled" ? true : undefined) },
+      ],
+    };
+    game.user = { isGM: true };
+    mocks.collect.mockReturnValue([]);
+  });
+
+  it("an AI dragon reveals on the marked creature's attack roll: two rolls, one card, marker ended", async () => {
+    installCheckRollInterception();
+    await game.pf2e.Check.roll({ slug: "strike" }, { type: "attack-roll", token: { id: "t-pc" }, dc: { value: 20 }, createMessage: true });
+    expect(original).toHaveBeenCalledTimes(2);
+    expect(ChatMessage.create).toHaveBeenCalledTimes(1);
+    // 8 then 25: the LOWER roll's card is the one posted.
+    expect(ChatMessage.create.mock.calls[0][0]).toEqual({ n: 1 });
+    expect(marker.delete).toHaveBeenCalledTimes(1);
+  });
+
+  it("holds on a Perception check: one roll, marker intact", async () => {
+    installCheckRollInterception();
+    await game.pf2e.Check.roll({ slug: "perception" }, { type: "perception-check", token: { id: "t-pc" }, createMessage: true });
+    expect(original).toHaveBeenCalledTimes(1);
+    expect(marker.delete).not.toHaveBeenCalled();
+  });
+});

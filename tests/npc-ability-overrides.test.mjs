@@ -168,6 +168,44 @@ describe('Steal Knowledge (#1609)', () => {
   });
 });
 
+describe('Unveil Secret (#1612)', () => {
+  const rows = entries.filter((e) => e.name === 'Unveil Secret');
+  const DCS = { 'Whisper Dragon (Adult)': 30, 'Whisper Dragon (Adult, Spellcaster)': 30, 'Whisper Dragon (Ancient)': 37, 'Whisper Dragon (Ancient, Spellcaster)': 37 };
+
+  it('all four Whisper Dragon rows resolve to the override with their own DC, a Will save and two actions', () => {
+    expect(rows).toHaveLength(4);
+    for (const entry of rows) {
+      const d = parseSaveAbility(withName(entry));
+      expect(d.mode, entry.actor).toBe('auto');
+      expect(d.family, entry.actor).toBe('override');
+      expect(d.save).toBe('will');
+      expect(d.dc, entry.actor).toBe(DCS[entry.actor]);
+      expect(d.cost, entry.actor).toBe(2);
+    }
+  });
+
+  it('a (critical) failure is Frightened 1 for a minute plus the secret effect; a (critical) success is nothing', () => {
+    const d = parseSaveAbility(withName(rows[0]));
+    expect(d.degrees.criticalSuccess.none).toBe(true);
+    expect(d.degrees.success.none).toBe(true);
+    for (const key of ['failure', 'criticalFailure']) {
+      expect(d.degrees[key].conditions).toEqual([{ slug: 'frightened', value: 1, durationSeconds: 60 }]);
+      expect(d.degrees[key].effects).toEqual([{ kind: 'unveilSecret', durationSeconds: 60 }]);
+    }
+  });
+
+  it('is offered within 60 feet', () => {
+    const d = parseSaveAbility(withName(rows[0]));
+    expect(d.shape).toMatchObject({ rangeFeet: 60 });
+  });
+
+  it('a changed text does not match the override', () => {
+    const entry = rows[0];
+    const changed = { ...withName(entry), system: { ...entry.item.system, description: { value: entry.item.system.description.value.replace('this is a misfortune effect', 'this is a fortune effect').replace('misfortune effect', 'fortune effect') } } };
+    expect(parseSaveAbility(changed)?.family).not.toBe('override');
+  });
+});
+
 describe('Corrupt Water (#1610)', () => {
   const dragons = entries.filter((e) => e.name === 'Corrupt Water');
   // Scarhorn (level 14, DC 31) and Ilthuliak (level 21, DC 41) are not in the
