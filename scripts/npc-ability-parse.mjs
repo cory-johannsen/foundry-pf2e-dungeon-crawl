@@ -42,6 +42,8 @@ import { AGENT_MELEE_REACH_SQUARES } from "./agent-candidates.mjs";
 import { findNpcAbilityOverride } from "./npc-ability-overrides.mjs";
 import { findAuraLinkedAbility } from "./npc-aura-linked-abilities.mjs";
 import { findAreaMoveAbility } from "./npc-area-move-abilities.mjs";
+import { findSustainedAbility } from "./npc-sustained-abilities.mjs";
+import { targetingExcludes } from "./sustained-effects.mjs";
 import {
   parseRandomTable,
   parseSpellEffectEntry,
@@ -1078,6 +1080,18 @@ export function parseSaveAbility(item) {
       reportReasons: [],
     };
   }
+  // #1102: a reviewed sustainable ability (source-turn expiry, Sustain,
+  // targeting exceptions, escalation, compulsion).
+  const sustained = findSustainedAbility(item, renderPlain(html), check.type);
+  if (sustained) {
+    return {
+      ...descriptor,
+      ...sustained,
+      family: "sustained",
+      mode: "auto",
+      reportReasons: [],
+    };
+  }
   return descriptor;
 }
 
@@ -1112,6 +1126,8 @@ export function actorHasPersistentDamage(actor, type) {
 }
 
 export function npcAbilityExcludesTarget(descriptor, actor) {
+  // #1102: a sustainable ability's mode-of-being / type targeting.
+  if (actor && targetingExcludes(descriptor?.targeting, actor)) return true;
   const filter = descriptor?.targetFilter;
   if (!filter || !actor) return false;
   if (filter.needsBreath && actorDoesNotBreathe(actor)) return true;
@@ -1139,6 +1155,7 @@ function durationLabel(durationSeconds) {
     return `${durationSeconds.dice} ${durationSeconds.unit ?? "rounds"}`;
   }
   if (durationSeconds === "untilNextTurn") return "until end of its next turn";
+  if (durationSeconds === "actorNextTurnEnd") return "until the end of the source's next turn unless sustained";
   if (typeof durationSeconds === "string" && durationSeconds.startsWith("while:")) {
     return `while ${durationSeconds.slice("while:".length)}`;
   }
@@ -1175,10 +1192,12 @@ export function describeNpcAbility(descriptor) {
     ? `${shape.distanceFeet}-ft ${shape.areaType}`
     : `single target within ${shape.rangeFeet} ft`;
   const filter = descriptor.targetFilter;
-  const filterLabel = filter
-    ? ` (${[...(filter.excludeTraits ?? []), ...(filter.excludeNames ?? [])].map((t) => `non-${t}`).concat(filter.livingOnly ? ["living"] : []).concat(filter.requiresPersistentDamage ? [`taking persistent ${filter.requiresPersistentDamage} damage`] : []).join(", ")} only)`
-    : "";
-  const head = `${descriptor.save} DC ${descriptor.dc}, ${shapeLabel}${filterLabel}`;
+  const filterParts = filter
+    ? [...(filter.excludeTraits ?? []), ...(filter.excludeNames ?? [])].map((t) => `non-${t}`).concat(filter.livingOnly ? ["living"] : []).concat(filter.requiresPersistentDamage ? [`taking persistent ${filter.requiresPersistentDamage} damage`] : [])
+    : [];
+  const filterLabel = filterParts.length ? ` (${filterParts.join(", ")} only)` : "";
+  const sustainLabel = descriptor.sustain ? ", sustainable" : "";
+  const head = `${descriptor.save} DC ${descriptor.dc}, ${shapeLabel}${filterLabel}${sustainLabel}`;
   if (descriptor.mode !== "auto") return `${head}; outcome resolved by the GM`;
   if (descriptor.random) {
     const list = descriptor.random.entries.map((entry) => describeRandomOutcome(entry.outcome)).join(" / ");

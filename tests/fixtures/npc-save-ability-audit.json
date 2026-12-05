@@ -1,6 +1,6 @@
 {
-  "autoCount": 69,
-  "reportOnlyCount": 129,
+  "autoCount": 73,
+  "reportOnlyCount": 125,
   "notOfferedCount": 171,
   "familyCounts": {
     "blocks": 26,
@@ -69,7 +69,9 @@
     "auraMarker": 4,
     "breath": 1,
     "damageTypeCurse": 2,
+    "dropHeldItems": 1,
     "forcedMove": 2,
+    "grantEffect": 1,
     "nextRollModifier": 1,
     "restrictActions": 1,
     "rollTwiceModifier": 1,
@@ -79,16 +81,16 @@
   "reasonCounts": {
     "inlineRoll": 24,
     "multipleChecks": 12,
-    "openEndedEffect": 4,
-    "targetFilter": 4,
-    "unparsedBlock": 52,
-    "unparsedInline": 72
+    "openEndedEffect": 3,
+    "targetFilter": 3,
+    "unparsedBlock": 50,
+    "unparsedInline": 70
   },
   "remainder": {
     "shapeCounts": {
-      "blockUnparsed": 52,
+      "blockUnparsed": 50,
       "inlineRoll": 1,
-      "inlineUnparsed": 72,
+      "inlineUnparsed": 70,
       "notOffered": 169,
       "openEndedEffect": 2,
       "randomTable": 1,
@@ -726,12 +728,6 @@
         "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
       },
       {
-        "ability": "Haunting Melody",
-        "creatureCount": 1,
-        "shape": "blockUnparsed",
-        "blockedBy": "outcome text outside the #935/#987 grammars"
-      },
-      {
         "ability": "Heavy Stride",
         "creatureCount": 1,
         "shape": "notOffered",
@@ -766,12 +762,6 @@
         "creatureCount": 1,
         "shape": "notOffered",
         "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
-      },
-      {
-        "ability": "Hypnosis",
-        "creatureCount": 1,
-        "shape": "inlineUnparsed",
-        "blockedBy": "no recognizable outcome text"
       },
       {
         "ability": "Incite Violence",
@@ -895,12 +885,6 @@
       },
       {
         "ability": "Manipulate Luck",
-        "creatureCount": 1,
-        "shape": "inlineUnparsed",
-        "blockedBy": "no recognizable outcome text"
-      },
-      {
-        "ability": "Mark Target",
         "creatureCount": 1,
         "shape": "inlineUnparsed",
         "blockedBy": "no recognizable outcome text"
@@ -1108,12 +1092,6 @@
         "creatureCount": 1,
         "shape": "notOffered",
         "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
-      },
-      {
-        "ability": "Soul Scream",
-        "creatureCount": 1,
-        "shape": "blockUnparsed",
-        "blockedBy": "outcome text outside the #935/#987 grammars"
       },
       {
         "ability": "Specious Suggestion",
@@ -1792,12 +1770,10 @@
     {
       "creature": "Irnakurse",
       "ability": "Soul Scream",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "will DC 28, 10-ft emanation (non-aberration only); outcome resolved by the GM",
-      "reasons": [
-        "unparsedBlock"
-      ]
+      "mode": "auto",
+      "family": "sustained",
+      "summary": "will DC 28, 10-ft emanation (non-aberration only), sustainable; success: stupefied 1 (1 round); failure: stupefied 1; critical failure: stupefied 2",
+      "reasons": []
     },
     {
       "creature": "Iron Warden",
@@ -1967,14 +1943,10 @@
     {
       "creature": "Nosoi",
       "ability": "Haunting Melody",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "will DC 18, 60-ft emanation; outcome resolved by the GM",
-      "reasons": [
-        "unparsedBlock",
-        "openEndedEffect",
-        "targetFilter"
-      ]
+      "mode": "auto",
+      "family": "sustained",
+      "summary": "will DC 18, 60-ft emanation (non-psychopomp only), sustainable; success: no effect; failure: fascinated (until the end of the source's next turn unless sustained); critical failure: fascinated (until the end of the source's next turn unless sustained)",
+      "reasons": []
     },
     {
       "creature": "Nuckelavee",
@@ -3284,11 +3256,12 @@
     {
       "creature": "Venator",
       "ability": "Mark Target",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "reflex DC 30, single target within 60 ft; outcome resolved by the GM",
-      "reasons": [
-        "unparsedInline"
+      "mode": "auto",
+      "family": "sustained",
+      "summary": "reflex DC 30, single target within 60 ft, sustainable; success: no effect; failure: gains Venator's Mark; critical failure: gains Venator's Mark",
+      "reasons": [],
+      "effectKinds": [
+        "grantEffect"
       ]
     },
     {
@@ -4047,11 +4020,12 @@
     {
       "creature": "Lunar Naga",
       "ability": "Hypnosis",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "will DC 21, single target within 30 ft; outcome resolved by the GM",
-      "reasons": [
-        "unparsedInline"
+      "mode": "auto",
+      "family": "sustained",
+      "summary": "will DC 21, 30-ft emanation, sustainable; success: no effect; failure: fascinated (until the end of the source's next turn unless sustained); critical failure: fascinated (until the end of the source's next turn unless sustained), drops the items it is carrying",
+      "reasons": [],
+      "effectKinds": [
+        "dropHeldItems"
       ]
     },
     {

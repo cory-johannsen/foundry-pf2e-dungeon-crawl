@@ -47,11 +47,11 @@
 **Interfaces:**
 - `SUSTAINED_ABILITIES` (frozen), `findSustainedAbility(item, plainText, saveType) -> descriptor | null` (fresh clone; same contract as `findNpcAbilityOverride`).
 
-- [ ] **Step 1: Write failing tests**: each of the four entries matches its real fixture item and returns the descriptor fields from Global Constraints; a changed `verifiedText` disables it (back to `reportOnly`); callers cannot mutate the table; a near-miss item stays `reportOnly`; the four fixture rows' expectation becomes `auto`.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-sustained-abilities.test.mjs tests/npc-ability-parse*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces (hand-write the entries against the fixture texts).
-- [ ] **Step 4: Run** `npx vitest run tests/npc-sustained-abilities.test.mjs tests/npc-ability*.test.mjs tests/npc-save*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: each of the four entries matches its real fixture item and returns the descriptor fields from Global Constraints; a changed `verifiedText` disables it (back to `reportOnly`); callers cannot mutate the table; a near-miss item stays `reportOnly`; the four fixture rows' expectation becomes `auto`.
+- [x] **Step 2: Run** `npx vitest run tests/npc-sustained-abilities.test.mjs tests/npc-ability-parse*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces (hand-write the entries against the fixture texts).
+- [x] **Step 4: Run** `npx vitest run tests/npc-sustained-abilities.test.mjs tests/npc-ability*.test.mjs tests/npc-save*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1102: reviewed table of sustained save abilities"
@@ -69,11 +69,11 @@ git commit -m "#1102: reviewed table of sustained save abilities"
 **Interfaces:**
 - `filterTargets(creatures, targeting, { hasImmunity }) -> creatures` (pure: include/exclude types and traits, `affectsMindless`), `escalate({ current, degree, escalation }) -> number | null` (null when the degree adds nothing), `recordSustaining(actor, abilitySlug, entry) -> Promise`, `sustainFlags({ sourceTokenId, abilitySlug, maxRounds }) -> object`.
 
-- [ ] **Step 1: Write failing tests**: targeting matrix (psychopomp dropped, mindless undead kept, aberration dropped for Soul Scream, immune target skipped); escalation (none -> 1, 1 -> 2 on failure, +2 on critical failure, cap 4, success -> 1-round form not escalated, independent per target); executor with stubbed degrees: effect created with `actorNextTurnEnd` expiry, source/target flags and the `sustaining` entry written; critical success applies the 24 h immunity window; **regression**: abilities without `sustain` unchanged.
-- [ ] **Step 2: Run** `npx vitest run tests/sustained-effects.test.mjs tests/dungeon-combat-npc-save-outcomes.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/sustained-effects.test.mjs tests/dungeon-combat*.test.mjs tests/save-outcome*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: targeting matrix (psychopomp dropped, mindless undead kept, aberration dropped for Soul Scream, immune target skipped); escalation (none -> 1, 1 -> 2 on failure, +2 on critical failure, cap 4, success -> 1-round form not escalated, independent per target); executor with stubbed degrees: effect created with `actorNextTurnEnd` expiry, source/target flags and the `sustaining` entry written; critical success applies the 24 h immunity window; **regression**: abilities without `sustain` unchanged.
+- [x] **Step 2: Run** `npx vitest run tests/sustained-effects.test.mjs tests/dungeon-combat-npc-save-outcomes.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/sustained-effects.test.mjs tests/dungeon-combat*.test.mjs tests/save-outcome*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1102: sustainable save effects with targeting rules and escalation"
@@ -90,11 +90,11 @@ git commit -m "#1102: sustainable save effects with targeting rules and escalati
 **Interfaces:**
 - `buildSustainCandidates(actor, combat) -> candidate[]`, `executeSustain(combatant, candidate, deps) -> Promise<{ performed, text, refreshed, dropped }>`, `lapseForSource(sourceTokenId, scene) -> Promise<number>` (removes the effects, returns the count).
 
-- [ ] **Step 1: Write failing tests**: candidate offered with a live entry and an affected enemy, not offered with no entry, no affected enemy (all allies or dead), cap reached; scoring rises with more affected enemies; execute refreshes every live target (expiry moves to the source's next turn end), increments `roundsSustained`, re-applies `repeatsWithoutSave` effects with no roll (Soul Scream stays at its escalated value), drops dead/out-of-area targets and survives one failing refresh; at the cap the entry is gone; source death/unconscious/deleted token removes every effect; not sustaining leaves the effects to expire naturally; combat end clears the flag.
-- [ ] **Step 2: Run** `npx vitest run tests/sustained-sustain.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/sustained*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: candidate offered with a live entry and an affected enemy, not offered with no entry, no affected enemy (all allies or dead), cap reached; scoring rises with more affected enemies; execute refreshes every live target (expiry moves to the source's next turn end), increments `roundsSustained`, re-applies `repeatsWithoutSave` effects with no roll (Soul Scream stays at its escalated value), drops dead/out-of-area targets and survives one failing refresh; at the cap the entry is gone; source death/unconscious/deleted token removes every effect; not sustaining leaves the effects to expire naturally; combat end clears the flag.
+- [x] **Step 2: Run** `npx vitest run tests/sustained-sustain.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/sustained*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1102: Sustain candidate with refresh, round cap and lapse on source loss"
@@ -111,11 +111,11 @@ git commit -m "#1102: Sustain candidate with refresh, round cap and lapse on sou
 **Interfaces:**
 - `compulsionOf(actor) -> { sourceTokenId, kind, stayWithin } | null`, `compelledCandidates(candidates, combatant, combat, deps) -> candidate[]` (replaces the list with one Stride-toward candidate or `endTurn`), `endCompulsionOnAttack(message|event, deps)`, `compulsionRangeEnds({ distanceFeet, stayWithin }) -> boolean`.
 
-- [ ] **Step 1: Write failing tests**: an AI target strides toward the source (stubbed `stepToward`), stands still when adjacent, reports "can't reach" with no path and takes no action; an attack on the creature deletes the compulsion effect (and an attack on someone else does not); Hypnosis range-end rule ends it for a creature that cannot end its turn within 30 ft; only critical-failure Haunting Melody victims are compelled (a plain failure is just Fascinated); a human-driven target gets a whisper and no narrowing; **regression**: the #987 escape-save narrowing still wins when both apply.
-- [ ] **Step 2: Run** `npx vitest run tests/sustained-compulsion.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces (run the attack-hook discovery from Global Constraints).
-- [ ] **Step 4: Run** `npx vitest run tests/sustained*.test.mjs tests/save-outcome*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: an AI target strides toward the source (stubbed `stepToward`), stands still when adjacent, reports "can't reach" with no path and takes no action; an attack on the creature deletes the compulsion effect (and an attack on someone else does not); Hypnosis range-end rule ends it for a creature that cannot end its turn within 30 ft; only critical-failure Haunting Melody victims are compelled (a plain failure is just Fascinated); a human-driven target gets a whisper and no narrowing; **regression**: the #987 escape-save narrowing still wins when both apply.
+- [x] **Step 2: Run** `npx vitest run tests/sustained-compulsion.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces (run the attack-hook discovery from Global Constraints).
+- [x] **Step 4: Run** `npx vitest run tests/sustained*.test.mjs tests/save-outcome*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1102: compelled movement for fascinated targets"
@@ -132,11 +132,11 @@ git commit -m "#1102: compelled movement for fascinated targets"
 **Interfaces:**
 - `designateAllies({ source, combat, max = 5, existing }) -> tokenId[]` (allies in view, nearest first, excluding the source, deduplicated, capped), `shouldDismissMark(source, effect, combat) -> boolean`, `executeDismissMark(combatant, candidate, deps)`, `extendMarkEffect(effect, trustedAllies) -> Promise` (rebuilds the penalty rules per Global Constraints, or adds a `gmNote` if inexpressible).
 
-- [ ] **Step 1: Write failing tests**: Mark Target effect has a 1-day duration and is not removed by the turn-end lapse or by `lapseForSource` unless the source dies; Sustain designates up to 5 allies nearest first and refuses a sixth; the penalty rules extend to the designated allies' attacks/effects; Dismiss removes the mark (AI candidate when `shouldDismissMark`, GM action always); GM can edit `trustedAllies`.
-- [ ] **Step 2: Run** `npx vitest run tests/sustained-mark-target.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/sustained*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: Mark Target effect has a 1-day duration and is not removed by the turn-end lapse or by `lapseForSource` unless the source dies; Sustain designates up to 5 allies nearest first and refuses a sixth; the penalty rules extend to the designated allies' attacks/effects; Dismiss removes the mark (AI candidate when `shouldDismissMark`, GM action always); GM can edit `trustedAllies`.
+- [x] **Step 2: Run** `npx vitest run tests/sustained-mark-target.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/sustained*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1102: Mark Target dismissal, trusted allies and day-long duration"
@@ -149,11 +149,11 @@ git commit -m "#1102: Mark Target dismissal, trusted allies and day-long duratio
 **Files:**
 - Modify: the save-ability audit test/ratchet constants, `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1:** Raise the audit counts/ratchet constants for the four new `auto` abilities.
-- [ ] **Step 2:** Run the `update-architecture-docs` skill (new modules and the `npc-ability-parse.mjs` import); add one sentence on sustained save abilities to the save-ability paragraph.
-- [ ] **Step 3:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 4: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1:** Raise the audit counts/ratchet constants for the four new `auto` abilities.
+- [x] **Step 2:** Run the `update-architecture-docs` skill (new modules and the `npc-ability-parse.mjs` import); add one sentence on sustained save abilities to the save-ability paragraph.
+- [x] **Step 3:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s. (Not done by the worker: the dispatcher bumps at merge time, per the worker brief.)
+- [x] **Step 4: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add docs/architecture.md module.json tests
 git commit -m "#1102: audit counts, docs and version for sustained save effects"

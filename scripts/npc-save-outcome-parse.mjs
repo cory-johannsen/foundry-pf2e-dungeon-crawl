@@ -319,6 +319,9 @@ export function describeOutcomeEffect(effect) {
         ? `loses its last ${effect.scope.slice("lastMinutes:".length)} minutes of memory`
         : "loses the target memory";
     case "spellEffect": return `takes the effects of the ${effect.spellName} spell`;
+    // #1102: a compendium effect item granted as the outcome (Mark Target), and Hypnosis's dropped items.
+    case "grantEffect": return `gains ${String(effect.name ?? "an effect").replace(/^Effect:\s*/, "")}`;
+    case "dropHeldItems": return "drops the items it is carrying";
     case "traitCurse":
       return `cursed (${effect.durationSeconds == null ? "unlimited" : durationLabel(effect.durationSeconds)}): ${[
         effect.grantsItem?.name ? `gains ${effect.grantsItem.name}` : null,

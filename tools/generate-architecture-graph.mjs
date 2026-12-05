@@ -102,6 +102,8 @@ const GROUPS = [
         "scripts/area-move.mjs",
         "scripts/npc-area-move-abilities.mjs",
         "scripts/aura-linked-save.mjs",
+        "scripts/npc-sustained-abilities.mjs",
+        "scripts/sustained-effects.mjs",
         "scripts/npc-save-outcome-parse.mjs",
         "scripts/npc-random-table.mjs",
         "scripts/save-outcome-effects.mjs",
