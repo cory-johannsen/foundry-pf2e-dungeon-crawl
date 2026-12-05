@@ -44,11 +44,11 @@
 **Interfaces:**
 - Produces: `decideTrigger({ rune, event, tokenId }) -> "ignore" | "trigger"`; `runeAdjacent({ tokenCenter, tokenSizePx, runeCenter, runeRadiusPx, gridSizePx }) -> boolean`; `armedRune({ dc, sourceTokenId, insideAtCreation }) -> rune`; `holdRune(rune, tokenId) -> rune` (pure, never mutates).
 
-- [ ] **Step 1: Write failing tests**: `decideTrigger`: armed + other token + `enter`/`turnEnd` -> trigger; source token -> ignore; holding -> ignore; inside-at-creation token: `enter` ignore, `turnEnd` trigger; malformed rune -> ignore; `holdRune` records the token and flips state without mutating; `runeAdjacent` true at one square outside the circle edge, false two squares out, true inside, handles a Large token's size, non-finite input false.
-- [ ] **Step 2: Run** `npx vitest run tests/trigger-rune.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** the pure functions.
-- [ ] **Step 4: Run** the same command — Expected: PASS.
-- [ ] **Step 5: Commit** `git add scripts/trigger-rune.mjs tests/trigger-rune.test.mjs && git commit -m "#1611: pure trigger-rune state logic"`
+- [x] **Step 1: Write failing tests**: `decideTrigger`: armed + other token + `enter`/`turnEnd` -> trigger; source token -> ignore; holding -> ignore; inside-at-creation token: `enter` ignore, `turnEnd` trigger; malformed rune -> ignore; `holdRune` records the token and flips state without mutating; `runeAdjacent` true at one square outside the circle edge, false two squares out, true inside, handles a Large token's size, non-finite input false.
+- [x] **Step 2: Run** `npx vitest run tests/trigger-rune.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** the pure functions.
+- [x] **Step 4: Run** the same command — Expected: PASS.
+- [x] **Step 5: Commit** `git add scripts/trigger-rune.mjs tests/trigger-rune.test.mjs && git commit -m "#1611: pure trigger-rune state logic"`
 
 ### Task 2: Region behavior and zone support
 
