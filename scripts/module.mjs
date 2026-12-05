@@ -6,6 +6,7 @@ import { returnAfterHandDeletedCombat } from "./encounter-scene.mjs";
 import { EMPTY_LIBRARY, FORCE_PRESETS_SETTING } from "./force-presets.mjs";
 import { AGENT_USER_SETTING, agentUserChoices, installToastGate, refreshAgentUserChoices } from "./agent-seat.mjs"; // #1269
 import { generateEncounter } from "./encounter-generator.mjs";
+import { pushV14Entries } from "./tracker-context-menu.mjs"; // #1630
 import { forceHostilityMenuItem } from "./force-hostility-dialog.mjs"; // #1224
 import { handleCombatantCreatedForAlliedForce } from "./force-allied.mjs"; // #1443
 import {
@@ -1455,8 +1456,10 @@ Hooks.on("getSceneControlButtons", (controls) => {
 });
 
 /** GM per-combatant override for the agentControlled default (Task 2). */
-Hooks.on("getCombatTrackerEntryContext", (html, menuItems) => {
-  menuItems.push({
+/** Legacy-shaped combatant context entries; adapted per core version below (#1630). */
+function combatantContextEntries() {
+  const items = [];
+  items.push({
     name: "PF2EDC.Dungeon.Combat.ToggleAgentControlLabel",
     icon: '<i class="fa-solid fa-robot"></i>',
     condition: (li) => {
@@ -1473,8 +1476,8 @@ Hooks.on("getCombatTrackerEntryContext", (html, menuItems) => {
       if (combatant && game.user?.isGM) toggleAgentControlled(combatant);
     },
   });
-  menuItems.push(forceHostilityMenuItem({ onResolved: onCombatAutoResolved })); // #1224
-  menuItems.push({
+  items.push(forceHostilityMenuItem({ onResolved: onCombatAutoResolved })); // #1224
+  items.push({
     name: "PF2EDC.Dungeon.Combat.ReactiveStrikeCheckLabel",
     icon: '<i class="fa-solid fa-bolt"></i>',
     condition: (li) => {
@@ -1488,6 +1491,15 @@ Hooks.on("getCombatTrackerEntryContext", (html, menuItems) => {
       if (combatant) offerReactiveStrikesAgainst(combat, combatant);
     },
   });
+  return items;
+}
+
+// Foundry 13: legacy hook; Foundry 14: getCombatTrackerEntryContextOptions (#1630).
+Hooks.on("getCombatTrackerEntryContext", (_html, menuItems) => {
+  menuItems.push(...combatantContextEntries());
+});
+Hooks.on("getCombatTrackerEntryContextOptions", (menuItems) => {
+  pushV14Entries(menuItems, combatantContextEntries());
 });
 
 // #1094: one-time GM warning when the required action tracker module is inactive.

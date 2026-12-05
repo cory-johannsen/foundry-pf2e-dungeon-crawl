@@ -62,7 +62,7 @@ door) each room's actual spawned content.
 **Encounter generation** (`encounter-generator.mjs`, `encounter-deck.mjs`,
 `encounter-roster.mjs`, `generator-registry.mjs`, `default-generator.mjs`,
 `creature-art.mjs`, `trait-picker.mjs`, `cover-items.mjs`, `force-budget.mjs`,
-`force-hostility.mjs`, `force-hostility-dialog.mjs`, `force-allied.mjs`, `encounter-forces-dialog.mjs`, `encounter-pins.mjs`,
+`force-hostility.mjs`, `force-hostility-dialog.mjs`, `tracker-context-menu.mjs` (#1630: adapts legacy combat-tracker menu entries to the Foundry 14 hook and entry shape), `force-allied.mjs`, `encounter-forces-dialog.mjs`, `encounter-pins.mjs`,
 `encounter-force-model.mjs`, `force-presets.mjs`,
 `creature-picker-dialog.mjs`, `environments.mjs` for the pure environment
 vocabulary, adjacency and fit logic, #1272, `time-of-day.mjs` and
@@ -887,6 +887,7 @@ graph LR
     scripts_generator_registry_mjs["generator-registry.mjs"]
     scripts_time_of_day_chip_mjs["time-of-day-chip.mjs"]
     scripts_time_of_day_mjs["time-of-day.mjs"]
+    scripts_tracker_context_menu_mjs["tracker-context-menu.mjs"]
     scripts_trait_picker_mjs["trait-picker.mjs"]
   end
   subgraph "Dungeon generation / sequencing"
@@ -1262,6 +1263,7 @@ graph LR
   scripts_module_mjs --> scripts_force_presets_mjs
   scripts_module_mjs --> scripts_agent_seat_mjs
   scripts_module_mjs --> scripts_encounter_generator_mjs
+  scripts_module_mjs --> scripts_tracker_context_menu_mjs
   scripts_module_mjs --> scripts_force_hostility_dialog_mjs
   scripts_module_mjs --> scripts_force_allied_mjs
   scripts_module_mjs --> scripts_ui_dungeon_app_mjs
