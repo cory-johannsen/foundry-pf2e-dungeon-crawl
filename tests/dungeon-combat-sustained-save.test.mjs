@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
-import { applyAgentDecision, getPendingAgentTurn, sweepSustainedEffects, clearSustainingForCombat, handleAttackEndsCompulsion, runSustainedTurnStart } from "../scripts/dungeon-combat.mjs";
+import { applyAgentDecision, getPendingAgentTurn, sweepSustainedEffects, clearSustainingForCombat, handleAttackEndsCompulsion, runSustainedTurnStart, markSustainedSourceMoved } from "../scripts/dungeon-combat.mjs";
 import { readSustaining } from "../scripts/sustained-effects.mjs";
 import { flagActor } from "./helpers/flag-actor.mjs";
 
@@ -278,6 +278,8 @@ describe("Hypnosis (#1102)", () => {
     expect(s.pcs[0].actor.getCondition("fascinated")).toBeTruthy();
     expect(held.update).toHaveBeenCalledWith({ "system.equipped.carryType": "dropped", "system.equipped.handsHeld": 0 });
     expect(readSustaining(s.npc.actor).hypnosis.actionName).toBe("Sustain a Spell");
+    expect(readSustaining(s.npc.actor).hypnosis.sourceMoved).toBe(false);
+    expect(readSustaining(s.npc.actor).hypnosis).not.toHaveProperty("sourcePos");
   });
 });
 
@@ -394,8 +396,9 @@ describe("compelled movement end to end (#1102)", () => {
     const s = await compel("hypnosis", "failure", "Hypnosis", "Lunar Naga");
     // The naga has not moved: no narrowing.
     expect((await getPendingAgentTurn(s.combat)).candidates[0].summary).not.toContain("Compelled");
-    // The naga moves away: the compulsion binds.
+    // The naga moves away (the move handler marks the record): the compulsion binds.
     s.npc.token.x = 20 * G;
+    expect(await markSustainedSourceMoved(s.npc.token, { x: 20 * G }, { isActiveGm: () => true, combat: () => s.combat, previousPosition: () => ({ x: 0, y: 0 }) })).toBe(1);
     s.pcs[0].token.x = 1 * G;
     s.flags.agentTurnState = { ...s.flags.agentTurnState, counter: 10 };
     const narrowed = (await getPendingAgentTurn(s.combat)).candidates;

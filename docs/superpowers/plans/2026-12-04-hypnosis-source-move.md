@@ -56,11 +56,11 @@
 - Consumes: the `sourceMoved` field (Task 1).
 - Produces: `compulsionOf(combat, combatantId) -> {...} | null` (signature without the options argument).
 
-- [ ] **Step 1: Write/update failing tests**: `compulsionOf` returns null for an `onlyIfSourceMoved` record with `sourceMoved` false/absent and binds when true (replacing the `sourceMoved: () => ...` option tests); an entry built by the executor for Hypnosis has `sourceMoved: false` and no `sourcePos`; `sustainRefresh` output keeps `sourceMoved` unchanged and has no `sourcePos` (move then Sustain stays `true`); a non-`onlyIfSourceMoved` compulsion (Haunting Melody) still binds regardless of the flag; `withCompulsion` narrows a target's candidates once `sourceMoved` is true and does not before.
-- [ ] **Step 2: Run** `npx vitest run tests/sustained-compulsion.test.mjs tests/sustained-sustain.test.mjs tests/sustained-source-moved.test.mjs tests/dungeon-combat-sustained-save.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** the changes; update the header comment shape (`sourceMoved?: boolean` replaces `sourcePos?`).
-- [ ] **Step 4: Run** the same command, then `npx vitest run` — Expected: PASS.
-- [ ] **Step 5: Commit** `git add scripts tests module.json && git commit -m "#1626: compulsion binds on the sourceMoved flag"` (bump `module.json` in this commit after re-reading `origin/main`'s version).
+- [x] **Step 1: Write/update failing tests**: `compulsionOf` returns null for an `onlyIfSourceMoved` record with `sourceMoved` false/absent and binds when true (replacing the `sourceMoved: () => ...` option tests); an entry built by the executor for Hypnosis has `sourceMoved: false` and no `sourcePos`; `sustainRefresh` output keeps `sourceMoved` unchanged and has no `sourcePos` (move then Sustain stays `true`); a non-`onlyIfSourceMoved` compulsion (Haunting Melody) still binds regardless of the flag; `withCompulsion` narrows a target's candidates once `sourceMoved` is true and does not before.
+- [x] **Step 2: Run** `npx vitest run tests/sustained-compulsion.test.mjs tests/sustained-sustain.test.mjs tests/sustained-source-moved.test.mjs tests/dungeon-combat-sustained-save.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** the changes; update the header comment shape (`sourceMoved?: boolean` replaces `sourcePos?`).
+- [x] **Step 4: Run** the same command, then `npx vitest run` — Expected: PASS.
+- [x] **Step 5: Commit** `git add scripts tests module.json && git commit -m "#1626: compulsion binds on the sourceMoved flag"` (bump `module.json` in this commit after re-reading `origin/main`'s version).
 
 ### Planner decisions (spec was silent)
 

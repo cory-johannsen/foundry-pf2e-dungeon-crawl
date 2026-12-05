@@ -21704,7 +21704,7 @@ function buildSustainingEntry({ combat, combatant, item, descriptor, abilitySlug
     allyDesignation: sustain.allyDesignation ?? null,
     trustedAllies: [],
     compulsion: descriptor.compulsion ?? null,
-    sourcePos: { x: combatant.token?.x ?? 0, y: combatant.token?.y ?? 0 },
+    sourceMoved: false,
   };
 }
 
@@ -21728,11 +21728,6 @@ async function endSustainedOnTarget(combat, sourceActor, slug, entry, targetId) 
   const targets = (entry.targets ?? []).filter((t) => t.id !== targetId);
   await recordSustaining(sourceActor, slug, targets.length ? { ...entry, targets } : null);
 }
-
-/** #1102: whether the source has moved from where it used the ability
- * (Hypnosis: "if the naga moves"). */
-const sustainSourceMoved = (entry, source) =>
-  !!entry.sourcePos && (source?.token?.x !== entry.sourcePos.x || source?.token?.y !== entry.sourcePos.y);
 
 /** #1626: a token's cell before an update, captured by `preUpdateToken`
  * (the document still holds the old `x`/`y` there; `updateToken` fires after). */
@@ -21857,7 +21852,6 @@ function sustainDepsFor(combat, combatant) {
     hasEffect: (target, entry, t) => sustainHasEffect(combatant, target, entry, t),
     refreshTarget: (target, t, entry) => refreshSustainedTarget(combat, combatant, target, t, entry),
     nextUntil: () => endOfTargetsNextTurn(combat, combatant.id),
-    sourcePos: () => ({ x: combatant.token?.x ?? 0, y: combatant.token?.y ?? 0 }),
     alliesInView: (entry) => sustainAlliesInView(combat, combatant, entry).filter((c) => !c.trusted),
     extendMark: (target, t, entry, designated) => extendSustainedMark(combat, combatant, target, t, entry, designated),
     whisper: whisperGmContent,
@@ -21917,7 +21911,7 @@ const compulsionReported = new Set();
  * escape save. */
 function withCompulsion(list, combat, combatant) {
   try {
-    const compulsion = compulsionOf(combat, combatant.id, { sourceMoved: sustainSourceMoved });
+    const compulsion = compulsionOf(combat, combatant.id);
     if (!compulsion) return list;
     const source = combatantById(combat, compulsion.sourceCombatantId);
     const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
@@ -21979,7 +21973,7 @@ export async function runSustainedTurnStart(combat) {
   const combatant = combat?.combatant;
   if (!combatant) return;
   try {
-    const found = compulsionOf(combat, combatant.id, { sourceMoved: sustainSourceMoved });
+    const found = compulsionOf(combat, combatant.id);
     if (!found) return;
     const source = combatantById(combat, found.sourceCombatantId);
     if (!source) return;

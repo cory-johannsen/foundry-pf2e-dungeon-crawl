@@ -23,11 +23,15 @@ describe('compulsionOf (#1102)', () => {
     expect(compulsionOf(combat, 'v1')).toBeNull();
     expect(compulsionOf(combat, 'v2')).toMatchObject({ sourceCombatantId: 'src', abilityName: 'Haunting Melody' });
   });
-  it('Hypnosis binds only once the naga has moved', () => {
-    const entry = melody([{ id: 'v1' }], { compulsion: { kind: 'moveToward', stayWithin: 30, onlyIfSourceMoved: true, endsOnAttack: true } });
-    const combat = combatWith(entry);
-    expect(compulsionOf(combat, 'v1', { sourceMoved: () => false })).toBeNull();
-    expect(compulsionOf(combat, 'v1', { sourceMoved: () => true })).toMatchObject({ abilitySlug: 'haunting-melody' });
+  it('Hypnosis binds only once the record says the naga has moved', () => {
+    const compulsion = { kind: 'moveToward', stayWithin: 30, onlyIfSourceMoved: true, endsOnAttack: true };
+    expect(compulsionOf(combatWith(melody([{ id: 'v1' }], { compulsion, sourceMoved: false })), 'v1')).toBeNull();
+    expect(compulsionOf(combatWith(melody([{ id: 'v1' }], { compulsion })), 'v1')).toBeNull();
+    expect(compulsionOf(combatWith(melody([{ id: 'v1' }], { compulsion, sourceMoved: true })), 'v1')).toMatchObject({ abilitySlug: 'haunting-melody' });
+  });
+  it('a compulsion without onlyIfSourceMoved binds regardless of the flag', () => {
+    const entry = melody([{ id: 'v1', compelled: true }], { sourceMoved: false });
+    expect(compulsionOf(combatWith(entry), 'v1')).toMatchObject({ abilityName: 'Haunting Melody' });
   });
   it('an ability with no compulsion yields none', () => {
     expect(compulsionOf(combatWith(melody([{ id: 'v1' }], { compulsion: undefined })), 'v1')).toBeNull();
