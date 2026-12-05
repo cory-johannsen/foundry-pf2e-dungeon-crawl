@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import {
   areHostile, areHostileForces, withRetaliation, recordAttack, forceIdOf, readForces,
-  RETALIATIONS, normalizeRetaliation, retaliationFor, readGrudges, grudgeMatches, addGrudge,
+  isPeaceLocked, RETALIATIONS, normalizeRetaliation, retaliationFor, readGrudges, grudgeMatches, addGrudge,
 } from "../scripts/force-hostility.mjs";
 
 const M = "pf2e-dungeon-crawl";
@@ -608,5 +608,191 @@ describe("#1443 describeHostilityChanges allied", () => {
     expect(describeHostilityChanges([{ kind: "allied", id: "g", allied: true }], nameOf)).toBe("Goblins allied with the party");
     expect(describeHostilityChanges([{ kind: "allied", id: "g", allied: false }], nameOf)).toBe("Goblins no longer allied");
     expect(describeHostilityChanges([{ kind: "allied", id: "g", allied: true }], nameOf, { allied: "ALLY" })).toBe("Goblins ALLY");
+  });
+});
+
+describe("#1444 isPeaceLocked and its consumers", () => {
+  const T = (extra = {}) => ({
+    f1: { hostility: "players", hostileTo: [], peaceWith: ["f2"] },
+    f2: { hostility: "players", hostileTo: [], peaceWith: ["f1"] },
+    f3: { hostility: "players", hostileTo: [] },
+    ...extra,
+  });
+  const og = { id: "og", token: { id: "og", disposition: -1, flags: { [M]: { forceId: "f1" } } } };
+  const gb = { id: "gb", token: { id: "gb", disposition: -1, flags: { [M]: { forceId: "f2" } } } };
+  const cb = { id: "cb", token: { id: "cb", disposition: -1, flags: { [M]: { forceId: "f3" } } } };
+  const live = (t, g) => {
+    const flags = { forces: t, ...(g ? { grudges: g } : {}) };
+    return { flags, getFlag: (m, k) => flags[k], setFlag: vi.fn(async (m, k, v) => { flags[k] = v; }) };
+  };
+
+  it("is true from either side alone", () => {
+    expect(isPeaceLocked(T(), "f1", "f2")).toBe(true);
+    const one = T(); delete one.f2.peaceWith;
+    expect(isPeaceLocked(one, "f1", "f2")).toBe(true);
+    expect(isPeaceLocked(one, "f2", "f1")).toBe(true);
+  });
+  it("is false for same id, party, unknown, null and malformed", () => {
+    expect(isPeaceLocked(T(), "f1", "f1")).toBe(false);
+    expect(isPeaceLocked(T({ party: { peaceWith: ["f1"] } }), "party", "f1")).toBe(false);
+    expect(isPeaceLocked(T(), "f1", "ghost")).toBe(false);
+    expect(isPeaceLocked(null, "f1", "f2")).toBe(false);
+    expect(isPeaceLocked(undefined, "f1", "f2")).toBe(false);
+    const bad = T(); bad.f1.peaceWith = "f2"; bad.f2.peaceWith = { f1: true };
+    expect(isPeaceLocked(bad, "f1", "f2")).toBe(false);
+  });
+  it("is inert for an all force or an allied force and returns when the blocker clears", () => {
+    const all = T(); all.f1.hostility = "all";
+    expect(isPeaceLocked(all, "f1", "f2")).toBe(false);
+    all.f1.hostility = "players";
+    expect(isPeaceLocked(all, "f1", "f2")).toBe(true);
+    const al = T(); al.f2.allied = true;
+    expect(isPeaceLocked(al, "f1", "f2")).toBe(false);
+    delete al.f2.allied;
+    expect(isPeaceLocked(al, "f1", "f2")).toBe(true);
+  });
+  it("areHostileForces ignores hostileTo edges while locked", () => {
+    const t = T(); t.f1.hostileTo = ["f2"]; t.f2.hostileTo = ["f1"];
+    expect(areHostileForces(t, "f1", "f2")).toBe(false);
+    expect(areHostileForces(t, "f2", "f1")).toBe(false);
+    t.f1.hostileTo = ["f3"]; t.f3.hostileTo = ["f1"];
+    expect(areHostileForces(t, "f1", "f3")).toBe(true);
+    const unlocked = T(); unlocked.f1.peaceWith = []; unlocked.f2.peaceWith = [];
+    unlocked.f1.hostileTo = ["f2"];
+    expect(areHostileForces(unlocked, "f1", "f2")).toBe(true);
+  });
+  it("areHostile ignores a stored grudge while locked and honors it again after unlock", () => {
+    const g = [["token:og", "token:gb"]];
+    const c = live(T(), g);
+    expect(areHostile(c, og, gb)).toBe(false);
+    expect(areHostile(c, gb, og)).toBe(false);
+    const t = T(); t.f1.peaceWith = []; t.f2.peaceWith = [];
+    expect(areHostile(live(t, g), og, gb)).toBe(true);
+    expect(areHostile(live(T(), [["token:og", "token:cb"]]), og, cb)).toBe(true);
+  });
+  for (const mode of ["force", "attackerOnly", "victimOnly"]) {
+    it(`recordAttack records nothing on a locked pair (${mode}, both directions)`, async () => {
+      const t = T(); t.f1.retaliation = mode; t.f2.retaliation = mode;
+      const c = live(t);
+      await recordAttack(c, og, gb);
+      await recordAttack(c, gb, og);
+      expect(c.setFlag).not.toHaveBeenCalled();
+    });
+    it(`recordAttack still records an unlocked pair (${mode})`, async () => {
+      const t = T(); t.f1.retaliation = mode; t.f3.retaliation = mode;
+      const c = live(t);
+      await recordAttack(c, og, cb);
+      expect(c.setFlag).toHaveBeenCalled();
+    });
+  }
+});
+
+describe("#1444 lock/unlock in applyHostilityEdit", () => {
+  const base = () => ({
+    undead: { hostility: "all", hostileTo: [] },
+    gob: { hostility: "players", hostileTo: [], retaliation: "attackerOnly" },
+    ban: { hostility: "players", hostileTo: [] },
+    orc: { hostility: "players", hostileTo: [] },
+  });
+  const lockGB = () => applyHostilityEdit(base(), { locks: [{ a: "gob", b: "ban", locked: true }] });
+
+  it("lock writes peaceWith on both entries and preserves other fields", () => {
+    const { forces, changes } = lockGB();
+    expect(forces.gob.peaceWith).toEqual(["ban"]);
+    expect(forces.ban.peaceWith).toEqual(["gob"]);
+    expect(forces.gob.retaliation).toBe("attackerOnly");
+    expect(forces.gob.hostileTo).toEqual([]);
+    expect(changes).toEqual([{ kind: "lock", a: "gob", b: "ban", locked: true }]);
+  });
+  it("lock then unlock round-trips deep-equal and never mutates the input", () => {
+    const orig = base();
+    const frozen = structuredClone(orig);
+    const locked = applyHostilityEdit(orig, { locks: [{ a: "gob", b: "ban", locked: true }] }).forces;
+    expect(orig).toEqual(frozen);
+    const { forces, changes } = applyHostilityEdit(locked, { locks: [{ a: "ban", b: "gob", locked: false }] });
+    expect(forces).toEqual(base());
+    expect(changes).toEqual([{ kind: "lock", a: "ban", b: "gob", locked: false }]);
+  });
+  it("repeating the current state is a no-op with no change record", () => {
+    const locked = lockGB().forces;
+    expect(applyHostilityEdit(locked, { locks: [{ a: "gob", b: "ban", locked: true }] }).changes).toEqual([]);
+    expect(applyHostilityEdit(base(), { locks: [{ a: "gob", b: "ban", locked: false }] }).changes).toEqual([]);
+  });
+  it("refuses to lock a pair that is hostile", () => {
+    const t = base(); t.gob.hostileTo = ["ban"]; t.ban.hostileTo = ["gob"];
+    const { forces, changes } = applyHostilityEdit(t, { locks: [{ a: "gob", b: "ban", locked: true }] });
+    expect(changes).toEqual([{ kind: "lockRefused", a: "gob", b: "ban" }]);
+    expect(forces.gob).not.toHaveProperty("peaceWith");
+  });
+  it("one edit setting hostile:false and locked:true applies both", () => {
+    const t = base(); t.gob.hostileTo = ["ban"]; t.ban.hostileTo = ["gob"];
+    const { forces, changes } = applyHostilityEdit(t, {
+      pairs: [{ a: "gob", b: "ban", hostile: false }],
+      locks: [{ a: "gob", b: "ban", locked: true }],
+    });
+    expect(forces.gob.peaceWith).toEqual(["ban"]);
+    expect(forces.gob.hostileTo).toEqual([]);
+    expect(changes.map((c) => c.kind)).toEqual(["pair", "lock"]);
+  });
+  it("hostile:true on a locked pair is refused with peaceLocked", () => {
+    const locked = lockGB().forces;
+    const { forces, changes } = applyHostilityEdit(locked, { pairs: [{ a: "gob", b: "ban", hostile: true }] });
+    expect(forces).toEqual(locked);
+    expect(changes).toEqual([{ kind: "peaceLocked", a: "gob", b: "ban" }]);
+  });
+  it("unlock plus hostile:true for the same pair applies both", () => {
+    const locked = lockGB().forces;
+    const { forces, changes } = applyHostilityEdit(locked, {
+      pairs: [{ a: "gob", b: "ban", hostile: true }],
+      locks: [{ a: "gob", b: "ban", locked: false }],
+    });
+    expect(forces.gob.hostileTo).toEqual(["ban"]);
+    expect(forces.gob).not.toHaveProperty("peaceWith");
+    expect(changes.map((c) => c.kind)).toEqual(["lock", "pair"]);
+  });
+  it("refuses to lock a pair with an all or allied force", () => {
+    expect(applyHostilityEdit(base(), { locks: [{ a: "gob", b: "undead", locked: true }] }).changes)
+      .toEqual([{ kind: "lockRefused", a: "gob", b: "undead" }]);
+    const t = base(); t.ban.allied = true;
+    const r = applyHostilityEdit(t, { locks: [{ a: "gob", b: "ban", locked: true }] });
+    expect(r.changes).toEqual([{ kind: "lockRefused", a: "gob", b: "ban" }]);
+    expect(r.forces.gob).not.toHaveProperty("peaceWith");
+  });
+  it("a mode switched to all in the same edit refuses the lock; stored lock survives and re-activates", () => {
+    const r = applyHostilityEdit(base(), { modes: { gob: "all" }, locks: [{ a: "gob", b: "ban", locked: true }] });
+    expect(r.changes.map((c) => c.kind)).toEqual(["mode", "lockRefused"]);
+    const locked = lockGB().forces;
+    const inert = applyHostilityEdit(locked, { modes: { gob: "all" } }).forces;
+    expect(inert.gob.peaceWith).toEqual(["ban"]);
+    const back = applyHostilityEdit(inert, { modes: { gob: "players" } }).forces;
+    expect(isPeaceLocked(back, "gob", "ban")).toBe(true);
+  });
+  it("drops stale, self, party and duplicate ids from peaceWith on any edit", () => {
+    const t = base();
+    t.gob.peaceWith = ["ban", "ban", "ghost", "gob", "party"];
+    t.ban.peaceWith = ["gob"];
+    const { forces } = applyHostilityEdit(t, { modes: { orc: "all" } });
+    expect(forces.gob.peaceWith).toEqual(["ban"]);
+    const t2 = base(); t2.gob.peaceWith = ["ghost"];
+    expect(applyHostilityEdit(t2, { modes: { orc: "all" } }).forces.gob).not.toHaveProperty("peaceWith");
+  });
+  it("ignores lock edits naming party, unknown ids, self or non-boolean", () => {
+    const r = applyHostilityEdit(base(), { locks: [
+      { a: "gob", b: "party", locked: true }, { a: "gob", b: "ghost", locked: true },
+      { a: "gob", b: "gob", locked: true }, { a: "gob", b: "ban", locked: "yes" },
+    ] });
+    expect(r.changes).toEqual([]);
+    expect(r.forces).toEqual(base());
+  });
+  it("describeHostilityChanges renders lock, unlock and refusals", () => {
+    const n = (id) => ({ g: "Goblins", b: "Bandits", o: "Orcs" })[id] ?? id;
+    expect(describeHostilityChanges([
+      { kind: "lock", a: "g", b: "b", locked: true },
+      { kind: "lock", a: "g", b: "o", locked: false },
+      { kind: "lockRefused", a: "b", b: "o" },
+      { kind: "peaceLocked", a: "g", b: "b" },
+    ], n)).toBe("Goblins-Bandits peace locked; Goblins-Orcs peace unlocked; skipped (locked): Bandits-Orcs, Goblins-Bandits");
+    expect(describeHostilityChanges([{ kind: "lock", a: "g", b: "b", locked: true }], n, { peaceLocked: "LOCK" }))
+      .toBe("Goblins-Bandits LOCK");
   });
 });

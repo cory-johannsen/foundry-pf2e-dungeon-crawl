@@ -9,7 +9,7 @@
  */
 import {
   applyAlliedEdit, applyHostilityEdit, canEditForceHostility, describeHostilityChanges,
-  isAlliedForce, isPairLocked, listNonPartyForces, rawForceIdOf, readForces,
+  isAlliedForce, isPairLocked, isPeaceLocked, listNonPartyForces, rawForceIdOf, readForces,
 } from "./force-hostility.mjs";
 import { setForceAllied } from "./force-allied.mjs";
 import { autoResolveIfDecided, combatSideStatus } from "./dungeon-combat.mjs";
@@ -25,10 +25,27 @@ function currentLabels() {
     partyOnly: tr(`${K}PartyOnly`), everyone: tr(`${K}Everyone`), mode: tr(`${K}Mode`), pairs: tr(`${K}Pairs`),
     locked: tr(`${K}Locked`), partyNote: tr(`${K}PartyNote`), endWarning: tr(`${K}EndWarning`),
     allied: tr(`${K}Allied`), alliedNote: tr(`${K}AlliedNote`),
+    lockPeace: tr(`${K}LockPeace`), lockPeaceNote: tr(`${K}LockPeaceNote`), lockPeaceAllNote: tr(`${K}LockPeaceAllNote`),
+    lockPeaceAlliedNote: tr(`${K}LockPeaceAlliedNote`), lockPeaceHostileNote: tr(`${K}LockPeaceHostileNote`),
   };
 }
 
 const lockedText = (labels, name) => String(labels?.locked ?? "{force}").replace("{force}", name);
+/** #1444: a peace lock is stored on either entry (inert blockers do not clear it). */
+const hasStoredLock = (forces, a, b) =>
+  !!(
+    (Array.isArray(forces[a]?.peaceWith) && forces[a].peaceWith.includes(b)) ||
+    (Array.isArray(forces[b]?.peaceWith) && forces[b].peaceWith.includes(a))
+  );
+
+/** #1444: why the lock box for this pair is unavailable, as a label key, or null. */
+function lockBlock({ alliedBy, allBy, hostile, locked }) {
+  if (alliedBy) return "lockPeaceAlliedNote";
+  if (allBy) return "lockPeaceAllNote";
+  if (hostile && !locked) return "lockPeaceHostileNote";
+  return null;
+}
+
 const isHostile = (forces, a, b) => !!(forces[a]?.hostileTo?.includes(b) || forces[b]?.hostileTo?.includes(a));
 
 /**
@@ -116,8 +133,13 @@ export function hostilityFormHtml({ forces, names = {}, labels = {}, endWarning 
           const alliedBy = forces[a].allied === true ? a : forces[b].allied === true ? b : null;
           const lockedBy = forces[a].hostility === "all" ? a : forces[b].hostility === "all" ? b : null;
           const on = isHostile(forces, a, b);
+          const stored = hasStoredLock(forces, a, b);
+          const block = lockBlock({ alliedBy, allBy: lockedBy, hostile: on, locked: stored });
+          const lockNote = block ? String(labels[block] ?? "") : String(labels.lockPeaceNote ?? "");
+          const hostileDisabled = alliedBy || lockedBy || stored;
           const note = alliedBy ? String(labels.alliedNote ?? "") : lockedBy ? lockedText(labels, nameOf(lockedBy)) : "";
-          return `<td class="pf2edc-hostility-cell"><input type="checkbox" data-a="${esc(a)}" data-b="${esc(b)}" data-initial="${on ? 1 : 0}"${on ? " checked" : ""}${alliedBy || lockedBy ? ` disabled title="${esc(note)}"` : ""}></td>`;
+          return `<td class="pf2edc-hostility-cell"><input type="checkbox" data-a="${esc(a)}" data-b="${esc(b)}" data-initial="${on ? 1 : 0}"${on ? " checked" : ""}${hostileDisabled ? ` disabled title="${esc(note || String(labels.lockPeaceNote ?? ""))}"` : ""}>
+            <label><input type="checkbox" data-lock-a="${esc(a)}" data-lock-b="${esc(b)}" data-initial="${stored ? 1 : 0}"${stored ? " checked" : ""}${block ? " disabled" : ""} title="${esc(lockNote)}"> ${esc(labels.lockPeace)}</label></td>`;
         })
         .join("");
       return `<tr><th>${esc(nameOf(a))}</th>${cells}</tr>`;
@@ -160,8 +182,17 @@ export function readHostilityForm(root, forces) {
   for (const box of alliedBoxes(root)) {
     if (!!box.checked !== (box.dataset.initial === "1")) allied[box.dataset.allied] = !!box.checked;
   }
-  // `allied` is emitted only when something changed (the #1224 edit shape is otherwise unchanged).
-  return Object.keys(allied).length ? { modes, pairs, allied } : { modes, pairs };
+  // #1444: peace-lock boxes; a disabled box is not editable, so never emitted.
+  const locks = [];
+  for (const box of root.querySelectorAll("input[data-lock-a]")) {
+    if (box.disabled || box.dataset?.lockA == null) continue;
+    if (!!box.checked !== (box.dataset.initial === "1")) locks.push({ a: box.dataset.lockA, b: box.dataset.lockB, locked: !!box.checked });
+  }
+  // `allied` / `locks` are emitted only when something changed (the #1224 edit shape is otherwise unchanged).
+  const out = { modes, pairs };
+  if (Object.keys(allied).length) out.allied = allied;
+  if (locks.length) out.locks = locks;
+  return out;
 }
 
 /** Re-evaluate each pair box's lock against the form's pending modes. */
@@ -174,13 +205,28 @@ export function applyFormLocks(root, forces, { names = {}, labels = {} } = {}) {
     sel.disabled = allied.has(sel.dataset.force);
     sel.title = sel.disabled ? String(labels.alliedNote ?? "") : "";
   }
+  const lockBoxes = new Map(); // "a|b" -> #1444 lock box
+  for (const lb of root.querySelectorAll("input[data-lock-a]")) {
+    if (lb.dataset?.lockA != null) lockBoxes.set(`${lb.dataset.lockA}|${lb.dataset.lockB}`, lb);
+  }
   for (const box of root.querySelectorAll("input[type=checkbox][data-a]")) {
     const { a, b } = box.dataset;
     if (a == null) continue;
     const alliedBy = allied.has(a) ? a : allied.has(b) ? b : null;
     const lockedBy = pending[a]?.hostility === "all" ? a : pending[b]?.hostility === "all" ? b : null;
-    box.disabled = !!alliedBy || isPairLocked(pending, a, b);
-    box.title = alliedBy ? String(labels.alliedNote ?? "") : lockedBy ? lockedText(labels, names[lockedBy] ?? lockedBy) : "";
+    const lockBox = lockBoxes.get(`${a}|${b}`);
+    const lockTicked = !!lockBox?.checked;
+    box.disabled = !!alliedBy || isPairLocked(pending, a, b) || lockTicked;
+    box.title = alliedBy
+      ? String(labels.alliedNote ?? "")
+      : lockedBy
+        ? lockedText(labels, names[lockedBy] ?? lockedBy)
+        : lockTicked ? String(labels.lockPeaceNote ?? "") : "";
+    if (lockBox) {
+      const block = lockBlock({ alliedBy, allBy: lockedBy, hostile: !!box.checked, locked: lockTicked });
+      lockBox.disabled = !!block;
+      lockBox.title = String(labels[block ?? "lockPeaceNote"] ?? "");
+    }
   }
 }
 
@@ -277,6 +323,7 @@ export async function applyHostilityEditToCombat(combat, edit, deps = {}) {
         partyOnly: tr(`${K}PartyOnly`), everyone: tr(`${K}Everyone`),
         nowHostile: tr(`${K}NowHostile`), nowPeace: tr(`${K}NowPeace`), skipped: tr(`${K}Skipped`),
         allied: tr(`${K}AlliedChange`), noLongerAllied: tr(`${K}NoLongerAllied`),
+        peaceLocked: tr(`${K}PeaceLocked`), peaceUnlocked: tr(`${K}PeaceUnlocked`),
       });
       const whisper = deps.whisper ?? ((content) => globalThis.ChatMessage.create({
         content, whisper: globalThis.ChatMessage.getWhisperRecipients("GM").map((u) => u.id),
