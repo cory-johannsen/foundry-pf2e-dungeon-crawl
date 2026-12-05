@@ -4,9 +4,8 @@ import { directionAway, straightMoveSquares, straightMoveFeet, planStraightLine 
 import { pushTokenStraight, planStraightPushDestination, moveTokenBy } from "../scripts/dungeon-combat.mjs";
 
 // #1104: "directly away" is the eight-way direction closest to the vector
-// between the two creatures' centres. (pushTokenAway projects from the
-// anchor cells and sends a creature level with the pusher diagonally; the
-// area push must not.)
+// between the two creatures' centres. (#1631: pushTokenAway shares this
+// straight projection.)
 
 describe("directionAway (#1104)", () => {
   const c = { x: 10.5, y: 10.5 };
