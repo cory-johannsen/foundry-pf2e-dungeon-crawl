@@ -8,6 +8,8 @@
  * actions, suffocation). Forced movement and chat reporting are injected by
  * the caller (dungeon-combat.mjs), so this file imports no other module code.
  *
+ * #1609: chosenSkillPair (Steal Knowledge) pairs a target penalty with an actor bonus.
+ *
  * Every effect created here is tagged `agentSelfEffect` (#914) so an
  * unlimited-duration one is removed at combat end; the one exception is a
  * memory-loss marker, which outlives the fight on purpose.
@@ -387,8 +389,85 @@ async function applyAuraMarker(ctx, effect) {
   return describeOutcomeEffect(effect);
 }
 
+/** #1609: the 16 core skills Steal Knowledge may pick (Lore excluded). */
+const CORE_SKILLS = Object.freeze([
+  "acrobatics", "arcana", "athletics", "crafting", "deception", "diplomacy", "intimidation", "medicine",
+  "nature", "occultism", "performance", "religion", "society", "stealth", "survival", "thievery",
+]);
+
+/** #1609: the target's highest-modifier core skill slug (ties alphabetical
+ * by slug; Lore and any other key ignored; non-finite mods skipped), or null.
+ * `skills` is `{ [slug]: { mod } }` (the actor's displayed modifiers). */
+export function pickTargetSkill(skills) {
+  let best = null;
+  let bestMod = -Infinity;
+  for (const slug of CORE_SKILLS) { // alphabetical, so a strict > keeps the first of a tie
+    const mod = skills?.[slug]?.mod;
+    if (!Number.isFinite(mod)) continue;
+    if (mod > bestMod) {
+      best = slug;
+      bestMod = mod;
+    }
+  }
+  return best;
+}
+
+const stealKnowledgeOf = (e) => e?.flags?.[MODULE_ID]?.stealKnowledge ?? null;
+const capitalize = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/**
+ * #1609: Steal Knowledge. Picks the target's highest-modifier core skill and
+ * creates paired 1-minute status effects: -magnitude on the target and
+ * +magnitude on the acting dragon, both for that skill and sharing a `useId`
+ * so they are removed together (removeStealKnowledgePartner). A repeat use
+ * for the same dragon + target + skill replaces the earlier pair. Throws when
+ * a creation fails (the target's half is taken back first).
+ */
+export async function applyChosenSkillPair(ctx, effect) {
+  const targetActor = ctx.target?.actor;
+  const sourceActor = ctx.combatant?.actor;
+  const skill = pickTargetSkill(targetActor?.skills);
+  if (!skill) return "Steal Knowledge: no skill to affect";
+  const label = capitalize(skill);
+  const magnitude = effect.magnitude;
+  const sourceTokenId = ctx.combatant?.token?.id ?? null;
+  const targetTokenId = ctx.target?.token?.id ?? null;
+
+  // A repeat use replaces the earlier pair for the same dragon, target and skill.
+  for (const actor of [targetActor, sourceActor]) {
+    const stale = (actor?.itemTypes?.effect ?? []).filter((e) => {
+      const sk = stealKnowledgeOf(e);
+      return sk && sk.sourceTokenId === sourceTokenId && sk.targetTokenId === targetTokenId && sk.skill === skill;
+    });
+    if (stale.length) await actor.deleteEmbeddedDocuments("Item", stale.map((e) => e.id));
+  }
+
+  const useId = globalThis.foundry?.utils?.randomID?.() ?? Math.random().toString(36).slice(2, 10);
+  const name = `Steal Knowledge (${label})`;
+  const make = (role, value, who, text) =>
+    createTimedEffectFromRules(ctx.combatant, ctx.item, who, [{ key: "FlatModifier", selector: skill, type: "status", value, label: name }], effect.durationSeconds ?? 60, {
+      name,
+      description: `<p>${esc(text)}</p>`,
+      flags: hasAgentFlags({
+        saveOutcome: { kind: "chosenSkillPair" },
+        stealKnowledge: { useId, role, sourceTokenId, targetTokenId, skill },
+      }),
+    });
+  const onTarget = await make("target", -magnitude, ctx.target, `-${magnitude} status penalty to checks using ${label}, from ${ctx.item?.name ?? "Steal Knowledge"}.`);
+  try {
+    await make("source", magnitude, { actor: sourceActor, token: ctx.combatant?.token }, `+${magnitude} status bonus to checks using ${label}, from ${ctx.item?.name ?? "Steal Knowledge"}.`);
+  } catch (err) {
+    // All or nothing: the penalty is not left without its matching bonus.
+    if (onTarget?.id) await targetActor.deleteEmbeddedDocuments("Item", [onTarget.id]).catch(() => {});
+    throw err;
+  }
+  return describeOutcomeEffect({ ...effect, skill });
+}
+
 async function applyOne(ctx, effect) {
   switch (effect.kind) {
+    case "chosenSkillPair":
+      return applyChosenSkillPair(ctx, effect);
     case "auraMarker":
       return applyAuraMarker(ctx, effect);
     case "hostileActionBlock":

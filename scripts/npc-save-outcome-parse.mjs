@@ -31,6 +31,10 @@
  *   expose              { affliction, source: "sourceItem"|"compendium"|"table", saveOnExposure: true, unconditional?: true }
  *                         (#1103; "exposed to <name>" -- the resolver refines `source`; `unconditional` is the
  *                         "Regardless of the result" form that applies on every degree)
+ *   chosenSkillPair     { pick: "targetHighest", magnitude: 1|2, durationSeconds, skill?: slug }
+ *                         (#1609; reviewed override only -- Steal Knowledge. A paired status penalty on the
+ *                         target and bonus on the actor for the target's highest-modifier core skill;
+ *                         `skill` is filled in only in the applied summary.)
  * `dc: null` means "the ability's own DC" (filled in when applied).
  */
 
@@ -359,6 +363,10 @@ export function describeOutcomeEffect(effect) {
         effect.grantsItem?.name ? `gains ${effect.grantsItem.name}` : null,
         effect.tokenFilter === "grayscale" ? "washed out to gray" : null,
       ].filter(Boolean).join(", ") || "no listed trait"}${effect.wishIfTargetTrait ? `; on a ${effect.wishIfTargetTrait} only a Wish removes it` : ""}`;
+    case "chosenSkillPair": {
+      const skill = effect.skill ? effect.skill[0].toUpperCase() + effect.skill.slice(1) : "the target's highest skill";
+      return `Steal Knowledge: -${effect.magnitude}/+${effect.magnitude} to ${skill}`;
+    }
     case "expose": return `exposed to ${effect.affliction}`;
     // #1097: aura-linked save abilities.
     case "auraMarker": return "affected by its nymph's beauty aura";

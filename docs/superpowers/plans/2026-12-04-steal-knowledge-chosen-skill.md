@@ -42,11 +42,11 @@
 **Interfaces:**
 - Produces: `pickTargetSkill(skills) -> string | null` (above); `applyChosenSkillPair(ctx, effect) -> Promise<string>` (summary line naming the skill and magnitude; ctx as the other appliers: `{ combatant, item, target, ... }`).
 
-- [ ] **Step 1: Write failing tests**: `pickTargetSkill` highest, tie -> alphabetical, Lore ignored, non-finite skipped, empty -> null; `applyChosenSkillPair` with stub actors creates exactly two effects (target `-1`, dragon `+1`, selector = the picked skill, 60 s, shared `useId`, agent-tagged); magnitude 2 gives -2/+2; a prior pair for the same target + dragon + skill is deleted first, a pair for another skill is kept; no pickable skill creates nothing and returns a "no skill to affect" line; a failing creation is thrown to `applyOutcomeEffects`, which reports "apply by hand" without stopping other effects (existing contract); `describeOutcomeEffect` text.
-- [ ] **Step 2: Run** `npx vitest run tests/save-outcome-chosen-skill.test.mjs tests/save-outcome*.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** the same command — Expected: PASS.
-- [ ] **Step 5: Commit** `git add scripts tests && git commit -m "#1609: chosen-skill paired effects for save outcomes"`
+- [x] **Step 1: Write failing tests**: `pickTargetSkill` highest, tie -> alphabetical, Lore ignored, non-finite skipped, empty -> null; `applyChosenSkillPair` with stub actors creates exactly two effects (target `-1`, dragon `+1`, selector = the picked skill, 60 s, shared `useId`, agent-tagged); magnitude 2 gives -2/+2; a prior pair for the same target + dragon + skill is deleted first, a pair for another skill is kept; no pickable skill creates nothing and returns a "no skill to affect" line; a failing creation is thrown to `applyOutcomeEffects`, which reports "apply by hand" without stopping other effects (existing contract); `describeOutcomeEffect` text.
+- [x] **Step 2: Run** `npx vitest run tests/save-outcome-chosen-skill.test.mjs tests/save-outcome*.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** the same command — Expected: PASS.
+- [x] **Step 5: Commit** `git add scripts tests && git commit -m "#1609: chosen-skill paired effects for save outcomes"`
 
 ### Task 2: The entry, partner removal and audit
 
