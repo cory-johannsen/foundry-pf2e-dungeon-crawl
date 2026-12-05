@@ -40,11 +40,11 @@
 **Interfaces:**
 - Produces: `export function nextFailureRun(prev, stage, threshold): { state: { run: number, notified: boolean }, whisper: boolean }`. `prev` may be undefined/malformed (treated as `{ run: 0, notified: false }`); never mutates `prev`; never throws.
 
-- [ ] **Step 1: Write failing tests**: failures 1..threshold-1 -> no whisper; the failure that reaches threshold (3) -> `whisper: true`, `state.notified: true`; a 4th and 5th failure -> `whisper: false`, `run` keeps counting; `ok` and `ok-empty` after notification -> `{ run: 0, notified: false }` and a later 3-run whispers again; threshold 0 -> never whispers (run may still count); threshold 1 whispers on the first failure; `null`/`{}` stage leaves state unchanged; malformed `prev` (undefined, string, NaN run) behaves as fresh; input object unchanged.
-- [ ] **Step 2: Run** `npx vitest run tests/agent-candidates-stage-info.test.mjs` — Expected: FAIL (not exported).
-- [ ] **Step 3: Implement** `nextFailureRun` using `isFallbackStatus`-consistent logic: fallback is `stage.fallback === true`; reset is `stage.status` in `ok`, `ok-empty`.
-- [ ] **Step 4: Run** the same command — Expected: PASS.
-- [ ] **Step 5: Commit** `git add scripts/agent-candidates.mjs tests/agent-candidates-stage-info.test.mjs && git commit -m "#1234: nextFailureRun helper for candidate-stage outages"`
+- [x] **Step 1: Write failing tests**: failures 1..threshold-1 -> no whisper; the failure that reaches threshold (3) -> `whisper: true`, `state.notified: true`; a 4th and 5th failure -> `whisper: false`, `run` keeps counting; `ok` and `ok-empty` after notification -> `{ run: 0, notified: false }` and a later 3-run whispers again; threshold 0 -> never whispers (run may still count); threshold 1 whispers on the first failure; `null`/`{}` stage leaves state unchanged; malformed `prev` (undefined, string, NaN run) behaves as fresh; input object unchanged.
+- [x] **Step 2: Run** `npx vitest run tests/agent-candidates-stage-info.test.mjs` — Expected: FAIL (not exported).
+- [x] **Step 3: Implement** `nextFailureRun` using `isFallbackStatus`-consistent logic: fallback is `stage.fallback === true`; reset is `stage.status` in `ok`, `ok-empty`.
+- [x] **Step 4: Run** the same command — Expected: PASS.
+- [x] **Step 5: Commit** `git add scripts/agent-candidates.mjs tests/agent-candidates-stage-info.test.mjs && git commit -m "#1234: nextFailureRun helper for candidate-stage outages"`
 
 ### Task 2: Call site, flag, and whisper
 
