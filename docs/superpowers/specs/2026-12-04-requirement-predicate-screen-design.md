@@ -20,7 +20,7 @@ The 60 abilities were grouped by the kind of requirement they carry. The require
 | **E. Nearby creature condition** | Feed on Despair, Consume Confusion, Feed on Magic, Drink Emotions, Blood in the Water, Siphon Blood, Consume Essence | A token scan with condition and trait tests, plus a heal and a damaging save | #1687 |
 | **F. Event history** | Paracountess's Parry, My Turn!, Heart Break, Revealing Hypothesis, Painted Replica, Parasitic Rejuvenation, Rampant Growth | Per-creature event memory (overlaps #1672) | #1688 |
 | **G. Scene or story specific** | see below | Location, narrative or adjudicated states | none; correctly not offered |
-| Hunter's Onslaught | Designated favored enemy plus an ally aura | #1590 |
+| **H. Designated enemy** | Hunter's Onslaught | A designated favored enemy plus an ally aura | #1590 |
 
 (Group D of the earlier grouping, own HP and turn state, is folded into group C: its HP and turn thresholds are easy, but its effects decide each ability, so they sit with the own-state predicates.)
 
