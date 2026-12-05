@@ -910,13 +910,16 @@ export function parseSaveAbility(item) {
   const html = item.system?.description?.value ?? "";
   if (/@Damage\[/.test(html)) return null;
   // Requirements/Trigger gates can't be verified here; never offer them.
-  if (/<strong>\s*(Requirements?|Trigger)\s*<\/strong>/i.test(html)) return null;
+  // #1103: except a reviewed override that carries the gate as a GM note
+  // (Steal Breath's adjacency requirement), checked once the save is known.
+  const gated = /<strong>\s*(Requirements?|Trigger)\s*<\/strong>/i.test(html);
 
   const checks = [...html.matchAll(/@Check\[([^\]]+)\]/g)].map((m) => parseCheck(m[1]));
   const check = checks[0];
   if (!check || !SAVES.has(check.type) || check.dc == null) return null;
   // A basic save is a damage save -- the breath-weapon/strike code's turf.
   if (check.basic) return null;
+  if (gated && !findNpcAbilityOverride(item, renderPlain(html), check.type)?.requirementsNoted) return null;
 
   const { blocks, preamble } = splitDegreeBlocks(html);
   const preamblePlain = stripHtml(preamble);
@@ -1139,6 +1142,8 @@ export function npcAbilityExcludesTarget(descriptor, actor) {
   if (filter.needsBreath && actorDoesNotBreathe(actor)) return true;
   // #1096: "one creature taking persistent cold damage" (Curse of Darkness).
   if (filter.requiresPersistentDamage && !actorHasPersistentDamage(actor, filter.requiresPersistentDamage)) return true;
+  // #1103: "adjacent to a living creature that is Paralyzed, Slowed, Stunned, or Unconscious" (Steal Breath).
+  if (filter.requiresAnyCondition?.length && !filter.requiresAnyCondition.some((slug) => actor.hasCondition?.(slug) ?? !!actor.getCondition?.(slug))) return true;
   const traits = actor.traits instanceof Set ? actor.traits : new Set(actor.system?.traits?.value ?? []);
   if ((filter.excludeTraits ?? []).some((t) => traits.has(t))) return true;
   const name = String(actor.name ?? "").toLowerCase();
@@ -1199,7 +1204,7 @@ export function describeNpcAbility(descriptor) {
     : `single target within ${shape.rangeFeet} ft`;
   const filter = descriptor.targetFilter;
   const filterParts = filter
-    ? [...(filter.excludeTraits ?? []), ...(filter.excludeNames ?? [])].map((t) => `non-${t}`).concat(filter.livingOnly ? ["living"] : []).concat(filter.requiresPersistentDamage ? [`taking persistent ${filter.requiresPersistentDamage} damage`] : [])
+    ? [...(filter.excludeTraits ?? []), ...(filter.excludeNames ?? [])].map((t) => `non-${t}`).concat(filter.livingOnly ? ["living"] : []).concat(filter.requiresPersistentDamage ? [`taking persistent ${filter.requiresPersistentDamage} damage`] : []).concat(filter.requiresAnyCondition?.length ? [`${filter.requiresAnyCondition.join("/")}`] : [])
     : [];
   const filterLabel = filterParts.length ? ` (${filterParts.join(", ")} only)` : "";
   const sustainLabel = descriptor.sustain ? ", sustainable" : "";

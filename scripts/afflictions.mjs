@@ -135,3 +135,241 @@ export function buildMarkerRecord({ def, sourceTokenId, round, worldTime }) {
     nextSaveBonus: 0,
   };
 }
+
+// ---------------------------------------------------------------------------
+// Foundry I/O half. Every collaborator that touches the game (conditions,
+// damage, the save roll, chat) comes in through `deps` so this file stays
+// testable and imports no other module code; dungeon-combat.mjs builds `deps`
+// from its own helpers (applyConditionWithReactions, DamageRoll +
+// applyDamage, rollNpcAbilitySave, ChatMessage).
+//
+// deps: {
+//   table                      loadAfflictionTable() result
+//   hashOf(html)               the table's hash function
+//   worldTime() / round()
+//   rollSave(target, def, { bonus }) -> degree string | null (null: unanswered)
+//   applyCondition(target, { slug, value }) -> truthy when applied
+//   removeCondition(target, slug)
+//   applyDamage(target, { formula, type })
+//   post(html) / whisper(html)
+// }
+// `target` is a combatant-like { actor, token, name }.
+// ---------------------------------------------------------------------------
+
+const esc = (v) => globalThis.foundry?.utils?.escapeHTML?.(String(v)) ?? String(v);
+
+const recordOf = (effect) => {
+  const record = effect?.flags?.[MODULE_ID]?.affliction;
+  return isObj(record) && typeof record.slug === "string" ? record : null;
+};
+
+/** The marker effects of module afflictions on `actor` (mirrors curse.mjs findCurses). */
+export function findAfflictions(actor) {
+  return (actor?.itemTypes?.effect ?? []).filter((e) => recordOf(e));
+}
+
+async function writeMarker(marker, record, { name, description } = {}) {
+  const update = { [`flags.${MODULE_ID}.affliction`]: record };
+  if (name) update.name = name;
+  if (description) update["system.description.value"] = description;
+  await marker.update(update);
+}
+
+/** Creates the pending marker effect on the target. Not agent-tagged: a
+ * started affliction must outlive the fight (pending ones are cleaned up). */
+export async function createMarker(target, def, source, deps) {
+  const record = buildMarkerRecord({ def, sourceTokenId: source?.tokenId, round: deps.round?.() ?? 0, worldTime: deps.worldTime() });
+  const [created] =
+    (await target.actor.createEmbeddedDocuments("Item", [
+      {
+        name: `${def.name} (exposed)`,
+        type: "effect",
+        img: source?.img ?? "icons/svg/biohazard.svg",
+        system: {
+          description: { value: `<p>Exposed to ${esc(def.name)}. The initial save has not been resolved.</p>` },
+          duration: { value: -1, unit: "unlimited", expiry: null, sustained: false },
+          level: { value: def.level ?? 0 },
+          rules: [],
+          tokenIcon: { show: true },
+          traits: { value: [...def.traits] },
+        },
+        flags: { [MODULE_ID]: { affliction: record } },
+      },
+    ])) ?? [];
+  return created ?? null;
+}
+
+async function clearAppliedConditions(target, record, deps) {
+  for (const c of record.appliedConditions ?? []) {
+    try {
+      await deps.removeCondition(target, c.slug);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1103: removing ${c.slug} failed:`, err?.message);
+    }
+  }
+}
+
+/**
+ * Moves the affliction into `stage`: removes the previous stage's recorded
+ * conditions first, applies the new stage's conditions and damage (a
+ * `manualStages` entry only posts the stage text), and updates the marker.
+ * Used both for a stage change and to re-apply the current stage's damage.
+ */
+export async function enterStage(target, marker, stage, deps) {
+  const record = structuredClone(recordOf(marker));
+  const def = deps.table.entries.get(record.slug);
+  if (!def || !def.stages[stage - 1]) throw new Error(`no stage ${stage} for ${record.slug}`);
+  const stageDef = def.stages[stage - 1];
+  await clearAppliedConditions(target, record, deps);
+  const applied = [];
+  const damaged = [];
+  if (!def.manualStages) {
+    for (const c of stageDef.conditions) {
+      try {
+        if ((await deps.applyCondition(target, { slug: c.slug, value: c.value ?? null, durationSeconds: null })) === true) {
+          applied.push({ slug: c.slug, value: c.value ?? null });
+        }
+      } catch (err) {
+        console.error(`${MODULE_ID} | #1103: applying ${c.slug} failed:`, err?.message);
+        await deps.whisper?.(`<p>${esc(def.name)}: could not apply ${esc(c.slug)} to ${esc(target.name)}; apply it by hand.</p>`);
+      }
+    }
+    for (const d of stageDef.damage ?? []) {
+      try {
+        await deps.applyDamage(target, d);
+        damaged.push(`${d.formula} ${d.type}`);
+      } catch (err) {
+        console.error(`${MODULE_ID} | #1103: damage failed:`, err?.message);
+        await deps.whisper?.(`<p>${esc(def.name)}: could not roll ${esc(d.formula)} ${esc(d.type)} damage on ${esc(target.name)}; apply it by hand.</p>`);
+      }
+    }
+  }
+  const now = deps.worldTime();
+  record.pending = false;
+  record.stage = stage;
+  record.stageStartedAt = now;
+  record.lastSaveAt = now;
+  record.afflictedAt ??= now;
+  record.appliedConditions = applied;
+  delete record.onsetUntil;
+  delete record.onsetStage;
+  await writeMarker(marker, record, { name: `${def.name} (Stage ${stage})`, description: `<p>${esc(stageDef.text)}</p>` });
+  const suffix = def.manualStages ? " (apply by hand)" : "";
+  await deps.post?.(`<p><strong>${esc(target.name)}</strong>: ${esc(def.name)}, stage ${stage}. ${esc(stageDef.text)}${suffix}</p>`);
+  return { applied, damaged };
+}
+
+/** Ends the affliction: removes the conditions it applied and the marker. */
+export async function endAffliction(target, marker, deps, { quiet = false } = {}) {
+  const record = recordOf(marker);
+  if (record) await clearAppliedConditions(target, record, deps);
+  await target.actor.deleteEmbeddedDocuments("Item", [marker.id]);
+  if (!quiet && record) await deps.post?.(`<p><strong>${esc(target.name)}</strong> is no longer affected by ${esc(record.name)}.</p>`);
+}
+
+/** Rolls the affliction's save (the record's `nextSaveBonus` lowers the DC
+ * once). `{ degree }`, or `null` when the roll was unanswered or failed. */
+export async function rollAfflictionSave(ctx, target, def, record) {
+  const deps = ctx.afflictions ?? ctx;
+  try {
+    const degree = await deps.rollSave(target, def, { bonus: record?.nextSaveBonus ?? 0 });
+    return degree ? { degree } : null;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1103: ${def.name} save failed:`, err?.message);
+    return null;
+  }
+}
+
+async function resolveInitialSave(ctx, target, marker, def) {
+  const deps = ctx.afflictions;
+  const result = await rollAfflictionSave(ctx, target, def, recordOf(marker));
+  if (!result) {
+    await deps.post?.(`<p><strong>${esc(target.name)}</strong> is exposed to ${esc(def.name)}: the initial ${esc(def.save.type)} save (DC ${def.save.dc}) was not resolved. Roll again.</p>`);
+    return `exposed to ${def.name} (save not resolved: roll again)`;
+  }
+  const start = startingStage({ degree: result.degree, definition: def });
+  if (start == null) {
+    await endAffliction(target, marker, deps, { quiet: true });
+    await deps.post?.(`<p><strong>${esc(target.name)}</strong> resists ${esc(def.name)} (${esc(result.degree)}).</p>`);
+    return `resisted ${def.name}`;
+  }
+  if (def.onset) {
+    const record = structuredClone(recordOf(marker));
+    record.pending = false;
+    record.onsetUntil = deps.worldTime() + def.onset;
+    record.onsetStage = start;
+    await writeMarker(marker, record, { name: `${def.name} (exposed)`, description: `<p>Exposed to ${esc(def.name)}; stage ${start} begins after the onset.</p>` });
+    await deps.post?.(`<p><strong>${esc(target.name)}</strong> failed the save against ${esc(def.name)}; it takes hold after its onset.</p>`);
+    return `${def.name} (onset)`;
+  }
+  await enterStage(target, marker, start, deps);
+  return `${def.name} stage ${start}`;
+}
+
+/**
+ * The `expose` outcome: immunity and repeat-exposure rules, then the pending
+ * marker and the initial save. ctx: { combatant, item, target, afflictions }.
+ * Returns the short summary for the usage line; throws when the affliction
+ * cannot be resolved (the caller reports "apply by hand").
+ */
+export async function applyExposure(ctx, effect) {
+  const deps = ctx.afflictions;
+  if (!deps?.table) throw new Error("affliction support is unavailable");
+  const def = resolveAffliction(effect.affliction, deps.table);
+  if (!def) {
+    await deps.whisper?.(`<p>Could not resolve "${esc(effect.affliction)}" in the reviewed affliction table: apply the exposure by hand.</p>`);
+    throw new Error(`unknown affliction "${effect.affliction}"`);
+  }
+  const live = ctx.combatant?.actor?.items?.find?.((i) => i.name === def.name);
+  if (live && !matchesSourceItem(def, live.system?.description?.value, deps)) {
+    await deps.whisper?.(`<p>${esc(def.name)}'s text changed since it was reviewed: apply the exposure by hand and re-review data/npc-afflictions.json.</p>`);
+    throw new Error(`${def.name} text changed since review`);
+  }
+  const target = ctx.target;
+  if (isImmuneToAffliction(target.actor, def.traits)) {
+    await deps.post?.(`<p><strong>${esc(target.name)}</strong> is unaffected by ${esc(def.name)} (immune).</p>`);
+    return `unaffected by ${def.name}`;
+  }
+  const existing = findAfflictions(target.actor).find((m) => recordOf(m).slug === def.slug);
+  if (existing) {
+    const record = recordOf(existing);
+    if (def.worsensOnRepeat && record.stage >= 1) {
+      const next = Math.min(record.stage + 1, def.stages.length);
+      await enterStage(target, existing, next, deps);
+      return `${def.name} worsens to stage ${next}`;
+    }
+    await deps.post?.(`<p><strong>${esc(target.name)}</strong> is already affected by ${esc(def.name)}; the exposure changes nothing.</p>`);
+    return `already affected by ${def.name}`;
+  }
+  const marker = await createMarker(target, def, { tokenId: ctx.combatant?.token?.id ?? null, img: ctx.item?.img }, deps);
+  if (!marker) throw new Error("could not create the affliction marker");
+  return resolveInitialSave(ctx, target, marker, def);
+}
+
+/** Removes exposures whose initial save never resolved (combat end).
+ * Returns how many were removed; a started affliction stays. */
+export async function cleanupPendingExposures(actor) {
+  const pending = findAfflictions(actor).filter((m) => recordOf(m).pending === true);
+  if (!pending.length) return 0;
+  await actor.deleteEmbeddedDocuments("Item", pending.map((m) => m.id));
+  return pending.length;
+}
+
+let TABLE_CACHE = null;
+
+/** The validated shipped table (fetched once; never rejects: a failure logs
+ * and yields an empty table, so exposures report "apply by hand"). */
+export async function loadAfflictionTableCached(hashOf) {
+  if (TABLE_CACHE) return TABLE_CACHE;
+  try {
+    const res = await fetch(`modules/${MODULE_ID}/data/npc-afflictions.json`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const table = loadAfflictionTable(await res.json(), { hashOf });
+    for (const d of table.disabled) console.error(`${MODULE_ID} | #1103: affliction ${d.slug} disabled: ${d.reason}`);
+    TABLE_CACHE = table;
+    return table;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1103: affliction table unavailable:`, err?.message ?? err);
+    return { entries: new Map(), disabled: [] };
+  }
+}

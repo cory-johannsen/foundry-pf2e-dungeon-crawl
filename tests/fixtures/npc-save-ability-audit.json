@@ -1,11 +1,11 @@
 {
-  "autoCount": 74,
-  "reportOnlyCount": 125,
-  "notOfferedCount": 170,
+  "autoCount": 76,
+  "reportOnlyCount": 124,
+  "notOfferedCount": 169,
   "familyCounts": {
     "blocks": 26,
     "inline": 29,
-    "override": 4,
+    "override": 6,
     "auraLinked": 8,
     "areaMove": 3
   },
@@ -65,12 +65,29 @@
       }
     ]
   },
+  "overrideGmNoted": [
+    {
+      "creature": "Shriezyx",
+      "ability": "Flash Web",
+      "notes": [
+        "Flash Web: the target can't reduce its sickened condition until it Escapes (DC 20); the module does not enforce this."
+      ]
+    },
+    {
+      "creature": "Kurobozu",
+      "ability": "Steal Breath",
+      "notes": [
+        "Steal Breath: its breath reeks of carrion for 1 minute (the module does not track it). Requirement: the kurobozu must be adjacent to a living creature that is Paralyzed, Slowed, Stunned, or Unconscious (the module filters targets by those conditions).",
+        "Steal Breath: the creature can't speak for 1 minute and its breath reeks of carrion for 1 minute (not enforced by the module)."
+      ]
+    }
+  ],
   "effectKindCounts": {
     "auraMarker": 4,
-    "breath": 1,
+    "breath": 2,
     "damageTypeCurse": 2,
     "dropHeldItems": 1,
-    "expose": 1,
+    "expose": 3,
     "forcedMove": 2,
     "grantEffect": 1,
     "nextRollModifier": 1,
@@ -85,14 +102,14 @@
     "openEndedEffect": 3,
     "targetFilter": 3,
     "unparsedBlock": 50,
-    "unparsedInline": 70
+    "unparsedInline": 69
   },
   "remainder": {
     "shapeCounts": {
       "blockUnparsed": 50,
       "inlineRoll": 1,
-      "inlineUnparsed": 70,
-      "notOffered": 168,
+      "inlineUnparsed": 69,
+      "notOffered": 167,
       "openEndedEffect": 2,
       "randomTable": 1,
       "targetFilter": 3
@@ -607,12 +624,6 @@
         "creatureCount": 1,
         "shape": "blockUnparsed",
         "blockedBy": "outcome text outside the #935/#987 grammars"
-      },
-      {
-        "ability": "Flash Web",
-        "creatureCount": 1,
-        "shape": "inlineUnparsed",
-        "blockedBy": "no recognizable outcome text"
       },
       {
         "ability": "Flashing Runes",
@@ -1141,12 +1152,6 @@
         "creatureCount": 1,
         "shape": "blockUnparsed",
         "blockedBy": "outcome text outside the #935/#987 grammars"
-      },
-      {
-        "ability": "Steal Breath",
-        "creatureCount": 1,
-        "shape": "notOffered",
-        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
       },
       {
         "ability": "Steal Memories",
@@ -3048,11 +3053,15 @@
     {
       "creature": "Shriezyx",
       "ability": "Flash Web",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "reflex DC 20, single target within 30 ft; outcome resolved by the GM",
-      "reasons": [
-        "unparsedInline"
+      "mode": "auto",
+      "family": "override",
+      "summary": "reflex DC 20, single target within 30 ft; success: no effect; failure: immobilized, sickened 1, exposed to numbing toxin; critical failure: immobilized, sickened 1, exposed to numbing toxin",
+      "reasons": [],
+      "effectKinds": [
+        "expose"
+      ],
+      "gmNotes": [
+        "Flash Web: the target can't reduce its sickened condition until it Escapes (DC 20); the module does not enforce this."
       ]
     },
     {
@@ -4478,10 +4487,18 @@
     {
       "creature": "Kurobozu",
       "ability": "Steal Breath",
-      "mode": null,
-      "family": null,
-      "summary": null,
-      "reasons": []
+      "mode": "auto",
+      "family": "override",
+      "summary": "fortitude DC 22, single target within 5 ft (living, paralyzed/slowed/stunned/unconscious only); success: exposed to black apoxia; failure: sickened 2, exposed to black apoxia; critical failure: sickened 2, unconscious, suffocating, exposed to black apoxia",
+      "reasons": [],
+      "effectKinds": [
+        "breath",
+        "expose"
+      ],
+      "gmNotes": [
+        "Steal Breath: its breath reeks of carrion for 1 minute (the module does not track it). Requirement: the kurobozu must be adjacent to a living creature that is Paralyzed, Slowed, Stunned, or Unconscious (the module filters targets by those conditions).",
+        "Steal Breath: the creature can't speak for 1 minute and its breath reeks of carrion for 1 minute (not enforced by the module)."
+      ]
     },
     {
       "creature": "Kurobozu",
