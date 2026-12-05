@@ -21741,6 +21741,22 @@ function dismissDepsFor(combat) {
   };
 }
 
+/** #1624 / #1625: the deps the GM's sustained-effects dialog needs for
+ * `source`'s abilities: the AI's own mark removal / extension, with the
+ * source's allies as a plain list (no line-of-sight requirement). */
+export function gmSustainedDeps(combat, source) {
+  const dismiss = dismissDepsFor(combat);
+  return {
+    ...dismiss,
+    extendMark: (target, t, entry, designated) => extendSustainedMark(combat, source, target, t, entry, designated),
+    alliesOf: (combatant = source) =>
+      combatantAllies(combat, combatant)
+        .map((c) => ({ tokenId: c.tokenId ?? c.token?.id ?? c.token?.document?.id ?? null, name: c.name }))
+        .filter((a) => a.tokenId),
+    whisper: whisperGmContent,
+  };
+}
+
 /** The AI's Sustain / Dismiss candidates for `combatant`, placed before
  * "end turn" in `list` (the same slot #1096's curse candidates use). */
 function withSustainCandidates(list, combat, combatant, actionsRemaining, rawOpponents, rawAllies) {
