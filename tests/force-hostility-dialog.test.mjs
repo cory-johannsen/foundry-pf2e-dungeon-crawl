@@ -190,7 +190,7 @@ describe("applyHostilityEditToCombat", () => {
     autoResolve.mockImplementation(async () => { order.push("check"); return result; });
     await applyHostilityEditToCombat(combat, { modes: { u: "players" } }, { onResolved });
     expect(order).toEqual(["write", "check"]);
-    expect(autoResolve).toHaveBeenCalledWith(combat);
+    expect(autoResolve).toHaveBeenCalledWith(combat, { anyGm: true });
     expect(onResolved).toHaveBeenCalledWith(result);
   });
 
@@ -373,7 +373,7 @@ describe("#1443 applyHostilityEditToCombat allied", () => {
     expect(created).toHaveLength(1);
     expect(created[0].content).toContain("Goblins");
     expect(created[0].content).toContain(loc("PF2EDC.Dungeon.Combat.ForceHostility.AlliedChange"));
-    expect(autoResolve).toHaveBeenCalledWith(combat);
+    expect(autoResolve).toHaveBeenCalledWith(combat, { anyGm: true });
   });
   it("applies mode/pair edits first, then allied, then the combat-end check last", async () => {
     const combat = mkCombat(table());

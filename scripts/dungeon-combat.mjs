@@ -1586,10 +1586,17 @@ const resolvingCombatIds = new Set();
  * `encounterId`-flagged combat, which has no room to advance). Returns null
  * while the fight's still undecided, if another update already resolved it
  * first (`game.combats` no longer has it), or if another concurrent call is
- * already resolving it right now (see `resolvingCombatIds` above).
+ * already resolving it right now (see `resolvingCombatIds` above), or on a
+ * GM client that is not the active GM (#1648).
  */
-export async function autoResolveIfDecided(combat) {
+export async function autoResolveIfDecided(combat, { api = null, anyGm = false, isActiveGm = defaultIsActiveGm } = {}) {
   if (!game.user.isGM || !game.combats.has(combat.id)) return null;
+  // #1648: the hooks that reach here fire on every connected GM client, and
+  // resolution pays XP/loot and posts chat; only the active GM may run it
+  // (any GM when none is flagged active). `anyGm` is for a deliberate action
+  // by the GM at this very client (the force-hostility dialog), which no other
+  // client is also performing.
+  if (!anyGm && !isActiveGm()) return null;
   if (resolvingCombatIds.has(combat.id)) return null;
   const { hostilesDefeated, partyDefeated } = combatSideStatus(combat);
   if (!hostilesDefeated && !partyDefeated) return null;
@@ -1600,7 +1607,7 @@ export async function autoResolveIfDecided(combat) {
     const outcome = hostilesDefeated ? "victory" : "defeat";
     const dungeonSlot = combat.getFlag(MODULE_ID, "dungeonSlot") ?? null;
     const scene = combat.scene;
-    await resolveCombat(combat, outcome, makeFoundryApi());
+    await resolveCombat(combat, outcome, api ?? makeFoundryApi());
     return { outcome, dungeonSlot, scene };
   } finally {
     resolvingCombatIds.delete(combat.id);
@@ -5706,7 +5713,8 @@ export function findAttackMessageForDamage(damageMessage) {
  * against `createChatMessage` in module.mjs.
  */
 export async function handleManualStrikeDamage(message) {
-  if (!game.user.isGM) return;
+  // #1648: createChatMessage fires on every GM client; only the active GM applies damage.
+  if (!(game.users?.activeGM?.isSelf ?? game.user?.isGM)) return;
   const context = message.flags?.pf2e?.context;
   if (context?.type !== "damage-roll") return;
   // "damage-roll" also covers spell/cantrip damage, not just Strikes — PF2e
@@ -17393,7 +17401,8 @@ function maneuverRiderExpired(combat, expiry) {
  * only, since that hook fires on every client. A removal that fails is
  * logged and the entry dropped; it never aborts the rest of the sweep. */
 export async function sweepExpiredManeuverRiders(combat) {
-  if (globalThis.game?.user && !game.user.isGM) return;
+  // #1648: every GM client fires updateCombat; only the active GM sweeps.
+  if (globalThis.game?.user && !(game.users?.activeGM?.isSelf ?? game.user.isGM)) return;
   if (typeof combat?.getFlag !== "function") return;
   const entries = combat.getFlag(MODULE_ID, "maneuverRiderExpiry") ?? [];
   if (!Array.isArray(entries) || !entries.length) return;
@@ -17997,7 +18006,8 @@ async function removeTrackedCondition(combat, entry) {
  * (module.mjs's updateCombat hook, GM only). A failed removal is logged and
  * its entry dropped; it never aborts the rest of the sweep. */
 export async function sweepExpiredNpcAbilityConditions(combat) {
-  if (globalThis.game?.user && !game.user.isGM) return;
+  // #1648: active GM only (the updateCombat hook fires on every GM client).
+  if (globalThis.game?.user && !(game.users?.activeGM?.isSelf ?? game.user.isGM)) return;
   if (typeof combat?.getFlag !== "function") return;
   const entries = combat.getFlag(MODULE_ID, "npcAbilityExpiry") ?? [];
   if (!Array.isArray(entries) || !entries.length) return;
@@ -19703,7 +19713,8 @@ function summonerIsGone(summoner) {
  */
 export async function sweepSummonLifetimes(combat, roundStart = false) {
   try {
-    if (!game.user?.isGM || !isModuleCombat(combat)) return;
+    // #1648: active GM only (updateCombat/updateCombatant fire on every GM client).
+    if (!(game.users?.activeGM?.isSelf ?? game.user?.isGM) || !isModuleCombat(combat)) return;
     if (combat.combatant?.getFlag?.(MODULE_ID, "minionOf")) return;
     const worldTime = game.time?.worldTime ?? 0;
     let minions = Array.from(combat.combatants ?? []).filter((c) => c.getFlag?.(MODULE_ID, "minionOf"));
@@ -19743,6 +19754,8 @@ export async function sweepSummonLifetimes(combat, roundStart = false) {
 export async function dismissSummonsOfDefeatedSummoner(combatant, changes) {
   try {
     if (changes?.defeated !== true) return;
+    // #1648: active GM only (updateCombatant fires on every GM client).
+    if (!(game.users?.activeGM?.isSelf ?? game.user?.isGM)) return;
     const combat = combatant.combat ?? combatant.parent;
     // #1069: the steed itself was destroyed -- dismount, lockout, remove.
     if (combatant.getFlag?.(MODULE_ID, "mountOf")) {
