@@ -31,6 +31,7 @@ export async function promptSkillChallenge(specialtySkills, characters, descript
     .join("");
   return DialogV2.wait({
     window: { title: game.i18n.localize("PF2EDC.Dungeon.SkillChallenge.DialogTitle") },
+    position: { width: 480 }, // #1629
     content: `
       <form>
         ${descriptionBlockHtml(description)}

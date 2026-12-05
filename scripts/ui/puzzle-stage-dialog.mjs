@@ -40,6 +40,7 @@ export async function promptPuzzleStage(stages, characters, description = null) 
     .join("");
   return DialogV2.wait({
     window: { title: game.i18n.localize("PF2EDC.Dungeon.Puzzle.DialogTitle") },
+    position: { width: 480 }, // #1629
     content: `
       <form>
         ${descriptionBlockHtml(description)}
