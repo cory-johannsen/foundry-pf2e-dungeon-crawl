@@ -85,6 +85,36 @@ export function validateRelayMessage(msg, { combat, senderUser }) {
   return { ok: true, combatant, flagKey: msg.flagKey, value: msg.value };
 }
 
+/**
+ * #1327: a player rolling their own initiative writes `initiative` on their
+ * Combatant, which Foundry rejects for non-GMs ("lacks permission to update
+ * Combatant"). Only a bare, finite `initiative` change is relayed.
+ */
+export const MAX_INITIATIVE = 200;
+
+export function isValidInitiative(v) {
+  return typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= MAX_INITIATIVE;
+}
+
+export function classifyInitiativeUpdate(changes, userIsGM) {
+  const NO = { relay: false };
+  if (userIsGM || !isObj(changes)) return NO;
+  const keys = Object.keys(changes).filter((k) => k !== "_id");
+  if (keys.length !== 1 || keys[0] !== "initiative") return NO;
+  if (!isValidInitiative(changes.initiative)) return NO;
+  return { relay: true, value: changes.initiative };
+}
+
+export function validateInitiativeRelay(msg, { combat, senderUser }) {
+  if (!isValidInitiative(msg?.value)) return { ok: false, reason: "bad value" };
+  if (!combat) return { ok: false, reason: "unknown combat" };
+  const combatant = combat.combatants?.get?.(msg.combatantId);
+  if (!combatant) return { ok: false, reason: "unknown combatant" };
+  if (!senderUser) return { ok: false, reason: "unknown sender" };
+  if (!combatant.actor?.testUserPermission?.(senderUser, "OWNER")) return { ok: false, reason: "sender does not own the actor" };
+  return { ok: true, combatant, value: msg.value };
+}
+
 const SOCKET = "module.pf2e-dungeon-crawl";
 const defaultDeps = () => ({ game: globalThis.game, log: console });
 
@@ -98,6 +128,22 @@ export function onPreUpdateCombatantRelay(combatant, changes, options, userId, d
   const { game, log } = { ...defaultDeps(), ...deps };
   try {
     if (!game?.user || userId !== game.user.id) return undefined;
+    const ini = classifyInitiativeUpdate(changes, !!game.user.isGM);
+    if (ini.relay) {
+      if (!game.users?.activeGM) {
+        log.debug?.("pf2e-dungeon-crawl | #1327: no GM online, initiative not persisted");
+        return undefined;
+      }
+      combatant.updateSource({ initiative: ini.value });
+      game.socket.emit(SOCKET, {
+        type: "combatantInitiativeRelay",
+        combatId: combatant.parent?.id,
+        combatantId: combatant.id,
+        value: ini.value,
+        userId: game.user.id,
+      });
+      return false;
+    }
     const r = classifyCombatantUpdate(changes, !!game.user.isGM);
     if (!r.relay) return undefined;
     combatant.updateSource({ flags: { [RELAY_NAMESPACE]: { [r.flagKey]: r.value } } });
@@ -141,15 +187,37 @@ export async function handleCombatantFlagRelay(msg, deps = {}) {
   }
 }
 
+/** GM side (#1327): validate a relayed initiative and persist it. Active GM client only. */
+export async function handleCombatantInitiativeRelay(msg, deps = {}) {
+  const { game, log } = { ...defaultDeps(), ...deps };
+  try {
+    if (!game?.users?.activeGM?.isSelf) return false;
+    const v = validateInitiativeRelay(msg, {
+      combat: game.combats?.get?.(msg?.combatId),
+      senderUser: game.users.get(msg?.userId),
+    });
+    if (!v.ok) {
+      log.debug?.(`pf2e-dungeon-crawl | #1327: initiative relay rejected: ${v.reason}`);
+      return false;
+    }
+    await v.combatant.update({ initiative: v.value });
+    return true;
+  } catch (err) {
+    log.error?.("pf2e-dungeon-crawl | #1327: initiative relay apply failed:", err?.message ?? err);
+    return false;
+  }
+}
+
 export function registerCombatantWriteRelay() {
   // Foundry passes the authenticated sender id as the 2nd listener argument;
   // msg.userId is attacker-controlled and must never be trusted on its own.
   globalThis.game.socket.on(SOCKET, (msg, senderId) => {
-    if (msg?.type !== "combatantFlagRelay") return;
+    if (msg?.type !== "combatantFlagRelay" && msg?.type !== "combatantInitiativeRelay") return;
     if (!senderId || (msg.userId !== undefined && msg.userId !== senderId)) {
       console.debug("pf2e-dungeon-crawl | #1254: relay dropped: unauthenticated or spoofed sender");
       return;
     }
-    handleCombatantFlagRelay({ ...msg, userId: senderId });
+    const handle = msg.type === "combatantInitiativeRelay" ? handleCombatantInitiativeRelay : handleCombatantFlagRelay;
+    handle({ ...msg, userId: senderId });
   });
 }

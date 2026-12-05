@@ -43,7 +43,6 @@ describe("onPreUpdateCombatantRelay", () => {
   });
   it("ignores unrelated and mixed writes (nothing applied locally either)", () => {
     for (const ch of [
-      { initiative: 3 },
       { flags: { [NS]: { pendingDamageQueue: [] }, "pf2e-dungeon-crawl": { agentControlled: false } } },
       { flags: { [NS]: { pendingDamageQueue: "bad" } } },
       { flags: { [NS]: { pendingDamageQueue: [], log: [] } } },
