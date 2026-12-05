@@ -77,12 +77,12 @@ git commit -m "#1103: parse 'exposed to <affliction>' outcomes"
 - `nextSaveDue(record, def, worldTime) -> boolean` (false when pending, in onset, or the stage has no duration; true when `worldTime >= lastSaveAt + stage.duration`; true when `maxDuration` elapsed counts as "end now" via `hasExpired(record, def, worldTime)`).
 - `buildMarkerRecord({ def, sourceTokenId, round, worldTime }) -> record` (pending exposure with the Global Constraints shape).
 
-- [ ] **Step 1: Author the table**: read the three source abilities' real text (fixture rows and the creature items in the installed packs) and write the three entries; compute `textHash` with the same helper `data/npc-prose-abilities.json` uses. Record the quoted source text in the PR.
-- [ ] **Step 2: Write failing tests**: table validation (missing save DC, bad stage list rejected), stale-hash disabling, `resolveAffliction` hits for the three names (case/suffix tolerance) and a null for an unknown name; `isImmuneToAffliction` (poison immunity true, unrelated false, malformed false); `startingStage` matrix; `decideNextStage` matrix including ends-below-1 and clamp; `nextSaveDue` (pending false, in-onset false, before duration false, at duration true, `maxDuration` expiry); `buildMarkerRecord` shape.
-- [ ] **Step 3: Run** `npx vitest run tests/afflictions-logic.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** per Interfaces.
-- [ ] **Step 5: Run** the same command. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Author the table**: read the three source abilities' real text (fixture rows and the creature items in the installed packs) and write the three entries; compute `textHash` with the same helper `data/npc-prose-abilities.json` uses. Record the quoted source text in the PR.
+- [x] **Step 2: Write failing tests**: table validation (missing save DC, bad stage list rejected), stale-hash disabling, `resolveAffliction` hits for the three names (case/suffix tolerance) and a null for an unknown name; `isImmuneToAffliction` (poison immunity true, unrelated false, malformed false); `startingStage` matrix; `decideNextStage` matrix including ends-below-1 and clamp; `nextSaveDue` (pending false, in-onset false, before duration false, at duration true, `maxDuration` expiry); `buildMarkerRecord` shape.
+- [x] **Step 3: Run** `npx vitest run tests/afflictions-logic.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** per Interfaces.
+- [x] **Step 5: Run** the same command. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts data tests
 git commit -m "#1103: reviewed affliction table and pure stage logic"

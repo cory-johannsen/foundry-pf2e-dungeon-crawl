@@ -1,0 +1,72 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "npc-afflictions.json (#1103)",
+  "type": "array",
+  "items": { "$ref": "#/definitions/entry" },
+  "definitions": {
+    "condition": {
+      "type": "object",
+      "required": ["slug"],
+      "additionalProperties": false,
+      "properties": {
+        "slug": { "type": "string", "pattern": "^[a-z][a-z-]*$" },
+        "value": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "damage": {
+      "type": "object",
+      "required": ["formula", "type"],
+      "additionalProperties": false,
+      "properties": {
+        "formula": { "type": "string", "pattern": "^\\d+d\\d+(?:[+-]\\d+)?$" },
+        "type": { "type": "string", "minLength": 1 }
+      }
+    },
+    "stage": {
+      "type": "object",
+      "required": ["conditions", "text"],
+      "additionalProperties": false,
+      "properties": {
+        "conditions": { "type": "array", "items": { "$ref": "#/definitions/condition" } },
+        "damage": { "type": "array", "items": { "$ref": "#/definitions/damage" } },
+        "duration": { "type": "number", "exclusiveMinimum": 0, "description": "seconds; omitted on a final stage" },
+        "text": { "type": "string", "minLength": 1 }
+      }
+    },
+    "entry": {
+      "type": "object",
+      "required": ["name", "slug", "traits", "level", "save", "stages", "reviewed"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "slug": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+        "traits": { "type": "array", "items": { "type": "string" } },
+        "level": { "type": "integer", "minimum": 0 },
+        "save": {
+          "type": "object",
+          "required": ["type", "dc"],
+          "additionalProperties": false,
+          "properties": {
+            "type": { "enum": ["fortitude", "reflex", "will"] },
+            "dc": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "onset": { "type": "number", "exclusiveMinimum": 0 },
+        "maxDuration": { "type": "number", "exclusiveMinimum": 0 },
+        "worsensOnRepeat": { "type": "boolean" },
+        "manualStages": { "type": "boolean" },
+        "stages": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/stage" } },
+        "reviewed": {
+          "type": "object",
+          "required": ["book", "textHash", "sourceText"],
+          "additionalProperties": false,
+          "properties": {
+            "book": { "type": "string", "minLength": 1 },
+            "textHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
+            "sourceText": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    }
+  }
+}
