@@ -686,3 +686,113 @@ describe("#1444 isPeaceLocked and its consumers", () => {
     });
   }
 });
+
+describe("#1444 lock/unlock in applyHostilityEdit", () => {
+  const base = () => ({
+    undead: { hostility: "all", hostileTo: [] },
+    gob: { hostility: "players", hostileTo: [], retaliation: "attackerOnly" },
+    ban: { hostility: "players", hostileTo: [] },
+    orc: { hostility: "players", hostileTo: [] },
+  });
+  const lockGB = () => applyHostilityEdit(base(), { locks: [{ a: "gob", b: "ban", locked: true }] });
+
+  it("lock writes peaceWith on both entries and preserves other fields", () => {
+    const { forces, changes } = lockGB();
+    expect(forces.gob.peaceWith).toEqual(["ban"]);
+    expect(forces.ban.peaceWith).toEqual(["gob"]);
+    expect(forces.gob.retaliation).toBe("attackerOnly");
+    expect(forces.gob.hostileTo).toEqual([]);
+    expect(changes).toEqual([{ kind: "lock", a: "gob", b: "ban", locked: true }]);
+  });
+  it("lock then unlock round-trips deep-equal and never mutates the input", () => {
+    const orig = base();
+    const frozen = structuredClone(orig);
+    const locked = applyHostilityEdit(orig, { locks: [{ a: "gob", b: "ban", locked: true }] }).forces;
+    expect(orig).toEqual(frozen);
+    const { forces, changes } = applyHostilityEdit(locked, { locks: [{ a: "ban", b: "gob", locked: false }] });
+    expect(forces).toEqual(base());
+    expect(changes).toEqual([{ kind: "lock", a: "ban", b: "gob", locked: false }]);
+  });
+  it("repeating the current state is a no-op with no change record", () => {
+    const locked = lockGB().forces;
+    expect(applyHostilityEdit(locked, { locks: [{ a: "gob", b: "ban", locked: true }] }).changes).toEqual([]);
+    expect(applyHostilityEdit(base(), { locks: [{ a: "gob", b: "ban", locked: false }] }).changes).toEqual([]);
+  });
+  it("refuses to lock a pair that is hostile", () => {
+    const t = base(); t.gob.hostileTo = ["ban"]; t.ban.hostileTo = ["gob"];
+    const { forces, changes } = applyHostilityEdit(t, { locks: [{ a: "gob", b: "ban", locked: true }] });
+    expect(changes).toEqual([{ kind: "lockRefused", a: "gob", b: "ban" }]);
+    expect(forces.gob).not.toHaveProperty("peaceWith");
+  });
+  it("one edit setting hostile:false and locked:true applies both", () => {
+    const t = base(); t.gob.hostileTo = ["ban"]; t.ban.hostileTo = ["gob"];
+    const { forces, changes } = applyHostilityEdit(t, {
+      pairs: [{ a: "gob", b: "ban", hostile: false }],
+      locks: [{ a: "gob", b: "ban", locked: true }],
+    });
+    expect(forces.gob.peaceWith).toEqual(["ban"]);
+    expect(forces.gob.hostileTo).toEqual([]);
+    expect(changes.map((c) => c.kind)).toEqual(["pair", "lock"]);
+  });
+  it("hostile:true on a locked pair is refused with peaceLocked", () => {
+    const locked = lockGB().forces;
+    const { forces, changes } = applyHostilityEdit(locked, { pairs: [{ a: "gob", b: "ban", hostile: true }] });
+    expect(forces).toEqual(locked);
+    expect(changes).toEqual([{ kind: "peaceLocked", a: "gob", b: "ban" }]);
+  });
+  it("unlock plus hostile:true for the same pair applies both", () => {
+    const locked = lockGB().forces;
+    const { forces, changes } = applyHostilityEdit(locked, {
+      pairs: [{ a: "gob", b: "ban", hostile: true }],
+      locks: [{ a: "gob", b: "ban", locked: false }],
+    });
+    expect(forces.gob.hostileTo).toEqual(["ban"]);
+    expect(forces.gob).not.toHaveProperty("peaceWith");
+    expect(changes.map((c) => c.kind)).toEqual(["lock", "pair"]);
+  });
+  it("refuses to lock a pair with an all or allied force", () => {
+    expect(applyHostilityEdit(base(), { locks: [{ a: "gob", b: "undead", locked: true }] }).changes)
+      .toEqual([{ kind: "lockRefused", a: "gob", b: "undead" }]);
+    const t = base(); t.ban.allied = true;
+    const r = applyHostilityEdit(t, { locks: [{ a: "gob", b: "ban", locked: true }] });
+    expect(r.changes).toEqual([{ kind: "lockRefused", a: "gob", b: "ban" }]);
+    expect(r.forces.gob).not.toHaveProperty("peaceWith");
+  });
+  it("a mode switched to all in the same edit refuses the lock; stored lock survives and re-activates", () => {
+    const r = applyHostilityEdit(base(), { modes: { gob: "all" }, locks: [{ a: "gob", b: "ban", locked: true }] });
+    expect(r.changes.map((c) => c.kind)).toEqual(["mode", "lockRefused"]);
+    const locked = lockGB().forces;
+    const inert = applyHostilityEdit(locked, { modes: { gob: "all" } }).forces;
+    expect(inert.gob.peaceWith).toEqual(["ban"]);
+    const back = applyHostilityEdit(inert, { modes: { gob: "players" } }).forces;
+    expect(isPeaceLocked(back, "gob", "ban")).toBe(true);
+  });
+  it("drops stale, self, party and duplicate ids from peaceWith on any edit", () => {
+    const t = base();
+    t.gob.peaceWith = ["ban", "ban", "ghost", "gob", "party"];
+    t.ban.peaceWith = ["gob"];
+    const { forces } = applyHostilityEdit(t, { modes: { orc: "all" } });
+    expect(forces.gob.peaceWith).toEqual(["ban"]);
+    const t2 = base(); t2.gob.peaceWith = ["ghost"];
+    expect(applyHostilityEdit(t2, { modes: { orc: "all" } }).forces.gob).not.toHaveProperty("peaceWith");
+  });
+  it("ignores lock edits naming party, unknown ids, self or non-boolean", () => {
+    const r = applyHostilityEdit(base(), { locks: [
+      { a: "gob", b: "party", locked: true }, { a: "gob", b: "ghost", locked: true },
+      { a: "gob", b: "gob", locked: true }, { a: "gob", b: "ban", locked: "yes" },
+    ] });
+    expect(r.changes).toEqual([]);
+    expect(r.forces).toEqual(base());
+  });
+  it("describeHostilityChanges renders lock, unlock and refusals", () => {
+    const n = (id) => ({ g: "Goblins", b: "Bandits", o: "Orcs" })[id] ?? id;
+    expect(describeHostilityChanges([
+      { kind: "lock", a: "g", b: "b", locked: true },
+      { kind: "lock", a: "g", b: "o", locked: false },
+      { kind: "lockRefused", a: "b", b: "o" },
+      { kind: "peaceLocked", a: "g", b: "b" },
+    ], n)).toBe("Goblins-Bandits peace locked; Goblins-Orcs peace unlocked; skipped (locked): Bandits-Orcs, Goblins-Bandits");
+    expect(describeHostilityChanges([{ kind: "lock", a: "g", b: "b", locked: true }], n, { peaceLocked: "LOCK" }))
+      .toBe("Goblins-Bandits LOCK");
+  });
+});

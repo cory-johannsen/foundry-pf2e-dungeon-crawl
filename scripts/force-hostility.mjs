@@ -215,11 +215,13 @@ export function canEditForceHostility(combat, user) {
  * Pure: apply the GM's `{ modes, pairs }` edit to a force table. Never mutates
  * the input; preserves every other per-force field (e.g. `retaliation`).
  * Pair edits naming a force that is `all` (after the mode edits) are skipped
- * and reported as `locked`. Returns `{ forces, changes }`; a malformed table
+ * and reported as `locked`. #1444: `locks` is `[{ a, b, locked }]` (peace
+ * locks via `peaceWith`); order is modes, lock removals, pair edits, lock
+ * additions. Returns `{ forces, changes }`; a malformed table
  * is returned unchanged with no changes.
  */
 export function applyHostilityEdit(forces, edit) {
-  const { modes, pairs } = edit ?? {};
+  const { modes, pairs, locks } = edit ?? {};
   if (!isTable(forces)) return { forces, changes: [] };
   const next = structuredClone(forces);
   const changes = [];
@@ -233,12 +235,28 @@ export function applyHostilityEdit(forces, edit) {
     }
   }
 
+  const lockList = (Array.isArray(locks) ? locks : []).filter(
+    (l) => typeof l?.locked === "boolean" && l.a !== l.b && live(l.a) && live(l.b),
+  );
+  const peers = (id) => (Array.isArray(next[id].peaceWith) ? next[id].peaceWith : (next[id].peaceWith = []));
+  const stored = (a, b) => Array.isArray(next[a].peaceWith) && next[a].peaceWith.includes(b);
+  for (const { a, b, locked } of lockList) {
+    if (locked || !(stored(a, b) || stored(b, a))) continue;
+    if (Array.isArray(next[a].peaceWith)) next[a].peaceWith = next[a].peaceWith.filter((x) => x !== b);
+    if (Array.isArray(next[b].peaceWith)) next[b].peaceWith = next[b].peaceWith.filter((x) => x !== a);
+    changes.push({ kind: "lock", a, b, locked: false });
+  }
+
   const edges = (id) => (Array.isArray(next[id].hostileTo) ? next[id].hostileTo : (next[id].hostileTo = []));
   for (const p of Array.isArray(pairs) ? pairs : []) {
     const { a, b, hostile } = p ?? {};
     if (typeof hostile !== "boolean" || a === b || !live(a) || !live(b)) continue;
     if (isPairLocked(next, a, b)) {
       changes.push({ kind: "locked", a, b });
+      continue;
+    }
+    if (hostile && isPeaceLocked(next, a, b)) {
+      changes.push({ kind: "peaceLocked", a, b });
       continue;
     }
     const current = edges(a).includes(b) || edges(b).includes(a);
@@ -253,11 +271,30 @@ export function applyHostilityEdit(forces, edit) {
     changes.push({ kind: "pair", a, b, hostile });
   }
 
+  for (const { a, b, locked } of lockList) {
+    if (!locked || (stored(a, b) && stored(b, a))) continue;
+    if (
+      next[a].hostility === "all" || next[b].hostility === "all" ||
+      next[a].allied === true || next[b].allied === true ||
+      edges(a).includes(b) || edges(b).includes(a)
+    ) {
+      changes.push({ kind: "lockRefused", a, b });
+      continue;
+    }
+    if (!peers(a).includes(b)) peers(a).push(b);
+    if (!peers(b).includes(a)) peers(b).push(a);
+    changes.push({ kind: "lock", a, b, locked: true });
+  }
+
   for (const id of Object.keys(next)) {
-    if (id === PARTY_FORCE || !isEntry(next[id]) || !Array.isArray(next[id].hostileTo)) continue;
-    next[id].hostileTo = [...new Set(next[id].hostileTo)].filter(
-      (x) => x !== id && x !== PARTY_FORCE && Object.hasOwn(next, x),
-    );
+    if (id === PARTY_FORCE || !isEntry(next[id])) continue;
+    const ok = (x) => x !== id && x !== PARTY_FORCE && Object.hasOwn(next, x);
+    if (Array.isArray(next[id].hostileTo)) next[id].hostileTo = [...new Set(next[id].hostileTo)].filter(ok);
+    if (Array.isArray(next[id].peaceWith)) {
+      const list = [...new Set(next[id].peaceWith)].filter(ok);
+      if (list.length) next[id].peaceWith = list;
+      else delete next[id].peaceWith;
+    }
   }
   return { forces: next, changes };
 }
@@ -321,6 +358,8 @@ const DEFAULT_CHANGE_LABELS = {
   skipped: "skipped (locked)",
   allied: "allied with the party",
   noLongerAllied: "no longer allied",
+  peaceLocked: "peace locked",
+  peaceUnlocked: "peace unlocked",
 };
 
 /** Pure: one-line GM record of `changes` (labels are localizable). */
@@ -332,7 +371,8 @@ export function describeHostilityChanges(changes, nameOf = (id) => id, labels = 
     if (c.kind === "mode") parts.push(`${nameOf(c.id)} -> ${c.mode === "all" ? L.everyone : L.partyOnly}`);
     else if (c.kind === "pair") parts.push(`${nameOf(c.a)}-${nameOf(c.b)} ${c.hostile ? L.nowHostile : L.nowPeace}`);
     else if (c.kind === "allied") parts.push(`${nameOf(c.id)} ${c.allied ? L.allied : L.noLongerAllied}`);
-    else if (c.kind === "locked") locked.push(`${nameOf(c.a)}-${nameOf(c.b)}`);
+    else if (c.kind === "lock") parts.push(`${nameOf(c.a)}-${nameOf(c.b)} ${c.locked ? L.peaceLocked : L.peaceUnlocked}`);
+    else if (c.kind === "locked" || c.kind === "lockRefused" || c.kind === "peaceLocked") locked.push(`${nameOf(c.a)}-${nameOf(c.b)}`);
   }
   if (locked.length) parts.push(`${L.skipped}: ${locked.join(", ")}`);
   return parts.join("; ");
