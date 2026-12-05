@@ -130,6 +130,8 @@ import {
   clearInfusedCorpses,
   runSaveOutcomeTurnStart,
   bindCurseSuppressCard, // #1096
+  registerTriggerRuneWiring, // #1611
+  bindRuneCardButton, // #1611
   runCounteractCurseMessage, // #1096
   refreshCurseTokenFilter, // #1096
   expireImpalingGrabs,
@@ -651,6 +653,7 @@ Hooks.once("ready", async () => {
 
 Hooks.once("ready", registerDungeonActionSocket);
 Hooks.once("ready", registerCombatantWriteRelay);
+Hooks.once("ready", registerTriggerRuneWiring); // #1611
 // #1034: pre-roll AC-bonus reactions via a guarded Check.roll wrapper (GM client).
 Hooks.once("ready", installCheckRollInterception);
 // #1030: Liberating Step reacts to a recorded grab/restrain of a champion's ally.
@@ -1387,6 +1390,8 @@ Hooks.on("renderAmbientLightConfig", (app, html) => {
 
 /** #1096: the curse card's "Suppress curse (1 action)" button. */
 Hooks.on("renderChatMessageHTML", (message, html) => bindCurseSuppressCard(message, html));
+/** #1611: the Entangling Rune card's "Remove rune (Interact)" button. */
+Hooks.on("renderChatMessageHTML", (message, html) => bindRuneCardButton(message, html));
 /** #1097: the GM's "Dismiss effect" button on a lasting aura effect's card. */
 Hooks.on("renderChatMessageHTML", (message, html) =>
   bindDismissCard(message, html, {

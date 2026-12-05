@@ -27,7 +27,7 @@ import { areaMoveAuditRows } from '../scripts/npc-area-move-abilities.mjs';
 // The automatic count may never drop below MIN_AUTO_COUNT; raising coverage
 // raises the golden file's own autoCount, and MIN_AUTO_COUNT is raised with
 // it in the same change.
-const MIN_AUTO_COUNT = 98;
+const MIN_AUTO_COUNT = 102;
 
 const SLICE_URL = new URL('./fixtures/npc-save-ability-slice.json', import.meta.url);
 const AUDIT_URL = new URL('./fixtures/npc-save-ability-audit.json', import.meta.url);
@@ -157,10 +157,10 @@ describe('npc save-ability parser coverage (#915)', () => {
     expect(entries).toHaveLength(369);
   });
 
-  it('classifies the slice as 98 auto / 102 reportOnly / 169 not offered (#1610: the four Black Dragon Corrupt Water rows are auto via a reviewed override with a destroyLiquids outcome the GM confirms; 94 / 106 / 169; #1609: the six Whisper Dragon Steal Knowledge rows are auto via a reviewed override with the chosenSkillPair outcome; 88 / 112 / 169; #1608: the six White Dragon Shape Ice rows are auto via a reviewed override with an alternative Reflex-or-Acrobatics check; 82 / 118 / 169; #1607: Petrifying Gaze on the Basilisk and the five Dracolisks is auto via the aura-linked table with a tagged Slowed; 76 / 124 / 169; #1103: Flash Web and Steal Breath are auto via reviewed overrides that GM-note their unmodeled riders; 74 / 125 / 170; Spit Venom is auto via the expose kind and the "to a range of N feet" shape; 73 / 125 / 171; #1102: Haunting Melody, Soul Scream, Hypnosis and Mark Target are auto via the sustained table; 69 / 129 / 171; #1104: Hurricane Blast x2 and Solidify Mist are auto via the reviewed area-move table; 66 / 129 / 174; #1097: the eight aura-linked Focus Gaze / Focus Beauty rows are auto via the reviewed aura-linked table; 58 / 133 / 178; #1096: both Curse of Darkness rows are auto via the override; #988: Draxie Dust leaves reportOnly -- unresolvable spell outcomes mean not offered; #935: 51 / 139 / 179; #915 baseline: 16 / 174 / 179)', () => {
+  it('classifies the slice as 102 auto / 98 reportOnly / 169 not offered (#1611: the four Rune Dragon Entangling Rune rows are auto via the reviewed area-move table with a trigger-Region rune; 98 / 102 / 169; #1610: the four Black Dragon Corrupt Water rows are auto via a reviewed override with a destroyLiquids outcome the GM confirms; 94 / 106 / 169; #1609: the six Whisper Dragon Steal Knowledge rows are auto via a reviewed override with the chosenSkillPair outcome; 88 / 112 / 169; #1608: the six White Dragon Shape Ice rows are auto via a reviewed override with an alternative Reflex-or-Acrobatics check; 82 / 118 / 169; #1607: Petrifying Gaze on the Basilisk and the five Dracolisks is auto via the aura-linked table with a tagged Slowed; 76 / 124 / 169; #1103: Flash Web and Steal Breath are auto via reviewed overrides that GM-note their unmodeled riders; 74 / 125 / 170; Spit Venom is auto via the expose kind and the "to a range of N feet" shape; 73 / 125 / 171; #1102: Haunting Melody, Soul Scream, Hypnosis and Mark Target are auto via the sustained table; 69 / 129 / 171; #1104: Hurricane Blast x2 and Solidify Mist are auto via the reviewed area-move table; 66 / 129 / 174; #1097: the eight aura-linked Focus Gaze / Focus Beauty rows are auto via the reviewed aura-linked table; 58 / 133 / 178; #1096: both Curse of Darkness rows are auto via the override; #988: Draxie Dust leaves reportOnly -- unresolvable spell outcomes mean not offered; #935: 51 / 139 / 179; #915 baseline: 16 / 174 / 179)', () => {
     const counts = { auto: 0, reportOnly: 0, none: 0 };
     for (const entry of entries) counts[classify(entry) ?? 'none'] += 1;
-    expect(counts).toEqual({ auto: 98, reportOnly: 102, none: 169 });
+    expect(counts).toEqual({ auto: 102, reportOnly: 98, none: 169 });
   });
 
   it('matches every entry\'s snapshot classification', () => {
@@ -261,10 +261,12 @@ describe('override gmNoted pieces (#1103)', () => {
 });
 
 describe('area-move family counter (#1104)', () => {
-  it('counts the Hurricane Blast (x2) and Solidify Mist rows served by the reviewed area-move table', () => {
-    expect(golden.familyCounts.areaMove).toBe(3);
+  it('counts the Hurricane Blast (x2), Solidify Mist and (#1611) four Entangling Rune rows served by the reviewed area-move table', () => {
+    expect(golden.familyCounts.areaMove).toBe(7);
     expect(golden.rows.filter((r) => r.family === 'areaMove').map((r) => `${r.creature}: ${r.ability}`).sort()).toEqual([
       'Djinni: Hurricane Blast', 'Jaathoom: Hurricane Blast', 'Mist Stalker: Solidify Mist',
+      'Rune Dragon (Adult): Entangling Rune', 'Rune Dragon (Adult, Spellcaster): Entangling Rune',
+      'Rune Dragon (Ancient): Entangling Rune', 'Rune Dragon (Ancient, Spellcaster): Entangling Rune',
     ]);
   });
 
@@ -272,6 +274,7 @@ describe('area-move family counter (#1104)', () => {
     const names = golden.remainder.ranked.map((g) => g.ability);
     expect(names).not.toContain('Hurricane Blast');
     expect(names).not.toContain('Solidify Mist');
+    expect(names).not.toContain('Entangling Rune');
   });
 
   it('agrees with the table\'s own audit rows', () => {

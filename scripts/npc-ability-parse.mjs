@@ -1257,6 +1257,9 @@ function describeAreaMove(descriptor) {
   if (move.kind === "solidifyMist") {
     return `; also the aura becomes difficult terrain until the start of the source's next turn, and one Medium-or-smaller creature in it (the source's choice) is the one that saves`;
   }
+  if (move.kind === "entanglingRune") {
+    return `; also places a trapping rune for 1 minute that holds one creature at a time (any creature but the source that enters it or ends its turn in it saves), lasting after the source is gone; Escape or an adjacent creature's Interact removes it`;
+  }
   return "";
 }
 
