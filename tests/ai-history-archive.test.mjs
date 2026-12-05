@@ -136,6 +136,28 @@ describe("archiveCombatAiLog (#953)", () => {
     expect(err).toHaveBeenCalled();
   });
 
+  it("creates nothing on a GM client that is not the active GM (#1633)", async () => {
+    const settingsRef = fakeSettingsRef({ scene1: runState() });
+    const combat = makeCombat({ flags: { agentLog: LOG, dungeonSlot: "r2" }, combatants: [goblin, lurker] });
+    const res = await archiveCombatAiLog(combat, { settingsRef, journalDeps: world.deps, isActiveGm: () => false });
+    expect(res).toBeNull();
+    expect(settingsRef.set).not.toHaveBeenCalled();
+    expect(world.journals).toHaveLength(0);
+  });
+
+  it("default active-GM check follows game.users.activeGM (#1633)", async () => {
+    const run = async (activeGM) => {
+      globalThis.game.users = { activeGM };
+      globalThis.game.user = { isGM: true };
+      const w = makeFakeJournalWorld();
+      const combat = makeCombat({ flags: { agentLog: LOG, dungeonSlot: "r2" }, combatants: [goblin, lurker] });
+      await archiveCombatAiLog(combat, { settingsRef: fakeSettingsRef({ scene1: runState() }), journalDeps: w.deps });
+      return w;
+    };
+    expect((await run({ isSelf: false })).journals).toHaveLength(0);
+    expect((await run({ isSelf: true })).journals.length).toBeGreaterThan(0);
+  });
+
   it("never throws when a journal write fails", async () => {
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
     world.deps.JournalEntryCls.create.mockRejectedValue(new Error("boom"));

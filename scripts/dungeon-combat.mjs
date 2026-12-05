@@ -1204,6 +1204,11 @@ function coverItemTokensForCombat(combat) {
   });
 }
 
+/** #1633: true on the single active GM client (any GM when none is flagged active). */
+function defaultIsActiveGm() {
+  return globalThis.game?.users?.activeGM?.isSelf ?? globalThis.game?.user?.isGM ?? true;
+}
+
 /**
  * #953: archives `combat`'s AI action log (#925's agentLog flag, which dies
  * with the Combat) into the run's two AI action history journals -- a public
@@ -1224,8 +1229,11 @@ function coverItemTokensForCombat(combat) {
  * GM-client only, like resolveCombat itself. Returns the archive result or
  * null.
  */
-export async function archiveCombatAiLog(combat, { settingsRef, journalDeps } = {}) {
+export async function archiveCombatAiLog(combat, { settingsRef, journalDeps, isActiveGm = defaultIsActiveGm } = {}) {
   try {
+    // #1633: every connected GM runs the resolution; only the active one may
+    // create the journals or both create a full set.
+    if (!isActiveGm()) return null;
     const records = combat?.getFlag?.(MODULE_ID, "agentLog");
     if (!Array.isArray(records) || !records.some((r) => r && typeof r === "object")) return null;
     const scene = combat.scene ?? null;
