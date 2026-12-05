@@ -43,11 +43,11 @@
 **Interfaces:**
 - Produces: `isLiquidItem(item)`, `atRiskItems(actor, dragonLevel)` as specified in Global Constraints; also `LIQUID_CATEGORIES`, `LIQUID_TRAITS` frozen arrays.
 
-- [ ] **Step 1: Write failing tests**: potion/oil category items and elixir/potion/oil-trait items are liquid; a scroll, a weapon and a non-consumable with an `oil` trait on a non-consumable type are not; level strictly below the dragon's only (equal excluded, higher excluded, missing level excluded); quantity carried through; items with `containerId` count; an actor with no items or a malformed actor yields `[]`; a real alchemical-elixir fixture shape and a real potion shape (copy from the pf2e pack JSON used elsewhere in tests, or hand-build with the same `system` fields and say so).
-- [ ] **Step 2: Run** `npx vitest run tests/liquid-items.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** both functions and tables.
-- [ ] **Step 4: Run** the same command — Expected: PASS.
-- [ ] **Step 5: Commit** `git add scripts/liquid-items.mjs tests/liquid-items.test.mjs && git commit -m "#1610: liquid item selection"`
+- [x] **Step 1: Write failing tests**: potion/oil category items and elixir/potion/oil-trait items are liquid; a scroll, a weapon and a non-consumable with an `oil` trait on a non-consumable type are not; level strictly below the dragon's only (equal excluded, higher excluded, missing level excluded); quantity carried through; items with `containerId` count; an actor with no items or a malformed actor yields `[]`; a real alchemical-elixir fixture shape and a real potion shape (copy from the pf2e pack JSON used elsewhere in tests, or hand-build with the same `system` fields and say so).
+- [x] **Step 2: Run** `npx vitest run tests/liquid-items.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** both functions and tables.
+- [x] **Step 4: Run** the same command — Expected: PASS.
+- [x] **Step 5: Commit** `git add scripts/liquid-items.mjs tests/liquid-items.test.mjs && git commit -m "#1610: liquid item selection"`
 
 ### Task 2: Entry, target filter and queueing effect
 
