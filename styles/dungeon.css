@@ -161,3 +161,10 @@
 .pf2edc-hostility-form .pf2edc-hostility-cell { text-align: center; }
 .pf2edc-hostility-form .pf2edc-hostility-note, .pf2edc-hostility-form .pf2edc-hostility-warning { font-size: .9em; opacity: .85; }
 .pf2edc-hostility-form .pf2edc-hostility-warning { color: var(--color-level-error, #b00); opacity: 1; }
+
+/* #1629: the room description must wrap, not stretch the attempt dialogs. */
+.pf2edc-room-description__text {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
