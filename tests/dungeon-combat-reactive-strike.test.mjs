@@ -845,13 +845,10 @@ describe("pushTokenAway (#51 push/improved-push rider)", () => {
 
     await pushTokenAway(combat, attacker, target, 1);
 
-    // posturePath's own retreat projection defaults a zero-difference axis
-    // to a +1 sign (`Math.sign(0) || 1`) rather than leaving it unchanged —
-    // a pre-existing quirk shared with every other retreat/reposition
-    // caller, not something push-specific. Attacker and target share the
-    // same y here, so the push nudges diagonally instead of purely along x.
+    // #1631: attacker and target share the same y, so the push goes straight
+    // east along the row (it used to nudge diagonally via a +1 sign default).
     expect(target.token.x).toBe(300);
-    expect(target.token.y).toBe(100);
+    expect(target.token.y).toBe(0);
   });
 
   it("moves the target further away at a longer distanceSquares (critical success)", async () => {

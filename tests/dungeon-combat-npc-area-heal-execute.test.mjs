@@ -166,7 +166,7 @@ describe('applyNpcAreaHeal -- Repulsion (#1057)', () => {
   it('pushes a failing creature just out of the aura and leaves a passing one', async () => {
     const { drg, others, combat } = pushSetup([
       { id: 'e1', gx: 3, side: 'enemy', outcome: 'failure' },
-      { id: 'e2', gx: 4, side: 'enemy', outcome: 'success' },
+      { id: 'e2', gx: 4, gy: 3, side: 'enemy', outcome: 'success' },
     ]);
     const result = await runPush(combat, drg);
     expect(result).toMatchObject({ performed: true, attacks: 0 });
@@ -184,9 +184,10 @@ describe('applyNpcAreaHeal -- Repulsion (#1057)', () => {
       { id: 'a1', gx: 2, side: 'ally', outcome: 'failure' },
     ]);
     const result = await runPush(combat, drg);
-    // Same row, so the second shove is stopped by the first creature.
+    // Same row (#1631: a push is a straight line, never a diagonal dodge), so the
+    // ally, shoved first, is stopped by the enemy standing directly behind it.
     expect(others[0].token.x / 100).toBeGreaterThan(3);
-    expect(others[1].token.x / 100).toBeGreaterThan(2);
+    expect(others[1].token.x / 100).toBe(2);
     expect(result.pushed.sort()).toEqual(['a1', 'e1']);
   });
 

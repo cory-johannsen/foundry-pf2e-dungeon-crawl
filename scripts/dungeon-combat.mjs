@@ -8180,7 +8180,7 @@ function areaMoveDeps(combat, source, radiusFeet) {
     isAlly: (_s, other) => allyIds.has(other.id),
     isEnemy: (_s, member) => opponentIds.has(member.id),
     cellOf: (member) => tokenCell(member.token, gridSize),
-    // "directly away": the straight, eight-way push (planStraightPush), not pushTokenAway's anchor projection.
+    // "directly away": the straight, eight-way push (planStraightPush; pushTokenAway shares it, #1631).
     planPush: (src, member, feet) => planStraightPushDestination(combat, src, member, feet),
     context: forcedMoveContext,
     adjacentToFriendly: (cell, member) =>
@@ -9947,18 +9947,16 @@ export async function stepToward(combat, combatant, target, distanceSquares, { m
 }
 
 /**
- * Moves `target`'s token directly away from `attacker`'s token along a
- * real, wall-aware path, up to `distanceSquares` -- #51's push/
- * improved-push rider resolution (a real Shove attempt's forced
- * movement). Reuses `posturePath`'s own "retreat" branch as-is: it already
- * projects a point directly away from a reference cell and shortens the
- * distance progressively if the farthest one isn't reachable, so calling
- * it with `attacker`'s cell as that reference point and `target` as the
- * mover gets the exact same "shorten instead of cancel" behavior a wall
- * right behind the target should have, with no new projection logic of
- * its own. `stopWithinSquares: 0` in the `walkPath` call, same as
- * `posturePath`'s own retreat callers use, since a push has no "stop
- * short of melee range" concept to honor. A no-op beyond `snapTokenToGrid`'s
+ * Moves `target`'s token in a straight line directly away from `attacker`'s
+ * token, up to `distanceSquares` squares of forced movement -- #51's push/
+ * improved-push rider resolution (a real Shove attempt's forced movement).
+ * #1631: PF2e forced movement is a straight line away from the source, so
+ * this is the same eight-way projection as pushTokenStraight (the direction
+ * nearest the vector between the two creatures' centres; a target due east
+ * stays on its row, due north on its column), with the same wall, scene-edge
+ * and occupancy checks: the push stops at the first obstacle rather than
+ * detouring. The distance is `distanceSquares * grid feet` of PF2e movement
+ * (a diagonal push covers fewer squares). A no-op beyond `snapTokenToGrid`'s
  * own possible correction (#86) if `target` has nowhere to go -- fully
  * boxed in by walls or other combatants -- rather than throwing.
  */
@@ -9970,6 +9968,7 @@ export async function pushTokenAway(combat, attacker, target, distanceSquares) {
  * (empty when it did not move) so a forced move's hazards can be resolved. */
 async function pushTokenAwayWithSteps(combat, attacker, target, distanceSquares) {
   const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridFeet = combat.scene?.grid?.distance ?? 5;
   const preSnap = rawPosition(target.token);
   await snapTokenToGrid(target.token, gridSize);
   const preReported = await reportPreMoveOverlap(
@@ -9980,73 +9979,36 @@ async function pushTokenAwayWithSteps(combat, attacker, target, distanceSquares)
     gridSize,
     attacker,
   );
-  const plan = planPushPath(combat, attacker, target, distanceSquares);
-  if (!plan?.path) return [];
-  const { start, awayFrom, path, occupants, waypoint } = plan;
-  if (!waypoint) return [];
-  await walkTokenThroughSteps(target.token, waypoint.steps, gridSize);
+  const ctx = forcedMoveContext(combat, attacker, target);
+  const { steps } = planStraightLine(ctx, distanceSquares * gridFeet);
+  if (!steps.length) return [];
+  await walkTokenThroughSteps(target.token, steps, gridSize);
   if (!preReported)
-  await reportMoveOverlap({
-    combat,
-    combatant: target,
-    kind: "pushTokenAway",
-    posture: "retreat",
-    targetCombatant: attacker,
-    startCell: start,
-    goalCell: awayFrom,
-    path,
-    steps: waypoint.steps,
-    occupantsSnapshot: occupants,
-    speedSquares: distanceSquares,
-    stopWithin: 0,
-    gridSize,
-  });
-  return waypoint.steps;
-}
-
-/**
- * #1104: the non-mutating half of pushTokenAway -- the path a push of
- * `distanceSquares` directly away from `attacker` would take, and the
- * waypoint (`{ cell, steps }`, or null when the target cannot move) the walk
- * would end on, through the SAME posturePath/walkPath, walls and occupancy
- * checks. Touches no token (reads the target's current cell by rounding).
- * Returns `{ start, awayFrom, path, occupants, waypoint }`, or null when
- * there is no path at all.
- */
-function planPushPath(combat, attacker, target, distanceSquares) {
-  const gridSize = combat.scene?.grid?.size ?? 100;
-  const moverFootprint = footprint(target.token, gridSize);
-  const start = tokenCell(target.token, gridSize);
-  const awayFrom = tokenCell(attacker.token, gridSize);
-  const bounds = sceneBounds(combat, gridSize);
-  const isBlocked = movementBlockedEdges(combat, target);
-  const path = posturePath(
-    start,
-    awayFrom,
-    "retreat",
-    distanceSquares,
-    isBlocked,
-    bounds,
-    moverFootprint,
-  );
-  if (!path) return null;
-  const occupants = otherCombatantFootprints(combat, target, gridSize);
-  const waypoint = walkPath(
-    path,
-    awayFrom,
-    distanceSquares,
-    0,
-    occupants,
-    moverFootprint,
-  );
-  return { start, awayFrom, path, occupants, waypoint };
+    await reportMoveOverlap({
+      combat,
+      combatant: target,
+      kind: "pushTokenAway",
+      posture: "retreat",
+      targetCombatant: attacker,
+      startCell: ctx.start,
+      goalCell: steps[steps.length - 1],
+      path: [ctx.start, ...steps],
+      steps,
+      occupantsSnapshot: ctx.occupants,
+      speedSquares: distanceSquares,
+      stopWithin: 0,
+      gridSize,
+    });
+  return steps;
 }
 
 /** #1104: where pushing `target` `distanceSquares` directly away from
  * `attacker` would leave it -- `{ cell, steps }` or null when it cannot move.
- * Non-mutating (the AI's direction planner). */
+ * Non-mutating (the AI's direction planner); the same straight line
+ * pushTokenAway walks (#1631). */
 export function planPushDestination(combat, attacker, target, distanceSquares) {
-  return planPushPath(combat, attacker, target, distanceSquares)?.waypoint ?? null;
+  const gridFeet = combat.scene?.grid?.distance ?? 5;
+  return planStraightPushDestination(combat, attacker, target, distanceSquares * gridFeet);
 }
 
 /**
@@ -10147,9 +10109,8 @@ export async function moveTokenBy(combat, target, direction, distanceSquares) {
  * `source`'s space -- the eight-way direction closest to the vector between
  * the two creatures' centres (area-move.mjs's directionAway), cell by cell,
  * stopping at the first wall edge, occupied cell or scene edge (a forced
- * move never detours around an obstacle). pushTokenAway projects from the
- * anchor cells and sends a creature level with the pusher diagonally; this
- * one does not. The distance is `feet` of PF2e movement (a diagonal push
+ * move never detours around an obstacle). pushTokenAway (#1631) now shares
+ * this straight projection. The distance is `feet` of PF2e movement (a diagonal push
  * covers fewer squares). Returns `{ movedFeet, steps, stoppedBy }`; a blocked
  * push is a result, not an error.
  */
@@ -10185,8 +10146,33 @@ function forcedMoveContext(combat, source, target) {
     start: tokenCell(target.token, gridSize),
     moverFootprint: footprint(target.token, gridSize),
     bounds: sceneBounds(combat, gridSize),
-    isBlocked: movementBlockedEdges(combat, target),
+    isBlocked: forcedStepBlocked(movementBlockedEdges(combat, target), footprint(target.token, gridSize)),
     occupants: otherCombatantFootprints(combat, target, gridSize),
+  };
+}
+
+/** #1631: findPath's own step rule for a forced move's straight line -- every
+ * cell of the mover's footprint is wall-checked, and a diagonal step is also
+ * blocked by either orthogonal edge on both sides of the shared corner (no
+ * corner-cutting past a wall), so a push walled in on all sides stays put. */
+function forcedStepBlocked(isBlocked, fp) {
+  const gw = fp?.gw ?? 1;
+  const gh = fp?.gh ?? 1;
+  const crossed = (cur, dx, dy) => {
+    for (let fx = 0; fx < gw; fx += 1)
+      for (let fy = 0; fy < gh; fy += 1)
+        if (isBlocked({ gx: cur.gx + fx, gy: cur.gy + fy }, { gx: cur.gx + fx + dx, gy: cur.gy + fy + dy })) return true;
+    return false;
+  };
+  return (a, b) => {
+    const dx = b.gx - a.gx;
+    const dy = b.gy - a.gy;
+    if (dx && dy) {
+      const flankA = { gx: a.gx + dx, gy: a.gy };
+      const flankB = { gx: a.gx, gy: a.gy + dy };
+      if (crossed(a, dx, 0) || crossed(a, 0, dy) || crossed(flankA, 0, dy) || crossed(flankB, dx, 0)) return true;
+    }
+    return crossed(a, dx, dy);
   };
 }
 
