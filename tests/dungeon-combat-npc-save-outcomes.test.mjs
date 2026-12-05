@@ -645,3 +645,86 @@ describe("Petrifying Gaze per-target history end to end (#1607)", () => {
     expect(options).toEqual(expect.arrayContaining(["inflicts:slowed", "inflicts:petrified"]));
   });
 });
+
+describe("Shape Ice alternative check end to end (#1608)", () => {
+  const whispersText = () => globalThis.ChatMessage.create.mock.calls.map((c) => c[0].content).join("\n");
+  const rolls = (pc) => ({ reflex: pc.actor.saves.reflex.roll, acro: pc.actor.skills.acrobatics.roll });
+  const prepare = ({ outcomes = { pc1: "failure" }, mods = {} } = {}) => {
+    const s = setup({ item: realItem("White Dragon (Young)", "Shape Ice"), outcomes, pick: { type: "npcAbility", slug: "shape-ice", targetId: null, rationale: "r" } });
+    for (const pc of s.pcs) {
+      const degree = DEGREES.indexOf(outcomes[pc.id]);
+      const [reflex, acro] = mods[pc.id] ?? [5, 5];
+      pc.actor.saves.reflex.mod = reflex;
+      pc.actor.skills = { acrobatics: { mod: acro, roll: vi.fn(async () => ({ degreeOfSuccess: degree })) } };
+    }
+    // a 5-ft burst on a token's centre: only centres within one square
+    globalThis.canvas = { templates: { get: () => ({ shape: { contains: (dx, dy) => Math.hypot(dx, dy) <= 100.5 } }) } };
+    return s;
+  };
+
+  it("rolls Acrobatics for a target whose Acrobatics is higher, naming it on the card", async () => {
+    const { pcs, combat } = prepare({ mods: { pc1: [5, 9] } });
+    const result = await applyAgentDecision(combat, "hag", "npcAbility:ab1", "r");
+    const r = rolls(pcs[0]);
+    expect(r.acro).toHaveBeenCalledTimes(1);
+    expect(r.reflex).not.toHaveBeenCalled();
+    expect(r.acro.mock.calls[0][0].dc).toEqual({ value: 15 });
+    expect(JSON.stringify(result) + whispersText()).toMatch(/rolled Acrobatics \(\+9 vs Reflex \+5\)/);
+  });
+
+  it("rolls Reflex when it is higher or tied", async () => {
+    const { pcs, combat } = prepare({ outcomes: { pc1: "success", pc2: "success" }, mods: { pc1: [9, 5], pc2: [7, 7] } });
+    await applyAgentDecision(combat, "hag", "npcAbility:ab1", "r");
+    for (const pc of pcs) {
+      expect(rolls(pc).reflex).toHaveBeenCalledTimes(1);
+      expect(rolls(pc).acro).not.toHaveBeenCalled();
+    }
+  });
+
+  it("failure is Prone with no move-off note; success and critical success change nothing", async () => {
+    const f = prepare({ outcomes: { pc1: "failure" } });
+    await applyAgentDecision(f.combat, "hag", "npcAbility:ab1", "r");
+    expect(f.pcs[0].actor.increaseCondition).toHaveBeenCalledWith("prone");
+    expect(whispersText()).not.toMatch(/move the creature off the ice/);
+    for (const outcome of ["success", "criticalSuccess"]) {
+      const s = prepare({ outcomes: { pc1: outcome } });
+      await applyAgentDecision(s.combat, "hag", "npcAbility:ab1", "r");
+      expect(s.pcs[0].actor.increaseCondition, outcome).not.toHaveBeenCalled();
+    }
+  });
+
+  it("critical failure is Prone plus the move-off GM note", async () => {
+    const { pcs, combat } = prepare({ outcomes: { pc1: "criticalFailure" } });
+    await applyAgentDecision(combat, "hag", "npcAbility:ab1", "r");
+    expect(pcs[0].actor.increaseCondition).toHaveBeenCalledWith("prone");
+    expect(whispersText()).toMatch(/move the creature off the ice by hand/);
+  });
+
+  it("the card notes that a cube of ice or snow was reshaped", async () => {
+    const { combat } = prepare();
+    const result = await applyAgentDecision(combat, "hag", "npcAbility:ab1", "r");
+    expect(JSON.stringify(result) + whispersText()).toMatch(/cube of ice or snow was reshaped/);
+  });
+
+  it("a flying creature is untouched; one outside the burst is too; one on the ice is rolled", async () => {
+    const { pcs, combat } = prepare({ outcomes: { pc1: "failure", pc2: "failure", pc3: "failure" } });
+    pcs[1].token.elevation = 20;
+    pcs[2].token.x = 6 * G;
+    await applyAgentDecision(combat, "hag", "npcAbility:ab1", "r");
+    expect(rolls(pcs[0]).reflex.mock.calls.length + rolls(pcs[0]).acro.mock.calls.length).toBe(1);
+    expect(rolls(pcs[1]).reflex).not.toHaveBeenCalled();
+    expect(rolls(pcs[1]).acro).not.toHaveBeenCalled();
+    expect(rolls(pcs[2]).reflex).not.toHaveBeenCalled();
+    expect(pcs[1].actor.increaseCondition).not.toHaveBeenCalled();
+  });
+
+  it("an area ability without groundOnly still includes a flying creature", async () => {
+    const s = setup({ item: realItem("Jungle Drake", "Spit Venom"), outcomes: { pc1: "success" }, pick: { type: "npcAbility", slug: "spit-venom", targetId: null, rationale: "r" } });
+    globalThis.canvas = { templates: { get: () => ({ shape: { contains: () => true } }) } };
+    globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => JSON.parse(readFileSync(new URL("../data/npc-afflictions.json", import.meta.url), "utf8")) }));
+    s.pcs[0].token.elevation = 20;
+    s.pcs[0].actor.itemTypes.effect = [];
+    await applyAgentDecision(s.combat, "hag", "npcAbility:ab1", "r");
+    expect(s.pcs[0].actor.saves.reflex.roll).toHaveBeenCalled();
+  });
+});

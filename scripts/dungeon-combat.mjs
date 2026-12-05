@@ -3158,6 +3158,8 @@ export function computeReadyNpcAbilities(combat, combatant, targets = []) {
       summary: describeNpcAbility(descriptor),
       affectsAllies: descriptor.affectsAllies,
       immuneIds,
+      // #1608: "standing atop" -- airborne creatures are never in the area.
+      ...(descriptor.groundOnly ? { groundOnly: true } : {}),
     };
     if (descriptor.shape.areaType) {
       readyAreaAbilities.push({
@@ -13260,17 +13262,20 @@ async function buildPendingAgentTurn(combat, timer) {
 async function computeNpcAbilityVocabulary(
   combat,
   combatant,
-  rawOpponents,
-  rawAllies,
+  allRawOpponents,
+  allRawAllies,
   opponents,
   actionsRemaining,
   gridSize,
 ) {
   const { readyAreaAbilities: rawArea, readySingleTargetAbilities } =
-    computeReadyNpcAbilities(combat, combatant, [...rawOpponents, ...rawAllies]);
+    computeReadyNpcAbilities(combat, combatant, [...allRawOpponents, ...allRawAllies]);
   const readyAreaAbilities = [];
   for (const ability of rawArea) {
     if (ability.cost > actionsRemaining) continue;
+    // #1608: a groundOnly ability's placements count (and centre on) grounded creatures only.
+    const rawOpponents = ability.groundOnly ? allRawOpponents.filter((o) => !isAirborne(o.token)) : allRawOpponents;
+    const rawAllies = ability.groundOnly ? allRawAllies.filter((o) => !isAirborne(o.token)) : allRawAllies;
     let placements;
     if (ability.areaType === "emanation") {
       placements = await computeAreaPlacements(
@@ -14914,6 +14919,12 @@ function creaturesInEmanation(combat, combatant, params) {
       hasLineOfSight(combat, combatant.token, c.token) &&
       !npcAbilityExcludesTarget(descriptor, c.actor),
   );
+}
+
+/** #1608: a token flying or otherwise raised above the ground (elevation > 0,
+ * the same field setMoverElevation writes for Fly). Not "standing atop" ice. */
+function isAirborne(token) {
+  return (Number(token?.elevation) || 0) > 0;
 }
 
 /** #1063: the live creatures (friend or foe) whose footprint is within a
@@ -21202,6 +21213,15 @@ export async function rollNpcAbilitySaveDetailed(combatant, target, item, descri
   return { outcome: adjusted, ...(chosen ?? {}) };
 }
 
+/** #1608: "rolled Acrobatics (+9 vs Reflex +7)" for the result card. */
+function describeAlternativeRoll({ rolled, reflexMod, skillMod }) {
+  const fmt = (m) => (Number.isFinite(m) ? (m >= 0 ? `+${m}` : `${m}`) : "?");
+  const label = (slug) => slug.charAt(0).toUpperCase() + slug.slice(1);
+  return rolled === "reflex"
+    ? `rolled Reflex (${fmt(reflexMod)} vs Acrobatics ${fmt(skillMod)})`
+    : `rolled ${label(rolled)} (${fmt(skillMod)} vs Reflex ${fmt(reflexMod)})`;
+}
+
 /** #1608: a statistic's check modifier (Statistic#mod, else its check's). */
 function statisticModifier(statistic) {
   const mod = statistic?.mod ?? statistic?.check?.mod;
@@ -21536,7 +21556,7 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
   const descriptor = item ? parseSaveAbility(item) : null;
   if (!descriptor || descriptor.family === "areaMove") return { performed: false }; // #1104: own executors
   let targets = detectableOpponents(combat, combatant).filter((c) =>
-    (candidate.affectedIds ?? []).includes(c.id),
+    (candidate.affectedIds ?? []).includes(c.id) && !(descriptor.groundOnly && isAirborne(c.token)),
   );
   if (!targets.length) return { performed: false };
 
@@ -21619,7 +21639,10 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
       }
       const saveTraits = priorAffected ? (descriptor.greater?.saveTraits ?? []) : [];
       const saveDescriptor = saveTraits.length ? { ...descriptor, traits: [...new Set([...descriptor.traits, ...saveTraits])] } : descriptor;
-      const outcome = await rollNpcAbilitySave(combatant, target, item, saveDescriptor);
+      const rolledSave = await rollNpcAbilitySaveDetailed(combatant, target, item, saveDescriptor);
+      const outcome = rolledSave?.outcome ?? null;
+      // #1608: an alternative check names the statistic it rolled.
+      const rolledNote = rolledSave?.rolled ? describeAlternativeRoll(rolledSave) : null;
       if (!outcome) {
         results.push({ targetId: target.id, text: "no save result" });
         gmLines.push(`${target.name}: no save result -- resolve by hand`);
@@ -21679,10 +21702,10 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
         const applied = await applyNpcAbilityDegree(combat, combatant, item, target, degree, { dc: descriptor.dc, ...sustainOptions });
         for (const note of auraNotes) await whisperGmContent(`<p>${item.name} vs ${target.name}: ${note}</p>`);
         if (record) sustained.push(record);
-        results.push({ targetId: target.id, outcome, applied });
+        results.push({ targetId: target.id, outcome, applied, ...(rolledNote ? { rolledNote } : {}) });
       } else {
         const text = descriptor.degreeText?.[outcome];
-        results.push({ targetId: target.id, outcome });
+        results.push({ targetId: target.id, outcome, ...(rolledNote ? { rolledNote } : {}) });
         gmLines.push(`${target.name}: apply by hand: ${text ?? "see the ability card"}`);
       }
     } catch (err) {
@@ -21695,6 +21718,7 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
     await recordSustaining(combatant.actor, abilitySlug, buildSustainingEntry({ combat, combatant, item, descriptor, abilitySlug, sustained, priorEntry }));
   }
   if (descriptor.riderText) gmLines.push(`Also applies (by hand): ${descriptor.riderText}`);
+  if (descriptor.cardNote) gmLines.push(descriptor.cardNote);
   if (descriptor.mode === "auto" && descriptor.family === "sustained") gmLines.push("Outcome from the reviewed sustained-ability table");
   // #935: where an automatic outcome came from, for the GM's review.
   if (descriptor.mode === "auto" && descriptor.family === "inline") gmLines.push("Outcome parsed from the ability's inline text");

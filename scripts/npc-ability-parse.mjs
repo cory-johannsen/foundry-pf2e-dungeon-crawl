@@ -1219,7 +1219,9 @@ export function describeNpcAbility(descriptor) {
     : [];
   const filterLabel = filterParts.length ? ` (${filterParts.join(", ")} only)` : "";
   const sustainLabel = descriptor.sustain ? ", sustainable" : "";
-  const head = `${descriptor.save} DC ${descriptor.dc}, ${shapeLabel}${filterLabel}${sustainLabel}`;
+  // #1608: an alternative check names both statistics (Shape Ice).
+  const saveLabel = descriptor.alternativeCheck ? `${descriptor.save} or ${descriptor.alternativeCheck.skill}` : descriptor.save;
+  const head = `${saveLabel} DC ${descriptor.dc}, ${shapeLabel}${filterLabel}${sustainLabel}`;
   if (descriptor.mode !== "auto") return `${head}; outcome resolved by the GM`;
   if (descriptor.random) {
     const list = descriptor.random.entries.map((entry) => describeRandomOutcome(entry.outcome)).join(" / ");

@@ -211,6 +211,44 @@ export const NPC_ABILITY_OVERRIDES = Object.freeze([
       },
     },
   },
+  {
+    name: "Shape Ice",
+    save: "reflex",
+    // The six White Dragons (Young / Adult / Ancient, each with a Spellcaster
+    // variant; one shared text). Reviewer notes (#1608, owner-approved design):
+    // - the target chooses "a Reflex save or Acrobatics check" at DC 15; the
+    //   module rolls whichever modifier is higher, a tie going to Reflex
+    //   (alternativeCheck, resolved in rollNpcAbilitySaveDetailed);
+    // - the "cube of ice or snow ... up to 10 feet across" the dragon touches is
+    //   a 10-ft square: read as a 5-ft-radius burst centered within the dragon's
+    //   melee reach (5 ft = AGENT_MELEE_REACH_FEET; a literal here because this
+    //   file imports nothing), the text itself stating no template;
+    // - "standing atop the ice" excludes flying creatures (groundOnly: token
+    //   elevation above 0 is not atop); allies standing on it are affected too;
+    // - a critical failure "falls off the ice entirely": Prone, plus a GM note
+    //   because forced movement of unspecified distance is not modeled;
+    // - no lasting terrain object (the text gives none).
+    verifiedText: [
+      "The dragon reshapes a cube of ice or snow it touches, up to 10 feet across.",
+      "Any creature standing atop the ice must succeed at a @Check[reflex|dc:15] save or @Check[acrobatics|dc:15] check.",
+      "On a failure, the creature falls Prone atop the ice; on a critical failure, it falls off the ice entirely and is also prone.",
+    ],
+    descriptor: {
+      shape: { areaType: "burst", distanceFeet: 5, rangeFeet: 5 },
+      alternativeCheck: { save: "reflex", skill: "acrobatics", dc: 15 },
+      groundOnly: true,
+      affectsAllies: true,
+      cardNote: "A cube of ice or snow was reshaped.",
+      degrees: {
+        criticalSuccess: degree([], { none: true }),
+        success: degree([], { none: true }),
+        failure: degree([cond("prone")]),
+        criticalFailure: degree([cond("prone")], {
+          gmNote: "Fell off the ice entirely: move the creature off the ice by hand (forced movement of unspecified distance is not modeled).",
+        }),
+      },
+    },
+  },
 ]);
 
 /** The reviewed outcome fields for `item`, or `null`: matched by the item's
