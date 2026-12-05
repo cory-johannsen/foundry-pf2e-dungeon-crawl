@@ -17,6 +17,10 @@
  * removing the condition is indistinguishable from a reduction to 0, so a GM is
  * never blocked and deleting the marker effect is the GM's escape hatch.
  *
+ * The reveal prompt for a person-controlled dragon (Reveal / Hold) opens on the
+ * GM's client; a check rolled on a player's client relays the question to the
+ * active GM over the module socket (askUnveilReveal / registerUnveilSecretSocket).
+ *
  * Pure rules plus thin handlers; no imports (the marker is created through an
  * injected `createEffect`, so save-outcome-effects.mjs can import this file).
  */
@@ -101,6 +105,8 @@ export function aiRevealPolicy(rollContext) {
   return type === "attack-roll" || type === "saving-throw";
 }
 
+const isWrapperInstalled = () => globalThis.game?.pf2e?.Check?.roll?.__pf2edcWrapped === true;
+
 const esc = (v) => globalThis.foundry?.utils?.escapeHTML?.(String(v)) ?? String(v);
 
 /**
@@ -117,6 +123,12 @@ export async function applyUnveilSecret(ctx, effect, { createEffect }) {
   });
   if (stale.length) await targetActor.deleteEmbeddedDocuments("Item", stale.map((e) => e.id));
   const dragon = ctx.combatant?.name ?? "the dragon";
+  // Without the Check.roll wrapper (an unverified PF2e version) the reveal can't be automated.
+  if (!isWrapperInstalled()) {
+    await ctx.whisper?.(
+      `<p><strong>${esc(dragon)}</strong> may reveal ${esc(ctx.target?.name ?? "the target")}'s secret (Unveil Secret) as a reaction when it attempts a check: reveal by hand (roll twice, take the lower), then delete the Unveil Secret effect.</p>`,
+    );
+  }
   return createEffect(ctx.combatant, ctx.item, ctx.target, [], effect.durationSeconds ?? 60, {
     name: "Unveil Secret",
     description: `<p>${esc(dragon)} knows an embarrassing secret of this creature. Its Frightened can't be reduced for 1 minute or until the dragon reveals the secret. As a reaction when this creature attempts a check, the dragon can reveal the secret: the creature rolls twice and takes the lower result (misfortune), which ends this effect.</p>`,
@@ -132,5 +144,91 @@ export async function applyUnveilSecret(ctx, effect, { createEffect }) {
         },
       },
     },
+  });
+}
+
+// --- the Reveal / Hold prompt (person-controlled dragon) --------------------
+
+const SOCKET = `module.${MODULE_ID}`;
+const pending = new Map();
+
+const t = (key, data) => {
+  const i18n = globalThis.game?.i18n;
+  return data ? (i18n?.format?.(key, data) ?? key) : (i18n?.localize?.(key) ?? key);
+};
+
+/** The Reveal / Hold dialog; resolves to "reveal", "hold" or null (closed). */
+function revealDialog({ dragonName, targetName, checkLabel }) {
+  return globalThis.foundry.applications.api.DialogV2.wait({
+    window: { title: t("PF2EDC.UnveilSecret.PromptTitle") },
+    content: `<p>${t("PF2EDC.UnveilSecret.Prompt", { dragon: esc(dragonName), target: esc(targetName), check: esc(checkLabel) })}</p>`,
+    buttons: [
+      { action: "reveal", label: t("PF2EDC.UnveilSecret.Reveal") },
+      { action: "hold", label: t("PF2EDC.UnveilSecret.Hold"), default: true },
+    ],
+    rejectClose: false,
+  });
+}
+
+/** Resolves false when `promise` does not settle within `ms`. */
+function orHold(promise, ms) {
+  let timer;
+  const timeout = new Promise((resolve) => {
+    timer = setTimeout(() => resolve(null), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
+/**
+ * Asks whether the dragon reveals the secret. `info` = `{ dragonName,
+ * targetName, checkLabel, timeoutMs }`. On the GM client the dialog opens
+ * here; elsewhere the question is emitted to the active GM and the answer
+ * awaited. Close, Hold, a failure and a timeout are all false (Hold).
+ * `deps` are injectable for tests.
+ */
+export async function askUnveilReveal(info, deps = {}) {
+  const isGm = deps.isGm ?? (() => globalThis.game?.user?.isGM === true);
+  const dialog = deps.dialog ?? revealDialog;
+  const ms = Number(info.timeoutMs) > 0 ? Number(info.timeoutMs) : 3000;
+  let id = null;
+  try {
+    if (isGm()) return (await orHold(Promise.resolve(dialog(info)), ms)) === "reveal";
+    const socket = deps.socket ?? globalThis.game?.socket;
+    id = (deps.randomId ?? (() => globalThis.foundry?.utils?.randomID?.() ?? Math.random().toString(36).slice(2)))();
+    const answer = new Promise((resolve) => pending.set(id, resolve));
+    socket.emit(SOCKET, { type: "unveil-secret-ask", id, ...info, timeoutMs: ms });
+    return (await orHold(answer, ms)) === true;
+  } catch {
+    return false;
+  } finally {
+    if (id) pending.delete(id);
+  }
+}
+
+/**
+ * Registers the socket listener: every client resolves answers to its own
+ * pending asks; the ACTIVE GM also answers asks by opening the dialog.
+ */
+export function registerUnveilSecretSocket(deps = {}) {
+  const socket = deps.socket ?? globalThis.game?.socket;
+  const isActiveGm = deps.isActiveGm ?? (() => globalThis.game?.users?.activeGM?.isSelf === true);
+  const dialog = deps.dialog ?? revealDialog;
+  socket.on(SOCKET, async (msg) => {
+    if (msg?.type === "unveil-secret-answer") {
+      const resolve = pending.get(msg.id);
+      if (resolve) {
+        pending.delete(msg.id);
+        resolve(msg.reveal === true);
+      }
+      return;
+    }
+    if (msg?.type !== "unveil-secret-ask" || !isActiveGm()) return;
+    let reveal = false;
+    try {
+      reveal = (await orHold(Promise.resolve(dialog(msg)), Number(msg.timeoutMs) || 3000)) === "reveal";
+    } catch {
+      reveal = false;
+    }
+    socket.emit(SOCKET, { type: "unveil-secret-answer", id: msg.id, reveal });
   });
 }

@@ -61,11 +61,11 @@
 - Consumes: Task 1 helpers and `getReactionUsed`/`markReactionUsed`.
 - Produces: `unveilSecretDecision(combat, roller, check, context, collab, randomId) -> decision | null` returning `{ reroll: true, pick: lower, onReroll, flags, describe }` per the wrapper contract; the `rerollDeciderFor` option `unveilSecret`.
 
-- [ ] **Step 1: Write failing tests**: a check by an affected creature with the AI dragon policy true returns a decision whose `pick` returns the lower roll (second lower -> second, first lower or tie -> first); `onReroll` spends the dragon's reaction and the marker is ended after posting; policy false (Perception) -> null; no reaction available -> null; no marker -> null; human dragon with the prompt answering Hold or timing out -> null and nothing spent; Reveal -> decision; another reroll option already chosen -> reveal not offered; player-client roll: the decision carries the commit flag and the GM-side commit handler spends the reaction once (idempotent on repeat); wrapper not installed path: the chat note is posted on application (Task 1 integration); existing #1034/#1035/#1117 tests unchanged.
-- [ ] **Step 2: Run** `npx vitest run tests/check-roll-intercept.test.mjs tests/unveil-secret-reveal.test.mjs tests/reaction-intercept*.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints (discover the GM relay used by #1035's `commitSaveReroll` and reuse it).
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/check-roll*.test.mjs` — Expected: PASS.
-- [ ] **Step 5: Commit** `git add scripts tests && git commit -m "#1612: reveal reaction through the Check.roll wrapper"`
+- [x] **Step 1: Write failing tests**: a check by an affected creature with the AI dragon policy true returns a decision whose `pick` returns the lower roll (second lower -> second, first lower or tie -> first); `onReroll` spends the dragon's reaction and the marker is ended after posting; policy false (Perception) -> null; no reaction available -> null; no marker -> null; human dragon with the prompt answering Hold or timing out -> null and nothing spent; Reveal -> decision; another reroll option already chosen -> reveal not offered; player-client roll: the decision carries the commit flag and the GM-side commit handler spends the reaction once (idempotent on repeat); wrapper not installed path: the chat note is posted on application (Task 1 integration); existing #1034/#1035/#1117 tests unchanged.
+- [x] **Step 2: Run** `npx vitest run tests/check-roll-intercept.test.mjs tests/unveil-secret-reveal.test.mjs tests/reaction-intercept*.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints (discover the GM relay used by #1035's `commitSaveReroll` and reuse it).
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/check-roll*.test.mjs` — Expected: PASS.
+- [x] **Step 5: Commit** `git add scripts tests && git commit -m "#1612: reveal reaction through the Check.roll wrapper"`
 
 ### Task 3: The entry, docs and audit
 

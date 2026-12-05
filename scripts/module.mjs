@@ -1,5 +1,5 @@
 import { onPcDeadSignal, onPcReviveSignal } from "./pc-corpses.mjs";
-import { handlePreUpdateItem as handleUnveilPreUpdate, handlePreDeleteItem as handleUnveilPreDelete } from "./unveil-secret.mjs";
+import { handlePreUpdateItem as handleUnveilPreUpdate, handlePreDeleteItem as handleUnveilPreDelete, registerUnveilSecretSocket } from "./unveil-secret.mjs";
 import { handleCorpseLootChange, cancelPendingCorpseRechecks } from "./corpse-cleanup.mjs";
 import { renderLootStashButton } from "./loot-to-stash.mjs";
 import { loadSpellEffectIndex } from "./npc-random-table.mjs";
@@ -657,6 +657,8 @@ Hooks.once("ready", registerCombatantWriteRelay);
 Hooks.once("ready", registerTriggerRuneWiring); // #1611
 // #1034: pre-roll AC-bonus reactions via a guarded Check.roll wrapper (GM client).
 Hooks.once("ready", installCheckRollInterception);
+/** #1612: the Unveil Secret reveal prompt's GM relay (every client; only the active GM answers). */
+Hooks.once("ready", () => registerUnveilSecretSocket());
 // #1030: Liberating Step reacts to a recorded grab/restrain of a champion's ally.
 Hooks.once("ready", registerChampionGrabReactions);
 // #963: player-flow reaction interception (kill switch: reactionInterception setting).

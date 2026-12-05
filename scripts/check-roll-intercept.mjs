@@ -8,6 +8,7 @@
  */
 import { REROLL_DEF_IDS, better, degreeFor, saveReactionApplies, saveTraits, worse } from "./npc-reactions-saves.mjs";
 import { rollContextFromCheck } from "./mythic-points.mjs";
+import { UNVEIL_SECRET_FLAG, markerOf } from "./unveil-secret.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -295,8 +296,23 @@ const fmt = (n) => (Number.isFinite(Number(n)) ? Number(n) : "?");
  */
 export function rerollDeciderFor(
   combat,
-  { collectOptions, reserve = () => {}, randomId = () => Math.random().toString(36).slice(2), rewriteFate = null } = {},
+  { collectOptions, reserve = () => {}, randomId = () => Math.random().toString(36).slice(2), rewriteFate = null, unveilSecret = null } = {},
 ) {
+  const existing = existingRerollDecider(combat, { collectOptions, reserve, randomId, rewriteFate });
+  return (check, context) => {
+    if (!combat) return null;
+    // One held decision per roll (#1612): a reroll reaction or Rewrite Fate already chosen wins.
+    const chosen = existing(check, context);
+    if (chosen || !unveilSecret) return chosen;
+    const tokenId = idOf(context?.token);
+    const actorId = context?.actor?.id ?? null;
+    const roller = Array.from(combat.combatants ?? []).find((c) => (tokenId && c.tokenId === tokenId) || (!tokenId && actorId && c.actor?.id === actorId));
+    if (!roller || roller.isDefeated) return null;
+    return unveilSecretDecision(combat, roller, check, context, unveilSecret, randomId);
+  };
+}
+
+function existingRerollDecider(combat, { collectOptions, reserve, randomId, rewriteFate }) {
   return (check, context) => {
     if (!combat) return null;
     // #1117: Rewrite Fate also covers a skill check; the reaction rows below are saves only.
@@ -398,4 +414,50 @@ function rewriteFateDecision(combat, combatant, check, context, rewriteFate, ran
     describe: (first, second, winner) =>
       `<p class="pf2edc-reroll-note"><em>Rewrite Fate: rerolled with mythic proficiency, the new result applies (${fmt(first.total)} / ${fmt(second.total)} \u2192 ${fmt(winner.total)}).</em></p>`,
   };
+}
+
+/**
+ * #1612: the Unveil Secret reveal. The roller carries a live marker naming a
+ * dragon combatant that is not defeated and still has its reaction; the
+ * dragon's side decides (an AI by policy on the roll's type, a person by a
+ * Reveal/Hold prompt). Returns null (one normal roll), or -- possibly as a
+ * Promise, when a person is asked -- a decision that rolls twice and keeps the
+ * LOWER result (misfortune; ties keep the first). A prompt that fails or times
+ * out is Hold. The reaction is reserved locally in `onReroll`; the
+ * authoritative spend and the marker's end are committed by the active GM from
+ * the `unveilSecretReveal` flag on the one final card (like #1035), and
+ * `end` also ends the marker right away where this client may.
+ * `collab` = `{ isAi(combatant), policy(rollContext), prompt(dragon, target,
+ * rollContext) -> Promise<boolean>, spend(combat, dragon) -> Promise<void>,
+ * reactionAvailable(combat, dragon), end(marker) -> Promise<void> }`.
+ */
+export function unveilSecretDecision(combat, roller, check, context, collab, randomId) {
+  const marker = markerOf(roller.actor, { condition: "frightened" });
+  if (!marker) return null;
+  const sourceId = marker.flags?.[MODULE_ID]?.[UNVEIL_SECRET_FLAG]?.sourceCombatantId;
+  const dragon = Array.from(combat.combatants ?? []).find((c) => c.id === sourceId);
+  if (!dragon || dragon.isDefeated || !collab.reactionAvailable(combat, dragon)) return null;
+  const rollContext = { type: context?.type ?? null, slug: check?.slug ?? null };
+  const decision = () => ({
+    reroll: true,
+    pick: (first, second) => (Number(second?.total) < Number(first?.total) ? second : first),
+    onReroll: () => collab.spend(combat, dragon),
+    onPosted: () => collab.end(marker),
+    flags: {
+      [`flags.${MODULE_ID}.unveilSecretReveal`]: {
+        commitId: randomId(),
+        combatId: combat.id,
+        dragonId: dragon.id,
+        rollerId: roller.id,
+        markerId: marker.id,
+        round: combat.round,
+      },
+    },
+    describe: (first, second, winner) =>
+      `<p class="pf2edc-reroll-note"><em>Unveil Secret: the secret is revealed, rolled twice, the lower result applies (${fmt(first.total)} / ${fmt(second.total)} \u2192 ${fmt(winner.total)}).</em></p>`,
+  });
+  if (collab.isAi(dragon)) return collab.policy(rollContext) ? decision() : null;
+  return Promise.resolve(collab.prompt(dragon, roller, rollContext))
+    .then((reveal) => (reveal === true ? decision() : null))
+    .catch(() => null);
 }

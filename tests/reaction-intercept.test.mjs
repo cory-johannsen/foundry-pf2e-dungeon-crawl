@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   applyingCondition: vi.fn(() => false),
   collectSave: vi.fn(() => []),
   commitReroll: vi.fn(async () => true),
+  commitReveal: vi.fn(async () => true),
   allyProtection: vi.fn(async () => ({ resistance: 0, negate: false, after: null })),
 }));
 vi.mock("../scripts/dungeon-combat.mjs", () => ({
@@ -29,6 +30,7 @@ vi.mock("../scripts/dungeon-combat.mjs", () => ({
   collectDefensiveReactionOptions: mocks.collectDef,
   collectSaveReactionOptions: mocks.collectSave,
   commitSaveRerollReaction: mocks.commitReroll,
+  commitUnveilSecretReveal: mocks.commitReveal,
   executeAcBonusReaction: mocks.execAc,
   executeConditionReaction: mocks.execCond,
   executeShieldBlock: mocks.execShield,
@@ -358,6 +360,29 @@ describe("save reroll commit and hold (#1035)", () => {
     mocks.commitReroll.mockRejectedValueOnce(new Error("boom"));
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
     await expect(mod.commitSaveReroll(flagged({ commitId: "sr3" }))).resolves.toBeUndefined();
+    err.mockRestore();
+  });
+
+  it("#1612: the active GM commits an Unveil Secret reveal card exactly once (idempotent per commitId)", async () => {
+    const card = (over = {}) => ({ id: "u1", flags: { "pf2e-dungeon-crawl": { unveilSecretReveal: { commitId: "us1", combatId: "cmb", dragonId: "d", rollerId: "r", markerId: "m", round: 2, ...over } } } });
+    await mod.commitUnveilSecret(card());
+    await mod.commitUnveilSecret(card());
+    expect(mocks.commitReveal).toHaveBeenCalledTimes(1);
+    expect(mocks.commitReveal.mock.calls[0][1]).toMatchObject({ dragonId: "d", markerId: "m" });
+    mocks.isGm.mockReturnValue(false);
+    await mod.commitUnveilSecret(card({ commitId: "us2" }));
+    mocks.isGm.mockReturnValue(true);
+    await mod.commitUnveilSecret({ id: "u3", flags: {} });
+    expect(mocks.commitReveal).toHaveBeenCalledTimes(1);
+  });
+
+  it("#1612: a reveal whose reaction was already spent is whispered to the GM; a throwing commit never escapes", async () => {
+    mocks.commitReveal.mockResolvedValueOnce(false);
+    await mod.commitUnveilSecret({ id: "u4", flags: { "pf2e-dungeon-crawl": { unveilSecretReveal: { commitId: "us4", combatId: "cmb", dragonId: "d", rollerId: "r", markerId: "m", round: 2 } } } });
+    expect(ChatMessage.create.mock.calls.at(-1)[0].content).toContain("already spent");
+    mocks.commitReveal.mockRejectedValueOnce(new Error("boom"));
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    await expect(mod.commitUnveilSecret({ id: "u5", flags: { "pf2e-dungeon-crawl": { unveilSecretReveal: { commitId: "us5", combatId: "cmb" } } } })).resolves.toBeUndefined();
     err.mockRestore();
   });
 

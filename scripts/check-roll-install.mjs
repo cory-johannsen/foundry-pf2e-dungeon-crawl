@@ -16,6 +16,7 @@
  * stays GM-only since it commits inline.
  */
 import { acBonusIntercept, installCheckRollWrapperIfVerified, rerollDeciderFor } from "./check-roll-intercept.mjs";
+import { aiRevealPolicy, askUnveilReveal } from "./unveil-secret.mjs";
 import { applyMythicProficiency, commitRewriteFate, decideRewriteFate, refundRewriteFate } from "./mythic-points.mjs";
 import { collectDefensiveReactionOptions, isModuleCombat, isModuleRollingSave, markReactionUsed, recordMythicEvent } from "./dungeon-combat.mjs";
 import {
@@ -24,6 +25,7 @@ import {
   recordSaveRerollError,
   reserveSaveRerollReactor,
   saveRerollHoldMs,
+  unveilReactionAvailable,
 } from "./reaction-intercept.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -66,6 +68,31 @@ function liveRewriteFate() {
   };
 }
 
+const CHECK_LABELS = { "attack-roll": "attack roll", "saving-throw": "saving throw", "skill-check": "skill check", "perception-check": "Perception check", "flat-check": "flat check" };
+
+/** #1612: Unveil Secret for the live combat -- on every client (a player's own check
+ * rolls on their client; the spend and the marker's end are committed by the active GM
+ * from the card's flag, like #1035). `end` also deletes the marker right away where
+ * this client may. */
+function liveUnveilSecret() {
+  return {
+    isAi: (combatant) => combatant.getFlag?.(MODULE_ID, "agentControlled") === true,
+    policy: aiRevealPolicy,
+    prompt: (dragon, roller, rollContext) =>
+      askUnveilReveal({
+        dragonName: dragon.name,
+        targetName: roller.name,
+        checkLabel: CHECK_LABELS[rollContext.type] ?? "check",
+        timeoutMs: Math.max(0, saveRerollHoldMs() - 250),
+      }),
+    spend: (combat, dragon) => reserveSaveRerollReactor(dragon, combat),
+    reactionAvailable: unveilReactionAvailable,
+    end: async (marker) => {
+      if (game.user?.isGM || marker.isOwner) await marker.delete();
+    },
+  };
+}
+
 /** #1035: the reroll decider for the live combat. The reaction rerolls stand
  * down whenever the module itself is rolling the save (applySaveReactions owns
  * that path); #1117's Rewrite Fate does not -- the held roll hands the module's
@@ -80,6 +107,7 @@ function liveRerollDecider(check, context) {
       reserve: reserveSaveRerollReactor,
       randomId: () => foundry.utils.randomID(),
       rewriteFate: liveRewriteFate(),
+      unveilSecret: liveUnveilSecret(),
     })(check, context);
   } catch (err) {
     recordSaveRerollError(err);
