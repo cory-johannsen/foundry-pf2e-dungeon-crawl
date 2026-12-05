@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
-import { applyAgentDecision, cleanupAgentSelfEffects, computeReadyNpcAbilities, runSaveOutcomeTurnStart, runCounteractCurseMessage } from "../scripts/dungeon-combat.mjs";
+import { applyAgentDecision, applyConditionWithReactions, cleanupAgentSelfEffects, computeReadyNpcAbilities, runSaveOutcomeTurnStart, runCounteractCurseMessage } from "../scripts/dungeon-combat.mjs";
 
 // #987: the custom save outcomes through the real applyAgentDecision ->
 // getPendingAgentTurn path (harness copied from
@@ -521,5 +521,33 @@ describe("affliction exposure end to end (#1103)", () => {
     const message = { flags: { pf2e: { context: { type: "skill-check", options: ["action:treat-poison"], outcome: "success", target: { actor: "Actor.victim" } } } } };
     await runCounteractCurseMessage(message);
     expect(marker.flags[MODULE].affliction.nextSaveBonus).toBe(2);
+  });
+});
+
+describe("condition source tag (#1607)", () => {
+  it("a condition spec with sourceFamily leaves the flag on the created condition item", async () => {
+    const { pcs, combat } = setup();
+    const item = { slug: "slowed", setFlag: vi.fn(async () => {}) };
+    pcs[0].actor.increaseCondition = vi.fn(async () => item);
+    await applyConditionWithReactions(combat, pcs[0], { slug: "slowed", value: 1, durationSeconds: 60, sourceFamily: "petrifyingGaze" }, { source: pcs[0] });
+    expect(item.setFlag).toHaveBeenCalledWith(MODULE, "sourceFamily", "petrifyingGaze");
+  });
+
+  it("a spec without sourceFamily writes no flag", async () => {
+    const { pcs, combat } = setup();
+    const item = { slug: "slowed", setFlag: vi.fn(async () => {}) };
+    pcs[0].actor.increaseCondition = vi.fn(async () => item);
+    await applyConditionWithReactions(combat, pcs[0], { slug: "slowed", value: 1 }, { source: pcs[0] });
+    expect(item.setFlag).not.toHaveBeenCalled();
+  });
+
+  it("an existing Slowed is never retro-tagged", async () => {
+    const { pcs, combat } = setup({ pcState: { pc1: { conditionSlugs: ["slowed"] } } });
+    pcs[0].actor.getCondition = vi.fn(() => ({ slug: "slowed", value: 1 }));
+    const item = { slug: "slowed", setFlag: vi.fn(async () => {}) };
+    pcs[0].actor.increaseCondition = vi.fn(async () => item);
+    const result = await applyConditionWithReactions(combat, pcs[0], { slug: "slowed", value: 1, sourceFamily: "petrifyingGaze" }, { source: pcs[0] });
+    expect(result).toBe(false);
+    expect(item.setFlag).not.toHaveBeenCalled();
   });
 });

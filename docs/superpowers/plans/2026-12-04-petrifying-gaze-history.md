@@ -42,11 +42,11 @@
 **Interfaces:**
 - Produces: `evaluatePriorState({ target, priorState: { kind: "condition", slug, taggedBy? }, source })` — with `taggedBy`, `affected` is true only if some condition item of `slug` on the target's actor has `flags["pf2e-dungeon-crawl"].sourceFamily === taggedBy`; without it unchanged. A condition spec `{ slug, value, durationSeconds, sourceFamily? }` results in the created condition item flagged `flags.pf2e-dungeon-crawl.sourceFamily`.
 
-- [ ] **Step 1: Write failing tests**: tagged Slowed -> affected; untagged Slowed -> not affected; Slowed tagged with another family -> not affected; no Slowed -> not affected; two Slowed items (one untagged, one tagged) -> affected; `priorState` without `taggedBy` and an untagged Slowed -> affected (unchanged); malformed actor -> `{ affected: false }` without throwing; applying a condition spec with `sourceFamily` leaves the flag on the created item (stub the condition creation seam the existing outcome tests use).
-- [ ] **Step 2: Run** `npx vitest run tests/aura-linked-save.test.mjs tests/dungeon-combat-npc-save-outcomes.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** the lookup and the tag pass-through (run the condition-creation discovery first and record the mechanism used in the PR).
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/npc-aura-linked-abilities.test.mjs` — Expected: PASS.
-- [ ] **Step 5: Commit** `git add scripts tests && git commit -m "#1607: tagged prior-state for aura-linked abilities"`
+- [x] **Step 1: Write failing tests**: tagged Slowed -> affected; untagged Slowed -> not affected; Slowed tagged with another family -> not affected; no Slowed -> not affected; two Slowed items (one untagged, one tagged) -> affected; `priorState` without `taggedBy` and an untagged Slowed -> affected (unchanged); malformed actor -> `{ affected: false }` without throwing; applying a condition spec with `sourceFamily` leaves the flag on the created item (stub the condition creation seam the existing outcome tests use).
+- [x] **Step 2: Run** `npx vitest run tests/aura-linked-save.test.mjs tests/dungeon-combat-npc-save-outcomes.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** the lookup and the tag pass-through (run the condition-creation discovery first and record the mechanism used in the PR).
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/npc-aura-linked-abilities.test.mjs` — Expected: PASS.
+- [x] **Step 5: Commit** `git add scripts tests && git commit -m "#1607: tagged prior-state for aura-linked abilities"`
 
 ### Task 2: The Petrifying Gaze entry, notes and eligibility
 
