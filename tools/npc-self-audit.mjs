@@ -33,6 +33,32 @@ export const GAP_SHAPES = Object.freeze([
   "unmodeledTarget",
 ]);
 
+/** Gap shapes whose abilities have each been screened (#1584): every ability
+ * in one needs an `abilityTickets` owner or a `neverOffered` reason. */
+export const SCREENED_SHAPES = Object.freeze(["characterLinkedEffect"]);
+
+/** #1584: the per-ability owners for the characterLinkedEffect screen (spec
+ * docs/superpowers/specs/2026-12-04-character-linked-effect-screen-design.md).
+ * Used by the regenerate path when the golden carries no map yet. */
+export const SCREEN_ABILITY_TICKETS = Object.freeze({
+  Rage: 1668,
+  "Tainted Rage": 1668,
+  "Drunken Rage": 1668,
+  "Celestial Rage": 1668,
+  "Armag's Rage": 1668,
+  "Badger Rage": 1668,
+  "Ruinous Rage": 1668,
+  "Tempest Rage": 1668,
+  "Renewed Vigor": 1668,
+  "Fanatical Frenzy": 1668,
+  "Divine Frenzy": 1668,
+  "Scent of Blood": 1668,
+  "Blood Frenzy": 1669,
+  "Poison Frenzy": 1669,
+  "Stoke the Fervent": 1590,
+  "Bully's Rage": 1586,
+});
+
 /** Sorted names of the other NPC ability parsers that claim `item`. A parser
  * that throws counts as not matching. */
 export function handlersFor(item, proseEntries) {
@@ -142,8 +168,11 @@ export function auditRow(entry, proseEntries) {
 const sortedObject = (obj) => Object.fromEntries(Object.entries(obj).sort(([a], [b]) => a.localeCompare(b)));
 
 /** The golden audit: counts, the ranked remainder grouped by ability name,
- * and the shape -> ticket map. `tickets` is echoed for shapes present. */
-export function buildAudit(rows, tickets = {}) {
+ * and the shape -> ticket map. `tickets` is echoed for shapes present.
+ * `abilityTickets` (#1584) maps an ability name to a ticket number (overrides
+ * the shape ticket for that ability) or `{ neverOffered: reason }` (no
+ * ticket, the reason instead); echoed for abilities in the remainder. */
+export function buildAudit(rows, tickets = {}, abilityTickets = {}) {
   const offered = rows.filter((r) => r.family);
   const familyCounts = {};
   for (const r of offered) familyCounts[r.family] = (familyCounts[r.family] ?? 0) + 1;
@@ -158,7 +187,12 @@ export function buildAudit(rows, tickets = {}) {
   }
   const ranked = [...groups.values()]
     .sort((a, b) => b.creatureCount - a.creatureCount || a.ability.localeCompare(b.ability))
-    .map((g) => (tickets[g.shape] != null ? { ...g, ticket: tickets[g.shape] } : g));
+    .map((g) => {
+      const own = abilityTickets[g.ability];
+      if (typeof own === "number") return { ...g, ticket: own };
+      if (typeof own?.neverOffered === "string") return { ...g, neverOffered: own.neverOffered };
+      return tickets[g.shape] != null ? { ...g, ticket: tickets[g.shape] } : g;
+    });
   return {
     offeredCount: offered.length,
     notOfferedCount: rows.length - offered.length,
@@ -166,6 +200,7 @@ export function buildAudit(rows, tickets = {}) {
     shapeCounts: sortedObject(shapeCounts),
     remainder: { ranked },
     shapeTickets: sortedObject(Object.fromEntries(Object.entries(tickets).filter(([shape]) => shape in shapeCounts))),
+    abilityTickets: sortedObject(Object.fromEntries(Object.entries(abilityTickets).filter(([ability]) => groups.has(ability)))),
     rows,
   };
 }

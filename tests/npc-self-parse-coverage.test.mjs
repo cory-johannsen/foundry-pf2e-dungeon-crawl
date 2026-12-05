@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { parseSelfAbility } from '../scripts/npc-self-parse.mjs';
 import { validateProseTable } from '../scripts/npc-prose-table.mjs';
-import { auditRow, buildAudit, ratchetViolations, GAP_SHAPES } from '../tools/npc-self-audit.mjs';
+import { auditRow, buildAudit, ratchetViolations, GAP_SHAPES, SCREENED_SHAPES, SCREEN_ABILITY_TICKETS } from '../tools/npc-self-audit.mjs';
 
 // #934: the spec's data-driven coverage audit. The fixture is every active
 // (1-3 action or free) NPC action in the installed pf2e system's compiled
@@ -38,12 +38,15 @@ const proseEntries = validateProseTable(
 const liveRows = entries.map((entry) => auditRow(entry, proseEntries));
 if (process.env.UPDATE_NPC_SELF_AUDIT) {
   let existingTickets = {};
+  let existingAbilityTickets = SCREEN_ABILITY_TICKETS;
   try {
-    existingTickets = JSON.parse(readFileSync(AUDIT_URL, 'utf8')).shapeTickets ?? {};
+    const existing = JSON.parse(readFileSync(AUDIT_URL, 'utf8'));
+    existingTickets = existing.shapeTickets ?? {};
+    if (existing.abilityTickets && Object.keys(existing.abilityTickets).length) existingAbilityTickets = existing.abilityTickets;
   } catch {
     // no golden yet
   }
-  writeFileSync(AUDIT_URL, `${JSON.stringify(buildAudit(liveRows, existingTickets), null, 2)}\n`);
+  writeFileSync(AUDIT_URL, `${JSON.stringify(buildAudit(liveRows, existingTickets, existingAbilityTickets), null, 2)}\n`);
 }
 const golden = JSON.parse(readFileSync(AUDIT_URL, 'utf8'));
 
@@ -76,7 +79,7 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
       .filter(({ row, golden: g }) => JSON.stringify(row) !== JSON.stringify(g))
       .map(({ row }) => `${row.creature}: ${row.ability}`);
     expect(mismatches).toEqual([]);
-    expect(buildAudit(liveRows, golden.shapeTickets)).toEqual(golden);
+    expect(buildAudit(liveRows, golden.shapeTickets, golden.abilityTickets)).toEqual(golden);
   });
 
   it('never drops below the floor, and the golden file never claims less than it', () => {
@@ -96,5 +99,31 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
   it('has a ticket for every gap shape that still has rows', () => {
     const missing = GAP_SHAPES.filter((shape) => golden.shapeCounts[shape] > 0 && typeof golden.shapeTickets[shape] !== 'number');
     expect(missing).toEqual([]);
+  });
+
+  // #1584: a screened gap shape's abilities each name the ticket that owns
+  // them (or a reason they are never offered), not just the shape ticket.
+  it.each(SCREENED_SHAPES)('every %s ability has an owning ticket or a neverOffered reason (#1584)', (shape) => {
+    const abilities = [...new Set(golden.rows.filter((r) => r.shape === shape).map((r) => r.ability))];
+    expect(abilities.length).toBeGreaterThan(0);
+    const unowned = abilities.filter((a) => {
+      const owner = golden.abilityTickets?.[a];
+      return !(typeof owner === 'number' || typeof owner?.neverOffered === 'string');
+    });
+    expect(unowned).toEqual([]);
+    for (const g of golden.remainder.ranked.filter((x) => x.shape === shape)) {
+      expect(typeof g.ticket === 'number' || typeof g.neverOffered === 'string').toBe(true);
+    }
+  });
+
+  it('the characterLinkedEffect abilities map to #1668 / #1669 / #1590 / #1586 (#1584)', () => {
+    const owners = {};
+    for (const g of golden.remainder.ranked.filter((x) => x.shape === 'characterLinkedEffect')) (owners[g.ticket] ??= []).push(g.ability);
+    expect(Object.keys(owners).sort()).toEqual(['1586', '1590', '1668', '1669']);
+    expect(owners[1668]).toHaveLength(12);
+    expect(owners[1669].sort()).toEqual(['Blood Frenzy', 'Poison Frenzy']);
+    expect(owners[1590]).toEqual(['Stoke the Fervent']);
+    expect(owners[1586]).toEqual(["Bully's Rage"]);
+    expect(golden.shapeTickets.characterLinkedEffect).toBe(1584);
   });
 });

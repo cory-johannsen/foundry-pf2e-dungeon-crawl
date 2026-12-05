@@ -35,11 +35,11 @@
 **Interfaces:**
 - Produces: `buildAudit(rows, tickets = {}, abilityTickets = {}) -> audit` where `audit.abilityTickets` is the input map restricted to abilities present in the remainder (sorted by key) and each `remainder.ranked[i]` gets `ticket` = `abilityTickets[ability]` when it is a number, else the shape ticket as before; `SCREENED_SHAPES: readonly string[]`.
 
-- [ ] **Step 1: Write failing tests**: in `tests/npc-self-audit.test.mjs`: `buildAudit` with an `abilityTickets` entry overrides the shape ticket for that ability only, echoes the map, drops entries for abilities not in the rows, and with no third argument is identical to today's output (existing cases unchanged); in `tests/npc-self-parse-coverage.test.mjs`: `golden.abilityTickets` has an owner for every ability whose rows have `shape` in `SCREENED_SHAPES` (fails today), `buildAudit(liveRows, golden.shapeTickets, golden.abilityTickets)` equals `golden`.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-self-audit.test.mjs tests/npc-self-parse-coverage.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** `buildAudit`/`SCREENED_SHAPES`; update the regenerate block to read and pass `abilityTickets`; seed the 16-entry map in the test file's regenerate path (or a small `ABILITY_TICKETS` constant exported from `tools/npc-self-audit.mjs` used when the golden has none) so `UPDATE_NPC_SELF_AUDIT=1` produces it; regenerate the golden and diff it (only the allowed changes).
-- [ ] **Step 4: Run** `npx vitest run tests/npc-self-audit.test.mjs tests/npc-self-parse-coverage.test.mjs tests/npc-self*.test.mjs` — Expected: PASS. Bump `module.json` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 5: Commit** `git add tools tests module.json && git commit -m "#1584: per-ability ticket map in the self-parse audit"`
+- [x] **Step 1: Write failing tests**: in `tests/npc-self-audit.test.mjs`: `buildAudit` with an `abilityTickets` entry overrides the shape ticket for that ability only, echoes the map, drops entries for abilities not in the rows, and with no third argument is identical to today's output (existing cases unchanged); in `tests/npc-self-parse-coverage.test.mjs`: `golden.abilityTickets` has an owner for every ability whose rows have `shape` in `SCREENED_SHAPES` (fails today), `buildAudit(liveRows, golden.shapeTickets, golden.abilityTickets)` equals `golden`.
+- [x] **Step 2: Run** `npx vitest run tests/npc-self-audit.test.mjs tests/npc-self-parse-coverage.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** `buildAudit`/`SCREENED_SHAPES`; update the regenerate block to read and pass `abilityTickets`; seed the 16-entry map in the test file's regenerate path (or a small `ABILITY_TICKETS` constant exported from `tools/npc-self-audit.mjs` used when the golden has none) so `UPDATE_NPC_SELF_AUDIT=1` produces it; regenerate the golden and diff it (only the allowed changes).
+- [x] **Step 4: Run** `npx vitest run tests/npc-self-audit.test.mjs tests/npc-self-parse-coverage.test.mjs tests/npc-self*.test.mjs` — Expected: PASS. Bump `module.json` (patch) after re-reading `origin/main`'s.
+- [x] **Step 5: Commit** `git add tools tests module.json && git commit -m "#1584: per-ability ticket map in the self-parse audit"`
 
 ### Planner decisions (spec was silent)
 

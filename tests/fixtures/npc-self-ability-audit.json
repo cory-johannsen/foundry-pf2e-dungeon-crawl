@@ -44,7 +44,7 @@
         "creatureCount": 14,
         "shape": "characterLinkedEffect",
         "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
-        "ticket": 1584
+        "ticket": 1668
       },
       {
         "ability": "Wicked Bite",
@@ -104,7 +104,7 @@
         "creatureCount": 4,
         "shape": "characterLinkedEffect",
         "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
-        "ticket": 1584
+        "ticket": 1669
       },
       {
         "ability": "Drain Thoughts",
@@ -118,7 +118,7 @@
         "creatureCount": 4,
         "shape": "characterLinkedEffect",
         "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
-        "ticket": 1584
+        "ticket": 1668
       },
       {
         "ability": "Feast",
@@ -403,7 +403,7 @@
         "creatureCount": 2,
         "shape": "characterLinkedEffect",
         "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
-        "ticket": 1584
+        "ticket": 1668
       },
       {
         "ability": "Ectoplasmic Form",
@@ -584,7 +584,7 @@
         "creatureCount": 2,
         "shape": "characterLinkedEffect",
         "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
-        "ticket": 1584
+        "ticket": 1668
       },
       {
         "ability": "Take Root",
@@ -705,7 +705,7 @@
         "creatureCount": 1,
         "shape": "characterLinkedEffect",
         "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
-        "ticket": 1584
+        "ticket": 1668
       },
       {
         "ability": "Artificer's Command",
@@ -739,7 +739,7 @@
         "creatureCount": 1,
         "shape": "characterLinkedEffect",
         "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
-        "ticket": 1584
+        "ticket": 1668
       },
       {
         "ability": "Bark Orders",
@@ -880,7 +880,7 @@
         "creatureCount": 1,
         "shape": "characterLinkedEffect",
         "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
-        "ticket": 1584
+        "ticket": 1586
       },
       {
         "ability": "Call Dancers",
@@ -942,7 +942,7 @@
         "creatureCount": 1,
         "shape": "characterLinkedEffect",
         "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
-        "ticket": 1584
+        "ticket": 1668
       },
       {
         "ability": "Change Characters",
@@ -1274,7 +1274,7 @@
         "creatureCount": 1,
         "shape": "characterLinkedEffect",
         "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
-        "ticket": 1584
+        "ticket": 1668
       },
       {
         "ability": "Don Mask",
@@ -2010,7 +2010,7 @@
         "creatureCount": 1,
         "shape": "characterLinkedEffect",
         "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
-        "ticket": 1584
+        "ticket": 1669
       },
       {
         "ability": "Pray to the Rotting God",
@@ -2151,7 +2151,7 @@
         "creatureCount": 1,
         "shape": "characterLinkedEffect",
         "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
-        "ticket": 1584
+        "ticket": 1668
       },
       {
         "ability": "Repentant Defiance",
@@ -2204,7 +2204,7 @@
         "creatureCount": 1,
         "shape": "characterLinkedEffect",
         "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
-        "ticket": 1584
+        "ticket": 1668
       },
       {
         "ability": "Rupturing Shriek",
@@ -2237,7 +2237,7 @@
         "creatureCount": 1,
         "shape": "characterLinkedEffect",
         "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
-        "ticket": 1584
+        "ticket": 1668
       },
       {
         "ability": "Scraping Clamor",
@@ -2482,7 +2482,7 @@
         "creatureCount": 1,
         "shape": "characterLinkedEffect",
         "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
-        "ticket": 1584
+        "ticket": 1590
       },
       {
         "ability": "Stolen Scream",
@@ -2542,7 +2542,7 @@
         "creatureCount": 1,
         "shape": "characterLinkedEffect",
         "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
-        "ticket": 1584
+        "ticket": 1668
       },
       {
         "ability": "There, There",
@@ -2717,6 +2717,24 @@
     "selfEffectOutsideGrammar": 1589,
     "statefulResource": 1585,
     "unmodeledTarget": 1590
+  },
+  "abilityTickets": {
+    "Armag's Rage": 1668,
+    "Badger Rage": 1668,
+    "Blood Frenzy": 1669,
+    "Bully's Rage": 1586,
+    "Celestial Rage": 1668,
+    "Divine Frenzy": 1668,
+    "Drunken Rage": 1668,
+    "Fanatical Frenzy": 1668,
+    "Poison Frenzy": 1669,
+    "Rage": 1668,
+    "Renewed Vigor": 1668,
+    "Ruinous Rage": 1668,
+    "Scent of Blood": 1668,
+    "Stoke the Fervent": 1590,
+    "Tainted Rage": 1668,
+    "Tempest Rage": 1668
   },
   "rows": [
     {
