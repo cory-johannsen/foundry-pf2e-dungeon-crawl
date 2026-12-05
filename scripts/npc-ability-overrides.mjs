@@ -19,12 +19,19 @@
  * Pure data plus a matcher; no Foundry API surface.
  */
 
-const degree = (conditions = [], { none = false, immuneSeconds = null } = {}) => ({
+const degree = (conditions = [], { none = false, immuneSeconds = null, effects = null, gmNote = null } = {}) => ({
   none,
   conditions,
   penalties: [],
   immuneSeconds,
+  ...(effects ? { effects } : {}),
+  ...(gmNote ? { gmNote } : {}),
 });
+
+/** #1103: the exposure outcome kind (the reviewed table in
+ * data/npc-afflictions.json defines the affliction itself). */
+const expose = (affliction) => ({ kind: "expose", affliction, source: "table", saveOnExposure: true });
+const cond = (slug, value = null) => ({ slug, value, durationSeconds: null });
 
 /** #1096: Curse of Darkness's failure outcome -- an unlimited curse that
  * grants Light Blindness (glossary id verified in pf2e's
@@ -39,6 +46,79 @@ const CURSE_OF_DARKNESS = Object.freeze({
 });
 
 export const NPC_ABILITY_OVERRIDES = Object.freeze([
+  {
+    name: "Flash Web",
+    save: "reflex",
+    // Shriezyx (Monster Core 2). Reviewer note: "become Immobilized and
+    // exposed to numbing toxin" on a failure (a critical failure is a
+    // failure: the text has no degree blocks); the Sickened 1 sentence also
+    // applies on a failure. "Can't reduce its sickened condition until it
+    // Escapes (DC 20)" is not modeled -- the GM is told (#1103 owner decision:
+    // the gmNoted exception of #1097). Range ("within 30 feet") is the item's.
+    verifiedText: [
+      "The shriezyx's shoots a fleshy web at a target within 30 feet.",
+      "must succeed at a @Check[reflex|dc:20] save or become Immobilized and exposed to numbing toxin.",
+      "the target becomes Sickened 1 and can't reduce its sickened condition until it Escapes (DC 20).",
+    ],
+    descriptor: {
+      degrees: {
+        criticalSuccess: degree([], { none: true }),
+        success: degree([], { none: true }),
+        failure: degree([cond("immobilized"), cond("sickened", 1)], {
+          effects: [expose("numbing toxin")],
+          gmNote: "Flash Web: the target can't reduce its sickened condition until it Escapes (DC 20); the module does not enforce this.",
+        }),
+        criticalFailure: degree([cond("immobilized"), cond("sickened", 1)], {
+          effects: [expose("numbing toxin")],
+          gmNote: "Flash Web: the target can't reduce its sickened condition until it Escapes (DC 20); the module does not enforce this.",
+        }),
+      },
+    },
+  },
+  {
+    name: "Steal Breath",
+    save: "fortitude",
+    // Kurobozu (Bestiary 3). Reviewer note: "Regardless of the result" the
+    // creature is exposed to black apoxia; the degree blocks add Sickened 2
+    // (failure) and Unconscious plus suffocating (critical failure). Not
+    // modeled, so GM-noted (#1103 owner decision, the #1097 gmNoted
+    // exception): "can't speak for 1 minute" (success, failure, critical
+    // failure), the carrion-reeking breath, and the Requirements block
+    // (adjacent to a living creature that is Paralyzed, Slowed, Stunned or
+    // Unconscious). The requirement is also a target filter, so the AI never
+    // offers it against anyone else, and the shape is adjacency (5 ft).
+    verifiedText: [
+      "The kurobozu is adjacent to a living creature that is Paralyzed, Slowed, Stunned, or Unconscious",
+      "Regardless of the result, the creature is exposed to black apoxia and its breath reeks of carrion for 1 minute.",
+      "Critical Success The creature is unaffected.",
+      "Success The creature can't speak for 1 minute.",
+      "Failure The creature becomes Sickened 2 and can't speak for 1 minute.",
+      "Critical Failure As failure, plus the creature falls Unconscious and begins suffocating.",
+    ],
+    descriptor: {
+      requirementsNoted: true,
+      shape: { rangeFeet: 5 },
+      targetFilter: { excludeTraits: [], excludeNames: [], livingOnly: true, requiresAnyCondition: ["paralyzed", "slowed", "stunned", "unconscious"] },
+      degrees: {
+        criticalSuccess: degree([], {
+          effects: [expose("black apoxia")],
+          gmNote: "Steal Breath: its breath reeks of carrion for 1 minute (the module does not track it). Requirement: the kurobozu must be adjacent to a living creature that is Paralyzed, Slowed, Stunned, or Unconscious (the module filters targets by those conditions).",
+        }),
+        success: degree([], {
+          effects: [expose("black apoxia")],
+          gmNote: "Steal Breath: the creature can't speak for 1 minute and its breath reeks of carrion for 1 minute (not enforced by the module).",
+        }),
+        failure: degree([cond("sickened", 2)], {
+          effects: [expose("black apoxia")],
+          gmNote: "Steal Breath: the creature can't speak for 1 minute and its breath reeks of carrion for 1 minute (not enforced by the module).",
+        }),
+        criticalFailure: degree([cond("sickened", 2), cond("unconscious")], {
+          effects: [{ kind: "breath", holdBreath: false, suffocating: true, escape: null }, expose("black apoxia")],
+          gmNote: "Steal Breath: the creature can't speak for 1 minute and its breath reeks of carrion for 1 minute (not enforced by the module).",
+        }),
+      },
+    },
+  },
   {
     name: "Curse of Darkness",
     save: "fortitude",

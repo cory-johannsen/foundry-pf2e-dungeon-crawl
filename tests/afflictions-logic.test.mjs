@@ -1,0 +1,150 @@
+import { describe, it, expect } from "vitest";
+import { readFileSync, existsSync } from "node:fs";
+import Ajv from "ajv";
+import {
+  loadAfflictionTable, resolveAffliction, isImmuneToAffliction, startingStage, decideNextStage,
+  nextSaveDue, hasExpired, buildMarkerRecord, matchesSourceItem,
+} from "../scripts/afflictions.mjs";
+import { descriptionHash } from "../scripts/npc-prose-table.mjs";
+
+const load = (rel) => JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.url), "utf8"));
+const raw = load("data/npc-afflictions.json");
+const schema = load("data/schema/npc-afflictions.schema.json");
+const hashOf = descriptionHash;
+const table = loadAfflictionTable(raw, { hashOf });
+const jungle = () => resolveAffliction("jungle drake venom", table);
+
+describe("npc-afflictions table (#1103)", () => {
+  it("validates against the schema and loads all three entries", () => {
+    const ajv = new Ajv({ allErrors: true, strict: false });
+    const ok = ajv.compile(schema)(raw);
+    expect(ok).toBe(true);
+    expect(table.disabled).toEqual([]);
+    expect([...table.entries.keys()].sort()).toEqual(["black-apoxia", "jungle-drake-venom", "numbing-toxin"]);
+  });
+
+  it("Black Apoxia is manualStages (stage 4 is death, the fatigue lock is prose)", () => {
+    expect(resolveAffliction("black apoxia", table).manualStages).toBe(true);
+    expect(jungle().manualStages).not.toBe(true);
+  });
+
+  it("rejects a missing save DC and a bad stage list", () => {
+    const noDc = structuredClone(raw[0]);
+    delete noDc.save.dc;
+    const noStages = { ...structuredClone(raw[1]), stages: [] };
+    const out = loadAfflictionTable([noDc, noStages], { hashOf });
+    expect(out.entries.size).toBe(0);
+    expect(out.disabled.map((d) => d.slug)).toEqual(["jungle-drake-venom", "numbing-toxin"]);
+    expect(out.disabled[0].reason).toMatch(/save/);
+    expect(out.disabled[1].reason).toMatch(/stage/);
+  });
+
+  it("disables an entry whose reviewed text hash is stale", () => {
+    const stale = structuredClone(raw);
+    stale[0].reviewed.sourceText += " Edited.";
+    const out = loadAfflictionTable(stale, { hashOf });
+    expect(out.entries.has("jungle-drake-venom")).toBe(false);
+    expect(out.disabled).toEqual([{ slug: "jungle-drake-venom", reason: expect.stringMatching(/hash/) }]);
+  });
+
+  it("matchesSourceItem compares the live item's description to the reviewed hash", () => {
+    const def = jungle();
+    expect(matchesSourceItem(def, def.reviewed.sourceText, { hashOf })).toBe(true);
+    expect(matchesSourceItem(def, def.reviewed.sourceText + " changed", { hashOf })).toBe(false);
+  });
+
+  it("each entry's hash still matches the real compendium item when the pack is installed", () => {
+    const base = "/home/cjohannsen/pf2e-data/packs/pf2e/";
+    const files = { "jungle-drake-venom": "pathfinder-monster-core/jungle-drake.json", "numbing-toxin": "pathfinder-monster-core-2/shriezyx.json", "black-apoxia": "pathfinder-bestiary-3/kurobozu.json" };
+    if (!existsSync(base)) return;
+    for (const def of table.entries.values()) {
+      const actor = JSON.parse(readFileSync(base + files[def.slug], "utf8"));
+      const item = actor.items.find((i) => i.name === def.name);
+      expect(hashOf(item.system.description.value), def.slug).toBe(def.reviewed.textHash);
+    }
+  });
+});
+
+describe("resolveAffliction", () => {
+  it("resolves case-insensitively by name or slug and tolerates the venom/toxin suffix", () => {
+    expect(resolveAffliction("Jungle Drake Venom", table).slug).toBe("jungle-drake-venom");
+    expect(resolveAffliction("numbing toxin", table).slug).toBe("numbing-toxin");
+    expect(resolveAffliction("black apoxia", table).slug).toBe("black-apoxia");
+    expect(resolveAffliction("jungle-drake-venom", table).slug).toBe("jungle-drake-venom");
+    expect(resolveAffliction("jungle drake toxin", table).slug).toBe("jungle-drake-venom");
+  });
+  it("returns null for an unknown or empty name", () => {
+    expect(resolveAffliction("mystery goo", table)).toBeNull();
+    expect(resolveAffliction("", table)).toBeNull();
+    expect(resolveAffliction(null, table)).toBeNull();
+  });
+});
+
+describe("isImmuneToAffliction", () => {
+  const actor = (types) => ({ system: { attributes: { immunities: types.map((type) => ({ type })) } } });
+  it("is true for poison immunity against a poison, false for unrelated, false when malformed", () => {
+    expect(isImmuneToAffliction(actor(["poison"]), ["poison"])).toBe(true);
+    expect(isImmuneToAffliction(actor(["fire"]), ["poison"])).toBe(false);
+    expect(isImmuneToAffliction(actor(["poison"]), ["disease"])).toBe(false);
+    expect(isImmuneToAffliction(null, ["poison"])).toBe(false);
+    expect(isImmuneToAffliction({ system: { attributes: { immunities: "poison" } } }, ["poison"])).toBe(false);
+  });
+});
+
+describe("startingStage", () => {
+  it("maps the initial save degree", () => {
+    const definition = jungle();
+    expect(startingStage({ degree: "criticalSuccess", definition })).toBeNull();
+    expect(startingStage({ degree: "success", definition })).toBeNull();
+    expect(startingStage({ degree: "failure", definition })).toBe(1);
+    expect(startingStage({ degree: "criticalFailure", definition })).toBe(2);
+    expect(startingStage({ degree: "criticalFailure", definition: { stages: [{}] } })).toBe(1);
+  });
+});
+
+describe("decideNextStage", () => {
+  it.each([
+    [2, "criticalSuccess", 3, 0],
+    [2, "success", 3, 1],
+    [1, "success", 3, 0],
+    [2, "failure", 3, 3],
+    [3, "failure", 3, 3],
+    [2, "criticalFailure", 3, 3],
+    [1, "criticalFailure", 3, 3],
+    [1, "criticalFailure", 2, 2],
+    [3, "criticalSuccess", 3, 1],
+  ])("stage %s, %s of %s stages -> %s", (stage, degree, stageCount, expected) => {
+    expect(decideNextStage({ stage, degree, stageCount })).toBe(expected);
+  });
+});
+
+describe("nextSaveDue / hasExpired", () => {
+  const def = () => jungle();
+  const rec = (over = {}) => ({ pending: false, stage: 1, lastSaveAt: 100, afflictedAt: 100, ...over });
+  it("is false when pending, in onset, or the stage has no duration", () => {
+    expect(nextSaveDue(rec({ pending: true }), def(), 10_000)).toBe(false);
+    expect(nextSaveDue(rec({ stage: 0, onsetUntil: 500 }), def(), 10_000)).toBe(false);
+    const apoxia = resolveAffliction("black apoxia", table);
+    expect(nextSaveDue(rec({ stage: 4 }), apoxia, 10_000_000)).toBe(false);
+  });
+  it("is true only once the stage duration has elapsed", () => {
+    expect(nextSaveDue(rec(), def(), 105)).toBe(false);
+    expect(nextSaveDue(rec(), def(), 106)).toBe(true);
+  });
+  it("hasExpired follows maxDuration from when the affliction began", () => {
+    expect(hasExpired(rec(), def(), 135)).toBe(false);
+    expect(hasExpired(rec(), def(), 136)).toBe(true);
+    expect(hasExpired(rec({ afflictedAt: null }), def(), 1e9)).toBe(false);
+    expect(hasExpired(rec(), resolveAffliction("black apoxia", table), 1e9)).toBe(false);
+  });
+});
+
+describe("buildMarkerRecord", () => {
+  it("is a pending exposure with the module flag shape", () => {
+    expect(buildMarkerRecord({ def: jungle(), sourceTokenId: "tok1", round: 3, worldTime: 600 })).toEqual({
+      slug: "jungle-drake-venom", name: "Jungle Drake Venom", sourceTokenId: "tok1", exposedAtRound: 3,
+      pending: true, stage: 0, stageStartedAt: 600, lastSaveAt: 600, afflictedAt: null,
+      appliedConditions: [], nextSaveBonus: 0,
+    });
+  });
+});

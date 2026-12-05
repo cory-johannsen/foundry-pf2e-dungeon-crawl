@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { parseDegreeBlock, parseSaveAbility } from '../scripts/npc-ability-parse.mjs';
-import { extractOutcomeEffects, describeOutcomeEffect } from '../scripts/npc-save-outcome-parse.mjs';
+import { extractOutcomeEffects, describeOutcomeEffect, extractExposeEffects } from '../scripts/npc-save-outcome-parse.mjs';
 
 // #987: the custom save-outcome grammar, against the real ability texts.
 
@@ -118,5 +118,49 @@ describe('new outcome grammar (#987)', () => {
     expect(drown.mode).toBe('auto');
     expect(drown.degrees.success.conditions).toEqual([expect.objectContaining({ slug: 'sickened', value: 1 })]);
     expect(drown.degrees.failure.effects.map((e) => e.kind).sort()).toEqual(['breath', 'restrictActions']);
+  });
+});
+
+describe('expose outcome kind (#1103)', () => {
+  const expose = (affliction, extra = {}) => ({ kind: 'expose', affliction, source: 'sourceItem', saveOnExposure: true, ...extra });
+
+  it('recognizes "be exposed to <name>" (Spit Venom failure, real text)', () => {
+    const spit = real('Jungle Drake', 'Spit Venom');
+    expect(spit.mode).toBe('auto');
+    expect(spit.degrees.failure.effects).toEqual([expose('jungle drake venom')]);
+    expect(spit.degrees.criticalFailure.effects).toEqual([expose('jungle drake venom')]);
+    expect(spit.degrees.success.none).toBe(true);
+    expect(spit.degrees.criticalSuccess.none).toBe(true);
+  });
+
+  it('recognizes "become <condition> and exposed to <name>" as a condition plus an exposure (Flash Web)', () => {
+    const parsed = block('<p>The target becomes @UUID[Compendium.pf2e.conditionitems.Item.Immobilized] and exposed to numbing toxin.</p>');
+    expect(parsed.conditions.map((c) => c.slug)).toEqual(['immobilized']);
+    expect(parsed.effects).toEqual([expose('numbing toxin')]);
+  });
+
+  it('Flash Web is auto only through its reviewed override (the grammar cannot read the "can\'t reduce ... until it Escapes" sentence): the rider is a GM note', () => {
+    const web = real('Shriezyx', 'Flash Web');
+    expect(web.mode).toBe('auto');
+    expect(web.family).toBe('override');
+    expect(web.degrees.failure.gmNote).toMatch(/can't reduce its sickened condition until it Escapes/);
+  });
+
+  it('recognizes the unconditional "Regardless of the result" sentence (Steal Breath, real text)', () => {
+    const text = 'The kurobozu leans over and sucks the breath from the target, who must attempt a save. Regardless of the result, the creature is exposed to black apoxia and its breath reeks of carrion for 1 minute.';
+    const { effects } = extractExposeEffects(text);
+    expect(effects).toEqual([expose('black apoxia', { unconditional: true })]);
+    expect(extractOutcomeEffects('Regardless of the result of its save, the creature is exposed to black apoxia.').effects)
+      .toEqual([expose('black apoxia', { unconditional: true })]);
+  });
+
+  it('a near-miss stays reportOnly (invalid)', () => {
+    expect(block('<p>The creature is exposed to the elements.</p>')).toBeNull();
+    expect(block('<p>The creature is exposed to.</p>')).toBeNull();
+    expect(extractExposeEffects('The creature is exposed to the elements.').effects).toEqual([]);
+  });
+
+  it('describes the exposure', () => {
+    expect(describeOutcomeEffect(expose('jungle drake venom'))).toBe('exposed to jungle drake venom');
   });
 });

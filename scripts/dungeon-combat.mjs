@@ -96,7 +96,7 @@ import { dyingStakes, readTrapSoulGems, dyingTargetScore, soulReturnCandidates, 
 import { isPcDead, writePcCorpseRecords, recordCorpseConsumed } from "./pc-corpses.mjs";
 import { corpseDisplayName, writeCorpseRecord, readCorpseRecord, corpsesNear, isConsumedBy, markConsumed, describeCorpseAge } from "./corpses.mjs";
 import { handleBreathMessage, bindSuffocationCard, registerAirActions, markModuleDeletion } from "./breath-hooks.mjs";
-import { isUnlimitedCurse, restoreCursesOf, postCurseCard, bindCurseCard, handleCounteractMessage, refreshTokenFilter } from "./curse.mjs";
+import { isUnlimitedCurse, restoreCursesOf, postCurseCard, bindCurseCard, handleCounteractMessage, isCounteractMessage, refreshTokenFilter } from "./curse.mjs";
 import { applyOutcomeEffects, createTimedEffectFromRules, timedEffectDuration, startSuffocating } from "./save-outcome-effects.mjs";
 import {
   onCombatantTurnStart as saveOutcomeTurnStart,
@@ -141,7 +141,8 @@ import {
   onMountDestroyed,
   riderOfMount,
 } from "./mount.mjs";
-import { loadProseAbilityTable } from "./npc-prose-table.mjs";
+import { loadProseAbilityTable, descriptionHash } from "./npc-prose-table.mjs";
+import { loadAfflictionTableCached, cleanupPendingExposures, findAfflictions, onAfflictionTurn, handleAfflictionMessage, classifyTreatMessage } from "./afflictions.mjs";
 import { formNote, formRestrictsStrike, isRangedStrike } from "./form-state.mjs";
 import { buildNpcProseVocabulary } from "./npc-prose-abilities.mjs";
 import { executeNpcProseCandidate, endProseToggles, endForms, onFormEffectDeleted } from "./npc-prose-execute.mjs";
@@ -17550,21 +17551,28 @@ async function promptCurseCounteract() {
 /** #1096: module.mjs's createChatMessage hook -- a PF2e counteract check aimed
  * at a cursed creature removes the curse when it beats it (active GM only). */
 export async function runCounteractCurseMessage(message) {
-  await handleCounteractMessage(message, {
-    isActiveGm: isActiveGmClient,
-    targetActors: async (msg, result) => {
-      if (result.targetActorUuid) {
-        const actor = await fromUuid(result.targetActorUuid);
-        return actor ? [actor.actor ?? actor] : [];
-      }
-      // A spell's own Counteract button records no target: use the roller's targeted tokens.
-      const author = game.users?.get?.(msg.author?.id ?? msg.author ?? msg.user?.id);
-      return Array.from(author?.targets ?? [])
-        .map((t) => t.actor)
-        .filter(Boolean);
-    },
-    ...curseGmDeps(),
-  });
+  const targetActors = async (msg, result) => {
+    if (result.targetActorUuid) {
+      const actor = await fromUuid(result.targetActorUuid);
+      return actor ? [actor.actor ?? actor] : [];
+    }
+    // A spell's own Counteract button records no target: use the roller's targeted tokens.
+    const author = game.users?.get?.(msg.author?.id ?? msg.author ?? msg.user?.id);
+    return Array.from(author?.targets ?? [])
+      .map((t) => t.actor)
+      .filter(Boolean);
+  };
+  await handleCounteractMessage(message, { isActiveGm: isActiveGmClient, targetActors, ...curseGmDeps() });
+  // #1103: the same listener also counteracts module afflictions and reads
+  // Treat Poison / Disease (one createChatMessage hook, not two).
+  try {
+    if (isActiveGmClient() && (isCounteractMessage(message) || classifyTreatMessage(message))) {
+      const deps = await afflictionDeps(game.combat ?? null);
+      await handleAfflictionMessage(message, { ...deps, isActiveGm: isActiveGmClient, targetActors });
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1103: affliction message handling failed:`, err?.message);
+  }
 }
 
 /** #1096: module.mjs's refreshToken hook -- the curse's grayscale token filter. */
@@ -17605,6 +17613,13 @@ export async function runSaveOutcomeTurnStart(combat) {
   if (!isActiveGmClient()) return;
   const combatant = combat?.combatant;
   if (combatant) await saveOutcomeTurnStart(combat, combatant, saveOutcomeDeps());
+  // #1103: recurring affliction saves, stage starts and expiry on this combatant's turn.
+  // (Out of combat the clock has no module seam: they resume at the next combat turn.)
+  try {
+    if (combatant && findAfflictions(combatant.actor).length) await onAfflictionTurn(combat, combatant, await afflictionDeps(combat));
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1103: affliction turn failed:`, err?.message);
+  }
 }
 
 /** #987: module.mjs's pf2e.endTurn hook -- air tracking and suffocation
@@ -20205,6 +20220,15 @@ export async function cleanupAgentSelfEffects(combat) {
     }
   }
   await cleanupAgentSelfEffectsPass(combat);
+  // #1103: an exposure whose initial save never resolved ends with the fight;
+  // a started affliction (and its conditions) stays.
+  for (const combatant of combat?.combatants ?? []) {
+    try {
+      await cleanupPendingExposures(combatant?.actor);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1103: pending exposure cleanup failed:`, err?.message);
+    }
+  }
   await sweepOrphanedGrantedConditions(combat);
 }
 
@@ -21194,6 +21218,38 @@ async function applyTimedPenalty(combatant, item, target, penalty) {
   );
 }
 
+/** #1103: the collaborators afflictions.mjs needs, built from the module's
+ * existing helpers: conditions through applyConditionWithReactions (the same
+ * path an ability's own conditions take), removal as removeTrackedCondition
+ * does it (decreaseCondition forceRemove), damage as a DamageRoll applied with
+ * actor.applyDamage (then the defeat seam), and the save through
+ * rollNpcAbilitySave (the executor's one save roll, for NPC and player targets
+ * alike; a Treat Poison bonus lowers the DC by the same amount). */
+async function afflictionDeps(combat) {
+  const table = await loadAfflictionTableCached(descriptionHash);
+  return {
+    table,
+    hashOf: descriptionHash,
+    worldTime: () => globalThis.game?.time?.worldTime ?? 0,
+    round: () => combat?.round ?? 0,
+    rollSave: (target, def, { bonus = 0 } = {}) =>
+      rollNpcAbilitySave(target, target, null, { save: def.save.type, dc: def.save.dc - bonus, traits: def.traits, rollOptions: [] }),
+    applyCondition: (target, condition) => applyConditionWithReactions(combat, target, condition, { source: null }),
+    removeCondition: async (target, slug) => {
+      await target.actor?.decreaseCondition?.(slug, { forceRemove: true });
+    },
+    applyDamage: async (target, { formula, type }) => {
+      const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
+      const roll = new DamageRollClass(`${formula}[${type}]`);
+      await roll.evaluate();
+      await target.actor.applyDamage({ damage: roll, token: target.token });
+      await applyDefeatIfReducedToZero(target);
+    },
+    post: (html) => ChatMessage.create({ content: html }),
+    whisper: whisperGmContent,
+  };
+}
+
 /** #915: applies one parsed degree to one target and returns a short GM
  * description. A condition with no duration of its own (Frightened) is left
  * to its own decay (Frightened: #943's end-of-turn hook); one with a
@@ -21291,6 +21347,8 @@ async function applyNpcAbilityDegree(combat, combatant, item, target, degree, { 
   // #987: the custom outcome kinds (waste actions, next-roll modifiers,
   // curses, forced movement, breath, resistance edits, memory loss).
   if (!degree.none && degree.effects?.length) {
+    // #1103: an exposure needs the reviewed affliction table and the module's own helpers.
+    const afflictions = degree.effects.some((e) => e.kind === "expose") ? await afflictionDeps(combat) : null;
     applied.push(
       ...(await applyOutcomeEffects(
         {
@@ -21301,6 +21359,7 @@ async function applyNpcAbilityDegree(combat, combatant, item, target, degree, { 
           forcedMove: (effect) => executeForcedMoveOutcome(combat, combatant, target, effect),
           dropHeldItems: () => dropAllHeldItems(target.actor), // #1102
           ...(extraCtx ?? {}),
+          ...(afflictions ? { afflictions } : {}),
           whisper: whisperGmContent,
           curseApplied: (effect, curseTarget) => postCurseCard(effect, curseTarget, curseCardDeps()),
           // #1097: a lasting, dismissible effect gets the GM's Dismiss card.
@@ -21518,6 +21577,10 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
           const resolved = await resolveBlockDurations(picked, rollDiceTotal);
           degree = resolved.block;
           auraNotes = [...collectGmNotes(picked), ...resolved.notes];
+        } else if (descriptor.family === "override") {
+          // #1103: a reviewed override may carry GM notes for the pieces the
+          // module cannot model (Flash Web's sickened lock, Steal Breath's riders).
+          auraNotes = collectGmNotes(degree);
         }
         let sustainOptions = {};
         let record = null;

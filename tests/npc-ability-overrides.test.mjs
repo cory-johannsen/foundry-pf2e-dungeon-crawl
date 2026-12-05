@@ -34,7 +34,7 @@ describe('NPC_ABILITY_OVERRIDES (#935)', () => {
         const degree = override.descriptor.degrees[key];
         expect(degree, `${override.name} ${key}`).toBeTruthy();
         // #1096: a degree may also carry custom outcome `effects` (Curse of Darkness).
-        expect(Object.keys(degree).filter((k) => k !== 'effects').sort()).toEqual(['conditions', 'immuneSeconds', 'none', 'penalties']);
+        expect(Object.keys(degree).filter((k) => k !== 'effects' && k !== 'gmNote').sort()).toEqual(['conditions', 'immuneSeconds', 'none', 'penalties']);
         const effects = degree.conditions.length + degree.penalties.length + (degree.effects?.length ?? 0);
         expect(degree.none ? effects === 0 : effects > 0, `${override.name} ${key}`).toBe(true);
         for (const c of degree.conditions) expect(KNOWN_CONDITION_SLUGS).toContain(c.slug);

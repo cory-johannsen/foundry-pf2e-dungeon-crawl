@@ -1,0 +1,30 @@
+{
+  "_note": "NOT captured live. Derived from the PF2e 8.5 system source (pf2e.mjs): treatPoison()/treatDisease() call simpleRollActionCheck with the roll option 'action:treat-poison' / 'action:treat-disease' and the medicine statistic, so the check message carries flags.pf2e.context { type: 'skill-check', domains incl. 'medicine', options incl. that action option, outcome (set when a DC was targeted), target: { actor, token } }. Replace with a real capture at the live check (issue #1103). The counteract shapes are reused from counteract-message-shapes.json.",
+  "shapes": {
+    "treatPoisonSuccess": {
+      "flags": { "pf2e": { "context": { "type": "skill-check", "domains": ["all", "check", "medicine", "wisdom-based", "skill-check"], "options": ["action:treat-poison", "check:statistic:medicine"], "outcome": "success", "target": { "actor": "Actor.victim", "token": "Scene.s.Token.t" } } } }
+    },
+    "treatPoisonCriticalSuccess": {
+      "flags": { "pf2e": { "context": { "type": "skill-check", "domains": ["all", "check", "medicine"], "options": ["action:treat-poison"], "outcome": "criticalSuccess", "target": { "actor": "Actor.victim", "token": "Scene.s.Token.t" } } } }
+    },
+    "treatPoisonFailure": {
+      "flags": { "pf2e": { "context": { "type": "skill-check", "domains": ["all", "check", "medicine"], "options": ["action:treat-poison"], "outcome": "failure", "target": { "actor": "Actor.victim", "token": "Scene.s.Token.t" } } } }
+    },
+    "treatPoisonCriticalFailure": {
+      "flags": { "pf2e": { "context": { "type": "skill-check", "domains": ["all", "check", "medicine"], "options": ["action:treat-poison"], "outcome": "criticalFailure", "target": { "actor": "Actor.victim", "token": "Scene.s.Token.t" } } } }
+    },
+    "treatDiseaseSuccess": {
+      "flags": { "pf2e": { "context": { "type": "skill-check", "domains": ["all", "check", "medicine"], "options": ["action:treat-disease"], "outcome": "success", "target": { "actor": "Actor.victim", "token": "Scene.s.Token.t" } } } }
+    },
+    "treatPoisonNoOutcome": {
+      "flags": { "pf2e": { "context": { "type": "skill-check", "domains": ["all", "check", "medicine"], "options": ["action:treat-poison"], "outcome": null, "target": null } } }
+    },
+    "otherMedicineAction": {
+      "flags": { "pf2e": { "context": { "type": "skill-check", "domains": ["all", "check", "medicine"], "options": ["action:administer-first-aid"], "outcome": "success", "target": { "actor": "Actor.victim", "token": "Scene.s.Token.t" } } } }
+    },
+    "counteractAtVictim": {
+      "flags": { "pf2e": { "context": { "type": "check", "domains": ["all", "check", "counteract-check"], "options": ["check:statistic:counteract"], "target": { "actor": "Actor.victim", "token": "Scene.s.Token.t" }, "notes": [ { "selector": "counteract-check", "text": "Counteract the target if its counteract rank is 4 or less.", "outcome": ["success"] } ] } } },
+      "rolls": [{ "total": 30, "dice": [{ "total": 12 }] }]
+    }
+  }
+}

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
-import { applyAgentDecision, cleanupAgentSelfEffects, computeReadyNpcAbilities } from "../scripts/dungeon-combat.mjs";
+import { applyAgentDecision, cleanupAgentSelfEffects, computeReadyNpcAbilities, runSaveOutcomeTurnStart, runCounteractCurseMessage } from "../scripts/dungeon-combat.mjs";
 
 // #987: the custom save outcomes through the real applyAgentDecision ->
 // getPendingAgentTurn path (harness copied from
@@ -42,7 +42,11 @@ function makeCombatant({ id, gx, gy, disposition, level = 1, outcome = "failure"
     saves: {
       will: { roll: vi.fn(async () => ({ degreeOfSuccess: DEGREES.indexOf(outcome) })) },
       fortitude: { roll: vi.fn(async () => ({ degreeOfSuccess: DEGREES.indexOf(outcome) })) },
+      reflex: { roll: vi.fn(async () => ({ degreeOfSuccess: DEGREES.indexOf(outcome) })) },
     },
+    applyDamage: vi.fn(async () => {}),
+    decreaseCondition: vi.fn(async () => {}),
+    deleteEmbeddedDocuments: vi.fn(async () => {}),
     system: {
       actions: [],
       traits: { size: { value: "med" } },
@@ -422,5 +426,100 @@ describe("Dismiss for lasting aura effects (#1097)", () => {
     expect(ally.actor.decreaseCondition).toHaveBeenCalledWith("blinded", { forceRemove: true });
     expect(pc.actor.itemTypes.effect[0].delete).not.toHaveBeenCalled();
     expect(flags.agentTurnState.actionsRemaining).toBe(2);
+  });
+});
+
+// #1103: afflictions (module-owned marker, stage engine) and the GM-noted overrides.
+describe("affliction exposure end to end (#1103)", () => {
+  const table = JSON.parse(readFileSync(new URL("../data/npc-afflictions.json", import.meta.url), "utf8"));
+  beforeEach(() => {
+    globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => table }));
+    globalThis.CONFIG.Dice = { rolls: [class DamageRoll { constructor(f) { this.f = f; } async evaluate() { this.total = 3; return this; } }] };
+  });
+  const prepare = (actorName, abilityName, slug, outcome) => {
+    const area = abilityName === "Spit Venom";
+    const s = setup({ item: realItem(actorName, abilityName), outcomes: { pc1: outcome }, pick: area ? { type: "npcAbility", slug, targetId: null, rationale: "r" } : pick(slug) });
+    const actor = s.pcs[0].actor;
+    actor.itemTypes.effect = [];
+    actor.system.attributes.immunities = [];
+    let n = 0;
+    actor.createEmbeddedDocuments = vi.fn(async (_t, data) => data.map((d) => ({ ...d, id: `new-${++n}`, update: vi.fn(async () => {}) })));
+    return s;
+  };
+  const whispersText = () => globalThis.ChatMessage.create.mock.calls.map((c) => c[0].content).join("\n");
+
+  it("Spit Venom on a failed Reflex and failed initial Fortitude leaves the marker at stage 1 with Enfeebled 1 and damage", async () => {
+    const { pcs, combat } = prepare("Jungle Drake", "Spit Venom", "spit-venom", "failure");
+    await applyAgentDecision(combat, "hag", "npcAbility:ab1", "r");
+    const marker = effectsOf(pcs[0]).find((e) => e.flags?.[MODULE]?.affliction);
+    expect(marker.flags[MODULE].affliction).toMatchObject({ slug: "jungle-drake-venom" });
+    expect(pcs[0].actor.increaseCondition).toHaveBeenCalledWith("enfeebled", { value: 1 });
+    expect(pcs[0].actor.applyDamage).toHaveBeenCalledTimes(1);
+    expect(pcs[0].actor.saves.fortitude.roll).toHaveBeenCalled();
+  });
+
+  it("a success on the ability's own save is not exposed", async () => {
+    const { pcs, combat } = prepare("Jungle Drake", "Spit Venom", "spit-venom", "success");
+    await applyAgentDecision(combat, "hag", "npcAbility:ab1", "r");
+    expect(effectsOf(pcs[0]).some((e) => e.flags?.[MODULE]?.affliction)).toBe(false);
+  });
+
+  it("Flash Web: Immobilized, Sickened 1, numbing toxin stage 1, and the sickened-lock GM note", async () => {
+    const { pcs, combat } = prepare("Shriezyx", "Flash Web", "flash-web", "failure");
+    await applyAgentDecision(combat, "hag", "npcAbility:ab1:pc1", "r");
+    const calls = pcs[0].actor.increaseCondition.mock.calls.map((c) => c[0]);
+    expect(calls).toEqual(expect.arrayContaining(["immobilized", "sickened", "clumsy"]));
+    expect(effectsOf(pcs[0]).some((e) => e.flags?.[MODULE]?.affliction?.slug === "numbing-toxin")).toBe(true);
+    expect(whispersText()).toContain("can't reduce its sickened condition until it Escapes (DC 20)");
+  });
+
+  it("Steal Breath: exposed to black apoxia on every degree, with the can't-speak and requirement GM notes", async () => {
+    for (const outcome of ["criticalSuccess", "success", "failure"]) {
+      globalThis.ChatMessage.create.mockClear();
+      const { pcs, combat } = prepare("Kurobozu", "Steal Breath", "steal-breath", outcome);
+      pcs[0].actor.hasCondition = (slug) => slug === "unconscious";
+      await applyAgentDecision(combat, "hag", "npcAbility:ab1:pc1", "r");
+      const exposed = effectsOf(pcs[0]).some((e) => e.flags?.[MODULE]?.affliction?.slug === "black-apoxia");
+      // A critical/plain success on the initial save is not afflicted, but the exposure was still rolled.
+      expect(pcs[0].actor.saves.fortitude.roll.mock.calls.length, outcome).toBeGreaterThanOrEqual(2);
+      if (outcome === "failure") expect(exposed).toBe(true);
+      expect(whispersText(), outcome).toMatch(outcome === "criticalSuccess" ? /reeks of carrion/ : /can't speak for 1 minute/);
+    }
+  });
+
+  it("Steal Breath is never offered against a target that is not paralyzed, slowed, stunned or unconscious", async () => {
+    const { pcs, combat } = prepare("Kurobozu", "Steal Breath", "steal-breath", "failure");
+    pcs[0].actor.hasCondition = () => false;
+    await applyAgentDecision(combat, "hag", "npcAbility:ab1:pc1", "r");
+    expect(pcs[0].actor.saves.fortitude.roll).not.toHaveBeenCalled();
+  });
+
+  it("combat end removes a pending exposure and keeps a started affliction", async () => {
+    const mk = (id, pending) => ({ id, type: "effect", flags: { [MODULE]: { affliction: { slug: id, pending, stage: pending ? 0 : 1 } } }, system: { duration: { unit: "unlimited" } } });
+    const actor = { name: "pc", itemTypes: { effect: [mk("pending-one", true), mk("started-one", false)] }, items: [], deleteEmbeddedDocuments: vi.fn(async () => {}) };
+    await cleanupAgentSelfEffects({ combatants: [{ actor }] });
+    expect(actor.deleteEmbeddedDocuments).toHaveBeenCalledWith("Item", ["pending-one"]);
+  });
+
+  it("the turn-start seam rolls a due recurring save and raises the stage", async () => {
+    const record = { slug: "numbing-toxin", name: "Numbing Toxin", pending: false, stage: 1, stageStartedAt: 990, lastSaveAt: 990, afflictedAt: 990, appliedConditions: [{ slug: "clumsy", value: 1 }], nextSaveBonus: 0 };
+    const marker = { id: "m1", type: "effect", name: "Numbing Toxin (Stage 1)", flags: { [MODULE]: { affliction: record } }, system: {}, update: vi.fn(async (u) => { Object.assign(marker.flags[MODULE], { affliction: u[`flags.${MODULE}.affliction`] ?? marker.flags[MODULE].affliction }); }) };
+    const { pcs, combat } = setup({ outcomes: { pc1: "failure" } });
+    pcs[0].actor.itemTypes.effect = [marker];
+    pcs[0].actor.system.attributes.immunities = [];
+    combat.combatant = pcs[0];
+    await runSaveOutcomeTurnStart(combat);
+    expect(marker.flags[MODULE].affliction.stage).toBe(2);
+    expect(pcs[0].actor.saves.fortitude.roll).toHaveBeenCalledTimes(1);
+  });
+
+  it("the shared counteract listener applies a Treat Poison success to the victim's affliction", async () => {
+    const record = { slug: "numbing-toxin", name: "Numbing Toxin", pending: false, stage: 1, stageStartedAt: 990, lastSaveAt: 990, afflictedAt: 990, appliedConditions: [], nextSaveBonus: 0 };
+    const marker = { id: "m1", type: "effect", name: "x", flags: { [MODULE]: { affliction: record } }, system: {}, update: vi.fn(async (u) => { marker.flags[MODULE].affliction = u[`flags.${MODULE}.affliction`]; }) };
+    const victim = { name: "Victim", itemTypes: { effect: [marker] } };
+    globalThis.fromUuid = vi.fn(async () => victim);
+    const message = { flags: { pf2e: { context: { type: "skill-check", options: ["action:treat-poison"], outcome: "success", target: { actor: "Actor.victim" } } } } };
+    await runCounteractCurseMessage(message);
+    expect(marker.flags[MODULE].affliction.nextSaveBonus).toBe(2);
   });
 });

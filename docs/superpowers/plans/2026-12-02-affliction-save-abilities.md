@@ -50,11 +50,11 @@
 **Interfaces:**
 - New effect `{ kind: "expose", affliction: string, source: "sourceItem" | "compendium" | "table", saveOnExposure: true }`; `source` is `"sourceItem"` at parse time (the resolver refines it). `extractOutcomeEffects` returns it for the three closed patterns; an unconditional "Regardless of the result" yields an `expose` for **every** degree.
 
-- [ ] **Step 1: Write failing tests**: Spit Venom's failure block -> `expose` "jungle drake venom"; Flash Web's "become Immobilized and exposed to numbing toxin" -> condition plus `expose`; Steal Breath's "Regardless of the result ... exposed to black apoxia" -> `expose` on all four degrees; a near-miss ("is exposed to the elements", "exposed to" with no noun) stays `reportOnly` (invalid); `describeOutcomeEffect` text; **regression**: existing grammar tests unchanged.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-save-outcome-parse.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the patterns with `take(...)`, keeping the affliction name lazy-matched up to the sentence end (use the real texts as the fixtures).
-- [ ] **Step 4: Run** `npx vitest run tests/npc-save-outcome-parse.test.mjs tests/npc-ability-parse*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: Spit Venom's failure block -> `expose` "jungle drake venom"; Flash Web's "become Immobilized and exposed to numbing toxin" -> condition plus `expose`; Steal Breath's "Regardless of the result ... exposed to black apoxia" -> `expose` on all four degrees; a near-miss ("is exposed to the elements", "exposed to" with no noun) stays `reportOnly` (invalid); `describeOutcomeEffect` text; **regression**: existing grammar tests unchanged.
+- [x] **Step 2: Run** `npx vitest run tests/npc-save-outcome-parse.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the patterns with `take(...)`, keeping the affliction name lazy-matched up to the sentence end (use the real texts as the fixtures).
+- [x] **Step 4: Run** `npx vitest run tests/npc-save-outcome-parse.test.mjs tests/npc-ability-parse*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1103: parse 'exposed to <affliction>' outcomes"
@@ -77,12 +77,12 @@ git commit -m "#1103: parse 'exposed to <affliction>' outcomes"
 - `nextSaveDue(record, def, worldTime) -> boolean` (false when pending, in onset, or the stage has no duration; true when `worldTime >= lastSaveAt + stage.duration`; true when `maxDuration` elapsed counts as "end now" via `hasExpired(record, def, worldTime)`).
 - `buildMarkerRecord({ def, sourceTokenId, round, worldTime }) -> record` (pending exposure with the Global Constraints shape).
 
-- [ ] **Step 1: Author the table**: read the three source abilities' real text (fixture rows and the creature items in the installed packs) and write the three entries; compute `textHash` with the same helper `data/npc-prose-abilities.json` uses. Record the quoted source text in the PR.
-- [ ] **Step 2: Write failing tests**: table validation (missing save DC, bad stage list rejected), stale-hash disabling, `resolveAffliction` hits for the three names (case/suffix tolerance) and a null for an unknown name; `isImmuneToAffliction` (poison immunity true, unrelated false, malformed false); `startingStage` matrix; `decideNextStage` matrix including ends-below-1 and clamp; `nextSaveDue` (pending false, in-onset false, before duration false, at duration true, `maxDuration` expiry); `buildMarkerRecord` shape.
-- [ ] **Step 3: Run** `npx vitest run tests/afflictions-logic.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** per Interfaces.
-- [ ] **Step 5: Run** the same command. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Author the table**: read the three source abilities' real text (fixture rows and the creature items in the installed packs) and write the three entries; compute `textHash` with the same helper `data/npc-prose-abilities.json` uses. Record the quoted source text in the PR.
+- [x] **Step 2: Write failing tests**: table validation (missing save DC, bad stage list rejected), stale-hash disabling, `resolveAffliction` hits for the three names (case/suffix tolerance) and a null for an unknown name; `isImmuneToAffliction` (poison immunity true, unrelated false, malformed false); `startingStage` matrix; `decideNextStage` matrix including ends-below-1 and clamp; `nextSaveDue` (pending false, in-onset false, before duration false, at duration true, `maxDuration` expiry); `buildMarkerRecord` shape.
+- [x] **Step 3: Run** `npx vitest run tests/afflictions-logic.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** per Interfaces.
+- [x] **Step 5: Run** the same command. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts data tests
 git commit -m "#1103: reviewed affliction table and pure stage logic"
@@ -99,11 +99,11 @@ git commit -m "#1103: reviewed affliction table and pure stage logic"
 **Interfaces:**
 - `applyExposure(ctx, effect) -> Promise<string>` (summary for the usage line), `createMarker(target, def, source) -> Promise<effectItem>`, `enterStage(actor, marker, stage, deps) -> Promise<void>`, `endAffliction(actor, marker, deps) -> Promise<void>`, `rollAfflictionSave(ctx, actor, def, record) -> Promise<{ degree } | null>` (null = unanswered/failed), `cleanupPendingExposures(actor) -> Promise<number>`.
 
-- [ ] **Step 1: Write failing tests** (stub the actor, effect creation, condition and damage helpers): immunity short-circuit creates nothing; repeat exposure creates nothing and leaves the stage (and with `worsensOnRepeat` advances one); pending marker creation carries the module flags and is not agent-tagged; AI initial save by degree (success removes the marker and applies no conditions; failure -> stage 1 conditions and damage applied and recorded in `appliedConditions`; critical failure -> stage 2 when defined, else 1); an onset stage-0 marker waits with `onsetUntil`; `enterStage` removes the previous stage's recorded conditions before applying the new ones; `endAffliction` removes all recorded conditions and the marker; a `manualStages` entry posts the stage text and applies nothing; a player target gets the save prompt, the marker stays pending, and the result resumes through the same code path; a thrown save leaves the marker and posts "roll again"; Spit Venom through the executor ends with the marker and stage 1 on a failed Reflex plus failed initial save; combat-end cleanup removes pending markers only; usage-line summary text; **regression**: abilities without `expose` unchanged; audit ratchet counts.
-- [ ] **Step 2: Run** `npx vitest run tests/afflictions-apply.test.mjs tests/dungeon-combat-npc-save-outcomes.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces and the Global Constraints stage engine (run the helper discovery for conditions, damage and the player prompt first; record the helpers used in the PR).
-- [ ] **Step 4: Run** `npx vitest run tests/afflictions*.test.mjs tests/save-outcome*.test.mjs tests/npc-save*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests** (stub the actor, effect creation, condition and damage helpers): immunity short-circuit creates nothing; repeat exposure creates nothing and leaves the stage (and with `worsensOnRepeat` advances one); pending marker creation carries the module flags and is not agent-tagged; AI initial save by degree (success removes the marker and applies no conditions; failure -> stage 1 conditions and damage applied and recorded in `appliedConditions`; critical failure -> stage 2 when defined, else 1); an onset stage-0 marker waits with `onsetUntil`; `enterStage` removes the previous stage's recorded conditions before applying the new ones; `endAffliction` removes all recorded conditions and the marker; a `manualStages` entry posts the stage text and applies nothing; a player target gets the save prompt, the marker stays pending, and the result resumes through the same code path; a thrown save leaves the marker and posts "roll again"; Spit Venom through the executor ends with the marker and stage 1 on a failed Reflex plus failed initial save; combat-end cleanup removes pending markers only; usage-line summary text; **regression**: abilities without `expose` unchanged; audit ratchet counts.
+- [x] **Step 2: Run** `npx vitest run tests/afflictions-apply.test.mjs tests/dungeon-combat-npc-save-outcomes.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces and the Global Constraints stage engine (run the helper discovery for conditions, damage and the player prompt first; record the helpers used in the PR).
+- [x] **Step 4: Run** `npx vitest run tests/afflictions*.test.mjs tests/save-outcome*.test.mjs tests/npc-save*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1103: module-owned affliction marker, stage engine and initial save"
@@ -120,11 +120,11 @@ git commit -m "#1103: module-owned affliction marker, stage engine and initial s
 **Interfaces:**
 - `onAfflictionTurn(combat, combatant, deps) -> Promise<{ rolled: number, ended: number }>` (never throws). For each non-pending marker on the combatant's actor: start stage 1 when `onsetUntil` has passed; end the affliction when `hasExpired`; when `nextSaveDue`, roll via `rollAfflictionSave` (AI automatic; player via the prompt), consume `nextSaveBonus`, compute `decideNextStage`, then `enterStage` or `endAffliction`, and update `lastSaveAt`.
 
-- [ ] **Step 1: Write failing tests**: a due failure raises the stage by 1 (critical failure by 2, clamped at the last stage) and re-applies conditions via `enterStage`; success lowers by 1 and a success from stage 1 ends the affliction (conditions removed); critical success from stage 2 ends it; not-yet-due markers are skipped; pending markers are skipped; onset passing starts stage 1; `maxDuration` expiry ends it; `nextSaveBonus` is applied once then cleared; a player's unanswered prompt leaves the stage and `lastSaveAt` unchanged; a throwing roll is logged and does not stop the other afflictions; stage damage reapplies for the new stage; the out-of-combat seam test only if a seam exists.
-- [ ] **Step 2: Run** `npx vitest run tests/afflictions-recurring.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/afflictions*.test.mjs tests/save-outcome*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: a due failure raises the stage by 1 (critical failure by 2, clamped at the last stage) and re-applies conditions via `enterStage`; success lowers by 1 and a success from stage 1 ends the affliction (conditions removed); critical success from stage 2 ends it; not-yet-due markers are skipped; pending markers are skipped; onset passing starts stage 1; `maxDuration` expiry ends it; `nextSaveBonus` is applied once then cleared; a player's unanswered prompt leaves the stage and `lastSaveAt` unchanged; a throwing roll is logged and does not stop the other afflictions; stage damage reapplies for the new stage; the out-of-combat seam test only if a seam exists.
+- [x] **Step 2: Run** `npx vitest run tests/afflictions-recurring.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/afflictions*.test.mjs tests/save-outcome*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1103: recurring affliction saves driven by the module"
@@ -141,12 +141,12 @@ git commit -m "#1103: recurring affliction saves driven by the module"
 **Interfaces:**
 - `findAfflictions(actor) -> marker[]` (effects carrying `flags.pf2e-dungeon-crawl.affliction`, mirrors `findCurses`), `handleAfflictionMessage(message, deps) -> Promise<"removed" | "treated" | "ignored">` (reuses `isCounteractMessage`/`classifyCounteractMessage`/`counteractBeatsCurse` from `curse.mjs`, with the counteract rank from the definition's `level` and the DC from `save.dc`; removal goes through `endAffliction`), `treatBonus(degree) -> number` (critical success +4, success +2, failure 0, critical failure -2, as the action's own text says).
 
-- [ ] **Step 1: Discovery**: capture real counteract and Treat Poison/Disease chat messages (fixtures) and record the flag paths in a comment; reuse `curse.mjs`'s counteract fixtures where they apply.
-- [ ] **Step 2: Write failing tests**: a counteract success against a marker removes it and its conditions (via `endAffliction`), a failure leaves it, a message targeting a non-affliction effect or a curse is ignored by this handler; Treat Poison success writes `nextSaveBonus` +2 (critical success +4, critical failure -2) on the matching marker; unrecognized messages are ignored and logged; non-GM clients do nothing.
-- [ ] **Step 3: Run** `npx vitest run tests/afflictions-counteract-treat.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** per Interfaces.
-- [ ] **Step 5: Run** `npx vitest run tests/afflictions*.test.mjs tests/counteract*.test.mjs tests/curse*.test.mjs`. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Discovery**: capture real counteract and Treat Poison/Disease chat messages (fixtures) and record the flag paths in a comment; reuse `curse.mjs`'s counteract fixtures where they apply.
+- [x] **Step 2: Write failing tests**: a counteract success against a marker removes it and its conditions (via `endAffliction`), a failure leaves it, a message targeting a non-affliction effect or a curse is ignored by this handler; Treat Poison success writes `nextSaveBonus` +2 (critical success +4, critical failure -2) on the matching marker; unrecognized messages are ignored and logged; non-GM clients do nothing.
+- [x] **Step 3: Run** `npx vitest run tests/afflictions-counteract-treat.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** per Interfaces.
+- [x] **Step 5: Run** `npx vitest run tests/afflictions*.test.mjs tests/counteract*.test.mjs tests/curse*.test.mjs`. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1103: counteract and Treat Poison/Disease for module afflictions"
@@ -158,10 +158,10 @@ git commit -m "#1103: counteract and Treat Poison/Disease for module afflictions
 **Files:**
 - Modify: `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1:** Run the `update-architecture-docs` skill (new `afflictions.mjs`, the data table and their importers); add one sentence on affliction exposure to the save-ability paragraph.
-- [ ] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 4: Commit**
+- [x] **Step 1:** Run the `update-architecture-docs` skill (new `afflictions.mjs`, the data table and their importers); add one sentence on affliction exposure to the save-ability paragraph.
+- [x] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 4: Commit**
 ```bash
 git add docs/architecture.md module.json
 git commit -m "#1103: docs and version for affliction save abilities"

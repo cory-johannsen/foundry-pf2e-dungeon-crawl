@@ -1,0 +1,181 @@
+[
+  {
+    "name": "Jungle Drake Venom",
+    "slug": "jungle-drake-venom",
+    "traits": [
+      "poison"
+    ],
+    "level": 6,
+    "save": {
+      "type": "fortitude",
+      "dc": 24
+    },
+    "maxDuration": 36,
+    "stages": [
+      {
+        "conditions": [
+          {
+            "slug": "enfeebled",
+            "value": 1
+          }
+        ],
+        "damage": [
+          {
+            "formula": "1d6",
+            "type": "poison"
+          }
+        ],
+        "duration": 6,
+        "text": "Stage 1: 1d6 poison damage and Enfeebled 1 (1 round)"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "enfeebled",
+            "value": 2
+          }
+        ],
+        "damage": [
+          {
+            "formula": "1d6",
+            "type": "poison"
+          }
+        ],
+        "duration": 6,
+        "text": "Stage 2: 1d6 poison damage and Enfeebled 2 (1 round)"
+      }
+    ],
+    "reviewed": {
+      "book": "pathfinder-monster-core",
+      "textHash": "19e34386cdfb98",
+      "sourceText": "<p><strong>Saving Throw</strong> @Check[fortitude|dc:24]</p>\n<hr />\n<p><strong>Maximum Duration</strong> 6 rounds</p>\n<p><strong>Stage 1</strong> @Damage[1d6[poison]] damage and @UUID[Compendium.pf2e.conditionitems.Item.Enfeebled]{Enfeebled 1} (1 round)</p>\n<p><strong>Stage 2</strong> @Damage[1d6[poison]] damage and @UUID[Compendium.pf2e.conditionitems.Item.Enfeebled]{Enfeebled 2} (1 round)</p>"
+    }
+  },
+  {
+    "name": "Numbing Toxin",
+    "slug": "numbing-toxin",
+    "traits": [
+      "poison"
+    ],
+    "level": 4,
+    "save": {
+      "type": "fortitude",
+      "dc": 20
+    },
+    "maxDuration": 36,
+    "stages": [
+      {
+        "conditions": [
+          {
+            "slug": "clumsy",
+            "value": 1
+          }
+        ],
+        "damage": [
+          {
+            "formula": "1d4",
+            "type": "poison"
+          }
+        ],
+        "duration": 6,
+        "text": "Stage 1: 1d4 poison damage and Clumsy 1 (1 round)"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "clumsy",
+            "value": 2
+          }
+        ],
+        "damage": [
+          {
+            "formula": "1d6",
+            "type": "poison"
+          }
+        ],
+        "duration": 6,
+        "text": "Stage 2: 1d6 poison damage and Clumsy 2 (1 round)"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "clumsy",
+            "value": 2
+          },
+          {
+            "slug": "slowed",
+            "value": 1
+          }
+        ],
+        "damage": [
+          {
+            "formula": "1d8",
+            "type": "poison"
+          }
+        ],
+        "duration": 6,
+        "text": "Stage 3: 1d8 poison damage, Clumsy 2 and Slowed 1 (1 round)"
+      }
+    ],
+    "reviewed": {
+      "book": "pathfinder-monster-core-2",
+      "textHash": "1211a0b7d30384",
+      "sourceText": "<p><strong>Saving Throw</strong> @Check[fortitude|dc:20]</p>\n<p><strong>Maximum Duration</strong> 6 rounds</p>\n<p><strong>Stage 1</strong> @Damage[1d4[poison]] damage and @UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 1} (1 round)</p>\n<p><strong>Stage 2</strong> @Damage[1d6[poison]] damage and @UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 2} (1 round)</p>\n<p><strong>Stage 3</strong> @Damage[1d8[poison]] damage, clumsy 2, and @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} (1 round)</p>"
+    }
+  },
+  {
+    "name": "Black Apoxia",
+    "slug": "black-apoxia",
+    "traits": [
+      "disease"
+    ],
+    "level": 6,
+    "save": {
+      "type": "fortitude",
+      "dc": 24
+    },
+    "manualStages": true,
+    "stages": [
+      {
+        "conditions": [],
+        "duration": 86400,
+        "text": "Stage 1: carrier with no ill effect (1 day)"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "drained",
+            "value": 1
+          },
+          {
+            "slug": "fatigued"
+          }
+        ],
+        "duration": 86400,
+        "text": "Stage 2: Drained 1 and Fatigued (1 day). The target can't recover from the fatigued condition caused by black apoxia until the disease is cured."
+      },
+      {
+        "conditions": [
+          {
+            "slug": "drained",
+            "value": 2
+          },
+          {
+            "slug": "fatigued"
+          }
+        ],
+        "duration": 86400,
+        "text": "Stage 3: Drained 2 and Fatigued (1 day). The target can't recover from the fatigued condition caused by black apoxia until the disease is cured."
+      },
+      {
+        "conditions": [],
+        "text": "Stage 4: dead"
+      }
+    ],
+    "reviewed": {
+      "book": "pathfinder-bestiary-3",
+      "textHash": "1e05bc8c6b0124",
+      "sourceText": "<p>The target can't recover from the fatigued condition caused by black apoxia until the disease is cured</p>\n<p><strong>Saving Throw</strong> @Check[fortitude|dc:24]</p>\n<hr />\n<p><strong>Stage 1</strong> carrier with no ill effect (1 day)</p>\n<p><strong>Stage 2</strong> @UUID[Compendium.pf2e.conditionitems.Item.Drained]{Drained 1} and @UUID[Compendium.pf2e.conditionitems.Item.Fatigued] (1 day)</p>\n<p><strong>Stage 3</strong> @UUID[Compendium.pf2e.conditionitems.Item.Drained]{Drained 2} and fatigued (1 day)</p>\n<p><strong>Stage 4</strong> dead</p>"
+    }
+  }
+]

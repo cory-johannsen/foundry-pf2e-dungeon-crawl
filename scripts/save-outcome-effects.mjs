@@ -18,6 +18,7 @@ import { SUFFOCATION_BASE_DC, maxAirRounds, extensionFactor } from "./breath-mat
 
 export { SUFFOCATION_BASE_DC };
 import { buildCurseRecord, applyCurseTokenFilter } from "./curse.mjs";
+import { applyExposure } from "./afflictions.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const REMAINING_AIR_PACK = "pf2e.other-effects";
@@ -462,6 +463,9 @@ async function applyOne(ctx, effect) {
       await ctx.target.actor.createEmbeddedDocuments("Item", [source]);
       return describeOutcomeEffect(effect);
     }
+    case "expose":
+      // #1103: the module-owned affliction (marker effect, stage engine, initial save).
+      return applyExposure(ctx, effect);
     case "traitCurse":
       return applyTraitCurse(ctx, effect);
     case "grantEffect":

@@ -27,7 +27,7 @@ import { areaMoveAuditRows } from '../scripts/npc-area-move-abilities.mjs';
 // The automatic count may never drop below MIN_AUTO_COUNT; raising coverage
 // raises the golden file's own autoCount, and MIN_AUTO_COUNT is raised with
 // it in the same change.
-const MIN_AUTO_COUNT = 73;
+const MIN_AUTO_COUNT = 76;
 
 const SLICE_URL = new URL('./fixtures/npc-save-ability-slice.json', import.meta.url);
 const AUDIT_URL = new URL('./fixtures/npc-save-ability-audit.json', import.meta.url);
@@ -62,7 +62,7 @@ function auditRow(entry) {
     // #987: which custom outcome kinds an automatic ability applies.
     ...(mode === 'auto' && effectKinds(descriptor).length ? { effectKinds: effectKinds(descriptor) } : {}),
     // #1097: the pieces of an aura-linked ability left to the GM.
-    ...(mode === 'auto' && descriptor.family === 'auraLinked' && auraGmNotes(descriptor).length ? { gmNotes: auraGmNotes(descriptor) } : {}),
+    ...(mode === 'auto' && (descriptor.family === 'auraLinked' || descriptor.family === 'override') && auraGmNotes(descriptor).length ? { gmNotes: auraGmNotes(descriptor) } : {}),
   };
 }
 
@@ -114,8 +114,10 @@ function buildAudit(rows) {
     // pieces of them the module leaves to the GM.
     auraLinked: {
       count: count((r) => r.family === 'auraLinked'),
-      gmNoted: rows.filter((r) => r.gmNotes?.length).map((r) => ({ creature: r.creature, ability: r.ability, notes: r.gmNotes })),
+      gmNoted: rows.filter((r) => r.family === 'auraLinked' && r.gmNotes?.length).map((r) => ({ creature: r.creature, ability: r.ability, notes: r.gmNotes })),
     },
+    // #1103: the pieces of a reviewed override (Flash Web, Steal Breath) left to the GM.
+    overrideGmNoted: rows.filter((r) => r.family === 'override' && r.gmNotes?.length).map((r) => ({ creature: r.creature, ability: r.ability, notes: r.gmNotes })),
     // #987: one counter per custom outcome kind (abilities using it).
     effectKindCounts: Object.fromEntries(
       Object.entries(
@@ -155,10 +157,10 @@ describe('npc save-ability parser coverage (#915)', () => {
     expect(entries).toHaveLength(369);
   });
 
-  it('classifies the slice as 73 auto / 125 reportOnly / 171 not offered (#1102: Haunting Melody, Soul Scream, Hypnosis and Mark Target are auto via the sustained table; 69 / 129 / 171; #1104: Hurricane Blast x2 and Solidify Mist are auto via the reviewed area-move table; 66 / 129 / 174; #1097: the eight aura-linked Focus Gaze / Focus Beauty rows are auto via the reviewed aura-linked table; 58 / 133 / 178; #1096: both Curse of Darkness rows are auto via the override; #988: Draxie Dust leaves reportOnly -- unresolvable spell outcomes mean not offered; #935: 51 / 139 / 179; #915 baseline: 16 / 174 / 179)', () => {
+  it('classifies the slice as 76 auto / 124 reportOnly / 169 not offered (#1103: Flash Web and Steal Breath are auto via reviewed overrides that GM-note their unmodeled riders; 74 / 125 / 170; Spit Venom is auto via the expose kind and the "to a range of N feet" shape; 73 / 125 / 171; #1102: Haunting Melody, Soul Scream, Hypnosis and Mark Target are auto via the sustained table; 69 / 129 / 171; #1104: Hurricane Blast x2 and Solidify Mist are auto via the reviewed area-move table; 66 / 129 / 174; #1097: the eight aura-linked Focus Gaze / Focus Beauty rows are auto via the reviewed aura-linked table; 58 / 133 / 178; #1096: both Curse of Darkness rows are auto via the override; #988: Draxie Dust leaves reportOnly -- unresolvable spell outcomes mean not offered; #935: 51 / 139 / 179; #915 baseline: 16 / 174 / 179)', () => {
     const counts = { auto: 0, reportOnly: 0, none: 0 };
     for (const entry of entries) counts[classify(entry) ?? 'none'] += 1;
-    expect(counts).toEqual({ auto: 73, reportOnly: 125, none: 171 });
+    expect(counts).toEqual({ auto: 76, reportOnly: 124, none: 169 });
   });
 
   it('matches every entry\'s snapshot classification', () => {
@@ -208,7 +210,7 @@ describe('randomTable shape and remainder inventory (#988)', () => {
 describe('custom outcome kind counters (#987)', () => {
   it('counts the abilities using each new outcome kind', () => {
     expect(golden.effectKindCounts).toEqual({
-      auraMarker: 4, breath: 1, damageTypeCurse: 2, dropHeldItems: 1, forcedMove: 2, grantEffect: 1, restrictActions: 1, rollTwiceModifier: 1, nextRollModifier: 1, wasteActions: 1, traitCurse: 2,
+      auraMarker: 4, breath: 2, damageTypeCurse: 2, dropHeldItems: 1, forcedMove: 2, grantEffect: 1, restrictActions: 1, rollTwiceModifier: 1, nextRollModifier: 1, wasteActions: 1, traitCurse: 2, expose: 3,
     });
   });
 });
@@ -233,6 +235,20 @@ describe('aura-linked counter and gmNoted pieces (#1097)', () => {
   it('agrees with the table\'s own audit rows', () => {
     const fromTable = auraLinkedAuditRows().filter((r) => r.gmNotes.length).flatMap((r) => r.creatures).sort();
     expect(golden.auraLinked.gmNoted.map((g) => g.creature).sort()).toEqual(fromTable);
+  });
+});
+
+describe('override gmNoted pieces (#1103)', () => {
+  it('Flash Web and Steal Breath are auto overrides whose unmodeled riders are GM-noted', () => {
+    const noted = Object.fromEntries(golden.overrideGmNoted.map((g) => [g.creature, g.notes.join(' ')]));
+    expect(Object.keys(noted).sort()).toEqual(['Kurobozu', 'Shriezyx']);
+    expect(noted.Shriezyx).toMatch(/can't reduce its sickened condition until it Escapes \(DC 20\)/);
+    expect(noted.Kurobozu).toMatch(/can't speak for 1 minute/);
+    expect(noted.Kurobozu).toMatch(/reeks of carrion/);
+    expect(noted.Kurobozu).toMatch(/Paralyzed, Slowed, Stunned, or Unconscious/);
+    for (const creature of ['Shriezyx', 'Kurobozu']) {
+      expect(golden.rows.find((r) => r.creature === creature && r.mode === 'auto')?.family).toBe('override');
+    }
   });
 });
 

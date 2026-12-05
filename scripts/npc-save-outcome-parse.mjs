@@ -28,6 +28,9 @@
  *   traitCurse          { grantsItem: {uuid, name}|null, tokenFilter: "grayscale"|null, durationSeconds: null (unlimited),
  *                         wishIfTargetTrait: string|null }  (#1096; reviewed override only -- Curse of Darkness.
  *                         The ability's own "temporarily immune" window is the descriptor's immuneSeconds, not an effect field.)
+ *   expose              { affliction, source: "sourceItem"|"compendium"|"table", saveOnExposure: true, unconditional?: true }
+ *                         (#1103; "exposed to <name>" -- the resolver refines `source`; `unconditional` is the
+ *                         "Regardless of the result" form that applies on every degree)
  * `dc: null` means "the ability's own DC" (filled in when applied).
  */
 
@@ -108,6 +111,32 @@ const MEMORY_RE = /\b(?:the creature|the target|it) loses the target memory\b/i;
 /** #988: "The target loses its last 5 minutes of memory". */
 const MEMORY_LAST_RE = new RegExp(`\\b(?:the creature|the target|it) loses (?:its|their) last (${COUNT}) (minutes?|hours?) of memory\\b`, "i");
 
+/** #1103: the affliction name of an "exposed to <name>" phrase: lower-case
+ * words up to the sentence end, a comma/semicolon or " and" (a following
+ * clause). A leading article/pronoun ("the elements") is not an affliction. */
+const AFFLICTION_NAME = "(?!(?:the|a|an|its|their|his|her|this|that|these|those)\\b)([a-z][a-z'’-]*(?: [a-z][a-z'’-]*)*?)(?=\\s*(?:[.,;]|$)|\\s+and\\b)";
+const REGARDLESS_EXPOSE_RE = new RegExp(
+  `\\bregardless of the result(?: of (?:its|their|the) save)?,?\\s+(?:the creature|the target|it) is exposed to ${AFFLICTION_NAME}`,
+  "i",
+);
+const EXPOSE_RE = new RegExp(`\\bexposed to ${AFFLICTION_NAME}`, "i");
+
+/** #1103: consumes the "exposed to <affliction>" phrases from `text`
+ * (`{ effects, remaining }`). Exported for the inline-outcome grammar, which
+ * allows no other custom kind. */
+export function extractExposeEffects(text) {
+  const effects = [];
+  let remaining = text.replace(REGARDLESS_EXPOSE_RE, (...m) => {
+    effects.push({ kind: "expose", affliction: m[1].toLowerCase(), source: "sourceItem", saveOnExposure: true, unconditional: true });
+    return " ";
+  });
+  remaining = remaining.replace(EXPOSE_RE, (...m) => {
+    effects.push({ kind: "expose", affliction: m[1].toLowerCase(), source: "sourceItem", saveOnExposure: true });
+    return " ";
+  });
+  return { effects, remaining };
+}
+
 /** "a divine warden of Pharasma or worshipper of Pharasma": a deity's
  * servant-creature or follower. pf2e exposes a follower's deity as the origin
  * roll option `origin:deity:slug:<deity>` (a character's primary deity); an
@@ -145,6 +174,9 @@ export function extractOutcomeEffects(text) {
     });
   };
 
+  const exposed = extractExposeEffects(remaining);
+  effects.push(...exposed.effects);
+  remaining = exposed.remaining;
   take(WASTE_RE, (m) => ({ kind: "wasteActions", n: toCount(m[1]), window: "nextTurn" }));
   take(RESTRICT_RE, (m) => ({
     kind: "restrictActions",
@@ -327,6 +359,7 @@ export function describeOutcomeEffect(effect) {
         effect.grantsItem?.name ? `gains ${effect.grantsItem.name}` : null,
         effect.tokenFilter === "grayscale" ? "washed out to gray" : null,
       ].filter(Boolean).join(", ") || "no listed trait"}${effect.wishIfTargetTrait ? `; on a ${effect.wishIfTargetTrait} only a Wish removes it` : ""}`;
+    case "expose": return `exposed to ${effect.affliction}`;
     // #1097: aura-linked save abilities.
     case "auraMarker": return "affected by its nymph's beauty aura";
     case "hostileActionBlock": return "can't use hostile actions against the source (1 hour)";
