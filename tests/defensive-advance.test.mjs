@@ -129,7 +129,7 @@ describe("waitForTrackerLog", () => {
   });
 });
 
-import { onDefensiveAdviceMove } from "../scripts/defensive-advance.mjs";
+import { onDefensiveAdviceMove, moveEndPosition, KEYBOARD_SETTLE_MS } from "../scripts/defensive-advance.mjs";
 import { armPending } from "../scripts/defensive-advance-logic.mjs";
 
 function moveWorld({ targets = "one", targetOver = {}, strikeOver = {}, trackerLog, hostile = true, hookRound = 2 } = {}) {
@@ -296,6 +296,47 @@ describe("onDefensiveAdviceMove", () => {
     w.strike.variants[0].roll = vi.fn(async () => { throw new Error("boom"); });
     await expect(onDefensiveAdviceMove(w.tokenDoc, move(), w.deps)).resolves.toBeUndefined();
     expect(w.deps.log.error).toHaveBeenCalled();
+  });
+});
+
+describe("move destination and keyboard steps (#1278 live failure)", () => {
+  // Logged live: the hook fires before the doc updates (doc 200,500; dest 300,500), foe at x=700.
+  it("moveEndPosition prefers destination, then the last waypoint, then the doc", () => {
+    const doc = { x: 200, y: 500, width: 1, height: 1 };
+    expect(moveEndPosition(doc, { destination: { x: 300, y: 500 } })).toEqual({ x: 300, y: 500, width: 1, height: 1 });
+    expect(moveEndPosition(doc, { passed: { waypoints: [{ x: 1, y: 2 }, { x: 600, y: 500 }] } })).toMatchObject({ x: 600, y: 500 });
+    expect(moveEndPosition(doc, {})).toMatchObject({ x: 200, y: 500 });
+  });
+
+  it("measures reach from the destination, not the start square", async () => {
+    const w = moveWorld(); arm();
+    w.targetCombatant.token.x = 700; w.targetCombatant.token.y = 500;
+    const start = { id: "t1", x: 200, y: 500, width: 1, height: 1 };
+    await onDefensiveAdviceMove(start, move({ destination: { x: 600, y: 500 }, passed: { waypoints: [{ x: 300, y: 500 }, { x: 600, y: 500 }] } }), w.deps);
+    expect(w.strike.variants[0].roll).toHaveBeenCalledTimes(1);
+  });
+
+  it("still skips the Strike when the destination is out of reach", async () => {
+    const w = moveWorld(); arm();
+    w.targetCombatant.token.x = 700; w.targetCombatant.token.y = 500;
+    const start = { id: "t1", x: 200, y: 500, width: 1, height: 1 };
+    await onDefensiveAdviceMove(start, move({ destination: { x: 300, y: 500 } }), w.deps);
+    expect(w.strike.variants[0].roll).not.toHaveBeenCalled();
+  });
+
+  it("a keyboard Stride Strikes once, from the final step, keeping the pending state until then", async () => {
+    const w = moveWorld(); arm();
+    w.targetCombatant.token.x = 700; w.targetCombatant.token.y = 500;
+    const gates = [];
+    const deps = { ...w.deps, sleepFn: vi.fn((ms) => (ms === KEYBOARD_SETTLE_MS ? new Promise((r) => gates.push(r)) : Promise.resolve())) };
+    const run = (from, to) => onDefensiveAdviceMove({ id: "t1", x: from, y: 500, width: 1, height: 1 },
+      move({ method: "keyboard", destination: { x: to, y: 500 }, passed: { waypoints: [{ x: to, y: 500 }] } }), deps);
+    const calls = [run(200, 300), run(300, 400), run(400, 500), run(500, 600)];
+    expect(pendingDefensiveAdvance.size).toBe(1);
+    gates.forEach((g) => g());
+    await Promise.all(calls);
+    expect(w.strike.variants[0].roll).toHaveBeenCalledTimes(1);
+    expect(pendingDefensiveAdvance.size).toBe(0);
   });
 });
 
