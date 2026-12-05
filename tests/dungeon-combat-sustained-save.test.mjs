@@ -266,6 +266,74 @@ describe("Soul Scream (#1102)", () => {
     expect(s.pcs[0].actor.getCondition("stupefied").value).toBe(2);
     expect(readSustaining(s.npc.actor)["soul-scream"].roundsSustained).toBe(6);
   });
+
+  // #1627 (ruling 2026-12-04): a Sustain makes no save, so it is not a "further
+  // failed save" and never escalates Stupefied. These pin that.
+  const useAgain = async (s, outcomes) => {
+    // A second use (another irnakurse's, or a fresh use) is a fresh save outcome.
+    s.pcs.forEach((p, i) => { p.actor.saves.will.roll = vi.fn(async () => ({ degreeOfSuccess: DEGREES.indexOf(outcomes[i]) })); });
+    s.npc.actor.itemTypes.action[0].system.frequency = { max: 9, per: "day", value: 9 };
+    s.combat.round = 1;
+    s.flags.agentTurnState = turnState(s.npc.actor.itemTypes.action[0], 1, 3, 20);
+    globalThis.game.time.worldTime += 5000;
+    await applyAgentDecision(s.combat, "src", abilityCandidate(await getPendingAgentTurn(s.combat)).id, "r");
+  };
+  const sustainOnce = async (s, round) => {
+    s.combat.round = round;
+    s.flags.agentTurnState = turnState(s.npc.actor.itemTypes.action[0], round, 3, 40 + round);
+    const sustain = (await getPendingAgentTurn(s.combat)).candidates.find((c) => c.type === "sustain");
+    expect(sustain).toBeTruthy();
+    await applyAgentDecision(s.combat, "src", sustain.id, "r");
+  };
+  const stupefied = (s, i) => s.pcs[i].actor.getCondition("stupefied")?.value ?? null;
+
+  it("Sustain leaves a target escalated to Stupefied 3 at 3", async () => {
+    const s = setup({ item: realItem("Irnakurse", "Soul Scream"), outcomes: { pc1: "failure" } });
+    await applyAgentDecision(s.combat, "src", abilityCandidate(await getPendingAgentTurn(s.combat)).id, "r");
+    await useAgain(s, ["criticalFailure"]);
+    expect(stupefied(s, 0)).toBe(3);
+    await sustainOnce(s, 2);
+    expect(stupefied(s, 0)).toBe(3);
+  });
+
+  it("Sustain leaves a critical-failure target (Stupefied 2) at 2", async () => {
+    const s = setup({ item: realItem("Irnakurse", "Soul Scream"), outcomes: { pc1: "criticalFailure" } });
+    await applyAgentDecision(s.combat, "src", abilityCandidate(await getPendingAgentTurn(s.combat)).id, "r");
+    await sustainOnce(s, 2);
+    expect(stupefied(s, 0)).toBe(2);
+  });
+
+  it("Sustain renews a success target's 1-round Stupefied 1 without raising it", async () => {
+    const s = setup({ item: realItem("Irnakurse", "Soul Scream"), outcomes: { pc1: "success" } });
+    await applyAgentDecision(s.combat, "src", abilityCandidate(await getPendingAgentTurn(s.combat)).id, "r");
+    expect(stupefied(s, 0)).toBe(1);
+    await sustainOnce(s, 2);
+    expect(stupefied(s, 0)).toBe(1);
+  });
+
+  it("Sustain performs no save and raises no target over consecutive Sustains up to the cap", async () => {
+    const s = setup({ item: realItem("Irnakurse", "Soul Scream"), outcomes: { pc1: "failure", pc2: "criticalFailure" } });
+    await applyAgentDecision(s.combat, "src", abilityCandidate(await getPendingAgentTurn(s.combat)).id, "r");
+    const rolls = () => s.pcs.reduce((n, p) => n + p.actor.saves.will.roll.mock.calls.length, 0);
+    const before = rolls();
+    const start = [stupefied(s, 0), stupefied(s, 1)];
+    for (let round = 2; round <= 7; round += 1) {
+      await sustainOnce(s, round);
+      expect([stupefied(s, 0), stupefied(s, 1)]).toEqual(start);
+    }
+    expect(rolls()).toBe(before);
+  });
+
+  it("a new failed save after a Sustain still escalates by 1 (critical failure by 2), capped at 4", async () => {
+    const s = setup({ item: realItem("Irnakurse", "Soul Scream"), outcomes: { pc1: "criticalFailure", pc2: "failure" } });
+    await applyAgentDecision(s.combat, "src", abilityCandidate(await getPendingAgentTurn(s.combat)).id, "r");
+    await sustainOnce(s, 2);
+    expect([stupefied(s, 0), stupefied(s, 1)]).toEqual([2, 1]);
+    await useAgain(s, ["failure", "criticalFailure"]);
+    expect([stupefied(s, 0), stupefied(s, 1)]).toEqual([3, 3]);
+    await useAgain(s, ["criticalFailure", "criticalFailure"]);
+    expect([stupefied(s, 0), stupefied(s, 1)]).toEqual([4, 4]);
+  });
 });
 
 describe("Hypnosis (#1102)", () => {
