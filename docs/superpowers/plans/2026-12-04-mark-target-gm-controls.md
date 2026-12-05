@@ -42,11 +42,11 @@
 - Produces: `applyAllyEdit(entry, tokenIds, validIds) -> string[]` — de-duplicated, order preserved, drops ids not in `validIds` (a Set/array of the source's current ally token ids), capped at `entry.allyDesignation.max` (0/absent max -> `[]`); never mutates `entry`; non-array input -> `[]`.
 - Produces: `planDismissal(entry) -> { targets: Array<{ id, effectId }>, note: string }` — the entry's targets with an `effectId` plus a one-line note "dismissed <abilityName> (<n> mark(s))"; `null`/non-dismissible entry -> `{ targets: [], note: "" }`.
 
-- [ ] **Step 1: Write failing tests**: `applyAllyEdit` caps at max, de-duplicates, removes (shorter list returned as given), drops unknown ids, handles empty/`undefined`, preserves order, does not mutate; `planDismissal` returns each target's effect id, skips targets without one, empty for a non-dismissible entry, note pluralization (1 mark / 2 marks).
-- [ ] **Step 2: Run** `npx vitest run tests/sustained-effects.test.mjs tests/sustained-mark-target.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** both next to `designateAllies`/`shouldDismissMark`.
-- [ ] **Step 4: Run** the same command — Expected: PASS.
-- [ ] **Step 5: Commit** `git add scripts/sustained-effects.mjs tests && git commit -m "#1624: pure ally-edit and dismissal helpers"`
+- [x] **Step 1: Write failing tests**: `applyAllyEdit` caps at max, de-duplicates, removes (shorter list returned as given), drops unknown ids, handles empty/`undefined`, preserves order, does not mutate; `planDismissal` returns each target's effect id, skips targets without one, empty for a non-dismissible entry, note pluralization (1 mark / 2 marks).
+- [x] **Step 2: Run** `npx vitest run tests/sustained-effects.test.mjs tests/sustained-mark-target.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** both next to `designateAllies`/`shouldDismissMark`.
+- [x] **Step 4: Run** the same command — Expected: PASS.
+- [x] **Step 5: Commit** `git add scripts/sustained-effects.mjs tests && git commit -m "#1624: pure ally-edit and dismissal helpers"`
 
 ### Task 2: The dialog module and the apply paths
 
@@ -65,11 +65,11 @@
   - `openSustainedEffectsDialog(combatant, deps) -> Promise<void>`.
 - `gmSustainedDeps(combat, source)` in `dungeon-combat.mjs` returns `{ targetOf, removeMark, extendMark, alliesOf, whisper }` built from the existing `dismissDepsFor(combat)`, `extendSustainedMark`, `combatantAllies` (no LOS filter) and `whisperGmContent`; `alliesOf(source) -> [{ tokenId, name }]`.
 
-- [ ] **Step 1: Write failing tests**: form HTML shows Dismiss only for `dismissible`, the ally checklist only with `allyDesignation`, pre-checks current allies, disables unchecked boxes at the cap, escapes names; `dismissSustained` deletes every target's effect, clears the record, whispers once, continues past a target whose effect is gone, and works when every target is still hostile and alive; `saveTrustedAllies` calls `extendMark` once per live target with the capped, validated list, writes `trustedAllies`, leaves `roundsSustained`/targets untouched, skips a vanished target with a whisper but still writes the record, with no live targets writes the list and calls `extendMark` zero times, unchecking all yields `[]` and `extendMark` still runs (to strip the rules); both functions swallow thrown deps and return `ok: false`.
-- [ ] **Step 2: Run** `npx vitest run tests/sustained-effects-dialog.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** the module (dialog shell and confirm prompt follow `force-hostility-dialog.mjs`'s `openForceHostilityDialog`; Dismiss asks for confirmation before calling `dismissSustained`) and `gmSustainedDeps`; add lang keys (`Entry` "Sustained effects…", `Dismiss`, `DismissConfirm`, `Allies`, `Save`, `Targets`, `Rounds`, `Dismissed` note, `AllyCap`).
-- [ ] **Step 4: Run** `npx vitest run tests/sustained-effects-dialog.test.mjs tests/sustained*.test.mjs tests/dungeon-combat-sustained-save.test.mjs` — Expected: PASS.
-- [ ] **Step 5: Commit** `git add scripts lang tests && git commit -m "#1624 #1625: GM dismiss and trusted-ally editor for sustained effects"`
+- [x] **Step 1: Write failing tests**: form HTML shows Dismiss only for `dismissible`, the ally checklist only with `allyDesignation`, pre-checks current allies, disables unchecked boxes at the cap, escapes names; `dismissSustained` deletes every target's effect, clears the record, whispers once, continues past a target whose effect is gone, and works when every target is still hostile and alive; `saveTrustedAllies` calls `extendMark` once per live target with the capped, validated list, writes `trustedAllies`, leaves `roundsSustained`/targets untouched, skips a vanished target with a whisper but still writes the record, with no live targets writes the list and calls `extendMark` zero times, unchecking all yields `[]` and `extendMark` still runs (to strip the rules); both functions swallow thrown deps and return `ok: false`.
+- [x] **Step 2: Run** `npx vitest run tests/sustained-effects-dialog.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** the module (dialog shell and confirm prompt follow `force-hostility-dialog.mjs`'s `openForceHostilityDialog`; Dismiss asks for confirmation before calling `dismissSustained`) and `gmSustainedDeps`; add lang keys (`Entry` "Sustained effects…", `Dismiss`, `DismissConfirm`, `Allies`, `Save`, `Targets`, `Rounds`, `Dismissed` note, `AllyCap`).
+- [x] **Step 4: Run** `npx vitest run tests/sustained-effects-dialog.test.mjs tests/sustained*.test.mjs tests/dungeon-combat-sustained-save.test.mjs` — Expected: PASS.
+- [x] **Step 5: Commit** `git add scripts lang tests && git commit -m "#1624 #1625: GM dismiss and trusted-ally editor for sustained effects"`
 
 ### Task 3: Menu item, architecture docs, version
 
@@ -80,11 +80,11 @@
 **Interfaces:**
 - Produces: `sustainedEffectsMenuItem({ getGame = () => globalThis.game, getDeps }) -> { name, icon, condition(li), callback(li) }`; `condition` true only for a GM and a combatant whose actor has a non-empty `readSustaining` (a defeated combatant qualifies); `callback` opens the dialog for that combatant.
 
-- [ ] **Step 1: Write failing tests**: `condition` true for a GM with a record, false for a non-GM, false with `{}`/no record, true for a defeated combatant with a record; `callback` calls `openSustainedEffectsDialog` once; module wiring: the item is among `combatantContextEntries()`' entries (copy the shape of the #1224 wiring test).
-- [ ] **Step 2: Run** `npx vitest run tests/sustained-effects-dialog.test.mjs tests/module-sustained-effects-entry.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** the factory and registration. Run the `update-architecture-docs` skill (new file, new import edges) and add one sentence on the GM sustained-effects dialog to the sustained-effects paragraph. Bump `module.json` (patch) after re-reading `origin/main`'s version.
-- [ ] **Step 4: Run** the full suite `npx vitest run` — Expected: PASS.
-- [ ] **Step 5: Commit** `git add scripts docs module.json tests && git commit -m "#1624 #1625 #1628: Sustained effects menu item, architecture docs and version"`
+- [x] **Step 1: Write failing tests**: `condition` true for a GM with a record, false for a non-GM, false with `{}`/no record, true for a defeated combatant with a record; `callback` calls `openSustainedEffectsDialog` once; module wiring: the item is among `combatantContextEntries()`' entries (copy the shape of the #1224 wiring test).
+- [x] **Step 2: Run** `npx vitest run tests/sustained-effects-dialog.test.mjs tests/module-sustained-effects-entry.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** the factory and registration. Run the `update-architecture-docs` skill (new file, new import edges) and add one sentence on the GM sustained-effects dialog to the sustained-effects paragraph. Bump `module.json` (patch) after re-reading `origin/main`'s version.
+- [x] **Step 4: Run** the full suite `npx vitest run` — Expected: PASS.
+- [x] **Step 5: Commit** `git add scripts docs module.json tests && git commit -m "#1624 #1625 #1628: Sustained effects menu item, architecture docs and version"`
 
 ### Planner decisions (spec was silent)
 

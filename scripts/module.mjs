@@ -153,7 +153,9 @@ import {
   isSummonRemovalRunning,
   registerChampionGrabReactions,
   recordMythicEvent,
+  gmSustainedDeps, // #1624 #1625
 } from "./dungeon-combat.mjs";
+import { sustainedEffectsMenuItem } from "./sustained-effects-dialog.mjs"; // #1624 #1625 #1628
 import { bindDismissCard } from "./aura-linked-save.mjs"; // #1097
 import { handleRepairForTinker, clearTinkerLimit } from "./npc-check-heal.mjs"; // #1176
 import { registerProseZoneHooks } from "./prose-zones.mjs";
@@ -1477,6 +1479,7 @@ function combatantContextEntries() {
     },
   });
   items.push(forceHostilityMenuItem({ onResolved: onCombatAutoResolved })); // #1224
+  items.push(sustainedEffectsMenuItem({ getDeps: (combatant) => gmSustainedDeps(game.combat, combatant) })); // #1624 #1625
   items.push({
     name: "PF2EDC.Dungeon.Combat.ReactiveStrikeCheckLabel",
     icon: '<i class="fa-solid fa-bolt"></i>',
