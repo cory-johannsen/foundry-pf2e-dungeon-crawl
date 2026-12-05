@@ -30,14 +30,14 @@
         "creatureCount": 26,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "ticket": 1684
       },
       {
         "ability": "Consume Flesh",
         "creatureCount": 14,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "ticket": 1685
       },
       {
         "ability": "Rage",
@@ -58,7 +58,7 @@
         "creatureCount": 9,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "ticket": 1684
       },
       {
         "ability": "Death Gasp",
@@ -111,7 +111,7 @@
         "creatureCount": 4,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "ticket": 1684
       },
       {
         "ability": "Fanatical Frenzy",
@@ -207,7 +207,7 @@
         "creatureCount": 3,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "ticket": 1684
       },
       {
         "ability": "Feed",
@@ -267,7 +267,7 @@
         "creatureCount": 3,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "ticket": 1686
       },
       {
         "ability": "Vomit Tar",
@@ -390,7 +390,7 @@
         "creatureCount": 2,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "ticket": 1684
       },
       {
         "ability": "Draining Touch",
@@ -417,7 +417,7 @@
         "creatureCount": 2,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "ticket": 1687
       },
       {
         "ability": "Feed on Sorrow",
@@ -524,14 +524,14 @@
         "creatureCount": 2,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "neverOffered": "requires a creature riding the shantak (mounting state, not modeled)"
       },
       {
         "ability": "Slurp Blood",
         "creatureCount": 2,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "ticket": 1684
       },
       {
         "ability": "Song of the Swamp",
@@ -591,7 +591,7 @@
         "creatureCount": 2,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "ticket": 1684
       },
       {
         "ability": "Thatchling's Curse",
@@ -618,7 +618,7 @@
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "ticket": 1685
       },
       {
         "ability": "Absorb Sin",
@@ -665,7 +665,7 @@
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "ticket": 1686
       },
       {
         "ability": "Align the Stars",
@@ -698,7 +698,7 @@
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "neverOffered": "requires a direct superior supervising (narrative)"
       },
       {
         "ability": "Armag's Rage",
@@ -726,7 +726,7 @@
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "neverOffered": "requires a guarded creature that is Dying or died since the guard's last turn (a guarding relationship)"
       },
       {
         "ability": "Bad Deal",
@@ -772,7 +772,7 @@
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "ticket": 1686
       },
       {
         "ability": "Blackaxe - Rejuvenating Deforestation",
@@ -785,14 +785,14 @@
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "ticket": 1684
       },
       {
         "ability": "Blood in the Water",
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "ticket": 1687
       },
       {
         "ability": "Bloodletting",
@@ -991,7 +991,7 @@
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "ticket": 1686
       },
       {
         "ability": "Cite Precedent",
@@ -1032,7 +1032,7 @@
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "ticket": 1686
       },
       {
         "ability": "Commanding Shout",
@@ -1085,21 +1085,21 @@
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "ticket": 1687
       },
       {
         "ability": "Consume Essence",
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "ticket": 1687
       },
       {
         "ability": "Consume Living Metal",
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "ticket": 1685
       },
       {
         "ability": "Consume Masterpiece",
@@ -1118,14 +1118,14 @@
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "ticket": 1685
       },
       {
         "ability": "Consume Sacrifice",
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "neverOffered": "requires a victim tied to a sacrificial pillar (a scene object)"
       },
       {
         "ability": "Consume Soul",
@@ -1139,7 +1139,7 @@
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "ticket": 1686
       },
       {
         "ability": "Consume Tattooed Flesh",
@@ -1159,7 +1159,7 @@
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "ticket": 1684
       },
       {
         "ability": "Crystalline Dust Form",
@@ -1242,7 +1242,7 @@
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "ticket": 1686
       },
       {
         "ability": "Diplomatic Immunity",
@@ -1308,7 +1308,7 @@
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "ticket": 1687
       },
       {
         "ability": "Droning Wings",
@@ -1321,7 +1321,7 @@
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "ticket": 1686
       },
       {
         "ability": "Dunk in Wax",
@@ -1399,7 +1399,7 @@
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "ticket": 1685
       },
       {
         "ability": "Extract Fear",
@@ -1433,7 +1433,7 @@
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "ticket": 1687
       },
       {
         "ability": "Fetid Screech",
@@ -1532,7 +1532,7 @@
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "neverOffered": "requires its nest or another environment rich with debris"
       },
       {
         "ability": "Grasping Tendrils",
@@ -1602,7 +1602,7 @@
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "ticket": 1688
       },
       {
         "ability": "Heart Ripper",
@@ -1648,7 +1648,7 @@
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "ticket": 1590
       },
       {
         "ability": "Hunter's Precision",
@@ -1853,7 +1853,7 @@
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "ticket": 1684
       },
       {
         "ability": "Motivating Assault",
@@ -1866,14 +1866,14 @@
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "ticket": 1688
       },
       {
         "ability": "Nature's Patient Healing",
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "neverOffered": "requires a natural environment (scene adjudication)"
       },
       {
         "ability": "Necrotic Infusion",
@@ -1901,7 +1901,7 @@
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "ticket": 1686
       },
       {
         "ability": "Noxious Exhalation",
@@ -1921,35 +1921,35 @@
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "neverOffered": "requires a body of water at least as large as the creature within 120 feet"
       },
       {
         "ability": "One for All",
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "ticket": 1686
       },
       {
         "ability": "Overdrive Engine",
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "neverOffered": "a unique self-destruct (200 temp HP, a steam aura, then it explodes and dies)"
       },
       {
         "ability": "Overtake Soul",
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "ticket": 1686
       },
       {
         "ability": "Painted Replica",
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "ticket": 1688
       },
       {
         "ability": "Paired Spikes",
@@ -1969,14 +1969,14 @@
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "ticket": 1688
       },
       {
         "ability": "Parasitic Rejuvenation",
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "ticket": 1688
       },
       {
         "ability": "Parry Dance",
@@ -2069,14 +2069,14 @@
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "neverOffered": "only in the Lower Vault of Droskar's Crucible (a named location)"
       },
       {
         "ability": "Rampant Growth",
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "ticket": 1688
       },
       {
         "ability": "Ravenous Breath Weapon",
@@ -2130,7 +2130,7 @@
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "neverOffered": "requires 'has a face' (a unique creature state)"
       },
       {
         "ability": "Remember, You're Under Oath",
@@ -2164,21 +2164,21 @@
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "neverOffered": "adventure-specific: Skurg must be in the Final Herald's space"
       },
       {
         "ability": "Restore My Masterpiece",
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "ticket": 1686
       },
       {
         "ability": "Revealing Hypothesis",
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "ticket": 1688
       },
       {
         "ability": "Revert Form",
@@ -2305,7 +2305,7 @@
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "neverOffered": "requires 'has a physical body' (a unique creature state)"
       },
       {
         "ability": "Sight Prey",
@@ -2326,7 +2326,7 @@
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "ticket": 1687
       },
       {
         "ability": "Siphoning Grip",
@@ -2358,7 +2358,7 @@
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "ticket": 1684
       },
       {
         "ability": "Snack",
@@ -2385,14 +2385,14 @@
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "neverOffered": "requires 'has a soul gem' (a unique item state)"
       },
       {
         "ability": "Soul Feeding",
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "ticket": 1685
       },
       {
         "ability": "Soul Gorge",
@@ -2502,7 +2502,7 @@
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "ticket": 1684
       },
       {
         "ability": "Surgical Rend",
@@ -2549,7 +2549,7 @@
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "ticket": 1684
       },
       {
         "ability": "Thrash",
@@ -2614,7 +2614,7 @@
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1586
+        "neverOffered": "requires 'has only 2 segments' (a creature-specific body state)"
       },
       {
         "ability": "Vitality of Hell",
@@ -2720,29 +2720,117 @@
   },
   "abilityTickets": {
     "Abandon Body": 1674,
+    "Absorb Memories": 1685,
+    "Aldori Parry": 1686,
+    "Apprentice's Ambition": {
+      "neverOffered": "requires a direct superior supervising (narrative)"
+    },
     "Armag's Rage": 1668,
+    "Avenge the Fallen": {
+      "neverOffered": "requires a guarded creature that is Dying or died since the guard's last turn (a guarding relationship)"
+    },
     "Badger Rage": 1668,
+    "Black Cat Curse": 1686,
+    "Blood Drain": 1684,
     "Blood Frenzy": 1669,
+    "Blood in the Water": 1687,
     "Bully's Rage": 1586,
     "Celestial Rage": 1668,
     "Chromatic Aegis": {
       "neverOffered": "a unique, GM-narrated adventure-ending scene (destroys a hazard, becomes immune, vanishes)"
     },
+    "Chug": 1686,
+    "Commanding Draw": 1686,
+    "Consume Confusion": 1687,
+    "Consume Essence": 1687,
+    "Consume Flesh": 1685,
+    "Consume Living Metal": 1685,
+    "Consume Organ": 1685,
+    "Consume Sacrifice": {
+      "neverOffered": "requires a victim tied to a sacrificial pillar (a scene object)"
+    },
+    "Consume Stone": 1686,
+    "Crush Chitin": 1684,
+    "Devour Soul": 1686,
     "Divine Frenzy": 1668,
+    "Drain Blood": 1684,
+    "Drain Qi": 1684,
+    "Drain Thoughts": 1684,
+    "Drink Blood": 1684,
+    "Drink Emotions": 1687,
+    "Drink Essence": 1684,
     "Drunken Rage": 1668,
+    "Dueling Dance": 1686,
+    "Extract Bones": 1685,
     "Fanatical Frenzy": 1668,
+    "Feed on Despair": 1687,
+    "Feed on Magic": 1687,
     "Forced Regeneration": 1671,
+    "Grab Debris": {
+      "neverOffered": "requires its nest or another environment rich with debris"
+    },
+    "Heart Break": 1688,
+    "Hunter's Onslaught": 1590,
     "Interpose": 1673,
+    "Mortal Reflection": 1684,
+    "My Turn!": 1688,
+    "Nature's Patient Healing": {
+      "neverOffered": "requires a natural environment (scene adjudication)"
+    },
+    "No Retreat": 1686,
+    "Oceanic Armor": {
+      "neverOffered": "requires a body of water at least as large as the creature within 120 feet"
+    },
+    "One for All": 1686,
+    "Overdrive Engine": {
+      "neverOffered": "a unique self-destruct (200 temp HP, a steam aura, then it explodes and dies)"
+    },
+    "Overtake Soul": 1686,
+    "Painted Replica": 1688,
+    "Paracountess's Parry": 1688,
+    "Parasitic Rejuvenation": 1688,
     "Poison Frenzy": 1669,
     "Rage": 1668,
+    "Raise Bone Wall": {
+      "neverOffered": "only in the Lower Vault of Droskar's Crucible (a named location)"
+    },
+    "Rampant Growth": 1688,
+    "Regain Anonymity": {
+      "neverOffered": "requires 'has a face' (a unique creature state)"
+    },
     "Renewed Vigor": 1668,
+    "Restore Final Herald": {
+      "neverOffered": "adventure-specific: Skurg must be in the Final Herald's space"
+    },
+    "Restore My Masterpiece": 1686,
+    "Revealing Hypothesis": 1688,
     "Ruinous Rage": 1668,
     "Scent of Blood": 1668,
+    "Share Defenses": {
+      "neverOffered": "requires a creature riding the shantak (mounting state, not modeled)"
+    },
+    "Sheriff's Blessing": {
+      "neverOffered": "requires 'has a physical body' (a unique creature state)"
+    },
+    "Siphon Blood": 1687,
+    "Slurp Blood": 1684,
+    "Smothering Grasp": 1684,
+    "Soul Crush": {
+      "neverOffered": "requires 'has a soul gem' (a unique item state)"
+    },
+    "Soul Feeding": 1685,
     "Stitch Skin": 1672,
     "Stoke the Fervent": 1590,
+    "Suck Innards": 1684,
     "Tainted Rage": 1668,
+    "Take Root": 1684,
     "Tempest Rage": 1668,
-    "Undying Myth": 1675
+    "There, There": 1684,
+    "Twin Parry": 1686,
+    "Undying Myth": 1675,
+    "Vigor of the Damned": {
+      "neverOffered": "requires 'has only 2 segments' (a creature-specific body state)"
+    }
   },
   "rows": [
     {
