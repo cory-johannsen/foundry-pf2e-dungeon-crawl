@@ -21802,7 +21802,17 @@ function sustainHasEffect(source, target, entry, t) {
 }
 
 /** Moves one target's expiry to the source's next turn end (re-applying the
- * degree's conditions without a roll: restoring any that ended). */
+ * degree's conditions without a roll: restoring any that ended).
+ *
+ * #1627 (owner ruling 2026-12-04): a Sustain never escalates. Soul Scream "can
+ * Sustain it for up to 6 rounds; each time it does, it repeats the effect
+ * without a new save", and only "further failed saves ... increase the
+ * stupefied value by 1, to a maximum of Stupefied 4" (critical failure by 2).
+ * A Sustain makes no save, so it is not a further failed save. The target's own
+ * recorded degree is re-applied with `refresh: true`, and applyNpcAbilityDegree
+ * treats a condition already at least that value as "already at least that",
+ * so nothing rises. Escalation comes only from a new save (a creature entering
+ * the emanation, or a fresh use). Pinned in tests/dungeon-combat-sustained-save.test.mjs. */
 async function refreshSustainedTarget(combat, source, target, t, entry) {
   const item = actorActionItems(source.actor).find((i) => i.id === entry.itemId);
   const descriptor = item ? parseSaveAbility(item) : null;
