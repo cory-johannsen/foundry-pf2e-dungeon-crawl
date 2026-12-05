@@ -32,6 +32,24 @@ const TAG = `${MODULE_ID} | #1278:`;
 /** Client-local pending Strikes, keyed by token id (see armPending). */
 export const pendingDefensiveAdvance = createPendingStore();
 
+/** Idle time after the last keyboard step before the Stride counts as finished (#1278). */
+export const KEYBOARD_SETTLE_MS = 600;
+/** Latest keyboard moveToken sequence number per token, so only the final step acts. */
+const keyboardSteps = new Map();
+
+/**
+ * #1278: the moveToken hook fires BEFORE the token document updates, so the
+ * document still holds the START square. The end of the move is
+ * `movement.destination`, else the last waypoint, else the document itself.
+ */
+export function moveEndPosition(tokenDoc, movement) {
+  const last = (list) => (Array.isArray(list) && list.length ? list[list.length - 1] : null);
+  const end = movement?.destination ?? last(movement?.pending?.waypoints) ?? last(movement?.passed?.waypoints);
+  const x = Number.isFinite(end?.x) ? end.x : tokenDoc.x;
+  const y = Number.isFinite(end?.y) ? end.y : tokenDoc.y;
+  return { x, y, width: tokenDoc.width, height: tokenDoc.height };
+}
+
 const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export function defaultDeps() {
@@ -147,6 +165,17 @@ export async function onDefensiveAdviceMove(tokenDoc, movement, deps = {}, hookA
     if (!waypoints.length) return;
     if (waypoints.some((w) => w?.action === "displace" || w?.action === "blink")) return;
 
+    // #1278: a keyboard Stride fires one moveToken per arrow press; only the
+    // last step (no further step within the settle window) ends the movement.
+    if (movement.method === "keyboard") {
+      const seq = (keyboardSteps.get(tokenDoc.id) ?? 0) + 1;
+      keyboardSteps.set(tokenDoc.id, seq);
+      await d.sleepFn(KEYBOARD_SETTLE_MS);
+      if (keyboardSteps.get(tokenDoc.id) !== seq) return;
+      keyboardSteps.delete(tokenDoc.id);
+      if (!peekPending(pendingDefensiveAdvance, tokenDoc.id)) return;
+    }
+
     const pending = consumePending(pendingDefensiveAdvance, tokenDoc.id);
     const combat = d.game.combats?.get(pending.combatId);
     if (!combat || combat.round !== pending.round || combat.combatant?.id !== pending.combatantId) return;
@@ -166,7 +195,7 @@ export async function onDefensiveAdviceMove(tokenDoc, movement, deps = {}, hookA
 
     const gridSize = combat.scene?.grid?.size ?? 100;
     const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-    const distance = d.chebyshevSquares(tokenDoc, target.token, gridSize);
+    const distance = d.chebyshevSquares(moveEndPosition(tokenDoc, movement), target.token, gridSize);
     const strike = pickMeleeStrike(mover.actor?.system?.actions, distance, {
       reachOf: (a) => d.actionReachSquares(a, gridDistanceFt),
       isMelee: d.isMeleeStrikeAction,
