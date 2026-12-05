@@ -336,7 +336,7 @@ export async function applyHostilityEditToCombat(combat, edit, deps = {}) {
   if (!written) return { ok: true, changed: false, changes };
   let resolved = null;
   try {
-    resolved = await resolve(combat);
+    resolved = await resolve(combat, { anyGm: true });
     if (resolved) await deps.onResolved?.(resolved);
   } catch (err) {
     console.error(`${MODULE_ID} | #1224: combat-end check failed:`, err?.message ?? err);

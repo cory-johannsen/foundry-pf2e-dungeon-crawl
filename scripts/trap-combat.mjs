@@ -551,7 +551,8 @@ function isPartyActor(actor) {
  * docs/superpowers/specs/2026-10-06-trap-detection-raw-design.md.
  * `deps` is injectable for tests. */
 export async function handleTrapTokenMove(tokenDoc, changes, deps = {}) {
-  const isGM = deps.isGM ?? (() => game.user.isGM);
+  // #1648: updateToken fires on every GM client; only the active GM triggers.
+  const isGM = deps.isGM ?? (() => game.users?.activeGM?.isSelf ?? game.user.isGM);
   const isParty = deps.isPartyActor ?? isPartyActor;
   const trigger = deps.triggerTrap ?? triggerTrap;
   const detect = deps.rollTrapDetection ?? rollTrapDetection;
