@@ -198,6 +198,7 @@ import { registerGenerator } from "./generator-registry.mjs";
 import { DefaultGenerator } from "./default-generator.mjs";
 import { ensureWorldMacros } from "./world-macros.mjs";
 import { registerTerrainRegionBehavior } from "./terrain-region-behavior.mjs";
+import { registerTriggerRegionBehavior } from "./trigger-region-behavior.mjs"; // #1611
 import {
   ROOM_KIND_TIME_COST_DEFAULTS,
   isValidRoomKindTimeCostUpdate,
@@ -218,6 +219,12 @@ Hooks.once("init", () => {
     registerTerrainRegionBehavior();
   } catch (err) {
     console.error(`${MODULE_ID} | #973: registering the Terrain Region behavior failed:`, err?.message ?? err);
+  }
+  // #1611: the Trigger Region behavior (Entangling Rune); its handler is wired from dungeon-combat.mjs.
+  try {
+    registerTriggerRegionBehavior();
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1611: registering the Trigger Region behavior failed:`, err?.message ?? err);
   }
   game.settings.register(MODULE_ID, "dungeonRuns", {
     scope: "world",

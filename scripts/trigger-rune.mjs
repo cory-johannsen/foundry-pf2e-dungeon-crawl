@@ -9,6 +9,9 @@
  * events reach it through trigger-region-behavior.mjs.
  */
 
+/** The Region behavior type that forwards native token events to the rune handler. */
+export const TRIGGER_BEHAVIOR_TYPE = "pf2e-dungeon-crawl.trigger";
+
 const finite = (n) => typeof n === "number" && Number.isFinite(n);
 
 /** A freshly placed (armed) rune. `insideAtCreation` = token ids already in

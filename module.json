@@ -15,7 +15,8 @@
   "socket": true,
   "documentTypes": {
     "RegionBehavior": {
-      "terrain": {}
+      "terrain": {},
+      "trigger": {}
     }
   },
   "esmodules": [

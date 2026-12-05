@@ -60,11 +60,11 @@
 **Interfaces:**
 - Produces: `TRIGGER_BEHAVIOR_TYPE = "pf2e-dungeon-crawl.trigger"`; `buildTriggerRegionBehaviorType() -> class` extending the RegionBehaviorType base with `static events` mapping `CONST.REGION_EVENTS.TOKEN_ENTER` and `TOKEN_TURN_END` (use the real constant names from the installed Foundry; **discover** them) to a handler that calls `setTriggerHandler`'s registered function with `{ event: "enter" | "turnEnd", region, tokenDocument }`; `registerTriggerRegionBehavior(config)`; `setTriggerHandler(fn)`. The behavior class never throws and never imports combat code.
 
-- [ ] **Step 1: Write failing tests**: the behavior class registers under `TRIGGER_BEHAVIOR_TYPE` with a label and icon; an enter and a turn-end event reach the registered handler with the right `event` and token; no handler registered -> no throw; `createZone` with `behavior: "trigger"` builds a Region whose behavior type is the trigger type and whose zone flag carries `rune` and `persistsWithoutSource`; `removeZonesOfDefeatedSource` and `removeZonesOfDeletedToken` leave a `persistsWithoutSource` zone and still remove others; `removeAllZones` and the expiry sweep still remove it; the terrain behavior path is byte-for-byte unchanged (existing #984 tests).
-- [ ] **Step 2: Run** `npx vitest run tests/trigger-region-behavior.test.mjs tests/prose-zones.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces (follow `scripts/terrain-region-behavior.mjs` for the schema/registration pattern).
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/terrain*.test.mjs tests/area-move*.test.mjs` — Expected: PASS.
-- [ ] **Step 5: Commit** `git add scripts tests && git commit -m "#1611: trigger Region behavior and persistent zones"`
+- [x] **Step 1: Write failing tests**: the behavior class registers under `TRIGGER_BEHAVIOR_TYPE` with a label and icon; an enter and a turn-end event reach the registered handler with the right `event` and token; no handler registered -> no throw; `createZone` with `behavior: "trigger"` builds a Region whose behavior type is the trigger type and whose zone flag carries `rune` and `persistsWithoutSource`; `removeZonesOfDefeatedSource` and `removeZonesOfDeletedToken` leave a `persistsWithoutSource` zone and still remove others; `removeAllZones` and the expiry sweep still remove it; the terrain behavior path is byte-for-byte unchanged (existing #984 tests).
+- [x] **Step 2: Run** `npx vitest run tests/trigger-region-behavior.test.mjs tests/prose-zones.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces (follow `scripts/terrain-region-behavior.mjs` for the schema/registration pattern).
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/terrain*.test.mjs tests/area-move*.test.mjs` — Expected: PASS.
+- [x] **Step 5: Commit** `git add scripts tests && git commit -m "#1611: trigger Region behavior and persistent zones"`
 
 ### Task 3: Entry, executor, hold/escape/remove, docs and audit
 

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import {
   createZone, removeZone, sweepExpiredZones, followSourceToken, removeZonesOfDeletedToken,
-  removeZonesOfDefeatedSource, removeAllZones, zoneRadiusPx, buildZoneRegionData, TERRAIN_BEHAVIOR_TYPE,
+  removeZonesOfDefeatedSource, removeAllZones, zoneRadiusPx, buildZoneRegionData, TERRAIN_BEHAVIOR_TYPE, TRIGGER_BEHAVIOR_TYPE,
 } from "../scripts/prose-zones.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -146,6 +146,55 @@ describe("followsSource (#984, Review Focus)", () => {
     await removeZonesOfDefeatedSource(combatant, { initiative: 4 });
     expect(regions).toHaveLength(1);
     await removeZonesOfDefeatedSource(combatant, { defeated: true });
+    expect(regions).toHaveLength(0);
+  });
+});
+
+describe("trigger zones (#1611)", () => {
+  const rune = { state: "armed", holdingTokenId: null, dc: 34, sourceTokenId: "tk1", insideAtCreation: ["a"] };
+  const runeParams = {
+    name: "Entangling Rune", shape: "burst", distanceFeet: 10, center: { x: 500, y: 500 }, behavior: "trigger",
+    rune, persistsWithoutSource: true, durationSeconds: 60, sourceTokenId: "tk1", itemKey: "entangling-rune|d1",
+  };
+
+  it("builds a circle Region with the trigger behavior (not terrain) and the rune in the zone flag", () => {
+    const data = buildZoneRegionData({ ...runeParams, worldTime: 100 });
+    expect(data.shapes[0]).toMatchObject({ type: "circle", x: 500, y: 500, radius: 200 });
+    expect(data.behaviors.map((b) => b.type)).toEqual([TRIGGER_BEHAVIOR_TYPE]);
+    const zone = data.flags[MODULE_ID].zone;
+    expect(zone).toMatchObject({ rune, persistsWithoutSource: true, expiresAtWorldTime: 160, sourceTokenId: "tk1" });
+    expect(zone).not.toHaveProperty("terrain");
+  });
+
+  it("createZone refuses (throws) when the trigger behavior is not registered", async () => {
+    const { scene } = fakeScene();
+    await expect(createZone(scene, runeParams, { behaviorRegistered: false })).rejects.toThrow(/trigger/i);
+    expect(scene.createEmbeddedDocuments).not.toHaveBeenCalled();
+  });
+
+  it("createZone creates the rune Region when registered", async () => {
+    const { scene, regions } = fakeScene();
+    const { regionId } = await createZone(scene, runeParams, { behaviorRegistered: true, worldTime: 0 });
+    expect(regions.find((r) => r.id === regionId).flags[MODULE_ID].zone.rune.dc).toBe(34);
+  });
+
+  it("a persistsWithoutSource zone survives its source's defeat and token deletion; others do not", async () => {
+    const { scene, regions } = fakeScene();
+    await createZone(scene, runeParams, { behaviorRegistered: true });
+    await createZone(scene, params, { behaviorRegistered: true });
+    await removeZonesOfDefeatedSource({ tokenId: "tk1", combat: { scene } }, { defeated: true });
+    expect(regions.map((r) => r.flags[MODULE_ID].zone.itemKey)).toEqual(["entangling-rune|d1"]);
+    await removeZonesOfDeletedToken({ id: "tk1", parent: scene });
+    expect(regions).toHaveLength(1);
+  });
+
+  it("combat-end cleanup and the expiry sweep still remove it", async () => {
+    const { scene, regions } = fakeScene();
+    await createZone(scene, runeParams, { behaviorRegistered: true, worldTime: 0 });
+    expect(await sweepExpiredZones(scene, 59)).toHaveLength(0);
+    expect(await sweepExpiredZones(scene, 60)).toHaveLength(1);
+    await createZone(scene, runeParams, { behaviorRegistered: true, worldTime: 0 });
+    await removeAllZones(scene);
     expect(regions).toHaveLength(0);
   });
 });
