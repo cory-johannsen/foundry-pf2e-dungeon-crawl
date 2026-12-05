@@ -112,6 +112,7 @@ const GROUPS = [
         "scripts/breath-math.mjs",
         "scripts/breath-hooks.mjs",
         "scripts/curse.mjs",
+        "scripts/afflictions.mjs",
         "scripts/npc-move-parse.mjs",
         "scripts/npc-move-trailing.mjs",
         "scripts/npc-trample.mjs",

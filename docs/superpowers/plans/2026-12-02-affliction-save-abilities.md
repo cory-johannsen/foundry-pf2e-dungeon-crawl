@@ -158,10 +158,10 @@ git commit -m "#1103: counteract and Treat Poison/Disease for module afflictions
 **Files:**
 - Modify: `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1:** Run the `update-architecture-docs` skill (new `afflictions.mjs`, the data table and their importers); add one sentence on affliction exposure to the save-ability paragraph.
-- [ ] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
-- [ ] **Step 4: Commit**
+- [x] **Step 1:** Run the `update-architecture-docs` skill (new `afflictions.mjs`, the data table and their importers); add one sentence on affliction exposure to the save-ability paragraph.
+- [x] **Step 2:** Bump `module.json` `version` (patch) after re-reading `origin/main`'s.
+- [x] **Step 3: Run** the full suite `npx vitest run`. Expected: PASS.
+- [x] **Step 4: Commit**
 ```bash
 git add docs/architecture.md module.json
 git commit -m "#1103: docs and version for affliction save abilities"
