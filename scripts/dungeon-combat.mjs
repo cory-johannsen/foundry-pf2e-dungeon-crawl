@@ -21609,6 +21609,11 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
           const resolved = await resolveBlockDurations(picked, rollDiceTotal);
           degree = resolved.block;
           auraNotes = [...collectGmNotes(picked), ...resolved.notes];
+          // #1607: a failed save against a Slowed the module did not tag as its
+          // own: the Glance reaction is not automated, so the GM is told.
+          if (descriptor.untaggedPriorNote && !priorAffected && (outcome === "failure" || outcome === "criticalFailure") && actorHasUntaggedPrior(target.actor, descriptor.priorState)) {
+            auraNotes.push(descriptor.untaggedPriorNote);
+          }
         } else if (descriptor.family === "override") {
           // #1103: a reviewed override may carry GM notes for the pieces the
           // module cannot model (Flash Web's sickened lock, Steal Breath's riders).
@@ -21668,6 +21673,16 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
     // #1097: recorded on the turn state by applyAgentDecision.
     ...(usedTargetIds.length ? { auraUsed: { abilityName: item.name, targetIds: usedTargetIds } } : {}),
   };
+}
+
+/** #1607: whether `actor` has a condition of the prior state's slug (it was
+ * not counted: the tagged lookup found none of the module's own). */
+function actorHasUntaggedPrior(actor, priorState) {
+  try {
+    return !!(actor?.hasCondition?.(priorState.slug) ?? actor?.getCondition?.(priorState.slug));
+  } catch {
+    return false;
+  }
 }
 
 /** #1097: rolls `dice` ("1d4") and returns the total. */

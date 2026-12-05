@@ -37,7 +37,14 @@ const degree = (conditions = [], { none = false, effects = [], gmNote = null } =
   ...(gmNote ? { gmNote } : {}),
 });
 const noEffect = () => degree([], { none: true });
-const cond = (slug, value = null, durationSeconds = null) => ({ slug, value, durationSeconds });
+const cond = (slug, value = null, durationSeconds = null, sourceFamily = null) => ({
+  slug,
+  value,
+  durationSeconds,
+  // #1607: the family flagged on the created condition item, so a later save
+  // can tell this ability's condition from any other.
+  ...(sourceFamily ? { sourceFamily } : {}),
+});
 /** The aura effect a failed Focus Beauty applies ("affected as if by the aura"). */
 const auraMarker = (durationSeconds) => ({ kind: "auraMarker", auraSlug: "nymphs-beauty", durationSeconds });
 
@@ -49,6 +56,7 @@ const failures = (failure, criticalFailure = failure) => ({
   criticalFailure,
 });
 
+const GAZE_FAMILY = "petrifyingGaze";
 const QUEEN_ONCE = "A nymph queen can Focus Beauty on a given creature only once per turn.";
 const QUEEN_GREATER = "If the creature fails and was already affected by the aura, it takes a greater effect described in the nymph queen's entry.";
 const QUEEN_PRIOR = Object.freeze({ kind: "auraEffect", auraSlug: "nymphs-beauty" });
@@ -252,6 +260,39 @@ export const AURA_LINKED_ABILITIES = Object.freeze([
       },
     },
   },
+  {
+    name: "Petrifying Gaze",
+    save: "fortitude",
+    // #1607: Basilisk (DC 22) and the Black, Blue, Green, Red and White
+    // Dracolisk (DC 28); the DC comes from each item. The texts differ only in
+    // the blood-restoration sentence and the word order of "already was
+    // slowed", so the verified strings are the shared sentences. Reviewer
+    // note: the text gives no duration for Slowed 1; one minute follows
+    // Petrifying Glance (specifier's call). A critical failure is a failure.
+    // The Slowed this ability applies is tagged `petrifyingGaze`, and only a
+    // tagged Slowed counts as "already slowed by this ability": a spell's
+    // Slowed never petrifies. Petrifying Glance is a reaction the module does
+    // not run (#1646), so a Slowed from it is untagged and the GM is told. The
+    // target must be able to see the creature (visual): a blinded target gets
+    // no save. Blood restoration is by hand (gmNote).
+    verifiedText: [
+      "stares at a creature it can see within 30 feet.",
+      "If it fails and has not already been slowed by Petrifying Glance or this ability, it becomes Slowed 1.",
+      "slowed by this ability or Petrifying Glance, a failed save causes the creature to be Petrified permanently.",
+    ],
+    creatures: ["Basilisk", "Black Dracolisk", "Blue Dracolisk", "Green Dracolisk", "Red Dracolisk", "White Dracolisk"],
+    descriptor: {
+      targetFilter: { requiresSight: true },
+      priorState: { kind: "condition", slug: "slowed", taggedBy: GAZE_FAMILY },
+      untaggedPriorNote: "Slowed present but not tagged as from Petrifying Gaze; if it came from Petrifying Glance, the creature is petrified.",
+      degrees: failures(degree([cond("slowed", 1, 60, GAZE_FAMILY)])),
+      greater: {
+        failure: degree([cond("petrified")], {
+          gmNote: "Petrifying Gaze: the creature is permanently petrified. Fresh basilisk blood (Dracolisk: fresh dracolisk or basilisk blood) no more than 1 hour old, coating it, restores it to flesh (apply by hand).",
+        }),
+      },
+    },
+  },
 ]);
 
 /** The reviewed aura-linked descriptor for `item`, or `null`: matched by
@@ -277,6 +318,6 @@ export function auraLinkedAuditRows() {
     const d = entry.descriptor;
     const blocks = [...Object.values(d.degrees), ...Object.values(d.greater ?? {}).filter((b) => b && typeof b === "object" && "conditions" in b)];
     const gmNotes = [...new Set(blocks.map((b) => b.gmNote).filter(Boolean))];
-    return { name: entry.name, creatures: [CREATURES[i]], gmNotes };
+    return { name: entry.name, creatures: entry.creatures ?? [CREATURES[i]], gmNotes };
   });
 }

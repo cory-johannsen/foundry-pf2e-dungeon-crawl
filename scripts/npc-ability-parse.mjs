@@ -1140,6 +1140,9 @@ export function npcAbilityExcludesTarget(descriptor, actor) {
   const filter = descriptor?.targetFilter;
   if (!filter || !actor) return false;
   if (filter.needsBreath && actorDoesNotBreathe(actor)) return true;
+  // #1607: a visual ability ("a creature it can see", Petrifying Gaze) needs a
+  // target that can see; a blinded one is not offered a save.
+  if (filter.requiresSight && (actor.hasCondition?.("blinded") ?? !!actor.getCondition?.("blinded"))) return true;
   // #1096: "one creature taking persistent cold damage" (Curse of Darkness).
   if (filter.requiresPersistentDamage && !actorHasPersistentDamage(actor, filter.requiresPersistentDamage)) return true;
   // #1103: "adjacent to a living creature that is Paralyzed, Slowed, Stunned, or Unconscious" (Steal Breath).
@@ -1204,7 +1207,7 @@ export function describeNpcAbility(descriptor) {
     : `single target within ${shape.rangeFeet} ft`;
   const filter = descriptor.targetFilter;
   const filterParts = filter
-    ? [...(filter.excludeTraits ?? []), ...(filter.excludeNames ?? [])].map((t) => `non-${t}`).concat(filter.livingOnly ? ["living"] : []).concat(filter.requiresPersistentDamage ? [`taking persistent ${filter.requiresPersistentDamage} damage`] : []).concat(filter.requiresAnyCondition?.length ? [`${filter.requiresAnyCondition.join("/")}`] : [])
+    ? [...(filter.excludeTraits ?? []), ...(filter.excludeNames ?? [])].map((t) => `non-${t}`).concat(filter.livingOnly ? ["living"] : []).concat(filter.requiresSight ? ["sighted"] : []).concat(filter.requiresPersistentDamage ? [`taking persistent ${filter.requiresPersistentDamage} damage`] : []).concat(filter.requiresAnyCondition?.length ? [`${filter.requiresAnyCondition.join("/")}`] : [])
     : [];
   const filterLabel = filterParts.length ? ` (${filterParts.join(", ")} only)` : "";
   const sustainLabel = descriptor.sustain ? ", sustainable" : "";

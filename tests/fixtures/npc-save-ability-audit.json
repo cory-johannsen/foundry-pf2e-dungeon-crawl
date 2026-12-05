@@ -1,17 +1,24 @@
 {
-  "autoCount": 76,
-  "reportOnlyCount": 124,
+  "autoCount": 82,
+  "reportOnlyCount": 118,
   "notOfferedCount": 169,
   "familyCounts": {
     "blocks": 26,
     "inline": 29,
     "override": 6,
-    "auraLinked": 8,
+    "auraLinked": 14,
     "areaMove": 3
   },
   "auraLinked": {
-    "count": 8,
+    "count": 14,
     "gmNoted": [
+      {
+        "creature": "Basilisk",
+        "ability": "Petrifying Gaze",
+        "notes": [
+          "Petrifying Gaze: the creature is permanently petrified. Fresh basilisk blood (Dracolisk: fresh dracolisk or basilisk blood) no more than 1 hour old, coating it, restores it to flesh (apply by hand)."
+        ]
+      },
       {
         "creature": "Dryad Queen",
         "ability": "Focus Beauty",
@@ -62,6 +69,41 @@
           "Lampad queen: while confused by this effect its confused actions never include harming her (apply by hand).",
           "Lampad queen: the confusion intensifies: the target no longer gets a flat check to end it when it takes damage (not enforced by the module)."
         ]
+      },
+      {
+        "creature": "Black Dracolisk",
+        "ability": "Petrifying Gaze",
+        "notes": [
+          "Petrifying Gaze: the creature is permanently petrified. Fresh basilisk blood (Dracolisk: fresh dracolisk or basilisk blood) no more than 1 hour old, coating it, restores it to flesh (apply by hand)."
+        ]
+      },
+      {
+        "creature": "Blue Dracolisk",
+        "ability": "Petrifying Gaze",
+        "notes": [
+          "Petrifying Gaze: the creature is permanently petrified. Fresh basilisk blood (Dracolisk: fresh dracolisk or basilisk blood) no more than 1 hour old, coating it, restores it to flesh (apply by hand)."
+        ]
+      },
+      {
+        "creature": "Green Dracolisk",
+        "ability": "Petrifying Gaze",
+        "notes": [
+          "Petrifying Gaze: the creature is permanently petrified. Fresh basilisk blood (Dracolisk: fresh dracolisk or basilisk blood) no more than 1 hour old, coating it, restores it to flesh (apply by hand)."
+        ]
+      },
+      {
+        "creature": "Red Dracolisk",
+        "ability": "Petrifying Gaze",
+        "notes": [
+          "Petrifying Gaze: the creature is permanently petrified. Fresh basilisk blood (Dracolisk: fresh dracolisk or basilisk blood) no more than 1 hour old, coating it, restores it to flesh (apply by hand)."
+        ]
+      },
+      {
+        "creature": "White Dracolisk",
+        "ability": "Petrifying Gaze",
+        "notes": [
+          "Petrifying Gaze: the creature is permanently petrified. Fresh basilisk blood (Dracolisk: fresh dracolisk or basilisk blood) no more than 1 hour old, coating it, restores it to flesh (apply by hand)."
+        ]
       }
     ]
   },
@@ -97,18 +139,18 @@
     "wasteActions": 1
   },
   "reasonCounts": {
-    "inlineRoll": 24,
+    "inlineRoll": 18,
     "multipleChecks": 12,
     "openEndedEffect": 3,
     "targetFilter": 3,
     "unparsedBlock": 50,
-    "unparsedInline": 69
+    "unparsedInline": 63
   },
   "remainder": {
     "shapeCounts": {
       "blockUnparsed": 50,
       "inlineRoll": 1,
-      "inlineUnparsed": 69,
+      "inlineUnparsed": 63,
       "notOffered": 167,
       "openEndedEffect": 2,
       "randomTable": 1,
@@ -126,12 +168,6 @@
         "creatureCount": 6,
         "shape": "notOffered",
         "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
-      },
-      {
-        "ability": "Petrifying Gaze",
-        "creatureCount": 6,
-        "shape": "inlineUnparsed",
-        "blockedBy": "no recognizable outcome text"
       },
       {
         "ability": "Shape Ice",
@@ -1387,12 +1423,12 @@
     {
       "creature": "Basilisk",
       "ability": "Petrifying Gaze",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "fortitude DC 22, single target within 30 ft; outcome resolved by the GM",
-      "reasons": [
-        "unparsedInline",
-        "inlineRoll"
+      "mode": "auto",
+      "family": "auraLinked",
+      "summary": "fortitude DC 22, single target within 30 ft (sighted only); success: no effect; failure: slowed 1 (1 minute); critical failure: slowed 1 (1 minute); failure when already slowed: petrified, GM notes the rest",
+      "reasons": [],
+      "gmNotes": [
+        "Petrifying Gaze: the creature is permanently petrified. Fresh basilisk blood (Dracolisk: fresh dracolisk or basilisk blood) no more than 1 hour old, coating it, restores it to flesh (apply by hand)."
       ]
     },
     {
@@ -3851,12 +3887,12 @@
     {
       "creature": "Black Dracolisk",
       "ability": "Petrifying Gaze",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "fortitude DC 28, single target within 30 ft; outcome resolved by the GM",
-      "reasons": [
-        "unparsedInline",
-        "inlineRoll"
+      "mode": "auto",
+      "family": "auraLinked",
+      "summary": "fortitude DC 28, single target within 30 ft (sighted only); success: no effect; failure: slowed 1 (1 minute); critical failure: slowed 1 (1 minute); failure when already slowed: petrified, GM notes the rest",
+      "reasons": [],
+      "gmNotes": [
+        "Petrifying Gaze: the creature is permanently petrified. Fresh basilisk blood (Dracolisk: fresh dracolisk or basilisk blood) no more than 1 hour old, coating it, restores it to flesh (apply by hand)."
       ]
     },
     {
@@ -3873,12 +3909,12 @@
     {
       "creature": "Blue Dracolisk",
       "ability": "Petrifying Gaze",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "fortitude DC 28, single target within 30 ft; outcome resolved by the GM",
-      "reasons": [
-        "unparsedInline",
-        "inlineRoll"
+      "mode": "auto",
+      "family": "auraLinked",
+      "summary": "fortitude DC 28, single target within 30 ft (sighted only); success: no effect; failure: slowed 1 (1 minute); critical failure: slowed 1 (1 minute); failure when already slowed: petrified, GM notes the rest",
+      "reasons": [],
+      "gmNotes": [
+        "Petrifying Gaze: the creature is permanently petrified. Fresh basilisk blood (Dracolisk: fresh dracolisk or basilisk blood) no more than 1 hour old, coating it, restores it to flesh (apply by hand)."
       ]
     },
     {
@@ -3984,12 +4020,12 @@
     {
       "creature": "Green Dracolisk",
       "ability": "Petrifying Gaze",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "fortitude DC 28, single target within 30 ft; outcome resolved by the GM",
-      "reasons": [
-        "unparsedInline",
-        "inlineRoll"
+      "mode": "auto",
+      "family": "auraLinked",
+      "summary": "fortitude DC 28, single target within 30 ft (sighted only); success: no effect; failure: slowed 1 (1 minute); critical failure: slowed 1 (1 minute); failure when already slowed: petrified, GM notes the rest",
+      "reasons": [],
+      "gmNotes": [
+        "Petrifying Gaze: the creature is permanently petrified. Fresh basilisk blood (Dracolisk: fresh dracolisk or basilisk blood) no more than 1 hour old, coating it, restores it to flesh (apply by hand)."
       ]
     },
     {
@@ -4121,12 +4157,12 @@
     {
       "creature": "Red Dracolisk",
       "ability": "Petrifying Gaze",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "fortitude DC 28, single target within 30 ft; outcome resolved by the GM",
-      "reasons": [
-        "unparsedInline",
-        "inlineRoll"
+      "mode": "auto",
+      "family": "auraLinked",
+      "summary": "fortitude DC 28, single target within 30 ft (sighted only); success: no effect; failure: slowed 1 (1 minute); critical failure: slowed 1 (1 minute); failure when already slowed: petrified, GM notes the rest",
+      "reasons": [],
+      "gmNotes": [
+        "Petrifying Gaze: the creature is permanently petrified. Fresh basilisk blood (Dracolisk: fresh dracolisk or basilisk blood) no more than 1 hour old, coating it, restores it to flesh (apply by hand)."
       ]
     },
     {
@@ -4227,12 +4263,12 @@
     {
       "creature": "White Dracolisk",
       "ability": "Petrifying Gaze",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "fortitude DC 28, single target within 30 ft; outcome resolved by the GM",
-      "reasons": [
-        "unparsedInline",
-        "inlineRoll"
+      "mode": "auto",
+      "family": "auraLinked",
+      "summary": "fortitude DC 28, single target within 30 ft (sighted only); success: no effect; failure: slowed 1 (1 minute); critical failure: slowed 1 (1 minute); failure when already slowed: petrified, GM notes the rest",
+      "reasons": [],
+      "gmNotes": [
+        "Petrifying Gaze: the creature is permanently petrified. Fresh basilisk blood (Dracolisk: fresh dracolisk or basilisk blood) no more than 1 hour old, coating it, restores it to flesh (apply by hand)."
       ]
     },
     {

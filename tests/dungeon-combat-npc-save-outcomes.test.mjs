@@ -551,3 +551,97 @@ describe("condition source tag (#1607)", () => {
     expect(item.setFlag).not.toHaveBeenCalled();
   });
 });
+
+describe("Petrifying Gaze per-target history end to end (#1607)", () => {
+  const FAMILY = "petrifyingGaze";
+  const conditionCalls = (pc) => pc.actor.increaseCondition.mock.calls.map((c) => c[0]);
+  const whispers = () => ChatMessage.create.mock.calls.map((c) => c[0].content).join("\n");
+  const tag = (family) => ({ slug: "slowed", value: 1, flags: { [MODULE]: { sourceFamily: family } } });
+  const gaze = (creature, { slowed = null, outcome = "failure", blinded = false } = {}) => {
+    const s = setup({ item: realItem(creature, "Petrifying Gaze"), pick: pick("petrifying-gaze"), outcomes: { pc1: outcome } });
+    const items = [...(slowed ? [slowed] : []), ...(blinded ? [{ slug: "blinded", value: null }] : [])];
+    const actor = s.pcs[0].actor;
+    actor.itemTypes.condition = items;
+    actor.conditions = items;
+    actor.hasCondition = (slug) => items.some((i) => i.slug === slug);
+    actor.getCondition = vi.fn((slug) => items.find((i) => i.slug === slug) ?? null);
+    const made = { slug: "slowed", setFlag: vi.fn(async () => {}) };
+    actor.increaseCondition = vi.fn(async () => made);
+    return { ...s, made };
+  };
+  const run = (s) => applyAgentDecision(s.combat, "hag", "npcAbility:ab1:pc1", "r");
+
+  it("the first failure applies a Slowed 1 tagged petrifyingGaze with a 60 s expiry", async () => {
+    const s = gaze("Basilisk");
+    await run(s);
+    expect(s.pcs[0].actor.increaseCondition).toHaveBeenCalledWith("slowed", { value: 1 });
+    expect(s.made.setFlag).toHaveBeenCalledWith(MODULE, "sourceFamily", FAMILY);
+    expect(s.combat.getFlag(MODULE, "npcAbilityExpiry")[0]).toMatchObject({ conditionSlug: "slowed", expiresAtWorldTime: 1060 });
+    expect(conditionCalls(s.pcs[0])).toEqual(["slowed"]);
+  });
+
+  it("a failure against a tagged Slowed petrifies and notes the blood restoration", async () => {
+    const s = gaze("Black Dracolisk", { slowed: tag(FAMILY) });
+    await run(s);
+    expect(conditionCalls(s.pcs[0])).toEqual(["petrified"]);
+    expect(whispers()).toMatch(/permanently petrified/);
+    expect(whispers()).toMatch(/1 hour old/);
+  });
+
+  it("a critical failure behaves as a failure, both ways", async () => {
+    const first = gaze("Basilisk", { outcome: "criticalFailure" });
+    await run(first);
+    expect(conditionCalls(first.pcs[0])).toEqual(["slowed"]);
+    const second = gaze("Basilisk", { outcome: "criticalFailure", slowed: tag(FAMILY) });
+    await run(second);
+    expect(conditionCalls(second.pcs[0])).toEqual(["petrified"]);
+  });
+
+  it("a success or critical success changes nothing, even against a tagged Slowed", async () => {
+    for (const outcome of ["success", "criticalSuccess"]) {
+      const s = gaze("Basilisk", { outcome, slowed: tag(FAMILY) });
+      await run(s);
+      expect(conditionCalls(s.pcs[0]), outcome).toEqual([]);
+    }
+  });
+
+  it("an untagged Slowed (a spell's) never petrifies, adds nothing and tells the GM", async () => {
+    const s = gaze("Basilisk", { slowed: { slug: "slowed", value: 1 } });
+    await run(s);
+    expect(conditionCalls(s.pcs[0])).toEqual([]);
+    expect(s.made.setFlag).not.toHaveBeenCalled();
+    expect(whispers()).toContain("Slowed present but not tagged as from Petrifying Gaze; if it came from Petrifying Glance, the creature is petrified.");
+  });
+
+  it("an untagged Slowed on a success posts no note", async () => {
+    const s = gaze("Basilisk", { outcome: "success", slowed: { slug: "slowed", value: 1 } });
+    await run(s);
+    expect(whispers()).not.toContain("not tagged");
+  });
+
+  it("a Slowed tagged by another family does not petrify", async () => {
+    const s = gaze("Basilisk", { slowed: tag("somethingElse") });
+    await run(s);
+    expect(conditionCalls(s.pcs[0])).toEqual([]);
+  });
+
+  it("once the tagged Slowed is gone the next failure re-applies Slowed 1", async () => {
+    const s = gaze("Red Dracolisk", { slowed: null });
+    await run(s);
+    expect(conditionCalls(s.pcs[0])).toEqual(["slowed"]);
+  });
+
+  it("a target that cannot see the creature (blinded) gets no save", async () => {
+    const s = gaze("Basilisk", { blinded: true });
+    await run(s);
+    expect(s.pcs[0].actor.saves.fortitude.roll).not.toHaveBeenCalled();
+    expect(conditionCalls(s.pcs[0])).toEqual([]);
+  });
+
+  it("the save carries the inflicts:slowed and inflicts:petrified options", async () => {
+    const s = gaze("Basilisk");
+    await run(s);
+    const options = s.pcs[0].actor.saves.fortitude.roll.mock.calls[0][0].extraRollOptions;
+    expect(options).toEqual(expect.arrayContaining(["inflicts:slowed", "inflicts:petrified"]));
+  });
+});

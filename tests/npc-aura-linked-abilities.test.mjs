@@ -179,10 +179,72 @@ describe('AURA_LINKED_ABILITIES (#1097)', () => {
 
   it('auraLinkedAuditRows lists each creature and its gmNoted pieces', () => {
     const rows = auraLinkedAuditRows();
-    expect(rows.map((r) => r.name).sort()).toEqual(['Focus Beauty', 'Focus Beauty', 'Focus Beauty', 'Focus Beauty', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze']);
+    expect(rows.map((r) => r.name).sort()).toEqual(['Focus Beauty', 'Focus Beauty', 'Focus Beauty', 'Focus Beauty', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze', 'Petrifying Gaze']);
     const hesperid = rows.find((r) => r.creatures.includes('Hesperid Queen'));
     expect(hesperid.gmNotes.length).toBeGreaterThan(0);
     expect(rows.find((r) => r.creatures.includes('Medusa')).gmNotes).toHaveLength(1);
     expect(rows.find((r) => r.creatures.includes('Thanadaemon')).gmNotes).toEqual([]);
   });
 });
+
+// #1607: Petrifying Gaze (Basilisk and the five Dracolisks), one entry.
+describe('Petrifying Gaze (#1607)', () => {
+  const GAZERS = ['Basilisk', 'Black Dracolisk', 'Blue Dracolisk', 'Green Dracolisk', 'Red Dracolisk', 'White Dracolisk'];
+  const gaze = (actor) => parseRow(actor, 'Petrifying Gaze');
+
+  it('all six creatures resolve to one automatic aura-linked descriptor', () => {
+    for (const actor of GAZERS) {
+      const d = gaze(actor);
+      expect(d?.mode, actor).toBe('auto');
+      expect(d.family, actor).toBe('auraLinked');
+      expect(d.reportReasons, actor).toEqual([]);
+    }
+    expect(gaze('Basilisk')).toMatchObject({ save: 'fortitude', dc: 22, cost: 2 });
+    expect(gaze('Red Dracolisk')).toMatchObject({ save: 'fortitude', dc: 28, cost: 2 });
+  });
+
+  it('the save keeps the inflicts options and the incapacitation trait from the item', () => {
+    const d = gaze('Basilisk');
+    expect(d.rollOptions).toEqual(['inflicts:slowed', 'inflicts:petrified']);
+    expect(d.traits).toContain('incapacitation');
+  });
+
+  it('a failure applies a tagged Slowed 1 for a minute; a critical failure is a failure', () => {
+    const d = gaze('Basilisk');
+    const slowed = { slug: 'slowed', value: 1, durationSeconds: 60, sourceFamily: 'petrifyingGaze' };
+    expect(d.degrees.failure.conditions).toEqual([slowed]);
+    expect(d.degrees.criticalFailure.conditions).toEqual([slowed]);
+    expect(d.degrees.success.none).toBe(true);
+    expect(d.degrees.criticalSuccess.none).toBe(true);
+  });
+
+  it('only a Slowed tagged petrifyingGaze is the prior state; the greater failure petrifies with a blood note', () => {
+    const d = gaze('Black Dracolisk');
+    expect(d.priorState).toEqual({ kind: 'condition', slug: 'slowed', taggedBy: 'petrifyingGaze' });
+    expect(d.greater.failure.conditions).toEqual([{ slug: 'petrified', value: null, durationSeconds: null }]);
+    expect(d.greater.failure.gmNote).toMatch(/permanently petrified/);
+    expect(d.greater.failure.gmNote).toMatch(/1 hour old/);
+    expect(d.immuneUntil ?? null).toBeNull();
+    expect(d.oncePerTurnPerTarget ?? false).toBe(false);
+  });
+
+  it('carries the sight requirement and the untagged-Slowed note', () => {
+    const d = gaze('Basilisk');
+    expect(d.targetFilter).toEqual({ requiresSight: true });
+    expect(d.untaggedPriorNote).toBe('Slowed present but not tagged as from Petrifying Gaze; if it came from Petrifying Glance, the creature is petrified.');
+  });
+
+  it('a changed text disables the entry', () => {
+    const entry = row('Basilisk', 'Petrifying Gaze');
+    const html = entry.item.system.description.value.replace('it becomes', 'it is');
+    const found = findAuraLinkedAbility({ name: 'Petrifying Gaze' }, renderNpcAbilityPlain(html), 'fortitude');
+    expect(found).toBeNull();
+  });
+
+  it('auraLinkedAuditRows names the six creatures for it', () => {
+    const r = auraLinkedAuditRows().find((x) => x.name === 'Petrifying Gaze');
+    expect([...r.creatures].sort()).toEqual([...GAZERS].sort());
+    expect(r.gmNotes).toHaveLength(1);
+  });
+});
+
