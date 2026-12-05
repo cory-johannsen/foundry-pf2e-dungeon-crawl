@@ -1326,8 +1326,9 @@ export async function moveLootToParty(defeatedCombatants, party) {
   for (const c of defeatedCombatants ?? []) {
     const source = c.actor.toObject();
     for (const i of source.items ?? []) {
-      // Coins are `treasure` items (stackGroup "coins"); addCoins pays them below.
-      if (i.system?.stackGroup === "coins") continue;
+      // Coins are `treasure` items; addCoins pays them below. The pf2e
+      // compendium "Gold Pieces" has category "coin" and no stackGroup (#1598).
+      if (i.system?.stackGroup === "coins" || i.system?.category === "coin") continue;
       if (LOOTABLE_ITEM_TYPES.includes(i.type)) itemDataList.push({ ...i, _id: undefined });
     }
     const coinsObj = c.actor.inventory?.coins?.toObject?.() ?? { ...(c.actor.inventory?.coins ?? {}) };
