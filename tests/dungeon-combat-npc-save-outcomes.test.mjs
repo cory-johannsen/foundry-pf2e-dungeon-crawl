@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
-import { applyAgentDecision, cleanupAgentSelfEffects, computeReadyNpcAbilities, runSaveOutcomeTurnStart } from "../scripts/dungeon-combat.mjs";
+import { applyAgentDecision, cleanupAgentSelfEffects, computeReadyNpcAbilities, runSaveOutcomeTurnStart, runCounteractCurseMessage } from "../scripts/dungeon-combat.mjs";
 
 // #987: the custom save outcomes through the real applyAgentDecision ->
 // getPendingAgentTurn path (harness copied from
@@ -511,5 +511,15 @@ describe("affliction exposure end to end (#1103)", () => {
     await runSaveOutcomeTurnStart(combat);
     expect(marker.flags[MODULE].affliction.stage).toBe(2);
     expect(pcs[0].actor.saves.fortitude.roll).toHaveBeenCalledTimes(1);
+  });
+
+  it("the shared counteract listener applies a Treat Poison success to the victim's affliction", async () => {
+    const record = { slug: "numbing-toxin", name: "Numbing Toxin", pending: false, stage: 1, stageStartedAt: 990, lastSaveAt: 990, afflictedAt: 990, appliedConditions: [], nextSaveBonus: 0 };
+    const marker = { id: "m1", type: "effect", name: "x", flags: { [MODULE]: { affliction: record } }, system: {}, update: vi.fn(async (u) => { marker.flags[MODULE].affliction = u[`flags.${MODULE}.affliction`]; }) };
+    const victim = { name: "Victim", itemTypes: { effect: [marker] } };
+    globalThis.fromUuid = vi.fn(async () => victim);
+    const message = { flags: { pf2e: { context: { type: "skill-check", options: ["action:treat-poison"], outcome: "success", target: { actor: "Actor.victim" } } } } };
+    await runCounteractCurseMessage(message);
+    expect(marker.flags[MODULE].affliction.nextSaveBonus).toBe(2);
   });
 });

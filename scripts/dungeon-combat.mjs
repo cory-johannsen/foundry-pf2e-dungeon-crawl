@@ -96,7 +96,7 @@ import { dyingStakes, readTrapSoulGems, dyingTargetScore, soulReturnCandidates, 
 import { isPcDead, writePcCorpseRecords, recordCorpseConsumed } from "./pc-corpses.mjs";
 import { corpseDisplayName, writeCorpseRecord, readCorpseRecord, corpsesNear, isConsumedBy, markConsumed, describeCorpseAge } from "./corpses.mjs";
 import { handleBreathMessage, bindSuffocationCard, registerAirActions, markModuleDeletion } from "./breath-hooks.mjs";
-import { isUnlimitedCurse, restoreCursesOf, postCurseCard, bindCurseCard, handleCounteractMessage, refreshTokenFilter } from "./curse.mjs";
+import { isUnlimitedCurse, restoreCursesOf, postCurseCard, bindCurseCard, handleCounteractMessage, isCounteractMessage, refreshTokenFilter } from "./curse.mjs";
 import { applyOutcomeEffects, createTimedEffectFromRules, timedEffectDuration, startSuffocating } from "./save-outcome-effects.mjs";
 import {
   onCombatantTurnStart as saveOutcomeTurnStart,
@@ -142,7 +142,7 @@ import {
   riderOfMount,
 } from "./mount.mjs";
 import { loadProseAbilityTable, descriptionHash } from "./npc-prose-table.mjs";
-import { loadAfflictionTableCached, cleanupPendingExposures, findAfflictions, onAfflictionTurn } from "./afflictions.mjs";
+import { loadAfflictionTableCached, cleanupPendingExposures, findAfflictions, onAfflictionTurn, handleAfflictionMessage, classifyTreatMessage } from "./afflictions.mjs";
 import { formNote, formRestrictsStrike, isRangedStrike } from "./form-state.mjs";
 import { buildNpcProseVocabulary } from "./npc-prose-abilities.mjs";
 import { executeNpcProseCandidate, endProseToggles, endForms, onFormEffectDeleted } from "./npc-prose-execute.mjs";
@@ -17551,21 +17551,28 @@ async function promptCurseCounteract() {
 /** #1096: module.mjs's createChatMessage hook -- a PF2e counteract check aimed
  * at a cursed creature removes the curse when it beats it (active GM only). */
 export async function runCounteractCurseMessage(message) {
-  await handleCounteractMessage(message, {
-    isActiveGm: isActiveGmClient,
-    targetActors: async (msg, result) => {
-      if (result.targetActorUuid) {
-        const actor = await fromUuid(result.targetActorUuid);
-        return actor ? [actor.actor ?? actor] : [];
-      }
-      // A spell's own Counteract button records no target: use the roller's targeted tokens.
-      const author = game.users?.get?.(msg.author?.id ?? msg.author ?? msg.user?.id);
-      return Array.from(author?.targets ?? [])
-        .map((t) => t.actor)
-        .filter(Boolean);
-    },
-    ...curseGmDeps(),
-  });
+  const targetActors = async (msg, result) => {
+    if (result.targetActorUuid) {
+      const actor = await fromUuid(result.targetActorUuid);
+      return actor ? [actor.actor ?? actor] : [];
+    }
+    // A spell's own Counteract button records no target: use the roller's targeted tokens.
+    const author = game.users?.get?.(msg.author?.id ?? msg.author ?? msg.user?.id);
+    return Array.from(author?.targets ?? [])
+      .map((t) => t.actor)
+      .filter(Boolean);
+  };
+  await handleCounteractMessage(message, { isActiveGm: isActiveGmClient, targetActors, ...curseGmDeps() });
+  // #1103: the same listener also counteracts module afflictions and reads
+  // Treat Poison / Disease (one createChatMessage hook, not two).
+  try {
+    if (isActiveGmClient() && (isCounteractMessage(message) || classifyTreatMessage(message))) {
+      const deps = await afflictionDeps(game.combat ?? null);
+      await handleAfflictionMessage(message, { ...deps, isActiveGm: isActiveGmClient, targetActors });
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1103: affliction message handling failed:`, err?.message);
+  }
 }
 
 /** #1096: module.mjs's refreshToken hook -- the curse's grayscale token filter. */

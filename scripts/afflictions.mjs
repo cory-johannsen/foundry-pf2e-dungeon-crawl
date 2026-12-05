@@ -10,6 +10,8 @@
  * timing decisions); the Foundry I/O half follows below it.
  */
 
+import { isCounteractMessage, classifyCounteractMessage, counteractBeatsCurse } from "./curse.mjs";
+
 export const MODULE_ID = "pf2e-dungeon-crawl";
 
 const SAVES = new Set(["fortitude", "reflex", "will"]);
@@ -399,6 +401,87 @@ export async function onAfflictionTurn(combat, combatant, deps) {
     }
   }
   return out;
+}
+
+// ---------------------------------------------------------------------------
+// Counteract and Treat Poison / Treat Disease (GM client chat listener).
+// Message shapes: tests/fixtures/affliction-message-shapes.json (derived from
+// the pf2e system source, not yet captured live): a Treat check carries the
+// roll option `action:treat-poison` / `action:treat-disease` and
+// flags.pf2e.context.outcome / .target.actor; a counteract check is the one
+// curse.mjs already reads.
+// ---------------------------------------------------------------------------
+
+/** The Treat Poison / Treat Disease bonus to the next save, by degree. */
+export function treatBonus(degree) {
+  return { criticalSuccess: 4, success: 2, failure: 0, criticalFailure: -2 }[degree] ?? 0;
+}
+
+/** `{ trait, degree, targetActorUuid }` for a Treat Poison / Disease check, else `null`. */
+export function classifyTreatMessage(message) {
+  try {
+    const ctx = message?.flags?.pf2e?.context;
+    const options = ctx?.options ?? [];
+    const trait = options.includes("action:treat-poison") ? "poison" : options.includes("action:treat-disease") ? "disease" : null;
+    if (!trait || !ctx.outcome) return null;
+    return { trait, degree: ctx.outcome, targetActorUuid: ctx.target?.actor ?? null };
+  } catch {
+    return null;
+  }
+}
+
+/** The counteract target numbers of an affliction (level and save DC). */
+export function afflictionCounteractTarget(def) {
+  return { counteractDC: def.save.dc, counteractLevel: def.level };
+}
+
+/**
+ * The createChatMessage handling for afflictions (GM client only). A
+ * counteract check that beats an affliction removes it (endAffliction); a
+ * Treat Poison / Disease check writes its bonus onto the matching started
+ * affliction's `nextSaveBonus` (the first one). Never throws.
+ * deps: the afflictions deps plus { isActiveGm(), targetActors(message, result) }.
+ * Returns "removed" | "treated" | "ignored".
+ */
+export async function handleAfflictionMessage(message, deps) {
+  try {
+    if (!deps.isActiveGm?.()) return "ignored";
+    const treat = classifyTreatMessage(message);
+    if (treat) {
+      const bonus = treatBonus(treat.degree);
+      if (!bonus) return "ignored";
+      for (const actor of (await deps.targetActors(message, treat)) ?? []) {
+        const match = findAfflictions(actor).find((m) => {
+          const record = recordOf(m);
+          return !record.pending && deps.table.entries.get(record.slug)?.traits.includes(treat.trait);
+        });
+        if (!match) continue;
+        await writeMarker(match, { ...structuredClone(recordOf(match)), nextSaveBonus: bonus });
+        await deps.post?.(`<p><strong>${esc(actor.name)}</strong>: ${esc(recordOf(match).name)} gets ${bonus > 0 ? "+" : ""}${bonus} on its next save (${esc(treat.trait)} treated).</p>`);
+        return "treated";
+      }
+      return "ignored";
+    }
+    if (!isCounteractMessage(message)) return "ignored";
+    const result = classifyCounteractMessage(message);
+    if (!result) {
+      console.error(`${MODULE_ID} | #1103: an unreadable counteract message was ignored.`);
+      return "ignored";
+    }
+    for (const actor of (await deps.targetActors(message, result)) ?? []) {
+      const beaten = findAfflictions(actor)
+        .map((m) => ({ m, def: deps.table.entries.get(recordOf(m).slug) }))
+        .filter(({ def }) => def && counteractBeatsCurse({ result, curse: afflictionCounteractTarget(def) }))
+        .sort((a, b) => b.def.level - a.def.level);
+      if (!beaten.length) continue;
+      await endAffliction({ actor, name: actor.name }, beaten[0].m, deps);
+      return "removed";
+    }
+    return "ignored";
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1103: handling an affliction message failed:`, err?.message);
+    return "ignored";
+  }
 }
 
 /** Removes exposures whose initial save never resolved (combat end).

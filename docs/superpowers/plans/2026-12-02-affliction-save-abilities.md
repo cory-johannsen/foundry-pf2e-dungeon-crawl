@@ -141,12 +141,12 @@ git commit -m "#1103: recurring affliction saves driven by the module"
 **Interfaces:**
 - `findAfflictions(actor) -> marker[]` (effects carrying `flags.pf2e-dungeon-crawl.affliction`, mirrors `findCurses`), `handleAfflictionMessage(message, deps) -> Promise<"removed" | "treated" | "ignored">` (reuses `isCounteractMessage`/`classifyCounteractMessage`/`counteractBeatsCurse` from `curse.mjs`, with the counteract rank from the definition's `level` and the DC from `save.dc`; removal goes through `endAffliction`), `treatBonus(degree) -> number` (critical success +4, success +2, failure 0, critical failure -2, as the action's own text says).
 
-- [ ] **Step 1: Discovery**: capture real counteract and Treat Poison/Disease chat messages (fixtures) and record the flag paths in a comment; reuse `curse.mjs`'s counteract fixtures where they apply.
-- [ ] **Step 2: Write failing tests**: a counteract success against a marker removes it and its conditions (via `endAffliction`), a failure leaves it, a message targeting a non-affliction effect or a curse is ignored by this handler; Treat Poison success writes `nextSaveBonus` +2 (critical success +4, critical failure -2) on the matching marker; unrecognized messages are ignored and logged; non-GM clients do nothing.
-- [ ] **Step 3: Run** `npx vitest run tests/afflictions-counteract-treat.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** per Interfaces.
-- [ ] **Step 5: Run** `npx vitest run tests/afflictions*.test.mjs tests/counteract*.test.mjs tests/curse*.test.mjs`. Expected: PASS.
-- [ ] **Step 6: Commit**
+- [x] **Step 1: Discovery**: capture real counteract and Treat Poison/Disease chat messages (fixtures) and record the flag paths in a comment; reuse `curse.mjs`'s counteract fixtures where they apply.
+- [x] **Step 2: Write failing tests**: a counteract success against a marker removes it and its conditions (via `endAffliction`), a failure leaves it, a message targeting a non-affliction effect or a curse is ignored by this handler; Treat Poison success writes `nextSaveBonus` +2 (critical success +4, critical failure -2) on the matching marker; unrecognized messages are ignored and logged; non-GM clients do nothing.
+- [x] **Step 3: Run** `npx vitest run tests/afflictions-counteract-treat.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** per Interfaces.
+- [x] **Step 5: Run** `npx vitest run tests/afflictions*.test.mjs tests/counteract*.test.mjs tests/curse*.test.mjs`. Expected: PASS.
+- [x] **Step 6: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1103: counteract and Treat Poison/Disease for module afflictions"
