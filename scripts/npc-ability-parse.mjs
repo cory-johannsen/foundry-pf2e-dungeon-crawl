@@ -66,6 +66,14 @@ export const AGENT_MELEE_REACH_FEET = AGENT_MELEE_REACH_SQUARES * 5;
 
 const SAVES = new Set(["fortitude", "reflex", "will"]);
 
+/** #1608: which statistic a creature rolls for an `alternativeCheck` ability
+ * (Shape Ice: "a Reflex save or Acrobatics check"): the higher modifier; a tie,
+ * or any non-finite modifier, goes to Reflex. */
+export function pickAlternativeCheck({ reflexMod, skillMod } = {}) {
+  if (!Number.isFinite(reflexMod) || !Number.isFinite(skillMod)) return "reflex";
+  return skillMod > reflexMod ? "skill" : "reflex";
+}
+
 const SECONDS_PER_ROUND = 6;
 const DURATION_UNIT_SECONDS = {
   round: SECONDS_PER_ROUND, rounds: SECONDS_PER_ROUND,

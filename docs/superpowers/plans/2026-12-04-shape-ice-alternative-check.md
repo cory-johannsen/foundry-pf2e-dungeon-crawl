@@ -42,11 +42,11 @@
 **Interfaces:**
 - Produces: `pickAlternativeCheck({ reflexMod, skillMod }) -> "reflex" | "skill"`; `rollNpcAbilitySave(combatant, target, item, descriptor)` honors `descriptor.alternativeCheck` and returns the usual outcome with `rolled` set to `"reflex"` or `"acrobatics"` (and the card line naming it).
 
-- [ ] **Step 1: Write failing tests**: `pickAlternativeCheck` Reflex higher, skill higher, tie -> Reflex, NaN/undefined -> Reflex; with stub actors, a target whose Acrobatics modifier is higher is rolled with `skills.acrobatics.roll` (DC 15, origin and item passed) and `saves.reflex.roll` is not called; Reflex higher/tie roll `saves.reflex.roll`; no Acrobatics statistic -> Reflex; a descriptor without `alternativeCheck` behaves exactly as before (existing outcome tests unchanged); a timeout still returns null; the cover wrapper is applied only on the Reflex branch.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-alternative-check.test.mjs tests/dungeon-combat-npc-save-outcomes.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat-npc*.test.mjs` — Expected: PASS.
-- [ ] **Step 5: Commit** `git add scripts tests && git commit -m "#1608: alternative Reflex-or-Acrobatics check roll"`
+- [x] **Step 1: Write failing tests**: `pickAlternativeCheck` Reflex higher, skill higher, tie -> Reflex, NaN/undefined -> Reflex; with stub actors, a target whose Acrobatics modifier is higher is rolled with `skills.acrobatics.roll` (DC 15, origin and item passed) and `saves.reflex.roll` is not called; Reflex higher/tie roll `saves.reflex.roll`; no Acrobatics statistic -> Reflex; a descriptor without `alternativeCheck` behaves exactly as before (existing outcome tests unchanged); a timeout still returns null; the cover wrapper is applied only on the Reflex branch.
+- [x] **Step 2: Run** `npx vitest run tests/npc-alternative-check.test.mjs tests/dungeon-combat-npc-save-outcomes.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat-npc*.test.mjs` — Expected: PASS.
+- [x] **Step 5: Commit** `git add scripts tests && git commit -m "#1608: alternative Reflex-or-Acrobatics check roll"`
 
 ### Task 2: The Shape Ice entry, targets and audit
 

@@ -68,7 +68,7 @@ import {
 import { NOOP_TIMER, createSetupTimer, summarizeSetup, formatSetupLine } from "./setup-timing.mjs";
 import { evaluateRandomTableRoll, announceRandomTableRoll } from "./npc-random-table.mjs";
 import { evaluatePriorState, pickBlock, collectGmNotes, resolveBlockDurations, oncePerTurnGuard, recordUse, resolveImmuneUntil, roundTurnReached, runCounteractStep, dismissCandidates, executeDismiss, postDismissCard } from "./aura-linked-save.mjs";
-import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget } from "./npc-ability-parse.mjs";
+import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget, pickAlternativeCheck } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreaturesAlongPath, scorePathHits } from "./npc-move-parse.mjs";
 import { immuneToCriticalHits, doubleOnCrit, applyGrabOnHit, applyChargeExtraDamage, applyStrikeDamageBonus, applyPostHitSave, releaseExpiredGrab, splitStrides, runStrideStrikes, runStrideStrikeChain } from "./npc-move-trailing.mjs";
 import { makeTerrainContext } from "./terrain.mjs";
@@ -21112,13 +21112,40 @@ export async function rollNpcSelfSave(combatant, save, dc, item = null) {
  * itself against the origin's level, so this never computes a shift. Reads
  * the degree off the returned roll (or the created message). `null` when
  * there is no such save, the roll fails, or it times out. */
-async function rollNpcAbilitySave(combatant, target, item, descriptor) {
-  const statistic = target.actor?.saves?.[descriptor.save];
+export async function rollNpcAbilitySave(combatant, target, item, descriptor) {
+  return (await rollNpcAbilitySaveDetailed(combatant, target, item, descriptor))?.outcome ?? null;
+}
+
+/** #1608: rollNpcAbilitySave's body, returning `{ outcome, rolled?, reflexMod?,
+ * skillMod? }` (or null when there is no such statistic). `rolled` is only set
+ * for a `descriptor.alternativeCheck` ability ("reflex" | "acrobatics"), so the
+ * caller can name the statistic on the result card. Every other descriptor
+ * rolls exactly as before. */
+export async function rollNpcAbilitySaveDetailed(combatant, target, item, descriptor) {
+  const alt = descriptor.alternativeCheck ?? null;
+  let statistic = target.actor?.saves?.[descriptor.save];
+  let chosen = null;
+  let chosenSlug = descriptor.save;
+  if (alt) {
+    const skillStat = target.actor?.skills?.[alt.skill] ?? null;
+    if (!statistic && !skillStat) return null;
+    const reflexMod = statisticModifier(statistic);
+    const skillMod = statisticModifier(skillStat);
+    chosen = { reflexMod, skillMod };
+    if (!statistic || (skillStat && pickAlternativeCheck({ reflexMod, skillMod }) === "skill")) {
+      statistic = skillStat;
+      chosenSlug = alt.skill;
+    } else {
+      chosenSlug = alt.save;
+    }
+    chosen.rolled = chosenSlug;
+  }
   if (!statistic) return null;
   const actionTraits = globalThis.CONFIG?.PF2E?.actionTraits ?? {};
   // #1452: a Reflex save with `descriptor.area` is an area-effect save that
   // gets standard/greater cover from the area's origin (withSaveCover).
-  const areaSave = !!descriptor.area && descriptor.save === "reflex";
+  // #1608: cover applies to the Reflex save only, never to an Acrobatics check.
+  const areaSave = !!descriptor.area && chosenSlug === "reflex";
   const extraRollOptions = [
     ...new Set([
       ...descriptor.traits,
@@ -21159,19 +21186,26 @@ async function rollNpcAbilitySave(combatant, target, item, descriptor) {
     clearTimeout(timer);
     moduleSaveRollDepth--;
   }
-  if (!outcome) return outcome;
+  if (!outcome) return { outcome, ...(chosen ?? {}) };
   // #960: offer the saveRolled reactions; the adjusted outcome is what the
   // caller applies.
   const summary = summarizeSaveRoll(roll);
-  return applySaveReactions(combatant?.combat ?? target?.combat ?? globalThis.game?.combat ?? null, target, {
+  const adjusted = await applySaveReactions(combatant?.combat ?? target?.combat ?? globalThis.game?.combat ?? null, target, {
     outcome,
     total: summary.total,
     natural: summary.natural,
     dc: descriptor.dc,
-    saveSlug: descriptor.save,
+    saveSlug: chosenSlug,
     traits: extraRollOptions,
-    reroll: saveRerollFor(target, descriptor.save, descriptor.dc, rollArgs),
+    reroll: saveRerollFor(target, chosenSlug, descriptor.dc, rollArgs),
   });
+  return { outcome: adjusted, ...(chosen ?? {}) };
+}
+
+/** #1608: a statistic's check modifier (Statistic#mod, else its check's). */
+function statisticModifier(statistic) {
+  const mod = statistic?.mod ?? statistic?.check?.mod;
+  return typeof mod === "number" ? mod : NaN;
 }
 
 /** #915: PF2e never stacks a valued condition -- "you take the higher
