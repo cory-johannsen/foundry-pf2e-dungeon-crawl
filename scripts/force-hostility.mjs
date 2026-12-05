@@ -36,10 +36,29 @@ export function readForces(combat) {
   return table && typeof table === "object" && !Array.isArray(table) ? table : null;
 }
 
+/**
+ * #1444: is the peace between two non-party forces locked? Stored as
+ * `peaceWith: [forceId]` on both entries; either side alone counts. Inert
+ * (false) when either force is `all`, allied, party, missing, or the ids match.
+ */
+export function isPeaceLocked(forces, a, b) {
+  if (!forces || typeof forces !== "object" || Array.isArray(forces)) return false;
+  if (a === b || a === PARTY_FORCE || b === PARTY_FORCE) return false;
+  if (!Object.hasOwn(forces, a) || !Object.hasOwn(forces, b)) return false;
+  const ea = forces[a];
+  const eb = forces[b];
+  if (!ea || typeof ea !== "object" || !eb || typeof eb !== "object") return false;
+  if (ea.hostility === "all" || eb.hostility === "all") return false;
+  if (ea.allied === true || eb.allied === true) return false;
+  const has = (e, id) => Array.isArray(e.peaceWith) && e.peaceWith.includes(id);
+  return has(ea, b) || has(eb, a);
+}
+
 export function areHostileForces(forces, fa, fb) {
   if (fa === fb) return false;
   if (fa === PARTY_FORCE || fb === PARTY_FORCE) return true; // the other is a non-party force
   if (!forces) return false; // legacy: two non-party sides never fight each other
+  if (isPeaceLocked(forces, fa, fb)) return false; // #1444
   const a = (Object.hasOwn(forces, fa) && forces[fa]) || { hostility: "players", hostileTo: [] };
   const b = (Object.hasOwn(forces, fb) && forces[fb]) || { hostility: "players", hostileTo: [] };
   return (
@@ -108,7 +127,11 @@ export function addGrudge(grudges, sideA, sideB) {
 
 export function areHostile(combat, a, b) {
   if (!a || !b || a.id === b.id) return false;
-  if (areHostileForces(readForces(combat), forceIdOf(a), forceIdOf(b))) return true;
+  const forces = readForces(combat);
+  const fa = forceIdOf(a);
+  const fb = forceIdOf(b);
+  if (areHostileForces(forces, fa, fb)) return true;
+  if (isPeaceLocked(forces, fa, fb)) return false; // #1444: stored grudges ignored while locked
   return grudgeMatches(readGrudges(combat), a, b);
 }
 
@@ -131,6 +154,7 @@ export async function recordAttack(combat, attacker, victim) {
     const forces = readForces(combat);
     const attackerForce = forceIdOf(attacker);
     const victimForce = forceIdOf(victim);
+    if (isPeaceLocked(forces, attackerForce, victimForce)) return; // #1444
     const mode = retaliationFor(forces, victimForce);
     if (mode !== "force") {
       // #1225: per-creature responses write mutual grudge pairs only, never

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import {
   areHostile, areHostileForces, withRetaliation, recordAttack, forceIdOf, readForces,
-  RETALIATIONS, normalizeRetaliation, retaliationFor, readGrudges, grudgeMatches, addGrudge,
+  isPeaceLocked, RETALIATIONS, normalizeRetaliation, retaliationFor, readGrudges, grudgeMatches, addGrudge,
 } from "../scripts/force-hostility.mjs";
 
 const M = "pf2e-dungeon-crawl";
@@ -609,4 +609,80 @@ describe("#1443 describeHostilityChanges allied", () => {
     expect(describeHostilityChanges([{ kind: "allied", id: "g", allied: false }], nameOf)).toBe("Goblins no longer allied");
     expect(describeHostilityChanges([{ kind: "allied", id: "g", allied: true }], nameOf, { allied: "ALLY" })).toBe("Goblins ALLY");
   });
+});
+
+describe("#1444 isPeaceLocked and its consumers", () => {
+  const T = (extra = {}) => ({
+    f1: { hostility: "players", hostileTo: [], peaceWith: ["f2"] },
+    f2: { hostility: "players", hostileTo: [], peaceWith: ["f1"] },
+    f3: { hostility: "players", hostileTo: [] },
+    ...extra,
+  });
+  const og = { id: "og", token: { id: "og", disposition: -1, flags: { [M]: { forceId: "f1" } } } };
+  const gb = { id: "gb", token: { id: "gb", disposition: -1, flags: { [M]: { forceId: "f2" } } } };
+  const cb = { id: "cb", token: { id: "cb", disposition: -1, flags: { [M]: { forceId: "f3" } } } };
+  const live = (t, g) => {
+    const flags = { forces: t, ...(g ? { grudges: g } : {}) };
+    return { flags, getFlag: (m, k) => flags[k], setFlag: vi.fn(async (m, k, v) => { flags[k] = v; }) };
+  };
+
+  it("is true from either side alone", () => {
+    expect(isPeaceLocked(T(), "f1", "f2")).toBe(true);
+    const one = T(); delete one.f2.peaceWith;
+    expect(isPeaceLocked(one, "f1", "f2")).toBe(true);
+    expect(isPeaceLocked(one, "f2", "f1")).toBe(true);
+  });
+  it("is false for same id, party, unknown, null and malformed", () => {
+    expect(isPeaceLocked(T(), "f1", "f1")).toBe(false);
+    expect(isPeaceLocked(T({ party: { peaceWith: ["f1"] } }), "party", "f1")).toBe(false);
+    expect(isPeaceLocked(T(), "f1", "ghost")).toBe(false);
+    expect(isPeaceLocked(null, "f1", "f2")).toBe(false);
+    expect(isPeaceLocked(undefined, "f1", "f2")).toBe(false);
+    const bad = T(); bad.f1.peaceWith = "f2"; bad.f2.peaceWith = { f1: true };
+    expect(isPeaceLocked(bad, "f1", "f2")).toBe(false);
+  });
+  it("is inert for an all force or an allied force and returns when the blocker clears", () => {
+    const all = T(); all.f1.hostility = "all";
+    expect(isPeaceLocked(all, "f1", "f2")).toBe(false);
+    all.f1.hostility = "players";
+    expect(isPeaceLocked(all, "f1", "f2")).toBe(true);
+    const al = T(); al.f2.allied = true;
+    expect(isPeaceLocked(al, "f1", "f2")).toBe(false);
+    delete al.f2.allied;
+    expect(isPeaceLocked(al, "f1", "f2")).toBe(true);
+  });
+  it("areHostileForces ignores hostileTo edges while locked", () => {
+    const t = T(); t.f1.hostileTo = ["f2"]; t.f2.hostileTo = ["f1"];
+    expect(areHostileForces(t, "f1", "f2")).toBe(false);
+    expect(areHostileForces(t, "f2", "f1")).toBe(false);
+    t.f1.hostileTo = ["f3"]; t.f3.hostileTo = ["f1"];
+    expect(areHostileForces(t, "f1", "f3")).toBe(true);
+    const unlocked = T(); unlocked.f1.peaceWith = []; unlocked.f2.peaceWith = [];
+    unlocked.f1.hostileTo = ["f2"];
+    expect(areHostileForces(unlocked, "f1", "f2")).toBe(true);
+  });
+  it("areHostile ignores a stored grudge while locked and honors it again after unlock", () => {
+    const g = [["token:og", "token:gb"]];
+    const c = live(T(), g);
+    expect(areHostile(c, og, gb)).toBe(false);
+    expect(areHostile(c, gb, og)).toBe(false);
+    const t = T(); t.f1.peaceWith = []; t.f2.peaceWith = [];
+    expect(areHostile(live(t, g), og, gb)).toBe(true);
+    expect(areHostile(live(T(), [["token:og", "token:cb"]]), og, cb)).toBe(true);
+  });
+  for (const mode of ["force", "attackerOnly", "victimOnly"]) {
+    it(`recordAttack records nothing on a locked pair (${mode}, both directions)`, async () => {
+      const t = T(); t.f1.retaliation = mode; t.f2.retaliation = mode;
+      const c = live(t);
+      await recordAttack(c, og, gb);
+      await recordAttack(c, gb, og);
+      expect(c.setFlag).not.toHaveBeenCalled();
+    });
+    it(`recordAttack still records an unlocked pair (${mode})`, async () => {
+      const t = T(); t.f1.retaliation = mode; t.f3.retaliation = mode;
+      const c = live(t);
+      await recordAttack(c, og, cb);
+      expect(c.setFlag).toHaveBeenCalled();
+    });
+  }
 });

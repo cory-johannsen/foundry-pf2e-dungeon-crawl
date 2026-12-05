@@ -39,15 +39,15 @@
 **Interfaces:**
 - Produces: `export function isPeaceLocked(forces, a, b): boolean` — true iff `a !== b`, both non-party, both live table entries, neither `hostility === "all"`, neither `allied === true`, and `forces[a].peaceWith` includes `b` OR `forces[b].peaceWith` includes `a` (non-array `peaceWith` = empty). Never throws on a null/malformed table.
 
-- [ ] **Step 1: Write failing tests** in `tests/force-hostility.test.mjs`:
+- [x] **Step 1: Write failing tests** in `tests/force-hostility.test.mjs`:
   - `isPeaceLocked` true from either side alone; false for same id, `party`, unknown id, null table, malformed `peaceWith` (string/object); false when either force is `all`; false when either is `allied`; true again once the blocker is removed (same table otherwise).
   - `areHostileForces` false for a locked pair even with `hostileTo` edges present; true for an unlocked pair with the same edges.
   - `areHostile(combat, a, b)` with a `grudges` flag pairing the two creatures: false while locked, true after the lock is removed (grudge still in the flag).
   - `recordAttack` on a locked pair, for each of `force`, `attackerOnly`, `victimOnly` victim retaliation modes, both attacker/victim directions: `combat.setFlag` never called. An unlocked pair in the same fixture still records (regression).
-- [ ] **Step 2: Run** `npx vitest run tests/force-hostility.test.mjs` — Expected: FAIL (`isPeaceLocked` not exported).
-- [ ] **Step 3: Implement** `isPeaceLocked` in `scripts/force-hostility.mjs`. In `areHostileForces`, after the `party` check and the `!forces` check, `if (isPeaceLocked(forces, fa, fb)) return false`. In `areHostile`, compute force ids once and return false when `isPeaceLocked(readForces(combat), fa, fb)` before the grudge test. In `recordAttack`, right after `victimForce` is computed, `if (isPeaceLocked(forces, attackerForce, victimForce)) return;` (before the mode branch, so it covers every mode).
-- [ ] **Step 4: Run** the same command — Expected: PASS; then `npx vitest run tests/force-hostility*.test.mjs tests/dungeon-combat-forces.test.mjs` — Expected: PASS.
-- [ ] **Step 5: Commit** `git add scripts/force-hostility.mjs tests/force-hostility.test.mjs && git commit -m "#1444: locked force peace in areHostile and recordAttack"`
+- [x] **Step 2: Run** `npx vitest run tests/force-hostility.test.mjs` — Expected: FAIL (`isPeaceLocked` not exported).
+- [x] **Step 3: Implement** `isPeaceLocked` in `scripts/force-hostility.mjs`. In `areHostileForces`, after the `party` check and the `!forces` check, `if (isPeaceLocked(forces, fa, fb)) return false`. In `areHostile`, compute force ids once and return false when `isPeaceLocked(readForces(combat), fa, fb)` before the grudge test. In `recordAttack`, right after `victimForce` is computed, `if (isPeaceLocked(forces, attackerForce, victimForce)) return;` (before the mode branch, so it covers every mode).
+- [x] **Step 4: Run** the same command — Expected: PASS; then `npx vitest run tests/force-hostility*.test.mjs tests/dungeon-combat-forces.test.mjs` — Expected: PASS.
+- [x] **Step 5: Commit** `git add scripts/force-hostility.mjs tests/force-hostility.test.mjs && git commit -m "#1444: locked force peace in areHostile and recordAttack"`
 
 ### Task 2: Edit helper and change descriptions
 
