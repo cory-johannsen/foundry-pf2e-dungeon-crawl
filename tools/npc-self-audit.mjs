@@ -35,7 +35,7 @@ export const GAP_SHAPES = Object.freeze([
 
 /** Gap shapes whose abilities have each been screened (#1584): every ability
  * in one needs an `abilityTickets` owner or a `neverOffered` reason. */
-export const SCREENED_SHAPES = Object.freeze(["characterLinkedEffect", "statefulResource"]);
+export const SCREENED_SHAPES = Object.freeze(["characterLinkedEffect", "statefulResource", "requirementPredicate"]);
 
 /** #1584: the per-ability owners for the characterLinkedEffect screen (spec
  * docs/superpowers/specs/2026-12-04-character-linked-effect-screen-design.md).
@@ -67,6 +67,68 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   "Chromatic Aegis": Object.freeze({
     neverOffered: "a unique, GM-narrated adventure-ending scene (destroys a hazard, becomes immune, vanishes)",
   }),
+  // #1586: the requirementPredicate screen (spec
+  // docs/superpowers/specs/2026-12-04-requirement-predicate-screen-design.md).
+  "Drink Blood": 1684,
+  "Drink Essence": 1684,
+  "Drain Thoughts": 1684,
+  "Drain Qi": 1684,
+  "Slurp Blood": 1684,
+  "Suck Innards": 1684,
+  "Drain Blood": 1684,
+  "Blood Drain": 1684,
+  "Take Root": 1684,
+  "Smothering Grasp": 1684,
+  "Crush Chitin": 1684,
+  "There, There": 1684,
+  "Mortal Reflection": 1684,
+  "Consume Flesh": 1685,
+  "Consume Organ": 1685,
+  "Absorb Memories": 1685,
+  "Consume Living Metal": 1685,
+  "Extract Bones": 1685,
+  "Soul Feeding": 1685,
+  "Twin Parry": 1686,
+  "Dueling Dance": 1686,
+  "Aldori Parry": 1686,
+  "One for All": 1686,
+  "Commanding Draw": 1686,
+  "Chug": 1686,
+  "Restore My Masterpiece": 1686,
+  "Black Cat Curse": 1686,
+  "No Retreat": 1686,
+  "Overtake Soul": 1686,
+  "Devour Soul": 1686,
+  "Consume Stone": 1686,
+  "Feed on Despair": 1687,
+  "Consume Confusion": 1687,
+  "Feed on Magic": 1687,
+  "Drink Emotions": 1687,
+  "Blood in the Water": 1687,
+  "Siphon Blood": 1687,
+  "Consume Essence": 1687,
+  "Paracountess's Parry": 1688,
+  "My Turn!": 1688,
+  "Heart Break": 1688,
+  "Revealing Hypothesis": 1688,
+  "Painted Replica": 1688,
+  "Parasitic Rejuvenation": 1688,
+  "Rampant Growth": 1688,
+  "Hunter's Onslaught": 1590,
+  "Raise Bone Wall": Object.freeze({ neverOffered: "only in the Lower Vault of Droskar's Crucible (a named location)" }),
+  "Nature's Patient Healing": Object.freeze({ neverOffered: "requires a natural environment (scene adjudication)" }),
+  "Grab Debris": Object.freeze({ neverOffered: "requires its nest or another environment rich with debris" }),
+  "Oceanic Armor": Object.freeze({ neverOffered: "requires a body of water at least as large as the creature within 120 feet" }),
+  "Apprentice's Ambition": Object.freeze({ neverOffered: "requires a direct superior supervising (narrative)" }),
+  "Consume Sacrifice": Object.freeze({ neverOffered: "requires a victim tied to a sacrificial pillar (a scene object)" }),
+  "Restore Final Herald": Object.freeze({ neverOffered: "adventure-specific: Skurg must be in the Final Herald's space" }),
+  "Regain Anonymity": Object.freeze({ neverOffered: "requires 'has a face' (a unique creature state)" }),
+  "Sheriff's Blessing": Object.freeze({ neverOffered: "requires 'has a physical body' (a unique creature state)" }),
+  "Soul Crush": Object.freeze({ neverOffered: "requires 'has a soul gem' (a unique item state)" }),
+  "Vigor of the Damned": Object.freeze({ neverOffered: "requires 'has only 2 segments' (a creature-specific body state)" }),
+  "Share Defenses": Object.freeze({ neverOffered: "requires a creature riding the shantak (mounting state, not modeled)" }),
+  "Avenge the Fallen": Object.freeze({ neverOffered: "requires a guarded creature that is Dying or died since the guard's last turn (a guarding relationship)" }),
+  "Overdrive Engine": Object.freeze({ neverOffered: "a unique self-destruct (200 temp HP, a steam aura, then it explodes and dies)" }),
 });
 
 /** Sorted names of the other NPC ability parsers that claim `item`. A parser

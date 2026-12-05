@@ -140,4 +140,33 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     expect(ranked).toHaveLength(6);
     expect(golden.shapeTickets.statefulResource).toBe(1585);
   });
+
+  it('the requirementPredicate abilities map to #1684-#1688 / #1590, 14 are never offered (#1586)', () => {
+    const ranked = golden.remainder.ranked.filter((x) => x.shape === 'requirementPredicate');
+    const owners = {};
+    const never = [];
+    for (const g of ranked) {
+      if (typeof g.neverOffered === 'string') { expect(g).not.toHaveProperty('ticket'); never.push(g.ability); } else (owners[g.ticket] ??= []).push(g.ability);
+    }
+    expect(Object.keys(owners).sort()).toEqual(['1590', '1684', '1685', '1686', '1687', '1688']);
+    expect(owners[1684]).toHaveLength(13);
+    expect(owners[1685]).toHaveLength(6);
+    expect(owners[1686]).toHaveLength(12);
+    expect(owners[1687]).toHaveLength(7);
+    expect(owners[1688]).toHaveLength(7);
+    expect(owners[1590]).toEqual(["Hunter's Onslaught"]);
+    expect(never).toHaveLength(14);
+    expect(ranked).toHaveLength(60);
+    const by = (a) => ranked.find((g) => g.ability === a);
+    expect(by('Drink Blood').ticket).toBe(1684);
+    expect(by('Consume Flesh').ticket).toBe(1685);
+    expect(by('Twin Parry').ticket).toBe(1686);
+    expect(by('Consume Stone').ticket).toBe(1686);
+    expect(by('Feed on Despair').ticket).toBe(1687);
+    expect(by('My Turn!').ticket).toBe(1688);
+    expect(by('Raise Bone Wall').neverOffered).toMatch(/Droskar/);
+    expect(golden.shapeTickets.requirementPredicate).toBe(1586);
+    expect(golden.remainder.ranked.find((g) => g.ability === 'Rage').ticket).toBe(1668);
+    expect(golden.remainder.ranked.find((g) => g.ability === 'Interpose').ticket).toBe(1673);
+  });
 });

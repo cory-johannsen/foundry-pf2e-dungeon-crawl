@@ -44,11 +44,11 @@
 
 **Interfaces:** Consumes #1584's `buildAudit(rows, tickets, abilityTickets)`, `SCREENED_SHAPES` and `{ neverOffered }` entries.
 
-- [ ] **Step 1: Write failing tests**: every `requirementPredicate` ability in the golden has a numeric owner or a `neverOffered` reason (fails today); the 14 group G abilities have reasons and no ticket; spot checks for one ability per family (Drink Blood 1684, Consume Flesh 1685, Twin Parry 1686, Feed on Despair 1687, My Turn! 1688, Hunter's Onslaught 1590); #1584/#1585 annotations unchanged; `buildAudit(liveRows, golden.shapeTickets, golden.abilityTickets)` equals `golden`.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-self-audit.test.mjs tests/npc-self-parse-coverage.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** the data and regenerate the golden; diff it (only the allowed changes); comment the seven planner assignments on #1586.
-- [ ] **Step 4: Run** `npx vitest run tests/npc-self*.test.mjs` — Expected: PASS. Bump `module.json` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 5: Commit** `git add tools tests module.json && git commit -m "#1586: per-ability tickets and never-offered reasons in the self-parse audit"`
+- [x] **Step 1: Write failing tests**: every `requirementPredicate` ability in the golden has a numeric owner or a `neverOffered` reason (fails today); the 14 group G abilities have reasons and no ticket; spot checks for one ability per family (Drink Blood 1684, Consume Flesh 1685, Twin Parry 1686, Feed on Despair 1687, My Turn! 1688, Hunter's Onslaught 1590); #1584/#1585 annotations unchanged; `buildAudit(liveRows, golden.shapeTickets, golden.abilityTickets)` equals `golden`.
+- [x] **Step 2: Run** `npx vitest run tests/npc-self-audit.test.mjs tests/npc-self-parse-coverage.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** the data and regenerate the golden; diff it (only the allowed changes); comment the seven planner assignments on #1586.
+- [x] **Step 4: Run** `npx vitest run tests/npc-self*.test.mjs` — Expected: PASS. Bump `module.json` (patch) after re-reading `origin/main`'s.
+- [x] **Step 5: Commit** `git add tools tests module.json && git commit -m "#1586: per-ability tickets and never-offered reasons in the self-parse audit"`
 
 ### Planner decisions (spec was silent)
 
