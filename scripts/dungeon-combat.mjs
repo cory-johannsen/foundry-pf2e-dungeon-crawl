@@ -97,6 +97,7 @@ import { isPcDead, writePcCorpseRecords, recordCorpseConsumed } from "./pc-corps
 import { corpseDisplayName, writeCorpseRecord, readCorpseRecord, corpsesNear, isConsumedBy, markConsumed, describeCorpseAge } from "./corpses.mjs";
 import { handleBreathMessage, bindSuffocationCard, registerAirActions, markModuleDeletion } from "./breath-hooks.mjs";
 import { isUnlimitedCurse, restoreCursesOf, postCurseCard, bindCurseCard, handleCounteractMessage, isCounteractMessage, refreshTokenFilter } from "./curse.mjs";
+import { confirmDestruction, applyDestruction } from "./item-destruction-dialog.mjs";
 import { applyOutcomeEffects, createTimedEffectFromRules, timedEffectDuration, startSuffocating, removeStealKnowledgePartner } from "./save-outcome-effects.mjs";
 import {
   onCombatantTurnStart as saveOutcomeTurnStart,
@@ -21727,6 +21728,8 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
       gmLines.push(`${target.name}: failed (${err.message}) -- resolve by hand`);
     }
   }
+  // #1610: the GM confirms which queued liquid items are destroyed (nothing is deleted before this).
+  if (destructionQueue.length) await resolveItemDestruction({ item, queue: destructionQueue, results, gmLines });
   if (sustain && sustained.length) {
     await recordSustaining(combatant.actor, abilitySlug, buildSustainingEntry({ combat, combatant, item, descriptor, abilitySlug, sustained, priorEntry }));
   }
@@ -21744,6 +21747,62 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
     // #1097: recorded on the turn state by applyAgentDecision.
     ...(usedTargetIds.length ? { auraUsed: { abilityName: item.name, targetIds: usedTargetIds } } : {}),
   };
+}
+
+/** #1610: Corrupt Water's confirmation step. `queue` holds the creatures whose
+ * failed save put liquid items at risk. Only the active GM's client opens the
+ * dialog (the agent seat and a non-GM client auto-cancel); only ticked items are
+ * deleted, the owning players are whispered what was destroyed, the GM gets a
+ * result card, and each creature's turn-card line notes the outcome. Never
+ * throws; a cancel, close or timeout destroys nothing. */
+async function resolveItemDestruction({ item, queue, results, gmLines }) {
+  const L = (key, data = {}) =>
+    Object.entries(data).reduce((text, [k, v]) => text.replaceAll(`{${k}}`, String(v)), game.i18n?.localize?.(`PF2EDC.Dungeon.Combat.ItemDestruction.${key}`) ?? key);
+  const label = (e) => `${e.name}${e.quantity > 1 ? ` x${e.quantity}` : ""}`;
+  const noteTargets = (note) => {
+    for (const { target } of queue) {
+      const entry = results.find((r) => r.targetId === target.id);
+      if (entry) entry.applied = [entry.applied, note].filter(Boolean).join(", ");
+    }
+  };
+  try {
+    // The key is the combatant id: unlinked tokens share their actor's id.
+    const entries = queue.map(({ target, items }) => ({ actorId: target.id, name: target.name, items }));
+    const selection = (game.users?.activeGM?.isSelf ?? game.user?.isGM) ? await confirmDestruction(entries) : null;
+    if (!selection?.length) {
+      const none = L("NoneDestroyed", { ability: item.name });
+      gmLines.push(none);
+      noteTargets("no items destroyed");
+      await whisperGmContent(`<p>${foundry.utils.escapeHTML(none)}</p>`);
+      return;
+    }
+    const actorOf = new Map(queue.map(({ target }) => [target.id, target]));
+    const { destroyed, failed } = await applyDestruction(selection, {
+      entries,
+      deleteItems: (actorId, ids) => actorOf.get(actorId).actor.deleteEmbeddedDocuments("Item", ids),
+    });
+    const esc = (v) => foundry.utils.escapeHTML(String(v));
+    const cardLines = [];
+    for (const [actorId, target] of actorOf) {
+      const mine = destroyed.filter((d) => d.actorId === actorId);
+      if (!mine.length) continue;
+      const items = mine.map(label).join(", ");
+      cardLines.push(L("CardDestroyed", { ability: item.name, creature: target.name, items }));
+      const entry = results.find((r) => r.targetId === target.id);
+      if (entry) entry.applied = [entry.applied, `destroyed ${items}`].filter(Boolean).join(", ");
+      const owners = Array.from(game.users ?? [])
+        .filter((u) => !u.isGM && target.actor?.testUserPermission?.(u, "OWNER"))
+        .map((u) => u.id);
+      if (owners.length) await ChatMessage.create({ content: `<p>${esc(L("Destroyed", { ability: item.name, items }))}</p>`, whisper: owners });
+    }
+    for (const f of failed) cardLines.push(L("Failed", { ability: item.name, items: f.name }));
+    if (!destroyed.length && !failed.length) cardLines.push(L("NoneDestroyed", { ability: item.name }));
+    gmLines.push(...cardLines);
+    await whisperGmContent(cardLines.map((l) => `<p>${esc(l)}</p>`).join(""));
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1610: ${item.name} item destruction failed:`, err?.message ?? err);
+    gmLines.push(`${item.name}: item destruction failed (${err?.message ?? err}) -- resolve by hand`);
+  }
 }
 
 /** #1607: whether `actor` has a condition of the prior state's slug (it was

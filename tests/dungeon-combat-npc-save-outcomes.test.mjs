@@ -787,3 +787,80 @@ describe("Corrupt Water end to end (#1610)", () => {
     expect(pcs[0].actor.deleteEmbeddedDocuments).not.toHaveBeenCalled();
   });
 });
+
+describe("Corrupt Water GM-confirmed destruction (#1610)", () => {
+  const potion = (id, level, quantity = 1) => ({
+    id, name: `Potion ${id}`, type: "consumable",
+    system: { category: "potion", traits: { value: ["potion"] }, level: { value: level }, quantity },
+  });
+  // A DialogV2.wait stand-in: parses the real form markup into checkboxes, unticks `unticked`, presses the first button.
+  const answer = ({ unticked = [], press = "confirm" } = {}) =>
+    vi.fn(async (cfg) => {
+      const boxes = [...cfg.content.matchAll(/<input[^>]*data-item="[^"]*"[^>]*>/g)].map((m) => ({
+        dataset: { item: /data-item="([^"]*)"/.exec(m[0])[1], actor: /data-actor="([^"]*)"/.exec(m[0])[1] },
+        checked: /\schecked/.test(m[0]) && !unticked.includes(/data-item="([^"]*)"/.exec(m[0])[1]),
+      }));
+      const button = cfg.buttons.find((b) => b.action === press);
+      return button.callback({}, {}, { element: { querySelectorAll: () => boxes } });
+    });
+  const prepare = (outcomes, itemsByPc, wait) => {
+    const s = setup({ item: realItem("Black Dragon (Adult)", "Corrupt Water"), outcomes, pick: { ...pick("corrupt-water"), targetId: null } });
+    for (const pc of s.pcs) {
+      pc.actor.items = itemsByPc[pc.id] ?? [];
+      pc.actor.id = `actor-${pc.id}`;
+      pc.actor.testUserPermission = (u) => u.id === "player1";
+    }
+    globalThis.game.users = [{ id: "gm1", isGM: true }, { id: "player1", isGM: false }];
+    const lang = JSON.parse(readFileSync(new URL("../lang/en.json", import.meta.url), "utf8"));
+    globalThis.game.i18n.localize = (k) => lang[k] ?? k;
+    globalThis.foundry.utils = { escapeHTML: (v) => String(v) };
+    globalThis.foundry.applications = { api: { DialogV2: { wait } } };
+    return s;
+  };
+  const created = () => ChatMessage.create.mock.calls.map((c) => c[0]);
+
+  it("confirming with one item unticked deletes only the ticked ones, whispers the owning player (not the GM), and the GM card lists them", async () => {
+    const wait = answer({ unticked: ["keep"] });
+    const { pcs, combat } = prepare({ pc1: "failure" }, { pc1: [potion("gone", 1, 3), potion("keep", 2), potion("high", 9)] }, wait);
+    await applyAgentDecision(combat, "hag", "npcAbility:ab1", "r");
+    expect(wait).toHaveBeenCalledTimes(1);
+    expect(pcs[0].actor.deleteEmbeddedDocuments).toHaveBeenCalledTimes(1);
+    expect(pcs[0].actor.deleteEmbeddedDocuments).toHaveBeenCalledWith("Item", ["gone"]);
+    const toPlayer = created().filter((m) => (m.whisper ?? []).includes("player1"));
+    expect(toPlayer).toHaveLength(1);
+    expect(toPlayer[0].whisper).not.toContain("gm1");
+    expect(toPlayer[0].content).toContain("Potion gone");
+    expect(toPlayer[0].content).not.toContain("Potion keep");
+    const gmCards = created().filter((m) => (m.whisper ?? []).includes("gm1") && /Potion gone/.test(m.content));
+    expect(gmCards.length).toBeGreaterThan(0);
+    expect(gmCards.every((m) => !/DC/.test(m.content))).toBe(true);
+  });
+
+  it("cancelling deletes nothing and notes that no items were destroyed", async () => {
+    const wait = answer({ press: "cancel" });
+    const { pcs, combat } = prepare({ pc1: "criticalFailure" }, { pc1: [potion("a", 1)] }, wait);
+    await applyAgentDecision(combat, "hag", "npcAbility:ab1", "r");
+    expect(wait).toHaveBeenCalledTimes(1);
+    expect(pcs[0].actor.deleteEmbeddedDocuments).not.toHaveBeenCalled();
+    expect(created().some((m) => /no items destroyed/i.test(m.content))).toBe(true);
+    expect(created().some((m) => (m.whisper ?? []).includes("player1"))).toBe(false);
+  });
+
+  it("no failed creature means no dialog", async () => {
+    const wait = answer();
+    const { pcs, combat } = prepare({ pc1: "success" }, { pc1: [potion("a", 1)] }, wait);
+    await applyAgentDecision(combat, "hag", "npcAbility:ab1", "r");
+    expect(pcs[0].actor.saves.will.roll).toHaveBeenCalled();
+    expect(wait).not.toHaveBeenCalled();
+    expect(pcs[0].actor.deleteEmbeddedDocuments).not.toHaveBeenCalled();
+  });
+
+  it("a non-GM client never opens the dialog and deletes nothing", async () => {
+    const wait = answer();
+    const { pcs, combat } = prepare({ pc1: "failure" }, { pc1: [potion("a", 1)] }, wait);
+    globalThis.game.user.isGM = false;
+    await applyAgentDecision(combat, "hag", "npcAbility:ab1", "r");
+    expect(wait).not.toHaveBeenCalled();
+    expect(pcs[0].actor.deleteEmbeddedDocuments).not.toHaveBeenCalled();
+  });
+});
