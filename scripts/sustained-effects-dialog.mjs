@@ -202,3 +202,27 @@ export async function openSustainedEffectsDialog(combatant, deps = {}) {
   });
   await seatDialog(build, { autoResult: null, render: deps.render, isSeat: deps.isSeat, title });
 }
+/** The combat-tracker context-menu entry (GM only; a combatant whose actor
+ * has a sustained record -- a defeated one included, #1628). */
+export function sustainedEffectsMenuItem({ getGame = () => globalThis.game, getDeps = () => ({}) } = {}) {
+  const combatantOf = (li) => {
+    const g = getGame();
+    const id = li?.dataset?.combatantId ?? li?.[0]?.dataset?.combatantId;
+    return g?.combat?.combatants?.get?.(id) ?? null;
+  };
+  return {
+    name: `${K}Entry`,
+    icon: '<i class="fa-solid fa-hourglass-half"></i>',
+    condition: (li) => {
+      if (!getGame()?.user?.isGM) return false;
+      const c = combatantOf(li);
+      return !!c && Object.keys(readSustaining(c.actor)).length > 0;
+    },
+    callback: (li) => {
+      if (!getGame()?.user?.isGM) return undefined;
+      const c = combatantOf(li);
+      if (c) return openSustainedEffectsDialog(c, getDeps(c));
+      return undefined;
+    },
+  };
+}

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
-  sustainedFormHtml, readAllyForm, applyAllyCap, dismissSustained, saveTrustedAllies, openSustainedEffectsDialog,
+  sustainedFormHtml, readAllyForm, applyAllyCap, dismissSustained, saveTrustedAllies, openSustainedEffectsDialog, sustainedEffectsMenuItem,
 } from '../scripts/sustained-effects-dialog.mjs';
 import { readSustaining } from '../scripts/sustained-effects.mjs';
 import { flagActor } from './helpers/flag-actor.mjs';
@@ -176,5 +176,38 @@ describe('openSustainedEffectsDialog', () => {
     expect(render.mock.calls[0][0].content).toContain('data-dismiss="mark-target"');
     await openSustainedEffectsDialog({ id: 'x', actor: flagActor({}) }, deps);
     expect(render).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('sustainedEffectsMenuItem (#1624 #1625 #1628)', () => {
+  const li = { dataset: { combatantId: 'v' } };
+  const gameWith = (combatant, isGM = true) => ({ user: { isGM }, combat: { combatants: { get: (id) => (id === 'v' ? combatant : undefined) } } });
+  it('condition is true for a GM and a combatant with a record', () => {
+    const item = sustainedEffectsMenuItem({ getGame: () => gameWith(sourceOf(markEntry())) });
+    expect(item.condition(li)).toBe(true);
+  });
+  it('condition is false for a non-GM', () => {
+    expect(sustainedEffectsMenuItem({ getGame: () => gameWith(sourceOf(markEntry()), false) }).condition(li)).toBe(false);
+  });
+  it('condition is false with {} or no record', () => {
+    expect(sustainedEffectsMenuItem({ getGame: () => gameWith({ id: 'v', actor: flagActor({ sustaining: {} }) }) }).condition(li)).toBe(false);
+    expect(sustainedEffectsMenuItem({ getGame: () => gameWith({ id: 'v', actor: flagActor({}) }) }).condition(li)).toBe(false);
+  });
+  it('condition is true for a defeated combatant with a record', () => {
+    const item = sustainedEffectsMenuItem({ getGame: () => gameWith(sourceOf(markEntry(), { isDefeated: true })) });
+    expect(item.condition(li)).toBe(true);
+  });
+  it('callback opens the dialog once for that combatant', async () => {
+    const render = vi.fn(async () => null);
+    const src = sourceOf(markEntry());
+    const item = sustainedEffectsMenuItem({ getGame: () => gameWith(src), getDeps: () => ({ alliesOf: () => allies, render, isSeat: () => false }) });
+    await item.callback(li);
+    expect(render).toHaveBeenCalledTimes(1);
+  });
+  it('callback does nothing for a non-GM', async () => {
+    const render = vi.fn(async () => null);
+    const item = sustainedEffectsMenuItem({ getGame: () => gameWith(sourceOf(markEntry()), false), getDeps: () => ({ render, isSeat: () => false }) });
+    await item.callback(li);
+    expect(render).not.toHaveBeenCalled();
   });
 });
