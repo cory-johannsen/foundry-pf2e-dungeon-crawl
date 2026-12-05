@@ -102,6 +102,17 @@ describe("coins are paid once (#1296)", () => {
     expect(party.inventory.addCoins).toHaveBeenCalledWith({ gp: 3 });
     expect(r).toMatchObject({ items: 1, coins: true, coinText: "3 gp" });
   });
+  it("skips the real compendium Gold Pieces shape (category coin, no stackGroup) (#1598)", async () => {
+    setup(true);
+    // equipment-srd "Gold Pieces": type treasure, system.category "coin", stackGroup null.
+    const gold = { type: "treasure", name: "Gold Pieces", system: { category: "coin", stackGroup: null, quantity: 15 } };
+    const dagger = { type: "weapon", name: "Dagger", system: {} };
+    const r = await moveLootToParty([npc("a", [dagger, gold], { gp: 15 })], party);
+    const [, data] = party.createEmbeddedDocuments.mock.calls[0];
+    expect(data.map((d) => d.name)).toEqual(["Dagger"]);
+    expect(party.inventory.addCoins).toHaveBeenCalledWith({ gp: 15 });
+    expect(r).toMatchObject({ items: 1, coins: true });
+  });
   it("coin-only loot still counts as loot without creating items", async () => {
     setup(true);
     const coinItem = { type: "treasure", system: { stackGroup: "coins" } };
