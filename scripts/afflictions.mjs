@@ -346,6 +346,61 @@ export async function applyExposure(ctx, effect) {
   return resolveInitialSave(ctx, target, marker, def);
 }
 
+/**
+ * One combatant's turn seam: for each affliction marker on its actor, retry
+ * an unresolved initial save, start the stage once the onset has passed, end
+ * it when maxDuration has elapsed, and roll the recurring save when due
+ * (stage +/- by degree, `nextSaveBonus` used once). Never throws; a marker it
+ * cannot read is skipped, not deleted. Returns `{ rolled, ended }`.
+ */
+export async function onAfflictionTurn(combat, combatant, deps) {
+  const out = { rolled: 0, ended: 0 };
+  let markers = [];
+  try {
+    markers = findAfflictions(combatant?.actor);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1103: reading afflictions failed:`, err?.message);
+    return out;
+  }
+  for (const marker of markers) {
+    try {
+      const record = recordOf(marker);
+      const def = deps.table.entries.get(record.slug);
+      if (!def) continue;
+      const now = deps.worldTime();
+      if (record.pending) {
+        // The initial save never resolved (an unanswered prompt): ask again.
+        await resolveInitialSave({ afflictions: deps }, combatant, marker, def);
+        continue;
+      }
+      if (record.stage === 0) {
+        if (record.onsetUntil != null && now >= record.onsetUntil) await enterStage(combatant, marker, record.onsetStage ?? 1, deps);
+        continue;
+      }
+      if (hasExpired(record, def, now)) {
+        await endAffliction(combatant, marker, deps);
+        out.ended += 1;
+        continue;
+      }
+      if (!nextSaveDue(record, def, now)) continue;
+      const result = await rollAfflictionSave({ afflictions: deps }, combatant, def, record);
+      if (!result) continue;
+      out.rolled += 1;
+      if (record.nextSaveBonus) await writeMarker(marker, { ...structuredClone(record), nextSaveBonus: 0 });
+      const next = decideNextStage({ stage: record.stage, degree: result.degree, stageCount: def.stages.length });
+      if (next === 0) {
+        await endAffliction(combatant, marker, deps);
+        out.ended += 1;
+      } else {
+        await enterStage(combatant, marker, next, deps);
+      }
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1103: affliction turn step failed:`, err?.message);
+    }
+  }
+  return out;
+}
+
 /** Removes exposures whose initial save never resolved (combat end).
  * Returns how many were removed; a started affliction stays. */
 export async function cleanupPendingExposures(actor) {

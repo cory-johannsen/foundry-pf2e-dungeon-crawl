@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
-import { applyAgentDecision, cleanupAgentSelfEffects, computeReadyNpcAbilities } from "../scripts/dungeon-combat.mjs";
+import { applyAgentDecision, cleanupAgentSelfEffects, computeReadyNpcAbilities, runSaveOutcomeTurnStart } from "../scripts/dungeon-combat.mjs";
 
 // #987: the custom save outcomes through the real applyAgentDecision ->
 // getPendingAgentTurn path (harness copied from
@@ -499,5 +499,17 @@ describe("affliction exposure end to end (#1103)", () => {
     const actor = { name: "pc", itemTypes: { effect: [mk("pending-one", true), mk("started-one", false)] }, items: [], deleteEmbeddedDocuments: vi.fn(async () => {}) };
     await cleanupAgentSelfEffects({ combatants: [{ actor }] });
     expect(actor.deleteEmbeddedDocuments).toHaveBeenCalledWith("Item", ["pending-one"]);
+  });
+
+  it("the turn-start seam rolls a due recurring save and raises the stage", async () => {
+    const record = { slug: "numbing-toxin", name: "Numbing Toxin", pending: false, stage: 1, stageStartedAt: 990, lastSaveAt: 990, afflictedAt: 990, appliedConditions: [{ slug: "clumsy", value: 1 }], nextSaveBonus: 0 };
+    const marker = { id: "m1", type: "effect", name: "Numbing Toxin (Stage 1)", flags: { [MODULE]: { affliction: record } }, system: {}, update: vi.fn(async (u) => { Object.assign(marker.flags[MODULE], { affliction: u[`flags.${MODULE}.affliction`] ?? marker.flags[MODULE].affliction }); }) };
+    const { pcs, combat } = setup({ outcomes: { pc1: "failure" } });
+    pcs[0].actor.itemTypes.effect = [marker];
+    pcs[0].actor.system.attributes.immunities = [];
+    combat.combatant = pcs[0];
+    await runSaveOutcomeTurnStart(combat);
+    expect(marker.flags[MODULE].affliction.stage).toBe(2);
+    expect(pcs[0].actor.saves.fortitude.roll).toHaveBeenCalledTimes(1);
   });
 });

@@ -142,7 +142,7 @@ import {
   riderOfMount,
 } from "./mount.mjs";
 import { loadProseAbilityTable, descriptionHash } from "./npc-prose-table.mjs";
-import { loadAfflictionTableCached, cleanupPendingExposures } from "./afflictions.mjs";
+import { loadAfflictionTableCached, cleanupPendingExposures, findAfflictions, onAfflictionTurn } from "./afflictions.mjs";
 import { formNote, formRestrictsStrike, isRangedStrike } from "./form-state.mjs";
 import { buildNpcProseVocabulary } from "./npc-prose-abilities.mjs";
 import { executeNpcProseCandidate, endProseToggles, endForms, onFormEffectDeleted } from "./npc-prose-execute.mjs";
@@ -17606,6 +17606,13 @@ export async function runSaveOutcomeTurnStart(combat) {
   if (!isActiveGmClient()) return;
   const combatant = combat?.combatant;
   if (combatant) await saveOutcomeTurnStart(combat, combatant, saveOutcomeDeps());
+  // #1103: recurring affliction saves, stage starts and expiry on this combatant's turn.
+  // (Out of combat the clock has no module seam: they resume at the next combat turn.)
+  try {
+    if (combatant && findAfflictions(combatant.actor).length) await onAfflictionTurn(combat, combatant, await afflictionDeps(combat));
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1103: affliction turn failed:`, err?.message);
+  }
 }
 
 /** #987: module.mjs's pf2e.endTurn hook -- air tracking and suffocation

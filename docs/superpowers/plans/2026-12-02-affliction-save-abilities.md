@@ -120,11 +120,11 @@ git commit -m "#1103: module-owned affliction marker, stage engine and initial s
 **Interfaces:**
 - `onAfflictionTurn(combat, combatant, deps) -> Promise<{ rolled: number, ended: number }>` (never throws). For each non-pending marker on the combatant's actor: start stage 1 when `onsetUntil` has passed; end the affliction when `hasExpired`; when `nextSaveDue`, roll via `rollAfflictionSave` (AI automatic; player via the prompt), consume `nextSaveBonus`, compute `decideNextStage`, then `enterStage` or `endAffliction`, and update `lastSaveAt`.
 
-- [ ] **Step 1: Write failing tests**: a due failure raises the stage by 1 (critical failure by 2, clamped at the last stage) and re-applies conditions via `enterStage`; success lowers by 1 and a success from stage 1 ends the affliction (conditions removed); critical success from stage 2 ends it; not-yet-due markers are skipped; pending markers are skipped; onset passing starts stage 1; `maxDuration` expiry ends it; `nextSaveBonus` is applied once then cleared; a player's unanswered prompt leaves the stage and `lastSaveAt` unchanged; a throwing roll is logged and does not stop the other afflictions; stage damage reapplies for the new stage; the out-of-combat seam test only if a seam exists.
-- [ ] **Step 2: Run** `npx vitest run tests/afflictions-recurring.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** `npx vitest run tests/afflictions*.test.mjs tests/save-outcome*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**: a due failure raises the stage by 1 (critical failure by 2, clamped at the last stage) and re-applies conditions via `enterStage`; success lowers by 1 and a success from stage 1 ends the affliction (conditions removed); critical success from stage 2 ends it; not-yet-due markers are skipped; pending markers are skipped; onset passing starts stage 1; `maxDuration` expiry ends it; `nextSaveBonus` is applied once then cleared; a player's unanswered prompt leaves the stage and `lastSaveAt` unchanged; a throwing roll is logged and does not stop the other afflictions; stage damage reapplies for the new stage; the out-of-combat seam test only if a seam exists.
+- [x] **Step 2: Run** `npx vitest run tests/afflictions-recurring.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** `npx vitest run tests/afflictions*.test.mjs tests/save-outcome*.test.mjs tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "#1103: recurring affliction saves driven by the module"
