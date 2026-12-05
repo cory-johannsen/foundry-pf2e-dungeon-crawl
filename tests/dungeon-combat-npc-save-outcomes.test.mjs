@@ -759,3 +759,31 @@ describe("Steal Knowledge end to end (#1609)", () => {
     expect(npc.actor.createEmbeddedDocuments.mock.calls.map((c) => c[1][0]).filter((e) => e.flags?.[MODULE]?.stealKnowledge)).toEqual([]);
   });
 });
+
+describe("Corrupt Water end to end (#1610)", () => {
+  const potion = (id, level, quantity = 1) => ({
+    id, name: id, type: "consumable",
+    system: { category: "potion", traits: { value: ["potion"] }, level: { value: level }, quantity },
+  });
+  const prepare = (outcomes, itemsByPc) => {
+    const s = setup({ item: realItem("Black Dragon (Adult)", "Corrupt Water"), outcomes, pick: { ...pick("corrupt-water"), targetId: null } });
+    for (const pc of s.pcs) pc.actor.items = itemsByPc[pc.id] ?? [];
+    return s;
+  };
+
+  it("a creature with no at-risk items makes no save; one with at-risk items rolls Will", async () => {
+    const { pcs, combat } = prepare({ pc1: "failure", pc2: "failure", pc3: "success" }, { pc1: [potion("low", 1, 3)], pc2: [potion("equal", 5)], pc3: [potion("low", 2)] });
+    await applyAgentDecision(combat, "hag", "npcAbility:ab1", "r");
+    // An emanation: every enemy within 90 ft with at-risk items saves.
+    expect(pcs[0].actor.saves.will.roll).toHaveBeenCalledTimes(1);
+    expect(pcs[2].actor.saves.will.roll).toHaveBeenCalledTimes(1);
+    expect(pcs[1].actor.saves.will.roll).not.toHaveBeenCalled();
+  });
+
+  it("nothing is deleted from any creature on a failed save (deletion needs the GM's confirmation)", async () => {
+    const { pcs, combat } = prepare({ pc1: "criticalFailure" }, { pc1: [potion("low", 1)] });
+    await applyAgentDecision(combat, "hag", "npcAbility:ab1", "r");
+    expect(pcs[0].actor.saves.will.roll).toHaveBeenCalledTimes(1);
+    expect(pcs[0].actor.deleteEmbeddedDocuments).not.toHaveBeenCalled();
+  });
+});

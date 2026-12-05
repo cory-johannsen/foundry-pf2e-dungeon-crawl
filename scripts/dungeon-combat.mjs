@@ -3140,7 +3140,7 @@ export function computeReadyNpcAbilities(combat, combatant, targets = []) {
         if (isNpcAbilityTurnImmune(combat, item.id, t.id)) return true;
         if (usedThisTurn && !oncePerTurnGuard(usedThisTurn, item.name, t.id).allowed) return true;
         // #935: outside the ability's stated targets ("Any non-boggard").
-        if (npcAbilityExcludesTarget(descriptor, t.actor)) return true;
+        if (npcAbilityExcludesTarget(descriptor, t.actor, { sourceLevel: combatant.actor?.level })) return true;
         try {
           // #1102: Haunting Melody affects mindless creatures.
           return isImmuneToAbility(t.actor, item, descriptor.targeting);
@@ -21607,6 +21607,8 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
   const worldTime = globalThis.game?.time?.worldTime ?? 0;
   const results = [];
   const usedTargetIds = [];
+  // #1610: creatures whose failed save put liquid items at risk (consumed after the loop).
+  const destructionQueue = [];
   const gmLines = [`${descriptor.save} DC ${descriptor.dc}`];
   // #1102: a sustainable ability records who it affected, on the source actor.
   const sustain = descriptor.sustain ?? null;
@@ -21624,7 +21626,7 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
         results.push({ targetId: target.id, text: "immune" });
         continue;
       }
-      if (npcAbilityExcludesTarget(descriptor, target.actor)) {
+      if (npcAbilityExcludesTarget(descriptor, target.actor, { sourceLevel: combatant.actor?.level })) {
         results.push({ targetId: target.id, text: "unaffected" });
         continue;
       }
@@ -21705,7 +21707,12 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
             },
           };
         }
-        const applied = await applyNpcAbilityDegree(combat, combatant, item, target, degree, { dc: descriptor.dc, ...sustainOptions });
+        const applied = await applyNpcAbilityDegree(combat, combatant, item, target, degree, {
+          dc: descriptor.dc,
+          ...sustainOptions,
+          // #1610: a destroyLiquids outcome only queues; the dialog after the loop deletes.
+          extraCtx: { ...(sustainOptions.extraCtx ?? {}), queueDestruction: (entry) => destructionQueue.push(entry) },
+        });
         for (const note of auraNotes) await whisperGmContent(`<p>${item.name} vs ${target.name}: ${note}</p>`);
         if (record) sustained.push(record);
         results.push({ targetId: target.id, outcome, applied, ...(rolledNote ? { rolledNote } : {}) });

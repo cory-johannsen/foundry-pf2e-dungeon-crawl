@@ -9,6 +9,8 @@
  * the caller (dungeon-combat.mjs), so this file imports no other module code.
  *
  * #1609: chosenSkillPair (Steal Knowledge) pairs a target penalty with an actor bonus.
+ * #1610: destroyLiquids (Corrupt Water) only QUEUES the target's at-risk items
+ * (ctx.queueDestruction); the GM-confirmed dialog is the sole deleter.
  *
  * Every effect created here is tagged `agentSelfEffect` (#914) so an
  * unlimited-duration one is removed at combat end; the one exception is a
@@ -21,6 +23,7 @@ import { SUFFOCATION_BASE_DC, maxAirRounds, extensionFactor } from "./breath-mat
 export { SUFFOCATION_BASE_DC };
 import { buildCurseRecord, applyCurseTokenFilter } from "./curse.mjs";
 import { applyExposure } from "./afflictions.mjs";
+import { atRiskItems } from "./liquid-items.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const REMAINING_AIR_PACK = "pf2e.other-effects";
@@ -574,6 +577,14 @@ async function applyOne(ctx, effect) {
       return applyTraitCurse(ctx, effect);
     case "grantEffect":
       return applyGrantEffect(ctx, effect);
+    case "destroyLiquids": {
+      // #1610: never deletes. Without a queue (any other caller) it throws, so
+      // the outcome is reported "apply by hand" instead of silently destroying.
+      if (typeof ctx.queueDestruction !== "function") throw new Error("destroyLiquids needs ctx.queueDestruction");
+      const items = atRiskItems(ctx.target?.actor, ctx.combatant?.actor?.level);
+      if (items.length) ctx.queueDestruction({ target: ctx.target, items });
+      return `${items.length} liquid item(s) at risk`;
+    }
     case "dropHeldItems":
       // #1102: the caller drops what the target carries (Hypnosis).
       return ctx.dropHeldItems ? ctx.dropHeldItems() : `${describeOutcomeEffect(effect)} (apply by hand)`;
@@ -601,7 +612,7 @@ async function applyOne(ctx, effect) {
  * short description per effect. A failing effect is logged and reported as
  * "apply by hand" and never stops the others.
  *
- * ctx: { combatant, item, target, dc, forcedMove?(effect), whisper?(html) }
+ * ctx: { combatant, item, target, dc, forcedMove?(effect), whisper?(html), queueDestruction?({ target, items }) }
  */
 export async function applyOutcomeEffects(ctx, effects) {
   const lines = [];

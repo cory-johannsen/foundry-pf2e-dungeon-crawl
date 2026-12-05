@@ -59,11 +59,11 @@
 - Consumes: `atRiskItems` (Task 1).
 - Produces: the override entry; effect kind `{ kind: "destroyLiquids" }`; the executor collects `queue: Array<{ target, items }>` and exposes it after the loop (consumed by Task 3).
 
-- [ ] **Step 1: Write failing tests**: all Corrupt Water creatures (real texts) resolve via `parseSaveAbility` to `mode: "auto"`, `family: "override"`, each with its own DC and `save: "will"`, shape emanation 90, `affectsAllies: false`; a changed `verifiedText` does not match; a target with no at-risk items makes no save; a target with at-risk items rolls Will, success queues nothing and failure/critical failure queue exactly that creature's at-risk items; `destroyLiquids` without `ctx.queueDestruction` throws (reported "apply by hand", nothing deleted); `describeOutcomeEffect` text; no item is deleted anywhere in this task's code paths.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-ability-overrides.test.mjs tests/dungeon-combat-npc-save-outcomes.test.mjs tests/save-outcome-destroy-liquids.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** the entry (reviewer comment: DCs, why the shape is overridden, enemies only, whole stack, containers count, GM note), the filter, the queue and the effect kind.
-- [ ] **Step 4: Run** `npx vitest run tests/npc-ability*.test.mjs tests/save-outcome*.test.mjs tests/dungeon-combat-npc*.test.mjs` — Expected: PASS.
-- [ ] **Step 5: Commit** `git add scripts tests && git commit -m "#1610: Corrupt Water override and at-risk queueing"`
+- [x] **Step 1: Write failing tests**: all Corrupt Water creatures (real texts) resolve via `parseSaveAbility` to `mode: "auto"`, `family: "override"`, each with its own DC and `save: "will"`, shape emanation 90, `affectsAllies: false`; a changed `verifiedText` does not match; a target with no at-risk items makes no save; a target with at-risk items rolls Will, success queues nothing and failure/critical failure queue exactly that creature's at-risk items; `destroyLiquids` without `ctx.queueDestruction` throws (reported "apply by hand", nothing deleted); `describeOutcomeEffect` text; no item is deleted anywhere in this task's code paths.
+- [x] **Step 2: Run** `npx vitest run tests/npc-ability-overrides.test.mjs tests/dungeon-combat-npc-save-outcomes.test.mjs tests/save-outcome-destroy-liquids.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** the entry (reviewer comment: DCs, why the shape is overridden, enemies only, whole stack, containers count, GM note), the filter, the queue and the effect kind.
+- [x] **Step 4: Run** `npx vitest run tests/npc-ability*.test.mjs tests/save-outcome*.test.mjs tests/dungeon-combat-npc*.test.mjs` — Expected: PASS.
+- [x] **Step 5: Commit** `git add scripts tests && git commit -m "#1610: Corrupt Water override and at-risk queueing"`
 
 ### Task 3: GM confirmation dialog, deletion, docs and audit
 

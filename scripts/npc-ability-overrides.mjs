@@ -45,7 +45,50 @@ const CURSE_OF_DARKNESS = Object.freeze({
   wishIfTargetTrait: "caligni",
 });
 
+/** #1610: the environmental half of Corrupt Water, left to the GM. */
+const CORRUPT_WATER_NOTE =
+  "Corrupt Water: 10 cubic feet of liquid within 90 feet is permanently befouled (undrinkable, can't support water-breathing life); apply to the environment by hand.";
+
 export const NPC_ABILITY_OVERRIDES = Object.freeze([
+  {
+    name: "Corrupt Water",
+    save: "will",
+    // The four Black Dragons (Adult / Ancient, each with a Spellcaster
+    // variant), Scarhorn and Ilthuliak: one shared text, so one entry. Reviewer
+    // notes (#1610, owner-approved design):
+    // - the DC is read from each item's own @Check (28, 31, 35 or 41), so the
+    //   verified strings stop short of it; once per day is the item's own
+    //   frequency;
+    // - the grammar reads "within 90 feet" as a single-target range, but the
+    //   ability reaches every creature: the shape is overridden to a 90-ft
+    //   emanation, enemies only (specifier's call; the GM can add others by
+    //   hand);
+    // - a creature with no at-risk item (a liquid magic or alchemical item of
+    //   lower level than the dragon) makes no save (targetFilter);
+    // - a failed save does NOT destroy anything by itself: it queues the
+    //   creature's at-risk items for the GM's confirmation dialog, and only
+    //   ticked items are deleted. A whole stack is destroyed, and items in
+    //   containers count as in the creature's possession;
+    // - the befouled 10 cubic feet of liquid is environmental, so it is a GM
+    //   note, not modeled. Liquids in a creature's body are never touched.
+    verifiedText: [
+      "permanently befouls 10 cubic feet of liquid within 90 feet",
+      "destroys liquid magic or alchemical items if they're of a lower level than the dragon",
+      "save to protect liquids in its possession",
+      "doesn't affect liquids in a creature's body",
+    ],
+    descriptor: {
+      shape: { areaType: "emanation", distanceFeet: 90 },
+      affectsAllies: false,
+      targetFilter: { excludeTraits: [], excludeNames: [], livingOnly: false, requiresAtRiskLiquids: true },
+      degrees: {
+        criticalSuccess: degree([], { none: true }),
+        success: degree([], { none: true }),
+        failure: degree([], { effects: [{ kind: "destroyLiquids" }], gmNote: CORRUPT_WATER_NOTE }),
+        criticalFailure: degree([], { effects: [{ kind: "destroyLiquids" }], gmNote: CORRUPT_WATER_NOTE }),
+      },
+    },
+  },
   {
     name: "Steal Knowledge",
     save: "will",

@@ -357,6 +357,8 @@ export function describeOutcomeEffect(effect) {
     case "spellEffect": return `takes the effects of the ${effect.spellName} spell`;
     // #1102: a compendium effect item granted as the outcome (Mark Target), and Hypnosis's dropped items.
     case "grantEffect": return `gains ${String(effect.name ?? "an effect").replace(/^Effect:\s*/, "")}`;
+    // #1610: Corrupt Water queues items; the GM's dialog deletes them.
+    case "destroyLiquids": return "liquid magic and alchemical items below the source's level are destroyed (GM confirms)";
     case "dropHeldItems": return "drops the items it is carrying";
     case "traitCurse":
       return `cursed (${effect.durationSeconds == null ? "unlimited" : durationLabel(effect.durationSeconds)}): ${[
