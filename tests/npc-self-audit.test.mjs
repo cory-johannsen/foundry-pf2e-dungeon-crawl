@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { parseSelfAbility } from '../scripts/npc-self-parse.mjs';
 import { validateProseTable } from '../scripts/npc-prose-table.mjs';
-import { handlersFor, classifyRemainder, GAP_SHAPES, NON_GAP_SHAPES, auditRow, buildAudit, ratchetViolations } from '../tools/npc-self-audit.mjs';
+import { handlersFor, classifyRemainder, GAP_SHAPES, NON_GAP_SHAPES, auditRow, buildAudit, ratchetViolations, SCREENED_SHAPES } from '../tools/npc-self-audit.mjs';
 
 const { entries } = JSON.parse(readFileSync(new URL('./fixtures/npc-self-ability-slice.json', import.meta.url), 'utf8'));
 const prose = validateProseTable(JSON.parse(readFileSync(new URL('../data/npc-prose-abilities.json', import.meta.url), 'utf8'))).entries;
@@ -117,6 +117,25 @@ describe('auditRow / buildAudit / ratchetViolations (#1024)', () => {
     expect(audit.shapeTickets).toEqual({ conditionalRider: 5 });
     expect(audit.remainder.ranked.find((g) => g.shape === 'conditionalRider').ticket).toBe(5);
     expect(audit.offeredCount + audit.notOfferedCount).toBe(rows.length);
+  });
+
+  it('abilityTickets overrides the shape ticket for that ability only, echoes the map, drops absent abilities (#1584)', () => {
+    const base = buildAudit(rows, { conditionalRider: 5, characterLinkedEffect: 1584 });
+    expect(buildAudit(rows, { conditionalRider: 5, characterLinkedEffect: 1584 }, {})).toEqual(base);
+    const audit = buildAudit(rows, { characterLinkedEffect: 1584 }, { 'Blood Frenzy': 1669, 'No Such Ability': 7, Rage: { neverOffered: 'cooldown timer' } });
+    expect(audit.abilityTickets).toEqual({ 'Blood Frenzy': 1669, Rage: { neverOffered: 'cooldown timer' } });
+    const by = (a) => audit.remainder.ranked.find((g) => g.ability === a);
+    expect(by('Blood Frenzy').ticket).toBe(1669);
+    expect(by('Fanatical Frenzy').ticket).toBe(1584);
+    expect(by('Rage')).not.toHaveProperty('ticket');
+    expect(by('Rage').neverOffered).toBe('cooldown timer');
+    const other = audit.remainder.ranked.find((g) => g.shape === 'conditionalRider');
+    expect(other).not.toHaveProperty('ticket');
+    expect(buildAudit(rows, { conditionalRider: 5 }).abilityTickets).toEqual({});
+  });
+
+  it('SCREENED_SHAPES names characterLinkedEffect (#1584)', () => {
+    expect(SCREENED_SHAPES).toEqual(['characterLinkedEffect']);
   });
 
   it('ratchet flags a lost row (and the floor), and a changed summary', () => {
