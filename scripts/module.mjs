@@ -154,6 +154,8 @@ import {
   registerChampionGrabReactions,
   recordMythicEvent,
   gmSustainedDeps, // #1624 #1625
+  rememberTokenPosition, // #1626
+  markSustainedSourceMoved, // #1626
 } from "./dungeon-combat.mjs";
 import { sustainedEffectsMenuItem } from "./sustained-effects-dialog.mjs"; // #1624 #1625 #1628
 import { bindDismissCard } from "./aura-linked-save.mjs"; // #1097
@@ -1247,6 +1249,11 @@ Hooks.on("updateToken", resnapDriftedTokens);
 /** #753: detect/trigger a trap when a party token approaches or steps
  * onto its footprint. */
 Hooks.on("updateToken", (tokenDoc, changes) => handleTrapTokenMove(tokenDoc, changes));
+
+/** #1626: Hypnosis compels once its source actually moved -- remembered by
+ * event on the sustaining record. preUpdateToken only captures the old cell. */
+Hooks.on("preUpdateToken", (tokenDoc, changes) => rememberTokenPosition(tokenDoc, changes));
+Hooks.on("updateToken", (tokenDoc, changes) => markSustainedSourceMoved(tokenDoc, changes));
 
 /** #1069: a mounted rider's steed token follows it (and, in later hooks,
  * dismounts it); registered in mount.mjs. */

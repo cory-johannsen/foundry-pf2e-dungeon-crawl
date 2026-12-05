@@ -111,6 +111,8 @@ import {
 import {
   readSustaining,
   recordSustaining,
+  pendingMoveMarks,
+  cellChanged,
   isImmuneToAbility,
   escalate,
   sustainFlags,
@@ -21702,7 +21704,7 @@ function buildSustainingEntry({ combat, combatant, item, descriptor, abilitySlug
     allyDesignation: sustain.allyDesignation ?? null,
     trustedAllies: [],
     compulsion: descriptor.compulsion ?? null,
-    sourcePos: { x: combatant.token?.x ?? 0, y: combatant.token?.y ?? 0 },
+    sourceMoved: false,
   };
 }
 
@@ -21727,10 +21729,59 @@ async function endSustainedOnTarget(combat, sourceActor, slug, entry, targetId) 
   await recordSustaining(sourceActor, slug, targets.length ? { ...entry, targets } : null);
 }
 
-/** #1102: whether the source has moved from where it used the ability
- * (Hypnosis: "if the naga moves"). */
-const sustainSourceMoved = (entry, source) =>
-  !!entry.sourcePos && (source?.token?.x !== entry.sourcePos.x || source?.token?.y !== entry.sourcePos.y);
+/** #1626: a token's cell before an update, captured by `preUpdateToken`
+ * (the document still holds the old `x`/`y` there; `updateToken` fires after). */
+const sustainPrevPositions = new Map();
+
+/** `preUpdateToken` half: remembers the old position of a token that is about
+ * to move. Never throws. */
+export function rememberTokenPosition(tokenDoc, changes) {
+  try {
+    if (!tokenDoc?.id || (changes?.x === undefined && changes?.y === undefined)) return;
+    sustainPrevPositions.set(tokenDoc.id, { x: tokenDoc.x, y: tokenDoc.y });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1626: remembering a token position failed:`, err?.message);
+  }
+}
+
+/**
+ * #1626: Hypnosis ("if the naga moves") tracked by event. When the updated
+ * token is the source of a live compulsion record still waiting for its
+ * source to move, and its grid cell really changed, the record is marked
+ * `sourceMoved: true` (once). Active GM only; sub-cell resnap/drift writes
+ * (#87) never change the cell, so they never count. Returns how many records
+ * were marked; never throws. deps: { isActiveGm, combat, previousPosition }.
+ */
+export async function markSustainedSourceMoved(tokenDoc, changes, deps = {}) {
+  try {
+    if (changes?.x === undefined && changes?.y === undefined) return 0;
+    const remembered = sustainPrevPositions.get(tokenDoc?.id);
+    sustainPrevPositions.delete(tokenDoc?.id);
+    const isActiveGm = deps.isActiveGm ?? (() => !!game.users?.activeGM?.isSelf);
+    if (!isActiveGm()) return 0;
+    const combat = (deps.combat ?? (() => game.combat))();
+    if (!combat || !tokenDoc?.id) return 0;
+    const source = Array.from(combat.combatants ?? []).find((c) => (c.tokenId ?? c.token?.id) === tokenDoc.id);
+    if (!source?.actor) return 0;
+    const slugs = pendingMoveMarks(source.actor);
+    if (!slugs.length) return 0;
+    const previous = deps.previousPosition ? deps.previousPosition(tokenDoc) : remembered;
+    const next = { x: changes.x ?? tokenDoc.x, y: changes.y ?? tokenDoc.y };
+    // No remembered old cell (the pre-update ran on another client): a
+    // position change cannot be told from drift, so count it as a move.
+    const gridSize = combat.scene?.grid?.size ?? tokenDoc.parent?.grid?.size ?? 100;
+    if (previous && !cellChanged(previous, next, gridSize)) return 0;
+    let marked = 0;
+    const records = readSustaining(source.actor);
+    for (const slug of slugs) {
+      if (await recordSustaining(source.actor, slug, { ...records[slug], sourceMoved: true })) marked += 1;
+    }
+    return marked;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1626: marking a sustained source as moved failed:`, err?.message);
+    return 0;
+  }
+}
 
 function sustainTargetInArea(combat, source, target, entry) {
   const shape = entry.shape ?? {};
@@ -21801,7 +21852,6 @@ function sustainDepsFor(combat, combatant) {
     hasEffect: (target, entry, t) => sustainHasEffect(combatant, target, entry, t),
     refreshTarget: (target, t, entry) => refreshSustainedTarget(combat, combatant, target, t, entry),
     nextUntil: () => endOfTargetsNextTurn(combat, combatant.id),
-    sourcePos: () => ({ x: combatant.token?.x ?? 0, y: combatant.token?.y ?? 0 }),
     alliesInView: (entry) => sustainAlliesInView(combat, combatant, entry).filter((c) => !c.trusted),
     extendMark: (target, t, entry, designated) => extendSustainedMark(combat, combatant, target, t, entry, designated),
     whisper: whisperGmContent,
@@ -21861,7 +21911,7 @@ const compulsionReported = new Set();
  * escape save. */
 function withCompulsion(list, combat, combatant) {
   try {
-    const compulsion = compulsionOf(combat, combatant.id, { sourceMoved: sustainSourceMoved });
+    const compulsion = compulsionOf(combat, combatant.id);
     if (!compulsion) return list;
     const source = combatantById(combat, compulsion.sourceCombatantId);
     const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
@@ -21923,7 +21973,7 @@ export async function runSustainedTurnStart(combat) {
   const combatant = combat?.combatant;
   if (!combatant) return;
   try {
-    const found = compulsionOf(combat, combatant.id, { sourceMoved: sustainSourceMoved });
+    const found = compulsionOf(combat, combatant.id);
     if (!found) return;
     const source = combatantById(combat, found.sourceCombatantId);
     if (!source) return;

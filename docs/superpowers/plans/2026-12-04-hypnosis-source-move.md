@@ -40,11 +40,11 @@
 - Produces in `sustained-effects.mjs`: `pendingMoveMarks(actor) -> string[]` — slugs of `readSustaining(actor)` entries whose `compulsion?.onlyIfSourceMoved === true` and `sourceMoved !== true`; and `cellChanged(from, to, gridSize) -> boolean` — true iff `Math.round(x/gridSize)` or `Math.round(y/gridSize)` differs between the two points (non-finite input -> false).
 - Produces in `dungeon-combat.mjs`: `export async function markSustainedSourceMoved(tokenDoc, changes, deps = {}) -> Promise<number>` (count of records marked; never throws); `deps` seams: `isActiveGm`, `combat`, `previousPosition`.
 
-- [ ] **Step 1: Write failing tests**: a one-cell move of a source with a pending Hypnosis record writes `sourceMoved: true` exactly once and a second move writes nothing; step away then back (two updates) marks on the first; a sub-cell nudge that rounds to the same cell writes nothing; a non-position change (`changes` without `x`/`y`) writes nothing; a source with no record or with a non-`onlyIfSourceMoved` compulsion writes nothing; a non-active-GM writes nothing; a token that is not any combatant's source (a target token moving) writes nothing; a thrown `recordSustaining`/combat lookup is swallowed and returns 0; `pendingMoveMarks` and `cellChanged` unit cases (including non-finite).
-- [ ] **Step 2: Run** `npx vitest run tests/sustained-source-moved.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** the helpers, handler and hook registration per Global Constraints (look up the source combatant by `tokenId` on `game.combat`, read its actor's record, write through `recordSustaining`).
-- [ ] **Step 4: Run** the same command — Expected: PASS.
-- [ ] **Step 5: Commit** `git add scripts tests && git commit -m "#1626: mark a Hypnosis record when its source moves"`
+- [x] **Step 1: Write failing tests**: a one-cell move of a source with a pending Hypnosis record writes `sourceMoved: true` exactly once and a second move writes nothing; step away then back (two updates) marks on the first; a sub-cell nudge that rounds to the same cell writes nothing; a non-position change (`changes` without `x`/`y`) writes nothing; a source with no record or with a non-`onlyIfSourceMoved` compulsion writes nothing; a non-active-GM writes nothing; a token that is not any combatant's source (a target token moving) writes nothing; a thrown `recordSustaining`/combat lookup is swallowed and returns 0; `pendingMoveMarks` and `cellChanged` unit cases (including non-finite).
+- [x] **Step 2: Run** `npx vitest run tests/sustained-source-moved.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** the helpers, handler and hook registration per Global Constraints (look up the source combatant by `tokenId` on `game.combat`, read its actor's record, write through `recordSustaining`).
+- [x] **Step 4: Run** the same command — Expected: PASS.
+- [x] **Step 5: Commit** `git add scripts tests && git commit -m "#1626: mark a Hypnosis record when its source moves"`
 
 ### Task 2: Bind on the flag; remove the snapshot
 
@@ -56,11 +56,11 @@
 - Consumes: the `sourceMoved` field (Task 1).
 - Produces: `compulsionOf(combat, combatantId) -> {...} | null` (signature without the options argument).
 
-- [ ] **Step 1: Write/update failing tests**: `compulsionOf` returns null for an `onlyIfSourceMoved` record with `sourceMoved` false/absent and binds when true (replacing the `sourceMoved: () => ...` option tests); an entry built by the executor for Hypnosis has `sourceMoved: false` and no `sourcePos`; `sustainRefresh` output keeps `sourceMoved` unchanged and has no `sourcePos` (move then Sustain stays `true`); a non-`onlyIfSourceMoved` compulsion (Haunting Melody) still binds regardless of the flag; `withCompulsion` narrows a target's candidates once `sourceMoved` is true and does not before.
-- [ ] **Step 2: Run** `npx vitest run tests/sustained-compulsion.test.mjs tests/sustained-sustain.test.mjs tests/sustained-source-moved.test.mjs tests/dungeon-combat-sustained-save.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** the changes; update the header comment shape (`sourceMoved?: boolean` replaces `sourcePos?`).
-- [ ] **Step 4: Run** the same command, then `npx vitest run` — Expected: PASS.
-- [ ] **Step 5: Commit** `git add scripts tests module.json && git commit -m "#1626: compulsion binds on the sourceMoved flag"` (bump `module.json` in this commit after re-reading `origin/main`'s version).
+- [x] **Step 1: Write/update failing tests**: `compulsionOf` returns null for an `onlyIfSourceMoved` record with `sourceMoved` false/absent and binds when true (replacing the `sourceMoved: () => ...` option tests); an entry built by the executor for Hypnosis has `sourceMoved: false` and no `sourcePos`; `sustainRefresh` output keeps `sourceMoved` unchanged and has no `sourcePos` (move then Sustain stays `true`); a non-`onlyIfSourceMoved` compulsion (Haunting Melody) still binds regardless of the flag; `withCompulsion` narrows a target's candidates once `sourceMoved` is true and does not before.
+- [x] **Step 2: Run** `npx vitest run tests/sustained-compulsion.test.mjs tests/sustained-sustain.test.mjs tests/sustained-source-moved.test.mjs tests/dungeon-combat-sustained-save.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** the changes; update the header comment shape (`sourceMoved?: boolean` replaces `sourcePos?`).
+- [x] **Step 4: Run** the same command, then `npx vitest run` — Expected: PASS.
+- [x] **Step 5: Commit** `git add scripts tests module.json && git commit -m "#1626: compulsion binds on the sourceMoved flag"` (bump `module.json` in this commit after re-reading `origin/main`'s version).
 
 ### Planner decisions (spec was silent)
 

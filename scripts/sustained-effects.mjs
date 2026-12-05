@@ -15,7 +15,7 @@
  *     roundsSustained, maxRounds|null, repeatsWithoutSave,
  *     until: { round, turn } | null,        // the source's next turn end
  *     shape, dismissible, allyDesignation, trustedAllies: [tokenId], compulsion,
- *     sourcePos?: { x, y } }
+ *     sourceMoved?: boolean }  // #1626: the source's token changed cell (Hypnosis)
  *
  * `targets` is an array so a write replaces it whole (a nested object would
  * merge, and a dropped target could never be removed).
@@ -209,7 +209,6 @@ async function sustainRefresh(actor, candidate, entry, deps) {
     targets: kept,
     roundsSustained: (entry.roundsSustained ?? 0) + 1,
     until: deps.nextUntil?.() ?? entry.until ?? null,
-    ...(entry.sourcePos && deps.sourcePos ? { sourcePos: deps.sourcePos() } : {}),
   };
   await recordSustaining(actor, candidate.abilitySlug, kept.length ? next : null);
   const capNote = hasCap(entry) && next.roundsSustained >= entry.maxRounds ? "; that was the last allowed round" : "";
@@ -272,11 +271,28 @@ export function compulsionRangeEnds({ distanceFeet, stayWithin, reachFeet = 0 })
   return distanceFeet - reachFeet > stayWithin;
 }
 
+/** #1626: slugs of `actor`'s sustaining records that still wait for their
+ * source to move (a compulsion marked `onlyIfSourceMoved`, `sourceMoved` not
+ * yet true). */
+export function pendingMoveMarks(actor) {
+  return Object.entries(readSustaining(actor))
+    .filter(([, e]) => e?.compulsion?.onlyIfSourceMoved === true && e.sourceMoved !== true)
+    .map(([slug]) => slug);
+}
+
+/** #1626: whether two points fall in different grid cells (a real move, as
+ * opposed to sub-cell drift or its resnap correction). Non-finite -> false. */
+export function cellChanged(from, to, gridSize) {
+  const nums = [from?.x, from?.y, to?.x, to?.y, gridSize];
+  if (!nums.every((n) => typeof n === "number" && Number.isFinite(n)) || gridSize <= 0) return false;
+  return Math.round(from.x / gridSize) !== Math.round(to.x / gridSize) || Math.round(from.y / gridSize) !== Math.round(to.y / gridSize);
+}
+
 /** The live compulsion on combatant `combatantId`, or `null`:
  * `{ sourceCombatantId, abilitySlug, abilityName, compulsion, entryActor }`.
- * A compulsion with `onlyIfSourceMoved` binds only once the source has moved
- * from where it used the ability (`sourceMoved(entry)`). */
-export function compulsionOf(combat, combatantId, { sourceMoved = () => true } = {}) {
+ * A compulsion with `onlyIfSourceMoved` binds only once the record says the
+ * source has moved (`entry.sourceMoved === true`, set by #1626's move handler). */
+export function compulsionOf(combat, combatantId) {
   for (const source of Array.from(combat?.combatants ?? [])) {
     for (const [slug, entry] of Object.entries(readSustaining(source.actor))) {
       if (!entry?.compulsion) continue;
@@ -284,7 +300,7 @@ export function compulsionOf(combat, combatantId, { sourceMoved = () => true } =
       if (!t) continue;
       const compelled = entry.compulsion.criticalFailureOnly ? t.compelled === true : true;
       if (!compelled) continue;
-      if (entry.compulsion.onlyIfSourceMoved && !sourceMoved(entry, source)) continue;
+      if (entry.compulsion.onlyIfSourceMoved && entry.sourceMoved !== true) continue;
       return { sourceCombatantId: entry.sourceCombatantId ?? source.id, abilitySlug: slug, abilityName: entry.abilityName, compulsion: entry.compulsion, entry, entryActor: source.actor };
     }
   }

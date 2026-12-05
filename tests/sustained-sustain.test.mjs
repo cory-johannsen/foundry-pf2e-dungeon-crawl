@@ -77,6 +77,15 @@ describe('executeSustain (#1102)', () => {
     expect(refresh).toHaveBeenCalledTimes(2);
     expect(deps.whisper).toHaveBeenCalled();
   });
+  it('keeps sourceMoved as is and no longer refreshes a position snapshot (#1626)', async () => {
+    const moved = source(entry({ sourceMoved: true, sourcePos: { x: 1, y: 1 } }));
+    await executeSustain(moved, { abilitySlug: 'soul-scream' }, depsFor({ sourcePos: () => ({ x: 9, y: 9 }) }));
+    expect(readSustaining(moved.actor)['soul-scream']).toMatchObject({ sourceMoved: true });
+    expect(readSustaining(moved.actor)['soul-scream'].sourcePos).toEqual({ x: 1, y: 1 }); // never refreshed
+    const still = source(entry({ sourceMoved: false }));
+    await executeSustain(still, { abilitySlug: 'soul-scream' }, depsFor());
+    expect(readSustaining(still.actor)['soul-scream'].sourceMoved).toBe(false);
+  });
   it('clears the record when nothing is left to sustain', async () => {
     const s = source(entry());
     await executeSustain(s, { abilitySlug: 'soul-scream' }, depsFor({ isAlive: () => false }));
