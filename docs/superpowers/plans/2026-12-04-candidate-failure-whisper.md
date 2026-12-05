@@ -73,11 +73,11 @@
 **Interfaces:**
 - Produces: setting `pf2e-dungeon-crawl.candidateFailureWhisperThreshold` `{ scope: "world", config: true, type: Number, default: 3, range: { min: 0, max: 20, step: 1 } }`, name/hint keys `PF2EDC.Settings.CandidateFailureWhisperThreshold.Name` / `.Hint` (hint says 0 turns the whisper off).
 
-- [ ] **Step 1: Write failing test**: after the init hook runs against a fake `game.settings.register`, the setting is registered with default 3, world scope, `config: true`, range min 0.
-- [ ] **Step 2: Run** `npx vitest run tests/module-candidate-failure-setting.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** the registration and lang keys.
-- [ ] **Step 4: Run** that file, then full `npx vitest run` — Expected: PASS.
-- [ ] **Step 5: Commit** `git add scripts/module.mjs lang/en.json tests/module-candidate-failure-setting.test.mjs && git commit -m "#1234: candidate failure whisper threshold setting"`
+- [x] **Step 1: Write failing test**: after the init hook runs against a fake `game.settings.register`, the setting is registered with default 3, world scope, `config: true`, range min 0.
+- [x] **Step 2: Run** `npx vitest run tests/module-candidate-failure-setting.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** the registration and lang keys.
+- [x] **Step 4: Run** that file, then full `npx vitest run` — Expected: PASS.
+- [x] **Step 5: Commit** `git add scripts/module.mjs lang/en.json tests/module-candidate-failure-setting.test.mjs && git commit -m "#1234: candidate failure whisper threshold setting"`
 
 ### Planner decisions (spec was silent)
 

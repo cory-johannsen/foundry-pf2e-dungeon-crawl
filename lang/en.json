@@ -527,6 +527,8 @@
   "PF2EDC.SoundPreview.Title": "Sound Preview",
   "PF2EDC.Settings.AgentUserId.Name": "GM-less mode: Agent user",
   "PF2EDC.Settings.AgentUserId.Hint": "The user whose screen is kept free of toasts and popups during a GM-less run (the automated Agent seat). Leave on the default to use the user named Agent. A human GM or player is never silenced.",
+  "PF2EDC.Settings.CandidateFailureWhisperThreshold.Name": "AI outage whisper threshold",
+  "PF2EDC.Settings.CandidateFailureWhisperThreshold.Hint": "Whisper the GM once when this many AI turns in a row fall back to deterministic candidates because the AI reasoning service failed. Set to 0 to turn the whisper off.",
   "PF2EDC.Settings.SuffocationConfirm.Name": "Confirm player suffocation saves",
   "PF2EDC.Settings.SuffocationConfirm.Hint": "When a suffocating player character's turn ends, whisper the GM a card to roll or skip the Fortitude save instead of rolling automatically. Turn off to roll at once, as for monsters.",
   "PF2EDC.Settings.AgentUserId.Default": "The user named Agent",
