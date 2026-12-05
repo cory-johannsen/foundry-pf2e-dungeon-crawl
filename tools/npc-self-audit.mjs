@@ -35,7 +35,7 @@ export const GAP_SHAPES = Object.freeze([
 
 /** Gap shapes whose abilities have each been screened (#1584): every ability
  * in one needs an `abilityTickets` owner or a `neverOffered` reason. */
-export const SCREENED_SHAPES = Object.freeze(["characterLinkedEffect"]);
+export const SCREENED_SHAPES = Object.freeze(["characterLinkedEffect", "statefulResource"]);
 
 /** #1584: the per-ability owners for the characterLinkedEffect screen (spec
  * docs/superpowers/specs/2026-12-04-character-linked-effect-screen-design.md).
@@ -57,6 +57,16 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   "Poison Frenzy": 1669,
   "Stoke the Fervent": 1590,
   "Bully's Rage": 1586,
+  // #1585: the statefulResource screen (spec
+  // docs/superpowers/specs/2026-12-04-stateful-resource-screen-design.md).
+  "Forced Regeneration": 1671,
+  "Stitch Skin": 1672,
+  Interpose: 1673,
+  "Abandon Body": 1674,
+  "Undying Myth": 1675,
+  "Chromatic Aegis": Object.freeze({
+    neverOffered: "a unique, GM-narrated adventure-ending scene (destroys a hazard, becomes immune, vanishes)",
+  }),
 });
 
 /** Sorted names of the other NPC ability parsers that claim `item`. A parser

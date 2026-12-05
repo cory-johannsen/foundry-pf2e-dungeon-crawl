@@ -134,8 +134,8 @@ describe('auditRow / buildAudit / ratchetViolations (#1024)', () => {
     expect(buildAudit(rows, { conditionalRider: 5 }).abilityTickets).toEqual({});
   });
 
-  it('SCREENED_SHAPES names characterLinkedEffect (#1584)', () => {
-    expect(SCREENED_SHAPES).toEqual(['characterLinkedEffect']);
+  it('SCREENED_SHAPES names characterLinkedEffect and statefulResource (#1584, #1585)', () => {
+    expect(SCREENED_SHAPES).toEqual(['characterLinkedEffect', 'statefulResource']);
   });
 
   it('ratchet flags a lost row (and the floor), and a changed summary', () => {

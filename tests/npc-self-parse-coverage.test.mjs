@@ -42,7 +42,7 @@ if (process.env.UPDATE_NPC_SELF_AUDIT) {
   try {
     const existing = JSON.parse(readFileSync(AUDIT_URL, 'utf8'));
     existingTickets = existing.shapeTickets ?? {};
-    if (existing.abilityTickets && Object.keys(existing.abilityTickets).length) existingAbilityTickets = existing.abilityTickets;
+    if (existing.abilityTickets && Object.keys(existing.abilityTickets).length) existingAbilityTickets = { ...SCREEN_ABILITY_TICKETS, ...existing.abilityTickets };
   } catch {
     // no golden yet
   }
@@ -125,5 +125,19 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     expect(owners[1590]).toEqual(['Stoke the Fervent']);
     expect(owners[1586]).toEqual(["Bully's Rage"]);
     expect(golden.shapeTickets.characterLinkedEffect).toBe(1584);
+  });
+
+  it('the statefulResource abilities map to #1671-#1675, Chromatic Aegis is never offered (#1585)', () => {
+    const ranked = golden.remainder.ranked.filter((x) => x.shape === 'statefulResource');
+    const by = (a) => ranked.find((g) => g.ability === a);
+    expect(by('Forced Regeneration').ticket).toBe(1671);
+    expect(by('Stitch Skin').ticket).toBe(1672);
+    expect(by('Interpose').ticket).toBe(1673);
+    expect(by('Abandon Body').ticket).toBe(1674);
+    expect(by('Undying Myth').ticket).toBe(1675);
+    expect(by('Chromatic Aegis')).not.toHaveProperty('ticket');
+    expect(by('Chromatic Aegis').neverOffered).toBe('a unique, GM-narrated adventure-ending scene (destroys a hazard, becomes immune, vanishes)');
+    expect(ranked).toHaveLength(6);
+    expect(golden.shapeTickets.statefulResource).toBe(1585);
   });
 });
