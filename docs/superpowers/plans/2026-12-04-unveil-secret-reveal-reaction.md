@@ -45,11 +45,11 @@
 **Interfaces:**
 - Produces: `shouldBlockFrightenedChange({ item, changes, markerLive, isGm }) -> boolean`; `aiRevealPolicy(rollContext) -> boolean`; `markerOf(actor) -> marker | null`; `applyUnveilSecret(ctx, effect) -> Promise<string>` (creates/replaces the marker); `handlePreUpdateItem(item, changes)` / `handlePreDeleteItem(item, options, userId)` returning `false` to cancel.
 
-- [ ] **Step 1: Write failing tests**: lowering a Frightened value with a live marker is blocked, raising is allowed, other conditions are untouched, no marker -> allowed, expired/deleted marker -> allowed; the deletion path behaves as decided in Global Constraints; `aiRevealPolicy` true for attack-roll and saving-throw, false for skill/perception/flat/unknown; `applyUnveilSecret` creates the 60 s marker with the source flags and replaces an earlier one from the same dragon; success/critical success create nothing; `describeOutcomeEffect` text.
-- [ ] **Step 2: Run** `npx vitest run tests/unveil-secret.test.mjs tests/save-outcome-unveil-secret.test.mjs tests/save-outcome*.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints (run the pf2e end-of-turn-reduction discovery first and record the finding in the PR).
-- [ ] **Step 4: Run** the same command — Expected: PASS.
-- [ ] **Step 5: Commit** `git add scripts tests && git commit -m "#1612: Unveil Secret marker, Frightened lock and AI reveal policy"`
+- [x] **Step 1: Write failing tests**: lowering a Frightened value with a live marker is blocked, raising is allowed, other conditions are untouched, no marker -> allowed, expired/deleted marker -> allowed; the deletion path behaves as decided in Global Constraints; `aiRevealPolicy` true for attack-roll and saving-throw, false for skill/perception/flat/unknown; `applyUnveilSecret` creates the 60 s marker with the source flags and replaces an earlier one from the same dragon; success/critical success create nothing; `describeOutcomeEffect` text.
+- [x] **Step 2: Run** `npx vitest run tests/unveil-secret.test.mjs tests/save-outcome-unveil-secret.test.mjs tests/save-outcome*.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints (run the pf2e end-of-turn-reduction discovery first and record the finding in the PR).
+- [x] **Step 4: Run** the same command — Expected: PASS.
+- [x] **Step 5: Commit** `git add scripts tests && git commit -m "#1612: Unveil Secret marker, Frightened lock and AI reveal policy"`
 
 ### Task 2: The reveal through the Check.roll wrapper
 

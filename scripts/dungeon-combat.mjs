@@ -98,6 +98,7 @@ import { corpseDisplayName, writeCorpseRecord, readCorpseRecord, corpsesNear, is
 import { handleBreathMessage, bindSuffocationCard, registerAirActions, markModuleDeletion } from "./breath-hooks.mjs";
 import { isUnlimitedCurse, restoreCursesOf, postCurseCard, bindCurseCard, handleCounteractMessage, isCounteractMessage, refreshTokenFilter } from "./curse.mjs";
 import { confirmDestruction, applyDestruction } from "./item-destruction-dialog.mjs";
+import { isFrightenedLocked } from "./unveil-secret.mjs";
 import { applyOutcomeEffects, createTimedEffectFromRules, timedEffectDuration, startSuffocating, removeStealKnowledgePartner } from "./save-outcome-effects.mjs";
 import {
   onCombatantTurnStart as saveOutcomeTurnStart,
@@ -17701,6 +17702,8 @@ export async function decayFrightenedAtEndOfTurn(combatant) {
   try {
     const condition = actor.getCondition("frightened");
     if (!condition) return;
+    // #1612: Unveil Secret locks Frightened until the secret is revealed or 1 minute passes.
+    if (isFrightenedLocked(actor)) return;
     // #920: Antagonize holds Frightened at 1 while any antagonizer's floor
     // lasts (antagonize.mjs).
     const floor = frightenedFloorFor(actor);
