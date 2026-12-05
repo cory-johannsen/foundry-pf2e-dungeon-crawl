@@ -21177,17 +21177,34 @@ async function rollNpcAbilitySave(combatant, target, item, descriptor) {
 /** #915: PF2e never stacks a valued condition -- "you take the higher
  * value" -- whereas actor.increaseCondition(slug, {value}) adds to an
  * existing one. Returns whether anything changed. */
-async function applyNpcAbilityCondition(actor, { slug, value }) {
+async function applyNpcAbilityCondition(actor, { slug, value, sourceFamily = null }) {
   const existing = actor.getCondition?.(slug) ?? null;
   if (value == null) {
     if (existing) return false;
-    await actor.increaseCondition(slug);
+    const made = await actor.increaseCondition(slug);
+    await tagConditionSource(made, sourceFamily);
     return true;
   }
   const current = existing?.value ?? 0;
   if (existing && current >= value) return false;
-  await actor.increaseCondition(slug, { value: existing ? value - current : value });
+  const made = await actor.increaseCondition(slug, { value: existing ? value - current : value });
+  // #1607: only a condition item this call created is tagged; one it merely
+  // raised (an existing, possibly spell-made Slowed) is never retro-tagged.
+  if (!existing) await tagConditionSource(made, sourceFamily);
   return true;
+}
+
+/** #1607: flags the condition item `increaseCondition` returned with the
+ * family that applied it (`flags.pf2e-dungeon-crawl.sourceFamily`), so a later
+ * save can tell this ability's condition from any other. The tag lives on the
+ * condition, so it lapses with it. */
+async function tagConditionSource(item, sourceFamily) {
+  if (!sourceFamily || !item) return;
+  try {
+    await item.setFlag(MODULE_ID, "sourceFamily", sourceFamily);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1607: tagging ${item.slug ?? "condition"} failed:`, err?.message);
+  }
 }
 
 /** #915: when a condition "until the end of its next turn" ends: the
@@ -21592,6 +21609,11 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
           const resolved = await resolveBlockDurations(picked, rollDiceTotal);
           degree = resolved.block;
           auraNotes = [...collectGmNotes(picked), ...resolved.notes];
+          // #1607: a failed save against a Slowed the module did not tag as its
+          // own: the Glance reaction is not automated, so the GM is told.
+          if (descriptor.untaggedPriorNote && !priorAffected && (outcome === "failure" || outcome === "criticalFailure") && actorHasUntaggedPrior(target.actor, descriptor.priorState)) {
+            auraNotes.push(descriptor.untaggedPriorNote);
+          }
         } else if (descriptor.family === "override") {
           // #1103: a reviewed override may carry GM notes for the pieces the
           // module cannot model (Flash Web's sickened lock, Steal Breath's riders).
@@ -21651,6 +21673,16 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
     // #1097: recorded on the turn state by applyAgentDecision.
     ...(usedTargetIds.length ? { auraUsed: { abilityName: item.name, targetIds: usedTargetIds } } : {}),
   };
+}
+
+/** #1607: whether `actor` has a condition of the prior state's slug (it was
+ * not counted: the tagged lookup found none of the module's own). */
+function actorHasUntaggedPrior(actor, priorState) {
+  try {
+    return !!(actor?.hasCondition?.(priorState.slug) ?? actor?.getCondition?.(priorState.slug));
+  } catch {
+    return false;
+  }
 }
 
 /** #1097: rolls `dice` ("1d4") and returns the total. */

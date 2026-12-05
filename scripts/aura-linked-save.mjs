@@ -38,6 +38,17 @@ export function evaluatePriorState({ target, priorState, source }) {
   try {
     if (priorState.kind === "condition") {
       const actor = target?.actor;
+      // #1607: a tagged prior state counts only a condition of that slug the
+      // module flagged with `taggedBy` (Petrifying Gaze's own Slowed, never a
+      // spell's). Every condition item of the slug is scanned.
+      if (priorState.taggedBy) {
+        const conditions = Array.from(actor?.itemTypes?.condition ?? actor?.conditions ?? []);
+        return {
+          affected: conditions.some(
+            (c) => (c?.slug ?? c?.system?.slug) === priorState.slug && c?.flags?.[MODULE_ID]?.sourceFamily === priorState.taggedBy,
+          ),
+        };
+      }
       const has = typeof actor?.hasCondition === "function" ? actor.hasCondition(priorState.slug) : !!actor?.getCondition?.(priorState.slug);
       return { affected: has === true || (has && typeof has === "object") };
     }

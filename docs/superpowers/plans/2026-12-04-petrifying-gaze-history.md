@@ -42,11 +42,11 @@
 **Interfaces:**
 - Produces: `evaluatePriorState({ target, priorState: { kind: "condition", slug, taggedBy? }, source })` — with `taggedBy`, `affected` is true only if some condition item of `slug` on the target's actor has `flags["pf2e-dungeon-crawl"].sourceFamily === taggedBy`; without it unchanged. A condition spec `{ slug, value, durationSeconds, sourceFamily? }` results in the created condition item flagged `flags.pf2e-dungeon-crawl.sourceFamily`.
 
-- [ ] **Step 1: Write failing tests**: tagged Slowed -> affected; untagged Slowed -> not affected; Slowed tagged with another family -> not affected; no Slowed -> not affected; two Slowed items (one untagged, one tagged) -> affected; `priorState` without `taggedBy` and an untagged Slowed -> affected (unchanged); malformed actor -> `{ affected: false }` without throwing; applying a condition spec with `sourceFamily` leaves the flag on the created item (stub the condition creation seam the existing outcome tests use).
-- [ ] **Step 2: Run** `npx vitest run tests/aura-linked-save.test.mjs tests/dungeon-combat-npc-save-outcomes.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** the lookup and the tag pass-through (run the condition-creation discovery first and record the mechanism used in the PR).
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/npc-aura-linked-abilities.test.mjs` — Expected: PASS.
-- [ ] **Step 5: Commit** `git add scripts tests && git commit -m "#1607: tagged prior-state for aura-linked abilities"`
+- [x] **Step 1: Write failing tests**: tagged Slowed -> affected; untagged Slowed -> not affected; Slowed tagged with another family -> not affected; no Slowed -> not affected; two Slowed items (one untagged, one tagged) -> affected; `priorState` without `taggedBy` and an untagged Slowed -> affected (unchanged); malformed actor -> `{ affected: false }` without throwing; applying a condition spec with `sourceFamily` leaves the flag on the created item (stub the condition creation seam the existing outcome tests use).
+- [x] **Step 2: Run** `npx vitest run tests/aura-linked-save.test.mjs tests/dungeon-combat-npc-save-outcomes.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** the lookup and the tag pass-through (run the condition-creation discovery first and record the mechanism used in the PR).
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/npc-aura-linked-abilities.test.mjs` — Expected: PASS.
+- [x] **Step 5: Commit** `git add scripts tests && git commit -m "#1607: tagged prior-state for aura-linked abilities"`
 
 ### Task 2: The Petrifying Gaze entry, notes and eligibility
 
@@ -58,11 +58,11 @@
 - Consumes: Task 1's `taggedBy` and `sourceFamily`.
 - Produces: the table entry; `auraLinkedAuditRows()` lists the six creatures for it (the `CREATURES` index mapping must stay aligned: extend it for the new entry's creatures rather than relying on array position alone, or the audit's creature names will be wrong).
 
-- [ ] **Step 1: Write failing tests**: all six creatures (real item texts from the fixtures) resolve to the entry via `findAuraLinkedAbility`, and a text whose `verifiedText` changed does not; first failure applies a tagged Slowed 1 with a 60 s expiry; failure with a tagged Slowed petrifies and notes the blood restoration; critical failure behaves as failure; success/critical success change nothing; untagged Slowed + failure -> no petrify, no new condition, GM note posted with the exact spec text; tagged Slowed removed -> next failure re-applies Slowed 1; an out-of-sight target gets no save; the save's roll options include `inflicts:slowed` and `inflicts:petrified`; `auraLinkedAuditRows` names the six creatures; audit fixture and ratchet counters updated and only these rows move.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-aura-linked-abilities.test.mjs tests/dungeon-combat-npc-save-outcomes.test.mjs` plus the audit test file — Expected: FAIL.
-- [ ] **Step 3: Implement** the entry (reviewer comment: DCs 22/28, Slowed 1 minute rationale, critical failure = failure, the Glance gap and #1646), the note, eligibility if needed, and regenerate the audit fixture.
-- [ ] **Step 4: Run** `npx vitest run tests/npc-aura-linked-abilities.test.mjs tests/aura-linked*.test.mjs tests/dungeon-combat-npc-save-outcomes.test.mjs tests/npc-save*.test.mjs` and the audit test, then the full `npx vitest run` — Expected: PASS. Bump `module.json` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 5: Commit** `git add scripts tests module.json && git commit -m "#1607: Petrifying Gaze history via a tagged Slowed"`
+- [x] **Step 1: Write failing tests**: all six creatures (real item texts from the fixtures) resolve to the entry via `findAuraLinkedAbility`, and a text whose `verifiedText` changed does not; first failure applies a tagged Slowed 1 with a 60 s expiry; failure with a tagged Slowed petrifies and notes the blood restoration; critical failure behaves as failure; success/critical success change nothing; untagged Slowed + failure -> no petrify, no new condition, GM note posted with the exact spec text; tagged Slowed removed -> next failure re-applies Slowed 1; an out-of-sight target gets no save; the save's roll options include `inflicts:slowed` and `inflicts:petrified`; `auraLinkedAuditRows` names the six creatures; audit fixture and ratchet counters updated and only these rows move.
+- [x] **Step 2: Run** `npx vitest run tests/npc-aura-linked-abilities.test.mjs tests/dungeon-combat-npc-save-outcomes.test.mjs` plus the audit test file — Expected: FAIL.
+- [x] **Step 3: Implement** the entry (reviewer comment: DCs 22/28, Slowed 1 minute rationale, critical failure = failure, the Glance gap and #1646), the note, eligibility if needed, and regenerate the audit fixture.
+- [x] **Step 4: Run** `npx vitest run tests/npc-aura-linked-abilities.test.mjs tests/aura-linked*.test.mjs tests/dungeon-combat-npc-save-outcomes.test.mjs tests/npc-save*.test.mjs` and the audit test, then the full `npx vitest run` — Expected: PASS. Bump `module.json` (patch) after re-reading `origin/main`'s.
+- [x] **Step 5: Commit** `git add scripts tests module.json && git commit -m "#1607: Petrifying Gaze history via a tagged Slowed"`
 
 ### Planner decisions (spec was silent)
 

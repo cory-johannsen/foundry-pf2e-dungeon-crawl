@@ -63,6 +63,41 @@ describe('evaluatePriorState', () => {
   });
 });
 
+describe('evaluatePriorState taggedBy (#1607)', () => {
+  const tagged = (family) => ({ slug: 'slowed', value: 1, flags: { [MODULE]: { sourceFamily: family } } });
+  const withItems = (items) => ({ actor: { itemTypes: { condition: items }, hasCondition: (s) => items.some((i) => i.slug === s) } });
+  const priorState = { kind: 'condition', slug: 'slowed', taggedBy: 'petrifyingGaze' };
+
+  it('a Slowed tagged by the family is affected', () => {
+    expect(evaluatePriorState({ target: withItems([tagged('petrifyingGaze')]), priorState, source })).toEqual({ affected: true });
+  });
+  it('an untagged Slowed is not affected', () => {
+    expect(evaluatePriorState({ target: withItems([{ slug: 'slowed', value: 1 }]), priorState, source }).affected).toBe(false);
+  });
+  it('a Slowed tagged by another family is not affected', () => {
+    expect(evaluatePriorState({ target: withItems([tagged('somethingElse')]), priorState, source }).affected).toBe(false);
+  });
+  it('no Slowed is not affected', () => {
+    expect(evaluatePriorState({ target: withItems([]), priorState, source }).affected).toBe(false);
+  });
+  it('a tagged Slowed of another condition slug does not count', () => {
+    expect(evaluatePriorState({ target: withItems([{ slug: 'frightened', flags: { [MODULE]: { sourceFamily: 'petrifyingGaze' } } }]), priorState, source }).affected).toBe(false);
+  });
+  it('scans every Slowed item, not just the first', () => {
+    const items = [{ slug: 'slowed', value: 1 }, tagged('petrifyingGaze')];
+    expect(evaluatePriorState({ target: withItems(items), priorState, source }).affected).toBe(true);
+  });
+  it('without taggedBy any Slowed still counts (Focus Gaze unchanged)', () => {
+    const target = withItems([{ slug: 'slowed', value: 1 }]);
+    expect(evaluatePriorState({ target, priorState: { kind: 'condition', slug: 'slowed' }, source }).affected).toBe(true);
+  });
+  it('a malformed actor is not affected and never throws', () => {
+    expect(evaluatePriorState({ target: { actor: { itemTypes: { condition: 7 } } }, priorState, source }).affected).toBe(false);
+    expect(evaluatePriorState({ target: { actor: null }, priorState, source }).affected).toBe(false);
+    expect(evaluatePriorState({ target: {}, priorState, source }).affected).toBe(false);
+  });
+});
+
 describe('pickBlock', () => {
   const descriptor = {
     degrees: { criticalSuccess: { n: 'cs' }, success: { n: 's' }, failure: { n: 'f' }, criticalFailure: { n: 'cf' } },
