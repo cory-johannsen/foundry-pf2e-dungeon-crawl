@@ -1,11 +1,11 @@
 {
-  "autoCount": 82,
-  "reportOnlyCount": 118,
+  "autoCount": 88,
+  "reportOnlyCount": 112,
   "notOfferedCount": 169,
   "familyCounts": {
     "blocks": 26,
     "inline": 29,
-    "override": 6,
+    "override": 12,
     "auraLinked": 14,
     "areaMove": 3
   },
@@ -116,6 +116,48 @@
       ]
     },
     {
+      "creature": "White Dragon (Adult, Spellcaster)",
+      "ability": "Shape Ice",
+      "notes": [
+        "Fell off the ice entirely: move the creature off the ice by hand (forced movement of unspecified distance is not modeled)."
+      ]
+    },
+    {
+      "creature": "White Dragon (Adult)",
+      "ability": "Shape Ice",
+      "notes": [
+        "Fell off the ice entirely: move the creature off the ice by hand (forced movement of unspecified distance is not modeled)."
+      ]
+    },
+    {
+      "creature": "White Dragon (Ancient, Spellcaster)",
+      "ability": "Shape Ice",
+      "notes": [
+        "Fell off the ice entirely: move the creature off the ice by hand (forced movement of unspecified distance is not modeled)."
+      ]
+    },
+    {
+      "creature": "White Dragon (Ancient)",
+      "ability": "Shape Ice",
+      "notes": [
+        "Fell off the ice entirely: move the creature off the ice by hand (forced movement of unspecified distance is not modeled)."
+      ]
+    },
+    {
+      "creature": "White Dragon (Young, Spellcaster)",
+      "ability": "Shape Ice",
+      "notes": [
+        "Fell off the ice entirely: move the creature off the ice by hand (forced movement of unspecified distance is not modeled)."
+      ]
+    },
+    {
+      "creature": "White Dragon (Young)",
+      "ability": "Shape Ice",
+      "notes": [
+        "Fell off the ice entirely: move the creature off the ice by hand (forced movement of unspecified distance is not modeled)."
+      ]
+    },
+    {
       "creature": "Kurobozu",
       "ability": "Steal Breath",
       "notes": [
@@ -140,17 +182,17 @@
   },
   "reasonCounts": {
     "inlineRoll": 18,
-    "multipleChecks": 12,
+    "multipleChecks": 6,
     "openEndedEffect": 3,
     "targetFilter": 3,
     "unparsedBlock": 50,
-    "unparsedInline": 63
+    "unparsedInline": 57
   },
   "remainder": {
     "shapeCounts": {
       "blockUnparsed": 50,
       "inlineRoll": 1,
-      "inlineUnparsed": 63,
+      "inlineUnparsed": 57,
       "notOffered": 167,
       "openEndedEffect": 2,
       "randomTable": 1,
@@ -168,12 +210,6 @@
         "creatureCount": 6,
         "shape": "notOffered",
         "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
-      },
-      {
-        "ability": "Shape Ice",
-        "creatureCount": 6,
-        "shape": "inlineUnparsed",
-        "blockedBy": "no recognizable outcome text"
       },
       {
         "ability": "Steal Knowledge",
@@ -3792,67 +3828,67 @@
     {
       "creature": "White Dragon (Adult, Spellcaster)",
       "ability": "Shape Ice",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "reflex DC 15, single target within 10 ft; outcome resolved by the GM",
-      "reasons": [
-        "unparsedInline",
-        "multipleChecks"
+      "mode": "auto",
+      "family": "override",
+      "summary": "reflex or acrobatics DC 15, 5-ft burst; success: no effect; failure: prone; critical failure: prone",
+      "reasons": [],
+      "gmNotes": [
+        "Fell off the ice entirely: move the creature off the ice by hand (forced movement of unspecified distance is not modeled)."
       ]
     },
     {
       "creature": "White Dragon (Adult)",
       "ability": "Shape Ice",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "reflex DC 15, single target within 10 ft; outcome resolved by the GM",
-      "reasons": [
-        "unparsedInline",
-        "multipleChecks"
+      "mode": "auto",
+      "family": "override",
+      "summary": "reflex or acrobatics DC 15, 5-ft burst; success: no effect; failure: prone; critical failure: prone",
+      "reasons": [],
+      "gmNotes": [
+        "Fell off the ice entirely: move the creature off the ice by hand (forced movement of unspecified distance is not modeled)."
       ]
     },
     {
       "creature": "White Dragon (Ancient, Spellcaster)",
       "ability": "Shape Ice",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "reflex DC 15, single target within 10 ft; outcome resolved by the GM",
-      "reasons": [
-        "unparsedInline",
-        "multipleChecks"
+      "mode": "auto",
+      "family": "override",
+      "summary": "reflex or acrobatics DC 15, 5-ft burst; success: no effect; failure: prone; critical failure: prone",
+      "reasons": [],
+      "gmNotes": [
+        "Fell off the ice entirely: move the creature off the ice by hand (forced movement of unspecified distance is not modeled)."
       ]
     },
     {
       "creature": "White Dragon (Ancient)",
       "ability": "Shape Ice",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "reflex DC 15, single target within 10 ft; outcome resolved by the GM",
-      "reasons": [
-        "unparsedInline",
-        "multipleChecks"
+      "mode": "auto",
+      "family": "override",
+      "summary": "reflex or acrobatics DC 15, 5-ft burst; success: no effect; failure: prone; critical failure: prone",
+      "reasons": [],
+      "gmNotes": [
+        "Fell off the ice entirely: move the creature off the ice by hand (forced movement of unspecified distance is not modeled)."
       ]
     },
     {
       "creature": "White Dragon (Young, Spellcaster)",
       "ability": "Shape Ice",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "reflex DC 15, single target within 10 ft; outcome resolved by the GM",
-      "reasons": [
-        "unparsedInline",
-        "multipleChecks"
+      "mode": "auto",
+      "family": "override",
+      "summary": "reflex or acrobatics DC 15, 5-ft burst; success: no effect; failure: prone; critical failure: prone",
+      "reasons": [],
+      "gmNotes": [
+        "Fell off the ice entirely: move the creature off the ice by hand (forced movement of unspecified distance is not modeled)."
       ]
     },
     {
       "creature": "White Dragon (Young)",
       "ability": "Shape Ice",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "reflex DC 15, single target within 10 ft; outcome resolved by the GM",
-      "reasons": [
-        "unparsedInline",
-        "multipleChecks"
+      "mode": "auto",
+      "family": "override",
+      "summary": "reflex or acrobatics DC 15, 5-ft burst; success: no effect; failure: prone; critical failure: prone",
+      "reasons": [],
+      "gmNotes": [
+        "Fell off the ice entirely: move the creature off the ice by hand (forced movement of unspecified distance is not modeled)."
       ]
     },
     {

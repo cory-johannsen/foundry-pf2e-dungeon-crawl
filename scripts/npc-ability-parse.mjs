@@ -66,6 +66,14 @@ export const AGENT_MELEE_REACH_FEET = AGENT_MELEE_REACH_SQUARES * 5;
 
 const SAVES = new Set(["fortitude", "reflex", "will"]);
 
+/** #1608: which statistic a creature rolls for an `alternativeCheck` ability
+ * (Shape Ice: "a Reflex save or Acrobatics check"): the higher modifier; a tie,
+ * or any non-finite modifier, goes to Reflex. */
+export function pickAlternativeCheck({ reflexMod, skillMod } = {}) {
+  if (!Number.isFinite(reflexMod) || !Number.isFinite(skillMod)) return "reflex";
+  return skillMod > reflexMod ? "skill" : "reflex";
+}
+
 const SECONDS_PER_ROUND = 6;
 const DURATION_UNIT_SECONDS = {
   round: SECONDS_PER_ROUND, rounds: SECONDS_PER_ROUND,
@@ -1211,7 +1219,9 @@ export function describeNpcAbility(descriptor) {
     : [];
   const filterLabel = filterParts.length ? ` (${filterParts.join(", ")} only)` : "";
   const sustainLabel = descriptor.sustain ? ", sustainable" : "";
-  const head = `${descriptor.save} DC ${descriptor.dc}, ${shapeLabel}${filterLabel}${sustainLabel}`;
+  // #1608: an alternative check names both statistics (Shape Ice).
+  const saveLabel = descriptor.alternativeCheck ? `${descriptor.save} or ${descriptor.alternativeCheck.skill}` : descriptor.save;
+  const head = `${saveLabel} DC ${descriptor.dc}, ${shapeLabel}${filterLabel}${sustainLabel}`;
   if (descriptor.mode !== "auto") return `${head}; outcome resolved by the GM`;
   if (descriptor.random) {
     const list = descriptor.random.entries.map((entry) => describeRandomOutcome(entry.outcome)).join(" / ");

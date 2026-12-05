@@ -68,7 +68,7 @@ import {
 import { NOOP_TIMER, createSetupTimer, summarizeSetup, formatSetupLine } from "./setup-timing.mjs";
 import { evaluateRandomTableRoll, announceRandomTableRoll } from "./npc-random-table.mjs";
 import { evaluatePriorState, pickBlock, collectGmNotes, resolveBlockDurations, oncePerTurnGuard, recordUse, resolveImmuneUntil, roundTurnReached, runCounteractStep, dismissCandidates, executeDismiss, postDismissCard } from "./aura-linked-save.mjs";
-import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget } from "./npc-ability-parse.mjs";
+import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget, pickAlternativeCheck } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreaturesAlongPath, scorePathHits } from "./npc-move-parse.mjs";
 import { immuneToCriticalHits, doubleOnCrit, applyGrabOnHit, applyChargeExtraDamage, applyStrikeDamageBonus, applyPostHitSave, releaseExpiredGrab, splitStrides, runStrideStrikes, runStrideStrikeChain } from "./npc-move-trailing.mjs";
 import { makeTerrainContext } from "./terrain.mjs";
@@ -3158,6 +3158,8 @@ export function computeReadyNpcAbilities(combat, combatant, targets = []) {
       summary: describeNpcAbility(descriptor),
       affectsAllies: descriptor.affectsAllies,
       immuneIds,
+      // #1608: "standing atop" -- airborne creatures are never in the area.
+      ...(descriptor.groundOnly ? { groundOnly: true } : {}),
     };
     if (descriptor.shape.areaType) {
       readyAreaAbilities.push({
@@ -13260,17 +13262,20 @@ async function buildPendingAgentTurn(combat, timer) {
 async function computeNpcAbilityVocabulary(
   combat,
   combatant,
-  rawOpponents,
-  rawAllies,
+  allRawOpponents,
+  allRawAllies,
   opponents,
   actionsRemaining,
   gridSize,
 ) {
   const { readyAreaAbilities: rawArea, readySingleTargetAbilities } =
-    computeReadyNpcAbilities(combat, combatant, [...rawOpponents, ...rawAllies]);
+    computeReadyNpcAbilities(combat, combatant, [...allRawOpponents, ...allRawAllies]);
   const readyAreaAbilities = [];
   for (const ability of rawArea) {
     if (ability.cost > actionsRemaining) continue;
+    // #1608: a groundOnly ability's placements count (and centre on) grounded creatures only.
+    const rawOpponents = ability.groundOnly ? allRawOpponents.filter((o) => !isAirborne(o.token)) : allRawOpponents;
+    const rawAllies = ability.groundOnly ? allRawAllies.filter((o) => !isAirborne(o.token)) : allRawAllies;
     let placements;
     if (ability.areaType === "emanation") {
       placements = await computeAreaPlacements(
@@ -14914,6 +14919,12 @@ function creaturesInEmanation(combat, combatant, params) {
       hasLineOfSight(combat, combatant.token, c.token) &&
       !npcAbilityExcludesTarget(descriptor, c.actor),
   );
+}
+
+/** #1608: a token flying or otherwise raised above the ground (elevation > 0,
+ * the same field setMoverElevation writes for Fly). Not "standing atop" ice. */
+function isAirborne(token) {
+  return (Number(token?.elevation) || 0) > 0;
 }
 
 /** #1063: the live creatures (friend or foe) whose footprint is within a
@@ -21112,13 +21123,40 @@ export async function rollNpcSelfSave(combatant, save, dc, item = null) {
  * itself against the origin's level, so this never computes a shift. Reads
  * the degree off the returned roll (or the created message). `null` when
  * there is no such save, the roll fails, or it times out. */
-async function rollNpcAbilitySave(combatant, target, item, descriptor) {
-  const statistic = target.actor?.saves?.[descriptor.save];
+export async function rollNpcAbilitySave(combatant, target, item, descriptor) {
+  return (await rollNpcAbilitySaveDetailed(combatant, target, item, descriptor))?.outcome ?? null;
+}
+
+/** #1608: rollNpcAbilitySave's body, returning `{ outcome, rolled?, reflexMod?,
+ * skillMod? }` (or null when there is no such statistic). `rolled` is only set
+ * for a `descriptor.alternativeCheck` ability ("reflex" | "acrobatics"), so the
+ * caller can name the statistic on the result card. Every other descriptor
+ * rolls exactly as before. */
+export async function rollNpcAbilitySaveDetailed(combatant, target, item, descriptor) {
+  const alt = descriptor.alternativeCheck ?? null;
+  let statistic = target.actor?.saves?.[descriptor.save];
+  let chosen = null;
+  let chosenSlug = descriptor.save;
+  if (alt) {
+    const skillStat = target.actor?.skills?.[alt.skill] ?? null;
+    if (!statistic && !skillStat) return null;
+    const reflexMod = statisticModifier(statistic);
+    const skillMod = statisticModifier(skillStat);
+    chosen = { reflexMod, skillMod };
+    if (!statistic || (skillStat && pickAlternativeCheck({ reflexMod, skillMod }) === "skill")) {
+      statistic = skillStat;
+      chosenSlug = alt.skill;
+    } else {
+      chosenSlug = alt.save;
+    }
+    chosen.rolled = chosenSlug;
+  }
   if (!statistic) return null;
   const actionTraits = globalThis.CONFIG?.PF2E?.actionTraits ?? {};
   // #1452: a Reflex save with `descriptor.area` is an area-effect save that
   // gets standard/greater cover from the area's origin (withSaveCover).
-  const areaSave = !!descriptor.area && descriptor.save === "reflex";
+  // #1608: cover applies to the Reflex save only, never to an Acrobatics check.
+  const areaSave = !!descriptor.area && chosenSlug === "reflex";
   const extraRollOptions = [
     ...new Set([
       ...descriptor.traits,
@@ -21159,19 +21197,35 @@ async function rollNpcAbilitySave(combatant, target, item, descriptor) {
     clearTimeout(timer);
     moduleSaveRollDepth--;
   }
-  if (!outcome) return outcome;
+  if (!outcome) return { outcome, ...(chosen ?? {}) };
   // #960: offer the saveRolled reactions; the adjusted outcome is what the
   // caller applies.
   const summary = summarizeSaveRoll(roll);
-  return applySaveReactions(combatant?.combat ?? target?.combat ?? globalThis.game?.combat ?? null, target, {
+  const adjusted = await applySaveReactions(combatant?.combat ?? target?.combat ?? globalThis.game?.combat ?? null, target, {
     outcome,
     total: summary.total,
     natural: summary.natural,
     dc: descriptor.dc,
-    saveSlug: descriptor.save,
+    saveSlug: chosenSlug,
     traits: extraRollOptions,
-    reroll: saveRerollFor(target, descriptor.save, descriptor.dc, rollArgs),
+    reroll: saveRerollFor(target, chosenSlug, descriptor.dc, rollArgs),
   });
+  return { outcome: adjusted, ...(chosen ?? {}) };
+}
+
+/** #1608: "rolled Acrobatics (+9 vs Reflex +7)" for the result card. */
+function describeAlternativeRoll({ rolled, reflexMod, skillMod }) {
+  const fmt = (m) => (Number.isFinite(m) ? (m >= 0 ? `+${m}` : `${m}`) : "?");
+  const label = (slug) => slug.charAt(0).toUpperCase() + slug.slice(1);
+  return rolled === "reflex"
+    ? `rolled Reflex (${fmt(reflexMod)} vs Acrobatics ${fmt(skillMod)})`
+    : `rolled ${label(rolled)} (${fmt(skillMod)} vs Reflex ${fmt(reflexMod)})`;
+}
+
+/** #1608: a statistic's check modifier (Statistic#mod, else its check's). */
+function statisticModifier(statistic) {
+  const mod = statistic?.mod ?? statistic?.check?.mod;
+  return typeof mod === "number" ? mod : NaN;
 }
 
 /** #915: PF2e never stacks a valued condition -- "you take the higher
@@ -21502,7 +21556,7 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
   const descriptor = item ? parseSaveAbility(item) : null;
   if (!descriptor || descriptor.family === "areaMove") return { performed: false }; // #1104: own executors
   let targets = detectableOpponents(combat, combatant).filter((c) =>
-    (candidate.affectedIds ?? []).includes(c.id),
+    (candidate.affectedIds ?? []).includes(c.id) && !(descriptor.groundOnly && isAirborne(c.token)),
   );
   if (!targets.length) return { performed: false };
 
@@ -21585,7 +21639,10 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
       }
       const saveTraits = priorAffected ? (descriptor.greater?.saveTraits ?? []) : [];
       const saveDescriptor = saveTraits.length ? { ...descriptor, traits: [...new Set([...descriptor.traits, ...saveTraits])] } : descriptor;
-      const outcome = await rollNpcAbilitySave(combatant, target, item, saveDescriptor);
+      const rolledSave = await rollNpcAbilitySaveDetailed(combatant, target, item, saveDescriptor);
+      const outcome = rolledSave?.outcome ?? null;
+      // #1608: an alternative check names the statistic it rolled.
+      const rolledNote = rolledSave?.rolled ? describeAlternativeRoll(rolledSave) : null;
       if (!outcome) {
         results.push({ targetId: target.id, text: "no save result" });
         gmLines.push(`${target.name}: no save result -- resolve by hand`);
@@ -21645,10 +21702,10 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
         const applied = await applyNpcAbilityDegree(combat, combatant, item, target, degree, { dc: descriptor.dc, ...sustainOptions });
         for (const note of auraNotes) await whisperGmContent(`<p>${item.name} vs ${target.name}: ${note}</p>`);
         if (record) sustained.push(record);
-        results.push({ targetId: target.id, outcome, applied });
+        results.push({ targetId: target.id, outcome, applied, ...(rolledNote ? { rolledNote } : {}) });
       } else {
         const text = descriptor.degreeText?.[outcome];
-        results.push({ targetId: target.id, outcome });
+        results.push({ targetId: target.id, outcome, ...(rolledNote ? { rolledNote } : {}) });
         gmLines.push(`${target.name}: apply by hand: ${text ?? "see the ability card"}`);
       }
     } catch (err) {
@@ -21661,6 +21718,7 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
     await recordSustaining(combatant.actor, abilitySlug, buildSustainingEntry({ combat, combatant, item, descriptor, abilitySlug, sustained, priorEntry }));
   }
   if (descriptor.riderText) gmLines.push(`Also applies (by hand): ${descriptor.riderText}`);
+  if (descriptor.cardNote) gmLines.push(descriptor.cardNote);
   if (descriptor.mode === "auto" && descriptor.family === "sustained") gmLines.push("Outcome from the reviewed sustained-ability table");
   // #935: where an automatic outcome came from, for the GM's review.
   if (descriptor.mode === "auto" && descriptor.family === "inline") gmLines.push("Outcome parsed from the ability's inline text");

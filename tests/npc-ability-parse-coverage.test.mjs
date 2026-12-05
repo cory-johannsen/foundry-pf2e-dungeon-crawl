@@ -27,7 +27,7 @@ import { areaMoveAuditRows } from '../scripts/npc-area-move-abilities.mjs';
 // The automatic count may never drop below MIN_AUTO_COUNT; raising coverage
 // raises the golden file's own autoCount, and MIN_AUTO_COUNT is raised with
 // it in the same change.
-const MIN_AUTO_COUNT = 82;
+const MIN_AUTO_COUNT = 88;
 
 const SLICE_URL = new URL('./fixtures/npc-save-ability-slice.json', import.meta.url);
 const AUDIT_URL = new URL('./fixtures/npc-save-ability-audit.json', import.meta.url);
@@ -157,10 +157,10 @@ describe('npc save-ability parser coverage (#915)', () => {
     expect(entries).toHaveLength(369);
   });
 
-  it('classifies the slice as 82 auto / 118 reportOnly / 169 not offered (#1607: Petrifying Gaze on the Basilisk and the five Dracolisks is auto via the aura-linked table with a tagged Slowed; 76 / 124 / 169; #1103: Flash Web and Steal Breath are auto via reviewed overrides that GM-note their unmodeled riders; 74 / 125 / 170; Spit Venom is auto via the expose kind and the "to a range of N feet" shape; 73 / 125 / 171; #1102: Haunting Melody, Soul Scream, Hypnosis and Mark Target are auto via the sustained table; 69 / 129 / 171; #1104: Hurricane Blast x2 and Solidify Mist are auto via the reviewed area-move table; 66 / 129 / 174; #1097: the eight aura-linked Focus Gaze / Focus Beauty rows are auto via the reviewed aura-linked table; 58 / 133 / 178; #1096: both Curse of Darkness rows are auto via the override; #988: Draxie Dust leaves reportOnly -- unresolvable spell outcomes mean not offered; #935: 51 / 139 / 179; #915 baseline: 16 / 174 / 179)', () => {
+  it('classifies the slice as 88 auto / 112 reportOnly / 169 not offered (#1608: the six White Dragon Shape Ice rows are auto via a reviewed override with an alternative Reflex-or-Acrobatics check; 82 / 118 / 169; #1607: Petrifying Gaze on the Basilisk and the five Dracolisks is auto via the aura-linked table with a tagged Slowed; 76 / 124 / 169; #1103: Flash Web and Steal Breath are auto via reviewed overrides that GM-note their unmodeled riders; 74 / 125 / 170; Spit Venom is auto via the expose kind and the "to a range of N feet" shape; 73 / 125 / 171; #1102: Haunting Melody, Soul Scream, Hypnosis and Mark Target are auto via the sustained table; 69 / 129 / 171; #1104: Hurricane Blast x2 and Solidify Mist are auto via the reviewed area-move table; 66 / 129 / 174; #1097: the eight aura-linked Focus Gaze / Focus Beauty rows are auto via the reviewed aura-linked table; 58 / 133 / 178; #1096: both Curse of Darkness rows are auto via the override; #988: Draxie Dust leaves reportOnly -- unresolvable spell outcomes mean not offered; #935: 51 / 139 / 179; #915 baseline: 16 / 174 / 179)', () => {
     const counts = { auto: 0, reportOnly: 0, none: 0 };
     for (const entry of entries) counts[classify(entry) ?? 'none'] += 1;
-    expect(counts).toEqual({ auto: 82, reportOnly: 118, none: 169 });
+    expect(counts).toEqual({ auto: 88, reportOnly: 112, none: 169 });
   });
 
   it('matches every entry\'s snapshot classification', () => {
@@ -241,7 +241,12 @@ describe('aura-linked counter and gmNoted pieces (#1097)', () => {
 describe('override gmNoted pieces (#1103)', () => {
   it('Flash Web and Steal Breath are auto overrides whose unmodeled riders are GM-noted', () => {
     const noted = Object.fromEntries(golden.overrideGmNoted.map((g) => [g.creature, g.notes.join(' ')]));
-    expect(Object.keys(noted).sort()).toEqual(['Kurobozu', 'Shriezyx']);
+    // #1608: plus the six White Dragons' Shape Ice (critical failure move-off note).
+    expect(Object.keys(noted).sort()).toEqual([
+      'Kurobozu', 'Shriezyx', 'White Dragon (Adult)', 'White Dragon (Adult, Spellcaster)', 'White Dragon (Ancient)',
+      'White Dragon (Ancient, Spellcaster)', 'White Dragon (Young)', 'White Dragon (Young, Spellcaster)',
+    ]);
+    expect(noted['White Dragon (Young)']).toMatch(/move the creature off the ice by hand/);
     expect(noted.Shriezyx).toMatch(/can't reduce its sickened condition until it Escapes \(DC 20\)/);
     expect(noted.Kurobozu).toMatch(/can't speak for 1 minute/);
     expect(noted.Kurobozu).toMatch(/reeks of carrion/);

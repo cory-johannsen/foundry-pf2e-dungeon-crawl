@@ -149,7 +149,9 @@ function describeTargetEntry(entry, nameOf) {
   if (save) {
     // npcAbility entries also say what the degree applied.
     const applied = typeof entry.applied === "string" && entry.applied ? ` -- ${entry.applied}` : "";
-    return { text: `${name}: ${save.text}${applied}`, tone: save.tone };
+    // #1608: an alternative check names the statistic it rolled.
+    const rolled = typeof entry.rolledNote === "string" && entry.rolledNote ? ` (${entry.rolledNote})` : "";
+    return { text: `${name}: ${save.text}${rolled}${applied}`, tone: save.tone };
   }
   if (typeof entry?.text === "string" && entry.text) {
     return { text: `${name}: ${entry.text}`, tone: entry.tone ?? "neutral" };

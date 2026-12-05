@@ -108,3 +108,32 @@ describe('NPC_ABILITY_OVERRIDES (#935)', () => {
     expect(b.degrees.failure.conditions).toHaveLength(2);
   });
 });
+
+describe('Shape Ice (#1608)', () => {
+  const dragons = entries.filter((e) => e.name === 'Shape Ice');
+  it('all six White Dragons resolve to one auto override with the alternative check', () => {
+    expect(dragons).toHaveLength(6);
+    for (const entry of dragons) {
+      const d = parseSaveAbility(withName(entry));
+      expect(d.mode, entry.actor).toBe('auto');
+      expect(d.family, entry.actor).toBe('override');
+      expect(d.save).toBe('reflex');
+      expect(d.dc).toBe(15);
+      expect(d.shape).toEqual({ areaType: 'burst', distanceFeet: 5, rangeFeet: 5 });
+      expect(d.alternativeCheck).toEqual({ save: 'reflex', skill: 'acrobatics', dc: 15 });
+      expect(d.groundOnly).toBe(true);
+      expect(d.affectsAllies).toBe(true);
+      expect(d.degrees.criticalSuccess.none).toBe(true);
+      expect(d.degrees.success.none).toBe(true);
+      expect(d.degrees.failure.conditions).toEqual([{ slug: 'prone', value: null, durationSeconds: null }]);
+      expect(d.degrees.criticalFailure.conditions).toEqual([{ slug: 'prone', value: null, durationSeconds: null }]);
+      expect(d.degrees.criticalFailure.gmNote).toMatch(/move the creature off the ice/);
+    }
+  });
+  it('a changed verified text no longer matches', () => {
+    const entry = dragons[0];
+    const html = entry.item.system.description.value.replace('up to 10 feet across', 'up to 20 feet across');
+    const changed = withName({ ...entry, item: { ...entry.item, system: { ...entry.item.system, description: { value: html } } } });
+    expect(parseSaveAbility(changed)?.family).not.toBe('override');
+  });
+});

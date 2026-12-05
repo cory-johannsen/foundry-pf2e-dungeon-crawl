@@ -42,11 +42,11 @@
 **Interfaces:**
 - Produces: `pickAlternativeCheck({ reflexMod, skillMod }) -> "reflex" | "skill"`; `rollNpcAbilitySave(combatant, target, item, descriptor)` honors `descriptor.alternativeCheck` and returns the usual outcome with `rolled` set to `"reflex"` or `"acrobatics"` (and the card line naming it).
 
-- [ ] **Step 1: Write failing tests**: `pickAlternativeCheck` Reflex higher, skill higher, tie -> Reflex, NaN/undefined -> Reflex; with stub actors, a target whose Acrobatics modifier is higher is rolled with `skills.acrobatics.roll` (DC 15, origin and item passed) and `saves.reflex.roll` is not called; Reflex higher/tie roll `saves.reflex.roll`; no Acrobatics statistic -> Reflex; a descriptor without `alternativeCheck` behaves exactly as before (existing outcome tests unchanged); a timeout still returns null; the cover wrapper is applied only on the Reflex branch.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-alternative-check.test.mjs tests/dungeon-combat-npc-save-outcomes.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** per Global Constraints.
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat-npc*.test.mjs` — Expected: PASS.
-- [ ] **Step 5: Commit** `git add scripts tests && git commit -m "#1608: alternative Reflex-or-Acrobatics check roll"`
+- [x] **Step 1: Write failing tests**: `pickAlternativeCheck` Reflex higher, skill higher, tie -> Reflex, NaN/undefined -> Reflex; with stub actors, a target whose Acrobatics modifier is higher is rolled with `skills.acrobatics.roll` (DC 15, origin and item passed) and `saves.reflex.roll` is not called; Reflex higher/tie roll `saves.reflex.roll`; no Acrobatics statistic -> Reflex; a descriptor without `alternativeCheck` behaves exactly as before (existing outcome tests unchanged); a timeout still returns null; the cover wrapper is applied only on the Reflex branch.
+- [x] **Step 2: Run** `npx vitest run tests/npc-alternative-check.test.mjs tests/dungeon-combat-npc-save-outcomes.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** per Global Constraints.
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat-npc*.test.mjs` — Expected: PASS.
+- [x] **Step 5: Commit** `git add scripts tests && git commit -m "#1608: alternative Reflex-or-Acrobatics check roll"`
 
 ### Task 2: The Shape Ice entry, targets and audit
 
@@ -58,11 +58,11 @@
 - Consumes: Task 1's `alternativeCheck` support.
 - Produces: the override entry; a flying-target exclusion applied only when the descriptor sets `groundOnly: true` (set it on this entry) so other area abilities are unaffected.
 
-- [ ] **Step 1: Write failing tests**: all six dragons (real item texts) resolve to the entry through `parseSaveAbility`, `mode: "auto"`, `family: "override"`, shape burst 5/5, `alternativeCheck` present; a changed `verifiedText` does not match; a placed burst catches only creatures inside it and excludes a flying one (`groundOnly`); failure -> Prone; critical failure -> Prone and the GM note posted; success/critical success -> no condition; the card includes the "cube of ice or snow was reshaped" line; an area ability without `groundOnly` still includes a flying creature (regression); the audit fixture changes only for the six rows and the summary entry, ratchet constants updated.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-ability-overrides.test.mjs tests/dungeon-combat-npc-save-outcomes.test.mjs` plus the audit test — Expected: FAIL.
-- [ ] **Step 3: Implement** the entry (reviewer comment: DC 15, tie to Reflex, critical failure note, burst-radius reading, flying exclusion, the specifier's calls) and the target/card changes; regenerate the audit fixture.
-- [ ] **Step 4: Run** `npx vitest run tests/npc-ability*.test.mjs tests/dungeon-combat-npc*.test.mjs` and the audit test, then the full `npx vitest run` — Expected: PASS. Bump `module.json` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 5: Commit** `git add scripts tests module.json && git commit -m "#1608: Shape Ice override with the alternative check"`
+- [x] **Step 1: Write failing tests**: all six dragons (real item texts) resolve to the entry through `parseSaveAbility`, `mode: "auto"`, `family: "override"`, shape burst 5/5, `alternativeCheck` present; a changed `verifiedText` does not match; a placed burst catches only creatures inside it and excludes a flying one (`groundOnly`); failure -> Prone; critical failure -> Prone and the GM note posted; success/critical success -> no condition; the card includes the "cube of ice or snow was reshaped" line; an area ability without `groundOnly` still includes a flying creature (regression); the audit fixture changes only for the six rows and the summary entry, ratchet constants updated.
+- [x] **Step 2: Run** `npx vitest run tests/npc-ability-overrides.test.mjs tests/dungeon-combat-npc-save-outcomes.test.mjs` plus the audit test — Expected: FAIL.
+- [x] **Step 3: Implement** the entry (reviewer comment: DC 15, tie to Reflex, critical failure note, burst-radius reading, flying exclusion, the specifier's calls) and the target/card changes; regenerate the audit fixture.
+- [x] **Step 4: Run** `npx vitest run tests/npc-ability*.test.mjs tests/dungeon-combat-npc*.test.mjs` and the audit test, then the full `npx vitest run` — Expected: PASS. Bump `module.json` (patch) after re-reading `origin/main`'s.
+- [x] **Step 5: Commit** `git add scripts tests module.json && git commit -m "#1608: Shape Ice override with the alternative check"`
 
 ### Planner decisions (spec was silent)
 
