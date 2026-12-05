@@ -5,6 +5,6 @@ describe("#1224 module.mjs wiring", () => {
   const src = readFileSync(new URL("../scripts/module.mjs", import.meta.url), "utf8");
   it("registers the force hostility entry in the combat tracker context menu", () => {
     expect(src).toMatch(/import \{[^}]*forceHostilityMenuItem[^}]*\} from "\.\/force-hostility-dialog\.mjs"/);
-    expect(src).toMatch(/menuItems\.push\(forceHostilityMenuItem\(\{[^)]*onResolved: onCombatAutoResolved/);
+    expect(src).toMatch(/items\.push\(forceHostilityMenuItem\(\{[^)]*onResolved: onCombatAutoResolved/);
   });
 });
