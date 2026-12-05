@@ -42,11 +42,11 @@
 - Produces: `applyAllyEdit(entry, tokenIds, validIds) -> string[]` — de-duplicated, order preserved, drops ids not in `validIds` (a Set/array of the source's current ally token ids), capped at `entry.allyDesignation.max` (0/absent max -> `[]`); never mutates `entry`; non-array input -> `[]`.
 - Produces: `planDismissal(entry) -> { targets: Array<{ id, effectId }>, note: string }` — the entry's targets with an `effectId` plus a one-line note "dismissed <abilityName> (<n> mark(s))"; `null`/non-dismissible entry -> `{ targets: [], note: "" }`.
 
-- [ ] **Step 1: Write failing tests**: `applyAllyEdit` caps at max, de-duplicates, removes (shorter list returned as given), drops unknown ids, handles empty/`undefined`, preserves order, does not mutate; `planDismissal` returns each target's effect id, skips targets without one, empty for a non-dismissible entry, note pluralization (1 mark / 2 marks).
-- [ ] **Step 2: Run** `npx vitest run tests/sustained-effects.test.mjs tests/sustained-mark-target.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** both next to `designateAllies`/`shouldDismissMark`.
-- [ ] **Step 4: Run** the same command — Expected: PASS.
-- [ ] **Step 5: Commit** `git add scripts/sustained-effects.mjs tests && git commit -m "#1624: pure ally-edit and dismissal helpers"`
+- [x] **Step 1: Write failing tests**: `applyAllyEdit` caps at max, de-duplicates, removes (shorter list returned as given), drops unknown ids, handles empty/`undefined`, preserves order, does not mutate; `planDismissal` returns each target's effect id, skips targets without one, empty for a non-dismissible entry, note pluralization (1 mark / 2 marks).
+- [x] **Step 2: Run** `npx vitest run tests/sustained-effects.test.mjs tests/sustained-mark-target.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** both next to `designateAllies`/`shouldDismissMark`.
+- [x] **Step 4: Run** the same command — Expected: PASS.
+- [x] **Step 5: Commit** `git add scripts/sustained-effects.mjs tests && git commit -m "#1624: pure ally-edit and dismissal helpers"`
 
 ### Task 2: The dialog module and the apply paths
 

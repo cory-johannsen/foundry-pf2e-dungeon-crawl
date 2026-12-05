@@ -3,6 +3,7 @@ import { describe, it, expect, vi } from 'vitest';
 import {
   designateAllies, shouldDismissMark, buildDismissCandidates, executeDismissMark, executeSustain,
   buildSustainCandidates, extendMarkEffect, markAllyRules, lapseReason, readSustaining,
+  applyAllyEdit, planDismissal,
 } from '../scripts/sustained-effects.mjs';
 import { flagActor } from './helpers/flag-actor.mjs';
 
@@ -97,5 +98,43 @@ describe('extending the effect (#1102)', () => {
     expect(update['system.rules'][0]).toBe(base);
     expect(JSON.stringify(update['system.rules'])).not.toContain('old');
     expect(update['flags.pf2e-dungeon-crawl.trustedAllies']).toEqual(['tokA']);
+  });
+});
+
+describe('applyAllyEdit (#1625)', () => {
+  const entry = markEntry({ allyDesignation: { max: 3 } });
+  it('caps at max', () => expect(applyAllyEdit(entry, ['a', 'b', 'c', 'd'], ['a', 'b', 'c', 'd'])).toEqual(['a', 'b', 'c']));
+  it('de-duplicates, preserving order', () => expect(applyAllyEdit(entry, ['b', 'a', 'b'], new Set(['a', 'b']))).toEqual(['b', 'a']));
+  it('returns a shorter list as given', () => expect(applyAllyEdit(entry, ['a'], ['a', 'b'])).toEqual(['a']));
+  it('drops unknown ids', () => expect(applyAllyEdit(entry, ['a', 'x'], ['a'])).toEqual(['a']));
+  it('handles empty / undefined', () => {
+    expect(applyAllyEdit(entry, [], ['a'])).toEqual([]);
+    expect(applyAllyEdit(entry, undefined, ['a'])).toEqual([]);
+  });
+  it('absent or 0 max gives []', () => {
+    expect(applyAllyEdit({}, ['a'], ['a'])).toEqual([]);
+    expect(applyAllyEdit({ allyDesignation: { max: 0 } }, ['a'], ['a'])).toEqual([]);
+  });
+  it('does not mutate', () => {
+    const e = markEntry({ trustedAllies: ['a'] });
+    const snap = JSON.stringify(e);
+    applyAllyEdit(e, ['a', 'b'], ['a', 'b']);
+    expect(JSON.stringify(e)).toBe(snap);
+  });
+});
+
+describe('planDismissal (#1624)', () => {
+  it('returns each target effect id and skips ones without', () => {
+    const plan = planDismissal(markEntry({ targets: [{ id: 't1', effectId: 'e1' }, { id: 't2' }, { id: 't3', effectId: 'e3' }] }));
+    expect(plan.targets).toEqual([{ id: 't1', effectId: 'e1' }, { id: 't3', effectId: 'e3' }]);
+  });
+  it('empty for a non-dismissible or null entry', () => {
+    expect(planDismissal(markEntry({ dismissible: false }))).toEqual({ targets: [], note: '' });
+    expect(planDismissal(null)).toEqual({ targets: [], note: '' });
+  });
+  it('pluralizes the note', () => {
+    expect(planDismissal(markEntry()).note).toBe('dismissed Mark Target (1 mark)');
+    const two = planDismissal(markEntry({ targets: [{ id: 'a', effectId: 'x' }, { id: 'b', effectId: 'y' }] }));
+    expect(two.note).toBe('dismissed Mark Target (2 marks)');
   });
 });

@@ -342,6 +342,24 @@ export function designateAllies({ candidates = [], max = 5, existing = [] }) {
   return out;
 }
 
+/** #1625: the GM's edited trusted-ally list: `tokenIds` de-duplicated in
+ * order, restricted to `validIds` (the source's current allies) and capped at
+ * the entry's `allyDesignation.max`. Never mutates `entry`. */
+export function applyAllyEdit(entry, tokenIds, validIds) {
+  if (!Array.isArray(tokenIds)) return [];
+  const max = Number(entry?.allyDesignation?.max) || 0;
+  const valid = new Set(validIds ?? []);
+  return [...new Set(tokenIds)].filter((id) => valid.has(id)).slice(0, max);
+}
+
+/** #1624: what a GM Dismiss removes: the targets that have a mark effect,
+ * plus a one-line note. A missing / non-dismissible entry plans nothing. */
+export function planDismissal(entry) {
+  if (!entry?.dismissible) return { targets: [], note: "" };
+  const targets = (entry.targets ?? []).filter((t) => t?.effectId).map((t) => ({ id: t.id, effectId: t.effectId }));
+  return { targets, note: `dismissed ${entry.abilityName} (${targets.length} mark${targets.length === 1 ? "" : "s"})` };
+}
+
 /** Whether the AI should Dismiss a mark: no marked enemy is still a living,
  * hostile creature in the fight. `isHostileAlive(targetEntry) -> bool`. */
 export function shouldDismissMark(entry, isHostileAlive) {
