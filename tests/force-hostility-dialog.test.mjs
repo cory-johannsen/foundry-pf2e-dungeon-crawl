@@ -80,7 +80,10 @@ describe("hostilityFormHtml", () => {
 });
 
 /** Minimal DOM stand-in for a rendered form. */
-function fakeRoot({ modes = {}, pairs = [], allied = [] }) {
+function fakeRoot({ modes = {}, pairs = [], allied = [], locks = [] }) {
+  const lockBoxes = locks.map(({ a, b, checked, initial, disabled = false }) => ({
+    dataset: { lockA: a, lockB: b, initial: initial ? "1" : "0" }, checked, disabled, title: "",
+  }));
   const selects = Object.entries(modes).map(([id, value]) => ({ dataset: { force: id }, value, disabled: false, title: "" }));
   const alliedBoxes = allied.map(({ id, checked, initial }) => ({ dataset: { allied: id, initial: initial ? "1" : "0" }, checked }));
   const boxes = pairs.map(({ a, b, checked, initial, disabled = false }) => ({
@@ -88,8 +91,8 @@ function fakeRoot({ modes = {}, pairs = [], allied = [] }) {
   }));
   const notes = [];
   return {
-    selects, boxes, notes, alliedBoxes,
-    querySelectorAll: (sel) => (sel.includes("data-allied") ? alliedBoxes : sel.includes("select") ? selects : sel.includes("checkbox") ? boxes : notes),
+    selects, boxes, notes, alliedBoxes, lockBoxes,
+    querySelectorAll: (sel) => (sel.includes("data-lock-a") ? lockBoxes : sel.includes("data-allied") ? alliedBoxes : sel.includes("select") ? selects : sel.includes("checkbox") ? boxes : notes),
   };
 }
 
@@ -279,7 +282,7 @@ describe("lang keys", () => {
   it("defines every ForceHostility string", async () => {
     const { readFileSync } = await import("node:fs");
     const lang = JSON.parse(readFileSync(new URL("../lang/en.json", import.meta.url), "utf8"));
-    for (const k of ["Title", "Entry", "Mode", "PartyOnly", "Everyone", "Pairs", "Locked", "PartyNote", "EndWarning", "Apply", "Cancel", "WhisperPrefix", "ApplyFailed", "NowHostile", "NowPeace", "Skipped", "Allied", "AlliedNote", "AlliedChange", "NoLongerAllied", "AlliedFailed"]) {
+    for (const k of ["Title", "Entry", "Mode", "PartyOnly", "Everyone", "Pairs", "Locked", "PartyNote", "EndWarning", "Apply", "Cancel", "WhisperPrefix", "ApplyFailed", "NowHostile", "NowPeace", "Skipped", "Allied", "AlliedNote", "AlliedChange", "NoLongerAllied", "AlliedFailed", "LockPeace", "LockPeaceNote", "LockPeaceAllNote", "LockPeaceAlliedNote", "LockPeaceHostileNote", "PeaceLocked", "PeaceUnlocked"]) {
       expect(lang[`PF2EDC.Dungeon.Combat.ForceHostility.${k}`], k).toBeTruthy();
     }
   });
@@ -442,5 +445,129 @@ describe("#1443 wouldEndCombat with a pending allied edit", () => {
     expect(seen.getFlag(M, "forces").g.allied).toBe(true);
     // original objects are untouched
     expect(g1.token.disposition).toBe(-1);
+  });
+});
+
+// ---- #1444: lock peace control -------------------------------------------------
+const lockLabels = {
+  ...alliedLabels, lockPeace: "Lock peace", lockPeaceNote: "Attacks here won't make them hostile.",
+  lockPeaceAllNote: "A force hostile to everyone cannot be locked.", lockPeaceAlliedNote: "An allied force cannot be locked.",
+  lockPeaceHostileNote: "Only a pair at peace can be locked.",
+};
+const lockedTable = () => {
+  const t = table();
+  t.g.peaceWith = ["b"]; t.b.peaceWith = ["g"];
+  return t;
+};
+const lockBoxTag = (html, a, b) => html.match(new RegExp(`<input[^>]*data-lock-a="${a}"[^>]*data-lock-b="${b}"[^>]*>`))?.[0];
+const pairBoxTag = (html, a, b) => html.match(new RegExp(`<input[^>]*data-a="${a}"[^>]*data-b="${b}"[^>]*>`))?.[0];
+
+describe("#1444 hostilityFormHtml lock control", () => {
+  it("a pair at peace has an enabled unchecked lock box titled with the note", () => {
+    const tag = lockBoxTag(hostilityFormHtml({ forces: table(), names, labels: lockLabels }), "g", "x");
+    expect(tag).toBeTruthy();
+    expect(tag).not.toMatch(/disabled|checked/);
+    expect(tag).toContain('title="Attacks here won&#39;t make them hostile."'.replace("&#39;", "'"));
+  });
+  it("a locked pair renders the lock box checked and the hostile box disabled", () => {
+    const html = hostilityFormHtml({ forces: lockedTable(), names, labels: lockLabels });
+    expect(lockBoxTag(html, "g", "b")).toMatch(/checked/);
+    expect(lockBoxTag(html, "g", "b")).not.toMatch(/disabled/);
+    expect(pairBoxTag(html, "g", "b")).toMatch(/disabled/);
+  });
+  it("a hostile pair renders the lock box disabled with the hostile note", () => {
+    const tag = lockBoxTag(hostilityFormHtml({ forces: table(), names, labels: lockLabels }), "b", "x");
+    expect(tag).toMatch(/disabled/);
+    expect(tag).toContain("Only a pair at peace can be locked.");
+  });
+  it("a pair with an all force renders the lock box disabled with the all note", () => {
+    const tag = lockBoxTag(hostilityFormHtml({ forces: table(), names, labels: lockLabels }), "u", "g");
+    expect(tag).toMatch(/disabled/);
+    expect(tag).toContain("A force hostile to everyone cannot be locked.");
+  });
+  it("a pair with an allied force renders the lock box disabled with the allied note", () => {
+    const tag = lockBoxTag(hostilityFormHtml({ forces: alliedTable(), names, labels: lockLabels }), "g", "x");
+    expect(tag).toMatch(/disabled/);
+    expect(tag).toContain("An allied force cannot be locked.");
+  });
+  it("a stored but inert lock shows checked and disabled", () => {
+    const t = lockedTable(); t.g.allied = true;
+    const tag = lockBoxTag(hostilityFormHtml({ forces: t, names, labels: lockLabels }), "g", "b");
+    expect(tag).toMatch(/checked/);
+    expect(tag).toMatch(/disabled/);
+  });
+});
+
+describe("#1444 readHostilityForm locks", () => {
+  it("emits locks only for a changed lock box", () => {
+    const root = fakeRoot({ modes: {}, pairs: [], locks: [
+      { a: "g", b: "x", checked: true, initial: false },
+      { a: "g", b: "b", checked: true, initial: true },
+      { a: "b", b: "x", checked: true, initial: false, disabled: true },
+    ] });
+    expect(readHostilityForm(root, table())).toEqual({ modes: {}, pairs: [], locks: [{ a: "g", b: "x", locked: true }] });
+  });
+  it("emits an unlock and omits the key when nothing changed", () => {
+    const root = fakeRoot({ modes: {}, pairs: [], locks: [{ a: "g", b: "b", checked: false, initial: true }] });
+    expect(readHostilityForm(root, lockedTable()).locks).toEqual([{ a: "g", b: "b", locked: false }]);
+    const none = fakeRoot({ modes: {}, pairs: [], locks: [{ a: "g", b: "x", checked: false, initial: false }] });
+    expect(readHostilityForm(none, table())).toEqual({ modes: {}, pairs: [] });
+  });
+});
+
+describe("#1444 applyFormLocks with lock boxes", () => {
+  const rootFor = ({ hostile, lock }) => fakeRoot({
+    modes: { g: "players", x: "players" },
+    pairs: [{ a: "g", b: "x", checked: hostile, initial: false }],
+    locks: [{ a: "g", b: "x", checked: lock, initial: false }],
+  });
+  it("disables the lock box when the hostile box is ticked", () => {
+    const root = rootFor({ hostile: true, lock: false });
+    applyFormLocks(root, table(), { names, labels: lockLabels });
+    expect(root.lockBoxes[0].disabled).toBe(true);
+    expect(root.lockBoxes[0].title).toBe(lockLabels.lockPeaceHostileNote);
+    expect(root.boxes[0].disabled).toBe(false);
+  });
+  it("disables the hostile box when the lock box is ticked", () => {
+    const root = rootFor({ hostile: false, lock: true });
+    applyFormLocks(root, table(), { names, labels: lockLabels });
+    expect(root.boxes[0].disabled).toBe(true);
+    expect(root.lockBoxes[0].disabled).toBe(false);
+  });
+  it("leaves both enabled when neither is ticked, and disables the lock for a pending all force", () => {
+    const root = rootFor({ hostile: false, lock: false });
+    applyFormLocks(root, table(), { names, labels: lockLabels });
+    expect(root.boxes[0].disabled).toBe(false);
+    expect(root.lockBoxes[0].disabled).toBe(false);
+    root.selects[0].value = "all";
+    applyFormLocks(root, table(), { names, labels: lockLabels });
+    expect(root.lockBoxes[0].disabled).toBe(true);
+    expect(root.lockBoxes[0].title).toBe(lockLabels.lockPeaceAllNote);
+  });
+  it("disables the lock box for a pending allied force", () => {
+    const root = rootFor({ hostile: false, lock: false });
+    root.alliedBoxes.push({ dataset: { allied: "g", initial: "0" }, checked: true });
+    applyFormLocks(root, table(), { names, labels: lockLabels });
+    expect(root.lockBoxes[0].disabled).toBe(true);
+    expect(root.lockBoxes[0].title).toBe(lockLabels.lockPeaceAlliedNote);
+  });
+});
+
+describe("#1444 applyHostilityEditToCombat lock", () => {
+  it("writes peaceWith on both entries and whispers peace locked", async () => {
+    const combat = mkCombat(table());
+    const res = await applyHostilityEditToCombat(combat, { locks: [{ a: "g", b: "x", locked: true }] }, { nameOf: (id) => names[id] });
+    expect(res.changed).toBe(true);
+    const written = combat._flags.forces;
+    expect(written.g.peaceWith).toEqual(["x"]);
+    expect(written.x.peaceWith).toEqual(["g"]);
+    expect(written.g.retaliation).toBe("attackerOnly");
+    expect(created[0].content).toContain("peace locked");
+  });
+  it("whispers peace unlocked", async () => {
+    const combat = mkCombat(lockedTable());
+    await applyHostilityEditToCombat(combat, { locks: [{ a: "g", b: "b", locked: false }] }, { nameOf: (id) => names[id] });
+    expect(combat._flags.forces.g).not.toHaveProperty("peaceWith");
+    expect(created[0].content).toContain("peace unlocked");
   });
 });
