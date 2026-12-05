@@ -75,11 +75,11 @@
 
 **Interfaces:** Consumes Tasks 1 and 2.
 
-- [ ] **Step 1: Write failing tests**: all four rows (real texts) resolve to `mode: "auto"`, `family: "override"`, each with its own DC and `save: "will"`; a changed `verifiedText` does not match; end to end through the executor: a failed Will save applies Frightened 1 (60 s) and the marker, success applies neither; the audit fixture changes only for these rows and the summary entry, ratchet constants updated.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-ability-overrides.test.mjs tests/dungeon-combat-npc-save-outcomes.test.mjs` plus the audit test — Expected: FAIL.
-- [ ] **Step 3: Implement** the entry (reviewer comment: DCs, critical failure = failure, the lock paths and their collateral, AI policy, one-reroll-per-roll precedence) and lang keys; regenerate the audit fixture; run the `update-architecture-docs` skill (new file, new edges) and add one sentence on the Unveil Secret reveal to the reaction-interception paragraph; bump `module.json` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 4: Run** `npx vitest run tests/unveil-secret*.test.mjs tests/check-roll*.test.mjs tests/reaction-intercept*.test.mjs tests/npc-ability*.test.mjs tests/save-outcome*.test.mjs tests/dungeon-combat-npc*.test.mjs` and the audit test, then the full `npx vitest run` — Expected: PASS.
-- [ ] **Step 5: Commit** `git add scripts lang tests docs module.json && git commit -m "#1612: Unveil Secret override"`
+- [x] **Step 1: Write failing tests**: all four rows (real texts) resolve to `mode: "auto"`, `family: "override"`, each with its own DC and `save: "will"`; a changed `verifiedText` does not match; end to end through the executor: a failed Will save applies Frightened 1 (60 s) and the marker, success applies neither; the audit fixture changes only for these rows and the summary entry, ratchet constants updated.
+- [x] **Step 2: Run** `npx vitest run tests/npc-ability-overrides.test.mjs tests/dungeon-combat-npc-save-outcomes.test.mjs` plus the audit test — Expected: FAIL.
+- [x] **Step 3: Implement** the entry (reviewer comment: DCs, critical failure = failure, the lock paths and their collateral, AI policy, one-reroll-per-roll precedence) and lang keys; regenerate the audit fixture; run the `update-architecture-docs` skill (new file, new edges) and add one sentence on the Unveil Secret reveal to the reaction-interception paragraph; bump `module.json` (patch) after re-reading `origin/main`'s.
+- [x] **Step 4: Run** `npx vitest run tests/unveil-secret*.test.mjs tests/check-roll*.test.mjs tests/reaction-intercept*.test.mjs tests/npc-ability*.test.mjs tests/save-outcome*.test.mjs tests/dungeon-combat-npc*.test.mjs` and the audit test, then the full `npx vitest run` — Expected: PASS.
+- [x] **Step 5: Commit** `git add scripts lang tests docs module.json && git commit -m "#1612: Unveil Secret override"`
 
 ### Planner decisions (spec was silent)
 
