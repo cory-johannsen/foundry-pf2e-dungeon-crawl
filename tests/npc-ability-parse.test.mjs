@@ -424,7 +424,10 @@ describe('penalty outcomes (#935)', () => {
   });
 
   it('never guesses a backward-reference selector ("checks using that skill" -- Steal Knowledge, real text)', () => {
-    expect(parseSaveAbility(fixtureItem('Whisper Dragon (Adult)', 'Steal Knowledge')).mode).toBe('reportOnly');
+    // Without its reviewed override (#1609) the grammar alone stays reportOnly.
+    const { name: _name, ...nameless } = fixtureItem('Whisper Dragon (Adult)', 'Steal Knowledge');
+    expect(parseSaveAbility({ ...nameless, name: 'Unreviewed Steal Knowledge' }).mode).toBe('reportOnly');
+    expect(parseSaveAbility(fixtureItem('Whisper Dragon (Adult)', 'Steal Knowledge')).mode).toBe('auto');
   });
 
   it('a single-use "next saving throw" penalty is a custom outcome (#987), never a timed penalty (Mask of Fate, real text)', () => {

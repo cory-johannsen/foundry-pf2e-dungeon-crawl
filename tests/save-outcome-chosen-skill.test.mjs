@@ -93,7 +93,7 @@ describe('applyChosenSkillPair (#1609)', () => {
     expect(tf.agentSelfEffect).toBe(true);
     expect(df.agentSelfEffect).toBe(true);
     expect(tf.saveOutcome).toEqual({ kind: 'chosenSkillPair' });
-    expect(tf.stealKnowledge).toMatchObject({ role: 'target', sourceTokenId: 'tDragon', targetTokenId: 'tHero', skill: 'stealth' });
+    expect(tf.stealKnowledge).toMatchObject({ role: 'target', sourceTokenId: 'tDragon', targetTokenId: 'tHero', sourceActorUuid: 'Actor.dragon', targetActorUuid: 'Actor.pc', skill: 'stealth' });
     expect(df.stealKnowledge).toMatchObject({ role: 'source', sourceTokenId: 'tDragon', targetTokenId: 'tHero', skill: 'stealth' });
     expect(tf.stealKnowledge.useId).toBeTruthy();
     expect(tf.stealKnowledge.useId).toBe(df.stealKnowledge.useId);

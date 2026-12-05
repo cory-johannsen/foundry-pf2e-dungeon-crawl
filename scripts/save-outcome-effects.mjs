@@ -450,7 +450,7 @@ export async function applyChosenSkillPair(ctx, effect) {
       description: `<p>${esc(text)}</p>`,
       flags: hasAgentFlags({
         saveOutcome: { kind: "chosenSkillPair" },
-        stealKnowledge: { useId, role, sourceTokenId, targetTokenId, skill },
+        stealKnowledge: { useId, role, sourceTokenId, targetTokenId, sourceActorUuid: sourceActor?.uuid ?? null, targetActorUuid: targetActor?.uuid ?? null, skill },
       }),
     });
   const onTarget = await make("target", -magnitude, ctx.target, `-${magnitude} status penalty to checks using ${label}, from ${ctx.item?.name ?? "Steal Knowledge"}.`);
@@ -462,6 +462,31 @@ export async function applyChosenSkillPair(ctx, effect) {
     throw err;
   }
   return describeOutcomeEffect({ ...effect, skill });
+}
+
+/**
+ * #1609: when one half of a Steal Knowledge pair is deleted early (the target
+ * dies, the GM removes it, expiry), deletes its partner (same `useId`) on the
+ * other actor. `deps.fromUuid` resolves an actor uuid. Never throws; false
+ * when the effect is not a pair half, or its partner is already gone. The
+ * partner's own deleteItem hook finds nothing left, so the removal ends there.
+ */
+export async function removeStealKnowledgePartner(effect, { fromUuid = globalThis.fromUuid } = {}) {
+  try {
+    const sk = stealKnowledgeOf(effect);
+    if (!sk?.useId) return false;
+    // Each half records both owners: its own context.target is only itself.
+    const ownerUuid = sk.role === "target" ? sk.sourceActorUuid : sk.targetActorUuid;
+    if (!ownerUuid) return false;
+    const owner = await fromUuid(ownerUuid);
+    const partner = (owner?.itemTypes?.effect ?? []).find((e) => e.id !== effect.id && stealKnowledgeOf(e)?.useId === sk.useId);
+    if (!partner) return false;
+    await partner.delete();
+    return true;
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1609: removing the Steal Knowledge partner failed:`, err?.message);
+    return false;
+  }
 }
 
 async function applyOne(ctx, effect) {

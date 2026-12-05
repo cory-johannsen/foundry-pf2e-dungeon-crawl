@@ -728,3 +728,34 @@ describe("Shape Ice alternative check end to end (#1608)", () => {
     expect(s.pcs[0].actor.saves.reflex.roll).toHaveBeenCalled();
   });
 });
+
+describe("Steal Knowledge end to end (#1609)", () => {
+  const prepare = (outcome) => {
+    const s = setup({ item: realItem("Whisper Dragon (Adult)", "Steal Knowledge"), outcomes: { pc1: outcome }, pick: pick("steal-knowledge") });
+    s.pcs[0].actor.skills = { arcana: { mod: 6 }, diplomacy: { mod: 11 }, "lore-x": { mod: 20 } };
+    return s;
+  };
+
+  it("a failed Will save: -1 on the target and +1 on the dragon, both for the target's best core skill", async () => {
+    const { npc, pcs, combat } = prepare("failure");
+    await applyAgentDecision(combat, "hag", "npcAbility:ab1:pc1", "r");
+    const [onTarget] = effectsOf(pcs[0]);
+    const onDragon = npc.actor.createEmbeddedDocuments.mock.calls.map((c) => c[1][0]).find((e) => e.flags?.[MODULE]?.stealKnowledge);
+    expect(onTarget.system.rules[0]).toMatchObject({ selector: "diplomacy", type: "status", value: -1 });
+    expect(onDragon.system.rules[0]).toMatchObject({ selector: "diplomacy", type: "status", value: 1 });
+  });
+
+  it("a critical failure is -2/+2", async () => {
+    const { npc, pcs, combat } = prepare("criticalFailure");
+    await applyAgentDecision(combat, "hag", "npcAbility:ab1:pc1", "r");
+    expect(effectsOf(pcs[0])[0].system.rules[0].value).toBe(-2);
+    expect(npc.actor.createEmbeddedDocuments.mock.calls.map((c) => c[1][0]).find((e) => e.flags?.[MODULE]?.stealKnowledge).system.rules[0].value).toBe(2);
+  });
+
+  it("a success creates no effect on either side", async () => {
+    const { npc, pcs, combat } = prepare("success");
+    await applyAgentDecision(combat, "hag", "npcAbility:ab1:pc1", "r");
+    expect(effectsOf(pcs[0])).toEqual([]);
+    expect(npc.actor.createEmbeddedDocuments.mock.calls.map((c) => c[1][0]).filter((e) => e.flags?.[MODULE]?.stealKnowledge)).toEqual([]);
+  });
+});

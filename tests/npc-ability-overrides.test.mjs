@@ -137,3 +137,33 @@ describe('Shape Ice (#1608)', () => {
     expect(parseSaveAbility(changed)?.family).not.toBe('override');
   });
 });
+
+describe('Steal Knowledge (#1609)', () => {
+  const rows = entries.filter((e) => e.name === 'Steal Knowledge');
+  const DCS = { 'Whisper Dragon (Young)': 23, 'Whisper Dragon (Young, Spellcaster)': 23, 'Whisper Dragon (Adult)': 28, 'Whisper Dragon (Adult, Spellcaster)': 28, 'Whisper Dragon (Ancient)': 35, 'Whisper Dragon (Ancient, Spellcaster)': 35 };
+
+  it('all six Whisper Dragons resolve to the override with their own DC and a Will save', () => {
+    expect(rows).toHaveLength(6);
+    for (const entry of rows) {
+      const d = parseSaveAbility(withName(entry));
+      expect(d.mode, entry.actor).toBe('auto');
+      expect(d.family, entry.actor).toBe('override');
+      expect(d.save).toBe('will');
+      expect(d.dc, entry.actor).toBe(DCS[entry.actor]);
+    }
+  });
+
+  it('failure is a -1/+1 pair, critical failure -2/+2, success and critical success nothing', () => {
+    const d = parseSaveAbility(withName(rows[0]));
+    expect(d.degrees.criticalSuccess.none).toBe(true);
+    expect(d.degrees.success.none).toBe(true);
+    expect(d.degrees.failure.effects).toEqual([{ kind: 'chosenSkillPair', pick: 'targetHighest', magnitude: 1, durationSeconds: 60 }]);
+    expect(d.degrees.criticalFailure.effects).toEqual([{ kind: 'chosenSkillPair', pick: 'targetHighest', magnitude: 2, durationSeconds: 60 }]);
+  });
+
+  it('a changed text does not match the override', () => {
+    const entry = rows[0];
+    const changed = { ...withName(entry), system: { ...entry.item.system, description: { value: entry.item.system.description.value.replace('the penalty is \u20132', 'the penalty is \u20133') } } };
+    expect(parseSaveAbility(changed)?.family).not.toBe('override');
+  });
+});

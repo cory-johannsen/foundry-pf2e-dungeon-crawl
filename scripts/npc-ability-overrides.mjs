@@ -47,6 +47,33 @@ const CURSE_OF_DARKNESS = Object.freeze({
 
 export const NPC_ABILITY_OVERRIDES = Object.freeze([
   {
+    name: "Steal Knowledge",
+    save: "will",
+    // Whisper Dragon, Young/Adult/Ancient and their Spellcaster variants (Monster
+    // Core 2). Reviewer note: the DC is read from each item's own @Check (23,
+    // 28 or 35), so the verified strings stop short of it. "Choosing a skill to
+    // affect" is modeled as the target's highest-modifier core skill (owner
+    // decision, #1609; Lore skills excluded, ties alphabetical). Failure is a
+    // -1 status penalty to that skill on the target and a +1 status bonus on
+    // the dragon for 1 minute; critical failure is -2/+2 (the text uses the
+    // en-dash minus sign). The pair is removed together if either effect is
+    // deleted early (specifier's call). Range (60 feet) is the item's.
+    verifiedText: [
+      "choosing a skill to affect.",
+      "Success The creature is unaffected.",
+      "Failure For the next minute, the creature takes a \u20131 status penalty to checks using that skill, and the dragon gets a +1 status bonus to using that skill.",
+      "Critical Failure As failure, but the penalty is \u20132 and the bonus is +2.",
+    ],
+    descriptor: {
+      degrees: {
+        criticalSuccess: degree([], { none: true }),
+        success: degree([], { none: true }),
+        failure: degree([], { effects: [{ kind: "chosenSkillPair", pick: "targetHighest", magnitude: 1, durationSeconds: 60 }] }),
+        criticalFailure: degree([], { effects: [{ kind: "chosenSkillPair", pick: "targetHighest", magnitude: 2, durationSeconds: 60 }] }),
+      },
+    },
+  },
+  {
     name: "Flash Web",
     save: "reflex",
     // Shriezyx (Monster Core 2). Reviewer note: "become Immobilized and
