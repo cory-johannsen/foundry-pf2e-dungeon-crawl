@@ -107,3 +107,104 @@ export function visibleAuras(actor, { isHidden } = {}) {
   }
   return out;
 }
+
+function signature(auras, radii) {
+  return auras
+    .map((a, i) => {
+      const c = a.colors;
+      return `${a.slug}|${radii[i]}|${c.fill}|${c.fillAlpha}|${c.border}|${c.borderAlpha}`;
+    })
+    .join(";");
+}
+
+function halfExtentPx(placeable, gridSize) {
+  const w = placeable.w ?? (placeable.document?.width ?? 1) * gridSize;
+  return w / 2;
+}
+
+/** Owns the aura overlays for one client. `deps`: `isEnabled()`;
+ * `getPlaceables()` -> token placeables of the viewed scene;
+ * `gridDistance()` feet per square; `gridSize()` pixels per square;
+ * `createOverlay(placeable, auras, radiiPx[])` -> `{ destroy(),
+ * isAttached(placeable) }`; `defer(fn)`; `onError(err)`; `warnOnce(msg)`. */
+export function createAuraOverlay(deps) {
+  const overlays = new Map(); // tokenId -> { overlay, sig }
+
+  function drop(id) {
+    const entry = overlays.get(id);
+    if (!entry) return;
+    entry.overlay.destroy();
+    overlays.delete(id);
+  }
+
+  function clear() {
+    for (const { overlay } of overlays.values()) overlay.destroy();
+    overlays.clear();
+  }
+
+  function refreshOne(placeable) {
+    const id = placeable.id;
+    if (!placeable.visible) return drop(id);
+    const actor = placeable.actor;
+    let auras = [];
+    try {
+      auras = visibleAuras(actor);
+    } catch (err) {
+      deps.warnOnce?.(`could not read actor.auras: ${err?.message ?? err}`);
+      return drop(id);
+    }
+    const gridDistance = deps.gridDistance();
+    const gridSize = deps.gridSize();
+    const half = halfExtentPx(placeable, gridSize);
+    const drawn = [];
+    const radii = [];
+    for (const aura of auras) {
+      const r = auraRadiusPx({
+        radiusFeet: aura.radiusFeet,
+        gridDistance,
+        gridSize,
+        tokenHalfExtentPx: half,
+      });
+      if (r > 0) {
+        drawn.push(aura);
+        radii.push(r);
+      }
+    }
+    if (!drawn.length) return drop(id);
+    const sig = signature(drawn, radii);
+    const existing = overlays.get(id);
+    if (existing && existing.sig === sig && existing.overlay.isAttached(placeable)) return;
+    existing?.overlay.destroy();
+    overlays.set(id, { overlay: deps.createOverlay(placeable, drawn, radii), sig });
+  }
+
+  function refresh() {
+    if (!deps.isEnabled()) return clear();
+    const placeables = deps.getPlaceables();
+    const present = new Set(placeables.map((p) => p.id));
+    for (const id of [...overlays.keys()]) if (!present.has(id)) drop(id);
+    for (const placeable of placeables) {
+      try {
+        refreshOne(placeable);
+      } catch (err) {
+        deps.onError?.(err);
+      }
+    }
+  }
+
+  let scheduled = false;
+  function schedule() {
+    if (scheduled) return;
+    scheduled = true;
+    deps.defer(() => {
+      scheduled = false;
+      try {
+        refresh();
+      } catch (err) {
+        deps.onError?.(err);
+      }
+    });
+  }
+
+  return { refresh, schedule, clear, overlayCount: () => overlays.size };
+}

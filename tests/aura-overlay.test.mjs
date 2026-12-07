@@ -3,6 +3,7 @@ import {
   auraRadiusPx,
   visibleAuras,
   isAuraHidden,
+  createAuraOverlay,
 } from "../scripts/aura-overlay.mjs";
 
 describe("auraRadiusPx", () => {
@@ -85,5 +86,160 @@ describe("visibleAuras", () => {
       rules: [{ key: "Aura", slug: "a", item }],
     };
     expect(visibleAuras(actor).map((x) => x.slug)).toEqual(["b"]);
+  });
+});
+
+describe("createAuraOverlay", () => {
+  const aura = (slug, radius = 15, extra = {}) => ({ slug, radius, ...extra });
+  function placeable(id, auras, { visible = true } = {}) {
+    return {
+      id,
+      visible,
+      w: 100,
+      document: { width: 1 },
+      actor: { auras: new Map(auras.map((a) => [a.slug, a])) },
+    };
+  }
+  function setup(placeables, { enabled = true } = {}) {
+    const state = { enabled, placeables };
+    const created = [];
+    const deferred = [];
+    const deps = {
+      isEnabled: () => state.enabled,
+      getPlaceables: () => state.placeables,
+      gridDistance: () => 5,
+      gridSize: () => 100,
+      createOverlay: vi.fn((p, auras, radii) => {
+        const o = { p, auras, radii, destroyed: false, attached: true };
+        o.destroy = vi.fn(() => (o.destroyed = true));
+        o.isAttached = (x) => o.attached && x === o.p;
+        created.push(o);
+        return o;
+      }),
+      defer: (fn) => deferred.push(fn),
+      onError: vi.fn(),
+      warnOnce: vi.fn(),
+    };
+    return { state, created, deferred, deps, mgr: createAuraOverlay(deps) };
+  }
+
+  it("creates an overlay for a visible token with an aura", () => {
+    const { mgr, created } = setup([placeable("t", [aura("a")])]);
+    mgr.refresh();
+    expect(created).toHaveLength(1);
+    expect(created[0].radii).toEqual([350]);
+    expect(mgr.overlayCount()).toBe(1);
+  });
+
+  it("draws nothing when disabled and clears existing overlays on next refresh", () => {
+    const { mgr, created, state } = setup([placeable("t", [aura("a")])]);
+    mgr.refresh();
+    state.enabled = false;
+    mgr.refresh();
+    expect(created[0].destroyed).toBe(true);
+    expect(mgr.overlayCount()).toBe(0);
+    const s2 = setup([placeable("t", [aura("a")])], { enabled: false });
+    s2.mgr.refresh();
+    expect(s2.created).toHaveLength(0);
+  });
+
+  it("draws nothing for a token the viewer cannot see", () => {
+    const { mgr, created } = setup([placeable("t", [aura("a")], { visible: false })]);
+    mgr.refresh();
+    expect(created).toHaveLength(0);
+  });
+
+  it("destroys the overlay when the aura goes away or the token is removed", () => {
+    const p = placeable("t", [aura("a")]);
+    const { mgr, created, state } = setup([p]);
+    mgr.refresh();
+    p.actor.auras = new Map();
+    mgr.refresh();
+    expect(created[0].destroyed).toBe(true);
+    p.actor.auras = new Map([["a", aura("a")]]);
+    mgr.refresh();
+    expect(created).toHaveLength(2);
+    state.placeables = [];
+    mgr.refresh();
+    expect(created[1].destroyed).toBe(true);
+    expect(mgr.overlayCount()).toBe(0);
+  });
+
+  it("destroys when the token becomes hidden", () => {
+    const p = placeable("t", [aura("a")]);
+    const { mgr, created } = setup([p]);
+    mgr.refresh();
+    p.visible = false;
+    mgr.refresh();
+    expect(created[0].destroyed).toBe(true);
+  });
+
+  it("recreates when the radius changes, not when nothing changed", () => {
+    const p = placeable("t", [aura("a")]);
+    const { mgr, created } = setup([p]);
+    mgr.refresh();
+    mgr.refresh();
+    expect(created).toHaveLength(1);
+    p.actor.auras = new Map([["a", aura("a", 30)]]);
+    mgr.refresh();
+    expect(created).toHaveLength(2);
+    expect(created[0].destroyed).toBe(true);
+  });
+
+  it("replaces a detached overlay", () => {
+    const { mgr, created } = setup([placeable("t", [aura("a")])]);
+    mgr.refresh();
+    created[0].attached = false;
+    mgr.refresh();
+    expect(created).toHaveLength(2);
+    expect(created[0].destroyed).toBe(true);
+  });
+
+  it("skips an opt-out-flagged aura while its sibling draws", () => {
+    const flagged = aura("a", 15, { origin: { getFlag: () => true } });
+    const { mgr, created } = setup([placeable("t", [flagged, aura("b")])]);
+    mgr.refresh();
+    expect(created).toHaveLength(1);
+    expect(created[0].auras.map((x) => x.slug)).toEqual(["b"]);
+  });
+
+  it("one throwing placeable does not stop another", () => {
+    const bad = placeable("bad", [aura("a")]);
+    Object.defineProperty(bad, "actor", { get() { throw new Error("boom"); } });
+    const good = placeable("good", [aura("a")]);
+    const { mgr, created, deps } = setup([bad, good]);
+    mgr.refresh();
+    expect(deps.onError).toHaveBeenCalledTimes(1);
+    expect(created).toHaveLength(1);
+    expect(created[0].p.id).toBe("good");
+  });
+
+  it("warns once when actor.auras is unreadable and draws nothing", () => {
+    const p = { id: "t", visible: true, w: 100, actor: {} };
+    Object.defineProperty(p.actor, "auras", { get() { throw new Error("x"); } });
+    const { mgr, created, deps } = setup([p]);
+    mgr.refresh();
+    mgr.refresh();
+    expect(created).toHaveLength(0);
+    expect(deps.warnOnce).toHaveBeenCalled();
+  });
+
+  it("schedule() coalesces calls into one deferred refresh", () => {
+    const { mgr, created, deferred } = setup([placeable("t", [aura("a")])]);
+    mgr.schedule();
+    mgr.schedule();
+    expect(deferred).toHaveLength(1);
+    deferred[0]();
+    expect(created).toHaveLength(1);
+    mgr.schedule();
+    expect(deferred).toHaveLength(2);
+  });
+
+  it("clear() destroys everything", () => {
+    const { mgr, created } = setup([placeable("t", [aura("a")])]);
+    mgr.refresh();
+    mgr.clear();
+    expect(created[0].destroyed).toBe(true);
+    expect(mgr.overlayCount()).toBe(0);
   });
 });

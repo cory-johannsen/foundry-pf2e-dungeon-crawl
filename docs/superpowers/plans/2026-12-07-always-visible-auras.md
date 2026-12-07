@@ -45,7 +45,7 @@
 - [x] **Step 2: Run** `npx vitest run tests/aura-overlay.test.mjs` — Expected: FAIL (module missing).
 - [x] **Step 3: Implement** the three exports in `scripts/aura-overlay.mjs`; colours convert pf2e's colour values (Color number or hex string) to a PIXI number with a small local `toPixiColor` that falls back to the default.
 - [x] **Step 4: Run** the test — Expected: PASS.
-- [ ] **Step 5: Commit** `git add scripts/aura-overlay.mjs tests/aura-overlay.test.mjs && git commit -m "#1709: aura overlay helpers"`
+- [x] **Step 5: Commit** `git add scripts/aura-overlay.mjs tests/aura-overlay.test.mjs && git commit -m "#1709: aura overlay helpers"`
 
 ### Task 2: Overlay manager
 
@@ -56,10 +56,10 @@
 - Consumes: Task 1's `visibleAuras`, `auraRadiusPx`.
 - Produces: `createAuraOverlay(deps): { refresh(), schedule(), clear(), overlayCount(): number }` where `deps` = `{ isEnabled(): boolean, getPlaceables(): placeable[], gridDistance(): number, gridSize(): number, createOverlay(placeable, auras, radiusPx[]): { destroy(), isAttached(placeable): boolean }, defer(fn), onError(err), warnOnce(msg) }`. `refresh` diffs per placeable id: destroys overlays for tokens that are gone, not visible, or have no visible auras, or when `isEnabled()` is false; re-creates a detached overlay; recreates when the aura signature (slug, radius, colours) changes; a per-token try/catch calls `onError` and continues.
 
-- [ ] **Step 1: Write failing tests** with stub placeables/deps: overlay created for a visible token with an aura; not created when `isEnabled()` false (and existing ones cleared on the next refresh); not created for `placeable.visible === false`; destroyed when the aura is removed; recreated when radius changes; a detached overlay is replaced; the opt-out flagged aura is skipped while its sibling draws (`createOverlay` called with one aura); one throwing placeable does not stop another; `schedule()` coalesces two calls into one deferred refresh.
-- [ ] **Step 2: Run** `npx vitest run tests/aura-overlay.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** `createAuraOverlay`, modelled on `createFlankedIndicator` in `scripts/flanking-indicator.mjs` (same map/diff/schedule shape).
-- [ ] **Step 4: Run** the test — Expected: PASS.
+- [x] **Step 1: Write failing tests** with stub placeables/deps: overlay created for a visible token with an aura; not created when `isEnabled()` false (and existing ones cleared on the next refresh); not created for `placeable.visible === false`; destroyed when the aura is removed; recreated when radius changes; a detached overlay is replaced; the opt-out flagged aura is skipped while its sibling draws (`createOverlay` called with one aura); one throwing placeable does not stop another; `schedule()` coalesces two calls into one deferred refresh.
+- [x] **Step 2: Run** `npx vitest run tests/aura-overlay.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** `createAuraOverlay`, modelled on `createFlankedIndicator` in `scripts/flanking-indicator.mjs` (same map/diff/schedule shape).
+- [x] **Step 4: Run** the test — Expected: PASS.
 - [ ] **Step 5: Commit** `git add scripts/aura-overlay.mjs tests/aura-overlay.test.mjs && git commit -m "#1709: aura overlay manager"`
 
 ### Task 3: Foundry glue, setting, lang, README, architecture docs
