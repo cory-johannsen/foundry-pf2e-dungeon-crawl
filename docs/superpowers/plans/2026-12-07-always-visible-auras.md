@@ -1,6 +1,6 @@
 # Always-Visible Token Auras Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Every client draws a persistent, always-visible overlay for each active pf2e aura (Champion's Aura etc.) on every token the viewer can see, using the aura's radius and appearance, behind a world setting and a per-aura opt-out.
 
@@ -41,11 +41,11 @@
 **Interfaces:**
 - Produces: `auraRadiusPx({ radiusFeet, gridDistance, gridSize, tokenHalfExtentPx }): number` (0 when radius or gridDistance is not a positive finite number); `visibleAuras(actor, { isHidden }): Array<{ slug, radiusFeet, colors: { fill, fillAlpha, border, borderAlpha }, shape: "circle" | "square" }>` (reads `actor.auras` Map or object values, drops opt-out-flagged and zero-radius auras, defaults colours as in Global Constraints; shape `"square"` only when the aura's appearance/traits say so as confirmed by the builder, else `"circle"`); `isAuraHidden(aura): boolean` (reads the opt-out flag from `aura.origin`).
 
-- [ ] **Step 1: Write failing tests** in `tests/aura-overlay.test.mjs`: `auraRadiusPx({radiusFeet:15,gridDistance:5,gridSize:100,tokenHalfExtentPx:50})` is 350; at `gridDistance: 50` it is 80; zero/NaN/negative radius and zero `gridDistance` give 0; `visibleAuras` drops a flagged aura but keeps its sibling, applies the default colours, returns `[]` for an actor with no `auras`, and accepts both a Map and a plain object.
-- [ ] **Step 2: Run** `npx vitest run tests/aura-overlay.test.mjs` — Expected: FAIL (module missing).
-- [ ] **Step 3: Implement** the three exports in `scripts/aura-overlay.mjs`; colours convert pf2e's colour values (Color number or hex string) to a PIXI number with a small local `toPixiColor` that falls back to the default.
-- [ ] **Step 4: Run** the test — Expected: PASS.
-- [ ] **Step 5: Commit** `git add scripts/aura-overlay.mjs tests/aura-overlay.test.mjs && git commit -m "#1709: aura overlay helpers"`
+- [x] **Step 1: Write failing tests** in `tests/aura-overlay.test.mjs`: `auraRadiusPx({radiusFeet:15,gridDistance:5,gridSize:100,tokenHalfExtentPx:50})` is 350; at `gridDistance: 50` it is 80; zero/NaN/negative radius and zero `gridDistance` give 0; `visibleAuras` drops a flagged aura but keeps its sibling, applies the default colours, returns `[]` for an actor with no `auras`, and accepts both a Map and a plain object.
+- [x] **Step 2: Run** `npx vitest run tests/aura-overlay.test.mjs` — Expected: FAIL (module missing).
+- [x] **Step 3: Implement** the three exports in `scripts/aura-overlay.mjs`; colours convert pf2e's colour values (Color number or hex string) to a PIXI number with a small local `toPixiColor` that falls back to the default.
+- [x] **Step 4: Run** the test — Expected: PASS.
+- [x] **Step 5: Commit** `git add scripts/aura-overlay.mjs tests/aura-overlay.test.mjs && git commit -m "#1709: aura overlay helpers"`
 
 ### Task 2: Overlay manager
 
@@ -56,11 +56,11 @@
 - Consumes: Task 1's `visibleAuras`, `auraRadiusPx`.
 - Produces: `createAuraOverlay(deps): { refresh(), schedule(), clear(), overlayCount(): number }` where `deps` = `{ isEnabled(): boolean, getPlaceables(): placeable[], gridDistance(): number, gridSize(): number, createOverlay(placeable, auras, radiusPx[]): { destroy(), isAttached(placeable): boolean }, defer(fn), onError(err), warnOnce(msg) }`. `refresh` diffs per placeable id: destroys overlays for tokens that are gone, not visible, or have no visible auras, or when `isEnabled()` is false; re-creates a detached overlay; recreates when the aura signature (slug, radius, colours) changes; a per-token try/catch calls `onError` and continues.
 
-- [ ] **Step 1: Write failing tests** with stub placeables/deps: overlay created for a visible token with an aura; not created when `isEnabled()` false (and existing ones cleared on the next refresh); not created for `placeable.visible === false`; destroyed when the aura is removed; recreated when radius changes; a detached overlay is replaced; the opt-out flagged aura is skipped while its sibling draws (`createOverlay` called with one aura); one throwing placeable does not stop another; `schedule()` coalesces two calls into one deferred refresh.
-- [ ] **Step 2: Run** `npx vitest run tests/aura-overlay.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** `createAuraOverlay`, modelled on `createFlankedIndicator` in `scripts/flanking-indicator.mjs` (same map/diff/schedule shape).
-- [ ] **Step 4: Run** the test — Expected: PASS.
-- [ ] **Step 5: Commit** `git add scripts/aura-overlay.mjs tests/aura-overlay.test.mjs && git commit -m "#1709: aura overlay manager"`
+- [x] **Step 1: Write failing tests** with stub placeables/deps: overlay created for a visible token with an aura; not created when `isEnabled()` false (and existing ones cleared on the next refresh); not created for `placeable.visible === false`; destroyed when the aura is removed; recreated when radius changes; a detached overlay is replaced; the opt-out flagged aura is skipped while its sibling draws (`createOverlay` called with one aura); one throwing placeable does not stop another; `schedule()` coalesces two calls into one deferred refresh.
+- [x] **Step 2: Run** `npx vitest run tests/aura-overlay.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** `createAuraOverlay`, modelled on `createFlankedIndicator` in `scripts/flanking-indicator.mjs` (same map/diff/schedule shape).
+- [x] **Step 4: Run** the test — Expected: PASS.
+- [x] **Step 5: Commit** `git add scripts/aura-overlay.mjs tests/aura-overlay.test.mjs && git commit -m "#1709: aura overlay manager"`
 
 ### Task 3: Foundry glue, setting, lang, README, architecture docs
 
@@ -72,11 +72,11 @@
 - Consumes: Task 2's `createAuraOverlay`.
 - Produces: `createPixiAuraOverlay(placeable, auras, radiusPx[])` drawing one `PIXI.Graphics` per aura (circle or square of `radiusPx` about the token centre, low-alpha fill plus border, `eventMode = "none"`, name `pf2edc-aura`, `zIndex = -1`, added with `placeable.addChild`, `sortableChildren` enabled on the placeable if needed so it sits under the art); `registerAuraOverlay(): void` registering the `alwaysShowAuras` client-visible world setting (`onChange` -> `refresh`, scope `world`, `config: true`) in a `ready`-safe way, and hooks `refreshToken` (redraw / refreshVisibility / refreshPosition / refreshSize), `updateActor` and `createItem`/`updateItem`/`deleteItem` (aura/predicate changes; schedule), `updateToken` (hidden/size), `canvasReady` (refresh all) and `sightRefresh` (refresh).
 
-- [ ] **Step 1: Write failing test**: `registerAuraOverlay()` with stubbed globals registers the setting with default `true` and the expected hooks, and the `onChange` handler calls refresh.
-- [ ] **Step 2: Run** `npx vitest run tests/aura-overlay.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** the glue, wire it into `module.mjs`, add the lang keys and README note.
-- [ ] **Step 4: Run** `npx vitest run tests/aura-overlay.test.mjs tests/module-register.test.mjs` (the existing module-registration test, if present; otherwise the full `npx vitest run`) — Expected: PASS.
-- [ ] **Step 5: Run the `update-architecture-docs` skill**, commit the refreshed `docs/architecture.md` (new node `aura-overlay.mjs` with edge from `module.mjs`), bump `module.json` (patch) after re-reading `origin/main`'s, then commit `git add -A scripts tests lang README.md docs module.json && git commit -m "#1709: always-visible token auras"`
+- [x] **Step 1: Write failing test**: `registerAuraOverlay()` with stubbed globals registers the setting with default `true` and the expected hooks, and the `onChange` handler calls refresh.
+- [x] **Step 2: Run** `npx vitest run tests/aura-overlay.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** the glue, wire it into `module.mjs`, add the lang keys and README note.
+- [x] **Step 4: Run** `npx vitest run tests/aura-overlay.test.mjs tests/module-register.test.mjs` (the existing module-registration test, if present; otherwise the full `npx vitest run`) — Expected: PASS.
+- [x] **Step 5: Run the `update-architecture-docs` skill**, commit the refreshed `docs/architecture.md` (new node `aura-overlay.mjs` with edge from `module.mjs`), bump `module.json` (patch) after re-reading `origin/main`'s, then commit `git add -A scripts tests lang README.md docs module.json && git commit -m "#1709: always-visible token auras"`
 
 ### Planner decisions (spec was silent)
 

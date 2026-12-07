@@ -64,6 +64,19 @@ alliance, so its flank indicator may count creatures of another force as
 allies. The module's AI and targeting use the force hostility relation and
 are not affected.
 
+### Always-visible auras
+
+With the world setting "Always show auras" on (the default), every client
+draws a persistent overlay for each active pf2e aura (such as Champion's
+Aura) around every token it can see, at the aura's true radius and colour,
+instead of only while the token is hovered. Nothing is written to any scene
+or actor. To hide one aura for everyone, set the flag on the item that
+carries the Aura rule element (macro or console):
+
+```js
+await item.setFlag("pf2e-dungeon-crawl", "hideAura", true);
+```
+
 ### Environment
 
 Encounters can be themed by environment (forest, swamp, underwater, ...).
