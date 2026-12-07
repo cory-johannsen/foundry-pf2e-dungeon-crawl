@@ -23,6 +23,14 @@ function baseTab() {
   };
 }
 
+describe("#1704 sidebar mount id", () => {
+  it("the tab's element id equals its tabName so the sidebar placeholder is replaced, not appended to body", () => {
+    const Tab = createAiActionLogTab(baseTab(), (B) => B);
+    expect(Tab.DEFAULT_OPTIONS.id).toBe(Tab.tabName);
+    expect(Tab.DEFAULT_OPTIONS.id).toBe(AI_LOG_TAB_ID);
+  });
+});
+
 describe("registerAiActionLogTab", () => {
   it("registers the tab and its class", () => {
     const Sidebar = { TABS: {} };

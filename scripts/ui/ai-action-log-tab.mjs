@@ -16,7 +16,11 @@ export function createAiActionLogTab(
     static tabName = AI_LOG_TAB_ID;
 
     static DEFAULT_OPTIONS = {
-      id: "pf2edc-ai-action-log-tab",
+      // #1704: Foundry mounts a sidebar tab by replacing the sidebar's
+      // placeholder element whose id is the tab name (core: "chat", "combat").
+      // A different id matches no placeholder and the tab fell through to a
+      // child of <body>, shrinking #interface.
+      id: AI_LOG_TAB_ID,
       classes: ["pf2edc-ai-action-log-tab"],
       window: { title: "PF2EDC.AiActionLog.Title", icon: "fa-solid fa-scroll" },
     };
