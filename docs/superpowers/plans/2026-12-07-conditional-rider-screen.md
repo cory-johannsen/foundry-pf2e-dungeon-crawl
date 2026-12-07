@@ -43,11 +43,11 @@
 **Interfaces:**
 - Produces: `buildAudit(rows, tickets, abilityTickets)` where an `abilityTickets[ability]` array of numbers yields a ranked entry `{ ...g, tickets: [...] }`; `isOwned(value): boolean` exported from `tools/npc-self-audit.mjs` (true for a number, a non-empty duplicate-free array of numbers, or an object with string `neverOffered`) and used by the coverage test.
 
-- [ ] **Step 1: Write failing tests**: in `tests/npc-self-audit.test.mjs`, `buildAudit` with `{ A: [1688, 1701] }` gives `tickets: [1688, 1701]` and no `ticket`; `isOwned` truth table (number, `[1,2]`, `[]`, `[1,1]`, `["x"]`, `{neverOffered:"r"}`, `undefined`); in the coverage test, every `conditionalRider` ability is owned, Wicked Bite is `[1688, 1701]`, Warning Hoot is `[1590, 1699]`, Thrash is 1613, Rime Shield 1688, Volcanic Purge 1700, Grasping Tendrils 1702, Drink Blood still 1684, Share Defenses still never offered; `buildAudit(liveRows, golden.shapeTickets, golden.abilityTickets)` equals `golden`.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-self-audit.test.mjs tests/npc-self-parse-coverage.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** `isOwned`, array handling in `buildAudit`, the `SCREENED_SHAPES` addition and the map entries; regenerate the golden and diff it (only the allowed changes).
-- [ ] **Step 4: Run** `npx vitest run tests/npc-self*.test.mjs` — Expected: PASS. Bump `module.json` (patch) after re-reading `origin/main`'s.
-- [ ] **Step 5: Commit** `git add tools tests module.json && git commit -m "#1587: per-ability owners in the self-parse audit"`
+- [x] **Step 1: Write failing tests**: in `tests/npc-self-audit.test.mjs`, `buildAudit` with `{ A: [1688, 1701] }` gives `tickets: [1688, 1701]` and no `ticket`; `isOwned` truth table (number, `[1,2]`, `[]`, `[1,1]`, `["x"]`, `{neverOffered:"r"}`, `undefined`); in the coverage test, every `conditionalRider` ability is owned, Wicked Bite is `[1688, 1701]`, Warning Hoot is `[1590, 1699]`, Thrash is 1613, Rime Shield 1688, Volcanic Purge 1700, Grasping Tendrils 1702, Drink Blood still 1684, Share Defenses still never offered; `buildAudit(liveRows, golden.shapeTickets, golden.abilityTickets)` equals `golden`.
+- [x] **Step 2: Run** `npx vitest run tests/npc-self-audit.test.mjs tests/npc-self-parse-coverage.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** `isOwned`, array handling in `buildAudit`, the `SCREENED_SHAPES` addition and the map entries; regenerate the golden and diff it (only the allowed changes).
+- [x] **Step 4: Run** `npx vitest run tests/npc-self*.test.mjs` — Expected: PASS. Bump `module.json` (patch) after re-reading `origin/main`'s.
+- [x] **Step 5: Commit** `git add tools tests module.json && git commit -m "#1587: per-ability owners in the self-parse audit"`
 
 ### Planner decisions (spec was silent)
 

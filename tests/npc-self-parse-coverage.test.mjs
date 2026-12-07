@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { parseSelfAbility } from '../scripts/npc-self-parse.mjs';
 import { validateProseTable } from '../scripts/npc-prose-table.mjs';
-import { auditRow, buildAudit, ratchetViolations, GAP_SHAPES, SCREENED_SHAPES, SCREEN_ABILITY_TICKETS } from '../tools/npc-self-audit.mjs';
+import { auditRow, buildAudit, ratchetViolations, GAP_SHAPES, SCREENED_SHAPES, SCREEN_ABILITY_TICKETS, isOwned } from '../tools/npc-self-audit.mjs';
 
 // #934: the spec's data-driven coverage audit. The fixture is every active
 // (1-3 action or free) NPC action in the installed pf2e system's compiled
@@ -106,14 +106,29 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
   it.each(SCREENED_SHAPES)('every %s ability has an owning ticket or a neverOffered reason (#1584)', (shape) => {
     const abilities = [...new Set(golden.rows.filter((r) => r.shape === shape).map((r) => r.ability))];
     expect(abilities.length).toBeGreaterThan(0);
-    const unowned = abilities.filter((a) => {
-      const owner = golden.abilityTickets?.[a];
-      return !(typeof owner === 'number' || typeof owner?.neverOffered === 'string');
-    });
+    const unowned = abilities.filter((a) => !isOwned(golden.abilityTickets?.[a]));
     expect(unowned).toEqual([]);
     for (const g of golden.remainder.ranked.filter((x) => x.shape === shape)) {
-      expect(typeof g.ticket === 'number' || typeof g.neverOffered === 'string').toBe(true);
+      expect(typeof g.ticket === 'number' || Array.isArray(g.tickets) || typeof g.neverOffered === 'string').toBe(true);
     }
+  });
+
+  it('the conditionalRider abilities each name their owners (#1587)', () => {
+    const abilities = [...new Set(golden.rows.filter((r) => r.shape === 'conditionalRider').map((r) => r.ability))];
+    expect(abilities).toHaveLength(47);
+    expect(abilities.filter((a) => !isOwned(golden.abilityTickets[a]))).toEqual([]);
+    const t = golden.abilityTickets;
+    expect(t['Wicked Bite']).toEqual([1688, 1701]);
+    expect(t['Warning Hoot']).toEqual([1590, 1699]);
+    expect(t['Precise Debilitations']).toEqual([1699, 1701]);
+    expect(t.Thrash).toBe(1613);
+    expect(t['Inspiring Display']).toBe(1590);
+    expect(t['Rime Shield']).toBe(1688);
+    expect(t['Volcanic Purge']).toBe(1700);
+    expect(t['Grasping Tendrils']).toBe(1702);
+    expect(t['Drink Blood']).toBe(1684);
+    expect(t['Share Defenses']).toEqual({ neverOffered: 'requires a creature riding the shantak (mounting state, not modeled)' });
+    expect(golden.shapeTickets.conditionalRider).toBe(1587);
   });
 
   it('the characterLinkedEffect abilities map to #1668 / #1669 / #1590 / #1586 (#1584)', () => {

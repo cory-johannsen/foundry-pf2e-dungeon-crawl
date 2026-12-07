@@ -51,7 +51,10 @@
         "creatureCount": 10,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1587
+        "tickets": [
+          1688,
+          1701
+        ]
       },
       {
         "ability": "Drink Essence",
@@ -152,14 +155,14 @@
         "creatureCount": 4,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1587
+        "ticket": 1688
       },
       {
         "ability": "Volcanic Purge",
         "creatureCount": 4,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1587
+        "ticket": 1700
       },
       {
         "ability": "Word of Advice",
@@ -187,7 +190,7 @@
         "creatureCount": 3,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1587
+        "ticket": 1699
       },
       {
         "ability": "Break Legs!",
@@ -214,7 +217,7 @@
         "creatureCount": 3,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1587
+        "ticket": 1688
       },
       {
         "ability": "Inspire Envoy",
@@ -357,14 +360,17 @@
         "creatureCount": 2,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1587
+        "tickets": [
+          1699,
+          1701
+        ]
       },
       {
         "ability": "Demon-Touched Weapon",
         "creatureCount": 2,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1587
+        "ticket": 1700
       },
       {
         "ability": "Devil's Cursed Breath",
@@ -383,7 +389,7 @@
         "creatureCount": 2,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1587
+        "ticket": 1700
       },
       {
         "ability": "Drain Blood",
@@ -463,7 +469,7 @@
         "creatureCount": 2,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1587
+        "ticket": 1590
       },
       {
         "ability": "Invoke Rune",
@@ -510,14 +516,14 @@
         "creatureCount": 2,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1587
+        "ticket": 1702
       },
       {
         "ability": "Shackling Cold",
         "creatureCount": 2,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1587
+        "ticket": 1700
       },
       {
         "ability": "Share Defenses",
@@ -544,7 +550,7 @@
         "creatureCount": 2,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1587
+        "ticket": 1688
       },
       {
         "ability": "Splintered Ground",
@@ -570,7 +576,7 @@
         "creatureCount": 2,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1587
+        "ticket": 1688
       },
       {
         "ability": "Swig",
@@ -604,7 +610,7 @@
         "creatureCount": 2,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1587
+        "ticket": 1699
       },
       {
         "ability": "Word of Heroism",
@@ -625,7 +631,7 @@
         "creatureCount": 1,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1587
+        "ticket": 1699
       },
       {
         "ability": "Absorb the Bloom",
@@ -691,7 +697,10 @@
         "creatureCount": 1,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1587
+        "tickets": [
+          1590,
+          1699
+        ]
       },
       {
         "ability": "Apprentice's Ambition",
@@ -799,7 +808,7 @@
         "creatureCount": 1,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1587
+        "ticket": 1699
       },
       {
         "ability": "Body Shield",
@@ -845,28 +854,28 @@
         "creatureCount": 1,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1587
+        "ticket": 1700
       },
       {
         "ability": "Breach the Outer Rifts",
         "creatureCount": 1,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1587
+        "ticket": 1700
       },
       {
         "ability": "Breach the Pit",
         "creatureCount": 1,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1587
+        "ticket": 1700
       },
       {
         "ability": "Brimstone Blessing",
         "creatureCount": 1,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1587
+        "ticket": 1700
       },
       {
         "ability": "Bully the Departed",
@@ -977,7 +986,7 @@
         "creatureCount": 1,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1587
+        "ticket": 1699
       },
       {
         "ability": "Chromatic Aegis",
@@ -1152,7 +1161,7 @@
         "creatureCount": 1,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1587
+        "ticket": 1688
       },
       {
         "ability": "Crush Chitin",
@@ -1294,7 +1303,7 @@
         "creatureCount": 1,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1587
+        "ticket": 1688
       },
       {
         "ability": "Drain Light",
@@ -1412,21 +1421,21 @@
         "creatureCount": 1,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1587
+        "ticket": 1688
       },
       {
         "ability": "Feast on Illness",
         "creatureCount": 1,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1587
+        "ticket": 1688
       },
       {
         "ability": "Feed on Blood",
         "creatureCount": 1,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1587
+        "ticket": 1688
       },
       {
         "ability": "Feed on Despair",
@@ -1499,7 +1508,7 @@
         "creatureCount": 1,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1587
+        "ticket": 1702
       },
       {
         "ability": "Furious Possession",
@@ -1539,7 +1548,7 @@
         "creatureCount": 1,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1587
+        "ticket": 1702
       },
       {
         "ability": "Guard Charge",
@@ -1734,7 +1743,7 @@
         "creatureCount": 1,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1587
+        "ticket": 1688
       },
       {
         "ability": "Kharnas's Blessing",
@@ -1761,7 +1770,7 @@
         "creatureCount": 1,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1587
+        "ticket": 1699
       },
       {
         "ability": "Light of Truth",
@@ -1880,14 +1889,14 @@
         "creatureCount": 1,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1587
+        "ticket": 1700
       },
       {
         "ability": "Never Fall",
         "creatureCount": 1,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1587
+        "ticket": 1699
       },
       {
         "ability": "No Quarter!",
@@ -1914,7 +1923,7 @@
         "creatureCount": 1,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1587
+        "ticket": 1699
       },
       {
         "ability": "Oceanic Armor",
@@ -1962,7 +1971,7 @@
         "creatureCount": 1,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1587
+        "ticket": 1699
       },
       {
         "ability": "Paracountess's Parry",
@@ -2024,14 +2033,17 @@
         "creatureCount": 1,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1587
+        "tickets": [
+          1699,
+          1701
+        ]
       },
       {
         "ability": "Primal Sink",
         "creatureCount": 1,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1587
+        "ticket": 1699
       },
       {
         "ability": "Pry",
@@ -2089,7 +2101,10 @@
         "creatureCount": 1,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1587
+        "tickets": [
+          1699,
+          1701
+        ]
       },
       {
         "ability": "Rebuild",
@@ -2117,7 +2132,7 @@
         "creatureCount": 1,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1587
+        "ticket": 1699
       },
       {
         "ability": "Reflective Arrows",
@@ -2298,7 +2313,10 @@
         "creatureCount": 1,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1587
+        "tickets": [
+          1590,
+          1699
+        ]
       },
       {
         "ability": "Sheriff's Blessing",
@@ -2556,14 +2574,14 @@
         "creatureCount": 1,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1587
+        "ticket": 1613
       },
       {
         "ability": "Thus Always to Tyrants",
         "creatureCount": 1,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1587
+        "ticket": 1699
       },
       {
         "ability": "To Shreds",
@@ -2582,7 +2600,7 @@
         "creatureCount": 1,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1587
+        "ticket": 1688
       },
       {
         "ability": "Totems of the Past",
@@ -2635,14 +2653,17 @@
         "creatureCount": 1,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1587
+        "ticket": 1699
       },
       {
         "ability": "Warning Hoot",
         "creatureCount": 1,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1587
+        "tickets": [
+          1590,
+          1699
+        ]
       },
       {
         "ability": "Water Healing",
@@ -2721,7 +2742,12 @@
   "abilityTickets": {
     "Abandon Body": 1674,
     "Absorb Memories": 1685,
+    "Absorb Sin": 1699,
     "Aldori Parry": 1686,
+    "Ancestral Response": [
+      1590,
+      1699
+    ],
     "Apprentice's Ambition": {
       "neverOffered": "requires a direct superior supervising (narrative)"
     },
@@ -2734,8 +2760,15 @@
     "Blood Drain": 1684,
     "Blood Frenzy": 1669,
     "Blood in the Water": 1687,
+    "Blood Soak": 1699,
+    "Bloodletting": 1699,
+    "Breach the Abyss": 1700,
+    "Breach the Outer Rifts": 1700,
+    "Breach the Pit": 1700,
+    "Brimstone Blessing": 1700,
     "Bully's Rage": 1586,
     "Celestial Rage": 1668,
+    "Chemical Fertilizer": 1699,
     "Chromatic Aegis": {
       "neverOffered": "a unique, GM-narrated adventure-ending scene (destroys a hazard, becomes immune, vanishes)"
     },
@@ -2750,10 +2783,18 @@
       "neverOffered": "requires a victim tied to a sacrificial pillar (a scene object)"
     },
     "Consume Stone": 1686,
+    "Consume Thoughts": 1688,
     "Crush Chitin": 1684,
+    "Debilitating Strike": [
+      1699,
+      1701
+    ],
+    "Demon-Touched Weapon": 1700,
     "Devour Soul": 1686,
     "Divine Frenzy": 1668,
+    "Divine Weapon": 1700,
     "Drain Blood": 1684,
+    "Drain Dreams": 1688,
     "Drain Qi": 1684,
     "Drain Thoughts": 1684,
     "Drink Blood": 1684,
@@ -2762,22 +2803,34 @@
     "Drunken Rage": 1668,
     "Dueling Dance": 1686,
     "Extract Bones": 1685,
+    "Eye Pluck": 1688,
     "Fanatical Frenzy": 1668,
+    "Feast on Illness": 1688,
+    "Feed": 1688,
+    "Feed on Blood": 1688,
     "Feed on Despair": 1687,
     "Feed on Magic": 1687,
     "Forced Regeneration": 1671,
+    "Fungal Possession": 1702,
     "Grab Debris": {
       "neverOffered": "requires its nest or another environment rich with debris"
     },
+    "Grasping Tendrils": 1702,
     "Heart Break": 1688,
     "Hunter's Onslaught": 1590,
+    "Inspiring Display": 1590,
     "Interpose": 1673,
+    "Keep Up With Me!": 1688,
+    "Lifedrinker": 1699,
     "Mortal Reflection": 1684,
     "My Turn!": 1688,
     "Nature's Patient Healing": {
       "neverOffered": "requires a natural environment (scene adjudication)"
     },
+    "Necrotic Infusion": 1700,
+    "Never Fall": 1699,
     "No Retreat": 1686,
+    "Numbing Strike": 1699,
     "Oceanic Armor": {
       "neverOffered": "requires a body of water at least as large as the creature within 120 feet"
     },
@@ -2787,28 +2840,46 @@
     },
     "Overtake Soul": 1686,
     "Painted Replica": 1688,
+    "Pallid Curse": 1699,
     "Paracountess's Parry": 1688,
     "Parasitic Rejuvenation": 1688,
     "Poison Frenzy": 1669,
+    "Precise Debilitations": [
+      1699,
+      1701
+    ],
+    "Primal Sink": 1699,
     "Rage": 1668,
     "Raise Bone Wall": {
       "neverOffered": "only in the Lower Vault of Droskar's Crucible (a named location)"
     },
     "Rampant Growth": 1688,
+    "Read the Cards": [
+      1699,
+      1701
+    ],
+    "Recovery": 1699,
     "Regain Anonymity": {
       "neverOffered": "requires 'has a face' (a unique creature state)"
     },
     "Renewed Vigor": 1668,
+    "Restorative Familiar": 1702,
     "Restore Final Herald": {
       "neverOffered": "adventure-specific: Skurg must be in the Final Herald's space"
     },
     "Restore My Masterpiece": 1686,
     "Revealing Hypothesis": 1688,
+    "Rime Shield": 1688,
     "Ruinous Rage": 1668,
     "Scent of Blood": 1668,
+    "Shackling Cold": 1700,
     "Share Defenses": {
       "neverOffered": "requires a creature riding the shantak (mounting state, not modeled)"
     },
+    "Shelyn's Thanks": [
+      1590,
+      1699
+    ],
     "Sheriff's Blessing": {
       "neverOffered": "requires 'has a physical body' (a unique creature state)"
     },
@@ -2819,18 +2890,34 @@
       "neverOffered": "requires 'has a soul gem' (a unique item state)"
     },
     "Soul Feeding": 1685,
+    "Soulfire Inhalation": 1688,
     "Stitch Skin": 1672,
     "Stoke the Fervent": 1590,
+    "Suck Blood": 1688,
     "Suck Innards": 1684,
     "Tainted Rage": 1668,
     "Take Root": 1684,
     "Tempest Rage": 1668,
     "There, There": 1684,
+    "Thrash": 1613,
+    "Thus Always to Tyrants": 1699,
+    "Tooth Tug": 1688,
     "Twin Parry": 1686,
     "Undying Myth": 1675,
+    "Unleash Psyche": 1699,
     "Vigor of the Damned": {
       "neverOffered": "requires 'has only 2 segments' (a creature-specific body state)"
-    }
+    },
+    "Volcanic Purge": 1700,
+    "Warded Casting": 1699,
+    "Warning Hoot": [
+      1590,
+      1699
+    ],
+    "Wicked Bite": [
+      1688,
+      1701
+    ]
   },
   "rows": [
     {

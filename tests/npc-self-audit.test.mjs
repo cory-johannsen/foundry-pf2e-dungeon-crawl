@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { parseSelfAbility } from '../scripts/npc-self-parse.mjs';
 import { validateProseTable } from '../scripts/npc-prose-table.mjs';
-import { handlersFor, classifyRemainder, GAP_SHAPES, NON_GAP_SHAPES, auditRow, buildAudit, ratchetViolations, SCREENED_SHAPES } from '../tools/npc-self-audit.mjs';
+import { handlersFor, classifyRemainder, GAP_SHAPES, NON_GAP_SHAPES, auditRow, buildAudit, ratchetViolations, SCREENED_SHAPES, isOwned } from '../tools/npc-self-audit.mjs';
 
 const { entries } = JSON.parse(readFileSync(new URL('./fixtures/npc-self-ability-slice.json', import.meta.url), 'utf8'));
 const prose = validateProseTable(JSON.parse(readFileSync(new URL('../data/npc-prose-abilities.json', import.meta.url), 'utf8'))).entries;
@@ -134,8 +134,29 @@ describe('auditRow / buildAudit / ratchetViolations (#1024)', () => {
     expect(buildAudit(rows, { conditionalRider: 5 }).abilityTickets).toEqual({});
   });
 
-  it('SCREENED_SHAPES names characterLinkedEffect, statefulResource and requirementPredicate (#1584, #1585, #1586)', () => {
-    expect(SCREENED_SHAPES).toEqual(['characterLinkedEffect', 'statefulResource', 'requirementPredicate']);
+  it('SCREENED_SHAPES names characterLinkedEffect, statefulResource, requirementPredicate and conditionalRider (#1584, #1585, #1586, #1587)', () => {
+    expect(SCREENED_SHAPES).toEqual(['characterLinkedEffect', 'statefulResource', 'requirementPredicate', 'conditionalRider']);
+  });
+
+  it('an array owner yields a ranked entry with tickets and no ticket (#1587)', () => {
+    const audit = buildAudit(rows, { conditionalRider: 5 }, { 'Blood Frenzy': [1688, 1701], Rage: 7 });
+    const by = (a) => audit.remainder.ranked.find((g) => g.ability === a);
+    expect(by('Blood Frenzy').tickets).toEqual([1688, 1701]);
+    expect(by('Blood Frenzy')).not.toHaveProperty('ticket');
+    expect(by('Rage').ticket).toBe(7);
+    expect(by('Rage')).not.toHaveProperty('tickets');
+    expect(audit.abilityTickets['Blood Frenzy']).toEqual([1688, 1701]);
+  });
+
+  it('isOwned accepts a number, a clean array of numbers or a neverOffered reason only (#1587)', () => {
+    expect(isOwned(1688)).toBe(true);
+    expect(isOwned([1, 2])).toBe(true);
+    expect(isOwned({ neverOffered: 'r' })).toBe(true);
+    expect(isOwned([])).toBe(false);
+    expect(isOwned([1, 1])).toBe(false);
+    expect(isOwned(['x'])).toBe(false);
+    expect(isOwned(undefined)).toBe(false);
+    expect(isOwned({})).toBe(false);
   });
 
   it('ratchet flags a lost row (and the floor), and a changed summary', () => {

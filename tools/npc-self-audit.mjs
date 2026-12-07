@@ -35,7 +35,7 @@ export const GAP_SHAPES = Object.freeze([
 
 /** Gap shapes whose abilities have each been screened (#1584): every ability
  * in one needs an `abilityTickets` owner or a `neverOffered` reason. */
-export const SCREENED_SHAPES = Object.freeze(["characterLinkedEffect", "statefulResource", "requirementPredicate"]);
+export const SCREENED_SHAPES = Object.freeze(["characterLinkedEffect", "statefulResource", "requirementPredicate", "conditionalRider"]);
 
 /** #1584: the per-ability owners for the characterLinkedEffect screen (spec
  * docs/superpowers/specs/2026-12-04-character-linked-effect-screen-design.md).
@@ -115,6 +115,54 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   "Parasitic Rejuvenation": 1688,
   "Rampant Growth": 1688,
   "Hunter's Onslaught": 1590,
+  // #1587: the conditionalRider screen (spec
+  // docs/superpowers/specs/2026-12-07-conditional-rider-screen-design.md).
+  // An array lists every owning ticket, ascending (an ability in two groups).
+  "Rime Shield": 1688,
+  "Suck Blood": 1688,
+  "Soulfire Inhalation": 1688,
+  "Feed": 1688,
+  "Feed on Blood": 1688,
+  "Feast on Illness": 1688,
+  "Eye Pluck": 1688,
+  "Tooth Tug": 1688,
+  "Consume Thoughts": 1688,
+  "Drain Dreams": 1688,
+  "Keep Up With Me!": 1688,
+  "Warded Casting": 1699,
+  "Pallid Curse": 1699,
+  "Blood Soak": 1699,
+  "Bloodletting": 1699,
+  "Never Fall": 1699,
+  "Recovery": 1699,
+  "Thus Always to Tyrants": 1699,
+  "Lifedrinker": 1699,
+  "Absorb Sin": 1699,
+  "Chemical Fertilizer": 1699,
+  "Primal Sink": 1699,
+  "Unleash Psyche": 1699,
+  "Numbing Strike": 1699,
+  "Volcanic Purge": 1700,
+  "Shackling Cold": 1700,
+  "Necrotic Infusion": 1700,
+  "Breach the Pit": 1700,
+  "Breach the Outer Rifts": 1700,
+  "Breach the Abyss": 1700,
+  "Brimstone Blessing": 1700,
+  "Demon-Touched Weapon": 1700,
+  "Divine Weapon": 1700,
+  "Inspiring Display": 1590,
+  "Thrash": 1613,
+  "Grasping Tendrils": 1702,
+  "Restorative Familiar": 1702,
+  "Fungal Possession": 1702,
+  "Wicked Bite": Object.freeze([1688, 1701]),
+  "Debilitating Strike": Object.freeze([1699, 1701]),
+  "Precise Debilitations": Object.freeze([1699, 1701]),
+  "Read the Cards": Object.freeze([1699, 1701]),
+  "Warning Hoot": Object.freeze([1590, 1699]),
+  "Shelyn's Thanks": Object.freeze([1590, 1699]),
+  "Ancestral Response": Object.freeze([1590, 1699]),
   "Raise Bone Wall": Object.freeze({ neverOffered: "only in the Lower Vault of Droskar's Crucible (a named location)" }),
   "Nature's Patient Healing": Object.freeze({ neverOffered: "requires a natural environment (scene adjudication)" }),
   "Grab Debris": Object.freeze({ neverOffered: "requires its nest or another environment rich with debris" }),
@@ -244,6 +292,15 @@ const sortedObject = (obj) => Object.fromEntries(Object.entries(obj).sort(([a], 
  * `abilityTickets` (#1584) maps an ability name to a ticket number (overrides
  * the shape ticket for that ability) or `{ neverOffered: reason }` (no
  * ticket, the reason instead); echoed for abilities in the remainder. */
+/** #1587: whether an `abilityTickets` value is a valid owner: a ticket
+ * number, a non-empty duplicate-free array of ticket numbers, or an object
+ * with a string `neverOffered` reason. */
+export function isOwned(value) {
+  if (typeof value === "number") return true;
+  if (Array.isArray(value)) return value.length > 0 && value.every((n) => typeof n === "number") && new Set(value).size === value.length;
+  return typeof value?.neverOffered === "string";
+}
+
 export function buildAudit(rows, tickets = {}, abilityTickets = {}) {
   const offered = rows.filter((r) => r.family);
   const familyCounts = {};
@@ -262,6 +319,7 @@ export function buildAudit(rows, tickets = {}, abilityTickets = {}) {
     .map((g) => {
       const own = abilityTickets[g.ability];
       if (typeof own === "number") return { ...g, ticket: own };
+      if (Array.isArray(own) && isOwned(own)) return { ...g, tickets: [...own].sort((a, b) => a - b) };
       if (typeof own?.neverOffered === "string") return { ...g, neverOffered: own.neverOffered };
       return tickets[g.shape] != null ? { ...g, ticket: tickets[g.shape] } : g;
     });
