@@ -208,3 +208,110 @@ export function createAuraOverlay(deps) {
 
   return { refresh, schedule, clear, overlayCount: () => overlays.size };
 }
+
+/** Draws one PIXI.Graphics per aura as a named child of the token
+ * placeable (so it follows animation, hides with the token and is destroyed
+ * with it), below the token art. */
+export function createPixiAuraOverlay(placeable, auras, radiiPx) {
+  const container = new PIXI.Container();
+  container.name = OVERLAY_NAME;
+  container.eventMode = "none";
+  container.zIndex = -1;
+  const cx = (placeable.w ?? (placeable.document?.width ?? 1) * canvas.grid.size) / 2;
+  const cy = (placeable.h ?? (placeable.document?.height ?? 1) * canvas.grid.size) / 2;
+  // Larger auras first so a smaller one's fill is not hidden under it.
+  const order = auras.map((_, i) => i).sort((a, b) => radiiPx[b] - radiiPx[a]);
+  for (const i of order) {
+    const { colors, shape } = auras[i];
+    const r = radiiPx[i];
+    const g = new PIXI.Graphics();
+    g.eventMode = "none";
+    g.beginFill(colors.fill, colors.fillAlpha);
+    g.lineStyle(3, colors.border, colors.borderAlpha);
+    if (shape === "square") g.drawRect(cx - r, cy - r, r * 2, r * 2);
+    else g.drawCircle(cx, cy, r);
+    g.endFill();
+    container.addChild(g);
+  }
+  placeable.sortableChildren = true;
+  placeable.addChild(container);
+  return {
+    destroy() {
+      if (!container.destroyed) container.destroy({ children: true });
+    },
+    isAttached(p) {
+      return !container.destroyed && container.parent === p;
+    },
+  };
+}
+
+let warned = false;
+
+/** Registers the "Always show auras" world setting and the hooks that keep
+ * each client's overlays in sync. Every client draws its own overlay and
+ * nothing is written, so there is no GM gating. */
+export function registerAuraOverlay() {
+  const isEnabled = () => {
+    try {
+      return !!game.settings.get(MODULE_ID, SETTING_KEY);
+    } catch {
+      return false; // setting not registered yet
+    }
+  };
+  const api = createAuraOverlay({
+    isEnabled,
+    getPlaceables: () => (canvas?.ready ? (canvas.tokens?.placeables ?? []) : []),
+    gridDistance: () => canvas.scene?.grid?.distance ?? 0,
+    gridSize: () => canvas.grid?.size ?? 0,
+    createOverlay: createPixiAuraOverlay,
+    // setTimeout, not requestAnimationFrame: rAF never fires in a hidden tab.
+    defer: (fn) => setTimeout(fn, 50),
+    onError: (err) => console.error(`${MODULE_ID} | aura overlay refresh failed`, err),
+    warnOnce: (msg) => {
+      if (warned) return;
+      warned = true;
+      console.warn(`${MODULE_ID} | aura overlay: ${msg}`);
+    },
+  });
+
+  Hooks.once("init", () => {
+    game.settings.register(MODULE_ID, SETTING_KEY, {
+      name: "PF2EDC.Auras.SettingName",
+      hint: "PF2EDC.Auras.SettingHint",
+      scope: "world",
+      config: true,
+      type: Boolean,
+      default: true,
+      onChange: () => api.refresh(),
+    });
+  });
+
+  const sceneId = () => canvas?.scene?.id;
+  Hooks.on("refreshToken", (_token, flags) => {
+    if (
+      flags?.redraw ||
+      flags?.refreshVisibility ||
+      flags?.refreshPosition ||
+      flags?.refreshSize
+    )
+      api.schedule();
+  });
+  Hooks.on("updateToken", (doc, changes) => {
+    if (doc.parent?.id !== sceneId()) return;
+    if (
+      isPositionChange(changes) ||
+      changes.hidden !== undefined ||
+      changes.width !== undefined ||
+      changes.height !== undefined
+    )
+      api.schedule();
+  });
+  // Aura / predicate changes arrive as actor or embedded-item updates.
+  for (const hook of ["updateActor", "createItem", "updateItem", "deleteItem"])
+    Hooks.on(hook, () => api.schedule());
+  Hooks.on("canvasReady", () => api.schedule());
+  Hooks.on("sightRefresh", () => api.schedule());
+  Hooks.on("canvasTearDown", () => api.clear());
+
+  return api;
+}

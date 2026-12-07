@@ -55,6 +55,8 @@
   "PF2EDC.Dungeon.Combat.CriticalDeckChat": "<p><strong>{name}</strong> draws a {deckLabel} card: <strong>{cardName}</strong> ({category})</p>",
   "PF2EDC.Dungeon.Combat.DeclareDefeatButton": "Declare Defeat",
   "PF2EDC.Dungeon.Combat.DeclareVictoryButton": "Declare Victory",
+  "PF2EDC.Auras.SettingName": "Always show auras",
+  "PF2EDC.Auras.SettingHint": "Draw every active aura (such as Champion's Aura) around visible tokens for all players, instead of only while the token is hovered. To hide one aura, set the flag pf2e-dungeon-crawl.hideAura on its source item.",
   "PF2EDC.Dungeon.Combat.FlankedBadge": "Flanked",
   "PF2EDC.Cover.Lesser": "Lesser",
   "PF2EDC.Cover.Standard": "Standard",

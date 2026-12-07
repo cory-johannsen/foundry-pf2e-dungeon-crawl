@@ -1,9 +1,10 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import {
   auraRadiusPx,
   visibleAuras,
   isAuraHidden,
   createAuraOverlay,
+  registerAuraOverlay,
 } from "../scripts/aura-overlay.mjs";
 
 describe("auraRadiusPx", () => {
@@ -241,5 +242,54 @@ describe("createAuraOverlay", () => {
     mgr.clear();
     expect(created[0].destroyed).toBe(true);
     expect(mgr.overlayCount()).toBe(0);
+  });
+});
+
+describe("registerAuraOverlay", () => {
+  const saved = {};
+  afterEach(() => {
+    vi.useRealTimers();
+    for (const k of ["Hooks", "canvas", "game"]) {
+      if (saved[k] === undefined) delete globalThis[k];
+      else globalThis[k] = saved[k];
+    }
+  });
+
+  function install() {
+    for (const k of ["Hooks", "canvas", "game"]) saved[k] = globalThis[k];
+    const hooks = {};
+    const once = {};
+    globalThis.Hooks = {
+      on: vi.fn((name, fn) => (hooks[name] ??= []).push(fn)),
+      once: vi.fn((name, fn) => (once[name] ??= []).push(fn)),
+    };
+    globalThis.canvas = { ready: true, scene: { id: "s1", grid: { distance: 5 } }, grid: { size: 100 }, tokens: { placeables: [] } };
+    const registered = {};
+    globalThis.game = {
+      settings: {
+        register: vi.fn((m, k, d) => (registered[k] = d)),
+        get: vi.fn(() => true),
+      },
+    };
+    return { hooks, once, registered };
+  }
+
+  it("registers the world setting (default true) at init and the hooks", () => {
+    const { hooks, once, registered } = install();
+    registerAuraOverlay();
+    for (const fn of once.init ?? []) fn();
+    expect(registered.alwaysShowAuras).toMatchObject({ scope: "world", config: true, type: Boolean, default: true });
+    for (const name of ["refreshToken", "updateActor", "createItem", "updateItem", "deleteItem", "updateToken", "canvasReady", "sightRefresh", "canvasTearDown"])
+      expect(hooks[name]?.length, name).toBeGreaterThan(0);
+  });
+
+  it("setting onChange triggers a refresh (clears when off)", () => {
+    vi.useFakeTimers();
+    const { registered, once } = install();
+    const indicator = registerAuraOverlay();
+    for (const fn of once.init ?? []) fn();
+    const spy = vi.spyOn(indicator, "refresh");
+    registered.alwaysShowAuras.onChange();
+    expect(spy).toHaveBeenCalled();
   });
 });

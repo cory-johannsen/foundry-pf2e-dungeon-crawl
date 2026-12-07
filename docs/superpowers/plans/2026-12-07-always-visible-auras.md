@@ -60,7 +60,7 @@
 - [x] **Step 2: Run** `npx vitest run tests/aura-overlay.test.mjs` — Expected: FAIL.
 - [x] **Step 3: Implement** `createAuraOverlay`, modelled on `createFlankedIndicator` in `scripts/flanking-indicator.mjs` (same map/diff/schedule shape).
 - [x] **Step 4: Run** the test — Expected: PASS.
-- [ ] **Step 5: Commit** `git add scripts/aura-overlay.mjs tests/aura-overlay.test.mjs && git commit -m "#1709: aura overlay manager"`
+- [x] **Step 5: Commit** `git add scripts/aura-overlay.mjs tests/aura-overlay.test.mjs && git commit -m "#1709: aura overlay manager"`
 
 ### Task 3: Foundry glue, setting, lang, README, architecture docs
 
@@ -72,11 +72,11 @@
 - Consumes: Task 2's `createAuraOverlay`.
 - Produces: `createPixiAuraOverlay(placeable, auras, radiusPx[])` drawing one `PIXI.Graphics` per aura (circle or square of `radiusPx` about the token centre, low-alpha fill plus border, `eventMode = "none"`, name `pf2edc-aura`, `zIndex = -1`, added with `placeable.addChild`, `sortableChildren` enabled on the placeable if needed so it sits under the art); `registerAuraOverlay(): void` registering the `alwaysShowAuras` client-visible world setting (`onChange` -> `refresh`, scope `world`, `config: true`) in a `ready`-safe way, and hooks `refreshToken` (redraw / refreshVisibility / refreshPosition / refreshSize), `updateActor` and `createItem`/`updateItem`/`deleteItem` (aura/predicate changes; schedule), `updateToken` (hidden/size), `canvasReady` (refresh all) and `sightRefresh` (refresh).
 
-- [ ] **Step 1: Write failing test**: `registerAuraOverlay()` with stubbed globals registers the setting with default `true` and the expected hooks, and the `onChange` handler calls refresh.
-- [ ] **Step 2: Run** `npx vitest run tests/aura-overlay.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** the glue, wire it into `module.mjs`, add the lang keys and README note.
-- [ ] **Step 4: Run** `npx vitest run tests/aura-overlay.test.mjs tests/module-register.test.mjs` (the existing module-registration test, if present; otherwise the full `npx vitest run`) — Expected: PASS.
-- [ ] **Step 5: Run the `update-architecture-docs` skill**, commit the refreshed `docs/architecture.md` (new node `aura-overlay.mjs` with edge from `module.mjs`), bump `module.json` (patch) after re-reading `origin/main`'s, then commit `git add -A scripts tests lang README.md docs module.json && git commit -m "#1709: always-visible token auras"`
+- [x] **Step 1: Write failing test**: `registerAuraOverlay()` with stubbed globals registers the setting with default `true` and the expected hooks, and the `onChange` handler calls refresh.
+- [x] **Step 2: Run** `npx vitest run tests/aura-overlay.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** the glue, wire it into `module.mjs`, add the lang keys and README note.
+- [x] **Step 4: Run** `npx vitest run tests/aura-overlay.test.mjs tests/module-register.test.mjs` (the existing module-registration test, if present; otherwise the full `npx vitest run`) — Expected: PASS.
+- [x] **Step 5: Run the `update-architecture-docs` skill**, commit the refreshed `docs/architecture.md` (new node `aura-overlay.mjs` with edge from `module.mjs`), bump `module.json` (patch) after re-reading `origin/main`'s, then commit `git add -A scripts tests lang README.md docs module.json && git commit -m "#1709: always-visible token auras"`
 
 ### Planner decisions (spec was silent)
 

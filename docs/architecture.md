@@ -114,7 +114,7 @@ and `module.mjs` registers the `timeOfDayAffectsEncounters` world setting.
 `combat-rewards.mjs`, `agent-candidates.mjs`, `setup-timing.mjs`, `agent-action-display.mjs`, `maneuver-feat-modifiers.mjs`,
 `npc-ability-parse.mjs`, `npc-ability-overrides.mjs`, `npc-aura-linked-abilities.mjs`, `aura-linked-save.mjs`, `npc-sustained-abilities.mjs`, `sustained-effects.mjs`, `sustained-effects-dialog.mjs`, `liquid-items.mjs`, `item-destruction-dialog.mjs`, `npc-area-move-abilities.mjs`, `area-move.mjs`, `npc-save-outcome-parse.mjs`, `npc-random-table.mjs`, `save-outcome-hooks.mjs`, `breath-math.mjs`, `breath-hooks.mjs`, `curse.mjs`, `afflictions.mjs`, `npc-move-parse.mjs`, `npc-move-trailing.mjs`, `npc-trample.mjs`, `npc-strike-shapes.mjs`, `equipment-damage.mjs`, `metal-items.mjs`, `strike-equipment-riders.mjs`, `iwr-adjustments.mjs`, `form-state.mjs`, `fire-sources.mjs`, `aura-source.mjs`, `npc-self-parse.mjs`, `npc-ally-heal-parse.mjs`, `npc-check-heal.mjs`, `npc-area-heal.mjs`, `npc-brain-collect.mjs`, `npc-corpse-targeting-parse.mjs`, `npc-dying-abilities.mjs`, `soul-confirm.mjs`, `combatant-transform.mjs`, `npc-summon-parse.mjs`, `npc-summon.mjs`, `npc-summon-vocabulary.mjs`, `summon-derive.mjs`, `mount.mjs`, `condition-timers.mjs`, `npc-prose-table.mjs`, `npc-prose-toggle.mjs`, `npc-prose-abilities.mjs`, `npc-prose-execute.mjs`, `prose-zones.mjs`, `terrain.mjs`, `terrain-modes.mjs`, `terrain-balance.mjs`, `terrain-region-behavior.mjs`, `trigger-rune.mjs`, `trigger-region-behavior.mjs`, `corpses.mjs`, `corpse-cleanup.mjs`, `loot-to-stash.mjs`, `self-effect-denylist.mjs`, `self-effect-summary.mjs`, `feat-effect-choices.mjs`,
 `targeted-feat-actions.mjs`, `strategic-assessment.mjs`, `magical-darkness.mjs`, `rock-earth-terrain.mjs`, `marked-target-requirements.mjs`, `marked-toggle-effects.mjs`, `feat-requirement-predicates.mjs`, `agent-feature-state.mjs`, `feat-action-shapes.mjs`, `feat-action-overrides.mjs`, `feat-action-sequences.mjs`, `feat-action-allowlist.mjs`, `mythic-points.mjs`, `kinetic-requires.mjs`, `kinetic-state.mjs`, `spellshape-pending.mjs`, `spellshape-state.mjs`, `antagonize.mjs`, `combatant-flag-guard.mjs`, `npc-reactions.mjs`, `player-reactions.mjs`, `player-initiative.mjs`, `player-initiative-hooks.mjs`, `npc-reactions-death.mjs`, `npc-reactions-other-death.mjs`, `ostovite-chariot.mjs`, `npc-ambush.mjs`, `npc-reactions-bespoke.mjs`, `npc-reactions-saves.mjs`, `npc-reactions-spells.mjs`, `npc-reactions-ally.mjs`, `spell-intercept.mjs`, `counteract.mjs`, `npc-reaction-triggers.mjs`, `npc-reaction-overrides.mjs`, `npc-reaction-text.mjs`, `dungeon-strike-riders.mjs`, `dungeon-critical-deck.mjs`,
-`flanking-indicator.mjs`, `dungeon-leveling.mjs`) — wires a spawned encounter into a real PF2e
+`flanking-indicator.mjs`, `aura-overlay.mjs`, `dungeon-leveling.mjs`) — wires a spawned encounter into a real PF2e
 `Combat`, and auto-applies whatever Critical Hit/Fumble Deck directives
 parse cleanly. For an `agentControlled` combatant's turn,
 `autoPlayCombatantTurnIfDue` races two things: `armAgentTimeout` (a pure
@@ -135,7 +135,7 @@ floors themselves live in an actor flag that chat-message, turn-change,
 `deleteItem` and `deleteCombat` hooks create and clear. `combatant-flag-guard.mjs` (#1212, pure, imported by `module.mjs`'s `preUpdateCombatant` hook) keeps this module's combatant flags (`agentControlled`) when a third-party module's non-recursive update would replace the whole `flags` object. `combatant-write-relay.mjs` (#1254, imported by `module.mjs`) lets a player client's PF2E Automated Action Tracker queue-flag writes (`pendingDamageQueue`, `pendingAttackQueue`) reach the Combatant: a `preUpdateCombatant` hook, registered ahead of the #1212 guard, cancels the server-rejected update and relays it over the module socket to the active GM, who validates the authenticated sender id and actor ownership before `setFlag`. `defensive-advance-logic.mjs` (#1278, pure) and `defensive-advance.mjs` (Foundry glue, imported by `module.mjs`, which calls `registerDefensiveAdvanceHooks()`) automate the Defensive Advance feat for players: the feat chat card raises the shield and arms a per-token pending Strike, and the first qualifying `moveToken` of the armed token spends the pending Strike, and the Strike rolls (through the normal PF2e pipeline) only if the targeted enemy is then in melee reach; turn/round changes and `deleteCombat` clear unspent state. `vicious-swing-logic.mjs` (#1281, pure) and `vicious-swing.mjs` (Foundry glue, imported by `module.mjs`, which calls `registerViciousSwingHooks()`; reuses `defensive-advance-logic.mjs`'s helpers and `defensive-advance.mjs`'s tracker-wait and dialog-suppression helpers) automate the Vicious Swing feat for players: the feat chat card triggers a melee Strike whose damage roll carries the extra weapon dice (a short-lived Effect with a roll-option-gated `DamageDice` rule), and the tracker log is corrected through its GM-side `editAction` socket call so the swing costs 2 actions and counts as 2 attacks. `strike-damage.mjs` (#1284, pure, zero imports; imported by `dungeon-combat.mjs`, `trap-combat.mjs`, `defensive-advance.mjs`) is the one place that rolls a Strike's damage: `rollStrikeDamage` calls `strike.critical()` on a critical hit and `strike.damage()` otherwise, never forwarding `outcome`, which PF2e ignores. `flanking-indicator.mjs` (#769) is separate from
 that turn-taking path: a client-side, write-nothing "Flanked" badge drawn
 on flanked tokens in a started combat, using PF2e's own `Token#isFlanking`.
-`cover-calc.mjs` (#1441, pure; imports `cover-items.mjs`'s `lineCells`) is the one cover calculator (`coverBetween`: lesser/standard/greater/no-line-of-effect from creatures, cover items and a Take Cover effect), shared by `dungeon-combat.mjs`'s `withCoverBonus` (which applies the PF2e "Effect: Cover" at the computed level for one roll) and `cover-indicator.mjs` (client-side, write-nothing cover badges, registered by `module.mjs`), so the canvas and the AC never disagree.
+`cover-calc.mjs` (#1441, pure; imports `cover-items.mjs`'s `lineCells`) is the one cover calculator (`coverBetween`: lesser/standard/greater/no-line-of-effect from creatures, cover items and a Take Cover effect), shared by `dungeon-combat.mjs`'s `withCoverBonus` (which applies the PF2e "Effect: Cover" at the computed level for one roll) and `cover-indicator.mjs` (client-side, write-nothing cover badges, registered by `module.mjs`), so the canvas and the AC never disagree. `aura-overlay.mjs` (#1709, imports `placement.mjs`'s `isPositionChange`; imported and registered by `module.mjs`) is a client-side, write-nothing overlay that draws each active pf2e Aura rule element (`actor.auras`) around every visible token at its true radius, behind the `alwaysShowAuras` world setting and a per-aura `hideAura` item flag; pf2e's own hover rendering is untouched.
 Every action `applyAgentDecision` executes is appended to the Combat's
 `agentLog` flag and shown on one consolidated chat card per AI combatant
 per round (#925): `agent-action-display.mjs` (pure) turns each executor's
@@ -732,6 +732,7 @@ graph LR
     scripts_antagonize_mjs["antagonize.mjs"]
     scripts_area_move_mjs["area-move.mjs"]
     scripts_aura_linked_save_mjs["aura-linked-save.mjs"]
+    scripts_aura_overlay_mjs["aura-overlay.mjs"]
     scripts_aura_source_mjs["aura-source.mjs"]
     scripts_breath_hooks_mjs["breath-hooks.mjs"]
     scripts_breath_math_mjs["breath-math.mjs"]
@@ -972,6 +973,7 @@ graph LR
   scripts_ai_history_store_mjs --> scripts_ai_history_pages_mjs
   scripts_antagonize_mjs --> scripts_stealth_detection_mjs
   scripts_aura_linked_save_mjs --> scripts_counteract_mjs
+  scripts_aura_overlay_mjs --> scripts_placement_mjs
   scripts_breath_hooks_mjs --> scripts_save_outcome_effects_mjs
   scripts_breath_hooks_mjs --> scripts_breath_math_mjs
   scripts_character_reaction_feats_mjs --> scripts_npc_reaction_triggers_mjs
@@ -1325,6 +1327,7 @@ graph LR
   scripts_module_mjs --> scripts_dungeon_follow_mjs
   scripts_module_mjs --> scripts_trap_combat_mjs
   scripts_module_mjs --> scripts_flanking_indicator_mjs
+  scripts_module_mjs --> scripts_aura_overlay_mjs
   scripts_module_mjs --> scripts_cover_indicator_mjs
   scripts_module_mjs --> scripts_ui_ai_action_detail_mjs
   scripts_module_mjs --> scripts_safe_register_mjs
