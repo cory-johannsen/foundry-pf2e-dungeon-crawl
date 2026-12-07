@@ -1,6 +1,6 @@
 # Always-Visible Token Auras Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Every client draws a persistent, always-visible overlay for each active pf2e aura (Champion's Aura etc.) on every token the viewer can see, using the aura's radius and appearance, behind a world setting and a per-aura opt-out.
 
@@ -41,10 +41,10 @@
 **Interfaces:**
 - Produces: `auraRadiusPx({ radiusFeet, gridDistance, gridSize, tokenHalfExtentPx }): number` (0 when radius or gridDistance is not a positive finite number); `visibleAuras(actor, { isHidden }): Array<{ slug, radiusFeet, colors: { fill, fillAlpha, border, borderAlpha }, shape: "circle" | "square" }>` (reads `actor.auras` Map or object values, drops opt-out-flagged and zero-radius auras, defaults colours as in Global Constraints; shape `"square"` only when the aura's appearance/traits say so as confirmed by the builder, else `"circle"`); `isAuraHidden(aura): boolean` (reads the opt-out flag from `aura.origin`).
 
-- [ ] **Step 1: Write failing tests** in `tests/aura-overlay.test.mjs`: `auraRadiusPx({radiusFeet:15,gridDistance:5,gridSize:100,tokenHalfExtentPx:50})` is 350; at `gridDistance: 50` it is 80; zero/NaN/negative radius and zero `gridDistance` give 0; `visibleAuras` drops a flagged aura but keeps its sibling, applies the default colours, returns `[]` for an actor with no `auras`, and accepts both a Map and a plain object.
-- [ ] **Step 2: Run** `npx vitest run tests/aura-overlay.test.mjs` — Expected: FAIL (module missing).
-- [ ] **Step 3: Implement** the three exports in `scripts/aura-overlay.mjs`; colours convert pf2e's colour values (Color number or hex string) to a PIXI number with a small local `toPixiColor` that falls back to the default.
-- [ ] **Step 4: Run** the test — Expected: PASS.
+- [x] **Step 1: Write failing tests** in `tests/aura-overlay.test.mjs`: `auraRadiusPx({radiusFeet:15,gridDistance:5,gridSize:100,tokenHalfExtentPx:50})` is 350; at `gridDistance: 50` it is 80; zero/NaN/negative radius and zero `gridDistance` give 0; `visibleAuras` drops a flagged aura but keeps its sibling, applies the default colours, returns `[]` for an actor with no `auras`, and accepts both a Map and a plain object.
+- [x] **Step 2: Run** `npx vitest run tests/aura-overlay.test.mjs` — Expected: FAIL (module missing).
+- [x] **Step 3: Implement** the three exports in `scripts/aura-overlay.mjs`; colours convert pf2e's colour values (Color number or hex string) to a PIXI number with a small local `toPixiColor` that falls back to the default.
+- [x] **Step 4: Run** the test — Expected: PASS.
 - [ ] **Step 5: Commit** `git add scripts/aura-overlay.mjs tests/aura-overlay.test.mjs && git commit -m "#1709: aura overlay helpers"`
 
 ### Task 2: Overlay manager
