@@ -72,12 +72,25 @@ describe('verifyModels', () => {
     expect(r.fast.status).toBe('ok');
   });
 
-  it('names the unset api key env var and makes no probe call', async () => {
+  it('does not require the LiteLLM key in the agent-service env; the probe decides (#1727)', async () => {
+    // docker-compose passes OPENROUTER_API_KEY to the litellm service only, so
+    // the agent-service container never has it. The live probe is the real test.
     const d = deps({ env: () => undefined });
     const r = await verifyModels(d);
-    expect(r.fast.status).toBe('misconfigured');
-    expect(r.fast.detail).toContain('OPENROUTER_API_KEY');
-    expect(d.probe).not.toHaveBeenCalled();
+    expect(r.fast.status).toBe('ok');
+    expect(r.reasoning.status).toBe('ok');
+    expect(d.probe).toHaveBeenCalledTimes(2);
+  });
+
+  it('still reports degraded when the key is absent and the probe fails (#1727)', async () => {
+    const r = await verifyModels(deps({ env: () => undefined, probe: async () => ({ ok: false, status: 401 }) }));
+    expect(r.fast.status).toBe('degraded');
+    expect(r.fast.detail).toContain('401');
+  });
+
+  it('with live checks skipped, a missing key no longer fails the config check (#1727)', async () => {
+    const r = await verifyModels(deps({ env: () => undefined, liveEnabled: false }));
+    expect(r.fast.status).toBe('ok');
   });
 
   it('treats HTTP 429 as degraded, rate limited, may recover', async () => {
