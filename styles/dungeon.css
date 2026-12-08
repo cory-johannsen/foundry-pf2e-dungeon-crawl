@@ -183,3 +183,20 @@
 img.pf2edc-desaturated:not(.portrait):not(.actor-image):not(.profile-img) {
   filter: grayscale(1);
 }
+
+/* #1211: Curse of Darkness -- the cursed creature's portrait is drawn gray on
+ * the surfaces the table sees all session. Display only; the class is set by
+ * curse.mjs. Verified offline against PF2e 8.7.2 templates: sheet portraits are
+ * `img.actor-image` (character, hazard, familiar, simple NPC) and
+ * `img.profile-img` (NPC sidebar), inherited from the `.pf2edc-desaturated`
+ * sheet root. UNVERIFIED (Foundry core, live check): chat avatar
+ * (`.message-sender img` / `img.avatar`) and tracker thumbnail
+ * (`.combatant img.token-image`) -- the class sits directly on those imgs.
+ * The Actors directory is never marked and is not matched. */
+.pf2edc-desaturated :is(img.actor-image, img.profile-img),
+.message-sender img.pf2edc-desaturated,
+img.avatar.pf2edc-desaturated,
+.combatant img.token-image.pf2edc-desaturated,
+.combatant .token-image img.pf2edc-desaturated {
+  filter: grayscale(1);
+}

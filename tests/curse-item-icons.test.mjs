@@ -91,8 +91,10 @@ describe("registerCurseItemIcons (#1208)", () => {
   };
   it("registers the sheet, chat and item hooks", () => {
     const { hooks } = setup();
-    for (const n of ["renderActorSheet", "renderApplicationV2", "renderChatMessageHTML", "createItem", "updateItem", "deleteItem"])
+    for (const n of ["renderActorSheet", "renderApplicationV2", "createItem", "updateItem", "deleteItem"])
       expect(hooks.map[n]?.length).toBe(1);
+    // card images (#1208) + speaker avatar (#1211)
+    expect(hooks.map.renderChatMessageHTML?.length).toBe(2);
   });
   it("sheet hook marks the root", () => {
     const { hooks } = setup();
@@ -127,7 +129,7 @@ describe("registerCurseItemIcons (#1208)", () => {
 describe("stylesheet (#1208)", () => {
   const css = readFileSync(new URL("../styles/dungeon.css", import.meta.url), "utf8");
   const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ sel: m[1].trim(), body: m[2] }));
-  const grayRules = rules.filter((r) => /filter:\s*grayscale\(1\)/.test(r.body) && r.sel.includes("pf2edc-desaturated"));
+  const grayRules = rules.filter((r) => /filter:\s*grayscale\(1\)/.test(r.body) && r.sel.includes("pf2edc-desaturated") && !r.sel.includes("/* #1211"));
   it("has a grayscale rule scoped to item icons that excludes the portrait", () => {
     expect(grayRules.length).toBeGreaterThan(0);
     for (const r of grayRules) {
