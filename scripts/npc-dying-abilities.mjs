@@ -13,8 +13,23 @@ const strip = (html) =>
     .replace(/\s+/g, " ")
     .trim();
 
-const DYING_LINK = String.raw`@UUID\[Compendium\.pf2e\.conditionitems\.Item\.Dying\]`;
-const doomedLink = (n) => String.raw`@UUID\[Compendium\.pf2e\.conditionitems\.Item\.Doomed\]\{Doomed (${n})\}`;
+// #1680: pf2e 8.7.2 ships id-form links (`Item.yZRUzMqrMmfLu0V1]{Dying}`); earlier
+// text used name-form (`Item.Dying]`). A name-form link may omit its label; an
+// id-form link must carry the label, which is what pins it to the right item
+// (the id itself is not compared, so a future re-keyed pack keeps working).
+const ID = "[A-Za-z0-9]{16}";
+const itemLink = (pack, name) =>
+  String.raw`@UUID\[Compendium\.pf2e\.${pack}\.Item\.(?:${name}\](?:\{${name}\})?|${ID}\]\{${name}\})`;
+/** A counted condition link: the braced label (`{Doomed 2}`) is present in both forms. */
+const countedLink = (pack, name, n) =>
+  String.raw`@UUID\[Compendium\.pf2e\.${pack}\.Item\.(?:${name}|${ID})\]\{${name} (${n})\}`;
+
+const DYING_LINK = itemLink("conditionitems", "Dying");
+const UNCONSCIOUS_LINK = itemLink("conditionitems", "Unconscious");
+const DOOMED_LINK = itemLink("conditionitems", "Doomed");
+const SEIZE_SOUL_LINK = itemLink("spells-srd", "Seize Soul");
+const doomedLink = (n) => countedLink("conditionitems", "Doomed", n);
+const drainedLink = (n) => countedLink("conditionitems", "Drained", n);
 
 const DRAIN_REQUIREMENT_RE = new RegExp(String.raw`^The soul eater is adjacent to a ${DYING_LINK} creature$`);
 
@@ -23,8 +38,8 @@ const DRAIN_EFFECT_RE = new RegExp(
     String.raw`The creature must attempt a @Check\[will\|dc:(\d+)\] save\. ` +
     String.raw`A creature that dies as a result of Drain Soul can't be restored to life except by a spell or ritual of (\d+)(?:st|nd|rd|th) rank or higher\. ` +
     String.raw`If the soul eater that used Drain Soul on a creature is slain within (\d+) feet of that creature's corpse and the creature has been dead no longer than (\d+) minutes?, ` +
-    String.raw`the creature's soul returns to its body and is restored to life, leaving the creature @UUID\[Compendium\.pf2e\.conditionitems\.Item\.Unconscious\] and dying 1 ` +
-    String.raw`but no longer @UUID\[Compendium\.pf2e\.conditionitems\.Item\.Doomed\]\. ` +
+    String.raw`the creature's soul returns to its body and is restored to life, leaving the creature ${UNCONSCIOUS_LINK} and dying 1 ` +
+    String.raw`but no longer ${DOOMED_LINK}\. ` +
     String.raw`Critical Success The creature is unaffected\. ` +
     String.raw`Success The creature becomes ${doomedLink("\\d+")}, or increases its doomed value by 1 if it was already doomed\. ` +
     String.raw`Failure As success, but ${doomedLink("\\d+")}\. ` +
@@ -36,10 +51,10 @@ const OWNER = String.raw`(?:the )?[A-Za-z]+(?: [A-Za-z]+)?`;
 
 const TRAP_EFFECT_RE = new RegExp(
   String.raw`^(${Object.keys(NUMBER_WORDS).join("|")}) blight quartz gemstones on ${OWNER}['’]s skull can trap the souls of the living\. ` +
-    String.raw`The Activated gem casts @UUID\[Compendium\.pf2e\.spells-srd\.Item\.Seize Soul\]\. ` +
+    String.raw`The Activated gem casts ${SEIZE_SOUL_LINK}\. ` +
     String.raw`This bind soul can target and affect a dying creature instead of a corpse\. ` +
     String.raw`The dying creature can attempt a @Check\[fortitude\|dc:(\d+)\] save; ` +
-    String.raw`if it succeeds, it doesn't die and its soul is not trapped but it's @UUID\[Compendium\.pf2e\.conditionitems\.Item\.Drained\]\{Drained (\d+)\} ` +
+    String.raw`if it succeeds, it doesn't die and its soul is not trapped but it's ${drainedLink("\\d+")} ` +
     String.raw`\(or is unaffected entirely on a critical success\)\. ` +
     String.raw`When the soul of a creature gets trapped, the creature's body swiftly turns to dust\. ` +
     String.raw`The gemstones work like the black sapphires used in bind soul, except that they can hold creatures of up to (\d+)(?:st|nd|rd|th) level and have a value of \d+ gp apiece\. ` +
