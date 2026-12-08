@@ -138,6 +138,7 @@ import {
   bindRuneCardButton, // #1611
   runCounteractCurseMessage, // #1096
   refreshCurseTokenFilter, // #1096
+  registerCurseItemIcons, // #1208
   expireImpalingGrabs,
   runSaveOutcomeTurnEnd,
   runBreathMessage, // #1095
@@ -1445,6 +1446,7 @@ Hooks.on("createChatMessage", runBreathMessage);
 Hooks.on("renderChatMessageHTML", bindSuffocationCardRender);
 safeRegister("installAirActions", () => installAirActions());
 safeRegister("installSubmergedRegions", () => installSubmergedRegions()); // #1201
+safeRegister("registerCurseItemIcons", () => registerCurseItemIcons()); // #1208
 
 /** #920: Antagonize -- a successful targeted Demoralize by an actor with the
  * feat floors the target's Frightened at 1 (the AI's own Demoralize records
