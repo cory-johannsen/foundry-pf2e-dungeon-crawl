@@ -1675,8 +1675,9 @@ time.
 
 Run the `update-architecture-docs` skill (`.claude/skills/update-architecture-docs/`)
 as part of the same per-merge discipline this repo's `CLAUDE.md` already
-requires for the `module.json` version bump: whoever merges bumps the
-version *and* refreshes this doc, in the same pass. The skill regenerates
+requires for the `module.json` version bump: whoever merges a code change
+bumps the version *and* refreshes this doc, in the same pass (a refresh of
+this doc alone, with no code change, is docs-only and does not bump). The skill regenerates
 the dependency graph above mechanically (`tools/generate-architecture-graph.mjs`)
 and prompts a check of whether the subsystem groupings and prose still
 describe reality — the script only catches graph drift, not prose drift.
