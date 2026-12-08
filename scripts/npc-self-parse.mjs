@@ -35,6 +35,7 @@
 
 import { KNOWN_CONDITION_SLUGS } from "./npc-ability-parse.mjs";
 import { recognizeAllyHeal, describeAllyHeal } from "./npc-ally-heal-parse.mjs";
+import { recognizeHearCommand, describeHearCommand } from "./npc-hear-command-parse.mjs";
 import { parseCheckHeal, describeCheckHeal } from "./npc-check-heal.mjs";
 import { recognizeAreaHeal, describeAreaHeal } from "./npc-area-heal.mjs";
 import { recognizeCollectBrain, describeCorpseCollect, describeBrainSecure } from "./npc-brain-collect.mjs";
@@ -610,6 +611,23 @@ function parseUnsafe(item) {
       params: checkHeal,
     };
   }
+  // #1772: Bellowing Command and Tactician of Cocytus act on allies who hear
+  // and understand a command; closed prose, recognized by name.
+  const hearCommand = recognizeHearCommand(item, { renderPlain });
+  if (hearCommand) {
+    return {
+      family: hearCommand.family,
+      cost: hearCommand.cost,
+      frequency: null,
+      requirements: [],
+      rechargeFormula: null,
+      crossRecharge: null,
+      glowRider: false,
+      corpse: null,
+      conditions: [],
+      params: hearCommand.params,
+    };
+  }
   // #1062: Collect Brain is a two-step corpse ability with its own prose, so
   // it is recognized before the corpse-word screens below.
   const collectBrain = recognizeCollectBrain(item, { splitAbilityBlocks, renderPlain, findHealingEnrichers, replaceHealingEnrichers, normalizeHealingFormula });
@@ -762,6 +780,7 @@ function describeNpcSelfAbilityBase(descriptor, { hpFraction, effectSummary, dur
   if (descriptor.family === "brainSecure") return describeBrainSecure(descriptor);
   if (descriptor.family === "areaHeal") return describeAreaHeal(descriptor);
   if (descriptor.family === "allyHeal") return describeAllyHeal(descriptor, { targetName: allyNames[0] ?? null, targetHp: targetHp ?? null });
+  if (descriptor.family === "hearCommandQuickened" || descriptor.family === "telepathicStride") return describeHearCommand(descriptor, { allyNames });
   if (descriptor.family === "allyEffectArea" || descriptor.family === "allyEffectSingle") {
     // #981: names the allies it would affect right now.
     const what = effectSummary ?? "effect";
