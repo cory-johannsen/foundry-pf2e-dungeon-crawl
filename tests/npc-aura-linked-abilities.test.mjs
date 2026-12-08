@@ -179,11 +179,29 @@ describe('AURA_LINKED_ABILITIES (#1097)', () => {
 
   it('auraLinkedAuditRows lists each creature and its gmNoted pieces', () => {
     const rows = auraLinkedAuditRows();
-    expect(rows.map((r) => r.name).sort()).toEqual(['Focus Beauty', 'Focus Beauty', 'Focus Beauty', 'Focus Beauty', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze', 'Petrifying Gaze']);
+    expect(rows.map((r) => r.name).sort()).toEqual(['Focus Beauty', 'Focus Beauty', 'Focus Beauty', 'Focus Beauty', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze', 'Focused Gaze', 'Petrifying Gaze']);
     const hesperid = rows.find((r) => r.creatures.includes('Hesperid Queen'));
     expect(hesperid.gmNotes.length).toBeGreaterThan(0);
     expect(rows.find((r) => r.creatures.includes('Medusa')).gmNotes).toHaveLength(1);
     expect(rows.find((r) => r.creatures.includes('Thanadaemon')).gmNotes).toEqual([]);
+  });
+});
+
+// #1773: the audit rows say which entries are sibling-save ones.
+describe('auraLinkedAuditRows siblingSave (#1773)', () => {
+  const SIBLINGS = ['Augur', 'Bandersnatch', 'Bythos', 'Eremite', 'Interlocutor', 'Mothman', 'Ostiarius', 'Sacristan'];
+  it('every row names its creatures explicitly and flags siblingSave', () => {
+    const rows = auraLinkedAuditRows();
+    for (const r of rows) {
+      expect(Array.isArray(r.creatures) && r.creatures.length > 0 && r.creatures.every(Boolean), r.name).toBe(true);
+      expect(typeof r.siblingSave, r.name).toBe('boolean');
+    }
+    expect(rows.filter((r) => r.siblingSave).flatMap((r) => r.creatures).sort()).toEqual(SIBLINGS);
+    expect(rows.filter((r) => !r.siblingSave).flatMap((r) => r.creatures).some((c) => SIBLINGS.includes(c))).toBe(false);
+  });
+  it('only Ostiarius among the sibling rows has a gmNote', () => {
+    const noted = auraLinkedAuditRows().filter((r) => r.siblingSave && r.gmNotes.length).flatMap((r) => r.creatures);
+    expect(noted).toEqual(['Ostiarius']);
   });
 });
 

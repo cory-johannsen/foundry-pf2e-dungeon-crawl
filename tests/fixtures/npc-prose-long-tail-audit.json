@@ -1,13 +1,13 @@
 {
  "source": "tests/fixtures/npc-prose-audit.json rows with expressible \"no\" (#984's inventory of the five source books), classified by the concept they need and ranked by creatures x encounter frequency.",
  "counts": {
-  "groups": 205,
+  "groups": 197,
   "served": 1,
   "byClass": {
    "aura-source": 1,
    "fire/light": 1,
    "item-handling": 9,
-   "unmodeled": 194
+   "unmodeled": 186
   }
  },
  "groups": [
@@ -679,8 +679,8 @@
    "hash": "05324007d5ec35",
    "cls": "unmodeled",
    "served": false,
-   "reason": "owned by #1773",
-   "ticket": 1773,
+   "reason": "owned by #1784",
+   "ticket": 1784,
    "creatureCount": 1,
    "score": 1
   },
@@ -689,8 +689,8 @@
    "hash": "0ce3edd97cdee0",
    "cls": "unmodeled",
    "served": false,
-   "reason": "owned by #1773",
-   "ticket": 1773,
+   "reason": "owned by #1784",
+   "ticket": 1784,
    "creatureCount": 1,
    "score": 1
   },
@@ -941,91 +941,11 @@
   },
   {
    "ability": "Focus Gaze",
-   "hash": "02bdd52dab3770",
-   "cls": "unmodeled",
-   "served": false,
-   "reason": "owned by #1773",
-   "ticket": 1773,
-   "creatureCount": 1,
-   "score": 1
-  },
-  {
-   "ability": "Focus Gaze",
-   "hash": "062fd1b89517e3",
-   "cls": "unmodeled",
-   "served": false,
-   "reason": "owned by #1773",
-   "ticket": 1773,
-   "creatureCount": 1,
-   "score": 1
-  },
-  {
-   "ability": "Focus Gaze",
-   "hash": "0fcc620732cfb5",
-   "cls": "unmodeled",
-   "served": false,
-   "reason": "owned by #1773",
-   "ticket": 1773,
-   "creatureCount": 1,
-   "score": 1
-  },
-  {
-   "ability": "Focus Gaze",
-   "hash": "179fd2808abe20",
-   "cls": "unmodeled",
-   "served": false,
-   "reason": "owned by #1773",
-   "ticket": 1773,
-   "creatureCount": 1,
-   "score": 1
-  },
-  {
-   "ability": "Focus Gaze",
-   "hash": "1a360a39b286ea",
-   "cls": "unmodeled",
-   "served": false,
-   "reason": "owned by #1773",
-   "ticket": 1773,
-   "creatureCount": 1,
-   "score": 1
-  },
-  {
-   "ability": "Focus Gaze",
-   "hash": "1bf1eb3571c393",
-   "cls": "unmodeled",
-   "served": false,
-   "reason": "owned by #1773",
-   "ticket": 1773,
-   "creatureCount": 1,
-   "score": 1
-  },
-  {
-   "ability": "Focus Gaze",
-   "hash": "1c4eda0acc4a84",
-   "cls": "unmodeled",
-   "served": false,
-   "reason": "owned by #1773",
-   "ticket": 1773,
-   "creatureCount": 1,
-   "score": 1
-  },
-  {
-   "ability": "Focus Gaze",
    "hash": "1ff2e39d3a7ca3",
    "cls": "unmodeled",
    "served": false,
-   "reason": "owned by #1773",
-   "ticket": 1773,
-   "creatureCount": 1,
-   "score": 1
-  },
-  {
-   "ability": "Focused Gaze",
-   "hash": "19faacdf9be599",
-   "cls": "unmodeled",
-   "served": false,
-   "reason": "owned by #1773",
-   "ticket": 1773,
+   "reason": "owned by #1795",
+   "ticket": 1795,
    "creatureCount": 1,
    "score": 1
   },

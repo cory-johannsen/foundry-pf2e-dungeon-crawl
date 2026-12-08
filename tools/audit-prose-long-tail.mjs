@@ -44,22 +44,14 @@ const U = (unmodeledReason) => ({ unmodeledReason });
 /**
  * Per-row screen of the 28 rows the retired loose sense classifier caught,
  * keyed "<ability>:<descriptionHash>" (a name alone is ambiguous: Focus Gaze
- * has eight different texts). A ticket owns the concept; an unmodeledReason
- * says why no combat decision needs it.
+ * has eight different texts; #1773 served seven, leaving Anguished Flame).
+ * A ticket owns the concept; an unmodeledReason says why no combat decision needs it.
  */
 export const SENSE_SCREEN = Object.freeze({
   "Bark Orders:171eadf1ecc6e6": T(1758),
-  "Focus Gaze:02bdd52dab3770": T(1773),
-  "Focus Gaze:062fd1b89517e3": T(1773),
-  "Focus Gaze:0fcc620732cfb5": T(1773),
-  "Focus Gaze:179fd2808abe20": T(1773),
-  "Focus Gaze:1a360a39b286ea": T(1773),
-  "Focus Gaze:1bf1eb3571c393": T(1773),
-  "Focus Gaze:1c4eda0acc4a84": T(1773),
-  "Focus Gaze:1ff2e39d3a7ca3": T(1773),
-  "Focused Gaze:19faacdf9be599": T(1773),
-  "Consume Death:05324007d5ec35": T(1773),
-  "Consume Death:0ce3edd97cdee0": T(1773),
+  "Focus Gaze:1ff2e39d3a7ca3": T(1795),
+  "Consume Death:05324007d5ec35": T(1784),
+  "Consume Death:0ce3edd97cdee0": T(1784),
   "Negate Levitation:12b4548960d28b": T(1761),
   "Rider's Bond:1b65d95111991f": U("no AI combat decision; the mount-acts-on-rider-initiative half is a possible later ticket only if AI mounts are wanted"),
   "Diabolic Eye:1e73445d983276": U("replays witnessed events to a touched creature; no combat decision"),

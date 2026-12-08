@@ -233,7 +233,8 @@ describe('aura-linked counter and gmNoted pieces (#1097)', () => {
   });
 
   it('agrees with the table\'s own audit rows', () => {
-    const fromTable = auraLinkedAuditRows().filter((r) => r.gmNotes.length).flatMap((r) => r.creatures).sort();
+    // #1773: the sibling-save entries' creatures are not in the slice golden.
+    const fromTable = auraLinkedAuditRows().filter((r) => !r.siblingSave && r.gmNotes.length).flatMap((r) => r.creatures).sort();
     expect(golden.auraLinked.gmNoted.map((g) => g.creature).sort()).toEqual(fromTable);
   });
 });

@@ -1153,32 +1153,6 @@
    "ability": "Focus Gaze",
    "creatureCount": 1,
    "creatures": [
-    "Mothman"
-   ],
-   "cost": 1,
-   "descriptionHash": "1a360a39b286ea",
-   "category": "selfState",
-   "expressible": "no",
-   "missingPrimitive": "designate-a-target primitive",
-   "text": "The mothman fixes their glare at a creature they can see within 30 feet. The target must immediately attempt a Will save against the mothman's portentous gaze. If the creature is already frightened when it attempts this save, on a failure it becomes Stupefied 1 for 24 hours in addition to the frightened effect. After attempting its save, the creature is then temporarily immune for 1 minute."
-  },
-  {
-   "ability": "Focus Gaze",
-   "creatureCount": 1,
-   "creatures": [
-    "Bandersnatch"
-   ],
-   "cost": 1,
-   "descriptionHash": "179fd2808abe20",
-   "category": "other",
-   "expressible": "no",
-   "missingPrimitive": "designate-a-target primitive",
-   "text": "The bandersnatch fixes its gaze at a creature it can see within 20 feet. The target must immediately attempt a Will save against the bandersnatch's Confusing Gaze. After attempting the save, the creature is temporarily immune to a bandersnatch's Confusing Gaze until the start of the bandersnatch's next turn."
-  },
-  {
-   "ability": "Focus Gaze",
-   "creatureCount": 1,
-   "creatures": [
     "Anguished Flame"
    ],
    "cost": 1,
@@ -1187,84 +1161,6 @@
    "expressible": "no",
    "missingPrimitive": "designate-a-target primitive",
    "text": "Requirements The anguished fame's solar fare aura is active Effect The anguished fame fixes their fery eyes on a creature they can see within 30 feet. The target must immediately attempt a Fortitude save against the anguished fame's solar fare. If the creature was already Dazzled by solar fare before attempting its save, a failed save causes it to become Blinded until the end of its next turn."
-  },
-  {
-   "ability": "Focus Gaze",
-   "creatureCount": 1,
-   "creatures": [
-    "Augur"
-   ],
-   "cost": 1,
-   "descriptionHash": "0fcc620732cfb5",
-   "category": "other",
-   "expressible": "no",
-   "missingPrimitive": "designate-a-target primitive",
-   "text": "The augur stares at a creature they can see within 30 feet. The target must immediately attempt a Will save against feel the blades. After attempting this save, the creature is then temporarily immune to Focus Gaze until the start of the augur's next turn."
-  },
-  {
-   "ability": "Focus Gaze",
-   "creatureCount": 1,
-   "creatures": [
-    "Eremite"
-   ],
-   "cost": 1,
-   "descriptionHash": "1c4eda0acc4a84",
-   "category": "selfState",
-   "expressible": "no",
-   "missingPrimitive": "self effect outside the closed primitives",
-   "text": "The eremite stares at a creature they can see within 30 feet. The creature must immediately attempt a Will save against paralytic perfection. In addition, if the creature was already Paralyzed, on a failed save, its unnatural longing causes it to become Doomed 1. After attempting this save, the creature is then temporarily immune to Focus Gaze until the start of the eremite's next turn."
-  },
-  {
-   "ability": "Focus Gaze",
-   "creatureCount": 1,
-   "creatures": [
-    "Interlocutor"
-   ],
-   "cost": 1,
-   "descriptionHash": "1bf1eb3571c393",
-   "category": "other",
-   "expressible": "no",
-   "missingPrimitive": "unclassified prose",
-   "text": "The interlocutor stares at a creature they can see within 30 feet. The creature must immediately attempt a Will save against glimpse of stolen flesh. In addition, if the creature was already stunned, on a failed save, it feels its internal organs twist and writhe, and is Clumsy 2 for 1 minute. After attempting this save, the creature is then temporarily immune to Focus Gaze until the start of the "
-  },
-  {
-   "ability": "Focus Gaze",
-   "creatureCount": 1,
-   "creatures": [
-    "Ostiarius"
-   ],
-   "cost": 1,
-   "descriptionHash": "02bdd52dab3770",
-   "category": "other",
-   "expressible": "no",
-   "missingPrimitive": "designate-a-target primitive",
-   "text": "The ostiarius stares at a creature they can see within 30 feet. The creature must immediately attempt a Will save against whispering wounds. In addition, if the creature was already Sickened and fails its save, the creature is Fascinated by the ostiarius and can't use hostile actions. This fascination lasts for 1 round or until the ostiarius takes any hostile action against the creature or the cre"
-  },
-  {
-   "ability": "Focus Gaze",
-   "creatureCount": 1,
-   "creatures": [
-    "Sacristan"
-   ],
-   "cost": 1,
-   "descriptionHash": "062fd1b89517e3",
-   "category": "other",
-   "expressible": "no",
-   "missingPrimitive": "unclassified prose",
-   "text": "The sacristan eerily stares at a creature they can see within 30 feet. The creature must immediately attempt a Will save against staggering servitude. In addition, if the creature was already stunned, on a failed save, its revulsion toward the sacristan's presence causes it to be Stupefied 2 for 1 minute. After attempting this save, the creature is then temporarily immune to Focus Gaze until the s"
-  },
-  {
-   "ability": "Focused Gaze",
-   "creatureCount": 1,
-   "creatures": [
-    "Bythos"
-   ],
-   "cost": 1,
-   "descriptionHash": "19faacdf9be599",
-   "category": "other",
-   "expressible": "no",
-   "missingPrimitive": "designate-a-target primitive",
-   "text": "The bythos focuses its gaze on a creature it can see within 30 feet. The target must attempt a save against the bythos's confusing gaze. A bythos can't use this ability against the same creature more than once per turn."
   },
   {
    "ability": "Forge Weapon",

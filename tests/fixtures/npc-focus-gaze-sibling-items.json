@@ -1,0 +1,529 @@
+[
+  {
+    "creature": "Mothman",
+    "pack": "pathfinder-bestiary-3",
+    "gaze": {
+      "name": "Focus Gaze",
+      "type": "action",
+      "system": {
+        "actionType": {
+          "value": "action"
+        },
+        "actions": {
+          "value": 1
+        },
+        "traits": {
+          "rarity": "common",
+          "value": [
+            "concentrate",
+            "emotion",
+            "fear",
+            "mental",
+            "occult",
+            "visual"
+          ]
+        },
+        "frequency": null,
+        "description": {
+          "value": "<p>The mothman fixes their glare at a creature they can see within 30 feet. The target must immediately attempt a Will save against the mothman's portentous gaze.</p>\n<p>If the creature is already frightened when it attempts this save, on a failure it becomes @UUID[Compendium.pf2e.conditionitems.Item.Stupefied]{Stupefied 1} for 24 hours in addition to the frightened effect.</p>\n<p>After attempting its save, the creature is then temporarily immune for 1 minute.</p>"
+        },
+        "rules": []
+      }
+    },
+    "sibling": {
+      "name": "Portentous Gaze",
+      "type": "action",
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "actions": {
+          "value": null
+        },
+        "traits": {
+          "rarity": "common",
+          "value": [
+            "aura",
+            "emotion",
+            "fear",
+            "mental",
+            "occult",
+            "visual"
+          ]
+        },
+        "frequency": null,
+        "description": {
+          "value": "<p>30 feet. When a creature ends its turn in the aura, it must attempt a @Check[will|dc:25] save. A creature that fails is @UUID[Compendium.pf2e.conditionitems.Item.Frightened]{Frightened 1} (or @UUID[Compendium.pf2e.conditionitems.Item.Frightened]{Frightened 2} on a critical failure)</p>\n<p>The mothman can deactivate or activate this aura with a single action, which has the concentrate trait.</p>"
+        },
+        "rules": [
+          {
+            "key": "Aura",
+            "radius": 30,
+            "slug": "portentous-gaze",
+            "traits": [
+              "emotion",
+              "fear",
+              "mental",
+              "occult",
+              "visual"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "creature": "Bandersnatch",
+    "pack": "pathfinder-monster-core",
+    "gaze": {
+      "name": "Focus Gaze",
+      "type": "action",
+      "system": {
+        "actionType": {
+          "value": "action"
+        },
+        "actions": {
+          "value": 1
+        },
+        "traits": {
+          "rarity": "common",
+          "value": [
+            "emotion",
+            "mental",
+            "primal",
+            "visual"
+          ]
+        },
+        "frequency": null,
+        "description": {
+          "value": "<p>The bandersnatch fixes its gaze at a creature it can see within 20 feet. The target must immediately attempt a Will save against the bandersnatch's Confusing Gaze. After attempting the save, the creature is temporarily immune to a bandersnatch's Confusing Gaze until the start of the bandersnatch's next turn.</p>"
+        },
+        "rules": []
+      }
+    },
+    "sibling": {
+      "name": "Confusing Gaze",
+      "type": "action",
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "actions": {
+          "value": null
+        },
+        "traits": {
+          "rarity": "common",
+          "value": [
+            "aura",
+            "emotion",
+            "mental",
+            "primal",
+            "visual"
+          ]
+        },
+        "frequency": null,
+        "description": {
+          "value": "<p>20 feet.</p>\n<p>When a creature ends its turn in the aura, it must succeed at a @Check[will|dc:35] save or become @UUID[Compendium.pf2e.conditionitems.Item.Confused] for 1 round.</p>"
+        },
+        "rules": [
+          {
+            "key": "Aura",
+            "radius": 20,
+            "slug": "confusing-gaze",
+            "traits": [
+              "emotion",
+              "mental",
+              "primal",
+              "visual"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "creature": "Augur",
+    "pack": "pathfinder-monster-core-2",
+    "gaze": {
+      "name": "Focus Gaze",
+      "type": "action",
+      "system": {
+        "actionType": {
+          "value": "action"
+        },
+        "actions": {
+          "value": 1
+        },
+        "traits": {
+          "value": [
+            "concentrate",
+            "divine",
+            "fear",
+            "mental",
+            "visual"
+          ]
+        },
+        "frequency": null,
+        "description": {
+          "value": "<p>The augur stares at a creature they can see within 30 feet. The target must immediately attempt a Will save against feel the blades. After attempting this save, the creature is then temporarily immune to Focus Gaze until the start of the augur's next turn.</p>"
+        },
+        "rules": []
+      }
+    },
+    "sibling": {
+      "name": "Feel the Blades",
+      "type": "action",
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "actions": {
+          "value": null
+        },
+        "traits": {
+          "value": [
+            "aura",
+            "divine",
+            "fear",
+            "mental",
+            "visual"
+          ]
+        },
+        "frequency": null,
+        "description": {
+          "value": "<p>30 feet. When a creature ends its turn in the aura, it feels the sharp barbs of the augur's blades on its skin. The creature must succeed at a @Check[will|dc:17|options:area-effect,inflicts:frightened] save or become @UUID[Compendium.pf2e.conditionitems.Item.Frightened]{Frightened 1} (@UUID[Compendium.pf2e.conditionitems.Item.Frightened]{Frightened 2} on a critical failure).</p>"
+        },
+        "rules": [
+          {
+            "effects": [],
+            "key": "Aura",
+            "radius": 30,
+            "slug": "feel-the-blades",
+            "traits": []
+          }
+        ]
+      }
+    }
+  },
+  {
+    "creature": "Eremite",
+    "pack": "pathfinder-monster-core-2",
+    "gaze": {
+      "name": "Focus Gaze",
+      "type": "action",
+      "system": {
+        "actionType": {
+          "value": "action"
+        },
+        "actions": {
+          "value": 1
+        },
+        "traits": {
+          "value": [
+            "concentrate",
+            "divine",
+            "fear",
+            "mental",
+            "visual"
+          ]
+        },
+        "frequency": null,
+        "description": {
+          "value": "<p>The eremite stares at a creature they can see within 30 feet. The creature must immediately attempt a Will save against paralytic perfection. In addition, if the creature was already @UUID[Compendium.pf2e.conditionitems.Item.Paralyzed], on a failed save, its unnatural longing causes it to become @UUID[Compendium.pf2e.conditionitems.Item.Doomed]{Doomed 1}. After attempting this save, the creature is then temporarily immune to Focus Gaze until the start of the eremite's next turn.</p>"
+        },
+        "rules": []
+      }
+    },
+    "sibling": {
+      "name": "Paralytic Perfection",
+      "type": "action",
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "actions": {
+          "value": null
+        },
+        "traits": {
+          "value": [
+            "aura",
+            "divine",
+            "fear",
+            "incapacitation",
+            "mental",
+            "visual"
+          ]
+        },
+        "frequency": null,
+        "description": {
+          "value": "<p>30 feet. When a creature ends its turn in the aura, it feels compelled to offer pieces of its own flesh to the eremite. The creature must succeed at a @Check[will|dc:40|options:inflicts:paralyzed] save or become @UUID[Compendium.pf2e.conditionitems.Item.Paralyzed] for 1 round.</p>"
+        },
+        "rules": [
+          {
+            "effects": [],
+            "key": "Aura",
+            "radius": 30,
+            "traits": []
+          }
+        ]
+      }
+    }
+  },
+  {
+    "creature": "Interlocutor",
+    "pack": "pathfinder-monster-core-2",
+    "gaze": {
+      "name": "Focus Gaze",
+      "type": "action",
+      "system": {
+        "actionType": {
+          "value": "action"
+        },
+        "actions": {
+          "value": 1
+        },
+        "traits": {
+          "value": [
+            "concentrate",
+            "divine",
+            "fear",
+            "mental",
+            "visual"
+          ]
+        },
+        "frequency": null,
+        "description": {
+          "value": "<p>The interlocutor stares at a creature they can see within 30 feet. The creature must immediately attempt a Will save against glimpse of stolen flesh. In addition, if the creature was already stunned, on a failed save, it feels its internal organs twist and writhe, and is @UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 2} for 1 minute. After attempting this save, the creature is then temporarily immune to Focus Gaze until the start of the interlocutor's next turn.</p>"
+        },
+        "rules": []
+      }
+    },
+    "sibling": {
+      "name": "Glimpse of Stolen Flesh",
+      "type": "action",
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "actions": {
+          "value": null
+        },
+        "traits": {
+          "value": [
+            "aura",
+            "divine",
+            "fear",
+            "mental",
+            "visual"
+          ]
+        },
+        "frequency": null,
+        "description": {
+          "value": "<p>30 feet. When a creature ends its turn in the aura, it sees pieces of its own body amid the interlocutor's form. The creature must succeed at a @Check[will|dc:29|options:area-effect,inflicts:stunned] save or become @UUID[Compendium.pf2e.conditionitems.Item.Stunned]{Stunned 1}.</p>"
+        },
+        "rules": [
+          {
+            "key": "Aura",
+            "radius": 30,
+            "traits": [
+              "divine",
+              "fear",
+              "mental",
+              "visual"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "creature": "Ostiarius",
+    "pack": "pathfinder-monster-core-2",
+    "gaze": {
+      "name": "Focus Gaze",
+      "type": "action",
+      "system": {
+        "actionType": {
+          "value": "action"
+        },
+        "actions": {
+          "value": 1
+        },
+        "traits": {
+          "value": [
+            "concentrate",
+            "divine",
+            "fear",
+            "mental",
+            "visual"
+          ]
+        },
+        "frequency": null,
+        "description": {
+          "value": "<p>The ostiarius stares at a creature they can see within 30 feet. The creature must immediately attempt a Will save against whispering wounds. In addition, if the creature was already @UUID[Compendium.pf2e.conditionitems.Item.Sickened] and fails its save, the creature is @UUID[Compendium.pf2e.conditionitems.Item.Fascinated] by the ostiarius and can't use hostile actions. This fascination lasts for 1 round or until the ostiarius takes any hostile action against the creature or the creature's allies. Whether the creature succeeds at or fails the save, it's temporarily immune to Focus Gaze for 1 hour.</p>"
+        },
+        "rules": []
+      }
+    },
+    "sibling": {
+      "name": "Whispering Wounds",
+      "type": "action",
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "actions": {
+          "value": null
+        },
+        "traits": {
+          "value": [
+            "aura",
+            "divine",
+            "mental",
+            "visual"
+          ]
+        },
+        "frequency": null,
+        "description": {
+          "value": "<p>30 feet. When a creature ends its turn in the aura, it hears the wounds on the ostiarius's body whisper obscene truths. The creature must succeed at a @Check[will|dc:21|options:inflicts:sickened] save or become @UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 1}.</p>"
+        },
+        "rules": [
+          {
+            "effects": [],
+            "key": "Aura",
+            "radius": 30,
+            "traits": []
+          }
+        ]
+      }
+    }
+  },
+  {
+    "creature": "Sacristan",
+    "pack": "pathfinder-monster-core-2",
+    "gaze": {
+      "name": "Focus Gaze",
+      "type": "action",
+      "system": {
+        "actionType": {
+          "value": "action"
+        },
+        "actions": {
+          "value": 1
+        },
+        "traits": {
+          "value": [
+            "concentrate",
+            "divine",
+            "fear",
+            "visual"
+          ]
+        },
+        "frequency": null,
+        "description": {
+          "value": "<p>The sacristan eerily stares at a creature they can see within 30 feet. The creature must immediately attempt a Will save against staggering servitude. In addition, if the creature was already stunned, on a failed save, its revulsion toward the sacristan's presence causes it to be @UUID[Compendium.pf2e.conditionitems.Item.Stupefied]{Stupefied 2} for 1 minute. After attempting this save, the creature is then temporarily immune to Focus Gaze until the start of the sacristan's next turn.</p>"
+        },
+        "rules": []
+      }
+    },
+    "sibling": {
+      "name": "Staggering Servitude",
+      "type": "action",
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "actions": {
+          "value": null
+        },
+        "traits": {
+          "value": [
+            "aura",
+            "divine",
+            "fear",
+            "mental",
+            "visual"
+          ]
+        },
+        "frequency": null,
+        "description": {
+          "value": "<p>30 feet. When a creature ends its turn in the aura, it sees a vision of the sacristan groveling in pitiable servitude. The creature must succeed at a @Check[will|dc:27|options:inflicts:stunned] save or become @UUID[Compendium.pf2e.conditionitems.Item.Stunned]{Stunned 1}.</p>"
+        },
+        "rules": [
+          {
+            "effects": [],
+            "key": "Aura",
+            "radius": 30,
+            "traits": []
+          }
+        ]
+      }
+    }
+  },
+  {
+    "creature": "Bythos",
+    "pack": "pathfinder-monster-core-2",
+    "gaze": {
+      "name": "Focused Gaze",
+      "type": "action",
+      "system": {
+        "actionType": {
+          "value": "action"
+        },
+        "actions": {
+          "value": 1
+        },
+        "traits": {
+          "value": [
+            "concentrate"
+          ]
+        },
+        "frequency": null,
+        "description": {
+          "value": "<p>The bythos focuses its gaze on a creature it can see within 30 feet. The target must attempt a save against the bythos's confusing gaze. A bythos can't use this ability against the same creature more than once per turn.</p>"
+        },
+        "rules": []
+      }
+    },
+    "sibling": {
+      "name": "Confusing Gaze",
+      "type": "action",
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "actions": {
+          "value": null
+        },
+        "traits": {
+          "value": [
+            "aura",
+            "divine",
+            "emotion",
+            "incapacitation",
+            "mental",
+            "visual"
+          ]
+        },
+        "frequency": null,
+        "description": {
+          "value": "<p>30 feet. A creature that ends its turn in the aura must attempt a @Check[will|dc:34] save. If it fails, it's @UUID[Compendium.pf2e.conditionitems.Item.Confused] for 1 round (or [[/gmr 1d4 #rounds]]{1d4 rounds} on a critical failure).</p>"
+        },
+        "rules": [
+          {
+            "key": "Aura",
+            "radius": 30,
+            "slug": "confusing-gaze",
+            "traits": [
+              "divine",
+              "emotion",
+              "incapacitation",
+              "mental",
+              "visual"
+            ]
+          }
+        ]
+      }
+    }
+  }
+]
