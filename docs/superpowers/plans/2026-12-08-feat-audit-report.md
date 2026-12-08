@@ -53,9 +53,9 @@ None: a tool and docs, not a `scripts/` file.
 **Interfaces:**
 - Produces: `renderAuditReport(fixture, group): string`; `reportFileFor(group): string`; exported `OUTCOME_RANK`.
 
-- [ ] **Step 1: Write the failing tests** on a small synthetic fixture (5 to 6 rows across `parses`, `partial`, `unsupported`, `mythicPointExcluded`, one `parses-with-modification`): section order follows `OUTCOME_RANK`; counts line; the row cells (cost `free`, `1`, `?`; mythic `2` and `2 +extra`); escaping of `|` and newline; Detail rules from Planner decisions; empty group → header plus `_No rows._`; unknown outcome appended; output ends with exactly one `\n`; two renders identical; no `description` text appears even when a row carries one.
-- [ ] **Step 2: Run** `npx vitest run tests/feat-audit-report.test.mjs` → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
-- [ ] **Step 5: Commit** `git add -A && git commit -m "#1229: feat audit report renderer"`
+- [x] **Step 1: Write the failing tests** on a small synthetic fixture (5 to 6 rows across `parses`, `partial`, `unsupported`, `mythicPointExcluded`, one `parses-with-modification`): section order follows `OUTCOME_RANK`; counts line; the row cells (cost `free`, `1`, `?`; mythic `2` and `2 +extra`); escaping of `|` and newline; Detail rules from Planner decisions; empty group → header plus `_No rows._`; unknown outcome appended; output ends with exactly one `\n`; two renders identical; no `description` text appears even when a row carries one.
+- [x] **Step 2: Run** `npx vitest run tests/feat-audit-report.test.mjs` → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
+- [x] **Step 5: Commit** `git add -A && git commit -m "#1229: feat audit report renderer"`
 
 ### Task 2: Write path, generated reports, staleness test
 
@@ -68,7 +68,7 @@ None: a tool and docs, not a `scripts/` file.
 - Consumes: Task 1.
 - Produces: the tool writes `join(root, "docs/audits", reportFileFor(group))` (creating the directory) right after each fixture write, for every group; the usage comment names the new output.
 
-- [ ] **Step 1: Write the failing tests:** for each of the five groups, `renderAuditReport(JSON.parse(fixture), group)` equals the committed `docs/audits/<group>-feat-audit.md`, failing with a message that includes `PF2E_SYSTEM_PACKS_DIR=<path> node tools/audit-archetype-feats.mjs <group>`; an in-memory copy of one fixture with one row's outcome changed renders differently from the committed file (the negative control).
-- [ ] **Step 2: Run** → FAIL (files absent). **Step 3: Implement** the write loop change, then generate the five reports from the committed fixtures with a one-off `node -e` that imports `renderAuditReport` and `reportFileFor` and writes them (no pf2e install needed; do not rerun the full tool, which would rewrite the fixtures). **Step 4: Run** `npx vitest run tests/feat-audit-report.test.mjs tests/archetype-mythic-audit.test.mjs` → PASS, and check `git diff --stat` shows only the new files and the tool/test edits.
-- [ ] **Step 5: Gate:** full `npx vitest run` → PASS.
-- [ ] **Step 6: Commit** `git add -A && git commit -m "#1229: write and test the published feat audit reports"`; open the PR (body "Refs #1229"); merge; since nothing needs a live check, close #1229 by hand after the merge with a comment naming the PR; release `in progress` and `claimed`.
+- [x] **Step 1: Write the failing tests:** for each of the five groups, `renderAuditReport(JSON.parse(fixture), group)` equals the committed `docs/audits/<group>-feat-audit.md`, failing with a message that includes `PF2E_SYSTEM_PACKS_DIR=<path> node tools/audit-archetype-feats.mjs <group>`; an in-memory copy of one fixture with one row's outcome changed renders differently from the committed file (the negative control).
+- [x] **Step 2: Run** → FAIL (files absent). **Step 3: Implement** the write loop change, then generate the five reports from the committed fixtures with a one-off `node -e` that imports `renderAuditReport` and `reportFileFor` and writes them (no pf2e install needed; do not rerun the full tool, which would rewrite the fixtures). **Step 4: Run** `npx vitest run tests/feat-audit-report.test.mjs tests/archetype-mythic-audit.test.mjs` → PASS, and check `git diff --stat` shows only the new files and the tool/test edits.
+- [x] **Step 5: Gate:** full `npx vitest run` → PASS.
+- [x] **Step 6: Commit** `git add -A && git commit -m "#1229: write and test the published feat audit reports"`; open the PR (body "Refs #1229"); merge; since nothing needs a live check, close #1229 by hand after the merge with a comment naming the PR; release `in progress` and `claimed`.

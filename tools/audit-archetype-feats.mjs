@@ -17,7 +17,8 @@
 //   parses-with-modification -- (#1120) a spellshape row whose text is a closed
 //                          modification kind (row carries `modification`)
 // Usage: node tools/audit-archetype-feats.mjs [archetype-mythic|kineticist|caster|ancestry-skill|magus-gunslinger]
-// and writes tests/fixtures/archetype-mythic-feat-audit.json. Only `parses`
+// and writes tests/fixtures/<group>-feat-audit.json plus the readable report
+// docs/audits/<group>-feat-audit.md (#1229). Only `parses`
 // rows may go in scripts/feat-action-allowlist.mjs.
 //   PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs
 import { readFileSync, writeFileSync, mkdirSync, rmSync, readdirSync, cpSync, existsSync, mkdtempSync } from "node:fs";
@@ -126,7 +127,54 @@ export function classifyEntry(entry, group = "archetype-mythic") {
 }
 
 const COST_RANK = { 0: 0, 1: 1, 2: 2, 3: 3 };
-const OUTCOME_RANK = { override: 0, parses: 0, "parses-with-state": 0, "parses-with-modification": 0, partial: 1, unsupported: 2, noMechanicalOutcome: 3, mythicPointExcluded: 4, "impulse-state": 4, spellshape: 5 };
+export const OUTCOME_RANK = { override: 0, parses: 0, "parses-with-state": 0, "parses-with-modification": 0, partial: 1, unsupported: 2, noMechanicalOutcome: 3, mythicPointExcluded: 4, "impulse-state": 4, spellshape: 5 };
+
+/** #1229: report file name for a group, beside its fixture (.json -> .md). */
+export function reportFileFor(group) {
+  return GROUPS[group].fixture.replace(/\.json$/, ".md");
+}
+
+const cell = (v) => String(v ?? "").replace(/\|/g, "\\|").replace(/\r?\n|\r/g, " ");
+
+function costCell(r) {
+  if (r.actionType === "free") return "free";
+  return r.actions == null ? "?" : String(r.actions);
+}
+
+function detailCell(r) {
+  if (r.reason) return r.reason;
+  if (r.modification) return `modification: ${r.modification.kind ?? r.modification}`;
+  if (r.shape) return `shape: ${r.shape}` + (r.requires ? `; requires: ${r.requires}` : "");
+  return "";
+}
+
+/** #1229: deterministic Markdown report for one audit group, built from the
+ * fixture rows (row order preserved; sections in OUTCOME_RANK order). */
+export function renderAuditReport(fixture, group) {
+  const rows = fixture.entries ?? [];
+  const byOutcome = new Map();
+  for (const r of rows) {
+    if (!byOutcome.has(r.outcome)) byOutcome.set(r.outcome, []);
+    byOutcome.get(r.outcome).push(r);
+  }
+  const order = [...byOutcome.keys()];
+  const known = order.filter((o) => o in OUTCOME_RANK).sort((a, b) => OUTCOME_RANK[a] - OUTCOME_RANK[b] || order.indexOf(a) - order.indexOf(b));
+  const sections = [...known, ...order.filter((o) => !(o in OUTCOME_RANK))];
+  const lines = [`# Feat audit: ${group}`, "", `Source: ${fixture.source ?? ""}`, ""];
+  lines.push(`Counts: ${sections.map((o) => `${o}: ${byOutcome.get(o).length}`).join(", ") || "none"}`, "");
+  lines.push(`Regenerate: \`PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs ${group}\``, "");
+  if (!rows.length) lines.push("_No rows._", "");
+  for (const o of sections) {
+    const rs = byOutcome.get(o);
+    lines.push(`## ${o} (${rs.length})`, "", "| Feat | Slug | Cost | Mythic Points | Detail |", "| --- | --- | --- | --- | --- |");
+    for (const r of rs) {
+      const mythic = r.mythicCost == null ? "" : `${r.mythicCost}${r.extraSpend ? " +extra" : ""}`;
+      lines.push(`| ${cell(r.name)} | ${cell(r.slug)} | ${costCell(r)} | ${cell(mythic)} | ${cell(detailCell(r))} |`);
+    }
+    lines.push("");
+  }
+  return lines.join("\n").replace(/\n+$/, "") + "\n";
+}
 
 /** Rows ranked by outcome, then by cost (cheap first), then by slug --
  * deterministic. */
@@ -211,6 +259,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
         entries: rows.map((r) => ({ ...population.find((e) => e.slug === r.slug), ...r })),
       };
       writeFileSync(join(root, "tests/fixtures", def.fixture), JSON.stringify(out, null, 1) + "\n");
+      mkdirSync(join(root, "docs/audits"), { recursive: true });
+      writeFileSync(join(root, "docs/audits", reportFileFor(group)), renderAuditReport(out, group));
       console.log(group, counts);
     }
   } finally {

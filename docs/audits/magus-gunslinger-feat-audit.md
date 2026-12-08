@@ -1,0 +1,110 @@
+# Feat audit: magus-gunslinger
+
+Source: pf2e system compendia (feats, actions): action/free-action feats in the "magus-gunslinger" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)
+
+Counts: partial: 48, unsupported: 36, noMechanicalOutcome: 4
+
+Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-gunslinger`
+
+## partial (48)
+
+| Feat | Slug | Cost | Mythic Points | Detail |
+| --- | --- | --- | --- | --- |
+| Blast Lock | blast-lock | 1 |  | requirement outside the closed set |
+| Blood in the Air | blood-in-the-air | 1 |  | requirement outside the closed set |
+| Bullet and a Broadside | bullet-and-a-broadside | 1 |  | requirement outside the closed set |
+| Bullet Split | bullet-split | 1 |  | requirement outside the closed set |
+| Cascading Ray | cascading-ray | 1 |  | requirement outside the closed set |
+| Cauterize | cauterize | 1 |  | requirement outside the closed set |
+| Clear a Path | clear-a-path | 1 |  | requirement outside the closed set |
+| Finish The Job | finish-the-job | 1 |  | requirement outside the closed set |
+| Ostentatious Reload | ostentatious-reload | 1 |  | requirement outside the closed set |
+| Pistol Twirl | pistol-twirl | 1 |  | requirement outside the closed set |
+| Reloading Strike | reloading-strike | 1 |  | requirement outside the closed set |
+| Risky Reload | risky-reload | 1 |  | requirement outside the closed set |
+| Seize an Advantage | seize-an-advantage | 1 |  | requirement outside the closed set |
+| Shattering Shot | shattering-shot | 1 |  | requirement outside the closed set |
+| Stab and Blast | stab-and-blast | 1 |  | requirement outside the closed set |
+| Surface Tension | surface-tension | 1 |  | requirement outside the closed set |
+| Touch and Go | touch-and-go | 1 |  | requirement outside the closed set |
+| Triggerbrand Salvo | triggerbrand-salvo | 1 |  | requirement outside the closed set |
+| Two-Weapon Fusillade | two-weapon-fusillade | 1 |  | requirement outside the closed set |
+| Warning Shot | warning-shot | 1 |  | requirement outside the closed set |
+| Alchemical Shot | alchemical-shot | 2 |  | requirement outside the closed set |
+| Blast Tackle | blast-tackle | 2 |  | requirement outside the closed set |
+| Devastating Spellstrike | devastating-spellstrike | 2 |  | requirement outside the closed set |
+| Distracting Spellstrike | distracting-spellstrike | 2 |  | requirement outside the closed set |
+| Drifter's Juke | drifters-juke | 2 |  | requirement outside the closed set |
+| Grim Swagger | grim-swagger | 2 |  | requirement outside the closed set |
+| Headshot | headshot | 2 |  | requirement outside the closed set |
+| Meteoric Spellstrike | meteoric-spellstrike | 2 |  | requirement outside the closed set |
+| Overwhelming Spellstrike | overwhelming-spellstrike | 2 |  | requirement outside the closed set |
+| Paired Shots | paired-shots | 2 |  | requirement outside the closed set |
+| Penetrating Fire | penetrating-fire | 2 |  | requirement outside the closed set |
+| Phalanx Breaker | phalanx-breaker | 2 |  | requirement outside the closed set |
+| Rebounding Assault | rebounding-assault | 2 |  | requirement outside the closed set |
+| Recharging Flurry | recharging-flurry | 2 |  | requirement outside the closed set |
+| Scatter Blast | scatter-blast | 2 |  | requirement outside the closed set |
+| Shattering Spellstrike | shattering-spellstrike | 2 |  | requirement outside the closed set |
+| Siegebreaker | siegebreaker | 2 |  | requirement outside the closed set |
+| Smoke Curtain | smoke-curtain | 2 |  | requirement outside the closed set |
+| Spell Crash | spell-crash | 2 |  | requirement outside the closed set |
+| Split Spellstrike | split-spellstrike | 2 |  | requirement outside the closed set |
+| Trick Shot | trick-shot | 2 |  | requirement outside the closed set |
+| Twin Shot Knockdown | twin-shot-knockdown | 2 |  | requirement outside the closed set |
+| Unsheathing the Sword-Light | unsheathing-the-sword-light | 2 |  | requirement outside the closed set |
+| Dispelling Spellstrike | dispelling-spellstrike | 3 |  | requirement outside the closed set |
+| Final Shot | final-shot | 3 |  | requirement outside the closed set |
+| Spell Swipe | spell-swipe | 3 |  | requirement outside the closed set |
+| Spinning Crush | spinning-crush | 3 |  | requirement outside the closed set |
+| Whirlwind Spell | whirlwind-spell | 3 |  | requirement outside the closed set |
+
+## unsupported (36)
+
+| Feat | Slug | Cost | Mythic Points | Detail |
+| --- | --- | --- | --- | --- |
+| Dazzling Block | dazzling-block | free |  | has a trigger |
+| Greenwatch Veteran | greenwatch-veteran | free |  | has a trigger |
+| Into the Fray | into-the-fray | free |  | has a trigger |
+| One Shot, One Kill | one-shot-one-kill | free |  | has a trigger |
+| Spell Retaliation | spell-retaliation | free |  | has a trigger |
+| Spring the Trap | spring-the-trap | free |  | has a trigger |
+| Stolen Spell | stolen-spell | free |  | has a trigger |
+| Sustaining Steel | sustaining-steel | free |  | has a trigger |
+| Ten Paces | ten-paces | free |  | has a trigger |
+| Black Powder Boost | black-powder-boost | 1 |  | has a Special/other labelled block |
+| Cannonball Fall | cannonball-fall | 1 |  | no 'Choose a target within N feet.' sentence |
+| Cover Fire | cover-fire | 1 |  | has a frequency |
+| Covered Reload | covered-reload | 1 |  | no 'Choose a target within N feet.' sentence |
+| Deadeye | deadeye | 1 |  | no 'Choose a target within N feet.' sentence |
+| Flesh Wound | flesh-wound | 1 |  | no plain 'Make a Strike.' sentence |
+| Ghost Shot | ghost-shot | 1 |  | no plain 'Make a Strike.' sentence |
+| Magus's Analysis | maguss-analysis | 1 |  | no plain 'Make a Strike.' sentence |
+| Nightwave Springing Reload | nightwave-springing-reload | 1 |  | no 'Choose a target within N feet.' sentence |
+| Pistolero's Challenge | pistoleros-challenge | 1 |  | no 'Choose a target within N feet.' sentence |
+| Quick Draw | quick-draw | 1 |  | no plain 'Make a Strike.' sentence |
+| Raconteur's Reload | raconteurs-reload | 1 |  | no 'Choose a target within N feet.' sentence |
+| Ricochet Shot | ricochet-shot | 1 |  | no plain 'Make a Strike.' sentence |
+| Running Recharge | running-recharge | 1 |  | no 'Choose a target within N feet.' sentence |
+| Running Reload | running-reload | 1 |  | no 'Choose a target within N feet.' sentence |
+| Thoughtful Reload | thoughtful-reload | 1 |  | no 'Choose a target within N feet.' sentence |
+| Whirlpool's Pull | whirlpools-pull | 1 |  | no 'Choose a target within N feet.' sentence |
+| Break Them Down | break-them-down | 2 |  | no plain 'Make a Strike.' sentence |
+| Called Shot | called-shot | 2 |  | no plain 'Make a Strike.' sentence |
+| Halyard Strike | halyard-strike | 2 |  | has a Special/other labelled block |
+| Sniper's Aim | snipers-aim | 2 |  | no plain 'Make a Strike.' sentence |
+| Spellstrike | spellstrike | 2 |  | has a frequency |
+| Vital Shot | vital-shot | 2 |  | no plain 'Make a Strike.' sentence |
+| Wind Them Up | wind-them-up | 2 |  | no plain 'Make a Strike.' sentence |
+| Dance of Thunder | dance-of-thunder | 3 |  | has a frequency |
+| Drifter's Wake | drifters-wake | 3 |  | no plain 'Make a Strike.' sentence |
+| Triggerbrand Blitz | triggerbrand-blitz | 3 |  | has a frequency |
+
+## noMechanicalOutcome (4)
+
+| Feat | Slug | Cost | Mythic Points | Detail |
+| --- | --- | --- | --- | --- |
+| Rapid Recharge | rapid-recharge | free |  | no roll, condition, penalty or damage language |
+| Maelstrom Flow | maelstrom-flow | 1 |  | no roll, condition, penalty or damage language |
+| Double Spellstrike | double-spellstrike | 2 |  | no roll, condition, penalty or damage language |
+| Lunging Spellstrike | lunging-spellstrike | 2 |  | no roll, condition, penalty or damage language |
