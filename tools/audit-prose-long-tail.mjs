@@ -13,7 +13,6 @@
  * and reviewed against its real text, the audit only proposes):
  *   fire/light           a fire source the registry (#1078) can put out
  *   aura-source          an aura that moves off its bearer (Direct Halo)
- *   sense/communication  telepathy, languages, scent, detection (#1194)
  *   item-handling        Interact / unattended items / stowing
  *   unmodeled            nothing in the closed primitives fits
  * `served` marks a group whose WHOLE text the #1078 primitives model, so the
@@ -31,13 +30,54 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { environmentCount } from "./audit-transformations.mjs";
 
-export const CLASSES = Object.freeze(["fire/light", "aura-source", "sense/communication", "item-handling", "unmodeled"]);
+export const CLASSES = Object.freeze(["fire/light", "aura-source", "item-handling", "unmodeled"]);
 
 const AURA_SOURCE_RE = /\b(?:halo|aura)\b[^.]*\b(?:emanates? from|tosses?|relocat\w+|moves? (?:to|the))/i;
 const AURA_SERVED_RE = /\btosses? (?:their|its|his|her) halo to a square within \d+ feet\b[^]*\bemanates? from the halo\b/i;
 const FIRE_RE = /\b(?:puts? out|extinguish\w*|douses?|snuffs?)\b[^.]*\bfires?\b|\bmagic(?:al)? fire\b|\bfire spell\b|\bflames?\b|\bbonfire\b|\bcampfire\b|\btorch(?:es)?\b|\bcandles?\b|\blanterns?\b/i;
 const FIRE_SERVED_RE = /\bputs? out all fires in an? (?:@Template\[emanation\|distance:\d+\]|\d+-foot emanation)/i;
-const SENSE_RE = /\b(?:telepath\w*|languages?|speaks?|scent|detects?|messages?|senses?|hears?|sight|sees?)\b/i;
+/** The old loose sense classifier, kept only as a detector for the ratchet test. */
+export const SENSE_LIKE_RE = /\b(?:telepath\w*|languages?|speaks?|scent|detects?|messages?|senses?|hears?|sight|sees?)\b/i;
+
+const T = (ticket) => ({ ticket });
+const U = (unmodeledReason) => ({ unmodeledReason });
+/**
+ * Per-row screen of the 28 rows the retired loose sense classifier caught,
+ * keyed "<ability>:<descriptionHash>" (a name alone is ambiguous: Focus Gaze
+ * has eight different texts). A ticket owns the concept; an unmodeledReason
+ * says why no combat decision needs it.
+ */
+export const SENSE_SCREEN = Object.freeze({
+  "Bellowing Command:1ccd816ebc4c38": T(1772),
+  "Tactician of Cocytus:0b9335ab5ef614": T(1772),
+  "Bark Orders:171eadf1ecc6e6": T(1758),
+  "Focus Gaze:02bdd52dab3770": T(1773),
+  "Focus Gaze:062fd1b89517e3": T(1773),
+  "Focus Gaze:0fcc620732cfb5": T(1773),
+  "Focus Gaze:179fd2808abe20": T(1773),
+  "Focus Gaze:1a360a39b286ea": T(1773),
+  "Focus Gaze:1bf1eb3571c393": T(1773),
+  "Focus Gaze:1c4eda0acc4a84": T(1773),
+  "Focus Gaze:1ff2e39d3a7ca3": T(1773),
+  "Focused Gaze:19faacdf9be599": T(1773),
+  "Consume Death:05324007d5ec35": T(1773),
+  "Consume Death:0ce3edd97cdee0": T(1773),
+  "Ink Cloud:1321071f45eec4": T(1774),
+  "Ink Cloud:13ca744f56b1fa": T(1774),
+  "Ink Cloud:166e2c2794a655": T(1774),
+  "Negate Levitation:12b4548960d28b": T(1761),
+  "Rider's Bond:1b65d95111991f": U("no AI combat decision; the mount-acts-on-rider-initiative half is a possible later ticket only if AI mounts are wanted"),
+  "Diabolic Eye:1e73445d983276": U("replays witnessed events to a touched creature; no combat decision"),
+  "Word Caller:08e85c88846a79": U("reads nearby writing or Recalls Knowledge on a scroll; no combat decision"),
+  "Body Thief:0025513a5dcda8": U("control of a dead creature's body"),
+  "Body Thief:05ec1a70a82007": U("control of a dead creature's body"),
+  "Claim Trophy:006bf86f948fa5": U("soul-claiming, like Seize Soul"),
+  "Manifest:0ac4ffcf79312a": U("a trigger that spawns a haunt effect"),
+  "Ethereal Step:00429d32be2303": U("plane shift"),
+  "Grab and Go:123499ae553d49": U("item theft on a Stride; item handling"),
+  "Burrowing Concealment:02fbcfb6bf627d": U("a Hide action the module already has"),
+});
+
 const ITEM_RE = /\b(?:Interact|unattended|stows?|draws?|picks? up|wields?|steals?|item)\b/i;
 
 /**
@@ -48,6 +88,10 @@ export function classifyLongTail(row) {
   const text = String(row?.text ?? "");
   // #1077 owns the transformation family (its own audit and entries).
   if (row?.category === "transformation") return { cls: "unmodeled", served: false, reason: "a transformation (#1077's audit)" };
+  const screened = SENSE_SCREEN[`${row?.ability}:${row?.descriptionHash}`];
+  if (screened) {
+    return { cls: "unmodeled", served: false, reason: "ticket" in screened ? `owned by #${screened.ticket}` : screened.unmodeledReason, ...screened };
+  }
   if (AURA_SOURCE_RE.test(text)) {
     const served = AURA_SERVED_RE.test(text);
     return { cls: "aura-source", served, reason: served ? "movable aura source: deploy to a square, recall by Sustain" : "an aura that moves, but not by a tossed marker" };
@@ -56,7 +100,6 @@ export function classifyLongTail(row) {
     const served = FIRE_SERVED_RE.test(text);
     return { cls: "fire/light", served, reason: served ? "fire-source registry: extinguish fires in an emanation" : "names fire, but the effect is not putting a fire source out (control transfer, damage or a spell effect)" };
   }
-  if (SENSE_RE.test(text)) return { cls: "sense/communication", served: false, reason: "senses and communication belong to #1194" };
   if (ITEM_RE.test(text)) return { cls: "item-handling", served: false, reason: "item handling is not modeled" };
   return { cls: "unmodeled", served: false, reason: "no closed primitive fits" };
 }

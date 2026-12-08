@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { classifyLongTail, rankLongTail, longTailRows, buildFixture, buildReport, SOURCE, CLASSES } from "../tools/audit-prose-long-tail.mjs";
+import { classifyLongTail, rankLongTail, longTailRows, buildFixture, buildReport, SOURCE, CLASSES, SENSE_SCREEN, SENSE_LIKE_RE } from "../tools/audit-prose-long-tail.mjs";
 
 // #1078: the ranked long-tail audit (classifier, ranking, deterministic output).
 const load = (rel) => JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.url), "utf8"));
@@ -19,8 +19,47 @@ describe("classifyLongTail", () => {
     const r = classifyLongTail(row("Direct Halo", "The dragon tosses their halo to a square within 90 feet. While the halo is deployed in this way, the dragon loses their inspiring presence aura, and the aura instead emanates from the halo with the same emanation radius."));
     expect(r).toMatchObject({ cls: "aura-source", served: true });
   });
-  it("a telepathy text is sense/communication (#1194), never served", () => {
-    expect(classifyLongTail(row("Whisper", "The creature speaks telepathically to a creature within 60 feet."))).toMatchObject({ cls: "sense/communication", served: false });
+  it("a mapped row returns unmodeled with its ticket", () => {
+    expect(classifyLongTail(row("Bellowing Command", "The creature speaks a command.", { descriptionHash: "1ccd816ebc4c38" }))).toMatchObject({ cls: "unmodeled", served: false, ticket: 1772, reason: "owned by #1772" });
+  });
+  it("a mapped unmodeled row carries its unmodeledReason and no ticket", () => {
+    const r = classifyLongTail(row("Burrowing Concealment", "The creature sees nothing.", { descriptionHash: "02fbcfb6bf627d" }));
+    expect(r).toMatchObject({ cls: "unmodeled", served: false });
+    expect(r.unmodeledReason).toBe(SENSE_SCREEN["Burrowing Concealment:02fbcfb6bf627d"].unmodeledReason);
+    expect(r.unmodeledReason.length).toBeGreaterThan(0);
+    expect(r.reason).toBe(r.unmodeledReason);
+    expect(r).not.toHaveProperty("ticket");
+  });
+  it("an unmapped telepathy text is no longer classified sense/communication", () => {
+    const r = classifyLongTail(row("Whisper", "The creature speaks telepathically to a creature within 60 feet."));
+    expect(r.cls).toBe("unmodeled");
+    expect(r).not.toHaveProperty("ticket");
+    expect(CLASSES).not.toContain("sense/communication");
+  });
+  it("Focus Gaze rows map by hash", () => {
+    expect(classifyLongTail(row("Focus Gaze", "The creature sees.", { descriptionHash: "02bdd52dab3770" }))).toMatchObject({ cls: "unmodeled", ticket: 1773 });
+    expect(classifyLongTail(row("Focus Gaze", "The creature sees.", { descriptionHash: "062fd1b89517e3" }))).toMatchObject({ cls: "unmodeled", ticket: 1773 });
+    const unknown = classifyLongTail(row("Focus Gaze", "The creature sees.", { descriptionHash: "ffffffffffffff" }));
+    expect(unknown.cls).toBe("unmodeled");
+    expect(unknown).not.toHaveProperty("ticket");
+  });
+  it("SENSE_SCREEN has 28 entries with the spec's per-ticket counts", () => {
+    const entries = Object.values(SENSE_SCREEN);
+    expect(entries).toHaveLength(28);
+    const byTicket = {};
+    for (const e of entries) if ("ticket" in e) byTicket[e.ticket] = (byTicket[e.ticket] ?? 0) + 1;
+    expect(byTicket).toEqual({ 1772: 2, 1758: 1, 1773: 11, 1774: 3, 1761: 1 });
+    const reasons = entries.filter((e) => "unmodeledReason" in e);
+    expect(reasons).toHaveLength(10);
+    for (const e of reasons) {
+      expect(e).not.toHaveProperty("ticket");
+      expect(e.unmodeledReason.length).toBeGreaterThan(0);
+      expect(e.unmodeledReason).not.toMatch(/1194/);
+    }
+  });
+  it("SENSE_LIKE_RE still detects sense-like words", () => {
+    expect(SENSE_LIKE_RE.test("speaks telepathically")).toBe(true);
+    expect(SENSE_LIKE_RE.test("strikes with a sword")).toBe(false);
   });
   it("a stowing text is item-handling", () => {
     expect(classifyLongTail(row("Stash", "The thief stows an item in a hidden pocket."))).toMatchObject({ cls: "item-handling", served: false });
