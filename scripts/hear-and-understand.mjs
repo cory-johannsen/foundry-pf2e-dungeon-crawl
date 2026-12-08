@@ -65,3 +65,19 @@ export function restrictedQuickenedSource({ name, abilityName, restrictTo, round
     flags: { [MODULE_ID]: { agentSelfEffect: true, restrictedQuickened: { restrictTo: [...restrictTo], round } } },
   };
 }
+
+const MOVE_MODES = ["land", "fly", "swim", "climb", "burrow"];
+
+/** The movement mode of a creature's fastest Speed (ties prefer land, fly, swim, climb, burrow order), or null when none is above 0. */
+export function bestMoveMode(speeds) {
+  let best = null;
+  let bestValue = 0;
+  for (const mode of MOVE_MODES) {
+    const value = Number(speeds?.[mode]?.value ?? 0);
+    if (value > bestValue) {
+      best = mode;
+      bestValue = value;
+    }
+  }
+  return best;
+}

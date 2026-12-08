@@ -88,7 +88,7 @@ import {
   auraHardnessReduction,
 } from "./strike-equipment-riders.mjs";
 import { parseSelfAbility, describeNpcSelfAbility } from "./npc-self-parse.mjs";
-import { hearsAndUnderstands, parseTelepathyRangeFeet, isOgre, isEvil, restrictedQuickenedSource } from "./hear-and-understand.mjs";
+import { hearsAndUnderstands, parseTelepathyRangeFeet, isOgre, isEvil, restrictedQuickenedSource, bestMoveMode } from "./hear-and-understand.mjs";
 import { transformCombatant } from "./combatant-transform.mjs";
 import { standardArmorClass } from "./npc-corpse-targeting-parse.mjs";
 import { readBrainState, emptyBlisters, writeBrainState, syncBrainStupefied, clearHeldBrain, SECURE_BRAIN_SLUG } from "./npc-brain-collect.mjs";
@@ -18988,6 +18988,51 @@ async function applyNpcHearCommandQuickened(combat, combatant, item, descriptor)
   };
 }
 
+/** #1772: Tactician of Cocytus. Each qualifying allied evil creature takes
+ * one free Stride (its fastest Speed's mode) toward its nearest standing
+ * opponent, out of turn, with reactions on (RAW: a Stride triggers them).
+ * The Gelugon pays one action and the allies none. Allies are re-resolved
+ * from the live board; a skipped ally (no route, no speed, ...) is a GM
+ * line, never an error, and a thrown stride for one ally never stops the
+ * rest. Nothing is spent unless at least one ally moved or was disrupted.
+ * `deps.strideFn` is a test seam. */
+async function applyNpcTelepathicStride(combat, combatant, item, descriptor, deps = {}) {
+  const strideFn = deps.strideFn ?? strideByPosture;
+  const targets = resolveHearCommandTargets(combat, combatant, descriptor);
+  if (!targets.length) return { performed: false };
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const nameOf = (c) => c.name ?? c.actor?.name ?? c.id;
+  const moved = [];
+  const notes = [];
+  for (const target of targets) {
+    try {
+      const opponent = standingOpponents(combat, target)
+        .map((o) => ({ o, d: pf2eDistanceFeet(target.token, o.token, gridSize, gridDistanceFt) }))
+        .sort((a, b) => a.d - b.d || String(a.o.id).localeCompare(String(b.o.id)))[0]?.o;
+      const mode = bestMoveMode(target.actor?.system?.movement?.speeds);
+      if (!opponent || !mode) {
+        notes.push(`${nameOf(target)}: no opponent or no Speed, skipped`);
+        continue;
+      }
+      const status = await strideFn(combat, target, "approach", opponent, { mode });
+      if (status === "moved" || status === "disrupted") moved.push(target);
+      else notes.push(`${nameOf(target)}: ${status}, skipped`);
+    } catch (err) {
+      notes.push(`${nameOf(target)}: stride failed`);
+      console.error(`#1772: ${item.name} stride for ${nameOf(target)} failed:`, err.message);
+    }
+  }
+  const gmNote = notes.length ? `${item.name}: ${notes.join("; ")}.` : null;
+  if (!moved.length) return { performed: false, ...(gmNote ? { gmNote } : {}) };
+  return {
+    performed: true,
+    text: `telepathically repositions ${moved.map(nameOf).join(", ")} (free Stride)`,
+    tone: "success",
+    ...(gmNote ? { gmNote } : {}),
+  };
+}
+
 /** #934: an npcSelf heal: rolls the ability's own formula (posted to chat)
  * and applies it as healing through the system's own `applyDamage` with a
  * negative amount -- the confirmed-live shape #132's castHealSpellAndApply
@@ -19872,7 +19917,7 @@ export async function clearBrainHeld(combat) {
  * own recharge recorded, and a recharge its text puts on ANOTHER of the
  * creature's abilities (the voidglutton's Feed on Fear -> Consume Light)
  * recorded in the same shared store every NPC category checks. */
-export async function executeNpcSelfCandidate(combat, combatant, candidate) {
+export async function executeNpcSelfCandidate(combat, combatant, candidate, deps = {}) {
   // #984: a prose-table ability has its own executor (npc-prose-execute.mjs).
   if (candidate.family === "prose") return executeNpcProseCandidate(combat, combatant, candidate, await proseDeps());
   const actor = combatant?.actor;
@@ -19923,6 +19968,7 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate) {
   else if (descriptor.family === "corpseMoveBlast") result = await applyNpcCorpseMoveBlast(combat, combatant, item, descriptor, candidate);
   else if (descriptor.family === "allyHeal") result = await applyNpcAllyHeal(combat, combatant, item, descriptor, candidate);
   else if (descriptor.family === "hearCommandQuickened") result = await applyNpcHearCommandQuickened(combat, combatant, item, descriptor);
+  else if (descriptor.family === "telepathicStride") result = await applyNpcTelepathicStride(combat, combatant, item, descriptor, deps);
   else if (descriptor.family === "checkHeal") result = await applyNpcCheckHeal(combat, combatant, item, descriptor, candidate);
   else if (descriptor.family === "areaHeal") result = await applyNpcAreaHeal(combat, combatant, item, descriptor, candidate);
   else if (ALLY_BUFF_FAMILIES.has(descriptor.family)) result = await applyNpcAllyEffect(combat, combatant, item, descriptor, candidate);
