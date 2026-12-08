@@ -19,7 +19,8 @@
  * {min,max}}` shape read below, and the AmbientLightConfig sheet markup the
  * flag fields are injected into.
  */
-import { lightAt, sensesOf, visibilityOf, normalizeLightFlags } from "./light-model.mjs";
+import { lightAt, sensesOf, visibilityOf, normalizeLightFlags, obscuringVisibility, worseVisibility } from "./light-model.mjs";
+import { obscuringCloudsAt } from "./obscuring-zones.mjs";
 import { counteractRank } from "./counteract.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -200,11 +201,25 @@ export function visibilityBetween(combat, observerToken, targetToken) {
     const to = tokenPoint(scene, targetToken);
     if (!from || !to) return "clear";
     const sources = readLightSources(scene);
-    return visibilityOf({
-      observerSenses: sensesOf(observerToken.actor),
+    const observerSenses = sensesOf(observerToken.actor);
+    const light = visibilityOf({
+      observerSenses,
       observerLight: lightAt(sources, from),
       targetLight: lightAt(sources, to),
     });
+    // #1774: obscuring clouds (Ink Cloud) can only make it worse; an error
+    // reading them leaves the light result.
+    try {
+      const cloud = obscuringVisibility({
+        observerPreciseNonVisual: observerSenses.preciseNonVisual,
+        observerClouds: obscuringCloudsAt(scene, from),
+        targetClouds: obscuringCloudsAt(scene, to),
+      });
+      return worseVisibility(light, cloud);
+    } catch (err) {
+      logOnce(`cloud:${err?.message}`, "could not read obscuring clouds, using the light result:", err?.message ?? err);
+      return light;
+    }
   } catch (err) {
     logOnce(`vis:${err?.message}`, "could not read light, treating as clear:", err?.message ?? err);
     return "clear";

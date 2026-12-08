@@ -6,6 +6,8 @@ import {
   normalizeLightFlags,
   baselineLevel,
   BASELINE_THRESHOLDS,
+  obscuringVisibility,
+  worseVisibility,
 } from "../scripts/light-model.mjs";
 
 // #1424: the pure light + visibility model. Rules wording is Player Core
@@ -210,5 +212,49 @@ describe("sensesOf", () => {
     for (const a of [null, undefined, {}, { system: {} }, actor(undefined), actor(null), actor("x"), actor(5), actor([null, 3, {}])]) {
       expect(sensesOf(a)).toEqual(NONE);
     }
+  });
+});
+
+describe("obscuringVisibility (#1774)", () => {
+  const c = (regionId, blocksSight = false) => ({ regionId, blocksSight });
+  const run = (over) => obscuringVisibility({ observerPreciseNonVisual: false, observerClouds: [], targetClouds: [], ...over });
+
+  it("a target in a cloud is hidden to an observer outside it", () => {
+    expect(run({ targetClouds: [c("a")] })).toBe("hidden");
+  });
+  it("an observer with a precise non-visual sense is unaffected", () => {
+    expect(run({ targetClouds: [c("a")], observerPreciseNonVisual: true })).toBeNull();
+    expect(run({ observerClouds: [c("a", true)], observerPreciseNonVisual: true })).toBeNull();
+  });
+  it("observer and target in the same non-sight-blocking cloud see normally", () => {
+    expect(run({ observerClouds: [c("a")], targetClouds: [c("a")] })).toBeNull();
+  });
+  it("an observer in a sight-blocking cloud sees everyone as hidden, even a cloud-mate or a creature in no cloud", () => {
+    expect(run({ observerClouds: [c("a", true)], targetClouds: [c("a", true)] })).toBe("hidden");
+    expect(run({ observerClouds: [c("a", true)] })).toBe("hidden");
+  });
+  it("an observer in a non-sight-blocking cloud sees a target outside any cloud normally", () => {
+    expect(run({ observerClouds: [c("a")] })).toBeNull();
+  });
+  it("a target in a different cloud than the observer's is hidden", () => {
+    expect(run({ observerClouds: [c("a")], targetClouds: [c("b")] })).toBe("hidden");
+  });
+  it("no clouds: null; overlapping clouds still just hidden", () => {
+    expect(run({})).toBeNull();
+    expect(run({ targetClouds: [c("a"), c("b")] })).toBe("hidden");
+    expect(run({ observerClouds: [c("a", true), c("b", true)], targetClouds: [c("a"), c("b")] })).toBe("hidden");
+  });
+  it("missing inputs read as null", () => {
+    expect(obscuringVisibility()).toBeNull();
+    expect(obscuringVisibility({})).toBeNull();
+  });
+});
+
+describe("worseVisibility (#1774)", () => {
+  it("returns the more severe of two visibilities, ignoring null", () => {
+    expect(worseVisibility("clear", "hidden")).toBe("hidden");
+    expect(worseVisibility("hidden", "concealed")).toBe("hidden");
+    expect(worseVisibility("concealed", "clear")).toBe("concealed");
+    expect(worseVisibility("clear", null)).toBe("clear");
   });
 });
