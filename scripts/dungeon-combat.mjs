@@ -102,6 +102,7 @@ import { registerSubmergedHooks } from "./submerged-regions.mjs"; // #1201
 import { isUnlimitedCurse, restoreCursesOf, postCurseCard, bindCurseCard, handleCounteractMessage, isCounteractMessage, refreshTokenFilter, registerCurseItemIcons } from "./curse.mjs";
 import { confirmDestruction, applyDestruction } from "./item-destruction-dialog.mjs";
 import { isFrightenedLocked } from "./unveil-secret.mjs";
+import { mirrorImmunity, resolveImmunityContext, secondsWindow } from "./immunity-effect.mjs";
 import { applyOutcomeEffects, createTimedEffectFromRules, timedEffectDuration, startSuffocating, removeStealKnowledgePartner, createRemainingAir } from "./save-outcome-effects.mjs";
 import {
   onCombatantTurnStart as saveOutcomeTurnStart,
@@ -18475,6 +18476,8 @@ export async function setNpcAbilityImmunityUntil(combat, itemId, targetId, world
     ...current,
     [itemId]: { ...(current[itemId] ?? {}), [targetId]: worldTimeExpiry },
   });
+  // #1210: display-only mirror on the effects list; gating stays on the flag.
+  await mirrorImmunityFromCombat(combat, itemId, targetId, () => secondsWindow(worldTimeExpiry));
 }
 
 /** #1097: an NPC ability's "temporarily immune until the start of the
@@ -18490,6 +18493,18 @@ export async function setNpcAbilityTurnImmunity(combat, itemId, targetId, roundT
     ...current,
     [itemId]: { ...(current[itemId] ?? {}), [targetId]: roundTurn },
   });
+  await mirrorImmunityFromCombat(combat, itemId, targetId, () => ({ kind: "untilSourceTurn" }));
+}
+
+/** #1210: resolves the target and source and mirrors the immunity as an
+ * effect. Never throws and never blocks the flag write that precedes it. */
+async function mirrorImmunityFromCombat(combat, itemId, targetId, makeWindow) {
+  try {
+    const ctx = resolveImmunityContext(combat, itemId, targetId);
+    if (ctx) await mirrorImmunity({ ...ctx, window: makeWindow() });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1210: mirroring immunity failed:`, err?.message);
+  }
 }
 
 /** True while `targetId` is inside that window. */
@@ -19223,6 +19238,13 @@ async function applyNpcAllyHeal(combat, combatant, item, descriptor, candidate) 
       Object.entries(target.actor.flags?.[MODULE_ID]?.abilityImmunity ?? {}).filter(([, until]) => typeof until === "number" && until > now),
     );
     await target.actor.setFlag(MODULE_ID, "abilityImmunity", { ...live, [actionItemSlug(item)]: now + rider.durationSeconds });
+    // #1210: display-only mirror; mirrorImmunity never throws and never sets effectFailed.
+    await mirrorImmunity({
+      targetActor: target.actor,
+      sourceActor: combatant.actor,
+      item,
+      window: secondsWindow(now + rider.durationSeconds, () => now),
+    });
   } catch (err) {
     console.error(`#1056: recording ${item.name}'s immunity on ${targetName} failed:`, err.message);
     effectFailed = true;

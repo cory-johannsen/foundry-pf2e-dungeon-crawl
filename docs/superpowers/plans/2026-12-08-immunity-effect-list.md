@@ -1,6 +1,6 @@
 # Immunity Effect List Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Wherever the module records a post-save immunity, also create an informational "Immune: <ability>" effect on the target so the PF2e effects list shows when it can be affected again. Gating is unchanged (display only; the persistence gap is #1817).
 
@@ -54,9 +54,9 @@ New file `scripts/immunity-effect.mjs` (imports `save-outcome-effects.mjs`; impo
   - `immunityKey(sourceActor, item): string` — `"<sourceActor.id>:<item.id ?? item.slug ?? item.name>"`.
   - `buildImmunityEffectSource({ abilityName, sourceName, sourceActor, item, window, key }): object|null` where `window` is `{ kind: "seconds", seconds }` or `{ kind: "untilSourceTurn" }`; returns the effect source per Global Constraints (name, img, description with `esc`-escaped names, `duration`, `context.origin.actor` = `sourceActor?.uuid`, flags) or null for a non-positive `seconds`.
 
-- [ ] **Step 1: Write the failing tests:** name `Immune: Curse of Darkness`; 60 s → `{ value: 1, unit: "minutes", expiry: "turn-start" }`; 86400 s → days; 18 s → 3 rounds; `untilSourceTurn` → `{ value: 1, unit: "rounds", expiry: "turn-start" }`, and `endsWithCombat: true` for both window kinds; both carry `agentSelfEffect: true` and `immunityMirror.key`; HTML in names is escaped in the description; the description names the source and the ability; seconds `0` or `-5` → null; `immunityKey` fallbacks (id, slug, name).
-- [ ] **Step 2: Run** `npx vitest run tests/immunity-effect.test.mjs` → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
-- [ ] **Step 5: Commit** `git add -A && git commit -m "#1210: immunity effect builder"`
+- [x] **Step 1: Write the failing tests:** name `Immune: Curse of Darkness`; 60 s → `{ value: 1, unit: "minutes", expiry: "turn-start" }`; 86400 s → days; 18 s → 3 rounds; `untilSourceTurn` → `{ value: 1, unit: "rounds", expiry: "turn-start" }`, and `endsWithCombat: true` for both window kinds; both carry `agentSelfEffect: true` and `immunityMirror.key`; HTML in names is escaped in the description; the description names the source and the ability; seconds `0` or `-5` → null; `immunityKey` fallbacks (id, slug, name).
+- [x] **Step 2: Run** `npx vitest run tests/immunity-effect.test.mjs` → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
+- [x] **Step 5: Commit** `git add -A && git commit -m "#1210: immunity effect builder"`
 
 ### Task 2: Mirror with refresh
 
@@ -67,9 +67,9 @@ New file `scripts/immunity-effect.mjs` (imports `save-outcome-effects.mjs`; impo
 **Interfaces:**
 - Produces: `async function mirrorImmunity({ targetActor, sourceActor, item, window, now = () => game.time.worldTime }): Promise<"created"|"updated"|"skipped"|"failed">` — returns `"skipped"` for a missing target actor/item or a null source from the builder; finds an existing effect by key and `update`s its `system.duration` and description (`"updated"`), else `createEmbeddedDocuments("Item", [source])` (`"created"`); catches everything, logs `#1210: ...` and returns `"failed"`; `resolveImmunityContext(combat, itemId, targetId): { targetActor, sourceActor, item } | null` per Planner decisions; `secondsWindow(worldTimeExpiry, now)` helper returning `{ kind: "seconds", seconds }`.
 
-- [ ] **Step 1: Write the failing tests** (fake actors with `itemTypes.effect`, spies for `createEmbeddedDocuments` and `update`): first call creates; second call with the same key updates and does not create; a different source actor creates a second effect; no target actor → `"skipped"`; throwing create → `"failed"` with no throw; `resolveImmunityContext` finds target and source in a fake combat and returns null for an unknown item id and for a missing target combatant.
-- [ ] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
-- [ ] **Step 5: Commit** `git add -A && git commit -m "#1210: mirror immunity effects with refresh"`
+- [x] **Step 1: Write the failing tests** (fake actors with `itemTypes.effect`, spies for `createEmbeddedDocuments` and `update`): first call creates; second call with the same key updates and does not create; a different source actor creates a second effect; no target actor → `"skipped"`; throwing create → `"failed"` with no throw; `resolveImmunityContext` finds target and source in a fake combat and returns null for an unknown item id and for a missing target combatant.
+- [x] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
+- [x] **Step 5: Commit** `git add -A && git commit -m "#1210: mirror immunity effects with refresh"`
 
 ### Task 3: Wire the three recording points, docs, version, gate
 
@@ -81,9 +81,9 @@ New file `scripts/immunity-effect.mjs` (imports `save-outcome-effects.mjs`; impo
 - Consumes: Tasks 1 and 2.
 - Produces: each setter keeps writing its flag first, then (in its own try/catch) calls `resolveImmunityContext` and `mirrorImmunity` with `secondsWindow(worldTimeExpiry)` or `{ kind: "untilSourceTurn" }`; `applyNpcAllyHeal` calls `mirrorImmunity` with `secondsWindow(now + rider.durationSeconds)` for the healed target after the flag write, inside its existing try/catch behaviour (a mirror failure never sets `effectFailed`).
 
-- [ ] **Step 1: Write the failing tests** (fake `combat` with `getFlag`/`setFlag`, combatants, real `immunity-effect.mjs`); also run the real `cleanupAgentSelfEffectsPass` over a fake combat holding a 1-day mirror and a turn-window mirror and assert both are deleted while an unrelated untagged effect stays: `setNpcAbilityImmunityUntil` still writes the same flag shape and one effect appears on the target actor with the ability name and a minutes duration; `setNpcAbilityTurnImmunity` writes its flag and creates the `untilSourceTurn` effect with `endsWithCombat`; calling either twice leaves one effect; with `createEmbeddedDocuments` rejecting, the flag is still written and the setter resolves; `getNpcAbilityImmunityUntil` and `isNpcAbilityTurnImmune`-based gating return what they did before; the `applyNpcAllyHeal` path (existing test file for #1056, add a case) leaves `abilityImmunity` as before and adds the mirror.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-immunity-effect.test.mjs` → FAIL. **Step 3: Implement.** **Step 4: Run** that file plus the existing immunity tests (`npx vitest run -t immun`) → PASS.
-- [ ] **Step 5:** Run the `update-architecture-docs` skill: add `immunity-effect.mjs` to the graph with a one-sentence note (an informational "Immune: <ability>" effect mirrored from the three post-save immunity recording points; display only, gating unchanged, #1817).
-- [ ] **Step 6:** `git fetch origin`; bump the `module.json` patch version past `origin/main`'s (0.131.166 when planned).
-- [ ] **Step 7: Gate:** full `npx vitest run` → PASS.
-- [ ] **Step 8: Commit** `git add -A && git commit -m "#1210: mirror post-save immunity as an effect"`; open the PR "Refs #1210"; merge with explicit `--subject/--body`; apply `verification`; release `in progress` and `claimed`.
+- [x] **Step 1: Write the failing tests** (fake `combat` with `getFlag`/`setFlag`, combatants, real `immunity-effect.mjs`); also run the real `cleanupAgentSelfEffectsPass` over a fake combat holding a 1-day mirror and a turn-window mirror and assert both are deleted while an unrelated untagged effect stays: `setNpcAbilityImmunityUntil` still writes the same flag shape and one effect appears on the target actor with the ability name and a minutes duration; `setNpcAbilityTurnImmunity` writes its flag and creates the `untilSourceTurn` effect with `endsWithCombat`; calling either twice leaves one effect; with `createEmbeddedDocuments` rejecting, the flag is still written and the setter resolves; `getNpcAbilityImmunityUntil` and `isNpcAbilityTurnImmune`-based gating return what they did before; the `applyNpcAllyHeal` path (existing test file for #1056, add a case) leaves `abilityImmunity` as before and adds the mirror.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-immunity-effect.test.mjs` → FAIL. **Step 3: Implement.** **Step 4: Run** that file plus the existing immunity tests (`npx vitest run -t immun`) → PASS.
+- [x] **Step 5:** Run the `update-architecture-docs` skill: add `immunity-effect.mjs` to the graph with a one-sentence note (an informational "Immune: <ability>" effect mirrored from the three post-save immunity recording points; display only, gating unchanged, #1817).
+- [x] **Step 6:** `git fetch origin`; bump the `module.json` patch version past `origin/main`'s (0.131.166 when planned).
+- [x] **Step 7: Gate:** full `npx vitest run` → PASS.
+- [x] **Step 8: Commit** `git add -A && git commit -m "#1210: mirror post-save immunity as an effect"`; open the PR "Refs #1210"; merge with explicit `--subject/--body`; apply `verification`; release `in progress` and `claimed`.

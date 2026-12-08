@@ -87,7 +87,8 @@ describe('applyNpcAllyHeal (#1056)', () => {
     const result = await executeNpcSelfCandidate(combat, npc, pick('npc'));
     expect(result).toMatchObject({ performed: true, healed: 9 });
     expect(npc.actor.system.attributes.hp.value).toBe(29);
-    expect(npc.actor.createEmbeddedDocuments).toHaveBeenCalledTimes(1);
+    // rider effect + the #1210 immunity mirror
+    expect(npc.actor.createEmbeddedDocuments).toHaveBeenCalledTimes(2);
   });
 
   it('reports the HP actually regained, not the roll total, for a target 1 HP below max', async () => {
@@ -139,5 +140,16 @@ describe('applyNpcAllyHeal (#1056)', () => {
     ally.actor.itemTypes.effect.push({ id: 'e1', name: created.name, flags: created.flags, system: { duration: created.system.duration } });
     await cleanupAgentSelfEffects(combat);
     expect(ally.actor.deleteEmbeddedDocuments).not.toHaveBeenCalled();
+  });
+});
+
+describe('applyNpcAllyHeal immunity mirror (#1210)', () => {
+  it('adds an Immune effect for the healed ally and leaves abilityImmunity as before', async () => {
+    const { npc, ally, combat } = setup();
+    await executeNpcSelfCandidate(combat, npc, pick('ally'));
+    expect(ally.actor.setFlag).toHaveBeenCalledWith(MODULE_ID, 'abilityImmunity', { 'dero-medicine': 1000 + 3600 });
+    const mirror = ally.actor.createEmbeddedDocuments.mock.calls.map((c) => c[1][0]).find((s) => s.name.startsWith('Immune:'));
+    expect(mirror.system.duration).toMatchObject({ value: 1, unit: 'hours' });
+    expect(mirror.flags[MODULE_ID].endsWithCombat).toBe(true);
   });
 });
