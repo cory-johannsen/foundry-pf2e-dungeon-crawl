@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { applyAgentDecision, applyConditionWithReactions, cleanupAgentSelfEffects, computeReadyNpcAbilities, runSaveOutcomeTurnStart, runCounteractCurseMessage } from "../scripts/dungeon-combat.mjs";
+import { NPC_REACTION_OVERRIDES } from "../scripts/npc-reaction-overrides.mjs";
 
 // #987: the custom save outcomes through the real applyAgentDecision ->
 // getPendingAgentTurn path (harness copied from
@@ -605,12 +606,19 @@ describe("Petrifying Gaze per-target history end to end (#1607)", () => {
     }
   });
 
-  it("an untagged Slowed (a spell's) never petrifies, adds nothing and tells the GM", async () => {
+  it("a Slowed tagged by Petrifying Glance's own entry (#1646) petrifies", async () => {
+    const glanceTag = NPC_REACTION_OVERRIDES.get("petrifying glance")[0].effect.params.failureConditions[0].sourceFamily;
+    const s = gaze("Basilisk", { slowed: tag(glanceTag) });
+    await run(s);
+    expect(conditionCalls(s.pcs[0])).toEqual(["petrified"]);
+  });
+
+  it("an untagged Slowed (a spell's) never petrifies, adds nothing and posts no GM note (#1646)", async () => {
     const s = gaze("Basilisk", { slowed: { slug: "slowed", value: 1 } });
     await run(s);
     expect(conditionCalls(s.pcs[0])).toEqual([]);
     expect(s.made.setFlag).not.toHaveBeenCalled();
-    expect(whispers()).toContain("Slowed present but not tagged as from Petrifying Gaze; if it came from Petrifying Glance, the creature is petrified.");
+    expect(whispers()).not.toContain("not tagged");
   });
 
   it("an untagged Slowed on a success posts no note", async () => {
