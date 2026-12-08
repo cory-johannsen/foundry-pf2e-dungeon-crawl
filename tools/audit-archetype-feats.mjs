@@ -17,7 +17,8 @@
 //   parses-with-modification -- (#1120) a spellshape row whose text is a closed
 //                          modification kind (row carries `modification`)
 // Usage: node tools/audit-archetype-feats.mjs [archetype-mythic|kineticist|caster|ancestry-skill|magus-gunslinger]
-// and writes tests/fixtures/archetype-mythic-feat-audit.json. Only `parses`
+// and writes tests/fixtures/<group>-feat-audit.json plus the readable report
+// docs/audits/<group>-feat-audit.md (#1229). Only `parses`
 // rows may go in scripts/feat-action-allowlist.mjs.
 //   PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs
 import { readFileSync, writeFileSync, mkdirSync, rmSync, readdirSync, cpSync, existsSync, mkdtempSync } from "node:fs";
@@ -142,7 +143,7 @@ function costCell(r) {
 
 function detailCell(r) {
   if (r.reason) return r.reason;
-  if (r.modification) return `modification: ${r.modification}`;
+  if (r.modification) return `modification: ${r.modification.kind ?? r.modification}`;
   if (r.shape) return `shape: ${r.shape}` + (r.requires ? `; requires: ${r.requires}` : "");
   return "";
 }
@@ -258,6 +259,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
         entries: rows.map((r) => ({ ...population.find((e) => e.slug === r.slug), ...r })),
       };
       writeFileSync(join(root, "tests/fixtures", def.fixture), JSON.stringify(out, null, 1) + "\n");
+      mkdirSync(join(root, "docs/audits"), { recursive: true });
+      writeFileSync(join(root, "docs/audits", reportFileFor(group)), renderAuditReport(out, group));
       console.log(group, counts);
     }
   } finally {
