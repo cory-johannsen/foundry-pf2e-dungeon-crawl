@@ -21,7 +21,7 @@ import { areHostile } from "./force-hostility.mjs";
 import {
   TRACKER_NAMESPACE, isDefensiveAdvanceMessage, createPendingStore, armPending,
   peekPending, consumePending, resolveTargetToken, validateTarget, pickMeleeStrike,
-  mapVariantIndex, clearPendingWhere, logHasMessage, activityHasMoveChild, degreeToOutcome, summarizeTrackerLog,
+  mapVariantIndex, clearPendingWhere, logHasMessage, activityHasMoveChild, degreeToOutcome, summarizeTrackerLog, describeChatMessage,
 } from "./defensive-advance-logic.mjs";
 import { rollStrikeDamage } from "./strike-damage.mjs";
 
@@ -60,6 +60,7 @@ export function defaultDeps() {
     notify: (key) => globalThis.ui?.notifications?.warn(globalThis.game.i18n.localize(key)),
     raiseAShield: (args) => globalThis.game.pf2e.actions.raiseAShield(args),
     sleepFn: defaultSleep,
+    hooks: globalThis.Hooks,
     strideFeet,
     isModuleCombat,
     isMeleeStrikeAction,
@@ -118,9 +119,20 @@ export async function onDefensiveAdviceCard(message, deps = {}) {
     if (!shield) return d.notify(`${LANG}.NoShield`);
     // raiseAShield is a toggle: with the effect present it LOWERS the shield.
     if (shield.isRaised) return d.notify(`${LANG}.ShieldAlreadyRaised`);
-    await d.raiseAShield({ actors: [mover.actor] });
-    // #1278 diagnostics: did the tracker absorb the shield raise as the activity's first step?
-    await d.sleepFn(750);
+    // #1278 diagnostics: which chat messages does the shield raise create?
+    const seen = [];
+    const hookId = d.hooks?.on?.("createChatMessage", (m) => seen.push(describeChatMessage(m)));
+    try {
+      await d.raiseAShield({ actors: [mover.actor] });
+      // ...and did the tracker absorb the raise as the activity's first step?
+      await d.sleepFn(750);
+    } finally {
+      d.hooks?.off?.("createChatMessage", hookId);
+    }
+    d.log.info?.(`${TAG} chat messages created by the shield raise`, {
+      combatId: d.game.combat?.id ?? null, started: d.game.combat?.started ?? null, sameCombat: d.game.combat?.id === combat.id,
+      raised: !!mover.actor?.heldShield?.isRaised, messages: seen,
+    });
     d.log.info?.(`${TAG} tracker log after the shield raise`, summarizeTrackerLog(trackerLogOf(mover)));
   } catch (err) {
     d.log.error?.(`${TAG} Defensive Advance feat handler failed:`, err?.message ?? err);

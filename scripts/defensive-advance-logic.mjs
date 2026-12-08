@@ -145,3 +145,16 @@ export function summarizeTrackerLog(log) {
     return row;
   });
 }
+
+/** #1278: a short, loggable description of a chat message (diagnostics only). */
+export function describeChatMessage(m) {
+  if (!m) return null;
+  const flavor = String(m.flavor ?? "");
+  return {
+    id: m.id, style: m.style, whisper: m.whisper?.length ?? 0,
+    speakerToken: m.speaker?.token ?? null, speakerActor: m.speaker?.actor ?? null,
+    hasGlyph: flavor.includes('class="action-glyph"') || String(m.content ?? "").includes('class="action-glyph"'),
+    originType: m.flags?.pf2e?.origin?.type ?? null, flagKeys: Object.keys(m.flags ?? {}),
+    flavor: flavor.slice(0, 220), content: String(m.content ?? "").slice(0, 120),
+  };
+}

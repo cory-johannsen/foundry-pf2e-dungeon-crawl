@@ -169,3 +169,17 @@ describe("summarizeTrackerLog (#1278 diagnostics)", () => {
     expect(summarizeTrackerLog(undefined)).toBeNull();
   });
 });
+
+import { describeChatMessage } from "../scripts/defensive-advance-logic.mjs";
+describe("describeChatMessage (#1278 diagnostics)", () => {
+  it("summarises a chat message without leaking its whole body", () => {
+    const row = describeChatMessage({
+      id: "m9", style: 1, whisper: [], speaker: { token: "t1", actor: "a1", scene: "s1", alias: "Herman" },
+      flavor: `<h4 class="action"><strong>Raise a Shield</strong><span class="action-glyph">1</span></h4>${"x".repeat(500)}`,
+      content: "<p>Herman raises their shield.</p>", flags: { pf2e: { origin: { type: "feat" } }, other: {} },
+    });
+    expect(row).toMatchObject({ id: "m9", speakerToken: "t1", speakerActor: "a1", hasGlyph: true, originType: "feat", flagKeys: ["pf2e", "other"] });
+    expect(row.flavor.length).toBeLessThanOrEqual(240);
+    expect(describeChatMessage(null)).toBeNull();
+  });
+});

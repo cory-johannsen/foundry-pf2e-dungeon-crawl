@@ -70,6 +70,21 @@ describe("onDefensiveAdviceCard", () => {
     expect(pendingDefensiveAdvance.has("t1")).toBe(true);
   });
 
+  it("#1278 diagnostics: records the chat messages the shield raise creates and logs them", async () => {
+    const w = world();
+    const handlers = [];
+    const hooks = { on: vi.fn((name, fn) => { handlers.push(fn); return handlers.length; }), off: vi.fn() };
+    const info = vi.fn();
+    const deps = mkDeps(w, { hooks, log: { error: vi.fn(), warn: vi.fn(), info },
+      raiseAShield: vi.fn(async () => { handlers.forEach((h) => h({ id: "r1", speaker: { token: "t1" }, flavor: '<h4 class="action"><strong>Raise a Shield</strong><span class="action-glyph">1</span></h4>', content: "", flags: {} })); }) });
+    await onDefensiveAdviceCard(card(), deps);
+    expect(hooks.on).toHaveBeenCalledWith("createChatMessage", expect.any(Function));
+    expect(hooks.off).toHaveBeenCalledWith("createChatMessage", 1);
+    const line = info.mock.calls.map((c) => c.map((x) => (typeof x === "string" ? x : JSON.stringify(x))).join(" ")).join("\n");
+    expect(line).toMatch(/chat messages created by the shield raise/);
+    expect(line).toMatch(/"id":"r1"/);
+  });
+
   it("waits for the tracker to log the feat card before raising", async () => {
     const w = world({ trackerLog: [] });
     let calls = 0;
