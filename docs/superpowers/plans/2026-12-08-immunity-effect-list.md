@@ -54,9 +54,9 @@ New file `scripts/immunity-effect.mjs` (imports `save-outcome-effects.mjs`; impo
   - `immunityKey(sourceActor, item): string` — `"<sourceActor.id>:<item.id ?? item.slug ?? item.name>"`.
   - `buildImmunityEffectSource({ abilityName, sourceName, sourceActor, item, window, key }): object|null` where `window` is `{ kind: "seconds", seconds }` or `{ kind: "untilSourceTurn" }`; returns the effect source per Global Constraints (name, img, description with `esc`-escaped names, `duration`, `context.origin.actor` = `sourceActor?.uuid`, flags) or null for a non-positive `seconds`.
 
-- [ ] **Step 1: Write the failing tests:** name `Immune: Curse of Darkness`; 60 s → `{ value: 1, unit: "minutes", expiry: "turn-start" }`; 86400 s → days; 18 s → 3 rounds; `untilSourceTurn` → `{ value: 1, unit: "rounds", expiry: "turn-start" }`, and `endsWithCombat: true` for both window kinds; both carry `agentSelfEffect: true` and `immunityMirror.key`; HTML in names is escaped in the description; the description names the source and the ability; seconds `0` or `-5` → null; `immunityKey` fallbacks (id, slug, name).
-- [ ] **Step 2: Run** `npx vitest run tests/immunity-effect.test.mjs` → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
-- [ ] **Step 5: Commit** `git add -A && git commit -m "#1210: immunity effect builder"`
+- [x] **Step 1: Write the failing tests:** name `Immune: Curse of Darkness`; 60 s → `{ value: 1, unit: "minutes", expiry: "turn-start" }`; 86400 s → days; 18 s → 3 rounds; `untilSourceTurn` → `{ value: 1, unit: "rounds", expiry: "turn-start" }`, and `endsWithCombat: true` for both window kinds; both carry `agentSelfEffect: true` and `immunityMirror.key`; HTML in names is escaped in the description; the description names the source and the ability; seconds `0` or `-5` → null; `immunityKey` fallbacks (id, slug, name).
+- [x] **Step 2: Run** `npx vitest run tests/immunity-effect.test.mjs` → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
+- [x] **Step 5: Commit** `git add -A && git commit -m "#1210: immunity effect builder"`
 
 ### Task 2: Mirror with refresh
 
