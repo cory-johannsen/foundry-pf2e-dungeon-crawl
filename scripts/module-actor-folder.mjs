@@ -60,3 +60,63 @@ export async function withActorFolder(data, ensure = ensureActorFolder) {
   const folder = await ensure();
   return folder ? { ...data, folder: folder.id } : data;
 }
+
+const OWNER_LEVEL = 3;
+
+/**
+ * Keep-or-delete decision for an actor in the module folder. Kept when it is a
+ * `character`, a party member, referenced by any scene token, or explicitly
+ * owned (level >= 3) by a non-GM user. `ownership.default` is ignored: the
+ * corpse loot actor is created with `default: 3` and must still be sweepable.
+ */
+export function shouldSweepActor(actor, { tokenActorIds, partyIds, gmUserIds }) {
+  if (actor.type === "character") return false;
+  if (partyIds.has(actor.id) || tokenActorIds.has(actor.id)) return false;
+  for (const [userId, level] of Object.entries(actor.ownership ?? {})) {
+    if (userId === "default" || gmUserIds.has(userId)) continue;
+    if (Number(level) >= OWNER_LEVEL) return false;
+  }
+  return true;
+}
+
+export async function sweepModuleActors({
+  folderActors, tokenActorIds, partyIds, gmUserIds, deleteActor, isActiveGM,
+  log = () => {}, warn = () => {},
+}) {
+  if (!isActiveGM()) return 0;
+  const ctx = { tokenActorIds: tokenActorIds(), partyIds: partyIds(), gmUserIds: gmUserIds() };
+  let deleted = 0;
+  for (const actor of folderActors()) {
+    if (!shouldSweepActor(actor, ctx)) continue;
+    try {
+      await deleteActor(actor);
+      deleted += 1;
+    } catch (err) {
+      warn(`${MODULE_ID} | could not delete orphaned actor ${actor.id}`, err);
+    }
+  }
+  log(`${MODULE_ID} | swept ${deleted} orphaned actor(s) from the "${ACTOR_FOLDER_NAME}" folder`);
+  return deleted;
+}
+
+/** `ready` hook glue: sweep the module folder on the active GM only. */
+export async function registerModuleActorSweep() {
+  try {
+    return await sweepModuleActors({
+      folderActors: () => {
+        const folder = findActorFolder(game.folders);
+        return folder ? asArray(game.actors).filter((a) => a.folder?.id === folder.id) : [];
+      },
+      tokenActorIds: () => new Set(asArray(game.scenes).flatMap((s) => asArray(s.tokens).map((t) => t.actorId))),
+      partyIds: () => new Set(asArray(game.actors?.party?.members).map((m) => m.id)),
+      gmUserIds: () => new Set(asArray(game.users).filter((u) => u.isGM).map((u) => u.id)),
+      deleteActor: (actor) => actor.delete(),
+      isActiveGM: () => game.users?.activeGM?.isSelf === true,
+      log: (m) => console.log(m),
+      warn: (...a) => console.warn(...a),
+    });
+  } catch (err) {
+    console.warn(`${MODULE_ID} | actor sweep failed`, err);
+    return 0;
+  }
+}

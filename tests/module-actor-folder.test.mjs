@@ -78,3 +78,65 @@ describe("withActorFolder", () => {
     expect(await withActorFolder(d, async () => null)).toBe(d);
   });
 });
+
+import { shouldSweepActor, sweepModuleActors } from "../scripts/module-actor-folder.mjs";
+
+describe("shouldSweepActor", () => {
+  const ctx = (over = {}) => ({
+    tokenActorIds: new Set(), partyIds: new Set(), gmUserIds: new Set(["gm1"]), ...over,
+  });
+  const npc = (over = {}) => ({ id: "a1", type: "npc", ownership: {}, ...over });
+  it("plain orphan npc is swept", () => expect(shouldSweepActor(npc(), ctx())).toBe(true));
+  it("kept: token references it (even from a non-active scene)", () => {
+    const ids = new Set(["a1"]); // built from every scene's tokens
+    expect(shouldSweepActor(npc(), ctx({ tokenActorIds: ids }))).toBe(false);
+  });
+  it("kept: party member", () => expect(shouldSweepActor(npc(), ctx({ partyIds: new Set(["a1"]) }))).toBe(false));
+  it("kept: character type", () => expect(shouldSweepActor(npc({ type: "character" }), ctx())).toBe(false));
+  it("kept: non-GM user owner (level 3)", () =>
+    expect(shouldSweepActor(npc({ ownership: { default: 0, u1: 3 } }), ctx())).toBe(false));
+  it("swept: only default ownership 3", () =>
+    expect(shouldSweepActor(npc({ type: "loot", ownership: { default: 3 } }), ctx())).toBe(true));
+  it("swept: GM-user-only ownership", () =>
+    expect(shouldSweepActor(npc({ ownership: { gm1: 3 } }), ctx())).toBe(true));
+  it("swept: non-GM user at level 2", () =>
+    expect(shouldSweepActor(npc({ ownership: { u1: 2 } }), ctx())).toBe(true));
+});
+
+describe("sweepModuleActors", () => {
+  const mkDeps = (actors, over = {}) => ({
+    folderActors: vi.fn(() => actors),
+    tokenActorIds: () => new Set(["keep"]),
+    partyIds: () => new Set(),
+    gmUserIds: () => new Set(),
+    deleteActor: vi.fn(async () => {}),
+    isActiveGM: () => true,
+    log: vi.fn(),
+    warn: vi.fn(),
+    ...over,
+  });
+  const a = (id) => ({ id, type: "npc", ownership: {} });
+  it("deletes only sweepable actors and returns the count", async () => {
+    const deps = mkDeps([a("x"), a("keep"), a("y")]);
+    expect(await sweepModuleActors(deps)).toBe(2);
+    expect(deps.deleteActor.mock.calls.map((c) => c[0].id)).toEqual(["x", "y"]);
+  });
+  it("no-op when not active GM", async () => {
+    const deps = mkDeps([a("x")], { isActiveGM: () => false });
+    expect(await sweepModuleActors(deps)).toBe(0);
+    expect(deps.deleteActor).not.toHaveBeenCalled();
+    expect(deps.folderActors).not.toHaveBeenCalled();
+  });
+  it("a failing delete does not stop the sweep", async () => {
+    const deps = mkDeps([a("x"), a("y"), a("z")]);
+    deps.deleteActor.mockImplementation(async (act) => { if (act.id === "y") throw new Error("no"); });
+    expect(await sweepModuleActors(deps)).toBe(2);
+    expect(deps.warn).toHaveBeenCalledTimes(1);
+  });
+  it("logs the count", async () => {
+    const deps = mkDeps([a("x")]);
+    await sweepModuleActors(deps);
+    expect(deps.log).toHaveBeenCalledTimes(1);
+    expect(deps.log.mock.calls[0][0]).toContain("1");
+  });
+});
