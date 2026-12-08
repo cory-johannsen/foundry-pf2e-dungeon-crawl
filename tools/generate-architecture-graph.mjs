@@ -113,6 +113,7 @@ const GROUPS = [
         "scripts/npc-random-table.mjs",
         "scripts/save-outcome-effects.mjs",
         "scripts/save-outcome-hooks.mjs",
+        "scripts/immunity-effect.mjs",
         "scripts/unveil-secret.mjs",
         "scripts/breath-math.mjs",
         "scripts/breath-hooks.mjs",

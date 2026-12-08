@@ -70,7 +70,8 @@ export function secondsWindow(worldTimeExpiry, now = () => globalThis.game?.time
  * combat's combatants. Null when either cannot be found.
  */
 export function resolveImmunityContext(combat, itemId, targetId) {
-  const targetActor = combat?.combatants?.get?.(targetId)?.actor ?? null;
+  const roster = combat?.combatants;
+  const targetActor = (roster?.get?.(targetId) ?? roster?.find?.((c) => c.id === targetId))?.actor ?? null;
   if (!targetActor) return null;
   const owner = combat.combatants.find((c) => c.actor?.items?.get?.(itemId));
   const sourceActor = owner?.actor ?? null;
