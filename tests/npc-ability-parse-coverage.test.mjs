@@ -226,9 +226,11 @@ describe('aura-linked counter and gmNoted pieces (#1097)', () => {
 
   it('lists every gmNoted piece so the remaining gaps stay visible', () => {
     const noted = Object.fromEntries(golden.auraLinked.gmNoted.map((g) => [g.creature, g.notes]));
-    expect(Object.keys(noted).sort()).toEqual(['Basilisk', 'Black Dracolisk', 'Blue Dracolisk', 'Dryad Queen', 'Evangelist', 'Giylea', 'Green Dracolisk', 'Hesperid Queen', 'Lampad Queen', 'Medusa', 'Naiad Queen', 'Red Dracolisk', 'White Dracolisk']);
+    expect(Object.keys(noted).sort()).toEqual(['Basilisk', 'Black Dracolisk', 'Blue Dracolisk', 'Dryad Queen', 'Evangelist', 'Giylea', 'Green Dracolisk', 'Lampad Queen', 'Medusa', 'Naiad Queen', 'Red Dracolisk', 'White Dracolisk']);
     expect(noted['Thanadaemon']).toBeUndefined();
-    expect(noted['Hesperid Queen'].join(' ')).toMatch(/departs her domain/);
+    // #1214: the Hesperid Queen's greater effect is modeled, no GM note left; the Lampad keeps only its normal-outcome note.
+    expect(noted['Hesperid Queen']).toBeUndefined();
+    expect(noted['Lampad Queen'].join(' ')).not.toMatch(/flat check/);
     expect(noted['Evangelist'].join(' ')).toMatch(/concealed from this creature/);
   });
 

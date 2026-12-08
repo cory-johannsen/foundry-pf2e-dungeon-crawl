@@ -113,6 +113,7 @@ import {
   resolveSuffocationRoll,
   suppressCurseCandidates,
   executeSuppressCurse,
+  handleMemoryMarkerEnded,
 } from "./save-outcome-hooks.mjs";
 import {
   readSustaining,
@@ -20238,6 +20239,12 @@ async function proseDeps() {
 export async function handleFormEffectDeleted(item) {
   if (!isActiveGmClient()) return;
   await onFormEffectDeleted(item, await proseDeps());
+}
+
+/** #1214: module.mjs's `deleteItem` hook -- a timed memory marker that ended tells the GM the creature forgets. Active GM only. */
+export async function handleMemoryMarkerDeleted(item) {
+  if (!isActiveGmClient()) return;
+  await handleMemoryMarkerEnded(item, { isActiveGm: true, whisper: whisperGmContent });
 }
 
 /** #1609: module.mjs's `deleteItem` hook -- deleting one Steal Knowledge effect deletes its partner. Active GM only. */

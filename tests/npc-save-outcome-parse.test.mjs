@@ -164,3 +164,13 @@ describe('expose outcome kind (#1103)', () => {
     expect(describeOutcomeEffect(expose('jungle drake venom'))).toBe('exposed to jungle drake venom');
   });
 });
+
+describe('describeOutcomeEffect for the #1214 shapes', () => {
+  it('noteMarker returns its name as is', () => {
+    expect(describeOutcomeEffect({ kind: 'noteMarker', name: 'Confusion intensified: no flat check', description: 'x', durationSeconds: 60 })).toBe('Confusion intensified: no flat check');
+  });
+  it('a timed memory loss says when it ends; the untimed label is unchanged', () => {
+    expect(describeOutcomeEffect({ kind: 'memoryLoss', scope: 'targetMemory' })).toBe('loses the target memory');
+    expect(describeOutcomeEffect({ kind: 'memoryLoss', scope: 'targetMemory', durationSeconds: 3600, notifyOnExpiry: true })).toBe('loses the target memory when the effect ends in 1 hour');
+  });
+});

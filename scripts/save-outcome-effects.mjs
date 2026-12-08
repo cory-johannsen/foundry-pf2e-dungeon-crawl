@@ -44,6 +44,14 @@ export function timedEffectDuration(durationSeconds) {
   return { value: Math.max(1, Math.ceil(durationSeconds / 6)), unit: "rounds", expiry: "turn-start", sustained: false };
 }
 
+/** "1 hour", "2 minutes", "6 seconds": a duration for the GM-facing whispers. */
+function durationWords(seconds) {
+  for (const [unit, size] of [["day", 86400], ["hour", 3600], ["minute", 60]]) {
+    if (seconds % size === 0) return `${seconds / size} ${unit}${seconds / size === 1 ? "" : "s"}`;
+  }
+  return `${seconds} second${seconds === 1 ? "" : "s"}`;
+}
+
 /**
  * Creates one effect item on `target` carrying `rules` (an array of rule
  * elements), the NPC `combatant`'s ability `item` as its origin.
@@ -605,18 +613,36 @@ async function applyOne(ctx, effect) {
     case "dropHeldItems":
       // #1102: the caller drops what the target carries (Hypnosis).
       return ctx.dropHeldItems ? ctx.dropHeldItems() : `${describeOutcomeEffect(effect)} (apply by hand)`;
+    case "noteMarker": {
+      // #1214: a descriptive, rule-less marker (e.g. the Lampad Queen's
+      // intensified confusion). Agent-tagged, so combat-end cleanup drops it.
+      await createTimedEffectFromRules(ctx.combatant, ctx.item, ctx.target, [], effect.durationSeconds ?? null, {
+        name: effect.name,
+        description: `<p>${esc(effect.description ?? effect.name)}</p>`,
+        flags: hasAgentFlags({ saveOutcome: { kind: "noteMarker" } }),
+      });
+      return describeOutcomeEffect(effect);
+    }
     case "memoryLoss": {
       const lostWhat = effect.scope?.startsWith("lastMinutes:")
         ? `lost its last ${effect.scope.slice("lastMinutes:".length)} minutes of memory`
         : "lost the target memory";
+      // #1214: a numeric durationSeconds makes the marker timed (it ends when
+      // the memory is lost, e.g. after the Hesperid Queen's hour); notifyOnExpiry
+      // flags it so the GM is told when it ends.
+      const timed = typeof effect.durationSeconds === "number";
+      const saveOutcome = { kind: "memoryLoss", ...(timed && effect.notifyOnExpiry ? { notifyOnExpiry: true } : {}) };
       // A descriptive effect with no rules. Not agent-tagged: a lost memory
-      // outlasts the encounter until the GM restores it.
-      await createTimedEffectFromRules(ctx.combatant, ctx.item, ctx.target, [], null, {
+      // outlasts the encounter until the GM restores it (or its hour ends).
+      await createTimedEffectFromRules(ctx.combatant, ctx.item, ctx.target, [], timed ? effect.durationSeconds : null, {
         name: `${ctx.item?.name ?? "NPC ability"}: lost memory`,
         description: `<p>${esc(ctx.target.name ?? "The creature")} has ${esc(lostWhat)} (${esc(ctx.item?.name ?? "an NPC ability")}).</p>`,
-        flags: { [MODULE_ID]: { saveOutcome: { kind: "memoryLoss" } } },
+        flags: { [MODULE_ID]: { saveOutcome } },
       });
-      await ctx.whisper?.(`<p><strong>${esc(ctx.target.name ?? "A creature")}</strong> ${esc(lostWhat)} to ${esc(ctx.item?.name ?? "an NPC ability")}: remove the memory from play as the story requires.</p>`);
+      const when = timed ? `when this effect ends in ${durationWords(effect.durationSeconds)}` : "";
+      await ctx.whisper?.(timed
+        ? `<p><strong>${esc(ctx.target.name ?? "A creature")}</strong> will forget ${esc(effect.scope?.startsWith("lastMinutes:") ? `its last ${effect.scope.slice("lastMinutes:".length)} minutes` : "the target memory")} to ${esc(ctx.item?.name ?? "an NPC ability")} ${when}.</p>`
+        : `<p><strong>${esc(ctx.target.name ?? "A creature")}</strong> ${esc(lostWhat)} to ${esc(ctx.item?.name ?? "an NPC ability")}: remove the memory from play as the story requires.</p>`);
       return describeOutcomeEffect(effect);
     }
     default:

@@ -214,9 +214,10 @@ export const AURA_LINKED_ABILITIES = Object.freeze([
     save: "will",
     // Lampad Queen (Monster Core 2). Reviewer note: the aura Confuses for 1
     // minute (its confused actions never harm the queen -- not modelled, GM
-    // note). The greater effect (no flat check to end the confusion when
-    // damaged) is pending #1214, so it is a GM note only. The follow-up
-    // action that sends a Confused creature sobbing is out of scope (#1214).
+    // note). #1214: the greater effect (no flat check to end the confusion
+    // when damaged) is a visible marker effect; the module does not run the
+    // Confused flat check, so there is nothing to suppress. The follow-up
+    // action that sends a Confused creature sobbing is out of scope.
     verifiedText: [
       "if it was already affected by the aura, the conflicting emotions from the lampad queen's beauty intensify, causing the target to no longer get a flat check to end the confusion when it takes damage.",
       "Regardless of the save, the target is temporarily immune to Focus Beauty until the start of the lampad queen's next turn.",
@@ -231,8 +232,15 @@ export const AURA_LINKED_ABILITIES = Object.freeze([
       ),
       greater: {
         failure: degree([cond("confused", null, 60)], {
-          effects: [auraMarker(60)],
-          gmNote: "Lampad queen: the confusion intensifies: the target no longer gets a flat check to end it when it takes damage (not enforced by the module).",
+          effects: [
+            auraMarker(60),
+            {
+              kind: "noteMarker",
+              name: "Confusion intensified: no flat check to recover when damaged",
+              description: "The conflicting emotions from the lampad queen's beauty intensify: this creature no longer gets a flat check to end the confusion when it takes damage.",
+              durationSeconds: 60,
+            },
+          ],
         }),
       },
     },
@@ -241,8 +249,11 @@ export const AURA_LINKED_ABILITIES = Object.freeze([
     name: "Focus Beauty",
     save: "will",
     // Hesperid Queen (Monster Core 2). Reviewer note: the aura Stuns for 1
-    // round. The greater effect (departs her domain for 1 hour, then forgets)
-    // is pending #1214, so it is a GM note only.
+    // round. #1214: the greater effect departs her domain for 1 hour, then
+    // forgets. Modelled as Stunned 1 round, Fleeing for 1 hour and a timed
+    // memory-loss marker whose expiry whispers the GM. Approximation: the
+    // domain boundary is not modeled, so the creature flees from the queen
+    // rather than leaving "her domain".
     verifiedText: [
       "if it was already affected by the aura, it becomes overwhelmed with visions of bliss and beauty.",
       "The creature departs from the hesperid queen's domain as quickly and efficiently as it can for 1 hour, after which time it forgets ever reaching the hesperid queen's domain, how it did so, and everything that happened while it was within the domain.",
@@ -253,9 +264,8 @@ export const AURA_LINKED_ABILITIES = Object.freeze([
       oncePerTurnPerTarget: true,
       degrees: failures(degree([cond("stunned", null, 6)], { effects: [auraMarker(6)] })),
       greater: {
-        failure: degree([cond("stunned", null, 6)], {
-          effects: [auraMarker(6)],
-          gmNote: "Hesperid queen: the target departs her domain as quickly and efficiently as it can for 1 hour, then forgets reaching the domain and everything that happened in it (not enforced by the module).",
+        failure: degree([cond("stunned", null, 6), cond("fleeing", null, 3600)], {
+          effects: [auraMarker(6), { kind: "memoryLoss", scope: "targetMemory", durationSeconds: 3600, notifyOnExpiry: true }],
         }),
       },
     },
