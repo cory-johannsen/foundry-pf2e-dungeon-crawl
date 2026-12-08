@@ -267,6 +267,19 @@ Hooks.once("init", () => {
     type: Boolean,
     default: true,
   });
+  // #1198: strict (block) or advisory (warn only) enforcement of a restricted human's disallowed rolls.
+  game.settings.register(MODULE_ID, "restrictionEnforcement", {
+    name: "PF2EDC.Settings.RestrictionEnforcement.Name",
+    hint: "PF2EDC.Settings.RestrictionEnforcement.Hint",
+    scope: "world",
+    config: true,
+    type: String,
+    choices: {
+      block: "PF2EDC.Settings.RestrictionEnforcement.Block",
+      warn: "PF2EDC.Settings.RestrictionEnforcement.Warn",
+    },
+    default: "block",
+  });
   // #1234: consecutive candidate-stage failures before the GM is whispered (0 = off).
   game.settings.register(MODULE_ID, "candidateFailureWhisperThreshold", {
     name: "PF2EDC.Settings.CandidateFailureWhisperThreshold.Name",

@@ -14,8 +14,26 @@ const MODULE_ID = "pf2e-dungeon-crawl";
 const FLAG_PATH = `flags.${MODULE_ID}.saveOutcome.allowOnce`;
 const esc = (v) => globalThis.foundry?.utils?.escapeHTML?.(String(v)) ?? String(v);
 
+/**
+ * #1198: the `restrictionEnforcement` world setting. Only the exact string
+ * "warn" is advisory; anything else (unreadable, missing, unknown) is strict,
+ * so a bad value never loosens enforcement by accident.
+ */
+export function readEnforcementMode(raw) {
+  return raw === "warn" ? "warn" : "block";
+}
+
 export function createRestrictionHandlers(deps) {
   const { game, ChatMessage, log = console, restrictionFor: restrictionOf, isModuleCombat: moduleCombat, isExcludedFromAutoPlay: excluded, partyActorIds: partyIds } = deps;
+
+  /** #1198: read live on every roll; a missing or throwing dep is strict. */
+  const modeNow = () => {
+    try {
+      return readEnforcementMode(deps.enforcementMode?.());
+    } catch {
+      return "block";
+    }
+  };
 
   /** The restricted human-driven combatant that sent `message`, or null. */
   function restrictedSender(message) {
@@ -53,6 +71,22 @@ export function createRestrictionHandlers(deps) {
       const name = esc(combatant.name ?? combatant.actor.name);
       const ability = esc(restriction.abilityName);
       const user = game.user?.id;
+      if (modeNow() === "warn") {
+        // #1198: advisory -- the roll goes through; the player and the GM are told.
+        Promise.resolve()
+          .then(async () => {
+            await ChatMessage.create({
+              content: `<p>${ability} restricts you: ${esc(decision.reason)}; this roll was allowed because the table is set to advisory.</p>`,
+              whisper: user ? [user] : [],
+            });
+            await ChatMessage.create({
+              content: `<p><strong>${name}</strong> rolled <em>${esc(label)}</em> while restricted by ${ability}.</p>`,
+              whisper: gmIds(),
+            });
+          })
+          .catch((err) => log.error?.(`${MODULE_ID} | #1198: could not post the advisory notices:`, err?.message));
+        return;
+      }
       Promise.resolve()
         .then(async () => {
           await ChatMessage.create({
@@ -121,6 +155,7 @@ export function createRestrictionHandlers(deps) {
 export function installActionRestriction() {
   const h = createRestrictionHandlers({
     game, ChatMessage, restrictionFor, isModuleCombat, isExcludedFromAutoPlay, partyActorIds, isActiveGmClient,
+    enforcementMode: () => game.settings.get(MODULE_ID, "restrictionEnforcement"),
   });
   Hooks.on("preCreateChatMessage", (message) => h.onPreCreate(message));
   Hooks.on("createChatMessage", (message) => h.onCreate(message));
