@@ -68,11 +68,11 @@
 - Consumes: the `models` field of `GET /v1/health`.
 - Produces: `formatModelWarning(models)` returns null when `models` is null/empty or every tier is `ok`, else one localized-key-driven message listing each failing tier and detail; `formatModelStatusLines(models)` returns one `"<tier>: <status> (<detail>)"` line per tier.
 
-- [ ] **Step 1: Write failing tests** for the two formatters (null models, all ok, one degraded, one misconfigured, two failing tiers) and, in the same file, a stubbed-`game` test that the world-load function whispers once when a tier is degraded, not when all ok, not when the fetch fails or the URL is empty, and not for non-GM users.
-- [ ] **Step 2: Run** `npx vitest run tests/agent-model-status.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** the formatters, `announceAgentModels()` (GM only; fetch `${baseUrl}/v1/health`; whisper to GM ids as `postAgentLoopStatus` does), `Hooks.once("ready", announceAgentModels)` in `module.mjs`, and the `postAgentLoopStatus` extension (fetch with `?recheck=1`, append the status lines to the existing whisper); add the `PF2EDC.Dungeon.Combat.AgentModel*` lang keys; refresh `docs/architecture.md` with `update-architecture-docs`.
-- [ ] **Step 4: Run** `npx vitest run` — Expected: PASS (full suite, nothing else regresses).
-- [ ] **Step 5: Bump** `module.json` (patch) after re-reading `origin/main`'s, then commit `git add -A scripts tests lang docs module.json && git commit -m "#1656: GM warning for unverified agent models"`
+- [x] **Step 1: Write failing tests** for the two formatters (null models, all ok, one degraded, one misconfigured, two failing tiers) and, in the same file, a stubbed-`game` test that the world-load function whispers once when a tier is degraded, not when all ok, not when the fetch fails or the URL is empty, and not for non-GM users.
+- [x] **Step 2: Run** `npx vitest run tests/agent-model-status.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** the formatters, `announceAgentModels()` (GM only; fetch `${baseUrl}/v1/health`; whisper to GM ids as `postAgentLoopStatus` does), `Hooks.once("ready", announceAgentModels)` in `module.mjs`, and the `postAgentLoopStatus` extension (fetch with `?recheck=1`, append the status lines to the existing whisper); add the `PF2EDC.Dungeon.Combat.AgentModel*` lang keys; refresh `docs/architecture.md` with `update-architecture-docs`.
+- [x] **Step 4: Run** `npx vitest run` — Expected: PASS (full suite, nothing else regresses).
+- [x] **Step 5: Bump** `module.json` (patch) after re-reading `origin/main`'s, then commit `git add -A scripts tests lang docs module.json && git commit -m "#1656: GM warning for unverified agent models"`
 
 ### Planner decisions (spec was silent)
 
