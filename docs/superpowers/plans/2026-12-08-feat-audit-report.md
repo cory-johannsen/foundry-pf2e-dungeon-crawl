@@ -53,9 +53,9 @@ None: a tool and docs, not a `scripts/` file.
 **Interfaces:**
 - Produces: `renderAuditReport(fixture, group): string`; `reportFileFor(group): string`; exported `OUTCOME_RANK`.
 
-- [ ] **Step 1: Write the failing tests** on a small synthetic fixture (5 to 6 rows across `parses`, `partial`, `unsupported`, `mythicPointExcluded`, one `parses-with-modification`): section order follows `OUTCOME_RANK`; counts line; the row cells (cost `free`, `1`, `?`; mythic `2` and `2 +extra`); escaping of `|` and newline; Detail rules from Planner decisions; empty group → header plus `_No rows._`; unknown outcome appended; output ends with exactly one `\n`; two renders identical; no `description` text appears even when a row carries one.
-- [ ] **Step 2: Run** `npx vitest run tests/feat-audit-report.test.mjs` → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
-- [ ] **Step 5: Commit** `git add -A && git commit -m "#1229: feat audit report renderer"`
+- [x] **Step 1: Write the failing tests** on a small synthetic fixture (5 to 6 rows across `parses`, `partial`, `unsupported`, `mythicPointExcluded`, one `parses-with-modification`): section order follows `OUTCOME_RANK`; counts line; the row cells (cost `free`, `1`, `?`; mythic `2` and `2 +extra`); escaping of `|` and newline; Detail rules from Planner decisions; empty group → header plus `_No rows._`; unknown outcome appended; output ends with exactly one `\n`; two renders identical; no `description` text appears even when a row carries one.
+- [x] **Step 2: Run** `npx vitest run tests/feat-audit-report.test.mjs` → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
+- [x] **Step 5: Commit** `git add -A && git commit -m "#1229: feat audit report renderer"`
 
 ### Task 2: Write path, generated reports, staleness test
 
