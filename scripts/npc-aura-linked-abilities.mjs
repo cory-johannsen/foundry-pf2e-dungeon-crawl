@@ -56,7 +56,7 @@ const failures = (failure, criticalFailure = failure) => ({
   criticalFailure,
 });
 
-const GAZE_FAMILY = "petrifyingGaze";
+export const GAZE_FAMILY = "petrifyingGaze";
 const QUEEN_ONCE = "A nymph queen can Focus Beauty on a given creature only once per turn.";
 const QUEEN_GREATER = "If the creature fails and was already affected by the aura, it takes a greater effect described in the nymph queen's entry.";
 const QUEEN_PRIOR = Object.freeze({ kind: "auraEffect", auraSlug: "nymphs-beauty" });

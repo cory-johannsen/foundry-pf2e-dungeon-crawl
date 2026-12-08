@@ -31,7 +31,7 @@ export const WIRED_TRIGGERS = Object.freeze([
 ]);
 
 /** Effect shapes the module can execute. */
-export const EXECUTABLE_SHAPES = Object.freeze(["counterStrike"]);
+export const EXECUTABLE_SHAPES = Object.freeze(["counterStrike", "saveCondition"]);
 
 const always = () => true;
 

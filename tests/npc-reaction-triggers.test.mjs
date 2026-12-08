@@ -106,7 +106,9 @@ describe("override table (#961)", () => {
     expect(c.executable).toBe(false);
   });
   it("every entry names the text it was reviewed against", () => {
-    for (const o of NPC_REACTION_OVERRIDES.values()) expect(o.verifiedAgainstSubstring.length).toBeGreaterThan(0);
+    for (const e of NPC_REACTION_OVERRIDES.values()) {
+      for (const o of Array.isArray(e) ? e : [e]) expect(o.verifiedAgainstSubstring.length).toBeGreaterThan(0);
+    }
   });
 });
 
@@ -176,9 +178,12 @@ describe("proximity triggers wired (#1344)", () => {
     expect(c.trigger.kind).toBe("proximityApproach");
     expect(c.effect.params.limb).toBe("telekinetic object");
   });
-  it("Slink and Petrifying Glance stay not offered", () => {
+  it("Slink stays not offered; Petrifying Glance is an executable saveCondition (#1646)", () => {
     expect(classifyReactionItem(reaction("Slink", SLINK)).executable).toBe(false);
-    expect(classifyReactionItem(reaction("Petrifying Glance", PETRIFYING_GLANCE)).executable).toBe(false);
+    expect(classifyReactionItem(reaction("Petrifying Glance", PETRIFYING_GLANCE))).toMatchObject({
+      executable: true,
+      effect: { shape: "saveCondition" },
+    });
   });
   it("an effect with a second action after the Strike stays null (all-or-nothing)", () => {
     const html = "<p><strong>Trigger</strong> A creature ends its turn adjacent to the medusa.</p>\n<hr />\n<p><strong>Effect</strong> The medusa makes a Strike against the creature and then Strides.</p>";
