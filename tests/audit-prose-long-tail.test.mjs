@@ -123,6 +123,33 @@ describe("shipped fixture", () => {
     }
     expect(JSON.stringify(fixture)).not.toMatch(/20\d\d-\d\d-\d\dT/); // no timestamps
   });
+  it("no group cites #1194", () => {
+    expect(JSON.stringify(load("tests/fixtures/npc-prose-long-tail-audit.json"))).not.toContain("1194");
+  });
+  it("every previously sense-class row has a ticket or unmodeledReason", () => {
+    const fixture = load("tests/fixtures/npc-prose-long-tail-audit.json");
+    for (const key of Object.keys(SENSE_SCREEN)) {
+      const hits = fixture.groups.filter((g) => `${g.ability}:${g.hash}` === key);
+      expect(hits, key).toHaveLength(1);
+      expect(("ticket" in hits[0]) !== ("unmodeledReason" in hits[0]), key).toBe(true);
+    }
+  });
+  it("ratchet: no inventory row matching SENSE_LIKE_RE is unmapped", () => {
+    const unmapped = [];
+    for (const r of longTailRows(inventory)) {
+      if (r.category === "transformation") continue;
+      const g = classifyLongTail(r);
+      if (g.cls === "aura-source" || g.cls === "fire/light") continue;
+      if (SENSE_LIKE_RE.test(String(r.text ?? "")) && !(`${r.ability}:${r.descriptionHash}` in SENSE_SCREEN)) unmapped.push(`${r.ability}:${r.descriptionHash}`);
+    }
+    // item-handling rows that also match the detector are the known loose-word overlap; the screen's rows were all sense-class before.
+    expect(unmapped).toEqual([]);
+  });
+  it("byClass has no sense/communication key and unmodeled count is 200", () => {
+    const { byClass } = load("tests/fixtures/npc-prose-long-tail-audit.json").counts;
+    expect(byClass).not.toHaveProperty("sense/communication");
+    expect(byClass.unmodeled).toBe(200);
+  });
   it("renders a report with every class", () => {
     const report = buildReport(built().groups);
     for (const cls of CLASSES) expect(report).toContain(`## ${cls}:`);

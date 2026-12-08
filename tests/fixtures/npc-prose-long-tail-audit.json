@@ -7,8 +7,7 @@
    "aura-source": 1,
    "fire/light": 1,
    "item-handling": 9,
-   "sense/communication": 28,
-   "unmodeled": 172
+   "unmodeled": 200
   }
  },
  "groups": [
@@ -96,9 +95,10 @@
   {
    "ability": "Manifest",
    "hash": "0ac4ffcf79312a",
-   "cls": "sense/communication",
+   "cls": "unmodeled",
    "served": false,
-   "reason": "senses and communication belong to #1194",
+   "reason": "a trigger that spawns a haunt effect",
+   "unmodeledReason": "a trigger that spawns a haunt effect",
    "creatureCount": 1,
    "score": 11
   },
@@ -222,9 +222,10 @@
   {
    "ability": "Bellowing Command",
    "hash": "1ccd816ebc4c38",
-   "cls": "sense/communication",
+   "cls": "unmodeled",
    "served": false,
-   "reason": "senses and communication belong to #1194",
+   "reason": "owned by #1772",
+   "ticket": 1772,
    "creatureCount": 1,
    "score": 2
   },
@@ -456,9 +457,10 @@
   {
    "ability": "Bark Orders",
    "hash": "171eadf1ecc6e6",
-   "cls": "sense/communication",
+   "cls": "unmodeled",
    "served": false,
-   "reason": "senses and communication belong to #1194",
+   "reason": "owned by #1758",
+   "ticket": 1758,
    "creatureCount": 1,
    "score": 1
   },
@@ -483,18 +485,20 @@
   {
    "ability": "Body Thief",
    "hash": "0025513a5dcda8",
-   "cls": "sense/communication",
+   "cls": "unmodeled",
    "served": false,
-   "reason": "senses and communication belong to #1194",
+   "reason": "control of a dead creature's body",
+   "unmodeledReason": "control of a dead creature's body",
    "creatureCount": 1,
    "score": 1
   },
   {
    "ability": "Body Thief",
    "hash": "05ec1a70a82007",
-   "cls": "sense/communication",
+   "cls": "unmodeled",
    "served": false,
-   "reason": "senses and communication belong to #1194",
+   "reason": "control of a dead creature's body",
+   "unmodeledReason": "control of a dead creature's body",
    "creatureCount": 1,
    "score": 1
   },
@@ -510,9 +514,10 @@
   {
    "ability": "Burrowing Concealment",
    "hash": "02fbcfb6bf627d",
-   "cls": "sense/communication",
+   "cls": "unmodeled",
    "served": false,
-   "reason": "senses and communication belong to #1194",
+   "reason": "a Hide action the module already has",
+   "unmodeledReason": "a Hide action the module already has",
    "creatureCount": 1,
    "score": 1
   },
@@ -654,9 +659,10 @@
   {
    "ability": "Claim Trophy",
    "hash": "006bf86f948fa5",
-   "cls": "sense/communication",
+   "cls": "unmodeled",
    "served": false,
-   "reason": "senses and communication belong to #1194",
+   "reason": "soul-claiming, like Seize Soul",
+   "unmodeledReason": "soul-claiming, like Seize Soul",
    "creatureCount": 1,
    "score": 1
   },
@@ -681,18 +687,20 @@
   {
    "ability": "Consume Death",
    "hash": "05324007d5ec35",
-   "cls": "sense/communication",
+   "cls": "unmodeled",
    "served": false,
-   "reason": "senses and communication belong to #1194",
+   "reason": "owned by #1773",
+   "ticket": 1773,
    "creatureCount": 1,
    "score": 1
   },
   {
    "ability": "Consume Death",
    "hash": "0ce3edd97cdee0",
-   "cls": "sense/communication",
+   "cls": "unmodeled",
    "served": false,
-   "reason": "senses and communication belong to #1194",
+   "reason": "owned by #1773",
+   "ticket": 1773,
    "creatureCount": 1,
    "score": 1
   },
@@ -789,9 +797,10 @@
   {
    "ability": "Diabolic Eye",
    "hash": "1e73445d983276",
-   "cls": "sense/communication",
+   "cls": "unmodeled",
    "served": false,
-   "reason": "senses and communication belong to #1194",
+   "reason": "replays witnessed events to a touched creature; no combat decision",
+   "unmodeledReason": "replays witnessed events to a touched creature; no combat decision",
    "creatureCount": 1,
    "score": 1
   },
@@ -870,9 +879,10 @@
   {
    "ability": "Ethereal Step",
    "hash": "00429d32be2303",
-   "cls": "sense/communication",
+   "cls": "unmodeled",
    "served": false,
-   "reason": "senses and communication belong to #1194",
+   "reason": "plane shift",
+   "unmodeledReason": "plane shift",
    "creatureCount": 1,
    "score": 1
   },
@@ -942,81 +952,90 @@
   {
    "ability": "Focus Gaze",
    "hash": "02bdd52dab3770",
-   "cls": "sense/communication",
+   "cls": "unmodeled",
    "served": false,
-   "reason": "senses and communication belong to #1194",
+   "reason": "owned by #1773",
+   "ticket": 1773,
    "creatureCount": 1,
    "score": 1
   },
   {
    "ability": "Focus Gaze",
    "hash": "062fd1b89517e3",
-   "cls": "sense/communication",
+   "cls": "unmodeled",
    "served": false,
-   "reason": "senses and communication belong to #1194",
+   "reason": "owned by #1773",
+   "ticket": 1773,
    "creatureCount": 1,
    "score": 1
   },
   {
    "ability": "Focus Gaze",
    "hash": "0fcc620732cfb5",
-   "cls": "sense/communication",
+   "cls": "unmodeled",
    "served": false,
-   "reason": "senses and communication belong to #1194",
+   "reason": "owned by #1773",
+   "ticket": 1773,
    "creatureCount": 1,
    "score": 1
   },
   {
    "ability": "Focus Gaze",
    "hash": "179fd2808abe20",
-   "cls": "sense/communication",
+   "cls": "unmodeled",
    "served": false,
-   "reason": "senses and communication belong to #1194",
+   "reason": "owned by #1773",
+   "ticket": 1773,
    "creatureCount": 1,
    "score": 1
   },
   {
    "ability": "Focus Gaze",
    "hash": "1a360a39b286ea",
-   "cls": "sense/communication",
+   "cls": "unmodeled",
    "served": false,
-   "reason": "senses and communication belong to #1194",
+   "reason": "owned by #1773",
+   "ticket": 1773,
    "creatureCount": 1,
    "score": 1
   },
   {
    "ability": "Focus Gaze",
    "hash": "1bf1eb3571c393",
-   "cls": "sense/communication",
+   "cls": "unmodeled",
    "served": false,
-   "reason": "senses and communication belong to #1194",
+   "reason": "owned by #1773",
+   "ticket": 1773,
    "creatureCount": 1,
    "score": 1
   },
   {
    "ability": "Focus Gaze",
    "hash": "1c4eda0acc4a84",
-   "cls": "sense/communication",
+   "cls": "unmodeled",
    "served": false,
-   "reason": "senses and communication belong to #1194",
+   "reason": "owned by #1773",
+   "ticket": 1773,
    "creatureCount": 1,
    "score": 1
   },
   {
    "ability": "Focus Gaze",
    "hash": "1ff2e39d3a7ca3",
-   "cls": "sense/communication",
+   "cls": "unmodeled",
    "served": false,
-   "reason": "senses and communication belong to #1194",
+   "reason": "owned by #1773",
+   "ticket": 1773,
    "creatureCount": 1,
    "score": 1
   },
   {
    "ability": "Focused Gaze",
    "hash": "19faacdf9be599",
-   "cls": "sense/communication",
+   "cls": "unmodeled",
    "served": false,
-   "reason": "senses and communication belong to #1194",
+   "reason": "owned by #1773",
+   "ticket": 1773,
    "creatureCount": 1,
    "score": 1
   },
@@ -1068,9 +1087,10 @@
   {
    "ability": "Grab and Go",
    "hash": "123499ae553d49",
-   "cls": "sense/communication",
+   "cls": "unmodeled",
    "served": false,
-   "reason": "senses and communication belong to #1194",
+   "reason": "item theft on a Stride; item handling",
+   "unmodeledReason": "item theft on a Stride; item handling",
    "creatureCount": 1,
    "score": 1
   },
@@ -1140,27 +1160,30 @@
   {
    "ability": "Ink Cloud",
    "hash": "1321071f45eec4",
-   "cls": "sense/communication",
+   "cls": "unmodeled",
    "served": false,
-   "reason": "senses and communication belong to #1194",
+   "reason": "owned by #1774",
+   "ticket": 1774,
    "creatureCount": 1,
    "score": 1
   },
   {
    "ability": "Ink Cloud",
    "hash": "13ca744f56b1fa",
-   "cls": "sense/communication",
+   "cls": "unmodeled",
    "served": false,
-   "reason": "senses and communication belong to #1194",
+   "reason": "owned by #1774",
+   "ticket": 1774,
    "creatureCount": 1,
    "score": 1
   },
   {
    "ability": "Ink Cloud",
    "hash": "166e2c2794a655",
-   "cls": "sense/communication",
+   "cls": "unmodeled",
    "served": false,
-   "reason": "senses and communication belong to #1194",
+   "reason": "owned by #1774",
+   "ticket": 1774,
    "creatureCount": 1,
    "score": 1
   },
@@ -1320,9 +1343,10 @@
   {
    "ability": "Negate Levitation",
    "hash": "12b4548960d28b",
-   "cls": "sense/communication",
+   "cls": "unmodeled",
    "served": false,
-   "reason": "senses and communication belong to #1194",
+   "reason": "owned by #1761",
+   "ticket": 1761,
    "creatureCount": 1,
    "score": 1
   },
@@ -1491,9 +1515,10 @@
   {
    "ability": "Rider's Bond",
    "hash": "1b65d95111991f",
-   "cls": "sense/communication",
+   "cls": "unmodeled",
    "served": false,
-   "reason": "senses and communication belong to #1194",
+   "reason": "no AI combat decision; the mount-acts-on-rider-initiative half is a possible later ticket only if AI mounts are wanted",
+   "unmodeledReason": "no AI combat decision; the mount-acts-on-rider-initiative half is a possible later ticket only if AI mounts are wanted",
    "creatureCount": 1,
    "score": 1
   },
@@ -1707,9 +1732,10 @@
   {
    "ability": "Tactician of Cocytus",
    "hash": "0b9335ab5ef614",
-   "cls": "sense/communication",
+   "cls": "unmodeled",
    "served": false,
-   "reason": "senses and communication belong to #1194",
+   "reason": "owned by #1772",
+   "ticket": 1772,
    "creatureCount": 1,
    "score": 1
   },
@@ -1878,9 +1904,10 @@
   {
    "ability": "Word Caller",
    "hash": "08e85c88846a79",
-   "cls": "sense/communication",
+   "cls": "unmodeled",
    "served": false,
-   "reason": "senses and communication belong to #1194",
+   "reason": "reads nearby writing or Recalls Knowledge on a scroll; no combat decision",
+   "unmodeledReason": "reads nearby writing or Recalls Knowledge on a scroll; no combat decision",
    "creatureCount": 1,
    "score": 1
   },
