@@ -9426,6 +9426,23 @@ function featureContextFor(combat, combatant, turnState = null) {
   });
 }
 
+/** #1772: Bellowing Command's restricted Quickened. A fresh turn state for a
+ * combatant carrying a `restrictedQuickened` effect for the current round
+ * gains one restricted extra action (count 1, `restrictTo`) that lapses at the
+ * end of that turn. Effects for any other round are ignored, so it seeds the
+ * ally's one next turn and never again. Pure: returns a new state. */
+export function seedRestrictedExtraActions(combat, combatantId, turnState) {
+  const combatant = Array.from(combat.combatants ?? []).find((c) => c.id === combatantId);
+  const seeded = [];
+  for (const effect of combatant?.actor?.itemTypes?.effect ?? []) {
+    const flag = effect?.flags?.[MODULE_ID]?.restrictedQuickened;
+    if (!flag || flag.round !== combat.round) continue;
+    seeded.push({ count: 1, restrictTo: [...(flag.restrictTo ?? [])], expiresAt: { round: combat.round, turn: combat.turn } });
+  }
+  if (!seeded.length) return turnState;
+  return { ...turnState, extraActions: [...(turnState.extraActions ?? []), ...seeded] };
+}
+
 /** Reads back Combat's own per-turn agent bookkeeping, or a fresh one
  * (`initAgentTurnState()`) if this is the first decision seen for this exact
  * combatant/round/turn — see `currentStoredAgentTurnState` above. */
@@ -9452,7 +9469,7 @@ export function getAgentTurnState(combat, combatantId) {
         // #1097: state stored before this field existed reads {}.
         usedOnTargets: stored.usedOnTargets ?? {},
       }
-    : initAgentTurnState();
+    : seedRestrictedExtraActions(combat, combatantId, initAgentTurnState());
 }
 
 /** Writes the per-turn state back, tagged with the combat's current
