@@ -8,8 +8,9 @@ description: Use as part of the per-merge checklist alongside the module.json ve
 `docs/architecture.md` is a living view of how `scripts/`'s ~40 files
 relate to each other — see #69. It stays honest only if this runs as part
 of the same discipline `CLAUDE.md`'s "Versioning" section already requires
-for the version bump: whoever merges bumps the version *and* runs this,
-in the same pass.
+for the version bump: whoever merges a code change bumps the version *and*
+runs this, in the same pass. (A refresh of `docs/architecture.md` with no
+code change is docs-only and does not bump; see #1823.)
 
 ## Steps
 
@@ -40,5 +41,5 @@ in the same pass.
    just noting it.
 5. Commit `docs/architecture.md` (and `tools/generate-architecture-graph.mjs`
    if you changed its `GROUPS` table) alongside whatever change prompted
-   the refresh — same commit or same PR as the version bump, not a
-   separate follow-up.
+   the refresh — same commit or same PR as the change (and its version
+   bump), not a separate follow-up.

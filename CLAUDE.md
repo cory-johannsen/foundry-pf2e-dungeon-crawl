@@ -2,10 +2,28 @@
 
 ## Versioning
 
-Every merge to `main` must bump the `version` field in `module.json`.
-Foundry VTT uses this manifest version for update detection, so an
-un-bumped version after a merge means installed copies won't see the
-change as an update.  Every agent MUST bump the version.  NEVER reuse a version number.
+Every merge to `main` that changes anything an installed copy loads must
+bump the `version` field in `module.json`.  Foundry VTT uses this manifest
+version for update detection, so an un-bumped version after such a merge
+means installed copies won't see the change as an update.  Every agent MUST
+bump the version for those merges.  NEVER reuse a version number.
+
+**Docs-only merges do not bump (#1823).**  A merge is docs-only when every
+file it changes is documentation that no installed copy runs:
+
+- anything under `docs/` (specs, plans, `docs/architecture.md`, and the
+  like);
+- `README.md`, `CLAUDE.md` and `CLAUDE.local.md`;
+- agent guidance under `.claude/` (skills, agent definitions).
+
+Anything else is a runtime or tooling change and bumps as above: `scripts/`,
+`styles/`, `lang/`, `templates/`, `data/`, `packs/`, `assets/`, `tools/`,
+`tests/`, `module.json` itself, `package.json` and lockfiles.  A PR that
+mixes docs and any non-docs file bumps (the mix is not docs-only).  Past
+docs-only bumps stay as they are, and version numbers are still never
+reused: a docs-only merge simply leaves `module.json` as `origin/main` has
+it.  No hook or CI check enforces the bump, so this rule is the whole
+mechanism.
 
 - Patch bump (`x.y.Z` → `x.y.Z+1`) for routine fixes and small changes.
 - Minor bump (`x.Y.0` → `x.Y+1.0`) for larger features or
@@ -17,7 +35,8 @@ change as an update.  Every agent MUST bump the version.  NEVER reuse a version 
   merge adds, removes, or rewires a `scripts/`/`tools/agent-service/` file's
   imports — `docs/architecture.md` stays honest only if it's refreshed as
   part of the same merge that changed the shape it describes, not as a
-  separate follow-up (#69).
+  separate follow-up (#69).  That merge changes code, so it bumps; a refresh
+  of `docs/architecture.md` alone (no code change) is docs-only and does not.
 
 ## Generated creature-art compendium pack
 
