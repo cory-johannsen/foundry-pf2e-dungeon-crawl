@@ -58,8 +58,8 @@ import { adjustmentsFor, describeChanges, getTimedAdjustments, withIwrAdjustment
 const MODULE_ID = "pf2e-dungeon-crawl";
 const SETTING = "reactionInterception";
 
-/** PF2e system versions whose message/applyDamage shapes were read directly. */
-export const VERIFIED_INTERCEPT_PF2E_VERSIONS = Object.freeze(["8.5.0"]);
+/** PF2e system versions whose message/applyDamage shapes were read directly (8.5.0; 8.7.2 in #1726). */
+export const VERIFIED_INTERCEPT_PF2E_VERSIONS = Object.freeze(["8.5.0", "8.7.2"]);
 
 const HOLD_SETTING = "reactionHoldTimeoutMs";
 const PHASES = ["attackCard", "createCondition", "applyDamage", "saveReroll", "spellCast"];

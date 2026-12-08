@@ -12,8 +12,8 @@ import { UNVEIL_SECRET_FLAG, markerOf } from "./unveil-secret.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
-/** PF2e system versions whose `Check.roll` shape was verified live. */
-export const VERIFIED_CHECK_ROLL_PF2E_VERSIONS = Object.freeze(["8.5.0"]);
+/** PF2e system versions whose `Check.roll` shape was verified (8.5.0 live; 8.7.2 read in pf2e.mjs, #1726). */
+export const VERIFIED_CHECK_ROLL_PF2E_VERSIONS = Object.freeze(["8.5.0", "8.7.2"]);
 
 /** Context key marking a check a reaction already adjusted pre-roll. */
 export const CHECK_ROLL_ADJUSTED = "pf2edcPreRollAdjusted";
