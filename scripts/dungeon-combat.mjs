@@ -99,7 +99,7 @@ import { isPcDead, writePcCorpseRecords, recordCorpseConsumed } from "./pc-corps
 import { corpseDisplayName, writeCorpseRecord, readCorpseRecord, corpsesNear, isConsumedBy, markConsumed, describeCorpseAge } from "./corpses.mjs";
 import { handleBreathMessage, bindSuffocationCard, registerAirActions, markModuleDeletion, restoreAir } from "./breath-hooks.mjs";
 import { registerSubmergedHooks } from "./submerged-regions.mjs"; // #1201
-import { isUnlimitedCurse, restoreCursesOf, postCurseCard, bindCurseCard, handleCounteractMessage, isCounteractMessage, refreshTokenFilter } from "./curse.mjs";
+import { isUnlimitedCurse, restoreCursesOf, postCurseCard, bindCurseCard, handleCounteractMessage, isCounteractMessage, refreshTokenFilter, registerCurseItemIcons } from "./curse.mjs";
 import { confirmDestruction, applyDestruction } from "./item-destruction-dialog.mjs";
 import { isFrightenedLocked } from "./unveil-secret.mjs";
 import { applyOutcomeEffects, createTimedEffectFromRules, timedEffectDuration, startSuffocating, removeStealKnowledgePartner, createRemainingAir } from "./save-outcome-effects.mjs";
@@ -18075,6 +18075,9 @@ export async function runCounteractCurseMessage(message) {
     console.error(`${MODULE_ID} | #1103: affliction message handling failed:`, err?.message);
   }
 }
+
+/** #1208: re-exported for module.mjs (no new import edge): grayscale item icons while cursed. */
+export { registerCurseItemIcons };
 
 /** #1096: module.mjs's refreshToken hook -- the curse's grayscale token filter. */
 export function refreshCurseTokenFilter(token) {

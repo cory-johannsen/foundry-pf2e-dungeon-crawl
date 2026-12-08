@@ -527,3 +527,91 @@ export function bindCurseCard(message, html, deps) {
     await gmRemoveWish(effect, deps.gmDeps());
   });
 }
+
+// ---------------------------------------------------------------------------
+// Grayscale item icons (#1208)
+// ---------------------------------------------------------------------------
+
+const DESATURATED_CLASS = "pf2edc-desaturated";
+
+/** True when the actor carries a curse whose record sets the grayscale token
+ * filter (the same record that drives the #1096 token filter). A suppressed
+ * curse stays desaturated, matching the token, which keeps its filter flag;
+ * only removal clears it. Any read failure means "not desaturated". */
+export function isDesaturated(actor) {
+  try {
+    return findCurses(actor).some((e) => curseOf(e)?.tokenFilter === "grayscale");
+  } catch {
+    return false;
+  }
+}
+
+const setClass = (el, on) => (on ? el?.classList?.add(DESATURATED_CLASS) : el?.classList?.remove(DESATURATED_CLASS));
+
+/** Render hook body for actor sheets: toggles the class on the sheet root
+ * (`element` itself or `element[0]` for jQuery). Returns whether it is set. */
+export function markSheet(app, element) {
+  try {
+    const root = element?.[0] ?? element;
+    if (!app?.actor || !root?.classList) return false;
+    const on = isDesaturated(app.actor);
+    setClass(root, on);
+    return on;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1208: marking a sheet failed:`, err?.message);
+    return false;
+  }
+}
+
+/** The actor behind a chat message: the speaker's token actor first (an
+ * unlinked token holds its own curse effect), then the speaker's actor. */
+function speakerActor(message) {
+  const speaker = message?.speaker;
+  if (!speaker) return null;
+  const g = globalThis;
+  const token =
+    g.game?.scenes?.get?.(speaker.scene)?.tokens?.get?.(speaker.token) ?? g.canvas?.tokens?.get?.(speaker.token);
+  return token?.actor ?? g.game?.actors?.get?.(speaker.actor) ?? null;
+}
+
+/** renderChatMessageHTML body: marks a card's images for a desaturated
+ * speaker; clears them otherwise. An unreadable speaker leaves it untouched. */
+export function markChatCard(message, html, { resolveActor = speakerActor } = {}) {
+  try {
+    const actor = resolveActor(message);
+    const root = html?.querySelectorAll ? html : html?.[0];
+    if (!actor || !root?.querySelectorAll) return false;
+    const on = isDesaturated(actor);
+    for (const img of root.querySelectorAll(".item-card img, .chat-card img")) setClass(img, on);
+    return on;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1208: marking a chat card failed:`, err?.message);
+    return false;
+  }
+}
+
+function rerenderActorSheets(actor) {
+  const sheets = [actor?.sheet, ...Object.values(actor?.apps ?? {})];
+  for (const s of new Set(sheets)) if (s?.rendered) s.render(false);
+}
+
+/** Registers the sheet, chat-card and curse-item hooks. deps.rerender(actor)
+ * overrides the default sheet re-render. */
+export function registerCurseItemIcons(hooks = globalThis.Hooks, deps = {}) {
+  const guard = (name, fn) => (...args) => {
+    try {
+      return fn(...args);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1208: ${name} failed:`, err?.message);
+    }
+  };
+  hooks.on("renderActorSheet", guard("renderActorSheet", (app, el) => markSheet(app, el)));
+  hooks.on("renderApplicationV2", guard("renderApplicationV2", (app, el) => markSheet(app, el)));
+  hooks.on("renderChatMessageHTML", guard("renderChatMessageHTML", (message, html) => markChatCard(message, html)));
+  const onItem = (name) =>
+    guard(name, (item) => {
+      if (!curseOf(item) || !item.parent) return;
+      (deps.rerender ?? rerenderActorSheets)(item.parent);
+    });
+  for (const name of ["createItem", "updateItem", "deleteItem"]) hooks.on(name, onItem(name));
+}
