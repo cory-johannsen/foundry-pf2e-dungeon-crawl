@@ -21,7 +21,7 @@ import { areHostile } from "./force-hostility.mjs";
 import {
   TRACKER_NAMESPACE, isDefensiveAdvanceMessage, createPendingStore, armPending,
   peekPending, consumePending, resolveTargetToken, validateTarget, pickMeleeStrike,
-  mapVariantIndex, clearPendingWhere, logHasMessage, activityHasMoveChild, degreeToOutcome,
+  mapVariantIndex, clearPendingWhere, logHasMessage, activityHasMoveChild, degreeToOutcome, summarizeTrackerLog,
 } from "./defensive-advance-logic.mjs";
 import { rollStrikeDamage } from "./strike-damage.mjs";
 
@@ -31,11 +31,6 @@ const TAG = `${MODULE_ID} | #1278:`;
 
 /** Client-local pending Strikes, keyed by token id (see armPending). */
 export const pendingDefensiveAdvance = createPendingStore();
-
-/** Idle time after the last keyboard step before the Stride counts as finished (#1278). */
-export const KEYBOARD_SETTLE_MS = 600;
-/** Latest keyboard moveToken sequence number per token, so only the final step acts. */
-const keyboardSteps = new Map();
 
 /**
  * #1278: the moveToken hook fires BEFORE the token document updates, so the
@@ -50,6 +45,12 @@ export function moveEndPosition(tokenDoc, movement) {
   return { x, y, width: tokenDoc.width, height: tokenDoc.height };
 }
 
+/** The mover's Stride distance in feet (its land/primary speed), 25 when unreadable. */
+export function strideFeet(actor) {
+  const v = Number(actor?.system?.attributes?.speed?.value ?? actor?.attributes?.speed?.value);
+  return Number.isFinite(v) && v > 0 ? v : 25;
+}
+
 const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export function defaultDeps() {
@@ -59,6 +60,7 @@ export function defaultDeps() {
     notify: (key) => globalThis.ui?.notifications?.warn(globalThis.game.i18n.localize(key)),
     raiseAShield: (args) => globalThis.game.pf2e.actions.raiseAShield(args),
     sleepFn: defaultSleep,
+    strideFeet,
     isModuleCombat,
     isMeleeStrikeAction,
     chebyshevSquares,
@@ -117,6 +119,9 @@ export async function onDefensiveAdviceCard(message, deps = {}) {
     // raiseAShield is a toggle: with the effect present it LOWERS the shield.
     if (shield.isRaised) return d.notify(`${LANG}.ShieldAlreadyRaised`);
     await d.raiseAShield({ actors: [mover.actor] });
+    // #1278 diagnostics: did the tracker absorb the shield raise as the activity's first step?
+    await d.sleepFn(750);
+    d.log.info?.(`${TAG} tracker log after the shield raise`, summarizeTrackerLog(trackerLogOf(mover)));
   } catch (err) {
     d.log.error?.(`${TAG} Defensive Advance feat handler failed:`, err?.message ?? err);
   }
@@ -174,27 +179,37 @@ export async function onDefensiveAdviceMove(tokenDoc, movement, deps = {}, hookA
     if (!waypoints.length) return exit("no passed waypoints", { pending: movement.pending?.waypoints, destination: movement.destination });
     if (waypoints.some((w) => w?.action === "displace" || w?.action === "blink")) return exit("displace/blink movement");
 
-    // #1278: a keyboard Stride fires one moveToken per arrow press; only the
-    // last step (no further step within the settle window) ends the movement.
-    if (movement.method === "keyboard") {
-      const seq = (keyboardSteps.get(tokenDoc.id) ?? 0) + 1;
-      keyboardSteps.set(tokenDoc.id, seq);
-      await d.sleepFn(KEYBOARD_SETTLE_MS);
-      if (keyboardSteps.get(tokenDoc.id) !== seq) return exit("keyboard step superseded by a later step", { seq });
-      keyboardSteps.delete(tokenDoc.id);
-      if (!peekPending(pendingDefensiveAdvance, tokenDoc.id)) return exit("pending Strike gone after the keyboard settle");
-    }
-
-    const pending = consumePending(pendingDefensiveAdvance, tokenDoc.id);
+    // #1278: a keyboard Stride fires one moveToken per arrow press and there
+    // is no reliable "movement finished" signal, so it is never timed: the
+    // pending Strike stays armed across steps (consumed only when a step ends
+    // in reach, a check fails, or the Stride distance runs out). A drag is one
+    // whole movement and is consumed at once.
+    const keyboard = movement.method === "keyboard";
+    const pending = keyboard ? peekPending(pendingDefensiveAdvance, tokenDoc.id) : consumePending(pendingDefensiveAdvance, tokenDoc.id);
+    const spend = () => consumePending(pendingDefensiveAdvance, tokenDoc.id);
+    // The hook fires before the document updates, so on the first step the doc is still at the Stride's start.
+    if (keyboard) pending.start ??= { x: tokenDoc.x, y: tokenDoc.y, width: tokenDoc.width, height: tokenDoc.height };
     const combat = d.game.combats?.get(pending.combatId);
     if (!combat || combat.round !== pending.round || combat.combatant?.id !== pending.combatantId) {
+      spend();
       return exit("combat, round or turn no longer matches", { armedRound: pending.round, round: combat?.round, turn: combat?.combatant?.id, expected: pending.combatantId });
     }
     const mover = combat.combatants.get(pending.combatantId);
-    if (!mover || mover.isDefeated) return exit("mover missing or defeated");
+    if (!mover || mover.isDefeated) {
+      spend();
+      return exit("mover missing or defeated");
+    }
 
     const targeted = resolveTargetToken(d.game.user?.targets);
-    if (!targeted.ok) return d.notify(`${LANG}.TargetOne`);
+    if (!targeted.ok) {
+      if (!keyboard) return d.notify(`${LANG}.TargetOne`);
+      // Mid-Stride: keep the Strike armed (a target can still be set), warn once.
+      if (!pending.warnedNoTarget) {
+        pending.warnedNoTarget = true;
+        d.notify(`${LANG}.TargetOne`);
+      }
+      return exit("keyboard step with no single target; Strike stays armed", { targets: targeted.reason });
+    }
     const targetDoc = targeted.token.document ?? targeted.token;
     const target = combat.combatants.find((c) => c.tokenId === targetDoc.id);
     const verdict = validateTarget({
@@ -202,7 +217,10 @@ export async function onDefensiveAdviceMove(tokenDoc, movement, deps = {}, hookA
       moverCombatant: mover,
       hostile: !!target && d.areHostile(combat, mover, target),
     });
-    if (!verdict.ok) return d.notify(`${LANG}.TargetInvalid`);
+    if (!verdict.ok) {
+      if (keyboard) spend();
+      return d.notify(`${LANG}.TargetInvalid`);
+    }
 
     const gridSize = combat.scene?.grid?.size ?? 100;
     const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
@@ -212,6 +230,16 @@ export async function onDefensiveAdviceMove(tokenDoc, movement, deps = {}, hookA
       isMelee: d.isMeleeStrikeAction,
     });
     if (!strike) {
+      if (keyboard) {
+        // Mid-Stride out of reach is normal; the Stride is over once its distance is spent.
+        const end = moveEndPosition(tokenDoc, movement);
+        const movedSquares = d.chebyshevSquares(end, pending.start, gridSize);
+        const strideSquares = Math.floor(d.strideFeet(mover.actor) / gridDistanceFt);
+        if (movedSquares <= strideSquares) {
+          return exit("keyboard step out of reach; Stride continues", { distance, movedSquares, strideSquares });
+        }
+        spend();
+      }
       return exit("no Strike in reach", {
         distance, gridDistanceFt,
         strikes: (mover.actor?.system?.actions ?? []).filter((a) => a?.type === "strike").map((a) => ({
@@ -225,12 +253,14 @@ export async function onDefensiveAdviceMove(tokenDoc, movement, deps = {}, hookA
     await waitForTrackerLog(mover, (log) => activityHasMoveChild(log, pending.featMessageId), { sleepFn: d.sleepFn });
 
     const log = trackerLogOf(mover);
+    d.log.info?.(`${TAG} tracker log at Strike time`, summarizeTrackerLog(log));
     let variantIndex = 0;
     if (Array.isArray(log)) variantIndex = mapVariantIndex(log);
     else d.notify(`${LANG}.MapUnknown`);
     const variant = strike.variants[Math.min(variantIndex, strike.variants.length - 1)];
 
-    d.log.info?.(`${TAG} Defensive Advance rolling Strike`, { strike: strike.name, variantIndex, distance });
+    if (keyboard) spend();
+    d.log.info?.(`${TAG} Defensive Advance rolling Strike`, { strike: strike.label ?? strike.slug ?? strike.item?.name ?? strike.name, variantIndex, distance });
     const targetRef = { document: target.token };
     await d.withDialogsSuppressed(d.game, async () => {
       const roll = await variant.roll({ target: targetRef, createMessage: true, skipDialog: true });
