@@ -124,7 +124,7 @@ export function createRestrictionHandlers(deps) {
           });
           await ChatMessage.create({
             content:
-              `<div class="pf2edc-restrict-override" data-actor-id="${esc(combatant.actor.id)}" data-effect-id="${esc(restriction.effectId)}" data-kind="${esc(kind)}">` +
+              `<div class="pf2edc-restrict-override" data-actor-id="${esc(combatant.actor.id)}" data-effect-id="${esc(restriction.effectId)}" data-kind="${esc(kind)}" data-ability="${ability}" data-label="${esc(label)}" data-actor-name="${name}">` +
               `<p><strong>${name}</strong> tried <em>${esc(label)}</em> while restricted by ${ability}.</p>` +
               `<button type="button" data-restrict-allow>Allow once</button> <button type="button" data-restrict-keep>Keep blocked</button></div>`,
             whisper: gmIds(),
@@ -167,13 +167,26 @@ export function createRestrictionHandlers(deps) {
       const root = html?.querySelector?.(".pf2edc-restrict-override");
       if (!root) return;
       const done = () => root.querySelectorAll("button").forEach((b) => (b.disabled = true));
+      let handled = false;
+      const detail = () => ({
+        actorId: root.dataset.actorId, actorName: root.dataset.actorName, ability: root.dataset.ability, label: root.dataset.label,
+        kindLabel: root.dataset.kind, gmName: game.user?.name,
+      });
       root.querySelector("[data-restrict-allow]")?.addEventListener("click", async () => {
+        if (handled) return;
+        handled = true;
+        done();
         const actor = game.actors?.get(root.dataset.actorId);
         const effect = (actor?.itemTypes?.effect ?? []).find((e) => e.id === root.dataset.effectId);
         await effect?.update?.({ [FLAG_PATH]: { kind: root.dataset.kind } });
-        done();
+        postRestrictionLog("granted", detail());
       });
-      root.querySelector("[data-restrict-keep]")?.addEventListener("click", done);
+      root.querySelector("[data-restrict-keep]")?.addEventListener("click", () => {
+        if (handled) return;
+        handled = true;
+        done();
+        postRestrictionLog("kept", detail());
+      });
     } catch (err) {
       log.error?.(`${MODULE_ID} | #1094: override card binding failed:`, err?.message);
     }

@@ -230,3 +230,76 @@ describe("restriction log (#1199)", () => {
     for (const x of [w, ai, nc]) expect(x.created).toHaveLength(0);
   });
 });
+
+describe("override card buttons (#1199)", () => {
+  function card(w) {
+    const handlers = {};
+    const mkBtn = (key) => ({ disabled: false, addEventListener: (_e, cb) => { handlers[key] = cb; } });
+    const allow = mkBtn("allow");
+    const keep = mkBtn("keep");
+    const root = {
+      dataset: { actorId: "a1", effectId: "e1", kind: "strike", ability: "Drown", label: "Strike", actorName: "Valeros" },
+      querySelector: (sel) => (sel === "[data-restrict-allow]" ? allow : sel === "[data-restrict-keep]" ? keep : null),
+      querySelectorAll: () => [allow, keep],
+    };
+    w.deps.game.user = { id: "gm1", name: "Gamma", isGM: true };
+    w.h.bindOverrideCard({}, { querySelector: (sel) => (sel === ".pf2edc-restrict-override" ? root : null) });
+    return { handlers, allow, keep };
+  }
+  it("allow once click logs one granted line", async () => {
+    const w = world();
+    const c = card(w);
+    await c.handlers.allow();
+    await flush();
+    expect(w.effect.update).toHaveBeenCalledWith({ "flags.pf2e-dungeon-crawl.saveOutcome.allowOnce": { kind: "strike" } });
+    const l = logs(w);
+    expect(l).toHaveLength(1);
+    expect(l[0].flags["pf2e-dungeon-crawl"].restrictionLog.kind).toBe("granted");
+    for (const t of ["Gamma", "strike", "Valeros"]) expect(l[0].content).toContain(t);
+    expect(c.allow.disabled).toBe(true);
+  });
+  it("keep blocked click logs one kept line", async () => {
+    const w = world();
+    const c = card(w);
+    await c.handlers.keep();
+    await flush();
+    const l = logs(w);
+    expect(l).toHaveLength(1);
+    expect(l[0].flags["pf2e-dungeon-crawl"].restrictionLog.kind).toBe("kept");
+    expect(l[0].content).toContain("Gamma");
+    expect(l[0].content).toContain("Valeros");
+    expect(l[0].content).toContain("Strike");
+  });
+  it("a second click on the same button logs nothing more", async () => {
+    const w = world();
+    const c = card(w);
+    await Promise.all([c.handlers.allow(), c.handlers.allow()]);
+    await c.handlers.keep();
+    await flush();
+    expect(logs(w)).toHaveLength(1);
+    expect(w.effect.update).toHaveBeenCalledTimes(1);
+  });
+  it("a failing post leaves the buttons disabled and the update done", async () => {
+    const w = world();
+    w.ChatMessage.create.mockRejectedValue(new Error("nope"));
+    const c = card(w);
+    await c.handlers.allow();
+    await flush();
+    expect(w.effect.update).toHaveBeenCalled();
+    expect(c.allow.disabled).toBe(true);
+    expect(c.keep.disabled).toBe(true);
+    expect(w.deps.log.error).toHaveBeenCalled();
+  });
+  it("the override card carries data-ability, data-label and data-actor-name, escaped", async () => {
+    globalThis.foundry = { utils: { escapeHTML: (v) => v.replace(/</g, "&lt;").replace(/>/g, "&gt;") } };
+    try {
+      const w = world({ restriction: { abilityName: "<i>Drown</i>" } });
+      w.h.onPreCreate(msg("strike"));
+      await flush();
+      const html = w.created[1].content;
+      expect(html).toContain('data-ability="&lt;i&gt;Drown&lt;/i&gt;"');
+      expect(html).toContain("data-label=");
+      expect(html).toContain('data-actor-name="Valeros"');
+    } finally { delete globalThis.foundry; }
+  });
+});
