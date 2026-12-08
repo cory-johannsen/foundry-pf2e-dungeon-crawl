@@ -220,7 +220,7 @@ describe('aura-linked counter and gmNoted pieces (#1097)', () => {
     expect(golden.familyCounts.auraLinked).toBe(14);
     expect(golden.auraLinked.count).toBe(14);
     expect(golden.rows.filter((r) => r.family === 'auraLinked').map((r) => r.creature).sort()).toEqual([
-      'Basilisk', 'Black Dracolisk', 'Blue Dracolisk', 'Dryad Queen', 'Evangelist', 'Giylea', 'Green Dracolisk', 'Lampad Queen', 'Medusa', 'Naiad Queen', 'Red Dracolisk', 'Thanadaemon', 'White Dracolisk',
+      'Basilisk', 'Black Dracolisk', 'Blue Dracolisk', 'Dryad Queen', 'Evangelist', 'Giylea', 'Green Dracolisk', 'Hesperid Queen', 'Lampad Queen', 'Medusa', 'Naiad Queen', 'Red Dracolisk', 'Thanadaemon', 'White Dracolisk',
     ]);
   });
 
