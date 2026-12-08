@@ -14,9 +14,9 @@ The 60 abilities were grouped by the kind of requirement they carry. The require
 
 | Group | Abilities (rows) | What it needs | Owner |
 |---|---|---|---|
-| **A. Drain family** | Drink Blood (19), Drink Essence (9), Drain Thoughts (4), Drain Qi (3), Slurp Blood (2), Suck Innards, Drain Blood | "A Grabbed, Paralyzed, Restrained, Unconscious or willing creature in reach" is evaluable from tokens; the escalating drain effect is the gap (overlaps #1587) | #1684 |
+| **A. Drain family** | Drink Blood (19), Drink Essence (9), Drain Thoughts (4), Drain Qi (3), Slurp Blood (2), Suck Innards, Drain Blood, Blood Drain, Take Root, Smothering Grasp, Crush Chitin, There There, Mortal Reflection | "A Grabbed, Paralyzed, Restrained, Unconscious or willing creature in reach" is evaluable from tokens; the escalating drain effect is the gap (overlaps #1587) | #1684 |
 | **B. Corpse family** | Consume Flesh (13), Consume Organ, Absorb Memories, Consume Living Metal, Extract Bones, Soul Feeding | A predicate over corpse records (#902) with trait, size and age filters, and once-per-corpse memory | #1685 |
-| **C. Own state** | Twin Parry (3), Dueling Dance, Aldori Parry, One for All, Commanding Draw, Chug, Restore My Masterpiece, Black Cat Curse, No Retreat, Overtake Soul, Devour Soul | Predicates over wielded and held items, HP thresholds, and "no attack action yet this turn"; some effects need more | #1686 |
+| **C. Own state** | Twin Parry (3), Dueling Dance, Aldori Parry, One for All, Commanding Draw, Chug, Restore My Masterpiece, Black Cat Curse, No Retreat, Overtake Soul, Devour Soul, Consume Stone | Predicates over wielded and held items, HP thresholds, and "no attack action yet this turn"; some effects need more | #1686 |
 | **E. Nearby creature condition** | Feed on Despair, Consume Confusion, Feed on Magic, Drink Emotions, Blood in the Water, Siphon Blood, Consume Essence | A token scan with condition and trait tests, plus a heal and a damaging save | #1687 |
 | **F. Event history** | Paracountess's Parry, My Turn!, Heart Break, Revealing Hypothesis, Painted Replica, Parasitic Rejuvenation, Rampant Growth | Per-creature event memory (overlaps #1672) | #1688 |
 | **G. Scene or story specific** | see below | Location, narrative or adjudicated states | none; correctly not offered |
@@ -64,6 +64,7 @@ The 60 abilities were grouped by the kind of requirement they carry. The require
 
 - Own HP and turn state is folded into the own-state ticket (#1686), not a separate one.
 - Overdrive Engine is classified never offered (a unique self-destruct), not ticketed.
+- Added 2026-12-07 (the planner's assignments, ratified by the specifier): Blood Drain, Take Root, Smothering Grasp, Crush Chitin, There There and Mortal Reflection go to #1684 (they share the Grabbed or Restrained creature requirement), and Consume Stone goes to #1686 (its requirement is the creature's own state: using Cling to adhere to unworked stone). The drain family has six such extras, not seven.
 - Bully's Rage, Fanatical Frenzy and Scent of Blood remain owned by #1586's families as recorded on #1584; they join the audit's per-ability map with #1668 or #1686 as appropriate.
 
 ## Testing
