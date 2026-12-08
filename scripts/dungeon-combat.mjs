@@ -3406,12 +3406,40 @@ export function collectProximityReactionOptions(combat, subject, event, gridSize
         }
         if (!hasLineOfSight(combat, reactor.token, subject.token)) continue;
       }
+      // #1646: a saveCondition reaction (Petrifying Glance) needs no Strike; a
+      // target it cannot affect (blind vs a visual item, already Slowed) costs
+      // the reactor no reaction.
+      if (def.shape === "saveCondition") {
+        if (glanceBlocked(subject.actor, item)) continue;
+        options.push({ reactor, def, ctx: { item, actionSlug: null, triggerIndex: null, point } });
+        continue;
+      }
       const matched = strikeReactionAt(reactor, def.limb, point, gridSize, gridDistanceFt);
       if (!matched) continue;
       options.push({ reactor, def, ctx: { item, actionSlug: matched.slug, triggerIndex, point } });
     }
   }
   return options;
+}
+
+/**
+ * #1646: whether Petrifying Glance cannot affect `targetActor`. True when the
+ * item has the `visual` trait and the target is Blinded (or its conditions
+ * cannot be read: unreadable counts as not seeing), or when the target already
+ * carries Slowed (value >= 1; Slowed does not stack).
+ */
+export function glanceBlocked(targetActor, item) {
+  let conditions = null;
+  try {
+    conditions = targetActor?.conditions ? Array.from(targetActor.conditions) : null;
+  } catch {
+    conditions = null;
+  }
+  const visual = (item?.system?.traits?.value ?? []).includes("visual");
+  if (visual && !conditions) return true;
+  if (!conditions) return false;
+  if (visual && conditions.some((c) => c?.slug === "blinded")) return true;
+  return conditions.some((c) => c?.slug === "slowed" && (c.value ?? 1) >= 1);
 }
 
 /**
@@ -3844,9 +3872,11 @@ export async function resolveProximityTurnReactions(combat, subject, { trigger, 
       combat,
       { trigger, mover: subject, options },
       (chosen, decision) =>
-        INVOKING_REACTION_KINDS.has(chosen.def.kind)
-          ? executeInvokingReaction(combat, chosen)
-          : executeCounterStrikeReaction(combat, chosen, subject, decision),
+        chosen.def.shape === "saveCondition"
+          ? executeSaveConditionReaction(combat, chosen, subject, decision)
+          : INVOKING_REACTION_KINDS.has(chosen.def.kind)
+            ? executeInvokingReaction(combat, chosen)
+            : executeCounterStrikeReaction(combat, chosen, subject, decision),
       { requestDecisionFor },
     );
   } catch (err) {
@@ -4614,6 +4644,55 @@ async function executeCounterStrikeReaction(combat, chosen, attacker, decision) 
   }
   await postReactionChat(reactor, attacker, def, reactionDecisionNote(decision, notes.join(" ")));
   return { outcome, turnedToMiss, newOutcome };
+}
+
+/**
+ * #1646: executes a `saveCondition` reaction (Petrifying Glance): the target
+ * attempts the item's own Fortitude save (DC read from its first inline
+ * `@Check`), and a failure or critical failure applies the def's conditions
+ * (Slowed 1 for 60 s tagged `petrifyingGaze`, so Petrifying Gaze can read it).
+ * With no readable DC nothing is rolled and the reaction is not spent. A
+ * success or critical success applies nothing. Never throws. Returns
+ * `{ performed, outcome? }`. `deps.rollSave` / `deps.applyDegree` are test seams.
+ */
+export async function executeSaveConditionReaction(combat, chosen, target, decision, deps = {}) {
+  const rollSave = deps.rollSave ?? rollNpcAbilitySaveDetailed;
+  const applyDegree = deps.applyDegree ?? applyNpcAbilityDegree;
+  const { reactor, def, ctx } = chosen;
+  try {
+    const item = ctx.item;
+    const dcMatch = /@Check\[[^\]]*?\bdc:(\d+)/.exec(String(item?.system?.description?.value ?? ""));
+    const dc = dcMatch ? Number(dcMatch[1]) : null;
+    if (!Number.isFinite(dc)) return { performed: false };
+    await markReactionUsed(combat, reactor.id, combat.round);
+    const descriptor = {
+      save: def.saveCondition.save,
+      dc,
+      traits: [...(item.system?.traits?.value ?? [])],
+      rollOptions: [],
+      area: false,
+    };
+    const rolled = await rollSave(reactor, target, item, descriptor);
+    const outcome = rolled?.outcome ?? null;
+    let result = "no result";
+    if (outcome === "failure" || outcome === "criticalFailure") {
+      result = await applyDegree(
+        combat,
+        reactor,
+        item,
+        target,
+        { none: false, conditions: def.saveCondition.failureConditions, penalties: [], immuneSeconds: null },
+        { dc },
+      );
+    } else if (outcome) {
+      result = "no effect";
+    }
+    await postReactionChat(reactor, target, def, reactionDecisionNote(decision, `${target.name}: ${outcome ?? "no result"} vs DC ${dc} (${result}).`));
+    return { performed: true, outcome };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1646: ${reactor?.name}'s ${def?.label} failed:`, err?.message ?? err);
+    return { performed: false };
+  }
 }
 
 /** The public announcement for a reaction whose effect is on the reactor
@@ -22261,11 +22340,6 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
           const resolved = await resolveBlockDurations(picked, rollDiceTotal);
           degree = resolved.block;
           auraNotes = [...collectGmNotes(picked), ...resolved.notes];
-          // #1607: a failed save against a Slowed the module did not tag as its
-          // own: the Glance reaction is not automated, so the GM is told.
-          if (descriptor.untaggedPriorNote && !priorAffected && (outcome === "failure" || outcome === "criticalFailure") && actorHasUntaggedPrior(target.actor, descriptor.priorState)) {
-            auraNotes.push(descriptor.untaggedPriorNote);
-          }
         } else if (descriptor.family === "override") {
           // #1103: a reviewed override may carry GM notes for the pieces the
           // module cannot model (Flash Web's sickened lock, Steal Breath's riders).
@@ -22388,16 +22462,6 @@ async function resolveItemDestruction({ item, queue, results, gmLines }) {
   } catch (err) {
     console.error(`${MODULE_ID} | #1610: ${item.name} item destruction failed:`, err?.message ?? err);
     gmLines.push(`${item.name}: item destruction failed (${err?.message ?? err}) -- resolve by hand`);
-  }
-}
-
-/** #1607: whether `actor` has a condition of the prior state's slug (it was
- * not counted: the tagged lookup found none of the module's own). */
-function actorHasUntaggedPrior(actor, priorState) {
-  try {
-    return !!(actor?.hasCondition?.(priorState.slug) ?? actor?.getCondition?.(priorState.slug));
-  } catch {
-    return false;
   }
 }
 

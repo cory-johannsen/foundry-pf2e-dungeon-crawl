@@ -35,7 +35,7 @@ export const CHARACTER_REACTION_SETTING_KEYS = Object.freeze({
 
 /** Wired trigger kinds for characters: #961's, plus the save seam's. */
 const CHARACTER_WIRED_TRIGGERS = new Set([...WIRED_TRIGGERS, "saveVsSpell"]);
-const CHARACTER_EXECUTABLE_SHAPES = new Set([...EXECUTABLE_SHAPES, "saveBonus"]);
+const CHARACTER_EXECUTABLE_SHAPES = new Set([...EXECUTABLE_SHAPES.filter((s) => s !== "saveCondition"), "saveBonus"]);
 
 function isExecutable(trigger, effect) {
   return CHARACTER_WIRED_TRIGGERS.has(trigger?.kind) && CHARACTER_EXECUTABLE_SHAPES.has(effect?.shape);

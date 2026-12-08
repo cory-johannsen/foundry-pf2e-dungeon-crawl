@@ -56,7 +56,7 @@ const failures = (failure, criticalFailure = failure) => ({
   criticalFailure,
 });
 
-const GAZE_FAMILY = "petrifyingGaze";
+export const GAZE_FAMILY = "petrifyingGaze";
 const QUEEN_ONCE = "A nymph queen can Focus Beauty on a given creature only once per turn.";
 const QUEEN_GREATER = "If the creature fails and was already affected by the aura, it takes a greater effect described in the nymph queen's entry.";
 const QUEEN_PRIOR = Object.freeze({ kind: "auraEffect", auraSlug: "nymphs-beauty" });
@@ -271,8 +271,8 @@ export const AURA_LINKED_ABILITIES = Object.freeze([
     // Petrifying Glance (specifier's call). A critical failure is a failure.
     // The Slowed this ability applies is tagged `petrifyingGaze`, and only a
     // tagged Slowed counts as "already slowed by this ability": a spell's
-    // Slowed never petrifies. Petrifying Glance is a reaction the module does
-    // not run (#1646), so a Slowed from it is untagged and the GM is told. The
+    // Slowed never petrifies. Petrifying Glance is automated (#1646) and tags
+    // its Slowed with the same family, so no note is needed. The
     // target must be able to see the creature (visual): a blinded target gets
     // no save. Blood restoration is by hand (gmNote).
     verifiedText: [
@@ -284,7 +284,6 @@ export const AURA_LINKED_ABILITIES = Object.freeze([
     descriptor: {
       targetFilter: { requiresSight: true },
       priorState: { kind: "condition", slug: "slowed", taggedBy: GAZE_FAMILY },
-      untaggedPriorNote: "Slowed present but not tagged as from Petrifying Gaze; if it came from Petrifying Glance, the creature is petrified.",
       degrees: failures(degree([cond("slowed", 1, 60, GAZE_FAMILY)])),
       greater: {
         failure: degree([cond("petrified")], {

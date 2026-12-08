@@ -7,14 +7,14 @@
    "proximityEndTurn": 4,
    "attackedInReach": 16,
    "reactorGrabs": 11,
-   "proximityStartTurn": 7,
+   "proximityStartTurn": 10,
    "allyAttacked": 5,
    "reactorHit": 20,
    "proximityApproach": 1,
    "reactorDamaged": 2
   },
-  "offered": 19,
-  "withParsedTrigger": 77
+  "offered": 29,
+  "withParsedTrigger": 80
  },
  "rows": [
   {
@@ -61,9 +61,17 @@
    "creature": "Basilisk",
    "reaction": "Petrifying Glance",
    "trigger": "proximityStartTurn",
-   "effect": null,
-   "offered": false,
+   "effect": "saveCondition",
+   "offered": true,
    "html": "<p>30 feet.</p>\n<p><strong>Trigger</strong> A creature within 30 feet that the basilisk can see starts its turn.</p>\n<hr />\n<p><strong>Effect</strong> The target must attempt a @Check[fortitude|dc:20] save. If it fails, it's @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} for 1 minute as its body slowly stiffens.</p>"
+  },
+  {
+   "creature": "Basilisk (BB)",
+   "reaction": "Petrifying Glance",
+   "trigger": "proximityStartTurn",
+   "effect": "saveCondition",
+   "offered": true,
+   "html": "<p>When a creature the basilisk can see within 30 feet starts its turn, the basilisk can use its reaction to glance at the creature.</p>\n<p>The creature must attempt a @Check[fortitude|dc:20] save. If it fails, it gains the @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} condition for 1 minute as its body slowly stiffens.</p>"
   },
   {
    "creature": "Benthic Worm",
@@ -77,8 +85,8 @@
    "creature": "Black Dracolisk",
    "reaction": "Petrifying Glance",
    "trigger": "proximityStartTurn",
-   "effect": null,
-   "offered": false,
+   "effect": "saveCondition",
+   "offered": true,
    "html": "<p><strong>Trigger</strong> A creature within 30 feet that the dracolisk can see starts its turn</p>\n<hr />\n<p><strong>Effect</strong> The target must attempt a @Check[fortitude|dc:26] save. If it fails, it becomes @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} for 1 minute as its body stiffens.</p>"
   },
   {
@@ -133,8 +141,8 @@
    "creature": "Blue Dracolisk",
    "reaction": "Petrifying Glance",
    "trigger": "proximityStartTurn",
-   "effect": null,
-   "offered": false,
+   "effect": "saveCondition",
+   "offered": true,
    "html": "<p><strong>Trigger</strong> A creature within 30 feet that the dracolisk can see starts its turn</p>\n<hr />\n<p><strong>Effect</strong> The target must attempt a @Check[fortitude|dc:26] save. If it fails, it becomes @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} for 1 minute as its body stiffens.</p>"
   },
   {
@@ -330,11 +338,19 @@
    "html": "<p><strong>Trigger</strong> An enemy damages the archon's ally and both are within 15 feet of the archon</p><hr /><p><strong>Effect</strong> The ally gains resistance 15 to all damage against the triggering damage, and the archon can make a Strike against the enemy.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Archon's Protection]</p>"
   },
   {
+   "creature": "Eylthia's Basilisk",
+   "reaction": "Petrifying Glance",
+   "trigger": "proximityStartTurn",
+   "effect": "saveCondition",
+   "offered": true,
+   "html": "<p><strong>Trigger</strong> A creature within 30 feet that the basilisk can see starts its turn</p><hr /><p><strong>Effect</strong> The target must attempt a @Check[fortitude|dc:23] save. If it fails, it's @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} for 1 minute as its body slowly stiffens.</p>"
+  },
+  {
    "creature": "Freshly Bloomed Basilisk",
    "reaction": "Petrifying Glance",
    "trigger": "proximityStartTurn",
-   "effect": null,
-   "offered": false,
+   "effect": "saveCondition",
+   "offered": true,
    "html": "<p>30 feet.</p>\n<p><strong>Trigger</strong> A creature within 30 feet that the basilisk can see starts its turn.</p><hr /><p><strong>Effect</strong> The target must attempt a @Check[fortitude|dc:25] save. If it fails, it's @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} for 1 minute as its body slowly stiffens.</p>"
   },
   {
@@ -373,8 +389,8 @@
    "creature": "Green Dracolisk",
    "reaction": "Petrifying Glance",
    "trigger": "proximityStartTurn",
-   "effect": null,
-   "offered": false,
+   "effect": "saveCondition",
+   "offered": true,
    "html": "<p><strong>Trigger</strong> A creature within 30 feet that the dracolisk can see starts its turn</p>\n<hr />\n<p><strong>Effect</strong> The target must attempt a @Check[fortitude|dc:26] save. If it fails, it becomes @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} for 1 minute as its body stiffens.</p>"
   },
   {
@@ -493,8 +509,8 @@
    "creature": "Red Dracolisk",
    "reaction": "Petrifying Glance",
    "trigger": "proximityStartTurn",
-   "effect": null,
-   "offered": false,
+   "effect": "saveCondition",
+   "offered": true,
    "html": "<p><strong>Trigger</strong> A creature within 30 feet that the dracolisk can see starts its turn</p>\n<hr />\n<p><strong>Effect</strong> The target must attempt a @Check[fortitude|dc:26] save. If it fails, it becomes @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} for 1 minute as its body stiffens.</p>"
   },
   {
@@ -552,6 +568,14 @@
    "effect": null,
    "offered": false,
    "html": "<p><strong>Trigger</strong> An enemy damages the shabti's ally, and both the enemy and ally are within 15 feet of the shabti</p>\n<hr />\n<p><strong>Effect</strong> The shabti's foe hesitates under the weight of sin as visions of redemption play in their mind's eye. The foe must choose one of the following options:</p>\n<ul>\n<li>The ally is unharmed by the triggering damage.</li>\n<li>The ally gains resistance 6 to the triggering damage. After the damaging effect is applied, the enemy becomes @UUID[Compendium.pf2e.conditionitems.Item.Enfeebled]{Enfeebled 2} until the end of its next turn.</li>\n</ul>"
+  },
+  {
+   "creature": "Stonemaker",
+   "reaction": "Petrifying Glance",
+   "trigger": "proximityStartTurn",
+   "effect": "saveCondition",
+   "offered": true,
+   "html": "<p>30 feet.</p>\n<p><strong>Trigger</strong> A creature within 30 feet that the basilisk can see starts its turn.</p><hr /><p><strong>Effect</strong> The target must attempt a @Check[fortitude|dc:20] save. If it fails, it's @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} for 1 minute as its body slowly stiffens.</p>"
   },
   {
    "creature": "Taunting Skull",
@@ -613,8 +637,8 @@
    "creature": "White Dracolisk",
    "reaction": "Petrifying Glance",
    "trigger": "proximityStartTurn",
-   "effect": null,
-   "offered": false,
+   "effect": "saveCondition",
+   "offered": true,
    "html": "<p><strong>Trigger</strong> A creature within 30 feet that the dracolisk can see starts its turn</p>\n<hr />\n<p><strong>Effect</strong> The target must attempt a @Check[fortitude|dc:26] save. If it fails, it becomes @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} for 1 minute as its body stiffens.</p>"
   },
   {

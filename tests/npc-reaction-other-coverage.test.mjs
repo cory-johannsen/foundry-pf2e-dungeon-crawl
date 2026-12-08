@@ -11,7 +11,7 @@ import { reactionItemsFor, parseCrumbleDepthFeet } from "../scripts/npc-reaction
 const audit = JSON.parse(readFileSync(new URL("./fixtures/npc-other-reaction-audit.json", import.meta.url), "utf8"));
 
 /** Floor for the number of offered (executable) reaction items; may only go up. */
-const MIN_OFFERED = 19;
+const MIN_OFFERED = 29;
 
 function classify(row) {
   const item = { id: "x", name: row.reaction, type: "action", system: { actionType: { value: "reaction" }, description: { value: row.html } } };
@@ -46,7 +46,7 @@ describe("#961 coverage audit over real reaction text", () => {
   it("only wired triggers with an executable shape are ever offered", () => {
     for (const r of audit.rows.filter((x) => x.offered)) {
       expect(["allyAttacked", "attackedInReach", "reactorHit", "proximityApproach", "proximityEndTurn", "proximityStartTurn"]).toContain(r.trigger);
-      expect(r.effect).toBe("counterStrike");
+      expect(["counterStrike", "saveCondition"]).toContain(r.effect);
     }
   });
 });

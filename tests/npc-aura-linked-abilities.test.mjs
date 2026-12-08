@@ -228,10 +228,10 @@ describe('Petrifying Gaze (#1607)', () => {
     expect(d.oncePerTurnPerTarget ?? false).toBe(false);
   });
 
-  it('carries the sight requirement and the untagged-Slowed note', () => {
+  it('carries the sight requirement and no untagged-Slowed note (#1646)', () => {
     const d = gaze('Basilisk');
     expect(d.targetFilter).toEqual({ requiresSight: true });
-    expect(d.untaggedPriorNote).toBe('Slowed present but not tagged as from Petrifying Gaze; if it came from Petrifying Glance, the creature is petrified.');
+    expect(d.untaggedPriorNote).toBeUndefined();
   });
 
   it('a changed text disables the entry', () => {

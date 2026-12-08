@@ -2,6 +2,8 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import {
   collectProximityReactionOptions,
+  executeSaveConditionReaction,
+  glanceBlocked,
   resolveProximityTurnReactions,
   runProximityTurnReactions,
   strideByPosture,
@@ -527,5 +529,209 @@ describe("runProximityTurnReactions (updateCombat addition)", () => {
     const play = src.indexOf("autoPlayCombatantTurnIfDue(combat);");
     expect(run).toBeGreaterThan(0);
     expect(play).toBeGreaterThan(run);
+  });
+});
+
+// #1646: Petrifying Glance (saveCondition) offers -- real item text from the fixture.
+const GLANCE_ROWS = JSON.parse(readFileSync(new URL("./fixtures/npc-petrifying-glance-items.json", import.meta.url), "utf8"));
+const glanceRow = (creatureName) => GLANCE_ROWS.find((r) => r.creature === creatureName);
+
+/** A reactor holding the real Glance item of `creatureName` (no Strike). */
+function glanceReactor(id, gx, gy, creatureName = "Basilisk", over = {}) {
+  const c = creature(id, gx, gy, over);
+  const row = glanceRow(creatureName);
+  c.actor.items = [{ id: `glance-${id}`, type: "action", name: row.name, system: { ...row.system, rules: [] } }];
+  return c;
+}
+/** A subject whose actor carries the given conditions `[slug, value]`. */
+function withConditions(c, conditions = []) {
+  c.actor.conditions = conditions.map(([slug, value]) => ({ slug, value }));
+  return c;
+}
+
+describe("#1646 collectProximityReactionOptions: Petrifying Glance offers", () => {
+  beforeEach(installStubs);
+  const event = { trigger: "proximityStartTurn" };
+  const pcAt = (gx, conditions = []) => withConditions(creature("pc", gx, 0, { disposition: -1 }), conditions);
+
+  it("offers a saveCondition option with no Strike at 30 ft with line of sight", () => {
+    const pc = pcAt(6);
+    const opts = collect(makeCombat([glanceReactor("b", 0, 0), pc]), pc, event);
+    expect(opts).toHaveLength(1);
+    expect(opts[0].def.shape).toBe("saveCondition");
+    expect(opts[0].ctx).toMatchObject({ actionSlug: null, triggerIndex: null });
+    expect(opts[0].ctx.item.name).toBe("Petrifying Glance");
+  });
+
+  it("does not offer at 35 ft", () => {
+    const pc = pcAt(7);
+    expect(collect(makeCombat([glanceReactor("b", 0, 0), pc]), pc, event)).toEqual([]);
+  });
+
+  it("does not offer against an ally of the reactor", () => {
+    const ally = withConditions(creature("ally", 3, 0, { disposition: 1 }), []);
+    expect(collect(makeCombat([glanceReactor("b", 0, 0), ally]), ally, event)).toEqual([]);
+  });
+
+  it("does not offer a blinded subject against a visual Glance, but does against the BB text (no visual trait)", () => {
+    const blindPc = pcAt(3, [["blinded", null]]);
+    expect(collect(makeCombat([glanceReactor("b", 0, 0, "Basilisk"), blindPc]), blindPc, event)).toEqual([]);
+    const blindPc2 = pcAt(3, [["blinded", null]]);
+    expect(collect(makeCombat([glanceReactor("b", 0, 0, "Basilisk (BB)"), blindPc2]), blindPc2, event)).toHaveLength(1);
+  });
+
+  it("does not offer a subject already Slowed", () => {
+    const pc = pcAt(3, [["slowed", 1]]);
+    expect(collect(makeCombat([glanceReactor("b", 0, 0), pc]), pc, event)).toEqual([]);
+  });
+
+  it("does not offer a reactor whose reaction is used this round", () => {
+    const pc = pcAt(3);
+    const combat = makeCombat([glanceReactor("b", 0, 0), pc]);
+    combat.flags.reactionUsed = { b: 2 };
+    expect(collect(combat, pc, event)).toEqual([]);
+  });
+
+  it("a Warg-style counter-Strike option is unchanged", () => {
+    const watcher = creature("watcher", 0, 0, { html: PETRIFY_START, name: "Petrify", limb: "snake-fangs", reachFt: 30 });
+    const pc = withConditions(creature("pc", 4, 0, { disposition: -1 }), []);
+    const opts = collect(makeCombat([watcher, pc]), pc, event);
+    expect(opts).toHaveLength(1);
+    expect(opts[0].def.shape).toBeUndefined();
+    expect(opts[0].ctx.actionSlug).toBe("snake-fangs");
+  });
+});
+
+describe("#1646 glanceBlocked", () => {
+  const item = (traits) => ({ system: { traits: { value: traits } } });
+  it("is false for a sighted, unslowed target", () => {
+    expect(glanceBlocked({ conditions: [] }, item(["visual"]))).toBe(false);
+  });
+  it("blocks Blinded only for a visual item", () => {
+    const blind = { conditions: [{ slug: "blinded" }] };
+    expect(glanceBlocked(blind, item(["visual"]))).toBe(true);
+    expect(glanceBlocked(blind, item([]))).toBe(false);
+  });
+  it("treats an unreadable state as blocked for a visual item", () => {
+    expect(glanceBlocked({}, item(["visual"]))).toBe(true);
+    expect(glanceBlocked(null, item(["visual"]))).toBe(true);
+  });
+  it("blocks any Slowed value >= 1 for every item", () => {
+    expect(glanceBlocked({ conditions: [{ slug: "slowed", value: 2 }] }, item([]))).toBe(true);
+  });
+});
+
+describe("#1646 executeSaveConditionReaction", () => {
+  beforeEach(installStubs);
+  const NAMES = [["Basilisk", 20], ["Freshly Bloomed Basilisk", 25], ["Eylthia's Basilisk", 23], ["Black Dracolisk", 26], ["Basilisk (BB)", 20]];
+
+  function setup(creatureName = "Basilisk", { html = null } = {}) {
+    const b = glanceReactor("b", 0, 0, creatureName);
+    const pc = withConditions(creature("pc", 3, 0, { disposition: -1 }), []);
+    const combat = makeCombat([b, pc]);
+    const item = b.actor.items[0];
+    if (html != null) item.system.description = { value: html };
+    const def = { id: "derived-x", label: item.name, derived: true, shape: "saveCondition", saveCondition: {
+      save: "fortitude",
+      failureConditions: [{ slug: "slowed", value: 1, durationSeconds: 60, sourceFamily: "petrifyingGaze" }],
+      requiresSightIfVisual: true,
+    } };
+    return { b, pc, combat, chosen: { reactor: b, def, ctx: { item, actionSlug: null, triggerIndex: null, point: pc.token } } };
+  }
+  const run = (st, outcome, extra = {}) => {
+    const rollSave = vi.fn(async () => ({ outcome }));
+    const applyDegree = vi.fn(async () => "slowed 1");
+    return executeSaveConditionReaction(st.combat, st.chosen, st.pc, null, { rollSave, applyDegree, ...extra }).then((r) => ({ r, rollSave, applyDegree }));
+  };
+
+  it.each(["failure", "criticalFailure"])("a %s applies Slowed 1, 60 s, tagged petrifyingGaze", async (outcome) => {
+    const st = setup();
+    const { r, applyDegree } = await run(st, outcome);
+    expect(applyDegree).toHaveBeenCalledTimes(1);
+    const [, reactor, item, target, degree, opts] = applyDegree.mock.calls[0];
+    expect(reactor).toBe(st.b);
+    expect(item.name).toBe("Petrifying Glance");
+    expect(target).toBe(st.pc);
+    expect(degree).toEqual({
+      none: false,
+      conditions: [{ slug: "slowed", value: 1, durationSeconds: 60, sourceFamily: "petrifyingGaze" }],
+      penalties: [],
+      immuneSeconds: null,
+    });
+    expect(opts).toEqual({ dc: 20 });
+    expect(r.outcome).toBe(outcome);
+  });
+
+  it.each(["success", "criticalSuccess"])("a %s applies nothing", async (outcome) => {
+    const { applyDegree } = await run(setup(), outcome);
+    expect(applyDegree).not.toHaveBeenCalled();
+  });
+
+  it.each(NAMES)("%s rolls against its own DC %i", async (creatureName, dc) => {
+    const { rollSave } = await run(setup(creatureName), "success");
+    expect(rollSave).toHaveBeenCalledTimes(1);
+    const [, target, , descriptor] = rollSave.mock.calls[0];
+    expect(target.id).toBe("pc");
+    expect(descriptor).toMatchObject({ save: "fortitude", dc, rollOptions: [], area: false });
+    expect(descriptor.traits).toEqual(glanceRow(creatureName).system.traits.value);
+  });
+
+  it("marks the reaction used and posts a chat card", async () => {
+    const st = setup();
+    await run(st, "failure");
+    expect(st.combat.flags.reactionUsed).toEqual({ b: 2 });
+    expect(ChatMessage.calls).toHaveLength(1);
+  });
+
+  it("an item with no @Check returns performed:false and does not spend the reaction", async () => {
+    const st = setup("Basilisk", { html: "<p>No check here.</p>" });
+    const { r, rollSave } = await run(st, "failure");
+    expect(r).toEqual({ performed: false });
+    expect(rollSave).not.toHaveBeenCalled();
+    expect(st.combat.flags.reactionUsed).toBeUndefined();
+  });
+
+  it("a thrown roll is swallowed and logged", async () => {
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    const st = setup();
+    const r = await executeSaveConditionReaction(st.combat, st.chosen, st.pc, null, {
+      rollSave: async () => {
+        throw new Error("boom");
+      },
+      applyDegree: async () => "",
+    });
+    expect(r.performed).toBe(false);
+    expect(err).toHaveBeenCalled();
+    err.mockRestore();
+  });
+
+  it("an unrollable save (null result) applies nothing", async () => {
+    const st = setup();
+    const applyDegree = vi.fn();
+    const r = await executeSaveConditionReaction(st.combat, st.chosen, st.pc, null, { rollSave: async () => null, applyDegree });
+    expect(applyDegree).not.toHaveBeenCalled();
+    expect(r.outcome).toBeNull();
+  });
+});
+
+describe("#1646 resolveProximityTurnReactions routes saveCondition", () => {
+  beforeEach(installStubs);
+
+  it("runs the Glance for a Basilisk through the real save roll, and leaves a counter-Strike reactor untouched", async () => {
+    const b = glanceReactor("b", 0, 0, "Freshly Bloomed Basilisk");
+    const warg = creature("w", 0, 1, { html: PETRIFY_START, name: "Petrify", limb: "snake-fangs", reachFt: 30 });
+    const pc = withConditions(creature("pc", 3, 0, { disposition: -1 }), []);
+    const rollSave = vi.fn(async () => ({ degreeOfSuccess: 3 }));
+    pc.actor.saves = { fortitude: { roll: rollSave } };
+    const combat = makeCombat([b, pc]);
+    await resolveProximityTurnReactions(combat, pc, { trigger: "proximityStartTurn" });
+    expect(rollSave).toHaveBeenCalledTimes(1);
+    expect(rollSave.mock.calls[0][0].dc).toEqual({ value: 25 });
+    expect(combat.flags.reactionUsed).toEqual({ b: 2 });
+
+    const combat2 = makeCombat([warg, pc]);
+    await resolveProximityTurnReactions(combat2, pc, { trigger: "proximityStartTurn" });
+    expect(warg.actor.system.actions[0].rollCalls).toHaveLength(1);
+    expect(rollSave).toHaveBeenCalledTimes(1);
   });
 });

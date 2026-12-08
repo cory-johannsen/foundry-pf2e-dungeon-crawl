@@ -1,0 +1,201 @@
+[
+ {
+  "creature": "Basilisk",
+  "name": "Petrifying Glance",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "value": [
+     "arcane",
+     "aura",
+     "visual"
+    ]
+   },
+   "description": {
+    "value": "<p>30 feet.</p>\n<p><strong>Trigger</strong> A creature within 30 feet that the basilisk can see starts its turn.</p>\n<hr />\n<p><strong>Effect</strong> The target must attempt a @Check[fortitude|dc:20] save. If it fails, it's @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} for 1 minute as its body slowly stiffens.</p>"
+   }
+  }
+ },
+ {
+  "creature": "Basilisk (BB)",
+  "name": "Petrifying Glance",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "value": [
+     "arcane",
+     "aura"
+    ]
+   },
+   "description": {
+    "value": "<p>When a creature the basilisk can see within 30 feet starts its turn, the basilisk can use its reaction to glance at the creature.</p>\n<p>The creature must attempt a @Check[fortitude|dc:20] save. If it fails, it gains the @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} condition for 1 minute as its body slowly stiffens.</p>"
+   }
+  }
+ },
+ {
+  "creature": "Black Dracolisk",
+  "name": "Petrifying Glance",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "value": [
+     "arcane",
+     "aura",
+     "visual"
+    ]
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> A creature within 30 feet that the dracolisk can see starts its turn</p>\n<hr />\n<p><strong>Effect</strong> The target must attempt a @Check[fortitude|dc:26] save. If it fails, it becomes @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} for 1 minute as its body stiffens.</p>"
+   }
+  }
+ },
+ {
+  "creature": "Blue Dracolisk",
+  "name": "Petrifying Glance",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "value": [
+     "arcane",
+     "aura",
+     "visual"
+    ]
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> A creature within 30 feet that the dracolisk can see starts its turn</p>\n<hr />\n<p><strong>Effect</strong> The target must attempt a @Check[fortitude|dc:26] save. If it fails, it becomes @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} for 1 minute as its body stiffens.</p>"
+   }
+  }
+ },
+ {
+  "creature": "Eylthia's Basilisk",
+  "name": "Petrifying Glance",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "value": [
+     "arcane",
+     "aura",
+     "visual"
+    ]
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> A creature within 30 feet that the basilisk can see starts its turn</p><hr /><p><strong>Effect</strong> The target must attempt a @Check[fortitude|dc:23] save. If it fails, it's @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} for 1 minute as its body slowly stiffens.</p>"
+   }
+  }
+ },
+ {
+  "creature": "Freshly Bloomed Basilisk",
+  "name": "Petrifying Glance",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "value": [
+     "arcane",
+     "aura",
+     "visual"
+    ]
+   },
+   "description": {
+    "value": "<p>30 feet.</p>\n<p><strong>Trigger</strong> A creature within 30 feet that the basilisk can see starts its turn.</p><hr /><p><strong>Effect</strong> The target must attempt a @Check[fortitude|dc:25] save. If it fails, it's @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} for 1 minute as its body slowly stiffens.</p>"
+   }
+  }
+ },
+ {
+  "creature": "Green Dracolisk",
+  "name": "Petrifying Glance",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "value": [
+     "arcane",
+     "aura",
+     "visual"
+    ]
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> A creature within 30 feet that the dracolisk can see starts its turn</p>\n<hr />\n<p><strong>Effect</strong> The target must attempt a @Check[fortitude|dc:26] save. If it fails, it becomes @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} for 1 minute as its body stiffens.</p>"
+   }
+  }
+ },
+ {
+  "creature": "Red Dracolisk",
+  "name": "Petrifying Glance",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "value": [
+     "arcane",
+     "aura",
+     "visual"
+    ]
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> A creature within 30 feet that the dracolisk can see starts its turn</p>\n<hr />\n<p><strong>Effect</strong> The target must attempt a @Check[fortitude|dc:26] save. If it fails, it becomes @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} for 1 minute as its body stiffens.</p>"
+   }
+  }
+ },
+ {
+  "creature": "Stonemaker",
+  "name": "Petrifying Glance",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "value": [
+     "arcane",
+     "aura",
+     "visual"
+    ]
+   },
+   "description": {
+    "value": "<p>30 feet.</p>\n<p><strong>Trigger</strong> A creature within 30 feet that the basilisk can see starts its turn.</p><hr /><p><strong>Effect</strong> The target must attempt a @Check[fortitude|dc:20] save. If it fails, it's @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} for 1 minute as its body slowly stiffens.</p>"
+   }
+  }
+ },
+ {
+  "creature": "White Dracolisk",
+  "name": "Petrifying Glance",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "value": [
+     "arcane",
+     "aura",
+     "visual"
+    ]
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> A creature within 30 feet that the dracolisk can see starts its turn</p>\n<hr />\n<p><strong>Effect</strong> The target must attempt a @Check[fortitude|dc:26] save. If it fails, it becomes @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} for 1 minute as its body stiffens.</p>"
+   }
+  }
+ }
+]

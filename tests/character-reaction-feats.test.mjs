@@ -90,6 +90,13 @@ describe("classifyCharacterReaction", () => {
     expect(classifyCharacterReaction(callOnBlood)).toMatchObject({ reason: "not-executable", executable: false });
     expect(classifyCharacterReaction(callOnBlood).effect.shape).toBe("saveBonus");
   });
+  it("never treats an NPC saveCondition shape as executable for a character (#1646)", () => {
+    const glance = JSON.parse(readFileSync(new URL("./fixtures/npc-petrifying-glance-items.json", import.meta.url), "utf8"))[0];
+    const asFeat = withSystem({ ...leshySuperstition, name: glance.name }, { description: glance.system.description, actionType: glance.system.actionType });
+    const c = classifyCharacterReaction(asFeat);
+    expect(c.effect?.shape).toBe("saveCondition");
+    expect(c.executable).toBe(false);
+  });
   it("rejects a finisher", () => {
     const item = withSystem(furiousVengeance, { traits: { value: ["barbarian", "finisher"] } });
     expect(classifyCharacterReaction(item).reason).toBe("requirements");

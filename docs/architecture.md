@@ -1456,6 +1456,7 @@ graph LR
   scripts_npc_prose_execute_mjs --> scripts_counteract_mjs
   scripts_npc_prose_table_mjs --> scripts_npc_self_parse_mjs
   scripts_npc_reaction_overrides_mjs --> scripts_npc_reaction_text_mjs
+  scripts_npc_reaction_overrides_mjs --> scripts_npc_aura_linked_abilities_mjs
   scripts_npc_reaction_triggers_mjs --> scripts_npc_reaction_overrides_mjs
   scripts_npc_reaction_triggers_mjs --> scripts_npc_reaction_text_mjs
   scripts_npc_reactions_other_death_mjs --> scripts_npc_reactions_death_mjs
