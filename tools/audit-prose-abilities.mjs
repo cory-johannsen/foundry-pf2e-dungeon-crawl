@@ -26,10 +26,14 @@ const dir = process.env.PF2E_DATA_PACKS_DIR ?? `${process.env.HOME}/pf2e-data/pa
 const packs = readdirSync(dir).filter((p) => /^pathfinder-(bestiary(-[23])?|monster-core(-2)?)$/.test(p));
 
 const STRUCTURED_RULE_KEYS = new Set(["RollOption", "Aura", "GrantItem"]);
-const recognized = (item) =>
-  [parseSelfAbility, parseSummonAbility, parseSaveAbility, parseMovementAbility, parseTrample, parseStrikePlusAbility].some((p) => {
-    try { return !!p(item); } catch { return false; }
-  });
+// #1788: parseSaveAbility may read a sibling item's save and DC, so the tool
+// hands it each creature's own items (a pack item has no `actor`).
+const recognized = (item, siblings = []) =>
+  [parseSelfAbility, parseSummonAbility, parseSaveAbility, parseMovementAbility, parseTrample, parseStrikePlusAbility]
+    .map((p) => (p === parseSaveAbility ? (i) => p(i, { siblings }) : p))
+    .some((p) => {
+      try { return !!p(item); } catch { return false; }
+    });
 
 function categorize(text, traits) {
   const t = text.toLowerCase();
@@ -75,7 +79,7 @@ for (const pack of packs) {
       if (/<strong>\s*(Trigger|Frequency)\b/i.test(html)) continue;
       // Strikes, saves and DCs belong to the other NPC ability families.
       if (/\bStrikes?\b|saving throw|\bDC \d|\bdamage\b/i.test(renderPlain(html))) continue;
-      if (recognized(item)) continue;
+      if (recognized(item, actor.items ?? [])) continue;
       const key = `${item.name}|${descriptionHash(html)}`;
       const row = byName.get(key) ?? { ability: item.name, creatureCount: 0, creatures: [], cost: sys.actions.value, descriptionHash: descriptionHash(html), text: renderPlain(html) };
       row.creatureCount += 1;
