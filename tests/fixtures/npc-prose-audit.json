@@ -319,19 +319,6 @@
    "text": "The kholo sergeant commands its allies to reposition. Any allies who hear and understand this order can use a reaction to Step."
   },
   {
-   "ability": "Bellowing Command",
-   "creatureCount": 1,
-   "creatures": [
-    "Ogre Boss"
-   ],
-   "cost": 1,
-   "descriptionHash": "1ccd816ebc4c38",
-   "category": "selfState",
-   "expressible": "no",
-   "missingPrimitive": "designate-a-target primitive",
-   "text": "The ogre boss issues a command to hasten their fellows. Each ogre ally who hears and understands this command becomes Quickened until the end of that ally's next turn but can use the extra action only to Step or Stride."
-  },
-  {
    "ability": "Belly Grease",
    "creatureCount": 1,
    "creatures": [
@@ -2486,19 +2473,6 @@
    "expressible": "no",
    "missingPrimitive": "designate-a-target primitive",
    "text": "The gurgist Strides twice and then attempts to Grapple a creature. On a success, the target is also knocked Prone."
-  },
-  {
-   "ability": "Tactician of Cocytus",
-   "creatureCount": 1,
-   "creatures": [
-    "Gelugon"
-   ],
-   "cost": 1,
-   "descriptionHash": "0b9335ab5ef614",
-   "category": "other",
-   "expressible": "no",
-   "missingPrimitive": "designate-a-target primitive",
-   "text": "An ice devil's logical mind devises genius tactics from its perfect memory. It can telepathically send a tactical repositioning to its allies, allowing all commanded or allied evil creatures in the range of its telepathy to immediately Stride (or Burrow, Climb, Fly, or Swim, if the creature has the corresponding Speed)."
   },
   {
    "ability": "Take Prisoner",
