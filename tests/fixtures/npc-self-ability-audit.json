@@ -68,7 +68,7 @@
         "creatureCount": 8,
         "shape": "selfEffectOutsideGrammar",
         "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
-        "ticket": 1589
+        "ticket": 1743
       },
       {
         "ability": "Sandstorm",
@@ -347,7 +347,7 @@
         "creatureCount": 2,
         "shape": "selfEffectOutsideGrammar",
         "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
-        "ticket": 1589
+        "ticket": 1747
       },
       {
         "ability": "Death Gaze",
@@ -638,7 +638,7 @@
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
         "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
-        "ticket": 1589
+        "ticket": 1744
       },
       {
         "ability": "Accelerating Inquest",
@@ -684,7 +684,7 @@
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
         "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
-        "ticket": 1589
+        "ticket": 1672
       },
       {
         "ability": "Amalgam",
@@ -721,7 +721,7 @@
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
         "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
-        "ticket": 1589
+        "ticket": 1590
       },
       {
         "ability": "Asp Stance",
@@ -762,7 +762,7 @@
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
         "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
-        "ticket": 1589
+        "ticket": 1747
       },
       {
         "ability": "Bite of the Asp Stance",
@@ -882,7 +882,10 @@
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
         "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
-        "ticket": 1589
+        "tickets": [
+          1671,
+          1700
+        ]
       },
       {
         "ability": "Bully's Rage",
@@ -896,7 +899,7 @@
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
         "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
-        "ticket": 1589
+        "ticket": 1590
       },
       {
         "ability": "Call to Action",
@@ -958,14 +961,14 @@
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
         "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
-        "ticket": 1589
+        "ticket": 1743
       },
       {
         "ability": "Change Shape",
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
         "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
-        "ticket": 1589
+        "ticket": 1743
       },
       {
         "ability": "Chant of Dominance",
@@ -1014,7 +1017,10 @@
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
         "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
-        "ticket": 1589
+        "tickets": [
+          1674,
+          1685
+        ]
       },
       {
         "ability": "Cleansing Earth",
@@ -1087,7 +1093,7 @@
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
         "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
-        "ticket": 1589
+        "ticket": 1744
       },
       {
         "ability": "Consume Confusion",
@@ -1219,7 +1225,7 @@
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
         "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
-        "ticket": 1589
+        "ticket": 1747
       },
       {
         "ability": "Defensive Slice",
@@ -1290,7 +1296,7 @@
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
         "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
-        "ticket": 1589
+        "ticket": 1748
       },
       {
         "ability": "Downcast",
@@ -1337,7 +1343,7 @@
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
         "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
-        "ticket": 1589
+        "ticket": 1744
       },
       {
         "ability": "Eat a Pickle",
@@ -1376,7 +1382,7 @@
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
         "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
-        "ticket": 1589
+        "ticket": 1590
       },
       {
         "ability": "Enslave Soul",
@@ -1481,7 +1487,7 @@
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
         "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
-        "ticket": 1589
+        "ticket": 1743
       },
       {
         "ability": "Forest Step",
@@ -1573,7 +1579,7 @@
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
         "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
-        "ticket": 1589
+        "ticket": 1747
       },
       {
         "ability": "Harrow Burst",
@@ -1855,7 +1861,7 @@
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
         "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
-        "ticket": 1589
+        "ticket": 1743
       },
       {
         "ability": "Mortal Reflection",
@@ -2026,7 +2032,7 @@
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
         "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
-        "ticket": 1589
+        "ticket": 1747
       },
       {
         "ability": "Precise Debilitations",
@@ -2111,14 +2117,14 @@
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
         "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
-        "ticket": 1589
+        "ticket": 1744
       },
       {
         "ability": "Recalibrate",
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
         "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
-        "ticket": 1589
+        "ticket": 1747
       },
       {
         "ability": "Recount Epic",
@@ -2292,21 +2298,21 @@
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
         "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
-        "ticket": 1589
+        "ticket": 1700
       },
       {
         "ability": "Shadow Step",
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
         "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
-        "ticket": 1589
+        "ticket": 1743
       },
       {
         "ability": "Shed Armor",
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
         "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
-        "ticket": 1589
+        "ticket": 1743
       },
       {
         "ability": "Shelyn's Thanks",
@@ -2337,7 +2343,7 @@
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
         "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
-        "ticket": 1589
+        "ticket": 1744
       },
       {
         "ability": "Siphon Blood",
@@ -2553,7 +2559,10 @@
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
         "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
-        "ticket": 1589
+        "tickets": [
+          1590,
+          1748
+        ]
       },
       {
         "ability": "Tempest Rage",
@@ -2670,7 +2679,7 @@
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
         "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
-        "ticket": 1589
+        "ticket": 1744
       },
       {
         "ability": "Whirlwind Form",
@@ -2743,7 +2752,9 @@
     "Abandon Body": 1674,
     "Absorb Memories": 1685,
     "Absorb Sin": 1699,
+    "Absorb the Bloom": 1744,
     "Aldori Parry": 1686,
+    "All Are One": 1672,
     "Ancestral Response": [
       1590,
       1699
@@ -2752,10 +2763,12 @@
       "neverOffered": "requires a direct superior supervising (narrative)"
     },
     "Armag's Rage": 1668,
+    "Artificer's Command": 1590,
     "Avenge the Fallen": {
       "neverOffered": "requires a guarded creature that is Dying or died since the guard's last turn (a guarding relationship)"
     },
     "Badger Rage": 1668,
+    "Beseech the Spirits": 1747,
     "Black Cat Curse": 1686,
     "Blood Drain": 1684,
     "Blood Frenzy": 1669,
@@ -2766,14 +2779,26 @@
     "Breach the Outer Rifts": 1700,
     "Breach the Pit": 1700,
     "Brimstone Blessing": 1700,
+    "Bully the Departed": [
+      1671,
+      1700
+    ],
     "Bully's Rage": 1586,
+    "Call Dancers": 1590,
     "Celestial Rage": 1668,
+    "Change Characters": 1743,
+    "Change Shape": 1743,
     "Chemical Fertilizer": 1699,
     "Chromatic Aegis": {
       "neverOffered": "a unique, GM-narrated adventure-ending scene (destroys a hazard, becomes immune, vanishes)"
     },
     "Chug": 1686,
+    "Claim Corpse": [
+      1674,
+      1685
+    ],
     "Commanding Draw": 1686,
+    "Consume Berries": 1744,
     "Consume Confusion": 1687,
     "Consume Essence": 1687,
     "Consume Flesh": 1685,
@@ -2785,15 +2810,19 @@
     "Consume Soul": 1701,
     "Consume Stone": 1686,
     "Consume Thoughts": 1688,
+    "Crimson Shroud": 1747,
     "Crush Chitin": 1684,
+    "Death Gasp": 1743,
     "Debilitating Strike": [
       1699,
       1701
     ],
+    "Defensive Slam": 1747,
     "Demon-Touched Weapon": 1700,
     "Devour Soul": 1686,
     "Divine Frenzy": 1668,
     "Divine Weapon": 1700,
+    "Don Mask": 1748,
     "Drain Blood": 1684,
     "Drain Dreams": 1688,
     "Drain Light": 1744,
@@ -2804,7 +2833,9 @@
     "Drink Essence": 1684,
     "Drunken Rage": 1668,
     "Dueling Dance": 1686,
+    "Dunk in Wax": 1744,
     "Ectoplasmic Form": 1743,
+    "Enraging Whistle": 1590,
     "Extract Bones": 1685,
     "Eye Pluck": 1688,
     "Fanatical Frenzy": 1668,
@@ -2814,12 +2845,14 @@
     "Feed on Despair": 1687,
     "Feed on Magic": 1687,
     "Feed on Sorrow": 1687,
+    "Fold Form": 1743,
     "Forced Regeneration": 1671,
     "Fungal Possession": 1702,
     "Grab Debris": {
       "neverOffered": "requires its nest or another environment rich with debris"
     },
     "Grasping Tendrils": 1702,
+    "Harden Chitin": 1747,
     "Heart Break": 1688,
     "Hunter's Onslaught": 1590,
     "Inspiring Display": 1590,
@@ -2827,6 +2860,7 @@
     "Jury-Rig": 1744,
     "Keep Up With Me!": 1688,
     "Lifedrinker": 1699,
+    "Metabolize Mutagen": 1743,
     "Mortal Reflection": 1684,
     "My Turn!": 1688,
     "Nature's Patient Healing": {
@@ -2849,6 +2883,7 @@
     "Paracountess's Parry": 1688,
     "Parasitic Rejuvenation": 1688,
     "Poison Frenzy": 1669,
+    "Pray to the Rotting God": 1747,
     "Precise Debilitations": [
       1699,
       1701
@@ -2863,6 +2898,8 @@
       1699,
       1701
     ],
+    "Rebuild": 1744,
+    "Recalibrate": 1747,
     "Recovery": 1699,
     "Regain Anonymity": {
       "neverOffered": "requires 'has a face' (a unique creature state)"
@@ -2882,9 +2919,12 @@
       "neverOffered": "a hazard routine, not an NPC action: Aethusa's Prison heals, then the hazard deactivates and resets"
     },
     "Shackling Cold": 1700,
+    "Shadow Rapier": 1700,
+    "Shadow Step": 1743,
     "Share Defenses": {
       "neverOffered": "requires a creature riding the shantak (mounting state, not modeled)"
     },
+    "Shed Armor": 1743,
     "Shelyn's Thanks": [
       1590,
       1699
@@ -2892,6 +2932,7 @@
     "Sheriff's Blessing": {
       "neverOffered": "requires 'has a physical body' (a unique creature state)"
     },
+    "Silver Sustenance": 1744,
     "Siphon Blood": 1687,
     "Slurp Blood": 1684,
     "Smothering Grasp": 1684,
@@ -2907,6 +2948,10 @@
     "Swig": 1744,
     "Tainted Rage": 1668,
     "Take Root": 1684,
+    "Telepathic Ballad": [
+      1590,
+      1748
+    ],
     "Tempest Rage": 1668,
     "There, There": 1684,
     "Thrash": 1613,
@@ -2926,6 +2971,7 @@
       1590,
       1699
     ],
+    "Water Healing": 1744,
     "Wicked Bite": [
       1688,
       1701

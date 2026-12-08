@@ -155,6 +155,25 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     for (const r of offered) expect(r.summary).toBeTruthy();
   });
 
+  it('the selfEffectOutsideGrammar abilities each name their owners (#1589)', () => {
+    const abilities = [...new Set(golden.rows.filter((r) => r.shape === 'selfEffectOutsideGrammar').map((r) => r.ability))];
+    expect(abilities).toHaveLength(29);
+    expect(abilities.filter((a) => !isOwned(golden.abilityTickets[a]))).toEqual([]);
+    const t = golden.abilityTickets;
+    expect(t['Death Gasp']).toBe(1743);
+    expect(t.Rebuild).toBe(1744);
+    expect(t['Enraging Whistle']).toBe(1590);
+    expect(t['Shadow Rapier']).toBe(1700);
+    expect(t['All Are One']).toBe(1672);
+    expect(t['Harden Chitin']).toBe(1747);
+    expect(t['Don Mask']).toBe(1748);
+    expect(t['Claim Corpse']).toEqual([1674, 1685]);
+    expect(t['Bully the Departed']).toEqual([1671, 1700]);
+    expect(t['Telepathic Ballad']).toEqual([1590, 1748]);
+    expect(t.Swig).toBe(1744);
+    expect(golden.shapeTickets.selfEffectOutsideGrammar).toBe(1589);
+  });
+
   it('the characterLinkedEffect abilities map to #1668 / #1669 / #1590 / #1586 (#1584)', () => {
     const owners = {};
     for (const g of golden.remainder.ranked.filter((x) => x.shape === 'characterLinkedEffect')) (owners[g.ticket] ??= []).push(g.ability);
