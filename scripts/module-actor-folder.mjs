@@ -47,12 +47,13 @@ export function createActorFolderManager({ folders, createFolder, isGM, warn = (
 let singleton = null;
 export function ensureActorFolder() {
   singleton ??= createActorFolderManager({
-    folders: () => game.folders,
+    folders: () => (typeof game === "undefined" ? [] : game.folders),
     createFolder: (data) => Folder.create(data),
     isGM: () => game.user?.isGM === true,
     warn: (...a) => console.warn(...a),
   });
-  return singleton.ensureActorFolder();
+  // Never block spawning: any lookup failure means "create the actor unfiled".
+  return singleton.ensureActorFolder().catch(() => null);
 }
 
 /** `data` filed in the module folder; unchanged when no folder is available. */

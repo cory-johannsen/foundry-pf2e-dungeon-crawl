@@ -28,6 +28,7 @@ import { archiveAiLogToJournals } from "./ai-history-journals.mjs";
 import { encounterLabel, runDisplayName } from "./ai-history-pages.mjs";
 import { logCombatantLabel } from "./ui/ai-action-log-view.mjs";
 import { totalCombatXp } from "./combat-rewards.mjs";
+import { withActorFolder } from "./module-actor-folder.mjs"; // #1650
 import {
   initAgentTurnState,
   isExcluded,
@@ -1512,14 +1513,14 @@ async function resolveCombatInner(combat, outcome, api, encScene) {
     }
     if (originalActorId) lootedOriginalActorIds.push(originalActorId);
     const [lootActor] = await Actor.createDocuments([
-      {
+      await withActorFolder({
         ...source,
         _id: undefined,
         type: "loot",
         name: `${combatant.actor.name} (corpse)`,
         items: lootItems,
         ownership: { default: 3 },
-      },
+      }),
     ]);
     // actorLink: true in the same update — the loot actor is now 1:1
     // dedicated to this one token/corpse, so there's no reason for the

@@ -7,6 +7,7 @@ import { returnAfterHandDeletedCombat } from "./encounter-scene.mjs";
 import { EMPTY_LIBRARY, FORCE_PRESETS_SETTING } from "./force-presets.mjs";
 import { AGENT_USER_SETTING, agentUserChoices, installToastGate, refreshAgentUserChoices } from "./agent-seat.mjs"; // #1269
 import { generateEncounter } from "./encounter-generator.mjs";
+import { registerModuleActorSweep } from "./module-actor-folder.mjs"; // #1650
 import { announceAgentModels, fetchAgentHealth, formatModelStatusLines } from "./agent-model-status.mjs"; // #1656
 import { pushV14Entries } from "./tracker-context-menu.mjs"; // #1630
 import { forceHostilityMenuItem } from "./force-hostility-dialog.mjs"; // #1224
@@ -663,6 +664,7 @@ Hooks.once("ready", async () => {
 
 Hooks.once("ready", registerDungeonActionSocket);
 Hooks.once("ready", announceAgentModels); // #1656
+Hooks.once("ready", registerModuleActorSweep); // #1650
 Hooks.once("ready", registerCombatantWriteRelay);
 Hooks.once("ready", registerTriggerRuneWiring); // #1611
 // #1034: pre-roll AC-bonus reactions via a guarded Check.roll wrapper (GM client).
