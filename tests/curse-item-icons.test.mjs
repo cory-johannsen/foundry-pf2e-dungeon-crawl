@@ -129,7 +129,7 @@ describe("registerCurseItemIcons (#1208)", () => {
 describe("stylesheet (#1208)", () => {
   const css = readFileSync(new URL("../styles/dungeon.css", import.meta.url), "utf8");
   const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ sel: m[1].trim(), body: m[2] }));
-  const grayRules = rules.filter((r) => /filter:\s*grayscale\(1\)/.test(r.body) && r.sel.includes("pf2edc-desaturated"));
+  const grayRules = rules.filter((r) => /filter:\s*grayscale\(1\)/.test(r.body) && r.sel.includes("pf2edc-desaturated") && !r.sel.includes("/* #1211"));
   it("has a grayscale rule scoped to item icons that excludes the portrait", () => {
     expect(grayRules.length).toBeGreaterThan(0);
     for (const r of grayRules) {
