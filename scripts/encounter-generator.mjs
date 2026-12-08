@@ -565,6 +565,10 @@ export async function generateEncounter({
   // party level. Replaces api.partyLevel() for the roster only; XP is awarded
   // elsewhere against the real party level.
   partyLevelOverride = null,
+  // #1719: initial builder values from a journal entry ({ prefill, reasons });
+  // ignored when skipThemeDialog (no dialog opens).
+  prefill = null,
+  prefillReasons = [],
 } = {}) {
   const scene = sceneOverride ?? canvas?.scene;
   if (!scene) {
@@ -596,7 +600,7 @@ export async function generateEncounter({
   if (skipThemeDialog) {
     theme = { traits: prefillTraits, excludeTraits: prefillExcludeTraits };
   } else {
-    const chosen = await chooseEncounterForces({ api, scene, partySize, partyLevel });
+    const chosen = await chooseEncounterForces({ api, scene, partySize, partyLevel, prefill, reasons: prefillReasons });
     if (!chosen || chosen === "cancel") return;
     if (Array.isArray(chosen.forces)) {
       return generateForces({

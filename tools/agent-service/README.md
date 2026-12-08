@@ -171,6 +171,15 @@ console:
 game.modules.get("pf2e-dungeon-crawl").api.postAgentLoopStatus();
 ```
 
+### Encounter suggestion route (#1719)
+
+`POST /v1/encounter-suggestion` (bearer-protected) takes `{ "text": "<journal text>" }`
+and returns suggested Generate Encounter parameters (`traits`, `excludeTraits`,
+`environments`, `boss`, `difficulty`, each with a one-line `reason`) via litellm
+tier `fast`. An unauthenticated request gets 401 (a 404 means the container
+predates this route and needs a rebuild); empty text gets 400; an upstream
+failure gets 502.
+
 ### Model verification (#1656)
 
 At startup the service verifies each model it requests (`fast` and

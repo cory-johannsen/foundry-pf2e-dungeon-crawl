@@ -2,11 +2,12 @@ import { createServer as createHttpServer } from "node:http";
 import { timingSafeEqual } from "node:crypto";
 import { resolveProvider, resolveProviderName } from "./providers/index.mjs";
 import { generateCustomization } from "./customization-generator.mjs";
+import { suggestEncounter } from "./encounter-suggestion.mjs";
 import { generateCombatCandidatesWithMeta } from "./candidate-generator.mjs";
 import { readEnvOrDotenv } from "./env.mjs";
 import { formatRequestLine, parseUpstreamStatus, classifyOutcome } from "./request-log.mjs";
 
-const PROTECTED_ROUTES = new Set(["/v1/combat-decision", "/v1/flavor-customization", "/v1/combat-candidates"]);
+const PROTECTED_ROUTES = new Set(["/v1/combat-decision", "/v1/flavor-customization", "/v1/combat-candidates", "/v1/encounter-suggestion"]);
 
 const REQ_LOG_KEYS = new Set(["upstreamMs", "provider", "tier", "model", "upstreamStatus", "errName"]);
 
@@ -112,6 +113,19 @@ async function handleFlavorCustomization(body, res) {
   } catch (err) {
     noteRequestFacts(res, { errName: err?.name, upstreamStatus: parseUpstreamStatus(err) });
     return sendJson(res, 502, { error: `flavor-customization: generation failed: ${err.message}` });
+  }
+}
+
+/** #1719: suggests encounter-generator parameters from journal text. Like
+ * flavor-customization it goes to litellm directly, never resolveProvider(). */
+async function handleEncounterSuggestion(body, res) {
+  const text = typeof body?.text === "string" ? body.text.trim() : "";
+  if (!text) return sendJson(res, 400, { error: "encounter-suggestion: text must be a non-empty string" });
+  try {
+    return sendJson(res, 200, await suggestEncounter(text));
+  } catch (err) {
+    noteRequestFacts(res, { errName: err?.name, upstreamStatus: parseUpstreamStatus(err) });
+    return sendJson(res, 502, { error: `encounter-suggestion: generation failed: ${err.message}` });
   }
 }
 
@@ -264,6 +278,9 @@ export function createServer({
       }
       if (req.url === "/v1/combat-candidates") {
         return handleCombatCandidates(body, res);
+      }
+      if (req.url === "/v1/encounter-suggestion") {
+        return handleEncounterSuggestion(body, res);
       }
     }
 

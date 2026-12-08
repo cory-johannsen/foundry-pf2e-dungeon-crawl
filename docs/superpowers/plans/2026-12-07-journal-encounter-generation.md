@@ -41,11 +41,11 @@
 **Interfaces:**
 - Produces: `suggestEncounter(text, { baseUrl, apiKey, timeoutMs, fetchImpl }): Promise<SuggestionResponse>` (LiteLLM chat-completions with a forced `suggest_encounter` tool call, model `fast`, same env vars and timeout default as `generateCustomization`; throws `encounter-suggestion: ...` on non-2xx, missing tool call or bad JSON); `handleEncounterSuggestion(body, res)` in `server.mjs`.
 
-- [ ] **Step 1: Write failing tests** (model on `tests/agent-service-server.test.mjs`): 401 without a bearer token; 400 for missing, non-string or whitespace-only `text`; 200 returns the stubbed `suggestEncounter` result; a throwing generator gives 502 with the message; `suggestEncounter` posts model `fast`, a single forced tool `suggest_encounter` whose schema has no creature or loot fields, and parses the tool-call arguments (stub `fetchImpl`); non-2xx, missing tool call and non-JSON arguments each throw.
-- [ ] **Step 2: Run** `npx vitest run tests/agent-service-encounter-suggestion.test.mjs tests/agent-service-server.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** the module and route (copy the request/response handling pattern of `generateWithLiteLLM`; the system prompt tells the model to choose only creature traits, environments, a boss flag and a difficulty fitting the description, each with a one-line reason, and to omit anything the text does not support).
-- [ ] **Step 4: Run** the same command — Expected: PASS.
-- [ ] **Step 5: Commit** `git add tools tests && git commit -m "#1719: encounter suggestion route"`
+- [x] **Step 1: Write failing tests** (model on `tests/agent-service-server.test.mjs`): 401 without a bearer token; 400 for missing, non-string or whitespace-only `text`; 200 returns the stubbed `suggestEncounter` result; a throwing generator gives 502 with the message; `suggestEncounter` posts model `fast`, a single forced tool `suggest_encounter` whose schema has no creature or loot fields, and parses the tool-call arguments (stub `fetchImpl`); non-2xx, missing tool call and non-JSON arguments each throw.
+- [x] **Step 2: Run** `npx vitest run tests/agent-service-encounter-suggestion.test.mjs tests/agent-service-server.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** the module and route (copy the request/response handling pattern of `generateWithLiteLLM`; the system prompt tells the model to choose only creature traits, environments, a boss flag and a difficulty fitting the description, each with a one-line reason, and to omit anything the text does not support).
+- [x] **Step 4: Run** the same command — Expected: PASS.
+- [x] **Step 5: Commit** `git add tools tests && git commit -m "#1719: encounter suggestion route"`
 
 ### Task 2: Mapper and builder prefill
 
@@ -56,11 +56,11 @@
 **Interfaces:**
 - Produces: `mapSuggestion(response, { knownTraits, environments }): { prefill: { traits: string[], excludeTraits: string[], environments: string[], boss: boolean | null, difficulty: string | null }, reasons: Array<{ field, value, reason }>, dropped: string[] }`; `stripHtml(html): string`; `truncateText(text, max = 4000): string`; the `prefill` option shape above on `chooseEncounterForces({..., prefill})` and `generateEncounter({..., prefill})` (ignored when `skipThemeDialog`).
 
-- [ ] **Step 1: Write failing tests** per the Review Focus (unknown trait/environment/difficulty dropped and listed, include/exclude conflict, duplicates, case normalization, boss passthrough, empty response gives all-empty prefill, truncation at 4000 and HTML stripping), plus a pure test that the dialog's initial-value helper turns a `prefill` into the checked environments, selected difficulty and force-1 trait lists.
-- [ ] **Step 2: Run** `npx vitest run tests/journal-encounter.test.mjs tests/encounter-forces-dialog.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** the mapper and the dialog/generator prefill plumbing; the default (no prefill) behavior must be byte-identical (existing dialog tests unchanged).
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/encounter-generator*.test.mjs` — Expected: PASS.
-- [ ] **Step 5: Commit** `git add scripts lang tests && git commit -m "#1719: suggestion mapper and builder prefill"`
+- [x] **Step 1: Write failing tests** per the Review Focus (unknown trait/environment/difficulty dropped and listed, include/exclude conflict, duplicates, case normalization, boss passthrough, empty response gives all-empty prefill, truncation at 4000 and HTML stripping), plus a pure test that the dialog's initial-value helper turns a `prefill` into the checked environments, selected difficulty and force-1 trait lists.
+- [x] **Step 2: Run** `npx vitest run tests/journal-encounter.test.mjs tests/encounter-forces-dialog.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** the mapper and the dialog/generator prefill plumbing; the default (no prefill) behavior must be byte-identical (existing dialog tests unchanged).
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/encounter-generator*.test.mjs` — Expected: PASS.
+- [x] **Step 5: Commit** `git add scripts lang tests && git commit -m "#1719: suggestion mapper and builder prefill"`
 
 ### Task 3: Journal control, notices, docs
 
@@ -72,11 +72,11 @@
 - Consumes: Task 1's route, Task 2's `mapSuggestion`, `stripHtml`, `truncateText`, `generateEncounter({ prefill })`.
 - Produces: `buildJournalEncounterControls({ document, isGM, deps }): Array<control>` (empty for non-GM; one `{ action: "pf2edc-journal-encounter", icon, label, onClick }` otherwise, deduplicated by `action` like the AI-history controls); `generateFromJournal(sheet, deps): Promise<void>` (reads the viewed page text or all text pages, short-circuits under 20 characters, POSTs `{ text }` to `${agentServiceUrl}/v1/encounter-suggestion` with the bearer key, maps, then calls `generateEncounter({ prefill })`; every failure path calls `generateEncounter()` unfilled after the notice; an in-flight guard ignores a second press); `registerJournalEncounterControl(Hooks, deps)` on `getHeaderControlsApplicationV2`.
 
-- [ ] **Step 1: Write failing tests** with injected deps: control absent for a non-GM and present once for a GM across two renders; happy path calls `generateEncounter` with the mapped prefill; each failure path (url unset, fetch rejects, 502, invalid JSON, empty answer) opens unfilled with the right notice and spawns nothing; text under 20 characters skips the fetch; second press while pending is ignored; dropped values appear in the notice.
-- [ ] **Step 2: Run** `npx vitest run tests/journal-encounter.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** the control and registration, modelled on `registerJournalDownloadControls` in `scripts/ai-history-journal-controls.mjs`; read the agent-service URL and key with the same settings `postAgentLoopStatus`/`agent-service-client.mjs` use.
-- [ ] **Step 4: Run** `npx vitest run` — Expected: PASS (full suite).
-- [ ] **Step 5: Run the `update-architecture-docs` skill**, bump `module.json` (patch) after re-reading `origin/main`'s, then commit `git add -A scripts tests lang docs module.json && git commit -m "#1719: generate encounter from a journal entry"`
+- [x] **Step 1: Write failing tests** with injected deps: control absent for a non-GM and present once for a GM across two renders; happy path calls `generateEncounter` with the mapped prefill; each failure path (url unset, fetch rejects, 502, invalid JSON, empty answer) opens unfilled with the right notice and spawns nothing; text under 20 characters skips the fetch; second press while pending is ignored; dropped values appear in the notice.
+- [x] **Step 2: Run** `npx vitest run tests/journal-encounter.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** the control and registration, modelled on `registerJournalDownloadControls` in `scripts/ai-history-journal-controls.mjs`; read the agent-service URL and key with the same settings `postAgentLoopStatus`/`agent-service-client.mjs` use.
+- [x] **Step 4: Run** `npx vitest run` — Expected: PASS (full suite).
+- [x] **Step 5: Run the `update-architecture-docs` skill**, bump `module.json` (patch) after re-reading `origin/main`'s, then commit `git add -A scripts tests lang docs module.json && git commit -m "#1719: generate encounter from a journal entry"`
 
 ### Planner decisions (spec was silent)
 

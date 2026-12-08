@@ -25,6 +25,8 @@ import {
   presetsRowHtml,
   presetControlState,
   createPresetActions,
+  prefillInitialState,
+  prefillReasonsHtml,
 } from '../scripts/encounter-forces-dialog.mjs';
 
 describe('defaultForce', () => {
@@ -638,5 +640,32 @@ describe('preset actions (#1223)', () => {
     expect((await t.actions.load('new-id')).forces).toEqual(forms);
     const added = (await t.actions.add('new-id')).forces;
     expect(added.slice(1).map((f) => [f.tier, f.retaliation, f.pinned])).toEqual(forms.map((f) => [f.tier, f.retaliation, f.pinned]));
+  });
+});
+
+describe('prefillInitialState (#1719)', () => {
+  it('returns the unfilled defaults without a prefill', () => {
+    expect(prefillInitialState()).toEqual({ difficulty: 'moderate', environments: [], traits: [], excludeTraits: [] });
+    expect(prefillInitialState(null)).toEqual(prefillInitialState(undefined));
+  });
+  it('turns a prefill into difficulty, environments and force-1 trait lists', () => {
+    const s = prefillInitialState({ traits: ['goblin'], excludeTraits: ['undead'], environments: ['cave'], boss: true, difficulty: 'severe' });
+    expect(s).toEqual({ difficulty: 'severe', environments: ['cave'], traits: ['goblin'], excludeTraits: ['undead'] });
+  });
+  it('ignores an invalid difficulty', () => {
+    expect(prefillInitialState({ difficulty: 'brutal' }).difficulty).toBe('moderate');
+  });
+});
+
+describe('prefillReasonsHtml (#1719)', () => {
+  it('is empty without reasons', () => {
+    expect(prefillReasonsHtml([], { header: 'H' })).toBe('');
+  });
+  it('lists escaped reasons under the header', () => {
+    const html = prefillReasonsHtml([{ field: 'traits', value: 'goblin', reason: 'a <b>nest</b>' }], { header: 'Why' });
+    expect(html).toContain('Why');
+    expect(html).toContain('goblin');
+    expect(html).toContain('a &lt;b>nest&lt;/b>');
+    expect(html).not.toContain('<b>');
   });
 });

@@ -519,6 +519,31 @@ function applyViewportFit(dialog) {
  * normalizers so the shape is identical. The Agent seat gets this instead of
  * a dialog nobody can answer.
  */
+const PREFILL_TIERS = ["trivial", "low", "moderate", "severe", "extreme"];
+
+/**
+ * #1719: initial dialog values from a journal-derived `prefill`. Pure. Boss has
+ * no field in this dialog, so it is not applied (the GM sees every value here
+ * before anything spawns). Without a prefill: the unfilled defaults.
+ */
+export function prefillInitialState(prefill) {
+  const p = prefill && typeof prefill === "object" ? prefill : {};
+  const list = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === "string") : []);
+  return {
+    difficulty: PREFILL_TIERS.includes(p.difficulty) ? p.difficulty : "moderate",
+    environments: list(p.environments),
+    traits: list(p.traits),
+    excludeTraits: list(p.excludeTraits),
+  };
+}
+
+/** #1719: the small "why these values" hint list; empty when there are no reasons. */
+export function prefillReasonsHtml(reasons, { header = "" } = {}) {
+  if (!Array.isArray(reasons) || !reasons.length) return "";
+  const items = reasons.map((r) => `<li><strong>${esc(r.value)}</strong>: ${esc(r.reason)}</li>`).join("");
+  return `<div class="pf2edc-prefill-reasons"><p>${esc(header)}</p><ul>${items}</ul></div>`;
+}
+
 export function defaultEncounterResult() {
   return {
     difficulty: "moderate",
@@ -534,8 +559,8 @@ export function defaultEncounterResult() {
  * { difficulty, environments, scene: { enabled, mapId, start }, forces } or null if cancelled.
  * On the GM-less Agent seat (#1269) it never opens and resolves to `defaultEncounterResult()`.
  */
-export async function chooseEncounterForces({ api, scene, partySize = 4, partyLevel = null } = {}) {
-  const result = await seatDialog(() => buildForcesDialogConfig({ api, scene, partySize, partyLevel }), {
+export async function chooseEncounterForces({ api, scene, partySize = 4, partyLevel = null, prefill = null, reasons = [] } = {}) {
+  const result = await seatDialog(() => buildForcesDialogConfig({ api, scene, partySize, partyLevel, prefill, reasons }), {
     autoResult: defaultEncounterResult(),
     title: L("Title"),
     render: (config) => foundry.applications.api.DialogV2.wait(config),
@@ -543,7 +568,7 @@ export async function chooseEncounterForces({ api, scene, partySize = 4, partyLe
   return result && typeof result === "object" ? result : null;
 }
 
-async function buildForcesDialogConfig({ api, scene, partySize, partyLevel }) {
+async function buildForcesDialogConfig({ api, scene, partySize, partyLevel, prefill = null, reasons = [] }) {
   const { DialogV2 } = foundry.applications.api;
   const traits = await api.listCreatureTraits();
   const level = partyLevel ?? (await api.partyLevel?.()) ?? 1; // #1222: pinned-creature XP is relative to the party level
@@ -551,7 +576,13 @@ async function buildForcesDialogConfig({ api, scene, partySize, partyLevel }) {
   const withMaps = new Set(environmentsWithMaps(catalogue));
   const noMap = ENVIRONMENTS.filter((e) => !withMaps.has(e));
   const regions = Array.from(scene?.regions ?? []).map((r) => ({ id: r.id, name: r.name }));
-  let forces = [defaultForce(0)];
+  const initial = prefillInitialState(prefill);
+  const base = defaultForce(0);
+  let forces = [
+    prefill
+      ? defaultForce(0, { filters: { ...base.filters, traits: initial.traits, excludeTraits: initial.excludeTraits } })
+      : base,
+  ];
   let nextIndex = 1;
   const collapsed = new Set(); // #1313: collapsed force ids, per dialog session
 
@@ -565,17 +596,15 @@ async function buildForcesDialogConfig({ api, scene, partySize, partyLevel }) {
     <label class="pf2edc-difficulty-field">
       ${L("DifficultyLabel")}
       <select name="difficulty">
-        <option value="trivial">${L("Difficulty.Trivial")}</option>
-        <option value="low">${L("Difficulty.Low")}</option>
-        <option value="moderate" selected>${L("Difficulty.Moderate")}</option>
-        <option value="severe">${L("Difficulty.Severe")}</option>
-        <option value="extreme">${L("Difficulty.Extreme")}</option>
+        ${[["trivial", "Trivial"], ["low", "Low"], ["moderate", "Moderate"], ["severe", "Severe"], ["extreme", "Extreme"]]
+          .map(([v, k]) => `<option value="${v}"${v === initial.difficulty ? " selected" : ""}>${L(`Difficulty.${k}`)}</option>`)
+          .join("\n        ")}
       </select>
     </label>`;
 
   const environmentHtml = `
     <div class="form-group"><label>${game.i18n.localize("PF2EDC.Environment.Label")}</label>
-      ${environmentCheckboxesHtml({ name: "environment", selected: [], labels: environmentLabels() })}</div>
+      ${environmentCheckboxesHtml({ name: "environment", selected: initial.environments, labels: environmentLabels() })}</div>
     <label><input type="checkbox" name="sceneEnabled" /> ${L("CustomSceneLabel")}</label>
     <div class="pf2edc-scene-options" style="display:none">
       <label>${L("SceneLabel")}
@@ -602,7 +631,7 @@ async function buildForcesDialogConfig({ api, scene, partySize, partyLevel }) {
 
   return {
     ...encounterDialogWindow(L("Title")),
-    content: `<form>${budgetModeHtml}${difficultyHtml}${environmentHtml}
+    content: `<form>${prefillReasonsHtml(reasons, { header: game.i18n.localize("PF2EDC.JournalEncounter.ReasonsHeader") })}${budgetModeHtml}${difficultyHtml}${environmentHtml}
       <div class="pf2edc-presets-host"></div><p class="pf2edc-presets-note"></p>
       <button type="button" class="pf2edc-force-collapse-all"></button>
       <div class="pf2edc-forces"></div>

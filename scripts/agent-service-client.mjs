@@ -79,3 +79,8 @@ export async function fetchFlavorCustomization({ baseUrl, apiKey, kind, context,
 export async function fetchCombatCandidates({ baseUrl, apiKey, context, vocabulary, fetchImpl, timeoutMs }) {
   return postJson(baseUrl, "/v1/combat-candidates", { ...context, vocabulary }, { apiKey, fetchImpl, timeoutMs });
 }
+
+/** #1719: suggested Generate Encounter parameters for a journal entry's text. */
+export async function fetchEncounterSuggestion({ baseUrl, apiKey, text, fetchImpl, timeoutMs }) {
+  return postJson(baseUrl, "/v1/encounter-suggestion", { text }, { apiKey, fetchImpl, timeoutMs });
+}
