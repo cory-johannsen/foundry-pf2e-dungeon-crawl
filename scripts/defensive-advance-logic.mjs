@@ -124,3 +124,24 @@ export function degreeToOutcome(degree) {
   if (degree === 2) return "success";
   return null;
 }
+
+/**
+ * #1278: a compact, loggable picture of a combatant's tracker log -- one line
+ * per entry with its cost and, for a complex activity, whether it is complete
+ * and each leaf's type/subtype/satisfied/closed/children. Diagnostic only.
+ */
+export function summarizeTrackerLog(log) {
+  if (!Array.isArray(log)) return null;
+  return log.map((e) => {
+    const state = e?.ComplexActionState;
+    const row = { msgId: e?.msgId, slug: e?.slug, label: e?.label, cost: e?.cost, category: e?.category };
+    if (state) {
+      row.activity = state.activitySlug;
+      row.completedBy = state.completedBy ?? null;
+      row.leaves = Object.fromEntries(Object.entries(state.leaves ?? {}).map(([id, l]) => [
+        id, { type: l?.type, subtype: l?.subtype, satisfied: !!l?.satisfied, closed: !!l?.isClosed, children: (l?.childActions ?? []).length },
+      ]));
+    }
+    return row;
+  });
+}

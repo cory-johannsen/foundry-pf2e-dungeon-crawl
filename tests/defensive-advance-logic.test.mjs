@@ -154,3 +154,18 @@ describe("degreeToOutcome", () => {
     expect(degreeToOutcome(undefined)).toBeNull();
   });
 });
+
+import { summarizeTrackerLog } from "../scripts/defensive-advance-logic.mjs";
+describe("summarizeTrackerLog (#1278 diagnostics)", () => {
+  it("reports each entry and the activity leaves' satisfied/closed state", () => {
+    const rows = summarizeTrackerLog([
+      { msgId: "m1", slug: "defensive-advance", label: "DA", cost: 2, ComplexActionState: { activitySlug: "defensive-advance", leaves: { a: { type: "action", subtype: "raise-a-shield", satisfied: false, isClosed: false, childActions: [] }, b: { type: "move", subtype: "stride", satisfied: true, isClosed: true, childActions: [{}] } } } },
+      { msgId: "m2", slug: "stride", cost: 1 },
+    ]);
+    expect(rows[0]).toMatchObject({ msgId: "m1", activity: "defensive-advance", completedBy: null });
+    expect(rows[0].leaves.a).toEqual({ type: "action", subtype: "raise-a-shield", satisfied: false, closed: false, children: 0 });
+    expect(rows[0].leaves.b.children).toBe(1);
+    expect(rows[1]).toMatchObject({ msgId: "m2", cost: 1 });
+    expect(summarizeTrackerLog(undefined)).toBeNull();
+  });
+});
