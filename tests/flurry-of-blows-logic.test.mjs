@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   FLURRY_SLUG, isFlurryMessage, validateFlurryTarget, pickUnarmedStrike, flurryVariants,
   flourishAlreadyUsed, combineHits, applyResistancesOnce, isUnarmedMeleeStrike, damageFormulaFor,
+  damageInstancesOf, wouldDefeatTarget, buildCombinedDamageRoll,
 } from "../scripts/flurry-of-blows-logic.mjs";
 
 describe("isFlurryMessage", () => {
@@ -103,6 +104,42 @@ describe("combineHits / applyResistancesOnce", () => {
   });
   it("never goes below zero", () => {
     expect(applyResistancesOnce(combineHits([hit]), { resistances: [{ type: "slashing", value: 99 }], weaknesses: [] })).toBe(0);
+  });
+});
+
+describe("damageInstancesOf / wouldDefeatTarget / buildCombinedDamageRoll", () => {
+  const inst = (type, total, extra = {}) => ({ type, total, componentTotal: (k) => extra[k] ?? 0, ...extra });
+  const rollOf = (...instances) => ({ instances, total: instances.reduce((s, i) => s + i.total, 0), options: { bypass: "B" } });
+  class FakeDamageRoll {
+    constructor(formula, data, options) { this.formula = formula; this.options = options; }
+    async evaluate() { return this; }
+  }
+
+  it("reads type, total, precision, splash and persistence; crit-immune uses critImmuneTotal", () => {
+    const r = rollOf(inst("slashing", 12, { precision: 3, critImmuneTotal: 6 }));
+    expect(damageInstancesOf(r)).toEqual([{ type: "slashing", total: 12, precision: 3, splash: 0, persistent: false }]);
+    expect(damageInstancesOf(r, { critImmune: true })[0].total).toBe(6);
+  });
+
+  it("wouldDefeatTarget only for a plain target the first hit surely kills", () => {
+    const hp = { value: 5, temp: 2 };
+    expect(wouldDefeatTarget({ attributes: { hp, resistances: [], immunities: [] } }, { total: 7 })).toBe(true);
+    expect(wouldDefeatTarget({ attributes: { hp, resistances: [], immunities: [] } }, { total: 6 })).toBe(false);
+    expect(wouldDefeatTarget({ attributes: { hp, resistances: [{ type: "physical", value: 5 }], immunities: [] } }, { total: 99 })).toBe(false);
+    expect(wouldDefeatTarget({ attributes: { hp, resistances: [], immunities: [{ type: "fire" }] } }, { total: 99 })).toBe(false);
+    expect(wouldDefeatTarget({}, { total: 99 })).toBe(false);
+  });
+
+  it("builds ONE roll with one instance per type for two hits, carrying bypass", async () => {
+    const hits = [{ roll: rollOf(inst("slashing", 6)), outcome: "success" }, { roll: rollOf(inst("slashing", 6)), outcome: "success" }];
+    const roll = await buildCombinedDamageRoll(hits, { DamageRoll: FakeDamageRoll, targetActor: {}, userId: "u1" });
+    expect(roll.formula).toBe("{12[slashing]}");
+    expect(roll.options).toMatchObject({ rollerId: "u1", bypass: "B", degreeOfSuccess: 2 });
+  });
+
+  it("returns a single hit's own roll untouched", async () => {
+    const r = rollOf(inst("slashing", 6));
+    expect(await buildCombinedDamageRoll([{ roll: r, outcome: "success" }], { DamageRoll: FakeDamageRoll })).toBe(r);
   });
 });
 

@@ -74,11 +74,11 @@
 - Consumes: Task 1's `combineHits`/`applyResistancesOnce` and the Task 2 combine mechanism.
 - Produces: descriptor `{ shape: "twoUnarmedStrikes", params: { count: 2 } }` from `parseTargetedFeat`/`explainTargetedFeat` for both Flurry of Blows items; an executor `executeTwoUnarmedStrikes(combat, combatant, item, descriptor, targets)` returning the same `{ attacks, strikeRecords, results, gmLines }` shape as `executeMultiStrikeVariant`.
 
-- [ ] **Step 1: Write failing tests**: grammar offers Flurry (descriptor above) for both audit item descriptions; a Monk with a ready unarmed Strike in reach gets a candidate with the target; no unarmed Strike or target out of reach gives none; `flourishUsed` hides it; executor rolls two Strikes at `mapIncrement` and `mapIncrement + 1`, applies combined damage once, and marks `flourishUsed`.
-- [ ] **Step 2: Run** `npx vitest run tests/targeted-feat-actions.test.mjs tests/dungeon-combat-targeted-feat-execution.test.mjs tests/dungeon-combat-targeted-feat-vocabulary.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** the recognizer and executor; regenerate the audit fixture with its existing regenerate flag and confirm the diff is limited as in Global Constraints.
-- [ ] **Step 4: Run** `npx vitest run` — Expected: PASS (full suite).
-- [ ] **Step 5: Run the `update-architecture-docs` skill**, bump `module.json` (patch) after re-reading `origin/main`'s, then commit `git add -A scripts tests lang docs module.json && git commit -m "#1718: AI Flurry of Blows"`
+- [x] **Step 1: Write failing tests**: grammar offers Flurry (descriptor above) for both audit item descriptions; a Monk with a ready unarmed Strike in reach gets a candidate with the target; no unarmed Strike or target out of reach gives none; `flourishUsed` hides it; executor rolls two Strikes at `mapIncrement` and `mapIncrement + 1`, applies combined damage once, and marks `flourishUsed`.
+- [x] **Step 2: Run** `npx vitest run tests/targeted-feat-actions.test.mjs tests/dungeon-combat-targeted-feat-execution.test.mjs tests/dungeon-combat-targeted-feat-vocabulary.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** the recognizer and executor; regenerate the audit fixture with its existing regenerate flag and confirm the diff is limited as in Global Constraints.
+- [x] **Step 4: Run** `npx vitest run` — Expected: PASS (full suite).
+- [x] **Step 5: Run the `update-architecture-docs` skill**, bump `module.json` (patch) after re-reading `origin/main`'s, then commit `git add -A scripts tests lang docs module.json && git commit -m "#1718: AI Flurry of Blows"`
 
 ### Planner decisions (spec was silent)
 

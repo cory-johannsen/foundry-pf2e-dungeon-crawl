@@ -113,6 +113,50 @@ export function damageFormulaFor(combined) {
   return `{${terms.join(", ")}}`;
 }
 
+/**
+ * A damage roll's instances as plain `combineHits` inputs. With `critImmune`
+ * the roll's own critical-immune total is used (a target immune to critical
+ * hits takes no doubling).
+ */
+export function damageInstancesOf(roll, { critImmune = false } = {}) {
+  return (roll?.instances ?? []).map((i) => ({
+    type: i.type,
+    total: critImmune && typeof i.critImmuneTotal === "number" ? i.critImmuneTotal : i.total,
+    precision: i.componentTotal?.("precision") ?? 0,
+    splash: i.componentTotal?.("splash") ?? 0,
+    persistent: !!i.persistent,
+  }));
+}
+
+/**
+ * Whether a first hit's damage alone is certain to defeat the target. Only
+ * ever true for a target with no resistances or immunities (they could shave
+ * the damage), so a wrong "yes" can never skip a Strike the target survives.
+ */
+export function wouldDefeatTarget(targetActor, roll) {
+  const attrs = targetActor?.attributes;
+  const hp = attrs?.hp;
+  if (!hp || (attrs.resistances?.length ?? 0) > 0 || (attrs.immunities?.length ?? 0) > 0) return false;
+  return Number(roll?.total) >= (Number(hp.value) || 0) + (Number(hp.temp) || 0);
+}
+
+/**
+ * The single DamageRoll that stands for both hits: one instance per damage
+ * type (see the mechanism note in flurry-of-blows.mjs). `DamageRoll` is the
+ * system's class (CONFIG.Dice.rolls). One hit is returned as it is.
+ */
+export async function buildCombinedDamageRoll(hits, { DamageRoll, targetActor, userId }) {
+  if (hits.length === 1) return hits[0].roll;
+  const critImmune = !!targetActor?.attributes?.immunities?.some?.((i) => i.type === "critical-hits");
+  const formula = damageFormulaFor(combineHits(hits.map((h) => damageInstancesOf(h.roll, { critImmune }))));
+  return new DamageRoll(formula, {}, {
+    rollerId: userId,
+    degreeOfSuccess: 2,
+    bypass: hits[0].roll.options?.bypass,
+    showBreakdown: hits[0].roll.options?.showBreakdown,
+  }).evaluate();
+}
+
 const covers = (ruleType, damageType) =>
   ruleType === damageType || (ruleType === "physical" && PHYSICAL.has(damageType)) || ruleType === "all-damage";
 

@@ -394,3 +394,129 @@ describe("applyAgentDecision targetedAction: targetEffect (#947)", () => {
     expect(turnState(combat).actionsRemaining).toBe(3);
   });
 });
+
+// #1718: Flurry of Blows (twoUnarmedStrikes) -- AI offer and execution.
+const flurryOfBlows = () =>
+  featItem({
+    id: "fb1",
+    slug: "flurry-of-blows",
+    name: "Flurry of Blows",
+    traits: ["flourish", "monk"],
+    description:
+      "<p>Make two unarmed Strikes. If both hit the same creature, combine their damage for the purpose of resistances and weaknesses. Apply your multiple attack penalty to the Strikes normally. As a flourish ability, you can use Flurry of Blows only once per turn.</p>",
+  });
+
+/** An unarmed Strike whose damage rolls are inspectable DamageRoll-shaped mocks. */
+function fist(outcomes = ["success", "success"], { total = 6, type = "slashing" } = {}) {
+  const s = strike("fist", { category: "unarmed", damageType: type });
+  let n = 0;
+  for (const variant of s.variants) {
+    variant.roll = vi.fn(async () => {
+      game.messages.contents.push({
+        flags: { pf2e: { context: { outcome: outcomes[Math.min(n++, outcomes.length - 1)] } } },
+        rolls: [{ total: 20, dice: [{ faces: 20, results: [{ result: 12, active: true }] }] }],
+      });
+    });
+  }
+  const roll = (t) => ({ total: t, instances: [{ type, total: t, componentTotal: () => 0 }], options: {}, alter: async () => ({ total: t }) });
+  s.damage = vi.fn(async () => roll(total));
+  s.critical = vi.fn(async () => roll(total * 2));
+  return s;
+}
+
+describe("Flurry of Blows (#1718)", () => {
+  const foeAt = (id, distanceSquares) => ({ id, name: id, hasLineOfSight: true, distanceSquares, distanceFeet: distanceSquares * 5, tokenUuid: `Scene.s.Token.${id}`, actor: { conditions: [] } });
+  const mkActor = (strikes) => ({ type: "character", itemTypes: { feat: [flurryOfBlows()], action: [], effect: [] }, system: { actions: strikes }, getActiveTokens: () => [{}] });
+  const state = (extra = {}) => ({ actionsRemaining: 3, mapIncrement: 0, flourishUsed: false, stanceUsed: false, finisherUsed: false, ...extra });
+
+  beforeEach(() => {
+    globalThis.CONFIG.Dice.rolls = [
+      class DamageRoll {
+        constructor(formula, data, options) { this.formula = formula; this.options = options; this.total = 0; }
+        async evaluate() { return this; }
+      },
+    ];
+    globalThis.game.userId = "u1";
+  });
+
+  it("is offered against an opponent in reach of a ready unarmed Strike, with a summary", () => {
+    const entries = computeTargetedActionVocabularyEntries(mkActor([fist()]), [foeAt("near", 1), foeAt("far", 3)], state());
+    expect(entries).toEqual([
+      {
+        itemId: "fb1", slug: "flurry-of-blows", name: "Flurry of Blows", cost: 1, targetId: "near", traits: ["flourish"], attack: true,
+        effectSummary: "two unarmed Strikes at near; damage combined for resistances and weaknesses",
+      },
+    ]);
+  });
+
+  it("is not offered with no unarmed Strike, or an armed one only", () => {
+    expect(computeTargetedActionVocabularyEntries(mkActor([]), [foeAt("a", 1)], state())).toEqual([]);
+    expect(computeTargetedActionVocabularyEntries(mkActor([strike("longsword")]), [foeAt("a", 1)], state())).toEqual([]);
+  });
+
+  it("is hidden once the turn's flourish is spent", async () => {
+    const { combat } = setup({ item: flurryOfBlows(), strikes: [fist()] });
+    expect((await getPendingAgentTurn(combat)).candidates.some((c) => c.slug === "flurry-of-blows")).toBe(true);
+    await applyAgentDecision(combat, "atk", "feat:fb1:opp", "r");
+    expect((await getPendingAgentTurn(combat)).candidates.some((c) => c.slug === "flurry-of-blows")).toBe(false);
+  });
+
+  it("rolls both Strikes at MAP and MAP+1, applies ONE combined damage roll, counts two attacks and spends the flourish", async () => {
+    const f = fist(["success", "success"]);
+    const { foe, combat, attacker } = setup({ item: flurryOfBlows(), strikes: [f], mapIncrement: 1 });
+    await applyAgentDecision(combat, "atk", "feat:fb1:opp", "r");
+    expect(f.variants[1].roll).toHaveBeenCalledTimes(1);
+    expect(f.variants[2].roll).toHaveBeenCalledTimes(1);
+    expect(f.variants[0].roll).not.toHaveBeenCalled();
+    expect(foe.actor.applyDamage).toHaveBeenCalledTimes(1);
+    expect(foe.actor.applyDamage.mock.calls[0][0].damage.formula).toBe("{12[slashing]}");
+    expect(attacker.actor.itemTypes.feat[0].toMessage).toHaveBeenCalled();
+    expect(turnState(combat)).toMatchObject({ actionsRemaining: 2, mapIncrement: 3, flourishUsed: true });
+  });
+
+  it("applies the lone hit's own damage roll when only one Strike hits, and none when both miss", async () => {
+    const one = setup({ item: flurryOfBlows(), strikes: [fist(["failure", "success"])] });
+    await applyAgentDecision(one.combat, "atk", "feat:fb1:opp", "r");
+    expect(one.foe.actor.applyDamage).toHaveBeenCalledTimes(1);
+    expect(one.foe.actor.applyDamage.mock.calls[0][0].damage.total).toBe(6);
+    const none = setup({ item: flurryOfBlows(), strikes: [fist(["failure", "failure"])] });
+    await applyAgentDecision(none.combat, "atk", "feat:fb1:opp", "r");
+    expect(none.foe.actor.applyDamage).not.toHaveBeenCalled();
+  });
+
+  it("skips the second Strike when the first hit alone is certain to defeat the target", async () => {
+    const f = fist(["success", "success"], { total: 9 });
+    const foe = opponent("opp", 1);
+    foe.actor.attributes = { immunities: [], resistances: [], hp: { value: 5, temp: 0 } };
+    const { combat } = setup({ item: flurryOfBlows(), strikes: [f], foe });
+    await applyAgentDecision(combat, "atk", "feat:fb1:opp", "r");
+    expect(f.variants[0].roll).toHaveBeenCalledTimes(1);
+    expect(f.variants[1].roll).not.toHaveBeenCalled();
+    expect(foe.actor.applyDamage).toHaveBeenCalledTimes(1);
+    expect(turnState(combat).mapIncrement).toBe(1);
+  });
+
+  it("still rolls the second Strike against a resistant target even if the first hit looks lethal", async () => {
+    const f = fist(["success", "success"], { total: 9 });
+    const foe = opponent("opp", 1);
+    foe.actor.attributes = { immunities: [], resistances: [{ type: "physical", value: 5 }], hp: { value: 5, temp: 0 } };
+    const { combat } = setup({ item: flurryOfBlows(), strikes: [f], foe });
+    await applyAgentDecision(combat, "atk", "feat:fb1:opp", "r");
+    expect(f.variants[1].roll).toHaveBeenCalledTimes(1);
+    expect(foe.actor.applyDamage).toHaveBeenCalledTimes(1);
+    expect(foe.actor.applyDamage.mock.calls[0][0].damage.formula).toBe("{18[slashing]}");
+  });
+
+  it("spends nothing when no unarmed Strike reaches the target any more at execution", async () => {
+    const item = flurryOfBlows();
+    const f = fist();
+    const { foe, combat } = setup({ item, strikes: [f] });
+    afterCandidateRebuild(combat, () => {
+      foe.token.x = 5 * 100;
+    });
+    await applyAgentDecision(combat, "atk", "feat:fb1:opp", "r");
+    expect(f.variants[0].roll).not.toHaveBeenCalled();
+    expect(item.toMessage).not.toHaveBeenCalled();
+    expect(turnState(combat).actionsRemaining).toBe(3);
+  });
+});

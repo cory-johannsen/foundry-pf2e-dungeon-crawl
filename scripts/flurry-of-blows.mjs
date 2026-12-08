@@ -30,14 +30,13 @@
  *    damage resolves the kill.
  */
 import { areHostile } from "./force-hostility.mjs";
-import { degreeToOutcome } from "./defensive-advance-logic.mjs";
+import { degreeToOutcome, TRACKER_NAMESPACE } from "./defensive-advance-logic.mjs";
 import { defaultDeps as defensiveAdvanceDeps, waitForTrackerLog } from "./defensive-advance.mjs";
 import { rollStrikeDamage } from "./strike-damage.mjs";
 import {
   isFlurryMessage, validateFlurryTarget, pickUnarmedStrike, flurryVariants, flourishAlreadyUsed,
-  logHasMessage, combineHits, damageFormulaFor, isUnarmedMeleeStrike,
+  logHasMessage, isUnarmedMeleeStrike, buildCombinedDamageRoll, wouldDefeatTarget,
 } from "./flurry-of-blows-logic.mjs";
-import { TRACKER_NAMESPACE } from "./defensive-advance-logic.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const LANG = "PF2EDC.Dungeon.Combat.Flurry";
@@ -57,47 +56,17 @@ function isFlourishMessage(id) {
 }
 
 /**
- * Whether the first hit's damage alone is certain to defeat the target. Only
- * true for a target with no resistances or immunities (they could shave the
- * damage), so a wrong "yes" can never skip a Strike the target survives.
- */
-function targetWouldBeDefeated(targetActor, roll) {
-  const attrs = targetActor?.attributes;
-  const hp = attrs?.hp;
-  if (!hp || (attrs.resistances?.length ?? 0) > 0 || (attrs.immunities?.length ?? 0) > 0) return false;
-  return Number(roll?.total) >= (Number(hp.value) || 0) + (Number(hp.temp) || 0);
-}
-
-/**
  * Posts the damage of the Flurry's hits as ONE damage-roll chat message from
  * the player (see the mechanism note atop this file). `hits` is
  * `[{ roll, outcome }]`, one entry per Strike that hit.
  */
 export async function postFlurryDamage({ strike, mover, target, hits }) {
   const g = globalThis;
-  const targetActor = target.actor;
-  const critImmune = !!targetActor?.attributes?.immunities?.some?.((i) => i.type === "critical-hits");
-  const instancesOf = (roll) =>
-    (roll.instances ?? []).map((i) => ({
-      type: i.type,
-      total: critImmune && typeof i.critImmuneTotal === "number" ? i.critImmuneTotal : i.total,
-      precision: i.componentTotal?.("precision") ?? 0,
-      splash: i.componentTotal?.("splash") ?? 0,
-      persistent: !!i.persistent,
-    }));
-
-  let roll = hits[0].roll;
-  if (hits.length > 1) {
-    const DamageRoll = g.CONFIG.Dice.rolls.find((r) => r.name === "DamageRoll");
-    const formula = damageFormulaFor(combineHits(hits.map((h) => instancesOf(h.roll))));
-    roll = await new DamageRoll(formula, {}, {
-      rollerId: g.game.userId,
-      degreeOfSuccess: 2,
-      bypass: hits[0].roll.options?.bypass,
-      showBreakdown: hits[0].roll.options?.showBreakdown,
-    }).evaluate();
-  }
-
+  const roll = await buildCombinedDamageRoll(hits, {
+    DamageRoll: g.CONFIG.Dice.rolls.find((r) => r.name === "DamageRoll"),
+    targetActor: target.actor,
+    userId: g.game.userId,
+  });
   const outcome = hits.some((h) => h.outcome === "criticalSuccess") ? "criticalSuccess" : "success";
   const item = strike.item;
   const tokenDoc = mover.token;
@@ -132,7 +101,7 @@ export function defaultDeps() {
     areHostile,
     rollStrikeDamage,
     postDamage: postFlurryDamage,
-    wouldDefeat: targetWouldBeDefeated,
+    wouldDefeat: wouldDefeatTarget,
     isFlourish: isFlourishMessage,
   };
 }

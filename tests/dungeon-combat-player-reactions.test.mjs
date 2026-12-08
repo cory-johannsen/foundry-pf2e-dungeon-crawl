@@ -445,6 +445,7 @@ const EXPECTED_SITES = [
   "scripts/dungeon-combat.mjs :: <stride-end>",
   "scripts/dungeon-combat.mjs :: <ally-protection>",
   "scripts/dungeon-combat.mjs :: <ally-protection>",
+  "scripts/dungeon-combat.mjs :: <ally-protection>", // #1718: executeTwoUnarmedStrikes' combined damage (AI-origin, awaited)
 ].sort();
 
 function siteList() {
