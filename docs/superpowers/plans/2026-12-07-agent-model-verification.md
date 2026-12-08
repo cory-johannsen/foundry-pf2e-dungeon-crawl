@@ -53,11 +53,11 @@
 - Consumes: Task 1's `verifyModels`.
 - Produces: `createModelVerifier({ run }): { get(): Result | null, check({ force }): Promise<Result> }` (single-flight; `check()` without `force` returns the cache when present); `createServer({ apiKey, ..., modelVerifier })` where an omitted verifier behaves as `{ get: () => null, check: async () => null }` so existing server tests are unchanged.
 
-- [ ] **Step 1: Write failing tests**: runner caches and single-flights (two concurrent `check({force:true})` call `run` once); `run` throwing yields every tier `degraded` with the error and does not reject; server `GET /v1/health` returns `{ ok: true, models: null }` with no verifier and `{ ok:true, models }` with a stub; `?recheck=1` calls `check({force:true})` and returns its result; the route still answers `{ok:true}` if the verifier throws.
-- [ ] **Step 2: Run** `npx vitest run tests/agent-service-model-verify.test.mjs tests/agent-service-server.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** the runner and the route change (parse `req.url` with `new URL(req.url, "http://x")`; keep the exact pathname match); in `entrypoint.mjs` build the real verifier (config from `litellm-config.yaml` next to the entrypoint or the path the Dockerfile copies it to, confirming the Dockerfile ships it and adding a `COPY` if not), call `check()` without awaiting after `listen`, and log one line per tier (`agent-service: model <tier>: <status> <detail>`), catching and logging any error.
-- [ ] **Step 4: Run** `npx vitest run tests/agent-service-*.test.mjs` — Expected: PASS.
-- [ ] **Step 5: Commit** `git add tools tests && git commit -m "#1656: model verification on startup and health route"`
+- [x] **Step 1: Write failing tests**: runner caches and single-flights (two concurrent `check({force:true})` call `run` once); `run` throwing yields every tier `degraded` with the error and does not reject; server `GET /v1/health` returns `{ ok: true, models: null }` with no verifier and `{ ok:true, models }` with a stub; `?recheck=1` calls `check({force:true})` and returns its result; the route still answers `{ok:true}` if the verifier throws.
+- [x] **Step 2: Run** `npx vitest run tests/agent-service-model-verify.test.mjs tests/agent-service-server.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** the runner and the route change (parse `req.url` with `new URL(req.url, "http://x")`; keep the exact pathname match); in `entrypoint.mjs` build the real verifier (config from `litellm-config.yaml` next to the entrypoint or the path the Dockerfile copies it to, confirming the Dockerfile ships it and adding a `COPY` if not), call `check()` without awaiting after `listen`, and log one line per tier (`agent-service: model <tier>: <status> <detail>`), catching and logging any error.
+- [x] **Step 4: Run** `npx vitest run tests/agent-service-*.test.mjs` — Expected: PASS.
+- [x] **Step 5: Commit** `git add tools tests && git commit -m "#1656: model verification on startup and health route"`
 
 ### Task 3: Module whisper, status command, docs
 

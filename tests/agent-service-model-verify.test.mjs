@@ -4,6 +4,9 @@ import {
   verifyModels,
   createLitellmProbe,
   createProviderProbe,
+  createModelVerifier,
+  buildModelVerifier,
+  startModelVerification,
 } from '../tools/agent-service/model-verify.mjs';
 
 const YAML = `model_list:
@@ -159,5 +162,121 @@ describe('createProviderProbe', () => {
   it('reports an unknown provider as a failed probe', async () => {
     const probe = createProviderProbe('nope', { env: () => undefined, fetchImpl: vi.fn() });
     expect((await probe('nope', {})).ok).toBe(false);
+  });
+});
+
+describe('createModelVerifier', () => {
+  const OK = { fast: { status: 'ok', detail: 'reachable', checkedAt: NOW } };
+
+  it('starts empty, caches, and returns the cache for a non-forced check', async () => {
+    const run = vi.fn(async () => OK);
+    const v = createModelVerifier({ run });
+    expect(v.get()).toBeNull();
+    expect(await v.check()).toBe(OK);
+    expect(await v.check()).toBe(OK);
+    expect(v.get()).toBe(OK);
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it('single-flights concurrent forced checks', async () => {
+    let release;
+    const run = vi.fn(() => new Promise((r) => { release = () => r(OK); }));
+    const v = createModelVerifier({ run });
+    const a = v.check({ force: true });
+    const b = v.check({ force: true });
+    release();
+    expect(await a).toBe(OK);
+    expect(await b).toBe(OK);
+    expect(run).toHaveBeenCalledTimes(1);
+    const c = v.check({ force: true });
+    release();
+    await c;
+    expect(run).toHaveBeenCalledTimes(2);
+  });
+
+  it('turns a throwing run into degraded tiers without rejecting', async () => {
+    const v = createModelVerifier({
+      run: async () => { throw new Error('kaput'); },
+      tiers: ['fast', 'reasoning'],
+      now: () => NOW,
+    });
+    const r = await v.check();
+    expect(r.fast).toEqual({ status: 'degraded', detail: 'verification failed: kaput', checkedAt: NOW });
+    expect(r.reasoning.status).toBe('degraded');
+    expect(v.get()).toBe(r);
+  });
+});
+
+describe('buildModelVerifier (entrypoint wiring)', () => {
+  const baseDeps = (over = {}) => ({
+    readConfig: () => YAML,
+    env: (n) => ({ OPENROUTER_API_KEY: 'k' })[n],
+    providerName: () => 'litellm',
+    litellmProbe: vi.fn(async () => ({ ok: true })),
+    providerProbe: vi.fn(async () => ({ ok: true })),
+    now: () => NOW,
+    ...over,
+  });
+
+  it('verifies fast and reasoning only (inert entries never checked)', async () => {
+    const d = baseDeps();
+    const r = await buildModelVerifier(d).check();
+    expect(Object.keys(r)).toEqual(['fast', 'reasoning']);
+    expect(d.litellmProbe).toHaveBeenCalledTimes(2);
+    expect(d.providerProbe).not.toHaveBeenCalled();
+  });
+
+  it('honours AGENT_VERIFY_LIVE=0 (level 1 only)', async () => {
+    const d = baseDeps({ env: (n) => ({ OPENROUTER_API_KEY: 'k', AGENT_VERIFY_LIVE: '0' })[n] });
+    const r = await buildModelVerifier(d).check();
+    expect(d.litellmProbe).not.toHaveBeenCalled();
+    expect(r.fast.detail).toContain('live check skipped');
+  });
+
+  it('also verifies a non-litellm provider, keyed by its name', async () => {
+    const d = baseDeps({ providerName: () => 'laya' });
+    const r = await buildModelVerifier(d).check();
+    expect(Object.keys(r)).toEqual(['fast', 'reasoning', 'laya']);
+    expect(r.laya.status).toBe('ok');
+    expect(d.providerProbe).toHaveBeenCalledTimes(1);
+  });
+
+  it('re-reads the config each check so a removed tier becomes misconfigured', async () => {
+    let text = YAML;
+    const v = buildModelVerifier(baseDeps({ readConfig: () => text }));
+    expect((await v.check()).reasoning.status).toBe('ok');
+    text = YAML.replace('model_name: reasoning', 'model_name: gone');
+    expect((await v.check({ force: true })).reasoning.status).toBe('misconfigured');
+  });
+
+  it('degrades every tier when the config cannot be read', async () => {
+    const r = await buildModelVerifier(baseDeps({ readConfig: () => { throw new Error('ENOENT'); } })).check();
+    expect(r.fast.status).toBe('degraded');
+    expect(r.fast.detail).toContain('ENOENT');
+  });
+});
+
+describe('startModelVerification', () => {
+  it('does not await the check and logs one line per tier', async () => {
+    const lines = [];
+    let release;
+    const verifier = { check: () => new Promise((r) => { release = () => r({
+      fast: { status: 'ok', detail: 'reachable', checkedAt: NOW },
+      reasoning: { status: 'degraded', detail: 'HTTP 401', checkedAt: NOW },
+    }); }) };
+    const p = startModelVerification(verifier, (l) => lines.push(l));
+    expect(lines).toEqual([]);
+    release();
+    await p;
+    expect(lines).toEqual([
+      'agent-service: model fast: ok reachable',
+      'agent-service: model reasoning: degraded HTTP 401',
+    ]);
+  });
+
+  it('catches and logs an error instead of rejecting', async () => {
+    const lines = [];
+    await startModelVerification({ check: async () => { throw new Error('bad'); } }, (l) => lines.push(l));
+    expect(lines).toEqual(['agent-service: model verification failed: bad']);
   });
 });

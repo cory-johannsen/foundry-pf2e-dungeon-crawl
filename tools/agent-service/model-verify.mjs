@@ -144,3 +144,82 @@ export function createProviderProbe(
     return res.ok ? { ok: true, status: res.status } : { ok: false, status: res.status };
   };
 }
+
+/** Cached, single-flight runner. `check()` returns the cache when present;
+ * `check({ force: true })` re-runs, and concurrent forced checks share the
+ * running promise. A throwing `run` never rejects: every tier is reported
+ * `degraded` with the error. */
+export function createModelVerifier({
+  run,
+  tiers = LITELLM_TIERS,
+  now = () => new Date().toISOString(),
+}) {
+  let cache = null;
+  let inflight = null;
+  const execute = async () => {
+    try {
+      cache = await run();
+    } catch (err) {
+      const detail = `verification failed: ${err?.message ?? String(err)}`;
+      cache = Object.fromEntries(tiers.map((t) => [t, { status: "degraded", detail, checkedAt: now() }]));
+    }
+    return cache;
+  };
+  return {
+    get: () => cache,
+    check({ force = false } = {}) {
+      if (inflight) return inflight;
+      if (cache && !force) return Promise.resolve(cache);
+      inflight = execute().finally(() => {
+        inflight = null;
+      });
+      return inflight;
+    },
+  };
+}
+
+/** The real verifier: tiers fast + reasoning from litellm-config.yaml, plus
+ * the selected provider when it is not litellm. The config is re-read on each
+ * check so a tier removed between checks reports misconfigured. Every
+ * dependency is injectable; the defaults are the production wiring. */
+export function buildModelVerifier({
+  readConfig = () => readFileSync(new URL("./litellm-config.yaml", import.meta.url), "utf8"),
+  env = readEnvOrDotenv,
+  providerName = () => "litellm",
+  litellmProbe = createLitellmProbe(),
+  providerProbe,
+  now = () => new Date().toISOString(),
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+} = {}) {
+  const tiers = [...LITELLM_TIERS];
+  const run = async () => {
+    const config = readTierConfig(readConfig());
+    const provider = providerName();
+    const extra = provider !== "litellm" ? provider : null;
+    if (extra) config.set(extra, { apiKeyEnv: null });
+    const probeProvider = providerProbe ?? createProviderProbe(provider);
+    return verifyModels({
+      tiers: extra ? [...tiers, extra] : tiers,
+      config,
+      env,
+      probe: (tier, opts) => (tier === extra ? probeProvider(tier, opts) : litellmProbe(tier, opts)),
+      now,
+      liveEnabled: env("AGENT_VERIFY_LIVE") !== "0",
+      timeoutMs,
+    });
+  };
+  return createModelVerifier({ run, tiers, now });
+}
+
+/** Starts a check without delaying the caller and logs one line per tier.
+ * Never rejects. Returns the promise so tests can await it. */
+export function startModelVerification(verifier, log = console.log) {
+  return verifier
+    .check()
+    .then((result) => {
+      for (const [tier, v] of Object.entries(result ?? {})) {
+        log(`agent-service: model ${tier}: ${v.status} ${v.detail}`);
+      }
+    })
+    .catch((err) => log(`agent-service: model verification failed: ${err?.message ?? String(err)}`));
+}

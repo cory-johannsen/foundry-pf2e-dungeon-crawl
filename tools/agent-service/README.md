@@ -171,6 +171,20 @@ console:
 game.modules.get("pf2e-dungeon-crawl").api.postAgentLoopStatus();
 ```
 
+### Model verification (#1656)
+
+At startup the service verifies each model it requests (`fast` and
+`reasoning`, plus the model of a non-LiteLLM `PF2EDC_AGENT_PROVIDER`):
+level 1 checks the tier exists in `litellm-config.yaml` and its `api_key`
+env var is set; level 2 makes one tiny live call (`max_tokens: 1`, 10 s
+timeout). The verdict is logged (`agent-service: model <tier>: <status>
+<detail>`), cached, and returned by the unauthenticated `GET /v1/health`
+as `{ ok: true, models }` (`models` is `null` until the first check
+finishes). `GET /v1/health?recheck=1` re-runs the check and waits for it.
+Each tier is `ok`, `degraded` (unreachable, HTTP error, rate limited) or
+`misconfigured`. It only warns; nothing is blocked. Set
+`AGENT_VERIFY_LIVE=0` to skip the live call (level 1 only).
+
 ## Configuring model tiers
 
 The `litellm` sidecar exposes two model aliases: `fast` (for simple
