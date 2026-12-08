@@ -44,10 +44,14 @@ describe("prose-ability inventory (#984)", () => {
     const shipped = entries.filter((e) => e.shipped);
     // #1077's transformation entries come from a wider scan (tests/npc-transformation-coverage.test.mjs).
     // #1078's entries are covered by tests/npc-prose-long-tail-coverage.test.mjs.
-    const own = table.filter((e) => !e.steps.some((s) => ["assumeForm", "leaveForm", "grantLinkedEffect", "extinguishFires", "deployAuraSource"].includes(s.op)));
+    // #1774: an entry from outside the five audited books (the Baolen's Ink Cloud) has no audit row.
+    const AUDITED = new Set(["pathfinder-bestiary", "pathfinder-bestiary-2", "pathfinder-bestiary-3", "pathfinder-monster-core", "pathfinder-monster-core-2"]);
+    const own = table.filter((e) => AUDITED.has(e.source) && !e.steps.some((s) => ["assumeForm", "leaveForm", "grantLinkedEffect", "extinguishFires", "deployAuraSource"].includes(s.op)));
     expect(shipped.map((e) => e.ability).sort()).toEqual(own.map((e) => e.name).sort());
     for (const row of shipped) {
-      const entry = table.find((t) => t.name === row.ability);
+      // #1774: Ink Cloud has one entry per distinct text, so match by hash too.
+      const entry = table.find((t) => t.name === row.ability && t.fixture.descriptionHash === row.descriptionHash);
+      expect(entry, row.ability).toBeDefined();
       expect(entry.fixture.descriptionHash, row.ability).toBe(row.descriptionHash);
       expect(entry.fixture.cost, row.ability).toBe(row.cost);
       expect(row.expressible).toBe("yes");

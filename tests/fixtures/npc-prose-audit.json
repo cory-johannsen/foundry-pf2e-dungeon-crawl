@@ -1495,8 +1495,8 @@
    "cost": 1,
    "descriptionHash": "166e2c2794a655",
    "category": "zone",
-   "expressible": "no",
-   "missingPrimitive": "zone effect other than difficult/uneven terrain",
+   "expressible": "yes",
+   "shipped": true,
    "text": "The reef octopus emits a cloud of dark-brown ink in a @Template[emanation|distance:10]. This cloud has no effect outside of water. Creatures inside the cloud are Hidden and can't use their sense of smell. The cloud dissipates after 1 minute. The octopus can't use Ink Cloud again for [[/br 2d6 #Recharge Ink Cloud]]{2d6 rounds}."
   },
   {
@@ -1508,8 +1508,8 @@
    "cost": 1,
    "descriptionHash": "13ca744f56b1fa",
    "category": "zone",
-   "expressible": "no",
-   "missingPrimitive": "zone effect other than difficult/uneven terrain",
+   "expressible": "yes",
+   "shipped": true,
    "text": "The cecaelia emits a cloud of black ink in a @Template[emanation|distance:10]. This ink cloud has no effect outside of water. Creatures inside the cloud are Undetected by creatures using sight or smell, and they can't see or smell while inside the cloud. The cloud dissipates after 1 minute. The cecaelia can't use Ink Cloud again for [[/br 2d6 #Recharge Ink Cloud]]{2d6 rounds}."
   },
   {
@@ -1521,8 +1521,8 @@
    "cost": 1,
    "descriptionHash": "1321071f45eec4",
    "category": "zone",
-   "expressible": "no",
-   "missingPrimitive": "zone effect other than difficult/uneven terrain",
+   "expressible": "yes",
+   "shipped": true,
    "text": "The octopus emits a cloud of black ink in a @Template[emanation|distance:30]. This cloud has no effect outside of water. Creatures inside the cloud are Undetected and can't use their sense of smell. The cloud dissipates after 1 minute. The octopus can't use Ink Cloud again for [[/br 2d6 #rounds]]{2d6 rounds}."
   },
   {
@@ -1534,8 +1534,8 @@
    "cost": 1,
    "descriptionHash": "09985d8afdc66d",
    "category": "zone",
-   "expressible": "no",
-   "missingPrimitive": "zone effect other than difficult/uneven terrain",
+   "expressible": "yes",
+   "shipped": true,
    "text": "The kraken releases a cloud of black, venomous ink in an @Template[emanation|distance:80]. This cloud has no effect outside water. Creatures inside the ink cloud are exposed to kraken ink poison and are Undetected while inside the cloud. The kraken can't use Ink Cloud again for [[/br 2d6 #Recharge Ink Cloud]]{2d6 rounds}, and the cloud dissipates after 1 minute."
   },
   {

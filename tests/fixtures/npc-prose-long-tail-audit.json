@@ -1,13 +1,13 @@
 {
  "source": "tests/fixtures/npc-prose-audit.json rows with expressible \"no\" (#984's inventory of the five source books), classified by the concept they need and ranked by creatures x encounter frequency.",
  "counts": {
-  "groups": 209,
+  "groups": 205,
   "served": 1,
   "byClass": {
    "aura-source": 1,
    "fire/light": 1,
    "item-handling": 9,
-   "unmodeled": 198
+   "unmodeled": 194
   }
  },
  "groups": [
@@ -1135,45 +1135,6 @@
    "cls": "unmodeled",
    "served": false,
    "reason": "no closed primitive fits",
-   "creatureCount": 1,
-   "score": 1
-  },
-  {
-   "ability": "Ink Cloud",
-   "hash": "09985d8afdc66d",
-   "cls": "unmodeled",
-   "served": false,
-   "reason": "no closed primitive fits",
-   "creatureCount": 1,
-   "score": 1
-  },
-  {
-   "ability": "Ink Cloud",
-   "hash": "1321071f45eec4",
-   "cls": "unmodeled",
-   "served": false,
-   "reason": "owned by #1774",
-   "ticket": 1774,
-   "creatureCount": 1,
-   "score": 1
-  },
-  {
-   "ability": "Ink Cloud",
-   "hash": "13ca744f56b1fa",
-   "cls": "unmodeled",
-   "served": false,
-   "reason": "owned by #1774",
-   "ticket": 1774,
-   "creatureCount": 1,
-   "score": 1
-  },
-  {
-   "ability": "Ink Cloud",
-   "hash": "166e2c2794a655",
-   "cls": "unmodeled",
-   "served": false,
-   "reason": "owned by #1774",
-   "ticket": 1774,
    "creatureCount": 1,
    "score": 1
   },
