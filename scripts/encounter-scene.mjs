@@ -82,6 +82,8 @@ export async function createEncounterScene({ map, originSceneId, encounterId, en
     height: SCENE_HEIGHT,
     grid: { size: GRID, distance: 5, units: "ft" },
     padding: 0,
+    // Foundry's default scene background is grey; encounter scenes are black (#1713).
+    backgroundColor: "#000000",
     tokenVision: false,
     fog: { exploration: false },
     environment: { globalLight: { enabled: true } },

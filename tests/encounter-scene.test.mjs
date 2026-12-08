@@ -45,11 +45,24 @@ describe("createEncounterScene", () => {
       height: 1024,
       grid: { size: 64, distance: 5, units: "ft" },
       padding: 0,
+      backgroundColor: "#000000",
       tokenVision: false,
       fog: { exploration: false },
       environment: { globalLight: { enabled: true } },
       flags: { [MOD]: { encounterScene: { originSceneId: "orig", encounterId: "e1", mapId: "m1", environment: "forest" } } },
     });
+  });
+
+  it("creates the scene with a black background (#1713)", async () => {
+    const map = { id: "m1", label: "Mossy Glade", file: "a.webp" };
+    await createEncounterScene({ map, originSceneId: "orig", encounterId: "e1", environment: "forest" });
+    expect(Scene.create.mock.calls[0][0].backgroundColor).toBe("#000000");
+  });
+
+  it("keeps the black background with outdoor lighting options (#1713/#1459)", async () => {
+    const map = { id: "m1", label: "Mossy Glade", file: "a.webp", environments: ["forest"] };
+    await createEncounterScene({ map, originSceneId: "orig", encounterId: "e1", environment: "forest", outdoorTimeLighting: true });
+    expect(Scene.create.mock.calls[0][0].backgroundColor).toBe("#000000");
   });
 });
 
@@ -239,7 +252,7 @@ describe("createEncounterScene outdoor time lighting (#1459)", () => {
     levels: [{ name: "Level", background: { src: `modules/${MOD}/${map.file}` } }],
     width: 1920, height: 1024,
     grid: { size: 64, distance: 5, units: "ft" },
-    padding: 0, tokenVision: false, fog: { exploration: false },
+    padding: 0, backgroundColor: "#000000", tokenVision: false, fog: { exploration: false },
     environment: { globalLight: { enabled: true } },
     flags: { [MOD]: { encounterScene: { originSceneId: "orig", encounterId: "e1", mapId: map.id, environment: "forest" } } },
   });
