@@ -1,54 +1,54 @@
 # Focus Gaze Table Extension (#1773)
 
-**Issue:** #1773 — a targeted gaze that forces a save against the creature's own gaze ability. Capability ticket from the #1194 sense screen. Related: #1097 (the aura-linked table), #1784 and #1785 (split out below).
+**Issue:** #1773 — a targeted gaze that forces a save against the creature's own gaze ability. Capability ticket from the #1194 sense screen. Related: #1097 (the aura-linked table), #1784 and #1785 (split out below), #1788 (the DC lookup this depends on).
 
-**Builds on:** `docs/superpowers/specs/2026-10-09-aura-linked-save-abilities-design.md` (#1097), `scripts/npc-aura-linked-abilities.mjs` (`AURA_LINKED_ABILITIES`, `findAuraLinkedAbility`, `auraLinkedAuditRows`), `scripts/aura-linked-save.mjs`, `tests/npc-aura-linked-abilities.test.mjs`.
+**Builds on:** `docs/superpowers/specs/2026-10-09-aura-linked-save-abilities-design.md` (#1097), `scripts/npc-aura-linked-abilities.mjs` (`AURA_LINKED_ABILITIES`, `findAuraLinkedAbility`, `auraLinkedAuditRows`), `scripts/npc-ability-parse.mjs` (`parseSaveAbility`, `findReviewedEntry`), `tests/npc-aura-linked-abilities.test.mjs`.
 
-**Status:** Approved by the owner on 2026-12-08 (design reviewed in the foreground session). Owner chose: extend the reviewed table, not a grammar; split the two shapes that need mechanism changes into their own tickets.
+**Status:** Approved by the owner on 2026-12-08, revised the same day after the planner found the first version wrong (see Findings). Owner chose: extend the reviewed table, not a grammar; split out the two shapes that need mechanism changes (#1784, #1785); split the sibling-aura DC lookup into its own ticket (#1788) that this one depends on.
 
 ## Summary
 
-#1097 already ships a reviewed table for Focus Gaze (the medusa, evangelist, thanadaemon and giylea) and Focus Beauty (four nymph queens). The #1194 screen found 11 more Focus Gaze, Focused Gaze and Consume Death texts the table does not cover. This adds one reviewed entry per uncovered text that fits the table's shape, and splits out the two shapes that do not.
+#1097 already ships a reviewed table for Focus Gaze (the medusa, evangelist, thanadaemon and giylea) and Focus Beauty (four nymph queens). The #1194 screen found Focus Gaze and Focused Gaze rows the table does not cover. This adds one reviewed entry per uncovered audit row that fits the table's shape, once #1788 lets the parse reach them.
 
 ## Intent and why
 
-These creatures' gazes are common (about 43 creatures across the group) and today the abilities are not offered. The greater outcomes differ per text, so reading them with a grammar risks applying a wrong condition to a player; a hand-reviewed, text-guarded entry is the pattern the owner already chose in #1097.
+These abilities are not offered today. The greater outcomes differ per creature, so reading them with a grammar risks applying a wrong condition to a player; a hand-reviewed, text-guarded entry is the pattern the owner chose in #1097.
 
 ## Goals, non-goals, anti-goals
 
-- **Goals:** a reviewed entry for every uncovered text that fits (prior-state condition, normal and greater outcomes, immunity or once-per-turn limit); unmodelable pieces carried as a GM note.
-- **Non-goals:** a text grammar; changes to `aura-linked-save.mjs`, the matcher or the save executor; Consume Death and Shemhazian (split out).
+- **Goals:** a reviewed entry for each of the 9 audit rows that fits (prior-state condition where one exists, normal and greater outcomes, immunity or once-per-turn limit); unmodelable pieces carried as a GM note.
+- **Non-goals:** a text grammar; changes to `aura-linked-save.mjs`, the matcher or the save executor; the sibling-aura DC lookup (#1788); Consume Death (#1784) and Shemhazian (#1785).
 - **Anti-goals:** an entry that stays enabled after its compendium text changes; a greater effect applied on a failed lookup.
 
 ## Findings
 
-Reading the full texts: the Wild Hunt hounds and horse, Interlocutor, Sacristan, Augur, Ostiarius, Eremite, Red Bishop, Precentor, Anguished Flame and Bythos all follow "save against an aura; if already in condition X, a failure gives a greater effect", which the table models. Consume Death writes its outcomes inline, raises an existing Drained value from the same source, grants temporary HP and has a critical-success rider on the user. Shemhazian's Focused Gaze makes the greater effect a different Fortitude save at its own DC (31 or 35).
+- **Reachability (the correction).** `parseSaveAbility` returns null when an ability has no inline `@Check[save|dc:N]` (`npc-ability-parse.mjs`, around line 928), before `findReviewedEntry` consults the table. The four creatures #1097 covers all carry an inline `@Check`; none of the uncovered rows do. Their text is "attempt a Will save against <aura name>", and the save and DC live in the creature's sibling aura item, with a DC that varies per creature even when the text is shared. A text-keyed entry cannot carry the DC. This needs the lookup in #1788 first.
+- **Scope.** The audit has 9 rows, each for one creature: Mothman, Bandersnatch, Anguished Flame, Augur, Eremite, Interlocutor, Ostiarius, Sacristan and Bythos. The wider compendium has more Focus Gaze creatures (Wild Hunt, Red Bishop and others) outside the five-book audit; they are not in this ticket.
+- **Shape.** Most rows follow "save against an aura; if already in condition X, a failure gives a greater effect". Bythos, Bandersnatch and Augur have no greater effect, only a once-per-turn limit.
+- **Split out.** Consume Death writes its outcomes inline, raises an existing Drained value from the same source and grants temporary HP (#1784). Shemhazian's Focused Gaze makes the greater effect a different Fortitude save at its own DC (#1785).
 
 ## Approaches
 
-1. **Extend the reviewed table (chosen).** Text-guarded, hand-written, no mechanism change.
-2. A grammar reading "already <condition>, then <greater condition>". Covers future creatures automatically but parses eleven irregular sentences with a real risk of misreading a rider. Rejected by the owner.
-3. Build the two extra mechanisms into this ticket. Finishes the group in one ticket but turns a table job into a mechanism job. Rejected by the owner; split out instead.
+1. **Extend the reviewed table (chosen).** Text-guarded, hand-written.
+2. A grammar reading "already <condition>, then <greater condition>". Rejected by the owner: irregular sentences, with a real risk of misreading a rider.
+3. Build the DC lookup and the extra mechanisms into this ticket. Rejected by the owner; split out instead (#1788, #1784, #1785).
 
 ## Design
 
-1. **Entries.** One entry per distinct uncovered text in `AURA_LINKED_ABILITIES`: `name`, `save`, `verifiedText` guards (as in the existing four), `creatures` when several share the text, and a `descriptor` with `priorState`, `immuneUntil` or a once-per-turn limit, `degrees` (the normal outcome copied from the creature's sibling aura item) and `greater`. A piece the module cannot model (Concealed from one creature, Fascinated and unable to act hostilely, the twisted-organs and revulsion riders) is a `gmNote`.
-2. **No mechanism change.** `aura-linked-save.mjs`, the matcher and the save executor are untouched.
-3. **Split out (filed, nothing widened).**
-   - #1784: raise an existing condition from the same source, plus temporary HP (Consume Death: Vrolikai, Nabasu, Ziberae; 2 audit rows).
-   - #1785: a second save with its own DC as the greater effect (Shemhazian's Focused Gaze: three creatures).
-   - The exact row-to-entry split comes from the audit hashes and the builder resolves it: if the single Focused Gaze audit row is the Shemhazian text it moves to #1785.
-4. **Audit.** The golden fixtures move rows served here out of the prose-long-tail unmodeled set with a count ratchet; the per-row annotations from #1194's plan stay consistent (served here, or citing #1784 or #1785).
+1. **Depends on #1788.** The ticket is `blocked` until the sibling-aura save and DC lookup lands on main.
+2. **Entries.** One entry per distinct audit row in `AURA_LINKED_ABILITIES`: `name`, `save`, `verifiedText` guards (as in the existing four), and a `descriptor` with `priorState` where one exists, `immuneUntil` or a once-per-turn limit, `degrees` (the normal outcome copied from the creature's sibling aura item) and `greater` where the text has one. The DC comes from #1788's lookup, not the entry. A piece the module cannot model (Concealed from one creature, Fascinated and unable to act hostilely, the twisted-organs and revulsion riders) is a `gmNote`.
+3. **No other mechanism change.** `aura-linked-save.mjs`, the matcher and the save executor are untouched.
+4. **Audit.** The golden fixtures move rows served here out of the prose-long-tail unmodeled set with a count ratchet; the per-row annotations from #1194's plan stay consistent.
 
 ## Error handling and edge cases
 
 - A changed compendium text disables the entry (the ability falls back to not offered) and fails its guard test, so it is re-reviewed.
 - Several creatures share ability names, so a name plus save pair can match more than one entry; the verified text picks.
-- A failed prior-state lookup never applies the greater effect.
+- A failed prior-state lookup, or a failed DC lookup, never applies the greater effect.
 
 ## Testing
 
-Each new entry matches its text and is disabled when the text changes; the prior-state and greater-outcome paths apply the right conditions; every `gmNote` appears on its degree; the audit counts and creature lists match.
+Each new entry matches its text and is disabled when the text changes; the prior-state and greater-outcome paths apply the right conditions; entries with no greater effect apply only the normal outcome and the once-per-turn limit; every `gmNote` appears on its degree; the audit counts match.
 
 ## Architecture impact
 
@@ -56,8 +56,8 @@ None.
 
 ## Deployment impact
 
-None. Table data only.
+None.
 
 ## Left to the builder
 
-The exact row-to-entry mapping from the audit hashes; the wording of each `gmNote`; the normal outcome of each entry, copied from the creature's own sibling aura item.
+The wording of each `gmNote`; the normal outcome of each entry, copied from the creature's own sibling aura item; which rows have a prior state.
