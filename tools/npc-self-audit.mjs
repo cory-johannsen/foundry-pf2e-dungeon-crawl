@@ -183,7 +183,7 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   "Scent of Blood": 1668,
   "Blood Frenzy": 1669,
   "Poison Frenzy": 1669,
-  "Stoke the Fervent": 1590,
+  "Stoke the Fervent": 1758,
   "Bully's Rage": 1586,
   // #1585: the statefulResource screen (spec
   // docs/superpowers/specs/2026-12-04-stateful-resource-screen-design.md).
@@ -242,7 +242,7 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   "Painted Replica": 1688,
   "Parasitic Rejuvenation": 1688,
   "Rampant Growth": 1688,
-  "Hunter's Onslaught": 1590,
+  "Hunter's Onslaught": 1760,
   // #1587: the conditionalRider screen (spec
   // docs/superpowers/specs/2026-12-07-conditional-rider-screen-design.md).
   // An array lists every owning ticket, ascending (an ability in two groups).
@@ -279,7 +279,7 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   "Brimstone Blessing": 1700,
   "Demon-Touched Weapon": 1700,
   "Divine Weapon": 1700,
-  "Inspiring Display": 1590,
+  "Inspiring Display": 1758,
   "Thrash": 1613,
   "Grasping Tendrils": 1702,
   "Restorative Familiar": 1702,
@@ -288,9 +288,9 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   "Debilitating Strike": Object.freeze([1699, 1701]),
   "Precise Debilitations": Object.freeze([1699, 1701]),
   "Read the Cards": Object.freeze([1699, 1701]),
-  "Warning Hoot": Object.freeze([1590, 1699]),
-  "Shelyn's Thanks": Object.freeze([1590, 1699]),
-  "Ancestral Response": Object.freeze([1590, 1699]),
+  "Warning Hoot": Object.freeze([1699, 1758]),
+  "Shelyn's Thanks": Object.freeze([1699, 1758]),
+  "Ancestral Response": Object.freeze([1699, 1758]),
   "Raise Bone Wall": Object.freeze({ neverOffered: "only in the Lower Vault of Droskar's Crucible (a named location)" }),
   "Nature's Patient Healing": Object.freeze({ neverOffered: "requires a natural environment (scene adjudication)" }),
   "Grab Debris": Object.freeze({ neverOffered: "requires its nest or another environment rich with debris" }),
@@ -308,8 +308,8 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   // #1588: the multiStep screen (spec
   // docs/superpowers/specs/2026-12-07-multi-step-screen-design.md).
   "Feed on Sorrow": 1687,
-  "Word of Advice": 1590,
-  "Words of Encouragement": 1590,
+  "Word of Advice": 1759,
+  "Words of Encouragement": 1759,
   "Consume Soul": 1701,
   "Ectoplasmic Form": 1743,
   "Ride the Moonbeams": 1743,
@@ -334,9 +334,9 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   "Absorb the Bloom": 1744,
   "Silver Sustenance": 1744,
   "Water Healing": 1744,
-  "Artificer's Command": 1590,
-  "Enraging Whistle": 1590,
-  "Call Dancers": 1590,
+  "Artificer's Command": 1759,
+  "Enraging Whistle": 1758,
+  "Call Dancers": 1758,
   "Claim Corpse": [1674, 1685],
   "Bully the Departed": [1671, 1700],
   "Shadow Rapier": 1700,
@@ -348,7 +348,7 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   "Recalibrate": 1747,
   "Defensive Slam": 1747,
   "Don Mask": 1748,
-  "Telepathic Ballad": [1590, 1748],
+  "Telepathic Ballad": [1748, 1758],
   ...Object.fromEntries(
     Object.values(UNMODELED_TARGET_GROUPS).flatMap((g) => g.abilities.map((a) => [a, g.owner])),
   ),
