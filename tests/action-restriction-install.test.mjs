@@ -37,7 +37,7 @@ describe("onPreCreate", () => {
     const w = world();
     expect(w.h.onPreCreate(msg("strike"))).toBe(false);
     await flush();
-    expect(w.created).toHaveLength(2);
+    expect(w.created).toHaveLength(3);
     expect(w.created[0].whisper).toEqual(["p1"]);
     expect(w.created[1].whisper).toEqual(["gm1"]);
     expect(w.created[1].content).toContain("Allow once");
@@ -87,17 +87,29 @@ describe("onPreCreate enforcement mode (#1198)", () => {
     expect(w.created[1].whisper).toEqual(["gm1"]);
     expect(w.created[1].content).toContain("Valeros");
     expect(w.created[1].content).toContain("Drown");
+    expect(w.created[1].content).toContain("advisory");
+    expect(w.created[1].flags["pf2e-dungeon-crawl"].restrictionLog).toMatchObject({ kind: "advisory", actorId: "a1", ability: "Drown" });
     for (const c of w.created) {
       expect(c.content).not.toContain("data-restrict-allow");
       expect(c.content).not.toContain("Allow once");
       expect(c.content).not.toContain("pf2edc-restrict-override");
     }
   });
+  it('advisory: the GM whisper is a restrictionLog line of kind "advisory" with the actor, action and ability, and no buttons', async () => {
+    const w = world({ enforcementMode: () => "warn" });
+    w.h.onPreCreate(msg("strike"));
+    await flush();
+    const l = logs(w);
+    expect(l).toHaveLength(1);
+    expect(l[0].flags["pf2e-dungeon-crawl"].restrictionLog.kind).toBe("advisory");
+    for (const t of ["Valeros", "Drown"]) expect(l[0].content).toContain(t);
+    expect(l[0].content).not.toContain("<button");
+  });
   it("strict (explicit block) is unchanged", async () => {
     const w = world({ enforcementMode: () => "block" });
     expect(w.h.onPreCreate(msg("strike"))).toBe(false);
     await flush();
-    expect(w.created).toHaveLength(2);
+    expect(w.created).toHaveLength(3);
     expect(w.created[1].content).toContain("Allow once");
   });
   it("an absent enforcementMode dep is strict", () => {
@@ -153,5 +165,153 @@ describe("onCreate (escape save)", () => {
     const w = world();
     await w.h.onCreate(msg("reflexSave", { flags: { pf2e: { context: { ...shapes.reflexSave.flags.pf2e.context, outcome: "success" } } } }));
     expect(w.actor.deleteEmbeddedDocuments).not.toHaveBeenCalled();
+  });
+});
+
+// #1199: GM log of restriction-gate decisions.
+const logs = (w) => w.created.filter((c) => c.flags?.["pf2e-dungeon-crawl"]?.restrictionLog);
+describe("restriction log (#1199)", () => {
+  it("blocked: a block posts the player whisper, the GM card and exactly one GM log line", async () => {
+    const w = world();
+    expect(w.h.onPreCreate(msg("strike"))).toBe(false);
+    await flush();
+    expect(w.created).toHaveLength(3);
+    const l = logs(w);
+    expect(l).toHaveLength(1);
+    expect(l[0].whisper).toEqual(["gm1"]);
+    expect(l[0].flags["pf2e-dungeon-crawl"].restrictionLog).toMatchObject({ kind: "blocked", actorId: "a1", ability: "Drown" });
+    expect(l[0].content).toContain("Valeros");
+    expect(l[0].content).toContain("blocked");
+  });
+  it("spent: an allowOnce roll goes through and logs one went-through line", async () => {
+    const w = world({ restriction: { allowOnce: { kind: "action" } } });
+    expect(w.h.onPreCreate(msg("strike"))).toBeUndefined();
+    await flush();
+    expect(w.created).toHaveLength(1);
+    expect(logs(w)[0].flags["pf2e-dungeon-crawl"].restrictionLog.kind).toBe("spent");
+    expect(logs(w)[0].content).toContain("went through");
+    expect(logs(w)[0].whisper).toEqual(["gm1"]);
+  });
+  it("after the override is spent the next disallowed roll logs blocked", async () => {
+    const w = world();
+    expect(w.h.onPreCreate(msg("strike"))).toBe(false);
+    await flush();
+    expect(logs(w)[0].flags["pf2e-dungeon-crawl"].restrictionLog.kind).toBe("blocked");
+    expect(logs(w)[0].content).not.toContain("went through");
+  });
+  it("names and labels are escaped", async () => {
+    globalThis.foundry = { utils: { escapeHTML: (v) => v.replace(/</g, "&lt;").replace(/>/g, "&gt;") } };
+    const w = world();
+    try {
+    w.h.postRestrictionLog("blocked", { actorId: "a1", actorName: "<b>Val</b>", ability: "<i>X</i>", label: "<u>L</u>" });
+    await flush();
+    const l = logs(w).at(-1);
+    expect(l.content).toContain("&lt;b&gt;");
+    expect(l.content).not.toContain("<b>");
+    expect(l.content).not.toContain("<i>");
+    expect(l.content).not.toContain("<u>");
+    } finally { delete globalThis.foundry; }
+  });
+  it("a rejecting ChatMessage.create still returns the same decision", async () => {
+    const w = world();
+    w.ChatMessage.create.mockRejectedValue(new Error("nope"));
+    expect(w.h.onPreCreate(msg("strike"))).toBe(false);
+    await flush();
+    expect(w.deps.log.error).toHaveBeenCalled();
+    const w2 = world({ restriction: { allowOnce: { kind: "action" } } });
+    w2.ChatMessage.create.mockRejectedValue(new Error("nope"));
+    expect(w2.h.onPreCreate(msg("strike"))).toBeUndefined();
+    await flush();
+    expect(w2.deps.log.error).toHaveBeenCalled();
+  });
+  it("a throwing gmIds does not change the decision or throw", async () => {
+    const w = world({ restriction: { allowOnce: { kind: "action" } } });
+    w.ChatMessage.getWhisperRecipients = () => { throw new Error("no gms"); };
+    expect(w.h.onPreCreate(msg("strike"))).toBeUndefined();
+    await flush();
+    expect(w.deps.log.error).toHaveBeenCalled();
+  });
+  it("no log for an unrestricted roll, an AI actor, or a non-disallowed roll", async () => {
+    const w = world();
+    w.h.onPreCreate(msg("damage"));
+    const ai = world({ ai: true });
+    ai.h.onPreCreate(msg("strike"));
+    const nc = world({ inCombat: false });
+    nc.h.onPreCreate(msg("strike"));
+    await flush();
+    for (const x of [w, ai, nc]) expect(x.created).toHaveLength(0);
+  });
+});
+
+describe("override card buttons (#1199)", () => {
+  function card(w) {
+    const handlers = {};
+    const mkBtn = (key) => ({ disabled: false, addEventListener: (_e, cb) => { handlers[key] = cb; } });
+    const allow = mkBtn("allow");
+    const keep = mkBtn("keep");
+    const root = {
+      dataset: { actorId: "a1", effectId: "e1", kind: "strike", ability: "Drown", label: "Strike", actorName: "Valeros" },
+      querySelector: (sel) => (sel === "[data-restrict-allow]" ? allow : sel === "[data-restrict-keep]" ? keep : null),
+      querySelectorAll: () => [allow, keep],
+    };
+    w.deps.game.user = { id: "gm1", name: "Gamma", isGM: true };
+    w.h.bindOverrideCard({}, { querySelector: (sel) => (sel === ".pf2edc-restrict-override" ? root : null) });
+    return { handlers, allow, keep };
+  }
+  it("allow once click logs one granted line", async () => {
+    const w = world();
+    const c = card(w);
+    await c.handlers.allow();
+    await flush();
+    expect(w.effect.update).toHaveBeenCalledWith({ "flags.pf2e-dungeon-crawl.saveOutcome.allowOnce": { kind: "strike" } });
+    const l = logs(w);
+    expect(l).toHaveLength(1);
+    expect(l[0].flags["pf2e-dungeon-crawl"].restrictionLog.kind).toBe("granted");
+    for (const t of ["Gamma", "strike", "Valeros"]) expect(l[0].content).toContain(t);
+    expect(c.allow.disabled).toBe(true);
+  });
+  it("keep blocked click logs one kept line", async () => {
+    const w = world();
+    const c = card(w);
+    await c.handlers.keep();
+    await flush();
+    const l = logs(w);
+    expect(l).toHaveLength(1);
+    expect(l[0].flags["pf2e-dungeon-crawl"].restrictionLog.kind).toBe("kept");
+    expect(l[0].content).toContain("Gamma");
+    expect(l[0].content).toContain("Valeros");
+    expect(l[0].content).toContain("Strike");
+  });
+  it("a second click on the same button logs nothing more", async () => {
+    const w = world();
+    const c = card(w);
+    await Promise.all([c.handlers.allow(), c.handlers.allow()]);
+    await c.handlers.keep();
+    await flush();
+    expect(logs(w)).toHaveLength(1);
+    expect(w.effect.update).toHaveBeenCalledTimes(1);
+  });
+  it("a failing post leaves the buttons disabled and the update done", async () => {
+    const w = world();
+    w.ChatMessage.create.mockRejectedValue(new Error("nope"));
+    const c = card(w);
+    await c.handlers.allow();
+    await flush();
+    expect(w.effect.update).toHaveBeenCalled();
+    expect(c.allow.disabled).toBe(true);
+    expect(c.keep.disabled).toBe(true);
+    expect(w.deps.log.error).toHaveBeenCalled();
+  });
+  it("the override card carries data-ability, data-label and data-actor-name, escaped", async () => {
+    globalThis.foundry = { utils: { escapeHTML: (v) => v.replace(/</g, "&lt;").replace(/>/g, "&gt;") } };
+    try {
+      const w = world({ restriction: { abilityName: "<i>Drown</i>" } });
+      w.h.onPreCreate(msg("strike"));
+      await flush();
+      const html = w.created[1].content;
+      expect(html).toContain('data-ability="&lt;i&gt;Drown&lt;/i&gt;"');
+      expect(html).toContain("data-label=");
+      expect(html).toContain('data-actor-name="Valeros"');
+    } finally { delete globalThis.foundry; }
   });
 });

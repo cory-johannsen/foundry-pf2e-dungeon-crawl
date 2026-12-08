@@ -53,6 +53,33 @@ export function createRestrictionHandlers(deps) {
 
   const gmIds = () => ChatMessage.getWhisperRecipients("GM").map((u) => u.id);
 
+  /**
+   * #1199: one GM-only whisper per restriction-gate decision, flagged so the
+   * lines can be found and cleared. Write-only and fail-open: it never throws
+   * and never touches a roll's decision.
+   */
+  function postRestrictionLog(kind, d) {
+    try {
+      const n = esc(d.actorName);
+      const a = esc(d.ability);
+      const l = esc(d.label);
+      const text = {
+        blocked: `${n}'s ${l} was blocked (${a}).`,
+        granted: `GM ${esc(d.gmName ?? "GM")} allowed one ${esc(d.kindLabel ?? d.label)} roll for ${n}.`,
+        spent: `${n}'s overridden ${l} went through.`,
+        kept: `GM ${esc(d.gmName ?? "GM")} kept ${n}'s ${l} blocked.`,
+        advisory: `${n}'s ${l} was allowed (advisory) (${a}).`,
+      }[kind];
+      if (!text) return;
+      const flags = { [MODULE_ID]: { restrictionLog: { kind, actorId: d.actorId, ability: d.ability, label: d.label, userId: game.user?.id ?? null } } };
+      Promise.resolve()
+        .then(() => ChatMessage.create({ content: `<p>${text}</p>`, whisper: gmIds(), flags }))
+        .catch((err) => log.error?.(`${MODULE_ID} | #1199: could not post the restriction log:`, err?.message));
+    } catch (err) {
+      log.error?.(`${MODULE_ID} | #1199: could not build the restriction log:`, err?.message);
+    }
+  }
+
   /** preCreateChatMessage. Returns false to cancel, otherwise undefined. */
   function onPreCreate(message) {
     try {
@@ -62,7 +89,9 @@ export function createRestrictionHandlers(deps) {
       const { kind, label, save } = classifyRoll(message);
       const isOwnTurn = combat.started !== false && combat.combatant?.id === combatant.id;
       const decision = decideRoll({ restriction, kind, label, save, isOwnTurn, allowOnce: restriction.allowOnce });
+      const logBase = { actorId: combatant.actor.id, actorName: combatant.name ?? combatant.actor.name, ability: restriction.abilityName, label };
       if (decision.consumeAllowOnce) {
+        postRestrictionLog("spent", logBase);
         const effect = (combatant.actor.itemTypes?.effect ?? []).find((e) => e.id === restriction.effectId);
         Promise.resolve(effect?.update?.({ [FLAG_PATH]: null })).catch((err) => log.error?.(`${MODULE_ID} | #1094: could not consume allow-once:`, err?.message));
         return;
@@ -79,10 +108,7 @@ export function createRestrictionHandlers(deps) {
               content: `<p>${ability} restricts you: ${esc(decision.reason)}; this roll was allowed because the table is set to advisory.</p>`,
               whisper: user ? [user] : [],
             });
-            await ChatMessage.create({
-              content: `<p><strong>${name}</strong> rolled <em>${esc(label)}</em> while restricted by ${ability}.</p>`,
-              whisper: gmIds(),
-            });
+            postRestrictionLog("advisory", logBase);
           })
           .catch((err) => log.error?.(`${MODULE_ID} | #1198: could not post the advisory notices:`, err?.message));
         return;
@@ -95,11 +121,12 @@ export function createRestrictionHandlers(deps) {
           });
           await ChatMessage.create({
             content:
-              `<div class="pf2edc-restrict-override" data-actor-id="${esc(combatant.actor.id)}" data-effect-id="${esc(restriction.effectId)}" data-kind="${esc(kind)}">` +
+              `<div class="pf2edc-restrict-override" data-actor-id="${esc(combatant.actor.id)}" data-effect-id="${esc(restriction.effectId)}" data-kind="${esc(kind)}" data-ability="${ability}" data-label="${esc(label)}" data-actor-name="${name}">` +
               `<p><strong>${name}</strong> tried <em>${esc(label)}</em> while restricted by ${ability}.</p>` +
               `<button type="button" data-restrict-allow>Allow once</button> <button type="button" data-restrict-keep>Keep blocked</button></div>`,
             whisper: gmIds(),
           });
+          postRestrictionLog("blocked", logBase);
         })
         .catch((err) => log.error?.(`${MODULE_ID} | #1094: could not post the block notices:`, err?.message));
       return false;
@@ -137,19 +164,32 @@ export function createRestrictionHandlers(deps) {
       const root = html?.querySelector?.(".pf2edc-restrict-override");
       if (!root) return;
       const done = () => root.querySelectorAll("button").forEach((b) => (b.disabled = true));
+      let handled = false;
+      const detail = () => ({
+        actorId: root.dataset.actorId, actorName: root.dataset.actorName, ability: root.dataset.ability, label: root.dataset.label,
+        kindLabel: root.dataset.kind, gmName: game.user?.name,
+      });
       root.querySelector("[data-restrict-allow]")?.addEventListener("click", async () => {
+        if (handled) return;
+        handled = true;
+        done();
         const actor = game.actors?.get(root.dataset.actorId);
         const effect = (actor?.itemTypes?.effect ?? []).find((e) => e.id === root.dataset.effectId);
         await effect?.update?.({ [FLAG_PATH]: { kind: root.dataset.kind } });
-        done();
+        postRestrictionLog("granted", detail());
       });
-      root.querySelector("[data-restrict-keep]")?.addEventListener("click", done);
+      root.querySelector("[data-restrict-keep]")?.addEventListener("click", () => {
+        if (handled) return;
+        handled = true;
+        done();
+        postRestrictionLog("kept", detail());
+      });
     } catch (err) {
       log.error?.(`${MODULE_ID} | #1094: override card binding failed:`, err?.message);
     }
   }
 
-  return { onPreCreate, onCreate, bindOverrideCard };
+  return { onPreCreate, onCreate, bindOverrideCard, postRestrictionLog };
 }
 
 export function installActionRestriction() {
