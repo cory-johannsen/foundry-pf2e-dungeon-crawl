@@ -567,6 +567,8 @@ export async function createDungeonScene() {
     name: "Dungeon Crawl",
     tokenVision: true,
     fogExploration: true,
+    // v14 keeps the background colour on the level; top-level backgroundColor is ignored (#1713).
+    levels: [{ name: "Level", background: { src: null, color: "#2b2620" } }],
     backgroundColor: "#2b2620",
     grid: { type: 1, size: GRID_SIZE, distance: 5, units: "ft" },
     // This module already manages its own canvas sizing via

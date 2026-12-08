@@ -77,12 +77,14 @@ export async function createEncounterScene({ map, originSceneId, encounterId, en
   const data = {
     name: `Encounter: ${map.label ?? map.id}`,
     // Foundry v14 dropped Scene#background; the art lives on the level.
-    levels: [{ name: "Level", background: { src: `modules/${MODULE_ID}/${map.file}` } }],
+    levels: [{ name: "Level", background: { src: `modules/${MODULE_ID}/${map.file}`, color: "#000000" } }],
     width: SCENE_WIDTH,
     height: SCENE_HEIGHT,
     grid: { size: GRID, distance: 5, units: "ft" },
     padding: 0,
-    // Foundry's default scene background is grey; encounter scenes are black (#1713).
+    // Foundry's default scene background is grey; encounter scenes are black.
+    // v14 keeps the colour on the level (levels[].background.color, set above); a
+    // top-level backgroundColor is ignored, but kept so scene.backgroundColor is explicit (#1713).
     backgroundColor: "#000000",
     tokenVision: false,
     fog: { exploration: false },
