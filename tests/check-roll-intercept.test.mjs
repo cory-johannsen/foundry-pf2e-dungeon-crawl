@@ -5,6 +5,7 @@ import {
   acBonusIntercept,
   CHECK_ROLL_ADJUSTED,
   rerollDeciderFor,
+  VERIFIED_CHECK_ROLL_PF2E_VERSIONS,
 } from "../scripts/check-roll-intercept.mjs";
 import { applyMythicProficiency, commitRewriteFate, decideRewriteFate, refundRewriteFate } from "../scripts/mythic-points.mjs";
 
@@ -128,6 +129,14 @@ describe("version gate (#1034)", () => {
     expect(checkClass.roll).toBe(original);
     expect(warn).toHaveBeenCalled();
     warn.mockRestore();
+  });
+
+  it("#1726: accepts every version in the verified list, including the live pf2e 8.7.2", () => {
+    expect(VERIFIED_CHECK_ROLL_PF2E_VERSIONS).toContain("8.7.2");
+    for (const systemVersion of VERIFIED_CHECK_ROLL_PF2E_VERSIONS) {
+      const checkClass = { roll: vi.fn() };
+      expect(installCheckRollWrapperIfVerified({ systemVersion, checkClass })).toBe(true);
+    }
   });
 
   it("installs on a verified version", () => {

@@ -147,6 +147,9 @@ describe("interceptChatMessage (#963)", () => {
     mod.interceptChatMessage(none, {});
     expect(none.updateSource).not.toHaveBeenCalled();
   });
+  it("#1726: the verified-version list includes the live pf2e 8.7.2", () => {
+    expect(mod.VERIFIED_INTERCEPT_PF2E_VERSIONS).toContain("8.7.2");
+  });
   it("kill switch and unverified version disable it atomically; malformed data never throws", () => {
     mocks.collectDef.mockReturnValue([wingOption()]);
     setting = false;
