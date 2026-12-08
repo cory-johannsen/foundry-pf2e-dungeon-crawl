@@ -48,9 +48,9 @@ function withTimeout(probe, tier, timeoutMs) {
 async function verifyOne(tier, { config, env, probe, liveEnabled, timeoutMs }) {
   const entry = config.get(tier);
   if (!entry) return { status: "misconfigured", detail: `tier "${tier}" is not in litellm-config.yaml` };
-  if (entry.apiKeyEnv && !env(entry.apiKeyEnv)) {
-    return { status: "misconfigured", detail: `environment variable ${entry.apiKeyEnv} is not set` };
-  }
+  // No env-var presence check (#1727): LiteLLM owns these keys and
+  // docker-compose passes them to the litellm service, not this container, so
+  // their absence here says nothing. The live probe is the real test.
   if (!liveEnabled) return { status: "ok", detail: "configuration ok (live check skipped)" };
   const res = await withTimeout(probe, tier, timeoutMs);
   if (res.ok) return { status: "ok", detail: "reachable" };
