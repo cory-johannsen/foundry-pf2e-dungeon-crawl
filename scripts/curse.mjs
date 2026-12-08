@@ -590,12 +590,49 @@ export function markChatCard(message, html, { resolveActor = speakerActor } = {}
   }
 }
 
+/** renderChatMessageHTML body (#1211): marks the speaker avatar for a
+ * desaturated speaker; clears it otherwise. Unreadable speaker: untouched. */
+export function markChatAvatar(message, html, { resolveActor = speakerActor } = {}) {
+  try {
+    const actor = resolveActor(message);
+    const root = html?.querySelectorAll ? html : html?.[0];
+    if (!actor || !root?.querySelectorAll) return false;
+    const on = isDesaturated(actor);
+    for (const img of root.querySelectorAll(".message-sender img, img.avatar")) setClass(img, on);
+    return on;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1211: marking a chat avatar failed:`, err?.message);
+    return false;
+  }
+}
+
+/** renderCombatTracker body (#1211): marks each combatant row's thumbnail whose
+ * actor is desaturated and clears the rest. Returns how many are marked. */
+export function markCombatTrackerThumbnails(app, html, { combat = app?.viewed ?? globalThis.game?.combat } = {}) {
+  try {
+    const root = html?.querySelectorAll ? html : html?.[0];
+    if (!combat?.combatants || !root?.querySelectorAll) return 0;
+    let marked = 0;
+    for (const row of root.querySelectorAll("[data-combatant-id]")) {
+      const actor = combat.combatants.get(row.dataset?.combatantId)?.actor;
+      if (!actor) continue;
+      const on = isDesaturated(actor);
+      setClass(row.querySelector("img.token-image, .token-image img, img"), on);
+      if (on) marked++;
+    }
+    return marked;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1211: marking tracker thumbnails failed:`, err?.message);
+    return 0;
+  }
+}
+
 function rerenderActorSheets(actor) {
   const sheets = [actor?.sheet, ...Object.values(actor?.apps ?? {})];
   for (const s of new Set(sheets)) if (s?.rendered) s.render(false);
 }
 
-/** Registers the sheet, chat-card and curse-item hooks. deps.rerender(actor)
+/** Registers the sheet, chat-card, chat-avatar, tracker and curse-item hooks. deps.rerender(actor)
  * overrides the default sheet re-render. */
 export function registerCurseItemIcons(hooks = globalThis.Hooks, deps = {}) {
   const guard = (name, fn) => (...args) => {
@@ -608,10 +645,13 @@ export function registerCurseItemIcons(hooks = globalThis.Hooks, deps = {}) {
   hooks.on("renderActorSheet", guard("renderActorSheet", (app, el) => markSheet(app, el)));
   hooks.on("renderApplicationV2", guard("renderApplicationV2", (app, el) => markSheet(app, el)));
   hooks.on("renderChatMessageHTML", guard("renderChatMessageHTML", (message, html) => markChatCard(message, html)));
+  hooks.on("renderChatMessageHTML", guard("renderChatMessageHTML", (message, html) => markChatAvatar(message, html)));
+  hooks.on("renderCombatTracker", guard("renderCombatTracker", (app, html) => markCombatTrackerThumbnails(app, html)));
   const onItem = (name) =>
     guard(name, (item) => {
       if (!curseOf(item) || !item.parent) return;
       (deps.rerender ?? rerenderActorSheets)(item.parent);
+      (deps.rerenderTracker ?? (() => globalThis.ui?.combat?.render?.()))();
     });
   for (const name of ["createItem", "updateItem", "deleteItem"]) hooks.on(name, onItem(name));
 }

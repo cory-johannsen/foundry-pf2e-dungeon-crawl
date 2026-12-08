@@ -91,8 +91,10 @@ describe("registerCurseItemIcons (#1208)", () => {
   };
   it("registers the sheet, chat and item hooks", () => {
     const { hooks } = setup();
-    for (const n of ["renderActorSheet", "renderApplicationV2", "renderChatMessageHTML", "createItem", "updateItem", "deleteItem"])
+    for (const n of ["renderActorSheet", "renderApplicationV2", "createItem", "updateItem", "deleteItem"])
       expect(hooks.map[n]?.length).toBe(1);
+    // card images (#1208) + speaker avatar (#1211)
+    expect(hooks.map.renderChatMessageHTML?.length).toBe(2);
   });
   it("sheet hook marks the root", () => {
     const { hooks } = setup();
