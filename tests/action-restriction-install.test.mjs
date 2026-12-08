@@ -4,14 +4,14 @@ import { readFileSync } from "node:fs";
 vi.mock("../scripts/dungeon-combat.mjs", () => ({
   isExcludedFromAutoPlay: () => true, isModuleCombat: () => true, partyActorIds: () => new Set(), isActiveGmClient: () => true,
 }));
-const { createRestrictionHandlers } = await import("../scripts/action-restriction-install.mjs");
+const { createRestrictionHandlers, readEnforcementMode } = await import("../scripts/action-restriction-install.mjs");
 
 const shapes = JSON.parse(readFileSync(new URL("./fixtures/chat-message-shapes.json", import.meta.url), "utf8"));
 const speaker = { scene: "s1", token: "t1", actor: "a1" };
 const msg = (name, extra = {}) => ({ ...shapes[name], speaker, ...extra });
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
-function world({ ai = false, ownTurn = true, restriction = {}, inCombat = true, excluded = true, throwOn } = {}) {
+function world({ ai = false, ownTurn = true, restriction = {}, inCombat = true, excluded = true, throwOn, enforcementMode } = {}) {
   const effect = { id: "e1", update: vi.fn(async () => {}) };
   const actor = { id: "a1", name: "Valeros", itemTypes: { effect: [effect] }, deleteEmbeddedDocuments: vi.fn(async () => {}), testUserPermission: (u) => u.id === "p1" };
   const combatant = { id: "c1", tokenId: "t1", name: "Valeros", isDefeated: false, actor };
@@ -27,6 +27,7 @@ function world({ ai = false, ownTurn = true, restriction = {}, inCombat = true, 
     game, ChatMessage, log: { error: vi.fn() },
     restrictionFor: () => { if (throwOn) throw new Error("boom"); return ai ? null : state.restriction; },
     isModuleCombat: () => true, isExcludedFromAutoPlay: () => excluded, partyActorIds: () => new Set(), isActiveGmClient: () => true,
+    ...(enforcementMode ? { enforcementMode } : {}),
   };
   return { h: createRestrictionHandlers(deps), deps, effect, actor, created, ChatMessage };
 }
@@ -63,6 +64,75 @@ describe("onPreCreate", () => {
     expect(w.effect.update).toHaveBeenCalledWith({ "flags.pf2e-dungeon-crawl.saveOutcome.allowOnce": null });
     const w2 = world();
     expect(w2.h.onPreCreate(msg("strike"))).toBe(false);
+  });
+});
+
+// #1198: strict (block) vs advisory (warn) enforcement.
+describe("readEnforcementMode", () => {
+  it("is warn only for the exact string warn", () => {
+    expect(readEnforcementMode("warn")).toBe("warn");
+    for (const v of ["block", "WARN", "", undefined, null, 1, {}, true]) expect(readEnforcementMode(v)).toBe("block");
+  });
+});
+
+describe("onPreCreate enforcement mode (#1198)", () => {
+  it("advisory: a disallowed Strike is allowed and posts exactly two button-less whispers", async () => {
+    const w = world({ enforcementMode: () => "warn" });
+    expect(w.h.onPreCreate(msg("strike"))).toBeUndefined();
+    await flush();
+    expect(w.created).toHaveLength(2);
+    expect(w.created[0].whisper).toEqual(["p1"]);
+    expect(w.created[0].content).toContain("advisory");
+    expect(w.created[0].content).toContain("Drown");
+    expect(w.created[1].whisper).toEqual(["gm1"]);
+    expect(w.created[1].content).toContain("Valeros");
+    expect(w.created[1].content).toContain("Drown");
+    for (const c of w.created) {
+      expect(c.content).not.toContain("data-restrict-allow");
+      expect(c.content).not.toContain("Allow once");
+      expect(c.content).not.toContain("pf2edc-restrict-override");
+    }
+  });
+  it("strict (explicit block) is unchanged", async () => {
+    const w = world({ enforcementMode: () => "block" });
+    expect(w.h.onPreCreate(msg("strike"))).toBe(false);
+    await flush();
+    expect(w.created).toHaveLength(2);
+    expect(w.created[1].content).toContain("Allow once");
+  });
+  it("an absent enforcementMode dep is strict", () => {
+    expect(world().h.onPreCreate(msg("strike"))).toBe(false);
+  });
+  it("a throwing enforcementMode dep is strict", () => {
+    const w = world({ enforcementMode: () => { throw new Error("no setting"); } });
+    expect(w.h.onPreCreate(msg("strike"))).toBe(false);
+  });
+  it("advisory: allowed rolls post nothing in either mode", async () => {
+    for (const mode of ["warn", "block"]) {
+      const w = world({ enforcementMode: () => mode });
+      for (const n of ["damage", "plainSkill", "initiative", "noRoll", "fortitudeSave"]) expect(w.h.onPreCreate(msg(n))).toBeUndefined();
+      await flush();
+      expect(w.created).toHaveLength(0);
+    }
+  });
+  it("advisory: a failing ChatMessage.create is logged and the roll is still allowed", async () => {
+    const w = world({ enforcementMode: () => "warn" });
+    w.ChatMessage.create.mockRejectedValue(new Error("nope"));
+    expect(w.h.onPreCreate(msg("strike"))).toBeUndefined();
+    await flush();
+    expect(w.deps.log.error).toHaveBeenCalled();
+  });
+  it("advisory: the escape save success still clears the restriction", async () => {
+    const w = world({ enforcementMode: () => "warn" });
+    await w.h.onCreate(msg("fortitudeSave", { flags: { pf2e: { context: { ...shapes.fortitudeSave.flags.pf2e.context, outcome: "success" } } } }));
+    expect(w.actor.deleteEmbeddedDocuments).toHaveBeenCalledWith("Item", ["e1"]);
+  });
+  it("the mode is read live: flipping mid-turn changes the next roll", () => {
+    let mode = "warn";
+    const w = world({ enforcementMode: () => mode });
+    expect(w.h.onPreCreate(msg("strike"))).toBeUndefined();
+    mode = "block";
+    expect(w.h.onPreCreate(msg("strike"))).toBe(false);
   });
 });
 
