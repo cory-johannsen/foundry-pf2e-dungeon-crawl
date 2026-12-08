@@ -21,7 +21,7 @@
 
 ## Deployment impact
 
-None. Tooling, tests and docs only; no `ops` ticket. Fully verifiable by tests, so the worker closes #1229 on merge (no `verification` step).
+None. Tooling, tests and docs only; no `ops` ticket. Fully verifiable by tests, so the worker closes #1229 by hand after merge (no `verification` step).
 
 ## Architecture impact
 
@@ -71,4 +71,4 @@ None: a tool and docs, not a `scripts/` file.
 - [ ] **Step 1: Write the failing tests:** for each of the five groups, `renderAuditReport(JSON.parse(fixture), group)` equals the committed `docs/audits/<group>-feat-audit.md`, failing with a message that includes `PF2E_SYSTEM_PACKS_DIR=<path> node tools/audit-archetype-feats.mjs <group>`; an in-memory copy of one fixture with one row's outcome changed renders differently from the committed file (the negative control).
 - [ ] **Step 2: Run** → FAIL (files absent). **Step 3: Implement** the write loop change, then generate the five reports from the committed fixtures with a one-off `node -e` that imports `renderAuditReport` and `reportFileFor` and writes them (no pf2e install needed; do not rerun the full tool, which would rewrite the fixtures). **Step 4: Run** `npx vitest run tests/feat-audit-report.test.mjs tests/archetype-mythic-audit.test.mjs` → PASS, and check `git diff --stat` shows only the new files and the tool/test edits.
 - [ ] **Step 5: Gate:** full `npx vitest run` → PASS.
-- [ ] **Step 6: Commit** `git add -A && git commit -m "#1229: write and test the published feat audit reports"`; open the PR "Fixes #1229" is fine here (no live verification needed); merge; release `in progress` and `claimed`.
+- [ ] **Step 6: Commit** `git add -A && git commit -m "#1229: write and test the published feat audit reports"`; open the PR (body "Refs #1229"); merge; since nothing needs a live check, close #1229 by hand after the merge with a comment naming the PR; release `in progress` and `claimed`.
