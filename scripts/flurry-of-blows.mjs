@@ -38,6 +38,8 @@ import {
   logHasMessage, isUnarmedMeleeStrike, buildCombinedDamageRoll, wouldDefeatTarget,
 } from "./flurry-of-blows-logic.mjs";
 
+import { resolveStunningBlows, stunningBlowsActive, totalHitPoints } from "./stunning-blows.mjs"; // #1751
+
 const MODULE_ID = "pf2e-dungeon-crawl";
 const LANG = "PF2EDC.Dungeon.Combat.Flurry";
 const TAG = `${MODULE_ID} | #1718:`;
@@ -185,14 +187,104 @@ export async function onFlurryCard(message, deps = {}) {
         const two = await strikeOnce(second);
         if (two) hits.push(two);
       }
-      if (hits.length) await d.postDamage({ strike, mover, target, hits });
+      if (hits.length) {
+        const hpBefore = totalHitPoints(target.actor);
+        await d.postDamage({ strike, mover, target, hits });
+        // #1751: Stunning Blows. Its own failures never reach the Flurry.
+        await runStunningBlows({ combat, mover, target, outcomes: hits.map((h) => h.outcome), hpBefore, cardId: message.id }, d);
+      }
     });
   } catch (err) {
     d.log.error?.(`${TAG} Flurry of Blows failed:`, err?.message ?? err);
   }
 }
 
+// --- #1751: Stunning Blows -----------------------------------------------------------
+
+const SOCKET = `module.${MODULE_ID}`;
+const STUN_TAG = `${MODULE_ID} | #1751:`;
+const OUTCOMES = new Set(["criticalSuccess", "success", "failure", "criticalFailure"]);
+const handledCards = new Set();
+
+/** Waits (polling the synced actor data) for the damage the GM applies to land; 0 when HP never moved. */
+async function appliedDamageAfter(target, hpBefore, d) {
+  for (let i = 0; i < 20; i++) {
+    const lost = hpBefore - totalHitPoints(target.actor);
+    if (lost > 0) return lost;
+    await d.sleepFn(150);
+  }
+  return 0;
+}
+
+async function postStunningLine(monk, text, d) {
+  const g = globalThis;
+  await g.ChatMessage.create({
+    speaker: g.ChatMessage.getSpeaker({ actor: monk.actor, token: monk.token }),
+    content: `<p>${text}</p>`,
+  });
+}
+
+/**
+ * After the combined damage was posted: measure the applied damage, then (GM
+ * client) roll the save and apply Stunned, or (player client, which cannot
+ * update the target) ask the GM client to do it through the module socket.
+ * Never throws.
+ */
+async function runStunningBlows({ combat, mover, target, outcomes, hpBefore, cardId }, d) {
+  try {
+    if (!stunningBlowsActive(mover.actor)) return;
+    if (!outcomes.some((o) => o === "success" || o === "criticalSuccess")) return;
+    const appliedDamage = await appliedDamageAfter(target, hpBefore, d);
+    if (!appliedDamage) return d.log?.debug?.(`${STUN_TAG} no damage got through; no Stunning Blows save`);
+    if (d.game.user?.isGM) {
+      const r = await (d.resolveStunning ?? resolveStunningBlows)({ combat, monk: mover, target, outcomes, appliedDamage });
+      if (r.fired) await postStunningLine(mover, r.text, d);
+      return;
+    }
+    d.game.socket.emit(SOCKET, {
+      type: "stunningBlowsRelay", combatId: combat.id, monkId: mover.id, targetId: target.id, outcomes, appliedDamage, cardId,
+    });
+  } catch (err) {
+    d.log?.error?.(`${STUN_TAG} Stunning Blows failed:`, err?.message ?? err);
+  }
+}
+
+/**
+ * GM client: a player's Flurry asked for its Stunning Blows save. The sender is
+ * the socket-authenticated id; it must own the Monk, the Monk must be on turn
+ * with a hostile, living target, and one Flurry card resolves once. Never throws.
+ */
+export async function handleStunningBlowsRelay(msg, senderId, deps = {}) {
+  const d = { ...defaultDeps(), ...deps };
+  try {
+    const game = d.game;
+    if (!game.user?.isGM || msg?.type !== "stunningBlowsRelay" || !senderId) return false;
+    const user = game.users?.get?.(senderId);
+    const combat = game.combats?.get?.(msg.combatId);
+    const monk = combat?.combatants?.get?.(msg.monkId);
+    const target = combat?.combatants?.get?.(msg.targetId);
+    const outcomes = Array.isArray(msg.outcomes) ? msg.outcomes.filter((o) => OUTCOMES.has(o)).slice(0, 2) : [];
+    if (!user || !combat || !monk || !target || !outcomes.length || typeof msg.cardId !== "string") return false;
+    if (!(combat.started ?? combat.round > 0) || combat.combatant?.id !== monk.id) return false;
+    if (!monk.actor?.testUserPermission?.(user, "OWNER") || monk.getFlag?.(MODULE_ID, "agentControlled")) return false;
+    if (target.isDefeated || !d.areHostile(combat, monk, target)) return false;
+    if (handledCards.has(msg.cardId)) return false;
+    handledCards.add(msg.cardId);
+    const r = await (d.resolveStunning ?? resolveStunningBlows)({
+      combat, monk, target, outcomes, appliedDamage: Number(msg.appliedDamage) || 0,
+    });
+    if (r.fired) await postStunningLine(monk, r.text, d);
+    return r.fired;
+  } catch (err) {
+    d.log?.error?.(`${STUN_TAG} Stunning Blows relay failed:`, err?.message ?? err);
+    return false;
+  }
+}
+
 /** Registers the createChatMessage hook (wrapped so Foundry's extra args never become `deps`). */
 export function registerFlurryOfBlowsHooks(hooks = globalThis.Hooks) {
   hooks.on("createChatMessage", (message) => onFlurryCard(message));
+  globalThis.game?.socket?.on?.(SOCKET, (msg, senderId) => {
+    if (msg?.type === "stunningBlowsRelay") handleStunningBlowsRelay(msg, senderId);
+  });
 }

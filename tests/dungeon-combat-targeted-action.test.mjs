@@ -3,7 +3,7 @@
 // `targetedAction` branch end-to-end through the real getPendingAgentTurn
 // rebuild with persisted picks (feat-execution fixture). Feat text and rule
 // elements are the real pf2e 8.5.0 compendium data.
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import {
   applyAgentDecision,
   computeTargetedActionVocabularyEntries,
@@ -12,6 +12,13 @@ import {
 } from "../scripts/dungeon-combat.mjs";
 import { ARCHETYPE_MYTHIC_ALLOWLIST, FEAT_ALLOWLIST } from "../scripts/feat-action-allowlist.mjs";
 import { afterCandidateRebuild } from "./helpers/after-candidate-rebuild.mjs";
+
+// #1751: the real orchestrator, with test-controlled collaborators (set per test via stunDeps).
+const stunDeps = vi.hoisted(() => ({ current: undefined }));
+vi.mock("../scripts/stunning-blows.mjs", async (importOriginal) => {
+  const actual = await importOriginal();
+  return { ...actual, resolveStunningBlows: (args) => actual.resolveStunningBlows({ ...args, deps: stunDeps.current ?? args.deps }) };
+});
 import { installGlobals, makeCombatant, makeCombat, makeStrike, makeWeapon, turnState, MODULE_ID } from "./helpers/feat-execution-fixture.mjs";
 
 const OFF_GUARD_UUID = "Compendium.pf2e.conditionitems.Item.AJh5ex99aV6VTggg";
@@ -518,5 +525,78 @@ describe("Flurry of Blows (#1718)", () => {
     expect(f.variants[0].roll).not.toHaveBeenCalled();
     expect(item.toMessage).not.toHaveBeenCalled();
     expect(turnState(combat).actionsRemaining).toBe(3);
+  });
+});
+
+// #1751: Stunning Blows after the AI Flurry.
+describe("Flurry of Blows + Stunning Blows (#1751)", () => {
+  const withFeat = (attacker) => {
+    attacker.actor.items = [{ slug: "stunning-blows", type: "feat" }];
+  };
+  const mkDeps = (outcome = "failure") => ({
+    rollSave: vi.fn(async () => outcome),
+    applyCondition: vi.fn(async () => true),
+    classDc: () => 22,
+    localize: (k) => k,
+    log: { error: vi.fn() },
+  });
+  beforeEach(() => {
+    globalThis.CONFIG.Dice.rolls = [
+      class DamageRoll {
+        constructor(formula, data, options) { this.formula = formula; this.options = options; this.total = 0; }
+        async evaluate() { return this; }
+      },
+    ];
+    globalThis.game.userId = "u1";
+  });
+  afterEach(() => { stunDeps.current = undefined; });
+
+  it("rolls the save once and applies Stunned after a damaging Flurry", async () => {
+    const d = mkDeps("criticalFailure");
+    stunDeps.current = d;
+    const { attacker, combat } = setup({ item: flurryOfBlows(), strikes: [fist(["success", "success"])] });
+    withFeat(attacker);
+    await applyAgentDecision(combat, "atk", "feat:fb1:opp", "r");
+    expect(d.rollSave).toHaveBeenCalledTimes(1);
+    expect(d.rollSave.mock.calls[0][3]).toBe(22);
+    expect(d.applyCondition).toHaveBeenCalledTimes(1);
+    expect(d.applyCondition.mock.calls[0][2]).toEqual({ slug: "stunned", value: 3 });
+  });
+
+  it("rolls no save when both Strikes miss", async () => {
+    const d = mkDeps();
+    stunDeps.current = d;
+    const { attacker, combat } = setup({ item: flurryOfBlows(), strikes: [fist(["failure", "failure"])] });
+    withFeat(attacker);
+    await applyAgentDecision(combat, "atk", "feat:fb1:opp", "r");
+    expect(d.rollSave).not.toHaveBeenCalled();
+  });
+
+  it("rolls no save when the hit dealt no damage (fully resisted)", async () => {
+    const d = mkDeps();
+    stunDeps.current = d;
+    const { attacker, combat } = setup({ item: flurryOfBlows(), strikes: [fist(["success", "success"])], foe: opponent("opp", 1, { damage: 0 }) });
+    withFeat(attacker);
+    await applyAgentDecision(combat, "atk", "feat:fb1:opp", "r");
+    expect(d.rollSave).not.toHaveBeenCalled();
+  });
+
+  it("rolls no save for a Monk without the feat", async () => {
+    const d = mkDeps();
+    stunDeps.current = d;
+    const { combat } = setup({ item: flurryOfBlows(), strikes: [fist(["success", "success"])] });
+    await applyAgentDecision(combat, "atk", "feat:fb1:opp", "r");
+    expect(d.rollSave).not.toHaveBeenCalled();
+  });
+
+  it("a throwing save is logged and the Flurry still resolves", async () => {
+    const d = mkDeps();
+    d.rollSave = vi.fn(async () => { throw new Error("boom"); });
+    stunDeps.current = d;
+    const { attacker, combat } = setup({ item: flurryOfBlows(), strikes: [fist(["success", "success"])] });
+    withFeat(attacker);
+    await applyAgentDecision(combat, "atk", "feat:fb1:opp", "r");
+    expect(d.log.error).toHaveBeenCalledTimes(1);
+    expect(turnState(combat)).toMatchObject({ actionsRemaining: 2, flourishUsed: true });
   });
 });

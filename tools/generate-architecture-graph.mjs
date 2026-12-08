@@ -189,6 +189,7 @@ const GROUPS = [
         "scripts/vicious-swing.mjs",
         "scripts/flurry-of-blows-logic.mjs",
         "scripts/flurry-of-blows.mjs",
+        "scripts/stunning-blows.mjs",
         "scripts/npc-reactions.mjs",
         "scripts/player-reactions.mjs",
         "scripts/enemy-choice.mjs",
