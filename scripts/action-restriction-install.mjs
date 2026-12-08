@@ -53,6 +53,33 @@ export function createRestrictionHandlers(deps) {
 
   const gmIds = () => ChatMessage.getWhisperRecipients("GM").map((u) => u.id);
 
+  /**
+   * #1199: one GM-only whisper per restriction-gate decision, flagged so the
+   * lines can be found and cleared. Write-only and fail-open: it never throws
+   * and never touches a roll's decision.
+   */
+  function postRestrictionLog(kind, d) {
+    try {
+      const n = esc(d.actorName);
+      const a = esc(d.ability);
+      const l = esc(d.label);
+      const text = {
+        blocked: `${n}'s ${l} was blocked (${a}).`,
+        granted: `GM ${esc(d.gmName ?? "GM")} allowed one ${esc(d.kindLabel ?? d.label)} roll for ${n}.`,
+        spent: `${n}'s overridden ${l} went through.`,
+        kept: `GM ${esc(d.gmName ?? "GM")} kept ${n}'s ${l} blocked.`,
+        advisory: `${n}'s ${l} was allowed (advisory) (${a}).`,
+      }[kind];
+      if (!text) return;
+      const flags = { [MODULE_ID]: { restrictionLog: { kind, actorId: d.actorId, ability: d.ability, label: d.label, userId: game.user?.id ?? null } } };
+      Promise.resolve()
+        .then(() => ChatMessage.create({ content: `<p>${text}</p>`, whisper: gmIds(), flags }))
+        .catch((err) => log.error?.(`${MODULE_ID} | #1199: could not post the restriction log:`, err?.message));
+    } catch (err) {
+      log.error?.(`${MODULE_ID} | #1199: could not build the restriction log:`, err?.message);
+    }
+  }
+
   /** preCreateChatMessage. Returns false to cancel, otherwise undefined. */
   function onPreCreate(message) {
     try {
@@ -62,7 +89,9 @@ export function createRestrictionHandlers(deps) {
       const { kind, label, save } = classifyRoll(message);
       const isOwnTurn = combat.started !== false && combat.combatant?.id === combatant.id;
       const decision = decideRoll({ restriction, kind, label, save, isOwnTurn, allowOnce: restriction.allowOnce });
+      const logBase = { actorId: combatant.actor.id, actorName: combatant.name ?? combatant.actor.name, ability: restriction.abilityName, label };
       if (decision.consumeAllowOnce) {
+        postRestrictionLog("spent", logBase);
         const effect = (combatant.actor.itemTypes?.effect ?? []).find((e) => e.id === restriction.effectId);
         Promise.resolve(effect?.update?.({ [FLAG_PATH]: null })).catch((err) => log.error?.(`${MODULE_ID} | #1094: could not consume allow-once:`, err?.message));
         return;
@@ -100,6 +129,7 @@ export function createRestrictionHandlers(deps) {
               `<button type="button" data-restrict-allow>Allow once</button> <button type="button" data-restrict-keep>Keep blocked</button></div>`,
             whisper: gmIds(),
           });
+          postRestrictionLog("blocked", logBase);
         })
         .catch((err) => log.error?.(`${MODULE_ID} | #1094: could not post the block notices:`, err?.message));
       return false;
@@ -149,7 +179,7 @@ export function createRestrictionHandlers(deps) {
     }
   }
 
-  return { onPreCreate, onCreate, bindOverrideCard };
+  return { onPreCreate, onCreate, bindOverrideCard, postRestrictionLog };
 }
 
 export function installActionRestriction() {
