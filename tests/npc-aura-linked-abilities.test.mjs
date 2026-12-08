@@ -179,7 +179,7 @@ describe('AURA_LINKED_ABILITIES (#1097)', () => {
 
   it('auraLinkedAuditRows lists each creature and its gmNoted pieces', () => {
     const rows = auraLinkedAuditRows();
-    expect(rows.map((r) => r.name).sort()).toEqual(['Focus Beauty', 'Focus Beauty', 'Focus Beauty', 'Focus Beauty', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze', 'Petrifying Gaze']);
+    expect(rows.map((r) => r.name).sort()).toEqual(['Focus Beauty', 'Focus Beauty', 'Focus Beauty', 'Focus Beauty', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze', 'Focused Gaze', 'Petrifying Gaze']);
     const hesperid = rows.find((r) => r.creatures.includes('Hesperid Queen'));
     expect(hesperid.gmNotes.length).toBeGreaterThan(0);
     expect(rows.find((r) => r.creatures.includes('Medusa')).gmNotes).toHaveLength(1);

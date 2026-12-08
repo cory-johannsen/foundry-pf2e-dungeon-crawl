@@ -292,6 +292,71 @@ export const AURA_LINKED_ABILITIES = Object.freeze([
       },
     },
   },
+  // #1773: the Focus Gaze / Focused Gaze entries below opt in to the sibling
+  // save (#1788): the ability text has no inline @Check, so the save type and
+  // DC come from the creature's same-named aura item ("a Will save against
+  // <aura>"); the DC is never in the entry. Each outcome below is copied from
+  // that sibling aura item and the greater effect from the gaze text.
+  {
+    name: "Focus Gaze",
+    save: "will",
+    siblingSave: true,
+    // Augur (Monster Core 2). Reviewer note: the sibling aura (Feel the
+    // Blades, DC 17) is Frightened 1, Frightened 2 on a critical failure. The
+    // gaze has no prior state or greater effect, only the immunity until the
+    // augur's next turn. Visual: a blinded target can't be gazed at.
+    verifiedText: [
+      "The target must immediately attempt a Will save against feel the blades.",
+      "After attempting this save, the creature is then temporarily immune to Focus Gaze until the start of the augur's next turn.",
+    ],
+    creatures: ["Augur"],
+    descriptor: {
+      shape: { rangeFeet: 30 },
+      targetFilter: { requiresSight: true },
+      immuneUntil: "untilSourceNextTurn",
+      degrees: failures(degree([cond("frightened", 1)]), degree([cond("frightened", 2)])),
+    },
+  },
+  {
+    name: "Focus Gaze",
+    save: "will",
+    siblingSave: true,
+    // Bandersnatch (Monster Core). Reviewer note: the sibling aura (Confusing
+    // Gaze, DC 35) is Confused for 1 round (6 s) on a failure; a critical
+    // failure is a failure. 20 feet, not 30. No prior state or greater
+    // effect. Visual.
+    verifiedText: [
+      "The target must immediately attempt a Will save against the bandersnatch's Confusing Gaze.",
+      "After attempting the save, the creature is temporarily immune to a bandersnatch's Confusing Gaze until the start of the bandersnatch's next turn.",
+    ],
+    creatures: ["Bandersnatch"],
+    descriptor: {
+      shape: { rangeFeet: 20 },
+      targetFilter: { requiresSight: true },
+      immuneUntil: "untilSourceNextTurn",
+      degrees: failures(degree([cond("confused", null, 6)])),
+    },
+  },
+  {
+    name: "Focused Gaze",
+    save: "will",
+    siblingSave: true,
+    // Bythos (Monster Core 2). Reviewer note: the sibling aura (Confusing
+    // Gaze, DC 34) is Confused for 1 round on a failure, 1d4 rounds on a
+    // critical failure. The only limit is once per turn per target (no
+    // immunity window). Focused Gaze has only the concentrate trait (not
+    // visual), so there is no sight requirement.
+    verifiedText: [
+      "The target must attempt a save against the bythos's confusing gaze.",
+      "A bythos can't use this ability against the same creature more than once per turn.",
+    ],
+    creatures: ["Bythos"],
+    descriptor: {
+      shape: { rangeFeet: 30 },
+      oncePerTurnPerTarget: true,
+      degrees: failures(degree([cond("confused", null, 6)]), degree([cond("confused", null, { dice: "1d4", unit: "rounds" })])),
+    },
+  },
 ]);
 
 /** The reviewed aura-linked descriptor for `item`, or `null`: matched by
