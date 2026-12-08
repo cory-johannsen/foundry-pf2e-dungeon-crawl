@@ -7,13 +7,15 @@
 
 /** Ids of the levels a scene really has (source data first, then the collection). */
 export function sceneLevelIds(scene) {
-  const fromSource = scene?._source?.levels;
-  if (Array.isArray(fromSource) && fromSource.length) {
-    return fromSource.map((l) => l?.id).filter(Boolean);
-  }
+  // The live Level documents expose `id`; embedded SOURCE data keys it `_id`
+  // (reading `.id` off the source found nothing and made #1736 a silent no-op).
   const lv = scene?.levels;
   const list = Array.isArray(lv) ? lv : lv?.contents ?? (lv ? [...lv] : []);
-  return list.map((l) => l?.id).filter(Boolean);
+  const live = list.map((l) => l?.id ?? l?._id).filter(Boolean);
+  if (live.length) return live;
+  const fromSource = scene?._source?.levels;
+  if (Array.isArray(fromSource)) return fromSource.map((l) => l?._id ?? l?.id).filter(Boolean);
+  return [];
 }
 
 /**
@@ -44,7 +46,7 @@ export async function repairTokenLevels(scene, log = console) {
   try {
     const ids = sceneLevelIds(scene);
     if (!ids.length) return 0;
-    const bad = [...(scene.tokens ?? [])].filter((t) => !ids.includes(t.level ?? t._source?.level));
+    const bad = [...(scene.tokens ?? [])].filter((t) => !ids.includes(t._source?.level ?? t.level));
     if (!bad.length) return 0;
     await scene.updateEmbeddedDocuments(
       "Token",

@@ -31,6 +31,7 @@ import {
   enterEncounterScene,
   returnFromEncounterScene,
 } from "./encounter-scene.mjs";
+import { repairTokenLevels } from "./scene-level.mjs";
 import { weigherForNow, isTimeOfDayEnabled } from "./time-of-day.mjs";
 import { findCreatureArt, creatureArtPath } from "./creature-art.mjs";
 import {
@@ -465,6 +466,9 @@ async function generateForces({
     enemyArea = strip(edges.enemy);
     friendArea = strip(edges.party);
     await spawnApi.spawnPartyTokens(partyMembers, { area: strip(edges.party) });
+    // #1708: the repair in enterEncounterScene ran before any token existed;
+    // check again now that the party tokens are created.
+    await repairTokenLevels(newScene);
   }
   const flippedByForce = {};
   for (const { force, roster, index } of survivors) {
