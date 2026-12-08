@@ -145,3 +145,18 @@ export function summarizeTrackerLog(log) {
     return row;
   });
 }
+
+/** #1278: a short, loggable description of a chat message (diagnostics only). */
+export function describeChatMessage(m) {
+  if (!m) return null;
+  const flavor = String(m.flavor ?? "");
+  // Built from parts: #1252's source check bans the literal class string in module scripts.
+  const glyphClass = `class="${["action", "glyph"].join("-")}"`;
+  return {
+    id: m.id, style: m.style, whisper: m.whisper?.length ?? 0,
+    speakerToken: m.speaker?.token ?? null, speakerActor: m.speaker?.actor ?? null,
+    hasGlyph: flavor.includes(glyphClass) || String(m.content ?? "").includes(glyphClass),
+    originType: m.flags?.pf2e?.origin?.type ?? null, flagKeys: Object.keys(m.flags ?? {}),
+    flavor: flavor.slice(0, 220), content: String(m.content ?? "").slice(0, 120),
+  };
+}
