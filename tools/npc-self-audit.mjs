@@ -35,7 +35,7 @@ export const GAP_SHAPES = Object.freeze([
 
 /** Gap shapes whose abilities have each been screened (#1584): every ability
  * in one needs an `abilityTickets` owner or a `neverOffered` reason. */
-export const SCREENED_SHAPES = Object.freeze(["characterLinkedEffect", "statefulResource", "requirementPredicate", "conditionalRider", "multiStep"]);
+export const SCREENED_SHAPES = Object.freeze(["characterLinkedEffect", "statefulResource", "requirementPredicate", "conditionalRider", "multiStep", "selfEffectOutsideGrammar"]);
 
 /** #1584: the per-ability owners for the characterLinkedEffect screen (spec
  * docs/superpowers/specs/2026-12-04-character-linked-effect-screen-design.md).
@@ -191,6 +191,36 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   "Wallow": 1744,
   "Jury-Rig": 1744,
   "Self-Repair": { neverOffered: "a hazard routine, not an NPC action: Aethusa's Prison heals, then the hazard deactivates and resets" },
+  // #1589: the selfEffectOutsideGrammar screen (spec
+  // docs/superpowers/specs/2026-12-07-self-effect-outside-grammar-screen-design.md).
+  "Death Gasp": 1743,
+  "Change Shape": 1743,
+  "Fold Form": 1743,
+  "Shed Armor": 1743,
+  "Metabolize Mutagen": 1743,
+  "Change Characters": 1743,
+  "Shadow Step": 1743,
+  "Rebuild": 1744,
+  "Dunk in Wax": 1744,
+  "Consume Berries": 1744,
+  "Absorb the Bloom": 1744,
+  "Silver Sustenance": 1744,
+  "Water Healing": 1744,
+  "Artificer's Command": 1590,
+  "Enraging Whistle": 1590,
+  "Call Dancers": 1590,
+  "Claim Corpse": [1674, 1685],
+  "Bully the Departed": [1671, 1700],
+  "Shadow Rapier": 1700,
+  "All Are One": 1672,
+  "Harden Chitin": 1747,
+  "Crimson Shroud": 1747,
+  "Beseech the Spirits": 1747,
+  "Pray to the Rotting God": 1747,
+  "Recalibrate": 1747,
+  "Defensive Slam": 1747,
+  "Don Mask": 1748,
+  "Telepathic Ballad": [1590, 1748],
 });
 
 /** Sorted names of the other NPC ability parsers that claim `item`. A parser
