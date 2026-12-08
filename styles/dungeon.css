@@ -172,3 +172,14 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+/* #1208: Curse of Darkness -- the cursed creature's equipment is washed out to
+ * gray. Display only; the class is set by curse.mjs on the actor sheet root and
+ * on chat-card images. Selectors verified against PF2e 8.7.2 templates: sheet
+ * item icons are `<img>` inside `.item-image` or `img.item-icon` (item-line,
+ * action, spell, feat, effect, strike partials), plus `.emblem img`; the
+ * portrait is `.actor-image` / `.profile-img` and is excluded. */
+.pf2edc-desaturated :is(.item-image > img, .item-image[style*="background-image"], img.item-icon, .emblem img):not(.portrait):not(.actor-image):not(.profile-img),
+img.pf2edc-desaturated:not(.portrait):not(.actor-image):not(.profile-img) {
+  filter: grayscale(1);
+}
