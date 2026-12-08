@@ -59,11 +59,11 @@
 - Consumes: Task 1 exports; `waitForTrackerLog`, `withDialogsSuppressed`, `defaultDeps` shape from `scripts/defensive-advance.mjs`.
 - Produces: `onFlurryCard(message, deps = {}): Promise<void>` and `registerFlurryOfBlowsHooks(hooks = globalThis.Hooks)` (hooks `createChatMessage`).
 
-- [ ] **Step 1: Write failing tests** with injected deps (modelled on `tests/defensive-advance.test.mjs`): a valid card from the active human combatant with one hostile target in reach rolls two Strikes at variants `[v, v+1]` and calls damage once per hit; both-hit applies combined damage once (resistance once); first Strike kills target so only one Strike rolls; each gate failure (not author, agentControlled, not current combatant, defeated, no target, two targets, ally, no unarmed strike, flourish already used) rolls nothing and notifies where specified; a thrown strike error is logged once and does not escape.
-- [ ] **Step 2: Run** `npx vitest run tests/flurry-of-blows.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** `onFlurryCard` following `onDefensiveAdviceCard`: gates, `waitForTrackerLog` for the card, resolve target and Strike, `withDialogsSuppressed` around the two rolls, damage via `rollStrikeDamage` through the combine mechanism recorded in Task 1's spike.
-- [ ] **Step 4: Run** `npx vitest run tests/flurry-of-blows.test.mjs tests/defensive-advance.test.mjs` — Expected: PASS.
-- [ ] **Step 5: Commit** `git add scripts lang tests && git commit -m "#1718: player Flurry of Blows"`
+- [x] **Step 1: Write failing tests** with injected deps (modelled on `tests/defensive-advance.test.mjs`): a valid card from the active human combatant with one hostile target in reach rolls two Strikes at variants `[v, v+1]` and calls damage once per hit; both-hit applies combined damage once (resistance once); first Strike kills target so only one Strike rolls; each gate failure (not author, agentControlled, not current combatant, defeated, no target, two targets, ally, no unarmed strike, flourish already used) rolls nothing and notifies where specified; a thrown strike error is logged once and does not escape.
+- [x] **Step 2: Run** `npx vitest run tests/flurry-of-blows.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** `onFlurryCard` following `onDefensiveAdviceCard`: gates, `waitForTrackerLog` for the card, resolve target and Strike, `withDialogsSuppressed` around the two rolls, damage via `rollStrikeDamage` through the combine mechanism recorded in Task 1's spike.
+- [x] **Step 4: Run** `npx vitest run tests/flurry-of-blows.test.mjs tests/defensive-advance.test.mjs` — Expected: PASS.
+- [x] **Step 5: Commit** `git add scripts lang tests && git commit -m "#1718: player Flurry of Blows"`
 
 ### Task 3: AI grammar and executor, audit fixture, docs
 
