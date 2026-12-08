@@ -131,6 +131,30 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     expect(golden.shapeTickets.conditionalRider).toBe(1587);
   });
 
+  it('the multiStep abilities each name their owners (#1588)', () => {
+    const abilities = [...new Set(golden.rows.filter((r) => r.shape === 'multiStep').map((r) => r.ability))];
+    expect(abilities).toHaveLength(12);
+    expect(abilities.filter((a) => !isOwned(golden.abilityTickets[a]))).toEqual([]);
+    const t = golden.abilityTickets;
+    expect(t['Feed on Sorrow']).toBe(1687);
+    expect(t['Word of Advice']).toBe(1590);
+    expect(t['Consume Soul']).toBe(1701);
+    expect(t['Ectoplasmic Form']).toBe(1743);
+    expect(t.Swig).toBe(1744);
+    expect(t['Jury-Rig']).toBe(1744);
+    expect(t['Self-Repair']).toHaveProperty('neverOffered');
+    const gapRepair = golden.remainder.ranked.find((g) => g.shape === 'multiStep' && g.ability === 'Self-Repair');
+    expect(gapRepair).not.toHaveProperty('ticket');
+    expect(typeof gapRepair.neverOffered).toBe('string');
+    expect(golden.shapeTickets.multiStep).toBe(1588);
+  });
+
+  it('the offered Self-Repair rows are unchanged (#1588)', () => {
+    const offered = golden.rows.filter((r) => r.ability === 'Self-Repair' && r.family);
+    expect(offered.length).toBeGreaterThan(0);
+    for (const r of offered) expect(r.summary).toBeTruthy();
+  });
+
   it('the characterLinkedEffect abilities map to #1668 / #1669 / #1590 / #1586 (#1584)', () => {
     const owners = {};
     for (const g of golden.remainder.ranked.filter((x) => x.shape === 'characterLinkedEffect')) (owners[g.ticket] ??= []).push(g.ability);

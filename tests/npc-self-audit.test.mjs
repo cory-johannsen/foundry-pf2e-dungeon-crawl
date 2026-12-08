@@ -134,8 +134,8 @@ describe('auditRow / buildAudit / ratchetViolations (#1024)', () => {
     expect(buildAudit(rows, { conditionalRider: 5 }).abilityTickets).toEqual({});
   });
 
-  it('SCREENED_SHAPES names characterLinkedEffect, statefulResource, requirementPredicate and conditionalRider (#1584, #1585, #1586, #1587)', () => {
-    expect(SCREENED_SHAPES).toEqual(['characterLinkedEffect', 'statefulResource', 'requirementPredicate', 'conditionalRider']);
+  it('SCREENED_SHAPES names characterLinkedEffect, statefulResource, requirementPredicate, conditionalRider and multiStep (#1584-#1588)', () => {
+    expect(SCREENED_SHAPES).toEqual(['characterLinkedEffect', 'statefulResource', 'requirementPredicate', 'conditionalRider', 'multiStep']);
   });
 
   it('an array owner yields a ranked entry with tickets and no ticket (#1587)', () => {

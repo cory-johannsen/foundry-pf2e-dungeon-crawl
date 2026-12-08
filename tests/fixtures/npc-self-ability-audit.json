@@ -169,7 +169,7 @@
         "creatureCount": 4,
         "shape": "multiStep",
         "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one",
-        "ticket": 1588
+        "ticket": 1590
       },
       {
         "ability": "Word of Caution",
@@ -416,7 +416,7 @@
         "creatureCount": 2,
         "shape": "multiStep",
         "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one",
-        "ticket": 1588
+        "ticket": 1743
       },
       {
         "ability": "Feed on Magic",
@@ -430,7 +430,7 @@
         "creatureCount": 2,
         "shape": "multiStep",
         "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one",
-        "ticket": 1588
+        "ticket": 1687
       },
       {
         "ability": "Fiddle",
@@ -583,7 +583,7 @@
         "creatureCount": 2,
         "shape": "multiStep",
         "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one",
-        "ticket": 1588
+        "ticket": 1744
       },
       {
         "ability": "Tainted Rage",
@@ -1141,7 +1141,7 @@
         "creatureCount": 1,
         "shape": "multiStep",
         "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one",
-        "ticket": 1588
+        "ticket": 1701
       },
       {
         "ability": "Consume Stone",
@@ -1310,7 +1310,7 @@
         "creatureCount": 1,
         "shape": "multiStep",
         "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one",
-        "ticket": 1588
+        "ticket": 1744
       },
       {
         "ability": "Drink Emotions",
@@ -1736,7 +1736,7 @@
         "creatureCount": 1,
         "shape": "multiStep",
         "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one",
-        "ticket": 1588
+        "ticket": 1744
       },
       {
         "ability": "Keep Up With Me!",
@@ -2206,7 +2206,7 @@
         "creatureCount": 1,
         "shape": "multiStep",
         "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one",
-        "ticket": 1588
+        "ticket": 1743
       },
       {
         "ability": "Roast",
@@ -2272,7 +2272,7 @@
         "creatureCount": 1,
         "shape": "multiStep",
         "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one",
-        "ticket": 1588
+        "neverOffered": "a hazard routine, not an NPC action: Aethusa's Prison heals, then the hazard deactivates and resets"
       },
       {
         "ability": "Sentry's Aim",
@@ -2613,7 +2613,7 @@
         "creatureCount": 1,
         "shape": "multiStep",
         "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one",
-        "ticket": 1588
+        "ticket": 1744
       },
       {
         "ability": "Vengeful Fibers",
@@ -2646,7 +2646,7 @@
         "creatureCount": 1,
         "shape": "multiStep",
         "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one",
-        "ticket": 1588
+        "ticket": 1744
       },
       {
         "ability": "Warded Casting",
@@ -2714,7 +2714,7 @@
         "creatureCount": 1,
         "shape": "multiStep",
         "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one",
-        "ticket": 1588
+        "ticket": 1590
       },
       {
         "ability": "Wrath of Fate",
@@ -2782,6 +2782,7 @@
     "Consume Sacrifice": {
       "neverOffered": "requires a victim tied to a sacrificial pillar (a scene object)"
     },
+    "Consume Soul": 1701,
     "Consume Stone": 1686,
     "Consume Thoughts": 1688,
     "Crush Chitin": 1684,
@@ -2795,6 +2796,7 @@
     "Divine Weapon": 1700,
     "Drain Blood": 1684,
     "Drain Dreams": 1688,
+    "Drain Light": 1744,
     "Drain Qi": 1684,
     "Drain Thoughts": 1684,
     "Drink Blood": 1684,
@@ -2802,6 +2804,7 @@
     "Drink Essence": 1684,
     "Drunken Rage": 1668,
     "Dueling Dance": 1686,
+    "Ectoplasmic Form": 1743,
     "Extract Bones": 1685,
     "Eye Pluck": 1688,
     "Fanatical Frenzy": 1668,
@@ -2810,6 +2813,7 @@
     "Feed on Blood": 1688,
     "Feed on Despair": 1687,
     "Feed on Magic": 1687,
+    "Feed on Sorrow": 1687,
     "Forced Regeneration": 1671,
     "Fungal Possession": 1702,
     "Grab Debris": {
@@ -2820,6 +2824,7 @@
     "Hunter's Onslaught": 1590,
     "Inspiring Display": 1590,
     "Interpose": 1673,
+    "Jury-Rig": 1744,
     "Keep Up With Me!": 1688,
     "Lifedrinker": 1699,
     "Mortal Reflection": 1684,
@@ -2869,9 +2874,13 @@
     },
     "Restore My Masterpiece": 1686,
     "Revealing Hypothesis": 1688,
+    "Ride the Moonbeams": 1743,
     "Rime Shield": 1688,
     "Ruinous Rage": 1668,
     "Scent of Blood": 1668,
+    "Self-Repair": {
+      "neverOffered": "a hazard routine, not an NPC action: Aethusa's Prison heals, then the hazard deactivates and resets"
+    },
     "Shackling Cold": 1700,
     "Share Defenses": {
       "neverOffered": "requires a creature riding the shantak (mounting state, not modeled)"
@@ -2895,6 +2904,7 @@
     "Stoke the Fervent": 1590,
     "Suck Blood": 1688,
     "Suck Innards": 1684,
+    "Swig": 1744,
     "Tainted Rage": 1668,
     "Take Root": 1684,
     "Tempest Rage": 1668,
@@ -2903,12 +2913,14 @@
     "Thus Always to Tyrants": 1699,
     "Tooth Tug": 1688,
     "Twin Parry": 1686,
+    "Unbelievable Connection": 1744,
     "Undying Myth": 1675,
     "Unleash Psyche": 1699,
     "Vigor of the Damned": {
       "neverOffered": "requires 'has only 2 segments' (a creature-specific body state)"
     },
     "Volcanic Purge": 1700,
+    "Wallow": 1744,
     "Warded Casting": 1699,
     "Warning Hoot": [
       1590,
@@ -2917,7 +2929,9 @@
     "Wicked Bite": [
       1688,
       1701
-    ]
+    ],
+    "Word of Advice": 1590,
+    "Words of Encouragement": 1590
   },
   "rows": [
     {
