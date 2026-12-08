@@ -169,7 +169,7 @@
         "creatureCount": 4,
         "shape": "multiStep",
         "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one",
-        "ticket": 1590
+        "ticket": 1759
       },
       {
         "ability": "Word of Caution",
@@ -469,7 +469,7 @@
         "creatureCount": 2,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1590
+        "ticket": 1758
       },
       {
         "ability": "Invoke Rune",
@@ -698,8 +698,8 @@
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
         "tickets": [
-          1590,
-          1699
+          1699,
+          1758
         ]
       },
       {
@@ -721,7 +721,7 @@
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
         "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
-        "ticket": 1590
+        "ticket": 1759
       },
       {
         "ability": "Asp Stance",
@@ -899,7 +899,7 @@
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
         "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
-        "ticket": 1590
+        "ticket": 1758
       },
       {
         "ability": "Call to Action",
@@ -1382,7 +1382,7 @@
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
         "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
-        "ticket": 1590
+        "ticket": 1758
       },
       {
         "ability": "Enslave Soul",
@@ -1663,7 +1663,7 @@
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1590
+        "ticket": 1760
       },
       {
         "ability": "Hunter's Precision",
@@ -2320,8 +2320,8 @@
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
         "tickets": [
-          1590,
-          1699
+          1699,
+          1758
         ]
       },
       {
@@ -2506,7 +2506,7 @@
         "creatureCount": 1,
         "shape": "characterLinkedEffect",
         "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
-        "ticket": 1590
+        "ticket": 1758
       },
       {
         "ability": "Stolen Scream",
@@ -2560,8 +2560,8 @@
         "shape": "selfEffectOutsideGrammar",
         "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
         "tickets": [
-          1590,
-          1748
+          1748,
+          1758
         ]
       },
       {
@@ -2670,8 +2670,8 @@
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
         "tickets": [
-          1590,
-          1699
+          1699,
+          1758
         ]
       },
       {
@@ -2723,7 +2723,7 @@
         "creatureCount": 1,
         "shape": "multiStep",
         "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one",
-        "ticket": 1590
+        "ticket": 1759
       },
       {
         "ability": "Wrath of Fate",
@@ -2758,15 +2758,15 @@
     "Aldori Parry": 1686,
     "All Are One": 1672,
     "Ancestral Response": [
-      1590,
-      1699
+      1699,
+      1758
     ],
     "Apprentice's Ambition": {
       "neverOffered": "requires a direct superior supervising (narrative)"
     },
     "Arcane Consumption": 1761,
     "Armag's Rage": 1668,
-    "Artificer's Command": 1590,
+    "Artificer's Command": 1759,
     "Asp Stance": 1747,
     "Avenge the Fallen": {
       "neverOffered": "requires a guarded creature that is Dying or died since the guard's last turn (a guarding relationship)"
@@ -2795,7 +2795,7 @@
       1700
     ],
     "Bully's Rage": 1586,
-    "Call Dancers": 1590,
+    "Call Dancers": 1758,
     "Call to Action": 1758,
     "Call to Blood": 1758,
     "Call to Halt": 1761,
@@ -2867,7 +2867,7 @@
     "Eat a Pickle": 1759,
     "Ectoplasmic Form": 1743,
     "Engaging Duel": 1760,
-    "Enraging Whistle": 1590,
+    "Enraging Whistle": 1758,
     "Evoke Fault": 1760,
     "Extract Bones": 1685,
     "Eye Pluck": 1688,
@@ -2900,7 +2900,7 @@
     "Hunt Prey": 1760,
     "Hunt Will": 1760,
     "Hunted Fear": 1761,
-    "Hunter's Onslaught": 1590,
+    "Hunter's Onslaught": 1760,
     "Hunter's Precision": 1747,
     "Hypnotic Stare": 1761,
     "I Am the Law!": 1759,
@@ -2910,7 +2910,7 @@
     "Inspiration": 1759,
     "Inspire Envoy": 1759,
     "Inspired Recitation": 1758,
-    "Inspiring Display": 1590,
+    "Inspiring Display": 1758,
     "Interpose": 1673,
     "Jury-Rig": 1744,
     "Keep Up With Me!": 1688,
@@ -3007,8 +3007,8 @@
     },
     "Shed Armor": 1743,
     "Shelyn's Thanks": [
-      1590,
-      1699
+      1699,
+      1758
     ],
     "Sheriff's Blessing": {
       "neverOffered": "requires 'has a physical body' (a unique creature state)"
@@ -3032,7 +3032,7 @@
     "Stay in the Fight!": 1758,
     "Sting of the Lash": 1759,
     "Stitch Skin": 1672,
-    "Stoke the Fervent": 1590,
+    "Stoke the Fervent": 1758,
     "Subsume": 1685,
     "Suck Blood": 1688,
     "Suck Innards": 1684,
@@ -3042,8 +3042,8 @@
     "Take Root": 1684,
     "Technology Control": 1762,
     "Telepathic Ballad": [
-      1590,
-      1748
+      1748,
+      1758
     ],
     "Tempest Rage": 1668,
     "There, There": 1684,
@@ -3062,19 +3062,19 @@
     "Wallow": 1744,
     "Warded Casting": 1699,
     "Warning Hoot": [
-      1590,
-      1699
+      1699,
+      1758
     ],
     "Water Healing": 1744,
     "Wicked Bite": [
       1688,
       1701
     ],
-    "Word of Advice": 1590,
+    "Word of Advice": 1759,
     "Word of Caution": 1759,
     "Word of Heroism": 1759,
     "Word of Vigor": 1759,
-    "Words of Encouragement": 1590
+    "Words of Encouragement": 1759
   },
   "rows": [
     {

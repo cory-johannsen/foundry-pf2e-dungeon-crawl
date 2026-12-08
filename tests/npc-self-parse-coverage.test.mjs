@@ -42,7 +42,7 @@ if (process.env.UPDATE_NPC_SELF_AUDIT) {
   try {
     const existing = JSON.parse(readFileSync(AUDIT_URL, 'utf8'));
     existingTickets = existing.shapeTickets ?? {};
-    if (existing.abilityTickets && Object.keys(existing.abilityTickets).length) existingAbilityTickets = { ...SCREEN_ABILITY_TICKETS, ...existing.abilityTickets };
+    if (existing.abilityTickets && Object.keys(existing.abilityTickets).length) existingAbilityTickets = { ...existing.abilityTickets, ...SCREEN_ABILITY_TICKETS };
   } catch {
     // no golden yet
   }
@@ -119,10 +119,10 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     expect(abilities.filter((a) => !isOwned(golden.abilityTickets[a]))).toEqual([]);
     const t = golden.abilityTickets;
     expect(t['Wicked Bite']).toEqual([1688, 1701]);
-    expect(t['Warning Hoot']).toEqual([1590, 1699]);
+    expect(t['Warning Hoot']).toEqual([1699, 1758]);
     expect(t['Precise Debilitations']).toEqual([1699, 1701]);
     expect(t.Thrash).toBe(1613);
-    expect(t['Inspiring Display']).toBe(1590);
+    expect(t['Inspiring Display']).toBe(1758);
     expect(t['Rime Shield']).toBe(1688);
     expect(t['Volcanic Purge']).toBe(1700);
     expect(t['Grasping Tendrils']).toBe(1702);
@@ -137,7 +137,7 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     expect(abilities.filter((a) => !isOwned(golden.abilityTickets[a]))).toEqual([]);
     const t = golden.abilityTickets;
     expect(t['Feed on Sorrow']).toBe(1687);
-    expect(t['Word of Advice']).toBe(1590);
+    expect(t['Word of Advice']).toBe(1759);
     expect(t['Consume Soul']).toBe(1701);
     expect(t['Ectoplasmic Form']).toBe(1743);
     expect(t.Swig).toBe(1744);
@@ -162,14 +162,14 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     const t = golden.abilityTickets;
     expect(t['Death Gasp']).toBe(1743);
     expect(t.Rebuild).toBe(1744);
-    expect(t['Enraging Whistle']).toBe(1590);
+    expect(t['Enraging Whistle']).toBe(1758);
     expect(t['Shadow Rapier']).toBe(1700);
     expect(t['All Are One']).toBe(1672);
     expect(t['Harden Chitin']).toBe(1747);
     expect(t['Don Mask']).toBe(1748);
     expect(t['Claim Corpse']).toEqual([1674, 1685]);
     expect(t['Bully the Departed']).toEqual([1671, 1700]);
-    expect(t['Telepathic Ballad']).toEqual([1590, 1748]);
+    expect(t['Telepathic Ballad']).toEqual([1748, 1758]);
     expect(t.Swig).toBe(1744);
     expect(golden.shapeTickets.selfEffectOutsideGrammar).toBe(1589);
   });
@@ -198,6 +198,19 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     expect(golden.shapeTickets.unmodeledTarget).toBe(1590);
   });
 
+  it('no ability points at the #1590 tracker where a capability ticket owns it (#1766)', () => {
+    const flat = (v) => (Array.isArray(v) ? v : [v]);
+    const t = golden.abilityTickets;
+    const stale = Object.keys(t).filter((a) => flat(t[a]).includes(1590));
+    expect(stale).toEqual([]);
+    expect(t["Shelyn's Thanks"]).toEqual([1699, 1758]);
+    expect(t['Ancestral Response']).toEqual([1699, 1758]);
+    expect(t['Call Dancers']).toBe(1758);
+    expect(t["Artificer's Command"]).toBe(1759);
+    expect(t['Words of Encouragement']).toBe(1759);
+    expect(t["Hunter's Onslaught"]).toBe(1760);
+  });
+
   it('the offered Bark Orders, Battle Cry and No Quarter! rows are unchanged (#1590)', () => {
     for (const name of ['Bark Orders', 'Battle Cry', 'No Quarter!']) {
       const offered = golden.rows.filter((r) => r.ability === name && r.family);
@@ -206,13 +219,13 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     }
   });
 
-  it('the characterLinkedEffect abilities map to #1668 / #1669 / #1590 / #1586 (#1584)', () => {
+  it('the characterLinkedEffect abilities map to #1668 / #1669 / #1758 / #1586 (#1584)', () => {
     const owners = {};
     for (const g of golden.remainder.ranked.filter((x) => x.shape === 'characterLinkedEffect')) (owners[g.ticket] ??= []).push(g.ability);
-    expect(Object.keys(owners).sort()).toEqual(['1586', '1590', '1668', '1669']);
+    expect(Object.keys(owners).sort()).toEqual(['1586', '1668', '1669', '1758']);
     expect(owners[1668]).toHaveLength(12);
     expect(owners[1669].sort()).toEqual(['Blood Frenzy', 'Poison Frenzy']);
-    expect(owners[1590]).toEqual(['Stoke the Fervent']);
+    expect(owners[1758]).toEqual(['Stoke the Fervent']);
     expect(owners[1586]).toEqual(["Bully's Rage"]);
     expect(golden.shapeTickets.characterLinkedEffect).toBe(1584);
   });
@@ -231,20 +244,20 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     expect(golden.shapeTickets.statefulResource).toBe(1585);
   });
 
-  it('the requirementPredicate abilities map to #1684-#1688 / #1590, 14 are never offered (#1586)', () => {
+  it('the requirementPredicate abilities map to #1684-#1688 / #1760, 14 are never offered (#1586)', () => {
     const ranked = golden.remainder.ranked.filter((x) => x.shape === 'requirementPredicate');
     const owners = {};
     const never = [];
     for (const g of ranked) {
       if (typeof g.neverOffered === 'string') { expect(g).not.toHaveProperty('ticket'); never.push(g.ability); } else (owners[g.ticket] ??= []).push(g.ability);
     }
-    expect(Object.keys(owners).sort()).toEqual(['1590', '1684', '1685', '1686', '1687', '1688']);
+    expect(Object.keys(owners).sort()).toEqual(['1684', '1685', '1686', '1687', '1688', '1760']);
     expect(owners[1684]).toHaveLength(13);
     expect(owners[1685]).toHaveLength(6);
     expect(owners[1686]).toHaveLength(12);
     expect(owners[1687]).toHaveLength(7);
     expect(owners[1688]).toHaveLength(7);
-    expect(owners[1590]).toEqual(["Hunter's Onslaught"]);
+    expect(owners[1760]).toEqual(["Hunter's Onslaught"]);
     expect(never).toHaveLength(14);
     expect(ranked).toHaveLength(60);
     const by = (a) => ranked.find((g) => g.ability === a);
