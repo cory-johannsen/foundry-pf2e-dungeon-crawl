@@ -20,7 +20,7 @@ across the module rather than being a one-off pattern:
   functions over plain data, fully unit-testable without a live world.
   `dungeon-deck.mjs`, `trap-mechanics.mjs`, `puzzle-mechanics.mjs`,
   `skill-challenge-mechanics.mjs`, `treasure.mjs`, `room-feature-tokens.mjs`, `agent-candidates.mjs`, `setup-timing.mjs`,
-  `maneuver-feat-modifiers.mjs`, `npc-ability-parse.mjs`, `npc-ability-overrides.mjs`, `npc-aura-linked-abilities.mjs`, `aura-linked-save.mjs`, `npc-sustained-abilities.mjs`, `sustained-effects.mjs`, `sustained-effects-dialog.mjs`, `liquid-items.mjs`, `item-destruction-dialog.mjs`, `npc-area-move-abilities.mjs`, `area-move.mjs`, `npc-save-outcome-parse.mjs`, `npc-random-table.mjs`, `save-outcome-hooks.mjs`, `breath-math.mjs`, `breath-hooks.mjs`, `submerged-regions.mjs`, `curse.mjs`, `afflictions.mjs`, `npc-move-parse.mjs`, `npc-move-trailing.mjs`, `npc-trample.mjs`, `npc-strike-shapes.mjs`, `equipment-damage.mjs`, `metal-items.mjs`, `strike-equipment-riders.mjs`, `iwr-adjustments.mjs`, `form-state.mjs`, `fire-sources.mjs`, `aura-source.mjs`, `npc-self-parse.mjs`, `npc-ally-heal-parse.mjs`, `npc-hear-command-parse.mjs`, `hear-and-understand.mjs`, `npc-check-heal.mjs`, `npc-area-heal.mjs`, `npc-brain-collect.mjs`, `npc-corpse-targeting-parse.mjs`, `npc-dying-abilities.mjs`, `soul-confirm.mjs`, `combatant-transform.mjs`, `npc-summon-parse.mjs`, `npc-summon.mjs`, `npc-summon-vocabulary.mjs`, `summon-derive.mjs`, `condition-timers.mjs`, `npc-prose-table.mjs`, `npc-prose-toggle.mjs`, `npc-prose-abilities.mjs`, `npc-prose-execute.mjs`, `prose-zones.mjs`, `terrain.mjs`, `terrain-modes.mjs`, `terrain-balance.mjs`, `terrain-region-behavior.mjs`, `trigger-rune.mjs`, `trigger-region-behavior.mjs`, `corpses.mjs`, `corpse-cleanup.mjs`, `loot-to-stash.mjs`, `self-effect-denylist.mjs`, `self-effect-summary.mjs`, `feat-effect-choices.mjs`,
+  `maneuver-feat-modifiers.mjs`, `npc-ability-parse.mjs`, `npc-ability-overrides.mjs`, `npc-aura-linked-abilities.mjs`, `aura-linked-save.mjs`, `npc-sustained-abilities.mjs`, `sustained-effects.mjs`, `sustained-effects-dialog.mjs`, `liquid-items.mjs`, `item-destruction-dialog.mjs`, `npc-area-move-abilities.mjs`, `area-move.mjs`, `npc-save-outcome-parse.mjs`, `npc-random-table.mjs`, `save-outcome-hooks.mjs`, `breath-math.mjs`, `breath-hooks.mjs`, `submerged-regions.mjs`, `curse.mjs`, `curse-panel.mjs`, `afflictions.mjs`, `npc-move-parse.mjs`, `npc-move-trailing.mjs`, `npc-trample.mjs`, `npc-strike-shapes.mjs`, `equipment-damage.mjs`, `metal-items.mjs`, `strike-equipment-riders.mjs`, `iwr-adjustments.mjs`, `form-state.mjs`, `fire-sources.mjs`, `aura-source.mjs`, `npc-self-parse.mjs`, `npc-ally-heal-parse.mjs`, `npc-hear-command-parse.mjs`, `hear-and-understand.mjs`, `npc-check-heal.mjs`, `npc-area-heal.mjs`, `npc-brain-collect.mjs`, `npc-corpse-targeting-parse.mjs`, `npc-dying-abilities.mjs`, `soul-confirm.mjs`, `combatant-transform.mjs`, `npc-summon-parse.mjs`, `npc-summon.mjs`, `npc-summon-vocabulary.mjs`, `summon-derive.mjs`, `condition-timers.mjs`, `npc-prose-table.mjs`, `npc-prose-toggle.mjs`, `npc-prose-abilities.mjs`, `npc-prose-execute.mjs`, `prose-zones.mjs`, `terrain.mjs`, `terrain-modes.mjs`, `terrain-balance.mjs`, `terrain-region-behavior.mjs`, `trigger-rune.mjs`, `trigger-region-behavior.mjs`, `corpses.mjs`, `corpse-cleanup.mjs`, `loot-to-stash.mjs`, `self-effect-denylist.mjs`, `self-effect-summary.mjs`, `feat-effect-choices.mjs`,
   `targeted-feat-actions.mjs`, `strategic-assessment.mjs`, `safe-register.mjs`, `magical-darkness.mjs`, `light-model.mjs`, `light-adapter.mjs`, `obscuring-zones.mjs`, `rock-earth-terrain.mjs`, `marked-target-requirements.mjs`, `marked-toggle-effects.mjs`, `feat-requirement-predicates.mjs`, `agent-feature-state.mjs`, `feat-action-shapes.mjs`, `feat-action-overrides.mjs`, `feat-action-sequences.mjs`, `feat-action-allowlist.mjs`, `mythic-points.mjs`, `kinetic-requires.mjs`, `kinetic-state.mjs`, `spellshape-pending.mjs`, `spellshape-state.mjs`, `antagonize.mjs`, `combatant-flag-guard.mjs`, `npc-reactions.mjs`, `player-reactions.mjs`, `player-initiative.mjs`, `player-initiative-hooks.mjs`, `npc-reactions-death.mjs`, `npc-reactions-other-death.mjs`, `ostovite-chariot.mjs`, `npc-ambush.mjs`, `npc-reactions-bespoke.mjs`, `npc-reactions-saves.mjs`, `npc-reactions-spells.mjs`, `npc-reactions-ally.mjs`, `spell-intercept.mjs`, `counteract.mjs`, `npc-reaction-triggers.mjs`, `npc-reaction-overrides.mjs`, `npc-reaction-text.mjs`, `combat-rewards.mjs`, `dungeon-follow-mechanics.mjs`, `cover-items.mjs`,
   `encounter-deck.mjs`, `dungeon-layout.mjs`, and `dungeon-retreat.mjs` are all this shape.
 - A **Foundry-glue** file that touches `game`/`Actor`/`ChatMessage`/`Scene`
@@ -116,7 +116,7 @@ and `module.mjs` registers the `timeOfDayAffectsEncounters` world setting.
 
 **Combat automation** (`dungeon-combat.mjs`, `stealth-detection.mjs`,
 `combat-rewards.mjs`, `agent-candidates.mjs`, `setup-timing.mjs`, `agent-action-display.mjs`, `maneuver-feat-modifiers.mjs`,
-`npc-ability-parse.mjs`, `npc-ability-overrides.mjs`, `npc-aura-linked-abilities.mjs`, `aura-linked-save.mjs`, `npc-sustained-abilities.mjs`, `sustained-effects.mjs`, `sustained-effects-dialog.mjs`, `liquid-items.mjs`, `item-destruction-dialog.mjs`, `npc-area-move-abilities.mjs`, `area-move.mjs`, `npc-save-outcome-parse.mjs`, `npc-random-table.mjs`, `save-outcome-hooks.mjs`, `breath-math.mjs`, `breath-hooks.mjs`, `submerged-regions.mjs`, `curse.mjs`, `afflictions.mjs`, `npc-move-parse.mjs`, `npc-move-trailing.mjs`, `npc-trample.mjs`, `npc-strike-shapes.mjs`, `equipment-damage.mjs`, `metal-items.mjs`, `strike-equipment-riders.mjs`, `iwr-adjustments.mjs`, `form-state.mjs`, `fire-sources.mjs`, `aura-source.mjs`, `npc-self-parse.mjs`, `npc-ally-heal-parse.mjs`, `npc-hear-command-parse.mjs`, `hear-and-understand.mjs`, `npc-check-heal.mjs`, `npc-area-heal.mjs`, `npc-brain-collect.mjs`, `npc-corpse-targeting-parse.mjs`, `npc-dying-abilities.mjs`, `soul-confirm.mjs`, `combatant-transform.mjs`, `npc-summon-parse.mjs`, `npc-summon.mjs`, `npc-summon-vocabulary.mjs`, `summon-derive.mjs`, `mount.mjs`, `condition-timers.mjs`, `npc-prose-table.mjs`, `npc-prose-toggle.mjs`, `npc-prose-abilities.mjs`, `npc-prose-execute.mjs`, `prose-zones.mjs`, `terrain.mjs`, `terrain-modes.mjs`, `terrain-balance.mjs`, `terrain-region-behavior.mjs`, `trigger-rune.mjs`, `trigger-region-behavior.mjs`, `corpses.mjs`, `corpse-cleanup.mjs`, `loot-to-stash.mjs`, `self-effect-denylist.mjs`, `self-effect-summary.mjs`, `feat-effect-choices.mjs`,
+`npc-ability-parse.mjs`, `npc-ability-overrides.mjs`, `npc-aura-linked-abilities.mjs`, `aura-linked-save.mjs`, `npc-sustained-abilities.mjs`, `sustained-effects.mjs`, `sustained-effects-dialog.mjs`, `liquid-items.mjs`, `item-destruction-dialog.mjs`, `npc-area-move-abilities.mjs`, `area-move.mjs`, `npc-save-outcome-parse.mjs`, `npc-random-table.mjs`, `save-outcome-hooks.mjs`, `breath-math.mjs`, `breath-hooks.mjs`, `submerged-regions.mjs`, `curse.mjs`, `curse-panel.mjs`, `afflictions.mjs`, `npc-move-parse.mjs`, `npc-move-trailing.mjs`, `npc-trample.mjs`, `npc-strike-shapes.mjs`, `equipment-damage.mjs`, `metal-items.mjs`, `strike-equipment-riders.mjs`, `iwr-adjustments.mjs`, `form-state.mjs`, `fire-sources.mjs`, `aura-source.mjs`, `npc-self-parse.mjs`, `npc-ally-heal-parse.mjs`, `npc-hear-command-parse.mjs`, `hear-and-understand.mjs`, `npc-check-heal.mjs`, `npc-area-heal.mjs`, `npc-brain-collect.mjs`, `npc-corpse-targeting-parse.mjs`, `npc-dying-abilities.mjs`, `soul-confirm.mjs`, `combatant-transform.mjs`, `npc-summon-parse.mjs`, `npc-summon.mjs`, `npc-summon-vocabulary.mjs`, `summon-derive.mjs`, `mount.mjs`, `condition-timers.mjs`, `npc-prose-table.mjs`, `npc-prose-toggle.mjs`, `npc-prose-abilities.mjs`, `npc-prose-execute.mjs`, `prose-zones.mjs`, `terrain.mjs`, `terrain-modes.mjs`, `terrain-balance.mjs`, `terrain-region-behavior.mjs`, `trigger-rune.mjs`, `trigger-region-behavior.mjs`, `corpses.mjs`, `corpse-cleanup.mjs`, `loot-to-stash.mjs`, `self-effect-denylist.mjs`, `self-effect-summary.mjs`, `feat-effect-choices.mjs`,
 `targeted-feat-actions.mjs`, `strategic-assessment.mjs`, `magical-darkness.mjs`, `obscuring-zones.mjs`, `rock-earth-terrain.mjs`, `marked-target-requirements.mjs`, `marked-toggle-effects.mjs`, `feat-requirement-predicates.mjs`, `agent-feature-state.mjs`, `feat-action-shapes.mjs`, `feat-action-overrides.mjs`, `feat-action-sequences.mjs`, `feat-action-allowlist.mjs`, `mythic-points.mjs`, `kinetic-requires.mjs`, `kinetic-state.mjs`, `spellshape-pending.mjs`, `spellshape-state.mjs`, `antagonize.mjs`, `combatant-flag-guard.mjs`, `npc-reactions.mjs`, `player-reactions.mjs`, `player-initiative.mjs`, `player-initiative-hooks.mjs`, `npc-reactions-death.mjs`, `npc-reactions-other-death.mjs`, `ostovite-chariot.mjs`, `npc-ambush.mjs`, `npc-reactions-bespoke.mjs`, `npc-reactions-saves.mjs`, `npc-reactions-spells.mjs`, `npc-reactions-ally.mjs`, `spell-intercept.mjs`, `counteract.mjs`, `npc-reaction-triggers.mjs`, `npc-reaction-overrides.mjs`, `npc-reaction-text.mjs`, `dungeon-strike-riders.mjs`, `dungeon-critical-deck.mjs`,
 `flanking-indicator.mjs`, `aura-overlay.mjs`, `dungeon-leveling.mjs`) — wires a spawned encounter into a real PF2e
 `Combat`, and auto-applies whatever Critical Hit/Fumble Deck directives
@@ -514,7 +514,7 @@ falling back to that chain-following whenever the trail can't place it.
 
 **Run state & UI** (`dungeon-runner.mjs`, `dungeon-stairs.mjs`, `module.mjs`,
 `scripts/ui/dungeon-app.mjs`, `scripts/ui/sound-preview-app.mjs`,
-`scripts/ui/marching-order-app.mjs`, `scripts/ui/ai-action-log-app.mjs`,
+`scripts/ui/marching-order-app.mjs`, `scripts/ui/curse-panel-app.mjs`, `scripts/ui/ai-action-log-app.mjs`,
 `scripts/ui/ai-action-log-view.mjs`, `scripts/ui/ai-action-log-core.mjs`,
 `scripts/ui/ai-action-log-tab.mjs`, `scripts/ui/ai-action-detail.mjs`,
 `ai-action-digest.mjs`, `scripts/ui/ai-decision-details.mjs`,
@@ -563,6 +563,7 @@ through `module.api.setRoomKindTimeCost`). It is consumed by
 by `module.mjs`, that lists every sound from `dungeon-sound.mjs` and plays it
 locally (never broadcast) through `audio.mjs`.
 
+`curse-panel.mjs` (#1209, pure; imports `curse.mjs`) collects every active curse on the scene's tokens and the party into panel rows, and `ui/curse-panel-app.mjs` (imported by `module.mjs`) is the GM-only window over it -- opened from a scene-control tool like the marching-order window, with a Remove button that calls `curse.mjs`'s `removeCurse` and live refresh hooks.
 `ui/marching-order-app.mjs` (#852) is the standalone marching-order window,
 opened from a scene-control button registered in `module.mjs` and re-rendered
 by `module.mjs`'s `dungeonRuns` setting hook; it reads order via
@@ -800,6 +801,7 @@ graph LR
     scripts_counteract_mjs["counteract.mjs"]
     scripts_cover_calc_mjs["cover-calc.mjs"]
     scripts_cover_indicator_mjs["cover-indicator.mjs"]
+    scripts_curse_panel_mjs["curse-panel.mjs"]
     scripts_curse_mjs["curse.mjs"]
     scripts_defensive_advance_logic_mjs["defensive-advance-logic.mjs"]
     scripts_defensive_advance_mjs["defensive-advance.mjs"]
@@ -995,6 +997,7 @@ graph LR
     scripts_ui_ai_action_log_tab_mjs["ui/ai-action-log-tab.mjs"]
     scripts_ui_ai_action_log_view_mjs["ui/ai-action-log-view.mjs"]
     scripts_ui_ai_decision_details_mjs["ui/ai-decision-details.mjs"]
+    scripts_ui_curse_panel_app_mjs["ui/curse-panel-app.mjs"]
     scripts_ui_dungeon_app_mjs["ui/dungeon-app.mjs"]
     scripts_ui_marching_order_app_mjs["ui/marching-order-app.mjs"]
     scripts_ui_puzzle_stage_dialog_mjs["ui/puzzle-stage-dialog.mjs"]
@@ -1066,6 +1069,7 @@ graph LR
   scripts_cover_items_mjs --> scripts_prng_mjs
   scripts_creature_picker_dialog_mjs --> scripts_agent_seat_mjs
   scripts_creature_picker_dialog_mjs --> scripts_trait_picker_mjs
+  scripts_curse_panel_mjs --> scripts_curse_mjs
   scripts_curse_mjs --> scripts_counteract_mjs
   scripts_curse_mjs --> scripts_npc_reactions_mjs
   scripts_data_loader_mjs --> scripts_encounter_maps_mjs
@@ -1378,6 +1382,7 @@ graph LR
   scripts_module_mjs --> scripts_dungeon_sound_mjs
   scripts_module_mjs --> scripts_ui_sound_preview_app_mjs
   scripts_module_mjs --> scripts_ui_marching_order_app_mjs
+  scripts_module_mjs --> scripts_ui_curse_panel_app_mjs
   scripts_module_mjs --> scripts_ui_ai_action_log_app_mjs
   scripts_module_mjs --> scripts_ui_ai_action_log_tab_mjs
   scripts_module_mjs --> scripts_ai_history_download_mjs
@@ -1567,6 +1572,8 @@ graph LR
   scripts_ui_ai_action_log_core_mjs --> scripts_ui_ai_action_log_view_mjs
   scripts_ui_ai_action_log_tab_mjs --> scripts_ui_ai_action_log_core_mjs
   scripts_ui_ai_action_log_view_mjs --> scripts_ui_ai_decision_details_mjs
+  scripts_ui_curse_panel_app_mjs --> scripts_curse_panel_mjs
+  scripts_ui_curse_panel_app_mjs --> scripts_curse_mjs
   scripts_ui_dungeon_app_mjs --> scripts_data_loader_mjs
   scripts_ui_dungeon_app_mjs --> scripts_dungeon_runner_mjs
   scripts_ui_dungeon_app_mjs --> scripts_room_description_mjs
