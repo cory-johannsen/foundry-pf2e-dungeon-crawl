@@ -41,7 +41,7 @@
 import { AGENT_MELEE_REACH_SQUARES } from "./agent-candidates.mjs";
 import { atRiskItems } from "./liquid-items.mjs";
 import { findNpcAbilityOverride } from "./npc-ability-overrides.mjs";
-import { findAuraLinkedAbility } from "./npc-aura-linked-abilities.mjs";
+import { findAuraLinkedAbility, resolveSiblingCheck } from "./npc-aura-linked-abilities.mjs";
 import { findAreaMoveAbility } from "./npc-area-move-abilities.mjs";
 import { findSustainedAbility } from "./npc-sustained-abilities.mjs";
 import { targetingExcludes } from "./sustained-effects.mjs";
@@ -890,10 +890,11 @@ function parseRandomEntry(entryHtml) {
 /** The reviewed table entry for `item` as `{ family, descriptor }`, or
  * `null`: #935's override table first, then #1097's aura-linked table, then
  * #1104's area-move table. Each matches on name + save + verified text. */
-function findReviewedEntry(item, plainText, saveType) {
+function findReviewedEntry(item, plainText, saveType, { auraEntries } = {}) {
   const tables = [
     ["override", findNpcAbilityOverride],
-    ["auraLinked", findAuraLinkedAbility],
+    // #1788: `auraEntries` is test-only injection of the aura-linked table.
+    ["auraLinked", (i, t, s) => findAuraLinkedAbility(i, t, s, auraEntries)],
     ["areaMove", findAreaMoveAbility],
   ];
   for (const [family, find] of tables) {
@@ -911,7 +912,7 @@ function randomTableDegrees() {
   return { criticalSuccess: none(), success: none(), failure: rolled(), criticalFailure: rolled() };
 }
 
-export function parseSaveAbility(item) {
+export function parseSaveAbility(item, { siblings, auraEntries } = {}) {
   if (item?.type !== "action") return null;
   const actionType = item.system?.actionType?.value;
   if (actionType !== "action" && actionType !== "free") return null;
@@ -923,7 +924,20 @@ export function parseSaveAbility(item) {
   // (Steal Breath's adjacency requirement), checked once the save is known.
   const gated = /<strong>\s*(Requirements?|Trigger)\s*<\/strong>/i.test(html);
 
-  const checks = [...html.matchAll(/@Check\[([^\]]+)\]/g)].map((m) => parseCheck(m[1]));
+  const inlineChecks = [...html.matchAll(/@Check\[([^\]]+)\]/g)].map((m) => parseCheck(m[1]));
+  // #1788: an ability with no inline @Check may opt in (an aura-linked entry's
+  // `siblingSave`) to the save type and DC of the creature's same-named
+  // sibling item. Never reached when the ability has any inline check.
+  let checks = inlineChecks;
+  if (!inlineChecks.length) {
+    const resolved = resolveSiblingCheck(
+      item,
+      renderPlain(html),
+      siblings ?? item?.actor?.items ?? item?.parent?.items ?? [],
+      { parseCheck, entries: auraEntries },
+    );
+    if (resolved.ok) checks = [resolved.check];
+  }
   const check = checks[0];
   if (!check || !SAVES.has(check.type) || check.dc == null) return null;
   // A basic save is a damage save -- the breath-weapon/strike code's turf.
@@ -968,7 +982,7 @@ export function parseSaveAbility(item) {
     // (Curse of Darkness names no range: it follows the owb's own melee Strike).
     // #1097: the aura-linked table may do the same (the nymph queens state no numeric range).
     // #1104: and the area-move table (the aura's radius lives in a sibling aura item).
-    const reviewed = findReviewedEntry(item, renderPlain(html), check.type)?.descriptor;
+    const reviewed = findReviewedEntry(item, renderPlain(html), check.type, { auraEntries })?.descriptor;
     if (!reviewed?.shape) return null;
     shape = reviewed.shape;
   }
@@ -1088,7 +1102,7 @@ export function parseSaveAbility(item) {
   // its unmodelable pieces are GM notes. #1104: so is an area-move entry
   // (Hurricane Blast, Solidify Mist: the source's direction choice, the zone
   // and the executor-picked single target).
-  const reviewed = findReviewedEntry(item, renderPlain(html), check.type);
+  const reviewed = findReviewedEntry(item, renderPlain(html), check.type, { auraEntries });
   if (reviewed) {
     return {
       ...descriptor,
