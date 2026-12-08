@@ -17,13 +17,16 @@ export function buildTerrainRegionBehaviorType() {
     static LOCALIZATION_PREFIXES = ["PF2EDC.Region.Terrain"];
 
     static defineSchema() {
-      const { StringField, NumberField, ArrayField } = foundry.data.fields;
+      const { StringField, NumberField, ArrayField, BooleanField } = foundry.data.fields;
       return {
         kind: new StringField({ required: true, blank: false, choices: [...TERRAIN_KINDS], initial: "rubble", label: "PF2EDC.Region.Terrain.Kind" }),
         // Zone parameters (#984): only meaningful for temporary prose zones.
         balanceDC: new NumberField({ required: false, nullable: true, integer: true, min: 0, initial: null }),
         appliesToModes: new ArrayField(new StringField({ required: true, blank: false, choices: MODES }), { required: false, nullable: true, initial: null }),
         excludeSourceTokenId: new StringField({ required: false, nullable: true, blank: false, initial: null }),
+        // #1201: meaningful only with kind "water": a creature ending its movement here
+        // starts holding its breath (submerged-regions.mjs); surface water leaves it off.
+        submerged: new BooleanField({ required: false, nullable: false, initial: false, label: "PF2EDC.Region.Terrain.Submerged" }),
       };
     }
   };

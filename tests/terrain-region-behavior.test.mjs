@@ -7,10 +7,11 @@ class Field { constructor(options = {}) { this.options = options; } }
 class StringField extends Field {}
 class NumberField extends Field {}
 class ArrayField extends Field { constructor(element, options) { super(options); this.element = element; } }
+class BooleanField extends Field {}
 
 beforeEach(() => {
   globalThis.foundry = {
-    data: { fields: { StringField, NumberField, ArrayField }, regionBehaviors: { RegionBehaviorType: class {} } },
+    data: { fields: { StringField, NumberField, ArrayField, BooleanField }, regionBehaviors: { RegionBehaviorType: class {} } },
     abstract: { TypeDataModel: class {} },
   };
 });
@@ -18,7 +19,9 @@ beforeEach(() => {
 describe("TerrainRegionBehaviorType (#973, #984)", () => {
   it("defines the kind (every vocabulary kind, incl. uneven) plus the zone parameters", () => {
     const schema = buildTerrainRegionBehaviorType().defineSchema();
-    expect(Object.keys(schema).sort()).toEqual(["appliesToModes", "balanceDC", "excludeSourceTokenId", "kind"]);
+    expect(Object.keys(schema).sort()).toEqual(["appliesToModes", "balanceDC", "excludeSourceTokenId", "kind", "submerged"]);
+    // #1201: a water Region can start creatures holding their breath; off by default.
+    expect(schema.submerged.options).toMatchObject({ required: false, nullable: false, initial: false });
     expect(schema.kind.options.choices).toEqual(TERRAIN_KINDS);
     expect(schema.kind.options.choices).toContain("uneven");
     expect(schema.balanceDC.options.nullable).toBe(true);

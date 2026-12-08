@@ -116,6 +116,7 @@ const GROUPS = [
         "scripts/unveil-secret.mjs",
         "scripts/breath-math.mjs",
         "scripts/breath-hooks.mjs",
+        "scripts/submerged-regions.mjs",
         "scripts/curse.mjs",
         "scripts/afflictions.mjs",
         "scripts/npc-move-parse.mjs",

@@ -48,7 +48,7 @@ function regionsAffecting(scene, point) {
  * `kinds` is the union of module Terrain kinds; `difficulty` is the MAXIMUM
  * across the three sources (0 none, 1 difficult, 2 greater difficult);
  * `zones` lists each module Terrain behavior's own parameters
- * (`{kind, balanceDC, appliesToModes, excludeSourceTokenId}`) for
+ * (`{kind, balanceDC, appliesToModes, excludeSourceTokenId, submerged}`) for
  * mode-scoped queries. `mode` (land/fly/swim/burrow/climb) selects which
  * native `modifyMovementCost` field applies; omitted, native difficulty is
  * not considered. A malformed (unknown-kind) module behavior is ignored.
@@ -72,6 +72,8 @@ export function terrainAt(scene, point, mode = null) {
           balanceDC: system.balanceDC ?? null,
           appliesToModes: system.appliesToModes?.length ? [...system.appliesToModes] : null,
           excludeSourceTokenId: system.excludeSourceTokenId ?? null,
+          // #1201: only a water zone can be submerged.
+          submerged: system.kind === "water" && system.submerged === true,
         });
         difficulty = Math.max(difficulty, typeof system.difficult === "number" ? system.difficult : 0);
       } else if (behavior.type === "environmentFeature") {
