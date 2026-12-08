@@ -67,9 +67,9 @@ None, no file added or rewired (all edits are within existing files; if the buil
 **Interfaces:**
 - Produces: for a `saveCondition` effect the derived def has `shape: "saveCondition"`, `saveCondition: effect.params` (the params object), `limb: null`; counter-Strike defs are unchanged (no `shape` key added to them).
 
-- [ ] **Step 1: Write the failing test:** `buildDerivedReactionDefs(actor)` for an actor holding the real Basilisk item returns one def with `derived: true`, `triggers: ["proximityStartTurn"]`, `shape: "saveCondition"`, `saveCondition.save === "fortitude"`; the Warg's Avenging Bite def has no `shape`.
-- [ ] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
-- [ ] **Step 5: Commit** `git add -A && git commit -m "#1646: derived reaction def carries the saveCondition params"`
+- [x] **Step 1: Write the failing test:** `buildDerivedReactionDefs(actor)` for an actor holding the real Basilisk item returns one def with `derived: true`, `triggers: ["proximityStartTurn"]`, `shape: "saveCondition"`, `saveCondition.save === "fortitude"`; the Warg's Avenging Bite def has no `shape`.
+- [x] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
+- [x] **Step 5: Commit** `git add -A && git commit -m "#1646: derived reaction def carries the saveCondition params"`
 
 ### Task 3: Offering the reaction
 

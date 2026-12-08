@@ -82,3 +82,30 @@ describe("#1646 Petrifying Glance override entries", () => {
     expect(EXECUTABLE_SHAPES).toContain("saveCondition");
   });
 });
+
+describe("#1646 derived def carries the saveCondition params", () => {
+  it("a Basilisk's Glance yields one derived saveCondition def", async () => {
+    const { buildDerivedReactionDefs } = await import("../scripts/npc-reaction-triggers.mjs");
+    const item = itemOf(rows.find((r) => r.creature === "Basilisk"));
+    const defs = buildDerivedReactionDefs({ items: [item] });
+    expect(defs).toHaveLength(1);
+    expect(defs[0]).toMatchObject({ derived: true, triggers: ["proximityStartTurn"], shape: "saveCondition", limb: null });
+    expect(defs[0].saveCondition.save).toBe("fortitude");
+  });
+
+  it("a counter-Strike def gains no shape key", async () => {
+    const { buildDerivedReactionDefs } = await import("../scripts/npc-reaction-triggers.mjs");
+    const bite = {
+      id: "b",
+      name: "Avenging Bite",
+      type: "action",
+      system: {
+        actionType: { value: "reaction" },
+        description: { value: "<p>When a creature within the reach of the warg's bite attacks one of its allies, the warg can spend its reaction to make a jaws Strike against that creature.</p>" },
+      },
+    };
+    const [def] = buildDerivedReactionDefs({ items: [bite] });
+    expect(def).not.toHaveProperty("shape");
+    expect(def).not.toHaveProperty("saveCondition");
+  });
+});
