@@ -1,0 +1,81 @@
+{
+  "bellowing": {
+    "actor": "Ogre Boss",
+    "actorTraits": [
+      "giant",
+      "humanoid"
+    ],
+    "actorLanguages": {
+      "details": "",
+      "value": [
+        "common",
+        "jotun"
+      ]
+    },
+    "item": {
+      "name": "Bellowing Command",
+      "type": "action",
+      "system": {
+        "actionType": {
+          "value": "action"
+        },
+        "actions": {
+          "value": 1
+        },
+        "traits": {
+          "rarity": "common",
+          "value": [
+            "auditory",
+            "emotion",
+            "fear",
+            "linguistic",
+            "mental"
+          ]
+        },
+        "description": {
+          "value": "<p>The ogre boss issues a command to hasten their fellows. Each ogre ally who hears and understands this command becomes @UUID[Compendium.pf2e.conditionitems.Item.Quickened] until the end of that ally's next turn but can use the extra action only to Step or Stride.</p>"
+        }
+      }
+    }
+  },
+  "tactician": {
+    "actor": "Gelugon",
+    "actorTraits": [
+      "devil",
+      "evil",
+      "fiend",
+      "lawful",
+      "unholy"
+    ],
+    "actorLanguages": {
+      "details": "telepathy 100 feet",
+      "value": [
+        "common",
+        "diabolic",
+        "draconic",
+        "empyrean"
+      ]
+    },
+    "item": {
+      "name": "Tactician of Cocytus",
+      "type": "action",
+      "system": {
+        "actionType": {
+          "value": "action"
+        },
+        "actions": {
+          "value": 1
+        },
+        "traits": {
+          "rarity": "common",
+          "value": [
+            "concentrate"
+          ]
+        },
+        "description": {
+          "value": "<p>An ice devil's logical mind devises genius tactics from its perfect memory. It can telepathically send a tactical repositioning to its allies, allowing all commanded or allied evil creatures in the range of its telepathy to immediately Stride (or Burrow, Climb, Fly, or Swim, if the creature has the corresponding Speed).</p>"
+        }
+      }
+    }
+  }
+}

@@ -20,7 +20,7 @@ describe("classifyLongTail", () => {
     expect(r).toMatchObject({ cls: "aura-source", served: true });
   });
   it("a mapped row returns unmodeled with its ticket", () => {
-    expect(classifyLongTail(row("Bellowing Command", "The creature speaks a command.", { descriptionHash: "1ccd816ebc4c38" }))).toMatchObject({ cls: "unmodeled", served: false, ticket: 1772, reason: "owned by #1772" });
+    expect(classifyLongTail(row("Bark Orders", "The creature speaks a command.", { descriptionHash: "171eadf1ecc6e6" }))).toMatchObject({ cls: "unmodeled", served: false, ticket: 1758, reason: "owned by #1758" });
   });
   it("a mapped unmodeled row carries its unmodeledReason and no ticket", () => {
     const r = classifyLongTail(row("Burrowing Concealment", "The creature sees nothing.", { descriptionHash: "02fbcfb6bf627d" }));
@@ -43,12 +43,12 @@ describe("classifyLongTail", () => {
     expect(unknown.cls).toBe("unmodeled");
     expect(unknown).not.toHaveProperty("ticket");
   });
-  it("SENSE_SCREEN has 28 entries with the spec's per-ticket counts", () => {
+  it("SENSE_SCREEN has 26 entries with the spec's per-ticket counts", () => {
     const entries = Object.values(SENSE_SCREEN);
-    expect(entries).toHaveLength(28);
+    expect(entries).toHaveLength(26);
     const byTicket = {};
     for (const e of entries) if ("ticket" in e) byTicket[e.ticket] = (byTicket[e.ticket] ?? 0) + 1;
-    expect(byTicket).toEqual({ 1772: 2, 1758: 1, 1773: 11, 1774: 3, 1761: 1 });
+    expect(byTicket).toEqual({ 1758: 1, 1773: 11, 1774: 3, 1761: 1 });
     const reasons = entries.filter((e) => "unmodeledReason" in e);
     expect(reasons).toHaveLength(10);
     for (const e of reasons) {
@@ -145,10 +145,10 @@ describe("shipped fixture", () => {
     // item-handling rows that also match the detector are the known loose-word overlap; the screen's rows were all sense-class before.
     expect(unmapped).toEqual([]);
   });
-  it("byClass has no sense/communication key and unmodeled count is 200", () => {
+  it("byClass has no sense/communication key and unmodeled count is 198", () => {
     const { byClass } = load("tests/fixtures/npc-prose-long-tail-audit.json").counts;
     expect(byClass).not.toHaveProperty("sense/communication");
-    expect(byClass.unmodeled).toBe(200);
+    expect(byClass.unmodeled).toBe(198);
   });
   it("renders a report with every class", () => {
     const report = buildReport(built().groups);

@@ -22,9 +22,9 @@ const MIN_TABLE_ENTRIES = 19;
 
 describe("prose-ability inventory (#984)", () => {
   it("covers the whole measured population", () => {
-    expect(entries).toHaveLength(217);
-    expect(entries.reduce((n, e) => n + e.creatureCount, 0)).toBe(237);
-    expect(new Set(entries.map((e) => e.ability)).size).toBe(162);
+    expect(entries).toHaveLength(215);
+    expect(entries.reduce((n, e) => n + e.creatureCount, 0)).toBe(235);
+    expect(new Set(entries.map((e) => e.ability)).size).toBe(160);
   });
 
   it("every row has a known category, and every non-expressible row names the missing capability", () => {

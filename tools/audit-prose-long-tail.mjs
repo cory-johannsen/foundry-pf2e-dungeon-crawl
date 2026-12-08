@@ -48,8 +48,6 @@ const U = (unmodeledReason) => ({ unmodeledReason });
  * says why no combat decision needs it.
  */
 export const SENSE_SCREEN = Object.freeze({
-  "Bellowing Command:1ccd816ebc4c38": T(1772),
-  "Tactician of Cocytus:0b9335ab5ef614": T(1772),
   "Bark Orders:171eadf1ecc6e6": T(1758),
   "Focus Gaze:02bdd52dab3770": T(1773),
   "Focus Gaze:062fd1b89517e3": T(1773),

@@ -50,10 +50,10 @@ describe('ally-buff parser coverage audit (#981)', () => {
     expect(mismatches).toEqual([]);
   });
 
-  it('only ever offers the ally families (#1056 adds allyHeal), and the offered count never drops (ratchet)', () => {
+  it('only ever offers the ally families (#1056 adds allyHeal, #1772 the hear-command pair), and the offered count never drops (ratchet)', () => {
     const offered = entries.filter((entry) => classify(entry) !== null);
     expect(offered.length).toBeGreaterThanOrEqual(MIN_OFFERED);
-    expect(offered.every((entry) => ['allyEffectArea', 'allyEffectSingle', 'allyHeal'].includes(classify(entry)))).toBe(true);
+    expect(offered.every((entry) => ['allyEffectArea', 'allyEffectSingle', 'allyHeal', 'hearCommandQuickened', 'telepathicStride'].includes(classify(entry)))).toBe(true);
   });
 
   it('records a known reason for every entry (recognized iff offered)', () => {
@@ -63,9 +63,9 @@ describe('ally-buff parser coverage audit (#981)', () => {
     }
   });
 
-  it('measured yield: 7 allyEffectArea, 0 allyEffectSingle, 5 allyHeal', () => {
-    const counts = { allyEffectArea: 0, allyEffectSingle: 0, allyHeal: 0 };
+  it('measured yield: 7 allyEffectArea, 0 allyEffectSingle, 5 allyHeal, 1 + 1 hear-command (#1772)', () => {
+    const counts = { allyEffectArea: 0, allyEffectSingle: 0, allyHeal: 0, hearCommandQuickened: 0, telepathicStride: 0 };
     for (const entry of entries) if (classify(entry)) counts[classify(entry)] += 1;
-    expect(counts).toEqual({ allyEffectArea: 7, allyEffectSingle: 0, allyHeal: 5 });
+    expect(counts).toEqual({ allyEffectArea: 7, allyEffectSingle: 0, allyHeal: 5, hearCommandQuickened: 1, telepathicStride: 1 });
   });
 });

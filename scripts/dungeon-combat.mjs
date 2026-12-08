@@ -88,6 +88,7 @@ import {
   auraHardnessReduction,
 } from "./strike-equipment-riders.mjs";
 import { parseSelfAbility, describeNpcSelfAbility } from "./npc-self-parse.mjs";
+import { hearsAndUnderstands, parseTelepathyRangeFeet, isOgre, isEvil, restrictedQuickenedSource, bestMoveMode } from "./hear-and-understand.mjs";
 import { transformCombatant } from "./combatant-transform.mjs";
 import { standardArmorClass } from "./npc-corpse-targeting-parse.mjs";
 import { readBrainState, emptyBlisters, writeBrainState, syncBrainStupefied, clearHeldBrain, SECURE_BRAIN_SLUG } from "./npc-brain-collect.mjs";
@@ -7331,6 +7332,73 @@ export function resolveAllyHealTargets(combat, combatant, descriptor, item, effe
     .map(({ c }) => c);
 }
 
+const HEAR_COMMAND_FAMILIES = new Set(["hearCommandQuickened", "telepathicStride"]);
+
+/** #1772: a silenced speaker. PF2e has no stock `silenced` condition; a
+ * table that adds one (condition or effect slug) is honored. */
+function actorIsSilenced(actor) {
+  if (actorHasCondition(actor, "silenced")) return true;
+  return (actor?.itemTypes?.effect ?? []).some((e) => e?.slug === "silenced");
+}
+
+/** #1772: the standing opponents of `combatant` (not unconscious or dying). */
+function standingOpponents(combat, combatant) {
+  return combatantOpponents(combat, combatant).filter(
+    (c) => c.actor && !actorHasCondition(c.actor, "unconscious") && !actorHasCondition(c.actor, "dying"),
+  );
+}
+
+/**
+ * #1772: the allies a hearCommandQuickened (Bellowing Command) or
+ * telepathicStride (Tactician of Cocytus) ability would really affect right
+ * now. Standing allies (never the user) that pass the family's filter:
+ * Bellowing needs an ogre within range that hears and understands (not
+ * Deafened, user not silenced, shared language; no line of sight) and does
+ * not already carry the restricted Quickened; Tactician needs an evil ally
+ * within the user's readable telepathy range that is not already within
+ * melee reach of a standing opponent (and at least one opponent on the
+ * board). An unreadable language list, Deafened state or telepathy range
+ * excludes rather than guesses. Computed fresh by the vocabulary builder
+ * and again by the executor.
+ */
+export function resolveHearCommandTargets(combat, combatant, descriptor) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const user = combatant.actor;
+  const params = descriptor.params ?? {};
+  const pool = combatantAllies(combat, combatant).filter(
+    (c) => c.actor && !actorHasCondition(c.actor, "unconscious") && !actorHasCondition(c.actor, "dying"),
+  );
+  if (descriptor.family === "hearCommandQuickened") {
+    const userLanguages = user?.system?.details?.languages?.value ?? null;
+    return pool.filter((c) => {
+      if (!isOgre(c.actor)) return false;
+      if ((c.actor.itemTypes?.effect ?? []).some((e) => e?.flags?.[MODULE_ID]?.restrictedQuickened)) return false;
+      return hearsAndUnderstands({
+        distanceFeet: pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt),
+        rangeFeet: params.rangeFeet,
+        userSilenced: actorIsSilenced(user),
+        userLanguages,
+        allyDeafened: c.actor.conditions == null ? null : actorHasCondition(c.actor, "deafened"),
+        allyLanguages: c.actor.system?.details?.languages?.value ?? null,
+      });
+    });
+  }
+  if (descriptor.family === "telepathicStride") {
+    const rangeFeet = parseTelepathyRangeFeet(user?.system?.details?.languages?.details);
+    if (rangeFeet == null) return [];
+    const opponents = standingOpponents(combat, combatant);
+    if (!opponents.length) return [];
+    return pool.filter((c) => {
+      if (!isEvil(c.actor)) return false;
+      if (!hearsAndUnderstands({ distanceFeet: pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt), rangeFeet, telepathic: true })) return false;
+      const reach = npcMeleeReachFeet(c.actor);
+      return !opponents.some((o) => pf2eDistanceFeet(c.token, o.token, gridSize, gridDistanceFt) <= reach);
+    });
+  }
+  return [];
+}
+
 const CHECK_HEAL_CAP = 3;
 
 /** #1176: the creatures an NPC Tinker (checkHeal) ability could act on:
@@ -7950,6 +8018,20 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
           itemId: item.id, slug, name: item.name, cost: descriptor.cost, traits: featGatingTraits(item),
           hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: selfEffectFrequencyLabel(descriptor.frequency),
         }));
+        continue;
+      }
+      if (HEAR_COMMAND_FAMILIES.has(descriptor.family)) {
+        // #1772: one entry affecting every ally who would benefit; none when
+        // nobody would.
+        const targets = resolveHearCommandTargets(combat, combatant, descriptor);
+        if (!targets.length) continue;
+        entries.push({
+          itemId: item.id, slug, name: item.name, family: descriptor.family, cost: descriptor.cost, traits: featGatingTraits(item),
+          hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: null,
+          targetId: null,
+          affectedIds: targets.map((c) => c.id),
+          summary: describeNpcSelfAbility(descriptor, { allyNames: targets.map((c) => c.name ?? c.actor?.name ?? c.id) }),
+        });
         continue;
       }
       let effectInfo = { effectSummary: null, durationLabel: null, tier: 2 };
@@ -9344,6 +9426,23 @@ function featureContextFor(combat, combatant, turnState = null) {
   });
 }
 
+/** #1772: Bellowing Command's restricted Quickened. A fresh turn state for a
+ * combatant carrying a `restrictedQuickened` effect for the current round
+ * gains one restricted extra action (count 1, `restrictTo`) that lapses at the
+ * end of that turn. Effects for any other round are ignored, so it seeds the
+ * ally's one next turn and never again. Pure: returns a new state. */
+export function seedRestrictedExtraActions(combat, combatantId, turnState) {
+  const combatant = Array.from(combat.combatants ?? []).find((c) => c.id === combatantId);
+  const seeded = [];
+  for (const effect of combatant?.actor?.itemTypes?.effect ?? []) {
+    const flag = effect?.flags?.[MODULE_ID]?.restrictedQuickened;
+    if (!flag || flag.round !== combat.round) continue;
+    seeded.push({ count: 1, restrictTo: [...(flag.restrictTo ?? [])], expiresAt: { round: combat.round, turn: combat.turn } });
+  }
+  if (!seeded.length) return turnState;
+  return { ...turnState, extraActions: [...(turnState.extraActions ?? []), ...seeded] };
+}
+
 /** Reads back Combat's own per-turn agent bookkeeping, or a fresh one
  * (`initAgentTurnState()`) if this is the first decision seen for this exact
  * combatant/round/turn — see `currentStoredAgentTurnState` above. */
@@ -9370,7 +9469,7 @@ export function getAgentTurnState(combat, combatantId) {
         // #1097: state stored before this field existed reads {}.
         usedOnTargets: stored.usedOnTargets ?? {},
       }
-    : initAgentTurnState();
+    : seedRestrictedExtraActions(combat, combatantId, initAgentTurnState());
 }
 
 /** Writes the per-turn state back, tagged with the combat's current
@@ -18855,6 +18954,102 @@ async function applyNpcAllyEffect(combat, combatant, item, descriptor, candidate
   };
 }
 
+/** #1772: Bellowing Command. The targets are re-resolved from the live board
+ * (nothing spent when none qualify); each gets one restricted-Quickened
+ * effect created on it (origin = the acting NPC), carrying the round of its
+ * own next turn: this round when it acts after the commander, else the next.
+ * One failed creation never stops the others and adds a GM note. */
+async function applyNpcHearCommandQuickened(combat, combatant, item, descriptor) {
+  const targets = resolveHearCommandTargets(combat, combatant, descriptor);
+  if (!targets.length) return { performed: false };
+  const turns = Array.from(combat.turns ?? []);
+  const myIndex = turns.findIndex((t) => t.id === combatant.id);
+  const given = [];
+  const failed = [];
+  for (const target of targets) {
+    const index = turns.findIndex((t) => t.id === target.id);
+    const round = index > myIndex && myIndex >= 0 ? combat.round : combat.round + 1;
+    try {
+      const source = foundry.utils.mergeObject(
+        restrictedQuickenedSource({ name: combatant.name ?? combatant.actor?.name, abilityName: item.name, restrictTo: descriptor.params.restrictTo, round }),
+        {
+          system: {
+            context: {
+              origin: {
+                actor: combatant.actor.uuid,
+                token: combatant.token?.uuid ?? null,
+                item: item.uuid,
+                spellcasting: null,
+                rollOptions: item.getOriginData?.().rollOptions ?? [],
+              },
+              target: { actor: target.actor.uuid, token: target.token?.uuid ?? null },
+              roll: null,
+            },
+          },
+        },
+      );
+      await target.actor.createEmbeddedDocuments("Item", [source]);
+      given.push(target);
+    } catch (err) {
+      failed.push(target);
+      console.error(`#1772: applying ${item.name} to ${target.name ?? target.id} failed:`, err.message);
+    }
+  }
+  if (!given.length) return { performed: false };
+  const names = (list) => list.map((t) => t.name ?? t.actor?.name ?? t.id).join(", ");
+  return {
+    performed: true,
+    text: `commands ${names(given)} to hasten (Quickened, Step or Stride only)`,
+    tone: "success",
+    ...(failed.length ? { gmNote: `${item.name}: could not apply Quickened to ${names(failed)}.` } : {}),
+  };
+}
+
+/** #1772: Tactician of Cocytus. Each qualifying allied evil creature takes
+ * one free Stride (its fastest Speed's mode) toward its nearest standing
+ * opponent, out of turn, with reactions on (RAW: a Stride triggers them).
+ * The Gelugon pays one action and the allies none. Allies are re-resolved
+ * from the live board; a skipped ally (no route, no speed, ...) is a GM
+ * line, never an error, and a thrown stride for one ally never stops the
+ * rest. Nothing is spent unless at least one ally moved or was disrupted.
+ * `deps.strideFn` is a test seam. */
+async function applyNpcTelepathicStride(combat, combatant, item, descriptor, deps = {}) {
+  const strideFn = deps.strideFn ?? strideByPosture;
+  const targets = resolveHearCommandTargets(combat, combatant, descriptor);
+  if (!targets.length) return { performed: false };
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const nameOf = (c) => c.name ?? c.actor?.name ?? c.id;
+  const moved = [];
+  const notes = [];
+  for (const target of targets) {
+    try {
+      const opponent = standingOpponents(combat, target)
+        .map((o) => ({ o, d: pf2eDistanceFeet(target.token, o.token, gridSize, gridDistanceFt) }))
+        .sort((a, b) => a.d - b.d || String(a.o.id).localeCompare(String(b.o.id)))[0]?.o;
+      const mode = bestMoveMode(target.actor?.system?.movement?.speeds);
+      if (!opponent || !mode) {
+        notes.push(`${nameOf(target)}: no opponent or no Speed, skipped`);
+        continue;
+      }
+      const status = await strideFn(combat, target, "approach", opponent, { mode });
+      if (status === "moved" || status === "disrupted") moved.push(target);
+      else notes.push(`${nameOf(target)}: ${status}, skipped`);
+    } catch (err) {
+      notes.push(`${nameOf(target)}: stride failed`);
+      console.error(`#1772: ${item.name} stride for ${nameOf(target)} failed:`, err.message);
+    }
+  }
+  const gmNote = notes.length ? `${item.name}: ${notes.join("; ")}.` : null;
+  if (!moved.length) return { performed: false, ...(gmNote ? { gmNote } : {}) };
+  return {
+    performed: true,
+    text: `telepathically repositions ${moved.map(nameOf).join(", ")} (free Stride)`,
+    tone: "success",
+    ...(gmNote ? { gmNote } : {}),
+  };
+}
+
 /** #934: an npcSelf heal: rolls the ability's own formula (posted to chat)
  * and applies it as healing through the system's own `applyDamage` with a
  * negative amount -- the confirmed-live shape #132's castHealSpellAndApply
@@ -19739,7 +19934,7 @@ export async function clearBrainHeld(combat) {
  * own recharge recorded, and a recharge its text puts on ANOTHER of the
  * creature's abilities (the voidglutton's Feed on Fear -> Consume Light)
  * recorded in the same shared store every NPC category checks. */
-export async function executeNpcSelfCandidate(combat, combatant, candidate) {
+export async function executeNpcSelfCandidate(combat, combatant, candidate, deps = {}) {
   // #984: a prose-table ability has its own executor (npc-prose-execute.mjs).
   if (candidate.family === "prose") return executeNpcProseCandidate(combat, combatant, candidate, await proseDeps());
   const actor = combatant?.actor;
@@ -19789,6 +19984,8 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate) {
   else if (descriptor.family === "corpseInfuse") result = await applyNpcInfuseCorpse(combat, combatant, item, descriptor, candidate);
   else if (descriptor.family === "corpseMoveBlast") result = await applyNpcCorpseMoveBlast(combat, combatant, item, descriptor, candidate);
   else if (descriptor.family === "allyHeal") result = await applyNpcAllyHeal(combat, combatant, item, descriptor, candidate);
+  else if (descriptor.family === "hearCommandQuickened") result = await applyNpcHearCommandQuickened(combat, combatant, item, descriptor);
+  else if (descriptor.family === "telepathicStride") result = await applyNpcTelepathicStride(combat, combatant, item, descriptor, deps);
   else if (descriptor.family === "checkHeal") result = await applyNpcCheckHeal(combat, combatant, item, descriptor, candidate);
   else if (descriptor.family === "areaHeal") result = await applyNpcAreaHeal(combat, combatant, item, descriptor, candidate);
   else if (ALLY_BUFF_FAMILIES.has(descriptor.family)) result = await applyNpcAllyEffect(combat, combatant, item, descriptor, candidate);

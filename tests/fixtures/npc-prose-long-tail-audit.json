@@ -1,13 +1,13 @@
 {
  "source": "tests/fixtures/npc-prose-audit.json rows with expressible \"no\" (#984's inventory of the five source books), classified by the concept they need and ranked by creatures x encounter frequency.",
  "counts": {
-  "groups": 211,
+  "groups": 209,
   "served": 1,
   "byClass": {
    "aura-source": 1,
    "fire/light": 1,
    "item-handling": 9,
-   "unmodeled": 200
+   "unmodeled": 198
   }
  },
  "groups": [
@@ -218,16 +218,6 @@
    "reason": "no closed primitive fits",
    "creatureCount": 1,
    "score": 3
-  },
-  {
-   "ability": "Bellowing Command",
-   "hash": "1ccd816ebc4c38",
-   "cls": "unmodeled",
-   "served": false,
-   "reason": "owned by #1772",
-   "ticket": 1772,
-   "creatureCount": 1,
-   "score": 2
   },
   {
    "ability": "Capsize",
@@ -1726,16 +1716,6 @@
    "cls": "unmodeled",
    "served": false,
    "reason": "no closed primitive fits",
-   "creatureCount": 1,
-   "score": 1
-  },
-  {
-   "ability": "Tactician of Cocytus",
-   "hash": "0b9335ab5ef614",
-   "cls": "unmodeled",
-   "served": false,
-   "reason": "owned by #1772",
-   "ticket": 1772,
    "creatureCount": 1,
    "score": 1
   },
