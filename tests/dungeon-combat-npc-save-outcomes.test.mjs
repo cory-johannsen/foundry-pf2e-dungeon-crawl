@@ -285,11 +285,37 @@ describe("aura-linked save abilities end to end (#1097)", () => {
     expect(marker.flags[MODULE].dismissible).toEqual({ sourceActorUuid: "Actor.hag", sourceTokenUuid: null, conditions: ["blinded"] });
   });
 
-  it("the Hesperid Queen's greater effect is a GM note only", async () => {
+  it("the Hesperid Queen's greater effect Stuns, Flees for an hour and leaves a timed memory marker (#1214)", async () => {
     const { npc, pcs, combat } = focus("Hesperid Queen", "Focus Beauty");
     pcs[0].actor.itemTypes.effect.push(auraOf(npc));
     await applyAgentDecision(combat, "hag", "npcAbility:ab1:pc1", "r");
-    expect(whispers()).toContain("departs her domain as quickly and efficiently as it can for 1 hour");
+    expect(conditionCalls(pcs[0])).toEqual(expect.arrayContaining(["stunned", "fleeing"]));
+    const created = effectsOf(pcs[0]);
+    expect(created.map((e) => e.flags[MODULE].saveOutcome?.kind)).toEqual(expect.arrayContaining(["auraMarker", "memoryLoss"]));
+    const memory = created.find((e) => e.flags[MODULE].saveOutcome?.kind === "memoryLoss");
+    expect(memory.system.duration).toMatchObject({ value: 1, unit: "hours" });
+    expect(memory.flags[MODULE].saveOutcome.notifyOnExpiry).toBe(true);
+    expect(memory.flags[MODULE].agentSelfEffect).toBeUndefined();
+  });
+
+  it("the Hesperid Queen's normal failure applies no Fleeing and no memory marker (#1214)", async () => {
+    const { pcs, combat } = focus("Hesperid Queen", "Focus Beauty");
+    await applyAgentDecision(combat, "hag", "npcAbility:ab1:pc1", "r");
+    expect(conditionCalls(pcs[0])).toEqual(["stunned"]);
+    expect(effectsOf(pcs[0]).map((e) => e.flags[MODULE].saveOutcome?.kind)).toEqual(["auraMarker"]);
+  });
+
+  it("the Lampad Queen's greater effect adds the intensified-confusion marker; the normal failure does not (#1214)", async () => {
+    const greater = focus("Lampad Queen", "Focus Beauty");
+    greater.pcs[0].actor.itemTypes.effect.push(auraOf(greater.npc));
+    await applyAgentDecision(greater.combat, "hag", "npcAbility:ab1:pc1", "r");
+    expect(conditionCalls(greater.pcs[0])).toEqual(["confused"]);
+    const kinds = effectsOf(greater.pcs[0]).map((e) => e.flags[MODULE].saveOutcome?.kind);
+    expect(kinds).toEqual(["auraMarker", "noteMarker"]);
+    expect(effectsOf(greater.pcs[0])[1].name).toBe("Confusion intensified: no flat check to recover when damaged");
+    const normal = focus("Lampad Queen", "Focus Beauty");
+    await applyAgentDecision(normal.combat, "hag", "npcAbility:ab1:pc1", "r");
+    expect(effectsOf(normal.pcs[0]).map((e) => e.flags[MODULE].saveOutcome?.kind)).toEqual(["auraMarker"]);
   });
 
   it("Thanadaemon: not frightened is Frightened 2 (no incapacitation on the save); already frightened is Fleeing 1d4 rounds under incapacitation", async () => {
