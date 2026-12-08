@@ -1,6 +1,6 @@
 # Remaining-Air Counter Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Show the rounds of air a breath-holding creature has left as a small number beside its token (per client), and post a short chat line when the count drops, both controlled by one world setting.
 
@@ -54,9 +54,9 @@ New file `scripts/air-counter.mjs` (imports `placement.mjs` for `isPositionChang
   - `isSuffocating(actor): boolean` — an item with the `suffocating` kind.
   - `airLabel(actor): { text: string, style: "normal" | "low" | "zero" } | null` — `"zero"` (text `"0"`) when suffocating with no readable air; `"low"` for value <= 2; else `"normal"`; null otherwise.
 
-- [ ] **Step 1: Write the failing tests** with fake actors (`items` array of `{ flags, system: { badge } }`): value 7 → `{ text: "7", style: "normal" }`; 2 → low; 1 → low; badge value 0/-1/`"3"`/null/missing badge → null; suffocating effect only → `{ text: "0", style: "zero" }`; both effects present (should not happen) → the air label; no effect → null; `readAir` max handling; an actor with `items` as a Foundry-style `{ contents }` collection works.
-- [ ] **Step 2: Run** `npx vitest run tests/air-counter.test.mjs` → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
-- [ ] **Step 5: Commit** `git add -A && git commit -m "#1202: air counter label and reader"`
+- [x] **Step 1: Write the failing tests** with fake actors (`items` array of `{ flags, system: { badge } }`): value 7 → `{ text: "7", style: "normal" }`; 2 → low; 1 → low; badge value 0/-1/`"3"`/null/missing badge → null; suffocating effect only → `{ text: "0", style: "zero" }`; both effects present (should not happen) → the air label; no effect → null; `readAir` max handling; an actor with `items` as a Foundry-style `{ contents }` collection works.
+- [x] **Step 2: Run** `npx vitest run tests/air-counter.test.mjs` → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
+- [x] **Step 5: Commit** `git add -A && git commit -m "#1202: air counter label and reader"`
 
 ### Task 2: Chat decision and coalescing
 
@@ -70,9 +70,9 @@ New file `scripts/air-counter.mjs` (imports `placement.mjs` for `isPositionChang
   - `airChatLine(name: string, rounds: number): string` — HTML-escaped `<p><strong>name</strong> has N round(s) of air left.</p>`.
   - `createAirChat({ isActiveGm(), isEnabled(), announce(html), setTimer, clearTimer, windowMs = 400 })` → `{ onValue(itemId, actorKey, name, next, { created = false } = {}), forget(itemId) }`: keeps the last-seen map; `created: true` records and posts nothing; an unknown id records and posts nothing; a qualifying drop schedules one `announce` per `actorKey` after `windowMs` with the latest value, replacing a pending timer; nothing when not the active GM or disabled.
 
-- [ ] **Step 1: Write the failing tests** (manual timers): creation at 7 → no post; 7 → 5 → one post "5 rounds"; 5 → 6 (increase) → none; reset 2 → 7 → none; 3 → 0 → none (the 0 case is `onValue(.., 0)`); 3 → 2 → "1 round" wording check with 1; two drops 5 → 4 → 3 inside the window → one post saying 3; a drop for a different actor in the same window posts separately; unknown item id → none; not active GM → none; disabled → none; `forget` then a value → treated as unknown.
-- [ ] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
-- [ ] **Step 5: Commit** `git add -A && git commit -m "#1202: air chat line decision and coalescing"`
+- [x] **Step 1: Write the failing tests** (manual timers): creation at 7 → no post; 7 → 5 → one post "5 rounds"; 5 → 6 (increase) → none; reset 2 → 7 → none; 3 → 0 → none (the 0 case is `onValue(.., 0)`); 3 → 2 → "1 round" wording check with 1; two drops 5 → 4 → 3 inside the window → one post saying 3; a drop for a different actor in the same window posts separately; unknown item id → none; not active GM → none; disabled → none; `forget` then a value → treated as unknown.
+- [x] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
+- [x] **Step 5: Commit** `git add -A && git commit -m "#1202: air chat line decision and coalescing"`
 
 ### Task 3: Overlay, setting and hooks
 
@@ -85,13 +85,13 @@ New file `scripts/air-counter.mjs` (imports `placement.mjs` for `isPositionChang
   - `createAirOverlay(deps)` → `{ refresh(), schedule(), clear(), overlayCount() }`; deps `isEnabled()`, `getPlaceables()`, `canSee(placeable): boolean` (owner or GM or `placeable.visible`), `createLabel(placeable, label) -> { update(label), destroy(), isAttached(placeable) }`, `defer(fn)`, `onError(err)`. Refresh drops overlays for tokens that left, are not visible to this client, or have no label; updates an existing label in place only when text/style changed.
   - `createPixiAirLabel(placeable, label)`; `registerAirCounter()` registers the setting at `init` (onChange refreshes/clears), refreshes on `updateItem`/`createItem`/`deleteItem` of air/suffocating kind items, on `refreshToken` (redraw/visibility/size flags), `canvasReady`, `sightRefresh`; clears on `canvasTearDown`; feeds `createAirChat` from `createItem` (created: true), `updateItem` (only when `changes.system?.badge?.value` is defined and the item's flag is `remainingAir`) and `deleteItem` (`forget`), with `isActiveGm: () => game.users?.activeGM?.isSelf === true`, `announce: (html) => ChatMessage.create({ content: html })`, and a `canvasReady` seed scan.
 
-- [ ] **Step 1: Write the failing tests:** overlay draws for an owner-visible token, a GM, and a visible non-owned token; not for a non-owned hidden token; a label change updates in place (no recreate); the effect going away drops the overlay; `isEnabled` false clears all and draws none; a throwing `createLabel` is reported to `onError` and other tokens still draw; `registerAirCounter` against a fake `Hooks`/`game`/`canvas` registers the setting (default true, world scope) and the expected hook names, and an `updateItem` with a badge drop on an air item reaches `announce` after the timer.
-- [ ] **Step 2: Run** → FAIL. **Step 3: Implement** (mirror `aura-overlay.mjs` structure: `setTimeout(fn, 50)` defer, `warnOnce` not needed). **Step 4: Run** `npx vitest run tests/air-counter.test.mjs tests/aura-overlay.test.mjs` → PASS.
-- [ ] **Step 5: Commit** `git add -A && git commit -m "#1202: air counter overlay, setting and hooks"`
+- [x] **Step 1: Write the failing tests:** overlay draws for an owner-visible token, a GM, and a visible non-owned token; not for a non-owned hidden token; a label change updates in place (no recreate); the effect going away drops the overlay; `isEnabled` false clears all and draws none; a throwing `createLabel` is reported to `onError` and other tokens still draw; `registerAirCounter` against a fake `Hooks`/`game`/`canvas` registers the setting (default true, world scope) and the expected hook names, and an `updateItem` with a badge drop on an air item reaches `announce` after the timer.
+- [x] **Step 2: Run** → FAIL. **Step 3: Implement** (mirror `aura-overlay.mjs` structure: `setTimeout(fn, 50)` defer, `warnOnce` not needed). **Step 4: Run** `npx vitest run tests/air-counter.test.mjs tests/aura-overlay.test.mjs` → PASS.
+- [x] **Step 5: Commit** `git add -A && git commit -m "#1202: air counter overlay, setting and hooks"`
 
 ### Task 4: Architecture docs, version, gate
 
-- [ ] **Step 1:** Run the `update-architecture-docs` skill: add `air-counter.mjs` to the graph and a one-sentence subsystem note (a per-client overlay on `refreshToken` reading the `Effect: Remaining Air` badge, plus a coalesced GM chat line, like `aura-overlay.mjs`).
-- [ ] **Step 2:** `git fetch origin`; bump the `module.json` patch version past `origin/main`'s (0.131.158 when planned).
-- [ ] **Step 3: Gate:** full `npx vitest run` → PASS.
+- [x] **Step 1:** Run the `update-architecture-docs` skill: add `air-counter.mjs` to the graph and a one-sentence subsystem note (a per-client overlay on `refreshToken` reading the `Effect: Remaining Air` badge, plus a coalesced GM chat line, like `aura-overlay.mjs`).
+- [x] **Step 2:** `git fetch origin`; bump the `module.json` patch version past `origin/main`'s (0.131.158 when planned).
+- [x] **Step 3: Gate:** full `npx vitest run` → PASS.
 - [ ] **Step 4: Commit** `git add -A && git commit -m "#1202: architecture docs and version bump"`; open the PR "Refs #1202"; merge with explicit `--subject/--body`; apply `verification`; release `in progress` and `claimed`.
