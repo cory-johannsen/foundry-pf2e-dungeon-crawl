@@ -108,10 +108,7 @@ export function createRestrictionHandlers(deps) {
               content: `<p>${ability} restricts you: ${esc(decision.reason)}; this roll was allowed because the table is set to advisory.</p>`,
               whisper: user ? [user] : [],
             });
-            await ChatMessage.create({
-              content: `<p><strong>${name}</strong> rolled <em>${esc(label)}</em> while restricted by ${ability}.</p>`,
-              whisper: gmIds(),
-            });
+            postRestrictionLog("advisory", logBase);
           })
           .catch((err) => log.error?.(`${MODULE_ID} | #1198: could not post the advisory notices:`, err?.message));
         return;

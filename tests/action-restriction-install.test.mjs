@@ -87,11 +87,23 @@ describe("onPreCreate enforcement mode (#1198)", () => {
     expect(w.created[1].whisper).toEqual(["gm1"]);
     expect(w.created[1].content).toContain("Valeros");
     expect(w.created[1].content).toContain("Drown");
+    expect(w.created[1].content).toContain("advisory");
+    expect(w.created[1].flags["pf2e-dungeon-crawl"].restrictionLog).toMatchObject({ kind: "advisory", actorId: "a1", ability: "Drown" });
     for (const c of w.created) {
       expect(c.content).not.toContain("data-restrict-allow");
       expect(c.content).not.toContain("Allow once");
       expect(c.content).not.toContain("pf2edc-restrict-override");
     }
+  });
+  it('advisory: the GM whisper is a restrictionLog line of kind "advisory" with the actor, action and ability, and no buttons', async () => {
+    const w = world({ enforcementMode: () => "warn" });
+    w.h.onPreCreate(msg("strike"));
+    await flush();
+    const l = logs(w);
+    expect(l).toHaveLength(1);
+    expect(l[0].flags["pf2e-dungeon-crawl"].restrictionLog.kind).toBe("advisory");
+    for (const t of ["Valeros", "Drown"]) expect(l[0].content).toContain(t);
+    expect(l[0].content).not.toContain("<button");
   });
   it("strict (explicit block) is unchanged", async () => {
     const w = world({ enforcementMode: () => "block" });
