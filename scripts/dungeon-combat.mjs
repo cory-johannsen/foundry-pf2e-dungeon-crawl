@@ -88,6 +88,7 @@ import {
   auraHardnessReduction,
 } from "./strike-equipment-riders.mjs";
 import { parseSelfAbility, describeNpcSelfAbility } from "./npc-self-parse.mjs";
+import { hearsAndUnderstands, parseTelepathyRangeFeet, isOgre, isEvil } from "./hear-and-understand.mjs";
 import { transformCombatant } from "./combatant-transform.mjs";
 import { standardArmorClass } from "./npc-corpse-targeting-parse.mjs";
 import { readBrainState, emptyBlisters, writeBrainState, syncBrainStupefied, clearHeldBrain, SECURE_BRAIN_SLUG } from "./npc-brain-collect.mjs";
@@ -7331,6 +7332,73 @@ export function resolveAllyHealTargets(combat, combatant, descriptor, item, effe
     .map(({ c }) => c);
 }
 
+const HEAR_COMMAND_FAMILIES = new Set(["hearCommandQuickened", "telepathicStride"]);
+
+/** #1772: a silenced speaker. PF2e has no stock `silenced` condition; a
+ * table that adds one (condition or effect slug) is honored. */
+function actorIsSilenced(actor) {
+  if (actorHasCondition(actor, "silenced")) return true;
+  return (actor?.itemTypes?.effect ?? []).some((e) => e?.slug === "silenced");
+}
+
+/** #1772: the standing opponents of `combatant` (not unconscious or dying). */
+function standingOpponents(combat, combatant) {
+  return combatantOpponents(combat, combatant).filter(
+    (c) => c.actor && !actorHasCondition(c.actor, "unconscious") && !actorHasCondition(c.actor, "dying"),
+  );
+}
+
+/**
+ * #1772: the allies a hearCommandQuickened (Bellowing Command) or
+ * telepathicStride (Tactician of Cocytus) ability would really affect right
+ * now. Standing allies (never the user) that pass the family's filter:
+ * Bellowing needs an ogre within range that hears and understands (not
+ * Deafened, user not silenced, shared language; no line of sight) and does
+ * not already carry the restricted Quickened; Tactician needs an evil ally
+ * within the user's readable telepathy range that is not already within
+ * melee reach of a standing opponent (and at least one opponent on the
+ * board). An unreadable language list, Deafened state or telepathy range
+ * excludes rather than guesses. Computed fresh by the vocabulary builder
+ * and again by the executor.
+ */
+export function resolveHearCommandTargets(combat, combatant, descriptor) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const user = combatant.actor;
+  const params = descriptor.params ?? {};
+  const pool = combatantAllies(combat, combatant).filter(
+    (c) => c.actor && !actorHasCondition(c.actor, "unconscious") && !actorHasCondition(c.actor, "dying"),
+  );
+  if (descriptor.family === "hearCommandQuickened") {
+    const userLanguages = user?.system?.details?.languages?.value ?? null;
+    return pool.filter((c) => {
+      if (!isOgre(c.actor)) return false;
+      if ((c.actor.itemTypes?.effect ?? []).some((e) => e?.flags?.[MODULE_ID]?.restrictedQuickened)) return false;
+      return hearsAndUnderstands({
+        distanceFeet: pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt),
+        rangeFeet: params.rangeFeet,
+        userSilenced: actorIsSilenced(user),
+        userLanguages,
+        allyDeafened: c.actor.conditions == null ? null : actorHasCondition(c.actor, "deafened"),
+        allyLanguages: c.actor.system?.details?.languages?.value ?? null,
+      });
+    });
+  }
+  if (descriptor.family === "telepathicStride") {
+    const rangeFeet = parseTelepathyRangeFeet(user?.system?.details?.languages?.details);
+    if (rangeFeet == null) return [];
+    const opponents = standingOpponents(combat, combatant);
+    if (!opponents.length) return [];
+    return pool.filter((c) => {
+      if (!isEvil(c.actor)) return false;
+      if (!hearsAndUnderstands({ distanceFeet: pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt), rangeFeet, telepathic: true })) return false;
+      const reach = npcMeleeReachFeet(c.actor);
+      return !opponents.some((o) => pf2eDistanceFeet(c.token, o.token, gridSize, gridDistanceFt) <= reach);
+    });
+  }
+  return [];
+}
+
 const CHECK_HEAL_CAP = 3;
 
 /** #1176: the creatures an NPC Tinker (checkHeal) ability could act on:
@@ -7950,6 +8018,20 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
           itemId: item.id, slug, name: item.name, cost: descriptor.cost, traits: featGatingTraits(item),
           hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: selfEffectFrequencyLabel(descriptor.frequency),
         }));
+        continue;
+      }
+      if (HEAR_COMMAND_FAMILIES.has(descriptor.family)) {
+        // #1772: one entry affecting every ally who would benefit; none when
+        // nobody would.
+        const targets = resolveHearCommandTargets(combat, combatant, descriptor);
+        if (!targets.length) continue;
+        entries.push({
+          itemId: item.id, slug, name: item.name, family: descriptor.family, cost: descriptor.cost, traits: featGatingTraits(item),
+          hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: null,
+          targetId: null,
+          affectedIds: targets.map((c) => c.id),
+          summary: describeNpcSelfAbility(descriptor, { allyNames: targets.map((c) => c.name ?? c.actor?.name ?? c.id) }),
+        });
         continue;
       }
       let effectInfo = { effectSummary: null, durationLabel: null, tier: 2 };
