@@ -196,6 +196,7 @@ import {
 } from "./trap-combat.mjs";
 import { registerFlankedIndicator } from "./flanking-indicator.mjs";
 import { registerAuraOverlay } from "./aura-overlay.mjs";
+import { registerAirCounter } from "./air-counter.mjs";
 import { registerCoverIndicator } from "./cover-indicator.mjs";
 import { registerAiActionDetail } from "./ui/ai-action-detail.mjs";
 import { safeRegister } from "./safe-register.mjs";
@@ -1306,6 +1307,7 @@ safeRegister("registerFlankedIndicator", () => registerFlankedIndicator());
 safeRegister("registerCoverIndicator", () => registerCoverIndicator()); // #1441
 /** #1709: client-side, write-nothing always-visible overlay for pf2e Aura rule elements. */
 safeRegister("registerAuraOverlay", () => registerAuraOverlay());
+safeRegister("registerAirCounter", () => registerAirCounter());
 
 /** #1117: AI mythic characters' calling-specific Mythic Point gains (mythic-points.mjs). */
 safeRegister("registerMythicGainHooks", () => registerMythicGainHooks(Hooks, { recordEvent: recordMythicEvent }));
