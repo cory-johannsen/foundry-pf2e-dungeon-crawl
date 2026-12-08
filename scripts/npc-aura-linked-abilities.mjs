@@ -569,6 +569,8 @@ export function auraLinkedAuditRows() {
     const d = entry.descriptor;
     const blocks = [...Object.values(d.degrees), ...Object.values(d.greater ?? {}).filter((b) => b && typeof b === "object" && "conditions" in b)];
     const gmNotes = [...new Set(blocks.map((b) => b.gmNote).filter(Boolean))];
-    return { name: entry.name, creatures: entry.creatures ?? [CREATURES[i]], gmNotes };
+    // #1773: `siblingSave` marks the entries whose creatures are outside the
+    // slice golden (the audit compares only the non-sibling rows with it).
+    return { name: entry.name, creatures: entry.creatures ?? [CREATURES[i]], gmNotes, siblingSave: entry.siblingSave === true };
   });
 }
