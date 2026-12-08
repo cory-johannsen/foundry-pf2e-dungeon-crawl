@@ -35,7 +35,7 @@ export const GAP_SHAPES = Object.freeze([
 
 /** Gap shapes whose abilities have each been screened (#1584): every ability
  * in one needs an `abilityTickets` owner or a `neverOffered` reason. */
-export const SCREENED_SHAPES = Object.freeze(["characterLinkedEffect", "statefulResource", "requirementPredicate", "conditionalRider"]);
+export const SCREENED_SHAPES = Object.freeze(["characterLinkedEffect", "statefulResource", "requirementPredicate", "conditionalRider", "multiStep"]);
 
 /** #1584: the per-ability owners for the characterLinkedEffect screen (spec
  * docs/superpowers/specs/2026-12-04-character-linked-effect-screen-design.md).
@@ -177,6 +177,20 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   "Share Defenses": Object.freeze({ neverOffered: "requires a creature riding the shantak (mounting state, not modeled)" }),
   "Avenge the Fallen": Object.freeze({ neverOffered: "requires a guarded creature that is Dying or died since the guard's last turn (a guarding relationship)" }),
   "Overdrive Engine": Object.freeze({ neverOffered: "a unique self-destruct (200 temp HP, a steam aura, then it explodes and dies)" }),
+  // #1588: the multiStep screen (spec
+  // docs/superpowers/specs/2026-12-07-multi-step-screen-design.md).
+  "Feed on Sorrow": 1687,
+  "Word of Advice": 1590,
+  "Words of Encouragement": 1590,
+  "Consume Soul": 1701,
+  "Ectoplasmic Form": 1743,
+  "Ride the Moonbeams": 1743,
+  "Swig": 1744,
+  "Unbelievable Connection": 1744,
+  "Drain Light": 1744,
+  "Wallow": 1744,
+  "Jury-Rig": 1744,
+  "Self-Repair": { neverOffered: "a hazard routine, not an NPC action: Aethusa's Prison heals, then the hazard deactivates and resets" },
 });
 
 /** Sorted names of the other NPC ability parsers that claim `item`. A parser
