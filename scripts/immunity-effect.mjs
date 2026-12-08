@@ -59,3 +59,52 @@ export function buildImmunityEffectSource({ abilityName, sourceName, sourceActor
     flags: { [MODULE_ID]: { agentSelfEffect: true, endsWithCombat: true, immunityMirror: { key } } },
   };
 }
+
+/** A worldTime expiry as the remaining seconds (non-positive when already past). */
+export function secondsWindow(worldTimeExpiry, now = () => globalThis.game?.time?.worldTime ?? 0) {
+  return { kind: "seconds", seconds: worldTimeExpiry - now() };
+}
+
+/**
+ * Finds the target's actor and the source actor owning `itemId` among the
+ * combat's combatants. Null when either cannot be found.
+ */
+export function resolveImmunityContext(combat, itemId, targetId) {
+  const targetActor = combat?.combatants?.get?.(targetId)?.actor ?? null;
+  if (!targetActor) return null;
+  const owner = combat.combatants.find((c) => c.actor?.items?.get?.(itemId));
+  const sourceActor = owner?.actor ?? null;
+  const item = sourceActor?.items?.get?.(itemId) ?? null;
+  if (!sourceActor || !item) return null;
+  return { targetActor, sourceActor, item };
+}
+
+/**
+ * Creates (or refreshes) the "Immune: <ability>" effect on `targetActor`.
+ * Never throws: "failed" is logged and returned.
+ */
+export async function mirrorImmunity({ targetActor, sourceActor, item, window }) {
+  try {
+    if (!targetActor || !item) return "skipped";
+    const key = immunityKey(sourceActor, item);
+    const source = buildImmunityEffectSource({
+      abilityName: item.name,
+      sourceName: sourceActor?.name ?? "A creature",
+      sourceActor,
+      item,
+      window,
+      key,
+    });
+    if (!source) return "skipped";
+    const existing = (targetActor.itemTypes?.effect ?? []).find((e) => e.flags?.[MODULE_ID]?.immunityMirror?.key === key);
+    if (existing) {
+      await existing.update({ "system.duration": source.system.duration, "system.description.value": source.system.description.value });
+      return "updated";
+    }
+    await targetActor.createEmbeddedDocuments("Item", [source]);
+    return "created";
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1210: mirroring ${item?.name}'s immunity failed:`, err?.message);
+    return "failed";
+  }
+}

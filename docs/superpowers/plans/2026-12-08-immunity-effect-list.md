@@ -67,9 +67,9 @@ New file `scripts/immunity-effect.mjs` (imports `save-outcome-effects.mjs`; impo
 **Interfaces:**
 - Produces: `async function mirrorImmunity({ targetActor, sourceActor, item, window, now = () => game.time.worldTime }): Promise<"created"|"updated"|"skipped"|"failed">` — returns `"skipped"` for a missing target actor/item or a null source from the builder; finds an existing effect by key and `update`s its `system.duration` and description (`"updated"`), else `createEmbeddedDocuments("Item", [source])` (`"created"`); catches everything, logs `#1210: ...` and returns `"failed"`; `resolveImmunityContext(combat, itemId, targetId): { targetActor, sourceActor, item } | null` per Planner decisions; `secondsWindow(worldTimeExpiry, now)` helper returning `{ kind: "seconds", seconds }`.
 
-- [ ] **Step 1: Write the failing tests** (fake actors with `itemTypes.effect`, spies for `createEmbeddedDocuments` and `update`): first call creates; second call with the same key updates and does not create; a different source actor creates a second effect; no target actor → `"skipped"`; throwing create → `"failed"` with no throw; `resolveImmunityContext` finds target and source in a fake combat and returns null for an unknown item id and for a missing target combatant.
-- [ ] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
-- [ ] **Step 5: Commit** `git add -A && git commit -m "#1210: mirror immunity effects with refresh"`
+- [x] **Step 1: Write the failing tests** (fake actors with `itemTypes.effect`, spies for `createEmbeddedDocuments` and `update`): first call creates; second call with the same key updates and does not create; a different source actor creates a second effect; no target actor → `"skipped"`; throwing create → `"failed"` with no throw; `resolveImmunityContext` finds target and source in a fake combat and returns null for an unknown item id and for a missing target combatant.
+- [x] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
+- [x] **Step 5: Commit** `git add -A && git commit -m "#1210: mirror immunity effects with refresh"`
 
 ### Task 3: Wire the three recording points, docs, version, gate
 
