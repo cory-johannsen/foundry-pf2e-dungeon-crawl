@@ -35,7 +35,135 @@ export const GAP_SHAPES = Object.freeze([
 
 /** Gap shapes whose abilities have each been screened (#1584): every ability
  * in one needs an `abilityTickets` owner or a `neverOffered` reason. */
-export const SCREENED_SHAPES = Object.freeze(["characterLinkedEffect", "statefulResource", "requirementPredicate", "conditionalRider", "multiStep", "selfEffectOutsideGrammar"]);
+export const SCREENED_SHAPES = Object.freeze(["characterLinkedEffect", "statefulResource", "requirementPredicate", "conditionalRider", "multiStep", "selfEffectOutsideGrammar", "unmodeledTarget"]);
+
+/** #1590: the unmodeledTarget screen (spec
+ * docs/superpowers/specs/2026-12-07-unmodeled-target-screen-design.md). Group
+ * key -> one owning ticket and its abilities; the source of the map entries. */
+export const UNMODELED_TARGET_GROUPS = Object.freeze({
+  A: Object.freeze({ owner: 1758, abilities: Object.freeze([
+    "Dire Warning",
+    "No Quarter!",
+    "Battle Cry",
+    "Reminder of Doom",
+    "Call to Action",
+    "Call to Blood",
+    "Bark Orders",
+    "Lantern of Hope",
+    "Song of the Skies",
+    "Recount Epic",
+    "Inspired Recitation",
+    "Stay in the Fight!",
+    "Cleansing Earth",
+    "Healing Pulse",
+    "Living Shields",
+    "Prepare Fangs",
+    "Body Shield",
+  ]) }),
+  B: Object.freeze({ owner: 1759, abilities: Object.freeze([
+    "Word of Heroism",
+    "Word of Caution",
+    "Word of Vigor",
+    "Bodyguard's Defense",
+    "Living Shield",
+    "Bosun's Command",
+    "Leader's Command",
+    "Plunderer's Command",
+    "Captain's Command",
+    "Fox's Wager",
+    "Gift of Hospitality",
+    "Sting of the Lash",
+    "Vitality of Hell",
+    "Medic!",
+    "Eat a Pickle",
+    "Spotlight",
+    "Mend Soul",
+    "Bound in Death",
+    "Damned Restoration",
+    "Serve Tea",
+    "Profane Gift",
+    "Pilgrim's Ward",
+    "Inspire Envoy",
+    "Inspiration",
+    "Raise Defenses",
+    "Activate Defenses",
+    "I Am the Law!",
+    "Bond in Light",
+  ]) }),
+  C: Object.freeze({ owner: 1760, abilities: Object.freeze([
+    "Hunt Prey",
+    "Hunt Will",
+    "Lawbringer",
+    "Challenge Foe",
+    "Engaging Duel",
+    "Sight Prey",
+    "Evoke Fault",
+    "Denounce",
+    "Guiding Words",
+    "Pinpoint Weakness",
+    "Davai!",
+    "Magnificent…!",
+    "Conduct the Experiment",
+    "Medical Malpractice",
+    "Sage's Analysis",
+    "Accelerating Inquest",
+  ]) }),
+  D: Object.freeze({ owner: 1761, abilities: Object.freeze([
+    "Call to Halt",
+    "Goblin Song",
+    "Fiery Rhetoric",
+    "Hunted Fear",
+    "Pyre's Mercy",
+    "Remember, You're Under Oath",
+    "Cite Precedent",
+    "Fickle Prophecy",
+    "Kharnas's Blessing",
+    "Hypnotic Stare",
+    "Arcane Consumption",
+    "Inhale Light",
+  ]) }),
+  E1: Object.freeze({ owner: 1685, abilities: Object.freeze([
+    "Consume Flesh",
+    "Feast",
+    "Carrion Eater",
+    "Subsume",
+    "Soul Gorge",
+    "Soul Lock",
+    "Soak Cap",
+  ]) }),
+  E2: Object.freeze({ owner: 1684, abilities: Object.freeze([
+    "Drain Blood",
+  ]) }),
+  F: Object.freeze({ owner: 1762, abilities: Object.freeze([
+    "Sanguine Rain",
+    "Conductive Downpour",
+    "Scraping Clamor",
+    "Catchy Slogan",
+    "Technology Control",
+    "Chaotic Spawning",
+  ]) }),
+  G: Object.freeze({ owner: 1747, abilities: Object.freeze([
+    "Asp Stance",
+    "Hunter's Precision",
+    "Close Ranks",
+    "Imbue Righteousness",
+    "Monologue",
+    "Hobgoblin Phalanx",
+    "Commanding Shout",
+    "Chant of Dominance",
+  ]) }),
+  H: Object.freeze({ owner: 1699, abilities: Object.freeze([
+    "Blood Soak",
+    "Icy Protection",
+  ]) }),
+  I: Object.freeze({ owner: 1743, abilities: Object.freeze([
+    "Forest Step",
+  ]) }),
+  J: Object.freeze({ owner: 1763, abilities: Object.freeze([
+    "Surgical Rend",
+    "Sixfold Flurry",
+  ]) }),
+});
 
 /** #1584: the per-ability owners for the characterLinkedEffect screen (spec
  * docs/superpowers/specs/2026-12-04-character-linked-effect-screen-design.md).
@@ -221,6 +349,9 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   "Defensive Slam": 1747,
   "Don Mask": 1748,
   "Telepathic Ballad": [1590, 1748],
+  ...Object.fromEntries(
+    Object.values(UNMODELED_TARGET_GROUPS).flatMap((g) => g.abilities.map((a) => [a, g.owner])),
+  ),
 });
 
 /** Sorted names of the other NPC ability parsers that claim `item`. A parser

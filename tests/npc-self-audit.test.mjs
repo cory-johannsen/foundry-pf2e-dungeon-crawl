@@ -134,8 +134,8 @@ describe('auditRow / buildAudit / ratchetViolations (#1024)', () => {
     expect(buildAudit(rows, { conditionalRider: 5 }).abilityTickets).toEqual({});
   });
 
-  it('SCREENED_SHAPES names characterLinkedEffect, statefulResource, requirementPredicate, conditionalRider, multiStep and selfEffectOutsideGrammar (#1584-#1589)', () => {
-    expect(SCREENED_SHAPES).toEqual(['characterLinkedEffect', 'statefulResource', 'requirementPredicate', 'conditionalRider', 'multiStep', 'selfEffectOutsideGrammar']);
+  it('SCREENED_SHAPES names characterLinkedEffect, statefulResource, requirementPredicate, conditionalRider, multiStep, selfEffectOutsideGrammar and unmodeledTarget (#1584-#1590)', () => {
+    expect(SCREENED_SHAPES).toEqual(['characterLinkedEffect', 'statefulResource', 'requirementPredicate', 'conditionalRider', 'multiStep', 'selfEffectOutsideGrammar', 'unmodeledTarget']);
   });
 
   it('an array owner yields a ranked entry with tickets and no ticket (#1587)', () => {
