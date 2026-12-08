@@ -41,11 +41,11 @@
 **Interfaces:**
 - Produces: `suggestEncounter(text, { baseUrl, apiKey, timeoutMs, fetchImpl }): Promise<SuggestionResponse>` (LiteLLM chat-completions with a forced `suggest_encounter` tool call, model `fast`, same env vars and timeout default as `generateCustomization`; throws `encounter-suggestion: ...` on non-2xx, missing tool call or bad JSON); `handleEncounterSuggestion(body, res)` in `server.mjs`.
 
-- [ ] **Step 1: Write failing tests** (model on `tests/agent-service-server.test.mjs`): 401 without a bearer token; 400 for missing, non-string or whitespace-only `text`; 200 returns the stubbed `suggestEncounter` result; a throwing generator gives 502 with the message; `suggestEncounter` posts model `fast`, a single forced tool `suggest_encounter` whose schema has no creature or loot fields, and parses the tool-call arguments (stub `fetchImpl`); non-2xx, missing tool call and non-JSON arguments each throw.
-- [ ] **Step 2: Run** `npx vitest run tests/agent-service-encounter-suggestion.test.mjs tests/agent-service-server.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** the module and route (copy the request/response handling pattern of `generateWithLiteLLM`; the system prompt tells the model to choose only creature traits, environments, a boss flag and a difficulty fitting the description, each with a one-line reason, and to omit anything the text does not support).
-- [ ] **Step 4: Run** the same command — Expected: PASS.
-- [ ] **Step 5: Commit** `git add tools tests && git commit -m "#1719: encounter suggestion route"`
+- [x] **Step 1: Write failing tests** (model on `tests/agent-service-server.test.mjs`): 401 without a bearer token; 400 for missing, non-string or whitespace-only `text`; 200 returns the stubbed `suggestEncounter` result; a throwing generator gives 502 with the message; `suggestEncounter` posts model `fast`, a single forced tool `suggest_encounter` whose schema has no creature or loot fields, and parses the tool-call arguments (stub `fetchImpl`); non-2xx, missing tool call and non-JSON arguments each throw.
+- [x] **Step 2: Run** `npx vitest run tests/agent-service-encounter-suggestion.test.mjs tests/agent-service-server.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** the module and route (copy the request/response handling pattern of `generateWithLiteLLM`; the system prompt tells the model to choose only creature traits, environments, a boss flag and a difficulty fitting the description, each with a one-line reason, and to omit anything the text does not support).
+- [x] **Step 4: Run** the same command — Expected: PASS.
+- [x] **Step 5: Commit** `git add tools tests && git commit -m "#1719: encounter suggestion route"`
 
 ### Task 2: Mapper and builder prefill
 
