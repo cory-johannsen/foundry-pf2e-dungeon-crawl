@@ -88,3 +88,84 @@ describe('Focus Gaze entries: no-prior-state creatures (#1773)', () => {
     }
   });
 });
+
+describe('Focus Gaze entries: prior-state creatures (#1773)', () => {
+  const OSTIARIUS_NOTE = "Fascinated by the ostiarius and can't use hostile actions for 1 round; it ends early if the ostiarius takes a hostile action against the creature or its allies (not tracked by the module)";
+  // creature, DC, prior state, [failure, criticalFailure], [greater failure, greater critical failure]
+  const CASES = [
+    ['Mothman', 25, 'frightened', [[cond('frightened', 1)], [cond('frightened', 2)]], [[cond('frightened', 1), cond('stupefied', 1, 86400)], [cond('frightened', 2), cond('stupefied', 1, 86400)]]],
+    ['Eremite', 40, 'paralyzed', [[cond('paralyzed', null, 6)], [cond('paralyzed', null, 6)]], [[cond('paralyzed', null, 6), cond('doomed', 1)], null]],
+    ['Interlocutor', 29, 'stunned', [[cond('stunned', 1)], [cond('stunned', 1)]], [[cond('stunned', 1), cond('clumsy', 2, 60)], null]],
+    ['Ostiarius', 21, 'sickened', [[cond('sickened', 1)], [cond('sickened', 1)]], [[cond('sickened', 1), cond('fascinated', null, 6)], null]],
+    ['Sacristan', 27, 'stunned', [[cond('stunned', 1)], [cond('stunned', 1)]], [[cond('stunned', 1), cond('stupefied', 2, 60)], null]],
+  ];
+
+  it.each(CASES)('%s parses auto with the sibling DC %i and prior state %s', (creature, dc, prior, [fail, crit], [gFail, gCrit]) => {
+    const d = parseGaze(creature);
+    expect(d).toMatchObject({ family: 'auraLinked', mode: 'auto', save: 'will', dc, shape: { rangeFeet: 30 }, targetFilter: { requiresSight: true } });
+    expect(d.reportReasons).toEqual([]);
+    expect(d.priorState).toEqual({ kind: 'condition', slug: prior });
+    expect(conds(d.degrees.failure)).toEqual(fail);
+    expect(conds(d.degrees.criticalFailure)).toEqual(crit);
+    expect(d.degrees.success.none).toBe(true);
+    expect(d.degrees.criticalSuccess.none).toBe(true);
+    expect(conds(d.greater.failure)).toEqual(gFail);
+    if (gCrit) expect(conds(d.greater.criticalFailure)).toEqual(gCrit);
+    else expect(d.greater.criticalFailure).toBeUndefined();
+  });
+
+  it('Mothman is immune for 1 minute; Ostiarius for 1 hour (success or failure); the other three until the source next turn', () => {
+    const mothman = parseGaze('Mothman');
+    expect(mothman.immuneSeconds).toBe(60);
+    expect(mothman.immuneUntil ?? null).toBeNull();
+    const ostiarius = parseGaze('Ostiarius');
+    expect(ostiarius.immuneSeconds).toBe(3600);
+    expect(ostiarius.immuneUntil ?? null).toBeNull();
+    for (const creature of ['Eremite', 'Interlocutor', 'Sacristan']) {
+      expect(parseGaze(creature).immuneUntil, creature).toBe('untilSourceNextTurn');
+      expect(parseGaze(creature).immuneSeconds ?? null, creature).toBeNull();
+    }
+  });
+
+  it('Ostiarius\'s greater failure blocks hostile actions for 1 round and tells the GM the rest', () => {
+    const block = parseGaze('Ostiarius').greater.failure;
+    expect(block.effects).toEqual([{ kind: 'hostileActionBlock', durationSeconds: 6 }]);
+    expect(block.gmNote).toBe(OSTIARIUS_NOTE);
+  });
+
+  it('only Ostiarius carries a gmNote among the five', () => {
+    for (const [creature] of CASES) {
+      const d = parseGaze(creature);
+      const notes = [...Object.values(d.degrees), ...Object.values(d.greater)].map((b) => b.gmNote).filter(Boolean);
+      expect(notes.length, creature).toBe(creature === 'Ostiarius' ? 1 : 0);
+    }
+  });
+
+  it('the greater effect applies only on a prior state: priorState is a plain condition lookup for each', () => {
+    for (const [creature, , prior] of CASES) {
+      expect(parseGaze(creature).priorState, creature).toEqual({ kind: 'condition', slug: prior });
+    }
+  });
+
+  it.each(CASES.map((c) => c[0]))('%s is not offered without its sibling aura', (creature) => {
+    expect(parseGaze(creature, { withSibling: false })).toBeNull();
+  });
+
+  it.each(CASES.map((c) => c[0]))('%s: a one-word drift in the text disables the entry only', (creature) => {
+    const d = parseSaveAbility(drifted(creature), { siblings: [structuredClone(rowOf(creature).sibling)] });
+    expect(d?.family ?? null).not.toBe('auraLinked');
+  });
+
+  it('Eremite, Interlocutor, Ostiarius and Sacristan share a name and save but each text picks only its own entry', () => {
+    const shared = ['Eremite', 'Interlocutor', 'Ostiarius', 'Sacristan'];
+    for (const creature of shared) {
+      const matching = AURA_LINKED_ABILITIES.filter((e) => e.siblingSave === true && e.name === 'Focus Gaze' && e.verifiedText.every((t) => plainOf(creature).includes(t)));
+      expect(matching.map((e) => e.creatures), creature).toEqual([[creature]]);
+    }
+  });
+
+  it('each entry\'s sibling is the creature\'s own: swapping in another creature\'s aura gives its DC or none', () => {
+    const item = structuredClone(rowOf('Sacristan').gaze);
+    expect(parseSaveAbility(item, { siblings: [structuredClone(rowOf('Eremite').sibling)] })).toBeNull();
+  });
+});

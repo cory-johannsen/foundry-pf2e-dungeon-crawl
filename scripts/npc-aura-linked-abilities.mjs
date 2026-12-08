@@ -357,6 +357,133 @@ export const AURA_LINKED_ABILITIES = Object.freeze([
       degrees: failures(degree([cond("confused", null, 6)]), degree([cond("confused", null, { dice: "1d4", unit: "rounds" })])),
     },
   },
+  {
+    name: "Focus Gaze",
+    save: "will",
+    siblingSave: true,
+    // Mothman (Bestiary 3). Reviewer note: the sibling aura (Portentous Gaze,
+    // DC 25) is Frightened 1, Frightened 2 on a critical failure. Already
+    // frightened and failing (a critical failure is a failure) adds Stupefied
+    // 1 for 24 hours "in addition to the frightened effect", so the greater
+    // block repeats each degree's Frightened. Immune for 1 minute, a numeric
+    // window rather than until the source's next turn. Visual.
+    verifiedText: [
+      "The target must immediately attempt a Will save against the mothman's portentous gaze.",
+      "If the creature is already frightened when it attempts this save, on a failure it becomes Stupefied 1 for 24 hours in addition to the frightened effect.",
+      "After attempting its save, the creature is then temporarily immune for 1 minute.",
+    ],
+    creatures: ["Mothman"],
+    descriptor: {
+      shape: { rangeFeet: 30 },
+      targetFilter: { requiresSight: true },
+      priorState: { kind: "condition", slug: "frightened" },
+      immuneSeconds: 60,
+      degrees: failures(degree([cond("frightened", 1)]), degree([cond("frightened", 2)])),
+      greater: {
+        failure: degree([cond("frightened", 1), cond("stupefied", 1, 86400)]),
+        criticalFailure: degree([cond("frightened", 2), cond("stupefied", 1, 86400)]),
+      },
+    },
+  },
+  {
+    name: "Focus Gaze",
+    save: "will",
+    siblingSave: true,
+    // Eremite (Monster Core 2). Reviewer note: the sibling aura (Paralytic
+    // Perfection, DC 40) is Paralyzed for 1 round (6 s) on a failure; a
+    // critical failure is a failure. Already Paralyzed and failing adds
+    // Doomed 1 (no duration stated). Visual.
+    verifiedText: [
+      "The creature must immediately attempt a Will save against paralytic perfection.",
+      "In addition, if the creature was already Paralyzed, on a failed save, its unnatural longing causes it to become Doomed 1.",
+      "After attempting this save, the creature is then temporarily immune to Focus Gaze until the start of the eremite's next turn.",
+    ],
+    creatures: ["Eremite"],
+    descriptor: {
+      shape: { rangeFeet: 30 },
+      targetFilter: { requiresSight: true },
+      priorState: { kind: "condition", slug: "paralyzed" },
+      immuneUntil: "untilSourceNextTurn",
+      degrees: failures(degree([cond("paralyzed", null, 6)])),
+      greater: { failure: degree([cond("paralyzed", null, 6), cond("doomed", 1)]) },
+    },
+  },
+  {
+    name: "Focus Gaze",
+    save: "will",
+    siblingSave: true,
+    // Interlocutor (Monster Core 2). Reviewer note: the sibling aura (Glimpse
+    // of Stolen Flesh, DC 29) is Stunned 1. Already stunned and failing adds
+    // Clumsy 2 for 1 minute. Visual.
+    verifiedText: [
+      "The creature must immediately attempt a Will save against glimpse of stolen flesh.",
+      "In addition, if the creature was already stunned, on a failed save, it feels its internal organs twist and writhe, and is Clumsy 2 for 1 minute.",
+      "After attempting this save, the creature is then temporarily immune to Focus Gaze until the start of the interlocutor's next turn.",
+    ],
+    creatures: ["Interlocutor"],
+    descriptor: {
+      shape: { rangeFeet: 30 },
+      targetFilter: { requiresSight: true },
+      priorState: { kind: "condition", slug: "stunned" },
+      immuneUntil: "untilSourceNextTurn",
+      degrees: failures(degree([cond("stunned", 1)])),
+      greater: { failure: degree([cond("stunned", 1), cond("clumsy", 2, 60)]) },
+    },
+  },
+  {
+    name: "Focus Gaze",
+    save: "will",
+    siblingSave: true,
+    // Ostiarius (Monster Core 2). Reviewer note: the sibling aura (Whispering
+    // Wounds, DC 21) is Sickened 1. Already Sickened and failing makes the
+    // creature Fascinated by the ostiarius and unable to use hostile actions
+    // for 1 round, ending early if the ostiarius takes a hostile action
+    // against it or its allies: the Fascinated and a 1-round hostile-action
+    // marker are applied, the early end is a GM note. Unlike the others the
+    // immunity lasts 1 hour whether the save succeeds or fails. Visual.
+    verifiedText: [
+      "The creature must immediately attempt a Will save against whispering wounds.",
+      "In addition, if the creature was already Sickened and fails its save, the creature is Fascinated by the ostiarius and can't use hostile actions.",
+      "This fascination lasts for 1 round or until the ostiarius takes any hostile action against the creature or the creature's allies.",
+      "Whether the creature succeeds at or fails the save, it's temporarily immune to Focus Gaze for 1 hour.",
+    ],
+    creatures: ["Ostiarius"],
+    descriptor: {
+      shape: { rangeFeet: 30 },
+      targetFilter: { requiresSight: true },
+      priorState: { kind: "condition", slug: "sickened" },
+      immuneSeconds: 3600,
+      degrees: failures(degree([cond("sickened", 1)])),
+      greater: {
+        failure: degree([cond("sickened", 1), cond("fascinated", null, 6)], {
+          effects: [{ kind: "hostileActionBlock", durationSeconds: 6 }],
+          gmNote: "Fascinated by the ostiarius and can't use hostile actions for 1 round; it ends early if the ostiarius takes a hostile action against the creature or its allies (not tracked by the module)",
+        }),
+      },
+    },
+  },
+  {
+    name: "Focus Gaze",
+    save: "will",
+    siblingSave: true,
+    // Sacristan (Monster Core 2). Reviewer note: the sibling aura (Staggering
+    // Servitude, DC 27) is Stunned 1. Already stunned and failing adds
+    // Stupefied 2 for 1 minute. Visual.
+    verifiedText: [
+      "The creature must immediately attempt a Will save against staggering servitude.",
+      "In addition, if the creature was already stunned, on a failed save, its revulsion toward the sacristan's presence causes it to be Stupefied 2 for 1 minute.",
+      "After attempting this save, the creature is then temporarily immune to Focus Gaze until the start of the sacristan's next turn.",
+    ],
+    creatures: ["Sacristan"],
+    descriptor: {
+      shape: { rangeFeet: 30 },
+      targetFilter: { requiresSight: true },
+      priorState: { kind: "condition", slug: "stunned" },
+      immuneUntil: "untilSourceNextTurn",
+      degrees: failures(degree([cond("stunned", 1)])),
+      greater: { failure: degree([cond("stunned", 1), cond("stupefied", 2, 60)]) },
+    },
+  },
 ]);
 
 /** The reviewed aura-linked descriptor for `item`, or `null`: matched by
