@@ -233,8 +233,17 @@ export async function startSuffocating(ctx, escape = null) {
  * `5 + Constitution modifier` rounds (x25 with Breath Control; #1095), unless it already tracks air. Throws when the item cannot be
  * found in the compendium. */
 async function ensureRemainingAir(ctx, { whileGrabbed = false } = {}) {
-  const actor = ctx.target.actor;
-  if (findSaveOutcomeEffects(actor, "remainingAir").length) return "already holding its breath";
+  const made = await createRemainingAir(ctx.target.actor, { whileGrabbed });
+  return made.created ? `holding its breath (${made.rounds} rounds of air)` : made.reason;
+}
+
+/** #1201: the body of ensureRemainingAir for a caller with only an actor.
+ * `submerged` marks the effect as created by a submerged Region (so leaving the
+ * Region removes it, and a Drown effect is never touched). Returns
+ * `{ created, rounds }` or `{ created: false, reason }` when air is already
+ * tracked; throws when the item cannot be found in the compendium. */
+export async function createRemainingAir(actor, { whileGrabbed = false, submerged = false } = {}) {
+  if (findSaveOutcomeEffects(actor, "remainingAir").length) return { created: false, reason: "already holding its breath" };
   const pack = globalThis.game?.packs?.get(REMAINING_AIR_PACK);
   const entry = pack?.index?.find?.((e) => e.name === REMAINING_AIR_NAME);
   const doc = entry ? await pack.getDocument(entry._id) : null;
@@ -244,9 +253,12 @@ async function ensureRemainingAir(ctx, { whileGrabbed = false } = {}) {
   const source = doc.toObject();
   source._id = null;
   source.system.badge = { ...(source.system.badge ?? {}), type: "counter", value: rounds, max: rounds };
-  source.flags = { ...(source.flags ?? {}), [MODULE_ID]: { agentSelfEffect: true, saveOutcome: { kind: "remainingAir", whileGrabbed } } };
+  source.flags = {
+    ...(source.flags ?? {}),
+    [MODULE_ID]: { agentSelfEffect: true, saveOutcome: { kind: "remainingAir", whileGrabbed, ...(submerged ? { submerged: true } : {}) } },
+  };
   await actor.createEmbeddedDocuments("Item", [source]);
-  return `holding its breath (${rounds} rounds of air)`;
+  return { created: true, rounds };
 }
 
 async function applyBreath(ctx, effect) {
