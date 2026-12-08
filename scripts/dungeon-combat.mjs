@@ -88,7 +88,7 @@ import {
   auraHardnessReduction,
 } from "./strike-equipment-riders.mjs";
 import { parseSelfAbility, describeNpcSelfAbility } from "./npc-self-parse.mjs";
-import { hearsAndUnderstands, parseTelepathyRangeFeet, isOgre, isEvil } from "./hear-and-understand.mjs";
+import { hearsAndUnderstands, parseTelepathyRangeFeet, isOgre, isEvil, restrictedQuickenedSource } from "./hear-and-understand.mjs";
 import { transformCombatant } from "./combatant-transform.mjs";
 import { standardArmorClass } from "./npc-corpse-targeting-parse.mjs";
 import { readBrainState, emptyBlisters, writeBrainState, syncBrainStupefied, clearHeldBrain, SECURE_BRAIN_SLUG } from "./npc-brain-collect.mjs";
@@ -18937,6 +18937,57 @@ async function applyNpcAllyEffect(combat, combatant, item, descriptor, candidate
   };
 }
 
+/** #1772: Bellowing Command. The targets are re-resolved from the live board
+ * (nothing spent when none qualify); each gets one restricted-Quickened
+ * effect created on it (origin = the acting NPC), carrying the round of its
+ * own next turn: this round when it acts after the commander, else the next.
+ * One failed creation never stops the others and adds a GM note. */
+async function applyNpcHearCommandQuickened(combat, combatant, item, descriptor) {
+  const targets = resolveHearCommandTargets(combat, combatant, descriptor);
+  if (!targets.length) return { performed: false };
+  const turns = Array.from(combat.turns ?? []);
+  const myIndex = turns.findIndex((t) => t.id === combatant.id);
+  const given = [];
+  const failed = [];
+  for (const target of targets) {
+    const index = turns.findIndex((t) => t.id === target.id);
+    const round = index > myIndex && myIndex >= 0 ? combat.round : combat.round + 1;
+    try {
+      const source = foundry.utils.mergeObject(
+        restrictedQuickenedSource({ name: combatant.name ?? combatant.actor?.name, abilityName: item.name, restrictTo: descriptor.params.restrictTo, round }),
+        {
+          system: {
+            context: {
+              origin: {
+                actor: combatant.actor.uuid,
+                token: combatant.token?.uuid ?? null,
+                item: item.uuid,
+                spellcasting: null,
+                rollOptions: item.getOriginData?.().rollOptions ?? [],
+              },
+              target: { actor: target.actor.uuid, token: target.token?.uuid ?? null },
+              roll: null,
+            },
+          },
+        },
+      );
+      await target.actor.createEmbeddedDocuments("Item", [source]);
+      given.push(target);
+    } catch (err) {
+      failed.push(target);
+      console.error(`#1772: applying ${item.name} to ${target.name ?? target.id} failed:`, err.message);
+    }
+  }
+  if (!given.length) return { performed: false };
+  const names = (list) => list.map((t) => t.name ?? t.actor?.name ?? t.id).join(", ");
+  return {
+    performed: true,
+    text: `commands ${names(given)} to hasten (Quickened, Step or Stride only)`,
+    tone: "success",
+    ...(failed.length ? { gmNote: `${item.name}: could not apply Quickened to ${names(failed)}.` } : {}),
+  };
+}
+
 /** #934: an npcSelf heal: rolls the ability's own formula (posted to chat)
  * and applies it as healing through the system's own `applyDamage` with a
  * negative amount -- the confirmed-live shape #132's castHealSpellAndApply
@@ -19871,6 +19922,7 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate) {
   else if (descriptor.family === "corpseInfuse") result = await applyNpcInfuseCorpse(combat, combatant, item, descriptor, candidate);
   else if (descriptor.family === "corpseMoveBlast") result = await applyNpcCorpseMoveBlast(combat, combatant, item, descriptor, candidate);
   else if (descriptor.family === "allyHeal") result = await applyNpcAllyHeal(combat, combatant, item, descriptor, candidate);
+  else if (descriptor.family === "hearCommandQuickened") result = await applyNpcHearCommandQuickened(combat, combatant, item, descriptor);
   else if (descriptor.family === "checkHeal") result = await applyNpcCheckHeal(combat, combatant, item, descriptor, candidate);
   else if (descriptor.family === "areaHeal") result = await applyNpcAreaHeal(combat, combatant, item, descriptor, candidate);
   else if (ALLY_BUFF_FAMILIES.has(descriptor.family)) result = await applyNpcAllyEffect(combat, combatant, item, descriptor, candidate);

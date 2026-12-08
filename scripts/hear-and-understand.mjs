@@ -37,3 +37,31 @@ export function isOgre(actor) {
 export function isEvil(actor) {
   return traitsOf(actor).includes("evil");
 }
+
+const MODULE_ID = "pf2e-dungeon-crawl";
+
+/**
+ * #1772: the effect source Bellowing Command puts on an ally: Quickened for
+ * one round that ends at the end of that ally's turn. The restriction is
+ * module-side (`restrictedQuickened`), because the AI turn loop does not read
+ * the Quickened condition: `round` is the combat round of the ally's next
+ * turn, on which its turn state is seeded with the restricted extra action.
+ * Tagged agentSelfEffect so combat-end cleanup removes it. Pure.
+ */
+export function restrictedQuickenedSource({ name, abilityName, restrictTo, round }) {
+  return {
+    name: `Quickened (${abilityName})`,
+    type: "effect",
+    img: "icons/svg/clockwork.svg",
+    system: {
+      description: {
+        value: `<p>${name ?? "A commander"}'s ${abilityName} hastens you: you are Quickened until the end of your next turn, but can use the extra action only to ${restrictTo.map((r) => r[0].toUpperCase() + r.slice(1)).join(" or ")}.</p>`,
+      },
+      duration: { value: 1, unit: "rounds", expiry: "turn-end", sustained: false },
+      rules: [{ key: "GrantItem", uuid: "Compendium.pf2e.conditionitems.Item.Quickened", inMemoryOnly: true }],
+      tokenIcon: { show: true },
+      traits: { value: [] },
+    },
+    flags: { [MODULE_ID]: { agentSelfEffect: true, restrictedQuickened: { restrictTo: [...restrictTo], round } } },
+  };
+}
