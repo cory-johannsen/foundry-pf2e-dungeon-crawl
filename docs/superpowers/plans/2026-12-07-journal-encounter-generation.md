@@ -72,11 +72,11 @@
 - Consumes: Task 1's route, Task 2's `mapSuggestion`, `stripHtml`, `truncateText`, `generateEncounter({ prefill })`.
 - Produces: `buildJournalEncounterControls({ document, isGM, deps }): Array<control>` (empty for non-GM; one `{ action: "pf2edc-journal-encounter", icon, label, onClick }` otherwise, deduplicated by `action` like the AI-history controls); `generateFromJournal(sheet, deps): Promise<void>` (reads the viewed page text or all text pages, short-circuits under 20 characters, POSTs `{ text }` to `${agentServiceUrl}/v1/encounter-suggestion` with the bearer key, maps, then calls `generateEncounter({ prefill })`; every failure path calls `generateEncounter()` unfilled after the notice; an in-flight guard ignores a second press); `registerJournalEncounterControl(Hooks, deps)` on `getHeaderControlsApplicationV2`.
 
-- [ ] **Step 1: Write failing tests** with injected deps: control absent for a non-GM and present once for a GM across two renders; happy path calls `generateEncounter` with the mapped prefill; each failure path (url unset, fetch rejects, 502, invalid JSON, empty answer) opens unfilled with the right notice and spawns nothing; text under 20 characters skips the fetch; second press while pending is ignored; dropped values appear in the notice.
-- [ ] **Step 2: Run** `npx vitest run tests/journal-encounter.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** the control and registration, modelled on `registerJournalDownloadControls` in `scripts/ai-history-journal-controls.mjs`; read the agent-service URL and key with the same settings `postAgentLoopStatus`/`agent-service-client.mjs` use.
-- [ ] **Step 4: Run** `npx vitest run` — Expected: PASS (full suite).
-- [ ] **Step 5: Run the `update-architecture-docs` skill**, bump `module.json` (patch) after re-reading `origin/main`'s, then commit `git add -A scripts tests lang docs module.json && git commit -m "#1719: generate encounter from a journal entry"`
+- [x] **Step 1: Write failing tests** with injected deps: control absent for a non-GM and present once for a GM across two renders; happy path calls `generateEncounter` with the mapped prefill; each failure path (url unset, fetch rejects, 502, invalid JSON, empty answer) opens unfilled with the right notice and spawns nothing; text under 20 characters skips the fetch; second press while pending is ignored; dropped values appear in the notice.
+- [x] **Step 2: Run** `npx vitest run tests/journal-encounter.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** the control and registration, modelled on `registerJournalDownloadControls` in `scripts/ai-history-journal-controls.mjs`; read the agent-service URL and key with the same settings `postAgentLoopStatus`/`agent-service-client.mjs` use.
+- [x] **Step 4: Run** `npx vitest run` — Expected: PASS (full suite).
+- [x] **Step 5: Run the `update-architecture-docs` skill**, bump `module.json` (patch) after re-reading `origin/main`'s, then commit `git add -A scripts tests lang docs module.json && git commit -m "#1719: generate encounter from a journal entry"`
 
 ### Planner decisions (spec was silent)
 

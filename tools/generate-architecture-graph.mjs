@@ -62,6 +62,7 @@ const GROUPS = [
         "scripts/agent-service-client.mjs",
         "scripts/agent-model-status.mjs",
         "scripts/dungeon-customization-fulfillment.mjs",
+        "scripts/journal-encounter.mjs", // #1719
       ].includes(p),
   },
   {

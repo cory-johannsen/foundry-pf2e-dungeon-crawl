@@ -5,6 +5,14 @@
  * Generate Encounter builder opens pre-filled for the GM to confirm.
  */
 import { ENVIRONMENTS } from "./environments.mjs";
+import { fetchEncounterSuggestion } from "./agent-service-client.mjs";
+
+const MODULE_ID = "pf2e-dungeon-crawl";
+export const CONTROL_ACTION = "pf2edc-journal-encounter";
+export const MIN_TEXT_CHARS = 20;
+// A suggestion for a whole job board can take a while on a local model; keep
+// the client wait aligned with the service default (5 minutes).
+const REQUEST_TIMEOUT_MS = 300000;
 
 export const MAX_TEXT_CHARS = 4000;
 const DIFFICULTIES = ["trivial", "low", "moderate", "severe", "extreme"];
@@ -85,4 +93,115 @@ export function mapSuggestion(response, { knownTraits = [], environments = ENVIR
     reasons,
     dropped,
   };
+}
+
+/** The viewed page's text, or every text page joined when no page is resolvable. */
+export function extractEntryText(sheet, deps = {}) {
+  const pages = [...(sheet?.document?.pages ?? [])]
+    .sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0))
+    .filter((p) => p?.type === "text");
+  const viewed = deps.viewedPage ? deps.viewedPage(sheet) : sheet?.document?.pages
+    ? [...sheet.document.pages].sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0))[sheet.pageIndex]
+    : null;
+  const chosen = viewed?.type === "text" ? [viewed] : pages;
+  return chosen.map((p) => stripHtml(p?.text?.content)).filter(Boolean).join(" ");
+}
+
+const inFlight = new WeakSet();
+
+function defaults(deps) {
+  const g = globalThis;
+  return {
+    notify: deps.notify ?? g.ui?.notifications,
+    localize: deps.localize ?? ((k) => g.game?.i18n?.localize?.(k) ?? k),
+    format: deps.format ?? ((k, d) => g.game?.i18n?.format?.(k, d) ?? k),
+    getSetting: deps.getSetting ?? ((k) => g.game?.settings?.get?.(MODULE_ID, k)),
+    fetchImpl: deps.fetchImpl,
+    generateEncounter:
+      deps.generateEncounter ?? (async (...a) => (await import("./encounter-generator.mjs")).generateEncounter(...a)),
+    listTraits:
+      deps.listTraits ??
+      (async () => (await import("./foundry-api.mjs")).makeFoundryApi(g.canvas?.scene).listCreatureTraits()),
+  };
+}
+
+/**
+ * Reads the entry text, asks the agent service for suggestions and opens the
+ * Generate Encounter builder pre-filled. Every failure opens it unfilled after
+ * a notice. Nothing spawns here: the GM presses Generate.
+ */
+export async function generateFromJournal(sheet, deps = {}) {
+  const d = defaults(deps);
+  const guardKey = sheet?.document ?? sheet;
+  if (inFlight.has(guardKey)) return;
+  inFlight.add(guardKey);
+  try {
+    const fallback = async (key) => {
+      d.notify?.warn?.(d.localize(`PF2EDC.JournalEncounter.${key}`));
+      await d.generateEncounter();
+    };
+    const text = truncateText(extractEntryText(sheet, deps), MAX_TEXT_CHARS);
+    if (text.length < MIN_TEXT_CHARS) return await fallback("TooShort");
+    const baseUrl = d.getSetting("agentServiceUrl");
+    if (!baseUrl) return await fallback("NotConfigured");
+    let response;
+    try {
+      response = await fetchEncounterSuggestion({
+        baseUrl,
+        apiKey: d.getSetting("agentServiceApiKey"),
+        text,
+        fetchImpl: d.fetchImpl,
+        timeoutMs: REQUEST_TIMEOUT_MS,
+      });
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #1719: encounter suggestion failed:`, err?.message);
+      return await fallback(err?.kind === "malformed" ? "Invalid" : "Unreachable");
+    }
+    let mapped;
+    try {
+      mapped = mapSuggestion(response, { knownTraits: await d.listTraits(), environments: ENVIRONMENTS });
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #1719: mapping the suggestion failed:`, err?.message);
+      return await fallback("Invalid");
+    }
+    if (!mapped.reasons.length && !mapped.prefill.boss) return await fallback("Empty");
+    if (mapped.dropped.length) {
+      d.notify?.warn?.(d.format("PF2EDC.JournalEncounter.Dropped", { values: mapped.dropped.join(", ") }));
+    }
+    await d.generateEncounter({ prefill: mapped.prefill, prefillReasons: mapped.reasons });
+  } finally {
+    inFlight.delete(guardKey);
+  }
+}
+
+/** GM-only header control, deduplicated by `action` by the registrar. */
+export function buildJournalEncounterControls({ document, isGM = false, sheet, deps = {} } = {}) {
+  if (!isGM) return [];
+  const d = defaults(deps);
+  return [
+    {
+      action: CONTROL_ACTION,
+      icon: "fa-solid fa-dragon",
+      label: d.localize("PF2EDC.JournalEncounter.ControlLabel"),
+      visible: true,
+      onClick: () => generateFromJournal(sheet ?? { document }, deps),
+    },
+  ];
+}
+
+export function registerJournalEncounterControl(Hooks, deps = {}) {
+  const isGMNow = deps.isGM ?? (() => globalThis.game?.user?.isGM === true);
+  Hooks.on("getHeaderControlsApplicationV2", (app, controls) => {
+    try {
+      const document = app?.document;
+      if (!document || !Array.isArray(controls)) return;
+      // Any JournalEntry sheet (entry or page view); other documents are skipped.
+      if (document.documentName !== undefined && document.documentName !== "JournalEntry") return;
+      for (const entry of buildJournalEncounterControls({ document, isGM: isGMNow(), sheet: app, deps })) {
+        if (!controls.some((c) => c?.action === entry.action)) controls.push(entry);
+      }
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1719: adding the journal encounter control failed:`, err?.message);
+    }
+  });
 }

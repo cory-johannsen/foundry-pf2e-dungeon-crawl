@@ -37,6 +37,7 @@ import {
 import { registerAiActionLogTab } from "./ui/ai-action-log-tab.mjs";
 import { downloadAiHistory } from "./ai-history-download.mjs";
 import { registerJournalDownloadControls } from "./ai-history-journal-controls.mjs";
+import { registerJournalEncounterControl } from "./journal-encounter.mjs";
 import { retreatCardActionFor } from "./dungeon-retreat.mjs";
 import { useStairs } from "./dungeon-stairs.mjs";
 import { registerPlayerInitiativeHooks } from "./player-initiative-hooks.mjs";
@@ -1281,6 +1282,7 @@ Hooks.on("updateToken", (tokenDoc, changes) => markSustainedSourceMoved(tokenDoc
 /** #1069: a mounted rider's steed token follows it (and, in later hooks,
  * dismounts it); registered in mount.mjs. */
 safeRegister("registerMountHooks", () => registerMountHooks(Hooks));
+safeRegister("registerJournalEncounterControl", () => registerJournalEncounterControl(Hooks)); // #1719
 
 /** #769: client-side, write-nothing "Flanked" badge on flanked tokens in combat. */
 safeRegister("registerFlankedIndicator", () => registerFlankedIndicator());

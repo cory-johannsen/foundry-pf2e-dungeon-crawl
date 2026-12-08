@@ -663,6 +663,13 @@ builds them from the sheet's document flag, using `dungeonNameFromJournalName`
 `downloadAiHistory` (`ai-history-download.mjs`); the audience follows the
 current user's role and the last-used format is a hidden client setting.
 
+#1719 adds a GM-only "Generate encounter" control to every journal sheet's header
+controls: `journal-encounter.mjs` (imported by `module.mjs`) sends the entry text to the
+agent service (`fetchEncounterSuggestion` in `agent-service-client.mjs`, route
+`/v1/encounter-suggestion` served by `tools/agent-service/encounter-suggestion.mjs`), maps the
+answer with the pure `mapSuggestion` (known traits, `environments.mjs` list) and opens the
+Generate Encounter builder pre-filled (`generateEncounter({ prefill })`, loaded lazily).
+
 `iwr-adjustments.mjs` (#1052, pure; imports no combat module) is the registry of temporary
 IWR adjustments (resistance reduction, Hardness reduction, immunity ignore, weakness add)
 derived at damage time from living aura bearers' passive items (Erosion Aura) plus timed
@@ -703,8 +710,10 @@ graph LR
     scripts_agent_model_status_mjs["agent-model-status.mjs"]
     scripts_agent_service_client_mjs["agent-service-client.mjs"]
     scripts_dungeon_customization_fulfillment_mjs["dungeon-customization-fulfillment.mjs"]
+    scripts_journal_encounter_mjs["journal-encounter.mjs"]
     tools_agent_service_candidate_generator_mjs["agent-service/candidate-generator.mjs"]
     tools_agent_service_customization_generator_mjs["agent-service/customization-generator.mjs"]
+    tools_agent_service_encounter_suggestion_mjs["agent-service/encounter-suggestion.mjs"]
     tools_agent_service_entrypoint_mjs["agent-service/entrypoint.mjs"]
     tools_agent_service_env_mjs["agent-service/env.mjs"]
     tools_agent_service_model_verify_mjs["agent-service/model-verify.mjs"]
@@ -1286,6 +1295,8 @@ graph LR
   scripts_foundry_api_mjs --> scripts_scene_level_mjs
   scripts_foundry_api_mjs --> scripts_choice_set_mjs
   scripts_item_destruction_dialog_mjs --> scripts_agent_seat_mjs
+  scripts_journal_encounter_mjs --> scripts_environments_mjs
+  scripts_journal_encounter_mjs --> scripts_agent_service_client_mjs
   scripts_kinetic_state_mjs --> scripts_npc_self_parse_mjs
   scripts_kinetic_state_mjs --> scripts_feat_action_shapes_mjs
   scripts_kinetic_state_mjs --> scripts_kinetic_requires_mjs
@@ -1320,6 +1331,7 @@ graph LR
   scripts_module_mjs --> scripts_ui_ai_action_log_tab_mjs
   scripts_module_mjs --> scripts_ai_history_download_mjs
   scripts_module_mjs --> scripts_ai_history_journal_controls_mjs
+  scripts_module_mjs --> scripts_journal_encounter_mjs
   scripts_module_mjs --> scripts_dungeon_retreat_mjs
   scripts_module_mjs --> scripts_dungeon_stairs_mjs
   scripts_module_mjs --> scripts_player_initiative_hooks_mjs
@@ -1542,6 +1554,8 @@ graph LR
   tools_agent_service_customization_generator_mjs --> tools_agent_service_node_fetch_mjs
   tools_agent_service_customization_generator_mjs --> tools_agent_service_env_mjs
   tools_agent_service_customization_generator_mjs --> tools_agent_service_tier_selection_mjs
+  tools_agent_service_encounter_suggestion_mjs --> tools_agent_service_node_fetch_mjs
+  tools_agent_service_encounter_suggestion_mjs --> tools_agent_service_env_mjs
   tools_agent_service_entrypoint_mjs --> tools_agent_service_server_mjs
   tools_agent_service_entrypoint_mjs --> tools_agent_service_env_mjs
   tools_agent_service_entrypoint_mjs --> tools_agent_service_model_verify_mjs
@@ -1562,6 +1576,7 @@ graph LR
   tools_agent_service_providers_openrouter_decisions_mjs --> tools_agent_service_providers_decision_meta_mjs
   tools_agent_service_server_mjs --> tools_agent_service_providers_index_mjs
   tools_agent_service_server_mjs --> tools_agent_service_customization_generator_mjs
+  tools_agent_service_server_mjs --> tools_agent_service_encounter_suggestion_mjs
   tools_agent_service_server_mjs --> tools_agent_service_candidate_generator_mjs
   tools_agent_service_server_mjs --> tools_agent_service_env_mjs
   tools_agent_service_server_mjs --> tools_agent_service_request_log_mjs
