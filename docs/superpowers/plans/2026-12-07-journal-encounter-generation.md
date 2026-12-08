@@ -56,11 +56,11 @@
 **Interfaces:**
 - Produces: `mapSuggestion(response, { knownTraits, environments }): { prefill: { traits: string[], excludeTraits: string[], environments: string[], boss: boolean | null, difficulty: string | null }, reasons: Array<{ field, value, reason }>, dropped: string[] }`; `stripHtml(html): string`; `truncateText(text, max = 4000): string`; the `prefill` option shape above on `chooseEncounterForces({..., prefill})` and `generateEncounter({..., prefill})` (ignored when `skipThemeDialog`).
 
-- [ ] **Step 1: Write failing tests** per the Review Focus (unknown trait/environment/difficulty dropped and listed, include/exclude conflict, duplicates, case normalization, boss passthrough, empty response gives all-empty prefill, truncation at 4000 and HTML stripping), plus a pure test that the dialog's initial-value helper turns a `prefill` into the checked environments, selected difficulty and force-1 trait lists.
-- [ ] **Step 2: Run** `npx vitest run tests/journal-encounter.test.mjs tests/encounter-forces-dialog.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** the mapper and the dialog/generator prefill plumbing; the default (no prefill) behavior must be byte-identical (existing dialog tests unchanged).
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/encounter-generator*.test.mjs` — Expected: PASS.
-- [ ] **Step 5: Commit** `git add scripts lang tests && git commit -m "#1719: suggestion mapper and builder prefill"`
+- [x] **Step 1: Write failing tests** per the Review Focus (unknown trait/environment/difficulty dropped and listed, include/exclude conflict, duplicates, case normalization, boss passthrough, empty response gives all-empty prefill, truncation at 4000 and HTML stripping), plus a pure test that the dialog's initial-value helper turns a `prefill` into the checked environments, selected difficulty and force-1 trait lists.
+- [x] **Step 2: Run** `npx vitest run tests/journal-encounter.test.mjs tests/encounter-forces-dialog.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** the mapper and the dialog/generator prefill plumbing; the default (no prefill) behavior must be byte-identical (existing dialog tests unchanged).
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/encounter-generator*.test.mjs` — Expected: PASS.
+- [x] **Step 5: Commit** `git add scripts lang tests && git commit -m "#1719: suggestion mapper and builder prefill"`
 
 ### Task 3: Journal control, notices, docs
 
