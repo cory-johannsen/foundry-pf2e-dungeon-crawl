@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import {
   collectProximityReactionOptions,
+  glanceBlocked,
   resolveProximityTurnReactions,
   runProximityTurnReactions,
   strideByPosture,
@@ -527,5 +528,94 @@ describe("runProximityTurnReactions (updateCombat addition)", () => {
     const play = src.indexOf("autoPlayCombatantTurnIfDue(combat);");
     expect(run).toBeGreaterThan(0);
     expect(play).toBeGreaterThan(run);
+  });
+});
+
+// #1646: Petrifying Glance (saveCondition) offers -- real item text from the fixture.
+const GLANCE_ROWS = JSON.parse(readFileSync(new URL("./fixtures/npc-petrifying-glance-items.json", import.meta.url), "utf8"));
+const glanceRow = (creatureName) => GLANCE_ROWS.find((r) => r.creature === creatureName);
+
+/** A reactor holding the real Glance item of `creatureName` (no Strike). */
+function glanceReactor(id, gx, gy, creatureName = "Basilisk", over = {}) {
+  const c = creature(id, gx, gy, over);
+  const row = glanceRow(creatureName);
+  c.actor.items = [{ id: `glance-${id}`, type: "action", name: row.name, system: { ...row.system, rules: [] } }];
+  return c;
+}
+/** A subject whose actor carries the given conditions `[slug, value]`. */
+function withConditions(c, conditions = []) {
+  c.actor.conditions = conditions.map(([slug, value]) => ({ slug, value }));
+  return c;
+}
+
+describe("#1646 collectProximityReactionOptions: Petrifying Glance offers", () => {
+  beforeEach(installStubs);
+  const event = { trigger: "proximityStartTurn" };
+  const pcAt = (gx, conditions = []) => withConditions(creature("pc", gx, 0, { disposition: -1 }), conditions);
+
+  it("offers a saveCondition option with no Strike at 30 ft with line of sight", () => {
+    const pc = pcAt(6);
+    const opts = collect(makeCombat([glanceReactor("b", 0, 0), pc]), pc, event);
+    expect(opts).toHaveLength(1);
+    expect(opts[0].def.shape).toBe("saveCondition");
+    expect(opts[0].ctx).toMatchObject({ actionSlug: null, triggerIndex: null });
+    expect(opts[0].ctx.item.name).toBe("Petrifying Glance");
+  });
+
+  it("does not offer at 35 ft", () => {
+    const pc = pcAt(7);
+    expect(collect(makeCombat([glanceReactor("b", 0, 0), pc]), pc, event)).toEqual([]);
+  });
+
+  it("does not offer against an ally of the reactor", () => {
+    const ally = withConditions(creature("ally", 3, 0, { disposition: 1 }), []);
+    expect(collect(makeCombat([glanceReactor("b", 0, 0), ally]), ally, event)).toEqual([]);
+  });
+
+  it("does not offer a blinded subject against a visual Glance, but does against the BB text (no visual trait)", () => {
+    const blindPc = pcAt(3, [["blinded", null]]);
+    expect(collect(makeCombat([glanceReactor("b", 0, 0, "Basilisk"), blindPc]), blindPc, event)).toEqual([]);
+    const blindPc2 = pcAt(3, [["blinded", null]]);
+    expect(collect(makeCombat([glanceReactor("b", 0, 0, "Basilisk (BB)"), blindPc2]), blindPc2, event)).toHaveLength(1);
+  });
+
+  it("does not offer a subject already Slowed", () => {
+    const pc = pcAt(3, [["slowed", 1]]);
+    expect(collect(makeCombat([glanceReactor("b", 0, 0), pc]), pc, event)).toEqual([]);
+  });
+
+  it("does not offer a reactor whose reaction is used this round", () => {
+    const pc = pcAt(3);
+    const combat = makeCombat([glanceReactor("b", 0, 0), pc]);
+    combat.flags.reactionUsed = { b: 2 };
+    expect(collect(combat, pc, event)).toEqual([]);
+  });
+
+  it("a Warg-style counter-Strike option is unchanged", () => {
+    const watcher = creature("watcher", 0, 0, { html: PETRIFY_START, name: "Petrify", limb: "snake-fangs", reachFt: 30 });
+    const pc = withConditions(creature("pc", 4, 0, { disposition: -1 }), []);
+    const opts = collect(makeCombat([watcher, pc]), pc, event);
+    expect(opts).toHaveLength(1);
+    expect(opts[0].def.shape).toBeUndefined();
+    expect(opts[0].ctx.actionSlug).toBe("snake-fangs");
+  });
+});
+
+describe("#1646 glanceBlocked", () => {
+  const item = (traits) => ({ system: { traits: { value: traits } } });
+  it("is false for a sighted, unslowed target", () => {
+    expect(glanceBlocked({ conditions: [] }, item(["visual"]))).toBe(false);
+  });
+  it("blocks Blinded only for a visual item", () => {
+    const blind = { conditions: [{ slug: "blinded" }] };
+    expect(glanceBlocked(blind, item(["visual"]))).toBe(true);
+    expect(glanceBlocked(blind, item([]))).toBe(false);
+  });
+  it("treats an unreadable state as blocked for a visual item", () => {
+    expect(glanceBlocked({}, item(["visual"]))).toBe(true);
+    expect(glanceBlocked(null, item(["visual"]))).toBe(true);
+  });
+  it("blocks any Slowed value >= 1 for every item", () => {
+    expect(glanceBlocked({ conditions: [{ slug: "slowed", value: 2 }] }, item([]))).toBe(true);
   });
 });

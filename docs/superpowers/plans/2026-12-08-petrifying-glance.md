@@ -81,9 +81,9 @@ None, no file added or rewired (all edits are within existing files; if the buil
 - Consumes: Task 2's def.
 - Produces: for `def.shape === "saveCondition"` the collector skips `strikeReactionAt` and pushes `{ reactor, def, ctx: { item, actionSlug: null, triggerIndex: null, point } }` only when: the trigger is `proximityStartTurn` within `params.rangeFeet` with line of sight (existing code path); the target is not blind when `item.system.traits.value` includes `"visual"` (a pure helper `glanceBlocked(targetActor, item)` in the same file, true when the actor has the `blinded` condition or its state cannot be read); and the target has no `slowed` condition with value >= 1.
 
-- [ ] **Step 1: Write the failing tests** (the file's existing fakes): a Basilisk reactor and a PC subject within 30 ft with line of sight → one option with `def.shape === "saveCondition"`; at 35 ft → none; an ally subject → none (the reactor's own side); a blinded subject vs a `visual` Glance → none, vs the BB text (no visual trait) → one option; a subject already `slowed` 1 → none; a reactor whose reaction is used → none; a Warg's counter-Strike option is unchanged by this change.
-- [ ] **Step 2: Run** → FAIL. **Step 3: Implement** the branch and `glanceBlocked`. **Step 4: Run** the file → PASS.
-- [ ] **Step 5: Commit** `git add -A && git commit -m "#1646: offer Petrifying Glance at start of turn"`
+- [x] **Step 1: Write the failing tests** (the file's existing fakes): a Basilisk reactor and a PC subject within 30 ft with line of sight → one option with `def.shape === "saveCondition"`; at 35 ft → none; an ally subject → none (the reactor's own side); a blinded subject vs a `visual` Glance → none, vs the BB text (no visual trait) → one option; a subject already `slowed` 1 → none; a reactor whose reaction is used → none; a Warg's counter-Strike option is unchanged by this change.
+- [x] **Step 2: Run** → FAIL. **Step 3: Implement** the branch and `glanceBlocked`. **Step 4: Run** the file → PASS.
+- [x] **Step 5: Commit** `git add -A && git commit -m "#1646: offer Petrifying Glance at start of turn"`
 
 ### Task 4: Executing it
 

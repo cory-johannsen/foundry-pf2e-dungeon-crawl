@@ -3406,12 +3406,40 @@ export function collectProximityReactionOptions(combat, subject, event, gridSize
         }
         if (!hasLineOfSight(combat, reactor.token, subject.token)) continue;
       }
+      // #1646: a saveCondition reaction (Petrifying Glance) needs no Strike; a
+      // target it cannot affect (blind vs a visual item, already Slowed) costs
+      // the reactor no reaction.
+      if (def.shape === "saveCondition") {
+        if (glanceBlocked(subject.actor, item)) continue;
+        options.push({ reactor, def, ctx: { item, actionSlug: null, triggerIndex: null, point } });
+        continue;
+      }
       const matched = strikeReactionAt(reactor, def.limb, point, gridSize, gridDistanceFt);
       if (!matched) continue;
       options.push({ reactor, def, ctx: { item, actionSlug: matched.slug, triggerIndex, point } });
     }
   }
   return options;
+}
+
+/**
+ * #1646: whether Petrifying Glance cannot affect `targetActor`. True when the
+ * item has the `visual` trait and the target is Blinded (or its conditions
+ * cannot be read: unreadable counts as not seeing), or when the target already
+ * carries Slowed (value >= 1; Slowed does not stack).
+ */
+export function glanceBlocked(targetActor, item) {
+  let conditions = null;
+  try {
+    conditions = targetActor?.conditions ? Array.from(targetActor.conditions) : null;
+  } catch {
+    conditions = null;
+  }
+  const visual = (item?.system?.traits?.value ?? []).includes("visual");
+  if (visual && !conditions) return true;
+  if (!conditions) return false;
+  if (visual && conditions.some((c) => c?.slug === "blinded")) return true;
+  return conditions.some((c) => c?.slug === "slowed" && (c.value ?? 1) >= 1);
 }
 
 /**
