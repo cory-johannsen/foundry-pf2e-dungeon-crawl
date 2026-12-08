@@ -42,7 +42,10 @@ function hasCondition(actor, slug) {
 }
 
 /** A table requirement ("hasCondition:x" / "notHasCondition:x") against the actor. */
-export function proseRequirementHolds(requirement, actor) {
+export function proseRequirementHolds(requirement, actor, ctx = {}) {
+  // #1774: onTerrain:<kind> reads the kinds under the user; unreadable terrain
+  // (no ctx.terrainKinds) never holds.
+  if (/^onTerrain:/.test(String(requirement))) return ctx?.terrainKinds instanceof Set && ctx.terrainKinds.has(String(requirement).slice("onTerrain:".length));
   // #1077: form predicates read the module's own form record.
   if (/^(?:inForm|notInForm)(?::|$)/.test(String(requirement))) return formRequirementHolds(requirement, actor);
   const [kind, slug] = String(requirement).split(":");
@@ -67,7 +70,9 @@ function frequencyAvailable(item) {
  * "off", never both.
  *
  * `deps`: { table, actorActionItems(actor), actionItemSlug(item),
- * isAbilityRecharged(combat, combatantId, slug) }.
+ * isAbilityRecharged(combat, combatantId, slug),
+ * terrainKindsAt?(combat, combatant) (#1774: the terrain kinds under the
+ * combatant, or null when unreadable) }.
  */
 export function buildNpcProseVocabulary(combat, combatant, actionsRemaining, deps) {
   const actor = combatant?.actor;
@@ -105,7 +110,10 @@ export function buildNpcProseVocabulary(combat, combatant, actionsRemaining, dep
       const slug = deps.actionItemSlug(item);
       if (!deps.isAbilityRecharged(combat, combatant.id, slug)) continue;
       const on = isProseToggleOn(actor, entry);
-      if (!on && !entry.requirements.every((r) => proseRequirementHolds(r, actor))) continue;
+      if (!on) {
+        const ctx = entry.requirements.some((r) => /^onTerrain:/.test(r)) ? { terrainKinds: deps.terrainKindsAt?.(combat, combatant) ?? null } : {};
+        if (!entry.requirements.every((r) => proseRequirementHolds(r, actor, ctx))) continue;
+      }
       // #1078: Drench is offered only while a lit fire is within its emanation
       // (an empty registry means "not offered", never a guess).
       const fireStep = entry.steps.find((s) => s.op === "extinguishFires");
