@@ -325,3 +325,23 @@ export async function resolveSuffocationRoll(combatant, effect, deps, name, { fr
   await effect.update({ [`flags.${MODULE_ID}.saveOutcome.checks`]: checks + 1 });
   return true;
 }
+
+/**
+ * #1214: a timed memory-loss marker flagged `notifyOnExpiry` (the Hesperid
+ * Queen's Focus Beauty) was deleted -- it expired, or the GM removed it. The
+ * GM is told the creature forgets what happened. It cannot tell expiry from a
+ * manual delete, so the note says the marker "ended". Active GM client only.
+ * deps: { isActiveGm, whisper(html) }. Resolves true when it whispered; never throws.
+ */
+export async function handleMemoryMarkerEnded(item, deps) {
+  try {
+    const state = item?.flags?.[MODULE_ID]?.saveOutcome;
+    if (!deps?.isActiveGm || state?.kind !== "memoryLoss" || state.notifyOnExpiry !== true) return false;
+    const who = esc(item.parent?.name ?? "The creature");
+    await deps.whisper(`<p><strong>${who}</strong> forgets reaching the hesperid queen's domain and everything that happened inside it (the memory marker ended): remove it from play as the story requires.</p>`);
+    return true;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1214: memory marker expiry note failed:`, err?.message);
+    return false;
+  }
+}

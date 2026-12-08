@@ -157,6 +157,7 @@ import {
   sweepSummonLifetimes,
   endProseTogglesAtCombatEnd,
   handleFormEffectDeleted,
+  handleMemoryMarkerDeleted,
   handleStealKnowledgePartnerDeleted,
   dismissSummonsOfDefeatedSummoner,
   isSummonRemovalRunning,
@@ -1478,6 +1479,9 @@ Hooks.on("deleteItem", handleRemovedFromPlayMarkerDeleted);
  * ends the form -- record cleared, scraps line posted. Active GM only,
  * handled inside. */
 Hooks.on("deleteItem", handleFormEffectDeleted);
+
+/** #1214: a timed memory marker (Hesperid Queen) that ended tells the GM. */
+Hooks.on("deleteItem", handleMemoryMarkerDeleted);
 
 /** #1609: deleting one half of a Steal Knowledge pair (target dies, the GM
  * removes it) deletes the other. Active GM only, handled inside. */

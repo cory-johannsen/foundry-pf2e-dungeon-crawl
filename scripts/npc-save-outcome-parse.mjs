@@ -354,10 +354,15 @@ export function describeOutcomeEffect(effect) {
         ...effect.weaknesses.map((r) => `weakness ${r.value} ${r.type}`),
         ...effect.immunities.map((r) => `immune ${r.type}`),
       ].join(", ") + ` (${durationLabel(effect.durationSeconds)})`;
-    case "memoryLoss":
-      return effect.scope?.startsWith("lastMinutes:")
+    case "memoryLoss": {
+      const what = effect.scope?.startsWith("lastMinutes:")
         ? `loses its last ${effect.scope.slice("lastMinutes:".length)} minutes of memory`
         : "loses the target memory";
+      // #1214: a timed marker says when the memory goes.
+      return typeof effect.durationSeconds === "number" ? `${what} when the effect ends in ${durationLabel(effect.durationSeconds)}` : what;
+    }
+    // #1214: a descriptive marker is labeled by its own name.
+    case "noteMarker": return effect.name;
     case "spellEffect": return `takes the effects of the ${effect.spellName} spell`;
     // #1102: a compendium effect item granted as the outcome (Mark Target), and Hypnosis's dropped items.
     case "grantEffect": return `gains ${String(effect.name ?? "an effect").replace(/^Effect:\s*/, "")}`;

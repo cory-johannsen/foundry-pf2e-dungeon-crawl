@@ -190,6 +190,55 @@ describe("marker, breath and memory executors (#987)", () => {
     expect(c.whisper).toHaveBeenCalledWith(expect.stringContaining("lost the target memory"));
   });
 
+  it("memoryLoss with a duration creates a 1-hour marker flagged notifyOnExpiry, not agent-tagged, with the timed whisper (#1214)", async () => {
+    const target = makeTarget();
+    const c = ctx(target);
+    const lines = await applyOutcomeEffects(c, [{ kind: "memoryLoss", scope: "targetMemory", durationSeconds: 3600, notifyOnExpiry: true }]);
+    const [source] = created(target);
+    expect(source.system.duration).toEqual(timedEffectDuration(3600));
+    expect(source.system.duration).toMatchObject({ value: 1, unit: "hours" });
+    expect(source.flags[MODULE].agentSelfEffect).toBeUndefined();
+    expect(source.flags[MODULE].saveOutcome).toEqual({ kind: "memoryLoss", notifyOnExpiry: true });
+    expect(c.whisper).toHaveBeenCalledWith(expect.stringContaining("when this effect ends in 1 hour"));
+    expect(c.whisper).toHaveBeenCalledWith(expect.not.stringContaining("remove the memory from play"));
+    expect(lines[0]).toMatch(/memory/);
+  });
+
+  it("memoryLoss without durationSeconds keeps the unlimited marker and the old whisper (#1214)", async () => {
+    const target = makeTarget();
+    const c = ctx(target);
+    await applyOutcomeEffects(c, [{ kind: "memoryLoss", scope: "targetMemory" }]);
+    const [source] = created(target);
+    expect(source.system.duration.unit).toBe("unlimited");
+    expect(source.flags[MODULE].saveOutcome).toEqual({ kind: "memoryLoss" });
+    expect(c.whisper).toHaveBeenCalledWith(expect.stringContaining("remove the memory from play"));
+  });
+
+  it("noteMarker creates a rule-less agent-tagged timed marker named as given (#1214)", async () => {
+    const target = makeTarget();
+    const lines = await applyOutcomeEffects(ctx(target), [
+      { kind: "noteMarker", name: "Confusion intensified: no flat check", description: "No flat check when damaged.", durationSeconds: 60 },
+    ]);
+    const [source] = created(target);
+    expect(source.name).toBe("Confusion intensified: no flat check");
+    expect(source.system.rules).toEqual([]);
+    expect(source.system.duration).toEqual(timedEffectDuration(60));
+    expect(source.system.description.value).toBe("<p>No flat check when damaged.</p>");
+    expect(source.flags[MODULE]).toEqual({ agentSelfEffect: true, saveOutcome: { kind: "noteMarker" } });
+    expect(lines).toEqual(["Confusion intensified: no flat check"]);
+  });
+
+  it("a failing noteMarker is reported and does not block the other effects (#1214)", async () => {
+    const target = makeTarget();
+    target.actor.createEmbeddedDocuments.mockRejectedValueOnce(new Error("boom"));
+    const lines = await applyOutcomeEffects(ctx(target), [
+      { kind: "noteMarker", name: "Marker", description: "x", durationSeconds: 60 },
+      { kind: "wasteActions", n: 1, window: "nextTurn" },
+    ]);
+    expect(lines[0]).toMatch(/FAILED -- apply by hand/);
+    expect(lines[1]).toBe("waste 1 action next turn");
+  });
+
   it("breath: creates Effect: Remaining Air at 5 + Con rounds from the compendium, once", async () => {
     const target = makeTarget({ con: 2 });
     const doc = { toObject: () => ({ _id: "x", name: "Effect: Remaining Air", system: { badge: { type: "counter", value: 600, max: 600 } }, flags: {} }) };
