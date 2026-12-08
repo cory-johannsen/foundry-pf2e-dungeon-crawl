@@ -40,7 +40,7 @@ describe("createEncounterScene", () => {
     await createEncounterScene({ map, originSceneId: "orig", encounterId: "e1", environment: "forest" });
     expect(Scene.create).toHaveBeenCalledWith({
       name: "Encounter: Mossy Glade",
-      levels: [{ name: "Level", background: { src: "modules/pf2e-dungeon-crawl/assets/encounter-maps/m1.webp" } }],
+      levels: [{ name: "Level", background: { src: "modules/pf2e-dungeon-crawl/assets/encounter-maps/m1.webp", color: "#000000" } }],
       width: 1920,
       height: 1024,
       grid: { size: 64, distance: 5, units: "ft" },
@@ -56,13 +56,13 @@ describe("createEncounterScene", () => {
   it("creates the scene with a black background (#1713)", async () => {
     const map = { id: "m1", label: "Mossy Glade", file: "a.webp" };
     await createEncounterScene({ map, originSceneId: "orig", encounterId: "e1", environment: "forest" });
-    expect(Scene.create.mock.calls[0][0].backgroundColor).toBe("#000000");
+    expect(Scene.create.mock.calls[0][0].levels[0].background.color).toBe("#000000");
   });
 
   it("keeps the black background with outdoor lighting options (#1713/#1459)", async () => {
     const map = { id: "m1", label: "Mossy Glade", file: "a.webp", environments: ["forest"] };
     await createEncounterScene({ map, originSceneId: "orig", encounterId: "e1", environment: "forest", outdoorTimeLighting: true });
-    expect(Scene.create.mock.calls[0][0].backgroundColor).toBe("#000000");
+    expect(Scene.create.mock.calls[0][0].levels[0].background.color).toBe("#000000");
   });
 });
 
@@ -249,7 +249,7 @@ describe("playabilityWarning (#1459)", () => {
 describe("createEncounterScene outdoor time lighting (#1459)", () => {
   const base = (map) => ({
     name: "Encounter: Mossy Glade",
-    levels: [{ name: "Level", background: { src: `modules/${MOD}/${map.file}` } }],
+    levels: [{ name: "Level", background: { src: `modules/${MOD}/${map.file}`, color: "#000000" } }],
     width: 1920, height: 1024,
     grid: { size: 64, distance: 5, units: "ft" },
     padding: 0, backgroundColor: "#000000", tokenVision: false, fog: { exploration: false },
