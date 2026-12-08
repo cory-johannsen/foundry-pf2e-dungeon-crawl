@@ -143,6 +143,7 @@ import {
   runBreathMessage, // #1095
   bindSuffocationCardRender, // #1095
   installAirActions, // #1095
+  installSubmergedRegions, // #1201
   endMarksOnCombatantGone,
   handleRemovedFromPlayMarkerDeleted,
   decayFrightenedAtEndOfTurn,
@@ -1443,6 +1444,7 @@ Hooks.on("createChatMessage", handleStealthBreakMessage);
 Hooks.on("createChatMessage", runBreathMessage);
 Hooks.on("renderChatMessageHTML", bindSuffocationCardRender);
 safeRegister("installAirActions", () => installAirActions());
+safeRegister("installSubmergedRegions", () => installSubmergedRegions()); // #1201
 
 /** #920: Antagonize -- a successful targeted Demoralize by an actor with the
  * feat floors the target's Frightened at 1 (the AI's own Demoralize records

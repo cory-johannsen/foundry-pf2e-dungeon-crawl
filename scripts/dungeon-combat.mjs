@@ -97,11 +97,12 @@ import { buildSoulStakesText, soulConfirmCardHtml, soulConfirmRecord, soulConfir
 import { dyingStakes, readTrapSoulGems, dyingTargetScore, soulReturnCandidates, useTrapSoulGem, soulAbilityPolicy, targetIsPc, readSoulMode, readSoulTimeoutS, SOUL_ALWAYS_ALLOWED_FLAG } from "./npc-dying-abilities.mjs";
 import { isPcDead, writePcCorpseRecords, recordCorpseConsumed } from "./pc-corpses.mjs";
 import { corpseDisplayName, writeCorpseRecord, readCorpseRecord, corpsesNear, isConsumedBy, markConsumed, describeCorpseAge } from "./corpses.mjs";
-import { handleBreathMessage, bindSuffocationCard, registerAirActions, markModuleDeletion } from "./breath-hooks.mjs";
+import { handleBreathMessage, bindSuffocationCard, registerAirActions, markModuleDeletion, restoreAir } from "./breath-hooks.mjs";
+import { registerSubmergedHooks } from "./submerged-regions.mjs"; // #1201
 import { isUnlimitedCurse, restoreCursesOf, postCurseCard, bindCurseCard, handleCounteractMessage, isCounteractMessage, refreshTokenFilter } from "./curse.mjs";
 import { confirmDestruction, applyDestruction } from "./item-destruction-dialog.mjs";
 import { isFrightenedLocked } from "./unveil-secret.mjs";
-import { applyOutcomeEffects, createTimedEffectFromRules, timedEffectDuration, startSuffocating, removeStealKnowledgePartner } from "./save-outcome-effects.mjs";
+import { applyOutcomeEffects, createTimedEffectFromRules, timedEffectDuration, startSuffocating, removeStealKnowledgePartner, createRemainingAir } from "./save-outcome-effects.mjs";
 import {
   onCombatantTurnStart as saveOutcomeTurnStart,
   onCombatantTurnEnd as saveOutcomeTurnEnd,
@@ -18164,6 +18165,28 @@ export function installAirActions() {
         flags: { [MODULE_ID]: { airCard: card } },
       }),
   });
+}
+
+/** #1201: the Foundry dependencies of submerged-regions.mjs. `pointOf` is the
+ * token's centre (with elevation), the point the Region test uses. */
+export function makeSubmergedDeps() {
+  return {
+    isActiveGm: isActiveGmClient,
+    pointOf: (t) => {
+      const grid = t.parent?.grid?.size ?? 100;
+      return { x: t.x + ((t.width ?? 1) * grid) / 2, y: t.y + ((t.height ?? 1) * grid) / 2, elevation: t.elevation ?? 0 };
+    },
+    createAir: (actor) => createRemainingAir(actor, { submerged: true }),
+    restoreAir,
+    announce: (html) => ChatMessage.create({ content: html }),
+    tokensOf: (scene) => Array.from(scene?.tokens?.contents ?? scene?.tokens ?? []),
+  };
+}
+
+/** #1201: registers the hooks that start and stop Remaining Air for tokens
+ * ending movement in a submerged water Region (module.mjs, beside installAirActions). */
+export function installSubmergedRegions() {
+  registerSubmergedHooks(makeSubmergedDeps());
 }
 
 /** #1095: module.mjs's createChatMessage hook -- a critical hit / critical
