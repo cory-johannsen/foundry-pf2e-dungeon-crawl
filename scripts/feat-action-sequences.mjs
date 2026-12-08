@@ -296,7 +296,7 @@ const listOf = (collection) => {
 /** The actor's highest class DC. pf2e 8.5.0: `actor.classDC` is the primary
  * class Statistic, `actor.classDCs` every one (the system's own "class-spell"
  * DC takes the best of them); `system.attributes.classDC.dc` is the trace. */
-function classDcOf(actor) {
+export function classDcOf(actor) {
   return maxOf([actor?.classDC?.dc?.value, ...listOf(actor?.classDCs).map((s) => s?.dc?.value), actor?.system?.attributes?.classDC?.dc]);
 }
 
