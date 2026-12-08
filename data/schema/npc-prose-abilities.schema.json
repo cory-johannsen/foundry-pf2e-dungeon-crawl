@@ -126,9 +126,20 @@
             "shape",
             "distanceFeet",
             "center",
-            "terrain",
             "duration",
             "followsSource"
+          ],
+          "oneOf": [
+            {
+              "required": [
+                "terrain"
+              ]
+            },
+            {
+              "required": [
+                "obscure"
+              ]
+            }
           ],
           "additionalProperties": false,
           "properties": {
@@ -150,6 +161,18 @@
                 "self",
                 "chosenPoint"
               ]
+            },
+            "obscure": {
+              "type": "object",
+              "required": [
+                "blocksSight"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "blocksSight": {
+                  "type": "boolean"
+                }
+              }
             },
             "terrain": {
               "type": "object",
@@ -508,8 +531,12 @@
           "type": "array",
           "items": {
             "type": "string",
-            "pattern": "^(?:(?:not)?HasCondition:[a-z][a-z-]*|inForm(?::[a-z][a-z0-9-]*)?|notInForm)$"
+            "pattern": "^(?:(?:not)?HasCondition:[a-z][a-z-]*|inForm(?::[a-z][a-z0-9-]*)?|notInForm|onTerrain:(?:water|lava|chasm|rubble|stone|climbable|ceiling|uneven))$"
           }
+        },
+        "recharge": {
+          "type": "string",
+          "pattern": "^[1-9]\\d?d[1-9]\\d?$"
         },
         "toggleVia": {
           "oneOf": [

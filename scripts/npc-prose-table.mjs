@@ -22,7 +22,9 @@ export const FORM_RESTRICTS = Object.freeze(["melee-attack", "ranged-attack"]);
 export const LINKED_EFFECT_UUID_RE = /^Compendium\.pf2e\.bestiary-effects\.Item\.[A-Za-z0-9][A-Za-z0-9 :._'-]*$/;
 export const PROSE_DURATION_KEYWORDS = Object.freeze(["untilStartOfNextTurn", "untilEndOfNextTurn", "untilToggledOff"]);
 const TERRAIN_KINDS = ["water", "lava", "chasm", "rubble", "stone", "climbable", "ceiling", "uneven"];
-const REQUIREMENT_RE = /^(?:(?:not)?HasCondition:[a-z][a-z-]*|inForm(?::[a-z][a-z0-9-]*)?|notInForm)$/;
+const REQUIREMENT_RE = new RegExp(`^(?:(?:not)?HasCondition:[a-z][a-z-]*|inForm(?::[a-z][a-z0-9-]*)?|notInForm|onTerrain:(?:${TERRAIN_KINDS.join("|")}))$`);
+/** #1774: a recharge is a dice formula like "2d6" (rolled in rounds). */
+const RECHARGE_RE = /^[1-9]\d?d[1-9]\d?$/;
 const SLUG_RE = /^[a-z0-9][a-z0-9-]*$/;
 
 /**
@@ -87,6 +89,12 @@ function validateStep(step, where, problems) {
       if (typeof step.followsSource !== "boolean") problems.push(`${where}: followsSource required`);
       if (step.duration !== "untilToggledOff") validateDuration(step.duration, where, problems, { allowKeywords: false });
       const t = step.terrain;
+      // #1774: a zone is either terrain or an obscuring cloud, never both.
+      if ((step.terrain === undefined) === (step.obscure === undefined)) problems.push(`${where}: exactly one of terrain and obscure is required`);
+      if (step.obscure !== undefined) {
+        if (!isObj(step.obscure) || typeof step.obscure.blocksSight !== "boolean") problems.push(`${where}: obscure.blocksSight must be boolean`);
+      }
+      if (step.terrain === undefined) break;
       if (!isObj(t)) problems.push(`${where}: terrain required`);
       else {
         if (!TERRAIN_KINDS.includes(t.kind)) problems.push(`${where}: terrain.kind must be one of ${TERRAIN_KINDS.join("/")}`);
@@ -153,7 +161,8 @@ export function validateProseEntry(entry) {
   if (!isObj(entry)) return [`${where}: must be an object`];
   for (const field of ["key", "name", "source", "summary", "reviewer"]) if (!isStr(entry[field])) problems.push(`${where}: ${field} required`);
   if (!(Number.isInteger(entry.cost) && entry.cost >= 0 && entry.cost <= 3)) problems.push(`${where}: cost must be 0-3`);
-  if (!Array.isArray(entry.requirements) || entry.requirements.some((r) => !REQUIREMENT_RE.test(String(r)))) problems.push(`${where}: requirements must be hasCondition:<slug> / notHasCondition:<slug> / inForm[:<slug>] / notInForm`);
+  if (!Array.isArray(entry.requirements) || entry.requirements.some((r) => !REQUIREMENT_RE.test(String(r)))) problems.push(`${where}: requirements must be hasCondition:<slug> / notHasCondition:<slug> / inForm[:<slug>] / notInForm / onTerrain:<kind>`);
+  if (entry.recharge !== undefined && !RECHARGE_RE.test(String(entry.recharge))) problems.push(`${where}: recharge must be a dice formula like 2d6`);
   if (!Array.isArray(entry.limitations) || entry.limitations.some((l) => !isStr(l))) problems.push(`${where}: limitations must be a list of strings`);
   if (!Array.isArray(entry.steps)) problems.push(`${where}: steps must be a list`);
   else entry.steps.forEach((step, i) => validateStep(step, `${where} step ${i}`, problems));
