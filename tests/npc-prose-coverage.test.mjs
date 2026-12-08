@@ -20,11 +20,12 @@ const CATEGORIES = new Set(["zone", "concealment", "selfState", "transformation"
 // #984: 3 -> #1077: 12 transformation and prose entries -> #1078: +6 Drench, +1 Direct Halo.
 const MIN_TABLE_ENTRIES = 19;
 
+// #1773: the eight Focus Gaze / Focused Gaze rows served by the sibling-save entries left the inventory (215 -> 207, 235 -> 227, 160 -> 159 names).
 describe("prose-ability inventory (#984)", () => {
   it("covers the whole measured population", () => {
-    expect(entries).toHaveLength(215);
-    expect(entries.reduce((n, e) => n + e.creatureCount, 0)).toBe(235);
-    expect(new Set(entries.map((e) => e.ability)).size).toBe(160);
+    expect(entries).toHaveLength(207);
+    expect(entries.reduce((n, e) => n + e.creatureCount, 0)).toBe(227);
+    expect(new Set(entries.map((e) => e.ability)).size).toBe(159);
   });
 
   it("every row has a known category, and every non-expressible row names the missing capability", () => {
