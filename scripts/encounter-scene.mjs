@@ -5,6 +5,7 @@
 import { MODULE_ID } from "./cover-items.mjs";
 import { isOutdoorMap } from "./environments.mjs";
 import { BASELINE_THRESHOLDS } from "./light-model.mjs";
+import { repairTokenLevels } from "./scene-level.mjs";
 
 const SCENE_WIDTH = 1920;
 const GRID = 64;
@@ -134,6 +135,8 @@ export async function createEncounterScene({ map, originSceneId, encounterId, en
 
 /** Activating moves every connected user (GM included) onto the scene. */
 export async function enterEncounterScene(scene) {
+  // #1708 guard: a token whose level is not one of the scene's levels is never drawn.
+  await repairTokenLevels(scene);
   await scene.activate();
 }
 

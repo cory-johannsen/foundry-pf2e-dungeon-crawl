@@ -99,6 +99,9 @@ seeded map choice, fed by `data-loader.mjs`, also used by the dialog) and
 `encounter-scene.mjs` (Foundry glue: temporary scene creation, party and
 enemy edge placement, moving users, return and cleanup), called from
 `encounter-generator.mjs` and from `dungeon-combat.mjs` at combat end.
+`scene-level.mjs` (#1708, imports nothing from the module) pins every token
+created on a scene to one of that scene's own levels (Foundry 14 draws only
+those); `dungeon-scene.mjs`, `foundry-api.mjs` and `encounter-scene.mjs` use it.
 Time of day (#903) adds `time-of-day.mjs` (the pure phase model, activity
 weights and `pickWeighted`, plus the small Foundry-side clock and setting
 readers; it imports nothing from the module, and `data-loader.mjs` imports its
@@ -903,6 +906,7 @@ graph LR
     scripts_force_hostility_mjs["force-hostility.mjs"]
     scripts_force_presets_mjs["force-presets.mjs"]
     scripts_generator_registry_mjs["generator-registry.mjs"]
+    scripts_scene_level_mjs["scene-level.mjs"]
     scripts_time_of_day_chip_mjs["time-of-day-chip.mjs"]
     scripts_time_of_day_mjs["time-of-day.mjs"]
     scripts_tracker_context_menu_mjs["tracker-context-menu.mjs"]
@@ -1197,6 +1201,7 @@ graph LR
   scripts_dungeon_scene_mjs --> scripts_trap_library_mjs
   scripts_dungeon_scene_mjs --> scripts_trap_combat_mjs
   scripts_dungeon_scene_mjs --> scripts_trap_mechanics_mjs
+  scripts_dungeon_scene_mjs --> scripts_scene_level_mjs
   scripts_dungeon_scene_mjs --> scripts_prng_mjs
   scripts_dungeon_scene_mjs --> scripts_corridor_pieces_mjs
   scripts_dungeon_sound_mjs --> scripts_audio_mjs
@@ -1243,6 +1248,7 @@ graph LR
   scripts_encounter_scene_mjs --> scripts_cover_items_mjs
   scripts_encounter_scene_mjs --> scripts_environments_mjs
   scripts_encounter_scene_mjs --> scripts_light_model_mjs
+  scripts_encounter_scene_mjs --> scripts_scene_level_mjs
   scripts_feat_action_allowlist_mjs --> scripts_kinetic_requires_mjs
   scripts_feat_action_allowlist_mjs --> scripts_spellshape_state_mjs
   scripts_feat_action_overrides_mjs --> scripts_npc_self_parse_mjs
@@ -1277,6 +1283,7 @@ graph LR
   scripts_foundry_api_mjs --> scripts_trap_combat_mjs
   scripts_foundry_api_mjs --> scripts_npc_ambush_mjs
   scripts_foundry_api_mjs --> scripts_treasure_mjs
+  scripts_foundry_api_mjs --> scripts_scene_level_mjs
   scripts_foundry_api_mjs --> scripts_choice_set_mjs
   scripts_item_destruction_dialog_mjs --> scripts_agent_seat_mjs
   scripts_kinetic_state_mjs --> scripts_npc_self_parse_mjs

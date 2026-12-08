@@ -273,6 +273,7 @@ const GROUPS = [
         "scripts/creature-picker-dialog.mjs",
         "scripts/encounter-maps.mjs",
         "scripts/encounter-scene.mjs",
+        "scripts/scene-level.mjs",
         "scripts/cover-items.mjs",
       ].includes(p),
   },
