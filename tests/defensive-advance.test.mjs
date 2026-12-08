@@ -386,3 +386,65 @@ describe("registerDefensiveAdvanceHooks", () => {
     await expect(handlers.createChatMessage({ flags: {} }, { game: "NOT-A-GAME" }, "u1")).resolves.toBeUndefined();
   });
 });
+
+describe("#1278 exit trace: every silent exit of onDefensiveAdviceMove says why (console.info, visible at default log level)", () => {
+  const traced = (w) => { w.deps.log.info = vi.fn(); return w.deps.log.info; };
+  const reasons = (info) => info.mock.calls.map((c) => c.map((x) => (typeof x === "string" ? x : JSON.stringify(x))).join(" "));
+
+  it("traces a method that is neither dragging nor keyboard", async () => {
+    const w = moveWorld(); arm(); const info = traced(w);
+    await onDefensiveAdviceMove(w.tokenDoc, move({ method: "api" }), w.deps);
+    expect(reasons(info).join("\n")).toMatch(/#1278: .*method/);
+    expect(pendingDefensiveAdvance.size).toBe(1);
+  });
+  it("traces empty passed waypoints, naming what the movement did carry", async () => {
+    const w = moveWorld(); arm(); const info = traced(w);
+    await onDefensiveAdviceMove(w.tokenDoc, move({ passed: { waypoints: [] }, pending: { waypoints: [{ x: 1, y: 0 }] } }), w.deps);
+    expect(reasons(info).join("\n")).toMatch(/#1278: .*no passed waypoints/);
+  });
+  it("traces a displacement", async () => {
+    const w = moveWorld(); arm(); const info = traced(w);
+    await onDefensiveAdviceMove(w.tokenDoc, move({ passed: { waypoints: [{ x: 1, y: 0, action: "displace" }] } }), w.deps);
+    expect(reasons(info).join("\n")).toMatch(/#1278: .*displace/);
+  });
+  it("traces another user's move", async () => {
+    const w = moveWorld(); arm(); const info = traced(w);
+    await onDefensiveAdviceMove(w.tokenDoc, move(), w.deps, [{ id: "gm", isGM: true }]);
+    expect(reasons(info).join("\n")).toMatch(/#1278: .*another user/);
+  });
+  it("traces a combat/turn mismatch", async () => {
+    const w = moveWorld({ hookRound: 3 }); arm(); const info = traced(w);
+    await onDefensiveAdviceMove(w.tokenDoc, move(), w.deps);
+    expect(reasons(info).join("\n")).toMatch(/#1278: .*(round|turn|combat)/);
+  });
+  it("traces out of reach with the measured distance and the candidate strikes", async () => {
+    const w = moveWorld({ targetOver: { token: { id: "t2", x: 500, y: 0, width: 1, height: 1 } } }); arm();
+    w.game.user.targets = new Set([{ document: w.targetCombatant.token }]);
+    const info = traced(w);
+    await onDefensiveAdviceMove(w.tokenDoc, move(), w.deps);
+    const text = reasons(info).join("\n");
+    expect(text).toMatch(/#1278: .*no Strike in reach/);
+    expect(text).toMatch(/distance/);
+  });
+  it("traces a keyboard step that a later step superseded", async () => {
+    const w = moveWorld(); arm(); const info = traced(w);
+    const gates = [];
+    const deps = { ...w.deps, sleepFn: vi.fn((ms) => (ms === KEYBOARD_SETTLE_MS ? new Promise((r) => gates.push(r)) : Promise.resolve())) };
+    const first = onDefensiveAdviceMove(w.tokenDoc, move({ method: "keyboard" }), deps);
+    const second = onDefensiveAdviceMove(w.tokenDoc, move({ method: "keyboard" }), deps);
+    gates.forEach((g) => g()); await Promise.all([first, second]);
+    expect(reasons(info).join("\n")).toMatch(/#1278: .*superseded/);
+  });
+  it("traces the entry and a successful Strike too", async () => {
+    const w = moveWorld(); arm(); const info = traced(w);
+    await onDefensiveAdviceMove(w.tokenDoc, move(), w.deps);
+    const text = reasons(info).join("\n");
+    expect(text).toMatch(/#1278: .*moveToken/);
+    expect(text).toMatch(/#1278: .*rolling/);
+  });
+  it("is silent when no Defensive Advance is pending", async () => {
+    const w = moveWorld(); const info = traced(w);
+    await onDefensiveAdviceMove(w.tokenDoc, move(), w.deps);
+    expect(info).not.toHaveBeenCalled();
+  });
+});

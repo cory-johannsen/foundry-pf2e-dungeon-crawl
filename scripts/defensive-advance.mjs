@@ -158,12 +158,21 @@ export async function onDefensiveAdviceMove(tokenDoc, movement, deps = {}, hookA
   const d = { ...defaultDeps(), ...deps };
   try {
     if (!peekPending(pendingDefensiveAdvance, tokenDoc?.id)) return;
+    const exit = (reason, extra) => {
+      d.log.info?.(`${TAG} Defensive Advance moveToken exit: ${reason}`, extra ?? "");
+    };
+    const wp = (list) => (Array.isArray(list) ? list.length : "n/a");
+    d.log.info?.(`${TAG} Defensive Advance moveToken seen`, {
+      token: tokenDoc.id, method: movement?.method,
+      passed: wp(movement?.passed?.waypoints), pending: wp(movement?.pending?.waypoints),
+      destination: movement?.destination,
+    });
     const actingUser = hookArgs.find((a) => a && typeof a === "object" && "isGM" in a);
-    if (actingUser && actingUser.id !== d.game.user?.id) return;
-    if (!["dragging", "keyboard"].includes(movement?.method)) return;
+    if (actingUser && actingUser.id !== d.game.user?.id) return exit("another user's move");
+    if (!["dragging", "keyboard"].includes(movement?.method)) return exit(`unsupported movement method "${movement?.method}"`);
     const waypoints = movement.passed?.waypoints ?? [];
-    if (!waypoints.length) return;
-    if (waypoints.some((w) => w?.action === "displace" || w?.action === "blink")) return;
+    if (!waypoints.length) return exit("no passed waypoints", { pending: movement.pending?.waypoints, destination: movement.destination });
+    if (waypoints.some((w) => w?.action === "displace" || w?.action === "blink")) return exit("displace/blink movement");
 
     // #1278: a keyboard Stride fires one moveToken per arrow press; only the
     // last step (no further step within the settle window) ends the movement.
@@ -171,16 +180,18 @@ export async function onDefensiveAdviceMove(tokenDoc, movement, deps = {}, hookA
       const seq = (keyboardSteps.get(tokenDoc.id) ?? 0) + 1;
       keyboardSteps.set(tokenDoc.id, seq);
       await d.sleepFn(KEYBOARD_SETTLE_MS);
-      if (keyboardSteps.get(tokenDoc.id) !== seq) return;
+      if (keyboardSteps.get(tokenDoc.id) !== seq) return exit("keyboard step superseded by a later step", { seq });
       keyboardSteps.delete(tokenDoc.id);
-      if (!peekPending(pendingDefensiveAdvance, tokenDoc.id)) return;
+      if (!peekPending(pendingDefensiveAdvance, tokenDoc.id)) return exit("pending Strike gone after the keyboard settle");
     }
 
     const pending = consumePending(pendingDefensiveAdvance, tokenDoc.id);
     const combat = d.game.combats?.get(pending.combatId);
-    if (!combat || combat.round !== pending.round || combat.combatant?.id !== pending.combatantId) return;
+    if (!combat || combat.round !== pending.round || combat.combatant?.id !== pending.combatantId) {
+      return exit("combat, round or turn no longer matches", { armedRound: pending.round, round: combat?.round, turn: combat?.combatant?.id, expected: pending.combatantId });
+    }
     const mover = combat.combatants.get(pending.combatantId);
-    if (!mover || mover.isDefeated) return;
+    if (!mover || mover.isDefeated) return exit("mover missing or defeated");
 
     const targeted = resolveTargetToken(d.game.user?.targets);
     if (!targeted.ok) return d.notify(`${LANG}.TargetOne`);
@@ -200,7 +211,14 @@ export async function onDefensiveAdviceMove(tokenDoc, movement, deps = {}, hookA
       reachOf: (a) => d.actionReachSquares(a, gridDistanceFt),
       isMelee: d.isMeleeStrikeAction,
     });
-    if (!strike) return; // out of reach is normal after a short Stride; the Strike is optional
+    if (!strike) {
+      return exit("no Strike in reach", {
+        distance, gridDistanceFt,
+        strikes: (mover.actor?.system?.actions ?? []).filter((a) => a?.type === "strike").map((a) => ({
+          name: a.name, ready: a.ready, melee: d.isMeleeStrikeAction(a), reach: d.actionReachSquares(a, gridDistanceFt),
+        })),
+      });
+    } // out of reach is normal after a short Stride; the Strike is optional
 
     // The tracker logs the Stride through an async GM socket call; let it land
     // first so the Strike is absorbed as the activity's third child.
@@ -212,6 +230,7 @@ export async function onDefensiveAdviceMove(tokenDoc, movement, deps = {}, hookA
     else d.notify(`${LANG}.MapUnknown`);
     const variant = strike.variants[Math.min(variantIndex, strike.variants.length - 1)];
 
+    d.log.info?.(`${TAG} Defensive Advance rolling Strike`, { strike: strike.name, variantIndex, distance });
     const targetRef = { document: target.token };
     await d.withDialogsSuppressed(d.game, async () => {
       const roll = await variant.roll({ target: targetRef, createMessage: true, skipDialog: true });
