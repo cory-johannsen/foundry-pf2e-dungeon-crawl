@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { readAir, isSuffocating, airLabel } from "../scripts/air-counter.mjs";
+import { readAir, isSuffocating, airLabel, shouldAnnounceDrop, airChatLine, createAirChat } from "../scripts/air-counter.mjs";
 
 const MOD = "pf2e-dungeon-crawl";
 const air = (badge) => ({ flags: { [MOD]: { saveOutcome: { kind: "remainingAir" } } }, system: { badge } });
@@ -42,5 +42,101 @@ describe("readAir / isSuffocating", () => {
   it("isSuffocating", () => {
     expect(isSuffocating(actor(suff()))).toBe(true);
     expect(isSuffocating(actor(air({ value: 3 })))).toBe(false);
+  });
+});
+
+describe("shouldAnnounceDrop / airChatLine", () => {
+  it("only a drop to >= 1 from a known value", () => {
+    expect(shouldAnnounceDrop(7, 5)).toBe(true);
+    expect(shouldAnnounceDrop(5, 6)).toBe(false);
+    expect(shouldAnnounceDrop(5, 5)).toBe(false);
+    expect(shouldAnnounceDrop(3, 0)).toBe(false);
+    expect(shouldAnnounceDrop(undefined, 2)).toBe(false);
+    expect(shouldAnnounceDrop(5, NaN)).toBe(false);
+  });
+  it("escapes the name and pluralises", () => {
+    expect(airChatLine("Bob", 5)).toBe("<p><strong>Bob</strong> has 5 rounds of air left.</p>");
+    expect(airChatLine("Bob", 1)).toBe("<p><strong>Bob</strong> has 1 round of air left.</p>");
+    expect(airChatLine("<b>x", 2)).toContain("&lt;b&gt;x");
+  });
+});
+
+describe("createAirChat", () => {
+  function make(over = {}) {
+    const posts = [];
+    const timers = [];
+    const chat = createAirChat({
+      isActiveGm: () => true,
+      isEnabled: () => true,
+      announce: (h) => posts.push(h),
+      setTimer: (fn) => { timers.push({ fn, live: true }); return timers.length - 1; },
+      clearTimer: (id) => { if (timers[id]) timers[id].live = false; },
+      ...over,
+    });
+    const flush = () => timers.forEach((t) => { if (t.live) { t.live = false; t.fn(); } });
+    return { chat, posts, flush };
+  }
+  it("creation, reset, increase and drop to 0 post nothing", () => {
+    const { chat, posts, flush } = make();
+    chat.onValue("i", "a", "Bob", 7, { created: true });
+    chat.onValue("i", "a", "Bob", 6);
+    chat.onValue("i", "a", "Bob", 7); // reset/increase
+    chat.onValue("i", "a", "Bob", 2);
+    chat.onValue("i", "a", "Bob", 7); // reset from 2
+    chat.onValue("i", "a", "Bob", 0);
+    flush();
+    // only the 7 -> 6 and 7 -> 2 drops qualified; the latest qualifying value wins
+    expect(posts).toHaveLength(1);
+    expect(posts[0]).toContain("2 rounds");
+  });
+  it("pure creation / increase / reset / zero post nothing", () => {
+    const { chat, posts, flush } = make();
+    chat.onValue("i", "a", "Bob", 2, { created: true });
+    chat.onValue("i", "a", "Bob", 3);
+    chat.onValue("i", "a", "Bob", 7);
+    chat.onValue("i", "a", "Bob", 0);
+    flush();
+    expect(posts).toEqual([]);
+  });
+  it("a drop posts one line; 1 is singular", () => {
+    const { chat, posts, flush } = make();
+    chat.onValue("i", "a", "Bob", 7, { created: true });
+    chat.onValue("i", "a", "Bob", 5);
+    flush();
+    expect(posts).toEqual([airChatLine("Bob", 5)]);
+    chat.onValue("i", "a", "Bob", 1);
+    flush();
+    expect(posts[1]).toContain("1 round ");
+  });
+  it("coalesces drops inside the window to the last value", () => {
+    const { chat, posts, flush } = make();
+    chat.onValue("i", "a", "Bob", 5, { created: true });
+    chat.onValue("i", "a", "Bob", 4);
+    chat.onValue("i", "a", "Bob", 3);
+    flush();
+    expect(posts).toEqual([airChatLine("Bob", 3)]);
+  });
+  it("different actors post separately", () => {
+    const { chat, posts, flush } = make();
+    chat.onValue("i", "a", "Bob", 5, { created: true });
+    chat.onValue("j", "b", "Amy", 5, { created: true });
+    chat.onValue("i", "a", "Bob", 4);
+    chat.onValue("j", "b", "Amy", 3);
+    flush();
+    expect(posts).toHaveLength(2);
+  });
+  it("unknown id, forgotten id, non-GM and disabled post nothing", () => {
+    let gm = true, on = true;
+    const { chat, posts, flush } = make({ isActiveGm: () => gm, isEnabled: () => on });
+    chat.onValue("x", "a", "Bob", 3);
+    chat.onValue("i", "a", "Bob", 5, { created: true });
+    chat.forget("i");
+    chat.onValue("i", "a", "Bob", 3); // unknown after forget: records only
+    gm = false;
+    chat.onValue("i", "a", "Bob", 1);
+    gm = true; on = false;
+    chat.onValue("i", "a", "Bob", 1);
+    flush();
+    expect(posts).toEqual([]);
   });
 });

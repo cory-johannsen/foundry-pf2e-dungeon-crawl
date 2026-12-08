@@ -45,3 +45,49 @@ export function airLabel(actor) {
   if (isSuffocating(actor)) return { text: "0", style: "zero" };
   return null;
 }
+
+/** True only for a drop from a known value to a value >= 1. */
+export function shouldAnnounceDrop(previous, next) {
+  return (
+    Number.isFinite(previous) && Number.isFinite(next) && next >= 1 && next < previous
+  );
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+export function airChatLine(name, rounds) {
+  const unit = rounds === 1 ? "round" : "rounds";
+  return `<p><strong>${escapeHtml(name)}</strong> has ${rounds} ${unit} of air left.</p>`;
+}
+
+/** Decides and coalesces the chat line. Tracks the last seen value per item;
+ * an unknown item id only records. */
+export function createAirChat({ isActiveGm, isEnabled, announce, setTimer, clearTimer, windowMs = 400 }) {
+  const last = new Map(); // itemId -> value
+  const pending = new Map(); // actorKey -> timer id
+
+  function onValue(itemId, actorKey, name, next, { created = false } = {}) {
+    const previous = last.get(itemId);
+    if (Number.isFinite(next)) last.set(itemId, next);
+    else last.delete(itemId);
+    if (created) return;
+    if (!isEnabled() || !isActiveGm()) return;
+    if (!shouldAnnounceDrop(previous, next)) return;
+    if (pending.has(actorKey)) clearTimer(pending.get(actorKey));
+    pending.set(
+      actorKey,
+      setTimer(() => {
+        pending.delete(actorKey);
+        announce(airChatLine(name, next));
+      }, windowMs),
+    );
+  }
+
+  function forget(itemId) {
+    last.delete(itemId);
+  }
+
+  return { onValue, forget };
+}

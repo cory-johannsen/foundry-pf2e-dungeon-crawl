@@ -56,7 +56,7 @@ New file `scripts/air-counter.mjs` (imports `placement.mjs` for `isPositionChang
 
 - [x] **Step 1: Write the failing tests** with fake actors (`items` array of `{ flags, system: { badge } }`): value 7 → `{ text: "7", style: "normal" }`; 2 → low; 1 → low; badge value 0/-1/`"3"`/null/missing badge → null; suffocating effect only → `{ text: "0", style: "zero" }`; both effects present (should not happen) → the air label; no effect → null; `readAir` max handling; an actor with `items` as a Foundry-style `{ contents }` collection works.
 - [x] **Step 2: Run** `npx vitest run tests/air-counter.test.mjs` → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
-- [ ] **Step 5: Commit** `git add -A && git commit -m "#1202: air counter label and reader"`
+- [x] **Step 5: Commit** `git add -A && git commit -m "#1202: air counter label and reader"`
 
 ### Task 2: Chat decision and coalescing
 
@@ -70,8 +70,8 @@ New file `scripts/air-counter.mjs` (imports `placement.mjs` for `isPositionChang
   - `airChatLine(name: string, rounds: number): string` — HTML-escaped `<p><strong>name</strong> has N round(s) of air left.</p>`.
   - `createAirChat({ isActiveGm(), isEnabled(), announce(html), setTimer, clearTimer, windowMs = 400 })` → `{ onValue(itemId, actorKey, name, next, { created = false } = {}), forget(itemId) }`: keeps the last-seen map; `created: true` records and posts nothing; an unknown id records and posts nothing; a qualifying drop schedules one `announce` per `actorKey` after `windowMs` with the latest value, replacing a pending timer; nothing when not the active GM or disabled.
 
-- [ ] **Step 1: Write the failing tests** (manual timers): creation at 7 → no post; 7 → 5 → one post "5 rounds"; 5 → 6 (increase) → none; reset 2 → 7 → none; 3 → 0 → none (the 0 case is `onValue(.., 0)`); 3 → 2 → "1 round" wording check with 1; two drops 5 → 4 → 3 inside the window → one post saying 3; a drop for a different actor in the same window posts separately; unknown item id → none; not active GM → none; disabled → none; `forget` then a value → treated as unknown.
-- [ ] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
+- [x] **Step 1: Write the failing tests** (manual timers): creation at 7 → no post; 7 → 5 → one post "5 rounds"; 5 → 6 (increase) → none; reset 2 → 7 → none; 3 → 0 → none (the 0 case is `onValue(.., 0)`); 3 → 2 → "1 round" wording check with 1; two drops 5 → 4 → 3 inside the window → one post saying 3; a drop for a different actor in the same window posts separately; unknown item id → none; not active GM → none; disabled → none; `forget` then a value → treated as unknown.
+- [x] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
 - [ ] **Step 5: Commit** `git add -A && git commit -m "#1202: air chat line decision and coalescing"`
 
 ### Task 3: Overlay, setting and hooks
