@@ -113,12 +113,49 @@ describe('AURA_LINKED_ABILITIES (#1097)', () => {
     expect(naiad.greater.failure.effects.map((e) => e.kind)).toContain('untilVisionRestored');
     expect(naiad.dismissible).toBe(true);
     for (const actor of ['Lampad Queen', 'Hesperid Queen']) {
-      const d = parseRow(actor, 'Focus Beauty');
-      expect(d.greater.failure.gmNote, actor).toBeTruthy();
-      expect(d.dismissible ?? false, actor).toBe(false);
+      expect(parseRow(actor, 'Focus Beauty').dismissible ?? false, actor).toBe(false);
     }
-    expect(parseRow('Hesperid Queen', 'Focus Beauty').greater.failure.gmNote).toMatch(/departs/i);
-    expect(parseRow('Lampad Queen', 'Focus Beauty').greater.failure.gmNote).toMatch(/flat check/i);
+  });
+
+  // #1214: the Lampad and Hesperid greater failures are modeled, not GM notes.
+  it('Lampad greater failure: Confused 60 s, the aura marker and the intensified-confusion marker; the normal failure gets no new marker', () => {
+    const d = parseRow('Lampad Queen', 'Focus Beauty');
+    expect(d.greater.failure.conditions).toEqual([{ slug: 'confused', value: null, durationSeconds: 60 }]);
+    expect(d.greater.failure.effects).toEqual([
+      { kind: 'auraMarker', auraSlug: 'nymphs-beauty', durationSeconds: 60 },
+      expect.objectContaining({ kind: 'noteMarker', name: 'Confusion intensified: no flat check to recover when damaged', durationSeconds: 60 }),
+    ]);
+    expect(d.greater.failure.gmNote).toBeUndefined();
+    // the normal outcome is unchanged: confused, the aura marker, its "never harm her" note
+    expect(d.degrees.failure.conditions).toEqual([{ slug: 'confused', value: null, durationSeconds: 60 }]);
+    expect(d.degrees.failure.effects.map((e) => e.kind)).toEqual(['auraMarker']);
+    expect(d.degrees.failure.gmNote).toMatch(/never include harming her/);
+  });
+
+  it('Hesperid greater failure: Stunned 6 s, Fleeing 3600 s, the aura marker and a 3600 s memory marker flagged notifyOnExpiry; the normal failure is unchanged', () => {
+    const d = parseRow('Hesperid Queen', 'Focus Beauty');
+    expect(d.greater.failure.conditions).toEqual([
+      { slug: 'stunned', value: null, durationSeconds: 6 },
+      { slug: 'fleeing', value: null, durationSeconds: 3600 },
+    ]);
+    expect(d.greater.failure.effects).toEqual([
+      { kind: 'auraMarker', auraSlug: 'nymphs-beauty', durationSeconds: 6 },
+      { kind: 'memoryLoss', scope: 'targetMemory', durationSeconds: 3600, notifyOnExpiry: true },
+    ]);
+    expect(d.greater.failure.gmNote).toBeUndefined();
+    expect(d.degrees.failure.conditions).toEqual([{ slug: 'stunned', value: null, durationSeconds: 6 }]);
+    expect(d.degrees.failure.effects.map((e) => e.kind)).toEqual(['auraMarker']);
+    expect(d.degrees.failure.gmNote).toBeUndefined();
+  });
+
+  it('a target not already affected by the aura gets only the normal outcome (greater is gated by the prior state)', () => {
+    for (const actor of ['Lampad Queen', 'Hesperid Queen']) {
+      const d = parseRow(actor, 'Focus Beauty');
+      expect(d.priorState, actor).toEqual({ kind: 'auraEffect', auraSlug: 'nymphs-beauty' });
+      expect(d.degrees.failure.effects.map((e) => e.kind), actor).not.toContain('noteMarker');
+      expect(d.degrees.failure.effects.map((e) => e.kind), actor).not.toContain('memoryLoss');
+      expect(d.degrees.failure.conditions.map((c) => c.slug), actor).not.toContain('fleeing');
+    }
   });
 
   it('every block is complete: four degrees of known conditions', () => {
@@ -181,7 +218,9 @@ describe('AURA_LINKED_ABILITIES (#1097)', () => {
     const rows = auraLinkedAuditRows();
     expect(rows.map((r) => r.name).sort()).toEqual(['Focus Beauty', 'Focus Beauty', 'Focus Beauty', 'Focus Beauty', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze', 'Focused Gaze', 'Petrifying Gaze']);
     const hesperid = rows.find((r) => r.creatures.includes('Hesperid Queen'));
-    expect(hesperid.gmNotes.length).toBeGreaterThan(0);
+    expect(hesperid.gmNotes).toEqual([]);
+    const lampad = rows.find((r) => r.creatures.includes('Lampad Queen'));
+    expect(lampad.gmNotes).toEqual(["Lampad queen: while confused by this effect its confused actions never include harming her (apply by hand)."]);
     expect(rows.find((r) => r.creatures.includes('Medusa')).gmNotes).toHaveLength(1);
     expect(rows.find((r) => r.creatures.includes('Thanadaemon')).gmNotes).toEqual([]);
   });

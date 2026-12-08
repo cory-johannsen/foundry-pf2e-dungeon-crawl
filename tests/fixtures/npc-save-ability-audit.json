@@ -56,18 +56,10 @@
         ]
       },
       {
-        "creature": "Hesperid Queen",
-        "ability": "Focus Beauty",
-        "notes": [
-          "Hesperid queen: the target departs her domain as quickly and efficiently as it can for 1 hour, then forgets reaching the domain and everything that happened in it (not enforced by the module)."
-        ]
-      },
-      {
         "creature": "Lampad Queen",
         "ability": "Focus Beauty",
         "notes": [
-          "Lampad queen: while confused by this effect its confused actions never include harming her (apply by hand).",
-          "Lampad queen: the confusion intensifies: the target no longer gets a flat check to end it when it takes damage (not enforced by the module)."
+          "Lampad queen: while confused by this effect its confused actions never include harming her (apply by hand)."
         ]
       },
       {
@@ -2732,13 +2724,10 @@
       "ability": "Focus Beauty",
       "mode": "auto",
       "family": "auraLinked",
-      "summary": "will DC 38, single target within 30 ft; success: no effect; failure: stunned (1 round), affected by its nymph's beauty aura; critical failure: stunned (1 round), affected by its nymph's beauty aura; failure when already affected by its nymph's beauty aura: stunned (1 round), affected by its nymph's beauty aura, GM notes the rest",
+      "summary": "will DC 38, single target within 30 ft; success: no effect; failure: stunned (1 round), affected by its nymph's beauty aura; critical failure: stunned (1 round), affected by its nymph's beauty aura; failure when already affected by its nymph's beauty aura: stunned (1 round), fleeing (1 hour), affected by its nymph's beauty aura, loses the target memory when the effect ends in 1 hour",
       "reasons": [],
       "effectKinds": [
         "auraMarker"
-      ],
-      "gmNotes": [
-        "Hesperid queen: the target departs her domain as quickly and efficiently as it can for 1 hour, then forgets reaching the domain and everything that happened in it (not enforced by the module)."
       ]
     },
     {
@@ -2829,14 +2818,13 @@
       "ability": "Focus Beauty",
       "mode": "auto",
       "family": "auraLinked",
-      "summary": "will DC 33, single target within 30 ft; success: no effect; failure: confused (1 minute), affected by its nymph's beauty aura; critical failure: confused (1 minute), affected by its nymph's beauty aura; failure when already affected by its nymph's beauty aura: confused (1 minute), affected by its nymph's beauty aura, GM notes the rest",
+      "summary": "will DC 33, single target within 30 ft; success: no effect; failure: confused (1 minute), affected by its nymph's beauty aura; critical failure: confused (1 minute), affected by its nymph's beauty aura; failure when already affected by its nymph's beauty aura: confused (1 minute), affected by its nymph's beauty aura, Confusion intensified: no flat check to recover when damaged",
       "reasons": [],
       "effectKinds": [
         "auraMarker"
       ],
       "gmNotes": [
-        "Lampad queen: while confused by this effect its confused actions never include harming her (apply by hand).",
-        "Lampad queen: the confusion intensifies: the target no longer gets a flat check to end it when it takes damage (not enforced by the module)."
+        "Lampad queen: while confused by this effect its confused actions never include harming her (apply by hand)."
       ]
     },
     {
