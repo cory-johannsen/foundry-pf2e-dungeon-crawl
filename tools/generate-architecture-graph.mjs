@@ -229,6 +229,7 @@ const GROUPS = [
         "scripts/cover-calc.mjs",
         "scripts/cover-indicator.mjs",
         "scripts/aura-overlay.mjs",
+        "scripts/air-counter.mjs",
         "scripts/dungeon-leveling.mjs",
       ].includes(p),
   },

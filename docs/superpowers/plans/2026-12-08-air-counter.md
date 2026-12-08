@@ -87,11 +87,11 @@ New file `scripts/air-counter.mjs` (imports `placement.mjs` for `isPositionChang
 
 - [x] **Step 1: Write the failing tests:** overlay draws for an owner-visible token, a GM, and a visible non-owned token; not for a non-owned hidden token; a label change updates in place (no recreate); the effect going away drops the overlay; `isEnabled` false clears all and draws none; a throwing `createLabel` is reported to `onError` and other tokens still draw; `registerAirCounter` against a fake `Hooks`/`game`/`canvas` registers the setting (default true, world scope) and the expected hook names, and an `updateItem` with a badge drop on an air item reaches `announce` after the timer.
 - [x] **Step 2: Run** → FAIL. **Step 3: Implement** (mirror `aura-overlay.mjs` structure: `setTimeout(fn, 50)` defer, `warnOnce` not needed). **Step 4: Run** `npx vitest run tests/air-counter.test.mjs tests/aura-overlay.test.mjs` → PASS.
-- [ ] **Step 5: Commit** `git add -A && git commit -m "#1202: air counter overlay, setting and hooks"`
+- [x] **Step 5: Commit** `git add -A && git commit -m "#1202: air counter overlay, setting and hooks"`
 
 ### Task 4: Architecture docs, version, gate
 
-- [ ] **Step 1:** Run the `update-architecture-docs` skill: add `air-counter.mjs` to the graph and a one-sentence subsystem note (a per-client overlay on `refreshToken` reading the `Effect: Remaining Air` badge, plus a coalesced GM chat line, like `aura-overlay.mjs`).
-- [ ] **Step 2:** `git fetch origin`; bump the `module.json` patch version past `origin/main`'s (0.131.158 when planned).
-- [ ] **Step 3: Gate:** full `npx vitest run` → PASS.
+- [x] **Step 1:** Run the `update-architecture-docs` skill: add `air-counter.mjs` to the graph and a one-sentence subsystem note (a per-client overlay on `refreshToken` reading the `Effect: Remaining Air` badge, plus a coalesced GM chat line, like `aura-overlay.mjs`).
+- [x] **Step 2:** `git fetch origin`; bump the `module.json` patch version past `origin/main`'s (0.131.158 when planned).
+- [x] **Step 3: Gate:** full `npx vitest run` → PASS.
 - [ ] **Step 4: Commit** `git add -A && git commit -m "#1202: architecture docs and version bump"`; open the PR "Refs #1202"; merge with explicit `--subject/--body`; apply `verification`; release `in progress` and `claimed`.
