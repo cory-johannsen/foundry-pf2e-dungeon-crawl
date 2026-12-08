@@ -85,6 +85,9 @@ function plainText(html) {
     .replace(/@UUID\[Compendium\.pf2e\.conditionitems\.Item\.([^\]]+)\]/g, "$1")
     .replace(/@UUID\[[^\]]*?\.([^\].]+)\]/g, "$1")
     .replace(/\[\[\/r 1d20\+(\d+)[^\]]*\]\](?:\{[^}]*\})?/g, "ROLL($1)")
+    // #1805: pf2e 8.7.2 writes the same modifier as `@Check[<ability-slug>|against:<defense>]{+N}`
+    // (the {+N} label is always present on these; a check without one carries no number).
+    .replace(/@Check\[[a-z][a-z0-9-]*\|against:[a-z]+[^\]]*\]\{\+(\d+)\}/g, "ROLL($1)")
     .replace(/\[\[\/act (\w+)[^\]]*\]\](?:\{([^}]*)\})?/g, (_m, act, label) => label ?? act.replace(/^\w/, (c) => c.toUpperCase()))
     .replace(/(@Damage\[[^\]]*(?:\][^\]]*)*?\]\])\{[^}]*\}/g, "$1")
     .replace(/<[^>]+>/g, " ")
