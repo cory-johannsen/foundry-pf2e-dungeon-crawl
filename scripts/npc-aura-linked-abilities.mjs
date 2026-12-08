@@ -299,14 +299,74 @@ export const AURA_LINKED_ABILITIES = Object.freeze([
  * name and save type, and only while every `verifiedText` is still in
  * `plainText` (the item's description rendered as plain text). A fresh copy
  * every call, so a caller can never mutate the table. */
-export function findAuraLinkedAbility(item, plainText, saveType) {
+export function findAuraLinkedAbility(item, plainText, saveType, entries = AURA_LINKED_ABILITIES) {
   const name = item?.name;
   if (!name) return null;
   const text = String(plainText ?? "").replace(/\s+/g, " ");
-  const entry = AURA_LINKED_ABILITIES.find(
+  const entry = entries.find(
     (e) => e.name === name && e.save === saveType && e.verifiedText.every((t) => text.includes(t)),
   );
   return entry ? structuredClone(entry.descriptor) : null;
+}
+
+/**
+ * #1788: the sibling-save opt-in. An entry with `siblingSave: true` applies to
+ * an ability whose own text has NO inline @Check: the save type and DC are read
+ * from the creature's same-named sibling item (the aura entry the text points
+ * at) instead. `siblingName` (optional) overrides the name read from the text
+ * ("solar fare" in the text, "Solar Flare" the item). Only the sibling's save
+ * type and DC are taken -- never its outcome text, traits or options.
+ */
+
+/** The name after "save against" ("... a Will save against feel the blades. After ..."
+ * -> "feel the blades"), lowercased, up to the next `.`, `,` or `;`; a possessive
+ * keeps only what follows the last "'s " ("the bandersnatch's Confusing Gaze" ->
+ * "confusing gaze"). Null when the phrase is absent. */
+export function siblingNameFromText(plainText) {
+  const m = /\bsave against ([^.,;]+)/i.exec(String(plainText ?? "").replace(/\s+/g, " "));
+  if (!m) return null;
+  let name = m[1].trim().toLowerCase();
+  const possessive = Math.max(name.lastIndexOf("'s "), name.lastIndexOf("’s "));
+  if (possessive >= 0) name = name.slice(possessive + 3).trim();
+  return name || null;
+}
+
+/** The first entry that opts in (`siblingSave: true`) whose name equals the
+ * item's and whose every verified text is still in the plain text. The save
+ * type is compared later, against the sibling's check. */
+export function findSiblingSaveEntry(item, plainText, entries = AURA_LINKED_ABILITIES) {
+  const name = item?.name;
+  if (!name) return null;
+  const text = String(plainText ?? "").replace(/\s+/g, " ");
+  return entries.find((e) => e.siblingSave === true && e.name === name && e.verifiedText.every((t) => text.includes(t))) ?? null;
+}
+
+/**
+ * Resolves the synthetic check (save type and DC only) from the sibling item.
+ * `parseCheck` is passed in (it is private to npc-ability-parse.mjs) so no
+ * import cycle is added. `{ ok: false, reason: "noEntry" }` means "not
+ * applicable" (no entry opts in); the other reasons are audit failures:
+ * siblingNameUnreadable, siblingMissing, siblingNoCheck, siblingNoDc,
+ * siblingSaveMismatch, siblingBasic. Never a guessed DC.
+ */
+export function resolveSiblingCheck(item, plainText, siblings, { parseCheck, entries = AURA_LINKED_ABILITIES } = {}) {
+  const entry = findSiblingSaveEntry(item, plainText, entries);
+  if (!entry) return { ok: false, reason: "noEntry" };
+  const name = (entry.siblingName ?? siblingNameFromText(plainText))?.trim().toLowerCase();
+  if (!name) return { ok: false, reason: "siblingNameUnreadable" };
+  const named = Array.from(siblings ?? []).filter((s) => s && s !== item && String(s.name ?? "").trim().toLowerCase() === name);
+  if (!named.length) return { ok: false, reason: "siblingMissing" };
+  let match = null;
+  for (const sibling of named) {
+    match = /@Check\[([^\]]+)\]/.exec(sibling.system?.description?.value ?? "");
+    if (match) break;
+  }
+  if (!match) return { ok: false, reason: "siblingNoCheck" };
+  const parsed = parseCheck(match[1]);
+  if (parsed.dc == null) return { ok: false, reason: "siblingNoDc" };
+  if (parsed.type !== entry.save) return { ok: false, reason: "siblingSaveMismatch" };
+  if (parsed.basic) return { ok: false, reason: "siblingBasic" };
+  return { ok: true, entry, check: { type: parsed.type, dc: parsed.dc, basic: false, traits: [], overrideTraits: false, options: [] } };
 }
 
 const CREATURES = Object.freeze(["Medusa", "Evangelist", "Thanadaemon", "Giylea", "Dryad Queen", "Naiad Queen", "Lampad Queen", "Hesperid Queen"]);
