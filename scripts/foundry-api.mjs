@@ -48,6 +48,7 @@ import { buildCoverItemActorData, MODULE_ID } from "./cover-items.mjs";
 import { classifyTrap } from "./trap-combat.mjs";
 import { ambushTagFor, ambushRoomContext, AMBUSH_FLAG } from "./npc-ambush.mjs";
 import { isTreasureEligible, rollNpcTreasure } from "./treasure.mjs";
+import { createSceneTokens } from "./scene-level.mjs";
 import { resolveChoiceSetsOnActorData, resolveChoiceSetsOnItemData } from "./choice-set.mjs";
 
 export const CREATURE_PACK_PATTERN =
@@ -1043,9 +1044,7 @@ export function makeFoundryApi(sceneRef = null) {
           });
           obj.name = `${obj.name} (${nameSuffix})`;
         }
-        const [createdToken] = await scene.createEmbeddedDocuments("Token", [
-          obj,
-        ]);
+        const [createdToken] = await createSceneTokens(scene, [obj]);
         // {name} only, historically — widened to include the real ids
         // (#136 needs actorId to flag a spawned trap for agent
         // customization afterward). No existing caller reads this return
@@ -1095,7 +1094,7 @@ export function makeFoundryApi(sceneRef = null) {
         obj.disposition = 1;
         obj.hidden = false;
         obj.actorLink = true;
-        const [tok] = await scene.createEmbeddedDocuments("Token", [obj]);
+        const [tok] = await createSceneTokens(scene, [obj]);
         created.push({ name: actor.name, actorId: actor.id, tokenId: tok?.id });
       }
       return created;
@@ -1141,7 +1140,7 @@ export function makeFoundryApi(sceneRef = null) {
       const td = await actor.getTokenDocument({ x, y, disposition });
       const obj = td.toObject();
       obj.disposition = disposition;
-      await scene.createEmbeddedDocuments("Token", [obj]);
+      await createSceneTokens(scene, [obj]);
       return actor.name;
     },
 
@@ -1221,7 +1220,7 @@ export function makeFoundryApi(sceneRef = null) {
           foundry.utils.mergeObject(obj.flags ?? {}, coverFlags),
           extraFlags ?? {},
         );
-        await scene.createEmbeddedDocuments("Token", [obj]);
+        await createSceneTokens(scene, [obj]);
         created.push(actor.name);
       }
       return created;

@@ -103,6 +103,7 @@ import { makeFoundryApi } from "./foundry-api.mjs";
 import { selectTrap } from "./trap-library.mjs";
 import { classifyTrap } from "./trap-combat.mjs";
 import { trapFootprintSize } from "./trap-mechanics.mjs";
+import { createSceneTokens } from "./scene-level.mjs";
 import { splitmix32, seedFromString } from "./prng.mjs";
 import { corridorPieceForOpenings, openingsOf, cellKey, hasBlock2x2 } from "./corridor-pieces.mjs";
 
@@ -1370,7 +1371,7 @@ export async function spawnRoomFeatureToken(scene, roomId, kind, { rank, col, se
     // the idempotency check read the TOKEN's own flags -- so set them here.
     const tokenData = td.toObject();
     tokenData.flags = { ...tokenData.flags, ...actorData.flags };
-    await scene.createEmbeddedDocuments("Token", [tokenData]);
+    await createSceneTokens(scene, [tokenData]);
   } catch (err) {
     console.error(`${MODULE_ID} | spawning ${kind} prop token failed`, err);
     try {
@@ -1597,9 +1598,7 @@ export async function placePartyInRoom(scene, roomId, rank, col, partyMembers, s
       x: toPixels(spot.gx),
       y: toPixels(spot.gy),
     });
-    const [created] = await scene.createEmbeddedDocuments("Token", [
-      td.toObject(),
-    ]);
+    const [created] = await createSceneTokens(scene, [td.toObject()]);
     createdIds.push(created.id);
   }
   return createdIds;
@@ -1626,7 +1625,7 @@ export async function placePartyNearCell(scene, rect, cell, partyMembers) {
     };
     occupied.push(spot);
     const td = await actor.getTokenDocument({ x: toPixels(spot.gx), y: toPixels(spot.gy) });
-    const [created] = await scene.createEmbeddedDocuments("Token", [td.toObject()]);
+    const [created] = await createSceneTokens(scene, [td.toObject()]);
     createdIds.push(created.id);
   }
   return createdIds;
@@ -1652,9 +1651,7 @@ async function placePartyNearSceneCenter(destScene, partyMembers) {
     const x = centerX + (col - 1) * spacing;
     const y = centerY + row * spacing;
     const td = await actor.getTokenDocument({ x, y });
-    const [created] = await destScene.createEmbeddedDocuments("Token", [
-      td.toObject(),
-    ]);
+    const [created] = await createSceneTokens(destScene, [td.toObject()]);
     createdIds.push(created.id);
   }
   return createdIds;
