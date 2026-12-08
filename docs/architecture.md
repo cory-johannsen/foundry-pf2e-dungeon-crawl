@@ -101,7 +101,8 @@ enemy edge placement, moving users, return and cleanup), called from
 `encounter-generator.mjs` and from `dungeon-combat.mjs` at combat end.
 `scene-level.mjs` (#1708, imports nothing from the module) pins every token
 created on a scene to one of that scene's own levels (Foundry 14 draws only
-those); `dungeon-scene.mjs`, `foundry-api.mjs` and `encounter-scene.mjs` use it.
+those); `dungeon-scene.mjs`, `foundry-api.mjs`, `encounter-scene.mjs` and
+`encounter-generator.mjs` use it.
 Time of day (#903) adds `time-of-day.mjs` (the pure phase model, activity
 weights and `pickWeighted`, plus the small Foundry-side clock and setting
 readers; it imports nothing from the module, and `data-loader.mjs` imports its
@@ -1243,6 +1244,7 @@ graph LR
   scripts_encounter_generator_mjs --> scripts_environments_mjs
   scripts_encounter_generator_mjs --> scripts_encounter_maps_mjs
   scripts_encounter_generator_mjs --> scripts_encounter_scene_mjs
+  scripts_encounter_generator_mjs --> scripts_scene_level_mjs
   scripts_encounter_generator_mjs --> scripts_time_of_day_mjs
   scripts_encounter_generator_mjs --> scripts_creature_art_mjs
   scripts_encounter_generator_mjs --> scripts_dungeon_combat_mjs

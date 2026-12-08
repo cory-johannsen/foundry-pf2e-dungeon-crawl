@@ -4,7 +4,11 @@ import { placePartyNearCell } from "../scripts/dungeon-scene.mjs";
 
 const realScene = (extra = {}) => ({
   id: "enc",
-  _source: { levels: [{ id: "g1sgOdHKRuae8OSE" }] },
+  // Embedded-document SOURCE data keys its id as `_id` (never `id`); the real
+  // Level documents in `scene.levels` expose `id`. The first #1708 fix read
+  // `_source.levels[].id`, found nothing and silently did nothing live.
+  _source: { levels: [{ _id: "g1sgOdHKRuae8OSE" }] },
+  levels: { contents: [{ id: "g1sgOdHKRuae8OSE" }] },
   tokens: [],
   createEmbeddedDocuments: vi.fn(async (_t, list) => list.map((d, i) => ({ id: `t${i}`, ...d }))),
   updateEmbeddedDocuments: vi.fn(async () => []),
@@ -16,6 +20,7 @@ describe("scene level helpers (#1708)", () => {
     expect(sceneLevelIds(realScene())).toEqual(["g1sgOdHKRuae8OSE"]);
     expect(sceneLevelIds({ levels: { contents: [{ id: "a" }, { id: "b" }] } })).toEqual(["a", "b"]);
     expect(sceneLevelIds({})).toEqual([]);
+    expect(sceneLevelIds({ _source: { levels: [{ _id: "s1" }] } })).toEqual(["s1"]);
   });
 
   it("replaces a stale level with the scene's own", () => {
