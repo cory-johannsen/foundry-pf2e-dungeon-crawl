@@ -45,6 +45,7 @@ import {
 import { creatureMatchesFilters } from "./encounter-roster.mjs";
 import { splitmix32, seedFromString } from "./prng.mjs";
 import { buildCoverItemActorData, MODULE_ID } from "./cover-items.mjs";
+import { withActorFolder } from "./module-actor-folder.mjs"; // #1650
 import { classifyTrap } from "./trap-combat.mjs";
 import { ambushTagFor, ambushRoomContext, AMBUSH_FLAG } from "./npc-ambush.mjs";
 import { isTreasureEligible, rollNpcTreasure } from "./treasure.mjs";
@@ -967,8 +968,10 @@ export function makeFoundryApi(sceneRef = null) {
         // document-creation path shared by combat encounters and
         // populateSlotTrap's hazard spawning.
         const [actor] = await Actor.createDocuments([
-          resolveChoiceSetsOnActorData(
-            foundry.utils.mergeObject(doc.toObject(), overrides),
+          await withActorFolder(
+            resolveChoiceSetsOnActorData(
+              foundry.utils.mergeObject(doc.toObject(), overrides),
+            ),
           ),
         ]);
         // Only a hostile spawn (a monster, never a player's own summon) can
@@ -1119,10 +1122,12 @@ export function makeFoundryApi(sceneRef = null) {
       const originY = focus?.y ?? (scene.height ?? grid * 10) / 2;
 
       const [actor] = await Actor.createDocuments([
-        foundry.utils.mergeObject(data, {
-          "system.details.alliance": disposition > 0 ? "party" : "opposition",
-          "prototypeToken.disposition": disposition,
-        }),
+        await withActorFolder(
+          foundry.utils.mergeObject(data, {
+            "system.details.alliance": disposition > 0 ? "party" : "opposition",
+            "prototypeToken.disposition": disposition,
+          }),
+        ),
       ]);
       // The same search a found creature gets. Skull's avatar and Monstrosity's
       // beast came out of two separate draws onto the same square.
@@ -1200,7 +1205,7 @@ export function makeFoundryApi(sceneRef = null) {
         if (!spot) continue;
 
         const [actor] = await Actor.createDocuments([
-          buildCoverItemActorData(typeId),
+          await withActorFolder(buildCoverItemActorData(typeId)),
         ]);
         occupied.push(spot);
         const td = await actor.getTokenDocument({

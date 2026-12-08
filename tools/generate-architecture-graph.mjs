@@ -325,6 +325,7 @@ const GROUPS = [
         "scripts/ui/ai-decision-details.mjs",
         "scripts/ai-history-pages.mjs",
         "scripts/ai-history-journals.mjs",
+        "scripts/module-actor-folder.mjs",
         "scripts/ai-history-store.mjs",
         "scripts/ai-history-export.mjs",
         "scripts/ai-history-download.mjs",

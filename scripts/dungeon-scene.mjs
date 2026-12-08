@@ -90,6 +90,7 @@ import { canRetreat, hasNoWayForward, roomDisplayLabel, roomTileName, openChildr
 import { depthBiasFor, applyDifficultyShift, trapRollSucceeds, corridorTrapRollSucceeds } from "./dungeon-deck.mjs";
 import { startCombatForRoom } from "./dungeon-combat.mjs";
 import { sweepEmptiedCorpses } from "./corpse-cleanup.mjs";
+import { withActorFolder } from "./module-actor-folder.mjs"; // #1650
 import { refillMythicPoints } from "./mythic-points.mjs";
 import { loadDungeonSetpieces, loadRoomFeatureArt, loadCreatureArt } from "./data-loader.mjs";
 import { findCreatureArt, creatureArtPath } from "./creature-art.mjs";
@@ -1358,7 +1359,7 @@ export async function spawnRoomFeatureToken(scene, roomId, kind, { rank, col, se
   };
   const art = roomFeatureArtPath({ theme, kind, variant, manifest: await loadRoomFeatureArt() });
   const actorData = buildRoomFeatureTokenActorData(kind, roomId, { art });
-  const [actor] = await Actor.createDocuments([actorData]);
+  const [actor] = await Actor.createDocuments([await withActorFolder(actorData)]);
   // A prop failure must never block room building, nor leave an orphan
   // actor behind; the tracker's operator reveal button is the recourse.
   try {

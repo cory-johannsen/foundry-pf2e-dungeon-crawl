@@ -518,8 +518,8 @@ falling back to that chain-following whenever the trail can't place it.
 `scripts/ui/ai-action-log-view.mjs`, `scripts/ui/ai-action-log-core.mjs`,
 `scripts/ui/ai-action-log-tab.mjs`, `scripts/ui/ai-action-detail.mjs`,
 `ai-action-digest.mjs`, `scripts/ui/ai-decision-details.mjs`,
-`ai-history-pages.mjs`, `ai-history-journals.mjs`, `world-macros.mjs`,
-`game-clock.mjs`) — `dungeon-runner.mjs`
+`ai-history-pages.mjs`, `ai-history-journals.mjs`, `module-actor-folder.mjs`,
+`world-macros.mjs`, `game-clock.mjs`) — `dungeon-runner.mjs`
 reads/writes the `dungeonRuns` world setting (the durable record of an
 in-progress run); `module.mjs` is the Foundry module's own entry point
 (hook registration, `game.modules.get(...).api` surface); `dungeon-app.mjs`
@@ -622,6 +622,18 @@ for a non-GM. (#1009) The same Details block also carries a "Candidate stage"
 section (vocabulary summary, picks accepted/dropped with reasons, latency,
 tokens/cost) from `candidateStage`, recorded on the turn's first action by
 `runAgentDecisionLoop` from `/v1/combat-candidates`' `meta`.
+
+`module-actor-folder.mjs` (#1650) files every world actor the module creates in
+one flagged "Dungeon Crawl" Actors folder and sweeps the unused ones. It imports
+nothing from the module; `foundry-api.mjs` (spawned monsters, built summons,
+cover items), `dungeon-scene.mjs` (room-feature props) and `dungeon-combat.mjs`
+(corpse loot actors) wrap their `Actor.createDocuments` data in
+`withActorFolder`, which finds or creates the folder (GM clients only, one
+in-flight creation shared, a failure leaves the actor unfiled). `module.mjs`
+registers `registerModuleActorSweep` on `ready`: on the active GM it deletes
+actors left in the folder unless a token on any scene references them, they are
+party members, are `character` type, or a non-GM user explicitly owns them
+(`ownership.default` is ignored, so orphaned corpse loot is swept).
 
 `ai-history-journals.mjs` and `ai-history-pages.mjs` (#953) keep the AI action
 log past the end of its combat. `dungeon-combat.mjs`'s `resolveCombat` calls
@@ -952,6 +964,7 @@ graph LR
     scripts_dungeon_runner_mjs["dungeon-runner.mjs"]
     scripts_dungeon_stairs_mjs["dungeon-stairs.mjs"]
     scripts_game_clock_mjs["game-clock.mjs"]
+    scripts_module_actor_folder_mjs["module-actor-folder.mjs"]
     scripts_module_mjs["module.mjs"]
     scripts_ui_ai_action_detail_mjs["ui/ai-action-detail.mjs"]
     scripts_ui_ai_action_log_app_mjs["ui/ai-action-log-app.mjs"]
@@ -1048,6 +1061,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_ai_history_pages_mjs
   scripts_dungeon_combat_mjs --> scripts_ui_ai_action_log_view_mjs
   scripts_dungeon_combat_mjs --> scripts_combat_rewards_mjs
+  scripts_dungeon_combat_mjs --> scripts_module_actor_folder_mjs
   scripts_dungeon_combat_mjs --> scripts_agent_candidates_mjs
   scripts_dungeon_combat_mjs --> scripts_setup_timing_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_random_table_mjs
@@ -1203,6 +1217,7 @@ graph LR
   scripts_dungeon_scene_mjs --> scripts_dungeon_deck_mjs
   scripts_dungeon_scene_mjs --> scripts_dungeon_combat_mjs
   scripts_dungeon_scene_mjs --> scripts_corpse_cleanup_mjs
+  scripts_dungeon_scene_mjs --> scripts_module_actor_folder_mjs
   scripts_dungeon_scene_mjs --> scripts_mythic_points_mjs
   scripts_dungeon_scene_mjs --> scripts_data_loader_mjs
   scripts_dungeon_scene_mjs --> scripts_creature_art_mjs
@@ -1294,6 +1309,7 @@ graph LR
   scripts_foundry_api_mjs --> scripts_encounter_roster_mjs
   scripts_foundry_api_mjs --> scripts_prng_mjs
   scripts_foundry_api_mjs --> scripts_cover_items_mjs
+  scripts_foundry_api_mjs --> scripts_module_actor_folder_mjs
   scripts_foundry_api_mjs --> scripts_trap_combat_mjs
   scripts_foundry_api_mjs --> scripts_npc_ambush_mjs
   scripts_foundry_api_mjs --> scripts_treasure_mjs
@@ -1322,6 +1338,7 @@ graph LR
   scripts_module_mjs --> scripts_force_presets_mjs
   scripts_module_mjs --> scripts_agent_seat_mjs
   scripts_module_mjs --> scripts_encounter_generator_mjs
+  scripts_module_mjs --> scripts_module_actor_folder_mjs
   scripts_module_mjs --> scripts_agent_model_status_mjs
   scripts_module_mjs --> scripts_tracker_context_menu_mjs
   scripts_module_mjs --> scripts_force_hostility_dialog_mjs
@@ -1591,6 +1608,7 @@ graph LR
   tools_agent_service_validate_decision_model_mjs --> tools_agent_service_providers_index_mjs
   tools_agent_service_validate_decision_model_mjs --> tools_agent_service_env_mjs
 ```
+
 
 
 
