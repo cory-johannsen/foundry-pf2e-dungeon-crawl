@@ -362,6 +362,7 @@ import {
 } from "./npc-ambush.mjs";
 import { splitmix32, seedFromString } from "./prng.mjs";
 import { pickUnarmedStrike, isUnarmedMeleeStrike, buildCombinedDamageRoll, wouldDefeatTarget } from "./flurry-of-blows-logic.mjs"; // #1718
+import { resolveStunningBlows, totalHitPoints } from "./stunning-blows.mjs"; // #1751
 import { unableToChoose, chooseEnemyOutcomeByPolicy, ironCommandDice, ironCommandExtraSpiritDamage } from "./enemy-choice.mjs"; // #1030
 import { scheduleConditionRemoval } from "./condition-timers.mjs"; // #1030
 import { classifyTinkerTarget, applyLevelGate, chooseTinkerDamageType, degreeName, TINKER_FLAG } from "./npc-check-heal.mjs"; // #1176
@@ -20963,6 +20964,10 @@ async function executeTwoUnarmedStrikes(combat, combatant, item, descriptor, tar
     outcomes.push((await rollAndApplyStrikeAtVariant(combat, combatant, target, actionSlug, mapIncrement + i, extras)) ?? null);
   }
   const gmLines = [];
+  // #1751: HP (plus temp HP) before the combined damage lands, so Stunning
+  // Blows can tell whether any damage got through resistances/immunities.
+  const hpBefore = totalHitPoints(target.actor);
+  let damageApplied = false;
   if (held.length) {
     try {
       const combined = await buildCombinedDamageRoll(held, {
@@ -20979,17 +20984,26 @@ async function executeTwoUnarmedStrikes(combat, combatant, item, descriptor, tar
         outcome,
         ...(shieldBlock ? { shieldBlockRequest: true } : {}),
       }, protection);
+      damageApplied = true;
       await applyDefeatIfReducedToZero(target);
     } catch (err) {
       console.error(`${MODULE_ID} | #1718: ${item.name}'s combined damage failed:`, err?.message);
       gmLines.push(`${item.name}: the combined damage could not be applied (${err?.message}) -- apply the two damage rolls by hand`);
     }
   }
+  // #1751: Stunning Blows -- never throws (resolveStunningBlows logs and swallows).
+  const stun = damageApplied
+    ? await resolveStunningBlows({
+        combat, monk: combatant, target, outcomes,
+        appliedDamage: hpBefore - totalHitPoints(target.actor),
+        agentControlled: true,
+      })
+    : { fired: false };
   return {
     performed: true,
     attacks: outcomes.length,
     strikeOutcomes: outcomes,
-    text: strikeResultText(outcomes),
+    text: stun.fired ? `${strikeResultText(outcomes)}; ${stun.text}` : strikeResultText(outcomes),
     tone: strikeTone(outcomes),
     ...(gmLines.length ? { gmNote: gmLines.join("\n") } : {}),
   };
