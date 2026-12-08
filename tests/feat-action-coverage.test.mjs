@@ -34,6 +34,7 @@ const OFFERED = {
   "resounding-blow": "strikePlus",
   "unbalancing-finisher": "strikePlus",
   "instant-opening": "targetEffect",
+  "flurry-of-blows": "twoUnarmedStrikes", // #1718 (the action and the class feature)
 };
 const MIN_OFFERED = Object.keys(OFFERED).length;
 
@@ -69,6 +70,16 @@ describe("#947 targeted feat action coverage audit (pf2e 8.5.0)", () => {
     expect(reasonOf("sabotage")).toBe("requirement outside the closed set"); // and item damage
     expect(reasonOf("leading-dance")).toBe("requirement outside the closed set"); // and forced movement
     expect(reasonOf("predictable")).toBe("no 'Choose a target within N feet.' sentence"); // ChoiceSet effect, one-use save bonus
+  });
+
+  it("#1718: both Flurry of Blows entries are the twoUnarmedStrikes shape; an extra mechanic still rejects it", () => {
+    const flurry = AUDIT.entries.filter((e) => e.slug === "flurry-of-blows");
+    expect(flurry).toHaveLength(2);
+    for (const e of flurry) {
+      expect(explainTargetedFeat(asItem(e)).descriptor).toMatchObject({ shape: "twoUnarmedStrikes", params: { count: 2 }, cost: 1 });
+    }
+    const extra = { ...flurry[0], description: flurry[0].description.replace("</p>", " The target is Frightened 1.</p>") };
+    expect(explainTargetedFeat(asItem(extra))).toEqual({ descriptor: null, reason: "unmodeled rider text" });
   });
 
   it("every override entry names a real audited item", () => {

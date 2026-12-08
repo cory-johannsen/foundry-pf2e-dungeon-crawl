@@ -186,6 +186,8 @@ const GROUPS = [
         "scripts/defensive-advance.mjs",
         "scripts/vicious-swing-logic.mjs",
         "scripts/vicious-swing.mjs",
+        "scripts/flurry-of-blows-logic.mjs",
+        "scripts/flurry-of-blows.mjs",
         "scripts/npc-reactions.mjs",
         "scripts/player-reactions.mjs",
         "scripts/enemy-choice.mjs",

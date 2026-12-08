@@ -177,6 +177,7 @@ import { installActionRestriction } from "./action-restriction-install.mjs";
 import { checkActionTracker } from "./action-tracker-log.mjs";
 import { onPreUpdateCombatantRelay, registerCombatantWriteRelay } from "./combatant-write-relay.mjs";
 import { registerDefensiveAdvanceHooks } from "./defensive-advance.mjs";
+import { registerFlurryOfBlowsHooks } from "./flurry-of-blows.mjs"; // #1718
 import { registerViciousSwingHooks } from "./vicious-swing.mjs";
 import {
   followLeaderIfDue,
@@ -1336,6 +1337,7 @@ Hooks.on("createChatMessage", handleManualStrikeDamage);
 /** #1278: a player's Defensive Advance raises their shield and auto-Strikes
  * the targeted enemy when the first movement ends in melee reach. */
 safeRegister("registerDefensiveAdvanceHooks", () => registerDefensiveAdvanceHooks());
+safeRegister("registerFlurryOfBlowsHooks", () => registerFlurryOfBlowsHooks()); // #1718
 safeRegister("registerViciousSwingHooks", () => registerViciousSwingHooks());
 
 /** #616: remove the Stealth display conditions this module applied and the

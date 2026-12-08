@@ -361,6 +361,7 @@ import {
   HOWL_IMMUNITY_FLAG,
 } from "./npc-ambush.mjs";
 import { splitmix32, seedFromString } from "./prng.mjs";
+import { pickUnarmedStrike, isUnarmedMeleeStrike, buildCombinedDamageRoll, wouldDefeatTarget } from "./flurry-of-blows-logic.mjs"; // #1718
 import { unableToChoose, chooseEnemyOutcomeByPolicy, ironCommandDice, ironCommandExtraSpiritDamage } from "./enemy-choice.mjs"; // #1030
 import { scheduleConditionRemoval } from "./condition-timers.mjs"; // #1030
 import { classifyTinkerTarget, applyLevelGate, chooseTinkerDamageType, degreeName, TINKER_FLAG } from "./npc-check-heal.mjs"; // #1176
@@ -8905,6 +8906,15 @@ function targetedStrikeActionAllowed(action, descriptor) {
   return true;
 }
 
+/** #1718: the best ready unarmed melee Strike reaching a target
+ * `distanceSquares` away, or null (Flurry of Blows). */
+function unarmedStrikeActionFor(actor, distanceSquares, gridDistanceFt) {
+  return pickUnarmedStrike((actor?.system?.actions ?? []).filter((a) => strikeUsable(a)), distanceSquares, {
+    reachOf: (a) => actionReachSquares(a, gridDistanceFt),
+    isUnarmedMelee: (a) => isUnarmedMeleeStrike(a) && isMeleeStrikeAction(a),
+  });
+}
+
 /** #947: the best ready strike (highest attack modifier) `descriptor` may
  * use against a target `distanceSquares` away, or null. */
 function targetedStrikeActionFor(actor, descriptor, distanceSquares, gridDistanceFt) {
@@ -9188,6 +9198,10 @@ export function computeTargetedActionVocabularyEntries(actor, opponents, turnSta
         if (descriptor.shape === "strikePlus") {
           if (o.hasLineOfSight === false) continue;
           if (!targetedStrikeActionFor(actor, descriptor, o.distanceSquares, gridDistanceFt)) continue;
+        } else if (descriptor.shape === "twoUnarmedStrikes") {
+          // #1718: Flurry of Blows needs a ready unarmed melee Strike in reach.
+          if (o.hasLineOfSight === false) continue;
+          if (!unarmedStrikeActionFor(actor, o.distanceSquares, gridDistanceFt)) continue;
         } else {
           if (!o.tokenUuid || marked.includes(o.tokenUuid)) continue;
           if (!(o.distanceFeet <= descriptor.params.rangeFeet)) continue;
@@ -9202,7 +9216,7 @@ export function computeTargetedActionVocabularyEntries(actor, opponents, turnSta
             cost: descriptor.cost,
             targetId: o.id,
             traits: featGatingTraits(item),
-            attack: descriptor.shape === "strikePlus",
+            attack: descriptor.shape === "strikePlus" || descriptor.shape === "twoUnarmedStrikes",
             effectSummary: k ? mythicSpendSummary(descriptor, o.name, k) : summarizeTargetedFeat(descriptor, o.name),
             ...(descriptor.requires ? { requires: descriptor.requires } : {}),
           });
@@ -20919,6 +20933,68 @@ async function executeTargetedStrikeFeat(combat, combatant, item, descriptor, ta
   };
 }
 
+/** #1718: a `twoUnarmedStrikes` feat (Flurry of Blows) -- "Make two unarmed
+ * Strikes. If both hit the same creature, combine their damage for the purpose
+ * of resistances and weaknesses. Apply your multiple attack penalty to the
+ * Strikes normally." Both Strikes go to `target` with the best ready unarmed
+ * melee Strike in reach, at the turn's MAP and one step beyond it (no extra
+ * penalty). Each hit's damage is HELD (rollAndApplyStrikeAtVariant's
+ * `onDamage` hook) and then applied once as a single roll with one instance per
+ * damage type, so resistances and weaknesses apply once to the total (see the
+ * mechanism note in flurry-of-blows.mjs). If the first hit alone is certain to
+ * defeat the target the second Strike is not made. No usable Strike at
+ * execution time: nothing spent. */
+async function executeTwoUnarmedStrikes(combat, combatant, item, descriptor, target) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  if (!hasLineOfSight(combat, combatant.token, target.token)) return { performed: false };
+  const distance = chebyshevSquares(combatant.token, target.token, gridSize);
+  const action = unarmedStrikeActionFor(combatant.actor, distance, gridDistanceFt);
+  if (!action) return { performed: false };
+  await spendTargetedFeatUse(item);
+  const actionSlug = action.item?.slug ?? action.slug ?? action.label;
+  const mapIncrement = getAgentTurnState(combat, combatant.id).mapIncrement;
+  const held = [];
+  const extras = { onDamage: async (roll, outcome) => { held.push({ roll, outcome }); return true; } };
+  const outcomes = [];
+  for (let i = 0; i < descriptor.params.count; i++) {
+    if (target.isDefeated || combatant.isDefeated) break;
+    if (i > 0 && held.length && wouldDefeatTarget(target.actor, held[0].roll)) break;
+    outcomes.push((await rollAndApplyStrikeAtVariant(combat, combatant, target, actionSlug, mapIncrement + i, extras)) ?? null);
+  }
+  const gmLines = [];
+  if (held.length) {
+    try {
+      const combined = await buildCombinedDamageRoll(held, {
+        DamageRoll: CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll"),
+        targetActor: target.actor,
+        userId: game.userId,
+      });
+      const outcome = held.some((h) => h.outcome === "criticalSuccess") ? "criticalSuccess" : "success";
+      const shieldBlock = await resolveShieldBlockForHit(combat, combatant, target, combined);
+      const protection = await resolveAllyProtection(combat, combatant, target, { allowPlayers: true, incomingDamage: Number(combined.total) || 0 });
+      await applyDamageWithProtection(target.actor, {
+        damage: combined,
+        token: target.token,
+        outcome,
+        ...(shieldBlock ? { shieldBlockRequest: true } : {}),
+      }, protection);
+      await applyDefeatIfReducedToZero(target);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1718: ${item.name}'s combined damage failed:`, err?.message);
+      gmLines.push(`${item.name}: the combined damage could not be applied (${err?.message}) -- apply the two damage rolls by hand`);
+    }
+  }
+  return {
+    performed: true,
+    attacks: outcomes.length,
+    strikeOutcomes: outcomes,
+    text: strikeResultText(outcomes),
+    tone: strikeTone(outcomes),
+    ...(gmLines.length ? { gmNote: gmLines.join("\n") } : {}),
+  };
+}
+
 /** #935: a numeric duration as the system's effect duration (#987: now
  * shared in save-outcome-effects.mjs). */
 const npcPenaltyEffectDuration = timedEffectDuration;
@@ -21250,6 +21326,7 @@ export async function executeTargetedActionFeat(combat, combatant, candidate) {
   };
   const runShape = (extraDice = 0) => {
     if (descriptor.shape === "strikePlus") return executeTargetedStrikeFeat(combat, combatant, item, descriptor, target, { extraDice });
+    if (descriptor.shape === "twoUnarmedStrikes") return executeTwoUnarmedStrikes(combat, combatant, item, descriptor, target);
     if (descriptor.shape === "targetEffect") return executeTargetEffectFeat(combat, combatant, item, descriptor, target);
     if (descriptor.shape === "sequence") return executeSequenceFeat(combat, combatant, item, descriptor, target);
     return { performed: false };

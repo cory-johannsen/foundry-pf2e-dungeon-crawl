@@ -17,6 +17,8 @@
  *   target is <condition>[, or <condition> on a critical hit][ <duration>]
  *   [(or <duration> on a critical hit)]." (Intimidating Strike, Vicious
  *   Evisceration, Resounding Blow, Unbalancing Finisher).
+ * - `twoUnarmedStrikes` (#1718): "Make two unarmed Strikes." plus its three
+ *   known companion sentences (Flurry of Blows).
  * - `targetEffect`: "Choose a target within N feet. It's Off-Guard against
  *   your attacks <duration>." (Instant Opening), with its "auditory or
  *   visual trait" sentence.
@@ -191,7 +193,27 @@ function recognizeStrikePlus(lines) {
   };
 }
 
-const CHOOSE_TARGET_RE = /^choose a target within (\d+) feet\.$/i;
+const TWO_UNARMED_RE = /^make two unarmed strikes\.$/i;
+/** #1718: Flurry of Blows' companion sentences. The combined-damage rule and
+ * the MAP rule are enforced by the executor (one combined damage roll, MAP
+ * escalating per Strike); the once-per-turn rule by the flourish gate. Each is
+ * matched exactly, so any other added mechanic still rejects the feat. */
+const FLURRY_KNOWN_RES = [
+  /^if both hit the same creature, combine their damage for the purpose of resistances and weaknesses\.$/i,
+  /^apply your multiple attack penalty to the strikes normally\.$/i,
+  /^as (?:it has the flourish trait|a flourish ability), you can use [a-z' -]+ only once per turn\.$/i,
+];
+
+function recognizeTwoUnarmedStrikes(lines) {
+  const index = lines.findIndex((s) => TWO_UNARMED_RE.test(s));
+  if (index < 0) return { reason: "no 'Make two unarmed Strikes.' sentence" };
+  if (!lines.slice(0, index).every(isFlavorSentence)) return { reason: "mechanics before the Strikes" };
+  const rest = lines.slice(index + 1);
+  if (!rest.every((s) => FLURRY_KNOWN_RES.some((re) => re.test(s)))) return { reason: "unmodeled rider text" };
+  return { descriptor: { shape: "twoUnarmedStrikes", params: { count: 2 } } };
+}
+
+const CHOOSE_TARGET_RE =/^choose a target within (\d+) feet\.$/i;
 const TARGET_EFFECT_RE = new RegExp(`^(?:it's|it is) (${COND_SRC}) against your attacks (${DURATION_SRC})\\.$`, "i");
 /** Instant Opening's own trait choice; the actor picks whichever sense the
  * target has (visual: it must see; auditory: it must hear). */
@@ -317,12 +339,16 @@ export function explainTargetedFeat(item, opts = {}) {
     if (!lines.length) return { descriptor: null, reason: "no text" };
 
     const strike = recognizeStrikePlus(lines);
-    const target = strike.descriptor ? null : recognizeTargetEffect(lines);
-    const found = strike.descriptor ?? target?.descriptor ?? null;
+    // #1718: "Make two unarmed Strikes." (Flurry of Blows) is its own shape.
+    const two = strike.descriptor || !lines.some((s) => TWO_UNARMED_RE.test(s)) ? null : recognizeTwoUnarmedStrikes(lines);
+    const target = strike.descriptor || two ? null : recognizeTargetEffect(lines);
+    const found = strike.descriptor ?? two?.descriptor ?? target?.descriptor ?? null;
     if (!found) {
+      if (two) return { descriptor: null, reason: two.reason };
       const reason = lines.some((s) => STRIKE_SENTENCE_RE.test(s) || /\bstrike\b/i.test(s)) ? strike.reason : target.reason;
       return { descriptor: null, reason };
     }
+    if (found.shape === "twoUnarmedStrikes" && requirements.weapon) return { descriptor: null, reason: "requirement outside the closed set" };
     if (found.shape === "targetEffect" && requirements.weapon) return { descriptor: null, reason: "requirement outside the closed set" };
     if (found.shape === "strikePlus" && requirements.weapon && !found.params.melee) {
       return { descriptor: null, reason: "weapon requirement on a non-melee Strike" };
@@ -364,6 +390,9 @@ export function summarizeTargetedFeat(descriptor, targetName) {
     const crit = criticalSuccess.conditions.map(conditionLabel).join(", ");
     const finisher = (descriptor.traits ?? []).includes("finisher") ? "; finisher: spends panache, no more attacks this turn" : "";
     return `${descriptor.params.melee ? "melee " : ""}Strike ${targetName}; hit+damage: ${hit}${crit !== hit ? `, crit: ${crit}` : ""}${finisher}`;
+  }
+  if (descriptor?.shape === "twoUnarmedStrikes") {
+    return `two unarmed Strikes at ${targetName}; damage combined for resistances and weaknesses`;
   }
   if (descriptor?.shape === "targetEffect") {
     const d = durationLabel(descriptor.params.durationSeconds);

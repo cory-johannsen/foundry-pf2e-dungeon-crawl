@@ -43,11 +43,11 @@
 **Interfaces:**
 - Produces: `FLURRY_SLUG = "flurry-of-blows"`; `isFlurryMessage(message): boolean`; `validateFlurryTarget({ targets, actorTokenId, combat, hostile }): { ok: true, token } | { ok: false, reason: "none" | "multiple" | "self" | "notHostile" | "notInCombat" | "defeated" }`; `pickUnarmedStrike(actions, distanceSquares, { reachOf, isUnarmedMelee }): action | null` (highest modifier among ready unarmed melee Strikes in reach); `flurryVariants(log): [number, number]` (`mapVariantIndex(log)` and `+1`); `flourishAlreadyUsed(log, round): boolean`; `combineHits(hits): Array<{ type, total }>` (sums same-type damage instances of two hits) and `applyResistancesOnce(combined, { resistances, weaknesses }): number` (one subtraction per damage type on the combined total).
 
-- [ ] **Step 1: Spike (no code committed):** in a live world or the pf2e source available, determine how to apply two Strikes' damage as one pool through the existing manual-damage path (a single combined `DamageRoll`/message, or deferring the second hit's application); record the finding as a comment block atop `flurry-of-blows.mjs` in Task 2.
-- [ ] **Step 2: Write failing tests**: `isFlurryMessage` true for the feat card, false for a strike roll or a different feat; `validateFlurryTarget` for each reason; `pickUnarmedStrike` picks the higher modifier, ignores armed and out-of-reach strikes, null when none; `flurryVariants` `[0,1]` fresh, `[1,2]` after one attack, `[2,3]` after two; `flourishAlreadyUsed` true when a flourish-trait entry is in the turn's log; `combineHits` plus `applyResistancesOnce` with resistance 5 to physical on two 6-damage slashing hits is `12 - 5 = 7` (not 2); the contract test asserts the installed tracker library still has a `flurry-of-blows` entry with `combineDamage` (skip with a clear message when the tracker is not installed, as the existing contract test does).
-- [ ] **Step 3: Run** `npx vitest run tests/flurry-of-blows-logic.test.mjs tests/flurry-of-blows-contract.test.mjs` — Expected: FAIL.
-- [ ] **Step 4: Implement** the exports in `scripts/flurry-of-blows-logic.mjs`, reusing `defensive-advance-logic.mjs` helpers rather than copying them.
-- [ ] **Step 5: Run** the tests — Expected: PASS. Commit `git add scripts/flurry-of-blows-logic.mjs tests && git commit -m "#1718: flurry of blows logic"`
+- [x] **Step 1: Spike (no code committed):** in a live world or the pf2e source available, determine how to apply two Strikes' damage as one pool through the existing manual-damage path (a single combined `DamageRoll`/message, or deferring the second hit's application); record the finding as a comment block atop `flurry-of-blows.mjs` in Task 2.
+- [x] **Step 2: Write failing tests**: `isFlurryMessage` true for the feat card, false for a strike roll or a different feat; `validateFlurryTarget` for each reason; `pickUnarmedStrike` picks the higher modifier, ignores armed and out-of-reach strikes, null when none; `flurryVariants` `[0,1]` fresh, `[1,2]` after one attack, `[2,3]` after two; `flourishAlreadyUsed` true when a flourish-trait entry is in the turn's log; `combineHits` plus `applyResistancesOnce` with resistance 5 to physical on two 6-damage slashing hits is `12 - 5 = 7` (not 2); the contract test asserts the installed tracker library still has a `flurry-of-blows` entry with `combineDamage` (skip with a clear message when the tracker is not installed, as the existing contract test does).
+- [x] **Step 3: Run** `npx vitest run tests/flurry-of-blows-logic.test.mjs tests/flurry-of-blows-contract.test.mjs` — Expected: FAIL.
+- [x] **Step 4: Implement** the exports in `scripts/flurry-of-blows-logic.mjs`, reusing `defensive-advance-logic.mjs` helpers rather than copying them.
+- [x] **Step 5: Run** the tests — Expected: PASS. Commit `git add scripts/flurry-of-blows-logic.mjs tests && git commit -m "#1718: flurry of blows logic"`
 
 ### Task 2: Player automation
 
@@ -59,11 +59,11 @@
 - Consumes: Task 1 exports; `waitForTrackerLog`, `withDialogsSuppressed`, `defaultDeps` shape from `scripts/defensive-advance.mjs`.
 - Produces: `onFlurryCard(message, deps = {}): Promise<void>` and `registerFlurryOfBlowsHooks(hooks = globalThis.Hooks)` (hooks `createChatMessage`).
 
-- [ ] **Step 1: Write failing tests** with injected deps (modelled on `tests/defensive-advance.test.mjs`): a valid card from the active human combatant with one hostile target in reach rolls two Strikes at variants `[v, v+1]` and calls damage once per hit; both-hit applies combined damage once (resistance once); first Strike kills target so only one Strike rolls; each gate failure (not author, agentControlled, not current combatant, defeated, no target, two targets, ally, no unarmed strike, flourish already used) rolls nothing and notifies where specified; a thrown strike error is logged once and does not escape.
-- [ ] **Step 2: Run** `npx vitest run tests/flurry-of-blows.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** `onFlurryCard` following `onDefensiveAdviceCard`: gates, `waitForTrackerLog` for the card, resolve target and Strike, `withDialogsSuppressed` around the two rolls, damage via `rollStrikeDamage` through the combine mechanism recorded in Task 1's spike.
-- [ ] **Step 4: Run** `npx vitest run tests/flurry-of-blows.test.mjs tests/defensive-advance.test.mjs` — Expected: PASS.
-- [ ] **Step 5: Commit** `git add scripts lang tests && git commit -m "#1718: player Flurry of Blows"`
+- [x] **Step 1: Write failing tests** with injected deps (modelled on `tests/defensive-advance.test.mjs`): a valid card from the active human combatant with one hostile target in reach rolls two Strikes at variants `[v, v+1]` and calls damage once per hit; both-hit applies combined damage once (resistance once); first Strike kills target so only one Strike rolls; each gate failure (not author, agentControlled, not current combatant, defeated, no target, two targets, ally, no unarmed strike, flourish already used) rolls nothing and notifies where specified; a thrown strike error is logged once and does not escape.
+- [x] **Step 2: Run** `npx vitest run tests/flurry-of-blows.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** `onFlurryCard` following `onDefensiveAdviceCard`: gates, `waitForTrackerLog` for the card, resolve target and Strike, `withDialogsSuppressed` around the two rolls, damage via `rollStrikeDamage` through the combine mechanism recorded in Task 1's spike.
+- [x] **Step 4: Run** `npx vitest run tests/flurry-of-blows.test.mjs tests/defensive-advance.test.mjs` — Expected: PASS.
+- [x] **Step 5: Commit** `git add scripts lang tests && git commit -m "#1718: player Flurry of Blows"`
 
 ### Task 3: AI grammar and executor, audit fixture, docs
 
@@ -74,11 +74,11 @@
 - Consumes: Task 1's `combineHits`/`applyResistancesOnce` and the Task 2 combine mechanism.
 - Produces: descriptor `{ shape: "twoUnarmedStrikes", params: { count: 2 } }` from `parseTargetedFeat`/`explainTargetedFeat` for both Flurry of Blows items; an executor `executeTwoUnarmedStrikes(combat, combatant, item, descriptor, targets)` returning the same `{ attacks, strikeRecords, results, gmLines }` shape as `executeMultiStrikeVariant`.
 
-- [ ] **Step 1: Write failing tests**: grammar offers Flurry (descriptor above) for both audit item descriptions; a Monk with a ready unarmed Strike in reach gets a candidate with the target; no unarmed Strike or target out of reach gives none; `flourishUsed` hides it; executor rolls two Strikes at `mapIncrement` and `mapIncrement + 1`, applies combined damage once, and marks `flourishUsed`.
-- [ ] **Step 2: Run** `npx vitest run tests/targeted-feat-actions.test.mjs tests/dungeon-combat-targeted-feat-execution.test.mjs tests/dungeon-combat-targeted-feat-vocabulary.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** the recognizer and executor; regenerate the audit fixture with its existing regenerate flag and confirm the diff is limited as in Global Constraints.
-- [ ] **Step 4: Run** `npx vitest run` — Expected: PASS (full suite).
-- [ ] **Step 5: Run the `update-architecture-docs` skill**, bump `module.json` (patch) after re-reading `origin/main`'s, then commit `git add -A scripts tests lang docs module.json && git commit -m "#1718: AI Flurry of Blows"`
+- [x] **Step 1: Write failing tests**: grammar offers Flurry (descriptor above) for both audit item descriptions; a Monk with a ready unarmed Strike in reach gets a candidate with the target; no unarmed Strike or target out of reach gives none; `flourishUsed` hides it; executor rolls two Strikes at `mapIncrement` and `mapIncrement + 1`, applies combined damage once, and marks `flourishUsed`.
+- [x] **Step 2: Run** `npx vitest run tests/targeted-feat-actions.test.mjs tests/dungeon-combat-targeted-feat-execution.test.mjs tests/dungeon-combat-targeted-feat-vocabulary.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** the recognizer and executor; regenerate the audit fixture with its existing regenerate flag and confirm the diff is limited as in Global Constraints.
+- [x] **Step 4: Run** `npx vitest run` — Expected: PASS (full suite).
+- [x] **Step 5: Run the `update-architecture-docs` skill**, bump `module.json` (patch) after re-reading `origin/main`'s, then commit `git add -A scripts tests lang docs module.json && git commit -m "#1718: AI Flurry of Blows"`
 
 ### Planner decisions (spec was silent)
 
