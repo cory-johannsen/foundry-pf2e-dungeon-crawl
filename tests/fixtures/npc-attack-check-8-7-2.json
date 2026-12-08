@@ -1,0 +1,388 @@
+{
+ "_comment": "#1805: real pf2e 8.7.2 NPC action items whose attack modifier is @Check[<ability-slug>|against:<defense>]{+N} (read from the installed pathfinder-bestiary, -2, monster-core, -2 packs).",
+ "items": [
+  {
+   "source": "pathfinder-bestiary",
+   "name": "Envelop",
+   "type": "action",
+   "system": {
+    "actionType": {
+     "value": "action"
+    },
+    "actions": {
+     "value": 1
+    },
+    "description": {
+     "value": "<p>The cloaker makes an attack roll with a @Check[envelop|against:reflex]{+14} bonus against an adjacent creature's Reflex DC. If it succeeds, it envelops the target, who is @UUID[Compendium.pf2e.conditionitems.Item.VcDeM8A5oI6VqhbM]{Restrained}. Attacks that hit an enveloping cloaker deal half their damage to the cloaker and half to the trapped victim. The cloaker can't Fly, and when it moves using its land Speed it moves the enveloped creature with it. The cloaker can make only jaws Strikes against the restrained creature but can make tail Strikes against other creatures.</p>\n<p>A creature that voluntarily puts on the cloaker becomes engulfed automatically. A cloaker can engulf only Large or smaller creatures, and no more than one creature at a time.</p>"
+    },
+    "traits": {
+     "rarity": "common",
+     "value": [
+      "attack",
+      "incapacitation"
+     ]
+    },
+    "rules": [
+     {
+      "key": "SpecialStatistic",
+      "slug": "envelop",
+      "type": "attack-roll"
+     },
+     {
+      "key": "FlatModifier",
+      "selector": "envelop-attack-roll",
+      "value": 14
+     }
+    ]
+   }
+  },
+  {
+   "source": "pathfinder-bestiary-2",
+   "name": "Hurl Net",
+   "type": "action",
+   "system": {
+    "actionType": {
+     "value": "action"
+    },
+    "actions": {
+     "value": 1
+    },
+    "description": {
+     "value": "<p><strong>Requirements</strong> The bog strider is holding a net in two hands</p><hr /><p><strong>Effect</strong> The bog strider hurls their net to hamper a foe. They make a ranged Strike (with a @Check[hurl-net|against:ac]{+10} modifier) against a Medium or smaller creature within 20 feet. On a hit, the target is @UUID[Compendium.pf2e.conditionitems.Item.AJh5ex99aV6VTggg]{Off-Guard} and takes a –10-foot circumstance penalty to its Speeds. On a critical hit, the creature is instead @UUID[Compendium.pf2e.conditionitems.Item.VcDeM8A5oI6VqhbM]{Restrained}. The DC to [[/act escape dc=16]] the net is 16. A creature adjacent to the target can Interact with the net to remove it from the target.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.q2D1QBalqBQfKzTc]{Effect: Hurl Net}</p>"
+    },
+    "traits": {
+     "rarity": "common",
+     "value": []
+    },
+    "rules": [
+     {
+      "key": "SpecialStatistic",
+      "slug": "hurl-net",
+      "type": "attack-roll"
+     },
+     {
+      "key": "FlatModifier",
+      "selector": "hurl-net-attack-roll",
+      "value": 10
+     }
+    ]
+   }
+  },
+  {
+   "source": "pathfinder-bestiary-2",
+   "name": "Hurl Net",
+   "type": "action",
+   "system": {
+    "actionType": {
+     "value": "action"
+    },
+    "actions": {
+     "value": 1
+    },
+    "description": {
+     "value": "<p><strong>Requirements</strong> The grippli is wielding a net in two hands</p><hr /><p><strong>Effect</strong> The grippli makes a ranged Strike (with a @Check[hurl-net|against:ac]{+9} modifier) against a Medium or smaller creature within 20 feet. On a hit, the target is @UUID[Compendium.pf2e.conditionitems.Item.AJh5ex99aV6VTggg]{Off-Guard} and takes a –10-foot circumstance penalty to its Speeds. On a critical hit, the creature is @UUID[Compendium.pf2e.conditionitems.Item.VcDeM8A5oI6VqhbM]{Restrained} instead. The DC to [[/act escape dc=16]] the net is 16. A creature adjacent to the target can Interact with the net to remove it.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.q2D1QBalqBQfKzTc]{Effect: Hurl Net}</p>"
+    },
+    "traits": {
+     "rarity": "common",
+     "value": []
+    },
+    "rules": [
+     {
+      "key": "SpecialStatistic",
+      "slug": "hurl-net",
+      "type": "attack-roll"
+     },
+     {
+      "key": "FlatModifier",
+      "selector": "hurl-net-attack-roll",
+      "value": 9
+     }
+    ]
+   }
+  },
+  {
+   "source": "pathfinder-monster-core-2",
+   "name": "Hurl Net",
+   "type": "action",
+   "system": {
+    "actionType": {
+     "value": "action"
+    },
+    "actions": {
+     "value": 1
+    },
+    "description": {
+     "value": "<p><strong>Requirements</strong> The tripkee is wielding a net in two hands</p><hr /><p><strong>Effect</strong> The tripkee makes a ranged Strike (with a @Check[hurl-net|against:ac]{+9} attack modifier) against a Medium or smaller creature within 20 feet. On a hit, the target is @UUID[Compendium.pf2e.conditionitems.Item.AJh5ex99aV6VTggg]{Off-Guard} and takes a –10-foot circumstance penalty to its Speeds. On a critical hit, the creature is @UUID[Compendium.pf2e.conditionitems.Item.VcDeM8A5oI6VqhbM]{Restrained} instead. The DC to [[/act escape dc=16]] the net is 16. A creature adjacent to the target can Interact with the net to remove it.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.q2D1QBalqBQfKzTc]{Effect: Hurl Net}</p>"
+    },
+    "traits": {
+     "value": []
+    },
+    "rules": [
+     {
+      "key": "SpecialStatistic",
+      "slug": "hurl-net",
+      "type": "attack-roll"
+     },
+     {
+      "key": "FlatModifier",
+      "selector": "hurl-net-attack-roll",
+      "value": 9
+     }
+    ]
+   }
+  },
+  {
+   "source": "pathfinder-monster-core-2",
+   "name": "Hat Toss",
+   "type": "action",
+   "system": {
+    "actionType": {
+     "value": "action"
+    },
+    "actions": {
+     "value": 1
+    },
+    "description": {
+     "value": "<p>The millindemalion quickly crafts a mind-altering hat in combat and tosses it onto a target with a flick of their wrist. The millindemalion chooses one of the effects below and makes a ranged attack roll with a @Check[millindemalion-hat-toss|against:ac]{+27} modifier and a range increment of 20 feet.</p>\n<p>On a hit, the target must succeed at a @Check[will|dc:33] saving throw or experience the listed effect for [[/gmr 1d4+1 #Duration Hat Toss]]{1d4+1 rounds}. If the millindemalion critically succeeds at the ranged Strike, the target takes a -4 circumstance penalty on the save.</p>\n<p>A target can only wear one millindemalion hat at a time; a new hat replaces any previous hat. The hat can't be removed before the condition ends, but when the condition ends (or on a successful save), the hat falls to pieces.</p><ul><li><strong>Befuddling Bowler</strong> The hat clouds the target's mind; the target becomes @UUID[Compendium.pf2e.conditionitems.Item.e1XGnhKNSQIm5IXg]{Stupefied 2}.</li><li><strong>Bewitching Beret</strong> The target is infatuated with their new hat and its creator, becoming @UUID[Compendium.pf2e.conditionitems.Item.AdPVz7rbaVSRxHFg]{Fascinated} by the millindemalion and the beret.</li><li><strong>Dazzling Deerstalker</strong> The target can barely see with the hat falling down over its eyes and gains the @UUID[Compendium.pf2e.conditionitems.Item.TkIyaNPgTZFBCCuh]{Dazzled} condition.</li><li><strong>Fettering Fedora</strong> The target feels a heavy weight pressing down on them from the hat and takes a -10-foot circumstance penalty to their Speeds.</li><li><strong>Tiring Tricorne</strong> The target grows sleepy and becomes @UUID[Compendium.pf2e.conditionitems.Item.xYTAsEpcJE1Ccni3]{Slowed 1}.</li></ul><p>@UUID[Compendium.pf2e.bestiary-effects.Item.FQrNDisx6noJnFaQ]{Effect: Fettering Fedora}</p>"
+    },
+    "traits": {
+     "value": [
+      "manipulate",
+      "mental",
+      "primal"
+     ]
+    },
+    "rules": [
+     {
+      "key": "SpecialStatistic",
+      "label": "Hat Toss",
+      "slug": "millindemalion-hat-toss",
+      "type": "attack-roll"
+     },
+     {
+      "key": "FlatModifier",
+      "selector": "millindemalion-hat-toss",
+      "value": 27
+     }
+    ]
+   }
+  },
+  {
+   "source": "pathfinder-monster-core-2",
+   "name": "Reactive Strike",
+   "type": "action",
+   "system": {
+    "actionType": {
+     "value": "reaction"
+    },
+    "actions": {
+     "value": null
+    },
+    "description": {
+     "value": "<p>The millindemalion can use Hat Toss against the triggering creature instead of making a Strike, making a melee attack roll with a @Check[millindemalion-hat-toss|against:ac]{+27} modifier to do so.</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.ReactiveStrike]</p>"
+    },
+    "traits": {
+     "value": []
+    },
+    "rules": []
+   }
+  },
+  {
+   "source": "pathfinder-monster-core-2",
+   "name": "Blessed Aspect",
+   "type": "action",
+   "system": {
+    "actionType": {
+     "value": "action"
+    },
+    "actions": {
+     "value": 2
+    },
+    "description": {
+     "value": "<p>The kuribu's face transforms, and their holy countenance unleashes an attack based on the aspect the kuribu chooses. The kuribu can't use Blessed Aspect again for [[/gmr 1d4 #Recharge Blessed Aspect]]{1d4 rounds}. They can revert back to their humanoid appearance at any time, but they still have to wait before using Blessed Aspect again.</p><ul><li><strong>Eagle</strong> The kuribu unleashes a disorienting screech in a @Template[type:cone|distance:15] that deals @Damage[2d10[sonic]|options:area-damage] damage with a @Check[will|dc:19|basic] save. A creature that critically fails is also @UUID[Compendium.pf2e.conditionitems.Item.dfCMdR4wnpbYNTix]{Stunned 1}.</li><li><strong>Lion</strong> The kuribu makes a powerful jaws Strike against an adjacent creature. The attack has a @Check[kuribu-jaws-attack|against:ac]{+12} attack modifer and deals @Damage[4d6[piercing],1d4[bleed]]{4d6 piercing damage plus 1d4 persistent bleed damage}.</li><li><p><strong>Ox</strong> The kuribu charges into a creature. The kuribu Flies or Strides. At the end of their movement, the kuribu crashes into one adjacent creature, dealing @Damage[4d6[bludgeoning]|options:area-damage] damage to it with a @Check[fortitude|dc:17|basic] save. If the target critically fails, it's also knocked @UUID[Compendium.pf2e.conditionitems.Item.j91X7x0XSomq8d60]{Prone}.</p></li></ul>"
+    },
+    "traits": {
+     "value": [
+      "divine"
+     ]
+    },
+    "rules": [
+     {
+      "key": "SpecialStatistic",
+      "label": "PF2E.BattleForm.Attack.Jaws",
+      "slug": "kuribu-jaws-attack",
+      "type": "attack-roll"
+     },
+     {
+      "key": "FlatModifier",
+      "selector": "kuribu-jaws-attack",
+      "value": 12
+     }
+    ]
+   }
+  },
+  {
+   "source": "pathfinder-monster-core-2",
+   "name": "Paint",
+   "type": "action",
+   "system": {
+    "actionType": {
+     "value": "action"
+    },
+    "actions": {
+     "value": 1
+    },
+    "description": {
+     "value": "<p><strong>Requirements</strong> The blood painter has fresh blood applied to a claw using Dab</p><hr /><p><strong>Effect</strong> The blood painter expends the blood on one claw to paint an illusion with the efects of one of the following spells: @UUID[Compendium.pf2e.spells-srd.Item.f8SBoXiXQjlCKqly]{Illusory Creature}, @UUID[Compendium.pf2e.spells-srd.Item.i35dpZFI7jZcRoBo]{Illusory Disguise}, or @UUID[Compendium.pf2e.spells-srd.Item.2oH5IufzdESuYxat]{Illusory Object}. The Paint action gains the traits of the spell it's reproducing, and the blood painter can Sustain these efects. They use a spell attack modifer of @Check[blood-painter-paint|against:ac]{+20} and DC 28 for these efects, which are heightened to 5th rank.</p>\n<p>If they have fresh blood applied to two or more claws, the blood painter can expend the blood on all of them to instead produce the effects of @UUID[Compendium.pf2e.spells-srd.Item.TCk2MDwf5L5OYjFC]{Cloak of Colors} or @UUID[Compendium.pf2e.spells-srd.Item.RQjSQVZRG497cJhX]{Vibrant Pattern}.</p>\n<p>Any effects produced by this ability have a +2 status bonus to attack rolls, damage rolls, saving throws, skill checks, and AC against the creature whose blood was used to Paint. That creature also takes a –2 status penalty to Perception checks and saves against them.</p>"
+    },
+    "traits": {
+     "value": [
+      "concentrate",
+      "illusion",
+      "manipulate",
+      "occult"
+     ]
+    },
+    "rules": [
+     {
+      "key": "SpecialStatistic",
+      "label": "Blood Painter Paint Spell",
+      "slug": "blood-painter-paint",
+      "type": "attack-roll"
+     },
+     {
+      "key": "FlatModifier",
+      "selector": "blood-painter-paint",
+      "value": 20
+     }
+    ]
+   }
+  }
+ ],
+ "counteractItems": [
+  {
+   "name": "Drench",
+   "html": "<p>The elemental puts out all fires in a @Template[emanation|distance:10].</p>\n<p>It extinguishes all non-magical fires automatically and attempts to counteract magical fires ([[/r 1d20+20 #Drench]]{+20} counteract modifier).</p>"
+  },
+  {
+   "name": "Drench",
+   "html": "<p>The water mephit puts out all fires in a @Template[emanation|distance:5].</p>\n<p>The mephit extinguishes all non-magical fires automatically and attempts to counteract magical fires ([[/r 1d20+7 #Drench]]{+7} counteract modifier).</p>"
+  },
+  {
+   "name": "Shadow Breath",
+   "html": "<p>A shadow drake spits a ball of black liquid that explodes into a cloud of frigid black shadow. This attack has a range of 40 feet and explodes in a @Template[burst|distance:5]{5-foot-radius burst}. Creatures within the burst take @Damage[3d6[cold]|options:area-damage] damage (@Check[reflex|dc:18|basic|options:area-effect] save). The explosion of shadow also snuffs out mundane light sources the size of a torch, lantern, or smaller, and attempts to counteract magical light with a [[/r 1d20+10 #Counteract Light]]{+10} counteract modifier.</p>\n<p>The shadow drake can't use Shadow Breath again for [[/gmr 1d6 #Recharge Shadow Breath]] rounds.</p>"
+  },
+  {
+   "name": "Drench",
+   "html": "<p>The elemental puts out all fires in a @Template[emanation|distance:5].</p>\n<p>It extinguishes all non-magical fires automatically and attempts to counteract magical fires ([[/r 1d20+14 #Drench]]{+14} counteract modifier).</p>"
+  },
+  {
+   "name": "Final Night",
+   "html": "<p>When the caligni skulker dies, their remains dissolve into a @Template[emanation|distance:20] of inky darkness before dissipating. The darkness extinguishes non-magical light sources and attempts to counteract magical light as a 1st-rank effect with a [[/r 1d20+10 #Counteract]]{+10} counteract modifier.</p>\n<p>The skulker's possessions are left in a pile where they died.</p>"
+  },
+  {
+   "name": "Capture Spell",
+   "html": "<p><strong>Trigger</strong> The dragon succeeds or critically succeeds on a saving throw against a spell</p>\n<hr />\n<p><strong>Effect</strong> The dragon attempts to capture a portion of the spell's magic to feed themself. They attempt to counteract the spell (counteract rank 5, counteract modifier [[/r 1d20+20 #Counteract]]{+20}). If successful, the dragon is unaffected by the spell and regains one expended spontaneous spell slot; other subjects are affected by the spell normally.</p>"
+  },
+  {
+   "name": "Capture Spell",
+   "html": "<p><strong>Trigger</strong> The dragon succeeds or critically succeeds on a saving throw against a spell</p>\n<hr />\n<p><strong>Effect</strong> The dragon attempts to capture a portion of the spell's magic to feed themself. They attempt to counteract the spell (counteract rank 7, counteract modifier [[/r 1d20+28 #Counteract]]{+28}). If successful, the dragon is unaffected by the spell and regains one expended spontaneous spell slot; other subjects are affected by the spell normally.</p>"
+  },
+  {
+   "name": "Drench",
+   "html": "<p>The water scamp shakes out a seemingly endless supply of water from its fur to put out all fires in a @Template[emanation|distance:5]. The scamp extinguishes all non-magical fires automatically and attempts to counteract magical fires ([[/r 1d20+7 #Counteract]]{+7} counteract modifier).</p>"
+  },
+  {
+   "name": "Capture Spell",
+   "html": "<p><strong>Trigger</strong> The dragon succeeds or critically succeeds on a saving throw against a spell</p>\n<hr />\n<p><strong>Effect</strong> The dragon attempts to capture a portion of the spell's magic to feed themself. They attempt to counteract the spell (counteract rank 10, counteract modifier [[/r 1d20+37 #Counteract]]{+37}). If successful, the dragon is unaffected by the spell and regains one expended spontaneous spell slot; other subjects are affected by the spell normally.</p>"
+  },
+  {
+   "name": "Focus Gaze",
+   "html": "<p>The giylea fixes their gaze on a creature they can see within 30 feet. The target must immediately attempt a @Check[will|dc:37|traits:aura,divine,mental,visual] save against the giylea's all-knowing eyes. If the creature is under any magical effect that disguises it or has altered its shape, the giylea attempts to counter that magical disguise effect (counteract [[/r 1d20+29 #Counteract]]{+29}, 8th rank). After attempting its save, the creature is then temporarily immune until the start of the giylea's next turn.</p>"
+  },
+  {
+   "name": "Hush",
+   "html": "<p>The phade calms the air in a @Template[emanation|distance:30] until the beginning of its next turn, reducing sounds in it to a whisper that can't be heard outside the emanation.</p>\n<p>This doesn't prevent casting spells, but a phade attempts to counteract any auditory or sonic effect originating in the area with a [[/r 1d20+17 #Counteract]]{+17} counteract modifier. If the counteract attempt fails, Hush ends early.</p>"
+  },
+  {
+   "name": "Sacrilegious Aura",
+   "html": "<p>30 feet.</p>\n<p>When a creature in the aura uses a vitality spell or ability, the graveknight automatically attempts to counteract it, with a counteract modifier of [[/r 1d20+17 #Counteract]]{+17}.</p>"
+  },
+  {
+   "name": "Drench",
+   "html": "<p>The elemental puts out all fires in a @Template[emanation|distance:20].</p>\n<p>It extinguishes all non-magical fires automatically and attempts to counteract magical fires ([[/r 1d20+20 #Drench]]{+20} counteract modifier).</p>"
+  },
+  {
+   "name": "Overwhelming Light",
+   "html": "<p><strong>Trigger</strong> The shining child enters an area of magical darkness or begins its turn in an area of magical darkness</p>\n<hr />\n<p><strong>Effect</strong> The shining child attempts to counteract the magical darkness (counteract rank 7, counteract modifier [[/r 1d20+23 #Counteract]]{+23}).</p>"
+  },
+  {
+   "name": "Free Expression",
+   "html": "<p>A kanya's auditory and sonic effects attempt to counteract any effect that would directly control, manipulate, or prevent them from expressing themself freely, such as @UUID[Compendium.pf2e.spells-srd.Item.gIdDLrbswTV3OBJy]{Silence}. They can also spend an action, which has concentrate trait, to speak forcefully and counteract such effects. The counteract modifier is [[/r 1d20+16 #Counteract]]{+16} in either case.</p>"
+  },
+  {
+   "name": "Preserve Prey",
+   "html": "<p><strong>Trigger</strong> A living creature within 30 feet is reduced to 0 Hit Points</p>\n<hr />\n<p><strong>Effect</strong> The zecui channels corrupt vitality into the triggering creature, which still goes @UUID[Compendium.pf2e.conditionitems.Item.fBnFDH2MTzgFijKf]{Unconscious} but does not gain the dying condition. While that creature is unconscious, the residual energy attempts to counteract any vitality spell healing that creature with a [[/r 1d20+15 #Counteract]]{+15} counteract modifier.</p>"
+  },
+  {
+   "name": "Tied to the Land",
+   "html": "<p>A lampad queen is intrinsically tied to a specific underground region, usually a cave system. As long as the queen is healthy, the environment is exceptionally resilient, allowing the lampad queen to automatically attempt to counteract spells and rituals such as @UUID[Compendium.pf2e.spells-srd.Item.7yWXx3qC4eFNHhxD]{Blight} that would harm the environment, with a [[/r 1d20+30 #Counteract]]{+30} counteract modifier and a counteract rank of 8.</p>\n<p>When the lampad queen becomes physically or psychologically unhealthy, however, her warded region eventually becomes twisted or unhealthy as well. In that case, restoring the lampad queen swiftly heals the entire region.</p>"
+  },
+  {
+   "name": "Unerring Location",
+   "html": "<p>The dragon automatically attempts to counteract any teleportation effect that targets them (counteract rank 5th, counteract modifier [[/r 1d20+20 #Counteract]]{+20}). The dragon can choose to be affected normally instead. Other creatures targeted by the same effect remain affected normally.</p>"
+  },
+  {
+   "name": "Canceling Rune",
+   "html": "<p><strong>Trigger</strong> The dragon is the target of a spell that requires a saving throw</p><hr /><p><strong>Effect</strong> The dragon attempts to unmake the spell's foundational runes. They attempt to counteract the spell (counteract rank 7th, counteract modifier [[/r 1d20+26 #Counteract]]{+26}). If successful, the dragon is unaffected by the spell; other subjects are affected by the spell normally. The dragon can't use Canceling Rune again for [[/gmr 1d4 #Recharge Canceling Rune]]{1d4 rounds}.</p>"
+  },
+  {
+   "name": "Sacrilegious Aura",
+   "html": "<p>30 feet. When a creature in the aura uses a vitality spell or ability, the graveknight automatically attempts to counteract it, with a [[/r 1d20+23 #Counteract]]{+23 counteract modifier}.</p>"
+  },
+  {
+   "name": "Deconstruct",
+   "html": "<p><strong>Trigger</strong> The zhuraita is targeted by an effect with the linguistic or mental trait</p><hr /><p><strong>Effect</strong> The zhuraita critiques their enemy's theoretical underpinnings, attempting a counteract check with a bonus of [[/r 1d20+28#Counteract]] (counteract rank 8). If the effect is counteracted, the triggering enemy becomes @UUID[Compendium.pf2e.conditionitems.Item.TBSHQspnbcqxsmjL]{Frightened 1} (@UUID[Compendium.pf2e.conditionitems.Item.TBSHQspnbcqxsmjL]{Frightened 2} if the zhuraita critically succeeded).</p>"
+  },
+  {
+   "name": "Unerring Location",
+   "html": "<p>The dragon automatically attempts to counteract any teleportation effect that targets them (counteract rank 7th, counteract modifier [[/r 1d20+25 #Counteract]]{+25}). The dragon can choose to be affected normally instead. Other creatures targeted by the same effect remain affected normally.</p>"
+  },
+  {
+   "name": "Unerring Location",
+   "html": "<p>The dragon automatically attempts to counteract any teleportation effect that targets them (counteract rank 9th, counteract modifier [[/r 1d20+32 #Counteract]]{+32}). The dragon can choose to be affected normally instead. Other creatures targeted by the same effect remain affected normally.</p>"
+  },
+  {
+   "name": "Drench",
+   "html": "<p>The wisp puts out all fires in a single 5-foot square. They extinguish non-magical fire of that size or smaller automatically and attempt to counteract magical fires (counteract modifier [[/r 1d20+6 #Counteract]]{+6}).</p>"
+  },
+  {
+   "name": "Breach Planar Wards",
+   "html": "<p><strong>Trigger</strong> An effect attempts to prevent the katpaskir from using a teleportation effect or from casting @UUID[Compendium.pf2e.spells-srd.Item.29ytKctjg7qSW2ff]{Summon Fiend}</p><hr /><p><strong>Effect</strong> The katpaskir attempts to counteract the triggering effect (counteract modifier of [[/r 1d20+29 #Counteract]]{+29}). The katpaskir automatically fails against an artifact's effect.</p>"
+  },
+  {
+   "name": "Canceling Rune",
+   "html": "<p><strong>Trigger</strong> The dragon is the target of a spell that requires a saving throw</p><hr /><p><strong>Effect</strong> The dragon attempts to unmake the spell's foundational runes. They attempt to counteract the spell (counteract rank 10th, counteract modifier [[/r 1d20+33 #Counteract]]{+33}). If successful, the dragon is unaffected by the spell; other subjects are affected by the spell normally. The dragon can't use Canceling Rune again for [[/gmr 1d4 #Recharge Canceling Rune]]{1d4 rounds}.</p>"
+  },
+  {
+   "name": "Alien Harmonics",
+   "html": "<p>60 feet.</p>\n<p>Volnagur constantly emits a cacophony that drowns out sound and thought while reinforcing Volnagur's song. Creatures that enter the aura must attempt a @Check[fortitude|dc:43|options:area-effect,inflicts:deafened] save or Volnagur's song becomes all they can hear for as long as they remain within the aura, making creatures @UUID[Compendium.pf2e.conditionitems.Item.9PR9y0bi4JPKnHPR]{Deafened} against all sources other than Volnagur.</p>\n<p>On a critical failure, the effect is permanent, and the cacophony rings in the target's ears regardless of range. The aura also attempts to counteract any auditory effect, any effect that would provide resistance or immunity to auditory or sonic effects, or any effect that would create silence (counteract rank 10, counteract modifier [[/r 1d20+33 #Counteract]]{+33}).</p>"
+  },
+  {
+   "name": "Tied to the Land",
+   "html": "<p>A hesperid queen is intrinsically tied to a isolated region, usually an island or island chain, a remote coast, or secluded valley. As long as the queen is healthy, the environment is exceptionally resilient, allowing the hesperid queen to automatically attempt to counteract spells and rituals such as @UUID[Compendium.pf2e.spells-srd.Item.7yWXx3qC4eFNHhxD]{Blight} that would harm the environment, with a [[/r 1d20+37 #Counteract]]{+37} counteract modifier and a counteract rank of 10.</p>\n<p>When the hesperid queen becomes physically or psychologically unhealthy, however, her warded region eventually becomes twisted or unhealthy as well. In that case, restoring the hesperid queen swiftly heals the entire region.</p>"
+  },
+  {
+   "name": "Steal Magic",
+   "html": "<p>The yamah makes a melee spell attack against a creature under the efects of a spell; a yamah automatically succeeds with this attack against a willing creature. On a success, the yamah's divine touch attempts to counteract the spell (counteract rank 3, counteract modifer [[/r 1d20+16 #Counteract]]{+16}). A successful counteract siphons the magical energy into one of the gems on its <em>forceful quartz bracelet</em>, recharging it.</p>"
+  },
+  {
+   "name": "Absorb Magic",
+   "html": "<p>The green man's vines leach away magic and transform it into life essence for the green man. On a successful vine Strike, the green man attempts to counteract one spell active on the target (typically one vexing the green man, or determined randomly if they aren't aware of specific effects), with a counteract rank of 10 and a modifier of [[/r 1d20+38 #Counteract]]{+38}.</p>\n<p>If the effect is counteracted, the green man gains [[/r 30 #Temporary Hit Points]]{30 temporary Hit Points} that last for 10 minutes.</p>"
+  },
+  {
+   "name": "Amber Strikes",
+   "html": "<p><strong>Requirements</strong> Sorvuth-ka's previous action was a successful Strike against the target</p><hr /><p><strong>Effect</strong> After landing a Strike, Sorvuth-ka commands it blood to continue the assault, choosing one of the three following options: Crystallize, Inject, or Splash. If the previous attack was a critical hit, Amber Strikes is a free action.</p><ul><li><em>Crystallize</em> Sorvuth-ka's blood flows around the target's limbs before hardening. The creature must succeed at a @Check[reflex|dc:48] save or become @UUID[Compendium.pf2e.conditionitems.Item.eIcWbB5o3pP6OIMe]{Immobilized} and @UUID[Compendium.pf2e.conditionitems.Item.AJh5ex99aV6VTggg]{Off-Guard} until it Escapes. If the creature was flying, it falls.</li><li><em>Inject</em> Sorvuth-ka's blood invades the target through its wounds. The target must succeed at a @Check[fortitude|dc:48] save or become @UUID[Compendium.pf2e.conditionitems.Item.fesd1n5eVhpCSS18]{Sickened 2} (@UUID[Compendium.pf2e.conditionitems.Item.fesd1n5eVhpCSS18]{Sickened 3} on a critical failure). As long as the target is sickened, Sorvuth-ka's blood will attempt to counteract any effect that could restore Hit Points to the target (counteract rank 10, counteract modifier [[/r 1d20+38 #Counteract]]{+38}).</li><li><em>Splash</em> Sorvuth-ka's blood splashes violently, dazzling the target until the end of its next turn and creating a blood pool in a square adjacent to the target.</li></ul>"
+  }
+ ]
+}

@@ -14,13 +14,13 @@
   "shapeCounts": {
     "characterLinkedEffect": 37,
     "conditionalRider": 77,
-    "handledElsewhere": 40,
+    "handledElsewhere": 45,
     "multiStep": 17,
     "notSelfBuff": 97,
     "requirementPredicate": 108,
     "selfEffectOutsideGrammar": 37,
     "statefulResource": 19,
-    "strikeRider": 50,
+    "strikeRider": 45,
     "unmodeledTarget": 132
   },
   "remainder": {
@@ -92,7 +92,7 @@
       {
         "ability": "Hurl Net",
         "creatureCount": 5,
-        "shape": "strikeRider",
+        "shape": "handledElsewhere",
         "blockedBy": null
       },
       {
@@ -5452,8 +5452,11 @@
       "ability": "Hurl Net",
       "family": null,
       "summary": null,
-      "shape": "strikeRider",
-      "blockedBy": null
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "strikePlus"
+      ]
     },
     {
       "creature": "Cairn Wight",
@@ -5501,8 +5504,11 @@
       "ability": "Hurl Net",
       "family": null,
       "summary": null,
-      "shape": "strikeRider",
-      "blockedBy": null
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "strikePlus"
+      ]
     },
     {
       "creature": "Korred",
@@ -5611,8 +5617,11 @@
       "ability": "Hurl Net",
       "family": null,
       "summary": null,
-      "shape": "strikeRider",
-      "blockedBy": null
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "strikePlus"
+      ]
     },
     {
       "creature": "Corrupted Relic",
@@ -6182,8 +6191,11 @@
       "ability": "Hurl Net",
       "family": null,
       "summary": null,
-      "shape": "strikeRider",
-      "blockedBy": null
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "strikePlus"
+      ]
     },
     {
       "creature": "Venator",
@@ -6888,8 +6900,11 @@
       "ability": "Hurl Net",
       "family": null,
       "summary": null,
-      "shape": "strikeRider",
-      "blockedBy": null
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "strikePlus"
+      ]
     },
     {
       "creature": "Veteran Noble",
