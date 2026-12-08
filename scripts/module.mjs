@@ -26,6 +26,7 @@ import { bindSoulConfirmCard } from "./soul-confirm.mjs"; // #1188
 import { doorSoundForWallTransition, playDoorSound } from "./dungeon-sound.mjs";
 import { SoundPreviewApp } from "./ui/sound-preview-app.mjs";
 import { findTokenControl, marchingOrderSceneTool, refreshMarchingOrderWindow } from "./ui/marching-order-app.mjs";
+import { cursePanelSceneTool, registerCursePanelRefresh } from "./ui/curse-panel-app.mjs"; // #1209
 import {
   aiActionLogSceneTool,
   bindAiActionLogCardLink,
@@ -1448,6 +1449,7 @@ Hooks.on("createChatMessage", handleStealthBreakMessage);
 Hooks.on("createChatMessage", runBreathMessage);
 Hooks.on("renderChatMessageHTML", bindSuffocationCardRender);
 safeRegister("installAirActions", () => installAirActions());
+safeRegister("registerCursePanelRefresh", () => registerCursePanelRefresh()); // #1209
 safeRegister("installSubmergedRegions", () => installSubmergedRegions()); // #1201
 safeRegister("registerCurseItemIcons", () => registerCurseItemIcons()); // #1208
 
@@ -1518,12 +1520,15 @@ Hooks.on("getSceneControlButtons", (controls) => {
   const marchingOrderButton = marchingOrderSceneTool((k) => game.i18n.localize(k));
   // #950: likewise for every user; what each one sees is decided in the window.
   const aiActionLogButton = aiActionLogSceneTool((k) => game.i18n.localize(k));
+  // #1209: the GM's active-curses window.
+  const cursePanelButton = cursePanelSceneTool((k) => game.i18n.localize(k));
   if (Array.isArray(tokenControl.tools)) {
-    tokenControl.tools.push(agentLoopButton, marchingOrderButton, aiActionLogButton);
+    tokenControl.tools.push(agentLoopButton, marchingOrderButton, aiActionLogButton, cursePanelButton);
   } else if (tokenControl.tools && typeof tokenControl.tools === "object") {
     tokenControl.tools["pf2edc-agent-loop-status"] = agentLoopButton;
     tokenControl.tools[marchingOrderButton.name] = marchingOrderButton;
     tokenControl.tools[aiActionLogButton.name] = aiActionLogButton;
+    tokenControl.tools[cursePanelButton.name] = cursePanelButton;
   }
 });
 

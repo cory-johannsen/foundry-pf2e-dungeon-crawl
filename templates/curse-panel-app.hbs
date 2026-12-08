@@ -1,0 +1,40 @@
+<section class="pf2edc-curse-panel-app">
+  {{#if error}}
+    <p class="pf2edc-curse-panel-error">{{error}}</p>
+  {{/if}}
+  {{#if rows.length}}
+    <table class="pf2edc-curse-panel-table">
+      <thead>
+        <tr>
+          <th>{{localize "PF2EDC.CursePanel.Target"}}</th>
+          <th>{{localize "PF2EDC.CursePanel.Source"}}</th>
+          <th>{{localize "PF2EDC.CursePanel.Level"}}</th>
+          <th>{{localize "PF2EDC.CursePanel.DC"}}</th>
+          <th>{{localize "PF2EDC.CursePanel.Duration"}}</th>
+          <th>{{localize "PF2EDC.CursePanel.Status"}}</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each rows}}
+          <tr>
+            <td>{{this.target}}</td>
+            <td>{{this.source}}</td>
+            <td>{{this.level}}</td>
+            <td>{{#if this.dc}}{{this.dc}}{{else}}&mdash;{{/if}}</td>
+            <td>{{this.duration}}</td>
+            <td>{{this.status}}</td>
+            <td>
+              <button type="button" data-action="openActor" data-actor-uuid="{{this.actorUuid}}">{{localize "PF2EDC.CursePanel.Open"}}</button>
+              {{#if ../canRemove}}
+                <button type="button" data-action="removeCurse" data-effect-uuid="{{this.effectUuid}}">{{localize "PF2EDC.CursePanel.Remove"}}</button>
+              {{/if}}
+            </td>
+          </tr>
+        {{/each}}
+      </tbody>
+    </table>
+  {{else}}
+    <p>{{localize "PF2EDC.CursePanel.Empty"}}</p>
+  {{/if}}
+</section>
