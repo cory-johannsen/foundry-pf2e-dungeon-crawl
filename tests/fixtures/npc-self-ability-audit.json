@@ -100,7 +100,7 @@
         "creatureCount": 5,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1759
       },
       {
         "ability": "Blood Frenzy",
@@ -128,7 +128,7 @@
         "creatureCount": 4,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1685
       },
       {
         "ability": "Forced Regeneration",
@@ -148,7 +148,7 @@
         "creatureCount": 4,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1760
       },
       {
         "ability": "Rime Shield",
@@ -176,7 +176,7 @@
         "creatureCount": 4,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1759
       },
       {
         "ability": "Abandon Body",
@@ -203,7 +203,7 @@
         "creatureCount": 3,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1760
       },
       {
         "ability": "Drain Qi",
@@ -224,7 +224,7 @@
         "creatureCount": 3,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1759
       },
       {
         "ability": "Interpose",
@@ -244,14 +244,14 @@
         "creatureCount": 3,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1758
       },
       {
         "ability": "Profane Gift",
         "creatureCount": 3,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1759
       },
       {
         "ability": "Sea Chantey",
@@ -283,7 +283,7 @@
         "creatureCount": 2,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1761
       },
       {
         "ability": "Assume Fiery Form",
@@ -296,7 +296,7 @@
         "creatureCount": 2,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1758
       },
       {
         "ability": "Blade Barrage",
@@ -309,14 +309,14 @@
         "creatureCount": 2,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1759
       },
       {
         "ability": "Bound in Death",
         "creatureCount": 2,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1759
       },
       {
         "ability": "Caustic Mucus",
@@ -449,14 +449,14 @@
         "creatureCount": 2,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1760
       },
       {
         "ability": "Icy Protection",
         "creatureCount": 2,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1699
       },
       {
         "ability": "Inflict Lesser Warpwave",
@@ -482,28 +482,28 @@
         "creatureCount": 2,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1758
       },
       {
         "ability": "Lawbringer",
         "creatureCount": 2,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1760
       },
       {
         "ability": "Monologue",
         "creatureCount": 2,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1747
       },
       {
         "ability": "Raise Defenses",
         "creatureCount": 2,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1759
       },
       {
         "ability": "Remove Face",
@@ -617,7 +617,7 @@
         "creatureCount": 2,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1759
       },
       {
         "ability": "Absorb Memories",
@@ -645,7 +645,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1760
       },
       {
         "ability": "Accursed Breath",
@@ -658,7 +658,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1759
       },
       {
         "ability": "Adaptive Strike",
@@ -728,7 +728,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1747
       },
       {
         "ability": "Avenge the Fallen",
@@ -755,7 +755,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1758
       },
       {
         "ability": "Beseech the Spirits",
@@ -815,7 +815,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1758
       },
       {
         "ability": "Body Spout",
@@ -828,7 +828,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1759
       },
       {
         "ability": "Bone Drink",
@@ -841,7 +841,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1759
       },
       {
         "ability": "Brand of the Impenitent",
@@ -906,35 +906,35 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1758
       },
       {
         "ability": "Call to Blood",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1758
       },
       {
         "ability": "Call to Halt",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1761
       },
       {
         "ability": "Captain's Command",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1759
       },
       {
         "ability": "Carrion Eater",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1685
       },
       {
         "ability": "Cataclysm Brand",
@@ -947,7 +947,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1762
       },
       {
         "ability": "Celestial Rage",
@@ -975,14 +975,14 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1747
       },
       {
         "ability": "Chaotic Spawning",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1762
       },
       {
         "ability": "Chemical Fertilizer",
@@ -1010,7 +1010,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1761
       },
       {
         "ability": "Claim Corpse",
@@ -1027,7 +1027,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1758
       },
       {
         "ability": "Cloak of Subversion",
@@ -1040,7 +1040,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1747
       },
       {
         "ability": "Commanding Draw",
@@ -1054,7 +1054,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1747
       },
       {
         "ability": "Compelled Performance",
@@ -1073,14 +1073,14 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1760
       },
       {
         "ability": "Conductive Downpour",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1762
       },
       {
         "ability": "Construct Trap",
@@ -1199,14 +1199,14 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1759
       },
       {
         "ability": "Davai!",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1760
       },
       {
         "ability": "Death Light",
@@ -1238,7 +1238,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1760
       },
       {
         "ability": "Depth Charge",
@@ -1270,7 +1270,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1758
       },
       {
         "ability": "Dirt Breath",
@@ -1350,7 +1350,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1759
       },
       {
         "ability": "Elemental Aura",
@@ -1369,7 +1369,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1760
       },
       {
         "ability": "Engulf",
@@ -1395,7 +1395,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1760
       },
       {
         "ability": "Exalt the Little Ones",
@@ -1461,14 +1461,14 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1761
       },
       {
         "ability": "Fiery Rhetoric",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1761
       },
       {
         "ability": "Flurry of Blows",
@@ -1494,14 +1494,14 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1743
       },
       {
         "ability": "Fox's Wager",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1759
       },
       {
         "ability": "Funereal Dirge",
@@ -1527,7 +1527,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1759
       },
       {
         "ability": "Gnaw and Chew",
@@ -1540,7 +1540,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1761
       },
       {
         "ability": "Grab Debris",
@@ -1610,7 +1610,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1758
       },
       {
         "ability": "Heart Break",
@@ -1636,7 +1636,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1747
       },
       {
         "ability": "Howl of Vengeful Fury",
@@ -1649,14 +1649,14 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1760
       },
       {
         "ability": "Hunted Fear",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1761
       },
       {
         "ability": "Hunter's Onslaught",
@@ -1670,7 +1670,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1747
       },
       {
         "ability": "Hurtful Critique",
@@ -1683,21 +1683,21 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1761
       },
       {
         "ability": "I Am the Law!",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1759
       },
       {
         "ability": "Imbue Righteousness",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1747
       },
       {
         "ability": "Ingest Magic",
@@ -1710,14 +1710,14 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1761
       },
       {
         "ability": "Inspired Recitation",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1758
       },
       {
         "ability": "Interest is Due!",
@@ -1756,14 +1756,14 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1761
       },
       {
         "ability": "Leader's Command",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1759
       },
       {
         "ability": "Lick Rust",
@@ -1789,14 +1789,14 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1759
       },
       {
         "ability": "Living Shields",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1758
       },
       {
         "ability": "Lonely Dirge",
@@ -1815,7 +1815,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1760
       },
       {
         "ability": "Mangling Rend",
@@ -1840,21 +1840,21 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1759
       },
       {
         "ability": "Medical Malpractice",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1760
       },
       {
         "ability": "Mend Soul",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1759
       },
       {
         "ability": "Metabolize Mutagen",
@@ -1909,7 +1909,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1758
       },
       {
         "ability": "No Retreat",
@@ -2004,21 +2004,21 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1759
       },
       {
         "ability": "Pinpoint Weakness",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1760
       },
       {
         "ability": "Plunderer's Command",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1759
       },
       {
         "ability": "Poison Frenzy",
@@ -2080,7 +2080,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1761
       },
       {
         "ability": "Raise Bone Wall",
@@ -2131,7 +2131,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1758
       },
       {
         "ability": "Recovery",
@@ -2158,14 +2158,14 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1761
       },
       {
         "ability": "Reminder of Doom",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1758
       },
       {
         "ability": "Renewed Vigor",
@@ -2244,14 +2244,14 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1760
       },
       {
         "ability": "Sanguine Rain",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1762
       },
       {
         "ability": "Scent of Blood",
@@ -2265,7 +2265,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1762
       },
       {
         "ability": "Scream of Despair",
@@ -2291,7 +2291,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1759
       },
       {
         "ability": "Shadow Rapier",
@@ -2336,7 +2336,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1760
       },
       {
         "ability": "Silver Sustenance",
@@ -2363,7 +2363,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1763
       },
       {
         "ability": "Skin Net",
@@ -2395,14 +2395,14 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1685
       },
       {
         "ability": "Song of the Skies",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1758
       },
       {
         "ability": "Soul Crush",
@@ -2423,14 +2423,14 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1685
       },
       {
         "ability": "Soul Lock",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1685
       },
       {
         "ability": "Spinning Shield",
@@ -2443,7 +2443,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1759
       },
       {
         "ability": "Spray Blinding Musk",
@@ -2492,14 +2492,14 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1758
       },
       {
         "ability": "Sting of the Lash",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1759
       },
       {
         "ability": "Stoke the Fervent",
@@ -2519,7 +2519,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1685
       },
       {
         "ability": "Suck Innards",
@@ -2533,7 +2533,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1763
       },
       {
         "ability": "Swallow Whole",
@@ -2552,7 +2552,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1762
       },
       {
         "ability": "Telepathic Ballad",
@@ -2648,7 +2648,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1759
       },
       {
         "ability": "Wallow",
@@ -2716,7 +2716,7 @@
         "creatureCount": 1,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1590
+        "ticket": 1759
       },
       {
         "ability": "Words of Encouragement",
@@ -2753,6 +2753,8 @@
     "Absorb Memories": 1685,
     "Absorb Sin": 1699,
     "Absorb the Bloom": 1744,
+    "Accelerating Inquest": 1760,
+    "Activate Defenses": 1759,
     "Aldori Parry": 1686,
     "All Are One": 1672,
     "Ancestral Response": [
@@ -2762,12 +2764,16 @@
     "Apprentice's Ambition": {
       "neverOffered": "requires a direct superior supervising (narrative)"
     },
+    "Arcane Consumption": 1761,
     "Armag's Rage": 1668,
     "Artificer's Command": 1590,
+    "Asp Stance": 1747,
     "Avenge the Fallen": {
       "neverOffered": "requires a guarded creature that is Dying or died since the guard's last turn (a guarding relationship)"
     },
     "Badger Rage": 1668,
+    "Bark Orders": 1758,
+    "Battle Cry": 1758,
     "Beseech the Spirits": 1747,
     "Black Cat Curse": 1686,
     "Blood Drain": 1684,
@@ -2775,6 +2781,11 @@
     "Blood in the Water": 1687,
     "Blood Soak": 1699,
     "Bloodletting": 1699,
+    "Body Shield": 1758,
+    "Bodyguard's Defense": 1759,
+    "Bond in Light": 1759,
+    "Bosun's Command": 1759,
+    "Bound in Death": 1759,
     "Breach the Abyss": 1700,
     "Breach the Outer Rifts": 1700,
     "Breach the Pit": 1700,
@@ -2785,19 +2796,34 @@
     ],
     "Bully's Rage": 1586,
     "Call Dancers": 1590,
+    "Call to Action": 1758,
+    "Call to Blood": 1758,
+    "Call to Halt": 1761,
+    "Captain's Command": 1759,
+    "Carrion Eater": 1685,
+    "Catchy Slogan": 1762,
     "Celestial Rage": 1668,
+    "Challenge Foe": 1760,
     "Change Characters": 1743,
     "Change Shape": 1743,
+    "Chant of Dominance": 1747,
+    "Chaotic Spawning": 1762,
     "Chemical Fertilizer": 1699,
     "Chromatic Aegis": {
       "neverOffered": "a unique, GM-narrated adventure-ending scene (destroys a hazard, becomes immune, vanishes)"
     },
     "Chug": 1686,
+    "Cite Precedent": 1761,
     "Claim Corpse": [
       1674,
       1685
     ],
+    "Cleansing Earth": 1758,
+    "Close Ranks": 1747,
     "Commanding Draw": 1686,
+    "Commanding Shout": 1747,
+    "Conduct the Experiment": 1760,
+    "Conductive Downpour": 1762,
     "Consume Berries": 1744,
     "Consume Confusion": 1687,
     "Consume Essence": 1687,
@@ -2812,6 +2838,8 @@
     "Consume Thoughts": 1688,
     "Crimson Shroud": 1747,
     "Crush Chitin": 1684,
+    "Damned Restoration": 1759,
+    "Davai!": 1760,
     "Death Gasp": 1743,
     "Debilitating Strike": [
       1699,
@@ -2819,7 +2847,9 @@
     ],
     "Defensive Slam": 1747,
     "Demon-Touched Weapon": 1700,
+    "Denounce": 1760,
     "Devour Soul": 1686,
+    "Dire Warning": 1758,
     "Divine Frenzy": 1668,
     "Divine Weapon": 1700,
     "Don Mask": 1748,
@@ -2834,33 +2864,69 @@
     "Drunken Rage": 1668,
     "Dueling Dance": 1686,
     "Dunk in Wax": 1744,
+    "Eat a Pickle": 1759,
     "Ectoplasmic Form": 1743,
+    "Engaging Duel": 1760,
     "Enraging Whistle": 1590,
+    "Evoke Fault": 1760,
     "Extract Bones": 1685,
     "Eye Pluck": 1688,
     "Fanatical Frenzy": 1668,
+    "Feast": 1685,
     "Feast on Illness": 1688,
     "Feed": 1688,
     "Feed on Blood": 1688,
     "Feed on Despair": 1687,
     "Feed on Magic": 1687,
     "Feed on Sorrow": 1687,
+    "Fickle Prophecy": 1761,
+    "Fiery Rhetoric": 1761,
     "Fold Form": 1743,
     "Forced Regeneration": 1671,
+    "Forest Step": 1743,
+    "Fox's Wager": 1759,
     "Fungal Possession": 1702,
+    "Gift of Hospitality": 1759,
+    "Goblin Song": 1761,
     "Grab Debris": {
       "neverOffered": "requires its nest or another environment rich with debris"
     },
     "Grasping Tendrils": 1702,
+    "Guiding Words": 1760,
     "Harden Chitin": 1747,
+    "Healing Pulse": 1758,
     "Heart Break": 1688,
+    "Hobgoblin Phalanx": 1747,
+    "Hunt Prey": 1760,
+    "Hunt Will": 1760,
+    "Hunted Fear": 1761,
     "Hunter's Onslaught": 1590,
+    "Hunter's Precision": 1747,
+    "Hypnotic Stare": 1761,
+    "I Am the Law!": 1759,
+    "Icy Protection": 1699,
+    "Imbue Righteousness": 1747,
+    "Inhale Light": 1761,
+    "Inspiration": 1759,
+    "Inspire Envoy": 1759,
+    "Inspired Recitation": 1758,
     "Inspiring Display": 1590,
     "Interpose": 1673,
     "Jury-Rig": 1744,
     "Keep Up With Me!": 1688,
+    "Kharnas's Blessing": 1761,
+    "Lantern of Hope": 1758,
+    "Lawbringer": 1760,
+    "Leader's Command": 1759,
     "Lifedrinker": 1699,
+    "Living Shield": 1759,
+    "Living Shields": 1758,
+    "Magnificent…!": 1760,
+    "Medic!": 1759,
+    "Medical Malpractice": 1760,
+    "Mend Soul": 1759,
     "Metabolize Mutagen": 1743,
+    "Monologue": 1747,
     "Mortal Reflection": 1684,
     "My Turn!": 1688,
     "Nature's Patient Healing": {
@@ -2868,6 +2934,7 @@
     },
     "Necrotic Infusion": 1700,
     "Never Fall": 1699,
+    "No Quarter!": 1758,
     "No Retreat": 1686,
     "Numbing Strike": 1699,
     "Oceanic Armor": {
@@ -2882,17 +2949,24 @@
     "Pallid Curse": 1699,
     "Paracountess's Parry": 1688,
     "Parasitic Rejuvenation": 1688,
+    "Pilgrim's Ward": 1759,
+    "Pinpoint Weakness": 1760,
+    "Plunderer's Command": 1759,
     "Poison Frenzy": 1669,
     "Pray to the Rotting God": 1747,
     "Precise Debilitations": [
       1699,
       1701
     ],
+    "Prepare Fangs": 1758,
     "Primal Sink": 1699,
+    "Profane Gift": 1759,
+    "Pyre's Mercy": 1761,
     "Rage": 1668,
     "Raise Bone Wall": {
       "neverOffered": "only in the Lower Vault of Droskar's Crucible (a named location)"
     },
+    "Raise Defenses": 1759,
     "Rampant Growth": 1688,
     "Read the Cards": [
       1699,
@@ -2900,10 +2974,13 @@
     ],
     "Rebuild": 1744,
     "Recalibrate": 1747,
+    "Recount Epic": 1758,
     "Recovery": 1699,
     "Regain Anonymity": {
       "neverOffered": "requires 'has a face' (a unique creature state)"
     },
+    "Remember, You're Under Oath": 1761,
+    "Reminder of Doom": 1758,
     "Renewed Vigor": 1668,
     "Restorative Familiar": 1702,
     "Restore Final Herald": {
@@ -2914,10 +2991,14 @@
     "Ride the Moonbeams": 1743,
     "Rime Shield": 1688,
     "Ruinous Rage": 1668,
+    "Sage's Analysis": 1760,
+    "Sanguine Rain": 1762,
     "Scent of Blood": 1668,
+    "Scraping Clamor": 1762,
     "Self-Repair": {
       "neverOffered": "a hazard routine, not an NPC action: Aethusa's Prison heals, then the hazard deactivates and resets"
     },
+    "Serve Tea": 1759,
     "Shackling Cold": 1700,
     "Shadow Rapier": 1700,
     "Shadow Step": 1743,
@@ -2932,22 +3013,34 @@
     "Sheriff's Blessing": {
       "neverOffered": "requires 'has a physical body' (a unique creature state)"
     },
+    "Sight Prey": 1760,
     "Silver Sustenance": 1744,
     "Siphon Blood": 1687,
+    "Sixfold Flurry": 1763,
     "Slurp Blood": 1684,
     "Smothering Grasp": 1684,
+    "Soak Cap": 1685,
+    "Song of the Skies": 1758,
     "Soul Crush": {
       "neverOffered": "requires 'has a soul gem' (a unique item state)"
     },
     "Soul Feeding": 1685,
+    "Soul Gorge": 1685,
+    "Soul Lock": 1685,
     "Soulfire Inhalation": 1688,
+    "Spotlight": 1759,
+    "Stay in the Fight!": 1758,
+    "Sting of the Lash": 1759,
     "Stitch Skin": 1672,
     "Stoke the Fervent": 1590,
+    "Subsume": 1685,
     "Suck Blood": 1688,
     "Suck Innards": 1684,
+    "Surgical Rend": 1763,
     "Swig": 1744,
     "Tainted Rage": 1668,
     "Take Root": 1684,
+    "Technology Control": 1762,
     "Telepathic Ballad": [
       1590,
       1748
@@ -2964,6 +3057,7 @@
     "Vigor of the Damned": {
       "neverOffered": "requires 'has only 2 segments' (a creature-specific body state)"
     },
+    "Vitality of Hell": 1759,
     "Volcanic Purge": 1700,
     "Wallow": 1744,
     "Warded Casting": 1699,
@@ -2977,6 +3071,9 @@
       1701
     ],
     "Word of Advice": 1590,
+    "Word of Caution": 1759,
+    "Word of Heroism": 1759,
+    "Word of Vigor": 1759,
     "Words of Encouragement": 1590
   },
   "rows": [

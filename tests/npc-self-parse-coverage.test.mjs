@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { parseSelfAbility } from '../scripts/npc-self-parse.mjs';
 import { validateProseTable } from '../scripts/npc-prose-table.mjs';
-import { auditRow, buildAudit, ratchetViolations, GAP_SHAPES, SCREENED_SHAPES, SCREEN_ABILITY_TICKETS, isOwned } from '../tools/npc-self-audit.mjs';
+import { auditRow, buildAudit, ratchetViolations, GAP_SHAPES, SCREENED_SHAPES, SCREEN_ABILITY_TICKETS, UNMODELED_TARGET_GROUPS, isOwned } from '../tools/npc-self-audit.mjs';
 
 // #934: the spec's data-driven coverage audit. The fixture is every active
 // (1-3 action or free) NPC action in the installed pf2e system's compiled
@@ -172,6 +172,38 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     expect(t['Telepathic Ballad']).toEqual([1590, 1748]);
     expect(t.Swig).toBe(1744);
     expect(golden.shapeTickets.selfEffectOutsideGrammar).toBe(1589);
+  });
+
+  it('the unmodeledTarget groups partition the golden abilities and each is owned (#1590)', () => {
+    const golden_set = [...new Set(golden.rows.filter((r) => r.shape === 'unmodeledTarget').map((r) => r.ability))].sort();
+    const groups = Object.values(UNMODELED_TARGET_GROUPS);
+    const all = groups.flatMap((g) => g.abilities);
+    expect(all).toHaveLength(100);
+    expect(new Set(all).size).toBe(all.length);
+    expect([...all].sort()).toEqual(golden_set);
+    expect(Object.values(UNMODELED_TARGET_GROUPS).map((g) => g.abilities.length)).toEqual([17, 28, 16, 12, 7, 1, 6, 8, 2, 1, 2]);
+    for (const a of golden_set) expect(isOwned(golden.abilityTickets[a])).toBe(true);
+    const t = golden.abilityTickets;
+    expect(t['Dire Warning']).toBe(1758);
+    expect(t['Word of Heroism']).toBe(1759);
+    expect(t['Hunt Prey']).toBe(1760);
+    expect(t['Call to Halt']).toBe(1761);
+    expect(t['Soul Lock']).toBe(1685);
+    expect(t['Drain Blood']).toBe(1684);
+    expect(t['Sanguine Rain']).toBe(1762);
+    expect(t['Asp Stance']).toBe(1747);
+    expect(t['Icy Protection']).toBe(1699);
+    expect(t['Forest Step']).toBe(1743);
+    expect(t['Surgical Rend']).toBe(1763);
+    expect(golden.shapeTickets.unmodeledTarget).toBe(1590);
+  });
+
+  it('the offered Bark Orders, Battle Cry and No Quarter! rows are unchanged (#1590)', () => {
+    for (const name of ['Bark Orders', 'Battle Cry', 'No Quarter!']) {
+      const offered = golden.rows.filter((r) => r.ability === name && r.family);
+      expect(offered.length).toBeGreaterThan(0);
+      for (const r of offered) expect(r.summary).toBeTruthy();
+    }
   });
 
   it('the characterLinkedEffect abilities map to #1668 / #1669 / #1590 / #1586 (#1584)', () => {
