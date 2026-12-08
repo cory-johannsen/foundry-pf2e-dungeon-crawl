@@ -1,6 +1,6 @@
 # Remaining-Air Counter Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Show the rounds of air a breath-holding creature has left as a small number beside its token (per client), and post a short chat line when the count drops, both controlled by one world setting.
 
@@ -54,8 +54,8 @@ New file `scripts/air-counter.mjs` (imports `placement.mjs` for `isPositionChang
   - `isSuffocating(actor): boolean` — an item with the `suffocating` kind.
   - `airLabel(actor): { text: string, style: "normal" | "low" | "zero" } | null` — `"zero"` (text `"0"`) when suffocating with no readable air; `"low"` for value <= 2; else `"normal"`; null otherwise.
 
-- [ ] **Step 1: Write the failing tests** with fake actors (`items` array of `{ flags, system: { badge } }`): value 7 → `{ text: "7", style: "normal" }`; 2 → low; 1 → low; badge value 0/-1/`"3"`/null/missing badge → null; suffocating effect only → `{ text: "0", style: "zero" }`; both effects present (should not happen) → the air label; no effect → null; `readAir` max handling; an actor with `items` as a Foundry-style `{ contents }` collection works.
-- [ ] **Step 2: Run** `npx vitest run tests/air-counter.test.mjs` → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
+- [x] **Step 1: Write the failing tests** with fake actors (`items` array of `{ flags, system: { badge } }`): value 7 → `{ text: "7", style: "normal" }`; 2 → low; 1 → low; badge value 0/-1/`"3"`/null/missing badge → null; suffocating effect only → `{ text: "0", style: "zero" }`; both effects present (should not happen) → the air label; no effect → null; `readAir` max handling; an actor with `items` as a Foundry-style `{ contents }` collection works.
+- [x] **Step 2: Run** `npx vitest run tests/air-counter.test.mjs` → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
 - [ ] **Step 5: Commit** `git add -A && git commit -m "#1202: air counter label and reader"`
 
 ### Task 2: Chat decision and coalescing
