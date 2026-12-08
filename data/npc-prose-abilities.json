@@ -460,5 +460,174 @@
       "cost": 1,
       "descriptionHash": "0b595dbd25551e"
     }
+  },
+  {
+    "key": "ink-cloud|reef-octopus",
+    "name": "Ink Cloud",
+    "source": "pathfinder-bestiary-2",
+    "cost": 1,
+    "requirements": [
+      "onTerrain:water"
+    ],
+    "recharge": "2d6",
+    "steps": [
+      {
+        "op": "createZone",
+        "shape": "emanation",
+        "distanceFeet": 10,
+        "center": "self",
+        "obscure": {
+          "blocksSight": false
+        },
+        "duration": 60,
+        "followsSource": false
+      }
+    ],
+    "limitations": [
+      "creatures inside the cloud can't use their sense of smell"
+    ],
+    "summary": "Ink Cloud: release a 10-foot cloud of ink in water; creatures inside are Hidden for 1 minute",
+    "reviewer": "Offered only while the user stands on water terrain (the text: no effect outside water); 1 minute = 60 s; the 2d6-round recharge goes through setAbilityRecharge. The text's Hidden is modeled as the hidden visibility state (the same state; the cloud's Hidden also reads as hidden); creatures inside the cloud and on water read as hidden to observers outside it, and an observer with a precise non-visual sense is unaffected. The smell restriction is listed in limitations, not modeled.",
+    "fixture": {
+      "name": "Ink Cloud",
+      "cost": 1,
+      "descriptionHash": "166e2c2794a655"
+    }
+  },
+  {
+    "key": "ink-cloud|cecaelia-trapper",
+    "name": "Ink Cloud",
+    "source": "pathfinder-bestiary-3",
+    "cost": 1,
+    "requirements": [
+      "onTerrain:water"
+    ],
+    "recharge": "2d6",
+    "steps": [
+      {
+        "op": "createZone",
+        "shape": "emanation",
+        "distanceFeet": 10,
+        "center": "self",
+        "obscure": {
+          "blocksSight": true
+        },
+        "duration": 60,
+        "followsSource": false
+      }
+    ],
+    "limitations": [
+      "creatures inside the cloud can't smell"
+    ],
+    "summary": "Ink Cloud: release a 10-foot cloud of ink in water; creatures inside are Undetected by sight and smell and can't see for 1 minute",
+    "reviewer": "Offered only while the user stands on water terrain (the text: no effect outside water); 1 minute = 60 s; the 2d6-round recharge goes through setAbilityRecharge. The text's Undetected is modeled as the hidden visibility state (the closest state the visibility model has, so an approximation); creatures inside the cloud and on water read as hidden to observers outside it, and an observer with a precise non-visual sense is unaffected. The cloud blocks sight: a creature inside it sees every other creature as hidden. The smell restriction is listed in limitations, not modeled.",
+    "fixture": {
+      "name": "Ink Cloud",
+      "cost": 1,
+      "descriptionHash": "13ca744f56b1fa"
+    }
+  },
+  {
+    "key": "ink-cloud|giant-octopus",
+    "name": "Ink Cloud",
+    "source": "pathfinder-monster-core",
+    "cost": 1,
+    "requirements": [
+      "onTerrain:water"
+    ],
+    "recharge": "2d6",
+    "steps": [
+      {
+        "op": "createZone",
+        "shape": "emanation",
+        "distanceFeet": 30,
+        "center": "self",
+        "obscure": {
+          "blocksSight": false
+        },
+        "duration": 60,
+        "followsSource": false
+      }
+    ],
+    "limitations": [
+      "creatures inside the cloud can't use their sense of smell"
+    ],
+    "summary": "Ink Cloud: release a 30-foot cloud of ink in water; creatures inside are Undetected for 1 minute",
+    "reviewer": "Offered only while the user stands on water terrain (the text: no effect outside water); 1 minute = 60 s; the 2d6-round recharge goes through setAbilityRecharge. The text's Undetected is modeled as the hidden visibility state (the closest state the visibility model has, so an approximation); creatures inside the cloud and on water read as hidden to observers outside it, and an observer with a precise non-visual sense is unaffected. The smell restriction is listed in limitations, not modeled.",
+    "fixture": {
+      "name": "Ink Cloud",
+      "cost": 1,
+      "descriptionHash": "1321071f45eec4"
+    }
+  },
+  {
+    "key": "ink-cloud|kraken",
+    "name": "Ink Cloud",
+    "source": "pathfinder-monster-core",
+    "cost": 1,
+    "requirements": [
+      "onTerrain:water"
+    ],
+    "recharge": "2d6",
+    "steps": [
+      {
+        "op": "createZone",
+        "shape": "emanation",
+        "distanceFeet": 80,
+        "center": "self",
+        "obscure": {
+          "blocksSight": false
+        },
+        "duration": 60,
+        "followsSource": false
+      },
+      {
+        "op": "note",
+        "text": "Exposed creatures face kraken ink poison: Fortitude DC 39, 10 rounds, 4d6 poison damage and Sickened 1 at stage 1 (krakens are immune); apply by hand."
+      }
+    ],
+    "limitations": [],
+    "summary": "Ink Cloud: release an 80-foot cloud of venomous ink in water; creatures inside are Undetected for 1 minute",
+    "reviewer": "Offered only while the user stands on water terrain (the text: no effect outside water); 1 minute = 60 s; the 2d6-round recharge goes through setAbilityRecharge. The text's Undetected is modeled as the hidden visibility state (the closest state the visibility model has, so an approximation); creatures inside the cloud and on water read as hidden to observers outside it, and an observer with a precise non-visual sense is unaffected. The kraken ink poison exposure is a GM note (Fortitude DC 39, 10 rounds, 4d6 poison damage and Sickened 1 at stage 1, from the Kraken Ink item; krakens are immune), applied by hand. The text has no smell restriction.",
+    "fixture": {
+      "name": "Ink Cloud",
+      "cost": 1,
+      "descriptionHash": "09985d8afdc66d"
+    }
+  },
+  {
+    "key": "ink-cloud|baolen",
+    "name": "Ink Cloud",
+    "source": "revenge-of-the-runelords-bestiary",
+    "cost": 1,
+    "requirements": [
+      "onTerrain:water"
+    ],
+    "recharge": "2d6",
+    "steps": [
+      {
+        "op": "createZone",
+        "shape": "emanation",
+        "distanceFeet": 80,
+        "center": "self",
+        "obscure": {
+          "blocksSight": false
+        },
+        "duration": 60,
+        "followsSource": false
+      },
+      {
+        "op": "note",
+        "text": "Exposed creatures face retrocognitive ink poison (the text states no DC); apply by hand."
+      }
+    ],
+    "limitations": [],
+    "summary": "Ink Cloud: release an 80-foot cloud of venomous ink in water; creatures inside are Undetected for 1 minute",
+    "reviewer": "Offered only while the user stands on water terrain (the text: no effect outside water); 1 minute = 60 s; the 2d6-round recharge goes through setAbilityRecharge. The text's Undetected is modeled as the hidden visibility state (the closest state the visibility model has, so an approximation); creatures inside the cloud and on water read as hidden to observers outside it, and an observer with a precise non-visual sense is unaffected. The retrocognitive ink poison exposure is a GM note; the text states no DC, so none is invented. The text has no smell restriction. Same text as the Kraken's with the poison renamed (verified in revenge-of-the-runelords-bestiary/book-2-crypt-of-runes/baolen.json); outside the five audited books, so no audit row.",
+    "fixture": {
+      "name": "Ink Cloud",
+      "cost": 1,
+      "descriptionHash": "03c266e2c6484e"
+    }
   }
 ]

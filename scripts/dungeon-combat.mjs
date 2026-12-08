@@ -72,7 +72,7 @@ import { evaluatePriorState, pickBlock, collectGmNotes, resolveBlockDurations, o
 import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget, pickAlternativeCheck } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreaturesAlongPath, scorePathHits } from "./npc-move-parse.mjs";
 import { immuneToCriticalHits, doubleOnCrit, applyGrabOnHit, applyChargeExtraDamage, applyStrikeDamageBonus, applyPostHitSave, releaseExpiredGrab, splitStrides, runStrideStrikes, runStrideStrikeChain } from "./npc-move-trailing.mjs";
-import { makeTerrainContext } from "./terrain.mjs";
+import { makeTerrainContext, terrainAt } from "./terrain.mjs";
 import { isAtopRockOrEarth } from "./rock-earth-terrain.mjs";
 import { findMagicalDarknessAreasAt } from "./magical-darkness.mjs";
 import { visibilityBetween, movementLightFacts } from "./light-adapter.mjs"; // #1424
@@ -20059,6 +20059,20 @@ async function proseDeps() {
     actorActionItems,
     actionItemSlug,
     isAbilityRecharged,
+    setAbilityRecharge,
+    // #1774: the terrain kinds under the combatant's token centre (null when unreadable).
+    terrainKindsAt: (combat, combatant) => {
+      try {
+        const scene = combat?.scene;
+        const doc = combatant?.token?.document ?? combatant?.token;
+        if (!scene || !doc) return null;
+        const size = scene.grid?.size ?? 100;
+        const point = { x: (doc.x ?? 0) + ((doc.width ?? 1) * size) / 2, y: (doc.y ?? 0) + ((doc.height ?? 1) * size) / 2, elevation: doc.elevation ?? 0 };
+        return terrainAt(scene, point).kinds;
+      } catch {
+        return null;
+      }
+    },
     record: recordNpcAbilityExpiry,
     endOfNextTurn: endOfTargetsNextTurn,
     createTimedEffectFromRules,

@@ -102,9 +102,10 @@ const OVERRIDES = {
   "Go Dark": { category: "concealment", expressible: "yes" },
   "Belly Grease": { category: "zone", expressible: "yes" },
   "Conjure Storm": { category: "zone", expressible: "yes" },
+  "Ink Cloud": { category: "zone", expressible: "yes", missingPrimitive: undefined },
 };
 for (const row of rows) Object.assign(row, OVERRIDES[row.ability] ?? {});
-const SHIPPED = new Set(["Go Dark", "Belly Grease", "Conjure Storm"]);
+const SHIPPED = new Set(["Go Dark", "Belly Grease", "Conjure Storm", "Ink Cloud"]);
 for (const row of rows) if (SHIPPED.has(row.ability)) row.shipped = true;
 
 const out = {

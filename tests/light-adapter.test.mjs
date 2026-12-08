@@ -14,11 +14,18 @@ import {
   originRank,
 } from "../scripts/light-adapter.mjs";
 import { lightAt } from "../scripts/light-model.mjs";
+import * as obscuringZones from "../scripts/obscuring-zones.mjs";
 import { spellAreaRegion, installCaster, GRID } from "./helpers/reaction-wiring-stubs.mjs";
 
 // #1424: the thin Foundry adapter: scene.lights / baseline / token lights /
 // darkness spell Regions -> light-model sources, and the single
 // visibilityBetween(combat, observerToken, targetToken) entry point.
+
+// #1774: lets one test make the cloud read throw.
+vi.mock("../scripts/obscuring-zones.mjs", async (importOriginal) => {
+  const actual = await importOriginal();
+  return { ...actual, obscuringCloudsAt: vi.fn(actual.obscuringCloudsAt) };
+});
 
 const FLAGS = "pf2e-dungeon-crawl";
 const px = (ft) => (ft * GRID) / 5;
@@ -189,6 +196,66 @@ describe("visibilityBetween", () => {
     expect(lightVisibilityEnabled()).toBe(true);
     globalThis.game = { settings: { get: () => { throw new Error("unregistered"); } } };
     expect(lightVisibilityEnabled()).toBe(true);
+  });
+});
+
+describe("visibilityBetween with Ink Cloud Regions (#1774)", () => {
+  const circle = (cx, cy, r) => ({ x, y }) => Math.hypot(x - cx, y - cy) <= r;
+  const cloudRegion = (id, cx, cy, r, blocksSight = false) => ({
+    id, behaviors: [], testPoint: circle(cx, cy, r),
+    flags: { [FLAGS]: { zone: { obscuring: { blocksSight } } } },
+    getFlag: (ns, key) => (ns === FLAGS && key === "zone" ? { obscuring: { blocksSight } } : undefined),
+  });
+  const waterRegion = { id: "w", behaviors: [{ type: "pf2e-dungeon-crawl.terrain", system: { kind: "water" } }], testPoint: () => true, flags: {} };
+  const cloudAt = (...clouds) => scene({ regions: [waterRegion, ...clouds] });
+  // Centre of a token at (x, 0) is (x + GRID / 2, GRID / 2).
+  const observer = (x = 3000, senses = []) => token("o", x, 0, senses);
+  const inside = token("t", 200, 0, []);
+  const inside2 = token("t2", 300, 0, []);
+  const landMan = token("land", 200, 0, []);
+
+  it("a target inside a cloud reads hidden to an observer outside it", () => {
+    const sc = cloudAt(cloudRegion("c1", 250, 50, 400));
+    expect(visibilityBetween(combatOf(sc), observer(), inside)).toBe("hidden");
+  });
+  it("an observer inside the same non-sight-blocking cloud sees clear", () => {
+    const sc = cloudAt(cloudRegion("c1", 250, 50, 400));
+    expect(visibilityBetween(combatOf(sc), inside2, inside)).toBe("clear");
+  });
+  it("an observer with a precise non-visual sense is unaffected", () => {
+    const sc = cloudAt(cloudRegion("c1", 250, 50, 400));
+    expect(visibilityBetween(combatOf(sc), observer(3000, [{ type: "tremorsense", acuity: "precise" }]), inside)).toBe("clear");
+  });
+  it("a creature in the circle but on land is not hidden", () => {
+    const sc = scene({ regions: [cloudRegion("c1", 250, 50, 400)] });
+    expect(visibilityBetween(combatOf(sc), observer(), landMan)).toBe("clear");
+  });
+  it("an observer in a sight-blocking cloud sees every other creature as hidden", () => {
+    const sc = cloudAt(cloudRegion("c1", 250, 50, 400, true));
+    expect(visibilityBetween(combatOf(sc), inside2, inside)).toBe("hidden");
+    expect(visibilityBetween(combatOf(sc), inside2, observer())).toBe("hidden");
+  });
+  it("two overlapping clouds do not escalate past hidden", () => {
+    const sc = cloudAt(cloudRegion("c1", 250, 50, 400), cloudRegion("c2", 250, 50, 400));
+    expect(visibilityBetween(combatOf(sc), observer(), inside)).toBe("hidden");
+  });
+  it("with the setting off the cloud has no effect on visibility", () => {
+    globalThis.game.settings.get = vi.fn((_m, key) => (key === LIGHT_VISIBILITY_SETTING ? false : undefined));
+    const sc = cloudAt(cloudRegion("c1", 250, 50, 400));
+    expect(visibilityBetween(combatOf(sc), observer(), inside)).toBe("clear");
+  });
+  it("a dark-light hidden plus a cloud stays hidden; dim-light concealed plus a cloud becomes hidden", () => {
+    const sc = scene({ darkness: 1, regions: [waterRegion, cloudRegion("c1", 250, 50, 400)] });
+    expect(visibilityBetween(combatOf(sc), observer(), inside)).toBe("hidden");
+    const dim = scene({ darkness: 1, lights: [ambient({ x: 250, y: 50, bright: 0, dim: 20 })], regions: [waterRegion, cloudRegion("c1", 250, 50, 400)] });
+    const noCloud = scene({ darkness: 1, lights: [ambient({ x: 250, y: 50, bright: 0, dim: 20 })] });
+    expect(visibilityBetween(combatOf(noCloud), observer(), inside)).toBe("concealed");
+    expect(visibilityBetween(combatOf(dim), observer(), inside)).toBe("hidden");
+  });
+  it("a thrown error from the cloud read leaves the light result", () => {
+    const dimLit = scene({ darkness: 1, lights: [ambient({ x: 250, y: 50, bright: 0, dim: 20 })] });
+    obscuringZones.obscuringCloudsAt.mockImplementationOnce(() => { throw new Error("boom"); });
+    expect(visibilityBetween(combatOf(dimLit), observer(), inside)).toBe("concealed");
   });
 });
 

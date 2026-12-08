@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { buildNpcProseVocabulary, isProseToggleOn } from "../scripts/npc-prose-abilities.mjs";
+import { buildNpcProseVocabulary, isProseToggleOn, proseRequirementHolds } from "../scripts/npc-prose-abilities.mjs";
 import { descriptionHash } from "../scripts/npc-prose-table.mjs";
 import { buildNpcSelfVocabulary, buildNpcSelfCandidates } from "../scripts/agent-candidates.mjs";
 
@@ -85,5 +85,48 @@ describe("buildNpcProseVocabulary (#984)", () => {
     const [candidate] = buildNpcSelfCandidates({ npcSelfVocabulary: vocabulary, picks: [{ type: "npcSelf", slug: "go-dark:on" }] });
     expect(candidate).toMatchObject({ type: "npcSelf", family: "prose", itemId: "i1", mode: "on", entryKey: "go-dark|wisp" });
     expect(buildNpcSelfCandidates({ npcSelfVocabulary: vocabulary, picks: [{ type: "npcSelf", slug: "go-dark:off" }] })).toEqual([]);
+  });
+});
+
+describe("onTerrain requirement (#1774)", () => {
+  const INK = "<p>The octopus releases ink.</p>";
+  const inkEntry = () => entry({
+    key: "ink-cloud|test", name: "Ink Cloud", requirements: ["onTerrain:water"], toggleVia: undefined, offSummary: undefined,
+    summary: "Ink Cloud: 30 ft cloud", fixture: { name: "Ink Cloud", cost: 1, descriptionHash: descriptionHash(INK) },
+  });
+  const inkItem = () => item({ name: "Ink Cloud", system: { description: { value: INK }, frequency: null } });
+  const offered = (terrainKindsAt) => {
+    const a = setup({ items: [inkItem()], table: [inkEntry()] });
+    if (terrainKindsAt) a.deps.terrainKindsAt = terrainKindsAt;
+    return buildNpcProseVocabulary(a.combat, a.combatant, 3, a.deps);
+  };
+
+  it("is offered when the combatant stands on water", () => {
+    const fn = vi.fn(() => new Set(["water"]));
+    const out = offered(fn);
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatchObject({ name: "Ink Cloud", mode: "on", entryKey: "ink-cloud|test" });
+    expect(fn).toHaveBeenCalled();
+  });
+
+  it("is not offered on lava, on empty terrain, on unreadable terrain or without the dep", () => {
+    expect(offered(() => new Set(["lava"]))).toEqual([]);
+    expect(offered(() => new Set())).toEqual([]);
+    expect(offered(() => null)).toEqual([]);
+    expect(offered(undefined)).toEqual([]);
+  });
+
+  it("proseRequirementHolds reads ctx.terrainKinds and is false without it", () => {
+    const actor = {};
+    expect(proseRequirementHolds("onTerrain:water", actor, { terrainKinds: new Set(["water", "uneven"]) })).toBe(true);
+    expect(proseRequirementHolds("onTerrain:water", actor, { terrainKinds: new Set(["uneven"]) })).toBe(false);
+    expect(proseRequirementHolds("onTerrain:water", actor, { terrainKinds: null })).toBe(false);
+    expect(proseRequirementHolds("onTerrain:water", actor)).toBe(false);
+  });
+
+  it("is not offered while recharging", () => {
+    const a = setup({ items: [inkItem()], table: [inkEntry()], recharged: false });
+    a.deps.terrainKindsAt = () => new Set(["water"]);
+    expect(buildNpcProseVocabulary(a.combat, a.combatant, 3, a.deps)).toEqual([]);
   });
 });

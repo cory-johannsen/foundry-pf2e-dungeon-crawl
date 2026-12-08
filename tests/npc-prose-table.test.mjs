@@ -225,3 +225,55 @@ describe("fire and aura-source ops (#1078)", () => {
     });
   }
 });
+
+describe("obscure zones, onTerrain requirement and recharge (#1774)", () => {
+  const both = (entry) => ({ hand: validateProseEntry(entry), schema: ajvValidate([entry]) });
+  const zone = (extra) => ({ op: "createZone", shape: "emanation", distanceFeet: 30, center: "self", duration: 60, followsSource: false, ...extra });
+  const withZone = (step, patch = {}) => ({ ...base(), steps: [step], ...patch });
+
+  it("accepts a createZone with obscure and no terrain", () => {
+    const r = both(withZone(zone({ obscure: { blocksSight: true } })));
+    expect(r.hand).toEqual([]);
+    expect(r.schema, JSON.stringify(ajvValidate.errors)).toBe(true);
+  });
+
+  const zoneRejects = [
+    ["both terrain and obscure", zone({ terrain: { kind: "uneven", balanceDC: 18 }, obscure: { blocksSight: false } }), /exactly one of terrain and obscure/],
+    ["neither terrain nor obscure", zone({}), /exactly one of terrain and obscure/],
+    ["non-boolean blocksSight", zone({ obscure: { blocksSight: "yes" } }), /blocksSight/],
+    ["missing blocksSight", zone({ obscure: {} }), /blocksSight/],
+  ];
+  for (const [label, step, re] of zoneRejects) {
+    it(`rejects ${label}`, () => {
+      const r = both(withZone(step));
+      expect(r.hand.join(), label).toMatch(re);
+      expect(r.schema, label).toBe(false);
+    });
+  }
+
+  it("accepts onTerrain:<kind> requirements and rejects other shapes", () => {
+    for (const req of ["onTerrain:water", "onTerrain:lava"]) {
+      const r = both({ ...base(), requirements: [req] });
+      expect(r.hand, req).toEqual([]);
+      expect(r.schema, req).toBe(true);
+    }
+    for (const req of ["onTerrain:lava2", "onTerrain:", "onTerrain:swamp"]) {
+      const r = both({ ...base(), requirements: [req] });
+      expect(r.hand.join(), req).toMatch(/requirements/);
+      expect(r.schema, req).toBe(false);
+    }
+  });
+
+  it("accepts a dice-formula recharge and rejects other shapes", () => {
+    for (const recharge of ["2d6", "1d4", "10d10"]) {
+      const r = both({ ...base(), recharge });
+      expect(r.hand, recharge).toEqual([]);
+      expect(r.schema, recharge).toBe(true);
+    }
+    for (const recharge of ["2d", 7, "d6", "0d6", "2d0"]) {
+      const r = both({ ...base(), recharge });
+      expect(r.hand.join(), String(recharge)).toMatch(/recharge/);
+      expect(r.schema, String(recharge)).toBe(false);
+    }
+  });
+});

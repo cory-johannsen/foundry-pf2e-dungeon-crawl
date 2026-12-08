@@ -32,7 +32,7 @@ const zoneOf = (region) => region?.getFlag?.(MODULE_ID, ZONE_FLAG) ?? region?.fl
 
 /** The Region creation data for a zone (pure). */
 export function buildZoneRegionData({
-  name, shape, distanceFeet, center, terrain, durationSeconds = null, expiresAtRoundTurn = null, followsSource = false,
+  name, shape, distanceFeet, center, terrain, obscure = null, durationSeconds = null, expiresAtRoundTurn = null, followsSource = false,
   sourceTokenId = null, itemKey, worldTime = 0, gridSize = 100, gridDistance = 5, tokenRadiusPx = 0,
   behaviorRegistered = true,
   // #1611: a trigger zone (Entangling Rune) carries the trigger behavior and a
@@ -40,6 +40,9 @@ export function buildZoneRegionData({
   behavior = "terrain", rune = null, persistsWithoutSource = false,
 }) {
   const trigger = behavior === "trigger";
+  // #1774: an obscuring cloud (Ink Cloud) is a behavior-less Region; its zone
+  // flag carries `obscuring`, read by obscuring-zones.mjs for visibility.
+  const obscuring = !trigger && !!obscure;
   const radius = zoneRadiusPx({ shape, distanceFeet, gridSize, gridDistance, tokenRadiusPx });
   const { excludeSource, ...terrainParams } = terrain ?? {};
   const system = {
@@ -48,10 +51,10 @@ export function buildZoneRegionData({
   };
   return {
     name,
-    color: trigger ? "#8f3a6a" : terrain?.kind === "uneven" ? "#7a6a1e" : "#3a5f8f",
+    color: trigger ? "#8f3a6a" : obscuring ? "#4a5568" : terrain?.kind === "uneven" ? "#7a6a1e" : "#3a5f8f",
     visibility: 2,
     shapes: [{ type: "circle", x: center.x, y: center.y, radius, hole: false }],
-    behaviors: !behaviorRegistered ? [] : trigger ? [{ type: TRIGGER_BEHAVIOR_TYPE, name, system: {} }] : [{ type: TERRAIN_BEHAVIOR_TYPE, name, system }],
+    behaviors: obscuring || !behaviorRegistered ? [] : trigger ? [{ type: TRIGGER_BEHAVIOR_TYPE, name, system: {} }] : [{ type: TERRAIN_BEHAVIOR_TYPE, name, system }],
     flags: {
       [MODULE_ID]: {
         [ZONE_FLAG]: {
@@ -63,7 +66,7 @@ export function buildZoneRegionData({
           // source's next turn") rather than on the game clock.
           expiresAtRoundTurn,
           followsSource: !!followsSource,
-          ...(trigger ? { rune, persistsWithoutSource: !!persistsWithoutSource } : { terrain: system }),
+          ...(trigger ? { rune, persistsWithoutSource: !!persistsWithoutSource } : obscuring ? { obscuring: { blocksSight: !!obscure.blocksSight } } : { terrain: system }),
         },
       },
     },
@@ -77,6 +80,13 @@ export function buildZoneRegionData({
  */
 export async function createZone(scene, params, { worldTime = globalThis.game?.time?.worldTime ?? 0, behaviorRegistered } = {}) {
   const trigger = params?.behavior === "trigger";
+  // #1774: an obscuring cloud has no behavior, so registration is irrelevant.
+  if (params?.obscure && !trigger) {
+    const data = buildZoneRegionData({ ...params, worldTime });
+    const [region] = await scene.createEmbeddedDocuments("Region", [data]);
+    if (!region?.id) throw new Error("the Region was not created");
+    return { regionId: region.id, behaviorRegistered: true };
+  }
   const registered = behaviorRegistered ?? !!globalThis.CONFIG?.RegionBehavior?.dataModels?.[trigger ? TRIGGER_BEHAVIOR_TYPE : TERRAIN_BEHAVIOR_TYPE];
   // A trigger zone without its behavior could never fire: refuse rather than
   // leave an inert Region (the caller reports it and spends nothing).

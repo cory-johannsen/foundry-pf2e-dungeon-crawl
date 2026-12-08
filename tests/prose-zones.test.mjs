@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import {
   createZone, removeZone, sweepExpiredZones, followSourceToken, removeZonesOfDeletedToken,
-  removeZonesOfDefeatedSource, removeAllZones, zoneRadiusPx, buildZoneRegionData, TERRAIN_BEHAVIOR_TYPE, TRIGGER_BEHAVIOR_TYPE,
+  removeZonesOfDefeatedSource, removeAllZones, findZones, removeZonesOfSource, zoneRadiusPx, buildZoneRegionData, TERRAIN_BEHAVIOR_TYPE, TRIGGER_BEHAVIOR_TYPE,
 } from "../scripts/prose-zones.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -194,6 +194,50 @@ describe("trigger zones (#1611)", () => {
     expect(await sweepExpiredZones(scene, 59)).toHaveLength(0);
     expect(await sweepExpiredZones(scene, 60)).toHaveLength(1);
     await createZone(scene, runeParams, { behaviorRegistered: true, worldTime: 0 });
+    await removeAllZones(scene);
+    expect(regions).toHaveLength(0);
+  });
+});
+
+describe("obscuring zones (#1774)", () => {
+  const ink = {
+    name: "Ink Cloud", shape: "emanation", distanceFeet: 30, center: { x: 250, y: 250 }, tokenRadiusPx: 100,
+    obscure: { blocksSight: false }, durationSeconds: 60, followsSource: false, sourceTokenId: "tk1", itemKey: "ink-cloud|giant-octopus",
+  };
+
+  it("builds a behavior-less Region with the obscuring flag, no terrain key and a 60 s lifetime", () => {
+    const data = buildZoneRegionData({ ...ink, worldTime: 500 });
+    expect(data.behaviors).toEqual([]);
+    expect(data.shapes).toEqual([{ type: "circle", x: 250, y: 250, radius: 700, hole: false }]);
+    const zone = data.flags[MODULE_ID].zone;
+    expect(zone.obscuring).toEqual({ blocksSight: false });
+    expect(zone).not.toHaveProperty("terrain");
+    expect(zone).toMatchObject({ expiresAtWorldTime: 560, createdAtWorldTime: 500, followsSource: false, sourceTokenId: "tk1", itemKey: "ink-cloud|giant-octopus" });
+  });
+
+  it("carries blocksSight true through the flag", () => {
+    expect(buildZoneRegionData({ ...ink, obscure: { blocksSight: true } }).flags[MODULE_ID].zone.obscuring).toEqual({ blocksSight: true });
+  });
+
+  it("createZone with obscure creates the Region even when the terrain behavior is not registered", async () => {
+    const { scene, regions } = fakeScene();
+    const out = await createZone(scene, ink, { worldTime: 0, behaviorRegistered: false });
+    expect(out.regionId).toBe(regions[0].id);
+    expect(regions[0].behaviors).toEqual([]);
+    expect(regions[0].flags[MODULE_ID].zone.obscuring).toEqual({ blocksSight: false });
+  });
+
+  it("findZones, sweepExpiredZones, removeZonesOfSource and removeAllZones treat it like any zone", async () => {
+    const { scene, regions } = fakeScene();
+    await createZone(scene, ink, { worldTime: 1000, behaviorRegistered: false });
+    expect(findZones(scene, { sourceTokenId: "tk1", itemKey: "ink-cloud|giant-octopus" })).toHaveLength(1);
+    expect(await sweepExpiredZones(scene, 1059)).toHaveLength(0);
+    expect(await sweepExpiredZones(scene, 1060)).toHaveLength(1);
+    expect(regions).toHaveLength(0);
+    await createZone(scene, ink, { worldTime: 0, behaviorRegistered: false });
+    expect(await removeZonesOfSource(scene, "tk1")).toHaveLength(1);
+    expect(regions).toHaveLength(0);
+    await createZone(scene, ink, { worldTime: 0, behaviorRegistered: false });
     await removeAllZones(scene);
     expect(regions).toHaveLength(0);
   });

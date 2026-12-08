@@ -162,6 +162,31 @@ export function lightAt(sources, point) {
 const SEVERITY = { clear: 0, concealed: 1, hidden: 2 };
 const worse = (a, b) => (SEVERITY[b] > SEVERITY[a] ? b : a);
 
+/** The more severe of two visibilities; a null/unknown one is ignored. */
+export function worseVisibility(a, b) {
+  if (!(b in SEVERITY)) return a;
+  if (!(a in SEVERITY)) return b;
+  return worse(a, b);
+}
+
+/**
+ * #1774: what obscuring clouds (Ink Cloud) make of a target, or `null` when
+ * they change nothing. `observerClouds` / `targetClouds` are
+ * `[{ regionId, blocksSight }]` from `obscuringCloudsAt`. An observer with a
+ * precise non-visual sense is unaffected. An observer inside a cloud that
+ * blocks sight sees everything as "hidden"; a target inside any cloud the
+ * observer is not also in reads "hidden" ("Undetected" is the cloud's own
+ * wording; the model has no undetected state, so hidden is the recorded
+ * approximation). Overlapping clouds do not stack.
+ */
+export function obscuringVisibility({ observerPreciseNonVisual = false, observerClouds = [], targetClouds = [] } = {}) {
+  if (observerPreciseNonVisual) return null;
+  if (observerClouds.some((c) => c.blocksSight)) return "hidden";
+  if (!targetClouds.length) return null;
+  const shared = new Set(observerClouds.map((c) => c.regionId));
+  return targetClouds.some((c) => shared.has(c.regionId)) ? null : "hidden";
+}
+
 const darkvisionDefeatedBy = (light) =>
   Boolean(light?.magical) && Number.isFinite(light.rank) && light.rank >= DARKVISION_DEFEATED_RANK;
 

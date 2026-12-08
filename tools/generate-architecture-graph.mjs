@@ -208,6 +208,7 @@ const GROUPS = [
         "scripts/magical-darkness.mjs",
         "scripts/light-model.mjs",
         "scripts/light-adapter.mjs",
+        "scripts/obscuring-zones.mjs",
         "scripts/npc-reaction-triggers.mjs",
         "scripts/character-reaction-feats.mjs",
         "scripts/character-reaction-overrides.mjs",

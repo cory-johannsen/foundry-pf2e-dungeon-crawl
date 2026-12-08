@@ -167,3 +167,78 @@ describe("endProseToggles (#984)", () => {
     expect(s.actor.toggleRollOption).not.toHaveBeenCalled();
   });
 });
+
+describe("ink cloud: water requirement, obscure zone, recharge (#1774)", () => {
+  const INK_HTML = "<p>The octopus releases ink.</p>";
+  const inkEntry = (over = {}) => ({
+    key: "ink-cloud|test", name: "Ink Cloud", source: "x", cost: 1, requirements: ["onTerrain:water"], recharge: "2d6",
+    limitations: ["creatures inside the cloud can't use their sense of smell"],
+    steps: [
+      { op: "createZone", shape: "emanation", distanceFeet: 30, center: "self", duration: 60, followsSource: false, obscure: { blocksSight: false } },
+      { op: "note", text: "exposed creatures face kraken ink poison" },
+    ],
+    summary: "Ink Cloud: 30 ft cloud", reviewer: "r", fixture: { name: "Ink Cloud", cost: 1, descriptionHash: descriptionHash(INK_HTML) }, ...over,
+  });
+  const cand = { itemId: "i1", entryKey: "ink-cloud|test", mode: "on" };
+  function inkSetup({ kinds = new Set(["water"]), entry = inkEntry(), sceneCreate } = {}) {
+    const s = setup({ name: "Ink Cloud", html: INK_HTML, sceneCreate });
+    s.deps.table = [entry];
+    s.deps.actionItemSlug = (i) => i.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    s.deps.terrainKindsAt = vi.fn(() => kinds);
+    s.deps.setAbilityRecharge = vi.fn(async () => {});
+    return s;
+  }
+
+  it("a performed obscure zone is created with obscure, 60 s, the radius, followsSource false, and the region id recorded", async () => {
+    const s = inkSetup();
+    const out = await executeNpcProseCandidate(s.combat, s.combatant, cand, s.deps);
+    expect(out.performed).toBe(true);
+    expect(s.regions).toHaveLength(1);
+    expect(s.regions[0].shapes[0]).toMatchObject({ type: "circle", x: 250, y: 350, radius: 650 });
+    expect(s.regions[0].behaviors).toEqual([]);
+    expect(s.regions[0].flags["pf2e-dungeon-crawl"].zone).toMatchObject({ obscuring: { blocksSight: false }, followsSource: false, itemKey: "ink-cloud|test", sourceTokenId: "tk1" });
+    const zone = s.regions[0].flags["pf2e-dungeon-crawl"].zone;
+    expect(zone.expiresAtWorldTime - zone.createdAtWorldTime).toBe(60);
+    expect(out.text).toBe("Ink Cloud: 30 ft cloud");
+  });
+
+  it("re-checks the water requirement: leaving the water returns performed false and creates nothing", async () => {
+    const s = inkSetup({ kinds: new Set(["lava"]) });
+    expect(await executeNpcProseCandidate(s.combat, s.combatant, cand, s.deps)).toEqual({ performed: false });
+    expect(s.regions).toHaveLength(0);
+    expect(s.item.toMessage).not.toHaveBeenCalled();
+    expect(s.deps.setAbilityRecharge).not.toHaveBeenCalled();
+    const unreadable = inkSetup({ kinds: null });
+    expect(await executeNpcProseCandidate(unreadable.combat, unreadable.combatant, cand, unreadable.deps)).toEqual({ performed: false });
+    const noDep = inkSetup();
+    delete noDep.deps.terrainKindsAt;
+    expect(await executeNpcProseCandidate(noDep.combat, noDep.combatant, cand, noDep.deps)).toEqual({ performed: false });
+  });
+
+  it("a failed region creation leaves the action unspent and does not recharge", async () => {
+    const s = inkSetup({ sceneCreate: vi.fn(async () => { throw new Error("no region"); }) });
+    expect(await executeNpcProseCandidate(s.combat, s.combatant, cand, s.deps)).toEqual({ performed: false });
+    expect(s.item.toMessage).not.toHaveBeenCalled();
+    expect(s.deps.setAbilityRecharge).not.toHaveBeenCalled();
+  });
+
+  it("records the recharge once, with the entry's formula, after a performed use", async () => {
+    const s = inkSetup();
+    await executeNpcProseCandidate(s.combat, s.combatant, cand, s.deps);
+    expect(s.deps.setAbilityRecharge).toHaveBeenCalledTimes(1);
+    expect(s.deps.setAbilityRecharge).toHaveBeenCalledWith(s.combat, "cb1", "ink-cloud", "2d6");
+  });
+
+  it("an entry without recharge never calls setAbilityRecharge", async () => {
+    const s = inkSetup({ entry: inkEntry({ recharge: undefined }) });
+    await executeNpcProseCandidate(s.combat, s.combatant, cand, s.deps);
+    expect(s.deps.setAbilityRecharge).not.toHaveBeenCalled();
+  });
+
+  it("the note step lands in the GM note, with the smell limitation", async () => {
+    const s = inkSetup();
+    const out = await executeNpcProseCandidate(s.combat, s.combatant, cand, s.deps);
+    expect(out.gmNote).toMatch(/exposed creatures face kraken ink poison/);
+    expect(out.gmNote).toMatch(/not modeled: creatures inside the cloud can't use their sense of smell/);
+  });
+});

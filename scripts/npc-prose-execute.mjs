@@ -199,13 +199,14 @@ async function runStep(step, ctx) {
         gridSize: grid.size ?? 100,
         gridDistance: grid.distance ?? 5,
         terrain: step.terrain,
+        obscure: step.obscure,
         durationSeconds: step.duration === "untilToggledOff" ? null : step.duration,
         followsSource: step.followsSource,
         sourceTokenId: combatant.token?.id ?? combatant.tokenId ?? null,
         itemKey: entry.key,
       });
       report.regionIds.push(regionId);
-      report.applied.push(`${step.terrain.kind === "uneven" ? "uneven ground" : "terrain"} ${step.distanceFeet} ft zone`);
+      report.applied.push(step.obscure ? `ink cloud ${step.distanceFeet} ft zone` : `${step.terrain.kind === "uneven" ? "uneven ground" : "terrain"} ${step.distanceFeet} ft zone`);
       return;
     }
     case "note":
@@ -311,6 +312,12 @@ export async function executeNpcProseCandidate(combat, combatant, candidate, dep
   // #1077: a form requirement is re-checked against the live record.
   const formReqs = entry.requirements.filter((r) => /^(?:inForm|notInForm)/.test(r));
   if (turnOn && formReqs.some((r) => !proseRequirementHolds(r, actor))) return { performed: false };
+  // #1774: a terrain requirement is re-checked against the live scene.
+  const terrainReqs = entry.requirements.filter((r) => /^onTerrain:/.test(r));
+  if (turnOn && terrainReqs.length) {
+    const ctx = { terrainKinds: deps.terrainKindsAt?.(combat, combatant) ?? null };
+    if (terrainReqs.some((r) => !proseRequirementHolds(r, actor, ctx))) return { performed: false };
+  }
   const frequency = item.system?.frequency;
   if (turnOn && frequency && !(frequency.value > 0)) return { performed: false };
   if (entry.toggleVia && turnOn === isProseToggleOn(actor, entry)) return { performed: false };
@@ -380,6 +387,8 @@ async function finish({ combat, combatant, item, entry, turnOn, report, removedZ
   if (turnOn && item.system?.frequency && item.system.frequency.value > 0) {
     await item.update({ "system.frequency.value": item.system.frequency.value - 1 });
   }
+  // #1774: a used ability that recharges (Ink Cloud) goes on cooldown.
+  if (turnOn && entry.recharge) await deps.setAbilityRecharge?.(combat, combatant.id, deps.actionItemSlug(item), entry.recharge);
   const gm = [];
   if (turnOn) for (const l of entry.limitations) gm.push(`${item.name}: not modeled: ${l}`);
   for (const n of report.notes) gm.push(`${item.name}: ${n}`);
