@@ -221,7 +221,10 @@ function recognizeConjuredObjects(item, sentences) {
 const MOUNT_OFFSETS_ALLOWED = new Set([4]);
 const MOUNT_FRACTIONS = Object.freeze({ "one-third": 3 });
 const MOUNT_LOCKOUTS_ALLOWED = new Set([3600]);
-const MARVELOUS_MOUNT_LINK_RE = /@UUID\[Compendium\.pf2e\.spells-srd\.Item\.Marvelous Mount\]/;
+// #1680: name-form (`Item.Marvelous Mount]`) or pf2e 8.7.2's id-form, which must
+// carry the label (`Item.<16-char id>]{Marvelous Mount}`).
+const MARVELOUS_MOUNT_LINK_RE =
+  /@UUID\[Compendium\.pf2e\.spells-srd\.Item\.(?:Marvelous Mount\](?:\{Marvelous Mount\})?|[A-Za-z0-9]{16}\]\{Marvelous Mount\})/;
 /** The printed, already-derived stat line that precedes an `<hr />` (used by
  * tests as the oracle, never at runtime): it must carry AC, the three saves
  * and the Hit Points, in either of the two printings. */

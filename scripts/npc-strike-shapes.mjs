@@ -108,8 +108,10 @@ function splitSentences(text) {
 function splitBlocks(html) {
   const out = { requirements: null, trigger: null, frequency: null, degrees: {}, effectHtml: "", effectLinks: [] };
   let rest = String(html ?? "").replace(/<hr\s*\/?>/gi, " ");
-  rest = rest.replace(/@UUID\[Compendium\.pf2e\.bestiary-effects\.Item\.([^\]]+)\](?:\{[^}]*\})?/g, (_m, name) => {
-    out.effectLinks.push(name.trim());
+  // #1680: pf2e 8.7.2's link is `Item.<id>]{Effect: Name}`; the label is the effect's
+  // name (checked against the pack), the uuid tail is the name only in the older form.
+  rest = rest.replace(/@UUID\[Compendium\.pf2e\.bestiary-effects\.Item\.([^\]]+)\](?:\{([^}]*)\})?/g, (_m, name, label) => {
+    out.effectLinks.push((label ?? name).trim());
     return " ";
   });
   const blockRe = /<p>\s*<strong>\s*([^<]+?)\s*<\/strong>([\s\S]*?)<\/p>/g;

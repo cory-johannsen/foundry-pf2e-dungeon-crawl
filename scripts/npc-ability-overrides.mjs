@@ -369,7 +369,11 @@ export function findNpcAbilityOverride(item, plainText, saveType) {
   if (!name) return null;
   const entry = NPC_ABILITY_OVERRIDES.find((e) => e.name === name && e.save === saveType);
   if (!entry) return null;
-  const text = String(plainText ?? "").replace(/\s+/g, " ");
-  if (!entry.verifiedText.every((t) => text.includes(t))) return null;
+  // #1680: a reviewed string may hold a raw name-form link (`@UUID[...Item.Light
+  // Blindness]`); pf2e 8.7.2's text renders the label instead. Compare both
+  // sides with each link reduced to its label (else its name).
+  const linkNames = (s) => s.replace(/@UUID\[[^\]]*\.Item\.([^\]]+)\](?:\{([^}]*)\})?/g, (_m, name, label) => label ?? name);
+  const text = linkNames(String(plainText ?? "").replace(/\s+/g, " "));
+  if (!entry.verifiedText.every((t) => text.includes(linkNames(t)))) return null;
   return structuredClone(entry.descriptor);
 }
