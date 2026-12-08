@@ -210,7 +210,9 @@ function attachRequestLog(req, res, log) {
 export function createServer({
   apiKey,
   allowedOrigin = readEnvOrDotenv("AGENT_SERVICE_ALLOWED_ORIGIN") || "*",
-  log = console.log
+  log = console.log,
+  // #1656: startup model verification; an omitted verifier reports no models.
+  modelVerifier = { get: () => null, check: async () => null }
 }) {
   return createHttpServer(async (req, res) => {
     res.allowedOrigin = allowedOrigin;
@@ -227,8 +229,18 @@ export function createServer({
       return res.end();
     }
 
-    if (req.method === "GET" && req.url === "/v1/health") {
-      return sendJson(res, 200, { ok: true });
+    const healthUrl = req.method === "GET" ? new URL(req.url, "http://x") : null;
+    if (healthUrl?.pathname === "/v1/health") {
+      // #1656: never let the verifier break the health route.
+      let models = null;
+      try {
+        models = healthUrl.searchParams.get("recheck") === "1"
+          ? await modelVerifier.check({ force: true })
+          : modelVerifier.get();
+      } catch {
+        models = null;
+      }
+      return sendJson(res, 200, { ok: true, models: models ?? null });
     }
 
     if (PROTECTED_ROUTES.has(req.url) && req.method === "POST") {

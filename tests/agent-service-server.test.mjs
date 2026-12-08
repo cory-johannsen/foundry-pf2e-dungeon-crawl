@@ -57,7 +57,50 @@ describe('agent-service server', () => {
     const res = await fetch(`${baseUrl}/v1/health`);
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body).toEqual({ ok: true });
+    expect(body).toEqual({ ok: true, models: null });
+  });
+
+  describe('#1656 model verification on /v1/health', () => {
+    const models = { fast: { status: 'degraded', detail: 'HTTP 401', checkedAt: 't' } };
+    let vServer;
+    let vUrl;
+    let verifier;
+
+    beforeEach(async () => {
+      verifier = {
+        get: vi.fn(() => models),
+        check: vi.fn(async () => ({ fast: { status: 'ok', detail: 'reachable', checkedAt: 't2' } })),
+      };
+      vServer = createServer({ apiKey: 'test-key', log: () => {}, modelVerifier: verifier });
+      await new Promise((resolve) => vServer.listen(0, resolve));
+      vUrl = `http://127.0.0.1:${vServer.address().port}`;
+    });
+
+    afterEach(async () => {
+      await new Promise((resolve) => vServer.close(resolve));
+    });
+
+    it('returns the cached models', async () => {
+      const res = await fetch(`${vUrl}/v1/health`);
+      expect(await res.json()).toEqual({ ok: true, models });
+      expect(verifier.check).not.toHaveBeenCalled();
+    });
+
+    it('?recheck=1 forces a re-check and returns its result', async () => {
+      const res = await fetch(`${vUrl}/v1/health?recheck=1`);
+      expect(res.status).toBe(200);
+      expect((await res.json()).models.fast.status).toBe('ok');
+      expect(verifier.check).toHaveBeenCalledWith({ force: true });
+    });
+
+    it('still answers ok if the verifier throws', async () => {
+      verifier.get.mockImplementation(() => { throw new Error('x'); });
+      verifier.check.mockRejectedValue(new Error('y'));
+      const plain = await fetch(`${vUrl}/v1/health`);
+      expect(await plain.json()).toEqual({ ok: true, models: null });
+      const re = await fetch(`${vUrl}/v1/health?recheck=1`);
+      expect(await re.json()).toEqual({ ok: true, models: null });
+    });
   });
 
   it('GET /v1/health includes Access-Control-Allow-Origin so a browser can read it', async () => {
@@ -576,7 +619,7 @@ describe('agent-service request log (#1206)', () => {
     try {
       const res = await fetch(`http://127.0.0.1:${noisy.address().port}/v1/health`);
       expect(res.status).toBe(200);
-      expect(await res.json()).toEqual({ ok: true });
+      expect(await res.json()).toEqual({ ok: true, models: null });
       const missing = await fetch(`http://127.0.0.1:${noisy.address().port}/v1/nope`);
       expect(missing.status).toBe(404);
     } finally {

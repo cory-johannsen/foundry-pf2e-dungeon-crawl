@@ -7,6 +7,7 @@ import { returnAfterHandDeletedCombat } from "./encounter-scene.mjs";
 import { EMPTY_LIBRARY, FORCE_PRESETS_SETTING } from "./force-presets.mjs";
 import { AGENT_USER_SETTING, agentUserChoices, installToastGate, refreshAgentUserChoices } from "./agent-seat.mjs"; // #1269
 import { generateEncounter } from "./encounter-generator.mjs";
+import { announceAgentModels, fetchAgentHealth, formatModelStatusLines } from "./agent-model-status.mjs"; // #1656
 import { pushV14Entries } from "./tracker-context-menu.mjs"; // #1630
 import { forceHostilityMenuItem } from "./force-hostility-dialog.mjs"; // #1224
 import { handleCombatantCreatedForAlliedForce } from "./force-allied.mjs"; // #1443
@@ -514,21 +515,26 @@ Hooks.once("ready", async () => {
         );
       const baseUrl = game.settings.get(MODULE_ID, "agentServiceUrl");
       let reachable = false;
+      let models = null;
       if (baseUrl) {
-        try {
-          const res = await fetch(`${baseUrl.replace(/\/$/, "")}/v1/health`);
-          reachable = res.ok;
-        } catch {
-          reachable = false;
-        }
+        // #1656: ?recheck=1 so a fix shows without restarting the service.
+        ({ reachable, models } = await fetchAgentHealth(baseUrl, { recheck: true }));
       }
       const key = !baseUrl
         ? "PF2EDC.Dungeon.Combat.AgentServiceStatusNotConfigured"
         : reachable
           ? "PF2EDC.Dungeon.Combat.AgentServiceStatusReachable"
           : "PF2EDC.Dungeon.Combat.AgentServiceStatusUnreachable";
+      const lines = [game.i18n.localize(key)];
+      const modelLines = formatModelStatusLines(models);
+      if (modelLines.length) {
+        lines.push(
+          game.i18n.localize("PF2EDC.Dungeon.Combat.AgentModelStatusHeader"),
+          ...modelLines,
+        );
+      }
       const gmIds = ChatMessage.getWhisperRecipients("GM").map((u) => u.id);
-      return ChatMessage.create({ content: game.i18n.localize(key), whisper: gmIds });
+      return ChatMessage.create({ content: lines.join("<br>"), whisper: gmIds });
     },
     // #785: the agent service's only way to tune per-room-kind time
     // costs -- never a direct game.settings.set (the foundry-rest relay's
@@ -654,6 +660,7 @@ Hooks.once("ready", async () => {
 });
 
 Hooks.once("ready", registerDungeonActionSocket);
+Hooks.once("ready", announceAgentModels); // #1656
 Hooks.once("ready", registerCombatantWriteRelay);
 Hooks.once("ready", registerTriggerRuneWiring); // #1611
 // #1034: pre-roll AC-bonus reactions via a guarded Check.roll wrapper (GM client).

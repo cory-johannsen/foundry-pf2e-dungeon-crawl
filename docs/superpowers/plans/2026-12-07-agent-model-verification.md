@@ -38,11 +38,11 @@
 **Interfaces:**
 - Produces: `readTierConfig(yamlText): Map<tierName, { apiKeyEnv: string | null }>` (reads only `model_name` and `litellm_params.api_key: os.environ/NAME` of `model_list`; use the YAML parser the agent service already depends on if one exists, otherwise a small line parser limited to this file's shape); `verifyModels({ tiers, config, env, probe, now, liveEnabled, timeoutMs }): Promise<Result>` where `probe(tier, { signal }): Promise<{ ok: boolean, status?: number, error?: string }>` and `env(name): string | undefined`.
 
-- [ ] **Step 1: Write failing tests** (injected config/env/probe): all ok; tier absent from config -> misconfigured; key env unset -> misconfigured naming it and the probe is NOT called; probe `{ok:false,status:429}` -> degraded, detail starts "rate limited, may recover"; `{ok:false,status:401}` -> degraded with "401"; probe rejects -> degraded with the message; never-resolving probe -> degraded "timed out" after `timeoutMs` (fake timers); `liveEnabled:false` -> no probe call, status ok with "live check skipped"; `checkedAt` equals `now()`.
-- [ ] **Step 2: Run** `npx vitest run tests/agent-service-model-verify.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** the two functions in `model-verify.mjs`; the default `probe` factory `createLitellmProbe({ baseUrl, apiKey, fetchImpl })` posts `{ model: tier, messages: [{role:"user",content:"ping"}], max_tokens: 1 }` to `${baseUrl}/chat/completions` exactly as `providers/litellm.mjs` builds its request (same env vars `LITELLM_BASE_URL`, `LITELLM_API_KEY`); for a non-litellm provider, read how that provider module reaches its model and probe it the same way (one tiny request, same timeout), recording the choice in a comment.
-- [ ] **Step 4: Run** the test — Expected: PASS.
-- [ ] **Step 5: Commit** `git add tools/agent-service/model-verify.mjs tests/agent-service-model-verify.test.mjs && git commit -m "#1656: agent model verifier"`
+- [x] **Step 1: Write failing tests** (injected config/env/probe): all ok; tier absent from config -> misconfigured; key env unset -> misconfigured naming it and the probe is NOT called; probe `{ok:false,status:429}` -> degraded, detail starts "rate limited, may recover"; `{ok:false,status:401}` -> degraded with "401"; probe rejects -> degraded with the message; never-resolving probe -> degraded "timed out" after `timeoutMs` (fake timers); `liveEnabled:false` -> no probe call, status ok with "live check skipped"; `checkedAt` equals `now()`.
+- [x] **Step 2: Run** `npx vitest run tests/agent-service-model-verify.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** the two functions in `model-verify.mjs`; the default `probe` factory `createLitellmProbe({ baseUrl, apiKey, fetchImpl })` posts `{ model: tier, messages: [{role:"user",content:"ping"}], max_tokens: 1 }` to `${baseUrl}/chat/completions` exactly as `providers/litellm.mjs` builds its request (same env vars `LITELLM_BASE_URL`, `LITELLM_API_KEY`); for a non-litellm provider, read how that provider module reaches its model and probe it the same way (one tiny request, same timeout), recording the choice in a comment.
+- [x] **Step 4: Run** the test — Expected: PASS.
+- [x] **Step 5: Commit** `git add tools/agent-service/model-verify.mjs tests/agent-service-model-verify.test.mjs && git commit -m "#1656: agent model verifier"`
 
 ### Task 2: Cached runner, health route, startup
 
@@ -53,11 +53,11 @@
 - Consumes: Task 1's `verifyModels`.
 - Produces: `createModelVerifier({ run }): { get(): Result | null, check({ force }): Promise<Result> }` (single-flight; `check()` without `force` returns the cache when present); `createServer({ apiKey, ..., modelVerifier })` where an omitted verifier behaves as `{ get: () => null, check: async () => null }` so existing server tests are unchanged.
 
-- [ ] **Step 1: Write failing tests**: runner caches and single-flights (two concurrent `check({force:true})` call `run` once); `run` throwing yields every tier `degraded` with the error and does not reject; server `GET /v1/health` returns `{ ok: true, models: null }` with no verifier and `{ ok:true, models }` with a stub; `?recheck=1` calls `check({force:true})` and returns its result; the route still answers `{ok:true}` if the verifier throws.
-- [ ] **Step 2: Run** `npx vitest run tests/agent-service-model-verify.test.mjs tests/agent-service-server.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** the runner and the route change (parse `req.url` with `new URL(req.url, "http://x")`; keep the exact pathname match); in `entrypoint.mjs` build the real verifier (config from `litellm-config.yaml` next to the entrypoint or the path the Dockerfile copies it to, confirming the Dockerfile ships it and adding a `COPY` if not), call `check()` without awaiting after `listen`, and log one line per tier (`agent-service: model <tier>: <status> <detail>`), catching and logging any error.
-- [ ] **Step 4: Run** `npx vitest run tests/agent-service-*.test.mjs` — Expected: PASS.
-- [ ] **Step 5: Commit** `git add tools tests && git commit -m "#1656: model verification on startup and health route"`
+- [x] **Step 1: Write failing tests**: runner caches and single-flights (two concurrent `check({force:true})` call `run` once); `run` throwing yields every tier `degraded` with the error and does not reject; server `GET /v1/health` returns `{ ok: true, models: null }` with no verifier and `{ ok:true, models }` with a stub; `?recheck=1` calls `check({force:true})` and returns its result; the route still answers `{ok:true}` if the verifier throws.
+- [x] **Step 2: Run** `npx vitest run tests/agent-service-model-verify.test.mjs tests/agent-service-server.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** the runner and the route change (parse `req.url` with `new URL(req.url, "http://x")`; keep the exact pathname match); in `entrypoint.mjs` build the real verifier (config from `litellm-config.yaml` next to the entrypoint or the path the Dockerfile copies it to, confirming the Dockerfile ships it and adding a `COPY` if not), call `check()` without awaiting after `listen`, and log one line per tier (`agent-service: model <tier>: <status> <detail>`), catching and logging any error.
+- [x] **Step 4: Run** `npx vitest run tests/agent-service-*.test.mjs` — Expected: PASS.
+- [x] **Step 5: Commit** `git add tools tests && git commit -m "#1656: model verification on startup and health route"`
 
 ### Task 3: Module whisper, status command, docs
 
@@ -68,11 +68,11 @@
 - Consumes: the `models` field of `GET /v1/health`.
 - Produces: `formatModelWarning(models)` returns null when `models` is null/empty or every tier is `ok`, else one localized-key-driven message listing each failing tier and detail; `formatModelStatusLines(models)` returns one `"<tier>: <status> (<detail>)"` line per tier.
 
-- [ ] **Step 1: Write failing tests** for the two formatters (null models, all ok, one degraded, one misconfigured, two failing tiers) and, in the same file, a stubbed-`game` test that the world-load function whispers once when a tier is degraded, not when all ok, not when the fetch fails or the URL is empty, and not for non-GM users.
-- [ ] **Step 2: Run** `npx vitest run tests/agent-model-status.test.mjs` — Expected: FAIL.
-- [ ] **Step 3: Implement** the formatters, `announceAgentModels()` (GM only; fetch `${baseUrl}/v1/health`; whisper to GM ids as `postAgentLoopStatus` does), `Hooks.once("ready", announceAgentModels)` in `module.mjs`, and the `postAgentLoopStatus` extension (fetch with `?recheck=1`, append the status lines to the existing whisper); add the `PF2EDC.Dungeon.Combat.AgentModel*` lang keys; refresh `docs/architecture.md` with `update-architecture-docs`.
-- [ ] **Step 4: Run** `npx vitest run` — Expected: PASS (full suite, nothing else regresses).
-- [ ] **Step 5: Bump** `module.json` (patch) after re-reading `origin/main`'s, then commit `git add -A scripts tests lang docs module.json && git commit -m "#1656: GM warning for unverified agent models"`
+- [x] **Step 1: Write failing tests** for the two formatters (null models, all ok, one degraded, one misconfigured, two failing tiers) and, in the same file, a stubbed-`game` test that the world-load function whispers once when a tier is degraded, not when all ok, not when the fetch fails or the URL is empty, and not for non-GM users.
+- [x] **Step 2: Run** `npx vitest run tests/agent-model-status.test.mjs` — Expected: FAIL.
+- [x] **Step 3: Implement** the formatters, `announceAgentModels()` (GM only; fetch `${baseUrl}/v1/health`; whisper to GM ids as `postAgentLoopStatus` does), `Hooks.once("ready", announceAgentModels)` in `module.mjs`, and the `postAgentLoopStatus` extension (fetch with `?recheck=1`, append the status lines to the existing whisper); add the `PF2EDC.Dungeon.Combat.AgentModel*` lang keys; refresh `docs/architecture.md` with `update-architecture-docs`.
+- [x] **Step 4: Run** `npx vitest run` — Expected: PASS (full suite, nothing else regresses).
+- [x] **Step 5: Bump** `module.json` (patch) after re-reading `origin/main`'s, then commit `git add -A scripts tests lang docs module.json && git commit -m "#1656: GM warning for unverified agent models"`
 
 ### Planner decisions (spec was silent)
 

@@ -307,6 +307,11 @@ adapters -- which report model/usage/cost through the shared
 optional `meta` (#952) --
 and logs one `key=value` line per request through the pure `request-log.mjs`
 formatter (#1206; `server.mjs` -> `request-log.mjs`, no other imports) --
+and verifies the `fast`/`reasoning` tiers at startup (#1656) through `model-verify.mjs`
+(`entrypoint.mjs` -> `model-verify.mjs` -> `env.mjs`/`node-fetch.mjs`; `server.mjs`
+takes the verifier as an injected option and serves its cached verdict as `models` on
+`GET /v1/health`), which the module reads through the pure `scripts/agent-model-status.mjs`
+(`module.mjs` -> it, no imports) to whisper a GM warning at world load --
 `customization-generator.mjs`, and `candidate-generator.mjs`) that talks to a sidecar `litellm` proxy
 (deployed alongside it via `docker-compose.yml`) rather than any model
 provider directly. `providers/litellm.mjs` and `customization-generator.mjs`
@@ -692,12 +697,14 @@ below any time the graph might have changed, rather than hand-editing it.
 ```mermaid
 graph LR
   subgraph "Hosted agent service (combat AI + flavor customization)"
+    scripts_agent_model_status_mjs["agent-model-status.mjs"]
     scripts_agent_service_client_mjs["agent-service-client.mjs"]
     scripts_dungeon_customization_fulfillment_mjs["dungeon-customization-fulfillment.mjs"]
     tools_agent_service_candidate_generator_mjs["agent-service/candidate-generator.mjs"]
     tools_agent_service_customization_generator_mjs["agent-service/customization-generator.mjs"]
     tools_agent_service_entrypoint_mjs["agent-service/entrypoint.mjs"]
     tools_agent_service_env_mjs["agent-service/env.mjs"]
+    tools_agent_service_model_verify_mjs["agent-service/model-verify.mjs"]
     tools_agent_service_node_fetch_mjs["agent-service/node-fetch.mjs"]
     tools_agent_service_providers_decision_meta_mjs["agent-service/providers/decision-meta.mjs"]
     tools_agent_service_providers_index_mjs["agent-service/providers/index.mjs"]
@@ -1283,6 +1290,7 @@ graph LR
   scripts_module_mjs --> scripts_force_presets_mjs
   scripts_module_mjs --> scripts_agent_seat_mjs
   scripts_module_mjs --> scripts_encounter_generator_mjs
+  scripts_module_mjs --> scripts_agent_model_status_mjs
   scripts_module_mjs --> scripts_tracker_context_menu_mjs
   scripts_module_mjs --> scripts_force_hostility_dialog_mjs
   scripts_module_mjs --> scripts_force_allied_mjs
@@ -1519,6 +1527,10 @@ graph LR
   tools_agent_service_customization_generator_mjs --> tools_agent_service_tier_selection_mjs
   tools_agent_service_entrypoint_mjs --> tools_agent_service_server_mjs
   tools_agent_service_entrypoint_mjs --> tools_agent_service_env_mjs
+  tools_agent_service_entrypoint_mjs --> tools_agent_service_model_verify_mjs
+  tools_agent_service_entrypoint_mjs --> tools_agent_service_providers_index_mjs
+  tools_agent_service_model_verify_mjs --> tools_agent_service_env_mjs
+  tools_agent_service_model_verify_mjs --> tools_agent_service_node_fetch_mjs
   tools_agent_service_providers_index_mjs --> tools_agent_service_env_mjs
   tools_agent_service_providers_index_mjs --> tools_agent_service_providers_litellm_mjs
   tools_agent_service_providers_index_mjs --> tools_agent_service_providers_laya_mjs

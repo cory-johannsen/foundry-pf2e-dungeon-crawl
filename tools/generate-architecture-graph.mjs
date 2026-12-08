@@ -60,6 +60,7 @@ const GROUPS = [
       p.startsWith("tools/agent-service/") ||
       [
         "scripts/agent-service-client.mjs",
+        "scripts/agent-model-status.mjs",
         "scripts/dungeon-customization-fulfillment.mjs",
       ].includes(p),
   },
