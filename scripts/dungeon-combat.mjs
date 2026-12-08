@@ -3872,9 +3872,11 @@ export async function resolveProximityTurnReactions(combat, subject, { trigger, 
       combat,
       { trigger, mover: subject, options },
       (chosen, decision) =>
-        INVOKING_REACTION_KINDS.has(chosen.def.kind)
-          ? executeInvokingReaction(combat, chosen)
-          : executeCounterStrikeReaction(combat, chosen, subject, decision),
+        chosen.def.shape === "saveCondition"
+          ? executeSaveConditionReaction(combat, chosen, subject, decision)
+          : INVOKING_REACTION_KINDS.has(chosen.def.kind)
+            ? executeInvokingReaction(combat, chosen)
+            : executeCounterStrikeReaction(combat, chosen, subject, decision),
       { requestDecisionFor },
     );
   } catch (err) {
@@ -4642,6 +4644,55 @@ async function executeCounterStrikeReaction(combat, chosen, attacker, decision) 
   }
   await postReactionChat(reactor, attacker, def, reactionDecisionNote(decision, notes.join(" ")));
   return { outcome, turnedToMiss, newOutcome };
+}
+
+/**
+ * #1646: executes a `saveCondition` reaction (Petrifying Glance): the target
+ * attempts the item's own Fortitude save (DC read from its first inline
+ * `@Check`), and a failure or critical failure applies the def's conditions
+ * (Slowed 1 for 60 s tagged `petrifyingGaze`, so Petrifying Gaze can read it).
+ * With no readable DC nothing is rolled and the reaction is not spent. A
+ * success or critical success applies nothing. Never throws. Returns
+ * `{ performed, outcome? }`. `deps.rollSave` / `deps.applyDegree` are test seams.
+ */
+export async function executeSaveConditionReaction(combat, chosen, target, decision, deps = {}) {
+  const rollSave = deps.rollSave ?? rollNpcAbilitySaveDetailed;
+  const applyDegree = deps.applyDegree ?? applyNpcAbilityDegree;
+  const { reactor, def, ctx } = chosen;
+  try {
+    const item = ctx.item;
+    const dcMatch = /@Check\[[^\]]*?\bdc:(\d+)/.exec(String(item?.system?.description?.value ?? ""));
+    const dc = dcMatch ? Number(dcMatch[1]) : null;
+    if (!Number.isFinite(dc)) return { performed: false };
+    await markReactionUsed(combat, reactor.id, combat.round);
+    const descriptor = {
+      save: def.saveCondition.save,
+      dc,
+      traits: [...(item.system?.traits?.value ?? [])],
+      rollOptions: [],
+      area: false,
+    };
+    const rolled = await rollSave(reactor, target, item, descriptor);
+    const outcome = rolled?.outcome ?? null;
+    let result = "no result";
+    if (outcome === "failure" || outcome === "criticalFailure") {
+      result = await applyDegree(
+        combat,
+        reactor,
+        item,
+        target,
+        { none: false, conditions: def.saveCondition.failureConditions, penalties: [], immuneSeconds: null },
+        { dc },
+      );
+    } else if (outcome) {
+      result = "no effect";
+    }
+    await postReactionChat(reactor, target, def, reactionDecisionNote(decision, `${target.name}: ${outcome ?? "no result"} vs DC ${dc} (${result}).`));
+    return { performed: true, outcome };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1646: ${reactor?.name}'s ${def?.label} failed:`, err?.message ?? err);
+    return { performed: false };
+  }
 }
 
 /** The public announcement for a reaction whose effect is on the reactor
