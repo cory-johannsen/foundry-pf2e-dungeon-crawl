@@ -54,7 +54,15 @@ describe("terrainAt (#973)", () => {
 
   it("exposes zone parameters (appliesToModes, excludeSourceTokenId, balanceDC)", () => {
     const scene = { regions: [{ behaviors: [{ type: "pf2e-dungeon-crawl.terrain", system: { kind: "uneven", balanceDC: 18, appliesToModes: ["fly"], excludeSourceTokenId: "t1" } }], testPoint: () => true }] };
-    expect(terrainAt(scene, { x: 0, y: 0, elevation: 0 }).zones).toEqual([{ kind: "uneven", balanceDC: 18, appliesToModes: ["fly"], excludeSourceTokenId: "t1" }]);
+    expect(terrainAt(scene, { x: 0, y: 0, elevation: 0 }).zones).toEqual([{ kind: "uneven", balanceDC: 18, appliesToModes: ["fly"], excludeSourceTokenId: "t1", submerged: false }]);
+  });
+
+  it("#1201: a water zone reports submerged only when the flag is set; other kinds never do", () => {
+    const zoneOf = (system) => terrainAt({ regions: [{ behaviors: [{ type: "pf2e-dungeon-crawl.terrain", system }], testPoint: () => true }] }, { x: 0, y: 0, elevation: 0 }).zones[0];
+    expect(zoneOf({ kind: "water", submerged: true }).submerged).toBe(true);
+    expect(zoneOf({ kind: "water", submerged: false }).submerged).toBe(false);
+    expect(zoneOf({ kind: "water" }).submerged).toBe(false);
+    expect(zoneOf({ kind: "lava", submerged: true }).submerged).toBe(false);
   });
 
   it("accepts Foundry collections (contents) for regions and behaviors", () => {
