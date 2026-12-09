@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { computeNpcSelfEntries, executeNpcSelfCandidate } from '../scripts/dungeon-combat.mjs';
+import { buildNpcSelfVocabulary, buildNpcSelfCandidates } from '../scripts/agent-candidates.mjs';
 import { STAKE_PICK_FLAG, STAKE_PICK_EFFECT_FLAG } from '../scripts/vool-stake-pick.mjs';
 import { installGlobals, makeCombatant, makeCombat } from './helpers/feat-execution-fixture.mjs';
 
@@ -75,7 +76,7 @@ function setup({ who = 'Vool', broken = true, withPick = true } = {}) {
   combat.turns = [npc];
   return { npc, tinker, combat, picks };
 }
-const pick = { type: 'npcSelf', family: 'checkHeal', itemId: 't1', targetId: 'npc', checkMode: 'repairPick' };
+const pick = { type: 'npcSelf', family: 'checkHeal', itemId: 't1', targetId: null, checkMode: 'repairPick' };
 const weaponOf = (ctx) => ctx.npc.actor.items.find((i) => i.type === 'weapon');
 const warm = async () => {
   const { loadStakePickTable } = await import('../scripts/vool-stake-pick.mjs');
@@ -89,7 +90,7 @@ describe('repair mode vocabulary (#1249)', () => {
     const entries = await computeNpcSelfEntries(ctx.combat, ctx.npc, 3);
     const repair = entries.filter((e) => e.checkMode === 'repairPick');
     expect(repair).toHaveLength(1);
-    expect(repair[0]).toMatchObject({ family: 'checkHeal', targetId: 'npc', cost: 2 });
+    expect(repair[0]).toMatchObject({ family: 'checkHeal', targetId: null, cost: 2 });
     expect(repair[0].summary).toBe('Tinker: repair wooden stake pick (Crafting DC 20)');
   });
   it('offers nothing with the pick intact', async () => {
@@ -152,5 +153,64 @@ describe('repair mode execution (#1249)', () => {
     const ctx = setup({ broken: false });
     expect(await executeNpcSelfCandidate(ctx.combat, ctx.npc, pick)).toEqual({ performed: false });
     expect(ctx.npc.actor.skills.crafting.roll).not.toHaveBeenCalled();
+  });
+});
+
+// #1249 live failure: checkMode was set on the entry but buildNpcSelfVocabulary
+// and buildNpcSelfCandidates copy a fixed field list, so the executor never saw
+// "repairPick" and ran the ordinary Tinker path ("could not be used").  This
+// goes through the whole chain with the entry the real builder produced.
+describe('repair mode through the whole chain (#1249)', () => {
+  const chain = async (ctx) => {
+    const entries = await computeNpcSelfEntries(ctx.combat, ctx.npc, 3);
+    const vocab = buildNpcSelfVocabulary({ npcSelfEntries: entries });
+    const repair = vocab.find((v) => v.summary.includes('repair wooden stake pick'));
+    return { entries, vocab, repair };
+  };
+  const candidateFor = (vocab, repair) => buildNpcSelfCandidates({
+    npcSelfVocabulary: vocab,
+    picks: [{ type: 'npcSelf', slug: repair.slug, targetId: repair.targetId, itemId: repair.itemId }],
+  })[0];
+
+  it('a self pick the way the prompt tells the model to send it (targetId null, no itemId) still resolves', async () => {
+    await warm();
+    const { vocab } = await chain(setup({ broken: true }));
+    const [c] = buildNpcSelfCandidates({ npcSelfVocabulary: vocab, picks: [{ type: 'npcSelf', slug: 'instinctual-tinker', targetId: null }] });
+    expect(c.checkMode).toBe('repairPick');
+  });
+
+  it('the vocabulary entry and the candidate both carry checkMode', async () => {
+    await warm();
+    const { vocab, repair } = await chain(setup({ broken: true }));
+    expect(repair.checkMode).toBe('repairPick');
+    expect(candidateFor(vocab, repair).checkMode).toBe('repairPick');
+  });
+
+  it('executing the candidate built from the real entry repairs the pick', async () => {
+    await warm();
+    const ctx = setup({ broken: true });
+    degreeValue = 2;
+    const { vocab, repair } = await chain(ctx);
+    const res = await executeNpcSelfCandidate(ctx.combat, ctx.npc, candidateFor(vocab, repair));
+    expect(res).toMatchObject({ performed: true, tone: 'success' });
+    expect(weaponOf(ctx).getFlag(MODULE, STAKE_PICK_FLAG)).toBeUndefined();
+    expect(ctx.npc.actor.items.some((i) => i.id === 'brokenfx')).toBe(false);
+  });
+
+  it('a failed repair through the chain leaves it broken, no damage', async () => {
+    await warm();
+    const ctx = setup({ broken: true });
+    degreeValue = 0;
+    const { vocab, repair } = await chain(ctx);
+    const res = await executeNpcSelfCandidate(ctx.combat, ctx.npc, candidateFor(vocab, repair));
+    expect(res).toMatchObject({ performed: true, tone: 'failure' });
+    expect(ctx.npc.actor.applyDamage).not.toHaveBeenCalled();
+    expect(weaponOf(ctx).getFlag(MODULE, STAKE_PICK_FLAG)).toBe(true);
+  });
+
+  it('is not offered at all with the pick intact or for a plain Morlock', async () => {
+    await warm();
+    expect((await chain(setup({ broken: false }))).repair).toBeUndefined();
+    expect((await chain(setup({ who: 'Morlock', broken: true }))).repair).toBeUndefined();
   });
 });
