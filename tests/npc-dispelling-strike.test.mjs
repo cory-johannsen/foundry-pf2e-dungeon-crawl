@@ -114,14 +114,14 @@ describe("runDispellingStrikeRider", () => {
     expect(await run(w, "success")).toBeNull();
     expect(w.entry.cast).not.toHaveBeenCalled();
   });
-  it("reports an unknown counteract DC instead of guessing", async () => {
+  it("casts nothing and spends no use when the effect's counteract DC is unknown", async () => {
     const e = buff("Haste");
     e.origin = null;
     const w = world({ effects: [e] });
-    const result = await run(w, "success");
+    expect(await run(w, "success")).toBeNull();
+    expect(w.entry.cast).not.toHaveBeenCalled();
     expect(rollCounteract).not.toHaveBeenCalled();
-    expect(result.line).toMatch(/DC/);
-    expect(e.delete).not.toHaveBeenCalled();
+    expect(w.flags.dispelStrikeRound).toBeUndefined();
   });
   it("never throws", async () => {
     const w = world();

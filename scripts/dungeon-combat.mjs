@@ -15883,6 +15883,17 @@ function npcStrikeOptions(combat, combatant, item, descriptor, targets) {
     return live.filter((t) => inStrikeReach(combat, combatant, t, action.reachSquares, gridSize)).map((t) => ({ targetIds: [t.id] }));
   }
 
+  if (shape === "lastActionDispel") {
+    // #1047: Drain Magic -- only straight after a successful jaws Strike (the
+    // turn's own last-action record), with an innate Dispel Magic and
+    // something on the struck creature to dispel.
+    const last = getAgentTurnState(combat, combatant.id).lastAction;
+    if (!lastActionSatisfies(last, requirement?.lastAction ?? [])) return [];
+    const struck = live.find((t) => t.id === last.strike.targetId);
+    if (!struck || !planDispelCast(combat, combatant, struck, params.spellSlug)) return [];
+    return [{ targetIds: [struck.id] }];
+  }
+
   if (shape === "castThenStrike") {
     // #1047: Translocate next to the target, then a melee Strike.
     return live.filter((t) => planDimensionalAmbush(combat, combatant, item, descriptor, t)).map((t) => ({ targetIds: [t.id] }));
@@ -16709,6 +16720,46 @@ async function executeCastThenStrike(combat, combatant, item, descriptor, target
   };
 }
 
+/**
+ * #1047: Drain Magic. Dispel Magic on the creature the jaws Strike hit (its
+ * best spell effect); a counteract of rank R sets the caster's temporary HP
+ * to max(current, multiplier x R) -- temp HP never stack. Not an attack.
+ * Nothing to dispel or a failed cast aborts (`{ aborted: true }`).
+ */
+async function executeLastActionDispel(combat, combatant, item, descriptor, target) {
+  const { params } = descriptor;
+  const plan = planDispelCast(combat, combatant, target, params.spellSlug);
+  if (!plan) return { aborted: true, reason: "nothing to dispel" };
+  const cast = await castInnateSpell({ combatant, spellSlug: params.spellSlug, target });
+  if (!cast.cast) return { aborted: true, reason: `${params.spellSlug} could not be cast` };
+  const result = await dispelEffect({ chosen: plan.chosen, modifier: cast.attackMod, dc: plan.dc, spellRank: cast.rank });
+  const label = plan.chosen.effect.name ?? "an effect";
+  const parts = [dispelLine(item.name, label, plan.dc, result)];
+  const gmLines = [];
+  if (result.counteracted) {
+    const gained = params.tempHpMultiplier * result.counteractedRank;
+    const hp = combatant.actor?.system?.attributes?.hp;
+    const current = Number(hp?.temp ?? 0) || 0;
+    if (gained > current) {
+      try {
+        await combatant.actor.update({ "system.attributes.hp.temp": gained });
+        parts.push(`gains ${gained} temporary HP`);
+      } catch (err) {
+        console.error(`${MODULE_ID} | #1047: ${item.name}'s temp HP failed:`, err?.message);
+        gmLines.push(`${item.name}: could not set ${gained} temporary HP -- apply by hand`);
+      }
+    } else {
+      parts.push(`already has ${current} temporary HP (not lowered)`);
+    }
+  }
+  return {
+    attacks: 0,
+    strikeRecords: [],
+    results: [{ targetId: target.id, text: parts.join("; "), tone: result.counteracted ? "success" : "neutral" }],
+    gmLines,
+  };
+}
+
 const NPC_STRIKE_EXECUTORS = Object.freeze({
   strikeAgainstGrabbed: executeStrikeAgainstGrabbed,
   equipmentStrike: executeEquipmentStrike,
@@ -16725,6 +16776,7 @@ const NPC_STRIKE_EXECUTORS = Object.freeze({
   strikeWithAreaSave: executeStrikeWithAreaSave,
   strikePlusSelfBuff: executeStrikePlusSelfBuff,
   castThenStrike: executeCastThenStrike,
+  lastActionDispel: executeLastActionDispel,
 });
 const NPC_STRIKE_MULTI_TARGET = new Set(["twoTargetStrikes", "singleRollMultiAC", "multiStrikeVariant", "eachInReach"]);
 
@@ -16823,6 +16875,37 @@ async function runPassiveEquipmentRiders(combat, combatant, target, outcome, str
 }
 
 /**
+ * #1047: what a Dispel Magic cast from `combatant`'s innate entry would
+ * counteract on `target`: `{ chosen, dc }` (chooseDispelTarget plus the
+ * effect's own counteract DC), or null when the creature lacks the spell,
+ * nothing is dispellable or the DC cannot be determined (nothing is cast,
+ * nothing spent). `sideIds` keeps the NPC's own side's effects out.
+ */
+function planDispelCast(combat, combatant, target, spellSlug) {
+  if (!findInnateSpell(combatant.actor, spellSlug)) return null;
+  const sideIds = Array.from(combat?.combatants ?? [])
+    .filter((c) => c.token?.disposition === combatant.token?.disposition)
+    .map((c) => c.actor?.uuid)
+    .filter(Boolean);
+  const chosen = chooseDispelTarget(target?.actor, { sideIds });
+  if (!chosen) return null;
+  const dc = effectCounteractDc(chosen.effect);
+  if (dc == null) {
+    console.debug(`${MODULE_ID} | #1047: ${chosen.effect.name}'s counteract DC is unknown; not dispelled`);
+    return null;
+  }
+  return { chosen, dc };
+}
+
+/** #1047: the one-line report of a Dispel Magic counteract. */
+function dispelLine(prefix, label, dc, result) {
+  const rolled = `${result.roll.total} vs DC ${dc}, ${result.roll.degree}`;
+  if (!result.counteracted) return `${prefix}: Dispel Magic on ${label} (${rolled}) -- ${label} holds`;
+  if (result.removed) return `${prefix}: Dispel Magic on ${label} (${rolled}) -- ${label} is dispelled`;
+  return `${prefix}: Dispel Magic on ${label} (${rolled}) -- counteracted, but removing it failed (${result.error}); remove it by hand`;
+}
+
+/**
  * #1047: Dispelling Strike (balor, leydroth, treerazer), a free action once
  * per round: when the creature hits with a Strike it casts its innate Dispel
  * Magic at the best dispellable effect on the creature struck. Run at every
@@ -16841,35 +16924,16 @@ export async function runDispellingStrikeRider(combat, combatant, target, outcom
       .find((found) => found?.shape === "dispelRider");
     if (!rider) return null;
     if (rider.params.oncePerRound && actor.getFlag?.(MODULE_ID, "dispelStrikeRound") === combat?.round) return null;
-    if (!findInnateSpell(actor, rider.params.spellSlug)) {
-      console.debug(`${MODULE_ID} | #1047: ${combatant.name} has no innate ${rider.params.spellSlug}; Dispelling Strike not used`);
-      return null;
-    }
-    const disposition = combatant.token?.disposition;
-    const sideIds = Array.from(combat?.combatants ?? [])
-      .filter((c) => c.token?.disposition === disposition)
-      .map((c) => c.actor?.uuid)
-      .filter(Boolean);
-    const chosen = chooseDispelTarget(target?.actor, { sideIds });
-    if (!chosen) return null;
+    const plan = planDispelCast(combat, combatant, target, rider.params.spellSlug);
+    if (!plan) return null;
     const cast = await castInnateSpell({ combatant, spellSlug: rider.params.spellSlug, target });
     if (!cast.cast) return null;
     if (rider.params.oncePerRound) await actor.setFlag?.(MODULE_ID, "dispelStrikeRound", combat?.round);
-    const label = chosen.effect.name ?? "an effect";
-    const dc = effectCounteractDc(chosen.effect);
-    let line;
-    if (dc == null) {
-      line = `${combatant.name}'s Dispelling Strike casts Dispel Magic at ${label} on ${target.name}, but its counteract DC could not be determined; resolve it by hand`;
-    } else {
-      const result = await dispelEffect(
-        { chosen, modifier: cast.attackMod, dc, spellRank: cast.rank },
-        { rollCounteract: deps.rollCounteract, deleteEffect: deps.deleteEffect, rng: deps.rng },
-      );
-      const rolled = `${result.roll.total} vs DC ${dc}, ${result.roll.degree}`;
-      if (!result.counteracted) line = `${combatant.name}'s Dispelling Strike: Dispel Magic on ${label} (${rolled}) -- ${label} holds`;
-      else if (result.removed) line = `${combatant.name}'s Dispelling Strike: Dispel Magic on ${label} (${rolled}) -- ${label} is dispelled`;
-      else line = `${combatant.name}'s Dispelling Strike: Dispel Magic on ${label} (${rolled}) -- counteracted, but removing it failed (${result.error}); remove it by hand`;
-    }
+    const result = await dispelEffect(
+      { chosen: plan.chosen, modifier: cast.attackMod, dc: plan.dc, spellRank: cast.rank },
+      { rollCounteract: deps.rollCounteract, deleteEffect: deps.deleteEffect, rng: deps.rng },
+    );
+    const line = dispelLine(`${combatant.name}'s Dispelling Strike`, plan.chosen.effect.name ?? "an effect", plan.dc, result);
     if (report) report.dispel = line;
     try {
       await ChatMessage.create({ content: `<p>${escHtml(line)}</p>` });

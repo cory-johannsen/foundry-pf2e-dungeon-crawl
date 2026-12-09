@@ -152,11 +152,11 @@ git commit -m "feat: Dimensional Ambush casts Translocate then Strikes (Refs #10
 - Modify: `scripts/dungeon-combat.mjs` (`NPC_STRIKE_EXECUTORS` entry `lastActionDispel: executeLastActionDispel`, option gating through the existing `lastActionSatisfies` machinery in `scripts/npc-strike-shapes.mjs:222`)
 - Test: `tests/npc-drain-magic.test.mjs`
 
-- [ ] **Step 1: Write the failing tests:** offered only when `lastAction.strike.hit` is true with limb `jaws`, and an innate Dispel Magic exists; not after a miss, a non-jaws Strike or a non-Strike action; on a successful counteract of rank R the vanyver's `hp.temp` becomes `max(current, 2R)`; no change on a failed counteract; with higher existing temp HP nothing is lowered; the dispel target is the same target as the jaws Strike (a creature target falls back to its best spell effect via `chooseDispelTarget`).
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/npc-drain-magic.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement** the executor and the gating.
-- [ ] **Step 4: Run to verify pass:** same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write the failing tests:** offered only when `lastAction.strike.hit` is true with limb `jaws`, and an innate Dispel Magic exists; not after a miss, a non-jaws Strike or a non-Strike action; on a successful counteract of rank R the vanyver's `hp.temp` becomes `max(current, 2R)`; no change on a failed counteract; with higher existing temp HP nothing is lowered; the dispel target is the same target as the jaws Strike (a creature target falls back to its best spell effect via `chooseDispelTarget`).
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/npc-drain-magic.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement** the executor and the gating.
+- [x] **Step 4: Run to verify pass:** same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests/npc-drain-magic.test.mjs
 git commit -m "feat: Drain Magic dispels after a jaws Strike and grants temp HP (Refs #1047)"
