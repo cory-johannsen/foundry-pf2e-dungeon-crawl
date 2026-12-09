@@ -8411,7 +8411,7 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
         if (descriptor.params.stakePick && isPickBroken(actor, await stakePickTable())) {
           entries.push({
             ...base,
-            targetId: combatant.id,
+            targetId: null, // self-only: the model sends targetId null for a self entry
             affectedIds: [combatant.id],
             checkMode: "repairPick",
             summary: describeNpcSelfAbility(descriptor, { checkHeal: { mode: "repairPick", targetName: "wooden stake pick", dc: descriptor.params.stakePick.dc } }),

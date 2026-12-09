@@ -1834,6 +1834,8 @@ export function buildNpcSelfVocabulary({ npcSelfEntries = [], turnState = null }
         // #981: an ally buff names who it would affect; one entry per
         // single-ally target (targetId), one per area (targetId null).
         ...(entry.affectedIds ? { affectedIds: entry.affectedIds } : {}),
+        // #1176/#1249: a Tinker's mode (heal, damage, repairPick); the executor branches on it.
+        ...(entry.checkMode ? { checkMode: entry.checkMode } : {}),
         // #1057: the chosen effect of a choose-one area ability.
         ...(entry.effect ? { effect: entry.effect } : {}),
         // #1062: Secure Brain is only offered while a brain is held.
@@ -1880,6 +1882,7 @@ export function buildNpcSelfCandidates({ npcSelfVocabulary = [], picks = null })
         id, type: 'npcSelf', family: match.family, itemId: match.itemId, slug: match.slug, name: match.name,
         targetId: match.targetId ?? null, cost: match.cost, traits: match.traits ?? [],
         ...(match.affectedIds ? { affectedIds: match.affectedIds } : {}),
+        ...(match.checkMode ? { checkMode: match.checkMode } : {}),
         ...(match.effect ? { effect: match.effect } : {}),
         ...(match.entryKey ? { entryKey: match.entryKey, mode: match.mode } : {}),
         ...(match.point ? { point: match.point } : {}),
