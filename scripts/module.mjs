@@ -147,6 +147,7 @@ import {
   installAirActions, // #1095
   installSubmergedRegions, // #1201
   endMarksOnCombatantGone,
+  handleChariotRebuildHud, // #1247
   handleRemovedFromPlayMarkerDeleted,
   decayFrightenedAtEndOfTurn,
   handleDemoralizeForAntagonize,
@@ -1106,6 +1107,8 @@ async function onCombatAutoResolved(result) {
 
 // #1156: remember the HP before an update (for the ostovite chariot detector).
 Hooks.on("preUpdateActor", (actor, changes, options) => handleOstoviteActorPreUpdate(actor, changes, options));
+// #1247: GM-only "Rebuild bone chariot" action in the Token HUD.
+Hooks.on("renderTokenHUD", (app, element) => handleChariotRebuildHud(app, element));
 Hooks.on("updateActor", async (actor, changes, options) => {
   // #1156: a destroyed bone chariot lands its transition before the defeat.
   await handleOstoviteActorUpdate(actor, changes, options);
