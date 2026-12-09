@@ -19,7 +19,9 @@ import {
 import {
   buildEnvironmentLookup,
   normalizeEnvironmentList,
+  roomTerrainFor,
 } from "./environments.mjs";
+import { withRoomTerrain } from "./npc-ambush.mjs";
 import {
   chooseSceneMap,
   planForceEnvironments,
@@ -496,7 +498,8 @@ async function generateForces({
     const spawnedForForce = await spawnEncounterTokens(spawnApi, roster, partyMembers, {
       originArea,
       forceHidden,
-      extraFlags: flags,
+      // #1393: a swamp force's room supplies mud (Rise Up reads it).
+      extraFlags: withRoomTerrain(flags, roomTerrainFor(forceEnvs[index])),
       creatureArt,
       placementArea,
       friendArea,
@@ -671,7 +674,8 @@ export async function generateEncounter({
   await spawnEncounterTokens(api, roster, partyMembers, {
     originArea,
     forceHidden,
-    extraFlags: flags,
+    // #1393: a swamp room supplies mud (cover items keep the plain flags).
+    extraFlags: withRoomTerrain(flags, roomTerrainFor(environment)),
     creatureArt,
   });
   // Cover (#96) only makes sense for a bounded room, not the standalone
