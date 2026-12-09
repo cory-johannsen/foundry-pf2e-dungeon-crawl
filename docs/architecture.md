@@ -180,7 +180,7 @@ Prey, Rise Up, All This Has Happened Before, Warning Howl): an ambush tag set at
 placement (`foundry-api.mjs` `spawnCreatures`), a pre-initiative ambush step
 and the initiative-roll wrapper, with Foundry-facing actions injected from
 `dungeon-combat.mjs`. They bypass `resolveReactions` (no round exists before
-initiative); their `REACTION_DEFS` rows are fixture-matching only.
+initiative); their `REACTION_DEFS` rows are fixture-matching only. Generation supplies its inputs (#1393): `encounter-generator.mjs` merges `withRoomTerrain` (mud for swamp rooms) into the encounter flags, and `spawnCreatures` creates the room's one `webFeature` token for a Spring upon Prey creature.
 `npc-reactions-bespoke.mjs` (#1022) holds executors for reactions with their own
 mechanic (Electric Reflexes: Grapple plus 3d6/6d6 electricity), with the
 Grapple check and damage injected from `dungeon-combat.mjs`'s `damageIncoming`
@@ -1298,6 +1298,7 @@ graph LR
   scripts_encounter_generator_mjs --> scripts_generator_registry_mjs
   scripts_encounter_generator_mjs --> scripts_data_loader_mjs
   scripts_encounter_generator_mjs --> scripts_environments_mjs
+  scripts_encounter_generator_mjs --> scripts_npc_ambush_mjs
   scripts_encounter_generator_mjs --> scripts_encounter_maps_mjs
   scripts_encounter_generator_mjs --> scripts_encounter_scene_mjs
   scripts_encounter_generator_mjs --> scripts_scene_level_mjs

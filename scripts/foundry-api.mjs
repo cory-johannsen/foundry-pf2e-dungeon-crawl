@@ -47,7 +47,14 @@ import { splitmix32, seedFromString } from "./prng.mjs";
 import { buildCoverItemActorData, MODULE_ID } from "./cover-items.mjs";
 import { withActorFolder } from "./module-actor-folder.mjs"; // #1650
 import { classifyTrap } from "./trap-combat.mjs";
-import { ambushTagFor, ambushRoomContext, AMBUSH_FLAG } from "./npc-ambush.mjs";
+import {
+  ambushTagFor,
+  ambushRoomContext,
+  AMBUSH_FLAG,
+  needsWebFeature,
+  buildWebFeatureActorData,
+  webFeatureTokenFlags,
+} from "./npc-ambush.mjs";
 import { isTreasureEligible, rollNpcTreasure } from "./treasure.mjs";
 import { createSceneTokens } from "./scene-level.mjs";
 import { resolveChoiceSetsOnActorData, resolveChoiceSetsOnItemData } from "./choice-set.mjs";
@@ -208,6 +215,41 @@ export function applyForceRing(tokenData, ringColor, moduleId = MODULE_ID, { tex
       },
     },
   };
+}
+
+/**
+ * #1393: the room's web token id for a Spring upon Prey creature. Reuses a
+ * `webFeature` token already inside `originArea` (hand-placed, or made earlier
+ * in this call); otherwise creates one neutral one-square prop nearest the
+ * room's center and records its footprint in `occupied`. Returns null when the
+ * room has no free square or creation fails (the prop actor is then deleted
+ * and the creature simply spawns untagged). Never throws.
+ */
+async function ensureWebFeatureToken({ scene, originArea, areaRectGrid, occupied, grid, extraFlags, hidden }) {
+  const existing = ambushRoomContext({ tokens: scene.tokens, area: originArea }).webFeatureTokenId;
+  if (existing) return existing;
+  const free = freeSpotInRect({ occupied, rect: areaRectGrid, gw: 1, gh: 1 });
+  if (!free) return null;
+  let webActor = null;
+  try {
+    [webActor] = await Actor.createDocuments([await withActorFolder(buildWebFeatureActorData())]);
+    const td = await webActor.getTokenDocument({ x: free.gx * grid, y: free.gy * grid, disposition: 0, hidden });
+    const obj = td.toObject();
+    obj.disposition = 0;
+    obj.hidden = hidden;
+    obj.flags = foundry.utils.mergeObject(obj.flags ?? {}, webFeatureTokenFlags(extraFlags));
+    const [tok] = await createSceneTokens(scene, [obj]);
+    occupied.push(footprint({ x: free.gx * grid, y: free.gy * grid, width: 1, height: 1 }, grid));
+    return tok.id;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1393: web token creation failed:`, err?.message ?? err);
+    try {
+      await webActor?.delete?.();
+    } catch {
+      // nothing left to clean up
+    }
+    return null;
+  }
 }
 
 export function makeFoundryApi(sceneRef = null) {
@@ -988,6 +1030,16 @@ export function makeFoundryApi(sceneRef = null) {
             if (itemDoc) await actor.createEmbeddedDocuments("Item", [resolveChoiceSetsOnItemData(itemDoc.toObject())]);
           }
         }
+        // #1393: a hostile Spring upon Prey creature needs a web in its room
+        // BEFORE the ambush tag is computed (and before its own square is
+        // chosen, so the web takes the room's center and the creature lands
+        // beside it). Only inside a bounded room (originArea).
+        let webTokenId = null;
+        if (disposition < 0 && originArea && areaRectGrid && needsWebFeature(actor)) {
+          webTokenId = await ensureWebFeatureToken({
+            scene, originArea, areaRectGrid, occupied, grid, extraFlags, hidden,
+          });
+        }
         // Most summons stand next to the character. Ooze lands *on* them: the
         // card is explicit that the thing appears in your space, and a cube
         // beside you is a different card. A large token's top-left square is
@@ -1033,10 +1085,9 @@ export function makeFoundryApi(sceneRef = null) {
         // #1026: ambush tag for initiative-timing reactions (Spring upon
         // Prey / Rise Up / Warning Howl), set once here; never inferred later.
         if (disposition < 0) {
-          const ambush = ambushTagFor(
-            actor,
-            ambushRoomContext({ tokens: scene.tokens, area: originArea, extraFlags }),
-          );
+          const roomCtx = ambushRoomContext({ tokens: scene.tokens, area: originArea, extraFlags });
+          if (webTokenId) roomCtx.webFeatureTokenId = webTokenId;
+          const ambush = ambushTagFor(actor, roomCtx);
           if (ambush)
             obj.flags = foundry.utils.mergeObject(obj.flags ?? {}, { [MODULE_ID]: { [AMBUSH_FLAG]: ambush } });
         }
