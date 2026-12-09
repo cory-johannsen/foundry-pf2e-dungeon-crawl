@@ -187,6 +187,10 @@ export function describeCheckHeal(descriptor, { mode = "heal", targetName, dc, g
   const { criticalSuccess: c, success: s } = descriptor.degrees;
   const head = `(Crafting vs Fortitude DC ${dc})`;
   let body;
+  if (mode === "repairPick") {
+    // #1249: a flat DC, no Fortitude DC and no heal.
+    return `Tinker: repair ${targetName} (Crafting DC ${dc})`;
+  }
   if (mode === "damage") {
     body = `${mode === "damage" ? "damage" : ""} ${targetName} ${head} -- ${c.damage}/${s.damage}`;
   } else {

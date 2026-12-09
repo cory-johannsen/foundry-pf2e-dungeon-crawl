@@ -8407,6 +8407,16 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
         continue;
       }
       if (descriptor.family === "checkHeal") {
+        // #1249: Vool's second mode, offered only while his stake pick is broken.
+        if (descriptor.params.stakePick && isPickBroken(actor, await stakePickTable())) {
+          entries.push({
+            ...base,
+            targetId: combatant.id,
+            affectedIds: [combatant.id],
+            checkMode: "repairPick",
+            summary: describeNpcSelfAbility(descriptor, { checkHeal: { mode: "repairPick", targetName: "wooden stake pick", dc: descriptor.params.stakePick.dc } }),
+          });
+        }
         // #1176: one entry per legal (target, mode).
         for (const t of resolveCheckHealTargets(combat, combatant, descriptor.params, item)) {
           const targetName = t.combatant.name ?? t.combatant.actor?.name ?? t.combatant.id;
@@ -19501,6 +19511,35 @@ function tinkerFallbackEffectSource(combatant, item, target) {
   };
 }
 
+/** #1249: Instinctual Tinker's repair mode. Re-verifies the pick is still
+ * broken (stale -> nothing spent), rolls a flat Crafting DC 20 check, and on a
+ * success or critical success clears the break. A failure or critical failure
+ * leaves it broken with no damage (the text gives none). */
+async function applyStakePickRepair(combatant, item, params) {
+  const actor = combatant.actor;
+  const table = await stakePickTable();
+  const entry = params.stakePick ? stakePickEntry(actor, table) : null;
+  if (!entry || !isPickBrokenItem(entry.weapon)) return { performed: false };
+  const rolled = await rollSkillAgainstDc(actor, params.stakePick.skill, params.stakePick.dc);
+  if (!rolled) return { performed: false };
+  const result = { performed: true, degree: rolled.degree, target: { id: combatant.id, name: combatant.name ?? actor.name }, tone: "failure" };
+  if (rolled.degree === "success" || rolled.degree === "criticalSuccess") {
+    try {
+      await clearStakePickBreak({ actor, entry });
+      result.tone = "success";
+      result.text = "repairs their wooden stake pick";
+    } catch (err) {
+      console.error(`#1249: clearing the broken stake pick failed:`, err.message);
+      result.tone = "neutral";
+      result.text = "repairs their wooden stake pick";
+      result.gmNote = `${item.name}: the repair succeeded but the broken-pick marker could not be cleared; remove the "Wooden stake pick: broken" effect by hand.`;
+    }
+  } else {
+    result.text = "fails to repair their wooden stake pick";
+  }
+  return result;
+}
+
 /** #1176: Instinctual / Uncanny Tinker. The target is re-resolved from the
  * live board (stale/illegal -> nothing spent); the Crafting check rolls
  * against its Fortitude DC (a failed roll spends nothing); the level gate
@@ -19510,6 +19549,7 @@ function tinkerFallbackEffectSource(combatant, item, target) {
  * even if the target was destroyed meanwhile. */
 async function applyNpcCheckHeal(combat, combatant, item, descriptor, candidate) {
   const params = descriptor.params;
+  if (candidate.checkMode === "repairPick") return applyStakePickRepair(combatant, item, params);
   const live = resolveCheckHealTargets(combat, combatant, params, item).find((e) => e.combatant.id === candidate.targetId);
   if (!live) return { performed: false };
   const { combatant: target, mode } = live;
