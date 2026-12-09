@@ -360,6 +360,17 @@ import {
   pickScuttleCell,
 } from "./ostovite-chariot.mjs";
 import {
+  stakePickEntry,
+  breaksStakePick,
+  isPickBrokenItem,
+  isPickBroken,
+  applyStakePickBreak,
+  clearStakePickBreak,
+  loadStakePickTable,
+  cachedStakePickTable,
+  STAKE_PICK_EFFECT_FLAG,
+} from "./vool-stake-pick.mjs";
+import {
   resolveAmbushReactions,
   applyInitiativeReactions,
   grantAnchoriteQuickened,
@@ -1748,6 +1759,77 @@ export async function handleOstoviteActorUpdate(actor, changes, options, deps = 
   } catch (err) {
     console.error(`${MODULE_ID} | #1156: chariot update handler failed:`, err?.message ?? err);
     return { handled: false };
+  }
+}
+
+// --- #1249: Vool's wooden stake pick breaks on a critical failure --------------
+
+async function stakePickTable() {
+  return cachedStakePickTable() ?? (await loadStakePickTable());
+}
+
+const gmNote = (text) =>
+  ChatMessage.create({ content: `<p>${foundry.utils.escapeHTML(text)}</p>`, whisper: ChatMessage.getWhisperRecipients("GM").map((u) => u.id) });
+
+/** The break, from a Strike's resolved outcome: a critical failure with the
+ * reviewed pick on the reviewed Vool breaks it. Never throws, so the Strike
+ * result stands. `deps`: `table`, `gmNote`. */
+export async function maybeBreakStakePick(actor, item, outcome, deps = {}) {
+  try {
+    if (outcome !== "criticalFailure" || !actor || !item) return { applied: false };
+    const table = deps.table ?? (await stakePickTable());
+    const entry = stakePickEntry(actor, table);
+    if (!entry || !breaksStakePick({ outcome, item, entry })) return { applied: false };
+    const res = await applyStakePickBreak({ actor, entry }, { table, gmNote: deps.gmNote ?? gmNote });
+    if (res.applied) {
+      try {
+        await (deps.postChat ?? postPublicChat)(`<p>${foundry.utils.escapeHTML(actor.name)}'s wooden stake pick breaks and is useless until repaired.</p>`);
+      } catch (err) {
+        console.warn(`${MODULE_ID} | #1249: the break announcement failed:`, err?.message ?? err);
+      }
+    }
+    return res;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1249: stake pick break check failed:`, err?.message ?? err);
+    return { applied: false };
+  }
+}
+
+/** createChatMessage hook target: a manual (non-module) attack roll that
+ * critically fails with the pick breaks it too. Active GM only. `deps`:
+ * `table`, `isActiveGM`, `resolveActor(message)`. */
+export async function handleManualStakePickBreak(message, deps = {}) {
+  try {
+    const isGM = deps.isActiveGM ? deps.isActiveGM() : Boolean(game.users?.activeGM?.isSelf);
+    if (!isGM) return { applied: false };
+    const context = message?.flags?.pf2e?.context;
+    if (context?.type !== "attack-roll" || context.outcome !== "criticalFailure") return { applied: false };
+    const actor = deps.resolveActor
+      ? deps.resolveActor(message)
+      : game.scenes?.get(message.speaker?.scene)?.tokens?.get(message.speaker?.token)?.actor ?? game.actors?.get(message.speaker?.actor);
+    const item = message.item ?? actor?.items?.get?.(String(message.flags?.pf2e?.origin?.uuid ?? "").split(".").pop());
+    return await maybeBreakStakePick(actor, item, context.outcome, deps.table ? { table: deps.table } : {});
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1249: manual stake pick break failed:`, err?.message ?? err);
+    return { applied: false };
+  }
+}
+
+/** deleteItem hook target: a GM deleting the "broken" effect by hand clears
+ * the flag so the pick is usable again. `deps`: `table`, `isActiveGM`,
+ * `actorOf(item)`. */
+export async function handleStakePickEffectDeleted(item, deps = {}) {
+  try {
+    const isGM = deps.isActiveGM ? deps.isActiveGM() : Boolean(game.users?.activeGM?.isSelf);
+    if (!isGM || item?.type !== "effect") return;
+    const marked = item.getFlag?.(MODULE_ID, STAKE_PICK_EFFECT_FLAG) ?? item.flags?.[MODULE_ID]?.[STAKE_PICK_EFFECT_FLAG];
+    if (marked !== true) return;
+    const actor = deps.actorOf ? deps.actorOf(item) : item.parent;
+    const entry = stakePickEntry(actor, deps.table ?? (await stakePickTable()));
+    if (!entry || !isPickBrokenItem(entry.weapon)) return;
+    await clearStakePickBreak({ actor, entry });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1249: clearing the broken stake pick failed:`, err?.message ?? err);
   }
 }
 
@@ -8325,6 +8407,16 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
         continue;
       }
       if (descriptor.family === "checkHeal") {
+        // #1249: Vool's second mode, offered only while his stake pick is broken.
+        if (descriptor.params.stakePick && isPickBroken(actor, await stakePickTable())) {
+          entries.push({
+            ...base,
+            targetId: combatant.id,
+            affectedIds: [combatant.id],
+            checkMode: "repairPick",
+            summary: describeNpcSelfAbility(descriptor, { checkHeal: { mode: "repairPick", targetName: "wooden stake pick", dc: descriptor.params.stakePick.dc } }),
+          });
+        }
         // #1176: one entry per legal (target, mode).
         for (const t of resolveCheckHealTargets(combat, combatant, descriptor.params, item)) {
           const targetName = t.combatant.name ?? t.combatant.actor?.name ?? t.combatant.id;
@@ -9025,6 +9117,8 @@ export function strikeUsable(action) {
     action.item?.isDestroyed !== true &&
     // #1156: the ostovite's bone spike needs its chariot.
     strikeAvailable(action, chariotFlagState(action.item?.actor)) &&
+    // #1249: Vool's broken wooden stake pick is useless until he repairs it.
+    !isPickBrokenItem(action.item) &&
     // #1077: a form that can't attack (Crystalline Dust Form) removes the Strike.
     !formRestrictsStrike(action.item?.actor, action)
   );
@@ -12682,6 +12776,7 @@ export async function rollAndApplyStrike(combat, combatant, target) {
       // #961: attack-triggered counter-Strikes (Tail Lash, Avenging Bite, ...)
       // -- a retroactive penalty may likewise turn the hit into a miss.
       const outcome = await applyOtherTriggeredReactions(combat, combatant, target, attackMessage, acOutcome);
+      await maybeBreakStakePick(combatant.actor, strike.item, outcome); // #1249
       const natural = naturalD20(attackMessage?.rolls?.[0]);
       const soundContext = strikeSoundContext(strike, target);
       playStrikeSound(outcome, soundContext);
@@ -16753,6 +16848,7 @@ async function rollAndApplyStrikeAtVariant(
       // #961: attack-triggered counter-Strikes (Tail Lash, Avenging Bite, ...)
       // -- a retroactive penalty may likewise turn the hit into a miss.
       const outcome = await applyOtherTriggeredReactions(combat, combatant, target, attackMessage, acOutcome);
+      await maybeBreakStakePick(combatant.actor, strike.item, outcome); // #1249
       const natural = naturalD20(attackMessage?.rolls?.[0]);
       const soundContext = strikeSoundContext(strike, target);
       playStrikeSound(outcome, soundContext);
@@ -19415,6 +19511,35 @@ function tinkerFallbackEffectSource(combatant, item, target) {
   };
 }
 
+/** #1249: Instinctual Tinker's repair mode. Re-verifies the pick is still
+ * broken (stale -> nothing spent), rolls a flat Crafting DC 20 check, and on a
+ * success or critical success clears the break. A failure or critical failure
+ * leaves it broken with no damage (the text gives none). */
+async function applyStakePickRepair(combatant, item, params) {
+  const actor = combatant.actor;
+  const table = await stakePickTable();
+  const entry = params.stakePick ? stakePickEntry(actor, table) : null;
+  if (!entry || !isPickBrokenItem(entry.weapon)) return { performed: false };
+  const rolled = await rollSkillAgainstDc(actor, params.stakePick.skill, params.stakePick.dc);
+  if (!rolled) return { performed: false };
+  const result = { performed: true, degree: rolled.degree, target: { id: combatant.id, name: combatant.name ?? actor.name }, tone: "failure" };
+  if (rolled.degree === "success" || rolled.degree === "criticalSuccess") {
+    try {
+      await clearStakePickBreak({ actor, entry });
+      result.tone = "success";
+      result.text = "repairs their wooden stake pick";
+    } catch (err) {
+      console.error(`#1249: clearing the broken stake pick failed:`, err.message);
+      result.tone = "neutral";
+      result.text = "repairs their wooden stake pick";
+      result.gmNote = `${item.name}: the repair succeeded but the broken-pick marker could not be cleared; remove the "Wooden stake pick: broken" effect by hand.`;
+    }
+  } else {
+    result.text = "fails to repair their wooden stake pick";
+  }
+  return result;
+}
+
 /** #1176: Instinctual / Uncanny Tinker. The target is re-resolved from the
  * live board (stale/illegal -> nothing spent); the Crafting check rolls
  * against its Fortitude DC (a failed roll spends nothing); the level gate
@@ -19424,6 +19549,7 @@ function tinkerFallbackEffectSource(combatant, item, target) {
  * even if the target was destroyed meanwhile. */
 async function applyNpcCheckHeal(combat, combatant, item, descriptor, candidate) {
   const params = descriptor.params;
+  if (candidate.checkMode === "repairPick") return applyStakePickRepair(combatant, item, params);
   const live = resolveCheckHealTargets(combat, combatant, params, item).find((e) => e.combatant.id === candidate.targetId);
   if (!live) return { performed: false };
   const { combatant: target, mode } = live;

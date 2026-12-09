@@ -201,6 +201,7 @@ const GROUPS = [
         "scripts/npc-reactions-death.mjs",
         "scripts/npc-reactions-other-death.mjs",
         "scripts/ostovite-chariot.mjs",
+        "scripts/vool-stake-pick.mjs",
         "scripts/npc-ambush.mjs",
         "scripts/npc-reactions-bespoke.mjs",
         "scripts/npc-reactions-saves.mjs",

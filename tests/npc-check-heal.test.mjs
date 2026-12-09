@@ -21,7 +21,7 @@ describe('parseCheckHeal (#1176)', () => {
   it('parses Instinctual Tinker (Warped Brew Morlock, [untyped] crit failure)', () => {
     expect(parseCheckHeal(real('Warped Brew Morlock', 'Instinctual Tinker'))).toEqual({
       cost: 2, skill: 'crafting', against: 'fortitudeDC', targetKinds: ['construct', 'hazard'], reach: 5,
-      levelGate: { factor: 2, mode: 'noSuccess' }, repairLimit: false,
+      levelGate: { factor: 2, mode: 'noSuccess' }, repairLimit: false, stakePick: null,
       degrees: {
         criticalSuccess: { heal: '4d6', damage: null, effectUuid: INST, durationSeconds: 60 },
         success: { heal: '2d6', damage: null },
@@ -40,10 +40,21 @@ describe('parseCheckHeal (#1176)', () => {
     }
   });
 
+  it('reports the stake-pick repair tail as stakePick (#1249): Vool only', () => {
+    expect(parseCheckHeal(real('Vool', 'Instinctual Tinker')).stakePick).toEqual({ skill: 'crafting', dc: 20 });
+    expect(parseCheckHeal(real('Morlock', 'Instinctual Tinker')).stakePick).toBeNull();
+    expect(parseCheckHeal(real('Warped Brew Morlock', 'Instinctual Tinker')).stakePick).toBeNull();
+  });
+
+  it('a stake-pick tail with another DC still rejects the whole ability (closed grammar)', () => {
+    const vool = real('Vool', 'Instinctual Tinker');
+    expect(parseCheckHeal(withText(vool, (h) => h.replace('dc:20', 'dc:25')))).toBeNull();
+  });
+
   it('parses Uncanny Tinker with the repair limit, damage option and success effect', () => {
     expect(parseCheckHeal(real('Morlock Engineer', 'Uncanny Tinker'))).toEqual({
       cost: 2, skill: 'crafting', against: 'fortitudeDC', targetKinds: ['construct', 'hazard'], reach: 5,
-      levelGate: { factor: 2, mode: 'noBetterThanFailure' }, repairLimit: true,
+      levelGate: { factor: 2, mode: 'noBetterThanFailure' }, repairLimit: true, stakePick: null,
       degrees: {
         criticalSuccess: { heal: '8d6', damage: '8d6', effectUuid: UNCANNY, durationSeconds: 60 },
         success: { heal: '4d6', damage: '4d6', effectUuid: UNCANNY, durationSeconds: 60 },
