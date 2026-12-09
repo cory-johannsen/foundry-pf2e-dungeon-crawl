@@ -54,7 +54,7 @@ describe("markChatAvatar (#1211)", () => {
     const img = fakeEl();
     const html = fakeHtml(img);
     markChatAvatar({}, [html], { resolveActor: () => cursed() });
-    expect(html.querySelectorAll.mock.calls[0][0]).toMatch(/message-sender|avatar/);
+    expect(html.querySelectorAll.mock.calls[0][0]).toMatch(/message-header \.portrait img/);
     expect(html.querySelectorAll.mock.calls[0][0]).not.toMatch(/item-card|chat-card/);
   });
 });
@@ -162,7 +162,7 @@ describe("stylesheet (#1211)", () => {
   it("covers the sheet portrait, chat avatar and tracker thumbnail", () => {
     expect(selectors).toMatch(/\.actor-image/);
     expect(selectors).toMatch(/\.profile-img/);
-    expect(selectors).toMatch(/\.message-sender/);
+    expect(selectors).toMatch(/\.message-header \.portrait/);
     expect(selectors).toMatch(/\.combatant/);
   });
   it("does not match the directory or items", () => {
