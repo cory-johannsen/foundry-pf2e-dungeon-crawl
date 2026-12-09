@@ -168,7 +168,7 @@ git commit -m "feat: Drain Magic dispels after a jaws Strike and grants temp HP 
 - Modify: audit goldens that list these abilities as `oneOffRider` (`tests/fixtures/npc-strike-long-tail.json` and its test), `docs/architecture.md`, `module.json`
 
 - [x] **Step 1:** Update the long-tail audit expectations so Dimensional Ambush and Drain Magic now classify as recognized, and run `npx vitest run tests/npc-strike-long-tail.test.mjs` (adjust only those rows).
-- [ ] **Step 2:** Run the `update-architecture-docs` skill (new `npc-spell-riders`, `npc-dispel`, `npc-innate-cast`) and commit the doc.
+- [x] **Step 2:** Run the `update-architecture-docs` skill (new `npc-spell-riders`, `npc-dispel`, `npc-innate-cast`) and commit the doc.
 - [ ] **Step 3: Full suite:** `npx vitest run` Expected: PASS.
 - [ ] **Step 4:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
 - [ ] **Step 5: PR.** Body says "Refs #1047" (no closing keyword). The spec's live check is needed (a balor's Strike dispels a party buff; a katpaskir teleports next to a caster and Strikes), so after merge with an explicit `--subject/--body` the worker sets `verification`, removes `in progress` and `claimed`, and keeps the issue open. #1105 depends on this ticket: when it closes or moves to `verification`, whoever merges checks #1105's `blocked`.
