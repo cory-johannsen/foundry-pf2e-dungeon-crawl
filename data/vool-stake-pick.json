@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "note": "#1249: Vool's +1 Wooden Stake Pick (Shades of Blood Bestiary, pf2e 8.7.2). The break rule is the action text 'If Vool critically fails a Strike with the janky weapon, it breaks and becomes useless until he repairs it.' A changed action text (descriptionHash) disables both the break and the Instinctual Tinker repair mode. The pick is both a weapon item and its linked NPC melee Strike of the same name.",
+  "weaponName": "+1 Wooden Stake Pick",
+  "meleeName": "Wooden Stake Pick",
+  "actionName": "Wooden Stake Pick",
+  "descriptionHash": "0734dca12f3cec",
+  "effectSlug": "pf2edc-stake-pick-broken"
+}

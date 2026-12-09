@@ -1,0 +1,86 @@
+{
+  "note": "#1249: Vool (Shades of Blood Bestiary, pf2e 8.7.2 pack), the stake pick weapon, its NPC melee Strike, the Wooden Stake Pick action and Instinctual Tinker, trimmed to the fields the module reads.",
+  "actor": {
+    "_id": "NDX3PsmoxgHuLdVN",
+    "name": "Vool"
+  },
+  "items": [
+    {
+      "_id": "W0bSHtjL45X0hkdK",
+      "name": "+1 Wooden Stake Pick",
+      "type": "weapon",
+      "img": "systems/pf2e/icons/equipment/weapons/light-pick.webp",
+      "system": {
+        "slug": "light-pick",
+        "description": {
+          "value": "<p>A light pick is a modified mining implement with a wooden shaft ending in a pick head crafted more to pierce armor and flesh than chip rocks.</p>"
+        },
+        "traits": {
+          "rarity": "common",
+          "value": [
+            "agile",
+            "fatal-d8"
+          ]
+        }
+      },
+      "flags": {}
+    },
+    {
+      "_id": "wtCyVDGoLvwmfdHy",
+      "name": "Wooden Stake Pick",
+      "type": "melee",
+      "img": "systems/pf2e/icons/default-icons/melee.svg",
+      "system": {
+        "slug": "pick",
+        "description": {
+          "value": ""
+        },
+        "traits": {
+          "value": [
+            "agile",
+            "fatal-d8",
+            "magical",
+            "versatile-b"
+          ]
+        }
+      },
+      "flags": {
+        "pf2e": {
+          "linkedWeapon": "W0bSHtjL45X0hkdK"
+        }
+      }
+    },
+    {
+      "_id": "IOckVWRp45SLUPJu",
+      "name": "Wooden Stake Pick",
+      "type": "action",
+      "img": "systems/pf2e/icons/default-icons/action.svg",
+      "system": {
+        "slug": null,
+        "description": {
+          "value": "<p>Vool's \"pick\" consists of a femur with a wooden stake lashed to one end. This weapon functions as a light pick that also has the versatile bludgeoning trait. If Vool critically fails a Strike with the janky weapon, it breaks and becomes useless until he repairs it. If he critically hits a vampire with the weapon, the vampire must succeed at a @Check[fortitude|dc:21] save or the stake is driven into its heart, reducing the vampire to 0 Hit Points. Despite his best efforts, Vool can't teach anyone to use the otherwise awkward weapon, although anyone can wield it as a normal +1 light pick with a head made of wood.</p>"
+        },
+        "traits": {
+          "value": []
+        }
+      },
+      "flags": {}
+    },
+    {
+      "_id": "3vycv9ThXOQbgNBf",
+      "name": "Instinctual Tinker",
+      "type": "action",
+      "img": "systems/pf2e/icons/actions/TwoActions.webp",
+      "system": {
+        "slug": null,
+        "description": {
+          "value": "<p>The morlock tinkers with an adjacent construct or mechanical hazard. They attempt a @Check[crafting|defense:fortitude] check against the construct's or hazard's Fortitude DC. The morlock can't succeed if the target's level is more than double the morlock's.</p><hr /><p><strong>Critical Success</strong> The target gains @Damage[4d6[healing]] Hit Points and a +1 circumstance bonus to attack rolls for 1 minute.</p>\n<p><strong>Success</strong> The target gains @Damage[2d6[healing]] Hit Points.</p>\n<p><strong>Critical Failure</strong> The morlock injures itself, taking @Damage[2d6] damage (typically bludgeoning, piercing, or slashing, but potentially a different type at the GM's discretion).</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.TEzLEXBZzNCp6flg]{Effect: Instinctual Tinker (Critical Success)}</p><hr /><p>Vool can also use this to repair a broken wooden stake pick with a @Check[crafting|dc:20] check.</p>"
+        },
+        "traits": {
+          "value": []
+        }
+      },
+      "flags": {}
+    }
+  ]
+}
