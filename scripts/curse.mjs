@@ -590,15 +590,34 @@ export function markChatCard(message, html, { resolveActor = speakerActor } = {}
   }
 }
 
+const CHAT_AVATAR_SELECTOR = ".message-header .portrait img";
+const AVATAR_WAIT_MS = 5000;
+
 /** renderChatMessageHTML body (#1211): marks the speaker avatar for a
- * desaturated speaker; clears it otherwise. Unreadable speaker: untouched. */
-export function markChatAvatar(message, html, { resolveActor = speakerActor } = {}) {
+ * desaturated speaker; clears it otherwise. Unreadable speaker: untouched.
+ * pf2e's ChatMessagePF2e#renderHTML calls super.renderHTML() (which fires this
+ * hook) and only THEN prepends div.portrait to the header, so the avatar does
+ * not exist yet when the hook runs. When it is missing, watch the message
+ * element until pf2e adds it, mark it, and stop. A re-render builds a new
+ * element and fires the hook again, which clears or sets the mark. */
+export function markChatAvatar(message, html, { resolveActor = speakerActor, observe = true } = {}) {
   try {
     const actor = resolveActor(message);
     const root = html?.querySelectorAll ? html : html?.[0];
     if (!actor || !root?.querySelectorAll) return false;
     const on = isDesaturated(actor);
-    for (const img of root.querySelectorAll(".message-header .portrait img")) setClass(img, on);
+    const imgs = root.querySelectorAll(CHAT_AVATAR_SELECTOR);
+    for (const img of imgs) setClass(img, on);
+    if (on && observe && !imgs.length && typeof globalThis.MutationObserver === "function" && root.nodeType === 1) {
+      const watcher = new globalThis.MutationObserver(() => {
+        const found = root.querySelectorAll(CHAT_AVATAR_SELECTOR);
+        if (!found.length) return;
+        for (const img of found) setClass(img, true);
+        watcher.disconnect();
+      });
+      watcher.observe(root, { childList: true, subtree: true });
+      setTimeout(() => watcher.disconnect(), AVATAR_WAIT_MS);
+    }
     return on;
   } catch (err) {
     console.error(`${MODULE_ID} | #1211: marking a chat avatar failed:`, err?.message);
