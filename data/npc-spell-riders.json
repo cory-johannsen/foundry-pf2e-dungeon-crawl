@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "note": "#1047: reviewed NPC abilities that pair a Strike with an innate spell (Dispelling Strike, Dimensional Ambush, Drain Magic). An entry applies only while the item's name and descriptionHash (npc-prose-table.mjs) still match the reviewed text; changed text disables it. Fixtures: tests/fixtures/npc-spell-riders.json.",
+  "entries": [
+    {
+      "name": "Dispelling Strike",
+      "descriptionHash": "0aaa3ef1da4e26",
+      "shape": "dispelRider",
+      "cost": 0,
+      "requirement": { "grabbed": false, "grabLimb": null, "item": null },
+      "params": { "spellSlug": "dispel-magic", "oncePerRound": true },
+      "review": "Bestiary, Balor: free action once per round, on a weapon Strike hit, casts its innate Dispel Magic on the Strike's target."
+    },
+    {
+      "name": "Dispelling Strike",
+      "descriptionHash": "17d2aa1bc5a1fd",
+      "shape": "dispelRider",
+      "cost": 0,
+      "requirement": { "grabbed": false, "grabLimb": null, "item": null },
+      "params": { "spellSlug": "dispel-magic", "oncePerRound": true },
+      "review": "Bestiary 2, Leydroth: free action once per round, on a Strike hit, casts its innate Dispel Magic at one effect on the creature struck."
+    },
+    {
+      "name": "Dispelling Strike",
+      "descriptionHash": "061b0483edf017",
+      "shape": "dispelRider",
+      "cost": 0,
+      "requirement": { "grabbed": false, "grabLimb": null, "item": null },
+      "params": { "spellSlug": "dispel-magic", "oncePerRound": true },
+      "review": "Monster Core, Treerazer: free action once per round, on a weapon Strike hit, casts its innate Dispel Magic at one spell on the creature hit. The Defoliation trigger is not modeled (module-driven Strikes only)."
+    },
+    {
+      "name": "Dimensional Ambush",
+      "descriptionHash": "0ce8f78e99bce7",
+      "shape": "castThenStrike",
+      "cost": 2,
+      "requirement": { "grabbed": false, "grabLimb": null, "item": null },
+      "params": { "spellSlug": "translocate", "extraDice": 3, "mapCount": 2 },
+      "review": "Monster Core 2, Katpaskir: casts Translocate, then a melee Strike with three extra dice that counts as two attacks for MAP."
+    },
+    {
+      "name": "Drain Magic",
+      "descriptionHash": "036e521616f91e",
+      "shape": "lastActionDispel",
+      "cost": 1,
+      "requirement": {
+        "grabbed": false,
+        "grabLimb": null,
+        "item": null,
+        "lastAction": [{ "type": "lastStrikeHit" }, { "type": "lastStrikeLimb", "value": "jaws" }]
+      },
+      "params": { "spellSlug": "dispel-magic", "limb": "jaws", "tempHpMultiplier": 2 },
+      "review": "Monster Core 2, Vanyver: after a successful jaws Strike, casts its innate Dispel Magic on the same target; a counteract grants temp HP equal to double the counteracted rank."
+    }
+  ]
+}

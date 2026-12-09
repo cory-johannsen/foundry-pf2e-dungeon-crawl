@@ -1,0 +1,215 @@
+{
+  "source": "pf2e compiled bestiary packs: the real Dispelling Strike (balor, leydroth, treerazer), Dimensional Ambush (katpaskir) and Drain Magic (vanyver) items (#1047).",
+  "entries": [
+    {
+      "pack": "pathfinder-bestiary",
+      "actor": "balor",
+      "name": "Dispelling Strike",
+      "item": {
+        "_id": "UupBqSBXKanyWoA6",
+        "img": "systems/pf2e/icons/actions/FreeAction.webp",
+        "name": "Dispelling Strike",
+        "sort": 2000000,
+        "system": {
+          "actionType": {
+            "value": "free"
+          },
+          "actions": {
+            "value": null
+          },
+          "category": "offensive",
+          "description": {
+            "value": "<p><strong>Frequency</strong> once per round.</p>\n<p><strong>Trigger</strong> The balor hits a creature, object, or spell effect with a weapon Strike.</p>\n<hr />\n<p><strong>Effect</strong> The balor casts an innate @UUID[Compendium.pf2e.spells-srd.Item.Dispel Magic] on the target of the triggering Strike.</p>"
+          },
+          "frequency": {
+            "max": 1,
+            "per": "round",
+            "value": 1
+          },
+          "publication": {
+            "license": "OGL",
+            "remaster": false,
+            "title": ""
+          },
+          "rules": [],
+          "slug": null,
+          "traits": {
+            "rarity": "common",
+            "value": []
+          }
+        },
+        "type": "action"
+      }
+    },
+    {
+      "pack": "pathfinder-bestiary-2",
+      "actor": "leydroth",
+      "name": "Dispelling Strike",
+      "item": {
+        "_id": "Q3683RHwk5skFzWi",
+        "img": "systems/pf2e/icons/actions/FreeAction.webp",
+        "name": "Dispelling Strike",
+        "sort": 1200000,
+        "system": {
+          "actionType": {
+            "value": "free"
+          },
+          "actions": {
+            "value": null
+          },
+          "category": "offensive",
+          "description": {
+            "value": "<p><strong>Frequency</strong> once per round</p>\n<p><strong>Trigger</strong> The leydroth hits a creature, object, or spell effect with a Strike</p>\n<hr />\n<p><strong>Effect</strong> The leydroth casts its innate @UUID[Compendium.pf2e.spells-srd.Item.Dispel Magic], targeting one effect on the creature struck.</p>"
+          },
+          "frequency": {
+            "max": 1,
+            "per": "round",
+            "value": 1
+          },
+          "publication": {
+            "license": "OGL",
+            "remaster": false,
+            "title": ""
+          },
+          "rules": [],
+          "slug": null,
+          "traits": {
+            "rarity": "common",
+            "value": [
+              "primal"
+            ]
+          }
+        },
+        "type": "action"
+      }
+    },
+    {
+      "pack": "pathfinder-monster-core",
+      "actor": "treerazer",
+      "name": "Dispelling Strike",
+      "item": {
+        "_id": "veNUDgghA30FdVNB",
+        "img": "systems/pf2e/icons/actions/FreeAction.webp",
+        "name": "Dispelling Strike",
+        "sort": 2600000,
+        "system": {
+          "actionType": {
+            "value": "free"
+          },
+          "actions": {
+            "value": null
+          },
+          "category": "offensive",
+          "description": {
+            "value": "<p><strong>Frequency</strong> once per round</p>\n<p><strong>Trigger</strong> Treerazer hits a creature, object, or spell effect with a weapon Strike or subjects one to Defoliation;</p>\n<hr />\n<p><strong>Effect</strong> Treerazer casts his innate @UUID[Compendium.pf2e.spells-srd.Item.Dispel Magic], targeting the creature he hit with his Strike or one spell affecting that creature.</p>"
+          },
+          "frequency": {
+            "max": 1,
+            "per": "round",
+            "value": 1
+          },
+          "publication": {
+            "license": "ORC",
+            "remaster": true,
+            "title": "Pathfinder Monster Core"
+          },
+          "rules": [],
+          "slug": null,
+          "traits": {
+            "rarity": "common",
+            "value": [
+              "primal"
+            ]
+          }
+        },
+        "type": "action"
+      }
+    },
+    {
+      "pack": "pathfinder-monster-core-2",
+      "actor": "katpaskir",
+      "name": "Dimensional Ambush",
+      "item": {
+        "_id": "TJUpGJx18jtv9pnw",
+        "img": "systems/pf2e/icons/actions/TwoActions.webp",
+        "name": "Dimensional Ambush",
+        "sort": 2300000,
+        "system": {
+          "actionType": {
+            "value": "action"
+          },
+          "actions": {
+            "value": 2
+          },
+          "category": "offensive",
+          "description": {
+            "value": "<p>The katpaskir casts @UUID[Compendium.pf2e.spells-srd.Item.Translocate], then makes a melee Strike that deals three extra dice of damage. This Strike counts as two attacks when calculating the katpaskir's multiple attack penalty.</p>"
+          },
+          "publication": {
+            "license": "OGL",
+            "remaster": false,
+            "title": ""
+          },
+          "rules": [
+            {
+              "domain": "damage",
+              "key": "RollOption",
+              "option": "power-attack",
+              "toggleable": true
+            },
+            {
+              "diceNumber": 3,
+              "key": "DamageDice",
+              "predicate": [
+                "power-attack"
+              ],
+              "selector": "melee-strike-damage"
+            }
+          ],
+          "slug": null,
+          "traits": {
+            "value": [
+              "divine",
+              "teleportation"
+            ]
+          }
+        },
+        "type": "action"
+      }
+    },
+    {
+      "pack": "pathfinder-monster-core-2",
+      "actor": "vanyver",
+      "name": "Drain Magic",
+      "item": {
+        "_id": "3spjg2szu482ix18",
+        "img": "systems/pf2e/icons/actions/OneAction.webp",
+        "name": "Drain Magic",
+        "sort": 1500000,
+        "system": {
+          "actionType": {
+            "value": "action"
+          },
+          "actions": {
+            "value": 1
+          },
+          "category": "defensive",
+          "description": {
+            "value": "<p><strong>Requirements</strong> The vanyver's last action was a successful jaws Strike against a creature, object, or spell effect</p>\n<hr />\n<p><strong>Effect</strong> The vanyver casts an innate @UUID[Compendium.pf2e.spells-srd.Item.Dispel Magic] on the same target; if the target was a creature, the vanyver can target a spell affecting the creature instead. If a spell effect or item is successfully counteracted, the vanyver gains temporary Hit Points equal to double the counteract rank of the effect that was counteracted.</p>"
+          },
+          "publication": {
+            "license": "OGL",
+            "remaster": false,
+            "title": ""
+          },
+          "rules": [],
+          "slug": "drain-magic",
+          "traits": {
+            "value": []
+          }
+        },
+        "type": "action"
+      }
+    }
+  ]
+}

@@ -43,6 +43,7 @@
  */
 
 import { parseDegreeBlock, resolveDegreeReferences, extractTargetFilter, KNOWN_CONDITION_SLUGS } from "./npc-ability-parse.mjs";
+import { findSpellRider, cachedSpellRiderTable } from "./npc-spell-riders.mjs";
 
 const NUMBER_WORDS = Object.freeze({ two: 2, three: 3, four: 4, five: 5 });
 const SIZE_WORDS = Object.freeze({ tiny: "tiny", small: "sm", medium: "med", large: "lg", huge: "huge", gargantuan: "grg" });
@@ -1037,6 +1038,12 @@ function parseUnsafe(item) {
   if (!(cost >= 1 && cost <= 3)) return null;
   const raw = item?.system?.description?.value;
   if (!raw || typeof raw !== "string") return null;
+
+  // #1047: a reviewed spell rider (Dimensional Ambush, Drain Magic) is
+  // consulted before the grammar; a Dispelling Strike is a post-hit rider
+  // inside the Strike seam, never a candidate.
+  const rider = findSpellRider(item, cachedSpellRiderTable());
+  if (rider) return rider.shape === "dispelRider" ? null : rider;
 
   // #978: a reviewed override replaces the grammar's result.
   const override = findStrikeOverride(item);

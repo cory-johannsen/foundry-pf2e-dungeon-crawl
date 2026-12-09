@@ -58,11 +58,11 @@
 - Consumes: `descriptionHash` from `scripts/npc-prose-table.mjs`.
 - Produces: `findSpellRider(item, table): { shape, cost, frequency, requirement, params } | null` where `shape` is `"dispelRider" | "castThenStrike" | "lastActionDispel"` and `params` is `{ spellSlug, ... }` (`dispelRider`: `{ spellSlug: "dispel-magic", oncePerRound: true }`; `castThenStrike`: `{ spellSlug: "translocate", extraDice: 3, mapCount: 2 }`; `lastActionDispel`: `{ spellSlug: "dispel-magic", limb: "jaws", tempHpMultiplier: 2 }`); `loadSpellRiderTable()` (cached, never rejects, empty table disables the feature). `parseStrikePlusAbility` returns that descriptor for a reviewed item.
 
-- [ ] **Step 1: Write the failing tests:** every fixture item matches its entry and yields the shape and params above; a one-word text change, a renamed item, a missing item and a non-action item each return null; `parseStrikePlusAbility` on the reviewed Dimensional Ambush and Drain Magic returns the new shapes while still returning null for the unrelated oneOffRider items in `npc-strike-long-tail.json`; Dispelling Strike items are not returned as Strike candidates by `parseStrikePlusAbility` (they are riders, see Task 4).
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/npc-spell-riders.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.** `data/npc-spell-riders.json`: `{ version, note, entries: [{ name, descriptionHash, shape, cost, requirement, params }] }`, one entry per distinct reviewed text. Hash computed from the fixture items. Wire `findSpellRider` into the top of `parseUnsafe` in `npc-strike-shapes.mjs` using the cached table (synchronous; table warmed at ready).
-- [ ] **Step 4: Run to verify pass:** `npx vitest run tests/npc-spell-riders.test.mjs tests/npc-strike-shapes.test.mjs` Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write the failing tests:** every fixture item matches its entry and yields the shape and params above; a one-word text change, a renamed item, a missing item and a non-action item each return null; `parseStrikePlusAbility` on the reviewed Dimensional Ambush and Drain Magic returns the new shapes while still returning null for the unrelated oneOffRider items in `npc-strike-long-tail.json`; Dispelling Strike items are not returned as Strike candidates by `parseStrikePlusAbility` (they are riders, see Task 4).
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/npc-spell-riders.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.** `data/npc-spell-riders.json`: `{ version, note, entries: [{ name, descriptionHash, shape, cost, requirement, params }] }`, one entry per distinct reviewed text. Hash computed from the fixture items. Wire `findSpellRider` into the top of `parseUnsafe` in `npc-strike-shapes.mjs` using the cached table (synchronous; table warmed at ready).
+- [x] **Step 4: Run to verify pass:** `npx vitest run tests/npc-spell-riders.test.mjs tests/npc-strike-shapes.test.mjs` Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/npc-spell-riders.mjs data/npc-spell-riders.json tests scripts/npc-strike-shapes.mjs
 git commit -m "feat: reviewed spell-rider entries for Strike-plus abilities (Refs #1047)"
