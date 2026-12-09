@@ -346,6 +346,8 @@ import {
   strikeAvailable,
   chariotFlagState,
   applyChariotDestroyed,
+  rebuildChariot,
+  chariotState,
   detectChariotDamage,
   stashHpBefore,
   noteCriticalDamage,
@@ -1746,6 +1748,116 @@ export async function handleOstoviteActorUpdate(actor, changes, options, deps = 
   } catch (err) {
     console.error(`${MODULE_ID} | #1156: chariot update handler failed:`, err?.message ?? err);
     return { handled: false };
+  }
+}
+
+// --- #1247: GM-attested bone chariot rebuild --------------------------------
+
+const REBUILD_ACTION = "pf2edc-rebuild-chariot";
+const REBUILD_SELECTOR = `button[data-action="${REBUILD_ACTION}"]`;
+const REBUILD_SECONDS = 600;
+
+/** Pure: the Rebuild button is offered to a GM for a destroyed ostovite that
+ * is not in a started combat. */
+export function chariotRebuildAvailable({ actor, isGM, table }) {
+  if (!isGM || !actor || chariotState(actor, table) !== "destroyed") return false;
+  return actor.combatant?.combat?.started !== true;
+}
+
+const rebuildText = (key, fallback, data) => {
+  const out = globalThis.game?.i18n?.format?.(key, data);
+  return out && out !== key ? out : fallback;
+};
+
+/**
+ * Confirm, rebuild, then (optionally) advance the world clock 10 minutes.
+ * `confirm()` resolves `{ ok, advance }`; a clock failure never undoes the
+ * rebuild and an incomplete rebuild neither advances the clock nor clears
+ * the destroyed marker (rebuildChariot), so the GM can run it again.
+ */
+export async function runChariotRebuild({ actor, token = null, confirm, advanceClock, deps }) {
+  const none = { rebuilt: false, advanced: false };
+  try {
+    const choice = await confirm();
+    if (!choice?.ok) return none;
+    const result = await rebuildChariot({ actor, token }, deps);
+    if (!result.applied) {
+      deps.notifyWarn?.(rebuildText("PF2EDC.Ostovite.RebuildFailed", `Rebuilding ${actor.name}'s bone chariot did not finish; run it again.`, { name: actor.name }));
+      return none;
+    }
+    let advanced = false;
+    if (choice.advance) {
+      try {
+        await advanceClock(REBUILD_SECONDS);
+        advanced = true;
+      } catch (err) {
+        console.warn(`${MODULE_ID} | #1247: advancing the world clock failed:`, err?.message ?? err);
+      }
+    }
+    return { rebuilt: true, advanced };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1247: chariot rebuild failed:`, err?.message ?? err);
+    return none;
+  }
+}
+
+async function confirmChariotRebuild() {
+  const loc = (k) => game.i18n.localize(k);
+  const result = await foundry.applications.api.DialogV2.confirm({
+    window: { title: loc("PF2EDC.Ostovite.RebuildTitle") },
+    content: `<p>${loc("PF2EDC.Ostovite.RebuildPrompt")}</p><label><input type="checkbox" name="advance" checked> ${loc("PF2EDC.Ostovite.RebuildAdvance")}</label>`,
+    yes: { callback: (_event, button) => ({ advance: Boolean(button.form?.elements?.advance?.checked) }) },
+    rejectClose: false,
+  });
+  return result ? { ok: true, advance: Boolean(result.advance) } : { ok: false, advance: false };
+}
+
+/** `renderTokenHUD` handler: adds the GM-only "Rebuild bone chariot" button.
+ * `overrides` (tables, warm, run) are test seams. */
+export function handleChariotRebuildHud(app, element, overrides = {}) {
+  try {
+    const root = typeof element?.querySelector === "function" ? element : element?.[0];
+    if (!root) return;
+    root.querySelector(REBUILD_SELECTOR)?.remove();
+    const actor = app?.object?.document?.actor ?? null;
+    if (!actor) return;
+    const tables = "tables" in overrides ? overrides.tables : cachedOstoviteTables();
+    if (!tables) {
+      (overrides.warm ?? loadOstoviteTables)();
+      return;
+    }
+    if (!chariotRebuildAvailable({ actor, isGM: Boolean(game.user?.isGM), table: tables.table })) return;
+    const label = game.i18n.localize("PF2EDC.Ostovite.RebuildButton");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "control-icon";
+    button.dataset.action = REBUILD_ACTION;
+    button.setAttribute("title", label);
+    button.setAttribute("aria-label", label);
+    button.innerHTML = '<i class="fa-solid fa-hammer"></i>';
+    const token = app.object?.document ?? null;
+    const run =
+      overrides.run ??
+      (() =>
+        runChariotRebuild({
+          actor,
+          token,
+          confirm: confirmChariotRebuild,
+          advanceClock: (seconds) => game.time.advance(seconds),
+          deps: {
+            table: tables.table,
+            postChat: postPublicChat,
+            whisperGM: (html) => ChatMessage.create({ content: html, whisper: ChatMessage.getWhisperRecipients("GM").map((u) => u.id) }),
+            notifyWarn: (msg) => ui.notifications?.warn(msg),
+          },
+        }));
+    button.addEventListener("click", (event) => {
+      event.preventDefault();
+      void run();
+    });
+    (root.querySelector(".col.right") ?? root).append(button);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1247: rebuild-chariot HUD button failed:`, err?.message ?? err);
   }
 }
 

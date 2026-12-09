@@ -20,6 +20,8 @@
  * the Strike gate, and Scuttle Away's cell enumeration/scoring. The
  * Foundry-facing transition and damage detector are in later sections /
  * wired by dungeon-combat.mjs and module.mjs.
+ *
+ * #1247: rebuildChariot reverses the destroyed state (GM-attested rebuild).
  */
 
 import { descriptionHash } from "./npc-prose-table.mjs";
@@ -252,7 +254,9 @@ export function pickScuttleCell({ step = [], stride = [] }, scoreOf) {
 //    (TokenDocumentPF2e#_onRelatedUpdate, run by the active GM); an unlinked
 //    token is resized here. Tiny is 0.5 x 0.5 (ActorSizePF2e#tokenDimensions).
 
-const EFFECT_SLUG = "pf2edc-chariot-destroyed";
+export const EFFECT_SLUG = "pf2edc-chariot-destroyed";
+/** Flag on the actor: the token size and art saved before the chariot fell. */
+export const CHARIOT_TOKEN_FLAG = "chariotToken";
 const TOKEN_DIMENSIONS = { tiny: 0.5, sm: 1, med: 1, lg: 2, huge: 3, grg: 4 };
 
 const esc = (s) => globalThis.foundry?.utils?.escapeHTML?.(String(s)) ?? String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -349,7 +353,7 @@ export async function applyChariotDestroyed({ actor, token = null, combat = null
   let remembered = false;
   const rememberToken = async () => {
     if (remembered || !token) return;
-    await actor.setFlag(MODULE_ID, "chariotToken", { width: token.width ?? 1, height: token.height ?? 1, src: token.texture?.src ?? null });
+    await actor.setFlag(MODULE_ID, CHARIOT_TOKEN_FLAG, { width: token.width ?? 1, height: token.height ?? 1, src: token.texture?.src ?? null });
     remembered = true;
   };
 
@@ -384,6 +388,108 @@ export async function applyChariotDestroyed({ actor, token = null, combat = null
   return { applied: true, steps };
 }
 
+/** Actor ids whose rebuild is in flight (a double click runs it once). */
+const rebuildInFlight = new Set();
+
+/**
+ * #1247: reverse applyChariotDestroyed once the GM attests a Small-or-larger
+ * skeleton is present. Each undo step is idempotent; if any fails the
+ * destroyed marker stays so the action can be re-run. The marker is cleared
+ * last. `deps`: `table`, `postChat(html)`, `whisperGM(html)`.
+ */
+export async function rebuildChariot({ actor, token = null }, deps = {}) {
+  const def = ostoviteDefinition(actor, deps.table);
+  if (!def || !actor.getFlag?.(MODULE_ID, CHARIOT_DESTROYED_FLAG) || rebuildInFlight.has(actor.id)) {
+    return { applied: false, steps: {} };
+  }
+  rebuildInFlight.add(actor.id);
+  try {
+    const steps = {};
+    const warn = (what, err) => console.warn(`${MODULE_ID} | #1247: ${what} failed:`, err?.message ?? err);
+    const step = async (key, fn) => {
+      try {
+        steps[key] = (await fn()) ?? "ok";
+      } catch (err) {
+        steps[key] = "failed";
+        warn(`chariot rebuild step "${key}"`, err);
+      }
+    };
+
+    await step("immunities", async () => {
+      const { name, rollOption, rollOptionDomain = "all" } = def.chariotItem;
+      const item = Array.from(actor.items ?? []).find((i) => i?.name === name);
+      if (!item) throw new Error("no Bone Chariot item");
+      let toggled = null;
+      try {
+        toggled = await actor.toggleRollOption(rollOptionDomain, rollOption, item.id, true);
+      } catch (err) {
+        warn("toggling the bone-chariot roll option", err);
+      }
+      if (toggled !== null && toggled !== undefined) return "ok";
+      const rules = (item.system?.rules ?? []).map((r) => (r?.key === "RollOption" && r.option === rollOption ? { ...r, value: true } : r));
+      await item.update({ "system.rules": rules });
+    });
+
+    await step("effect", async () => {
+      const ids = Array.from(actor.items ?? []).filter((i) => i?.system?.slug === EFFECT_SLUG).map((i) => i.id);
+      if (!ids.length) return "skipped";
+      await actor.deleteEmbeddedDocuments("Item", ids);
+    });
+
+    await step("strike", async () => {
+      const spikes = Array.from(actor.items ?? []).filter(
+        (i) => def.chariotOnlyStrikes.includes(i?.slug ?? sluggify(i?.name)) && i.getFlag?.(MODULE_ID, CHARIOT_ONLY_FLAG),
+      );
+      if (!spikes.length) return "skipped";
+      for (const spike of spikes) await spike.unsetFlag(MODULE_ID, CHARIOT_ONLY_FLAG);
+    });
+
+    await step("token", async () => {
+      const saved = actor.getFlag?.(MODULE_ID, CHARIOT_TOKEN_FLAG);
+      if (!token || !saved) return "skipped";
+      const update = {};
+      if (!token.linkToActorSize) {
+        if (saved.width != null && token.width !== saved.width) update.width = saved.width;
+        if (saved.height != null && token.height !== saved.height) update.height = saved.height;
+      }
+      if (saved.src && token.texture?.src !== saved.src) update["texture.src"] = saved.src;
+      if (Object.keys(update).length) await token.update(update);
+      await actor.unsetFlag(MODULE_ID, CHARIOT_TOKEN_FLAG);
+    });
+
+    if (["immunities", "effect", "strike", "token"].some((k) => steps[k] === "failed")) {
+      return { applied: false, steps };
+    }
+
+    try {
+      await actor.unsetFlag(MODULE_ID, CHARIOT_DESTROYED_FLAG);
+      steps.marker = "ok";
+    } catch (err) {
+      steps.marker = "failed";
+      warn("clearing the destroyed marker", err);
+      return { applied: false, steps };
+    }
+
+    const fmt = (key, fallback) => {
+      const line = globalThis.game?.i18n?.format?.(key, { name: esc(actor.name) });
+      return line && line !== key ? line : fallback;
+    };
+    await step("chat", async () => {
+      await deps.postChat?.(`<p>${fmt("PF2EDC.Ostovite.ChariotRebuilt", `${esc(actor.name)} rebuilds its bone chariot (10 minutes).`)}</p>`);
+    });
+    try {
+      await deps.whisperGM?.(
+        `<p>${fmt("PF2EDC.Ostovite.ChariotRebuiltGm", `GM confirmed a Small or larger skeleton was present for ${esc(actor.name)}'s rebuild.`)}</p>`,
+      );
+    } catch (err) {
+      warn("whispering the skeleton attestation", err);
+    }
+    return { applied: true, steps };
+  } finally {
+    rebuildInFlight.delete(actor.id);
+  }
+}
+
 // --- the damage detector --------------------------------------------------
 //
 // One preUpdateActor/updateActor pair sees EVERY HP change, whichever path
@@ -412,6 +518,7 @@ export function resetChariotDetectorState() {
   usedMessageIds.clear();
   transitionsInFlight.clear();
   markerInFlight.clear();
+  rebuildInFlight.clear();
 }
 
 /** Records that critical damage is about to be applied to `actorId`. */
