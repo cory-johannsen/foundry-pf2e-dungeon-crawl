@@ -28,13 +28,24 @@ function token(id, disposition, forceId, { throws = false, log } = {}) {
 }
 const comb = (t, combat) => ({ id: `c-${t?.id}`, token: t, parent: combat });
 
+// Emulates Foundry's merging Document#setFlag (mergeObject with performDeletions, #1444).
+function mergeFlag(stored, update) {
+  const out = structuredClone(stored ?? {});
+  for (const [k, v] of Object.entries(update)) {
+    if (k.startsWith("-=")) delete out[k.slice(2)];
+    else if (v && typeof v === "object" && !Array.isArray(v) && out[k] && typeof out[k] === "object" && !Array.isArray(out[k])) out[k] = mergeFlag(out[k], v);
+    else out[k] = structuredClone(v);
+  }
+  return out;
+}
+
 function mkCombat(table, tokens, log = []) {
   const combat = {
     flags: { [M]: { forces: table } },
     getFlag: (m, k) => combat.flags[M]?.[k],
     setFlag: vi.fn(async (m, k, v) => {
       log.push("table");
-      combat.flags[M][k] = structuredClone(v);
+      combat.flags[M][k] = mergeFlag(combat.flags[M][k], v);
     }),
     combatants: [],
   };
