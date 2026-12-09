@@ -6,7 +6,8 @@ import {
   findFeatActionOverride,
   overrideAuditRows,
 } from "../scripts/feat-action-overrides.mjs";
-import { validateSequence } from "../scripts/feat-action-sequences.mjs";
+import { validateSequence, runSequence } from "../scripts/feat-action-sequences.mjs";
+import { ARCHETYPE_MYTHIC_ALLOWLIST } from "../scripts/feat-action-allowlist.mjs";
 import { explainTargetedFeat, parseTargetedFeat } from "../scripts/feat-action-shapes.mjs";
 import { classifyEntry, asItem } from "../tools/audit-archetype-feats.mjs";
 import { SCOUTS_CHARGE_PARAMS, IMPRISON_FOE_PARAMS } from "./fixtures/sequence-fixture-entries.mjs";
@@ -43,7 +44,10 @@ afterEach(() => {
 });
 
 describe("the shipped table (ratchet)", () => {
-  it("starts empty until the owner approves entries, and the golden file agrees with it", () => {
+  it("ships exactly the two owner-approved entries (#1118), and the golden file agrees with it", () => {
+    expect([...SHIPPED.keys()].sort()).toEqual(["imprison-foe", "scouts-charge"]);
+    expect(MIN_OVERRIDE_ENTRIES).toBe(2);
+    expect(GOLDEN.minEntries).toBe(2);
     FEAT_ACTION_OVERRIDES.clear();
     for (const [slug, entry] of SHIPPED) FEAT_ACTION_OVERRIDES.set(slug, entry);
     expect(MIN_OVERRIDE_ENTRIES).toBe(GOLDEN.minEntries);
@@ -52,6 +56,7 @@ describe("the shipped table (ratchet)", () => {
   });
 
   it("every shipped entry is valid, reviewed, pinned to its real item and offered with source override", () => {
+    for (const slug of SHIPPED.keys()) expect(ARCHETYPE_MYTHIC_ALLOWLIST.has(slug)).toBe(false);
     for (const [slug, entry] of SHIPPED) {
       expect(validateSequence(entry.params, { slug }).ok).toBe(true);
       expect(entry.reviewer).toBeTruthy();
@@ -61,6 +66,74 @@ describe("the shipped table (ratchet)", () => {
       expect(explainTargetedFeat(asItem(row, true)).descriptor?.source).toBe("override");
       expect(findFeatActionOverride(asItem(row))).toBe(entry);
     }
+  });
+});
+
+describe("the shipped entries run end to end (mocked deps)", () => {
+  const combatant = { id: "atk", name: "Scout" };
+  const target = { id: "orc", name: "Orc" };
+  const mkDeps = (over = {}) => {
+    const calls = [];
+    const rec = (n, r) => vi.fn(async (s, ctx) => { calls.push([n, s, ctx]); return typeof r === "function" ? r(s, ctx) : r; });
+    return {
+      calls,
+      stride: rec("stride", { started: true, text: "strides" }),
+      skillCheck: rec("skillCheck", { started: true, outcome: "success", text: "Feint" }),
+      strike: rec("strike", { started: true, attacks: 1, strikeOutcomes: ["success"], text: "hit" }),
+      save: rec("save", { started: true, outcome: "failure", text: "failed" }),
+      canSpendMythic: vi.fn(() => true),
+      spendMythic: vi.fn(async () => ({ before: 3, after: 2 })),
+      gainMythic: vi.fn(async () => ({ before: 2, after: 3 })),
+      resolveDC: vi.fn(() => 41),
+      applyApproximate: vi.fn(async () => ({ applied: true, note: "removed" })),
+      onFirstResolved: vi.fn(async () => {}),
+      ...over,
+    };
+  };
+  const go = (slug, deps) => runSequence({ descriptor: SHIPPED.get(slug), combat: {}, combatant, target, deps });
+
+  it("Scout's Charge: Stride, Feint (Stealth alternate, Perception DC), Strike; Off-Guard lasts to the actor's next turn start on a success, next turn end on a critical success", async () => {
+    const deps = mkDeps();
+    const r = await go("scouts-charge", deps);
+    expect(deps.calls.map((c) => c[0])).toEqual(["stride", "skillCheck", "strike"]);
+    expect(r.performed).toBe(true);
+    const feint = SHIPPED.get("scouts-charge").params.steps[1];
+    expect(feint).toMatchObject({ action: "feint", skill: "deception", alternateSkill: "stealth", against: "perceptionDC" });
+    expect(feint.onSuccess).toEqual([{ slug: "off-guard", durationSeconds: "actorNextTurnStart" }]);
+    expect(feint.onCriticalSuccess).toEqual([{ slug: "off-guard", durationSeconds: "actorNextTurnEnd" }]);
+    expect(feint.onFailure ?? []).toEqual([]);
+  });
+
+  it.each([["criticalSuccess", false, false], ["success", true, false], ["failure", true, false], ["criticalFailure", true, true]])(
+    "Imprison Foe, %s: spend once, DC 41 passed, approximate only on a failure degree",
+    async (outcome) => {
+      const deps = mkDeps({ save: vi.fn(async (_s, ctx) => ({ started: true, outcome, dc: ctx.dc, text: outcome })) });
+      const r = await go("imprison-foe", deps);
+      expect(deps.spendMythic).toHaveBeenCalledWith(1);
+      expect(deps.save.mock.calls[0][1].dc).toBe(41);
+      expect(r.performed).toBe(true);
+      const approx = outcome === "failure" || outcome === "criticalFailure";
+      expect(deps.applyApproximate).toHaveBeenCalledTimes(approx ? 1 : 0);
+      if (approx) {
+        const kinds = deps.applyApproximate.mock.calls[0][0].approximate.map((a) => a.kind);
+        expect(kinds).toEqual(["removeFromPlay", "gmNote"]);
+        expect(deps.applyApproximate.mock.calls[0][0].approximate[0].durationSeconds).toBe(60);
+      }
+    },
+  );
+
+  it("Imprison Foe: the save step sets the 24 h immunity and its degrees follow the real text", () => {
+    const save = SHIPPED.get("imprison-foe").params.steps[0];
+    expect(save.immuneSeconds).toBe(86400);
+    expect(save.degrees.criticalSuccess.none).toBe(true);
+    expect(save.degrees.success.conditions).toEqual([{ slug: "stunned", value: 2, durationSeconds: null }]);
+    expect(save.degrees.criticalFailure.approximate.some((a) => a.kind === "gmNote" && /stunned for the first round/.test(a.text))).toBe(true);
+  });
+
+  it("Imprison Foe: needs a Mythic Point and a damaging last action", async () => {
+    const deps = mkDeps({ canSpendMythic: vi.fn(() => false) });
+    expect((await go("imprison-foe", deps)).performed).toBe(false);
+    expect(SHIPPED.get("imprison-foe").params.requires).toEqual([{ type: "lastActionDealtDamage", target: "same" }]);
   });
 });
 

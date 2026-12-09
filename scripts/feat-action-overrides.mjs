@@ -11,18 +11,76 @@
  * `params` is validated (validateSequence) when looked up: an entry that
  * fails is rejected with its slug in a warning and never offered.
  *
- * #947: it starts EMPTY. The pf2e 8.5.0 first-slice population
- * (tests/fixtures/targeted-feat-action-audit.json) has no feat whose text is
- * fully modeled by an executor this module has but which the grammar
- * misreads: every feat the grammar rejects needs execution machinery this
- * slice doesn't build (forced movement, item damage, Recall Knowledge,
- * counteracting, a chosen body part, a flying state, ...), and an override
- * without an executor able to act on it would be a descriptor nothing can
- * run. #1118 builds the `sequence` machinery; real entries need the owner's
- * approval of the audit-ranked list (see the #1118 issue) before they land.
+ * #1118: it ships exactly two owner-approved entries, Scout's Charge and
+ * Imprison Foe (decision recorded on the issue). Nothing else is authored
+ * here without a further owner decision.
  */
 import { renderPlain } from "./npc-self-parse.mjs";
 import { validateSequence } from "./feat-action-sequences.mjs";
+
+/**
+ * Scout's Charge (pf2e feats, archetype scout, 2 actions, flourish): Stride,
+ * Feint the chosen enemy (Stealth may replace Deception), then Strike it.
+ * Feint's Off-Guard follows the real Feint outcomes, except that on a plain
+ * success the owner decided it lasts through the actor's next turn start
+ * (the repo's actorNextTurnStart expiry), not only the next melee attack this
+ * turn; a critical success lasts until the end of the actor's next turn.
+ */
+export const SCOUTS_CHARGE_PARAMS = Object.freeze({
+  steps: [
+    { kind: "stride", toward: "target", endAdjacent: true },
+    {
+      kind: "skillCheck",
+      action: "feint",
+      skill: "deception",
+      alternateSkill: "stealth",
+      against: "perceptionDC",
+      onCriticalSuccess: [{ slug: "off-guard", durationSeconds: "actorNextTurnEnd" }],
+      onSuccess: [{ slug: "off-guard", durationSeconds: "actorNextTurnStart" }],
+    },
+    { kind: "strike", weaponRequirement: { melee: true }, onHit: [] },
+  ],
+});
+
+/**
+ * Imprison Foe (pf2e feats, archetype archfiend, 1 action, mythic): spend 1
+ * Mythic Point after damaging a creature; Will save against the higher of the
+ * actor's class DC and spell DC. APPROXIMATE (owner decision): no repeat Will
+ * save at the end of each of the imprisoned creature's turns, its turns are
+ * not skipped automatically (it is removed from play for 60 s and a GM note
+ * says so), and only a damaging Strike counts as "last action dealt damage".
+ * The 24 h immunity applies whatever the result.
+ */
+export const IMPRISON_FOE_PARAMS = Object.freeze({
+  requires: [{ type: "lastActionDealtDamage", target: "same" }],
+  spend: { mythic: 1 },
+  dc: "higherOfClassSpell",
+  steps: [
+    {
+      kind: "save",
+      save: "will",
+      immuneSeconds: 86400,
+      degrees: {
+        criticalSuccess: { none: true, conditions: [] },
+        success: { conditions: [{ slug: "stunned", value: 2, durationSeconds: null }] },
+        failure: {
+          conditions: [],
+          approximate: [
+            { kind: "removeFromPlay", durationSeconds: 60 },
+            { kind: "gmNote", text: "Target transported to a cell in the actor's extradimensional dungeon for 1 minute." },
+          ],
+        },
+        criticalFailure: {
+          conditions: [],
+          approximate: [
+            { kind: "removeFromPlay", durationSeconds: 60 },
+            { kind: "gmNote", text: "Target transported to a cell for 1 minute; stunned for the first round." },
+          ],
+        },
+      },
+    },
+  ],
+});
 
 /**
  * slug -> `{ shape: "sequence", params, verifiedText: string[], reviewer }`.
@@ -30,14 +88,45 @@ import { validateSequence } from "./feat-action-sequences.mjs";
  * npc-ability-overrides.mjs does): every string must still occur in the item's
  * plain text (links rendered as their labels, whitespace collapsed) or the
  * entry is disabled and the parser's result applies. `reviewer` names who
- * read the item against the entry.
+ * read the item against the entry. Pins checked against pf2e 8.7.2.
  */
-export const FEAT_ACTION_OVERRIDES = new Map();
+export const FEAT_ACTION_OVERRIDES = new Map([
+  [
+    "scouts-charge",
+    {
+      shape: "sequence",
+      params: SCOUTS_CHARGE_PARAMS,
+      verifiedText: [
+        "Choose one enemy. Stride, Feint against that opponent, and then make a Strike against it.",
+        "For your Feint, you can attempt a [[/act feint skill=stealth]]{Stealth} check instead of the Deception check that's usually required",
+      ],
+      reviewer: "#1118 worker (owner-approved), read against pf2e 8.7.2 scouts-charge and the feint action",
+    },
+  ],
+  [
+    "imprison-foe",
+    {
+      shape: "sequence",
+      params: IMPRISON_FOE_PARAMS,
+      verifiedText: [
+        "Your last action dealt damage to a creature.",
+        "Spend 1 Mythic Point to force a creature that you dealt damage to with your last action to attempt a",
+        "saving throw against your class DC or spell DC, whichever is higher.",
+        "the target is temporarily immune to your Imprison Foe for 24 hours.",
+        "Critical Success The target is unaffected.",
+        "Success The target is Stunned 2.",
+        "is transported into a cell within your extradimensional dungeon for 1 minute.",
+        "Critical Failure As failure, but the target is stunned for the first round it is imprisoned.",
+      ],
+      reviewer: "#1118 worker (owner-approved), read against pf2e 8.7.2 imprison-foe",
+    },
+  ],
+]);
 
 /** The ratchet (#1118): the table never shrinks below this without the
  * golden file tests/fixtures/feat-action-override-audit.json changing with it.
  * Raise it when entries are added. */
-export const MIN_OVERRIDE_ENTRIES = 0;
+export const MIN_OVERRIDE_ENTRIES = 2;
 
 /** Entries already warned about, so a rejected or drifted entry logs once. */
 const warned = new WeakMap();

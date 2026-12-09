@@ -10,6 +10,7 @@ import { FEAT_ACTION_OVERRIDES } from "../scripts/feat-action-overrides.mjs";
 // is re-classified here from its own data, so a parser or compendium change
 // shows up as a fixture diff, and coverage can't silently drop.
 const AUDIT = JSON.parse(readFileSync(new URL("./fixtures/targeted-feat-action-audit.json", import.meta.url), "utf8"));
+const ARCHETYPE_MYTHIC_AUDIT = JSON.parse(readFileSync(new URL("./fixtures/archetype-mythic-feat-audit.json", import.meta.url), "utf8"));
 
 function asItem(entry) {
   return {
@@ -82,8 +83,8 @@ describe("#947 targeted feat action coverage audit (pf2e 8.5.0)", () => {
     expect(explainTargetedFeat(asItem(extra))).toEqual({ descriptor: null, reason: "unmodeled rider text" });
   });
 
-  it("every override entry names a real audited item", () => {
-    const slugs = new Set(AUDIT.entries.map((e) => e.slug));
+  it("every override entry names a real audited item (this 8.5.0 first-slice population, or the #998 archetype-mythic one)", () => {
+    const slugs = new Set([...AUDIT.entries, ...ARCHETYPE_MYTHIC_AUDIT.entries].map((e) => e.slug));
     for (const slug of FEAT_ACTION_OVERRIDES.keys()) expect(slugs.has(slug)).toBe(true);
   });
 });

@@ -1,11 +1,50 @@
 {
  "source": "pf2e system compendia (feats, actions): action/free-action feats with an archetype or mythic trait and no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#998)",
  "counts": {
+  "override": 2,
   "partial": 195,
-  "unsupported": 385,
-  "mythicPointExcluded": 42
+  "unsupported": 384,
+  "mythicPointExcluded": 41
  },
  "entries": [
+  {
+   "name": "Imprison Foe",
+   "slug": "imprison-foe",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "mythic",
+    "teleportation"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> Your last action dealt damage to a creature.</p><hr /><p>Rather than grant your foes the mercy of a swift death, you can consign them to suffer in an extradimensional prison with an appearance of your choosing. Spend 1 Mythic Point to force a creature that you dealt damage to with your last action to attempt a @Check[will|against:class-spell] saving throw against your class DC or spell DC, whichever is higher. Regardless of the result, the target is temporarily immune to your Imprison Foe for 24 hours.</p><hr /><p><strong>Critical Success</strong> The target is unaffected.</p>\n<p><strong>Success</strong> The target is @UUID[Compendium.pf2e.conditionitems.Item.dfCMdR4wnpbYNTix]{Stunned 2}.</p>\n<p><strong>Failure</strong> The target is transported into a cell within your extradimensional dungeon for 1 minute. It is unable to leave or damage the cell in any way. Teleportation effects can't carry the target outside the cell unless they can also traverse the planes, such as interplanar teleport. At the end of each of its turns, it can attempt a new Will save to reduce the remaining duration it is imprisoned by 1 round or end it entirely on a critical success. When the duration ends, the target returns to the space it occupied when it was imprisoned, or to the nearest space if the original is now filled.</p>\n<p><strong>Critical Failure</strong> As failure, but the target is stunned for the first round it is imprisoned.</p>",
+   "outcome": "override",
+   "reason": null,
+   "spendsMythicPoints": true,
+   "shape": "sequence"
+  },
+  {
+   "name": "Scout's Charge",
+   "slug": "scouts-charge",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "archetype",
+    "flourish"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You meander around unpredictably, and then ambush your opponents without warning.</p>\n<p>Choose one enemy. Stride, @UUID[Compendium.pf2e.actionspf2e.Item.QNAVeNKtHA0EUw4X]{Feint} against that opponent, and then make a Strike against it. For your Feint, you can attempt a [[/act feint skill=stealth]]{Stealth} check instead of the Deception check that's usually required, using the terrain around you to surprise your foe.</p>",
+   "outcome": "override",
+   "reason": null,
+   "spendsMythicPoints": false,
+   "shape": "sequence"
+  },
   {
    "name": "Eldritch Reload",
    "slug": "eldritch-reload",
@@ -9732,24 +9771,6 @@
    "spendsMythicPoints": false
   },
   {
-   "name": "Scout's Charge",
-   "slug": "scouts-charge",
-   "pack": "pf2e.feats-srd",
-   "type": "feat",
-   "actionType": "action",
-   "actions": 2,
-   "traits": [
-    "archetype",
-    "flourish"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p>You meander around unpredictably, and then ambush your opponents without warning.</p>\n<p>Choose one enemy. Stride, @UUID[Compendium.pf2e.actionspf2e.Item.QNAVeNKtHA0EUw4X]{Feint} against that opponent, and then make a Strike against it. For your Feint, you can attempt a [[/act feint skill=stealth]]{Stealth} check instead of the Deception check that's usually required, using the terrain around you to surprise your foe.</p>",
-   "outcome": "unsupported",
-   "reason": "no plain 'Make a Strike.' sentence",
-   "spendsMythicPoints": false
-  },
-  {
    "name": "Shamble",
    "slug": "shamble",
    "pack": "pf2e.feats-srd",
@@ -11242,24 +11263,6 @@
    },
    "selfEffect": null,
    "description": "<p><strong>Frequency</strong> once per hour</p><hr /><p>Empowered with divine energy, you can be at an ally's side in the blink of an eye. You teleport to an empty space adjacent to an ally within 100 feet. If you spend a Mythic Point as part of this action, you can teleport to anywhere within a mile, and when you arrive, any enemies adjacent to you must succeed at a @Check[will|against:class-spell] saving throw against your class DC or spell DC or be @UUID[Compendium.pf2e.conditionitems.Item.dfCMdR4wnpbYNTix]{Stunned 1}.</p>",
-   "outcome": "mythicPointExcluded",
-   "reason": "spends Mythic Points outside the closed phrases (#1117)",
-   "spendsMythicPoints": true
-  },
-  {
-   "name": "Imprison Foe",
-   "slug": "imprison-foe",
-   "pack": "pf2e.feats-srd",
-   "type": "feat",
-   "actionType": "action",
-   "actions": 1,
-   "traits": [
-    "mythic",
-    "teleportation"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p><strong>Requirements</strong> Your last action dealt damage to a creature.</p><hr /><p>Rather than grant your foes the mercy of a swift death, you can consign them to suffer in an extradimensional prison with an appearance of your choosing. Spend 1 Mythic Point to force a creature that you dealt damage to with your last action to attempt a @Check[will|against:class-spell] saving throw against your class DC or spell DC, whichever is higher. Regardless of the result, the target is temporarily immune to your Imprison Foe for 24 hours.</p><hr /><p><strong>Critical Success</strong> The target is unaffected.</p>\n<p><strong>Success</strong> The target is @UUID[Compendium.pf2e.conditionitems.Item.dfCMdR4wnpbYNTix]{Stunned 2}.</p>\n<p><strong>Failure</strong> The target is transported into a cell within your extradimensional dungeon for 1 minute. It is unable to leave or damage the cell in any way. Teleportation effects can't carry the target outside the cell unless they can also traverse the planes, such as interplanar teleport. At the end of each of its turns, it can attempt a new Will save to reduce the remaining duration it is imprisoned by 1 round or end it entirely on a critical success. When the duration ends, the target returns to the space it occupied when it was imprisoned, or to the nearest space if the original is now filled.</p>\n<p><strong>Critical Failure</strong> As failure, but the target is stunned for the first round it is imprisoned.</p>",
    "outcome": "mythicPointExcluded",
    "reason": "spends Mythic Points outside the closed phrases (#1117)",
    "spendsMythicPoints": true
