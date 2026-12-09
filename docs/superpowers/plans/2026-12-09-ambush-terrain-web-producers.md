@@ -43,7 +43,7 @@
 **Interfaces:**
 - Produces:
   - `roomTerrainFor(environment: string | string[] | null | undefined): "mud" | null` (`"mud"` when the value is `"swamp"` or a list containing `"swamp"`; otherwise null; never throws).
-  - `withRoomTerrain(extraFlags, environment): object | null` (returns `extraFlags` unchanged when it already has `[MODULE_ID].terrain` or the environment gives none; otherwise a new flags object with `terrain` merged under the module id, other keys kept; `null` input with a swamp environment returns `{ [MODULE_ID]: { terrain: "mud" } }`). Lives in `npc-ambush.mjs` (it knows the module flag layout); it calls `roomTerrainFor`, which is imported by whoever needs it, so `npc-ambush.mjs` takes the terrain value as an argument instead: `withRoomTerrain(extraFlags, terrain)`.
+  - `withRoomTerrain(extraFlags, terrain: "mud" | null): object | null` in `npc-ambush.mjs` (it owns the module flag layout; the caller passes `roomTerrainFor(...)`'s result, so `npc-ambush.mjs` gains no import). Returns `extraFlags` unchanged when it already has `[MODULE_ID].terrain` or `terrain` is null; otherwise a new object with `terrain` merged under the module id, other keys and namespaces kept; `null` flags with `"mud"` return `{ [MODULE_ID]: { terrain: "mud" } }`.
   - `needsWebFeature(actor): boolean` (the actor holds the reviewed Spring upon Prey reaction item).
   - `buildWebFeatureActorData(): object` (a `loot` actor named "Web", icon `icons/svg/net.svg`, `prototypeToken.texture.src` the same, flags `[MODULE_ID]: { webFeature: true }`).
   - `webFeatureTokenFlags(extraFlags): object` (the token flags: `extraFlags` merged with `[MODULE_ID]: { webFeature: true }`).
