@@ -9,7 +9,7 @@ import { AGENT_USER_SETTING, agentUserChoices, installToastGate, refreshAgentUse
 import { generateEncounter } from "./encounter-generator.mjs";
 import { registerModuleActorSweep } from "./module-actor-folder.mjs"; // #1650
 import { announceAgentModels, fetchAgentHealth, formatModelStatusLines } from "./agent-model-status.mjs"; // #1656
-import { trackerEntryContextHandler } from "./tracker-context-menu.mjs"; // #1630
+import { registerTrackerContextMenu } from "./tracker-context-menu.mjs"; // #1630
 import { forceHostilityMenuItem } from "./force-hostility-dialog.mjs"; // #1224
 import { handleCombatantCreatedForAlliedForce } from "./force-allied.mjs"; // #1443
 import {
@@ -1572,8 +1572,8 @@ function combatantContextEntries() {
   return items;
 }
 
-// Foundry 14 only (#1630): the hook is called (app, menuItems).
-Hooks.on("getCombatTrackerEntryContextOptions", trackerEntryContextHandler(combatantContextEntries));
+// Foundry 14 only (#1630): see registerTrackerContextMenu for the real hook names.
+registerTrackerContextMenu(Hooks, combatantContextEntries);
 
 // #1094: one-time GM warning when the required action tracker module is inactive.
 Hooks.once("ready", () => {
