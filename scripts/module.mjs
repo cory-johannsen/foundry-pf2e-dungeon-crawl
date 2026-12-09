@@ -93,6 +93,8 @@ import {
   handleCrumbleActorUpdate,
   handleOstoviteActorPreUpdate,
   handleOstoviteActorUpdate,
+  handleManualStakePickBreak,
+  handleStakePickEffectDeleted,
   detonateDuePendingBlasts,
   applyDuePendingReawakens,
   handleSelfDestructCancelCheck,
@@ -1359,6 +1361,13 @@ Hooks.on("moveToken", (tokenDoc, movement) => handleTokenMoveForReactions(tokenD
  * roll's own already-correct target, instead of relying on PF2e's own
  * manual "Apply Damage" button (which resolves from live selection state). */
 Hooks.on("createChatMessage", handleManualStrikeDamage);
+
+/** #1249: a critical-failure attack roll with Vool's wooden stake pick breaks
+ * it (also for manual rolls; the module's own Strike seam shares the guard). */
+Hooks.on("createChatMessage", handleManualStakePickBreak);
+
+/** #1249: a GM deleting the "broken" effect by hand makes the pick usable again. */
+Hooks.on("deleteItem", handleStakePickEffectDeleted);
 
 /** #1278: a player's Defensive Advance raises their shield and auto-Strikes
  * the targeted enemy when the first movement ends in melee reach. */

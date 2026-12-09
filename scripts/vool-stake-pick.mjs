@@ -139,7 +139,20 @@ const pickItems = (entry) => [entry?.weapon, entry?.melee].filter(Boolean);
  */
 export async function applyStakePickBreak({ actor, entry }, deps = {}) {
   if (!actor || !entry?.weapon) return { applied: false };
-  if (isPickBrokenItem(entry.weapon)) return { applied: false };
+  if (isPickBrokenItem(entry.weapon) || breakInFlight.has(entry.weapon.id)) return { applied: false };
+  breakInFlight.add(entry.weapon.id);
+  try {
+    return await writeBreak({ actor, entry }, deps);
+  } finally {
+    breakInFlight.delete(entry.weapon.id);
+  }
+}
+
+/** Weapon ids whose break write is in flight: the module's Strike seam and the
+ * manual attack-roll handler can both see one critical failure. */
+const breakInFlight = new Set();
+
+async function writeBreak({ actor, entry }, deps) {
   const note = (text) => {
     try {
       deps.gmNote?.(text);

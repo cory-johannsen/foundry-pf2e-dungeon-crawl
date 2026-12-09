@@ -360,6 +360,17 @@ import {
   pickScuttleCell,
 } from "./ostovite-chariot.mjs";
 import {
+  stakePickEntry,
+  breaksStakePick,
+  isPickBrokenItem,
+  isPickBroken,
+  applyStakePickBreak,
+  clearStakePickBreak,
+  loadStakePickTable,
+  cachedStakePickTable,
+  STAKE_PICK_EFFECT_FLAG,
+} from "./vool-stake-pick.mjs";
+import {
   resolveAmbushReactions,
   applyInitiativeReactions,
   grantAnchoriteQuickened,
@@ -1748,6 +1759,77 @@ export async function handleOstoviteActorUpdate(actor, changes, options, deps = 
   } catch (err) {
     console.error(`${MODULE_ID} | #1156: chariot update handler failed:`, err?.message ?? err);
     return { handled: false };
+  }
+}
+
+// --- #1249: Vool's wooden stake pick breaks on a critical failure --------------
+
+async function stakePickTable() {
+  return cachedStakePickTable() ?? (await loadStakePickTable());
+}
+
+const gmNote = (text) =>
+  ChatMessage.create({ content: `<p>${foundry.utils.escapeHTML(text)}</p>`, whisper: ChatMessage.getWhisperRecipients("GM").map((u) => u.id) });
+
+/** The break, from a Strike's resolved outcome: a critical failure with the
+ * reviewed pick on the reviewed Vool breaks it. Never throws, so the Strike
+ * result stands. `deps`: `table`, `gmNote`. */
+export async function maybeBreakStakePick(actor, item, outcome, deps = {}) {
+  try {
+    if (outcome !== "criticalFailure" || !actor || !item) return { applied: false };
+    const table = deps.table ?? (await stakePickTable());
+    const entry = stakePickEntry(actor, table);
+    if (!entry || !breaksStakePick({ outcome, item, entry })) return { applied: false };
+    const res = await applyStakePickBreak({ actor, entry }, { table, gmNote: deps.gmNote ?? gmNote });
+    if (res.applied) {
+      try {
+        await (deps.postChat ?? postPublicChat)(`<p>${foundry.utils.escapeHTML(actor.name)}'s wooden stake pick breaks and is useless until repaired.</p>`);
+      } catch (err) {
+        console.warn(`${MODULE_ID} | #1249: the break announcement failed:`, err?.message ?? err);
+      }
+    }
+    return res;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1249: stake pick break check failed:`, err?.message ?? err);
+    return { applied: false };
+  }
+}
+
+/** createChatMessage hook target: a manual (non-module) attack roll that
+ * critically fails with the pick breaks it too. Active GM only. `deps`:
+ * `table`, `isActiveGM`, `resolveActor(message)`. */
+export async function handleManualStakePickBreak(message, deps = {}) {
+  try {
+    const isGM = deps.isActiveGM ? deps.isActiveGM() : Boolean(game.users?.activeGM?.isSelf);
+    if (!isGM) return { applied: false };
+    const context = message?.flags?.pf2e?.context;
+    if (context?.type !== "attack-roll" || context.outcome !== "criticalFailure") return { applied: false };
+    const actor = deps.resolveActor
+      ? deps.resolveActor(message)
+      : game.scenes?.get(message.speaker?.scene)?.tokens?.get(message.speaker?.token)?.actor ?? game.actors?.get(message.speaker?.actor);
+    const item = message.item ?? actor?.items?.get?.(String(message.flags?.pf2e?.origin?.uuid ?? "").split(".").pop());
+    return await maybeBreakStakePick(actor, item, context.outcome, deps.table ? { table: deps.table } : {});
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1249: manual stake pick break failed:`, err?.message ?? err);
+    return { applied: false };
+  }
+}
+
+/** deleteItem hook target: a GM deleting the "broken" effect by hand clears
+ * the flag so the pick is usable again. `deps`: `table`, `isActiveGM`,
+ * `actorOf(item)`. */
+export async function handleStakePickEffectDeleted(item, deps = {}) {
+  try {
+    const isGM = deps.isActiveGM ? deps.isActiveGM() : Boolean(game.users?.activeGM?.isSelf);
+    if (!isGM || item?.type !== "effect") return;
+    const marked = item.getFlag?.(MODULE_ID, STAKE_PICK_EFFECT_FLAG) ?? item.flags?.[MODULE_ID]?.[STAKE_PICK_EFFECT_FLAG];
+    if (marked !== true) return;
+    const actor = deps.actorOf ? deps.actorOf(item) : item.parent;
+    const entry = stakePickEntry(actor, deps.table ?? (await stakePickTable()));
+    if (!entry || !isPickBrokenItem(entry.weapon)) return;
+    await clearStakePickBreak({ actor, entry });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1249: clearing the broken stake pick failed:`, err?.message ?? err);
   }
 }
 
@@ -9025,6 +9107,8 @@ export function strikeUsable(action) {
     action.item?.isDestroyed !== true &&
     // #1156: the ostovite's bone spike needs its chariot.
     strikeAvailable(action, chariotFlagState(action.item?.actor)) &&
+    // #1249: Vool's broken wooden stake pick is useless until he repairs it.
+    !isPickBrokenItem(action.item) &&
     // #1077: a form that can't attack (Crystalline Dust Form) removes the Strike.
     !formRestrictsStrike(action.item?.actor, action)
   );
@@ -12682,6 +12766,7 @@ export async function rollAndApplyStrike(combat, combatant, target) {
       // #961: attack-triggered counter-Strikes (Tail Lash, Avenging Bite, ...)
       // -- a retroactive penalty may likewise turn the hit into a miss.
       const outcome = await applyOtherTriggeredReactions(combat, combatant, target, attackMessage, acOutcome);
+      await maybeBreakStakePick(combatant.actor, strike.item, outcome); // #1249
       const natural = naturalD20(attackMessage?.rolls?.[0]);
       const soundContext = strikeSoundContext(strike, target);
       playStrikeSound(outcome, soundContext);
@@ -16753,6 +16838,7 @@ async function rollAndApplyStrikeAtVariant(
       // #961: attack-triggered counter-Strikes (Tail Lash, Avenging Bite, ...)
       // -- a retroactive penalty may likewise turn the hit into a miss.
       const outcome = await applyOtherTriggeredReactions(combat, combatant, target, attackMessage, acOutcome);
+      await maybeBreakStakePick(combatant.actor, strike.item, outcome); // #1249
       const natural = naturalD20(attackMessage?.rolls?.[0]);
       const soundContext = strikeSoundContext(strike, target);
       playStrikeSound(outcome, soundContext);
