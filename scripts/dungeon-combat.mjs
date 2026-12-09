@@ -81,7 +81,7 @@ import { unevenZoneFor, walkStepsBalanced } from "./terrain-balance.mjs";
 import { buildCellCost } from "./terrain-modes.mjs";
 import { sizeAtMost, trampleBudget, trampleSetAlong, rankTrampleRoutes, trampleMultiplier } from "./npc-trample.mjs";
 import { parseStrikePlusAbility, describeStrikePlus, lastActionSatisfies } from "./npc-strike-shapes.mjs";
-import { findSpellRider, cachedSpellRiderTable, spellRangeFeet, ambushToggleRule, planAmbushDestination } from "./npc-spell-riders.mjs";
+import { findSpellRider, cachedSpellRiderTable, loadSpellRiderTable, spellRangeFeet, ambushToggleRule, planAmbushDestination } from "./npc-spell-riders.mjs";
 import { chooseDispelTarget, dispelEffect, effectCounteractDc } from "./npc-dispel.mjs";
 import { castInnateSpell, findInnateSpell } from "./npc-innate-cast.mjs";
 import {
@@ -13245,6 +13245,9 @@ async function buildPendingAgentTurn(combat, timer) {
   // #933: NPC Strike-plus abilities (Death Roll, Constrict, Wide Swing,
   // Mangling Rend, Hurl Net, Rend, ...), the fifth category in the same
   // once-per-turn call.
+  // #1047: the reviewed spell-rider table (Dimensional Ambush, Drain Magic) is read
+  // synchronously by parseStrikePlusAbility; load it (cached) before the vocabulary.
+  await loadSpellRiderTable();
   const npcStrikeVocabulary = buildNpcStrikeVocabulary({
     npcStrikeEntries: timer.time("npcStrike", () =>
       computeNpcStrikeEntries(combat, combatant, rawOpponents, turnState.actionsRemaining),
@@ -16919,6 +16922,8 @@ export async function runDispellingStrikeRider(combat, combatant, target, outcom
   try {
     if (!isHitOutcome(outcome) || target?.isDefeated) return null;
     const actor = combatant?.actor;
+    // A reaction Strike can come before any NPC turn has loaded the table.
+    if (!cachedSpellRiderTable()) await loadSpellRiderTable();
     const rider = actorActionItems(actor)
       .map((item) => findSpellRider(item, cachedSpellRiderTable()))
       .find((found) => found?.shape === "dispelRider");

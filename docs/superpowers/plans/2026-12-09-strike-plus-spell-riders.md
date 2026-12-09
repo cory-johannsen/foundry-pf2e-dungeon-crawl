@@ -167,7 +167,7 @@ git commit -m "feat: Drain Magic dispels after a jaws Strike and grants temp HP 
 **Files:**
 - Modify: audit goldens that list these abilities as `oneOffRider` (`tests/fixtures/npc-strike-long-tail.json` and its test), `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1:** Update the long-tail audit expectations so Dimensional Ambush and Drain Magic now classify as recognized, and run `npx vitest run tests/npc-strike-long-tail.test.mjs` (adjust only those rows).
+- [x] **Step 1:** Update the long-tail audit expectations so Dimensional Ambush and Drain Magic now classify as recognized, and run `npx vitest run tests/npc-strike-long-tail.test.mjs` (adjust only those rows).
 - [ ] **Step 2:** Run the `update-architecture-docs` skill (new `npc-spell-riders`, `npc-dispel`, `npc-innate-cast`) and commit the doc.
 - [ ] **Step 3: Full suite:** `npx vitest run` Expected: PASS.
 - [ ] **Step 4:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).

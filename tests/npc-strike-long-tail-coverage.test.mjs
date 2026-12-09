@@ -1,6 +1,7 @@
 // tests/npc-strike-long-tail-coverage.test.mjs
 import { readFileSync } from "node:fs";
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeAll } from "vitest";
+import { setSpellRiderTable } from "../scripts/npc-spell-riders.mjs";
 import { NPC_STRIKE_OVERRIDES, findStrikeOverride, parseStrikePlusAbility, describeStrikePlus } from "../scripts/npc-strike-shapes.mjs";
 
 // #1048: the strike-ability long tail. `npc-strike-long-tail.json` is every
@@ -8,6 +9,12 @@ import { NPC_STRIKE_OVERRIDES, findStrikeOverride, parseStrikePlusAbility, descr
 // overrides' real items live in `npc-strike-long-tail-overrides.json`.
 const tail = JSON.parse(readFileSync(new URL("./fixtures/npc-strike-long-tail.json", import.meta.url), "utf8"));
 const { entries } = JSON.parse(readFileSync(new URL("./fixtures/npc-strike-long-tail-overrides.json", import.meta.url), "utf8"));
+
+// #1047: the reviewed spell riders (data/npc-spell-riders.json) are recognized too, so they
+// are no longer part of the long tail; their real items live in npc-spell-riders.json.
+const riders = JSON.parse(readFileSync(new URL("./fixtures/npc-spell-riders.json", import.meta.url), "utf8"));
+const RIDER_SHAPES = { "Dimensional Ambush": "castThenStrike", "Drain Magic": "lastActionDispel" };
+beforeAll(() => setSpellRiderTable(JSON.parse(readFileSync(new URL("../data/npc-spell-riders.json", import.meta.url), "utf8")).entries));
 
 const APPROVED = { "Twin Bites": "multiStrikeVariant", "Spike Storm": "eachInReach", "Vine Lash": "eachInReach" };
 const LONG_TAIL_OVERRIDES = NPC_STRIKE_OVERRIDES.filter((o) => o.name in APPROVED);
@@ -49,6 +56,14 @@ describe("#1048 long-tail overrides", () => {
     for (const group of tail.groups) {
       expect(Object.keys(APPROVED)).not.toContain(group.name);
       expect(parseStrikePlusAbility(group.sample.item)).toBeNull();
+    }
+  });
+
+  it("#1047: Dimensional Ambush and Drain Magic are recognized and no longer in the long tail", () => {
+    for (const [name, shape] of Object.entries(RIDER_SHAPES)) {
+      expect(tail.groups.map((g) => g.name)).not.toContain(name);
+      const item = riders.entries.find((e) => e.name === name).item;
+      expect(parseStrikePlusAbility(item)?.shape).toBe(shape);
     }
   });
 
