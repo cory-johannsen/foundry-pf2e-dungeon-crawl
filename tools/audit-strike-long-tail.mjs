@@ -21,6 +21,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { renderPlain } from "../scripts/npc-self-parse.mjs";
 import { parseStrikePlusAbility } from "../scripts/npc-strike-shapes.mjs";
+import { setSpellRiderTable, validateSpellRiderTable } from "../scripts/npc-spell-riders.mjs";
 
 export const FAMILIES = ["interactThenStrike", "strikeEquipment", "oneOffRider"];
 const PACK_RE = /^pathfinder-(bestiary(-[23])?|monster-core(-2)?)$/;
@@ -143,6 +144,8 @@ function loadActors(dir) {
 
 if (fileURLToPath(import.meta.url) === process.argv[1]) {
   const dir = process.env.PF2E_DATA_PACKS_DIR ?? `${process.env.HOME}/pf2e-data/packs/pf2e`;
+  // #1047: the reviewed spell riders count as recognized (the browser loads this table at ready).
+  setSpellRiderTable(validateSpellRiderTable(JSON.parse(readFileSync(new URL("../data/npc-spell-riders.json", import.meta.url), "utf8"))).entries);
   const environments = JSON.parse(readFileSync(new URL("../data/creature-environments.json", import.meta.url), "utf8")).creatures;
   const actors = loadActors(dir);
   const rows = strikeLongTailRows(actors, { environments });

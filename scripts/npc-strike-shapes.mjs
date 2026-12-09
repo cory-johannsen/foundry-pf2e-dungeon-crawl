@@ -43,6 +43,7 @@
  */
 
 import { parseDegreeBlock, resolveDegreeReferences, extractTargetFilter, KNOWN_CONDITION_SLUGS } from "./npc-ability-parse.mjs";
+import { findSpellRider, cachedSpellRiderTable } from "./npc-spell-riders.mjs";
 
 const NUMBER_WORDS = Object.freeze({ two: 2, three: 3, four: 4, five: 5 });
 const SIZE_WORDS = Object.freeze({ tiny: "tiny", small: "sm", medium: "med", large: "lg", huge: "huge", gargantuan: "grg" });
@@ -1038,6 +1039,12 @@ function parseUnsafe(item) {
   const raw = item?.system?.description?.value;
   if (!raw || typeof raw !== "string") return null;
 
+  // #1047: a reviewed spell rider (Dimensional Ambush, Drain Magic) is
+  // consulted before the grammar; a Dispelling Strike is a post-hit rider
+  // inside the Strike seam, never a candidate.
+  const rider = findSpellRider(item, cachedSpellRiderTable());
+  if (rider) return rider.shape === "dispelRider" ? null : rider;
+
   // #978: a reviewed override replaces the grammar's result.
   const override = findStrikeOverride(item);
   if (override) {
@@ -1231,6 +1238,11 @@ export function describeStrikePlus(descriptor, targetNames = []) {
     }
     case "rend":
       return `${p.limb} damage again to ${who} (hit by two ${p.limb} Strikes in a row); not an attack`;
+    // #1047
+    case "castThenStrike":
+      return `Teleports next to ${who} and Strikes with +${p.extraDice} dice (counts as ${p.mapCount} attacks)`;
+    case "lastActionDispel":
+      return `After a ${p.limb} Strike: Dispel Magic on ${who}; a counteract grants temp HP equal to ${p.tempHpMultiplier}x its rank`;
     default:
       return "";
   }

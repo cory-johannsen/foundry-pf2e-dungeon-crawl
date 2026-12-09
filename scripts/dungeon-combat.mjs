@@ -81,6 +81,9 @@ import { unevenZoneFor, walkStepsBalanced } from "./terrain-balance.mjs";
 import { buildCellCost } from "./terrain-modes.mjs";
 import { sizeAtMost, trampleBudget, trampleSetAlong, rankTrampleRoutes, trampleMultiplier } from "./npc-trample.mjs";
 import { parseStrikePlusAbility, describeStrikePlus, lastActionSatisfies } from "./npc-strike-shapes.mjs";
+import { findSpellRider, cachedSpellRiderTable, loadSpellRiderTable, spellRangeFeet, ambushToggleRule, planAmbushDestination } from "./npc-spell-riders.mjs";
+import { chooseDispelTarget, dispelEffect, effectCounteractDc } from "./npc-dispel.mjs";
+import { castInnateSpell, findInnateSpell } from "./npc-innate-cast.mjs";
 import {
   applyEquipmentDamage,
   applyPassiveEquipmentRiders,
@@ -12842,6 +12845,8 @@ export async function rollAndApplyStrike(combat, combatant, target) {
           await postCriticalSpecializationReminder(combatant, outcome);
           dealtRoll = finalRoll;
         }
+        // #1047: Dispelling Strike (balor, leydroth, treerazer).
+        await runDispellingStrikeRider(combat, combatant, target, outcome);
         // #979: passive equipment riders (Destructive Strike, ...).
         await runPassiveEquipmentRiders(combat, combatant, target, outcome, strike, dealtRoll, null, { shieldBlocked });
       }
@@ -13240,6 +13245,9 @@ async function buildPendingAgentTurn(combat, timer) {
   // #933: NPC Strike-plus abilities (Death Roll, Constrict, Wide Swing,
   // Mangling Rend, Hurl Net, Rend, ...), the fifth category in the same
   // once-per-turn call.
+  // #1047: the reviewed spell-rider table (Dimensional Ambush, Drain Magic) is read
+  // synchronously by parseStrikePlusAbility; load it (cached) before the vocabulary.
+  await loadSpellRiderTable();
   const npcStrikeVocabulary = buildNpcStrikeVocabulary({
     npcStrikeEntries: timer.time("npcStrike", () =>
       computeNpcStrikeEntries(combat, combatant, rawOpponents, turnState.actionsRemaining),
@@ -15690,6 +15698,50 @@ export async function executePointAreaSave(combat, combatant, item, { center, sh
 }
 
 /**
+ * #1047: Dimensional Ambush's plan against `target`: the Translocate spell
+ * and its readable range, the melee Strike, the item's own extra-dice toggle,
+ * and the destination (a free cell within the Strike's reach of the target,
+ * inside the spell's range and in line of sight, planAmbushDestination), or
+ * null when any part is missing (the ability is then not offered).
+ */
+function planDimensionalAmbush(combat, combatant, item, descriptor, target) {
+  if (!target?.token) return null;
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const { params } = descriptor;
+  const found = findInnateSpell(combatant.actor, params.spellSlug);
+  if (!found) {
+    console.debug(`${MODULE_ID} | #1047: ${combatant.name} has no innate ${params.spellSlug}; ${item.name} not offered`);
+    return null;
+  }
+  const rangeFeet = spellRangeFeet(found.spell);
+  if (rangeFeet == null) {
+    console.debug(`${MODULE_ID} | #1047: ${params.spellSlug}'s range is unreadable; ${item.name} not offered`);
+    return null;
+  }
+  const toggle = ambushToggleRule(item);
+  const [action] = npcStrikeActions(combatant.actor, null, gridDistanceFt);
+  if (!toggle || !action) return null;
+  const me = combatant.token;
+  const moverFootprint = footprint(me, gridSize);
+  const start = tokenCell(me, gridSize);
+  const targetCell = tokenCell(target.token, gridSize);
+  const bounds = sceneBounds(combat, gridSize);
+  const occupants = otherCombatantFootprints(combat, combatant, gridSize);
+  const walls = sceneWallBlockedEdges(combat);
+  const cell = planAmbushDestination({
+    start,
+    rangeSquares: Math.floor(rangeFeet / gridDistanceFt),
+    isCandidate: (c) => chebyshevSquares(positionAt(c, me, gridSize), target.token, gridSize) <= action.reachSquares + REACH_EPSILON,
+    isFree: (c) =>
+      !(bounds && (c.gx < bounds.gx0 || c.gy < bounds.gy0 || c.gx + moverFootprint.gw - 1 > bounds.gx1 || c.gy + moverFootprint.gh - 1 > bounds.gy1)) &&
+      !cellOccupied(c, occupants, moverFootprint),
+    isVisible: (c) => sightLineClear(start, c, walls) && sightLineClear(c, targetCell, walls),
+  });
+  return cell ? { cell, action, toggle, spell: found.spell } : null;
+}
+
+/**
  * #933: the target groups a parsed Strike-plus ability (`descriptor`) can be
  * used against right now, as `[{ targetIds }]` (first id = primary target),
  * checked against the live board: the named Strike is ready, targets are in
@@ -15834,6 +15886,22 @@ function npcStrikeOptions(combat, combatant, item, descriptor, targets) {
     return live.filter((t) => inStrikeReach(combat, combatant, t, action.reachSquares, gridSize)).map((t) => ({ targetIds: [t.id] }));
   }
 
+  if (shape === "lastActionDispel") {
+    // #1047: Drain Magic -- only straight after a successful jaws Strike (the
+    // turn's own last-action record), with an innate Dispel Magic and
+    // something on the struck creature to dispel.
+    const last = getAgentTurnState(combat, combatant.id).lastAction;
+    if (!lastActionSatisfies(last, requirement?.lastAction ?? [])) return [];
+    const struck = live.find((t) => t.id === last.strike.targetId);
+    if (!struck || !planDispelCast(combat, combatant, struck, params.spellSlug)) return [];
+    return [{ targetIds: [struck.id] }];
+  }
+
+  if (shape === "castThenStrike") {
+    // #1047: Translocate next to the target, then a melee Strike.
+    return live.filter((t) => planDimensionalAmbush(combat, combatant, item, descriptor, t)).map((t) => ({ targetIds: [t.id] }));
+  }
+
   if (shape === "rend") {
     const [action] = npcStrikeActions(actor, params.limb, gridDistanceFt);
     if (!action) return [];
@@ -15939,15 +16007,24 @@ async function applyBestiaryEffect(combatant, item, target, effectName, { select
  * outcomes of the Strikes really made. */
 async function npcStrikeSeries(combat, combatant, target, actionSlug, variants, extras = null) {
   const outcomes = [];
+  // #1047: a Dispelling Strike line (set by the post-hit rider) rides on the
+  // outcomes array so strikeResultText reports it with the Strike.
+  const report = extras?.report ?? {};
+  const withReport = extras?.report ? extras : { ...extras, report };
   for (const variant of variants) {
     if (target.isDefeated || combatant.isDefeated) break;
-    outcomes.push((await rollAndApplyStrikeAtVariant(combat, combatant, target, actionSlug, variant, extras)) ?? null);
+    outcomes.push((await rollAndApplyStrikeAtVariant(combat, combatant, target, actionSlug, variant, withReport)) ?? null);
+    if (report.dispel) {
+      (outcomes.dispelLines ??= []).push(report.dispel);
+      delete report.dispel;
+    }
   }
   return outcomes;
 }
 
 function strikeResultText(outcomes) {
-  return outcomes.map((o) => NPC_STRIKE_HIT_TEXT[o] ?? "no result").join(", ") || "no Strike made";
+  const text = outcomes.map((o) => NPC_STRIKE_HIT_TEXT[o] ?? "no result").join(", ") || "no Strike made";
+  return [text, ...(outcomes.dispelLines ?? [])].join("; ");
 }
 
 function strikeTone(outcomes) {
@@ -16601,6 +16678,91 @@ async function executeStrikePlusSelfBuff(combat, combatant, item, descriptor, ta
   };
 }
 
+/**
+ * #1047: Dimensional Ambush. Re-plans the destination, casts the innate
+ * Translocate, displaces the token there and Strikes with the item's own
+ * extra-dice toggle (`power-attack`, three DamageDice) switched on, always
+ * off again in `finally`. The Strike counts as `mapCount` attacks. No
+ * destination, a failed cast or a blocked move aborts before the Strike
+ * (`{ aborted: true }`: nothing is spent).
+ */
+async function executeCastThenStrike(combat, combatant, item, descriptor, target) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const { params } = descriptor;
+  const plan = planDimensionalAmbush(combat, combatant, item, descriptor, target);
+  if (!plan) return { aborted: true, reason: "no destination" };
+  const cast = await castInnateSpell({ combatant, spellSlug: params.spellSlug });
+  if (!cast.cast) return { aborted: true, reason: `${params.spellSlug} could not be cast` };
+  const token = combatant.token;
+  try {
+    if (typeof token.move === "function") await token.move({ x: plan.cell.gx * gridSize, y: plan.cell.gy * gridSize, action: "displace" });
+    else await token.update({ x: plan.cell.gx * gridSize, y: plan.cell.gy * gridSize }, { teleport: true });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1047: ${combatant.name}'s teleport failed:`, err?.message);
+    return { aborted: true, reason: "the destination is blocked" };
+  }
+  await releaseGrab(combat, combatant); // RAW: teleporting ends a grab the mover holds (#933)
+  const actor = combatant.actor;
+  const { mapIncrement } = getAgentTurnState(combat, combatant.id);
+  let outcomes = [];
+  try {
+    await actor.toggleRollOption(plan.toggle.domain, plan.toggle.option, item.id, true);
+    outcomes = await npcStrikeSeries(combat, combatant, target, plan.action.slug, [mapIncrement]);
+  } finally {
+    try {
+      await actor.toggleRollOption(plan.toggle.domain, plan.toggle.option, item.id, false);
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #1047: could not clear the ${plan.toggle.option} toggle:`, err?.message);
+    }
+  }
+  return {
+    attacks: params.mapCount,
+    strikeRecords: outcomes.map((outcome) => ({ slug: plan.action.slug, targetId: target.id, outcome })),
+    results: [{ targetId: target.id, text: `teleports next to the target; ${strikeResultText(outcomes)}`, tone: strikeTone(outcomes) }],
+    gmLines: [],
+  };
+}
+
+/**
+ * #1047: Drain Magic. Dispel Magic on the creature the jaws Strike hit (its
+ * best spell effect); a counteract of rank R sets the caster's temporary HP
+ * to max(current, multiplier x R) -- temp HP never stack. Not an attack.
+ * Nothing to dispel or a failed cast aborts (`{ aborted: true }`).
+ */
+async function executeLastActionDispel(combat, combatant, item, descriptor, target) {
+  const { params } = descriptor;
+  const plan = planDispelCast(combat, combatant, target, params.spellSlug);
+  if (!plan) return { aborted: true, reason: "nothing to dispel" };
+  const cast = await castInnateSpell({ combatant, spellSlug: params.spellSlug, target });
+  if (!cast.cast) return { aborted: true, reason: `${params.spellSlug} could not be cast` };
+  const result = await dispelEffect({ chosen: plan.chosen, modifier: cast.attackMod, dc: plan.dc, spellRank: cast.rank });
+  const label = plan.chosen.effect.name ?? "an effect";
+  const parts = [dispelLine(item.name, label, plan.dc, result)];
+  const gmLines = [];
+  if (result.counteracted) {
+    const gained = params.tempHpMultiplier * result.counteractedRank;
+    const hp = combatant.actor?.system?.attributes?.hp;
+    const current = Number(hp?.temp ?? 0) || 0;
+    if (gained > current) {
+      try {
+        await combatant.actor.update({ "system.attributes.hp.temp": gained });
+        parts.push(`gains ${gained} temporary HP`);
+      } catch (err) {
+        console.error(`${MODULE_ID} | #1047: ${item.name}'s temp HP failed:`, err?.message);
+        gmLines.push(`${item.name}: could not set ${gained} temporary HP -- apply by hand`);
+      }
+    } else {
+      parts.push(`already has ${current} temporary HP (not lowered)`);
+    }
+  }
+  return {
+    attacks: 0,
+    strikeRecords: [],
+    results: [{ targetId: target.id, text: parts.join("; "), tone: result.counteracted ? "success" : "neutral" }],
+    gmLines,
+  };
+}
+
 const NPC_STRIKE_EXECUTORS = Object.freeze({
   strikeAgainstGrabbed: executeStrikeAgainstGrabbed,
   equipmentStrike: executeEquipmentStrike,
@@ -16616,6 +16778,8 @@ const NPC_STRIKE_EXECUTORS = Object.freeze({
   eachInReach: executeEachInReach,
   strikeWithAreaSave: executeStrikeWithAreaSave,
   strikePlusSelfBuff: executeStrikePlusSelfBuff,
+  castThenStrike: executeCastThenStrike,
+  lastActionDispel: executeLastActionDispel,
 });
 const NPC_STRIKE_MULTI_TARGET = new Set(["twoTargetStrikes", "singleRollMultiAC", "multiStrikeVariant", "eachInReach"]);
 
@@ -16665,6 +16829,9 @@ async function executeNpcStrikeCandidate(combat, combatant, candidate) {
       gmLines: [`${item.name} failed (${err?.message}) -- resolve by hand`],
     };
   }
+  // #1047: an executor that aborted before any Strike (no destination, a
+  // failed cast, a blocked move) spends nothing.
+  if (outcome.aborted) return { performed: false, reason: outcome.reason };
   return {
     performed: true,
     attacks: outcome.attacks ?? 0,
@@ -16707,6 +16874,79 @@ async function runPassiveEquipmentRiders(combat, combatant, target, outcome, str
     if (lines?.length && report) report.equipment = [...(report.equipment ?? []), ...lines];
   } catch (err) {
     console.error(`${MODULE_ID} | #979: passive equipment riders failed:`, err?.message);
+  }
+}
+
+/**
+ * #1047: what a Dispel Magic cast from `combatant`'s innate entry would
+ * counteract on `target`: `{ chosen, dc }` (chooseDispelTarget plus the
+ * effect's own counteract DC), or null when the creature lacks the spell,
+ * nothing is dispellable or the DC cannot be determined (nothing is cast,
+ * nothing spent). `sideIds` keeps the NPC's own side's effects out.
+ */
+function planDispelCast(combat, combatant, target, spellSlug) {
+  if (!findInnateSpell(combatant.actor, spellSlug)) return null;
+  const sideIds = Array.from(combat?.combatants ?? [])
+    .filter((c) => c.token?.disposition === combatant.token?.disposition)
+    .map((c) => c.actor?.uuid)
+    .filter(Boolean);
+  const chosen = chooseDispelTarget(target?.actor, { sideIds });
+  if (!chosen) return null;
+  const dc = effectCounteractDc(chosen.effect);
+  if (dc == null) {
+    console.debug(`${MODULE_ID} | #1047: ${chosen.effect.name}'s counteract DC is unknown; not dispelled`);
+    return null;
+  }
+  return { chosen, dc };
+}
+
+/** #1047: the one-line report of a Dispel Magic counteract. */
+function dispelLine(prefix, label, dc, result) {
+  const rolled = `${result.roll.total} vs DC ${dc}, ${result.roll.degree}`;
+  if (!result.counteracted) return `${prefix}: Dispel Magic on ${label} (${rolled}) -- ${label} holds`;
+  if (result.removed) return `${prefix}: Dispel Magic on ${label} (${rolled}) -- ${label} is dispelled`;
+  return `${prefix}: Dispel Magic on ${label} (${rolled}) -- counteracted, but removing it failed (${result.error}); remove it by hand`;
+}
+
+/**
+ * #1047: Dispelling Strike (balor, leydroth, treerazer), a free action once
+ * per round: when the creature hits with a Strike it casts its innate Dispel
+ * Magic at the best dispellable effect on the creature struck. Run at every
+ * module-owned Strike's post-hit seam. Only a hit casts; nothing dispellable
+ * (or no innate Dispel Magic, or already used this round) casts nothing and
+ * spends nothing -- the Strike is unchanged. The counteract roll is always
+ * reported. Never throws; returns `{ line }` (also put in `report.dispel`
+ * when the caller passed a report) or null. `deps` are test seams.
+ */
+export async function runDispellingStrikeRider(combat, combatant, target, outcome, report = null, deps = {}) {
+  try {
+    if (!isHitOutcome(outcome) || target?.isDefeated) return null;
+    const actor = combatant?.actor;
+    const rider = actorActionItems(actor)
+      .map((item) => findSpellRider(item, cachedSpellRiderTable()))
+      .find((found) => found?.shape === "dispelRider");
+    if (!rider) return null;
+    if (rider.params.oncePerRound && actor.getFlag?.(MODULE_ID, "dispelStrikeRound") === combat?.round) return null;
+    const plan = planDispelCast(combat, combatant, target, rider.params.spellSlug);
+    if (!plan) return null;
+    const cast = await castInnateSpell({ combatant, spellSlug: rider.params.spellSlug, target });
+    if (!cast.cast) return null;
+    if (rider.params.oncePerRound) await actor.setFlag?.(MODULE_ID, "dispelStrikeRound", combat?.round);
+    const result = await dispelEffect(
+      { chosen: plan.chosen, modifier: cast.attackMod, dc: plan.dc, spellRank: cast.rank },
+      { rollCounteract: deps.rollCounteract, deleteEffect: deps.deleteEffect, rng: deps.rng },
+    );
+    const line = dispelLine(`${combatant.name}'s Dispelling Strike`, plan.chosen.effect.name ?? "an effect", plan.dc, result);
+    if (report) report.dispel = line;
+    try {
+      await ChatMessage.create({ content: `<p>${escHtml(line)}</p>` });
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #1047: posting the Dispelling Strike line failed:`, err?.message);
+    }
+    return { line };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1047: Dispelling Strike failed:`, err?.message ?? err);
+    return null;
   }
 }
 
@@ -16918,6 +17158,8 @@ async function rollAndApplyStrikeAtVariant(
           // attack-roll one `outcome` came from.
           await postCriticalSpecializationReminder(combatant, outcome);
         }
+        // #1047: Dispelling Strike (balor, leydroth, treerazer).
+        await runDispellingStrikeRider(combat, combatant, target, outcome, extras?.report);
         // #979: passive equipment riders (Destructive Strike, ...).
         await runPassiveEquipmentRiders(combat, combatant, target, outcome, strike, dealtRoll, extras?.report, { shieldBlocked });
       }
