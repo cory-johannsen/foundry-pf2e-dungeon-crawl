@@ -97,11 +97,11 @@ git commit -m "feat: deterministic dispel target choice and counteract (Refs #10
 **Interfaces:**
 - Produces: `findInnateSpell(actor, spellSlug): { entry, spell } | null` (an entry whose `system.prepared.value` is `"innate"` holding the spell by slug); `castInnateSpell({ combatant, spellSlug, target, mode = "utility" }, deps): Promise<{ cast: boolean, spell, rank, dc, attackMod }>`; for `mode: "utility"` it uses the path in "Planner decisions"; no spell or a spent use returns `{ cast: false }` and never throws.
 
-- [ ] **Step 1: Write the failing tests:** found and not-found cases (slug match, non-innate entry ignored); the cast calls `entry.cast` once with the target ref and dialogs suppressed then restored (also when `cast` throws); an exhausted innate use returns `cast:false` without calling `cast`; the result carries `rank`, `dc` and `attackMod` from the entry.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/npc-innate-cast.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement**, taking the dialog-suppression shape from `castSpellAndApplySave` (`scripts/dungeon-combat.mjs`, search for `showCheckDialogs`).
-- [ ] **Step 4: Run to verify pass:** same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write the failing tests:** found and not-found cases (slug match, non-innate entry ignored); the cast calls `entry.cast` once with the target ref and dialogs suppressed then restored (also when `cast` throws); an exhausted innate use returns `cast:false` without calling `cast`; the result carries `rank`, `dc` and `attackMod` from the entry.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/npc-innate-cast.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement**, taking the dialog-suppression shape from `castSpellAndApplySave` (`scripts/dungeon-combat.mjs`, search for `showCheckDialogs`).
+- [x] **Step 4: Run to verify pass:** same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/npc-innate-cast.mjs tests/npc-innate-cast.test.mjs
 git commit -m "feat: cast a fixed innate spell from an ability executor (Refs #1047)"
