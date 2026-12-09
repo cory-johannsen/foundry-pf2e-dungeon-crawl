@@ -115,3 +115,18 @@ describe("combatantInfo", () => {
     delete globalThis.game;
   });
 });
+
+describe("candidateStageSummary in the context (#1233)", () => {
+  const fb = [
+    rec({ index: 0, candidateStage: { status: "timeout", fallback: true } }),
+    rec({ index: 1, round: 2, candidateStage: { status: "ok", fallback: false } }),
+  ];
+  const ctx = (combat, isGM) => buildAiLogContext({ combat, state: emptyState(), isGM, info: {} }).context;
+  it("carries the whole-combat count for the GM only", () => {
+    expect(ctx(fakeCombat(fb), true).candidateStageSummary).toEqual({ fallbacks: 1, turns: 2 });
+    expect(ctx(fakeCombat(fb), false).candidateStageSummary).toBeNull();
+  });
+  it("is null with no agentLog", () => {
+    expect(ctx(fakeCombat(undefined), true).candidateStageSummary).toBeNull();
+  });
+});

@@ -164,9 +164,13 @@ export function buildAiLogView(
     unread: (unreadByRound instanceof Map ? unreadByRound.get(r) : 0) ?? 0,
   }));
 
+  // #1233: GM-only whole-combat candidate-stage fallback count (ignores the filters).
+  const stage = isGM === true ? countCandidateStageFallbacks(records) : null;
+
   return {
     rows,
     groups,
+    candidateStageSummary: stage && stage.fallbacks >= 1 ? stage : null,
     combatants: combatantIds.map((id) => ({
       id,
       name: info(id)?.name ?? "Unknown",
@@ -177,6 +181,26 @@ export function buildAiLogView(
     selectedCombatantId,
     selectedRound,
   };
+}
+
+const isPlainObject = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+
+/**
+ * #1233: how many turns the candidate stage fell back on. A turn is a record
+ * carrying `candidateStage` with a string `status`; it is a fallback when
+ * `candidateStage.fallback === true`. Junk entries are skipped, never thrown on.
+ */
+export function countCandidateStageFallbacks(records) {
+  let fallbacks = 0;
+  let turns = 0;
+  if (!Array.isArray(records)) return { fallbacks, turns };
+  for (const r of records) {
+    const stage = isPlainObject(r) ? r.candidateStage : null;
+    if (!isPlainObject(stage) || typeof stage.status !== "string") continue;
+    turns++;
+    if (stage.fallback === true) fallbacks++;
+  }
+  return { fallbacks, turns };
 }
 
 /** #1003: the `data-round` key for a round (`"none"` for no round). */

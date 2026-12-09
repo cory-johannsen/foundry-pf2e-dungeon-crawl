@@ -36,6 +36,7 @@
     {{#if noStructuredData}}<p class="pf2edc-ai-action-log-notice">{{localize "PF2EDC.AiActionLog.NoStructuredData"}}</p>{{/if}}
     {{#if runNoStructuredData}}<p class="pf2edc-ai-action-log-notice"><button type="button" data-action="openRunJournal" data-uuid="{{runJournalUuid}}">{{localize "PF2EDC.AiActionLog.RunNoStructuredData"}}</button></p>{{/if}}
     {{#if truncated}}<p class="pf2edc-ai-action-log-notice">{{localize "PF2EDC.AiActionLog.Truncated"}}</p>{{/if}}
+    {{#if candidateStageSummary}}<p class="pf2edc-ai-action-log-notice">{{localize "PF2EDC.AiActionLog.CandidateStageFallbacks" n=candidateStageSummary.fallbacks m=candidateStageSummary.turns}}</p>{{/if}}
     <header class="pf2edc-ai-action-log-filters">
       <select data-pf2edc-filter="combatant" aria-label="{{localize "PF2EDC.AiActionLog.CombatantFilter"}}">
         <option value="">{{localize "PF2EDC.AiActionLog.AllCombatants"}}</option>

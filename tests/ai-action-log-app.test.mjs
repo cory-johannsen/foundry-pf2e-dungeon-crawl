@@ -974,3 +974,15 @@ describe("Run selector (#1150)", () => {
     expect((await app._prepareContext()).runs.find((r) => r.selected).historyId).toBe("h0");
   });
 });
+
+describe("candidate-stage fallback line (#1233)", () => {
+  it("template renders it behind the summary and lang has {n} and {m}", () => {
+    const tpl = readFileSync(new URL("../templates/ai-action-log.hbs", import.meta.url), "utf8");
+    const lang = JSON.parse(readFileSync(new URL("../lang/en.json", import.meta.url), "utf8"));
+    expect(tpl).toContain("{{#if candidateStageSummary}}");
+    expect(tpl).toContain('"PF2EDC.AiActionLog.CandidateStageFallbacks"');
+    const text = lang["PF2EDC.AiActionLog.CandidateStageFallbacks"];
+    expect(text).toContain("{n}");
+    expect(text).toContain("{m}");
+  });
+});
