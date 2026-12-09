@@ -1,5 +1,6 @@
+import { readFileSync } from "node:fs";
 import { describe, it, expect, vi } from "vitest";
-import { combatantIdFromTarget, toV14Entry, pushV14Entries, trackerEntryContextHandler } from "../scripts/tracker-context-menu.mjs";
+import { combatantIdFromTarget, toV14Entry, pushV14Entries, trackerEntryContextHandler, registerTrackerContextMenu, TRACKER_CONTEXT_HOOKS } from "../scripts/tracker-context-menu.mjs";
 
 const loc = (k) => `L:${k}`;
 const el = (id) => ({ dataset: { combatantId: id } });
@@ -65,5 +66,42 @@ describe("tracker-context-menu (#1630)", () => {
     trackerEntryContextHandler(() => [{ name: "A", icon: "", callback }], loc)({}, menu);
     menu[0].onClick({}, { dataset: {}, closest: () => el("z") });
     expect(callback).toHaveBeenCalledWith(expect.objectContaining({ dataset: { combatantId: "z" } }));
+  });
+
+  // Emulates ApplicationV2#callHooks for _createContextMenu(handler, ".combatant", {fixed:true}):
+  // hookName defaults to "get{}ContextOptions", fired once per class in the inheritance chain.
+  function fireLikeFoundry14(registry, app, menu, chain = ["EncounterTracker", "CombatTracker", "AbstractSidebarTab", "ApplicationV2"]) {
+    for (const cls of chain) for (const fn of registry[`get${cls}ContextOptions`] ?? []) fn(app, menu);
+  }
+  const makeHooks = () => {
+    const registry = {};
+    return { registry, Hooks: { on: (n, fn) => (registry[n] ??= []).push(fn) } };
+  };
+
+  it("registers the hook names Foundry 14 really fires, and never the EntryContextOptions names", () => {
+    const { registry, Hooks } = makeHooks();
+    registerTrackerContextMenu(Hooks, () => [], loc);
+    expect(Object.keys(registry).sort()).toEqual(
+      ["getCombatTrackerContextOptions", "getEncounterTrackerContextOptions"],
+    );
+    expect(TRACKER_CONTEXT_HOOKS).not.toContain("getCombatTrackerEntryContextOptions");
+  });
+
+  it("a real-shaped dispatch (both hooks fire, app first) adds each entry exactly once", () => {
+    const { registry, Hooks } = makeHooks();
+    const entries = [
+      { name: "A", icon: "<a/>", callback() {} },
+      { name: "B", icon: "<b/>", callback() {} },
+    ];
+    registerTrackerContextMenu(Hooks, () => entries, loc);
+    const core = Array.from({ length: 5 }, (_, i) => ({ label: `core${i}`, icon: "", visible: () => true, onClick() {} }));
+    fireLikeFoundry14(registry, { constructor: { name: "EncounterTracker" } }, core);
+    expect(core.slice(5).map((m) => m.label)).toEqual(["L:A", "L:B"]);
+  });
+
+  it("module.mjs wires the registration and never the dead *EntryContext* hook names", () => {
+    const src = readFileSync(new URL("../scripts/module.mjs", import.meta.url), "utf8");
+    expect(src).toMatch(/registerTrackerContextMenu\(Hooks, combatantContextEntries\)/);
+    expect(src).not.toMatch(/Hooks\.(on|once)\(\s*"get(Combat|Encounter)TrackerEntryContext/);
   });
 });
