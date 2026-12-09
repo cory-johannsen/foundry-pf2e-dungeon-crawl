@@ -9,7 +9,8 @@ const BESTIARY_EFFECT_RE = /^Compendium\.pf2e\.bestiary-effects\.Item\./;
 const DICE_RE = /^\d+d\d+(?:[+-]\d+)?$/;
 
 /** The one closed trailing sentence on Vool's copy of the ability: repairing
- * a wooden stake pick is #1249 and stays unmodeled; it is skipped, not run. */
+ * a wooden stake pick (#1249). The parser reports it as `stakePick`; the
+ * repair mode itself lives in dungeon-combat.mjs and vool-stake-pick.mjs. */
 const STAKE_PICK_TAIL = "Vool can also use this to repair a broken wooden stake pick with a CHECK(crafting|dc:20) check.";
 
 /** HTML -> plain text with each enricher replaced by a closed token, so the
@@ -113,7 +114,8 @@ function parseUnsafe(item) {
   const link = NAMED.effect.exec(text);
   if (!link) return null;
   text = text.slice(link[0].length).trim();
-  if (text && text !== STAKE_PICK_TAIL) return null;
+  const stakePick = text === STAKE_PICK_TAIL;
+  if (text && !stakePick) return null;
 
   for (const formula of [critHeal, critDmg, success.heal, success.damage, fail[1]]) {
     if (formula !== null && !DICE_RE.test(formula)) return null;
@@ -128,6 +130,7 @@ function parseUnsafe(item) {
     reach: 5,
     levelGate: { factor: 2, mode },
     repairLimit,
+    stakePick: stakePick ? { skill: "crafting", dc: 20 } : null,
     degrees: {
       criticalSuccess: { heal: critHeal, damage: critDmg, effectUuid, durationSeconds: 60 },
       success: {
