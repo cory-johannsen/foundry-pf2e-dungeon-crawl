@@ -598,7 +598,7 @@ export function markChatAvatar(message, html, { resolveActor = speakerActor } = 
     const root = html?.querySelectorAll ? html : html?.[0];
     if (!actor || !root?.querySelectorAll) return false;
     const on = isDesaturated(actor);
-    for (const img of root.querySelectorAll(".message-sender img, img.avatar")) setClass(img, on);
+    for (const img of root.querySelectorAll(".message-header .portrait img")) setClass(img, on);
     return on;
   } catch (err) {
     console.error(`${MODULE_ID} | #1211: marking a chat avatar failed:`, err?.message);

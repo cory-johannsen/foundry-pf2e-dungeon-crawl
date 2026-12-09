@@ -189,13 +189,13 @@ img.pf2edc-desaturated:not(.portrait):not(.actor-image):not(.profile-img) {
  * curse.mjs. Verified offline against PF2e 8.7.2 templates: sheet portraits are
  * `img.actor-image` (character, hazard, familiar, simple NPC) and
  * `img.profile-img` (NPC sidebar), inherited from the `.pf2edc-desaturated`
- * sheet root. UNVERIFIED (Foundry core, live check): chat avatar
- * (`.message-sender img` / `img.avatar`) and tracker thumbnail
- * (`.combatant img.token-image`) -- the class sits directly on those imgs.
+ * sheet root. Verified live (Foundry 14, pf2e 8.7.2): the chat avatar is
+ * `header.message-header > div.portrait.token > img` (a sibling of
+ * `h4.message-sender`, not inside it) and the tracker thumbnail is
+ * `.combatant img.token-image` -- the class sits directly on those imgs.
  * The Actors directory is never marked and is not matched. */
 .pf2edc-desaturated :is(img.actor-image, img.profile-img),
-.message-sender img.pf2edc-desaturated,
-img.avatar.pf2edc-desaturated,
+.message-header .portrait img.pf2edc-desaturated,
 .combatant img.token-image.pf2edc-desaturated,
 .combatant .token-image img.pf2edc-desaturated {
   filter: grayscale(1);
