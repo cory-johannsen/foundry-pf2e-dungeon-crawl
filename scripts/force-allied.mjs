@@ -13,7 +13,7 @@
  * still available if a restore is interrupted). Writes log on failure and
  * never throw into hooks.
  */
-import { applyAlliedEdit, isAlliedForce, PARTY_FORCE, rawForceIdOf, readForces } from "./force-hostility.mjs";
+import { applyAlliedEdit, forcesWriteValue, isAlliedForce, PARTY_FORCE, rawForceIdOf, readForces } from "./force-hostility.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const FRIENDLY = 1;
@@ -81,7 +81,7 @@ export async function setForceAllied(combat, forceId, allied, deps = {}) {
           map[t.id] = t.disposition;
         }
         const { forces: next, changed } = applyAlliedEdit(forces, forceId, true, map);
-        if (changed) await combat.setFlag(MODULE_ID, "forces", next);
+        if (changed) await combat.setFlag(MODULE_ID, "forces", forcesWriteValue(forces, next));
         const flipped = [];
         for (const t of toFlip) if (await updateToken(t, FRIENDLY)) flipped.push(t.id);
         return { ok: true, flipped };
@@ -93,7 +93,7 @@ export async function setForceAllied(combat, forceId, allied, deps = {}) {
         if (t && (await updateToken(t, original))) restored.push(tokenId);
       }
       const { forces: next, changed } = applyAlliedEdit(forces, forceId, false, {});
-      if (changed) await combat.setFlag(MODULE_ID, "forces", next);
+      if (changed) await combat.setFlag(MODULE_ID, "forces", forcesWriteValue(forces, next));
       return { ok: true, flipped: restored };
     } catch (err) {
       console.error(`${MODULE_ID} | #1443: writing the allied force state failed:`, err?.message ?? err);
@@ -120,7 +120,7 @@ export async function handleCombatantCreatedForAlliedForce(combatant, deps = {})
       const forces = readForces(combat);
       if (!isAlliedForce(forces, forceId)) return;
       const { forces: next, changed } = applyAlliedEdit(forces, forceId, true, { [token.id]: token.disposition });
-      if (changed) await combat.setFlag(MODULE_ID, "forces", next);
+      if (changed) await combat.setFlag(MODULE_ID, "forces", forcesWriteValue(forces, next));
       await updateToken(token, FRIENDLY);
     });
   } catch (err) {

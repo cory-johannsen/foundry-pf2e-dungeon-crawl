@@ -184,6 +184,31 @@ export async function recordAttack(combat, attacker, victim) {
   }
 }
 
+// ---- #1444: persisting key removals -----------------------------------------
+// `Document#setFlag` MERGES objects, so a key the pure editors `delete` from the
+// table (peaceWith, allied, flipped, a flipped token id) survives the write. A
+// removal must be sent as Foundry's `-=key` deletion marker, the same
+// convention the module's other flag writers use (`flags.<id>.-=burrowed`).
+
+/**
+ * Pure: the value to hand to `setFlag(MODULE_ID, "forces", ...)` so that every
+ * plain-object key present in `prev` and absent from `next` is deleted from the
+ * stored flag. Arrays are replaced wholesale by a merge and need no marker.
+ */
+export function forcesWriteValue(prev, next) {
+  if (!isTable(next)) return next;
+  const out = {};
+  for (const [k, v] of Object.entries(next)) {
+    out[k] = isTable(v) && isTable(prev?.[k]) ? forcesWriteValue(prev[k], v) : v;
+  }
+  if (isTable(prev)) {
+    for (const k of Object.keys(prev)) {
+      if (!Object.hasOwn(next, k) && !k.startsWith("-=")) out[`-=${k}`] = null;
+    }
+  }
+  return out;
+}
+
 // ---- #1224: GM edits to the force table mid-combat -------------------------
 
 const HOSTILITY_MODES = ["players", "all"];
