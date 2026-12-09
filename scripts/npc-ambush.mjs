@@ -68,6 +68,38 @@ export function ambushRoomContext({ tokens = [], area = null, extraFlags = null 
   };
 }
 
+/** #1393: `extraFlags` with the room's generated `terrain` merged under the
+ * module id. An explicit terrain, or a null `terrain`, returns `extraFlags`
+ * unchanged. Pure. */
+export function withRoomTerrain(extraFlags, terrain) {
+  if (!terrain || extraFlags?.[MODULE_ID]?.terrain != null) return extraFlags ?? null;
+  return { ...(extraFlags ?? {}), [MODULE_ID]: { ...(extraFlags?.[MODULE_ID] ?? {}), terrain } };
+}
+
+/** #1393: whether `actor` holds the reviewed Spring upon Prey reaction (and so
+ * wants a web in its room). */
+export function needsWebFeature(actor) {
+  return hasReaction(actor, RE_SPRING);
+}
+
+/** #1393: the prop actor behind a generated web token. */
+export function buildWebFeatureActorData() {
+  const img = "icons/svg/net.svg";
+  return {
+    name: "Web",
+    type: "loot",
+    img,
+    prototypeToken: { name: "Web", texture: { src: img }, disposition: 0 },
+    flags: { [MODULE_ID]: { webFeature: true } },
+  };
+}
+
+/** #1393: token flags for a generated web: the encounter's flags plus
+ * `webFeature` (token documents do not inherit actor flags). */
+export function webFeatureTokenFlags(extraFlags) {
+  return { ...(extraFlags ?? {}), [MODULE_ID]: { ...(extraFlags?.[MODULE_ID] ?? {}), webFeature: true } };
+}
+
 /** The ambush tag on a combatant's token (falling back to the combatant). */
 export function readAmbushTag(combatant) {
   return (

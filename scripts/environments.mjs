@@ -74,6 +74,14 @@ export function normalizeEnvironmentList(v) {
   return out.length ? out : null;
 }
 
+/** #1393: the room terrain flag a placement supplies for `environment` (a
+ * string or list): "mud" when swamp is among them (Rise Up reads it), else
+ * null. Never throws. */
+export function roomTerrainFor(environment) {
+  const list = Array.isArray(environment) ? environment : [environment];
+  return list.includes("swamp") ? "mud" : null;
+}
+
 export function widenEnvironments(environment) {
   const list = Array.isArray(environment) ? environment : [environment];
   const adj = list.flatMap((e) => (Object.hasOwn(ADJACENCY, e) ? ADJACENCY[e] : []));

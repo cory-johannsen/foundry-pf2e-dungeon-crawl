@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { ENVIRONMENTS, ADJACENCY, normalizeEnvironment, buildEnvironmentLookup, environmentsFor,
-  creatureFitsEnvironment, widenEnvironments, pickRandomEnvironment, normalizeEnvironmentList } from "../scripts/environments.mjs";
+  creatureFitsEnvironment, widenEnvironments, pickRandomEnvironment, normalizeEnvironmentList, roomTerrainFor } from "../scripts/environments.mjs";
 
 describe("vocabulary", () => {
   it("adjacency lists are valid, non-self, for every environment", () => {
@@ -124,5 +124,15 @@ describe("isOutdoorMap (#1459)", () => {
       { environments: null }, null, undefined, "x", 5]) {
       expect(isOutdoorMap(m)).toBe(false);
     }
+  });
+});
+
+describe("roomTerrainFor (#1393)", () => {
+  it("is mud for swamp or a list containing swamp", () => {
+    expect(roomTerrainFor("swamp")).toBe("mud");
+    expect(roomTerrainFor(["forest", "swamp"])).toBe("mud");
+  });
+  it("is null otherwise and never throws", () => {
+    for (const v of [["forest"], "underwater", null, undefined, 42, [], {}]) expect(roomTerrainFor(v)).toBeNull();
   });
 });

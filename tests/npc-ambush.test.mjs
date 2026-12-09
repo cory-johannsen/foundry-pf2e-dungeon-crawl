@@ -9,6 +9,10 @@ import {
   executeWarningHowl,
   applyInitiativeReactions,
   isHowlImmune,
+  withRoomTerrain,
+  needsWebFeature,
+  buildWebFeatureActorData,
+  webFeatureTokenFlags,
 } from "../scripts/npc-ambush.mjs";
 import { REACTION_DEFS } from "../scripts/npc-reactions.mjs";
 
@@ -247,4 +251,35 @@ describe("fixture matches (#1026)", () => {
       expect(REACTION_DEFS.find((d) => d.match.test(name))).toBeTruthy();
     },
   );
+});
+
+describe("producer helpers (#1393)", () => {
+  it("withRoomTerrain merges mud, keeps explicit terrain and other flags", () => {
+    expect(withRoomTerrain(null, "mud")).toEqual({ [MOD]: { terrain: "mud" } });
+    expect(withRoomTerrain(null, null)).toBeNull();
+    const peat = { [MOD]: { terrain: "peat" } };
+    expect(withRoomTerrain(peat, "mud")).toBe(peat);
+    const flags = { [MOD]: { dungeonSlot: 3 }, other: { a: 1 } };
+    expect(withRoomTerrain(flags, "mud")).toEqual({ [MOD]: { dungeonSlot: 3, terrain: "mud" }, other: { a: 1 } });
+    expect(flags[MOD].terrain).toBeUndefined();
+    expect(withRoomTerrain(flags, null)).toBe(flags);
+  });
+  it("needsWebFeature needs the reviewed reaction item", () => {
+    expect(needsWebFeature(actorWith("Spring upon Prey"))).toBe(true);
+    expect(needsWebFeature({ name: "Web Lurker", items: [] })).toBe(false);
+    expect(needsWebFeature({ items: [{ name: "Spring upon Prey", type: "action", system: { actionType: { value: "passive" } } }] })).toBe(false);
+  });
+  it("buildWebFeatureActorData is a flagged loot actor", () => {
+    const d = buildWebFeatureActorData();
+    expect(d.type).toBe("loot");
+    expect(d.name).toBe("Web");
+    expect(d.img).toBe("icons/svg/net.svg");
+    expect(d.prototypeToken.texture.src).toBe("icons/svg/net.svg");
+    expect(d.flags[MOD].webFeature).toBe(true);
+    expect(d.system?.attributes?.hp).toBeUndefined();
+  });
+  it("webFeatureTokenFlags keeps encounter flags", () => {
+    expect(webFeatureTokenFlags({ [MOD]: { dungeonSlot: 2 } })).toEqual({ [MOD]: { dungeonSlot: 2, webFeature: true } });
+    expect(webFeatureTokenFlags(null)).toEqual({ [MOD]: { webFeature: true } });
+  });
 });
