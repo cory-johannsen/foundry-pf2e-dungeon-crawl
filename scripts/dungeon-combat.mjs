@@ -16922,8 +16922,6 @@ export async function runDispellingStrikeRider(combat, combatant, target, outcom
   try {
     if (!isHitOutcome(outcome) || target?.isDefeated) return null;
     const actor = combatant?.actor;
-    // A reaction Strike can come before any NPC turn has loaded the table.
-    if (!cachedSpellRiderTable()) await loadSpellRiderTable();
     const rider = actorActionItems(actor)
       .map((item) => findSpellRider(item, cachedSpellRiderTable()))
       .find((found) => found?.shape === "dispelRider");
