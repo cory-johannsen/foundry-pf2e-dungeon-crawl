@@ -78,11 +78,11 @@ git commit -m "feat: reviewed spell-rider entries for Strike-plus abilities (Ref
 - Consumes: `counteractRank`, `rollCounteract` from `scripts/counteract.mjs`.
 - Produces: `chooseDispelTarget(targetActor, { sideIds }): { effect, rank } | null` (spell effects and spell-origin conditions, `origin` from `system.context.origin` or `system.rank`; rank by `counteractRank({ rank })`, then longest remaining duration; excludes effects whose origin actor is in `sideIds`); `dispelEffect({ chosen, modifier, dc, spellRank }, deps = { rollCounteract, deleteEffect }): Promise<{ counteracted: boolean, counteractedRank: number|null, roll }>`. `dc` is the effect source's own DC.
 
-- [ ] **Step 1: Write the failing tests:** ranking by rank then duration; excluded own-side effect; non-spell effects ignored; no candidates returns null; `dispelEffect` with a stubbed `rollCounteract` returning `counteracted: true` calls `deleteEffect` once and reports the rank, with `false` deletes nothing; a throwing `deleteEffect` is reported without throwing.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/npc-dispel.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement** both functions as specified; objects use the item's magical rune effect if present, else null.
-- [ ] **Step 4: Run to verify pass:** same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write the failing tests:** ranking by rank then duration; excluded own-side effect; non-spell effects ignored; no candidates returns null; `dispelEffect` with a stubbed `rollCounteract` returning `counteracted: true` calls `deleteEffect` once and reports the rank, with `false` deletes nothing; a throwing `deleteEffect` is reported without throwing.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/npc-dispel.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement** both functions as specified; objects use the item's magical rune effect if present, else null.
+- [x] **Step 4: Run to verify pass:** same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/npc-dispel.mjs tests/npc-dispel.test.mjs
 git commit -m "feat: deterministic dispel target choice and counteract (Refs #1047)"
