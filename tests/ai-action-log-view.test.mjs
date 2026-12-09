@@ -4,6 +4,7 @@ import { describe, it, expect } from "vitest";
 import {
   advanceRoundState,
   buildAiLogView,
+  countCandidateStageFallbacks,
   logCombatantLabel,
   mythicClause,
   parseRoundKey,
@@ -454,3 +455,35 @@ describe("Mythic Point spend/gain on a record (#1117)", () => {
   });
 });
 
+
+describe("countCandidateStageFallbacks (#1233)", () => {
+  const stage = (status, fallback) => rec({ candidateStage: { status, fallback } });
+  const mixed = [stage("ok", false), stage("timeout", true), stage("ok-empty", false)];
+
+  it("is zero for empty or non-array input", () => {
+    for (const v of [[], null, undefined, "x"]) expect(countCandidateStageFallbacks(v)).toEqual({ fallbacks: 0, turns: 0 });
+  });
+  it("counts fallbacks over turns; ok-empty counts toward turns only", () => {
+    expect(countCandidateStageFallbacks(mixed)).toEqual({ fallbacks: 1, turns: 3 });
+  });
+  it("ignores records without a usable candidateStage and non-first records of a turn", () => {
+    const junk = [rec({}), rec({ candidateStage: "x" }), rec({ candidateStage: {} }), rec({ candidateStage: [] }), null, "s", 4];
+    expect(countCandidateStageFallbacks(junk)).toEqual({ fallbacks: 0, turns: 0 });
+    expect(countCandidateStageFallbacks([...mixed, rec({}), rec({})])).toEqual({ fallbacks: 1, turns: 3 });
+  });
+  it("buildAiLogView exposes it to the GM only when fallbacks >= 1", () => {
+    expect(buildAiLogView(mixed, {}, { isGM: true }).candidateStageSummary).toEqual({ fallbacks: 1, turns: 3 });
+    expect(buildAiLogView([stage("ok", false)], {}, { isGM: true }).candidateStageSummary).toBeNull();
+    expect(buildAiLogView(mixed, {}, { isGM: false }).candidateStageSummary).toBeNull();
+  });
+  it("ignores the round and combatant filters", () => {
+    const recs = [
+      rec({ round: 1, combatantId: "c1", candidateStage: { status: "ok", fallback: false } }),
+      rec({ round: 2, combatantId: "c2", candidateStage: { status: "timeout", fallback: true } }),
+    ];
+    const all = buildAiLogView(recs, {}, { isGM: true }).candidateStageSummary;
+    expect(all).toEqual({ fallbacks: 1, turns: 2 });
+    expect(buildAiLogView(recs, {}, { isGM: true, round: 1 }).candidateStageSummary).toEqual(all);
+    expect(buildAiLogView(recs, {}, { isGM: true, combatantId: "c1" }).candidateStageSummary).toEqual(all);
+  });
+});

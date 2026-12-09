@@ -3,6 +3,7 @@
   "PF2EDC.AiActionLog.ActionCount": "{count} actions",
   "PF2EDC.AiActionLog.AllCombatants": "All combatants",
   "PF2EDC.AiActionLog.AllRounds": "All rounds",
+  "PF2EDC.AiActionLog.CandidateStageFallbacks": "Candidate stage fell back on {n} of {m} turns",
   "PF2EDC.AiActionLog.CombatantFilter": "Filter by combatant",
   "PF2EDC.AiActionLog.Current": "Current",
   "PF2EDC.AiActionLog.Download": "Download",
