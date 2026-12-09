@@ -2,9 +2,16 @@
 
 Source: pf2e system compendia (feats, actions): action/free-action feats with an archetype or mythic trait and no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#998)
 
-Counts: partial: 195, unsupported: 385, mythicPointExcluded: 42
+Counts: override: 2, partial: 195, unsupported: 384, mythicPointExcluded: 41
 
 Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs archetype-mythic`
+
+## override (2)
+
+| Feat | Slug | Cost | Mythic Points | Detail |
+| --- | --- | --- | --- | --- |
+| Imprison Foe | imprison-foe | 1 |  | shape: sequence |
+| Scout's Charge | scouts-charge | 2 |  | shape: sequence |
 
 ## partial (195)
 
@@ -206,7 +213,7 @@ Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs arch
 | Unwind Death | unwind-death | 3 |  | requirement outside the closed set |
 | Whirling Clobber | whirling-clobber | 3 |  | requirement outside the closed set |
 
-## unsupported (385)
+## unsupported (384)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
@@ -528,7 +535,6 @@ Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs arch
 | Roar Mimicry | roar-mimicry | 2 |  | has a frequency |
 | Running Tackle | running-tackle | 2 |  | no 'Choose a target within N feet.' sentence |
 | Rupture Stomp | rupture-stomp | 2 |  | has a frequency |
-| Scout's Charge | scouts-charge | 2 |  | no plain 'Make a Strike.' sentence |
 | Shamble | shamble | 2 |  | no 'Choose a target within N feet.' sentence |
 | Shared Tide | shared-tide | 2 |  | no 'Choose a target within N feet.' sentence |
 | Shark Attack | shark-attack | 2 |  | no plain 'Make a Strike.' sentence |
@@ -596,7 +602,7 @@ Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs arch
 | You Can't Keep Us Down | you-cant-keep-us-down | 3 |  | has a frequency |
 | Zombie Horde | zombie-horde | 3 |  | no plain 'Make a Strike.' sentence |
 
-## mythicPointExcluded (42)
+## mythicPointExcluded (41)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
@@ -612,7 +618,6 @@ Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs arch
 | Eyes That See Eternity | eyes-that-see-eternity | 1 |  | spends Mythic Points outside the closed phrases (#1117) |
 | Fated Duel | fated-duel | 1 |  | spends Mythic Points outside the closed phrases (#1117) |
 | Flash of Omnipresence | flash-of-omnipresence | 1 |  | spends Mythic Points outside the closed phrases (#1117) |
-| Imprison Foe | imprison-foe | 1 |  | spends Mythic Points outside the closed phrases (#1117) |
 | Instant Recovery | instant-recovery | 1 |  | spends Mythic Points outside the closed phrases (#1117) |
 | Invigorating Surge | invigorating-surge | 1 |  | spends Mythic Points outside the closed phrases (#1117) |
 | Mythic Casting | mythic-casting | 1 |  | spends Mythic Points outside the closed phrases (#1117) |

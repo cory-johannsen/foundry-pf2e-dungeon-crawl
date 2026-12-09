@@ -21,8 +21,9 @@ describe("audit-archetype-feats (#998)", () => {
     }
   });
 
-  it("excludes Fated Duel and Imprison Foe as Mythic-Point-spending", () => {
-    for (const slug of ["fated-duel", "imprison-foe"]) expect(outcomeOf(slug)).toBe("mythicPointExcluded");
+  it("excludes Fated Duel as Mythic-Point-spending; Imprison Foe and Scout's Charge are the shipped overrides (#1118)", () => {
+    expect(outcomeOf("fated-duel")).toBe("mythicPointExcluded");
+    for (const slug of ["imprison-foe", "scouts-charge"]) expect(outcomeOf(slug)).toBe("override");
   });
 
   it("matches both the bare and numbered Mythic Point phrasing, from the text not the trait", () => {

@@ -1,5 +1,36 @@
 {
   "source": "golden list of the shipped FEAT_ACTION_OVERRIDES entries (scripts/feat-action-overrides.mjs), as overrideAuditRows() reports them; a change to the table shows in this diff (#1118)",
-  "minEntries": 0,
-  "entries": []
+  "minEntries": 2,
+  "entries": [
+    {
+      "slug": "imprison-foe",
+      "shape": "sequence",
+      "steps": [
+        "save"
+      ],
+      "spendMythic": 1,
+      "dc": "higherOfClassSpell",
+      "requires": [
+        "lastActionDealtDamage"
+      ],
+      "approximate": true,
+      "reviewer": "#1118 worker (owner-approved), read against pf2e 8.7.2 imprison-foe",
+      "verifiedTextCount": 8
+    },
+    {
+      "slug": "scouts-charge",
+      "shape": "sequence",
+      "steps": [
+        "stride",
+        "skillCheck",
+        "strike"
+      ],
+      "spendMythic": 0,
+      "dc": null,
+      "requires": [],
+      "approximate": false,
+      "reviewer": "#1118 worker (owner-approved), read against pf2e 8.7.2 scouts-charge and the feint action",
+      "verifiedTextCount": 2
+    }
+  ]
 }
