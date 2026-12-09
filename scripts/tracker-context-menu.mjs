@@ -1,8 +1,6 @@
-// #1630: Foundry 14 renamed the combat tracker entry context hook
-// (getCombatTrackerEntryContext -> get{Combat,Encounter}TrackerEntryContextOptions)
-// and reshaped entries from {name, condition(li), callback(li)} to
-// {label, visible(el), onClick(event, el)}. This adapts the module's legacy-shaped
-// entries to both cores.
+// #1630: Foundry 14 calls get{Combat,Encounter}TrackerEntryContextOptions(app, menuItems)
+// with entries shaped {label, icon, visible(el), onClick(event, el)}. The module builds
+// {name, icon, condition(li), callback(li)} entries; this adapts them. Foundry 14 only.
 
 /** Combatant id from a menu target (jQuery li, element, or a descendant of the entry). */
 export function combatantIdFromTarget(target) {
@@ -34,4 +32,14 @@ export function pushV14Entries(menuItems, legacyEntries, localize) {
     const v = toV14Entry(e, localize);
     if (!menuItems.some((m) => m.label === v.label && m.icon === v.icon)) menuItems.push(v);
   }
+}
+
+/**
+ * Hook handler for Foundry 14's `getCombatTrackerEntryContextOptions(app, menuItems)`:
+ * the tracker app is the FIRST argument, the entry array the second.
+ */
+export function trackerEntryContextHandler(getEntries, localize) {
+  return (_app, menuItems) => {
+    if (Array.isArray(menuItems)) pushV14Entries(menuItems, getEntries(), localize);
+  };
 }
