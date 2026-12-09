@@ -8,7 +8,7 @@
  * never read or written here.
  */
 import {
-  applyAlliedEdit, applyHostilityEdit, canEditForceHostility, describeHostilityChanges,
+  applyAlliedEdit, applyHostilityEdit, canEditForceHostility, describeHostilityChanges, forcesWriteValue,
   isAlliedForce, isPairLocked, isPeaceLocked, listNonPartyForces, rawForceIdOf, readForces,
 } from "./force-hostility.mjs";
 import { setForceAllied } from "./force-allied.mjs";
@@ -282,7 +282,7 @@ export async function applyHostilityEditToCombat(combat, edit, deps = {}) {
   let written = JSON.stringify(next) !== JSON.stringify(live);
   if (written) {
     try {
-      await setFlag(combat, "forces", next);
+      await setFlag(combat, "forces", forcesWriteValue(live, next));
     } catch (err) {
       console.error(`${MODULE_ID} | #1224: saving force hostility failed:`, err?.message ?? err);
       try {
