@@ -116,11 +116,11 @@ git commit -m "feat: cast a fixed innate spell from an ability executor (Refs #1
 **Interfaces:**
 - Consumes: `findSpellRider` (shape `dispelRider`), `chooseDispelTarget`, `dispelEffect`, `castInnateSpell`.
 
-- [ ] **Step 1: Write the failing tests:** a hit with a dispellable target effect casts once, deletes the effect on a counteract, posts a public line, and sets `dispelStrikeRound`; a miss casts nothing; a hit with nothing dispellable casts nothing and spends no use; a second hit the same round does nothing; a new round resets; the creature lacking innate Dispel Magic never casts; the rider runs for any Strike the creature makes (module-driven), and its result appears in the Strike's report line.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/npc-dispelling-strike.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement** `runDispellingStrikeRider` (never throws; logs and returns) and call it from the strike seam for hit outcomes (`success`, `criticalSuccess`).
-- [ ] **Step 4: Run to verify pass:** same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write the failing tests:** a hit with a dispellable target effect casts once, deletes the effect on a counteract, posts a public line, and sets `dispelStrikeRound`; a miss casts nothing; a hit with nothing dispellable casts nothing and spends no use; a second hit the same round does nothing; a new round resets; the creature lacking innate Dispel Magic never casts; the rider runs for any Strike the creature makes (module-driven), and its result appears in the Strike's report line.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/npc-dispelling-strike.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement** `runDispellingStrikeRider` (never throws; logs and returns) and call it from the strike seam for hit outcomes (`success`, `criticalSuccess`).
+- [x] **Step 4: Run to verify pass:** same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/dungeon-combat.mjs tests/npc-dispelling-strike.test.mjs
 git commit -m "feat: Dispelling Strike rides on a hit (Refs #1047)"
@@ -136,11 +136,11 @@ git commit -m "feat: Dispelling Strike rides on a hit (Refs #1047)"
 **Interfaces:**
 - Consumes: `castInnateSpell`, `findSpellRider`; the `withMarkedToggle` roll-option pattern; `executeTargetedStrikeFeat`'s `mapExtra` handling for MAP.
 
-- [ ] **Step 1: Write the failing tests:** `npcStrikeOptions` offers the shape only with an innate Translocate, a readable spell range and a free visible cell adjacent to a target within that range; none otherwise; the summary reads "Teleports next to the target and Strikes with +3 dice (counts as 2 attacks)"; execution casts, displaces the token to the chosen cell, toggles `power-attack` on for the Strike and off afterwards (also when the Strike throws), and returns `attacks: 2`-equivalent MAP advance (`mapIncrement` + 2); a destination blocked at execution aborts before the Strike with `performed: false` and no state change; a failed cast aborts before the Strike.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/npc-dimensional-ambush.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement** the destination search (nearest free cell within the target's reach, inside range and line of sight, deterministic tie-break by gy then gx) as a pure function in `scripts/npc-spell-riders.mjs` with the walkable/visible checks injected, and the executor per the sequence above.
-- [ ] **Step 4: Run to verify pass:** same command plus `tests/npc-strike-shapes.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write the failing tests:** `npcStrikeOptions` offers the shape only with an innate Translocate, a readable spell range and a free visible cell adjacent to a target within that range; none otherwise; the summary reads "Teleports next to the target and Strikes with +3 dice (counts as 2 attacks)"; execution casts, displaces the token to the chosen cell, toggles `power-attack` on for the Strike and off afterwards (also when the Strike throws), and returns `attacks: 2`-equivalent MAP advance (`mapIncrement` + 2); a destination blocked at execution aborts before the Strike with `performed: false` and no state change; a failed cast aborts before the Strike.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/npc-dimensional-ambush.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement** the destination search (nearest free cell within the target's reach, inside range and line of sight, deterministic tie-break by gy then gx) as a pure function in `scripts/npc-spell-riders.mjs` with the walkable/visible checks injected, and the executor per the sequence above.
+- [x] **Step 4: Run to verify pass:** same command plus `tests/npc-strike-shapes.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests/npc-dimensional-ambush.test.mjs
 git commit -m "feat: Dimensional Ambush casts Translocate then Strikes (Refs #1047)"

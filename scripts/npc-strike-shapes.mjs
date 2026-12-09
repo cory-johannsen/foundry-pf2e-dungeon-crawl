@@ -1238,6 +1238,11 @@ export function describeStrikePlus(descriptor, targetNames = []) {
     }
     case "rend":
       return `${p.limb} damage again to ${who} (hit by two ${p.limb} Strikes in a row); not an attack`;
+    // #1047
+    case "castThenStrike":
+      return `Teleports next to ${who} and Strikes with +${p.extraDice} dice (counts as ${p.mapCount} attacks)`;
+    case "lastActionDispel":
+      return `After a ${p.limb} Strike: Dispel Magic on ${who}; a counteract grants temp HP equal to ${p.tempHpMultiplier}x its rank`;
     default:
       return "";
   }

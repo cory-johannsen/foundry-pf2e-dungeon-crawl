@@ -104,3 +104,42 @@ export async function loadSpellRiderTable() {
     return [];
   }
 }
+
+// --- Dimensional Ambush ----------------------------------------------------
+
+/** A spell's own range in feet ("120 feet"), or null when it is not a plain
+ * distance (touch, self, unreadable): the ability is then not offered. */
+export function spellRangeFeet(spell) {
+  const text = String(spell?.system?.range?.value ?? "").trim().toLowerCase();
+  const m = /^(\d+)\s*(?:-?\s*)?(?:feet|foot|ft\.?)$/.exec(text);
+  return m ? Number(m[1]) : null;
+}
+
+/** The toggleable RollOption rule the ability item carries for its extra
+ * dice (the katpaskir's `power-attack`), as `{ domain, option }`, or null. */
+export function ambushToggleRule(item) {
+  const rule = (item?.system?.rules ?? []).find((r) => r?.key === "RollOption" && r.toggleable === true && isStr(r.option));
+  return rule ? { domain: rule.domain ?? "all", option: rule.option } : null;
+}
+
+/**
+ * The cell to teleport to: within `rangeSquares` of `start` (never `start`
+ * itself), `isCandidate(cell)` (within the Strike's reach of the target),
+ * `isFree(cell)` and `isVisible(cell)` (the caster's line of sight, supplied
+ * by the caller). Nearest jump first, ties by gy then gx, so the choice is
+ * deterministic. Returns `{ gx, gy }` or null.
+ */
+export function planAmbushDestination({ start, rangeSquares, isCandidate, isFree, isVisible }) {
+  if (!start || !(rangeSquares > 0)) return null;
+  const candidates = [];
+  for (let dx = -rangeSquares; dx <= rangeSquares; dx += 1) {
+    for (let dy = -rangeSquares; dy <= rangeSquares; dy += 1) {
+      if (dx === 0 && dy === 0) continue;
+      const cell = { gx: start.gx + dx, gy: start.gy + dy };
+      if (!isCandidate(cell) || !isFree(cell)) continue;
+      candidates.push({ cell, jump: Math.max(Math.abs(dx), Math.abs(dy)) });
+    }
+  }
+  candidates.sort((a, b) => a.jump - b.jump || a.cell.gy - b.cell.gy || a.cell.gx - b.cell.gx);
+  return candidates.find((c) => isVisible(c.cell))?.cell ?? null;
+}
