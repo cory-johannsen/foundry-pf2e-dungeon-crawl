@@ -174,7 +174,8 @@ export function readHostilityForm(root, forces) {
   }
   const pairs = [];
   for (const box of root.querySelectorAll("input[type=checkbox][data-a]")) {
-    if (box.disabled) continue;
+    // #1841: skip a disabled box (allied / Everyone) unless Lock peace alone disabled it.
+    if (box.disabled && box.dataset?.lockDriven !== "1") continue;
     const initial = box.dataset.initial === "1";
     if (!!box.checked !== initial) pairs.push({ a: box.dataset.a, b: box.dataset.b, hostile: !!box.checked });
   }
@@ -216,7 +217,12 @@ export function applyFormLocks(root, forces, { names = {}, labels = {} } = {}) {
     const lockedBy = pending[a]?.hostility === "all" ? a : pending[b]?.hostility === "all" ? b : null;
     const lockBox = lockBoxes.get(`${a}|${b}`);
     const lockTicked = !!lockBox?.checked;
-    box.disabled = !!alliedBy || isPairLocked(pending, a, b) || lockTicked;
+    const hardLocked = !!alliedBy || isPairLocked(pending, a, b);
+    box.disabled = hardLocked || lockTicked;
+    // #1841: a box disabled ONLY because Lock peace was just ticked still carries the GM's
+    // "no longer hostile" edit; readHostilityForm reads it. Allied / Everyone locks stay skipped.
+    if (lockTicked && !hardLocked) box.dataset.lockDriven = "1";
+    else delete box.dataset.lockDriven;
     box.title = alliedBy
       ? String(labels.alliedNote ?? "")
       : lockedBy
