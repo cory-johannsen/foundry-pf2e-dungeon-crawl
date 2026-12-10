@@ -29,10 +29,15 @@
  *   20 feet, it gains a +2 circumstance bonus to its attack roll" / "the
  *   Strike's damage increases to 3d8+6 piercing damage"), push on hit,
  *   Pounce's hiding clause, and Intimidating Display's post-move save.
- * Anything else -- multi-target Strikes (and so the "the penalty doesn't
- * increase until after all the attacks" MAP rule, deferred from #972),
- * extra-damage charges, Requirements/Trigger gates, Leap without a stated
- * distance -- leaves the ability unrecognized.
+ *   #1408 adds "Stride / Fly / Climb and make up to N <limb> Strikes at any
+ * point during the movement, each against a different target" (Flying
+ * Fists, Mauling Rush, Flying Strafe, Lumbering Swings, ...), with either
+ * multiple-attack-penalty sentence: "the penalty doesn't increase until
+ * after ..." (deferredIncrease) or "takes the normal multiple attack
+ * penalty" / "applies as usual" (normal). The MAP sentence is required.
+ * Anything else -- extra-damage charges, Requirements/Trigger gates, Leap
+ * without a stated distance, a Strikes sentence with riders this grammar
+ * does not model -- leaves the ability unrecognized.
  */
 
 import { parseSaveAbility } from "./npc-ability-parse.mjs";
@@ -106,6 +111,79 @@ const TELEPORT_SENTENCE = new RegExp(
 const CONDITIONAL_STRIKE_SENTENCE = new RegExp(
   `^If ${INNER_SUBJECT} ends? ${PRON} movement within (?:a )?melee reach of (?:at least one enemy|an enemy|a target), ${INNER_SUBJECT} can make an? (?:(?<melee>melee)|(?<limb>[a-z]+)) Strike against that (?:enemy|target)\\.?$`,
 );
+
+/**
+ * #1408: "Stride/Fly/Climb and make up to N <limb> Strikes at any point
+ * during the movement, each against a different target". Grounded against
+ * pf2e 8.7.2 (Flying Fists, Mauling Rush, Flying Strafe, Lumbering Swings,
+ * Whirling Slashes, Aerial Attack, Slashing Surge, Rampaging Strikes, Tear
+ * Them Down!, Rolling Assault, Reap the Treacherous). The limb must be named
+ * ("melee" = any melee Strike, stored as `limb: null`; "ranged" is not
+ * supported) and the count is a word from two to six.
+ */
+const STRIKE_COUNTS = Object.freeze({ two: 2, three: 3, four: 4, five: 5, six: 6 });
+const STRIKE_COUNT_RE = Object.keys(STRIKE_COUNTS).join("|");
+const STRIKE_LIMB = "(?!ranged\\b)[a-z]+(?:\\s+[a-z]+){0,2}?";
+const STRIKE_MOVE_MODES = new Set(["land", "fly", "climb"]);
+const MOVE_STRIKES_WHEN = "at any points? during (?:that|this|the|its|their|his|her|it['’]s) (?:movement|Stride)";
+const MOVE_STRIKES_DIFFERENT = "each against a different (?:target|creature)(?: within reach)?";
+
+/** The whole opening in one sentence ("Flies up to its Speed and makes two
+ * talon Strikes at any point during that movement."); `head` is the movement
+ * clause for parseMoveSentence. */
+const MOVE_STRIKES_OPENING = new RegExp(
+  `^(?<head>.+?)\\s+and\\s+(?:can\\s+)?(?:makes?\\s+(?:up to\\s+)?(?<count>${STRIKE_COUNT_RE})\\s+(?<limb>${STRIKE_LIMB})\\s+Strikes` +
+    `|Strikes\\s+(?<twice>twice)\\s+with\\s+${PRON}\\s+(?<limb2>(?!ranged\\b)[a-z]+))` +
+    `(?<diffA>\\s+against\\s+different\\s+targets)?\\s+${MOVE_STRIKES_WHEN}(?<diffB>,\\s+${MOVE_STRIKES_DIFFERENT})?\\.?$`,
+);
+
+/** The Strikes sentence after a plain movement sentence ("It can make up to
+ * four claw Strikes at any point during this movement, each against a
+ * different target."). */
+const MOVE_STRIKES_SENTENCE = new RegExp(
+  `^${INNER_SUBJECT}\\s+can\\s+make\\s+up\\s+to\\s+(?<count>${STRIKE_COUNT_RE})\\s+(?<limb>${STRIKE_LIMB})\\s+Strikes` +
+    `(?<diffA>,\\s+${MOVE_STRIKES_DIFFERENT},)?\\s+${MOVE_STRIKES_WHEN}(?<diffB>,\\s+${MOVE_STRIKES_DIFFERENT})?\\.?$`,
+);
+
+/** One limb word ("fist", "feywrath blade", "wings" -> "wing", "melee" -> null). */
+function strikeLimbOf(text) {
+  const limb = String(text).trim().toLowerCase();
+  return limb === "melee" ? null : limb.replace(/s$/, "");
+}
+
+/**
+ * #1408: a sentence that opens the ability with the movement AND the
+ * Strikes -> `{ move, strideStrikes, distinct }` or null. `distinct`: the
+ * sentence itself says each Strike is against a different target.
+ */
+function parseMoveStrikesOpening(sentence) {
+  const m = MOVE_STRIKES_OPENING.exec(sentence);
+  if (!m) return null;
+  const g = m.groups;
+  const move = parseMoveSentence(g.head);
+  if (!move || move.strike) return null;
+  return {
+    move,
+    strideStrikes: {
+      limb: strikeLimbOf(g.limb ?? g.limb2),
+      maxStrikes: g.twice ? 2 : STRIKE_COUNTS[g.count],
+      mapRule: null,
+      perStride: false,
+      endsOnCritFailure: false,
+    },
+    distinct: !!(g.diffA || g.diffB),
+  };
+}
+
+/** A flavor-only first sentence ("The avarek curls into a ball and rolls
+ * rapidly, impaling enemies with its spines."): no numbers, enrichers,
+ * Strikes, movement verbs or anything that reads as a rule. Tolerated ONLY
+ * before a #1408 opening sentence. */
+function isFlavorLeadIn(sentence) {
+  if (!/^[A-Z]/.test(sentence) || /[\d@[]/.test(sentence)) return false;
+  if (new RegExp(`\\b${VERB}\\b|\\bStrikes?\\b`).test(sentence)) return false;
+  return !/\b(?:becomes?|gains?|is|are|can|cannot|can['’]t|must|unless|if|damage|resistance|immune|Concealed|Hidden|Invisible|Off-Guard|bonus|penalty|heals?|regains?)\b/i.test(sentence);
+}
 
 /** Trailing sentences that are recognized. `apply` folds one into the plan. */
 const RIDER_TABLE = Object.freeze([
@@ -204,11 +282,11 @@ const RIDER_TABLE = Object.freeze([
   {
     // #1038: Skittering Assault (gogiteth) -- one Strike per Stride, each at
     // a different creature, the multiple attack penalty applied only after
-    // all of them.
+    // all of them. #1408: the `perStride` special case of plan.strideStrikes.
     id: "stride-strike-each",
     re: /^Once per Stride, (?:it|they|he|she) can (?:attempt|make) an? ([a-z]+) Strike against a creature in (?:its|their|his|her) reach at any point during the Stride; (?:it|they|he|she) must make each attack against a different creature, but (?:it|they|he|she) (?:doesn['’]t|does not|don['’]t|do not) apply (?:its|their|his|her) multiple attack penalty until after making all (?:its|their|his|her) Strikes\.?$/,
     apply: (plan, match) => {
-      plan.strideStrikes = { limb: match[1].toLowerCase(), endsOnCritFailure: false };
+      plan.strideStrikes = { limb: match[1].toLowerCase(), maxStrikes: null, mapRule: "deferredIncrease", perStride: true, endsOnCritFailure: false };
     },
   },
   {
@@ -216,6 +294,61 @@ const RIDER_TABLE = Object.freeze([
     re: /^If any of the Strikes result in a critical failure, [\w'’ -]+? ends\.?$/,
     apply: (plan) => {
       plan.strideStrikes.endsOnCritFailure = true;
+    },
+  },
+  {
+    // #1408: "It can make up to four claw Strikes at any point during this
+    // movement, each against a different target." after a plain movement.
+    id: "move-strikes-up-to",
+    re: MOVE_STRIKES_SENTENCE,
+    apply: (plan, match, ctx) => {
+      plan.strideStrikes = { limb: strikeLimbOf(match.groups.limb), maxStrikes: STRIKE_COUNTS[match.groups.count], mapRule: null, perStride: false, endsOnCritFailure: false };
+      ctx.distinct = !!(match.groups.diffA || match.groups.diffB);
+    },
+  },
+  {
+    id: "move-strikes-different-target",
+    re: /^Each Strike must target a different (?:creature|target)\.?$/,
+    apply: (plan, match, ctx) => {
+      ctx.distinct = true;
+    },
+  },
+  {
+    // #1408: Mauling Rush, Flying Fists, Rolling Assault, Aerial Attack,
+    // Rampaging Strikes, Tear Them Down!: "These attacks count toward the
+    // X's multiple attack penalty, but the (multiple attack) penalty doesn't
+    // increase until after X makes all of its attacks / X is complete."
+    id: "move-map-deferred",
+    re: /^(?:These|The|Each) attacks? counts? toward [\w'’ -]+? multiple attack penalty(?: normally)?, but the (?:multiple attack )?penalty (?:doesn['’]t|does not) increase until after (?:[\w'’! -]+? makes? all (?:of )?(?:the|its|his|her|their) attacks|[\w'’! -]+? is complete)\.?$/,
+    apply: (plan) => {
+      plan.strideStrikes.mapRule = "deferredIncrease";
+    },
+  },
+  {
+    // #1408: Slashing Surge's "The multiple attack penalty doesn't increase
+    // until after both attacks." (only meaningful for exactly two Strikes).
+    id: "move-map-deferred-both",
+    re: /^The multiple attack penalty (?:doesn['’]t|does not) increase until after both attacks\.?$/,
+    apply: (plan, match, ctx) => {
+      plan.strideStrikes.mapRule = "deferredIncrease";
+      ctx.mapBoth = true;
+    },
+  },
+  {
+    // #1408: Flying Strafe, Lumbering Swings: each Strike takes the penalty
+    // of the Strikes before it.
+    id: "move-map-normal",
+    re: /^(?:Each attack takes|The attacks take) the normal multiple attack penalty\.?$/,
+    apply: (plan) => {
+      plan.strideStrikes.mapRule = "normal";
+    },
+  },
+  {
+    // #1408: Whirling Slashes.
+    id: "move-map-applies-as-usual",
+    re: /^(?:His|Her|Its|Their) multiple attack penalty applies as usual\.?$/,
+    apply: (plan) => {
+      plan.strideStrikes.mapRule = "normal";
     },
   },
   {
@@ -229,7 +362,9 @@ const RIDER_TABLE = Object.freeze([
   },
 ]);
 
-const STRIDE_RIDERS = new Set(["stride-strike-crit-fail-ends"]);
+const STRIDE_RIDERS = new Set(["stride-strike-crit-fail-ends", "move-strikes-different-target"]);
+// #1408: the multiple-attack-penalty sentences fold into an existing Strikes plan, once.
+const MAP_RIDERS = new Set(["move-map-deferred", "move-map-deferred-both", "move-map-normal", "move-map-applies-as-usual"]);
 const STRIKE_RIDERS = new Set(["charge", "charge-extra-damage", "push-on-hit", "pounce-hidden", "grab-on-hit", "post-hit-save"]);
 
 // #1037: path-damage movement. Grounded against the compendium text:
@@ -573,6 +708,7 @@ function parseMovementAbilityUnsafe(item) {
   if (sentences.slice(1).some((s) => parsePathDamage(s))) sentences[0] = sentences[0].replace(PATH_DAMAGE_LEAD_IN, "$1 ");
 
   let plan;
+  const ctx = { distinct: false, mapBoth: false };
   const teleport = TELEPORT_SENTENCE.exec(sentences[0]);
   if (teleport) {
     plan = {
@@ -581,9 +717,20 @@ function parseMovementAbilityUnsafe(item) {
       suppressReactions: false,
     };
   } else {
-    const move = parseMoveSentence(sentences[0]);
+    let move = parseMoveSentence(sentences[0]);
+    let opening = null;
+    if (!move) {
+      // #1408: the movement and its Strikes in one sentence, after at most a flavor lead-in.
+      opening = parseMoveStrikesOpening(sentences[0]);
+      if (!opening && sentences.length > 1 && isFlavorLeadIn(sentences[0])) {
+        opening = parseMoveStrikesOpening(sentences[1]);
+        if (opening) sentences.shift();
+      }
+      move = opening?.move ?? null;
+    }
     if (!move) return null;
-    plan = { kind: "move", strikeDamageBonus: null, ...move, suppressReactions: false, charge: null, pushOnHit: null, pounceHidden: false, postMoveSave: null, pathDamage: null, grabOnHit: null, strideStrikes: null, postHitSave: null };
+    plan = { kind: "move", strikeDamageBonus: null, ...move, suppressReactions: false, charge: null, pushOnHit: null, pounceHidden: false, postMoveSave: null, pathDamage: null, grabOnHit: null, strideStrikes: opening?.strideStrikes ?? null, postHitSave: null };
+    ctx.distinct = opening?.distinct ?? false;
   }
 
   const rest = sentences.slice(1);
@@ -623,11 +770,28 @@ function parseMovementAbilityUnsafe(item) {
     if (STRIKE_RIDERS.has(rider.id) && !(plan.kind === "move" && plan.strike)) return null;
     // #1038: the Stride-Strike follow-ups need the Stride-Strike sentence first.
     if (STRIDE_RIDERS.has(rider.id) && !plan.strideStrikes) return null;
-    rider.apply(plan, match);
+    // #1408: the multiple-attack-penalty sentence is stated once; the Strikes sentence only after a plain movement.
+    if (MAP_RIDERS.has(rider.id) && (!plan.strideStrikes || plan.strideStrikes.mapRule !== null)) return null;
+    if (rider.id === "move-strikes-up-to" && (plan.kind !== "move" || plan.strideStrikes || plan.strike)) return null;
+    if (rider.id === "move-strikes-different-target" && (ctx.distinct || plan.strideStrikes.perStride)) return null;
+    rider.apply(plan, match, ctx);
   }
   // #1038: a Strike at each Stride is its own executor: no end-of-move Strike,
   // no other move-ending rider, and more than one Stride to put Strikes in.
-  if (plan.strideStrikes && (plan.strike || plan.postMoveSave || plan.pathDamage || !(plan.repeat >= 2))) return null;
+  // #1408: a whole-movement Strikes plan (`perStride: false`) has no such
+  // repeat requirement but needs its multiple-attack-penalty sentence, the
+  // different-target requirement and a Stride/Fly/Climb movement.
+  if (plan.strideStrikes) {
+    const ss = plan.strideStrikes;
+    if (plan.strike || plan.postMoveSave || plan.pathDamage) return null;
+    if (ss.perStride) {
+      if (!(plan.repeat >= 2)) return null;
+    } else {
+      if (ss.mapRule === null || !ctx.distinct) return null;
+      if (plan.jump || !(plan.modes ?? []).every((mode) => STRIKE_MOVE_MODES.has(mode))) return null;
+      if (ctx.mapBoth && ss.maxStrikes !== 2) return null;
+    }
+  }
   // #1038: the no-extension sentence only qualifies a grab this ability makes.
   if (plan.noGrabExtension && !plan.grabOnHit) return null;
   // The post-move save is only executed after a plain move.
@@ -690,7 +854,10 @@ export function describeNpcMove(plan, { mode = null, feet = null, posture = null
   const verb = plan.jump ? "Leap" : (MODE_LABEL[mode] ?? MODE_LABEL[plan.modes?.[0]] ?? "Move");
   const times = plan.repeat === 2 ? " twice" : plan.repeat === 3 ? " three times" : "";
   // #1385: a carry action is "Stride carrying <name>"; any other move of a carrier gets a trailing rider.
-  const parts = [`${verb}${times}${carrying && carryAction ? ` carrying ${carrying}` : ""}`];
+  // #1408: a whole-movement Strikes plan names its Strike count and limb up front.
+  const multiStrikes = plan.strideStrikes && !plan.strideStrikes.perStride ? plan.strideStrikes : null;
+  const strikesText = multiStrikes ? ` and Strike up to ${multiStrikes.maxStrikes} targets with ${multiStrikes.limb ?? "melee"}` : "";
+  const parts = [`${verb}${times}${strikesText}${carrying && carryAction ? ` carrying ${carrying}` : ""}`];
   if (feet != null) parts.push(`${feet} ft in all`);
   if (plan.straightLine) parts.push("straight line");
   let direction;
@@ -705,7 +872,9 @@ export function describeNpcMove(plan, { mode = null, feet = null, posture = null
   text += plan.suppressReactions ? "; no reactions" : "; can trigger reactions";
   // #972: what the riders add, so the model can weigh them.
   const riders = [];
-  if (plan.strideStrikes) {
+  if (multiStrikes) {
+    riders.push(`${multiStrikes.mapRule === "normal" ? "normal MAP" : "MAP rises after all of them"}${multiStrikes.endsOnCritFailure ? "; a critical failure ends it" : ""}`);
+  } else if (plan.strideStrikes) {
     riders.push(`up to one ${plan.strideStrikes.limb} Strike per Stride, each at a different creature, MAP applied only after all of them${plan.strideStrikes.endsOnCritFailure ? "; a critical failure ends it" : ""}`);
   }
   if (plan.charge && !plan.charge.extraDamage) {

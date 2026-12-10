@@ -96,8 +96,8 @@ describe('parseMovementAbility (#932)', () => {
     expect(parseMovementAbility(simple)).toBeNull();
   });
 
-  it('does not offer Flying Strafe (two Strikes against different creatures)', () => {
-    expect(parse('Roc', 'Flying Strafe')).toBeNull();
+  it('Flying Strafe (two Strikes against different creatures, normal MAP) is offered since #1408', () => {
+    expect(parse('Roc', 'Flying Strafe').plan.strideStrikes).toMatchObject({ limb: 'talon', maxStrikes: 2, mapRule: 'normal', perStride: false });
   });
 
   it('does not offer an ability gated by Requirements (Scamper)', () => {
@@ -303,9 +303,9 @@ describe('movement riders (#972)', () => {
     expect(parseMovementAbility(odd)).toBeNull();
   });
 
-  it('the multi-Strike MAP rule is not offered (deferred)', () => {
-    expect(parse('Akhana', 'Flying Fists')).toBeNull();
-    expect(parse('Kokogiak', 'Mauling Rush')).toBeNull();
+  it('the multi-Strike deferred MAP rule is offered since #1408 (deferred from #972)', () => {
+    expect(parse('Akhana', 'Flying Fists').plan.strideStrikes).toMatchObject({ maxStrikes: 4, mapRule: 'deferredIncrease' });
+    expect(parse('Kokogiak', 'Mauling Rush').plan.strideStrikes).toMatchObject({ maxStrikes: 4, mapRule: 'deferredIncrease' });
   });
 });
 
@@ -534,5 +534,166 @@ describe('scorePathHits / hit counts in summaries (#1388)', () => {
     const gallop = parse('Riding Horse', 'Gallop').plan;
     const base = { mode: 'land', feet: 100, posture: 'approach', targetName: 'Goblin' };
     expect(describeNpcMove(gallop, { ...base, hits: { enemies: 2, allies: 0 } })).toBe(describeNpcMove(gallop, base));
+  });
+});
+
+// #1408: Stride / Fly / Climb with up to N Strikes at any point during the
+// movement, each against a different target. Every item below is the real,
+// unedited pf2e 8.7.2 system item (tests/fixtures/npc-move-multi-strike-8.7.2.json).
+describe('move with up to N Strikes (#1408)', () => {
+  const { entries: realEntries } = JSON.parse(
+    readFileSync(new URL('./fixtures/npc-move-multi-strike-8.7.2.json', import.meta.url), 'utf8'),
+  );
+  const real = (actor, name) => {
+    const entry = realEntries.find((e) => e.actor === actor && e.name === name);
+    if (!entry) throw new Error(`8.7.2 fixture has no ${actor}: ${name}`);
+    return entry.item;
+  };
+  const strikes = (actor, name) => parseMovementAbility(real(actor, name))?.plan;
+  const reword = (actor, name, fn) => {
+    const base = real(actor, name);
+    return { ...base, system: { ...base.system, description: { value: fn(base.system.description.value) } } };
+  };
+
+  // [actor, ability, plan fields, strideStrikes fields]
+  const OFFERED = [
+    ['Akhana', 'Flying Fists', { modes: ['fly'], repeat: 1 }, { limb: 'fist', maxStrikes: 4, mapRule: 'deferredIncrease', perStride: false, endsOnCritFailure: false }],
+    ['Kokogiak', 'Mauling Rush', { modes: ['land'], repeat: 1 }, { limb: 'claw', maxStrikes: 4, mapRule: 'deferredIncrease', perStride: false }],
+    ['Frostripper', 'Mauling Rush', { modes: ['land'] }, { limb: 'claw', maxStrikes: 4, mapRule: 'deferredIncrease' }],
+    ['Roc', 'Flying Strafe', { modes: ['fly'] }, { limb: 'talon', maxStrikes: 2, mapRule: 'normal', perStride: false }],
+    ['Frost Roc', 'Flying Strafe', { modes: ['fly'] }, { limb: 'talon', maxStrikes: 2, mapRule: 'normal' }],
+    ['Dread Roc', 'Flying Strafe', { modes: ['fly'] }, { limb: 'talon', maxStrikes: 2, mapRule: 'normal' }],
+    ['Griffon', 'Flying Strafe', { modes: ['fly'] }, { limb: 'talon', maxStrikes: 2, mapRule: 'normal' }],
+    ['Hippogriff', 'Flying Strafe', { modes: ['fly'] }, { limb: 'talon', maxStrikes: 2, mapRule: 'normal' }],
+    ['Shantak', 'Flying Strafe', { modes: ['fly'] }, { limb: 'claw', maxStrikes: 2, mapRule: 'normal' }],
+    ['Elder Shantak', 'Flying Strafe', { modes: ['fly'] }, { limb: 'claw', maxStrikes: 2, mapRule: 'normal' }],
+    ['Painted Griffon', 'Flying Strafe', { modes: ['fly'] }, { limb: 'talon', maxStrikes: 2, mapRule: 'normal' }],
+  ];
+  OFFERED.push(
+    ['Bhanyada Behemoth', 'Lumbering Swings', { modes: ['land'] }, { limb: 'fist', maxStrikes: 4, mapRule: 'normal' }],
+    ['Daemonic Rumormonger', 'Whirling Slashes', { modes: ['land'] }, { limb: 'claw', maxStrikes: 3, mapRule: 'normal', perStride: false }],
+    ['Vault Keeper', 'Slashing Surge', { modes: ['land', 'climb'] }, { limb: 'claw', maxStrikes: 2, mapRule: 'deferredIncrease' }],
+    ['Orc Rampager', 'Rampaging Strikes', { modes: ['land'] }, { limb: null, maxStrikes: 2, mapRule: 'deferredIncrease' }],
+    ['Dream Builder', 'Tear Them Down!', { modes: ['land', 'fly'] }, { limb: 'chisel', maxStrikes: 4, mapRule: 'deferredIncrease' }],
+    ['Sprilbrahn', 'Reap the Treacherous', { modes: ['fly'] }, { limb: 'feywrath blade', maxStrikes: 2, mapRule: 'normal' }],
+    ['Avarek', 'Rolling Assault', { modes: ['land'], repeat: 2 }, { limb: 'spine', maxStrikes: 2, mapRule: 'deferredIncrease', perStride: false }],
+  );
+
+  it.each(OFFERED)('%s: %s is offered with the right shape', (actor, name, plan, strideStrikes) => {
+    const d = parseMovementAbility(real(actor, name));
+    expect(d, `${actor}: ${name} should parse`).not.toBeNull();
+    expect(d.plan).toMatchObject({ kind: 'move', strike: null, pathDamage: null, postMoveSave: null, ...plan });
+    expect(d.plan.strideStrikes).toMatchObject({ endsOnCritFailure: false, ...strideStrikes });
+  });
+
+  it('Skittering Assault keeps its behavior and gains the per-Stride shape', () => {
+    for (const actor of ['Gogiteth', 'Mythic Gogiteth']) {
+      expect(strikes(actor, 'Skittering Assault')).toMatchObject({
+        repeat: 3, strike: null,
+        strideStrikes: { limb: 'leg', maxStrikes: null, mapRule: 'deferredIncrease', perStride: true, endsOnCritFailure: true },
+      });
+    }
+  });
+
+  // Real abilities that must stay unoffered, with why.
+  const NOT_OFFERED = [
+    ['Behir', 'Claw Storm', 'extra damage, air-walking, half-speed no-reaction and drift riders'],
+    ['Salaisa Malthulas', 'Storm of Blades', 'a half-speed no-reactions sentence'],
+    ['Golden Erinys Novitiate Circle', 'Storm of Blades', 'an area-damage ability'],
+    ["Golarion's Finest (Mingyu)", 'Flying Kicks', 'an unnamed limb and a Stunned rider'],
+    ['Alicorn', 'Aerial Attack', 'never says the Strikes must be at different targets (RAW allows the same creature twice)'],
+    ['Kongamato', 'Flying Strafe', 'no multiple-attack-penalty sentence'],
+    ['Tamikan', 'Flying Strafe', 'no multiple-attack-penalty sentence'],
+    ['Spite-Screamer', 'Cleaving Rush', 'no different-target requirement, no MAP sentence'],
+    ['Taljjae (The Wanderer)', 'Circling the Kingdom', 'no different-target requirement'],
+    ['Grogrisant', 'Dual Pounce', 'two Strikes at the same creature at the end of the movement'],
+    ['Wereant Disciple', 'Flying Leap', '#1898 rider variant'],
+    ['Vorpal Dragon (Adult)', 'Heads Will Roll!', '#1898 rider variant'],
+    ['Rocketeer', 'Rocketing Strafe', '#1898 rider variant'],
+    ['The Rabbit Prince', 'Darting Flurry', '#1898 rider variant'],
+    ['Daemonic Rumormonger', 'Opportune Dodge', 'a reaction'],
+    ['Barrage Archdragon', 'Unstoppable Onslaught', 'extra damage and resistance riders'],
+    ['Troll King', 'Unstoppable Charge', 'a Strike at the end as well'],
+    ['Poludnica', 'Harvest Dance', 'a critical-hit rider'],
+  ];
+  it.each(NOT_OFFERED)('%s: %s stays unoffered (%s)', (actor, name) => {
+    expect(parseMovementAbility(real(actor, name))).toBeNull();
+  });
+
+  it('every distinct plain-shape sentence set is offered: 10 abilities on 22 creatures', () => {
+    const offered = realEntries.filter((e) => parseMovementAbility(e.item)?.plan?.strideStrikes && !parseMovementAbility(e.item).plan.strideStrikes.perStride);
+    expect([...new Set(offered.map((e) => e.name))].sort()).toEqual([
+      'Flying Fists', 'Flying Strafe', 'Lumbering Swings', 'Mauling Rush', 'Rampaging Strikes',
+      'Reap the Treacherous', 'Rolling Assault', 'Slashing Surge', 'Tear Them Down!', 'Whirling Slashes',
+    ]);
+    expect(new Set(offered.map((e) => e.actor)).size).toBe(22);
+  });
+
+  describe('all-or-nothing (#972)', () => {
+    it('an unknown multiple-attack-penalty sentence leaves the ability unoffered', () => {
+      expect(strikes('Kokogiak', 'Mauling Rush')).toBeTruthy();
+      const odd = reword('Kokogiak', 'Mauling Rush', (h) => h.replace(/These attacks count[^<]*/, 'These attacks are also strange.'));
+      expect(parseMovementAbility(odd)).toBeNull();
+    });
+    it('a Strikes sentence with no multiple-attack-penalty sentence at all is not offered, not defaulted', () => {
+      expect(strikes('Roc', 'Flying Strafe')).toBeTruthy();
+      expect(parseMovementAbility(reword('Roc', 'Flying Strafe', (h) => h.replace(/ Each attack takes the normal multiple attack penalty\./, '')))).toBeNull();
+    });
+    it('two multiple-attack-penalty sentences are rejected', () => {
+      expect(strikes('Roc', 'Flying Strafe')).toBeTruthy();
+      expect(parseMovementAbility(reword('Roc', 'Flying Strafe', (h) => h.replace(/<\/p>/, ' The attacks take the normal multiple attack penalty.</p>')))).toBeNull();
+    });
+    it('the limb must be named', () => {
+      expect(strikes('Kokogiak', 'Mauling Rush')).toBeTruthy();
+      expect(parseMovementAbility(reword('Kokogiak', 'Mauling Rush', (h) => h.replace('four claw Strikes', 'four Strikes')))).toBeNull();
+      expect(parseMovementAbility(reword('Kokogiak', 'Mauling Rush', (h) => h.replace('four claw Strikes', 'four ranged Strikes')))).toBeNull();
+    });
+    it('each Strike must be against a different target', () => {
+      expect(strikes('Roc', 'Flying Strafe')).toBeTruthy();
+      expect(parseMovementAbility(reword('Roc', 'Flying Strafe', (h) => h.replace(/ Each Strike must target a different creature\./, '')))).toBeNull();
+      expect(strikes('Akhana', 'Flying Fists')).toBeTruthy();
+      expect(parseMovementAbility(reword('Akhana', 'Flying Fists', (h) => h.replace(' against different targets', '')))).toBeNull();
+    });
+    it('an extra unrecognized sentence leaves the ability unoffered', () => {
+      expect(strikes('Roc', 'Flying Strafe')).toBeTruthy();
+      expect(parseMovementAbility(reword('Roc', 'Flying Strafe', (h) => h.replace(/<\/p>/, ' It then becomes @UUID[Compendium.pf2e.conditionitems.Item.dfCMdR4wnpbYNTix]{Stunned 1}.</p>')))).toBeNull();
+    });
+    it('Swim, Burrow and Leap movements are not part of this shape', () => {
+      expect(strikes('Roc', 'Flying Strafe')).toBeTruthy();
+      expect(parseMovementAbility(reword('Roc', 'Flying Strafe', (h) => h.replace('Flies up to its Speed', 'Swims up to its Speed')))).toBeNull();
+      expect(parseMovementAbility(reword('Roc', 'Flying Strafe', (h) => h.replace('Flies up to its Speed', 'Burrows up to its Speed')))).toBeNull();
+    });
+    it('a flavor lead-in is tolerated only when it carries no mechanic', () => {
+      expect(strikes('Avarek', 'Rolling Assault')).toBeTruthy();
+      const hidden = reword('Avarek', 'Rolling Assault', (h) => h.replace('impaling enemies with its spines.', 'and becomes Concealed for 1 round.'));
+      expect(parseMovementAbility(hidden)).toBeNull();
+    });
+    it('a Stride-Strike follow-up (critical failure ends it) still needs the Strikes sentence', () => {
+      const wrap = (desc) => ({ type: 'action', system: { actionType: { value: 'action' }, actions: { value: 2 }, description: { value: desc } } });
+      expect(parseMovementAbility(wrap('<p>The roc Flies up to its Speed. If any of the Strikes result in a critical failure, Flying Strafe ends.</p>'))).toBeNull();
+    });
+  });
+
+  describe('summary text', () => {
+    const opts = { mode: 'fly', feet: 60, posture: 'approach', targetName: 'Rogue' };
+    it('a deferred-MAP move says the penalty rises after all of them', () => {
+      const text = describeNpcMove(strikes('Akhana', 'Flying Fists'), opts);
+      expect(text).toContain('Fly and Strike up to 4 targets with fist');
+      expect(text).toContain('MAP rises after all of them');
+    });
+    it('a normal-MAP move says normal MAP', () => {
+      const text = describeNpcMove(strikes('Roc', 'Flying Strafe'), opts);
+      expect(text).toContain('Fly and Strike up to 2 targets with talon');
+      expect(text).toContain('normal MAP');
+      expect(text).not.toContain('rises after all of them');
+    });
+    it('Rolling Assault keeps its two-Stride count and an unnamed limb reads as a melee Strike', () => {
+      expect(describeNpcMove(strikes('Avarek', 'Rolling Assault'), { ...opts, mode: 'land' })).toContain('Stride twice and Strike up to 2 targets with spine');
+      expect(describeNpcMove(strikes('Orc Rampager', 'Rampaging Strikes'), { ...opts, mode: 'land' })).toContain('Strike up to 2 targets with melee');
+    });
+    it('Skittering Assault keeps its per-Stride summary', () => {
+      expect(describeNpcMove(strikes('Gogiteth', 'Skittering Assault'), { ...opts, mode: 'land' }))
+        .toContain('up to one leg Strike per Stride, each at a different creature, MAP applied only after all of them; a critical failure ends it');
+    });
   });
 });
