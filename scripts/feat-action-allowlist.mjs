@@ -48,7 +48,9 @@ export const MYTHIC_POOL_MAX = 3;
  */
 export const FEAT_ALLOWLIST = {
   kineticist: new Set([]),
-  caster: new Set([]),
+  // #1120: Dizzying Spell is the only owner-approved spellshape (Reach Spell and
+  // every kinetic impulse stay out). Its reviewed modification is in FEAT_STATE_META.
+  caster: new Set(["dizzying-spell"]),
   ancestrySkill: new Set([]),
   // #997: magus and gunslinger feats. Empty: all 88 audited feats fail the shapes
   // (Spellstrike/firearm state is not modeled; follow-up machinery is a new ticket).
@@ -63,10 +65,21 @@ export const FEAT_ALLOWLIST = {
  * (spellshape-state.mjs) is what an allowlisted spellshape sets as the pending
  * record. A slug is only admitted to FEAT_ALLOWLIST with metadata after the owner
  * approves it from the audit's parses-with-state / parses-with-modification rows.
- * EMPTY today: no real impulse or spellshape slug is approved (the machinery ships
- * tested against fixture slugs only).
+ * Today only Dizzying Spell is approved (owner decision on #1120): the next Cast a
+ * Spell that needs a Will save and targets a single creature leaves a failed target
+ * Stupefied 2 for 1 round (Stupefied 3 on a critical failure). No kinetic impulse is
+ * approved; the kinetic machinery is tested against fixture slugs only.
  */
-export const FEAT_STATE_META = {};
+export const FEAT_STATE_META = {
+  "dizzying-spell": {
+    modification: {
+      kind: "addRider",
+      appliesTo: { save: "will", singleTarget: true },
+      onFailure: { slug: "stupefied", value: 2, durationRounds: 1 },
+      onCriticalFailure: { slug: "stupefied", value: 3, durationRounds: 1 },
+    },
+  },
+};
 
 /** The reviewed state metadata for `slug`, or null (not allowlisted, none, or
  * malformed -- an unreadable entry never half-applies). */

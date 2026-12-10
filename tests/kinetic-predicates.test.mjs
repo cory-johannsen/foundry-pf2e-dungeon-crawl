@@ -97,12 +97,12 @@ beforeEach(() => reviewed());
 afterEach(() => { FEAT_ALLOWLIST.kineticist.delete(FIXTURE); delete FEAT_STATE_META[FIXTURE]; });
 
 describe("FEAT_STATE_META and explainTargetedFeat (#1120)", () => {
-  it("ships empty: no real impulse or spellshape slug is approved", async () => {
+  it("ships only the approved Dizzying Spell: no real impulse is approved", async () => {
     delete FEAT_STATE_META[FIXTURE];
     FEAT_ALLOWLIST.kineticist.delete(FIXTURE);
-    expect(Object.keys(FEAT_STATE_META)).toEqual([]);
+    expect(Object.keys(FEAT_STATE_META)).toEqual(["dizzying-spell"]);
     expect([...FEAT_ALLOWLIST.kineticist]).toEqual([]);
-    expect([...FEAT_ALLOWLIST.caster]).toEqual([]);
+    expect([...FEAT_ALLOWLIST.caster]).toEqual(["dizzying-spell"]);
   });
   it("an allowlisted impulse with reviewed state metadata parses, carrying `requires`", () => {
     const d = parseTargetedFeat(impulse());
