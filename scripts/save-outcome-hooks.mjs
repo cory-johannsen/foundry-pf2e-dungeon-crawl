@@ -17,6 +17,7 @@ import { dropToZero, buildSuffocationCard, markModuleDeletion } from "./breath-h
 import { suffocationDc, suffocationDamageFormula, subtractAir, endOfTurnLoss } from "./breath-math.mjs";
 
 export { suffocationDc, suffocationDamageFormula };
+import { charmReminder } from "./npc-spell-outcome.mjs";
 import { findCurses, curseOf, shouldSuppressCurse, suppressCurse, restoreCursesOf } from "./curse.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -111,8 +112,10 @@ export async function onCombatantTurnStart(combat, combatant, deps) {
     await restoreSuppressedCurses(actor, combatant, deps);
     const waste = findSaveOutcomeEffects(actor, "wasteActions");
     const restrict = findSaveOutcomeEffects(actor, "restrictActions");
-    if (!waste.length && !restrict.length) return;
     const automatic = deps.isAgentControlled(combatant);
+    // #1105: a human-driven charmed character is reminded (an AI one is filtered in its candidates).
+    if (!automatic) await charmTurnReminder(actor, deps);
+    if (!waste.length && !restrict.length) return;
     const name = esc(combatant.name ?? actor.name ?? "The creature");
     if (waste.length) {
       const n = waste.reduce((sum, e) => sum + (stateOf(e).n ?? 0), 0);
@@ -129,6 +132,14 @@ export async function onCombatantTurnStart(combat, combatant, deps) {
   } catch (err) {
     console.error(`${MODULE_ID} | #987: turn-start outcome hook failed:`, err?.message);
   }
+}
+
+async function charmTurnReminder(actor, deps) {
+  const html = charmReminder(actor);
+  if (!html) return;
+  const owners = deps.playerOwnersOf?.(actor) ?? [];
+  if (owners.length) await deps.whisperUsers?.(owners, html);
+  else await deps.announce?.(html);
 }
 
 async function restoreSuppressedCurses(actor, combatant, deps) {

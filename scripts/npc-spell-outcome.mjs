@@ -382,3 +382,137 @@ export async function loadSpellOutcomeSupport({ parse = null, getDocument = null
     console.warn(`${MODULE_ID} | #1105: spell-outcome support unavailable:`, err?.message ?? err);
   }
 }
+
+// --- #1105 Task 4: Charm enforcement -------------------------------------------
+
+const effectsOf = (actor) => actor?.itemTypes?.effect ?? [];
+const outcomeOf = (effect) => effect?.flags?.[MODULE_ID]?.saveOutcome ?? {};
+const lastSegment = (uuid) => String(uuid ?? "").split(".").pop();
+
+/** The Charm markers on `actor` (a spell-created hostileActionBlock; the
+ * aura-linked block shares the kind but has no `spell`, and is not enforced). */
+export function charmMarkersOf(actor) {
+  return effectsOf(actor).filter((e) => outcomeOf(e).kind === "hostileActionBlock" && outcomeOf(e).spell === "charm");
+}
+
+/** Candidate types that cannot be a hostile action against a creature: moving,
+ * seeking, ending the turn, helping allies, self-only abilities. */
+const NON_HOSTILE_TYPES = new Set(["stride", "seek", "endTurn", "castHeal", "castBuff", "castDualHeal", "npcSelf"]);
+
+const targetsOf = (c) => [c.targetId, ...(c.targetIds ?? []), ...(c.affectedIds ?? []), ...(c.harmIds ?? []), ...(c.chainedIds ?? [])].filter(Boolean);
+
+/**
+ * Charm: "It can't use hostile actions against you". Removes every hostile
+ * candidate that would target (or catch, as an area) the charmer; non-hostile
+ * actions, other targets and `endTurn` stay. The list is returned unchanged
+ * when `actor` has no Charm marker or the charmer is not in `combat`.
+ */
+export function charmCandidates(candidates, actor, combat) {
+  try {
+    const markers = charmMarkersOf(actor);
+    if (!markers.length) return candidates;
+    const charmers = new Set();
+    for (const marker of markers) {
+      const s = outcomeOf(marker);
+      for (const cb of Array.from(combat?.combatants ?? [])) {
+        if ((s.sourceTokenId && (cb.tokenId === s.sourceTokenId || cb.token?.id === s.sourceTokenId)) || (s.sourceActorUuid && cb.actor?.uuid === s.sourceActorUuid)) charmers.add(cb.id);
+      }
+    }
+    if (!charmers.size) return candidates;
+    return candidates.filter((c) => NON_HOSTILE_TYPES.has(c.type) || !targetsOf(c).some((id) => charmers.has(id)));
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1105: filtering Charm candidates failed:`, err?.message);
+    return candidates;
+  }
+}
+
+/** The turn-start reminder for a human-driven charmed creature, or null. */
+export function charmReminder(actor) {
+  const markers = charmMarkersOf(actor);
+  if (!markers.length) return null;
+  const lines = markers.map((m) => `<li>${esc(m.name ?? "Charm")}</li>`).join("");
+  return `<p>You are charmed and can't use hostile actions against the creature that charmed you:</p><ul>${lines}</ul>`;
+}
+
+async function removeMarkers(actor, markers, deps, reason) {
+  const ids = markers.map((m) => m.id).filter(Boolean);
+  if (!ids.length) return false;
+  deps.markDeletion?.(ids);
+  await actor.deleteEmbeddedDocuments("Item", ids);
+  const who = esc(actor.name ?? "The creature");
+  await deps.announce?.(`<p>${who}: ${markers.map((m) => esc(m.name ?? "the spell effect")).join(", ")} ends (${esc(reason)}).</p>`);
+  return true;
+}
+
+const handledMessages = new Set();
+/** Test seam. */
+export const resetSpellMessages = () => handledMessages.clear();
+
+/**
+ * createChatMessage body (active GM only): Charm ends when the CHARMER uses a
+ * hostile action against the target (real text: "If you use hostile actions
+ * against the target, the spell ends"). A hostile action here is an attack or
+ * spell-attack roll by the charmer's token at the charmed creature, or the
+ * charmed creature's damaging save against an effect the charmer originated.
+ * deps: { isActiveGm(), resolveActor(uuid), resolveSpeakerActor(message),
+ * announce(html), markDeletion?(ids) }. Resolves true when a marker ended;
+ * never throws.
+ */
+export async function endCharmOnHostileAction(message, deps) {
+  try {
+    if (!deps.isActiveGm?.()) return false;
+    const ctx = message?.flags?.pf2e?.context;
+    if (!ctx) return false;
+    const attack = ctx.type === "attack-roll" || ctx.type === "spell-attack-roll";
+    const damagingSave = ctx.type === "saving-throw" && (ctx.options ?? []).includes("damaging-effect");
+    if (!attack && !damagingSave) return false;
+    if (message.id) {
+      if (handledMessages.has(message.id)) return false;
+      handledMessages.add(message.id);
+    }
+    let victim;
+    let fromCharmer;
+    if (attack) {
+      victim = ctx.target?.actor ? await deps.resolveActor(ctx.target.actor) : null;
+      const speaker = message.speaker ?? {};
+      fromCharmer = (s) => (speaker.token && s.sourceTokenId === speaker.token) || (speaker.actor && s.sourceActorUuid && lastSegment(s.sourceActorUuid) === speaker.actor);
+    } else {
+      victim = await deps.resolveSpeakerActor(message);
+      const origin = message.flags.pf2e.origin?.actor ?? null;
+      fromCharmer = (s) => Boolean(origin && s.sourceActorUuid && (origin === s.sourceActorUuid || lastSegment(origin) === lastSegment(s.sourceActorUuid)));
+    }
+    if (!victim) return false;
+    const ending = charmMarkersOf(victim).filter((m) => fromCharmer(outcomeOf(m)));
+    return await removeMarkers(victim, ending, deps, "the charmer used a hostile action against it");
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1105: ending Charm on a hostile action failed:`, err?.message);
+    return false;
+  }
+}
+
+/**
+ * A counteract check (read by #1096's classifier) aimed at a creature ends the
+ * spell markers (Charm, Sleep) it beats; each carries counteractDC and
+ * counteractLevel. deps: { isActiveGm(), classify(message), beats({ result,
+ * curse: { counteractDC, counteractLevel } }), targetActors(message, result),
+ * announce, markDeletion? }. Resolves true when a marker was removed; never throws.
+ */
+export async function counteractSpellMarkers(message, deps) {
+  try {
+    if (!deps.isActiveGm?.()) return false;
+    const result = deps.classify(message);
+    if (!result) return false;
+    let removed = false;
+    for (const actor of (await deps.targetActors(message, result)) ?? []) {
+      const beaten = effectsOf(actor).filter((e) => {
+        const s = outcomeOf(e);
+        return s.spell && s.counteractDC != null && deps.beats({ result, curse: { counteractDC: s.counteractDC, counteractLevel: s.counteractLevel } });
+      });
+      if (beaten.length) removed = (await removeMarkers(actor, beaten, deps, "counteracted")) || removed;
+    }
+    return removed;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1105: counteracting a spell marker failed:`, err?.message);
+    return false;
+  }
+}

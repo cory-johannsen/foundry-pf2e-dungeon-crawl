@@ -147,6 +147,7 @@ import {
   expireImpalingGrabs,
   runSaveOutcomeTurnEnd,
   runBreathMessage, // #1095
+  runSpellOutcomeMessage, // #1105
   bindSuffocationCardRender, // #1095
   installAirActions, // #1095
   installSubmergedRegions, // #1201
@@ -1463,6 +1464,8 @@ Hooks.on("refreshToken", (token) => refreshCurseTokenFilter(token));
 Hooks.on("createChatMessage", handleStealthBreakMessage);
 /** #1095: critical hits / critical save failures / spell casts cost air. */
 Hooks.on("createChatMessage", runBreathMessage);
+// #1105: Charm ends on its caster's hostile action; a counteract check ends Charm / Sleep.
+Hooks.on("createChatMessage", runSpellOutcomeMessage);
 Hooks.on("renderChatMessageHTML", bindSuffocationCardRender);
 safeRegister("installAirActions", () => installAirActions());
 safeRegister("registerCursePanelRefresh", () => registerCursePanelRefresh()); // #1209
