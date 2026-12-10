@@ -138,6 +138,40 @@
     },
     "type": "action"
    }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "actor": "interlocutor",
+   "name": "Surgical Rend",
+   "item": {
+    "_id": "yH2u0x3ICS7IV150",
+    "img": "systems/pf2e/icons/default-icons/action.svg",
+    "name": "Surgical Rend",
+    "sort": 1500000,
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "category": "offensive",
+     "description": {
+      "value": "<p>This functions as the @UUID[Compendium.pf2e.bestiary-ability-glossary-srd.Item.Rend] ability, dealing claw Strike damage. In addition, if the target is a living creature with organs and muscle, the interlocutor opens a precise wound. Until the creature is restored to its maximum Hit Points, thus closing the wound, Strikes against the creature deal an additional 1d6 precision damage.</p>"
+     },
+     "publication": {
+      "license": "OGL",
+      "remaster": false,
+      "title": ""
+     },
+     "rules": [],
+     "slug": null,
+     "traits": {
+      "value": []
+     }
+    },
+    "type": "action"
+   }
   }
  ]
 }

@@ -83,6 +83,7 @@ import { unevenZoneFor, walkStepsBalanced } from "./terrain-balance.mjs";
 import { buildCellCost } from "./terrain-modes.mjs";
 import { sizeAtMost, trampleBudget, trampleSetAlong, rankTrampleRoutes, trampleMultiplier, describeTrampleResult, TRAMPLE_OUTCOME_TEXT } from "./npc-trample.mjs";
 import { parseStrikePlusAbility, describeStrikePlus, lastActionSatisfies } from "./npc-strike-shapes.mjs";
+import { hasOrgansAndMuscle, woundEffects, removeHealedWounds } from "./surgical-wound.mjs";
 import { findSpellRider, cachedSpellRiderTable, loadSpellRiderTable, spellRangeFeet, ambushToggleRule, planAmbushDestination } from "./npc-spell-riders.mjs";
 import { chooseDispelTarget, dispelEffect, effectCounteractDc } from "./npc-dispel.mjs";
 import { castInnateSpell, findInnateSpell } from "./npc-innate-cast.mjs";
@@ -18409,6 +18410,7 @@ async function executeRend(combat, combatant, item, descriptor, target) {
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   const [action] = npcStrikeActions(combatant.actor, descriptor.params.limb, gridDistanceFt);
   let text = "no damage";
+  const gmLines = [];
   try {
     const damageRoll = await withDialogsSuppressed(() =>
       rollStrikeDamage(action.action, { target: { document: target.token }, outcome: "success", createMessage: true }),
@@ -18417,12 +18419,35 @@ async function executeRend(combat, combatant, item, descriptor, target) {
       await target.actor.applyDamage({ damage: damageRoll, token: target.token, outcome: "success" });
       await applyDefeatIfReducedToZero(target);
       text = `${damageRoll.total ?? "?"} damage`;
+      // #1763: Surgical Rend's wound on a living creature that is still standing.
+      const wound = descriptor.params.wound;
+      if (wound && !target.isDefeated && hasOrgansAndMuscle(target.actor, wound.excludedTraits) && !woundEffects(target.actor).length) {
+        const made = await applyBestiaryEffect(combatant, item, target, wound.effectName, { flags: { [MODULE_ID]: { surgicalWound: { sourceId: combatant.actor?.id ?? null } } } });
+        if (made) text += "; wounded";
+        else gmLines.push(`${wound.effectName} could not be applied -- Strikes against ${target.name} deal +1d6 precision until it is healed to maximum HP; apply by hand`);
+      }
     }
   } catch (err) {
     console.error(`${MODULE_ID} | #933: Rend damage failed:`, err?.message);
     return { attacks: 0, strikeRecords: [], results: [{ targetId: target.id, text: "not resolved", tone: "neutral" }], gmLines: [`Rend failed (${err?.message}) -- apply ${action.label} damage by hand`] };
   }
-  return { attacks: 0, strikeRecords: [], results: [{ targetId: target.id, text, tone: "success" }], gmLines: [] };
+  return { attacks: 0, strikeRecords: [], results: [{ targetId: target.id, text, tone: "success" }], gmLines };
+}
+
+/**
+ * #1763: the `updateActor` check that closes Surgical Rend's wound -- once a
+ * wounded creature is restored to its maximum Hit Points the effect is
+ * deleted. Active GM only; ignores updates that do not touch HP. Never throws.
+ */
+export async function handleSurgicalWoundActorUpdate(actor, changes) {
+  try {
+    if (!changes?.system?.attributes?.hp) return 0;
+    if (!(game.users?.activeGM?.isSelf ?? game.user?.isGM)) return 0;
+    return await removeHealedWounds(actor);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1763: closing the surgical wound failed:`, err?.message);
+    return 0;
+  }
 }
 
 /** #978: a pf2e Modifier for an ability's own explicit penalty/bonus. */

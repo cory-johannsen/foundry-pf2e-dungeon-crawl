@@ -94,6 +94,7 @@ import {
   autoDefeatZeroHpNpcs,
   handleCrumbleActorUpdate,
   handleSwallowRuptureActorUpdate, // #1421
+  handleSurgicalWoundActorUpdate, // #1763
   handleSwallowCorpseHud, // #1421
   handleReactorDamagedActorUpdate,
   handleOstoviteActorPreUpdate,
@@ -1143,6 +1144,8 @@ Hooks.on("updateActor", async (actor, changes, options) => {
   await handleCrumbleActorUpdate(actor, changes, options);
   // #1421: a single piercing or slashing hit at a swallower's Rupture value frees what it swallowed.
   await handleSwallowRuptureActorUpdate(actor, changes, options);
+  // #1763: a creature restored to maximum HP closes Surgical Rend's wound.
+  await handleSurgicalWoundActorUpdate(actor, changes);
   // #1402: a creature with a reactorDamaged reaction (Retaliating Strike, Vengeful Throw) that took damage.
   await handleReactorDamagedActorUpdate(actor, changes, options);
   // #1105: a sleeper that took damage wakes (active GM; errors are contained inside).

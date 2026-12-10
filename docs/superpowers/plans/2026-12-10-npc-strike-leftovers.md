@@ -82,11 +82,11 @@ git commit -m "feat: NPCs use Sixfold Flurry (Refs #1763)"
 - Modify: `scripts/surgical-wound.mjs` (`hasOrgansAndMuscle(actor, excludedTraits)`, `woundShouldRemain(hp)`), `scripts/npc-strike-shapes.mjs` (the `rend` descriptor for Surgical Rend carries `wound: { effectUuid, excludedTraits }` via a reviewed override entry), `scripts/dungeon-combat.mjs` (the rend executor applies the wound after a successful Rend; `updateActor` removal)
 - Test: `tests/surgical-wound.test.mjs`, `tests/dungeon-combat-surgical-rend.test.mjs` (new)
 
-- [ ] **Step 1: Write failing tests:** `hasOrgansAndMuscle` for each excluded trait (undead, construct, ooze, plant, fungus, elemental, incorporeal) and a living creature; Rend plus the wound on a hit only; the wound effect carries the flag and not `agentSelfEffect`; healing to max removes it, just under keeps it; the source's defeat keeps it.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/surgical-wound.test.mjs tests/dungeon-combat-surgical-rend.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify pass:** same command plus the existing Rend tests (`tests/dungeon-combat-rend*.test.mjs`). Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** `hasOrgansAndMuscle` for each excluded trait (undead, construct, ooze, plant, fungus, elemental, incorporeal) and a living creature; Rend plus the wound on a hit only; the wound effect carries the flag and not `agentSelfEffect`; healing to max removes it, just under keeps it; the source's defeat keeps it.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/surgical-wound.test.mjs tests/dungeon-combat-surgical-rend.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify pass:** same command plus the existing Rend tests (`tests/dungeon-combat-rend*.test.mjs`). Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: Surgical Rend wounds a living target (Refs #1763)"

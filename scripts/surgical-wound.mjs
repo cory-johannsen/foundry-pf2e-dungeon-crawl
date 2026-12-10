@@ -27,3 +27,50 @@ export function parseDamageCard(message) {
   }
   return { targetTokenId, outcome: context.outcome ?? null, damageTypes: types };
 }
+
+const MODULE_ID = "pf2e-dungeon-crawl";
+
+/**
+ * Surgical Rend's "living creature with organs and muscle" (#1763): not undead,
+ * not a construct, and not an ooze, plant, fungus, elemental or incorporeal
+ * creature. FLAGGED FOR OWNER REVIEW: the rules text names no list; this is
+ * the reviewed reading of it.
+ */
+export const SURGICAL_WOUND_EXCLUDED_TRAITS = Object.freeze(["undead", "construct", "ooze", "plant", "fungus", "elemental", "incorporeal"]);
+
+function traitSet(actor) {
+  const live = actor?.traits;
+  const fromLive = live && typeof live[Symbol.iterator] === "function" ? [...live] : [];
+  const stored = Array.isArray(actor?.system?.traits?.value) ? actor.system.traits.value : [];
+  return new Set([...fromLive, ...stored].map((t) => String(t).toLowerCase()));
+}
+
+/** True when `actor` is a living creature none of whose traits is in `excludedTraits`. */
+export function hasOrgansAndMuscle(actor, excludedTraits = SURGICAL_WOUND_EXCLUDED_TRAITS) {
+  if (!actor) return false;
+  const mode = actor.modeOfBeing;
+  if (typeof mode === "string" && mode !== "living") return false;
+  const traits = traitSet(actor);
+  return !excludedTraits.some((t) => traits.has(t));
+}
+
+/** The wound stays until the creature is restored to its maximum Hit Points. */
+export function woundShouldRemain(hp) {
+  if (!Number.isFinite(hp?.value) || !Number.isFinite(hp?.max)) return true;
+  return hp.value < hp.max;
+}
+
+/** The wound effects on `actor` (flagged `surgicalWound`). */
+export function woundEffects(actor) {
+  const items = Array.from(actor?.items ?? []);
+  return items.filter((i) => i?.flags?.[MODULE_ID]?.surgicalWound);
+}
+
+/** Deletes `actor`'s wound effects once its HP is at maximum. Returns how many were removed. */
+export async function removeHealedWounds(actor) {
+  if (woundShouldRemain(actor?.system?.attributes?.hp)) return 0;
+  const ids = woundEffects(actor).map((e) => e.id).filter(Boolean);
+  if (!ids.length) return 0;
+  await actor.deleteEmbeddedDocuments("Item", ids);
+  return ids.length;
+}

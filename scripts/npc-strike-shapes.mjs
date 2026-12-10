@@ -974,6 +974,23 @@ export const NPC_STRIKE_OVERRIDES = Object.freeze([
       }),
     }),
   }),
+  // #1763: Surgical Rend -- Rend, plus a wound on a living target (the +1d6 is
+  // the module's damage hook, surgical-wound.mjs). The trait list is flagged for owner review.
+  Object.freeze({
+    name: "Surgical Rend",
+    text: "This functions as the Rend ability, dealing claw Strike damage. In addition, if the target is a living creature with organs and muscle, the interlocutor opens a precise wound. Until the creature is restored to its maximum Hit Points, thus closing the wound, Strikes against the creature deal an additional 1d6 precision damage.",
+    review: "Monster Core 2, Interlocutor: Rend with the claw; a hit target that is a living creature with organs and muscle (not undead, construct, ooze, plant, fungus, elemental or incorporeal; list for owner review) is wounded via Effect: Surgical Rend until restored to maximum HP; Strikes against it deal +1d6 precision.",
+    descriptor: Object.freeze({
+      shape: "rend",
+      params: Object.freeze({
+        limb: "claw",
+        wound: Object.freeze({
+          effectName: "Effect: Surgical Rend",
+          excludedTraits: Object.freeze(["undead", "construct", "ooze", "plant", "fungus", "elemental", "incorporeal"]),
+        }),
+      }),
+    }),
+  }),
   // #1763: Sixfold Flurry -- up to two longsword and four fist Strikes, each at a
   // different target, plus a circumstance bonus to AC for the Strikes not taken.
   Object.freeze({
@@ -1268,7 +1285,7 @@ export function describeStrikePlus(descriptor, targetNames = []) {
       return `${p.limb} Strike on ${who}; ${when}: ${b.slug}${b.value != null ? ` ${b.value}` : ""} ${durationText(b.durationSeconds)}`;
     }
     case "rend":
-      return `${p.limb} damage again to ${who} (hit by two ${p.limb} Strikes in a row); not an attack`;
+      return `${p.limb} damage again to ${who} (hit by two ${p.limb} Strikes in a row); not an attack${p.wound ? "; if it is a living creature with organs and muscle, wounds it: Strikes against it deal +1d6 precision until it is restored to maximum Hit Points" : ""}`;
     // #1047
     case "castThenStrike":
       return `Teleports next to ${who} and Strikes with +${p.extraDice} dice (counts as ${p.mapCount} attacks)`;
