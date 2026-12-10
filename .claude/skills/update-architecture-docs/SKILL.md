@@ -5,7 +5,7 @@ description: Use as part of the per-merge checklist alongside the module.json ve
 
 # Update architecture docs
 
-`docs/architecture.md` is a living view of how `scripts/`'s ~40 files
+`docs/architecture.md` is a living view of how the files under `scripts/`
 relate to each other — see #69. It stays honest only if this runs as part
 of the same discipline `CLAUDE.md`'s "Versioning" section already requires
 for the version bump: whoever merges a code change bumps the version *and*
@@ -33,10 +33,10 @@ code change is docs-only and does not bump; see #1823.)
    - A file that moved subsystems (e.g. a pure-logic file gained a
      Foundry-glue sibling, or an existing pair split apart) may need its
      prose description updated too, not just its `GROUPS` entry.
-4. Re-read the "Two intentional circular imports" section — if a new
-   circular pair appeared (or one of the two existing ones was resolved),
+4. Re-read the "Three intentional circular imports" section — if a new
+   circular pair appeared (or a documented one was resolved),
    update that section to match. A new circular import between two files
-   isn't automatically wrong (the two documented pairs are deliberate),
+   isn't automatically wrong (the documented pairs are deliberate),
    but it's worth a beat of thought about whether it's intentional before
    just noting it.
 5. Commit `docs/architecture.md` (and `tools/generate-architecture-graph.mjs`

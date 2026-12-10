@@ -14,9 +14,9 @@ Runs JavaScript inside a live Foundry world and returns the result. The world mu
 echo 'return game.actors.size;' | .claude/skills/foundry-rest/foundry-exec.sh
 ```
 
-Run it from the repository root; it reads `FOUNDRY_REST_API_KEY` from the `.env` beside it.
+Run it from the repository root. It reads `FOUNDRY_REST_API_KEY` from the environment or from `.env` in the working directory.
 
-It finds the client, posts the script, prints `result` as JSON, and exits non-zero on failure. `FOUNDRY_REST_API_KEY` comes from the environment or a `.env` in the working directory.
+It finds the client, posts the script, prints `result` as JSON, and exits non-zero on failure.
 
 | exit | meaning | what to do |
 |---|---|---|
