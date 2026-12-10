@@ -599,7 +599,8 @@ async function applyOne(ctx, effect) {
           { applyOutcomeEffects, createTimedEffectFromRules },
         );
         if (!result.applied) throw new Error(result.reason ?? `no outcome for ${effect.spellName}`);
-        return describeOutcomeEffect(effect);
+        // #1105: the result card names where the outcome came from.
+        return `${describeOutcomeEffect(effect)} (via ${result.via === "spell" ? "compendium" : "reviewed equivalent"})`;
       }
       // #988: the spell's effect item from the spell-effects pack, applied
       // with the NPC ability as origin. Not found -> reported for the GM.

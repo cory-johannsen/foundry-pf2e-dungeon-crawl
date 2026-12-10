@@ -317,7 +317,7 @@ describe("spellEffect outcome (#988 pack path, #1105 compendium path)", () => {
     configureSpellOutcome({ getDocument: async (_u, slug) => real[slug], equivalents, parse: () => null });
     const target = makeTarget();
     const lines = await applyOutcomeEffects(ctxFor(target), [charm]);
-    expect(lines).toEqual(["takes the effects of the Charm spell"]);
+    expect(lines).toEqual(["takes the effects of the Charm spell (via reviewed equivalent)"]);
     expect(created(target)).toHaveLength(1);
     expect(created(target)[0].flags[MODULE].saveOutcome).toMatchObject({ kind: "hostileActionBlock", spell: "charm" });
   });

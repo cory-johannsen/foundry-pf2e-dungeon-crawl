@@ -14,7 +14,7 @@
  * sync offering gate (npc-random-table's `resolvable`) reads the
  * resolution cache warmed once at `ready` (warmSpellOutcomes).
  */
-import { hashText } from "./npc-prose-table.mjs";
+import { hashText } from "./text-hash.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const SPELL_PACK = "pf2e.spells-srd";
@@ -357,4 +357,28 @@ export async function applySpellEffects({ ctx, spellSlug, spellUuid, abilityDC =
   }
   for (const note of notes) await ctx.whisper?.(`<p>${esc(spell.name)} (${esc(origin)}): ${esc(note)}</p>`);
   return { applied: true, via, items, notes };
+}
+
+// --- loading at `ready` --------------------------------------------------------
+
+/**
+ * Loads data/npc-spell-equivalents.json, wires the outcome grammar
+ * (`parse(failureText)`, injected by module.mjs because npc-ability-parse
+ * imports the offering code) and the compendium reader, then resolves every
+ * reviewed spell once so the synchronous offering gate (npc-random-table's
+ * `resolvable`) can read the result. Only spells with a reviewed equivalent
+ * are warmed here; any other spell resolves (and is cached) through
+ * npc-random-table's isOfferable. Never rejects.
+ */
+export async function loadSpellOutcomeSupport({ parse = null, getDocument = null } = {}) {
+  configureSpellOutcome({ parse, ...(getDocument ? { getDocument } : {}) });
+  try {
+    const res = await fetch(`modules/${MODULE_ID}/data/npc-spell-equivalents.json`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const equivalents = loadSpellEquivalents(await res.json());
+    configureSpellOutcome({ equivalents });
+    await warmSpellOutcomes(equivalents.map((e) => ({ slug: e.slug, spellUuid: `Compendium.pf2e.spells-srd.Item.${e.name}` })));
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1105: spell-outcome support unavailable:`, err?.message ?? err);
+  }
 }

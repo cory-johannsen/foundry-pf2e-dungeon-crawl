@@ -3,6 +3,8 @@ import { handlePreUpdateItem as handleUnveilPreUpdate, handlePreDeleteItem as ha
 import { handleCorpseLootChange, cancelPendingCorpseRechecks } from "./corpse-cleanup.mjs";
 import { renderLootStashButton } from "./loot-to-stash.mjs";
 import { loadSpellEffectIndex } from "./npc-random-table.mjs";
+import { loadSpellOutcomeSupport } from "./npc-spell-outcome.mjs";
+import { parseDegreeBlock } from "./npc-ability-parse.mjs";
 import { returnAfterHandDeletedCombat } from "./encounter-scene.mjs";
 import { EMPTY_LIBRARY, FORCE_PRESETS_SETTING } from "./force-presets.mjs";
 import { AGENT_USER_SETTING, agentUserChoices, installToastGate, refreshAgentUserChoices } from "./agent-seat.mjs"; // #1269
@@ -705,6 +707,8 @@ Hooks.once("ready", () => {
 });
 // #988: which spells have an effect item (random-table outcomes need one).
 Hooks.once("ready", loadSpellEffectIndex);
+// #1105: the reviewed spell equivalents, the outcome grammar and the Charm/Sleep resolution (so Draxie Dust is offered).
+Hooks.once("ready", () => loadSpellOutcomeSupport({ parse: (text) => parseDegreeBlock(text, { effects: true }) }));
 
 /** #158: opens the Dungeon Crawl tracker if it isn't already rendered. */
 function openDungeonTrackerIfNotOpen() {

@@ -23781,7 +23781,9 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
         });
         for (const note of auraNotes) await whisperGmContent(`<p>${item.name} vs ${target.name}: ${note}</p>`);
         if (record) sustained.push(record);
-        results.push({ targetId: target.id, outcome, applied, ...(rolledNote ? { rolledNote } : {}) });
+        // #1105: a random-table result names the roll that picked its effect.
+        const rolledEntry = rolled && descriptor.degrees[outcome]?.randomTable ? `rolled ${rolled.total} on the d${descriptor.random.die}: ` : "";
+        results.push({ targetId: target.id, outcome, applied: `${rolledEntry}${applied}`, ...(rolledNote ? { rolledNote } : {}) });
       } else {
         const text = descriptor.degreeText?.[outcome];
         results.push({ targetId: target.id, outcome, ...(rolledNote ? { rolledNote } : {}) });

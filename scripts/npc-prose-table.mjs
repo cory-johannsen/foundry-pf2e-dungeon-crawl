@@ -8,6 +8,9 @@
  * disables exactly that entry for that item and nothing else.
  */
 import { renderPlain } from "./npc-self-parse.mjs";
+import { hashText } from "./text-hash.mjs";
+
+export { hashText };
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -26,24 +29,6 @@ const REQUIREMENT_RE = new RegExp(`^(?:(?:not)?HasCondition:[a-z][a-z-]*|inForm(
 /** #1774: a recharge is a dice formula like "2d6" (rolled in rounds). */
 const RECHARGE_RE = /^[1-9]\d?d[1-9]\d?$/;
 const SLUG_RE = /^[a-z0-9][a-z0-9-]*$/;
-
-/**
- * cyrb53: a small, fast, well-distributed 53-bit string hash (pure JS, so it
- * runs in Foundry's browser and in tests identically; no node:crypto).
- * Returns a 14-hex-digit string.
- */
-export function hashText(text) {
-  let h1 = 0xdeadbeef;
-  let h2 = 0x41c6ce57;
-  for (let i = 0; i < text.length; i += 1) {
-    const ch = text.charCodeAt(i);
-    h1 = Math.imul(h1 ^ ch, 2654435761);
-    h2 = Math.imul(h2 ^ ch, 1597334677);
-  }
-  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
-  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
-  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).padStart(14, "0");
-}
 
 /** The fixture hash of an action item's description: the hash of its
  * rendered plain text (links/enrichers collapsed, tags and whitespace

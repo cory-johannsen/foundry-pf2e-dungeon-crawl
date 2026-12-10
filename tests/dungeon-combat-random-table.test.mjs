@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { applyAgentDecision } from "../scripts/dungeon-combat.mjs";
 import { setSpellEffectIndex } from "../scripts/npc-random-table.mjs";
+import { clearSpellOutcomeResolutions, setSpellOutcomeResolution, configureSpellOutcome, loadSpellEquivalents } from "../scripts/npc-spell-outcome.mjs";
+import { parseDegreeBlock } from "../scripts/npc-ability-parse.mjs";
 
 // #988 (random-table execution) -- harness copied from dungeon-combat-npc-save-outcomes.test.mjs: the custom save outcomes through the real applyAgentDecision ->
 // getPendingAgentTurn path (harness copied from
@@ -174,5 +176,73 @@ describe("randomTable execution (#988)", () => {
     expect(item.toMessage).not.toHaveBeenCalled();
     expect(flags.agentTurnState.actionsRemaining).toBe(3);
     expect(globalThis.ChatMessage.create).toHaveBeenCalledWith(expect.objectContaining({ content: expect.stringContaining("roll failed") }));
+  });
+});
+
+// #1105: the compendium path through the real executor (the effects pack has no Charm/Sleep).
+describe("randomTable spell outcomes through the compendium (#1105)", () => {
+  const real = JSON.parse(readFileSync(new URL("./fixtures/spells-charm-sleep-8.7.2.json", import.meta.url), "utf8")).spells;
+  const equivalents = loadSpellEquivalents(JSON.parse(readFileSync(new URL("../data/npc-spell-equivalents.json", import.meta.url), "utf8")));
+  beforeEach(() => {
+    setSpellEffectIndex([]);
+    clearSpellOutcomeResolutions();
+    setSpellOutcomeResolution("charm", "reviewed");
+    setSpellOutcomeResolution("sleep", "reviewed");
+    configureSpellOutcome({ getDocument: async (_u, slug) => real[slug] ?? null, equivalents, parse: (t) => parseDegreeBlock(t, { effects: true }) });
+  });
+
+  const cardText = (result) => JSON.stringify(result) + globalThis.ChatMessage.create.mock.calls.map((c) => c[0].content).join("\n");
+
+  it("entry 1 (Charm): the ability's save is rolled once, the failure applies the reviewed Charm marker with the DC and rank, the die is posted once", async () => {
+    rollTotal = 1;
+    const { pcs, combat } = setup({ item: dust(), outcomes: { pc1: "failure", pc2: "success" }, pick: AREA });
+    const result = await applyAgentDecision(combat, "hag", "npcAbility:ab1", "r");
+    expect(pcs[0].actor.saves.will.roll).toHaveBeenCalledTimes(1);
+    expect(pcs[1].actor.saves.will.roll).toHaveBeenCalledTimes(1);
+    expect(rolledMessages).toHaveLength(1);
+    const [marker] = effectsOf(pcs[0]);
+    expect(marker.flags[MODULE].saveOutcome).toMatchObject({ kind: "hostileActionBlock", spell: "charm", via: "reviewed", counteractDC: 17, counteractRank: 3, sourceActorUuid: "Actor.hag" });
+    expect(effectsOf(pcs[1])).toEqual([]);
+    // The card names the roll and where the outcome came from.
+    expect(cardText(result)).toMatch(/rolled 1 on the d4/);
+    expect(cardText(result)).toMatch(/Charm spell \(via reviewed equivalent\)/);
+  });
+
+  it("entry 3 (Sleep): a timed Unconscious that wakes on damage", async () => {
+    rollTotal = 3;
+    const { pcs, combat } = setup({ item: dust(), outcomes: { pc1: "criticalFailure" }, pick: AREA });
+    await applyAgentDecision(combat, "hag", "npcAbility:ab1", "r");
+    const [effect] = effectsOf(pcs[0]);
+    expect(effect.system.rules[0]).toMatchObject({ key: "GrantItem" });
+    expect(effect.flags[MODULE].saveOutcome).toMatchObject({ kind: "spellEffect", spell: "sleep", wakesOnDamage: true });
+    // rank 3 (hag level 5): the 1-minute base duration (1 round only from rank 4).
+    expect(effect.system.duration).toMatchObject({ value: 1, unit: "minutes" });
+  });
+
+  it("one target's failed application is reported and the others still get the effect", async () => {
+    rollTotal = 1;
+    const { pcs, combat } = setup({ item: dust(), outcomes: { pc1: "failure", pc2: "failure" }, pick: AREA });
+    pcs[0].actor.createEmbeddedDocuments = vi.fn(async () => { throw new Error("denied"); });
+    const result = await applyAgentDecision(combat, "hag", "npcAbility:ab1", "r");
+    expect(effectsOf(pcs[1])).toHaveLength(1);
+    expect(cardText(result)).toMatch(/FAILED -- apply by hand/);
+  });
+
+  it("a die roll failure still leaves the action unspent (regression)", async () => {
+    globalThis.Roll = class { async evaluate() { throw new Error("boom"); } };
+    const { combat, flags } = setup({ item: dust(), outcomes: { pc1: "failure" }, pick: AREA });
+    await applyAgentDecision(combat, "hag", "npcAbility:ab1", "r");
+    expect(flags.agentTurnState.actionsRemaining).toBe(3);
+  });
+
+  it("pack-path entries show no 'via' source text (regression)", async () => {
+    setSpellEffectIndex(["Spell Effect: Sleep"]);
+    rollTotal = 3;
+    const doc = { toObject: () => ({ _id: "s", name: "Spell Effect: Sleep", system: { rules: [] }, flags: {} }) };
+    globalThis.game.packs.set("pf2e.spell-effects", { getIndex: async () => [{ _id: "s", name: "Spell Effect: Sleep" }], getDocument: async () => doc });
+    const { combat, pcs } = setup({ item: dust(), outcomes: { pc1: "failure" }, pick: AREA });
+    const result = await applyAgentDecision(combat, "hag", "npcAbility:ab1", "r");
+    expect(effectsOf(pcs[0])[0].name).toBe("Spell Effect: Sleep");
+    expect(cardText(result)).not.toMatch(/via reviewed|via compendium/);
   });
 });

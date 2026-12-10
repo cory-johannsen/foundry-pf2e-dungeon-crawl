@@ -8,6 +8,8 @@
  * so there is no fourth grammar.
  */
 
+import { spellSlugOf, isSpellOutcomeResolved, resolveConfigured, setSpellOutcomeResolution } from "./npc-spell-outcome.mjs";
+
 const RANDOM_ROLL_RE = /Roll\s*\[\[\/r\s*1d(\d+)\]\]\s*to determine the effect/gi;
 const SPELL_ENTRY_RE =
   /\btakes? the effects of (?:the |an? )?@UUID\[Compendium\.pf2e\.spells-srd\.Item\.([^\]]+)\](?:\{([^}]*)\})?\s*spell\b/i;
@@ -55,21 +57,60 @@ export function parseSpellEffectEntry(entryHtml) {
   const rawName = (m[2] ?? m[1]).replace(/-/g, " ").trim();
   const readable = !/^[A-Za-z0-9]{16}$/.test(rawName);
   const spellName = rawName.replace(/\b\w/g, (c) => c.toUpperCase());
+  const slug = spellSlugOf(spellName);
+  // #1105: a spell with an effects-pack item keeps the #988 pack path; every
+  // other spell resolves through its compendium failure-degree text.
+  const viaPack = readable && hasSpellEffect(spellName);
   return {
     kind: "spellEffect",
     spellName,
     spellUuid: `Compendium.pf2e.spells-srd.Item.${m[1]}`,
-    resolvable: readable && hasSpellEffect(spellName),
+    resolve: viaPack ? "pack" : "compendium",
+    slug,
+    resolvable: readable && (viaPack || isSpellOutcomeResolved(slug)),
   };
 }
+
+const spellEffectResolvable = (effect) =>
+  hasSpellEffect(effect.spellName) || isSpellOutcomeResolved(effect.slug ?? spellSlugOf(effect.spellName));
 
 /** Re-checks every spell entry's resolvability against the current index. */
 export function refreshResolvability(random) {
   for (const entry of random.entries) {
     for (const effect of entry.outcome.effects ?? []) {
-      if (effect.kind === "spellEffect") effect.resolvable = hasSpellEffect(effect.spellName);
+      if (effect.kind !== "spellEffect") continue;
+      effect.resolve = hasSpellEffect(effect.spellName) ? "pack" : "compendium";
+      effect.resolvable = spellEffectResolvable(effect);
     }
   }
+}
+
+/**
+ * #1105: whether every `spellEffect` entry can be applied -- an effects-pack
+ * item, or the spell's failure-degree outcome resolving through the
+ * compendium (grammar or reviewed equivalent), WITHOUT applying anything.
+ * Records each compendium result for the synchronous gate and refreshes the
+ * entries' `resolvable`. One unresolvable entry blocks the offer.
+ */
+export async function isOfferable(random, deps = {}) {
+  let all = true;
+  for (const entry of random.entries) {
+    for (const effect of entry.outcome.effects ?? []) {
+      if (effect.kind !== "spellEffect") continue;
+      if (hasSpellEffect(effect.spellName)) {
+        effect.resolve = "pack";
+        effect.resolvable = true;
+        continue;
+      }
+      const slug = effect.slug ?? spellSlugOf(effect.spellName);
+      const resolution = await resolveConfigured({ spellUuid: effect.spellUuid, slug }, deps);
+      setSpellOutcomeResolution(slug, resolution.via);
+      effect.resolve = "compendium";
+      effect.resolvable = resolution.via !== "none";
+      if (!effect.resolvable) all = false;
+    }
+  }
+  return all;
 }
 
 /** The roll sentence with its die size, when the text has exactly one. */
