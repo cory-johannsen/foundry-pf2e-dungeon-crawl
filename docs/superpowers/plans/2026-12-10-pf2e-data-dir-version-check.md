@@ -89,10 +89,10 @@ git commit -m "test: pf2e-data-reading tests fail on a wrong pf2e version (Refs 
 
 ### Task 4: Docs, architecture check, bump, PR (after Part A)
 
-- [ ] **Step 1:** Document the expected path, the version requirement and `PF2E_DATA_ALLOW_VERSION` where the audit tools are described (README.md section on the tools or the tools' own header comments, whichever lists them today).
-- [ ] **Step 2:** Run the `update-architecture-docs` skill; commit a diff if any, else note "no change".
-- [ ] **Step 3:** Confirm Part A is done (see the ordering gate), then `npx vitest run` Expected: PASS against the real 8.7.2 directory.
-- [ ] **Step 4:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
+- [x] **Step 1:** Document the expected path, the version requirement and `PF2E_DATA_ALLOW_VERSION` where the audit tools are described (README.md section on the tools or the tools' own header comments, whichever lists them today).
+- [x] **Step 2:** Run the `update-architecture-docs` skill; commit a diff if any, else note "no change".
+- [x] **Step 3:** Confirm Part A is done (see the ordering gate), then `npx vitest run` Expected: PASS against the real 8.7.2 directory.
+- [x] **Step 4:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
 - [ ] **Step 5: PR.** Body says "Refs #1909" (no closing keyword). Merge with an explicit `--subject/--body`; the issue stays open for Task 5.
 ```bash
 git add README.md docs module.json

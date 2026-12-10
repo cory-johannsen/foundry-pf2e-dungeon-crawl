@@ -7,6 +7,11 @@
  *
  *   PF2E_DATA_PACKS_DIR=~/pf2e-data/packs/pf2e node tools/audit-area-heals.mjs
  *
+ * The data directory must be pf2e 8.7.2 (default ~/pf2e-data/packs/pf2e, or
+ * PF2E_DATA_PACKS_DIR); the tool prints the version read and exits on a
+ * mismatch. PF2E_DATA_ALLOW_VERSION=<x> deliberately accepts version <x>
+ * (#1909, tools/lib/pf2e-data-dir.mjs).
+ *
  * The source is a plain-JSON pf2e packs checkout (one actor per file). The
  * pure `auditAreaHeals` is exported for the unit test; the CLI half only
  * runs when this file is the entry point.

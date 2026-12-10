@@ -9,6 +9,11 @@
  *
  *   PF2E_DATA_PACKS_DIR=~/pf2e-data/packs/pf2e node tools/audit-transformations.mjs
  *
+ * The data directory must be pf2e 8.7.2 (default ~/pf2e-data/packs/pf2e, or
+ * PF2E_DATA_PACKS_DIR); the tool prints the version read and exits on a
+ * mismatch. PF2E_DATA_ALLOW_VERSION=<x> deliberately accepts version <x>
+ * (#1909, tools/lib/pf2e-data-dir.mjs).
+ *
  * Why it scans the packs instead of reading #984's tests/fixtures/
  * npc-prose-audit.json (the plan's first idea): that fixture only covers the
  * five core source books and drops every ability with a Frequency or a

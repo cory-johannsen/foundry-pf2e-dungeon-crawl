@@ -9,6 +9,11 @@
  *
  *   PF2E_DATA_PACKS_DIR=~/pf2e-data/packs/pf2e node tools/audit-spell-outcomes.mjs [--write]
  *
+ * The data directory must be pf2e 8.7.2 (default ~/pf2e-data/packs/pf2e, or
+ * PF2E_DATA_PACKS_DIR); the tool prints the version read and exits on a
+ * mismatch. PF2E_DATA_ALLOW_VERSION=<x> deliberately accepts version <x>
+ * (#1909, tools/lib/pf2e-data-dir.mjs).
+ *
  * Reads the JSON source packs (the NPC bestiaries and the `spells` pack). With
  * --write it writes tests/fixtures/npc-spell-outcome-audit.json (no
  * timestamps: a re-run is byte-identical); without it, prints the rows.

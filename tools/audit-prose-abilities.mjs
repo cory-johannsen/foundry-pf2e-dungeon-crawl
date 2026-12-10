@@ -8,6 +8,11 @@
  *
  *   PF2E_DATA_PACKS_DIR=~/pf2e-data/packs/pf2e node tools/audit-prose-abilities.mjs
  *
+ * The data directory must be pf2e 8.7.2 (default ~/pf2e-data/packs/pf2e, or
+ * PF2E_DATA_PACKS_DIR); the tool prints the version read and exits on a
+ * mismatch. PF2E_DATA_ALLOW_VERSION=<x> deliberately accepts version <x>
+ * (#1909, tools/lib/pf2e-data-dir.mjs).
+ *
  * The source is a plain-JSON pf2e packs checkout (one actor per file). The
  * classification is heuristic text matching, reviewed by hand for the shipped
  * entries; the owner approves which "yes" rows become table entries.
