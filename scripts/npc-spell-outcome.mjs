@@ -284,3 +284,77 @@ export async function warmSpellOutcomes(entries, deps = {}) {
   }
   return out;
 }
+
+// --- applying ----------------------------------------------------------------
+
+const esc = (v) => globalThis.foundry?.utils?.escapeHTML?.(String(v)) ?? String(v);
+const CONDITION_PACK = "Compendium.pf2e.conditionitems.Item";
+const conditionUuid = (slug) => `${CONDITION_PACK}.${String(slug).split("-").map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join("-")}`;
+const conditionLabel = (c) => `${String(c.slug).split("-").map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join(" ")}${c.value != null ? ` ${c.value}` : ""}`;
+
+/**
+ * Applies the spell's failure-degree outcome to `ctx.target` (the ability's
+ * save already failed: nothing is rolled). The NPC ability is the origin and
+ * every effect is agent-tagged. Marker flags (`saveOutcome`): `kind` ("spellEffect"
+ * for a timed condition effect, "hostileActionBlock" for the Charm marker),
+ * `spell`, `via`, `rank`, `counteractDC`, `counteractRank`, and
+ * `counteractLevel` (2 x rank - 1, so curse.mjs's counteractRank() -- the
+ * level halved, rounded up -- gives the spell's rank back).
+ *
+ * ctx: { combatant, item, target, dc, whisper?(html) } (the applyOne ctx).
+ * deps (required by the caller): `applyOutcomeEffects`, `createTimedEffectFromRules`
+ * (save-outcome-effects.mjs, injected so this file stays import-cycle free);
+ * optional `getDocument`/`equivalents`/`parse` overriding the configured seams.
+ * -> { applied, via: "spell" | "reviewed" | "none", items, reason?, notes? }
+ */
+export async function applySpellEffects({ ctx, spellSlug, spellUuid, abilityDC = null, rank = null, degree = "failure" }, deps = {}) {
+  if (degree !== "failure") return { applied: false, via: "none", items: [], reason: `only the failure degree is applied (got ${degree})` };
+  let resolved = await resolveConfigured({ spellUuid, slug: spellSlug, rank }, deps);
+  if (resolved.via === "none") return { applied: false, via: "none", items: [], reason: resolved.reason };
+  let effectiveRank = rank;
+  if (!Number.isInteger(effectiveRank)) {
+    effectiveRank = spellRankFor({ creatureLevel: ctx.combatant?.actor?.level ?? 1, spell: resolved.spell.level });
+    if (effectiveRank > resolved.spell.level) {
+      const again = await resolveConfigured({ spellUuid, slug: spellSlug, rank: effectiveRank }, deps);
+      if (again.via !== "none") resolved = again;
+    }
+  }
+  const { block, spell, via, notes = [] } = resolved;
+  const dc = abilityDC ?? ctx.dc ?? null;
+  const meta = { spell: spellSlug, via, rank: effectiveRank, counteractDC: dc, counteractRank: effectiveRank, counteractLevel: 2 * effectiveRank - 1 };
+  const items = [];
+  const origin = ctx.item?.name ?? "an NPC ability";
+  try {
+    for (const condition of block.conditions) {
+      const seconds = condition.durationSeconds ?? block.durationSeconds ?? null;
+      const rule = {
+        key: "GrantItem",
+        uuid: conditionUuid(condition.slug),
+        ...(condition.value != null ? { alterations: [{ mode: "override", property: "badge-value", value: condition.value }] } : {}),
+      };
+      const created = await deps.createTimedEffectFromRules(ctx.combatant, ctx.item, ctx.target, [rule], seconds, {
+        name: `${spell.name}: ${conditionLabel(condition)}`,
+        description: `<p>${esc(conditionLabel(condition))} from the ${esc(spell.name)} spell (${esc(origin)}).</p>`,
+        flags: {
+          [MODULE_ID]: {
+            agentSelfEffect: true,
+            saveOutcome: { kind: "spellEffect", ...meta, ...(block.wakesOnDamage !== undefined ? { wakesOnDamage: block.wakesOnDamage } : {}) },
+          },
+        },
+      });
+      if (created) items.push(created);
+    }
+    if (block.effects.length) {
+      const sub = { ...ctx, effectCreated: (item) => items.push(item) };
+      const stamped = block.effects.map((e) => ({ ...e, spell: { name: spell.name, ...meta } }));
+      const lines = await deps.applyOutcomeEffects(sub, stamped);
+      const failed = lines.find((l) => /FAILED/.test(l));
+      if (failed) return { applied: false, via, items, reason: failed, notes };
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1105: applying the ${spellSlug} spell effects failed:`, err?.message);
+    return { applied: false, via, items, reason: err?.message ?? String(err), notes };
+  }
+  for (const note of notes) await ctx.whisper?.(`<p>${esc(spell.name)} (${esc(origin)}): ${esc(note)}</p>`);
+  return { applied: true, via, items, notes };
+}

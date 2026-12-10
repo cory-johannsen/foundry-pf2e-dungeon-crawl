@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { configureSpellOutcome } from "../scripts/npc-spell-outcome.mjs";
 import {
   createTimedEffectFromRules,
   applyOutcomeEffects,
@@ -276,5 +277,64 @@ describe("marker, breath and memory executors (#987)", () => {
     await applyOutcomeEffects(ctx(target), [{ kind: "breath", holdBreath: false, suffocating: true, escape: { save: "fortitude", dc: null } }]);
     expect(target.actor.increaseCondition).toHaveBeenCalledWith("unconscious");
     expect(created(target)[0].flags[MODULE].saveOutcome).toEqual({ kind: "suffocating", checks: 0, escape: { save: "fortitude", dc: 26 } });
+  });
+});
+
+// #1105: the spellEffect outcome's two paths. `pack` (#988) copies the
+// spell-effects item; `compendium` resolves the real spell's failure degree.
+describe("spellEffect outcome (#988 pack path, #1105 compendium path)", () => {
+  const ctxFor = (target, over = {}) => ({ combatant: { ...combatant, name: "Draxie", token: { uuid: "Token.npc", id: "tokNpc" } }, item, target, dc: 17, whisper: vi.fn(async () => {}), ...over });
+  const charm = { kind: "spellEffect", spellName: "Charm", spellUuid: "Compendium.pf2e.spells-srd.Item.Charm", resolve: "compendium", slug: "charm", resolvable: true };
+  const failureOnly = (slug, text) => ({ name: slug, system: { slug, level: { value: 1 }, description: { value: `<p><strong>Failure</strong> ${text}</p>` } } });
+
+  beforeEach(() => {
+    configureSpellOutcome({ getDocument: async () => failureOnly("charm", "Something the grammar cannot read."), equivalents: [], parse: () => null });
+  });
+
+  it("regression: a pack entry copies the spell-effects item exactly as before", async () => {
+    const doc = { toObject: () => ({ _id: "s", name: "Spell Effect: Mage Armor", system: { rules: [] }, flags: {} }) };
+    globalThis.game.packs.set("pf2e.spell-effects", { getIndex: async () => [{ _id: "s", name: "Spell Effect: Mage Armor" }], getDocument: async () => doc });
+    const target = makeTarget();
+    const lines = await applyOutcomeEffects(ctxFor(target), [{ kind: "spellEffect", spellName: "Mage Armor", resolve: "pack", resolvable: true }]);
+    expect(lines).toEqual(["takes the effects of the Mage Armor spell"]);
+    const [effect] = created(target);
+    expect(effect.name).toBe("Spell Effect: Mage Armor");
+    expect(effect.flags[MODULE].saveOutcome).toEqual({ kind: "spellEffect" });
+  });
+
+  it("regression: an entry with no resolve field is the pack path", async () => {
+    const target = makeTarget();
+    const lines = await applyOutcomeEffects(ctxFor(target), [{ kind: "spellEffect", spellName: "Mage Armor", resolvable: true }]);
+    expect(lines[0]).toMatch(/FAILED/);
+    expect(created(target)).toEqual([]);
+  });
+
+  it("a compendium entry applies the spell's reviewed outcome without touching the effects pack", async () => {
+    const real = JSON.parse((await import("node:fs")).readFileSync(new URL("./fixtures/spells-charm-sleep-8.7.2.json", import.meta.url), "utf8")).spells;
+    const equivalents = (await import("../scripts/npc-spell-outcome.mjs")).loadSpellEquivalents(
+      JSON.parse((await import("node:fs")).readFileSync(new URL("../data/npc-spell-equivalents.json", import.meta.url), "utf8")),
+    );
+    configureSpellOutcome({ getDocument: async (_u, slug) => real[slug], equivalents, parse: () => null });
+    const target = makeTarget();
+    const lines = await applyOutcomeEffects(ctxFor(target), [charm]);
+    expect(lines).toEqual(["takes the effects of the Charm spell"]);
+    expect(created(target)).toHaveLength(1);
+    expect(created(target)[0].flags[MODULE].saveOutcome).toMatchObject({ kind: "hostileActionBlock", spell: "charm" });
+  });
+
+  it("a compendium entry that cannot be resolved is reported FAILED -- apply by hand (and creates nothing)", async () => {
+    const target = makeTarget();
+    const lines = await applyOutcomeEffects(ctxFor(target), [charm]);
+    expect(lines[0]).toMatch(/FAILED -- apply by hand/);
+    expect(created(target)).toEqual([]);
+  });
+
+  it("a plain hostileActionBlock (aura-linked) keeps its flags and gains the source token", async () => {
+    const target = makeTarget();
+    await applyOutcomeEffects(ctxFor(target), [{ kind: "hostileActionBlock", durationSeconds: 3600 }]);
+    const [marker] = created(target);
+    expect(marker.flags[MODULE].saveOutcome).toMatchObject({ kind: "hostileActionBlock", sourceActorUuid: "Actor.npc", sourceTokenId: "tokNpc", sourceTokenUuid: "Token.npc" });
+    expect(marker.flags[MODULE].saveOutcome.spell).toBeUndefined();
+    expect(marker.flags[MODULE].agentSelfEffect).toBe(true);
   });
 });
