@@ -46,11 +46,11 @@
 **Interfaces:**
 - Produces: `EXPECTED_PF2E_VERSION`, `resolvePf2eDataDir`, `readPf2eVersion`, `checkPf2eDataDir`, `requirePf2eDataDir`, `describePf2eDataDir` as above.
 
-- [ ] **Step 1: Write failing tests** with a fake `fs` (map of path to content) for every Review Focus line plus the happy path and the exact failure message ("`<dir>` is pf2e `<found>`, expected `<expected>` ...").
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/pf2e-data-dir.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement** the helper.
-- [ ] **Step 4: Run to verify pass:** same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests** with a fake `fs` (map of path to content) for every Review Focus line plus the happy path and the exact failure message ("`<dir>` is pf2e `<found>`, expected `<expected>` ...").
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/pf2e-data-dir.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement** the helper.
+- [x] **Step 4: Run to verify pass:** same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add tools/lib tests/pf2e-data-dir.test.mjs
 git commit -m "feat: shared pf2e data directory version check (Refs #1909)"
