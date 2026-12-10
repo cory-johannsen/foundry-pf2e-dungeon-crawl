@@ -94,10 +94,27 @@ describe("state metadata (#1120)", () => {
   });
   const impulse = (description = IMPULSE) => feat({ slug: "test-impulse", traits: ["kineticist", "impulse", "fire"], description });
 
-  it("ships with no state-dependent slug approved (the owner-checkpoint: nothing real until approved)", () => {
-    expect(FEAT_STATE_META).toEqual({});
+  it("ships only the owner-approved Dizzying Spell (#1120): no kinetic impulse, no Reach Spell", () => {
+    expect(Object.keys(FEAT_STATE_META)).toEqual(["dizzying-spell"]);
+    expect(FEAT_STATE_META["dizzying-spell"]).toEqual({
+      modification: {
+        kind: "addRider",
+        appliesTo: { save: "will", singleTarget: true },
+        onFailure: { slug: "stupefied", value: 2, durationRounds: 1 },
+        onCriticalFailure: { slug: "stupefied", value: 3, durationRounds: 1 },
+      },
+    });
     expect(FEAT_ALLOWLIST.kineticist.size).toBe(0);
-    expect(FEAT_ALLOWLIST.caster.size).toBe(0);
+    expect([...FEAT_ALLOWLIST.caster]).toEqual(["dizzying-spell"]);
+  });
+  it("the real Dizzying Spell text from the pf2e pack parses to the spellshape descriptor; Reach Spell stays excluded", () => {
+    const fx = JSON.parse(readFileSync("tests/fixtures/caster-feat-audit.json", "utf8"));
+    const rows = fx.entries;
+    const row = (slug) => rows.find((r) => r.slug === slug);
+    const item = (r) => ({ type: "feat", slug: r.slug, name: r.name, system: { actionType: { value: "action" }, actions: { value: 1 }, traits: { value: r.traits ?? ["concentrate", "spellshape"] }, frequency: null, selfEffect: null, description: { value: r.description } } });
+    expect(row("dizzying-spell")).toBeTruthy();
+    expect(parseTargetedFeat(item(row("dizzying-spell")))).toMatchObject({ shape: "spellshape", cost: 1, params: { modification: FEAT_STATE_META["dizzying-spell"].modification } });
+    expect(parseTargetedFeat(item(row("reach-spell")))).toBeNull();
   });
   it("an impulse with a state Requirements line is excluded without metadata, offered with it (predicates attached)", () => {
     FEAT_ALLOWLIST.kineticist.add("test-impulse");
