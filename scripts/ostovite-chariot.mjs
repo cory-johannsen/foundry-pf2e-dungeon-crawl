@@ -533,7 +533,7 @@ export function clearCriticalHint(actorId) {
   criticalHints.delete(actorId);
 }
 
-function messageTargets(message, actorId, tokenIds) {
+export function messageTargets(message, actorId, tokenIds) {
   const target = message?.flags?.pf2e?.context?.target;
   if (!target) return false;
   const actorRef = typeof target.actor === "string" ? target.actor : null;

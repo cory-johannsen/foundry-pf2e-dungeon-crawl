@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
 import {
+  EXECUTABLE_SHAPES,
   parseReactionTrigger,
   parseReactionEffect,
   buildDerivedReactionDefs,
@@ -188,5 +190,174 @@ describe("proximity triggers wired (#1344)", () => {
   it("an effect with a second action after the Strike stays null (all-or-nothing)", () => {
     const html = "<p><strong>Trigger</strong> A creature ends its turn adjacent to the medusa.</p>\n<hr />\n<p><strong>Effect</strong> The medusa makes a Strike against the creature and then Strides.</p>";
     expect(parseReactionEffect(reaction("X", html), { kind: "proximityEndTurn", params: { adjacent: true } })).toBeNull();
+  });
+});
+
+// #1402: the seven after-the-event reactions, reviewed overrides over the REAL
+// pf2e 8.7.2 text (tests/fixtures/npc-other-reaction-audit.json afterEventReactions).
+const afterEvent = JSON.parse(readFileSync(new URL("./fixtures/npc-other-reaction-audit.json", import.meta.url), "utf8")).afterEventReactions.rows;
+const real = (reaction, creature) => {
+  const row = afterEvent.find((r) => r.reaction === reaction && r.creature === creature);
+  if (!row) throw new Error(`no fixture row ${creature}: ${reaction}`);
+  return row.html;
+};
+const TAIL_RETRO = { type: "circumstance", value: -2, target: "triggeringRoll" };
+const TAIL_TRIGGER = { kind: "attackedInReach", params: { limb: "tail", melee: false, targetsReactor: false, rangeFeet: null } };
+
+// [reaction, creature, expected trigger, expected effect, [word to change, replacement]]
+const AFTER_EVENT_CASES = [
+  [
+    "Retaliating Strike",
+    "Carnivorous Blob",
+    { kind: "reactorDamaged", params: { minDistanceFeet: null } },
+    { shape: "counterStrike", params: { limb: "pseudopod", penalty: null, onHitRetroactivePenalty: null, riders: { targetSource: "damager" } } },
+    ["pseudopod Strike", "pseudopod Hit"],
+  ],
+  [
+    "Vengeful Throw",
+    "Sedacthy Marauder",
+    { kind: "reactorDamaged", params: { minDistanceFeet: 20 } },
+    {
+      shape: "counterStrike",
+      params: {
+        limb: "spear",
+        penalty: null,
+        onHitRetroactivePenalty: null,
+        riders: { targetSource: "damager", requireSourceMinFeet: 20, noRangePenalty: true, noRangePenaltyThroughIncrement: 2, ranged: true },
+      },
+    },
+    ["ranged spear Strike", "melee spear Strike"],
+  ],
+  [
+    "Wrappings Lash",
+    "Morrigna",
+    { kind: "attackedInReach", params: { limb: "web wrappings", melee: false, targetsReactor: false, rangeFeet: null } },
+    { shape: "counterStrike", params: { limb: "web wrappings", penalty: null, onHitRetroactivePenalty: null, riders: { disruptOnCrit: true } } },
+    ["is disrupted", "is ignored"],
+  ],
+  [
+    "Tail Lash",
+    "River Drake",
+    TAIL_TRIGGER,
+    { shape: "counterStrike", params: { limb: "tail", penalty: null, onHitRetroactivePenalty: TAIL_RETRO } },
+    ["attempts to Strike", "attempts to Stab"],
+  ],
+  [
+    "Tail Lash",
+    "Demonic Ocean Drake",
+    TAIL_TRIGGER,
+    { shape: "counterStrike", params: { limb: "tail", penalty: null, onHitRetroactivePenalty: TAIL_RETRO } },
+    ["attempts to Strike", "attempts to Stab"],
+  ],
+  [
+    "Tail Lash",
+    "Ahrkinos (3-4)",
+    TAIL_TRIGGER,
+    { shape: "counterStrike", params: { limb: "tail", penalty: null, onHitRetroactivePenalty: TAIL_RETRO } },
+    ["If he hits", "If he lands"],
+  ],
+  [
+    "Tail Lash",
+    "Enraged Bun the Black",
+    TAIL_TRIGGER,
+    { shape: "counterStrike", params: { limb: "tail", penalty: null, onHitRetroactivePenalty: TAIL_RETRO } },
+    ["If it hits", "If it lands"],
+  ],
+  [
+    "Tail Lash",
+    "Venexus's Chosen",
+    TAIL_TRIGGER,
+    { shape: "counterStrike", params: { limb: "tail", penalty: null, onHitRetroactivePenalty: TAIL_RETRO } },
+    ["with their tail", "with their fist"],
+  ],
+  [
+    "Tail Lash",
+    "Bog Dragon (Adult)",
+    { kind: "attackedInReach", params: { limb: "tail", melee: false, targetsReactor: false, rangeFeet: null } },
+    { shape: "counterStrike", params: { limb: "tail", penalty: -2, onHitRetroactivePenalty: TAIL_RETRO } },
+    ["If the Strike hits", "If the Strike lands"],
+  ],
+  [
+    "Quill Thrust",
+    "Peluda",
+    { kind: "attackedInReach", params: { limb: null, melee: true, targetsReactor: true, rangeFeet: 10 } },
+    { shape: "counterStrike", params: { limb: "quill", penalty: null, onHitRetroactivePenalty: null, riders: { shiftFirst: true, noMap: true } } },
+    ["shifts their position", "holds their position"],
+  ],
+  [
+    "Boiling Blood",
+    "Cinder Dragon (Adult)",
+    { kind: "reactorHit", params: { crit: true, melee: true, seen: false } },
+    { shape: "saveDamage", params: { save: "reflex", damageType: "fire", holyWorse: false } },
+    ["spills onto", "drips onto"],
+  ],
+  [
+    "Hell's Sting",
+    "Diabolic Dragon (Adult)",
+    { kind: "reactorHit", params: { crit: true, melee: true, seen: false } },
+    { shape: "saveDamage", params: { save: "will", damageType: "mental", holyWorse: true } },
+    ["one degree of success worse", "two degrees of success worse"],
+  ],
+];
+
+describe("#1402 after-the-event overrides (real 8.7.2 text)", () => {
+  it("reactorDamaged is wired and saveDamage is executable", () => {
+    expect(WIRED_TRIGGERS).toContain("reactorDamaged");
+    expect(EXECUTABLE_SHAPES).toContain("saveDamage");
+    expect(REACTION_TRIGGERS).toContain("reactorDamaged");
+  });
+
+  for (const [name, creature, trigger, effect, [from, to]] of AFTER_EVENT_CASES) {
+    describe(`${name} (${creature})`, () => {
+      const html = real(name, creature);
+      it("is classified by a reviewed override to the expected trigger and effect, and is executable", () => {
+        const item = reaction(name, html);
+        expect(findReactionOverride(item)).not.toBeNull();
+        const c = classifyReactionItem(item);
+        expect(c.override).toBe(true);
+        expect(c.trigger).toEqual(trigger);
+        expect(c.effect).toEqual(effect);
+        expect(c.executable).toBe(true);
+      });
+      it("a one-word change in the pinned text disables the override and the item is not offered", () => {
+        expect(html).toContain(from);
+        const item = reaction(name, html.replace(from, to));
+        expect(findReactionOverride(item)).toBeNull();
+        expect(classifyReactionItem(item).executable).toBe(false);
+      });
+    });
+  }
+
+  it("the Black Dragon Tail Lash wording is still parsed by the grammar, not an override", () => {
+    const item = reaction("Tail Lash", real("Tail Lash", "Black Dragon (Adult)"));
+    expect(findReactionOverride(item)).toBeNull();
+    expect(classifyReactionItem(item)).toMatchObject({ executable: true, override: false });
+  });
+
+  it("buildDerivedReactionDefs copies riders onto the def (null when the effect has none)", () => {
+    const peluda = reaction("Quill Thrust", real("Quill Thrust", "Peluda"));
+    const drake = reaction("Tail Lash", real("Tail Lash", "River Drake"));
+    const vengeful = reaction("Vengeful Throw", real("Vengeful Throw", "Sedacthy Marauder"));
+    const [dPeluda, dDrake, dVengeful] = buildDerivedReactionDefs({ items: [peluda, drake, vengeful] });
+    expect(dPeluda).toMatchObject({ limb: "quill", triggers: ["attackedInReach"], riders: { shiftFirst: true, noMap: true } });
+    expect(dDrake.riders).toBeNull();
+    expect(dDrake.retroactivePenalty).toEqual(TAIL_RETRO);
+    expect(dVengeful).toMatchObject({ limb: "spear", triggers: ["reactorDamaged"], triggerParams: { minDistanceFeet: 20 } });
+    expect(dVengeful.riders.requireSourceMinFeet).toBe(20);
+  });
+
+  it("buildDerivedReactionDefs gives the save-damage defs their shape and params", () => {
+    const boiling = reaction("Boiling Blood", real("Boiling Blood", "Cinder Dragon (Adult)"));
+    const sting = reaction("Hell's Sting", real("Hell's Sting", "Diabolic Dragon (Adult)"));
+    const [dBoiling, dSting] = buildDerivedReactionDefs({ items: [boiling, sting] });
+    expect(dBoiling).toMatchObject({ shape: "saveDamage", triggers: ["reactorHit"], triggerParams: { crit: true, melee: true }, saveDamage: { save: "reflex", damageType: "fire", holyWorse: false } });
+    expect(dSting).toMatchObject({ shape: "saveDamage", saveDamage: { save: "will", damageType: "mental", holyWorse: true } });
+    expect(dBoiling.itemId).toBe(boiling.id);
+  });
+
+  it("a counterStrike def carries no saveDamage shape", () => {
+    const [d] = buildDerivedReactionDefs({ items: [reaction("Tail Lash", real("Tail Lash", "River Drake"))] });
+    expect(d.shape).toBeUndefined();
+    expect(d.saveDamage).toBeUndefined();
   });
 });

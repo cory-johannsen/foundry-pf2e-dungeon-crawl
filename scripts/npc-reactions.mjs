@@ -75,6 +75,8 @@ export const REACTION_TRIGGERS = Object.freeze([
   "allyAttacked",
   "attackedInReach",
   "reactorHit",
+  // #1402: the reactor took damage (a damaged-actor update; see dungeon-combat).
+  "reactorDamaged",
   // #1344: proximity triggers (approach within range / ends its turn adjacent /
   // starts its turn in range); see collectProximityReactionOptions.
   "proximityApproach",

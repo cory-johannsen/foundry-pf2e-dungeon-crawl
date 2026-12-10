@@ -365,6 +365,8 @@ import {
   awaitChariotTransition,
   loadOstoviteTables,
   cachedOstoviteTables,
+  messageTargets,
+  CRITICAL_HINT_TTL_MS,
   scuttleCandidates,
   scoreScuttleCell,
   pickScuttleCell,
@@ -3987,6 +3989,190 @@ export async function handleCrumbleActorUpdate(actor, changes, options) {
   }
 }
 
+// --- #1402: reactorDamaged (Retaliating Strike, Vengeful Throw) ------------
+
+/** combat id -> Set of `combatantId:round:hpAfter` keys already offered a
+ * damaged-reaction pass, so one HP drop delivered twice never emits twice.
+ * Pruned of finished combats on every emission (like `crumbleEmitted`). */
+const damagedEmitted = new Map();
+
+function damagedAlreadyEmitted(combat, target, hpAfter) {
+  for (const id of [...damagedEmitted.keys()]) {
+    if (id !== combat.id && !game.combats?.get?.(id)) damagedEmitted.delete(id);
+  }
+  const keys = damagedEmitted.get(combat.id) ?? new Set();
+  const key = `${target.id}:${combat.round}:${hpAfter}`;
+  if (keys.has(key)) return true;
+  keys.add(key);
+  damagedEmitted.set(combat.id, keys);
+  return false;
+}
+
+/** Chat message ids already used as a damage source (bounded). */
+const damagerMessagesUsed = new Set();
+
+/**
+ * #1402: the creature that dealt the damage `target` just took: the newest
+ * unconsumed chat message (within the hint window) aimed at the target's actor
+ * names it in `speaker.token`. Every unconsumed message from that same speaker
+ * aimed at the target is consumed with it (an attack roll and its damage roll
+ * are one hit), so a later drop never reuses it. Only an opponent of `target`
+ * counts; null when unreadable. Never throws.
+ */
+function takeDamagerOf(combat, target, { now = Date.now(), messages = null } = {}) {
+  try {
+    const tokenIds = Array.from(target.actor?.getActiveTokens?.(false, true) ?? []).map((t) => t?.id).filter(Boolean);
+    if (target.tokenId) tokenIds.push(target.tokenId);
+    const list = Array.from(messages ?? game.messages?.contents ?? []);
+    const fresh = (m) => {
+      if (!m || (m.id && damagerMessagesUsed.has(m.id))) return false;
+      const stamp = Number(m.timestamp);
+      if (Number.isFinite(stamp) && now - stamp > CRITICAL_HINT_TTL_MS) return false;
+      return !!m.speaker?.token && messageTargets(m, target.actor?.id, tokenIds);
+    };
+    let found = null;
+    for (let i = list.length - 1; i >= 0 && !found; i -= 1) if (fresh(list[i])) found = list[i];
+    if (!found) return null;
+    for (const m of list) {
+      if (m?.id && m.speaker?.token === found.speaker.token && fresh(m)) {
+        damagerMessagesUsed.add(m.id);
+        if (damagerMessagesUsed.size > 200) damagerMessagesUsed.delete(damagerMessagesUsed.values().next().value);
+      }
+    }
+    const who = combat.combatants.find((c) => c.tokenId === found.speaker.token) ?? null;
+    if (!who || who.id === target.id || who.isDefeated || !who.token) return null;
+    return combatantOpponents(combat, target).some((c) => c.id === who.id) ? who : null;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1402: reading the damage source failed:`, err?.message ?? err);
+    return null;
+  }
+}
+
+/** The thrown (ranged) Strike of `reactor` whose limb is `limb`, within its maximum
+ * range of `distanceFeet`, or null. A thrown Spear shares its slug with the melee
+ * Spear, so it is identified by the ranged flag or a `thrown` trait (also among a
+ * Strike's alternate usages), never by slug alone. */
+function thrownStrikeFor(reactor, limb, distanceFeet) {
+  const isThrown = (a) =>
+    !!a.item?.isRanged ||
+    (a.traits ?? []).some((t) => /^thrown/.test(t?.name ?? "")) ||
+    (a.item?.system?.traits?.value ?? []).some((t) => /^thrown/.test(String(t)));
+  const candidates = (reactor.actor?.system?.actions ?? [])
+    .flatMap((a) => [a, ...(Array.isArray(a.altUsages) ? a.altUsages : [])])
+    .filter((a) => strikeUsable(a) && isThrown(a))
+    .map((a) => ({ slug: a.item?.slug ?? a.slug ?? a.label, label: a.label, action: a }));
+  const matched = (limb ? matchMultiStrikeActionSlug(limb, candidates) : candidates[0]) ?? null;
+  if (!matched) return null;
+  const max = maxRangeFeet(matched.action.item);
+  if (max && Number.isFinite(distanceFeet) && distanceFeet > max) return null;
+  return matched;
+}
+
+/**
+ * #1402: the `reactorDamaged` options for `reactor` (the combatant that just
+ * took damage) from `damager` (its source combatant, or null when unreadable).
+ * Shared gates: agent-controlled, standing, above 0 HP, reaction unused. Each
+ * `reactorDamaged` counter-Strike def (reviewed riders only) needs a target:
+ *  - `requireSourceMinFeet` (Vengeful Throw): a readable damager at least that
+ *    far away, in line of sight, struck with the limb's THROWN Strike;
+ *  - `targetSource: "damager"` (Retaliating Strike): the damager when adjacent,
+ *    else any adjacent opponent (also when the source is unreadable), struck
+ *    with the limb's melee Strike.
+ * Returns `[{ reactor, def, target, ctx }]`. Never throws.
+ */
+export function collectDamagedOptions(combat, reactor, damager) {
+  try {
+    if (!combat || !reactor?.actor || !reactor.token || reactor.isDefeated || isDownedCharacter(reactor)) return [];
+    if (!reactor.getFlag?.(MODULE_ID, "agentControlled")) return [];
+    if ((reactor.actor.system?.attributes?.hp?.value ?? 0) <= 0) return [];
+    if (getReactionUsed(combat, reactor.id, combat.round)) return [];
+    const gridSize = combat.scene?.grid?.size ?? 100;
+    const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+    const matrix = combat.getFlag?.(MODULE_ID, "detection");
+    const feetTo = (c) => chebyshevSquares(reactor.token, c.token, gridSize) * gridDistanceFt;
+    const reachable = (c) =>
+      !!c?.token && !c.isDefeated && hasLineOfSight(combat, reactor.token, c.token) && canTargetState(stateFor(matrix, c.id, reactor.id));
+    const options = [];
+    for (const { def, item } of reactionItemsFor(reactor.actor)) {
+      if (!def.derived || def.triggers[0] !== "reactorDamaged" || def.shape === "saveDamage") continue;
+      const riders = def.riders ?? {};
+      if (riders.targetSource !== "damager") continue; // unreviewed wording: never guess a target
+      const minFeet = riders.requireSourceMinFeet ?? def.triggerParams?.minDistanceFeet ?? null;
+      let target = null;
+      let strike = null;
+      if (minFeet != null) {
+        if (!damager || !reachable(damager) || feetTo(damager) < minFeet) continue;
+        target = damager;
+        if (riders.ranged) {
+          strike = thrownStrikeFor(reactor, def.limb, feetTo(damager));
+          if (!strike) continue;
+        }
+      } else {
+        const adjacent = (c) => chebyshevSquares(reactor.token, c.token, gridSize) <= 1;
+        target =
+          damager && reachable(damager) && adjacent(damager)
+            ? damager
+            : combatantOpponents(combat, reactor).find((c) => c.id !== reactor.id && !isDownedCharacter(c) && adjacent(c) && reachable(c)) ?? null;
+        if (!target) continue;
+      }
+      if (!strike) {
+        strike = strikeReactionAt(reactor, def.limb, target.token, gridSize, gridDistanceFt);
+        if (!strike) continue;
+      }
+      options.push({
+        reactor,
+        def,
+        target,
+        ctx: { item, actionSlug: strike.slug, ...(riders.ranged ? { strike: strike.action } : {}), attackTotal: null, dcValue: null, natural: null, outcome: null },
+      });
+    }
+    return options;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1402: damaged-reaction collection failed:`, err?.message ?? err);
+    return [];
+  }
+}
+
+/**
+ * #1402: the `updateActor` emitter for `reactorDamaged`: a module-combat
+ * combatant's HP strictly decreased (and it is still standing). Active GM only.
+ * The damage source is the newest unconsumed chat message aimed at the actor;
+ * the pass is deduplicated per (combatant, round, HP after). Resolves the
+ * options through `resolveReactions`, each Strike against its own chosen
+ * target. Returns `{ emitted, reason?, ran? }`. Never throws.
+ * `deps.now` / `deps.messages` are test seams.
+ */
+export async function handleReactorDamagedActorUpdate(actor, changes, options, deps = {}) {
+  try {
+    if (!actor || typeof changes?.system?.attributes?.hp?.value !== "number") return { emitted: false, reason: "no-hp-change" };
+    if (!(game.users?.activeGM?.isSelf ?? game.user?.isGM)) return { emitted: false, reason: "not-active-gm" };
+    const hpAfter = actor.system?.attributes?.hp?.value;
+    let hpBefore = options?.pf2edcHpBefore ?? hpBeforeUpdate.get(actorKey(actor));
+    if (!Number.isFinite(hpBefore) && Number.isFinite(options?.damageTaken) && options.damageTaken > 0 && Number.isFinite(hpAfter)) {
+      hpBefore = hpAfter + options.damageTaken;
+    }
+    if (!(Number.isFinite(hpBefore) && Number.isFinite(hpAfter) && hpAfter < hpBefore)) return { emitted: false, reason: "no-damage" };
+    if (!(hpAfter > 0)) return { emitted: false, reason: "not-standing" };
+    const located = locateCombatantForActor(actor);
+    if (!located) return { emitted: false, reason: "no-combatant" };
+    const { combat, combatant } = located;
+    if (!reactionItemsFor(actor).some(({ def }) => def.derived && def.triggers?.[0] === "reactorDamaged")) return { emitted: false, reason: "no-reaction" };
+    if (damagedAlreadyEmitted(combat, combatant, hpAfter)) return { emitted: false, reason: "duplicate" };
+    const damager = takeDamagerOf(combat, combatant, { now: deps.now?.() ?? Date.now(), messages: deps.messages?.() ?? null });
+    const found = collectDamagedOptions(combat, combatant, damager);
+    if (!found.length) return { emitted: false, reason: "not-offered" };
+    const ran = await resolveReactions(
+      combat,
+      { trigger: "reactorDamaged", mover: damager, subject: combatant, options: found },
+      (chosen, decision) => executeCounterStrikeReaction(combat, chosen, chosen.target, decision),
+    );
+    return { emitted: true, ran };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1402: reactorDamaged emit failed:`, err?.message ?? err);
+    return { emitted: false, reason: "error" };
+  }
+}
+
 /** #1422: the module's damage seam (`applyDefeatIfReducedToZero`, run after
  * every damage application this module makes): a creature still above 0 HP
  * whose HP fell since its last HP-changing update gets its Crumble check.
@@ -4217,6 +4403,8 @@ export async function resolveProximityTurnReactions(combat, subject, { trigger, 
       (chosen, decision) =>
         chosen.def.shape === "saveCondition"
           ? executeSaveConditionReaction(combat, chosen, subject, decision)
+          : chosen.def.shape === "saveDamage"
+            ? executeSaveDamageReaction(combat, chosen, subject, decision)
           : INVOKING_REACTION_KINDS.has(chosen.def.kind)
             ? executeInvokingReaction(combat, chosen)
             : executeCounterStrikeReaction(combat, chosen, subject, decision),
@@ -4890,7 +5078,7 @@ async function applyTargetedByAttackReactions(combat, attacker, target, attackMe
  * attacker. `ctx` carries `{ item, actionSlug, attackTotal, dcValue,
  * natural, outcome }`.
  */
-function collectOtherTriggeredOptions(combat, attacker, target, attackMessage, outcome, { allowPlayers = false } = {}) {
+export function collectOtherTriggeredOptions(combat, attacker, target, attackMessage, outcome, { allowPlayers = false } = {}) {
   const context = attackMessage?.flags?.pf2e?.context ?? {};
   const isRanged = (context.options ?? []).includes("ranged");
   const gridSize = combat.scene?.grid?.size ?? 100;
@@ -4924,7 +5112,9 @@ function collectOtherTriggeredOptions(combat, attacker, target, attackMessage, o
         if (params.crit ? outcome !== "criticalSuccess" : !isHitOutcome(outcome)) continue;
         if (params.melee && isRanged) continue;
       }
-      const matched = strikeReactionAt(reactor, def.limb, attacker.token, gridSize, gridDistanceFt);
+      // #1402: a save-damage reaction (Boiling Blood, Hell's Sting) is not a Strike: the
+      // attacker is already in contact (a critical MELEE hit), so no Strike of the reactor's is needed.
+      const matched = def.shape === "saveDamage" ? { slug: null } : strikeReactionAt(reactor, def.limb, attacker.token, gridSize, gridDistanceFt);
       if (!matched) continue;
       options.push({
         reactor,
@@ -4947,6 +5137,21 @@ function collectOtherTriggeredOptions(combat, attacker, target, attackMessage, o
 const OTHER_TRIGGERED_KINDS = ["allyAttacked", "attackedInReach", "reactorHit"];
 
 /**
+ * #1402: the +N untyped modifier that cancels a thrown Strike's range-increment
+ * penalty (-2 per increment beyond the first) while the target is within the
+ * `throughIncrement`-th range increment (Vengeful Throw: the second). null when
+ * there is no penalty to cancel (first increment), the target is past that
+ * increment, or the weapon's increment or the distance is unknown.
+ */
+function noRangePenaltyOffset(strike, distanceFeet, throughIncrement) {
+  const increment = rangeIncrementFeet(strike?.item);
+  if (!increment || !Number.isFinite(distanceFeet)) return null;
+  const n = Math.ceil(distanceFeet / increment);
+  if (n < 2 || n > throughIncrement) return null;
+  return 2 * (n - 1);
+}
+
+/**
  * #961: executes an actor-derived counter-Strike -- records the reaction
  * first, rolls the named-limb Strike at the triggering creature (with the
  * reaction's own attack penalty, e.g. Tail Lash's -2), announces it, and when
@@ -4954,22 +5159,54 @@ const OTHER_TRIGGERED_KINDS = ["allyAttacked", "attackedInReach", "reactorHit"];
  * retroactively: if that penalty would have turned the triggering attack's
  * hit into a miss, the result is `{ turnedToMiss, newOutcome }` (the caller
  * drops the attack's damage, the same way an AC-bonus reaction does).
- * Returns `{ outcome, turnedToMiss, newOutcome }`.
+ *
+ * #1402: `def.riders` (reviewed override riders):
+ *  - `shiftFirst`: Step one square toward the attacker before the Strike (no
+ *    reactions); a Step that fails or throws still lets the Strike happen.
+ *  - `noMap`: the Strike is always made at the first (no-penalty) variant and
+ *    touches no MAP bookkeeping -- as every counter-Strike already does.
+ *  - `disruptOnCrit`: a critical-hit Strike disrupts the triggering action
+ *    (`disrupted: true`); a triggering hit is then dropped like a turned-to-miss
+ *    (`turnedToMiss`, `newOutcome: "failure"`), so every caller that already
+ *    drops damage for a turned-to-miss does so here.
+ *  - `noRangePenalty` (+ `noRangePenaltyThroughIncrement`): cancels the thrown
+ *    Strike's range-increment penalty through that increment.
+ * `deps.strideByPosture` is a test seam.
+ * Returns `{ outcome, turnedToMiss, newOutcome, disrupted? }`.
  */
-async function executeCounterStrikeReaction(combat, chosen, attacker, decision) {
+export async function executeCounterStrikeReaction(combat, chosen, attacker, decision, deps = {}) {
   const { reactor, def, ctx } = chosen;
+  const riders = def.riders ?? {};
   await markReactionUsed(combat, reactor.id, combat.round);
-  const extras = { report: {} };
-  if (def.penalty) {
-    const Modifier = game.pf2e?.Modifier;
-    if (typeof Modifier === "function") {
-      extras.modifiers = [new Modifier({ slug: def.id, label: def.label, modifier: def.penalty, type: "untyped" })];
+  const notes = [];
+  if (riders.shiftFirst) {
+    try {
+      const stride = deps.strideByPosture ?? strideByPosture;
+      const moved = await stride(combat, reactor, "approach", attacker, { maxSquares: 1, suppressReactions: true });
+      notes.push(moved === "moved" ? `${reactor.name} shifts toward ${attacker?.name ?? "the attacker"}.` : `${reactor.name} could not shift (${moved}).`);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1402: ${reactor?.name}'s ${def?.label} Step failed:`, err?.message ?? err);
     }
   }
+  const extras = { report: {} };
+  const modifiers = [];
+  const Modifier = game.pf2e?.Modifier;
+  if (typeof Modifier === "function") {
+    if (def.penalty) modifiers.push(new Modifier({ slug: def.id, label: def.label, modifier: def.penalty, type: "untyped" }));
+    if (riders.noRangePenalty) {
+      const gridSize = combat.scene?.grid?.size ?? 100;
+      const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+      const strike = ctx.strike ?? (reactor.actor?.system?.actions ?? []).find((a) => (a.item?.slug ?? a.slug ?? a.label) === ctx.actionSlug);
+      const offset = noRangePenaltyOffset(strike, chebyshevSquares(reactor.token, attacker.token, gridSize) * gridDistanceFt, riders.noRangePenaltyThroughIncrement ?? 2);
+      if (offset) modifiers.push(new Modifier({ slug: `${def.id}-no-range-penalty`, label: `${def.label} (no range increment penalty)`, modifier: offset, type: "untyped" }));
+    }
+  }
+  if (modifiers.length) extras.modifiers = modifiers;
+  if (ctx.strike) extras.strikeAction = ctx.strike;
   const outcome = await rollAndApplyStrikeAtVariant(combat, reactor, attacker, ctx.actionSlug, 0, extras);
-  const notes = [];
   let turnedToMiss = false;
   let newOutcome = ctx.outcome;
+  let disrupted = false;
   const penalty = def.retroactivePenalty;
   if (penalty && isHitOutcome(outcome) && isHitOutcome(ctx.outcome)) {
     const total = Number(ctx.attackTotal);
@@ -4985,8 +5222,16 @@ async function executeCounterStrikeReaction(combat, chosen, attacker, decision) 
       notes.push(`The triggering roll takes a ${penalty.value} ${penalty.type} penalty (roll total unavailable).`);
     }
   }
+  if (riders.disruptOnCrit && outcome === "criticalSuccess") {
+    disrupted = true;
+    notes.push("Critical hit: the triggering action is disrupted.");
+    if (isHitOutcome(ctx.outcome)) {
+      turnedToMiss = true;
+      newOutcome = "failure";
+    }
+  }
   await postReactionChat(reactor, attacker, def, reactionDecisionNote(decision, notes.join(" ")));
-  return { outcome, turnedToMiss, newOutcome };
+  return { outcome, turnedToMiss, newOutcome, ...(riders.disruptOnCrit ? { disrupted } : {}) };
 }
 
 /**
@@ -5034,6 +5279,83 @@ export async function executeSaveConditionReaction(combat, chosen, target, decis
     return { performed: true, outcome };
   } catch (err) {
     console.error(`${MODULE_ID} | #1646: ${reactor?.name}'s ${def?.label} failed:`, err?.message ?? err);
+    return { performed: false };
+  }
+}
+
+/** #1402: one attack-triggered reaction's executor: a save-damage reaction (Boiling Blood,
+ * Hell's Sting) runs its own save; every other one is a counter-Strike. */
+function executeAttackTriggeredReaction(combat, chosen, attacker, decision) {
+  return chosen.def.shape === "saveDamage"
+    ? executeSaveDamageReaction(combat, chosen, attacker, decision)
+    : executeCounterStrikeReaction(combat, chosen, attacker, decision);
+}
+
+/** #1402: Hell's Sting -- "Holy creatures use an outcome one degree of success worse"; a
+ * critical failure stays a critical failure. */
+function degreeOneWorse(outcome) {
+  return { criticalSuccess: "success", success: "failure", failure: "criticalFailure", criticalFailure: "criticalFailure" }[outcome] ?? outcome;
+}
+
+/** #1402: the basic-save damage multiplier of an outcome (critical failure doubles, failure
+ * is full, success halves, critical success none). */
+const BASIC_SAVE_MULTIPLIER = { criticalFailure: 2, failure: 1, success: 0.5, criticalSuccess: 0 };
+
+const hasTrait = (actor, trait) => !!(actor?.traits?.has?.(trait) || (actor?.system?.traits?.value ?? []).includes?.(trait));
+
+/**
+ * #1402: executes a `saveDamage` reaction (Boiling Blood, Hell's Sting): the attacker rolls the
+ * item's own save (DC from its first inline `@Check`, dice and type from its `@Damage`, both per
+ * creature) and takes basic-save damage -- double on a critical failure, full on a failure, half
+ * on a success, none on a critical success -- rolled as a PF2e damage roll and applied through
+ * the module's damage funnel (ally protection, then `applyDamage`, so the attacker's
+ * resistances and weaknesses apply). With `def.saveDamage.holyWorse` (Hell's Sting) a creature
+ * with the `holy` trait uses the outcome one degree worse than it rolled. An unreadable DC or
+ * formula runs nothing and does not spend the reaction. Never throws.
+ * Returns `{ performed, outcome? }`. `deps.rollSave` / `deps.rollDamage` are test seams.
+ */
+export async function executeSaveDamageReaction(combat, chosen, attacker, decision, deps = {}) {
+  const rollSave = deps.rollSave ?? rollNpcAbilitySaveDetailed;
+  const { reactor, def, ctx } = chosen;
+  try {
+    const item = ctx.item;
+    const text = String(item?.system?.description?.value ?? "");
+    const dcMatch = /@Check\[[^\]]*?\bdc:(\d+)/.exec(text);
+    const dc = dcMatch ? Number(dcMatch[1]) : null;
+    const damageMatch = /@Damage\[(\d+d\d+)\[([a-z-]+)\]\]/i.exec(text);
+    if (!Number.isFinite(dc) || !damageMatch) return { performed: false };
+    const formula = `${damageMatch[1]}[${damageMatch[2].toLowerCase()}]`;
+    const spec = def.saveDamage ?? {};
+    await markReactionUsed(combat, reactor.id, combat.round);
+    const descriptor = { save: spec.save, dc, traits: [...(item.system?.traits?.value ?? [])], rollOptions: [], area: false };
+    const rolled = await rollSave(reactor, attacker, item, descriptor);
+    let outcome = rolled?.outcome ?? null;
+    const notes = [];
+    if (outcome && spec.holyWorse && hasTrait(attacker.actor, "holy")) {
+      const worse = degreeOneWorse(outcome);
+      if (worse !== outcome) notes.push(`Holy: ${outcome} counts as ${worse}.`);
+      outcome = worse;
+    }
+    const multiplier = outcome ? (BASIC_SAVE_MULTIPLIER[outcome] ?? 0) : 0;
+    let dealt = null;
+    if (multiplier > 0) {
+      const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
+      const base = await new DamageRollClass(formula).evaluate();
+      const scaled = multiplier === 1 ? base : await base.alter(multiplier, 0);
+      dealt = scaled.total ?? null;
+      const protection = await resolveAllyProtection(combat, reactor, attacker, { incomingDamage: Number(scaled.total) || 0 });
+      await applyDamageWithProtection(attacker.actor, { damage: scaled, token: attacker.token, outcome }, protection);
+      await applyDefeatIfReducedToZero(attacker);
+    }
+    await postReactionChat(
+      reactor,
+      attacker,
+      def,
+      reactionDecisionNote(decision, `${attacker.name}: ${outcome ?? "no result"} vs DC ${dc} (${formula}${dealt != null ? `, ${dealt} before resistances` : ", no damage"}). ${notes.join(" ")}`.trim()),
+    );
+    return { performed: true, outcome };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1402: ${reactor?.name}'s ${def?.label} failed:`, err?.message ?? err);
     return { performed: false };
   }
 }
@@ -5178,7 +5500,7 @@ async function applyOtherTriggeredReactions(combat, attacker, target, attackMess
     const ran = await resolveReactions(
       combat,
       { trigger: "attackedInReach", mover: attacker, options },
-      (chosen, decision) => executeCounterStrikeReaction(combat, chosen, attacker, decision),
+      (chosen, decision) => executeAttackTriggeredReaction(combat, chosen, attacker, decision),
     );
     return ran.find((r) => r.result?.turnedToMiss)?.result.newOutcome ?? outcome;
   } catch (err) {
@@ -5218,7 +5540,7 @@ export async function handleAttackRollForOtherReactions(message) {
       combat,
       { trigger: "attackedInReach", mover: attacker, options },
       async (chosen, decision) => {
-        const result = await executeCounterStrikeReaction(combat, chosen, attacker, decision);
+        const result = await executeAttackTriggeredReaction(combat, chosen, attacker, decision);
         if (result.turnedToMiss && message.id) {
           const misses = combat.getFlag(MODULE_ID, "reactionAttackMisses") ?? {};
           await combat.setFlag(MODULE_ID, "reactionAttackMisses", {
@@ -17810,11 +18132,15 @@ async function rollAndApplyStrikeAtVariant(
   variantIndex,
   extras = null,
 ) {
-  const strike = (combatant.actor?.system?.actions ?? []).find(
-    (a) =>
-      strikeUsable(a) &&
-      (a.item?.slug ?? a.slug ?? a.label) === actionSlug,
-  );
+  // #1402: a caller that already chose the exact Strike (Vengeful Throw's thrown
+  // Spear, which shares its slug with the melee Spear) passes it in `extras.strikeAction`.
+  const strike =
+    extras?.strikeAction ??
+    (combatant.actor?.system?.actions ?? []).find(
+      (a) =>
+        strikeUsable(a) &&
+        (a.item?.slug ?? a.slug ?? a.label) === actionSlug,
+    );
   if (!strike) return null;
   // #1083: see rollAndApplyStrike -- record only an attack that proceeds.
   if (readForces(combat)) await recordAttack(combat, combatant, target);

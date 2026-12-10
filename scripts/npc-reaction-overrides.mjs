@@ -34,6 +34,27 @@ const GLANCE_EFFECT = {
 };
 const glanceEntry = (verifiedAgainstSubstring) => ({ verifiedAgainstSubstring, trigger: GLANCE_TRIGGER, effect: GLANCE_EFFECT });
 
+// #1402: the seven "after the event" reactions the grammar cannot model on its
+// own. Each entry is pinned (`verifiedAgainstSubstring`) to the creature-neutral
+// effect text, reviewed against pf2e 8.7.2 (43 items across every bestiary pack;
+// see the afterEventReactions section of tests/fixtures/npc-other-reaction-audit.json).
+// `effect.params.riders` is read by dungeon-combat's counter-Strike executor:
+//   disruptOnCrit  a critical hit disrupts the triggering action (Wrappings Lash)
+//   shiftFirst     Step toward the attacker before the Strike (Quill Thrust)
+//   noMap          the Strike neither takes nor counts toward the multiple attack penalty
+//   noRangePenalty / noRangePenaltyThroughIncrement  no range-increment penalty up to that increment (Vengeful Throw)
+//   requireSourceMinFeet  the damage source must be at least this far (Vengeful Throw)
+//   targetSource   "damager": the creature that dealt the triggering damage is the target
+//   ranged         the Strike is the limb's ranged (thrown) Strike
+const TAIL_RETRO = { type: "circumstance", value: -2, target: "triggeringRoll" };
+const TAIL_TRIGGER = { kind: "attackedInReach", params: { limb: "tail", melee: false, targetsReactor: false, rangeFeet: null } };
+const tailLashEntry = (verifiedAgainstSubstring, penalty = null) => ({
+  verifiedAgainstSubstring,
+  trigger: TAIL_TRIGGER,
+  effect: { shape: "counterStrike", params: { limb: "tail", penalty, onHitRetroactivePenalty: TAIL_RETRO } },
+});
+const CRIT_MELEE_HIT = { kind: "reactorHit", params: { crit: true, melee: true, seen: false } };
+
 export const NPC_REACTION_OVERRIDES = new Map([
   // Warg (Bestiary 1): the item is one prose sentence with no Trigger/Effect
   // blocks -- "When a creature within the reach of the warg's bite attacks one
@@ -69,6 +90,88 @@ export const NPC_REACTION_OVERRIDES = new Map([
       glanceEntry("If it fails, it becomes Slowed 1 for 1 minute as its body stiffens"),
       glanceEntry("it gains the Slowed 1 condition for 1 minute as its body slowly stiffens"),
     ],
+  ],
+  // Retaliating Strike (carnivorous blob): the pseudopod Strike goes to the adjacent
+  // creature that dealt the damage, else any adjacent target.
+  [
+    "retaliating strike",
+    {
+      verifiedAgainstSubstring:
+        "makes a pseudopod Strike against an adjacent target. If an adjacent creature dealt the triggering damage, that creature is the target of this Retaliating Strike",
+      trigger: { kind: "reactorDamaged", params: { minDistanceFeet: null } },
+      effect: { shape: "counterStrike", params: { limb: "pseudopod", ...NO_RIDER, riders: { targetSource: "damager" } } },
+    },
+  ],
+  // Vengeful Throw (sedacthy marauder): "takes damage from a creature 20 feet or
+  // further away" -> a ranged spear Strike at the damager, no range-increment
+  // penalty within the second increment.
+  [
+    "vengeful throw",
+    {
+      verifiedAgainstSubstring:
+        "makes a ranged spear Strike against the triggering creature. This attack doesn't take a range increment penalty if the target is within the second range increment",
+      trigger: { kind: "reactorDamaged", params: { minDistanceFeet: 20 } },
+      effect: {
+        shape: "counterStrike",
+        params: {
+          limb: "spear",
+          ...NO_RIDER,
+          riders: { targetSource: "damager", requireSourceMinFeet: 20, noRangePenalty: true, noRangePenaltyThroughIncrement: 2, ranged: true },
+        },
+      },
+    },
+  ],
+  // Wrappings Lash (morrigna): a critical hit disrupts the triggering action.
+  [
+    "wrappings lash",
+    {
+      verifiedAgainstSubstring: "makes a web wrappings Strike against the triggering creature. If the strike is a critical hit, the triggering action is disrupted",
+      trigger: { kind: "attackedInReach", params: { limb: "web wrappings", melee: false, targetsReactor: false, rangeFeet: null } },
+      effect: { shape: "counterStrike", params: { limb: "web wrappings", ...NO_RIDER, riders: { disruptOnCrit: true } } },
+    },
+  ],
+  // Tail Lash: the grammar parses the dragon wording ("Strikes with its tail at the
+  // triggering creature at a -2 penalty"); these are the drake / Ahrkinos / Bun /
+  // Venexus's chosen ("attempts to Strike the triggering creature with its tail") and
+  // Bog dragon ("Strikes with their tail ... with a -2 penalty") wordings.
+  [
+    "tail lash",
+    [
+      tailLashEntry("attempts to Strike the triggering creature with its tail. If it hits, the creature takes a -2 circumstance penalty to the triggering roll"),
+      tailLashEntry("attempts to Strike the triggering creature with his tail. If he hits, the creature takes a -2 circumstance penalty to the triggering roll"),
+      tailLashEntry("attempts to Strike the triggering creature with their tail. If it hits, the target takes a \u20132 circumstance penalty to the triggering roll"),
+      tailLashEntry("attempts to Strike the triggering creature with their tail. If it hits, the creature takes a -2 circumstance penalty to the triggering roll"),
+      tailLashEntry("Strikes with their tail at the triggering creature with a \u20132 penalty. If the Strike hits, the creature takes a \u20132 circumstance penalty to the triggering roll", -2),
+    ],
+  ],
+  // Quill Thrust (peluda): shifts position, then a quill Strike outside the MAP.
+  [
+    "quill thrust",
+    {
+      verifiedAgainstSubstring:
+        "shifts their position and makes a quill Strike against the attacking creature. This Strike doesn't count toward the peluda's multiple attack penalty, and the peluda's multiple attack penalty doesn't apply to this Strike",
+      trigger: { kind: "attackedInReach", params: { limb: null, melee: true, targetsReactor: true, rangeFeet: 10 } },
+      effect: { shape: "counterStrike", params: { limb: "quill", ...NO_RIDER, riders: { shiftFirst: true, noMap: true } } },
+    },
+  ],
+  // Boiling Blood (cinder dragons) and Hell's Sting (diabolic dragons): a critical melee
+  // hit on the dragon -> a basic save for the attacker. The DC and dice differ per
+  // creature (inline @Check / @Damage) and are read from the item when it runs.
+  [
+    "boiling blood",
+    {
+      verifiedAgainstSubstring: "superheated blood spills onto the attacker",
+      trigger: CRIT_MELEE_HIT,
+      effect: { shape: "saveDamage", params: { save: "reflex", damageType: "fire", holyWorse: false } },
+    },
+  ],
+  [
+    "hell's sting",
+    {
+      verifiedAgainstSubstring: "Holy creatures use an outcome one degree of success worse than they roll on their saving throw",
+      trigger: CRIT_MELEE_HIT,
+      effect: { shape: "saveDamage", params: { save: "will", damageType: "mental", holyWorse: true } },
+    },
   ],
 ]);
 

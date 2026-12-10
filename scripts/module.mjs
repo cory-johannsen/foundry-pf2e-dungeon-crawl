@@ -93,6 +93,7 @@ import {
   maybeResolveCombatForCondition,
   autoDefeatZeroHpNpcs,
   handleCrumbleActorUpdate,
+  handleReactorDamagedActorUpdate,
   handleOstoviteActorPreUpdate,
   handleOstoviteActorUpdate,
   handleManualStakePickBreak,
@@ -1129,6 +1130,8 @@ Hooks.on("updateActor", async (actor, changes, options) => {
   await autoDefeatZeroHpNpcs(actor, changes);
   // #1422: a Crumble creature damaged by a hostile source atop rock or earth.
   await handleCrumbleActorUpdate(actor, changes, options);
+  // #1402: a creature with a reactorDamaged reaction (Retaliating Strike, Vengeful Throw) that took damage.
+  await handleReactorDamagedActorUpdate(actor, changes, options);
   // #1105: a sleeper that took damage wakes (active GM; errors are contained inside).
   await handleSleepActorUpdate(actor, changes, options, { announce: (html) => ChatMessage.create({ content: html }) });
   // #1065: a party character raised above 0 HP is alive again; its corpse
