@@ -11,6 +11,8 @@
  * for fixture matching only.
  */
 
+import { conditionItemUuid } from "./condition-uuid.mjs";
+
 const MODULE_ID = "pf2e-dungeon-crawl";
 
 export const AMBUSH_FLAG = "ambush";
@@ -212,7 +214,7 @@ export function anchoriteQuickenedSource() {
         value: "<p>You are Quickened for 1 round, but can use the extra action only to Recall Knowledge or Step.</p>",
       },
       duration: { value: 1, unit: "rounds", expiry: "turn-start", sustained: false },
-      rules: [{ key: "GrantItem", uuid: "Compendium.pf2e.conditionitems.Item.Quickened", inMemoryOnly: true }],
+      rules: [{ key: "GrantItem", uuid: conditionItemUuid("quickened"), inMemoryOnly: true }],
       tokenIcon: { show: true },
       traits: { value: [] },
     },

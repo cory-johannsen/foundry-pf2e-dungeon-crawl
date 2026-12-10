@@ -113,6 +113,7 @@ const GROUPS = [
         "scripts/npc-random-table.mjs",
         "scripts/npc-spell-outcome.mjs", // #1105
         "scripts/text-hash.mjs", // #1105
+        "scripts/condition-uuid.mjs", // #1105
         "scripts/save-outcome-effects.mjs",
         "scripts/save-outcome-hooks.mjs",
         "scripts/immunity-effect.mjs",

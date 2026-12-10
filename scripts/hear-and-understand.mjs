@@ -1,7 +1,8 @@
 // scripts/hear-and-understand.mjs
 // #1772: pure helpers for abilities that act on "allies who hear and
 // understand" a command (Bellowing Command, Tactician of Cocytus). No imports
-// and no Foundry globals: callers pass plain data.
+// and no Foundry globals (only the pure condition-uuid table): callers pass plain data.
+import { conditionItemUuid } from "./condition-uuid.mjs";
 
 const lower = (list) => (Array.isArray(list) ? list.map((l) => String(l).trim().toLowerCase()).filter(Boolean) : []);
 
@@ -58,7 +59,7 @@ export function restrictedQuickenedSource({ name, abilityName, restrictTo, round
         value: `<p>${name ?? "A commander"}'s ${abilityName} hastens you: you are Quickened until the end of your next turn, but can use the extra action only to ${restrictTo.map((r) => r[0].toUpperCase() + r.slice(1)).join(" or ")}.</p>`,
       },
       duration: { value: 1, unit: "rounds", expiry: "turn-end", sustained: false },
-      rules: [{ key: "GrantItem", uuid: "Compendium.pf2e.conditionitems.Item.Quickened", inMemoryOnly: true }],
+      rules: [{ key: "GrantItem", uuid: conditionItemUuid("quickened"), inMemoryOnly: true }],
       tokenIcon: { show: true },
       traits: { value: [] },
     },
