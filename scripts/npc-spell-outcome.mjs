@@ -516,3 +516,71 @@ export async function counteractSpellMarkers(message, deps) {
     return false;
   }
 }
+
+// --- #1105 Task 5: Sleep wake-on-damage ------------------------------------------
+
+/** The Sleep markers on `actor`. The effects-pack path's marker is also kind
+ * "spellEffect" but has no `spell`, so `spell === "sleep"` is required; one
+ * that says `wakesOnDamage: false` does not wake from damage. */
+export function sleepMarkersOf(actor) {
+  return effectsOf(actor).filter((e) => outcomeOf(e).kind === "spellEffect" && outcomeOf(e).spell === "sleep");
+}
+
+const activeGm = () => globalThis.game?.users?.activeGM?.isSelf ?? globalThis.game?.user?.isGM ?? false;
+
+/**
+ * `actor` took `damage`: ends its Sleep effect (the Unconscious it granted goes
+ * with it; an Unconscious from 0 HP is a different condition and is untouched)
+ * unless the effect says `wakesOnDamage: false`. Active GM client only; a
+ * failure is logged and never blocks the damage. deps: { isActiveGm?(),
+ * announce?(html) }. Resolves true when the sleeper woke.
+ */
+export async function wakeSleeperOnDamage({ actor, damage }, deps = {}) {
+  try {
+    if (!(Number(damage) > 0)) return false;
+    if (!(deps.isActiveGm ?? activeGm)()) return false;
+    const waking = sleepMarkersOf(actor).filter((m) => outcomeOf(m).wakesOnDamage !== false);
+    if (!waking.length) return false;
+    await actor.deleteEmbeddedDocuments("Item", waking.map((m) => m.id));
+    await deps.announce?.(`<p><strong>${esc(actor.name ?? "The creature")}</strong> wakes: the damage ends Sleep.</p>`);
+    return true;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1105: waking a sleeper failed:`, err?.message);
+    return false;
+  }
+}
+
+/** actor key -> its HP before the latest HP-changing update (kept only for sleepers). */
+const sleeperHpBefore = new Map();
+const hpKey = (actor) => actor?.uuid ?? actor?.id ?? null;
+const hpOf = (actor) => actor?.system?.attributes?.hp?.value;
+const hpChange = (changes) => changes?.system?.attributes?.hp?.value;
+
+/** `preUpdateActor`: remembers a sleeper's HP so the update can be read as damage. */
+export function rememberHpBeforeSleepUpdate(actor, changes) {
+  try {
+    const key = hpKey(actor);
+    if (!key || typeof hpChange(changes) !== "number") return;
+    if (sleepMarkersOf(actor).length && Number.isFinite(hpOf(actor))) sleeperHpBefore.set(key, hpOf(actor));
+    else sleeperHpBefore.delete(key);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1105: remembering a sleeper's HP failed:`, err?.message);
+  }
+}
+
+/** `updateActor`: an HP drop on a sleeper wakes it. The damage is the HP lost
+ * since the preUpdate baseline, else `options.damageTaken`. Resolves true when it woke. */
+export async function handleSleepActorUpdate(actor, changes, options = {}, deps = {}) {
+  try {
+    if (typeof hpChange(changes) !== "number") return false;
+    const key = hpKey(actor);
+    const before = key ? sleeperHpBefore.get(key) : undefined;
+    if (key) sleeperHpBefore.delete(key);
+    let damage = Number.isFinite(before) && Number.isFinite(hpOf(actor)) ? before - hpOf(actor) : Number(options?.damageTaken);
+    if (!(damage > 0) && Number(options?.damageTaken) > 0 && !Number.isFinite(before)) damage = Number(options.damageTaken);
+    return await wakeSleeperOnDamage({ actor, damage }, deps);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1105: Sleep damage seam failed:`, err?.message);
+    return false;
+  }
+}

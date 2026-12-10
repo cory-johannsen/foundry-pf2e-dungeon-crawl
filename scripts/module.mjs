@@ -3,7 +3,7 @@ import { handlePreUpdateItem as handleUnveilPreUpdate, handlePreDeleteItem as ha
 import { handleCorpseLootChange, cancelPendingCorpseRechecks } from "./corpse-cleanup.mjs";
 import { renderLootStashButton } from "./loot-to-stash.mjs";
 import { loadSpellEffectIndex } from "./npc-random-table.mjs";
-import { loadSpellOutcomeSupport } from "./npc-spell-outcome.mjs";
+import { loadSpellOutcomeSupport, rememberHpBeforeSleepUpdate, handleSleepActorUpdate } from "./npc-spell-outcome.mjs";
 import { parseDegreeBlock } from "./npc-ability-parse.mjs";
 import { returnAfterHandDeletedCombat } from "./encounter-scene.mjs";
 import { EMPTY_LIBRARY, FORCE_PRESETS_SETTING } from "./force-presets.mjs";
@@ -1114,6 +1114,8 @@ async function onCombatAutoResolved(result) {
 
 // #1156: remember the HP before an update (for the ostovite chariot detector).
 Hooks.on("preUpdateActor", (actor, changes, options) => handleOstoviteActorPreUpdate(actor, changes, options));
+// #1105: Sleep ends when the sleeper takes damage (HP baseline here, the drop in updateActor).
+Hooks.on("preUpdateActor", (actor, changes) => rememberHpBeforeSleepUpdate(actor, changes));
 // #1247: GM-only "Rebuild bone chariot" action in the Token HUD.
 Hooks.on("renderTokenHUD", (app, element) => handleChariotRebuildHud(app, element));
 Hooks.on("updateActor", async (actor, changes, options) => {
@@ -1122,6 +1124,8 @@ Hooks.on("updateActor", async (actor, changes, options) => {
   await autoDefeatZeroHpNpcs(actor, changes);
   // #1422: a Crumble creature damaged by a hostile source atop rock or earth.
   await handleCrumbleActorUpdate(actor, changes, options);
+  // #1105: a sleeper that took damage wakes (active GM; errors are contained inside).
+  await handleSleepActorUpdate(actor, changes, options, { announce: (html) => ChatMessage.create({ content: html }) });
   // #1065: a party character raised above 0 HP is alive again; its corpse
   // record goes (a dead one is written by autoDefeatZeroHpNpcs above).
   if (typeof changes?.system?.attributes?.hp?.value === "number" && changes.system.attributes.hp.value > 0) {
