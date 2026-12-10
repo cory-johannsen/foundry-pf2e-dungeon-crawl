@@ -74,6 +74,9 @@ export function lastActionTypeOf(candidate) {
       return candidate.type;
     case 'npcMove':
       return candidate.kind === 'strike' ? 'npcStrike' : 'stride';
+    case 'feat':
+      // #1389: a Spellstrike (and Spell Swipe, Lunging, Distracting) is its own action type.
+      return candidate.kind === 'spellstrike' ? 'spellstrike' : 'other';
     default:
       return String(candidate?.type ?? '').startsWith('cast') ? 'cast' : 'other';
   }
@@ -1369,7 +1372,7 @@ export function buildManeuverCandidates({ maneuverVocabulary = [], maneuverPicks
  * once this turn already spent a flourish/stance/finisher action, and after
  * a finisher no entry that makes a Strike is offered (#947).
  */
-export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries = [], targetedSelfEffectEntries = [], targetedActionEntries = [], kineticAuraEntries = [], spellshapeEntries = [], turnState = null }) {
+export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries = [], targetedSelfEffectEntries = [], targetedActionEntries = [], kineticAuraEntries = [], spellshapeEntries = [], spellstrikeEntries = [], turnState = null }) {
   const blocked = (traits = []) =>
     (turnState?.flourishUsed && traits.includes('flourish')) ||
     (turnState?.stanceUsed && traits.includes('stance')) ||
@@ -1456,8 +1459,25 @@ export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries =
       });
     }
   }
+  // #1389: Spellstrike, Recharge Spellstrike and the reviewed Magus feats. The
+  // entry's `slug` is unique per (weapon, spell) so the model's (slug, targetId)
+  // pick is unambiguous; `baseSlug` is the feat's own slug. Those that make a
+  // Strike (all but the recharges) are never offered after a finisher.
+  for (const entry of spellstrikeEntries) {
+    if (blocked(entry.traits) || (entry.kind !== 'spellstrikeRecharge' && turnState?.finisherUsed)) continue;
+    vocabulary.push({
+      type: 'feat', kind: entry.kind,
+      itemId: entry.itemId, slug: entry.slug, baseSlug: entry.baseSlug, name: entry.name, cost: entry.cost,
+      targetId: entry.targetId ?? null, traits: entry.traits ?? [], effectSummary: entry.summary ?? null,
+      ...Object.fromEntries(SPELLSTRIKE_FIELDS.filter((f) => entry[f] !== undefined).map((f) => [f, entry[f]])),
+    });
+  }
   return vocabulary;
 }
+
+/** #1389: what a Spellstrike entry carries to its candidate. */
+const SPELLSTRIKE_FIELDS = ['weaponSlug', 'spellId', 'entryId', 'spellRank', 'secondTargetId'];
+const SPELLSTRIKE_KINDS = new Set(['spellstrike', 'spellstrikeRecharge', 'cascadingRay']);
 
 /**
  * #910: validates `picks` (the agent service's combined maneuver+feat
@@ -1487,6 +1507,8 @@ export function buildFeatCandidates({ featVocabulary = [], picks = null, opponen
     if (match.choice) id = `${id}:${match.choice.value}`;
     // #1117: one candidate per (item, target, Mythic Point spend level).
     if (match.mythicSpend) id = `${id}:spend${match.mythicSpend}`;
+    // #1389: one candidate per pick slug (weapon x spell x feat).
+    if (SPELLSTRIKE_KINDS.has(match.kind)) id = `${id}:${match.slug}`;
     if (seen.has(id)) continue;
     let label = match.name;
     // #914: a self-effect entry's own effect summary/duration, when known.
@@ -1510,6 +1532,9 @@ export function buildFeatCandidates({ featVocabulary = [], picks = null, opponen
     if (match.kind === 'targetedAction') candidate.attack = match.attack === true;
     if (match.kind === 'spellshape') candidate.modification = match.modification;
     if (match.requires) candidate.requires = match.requires;
+    if (SPELLSTRIKE_KINDS.has(match.kind)) {
+      for (const f of SPELLSTRIKE_FIELDS) if (match[f] !== undefined) candidate[f] = match[f];
+    }
     if (match.mythicSpend) candidate.mythicSpend = match.mythicSpend;
     candidate.traits = match.traits ?? [];
     candidate.summary = pick.rationale ? `${label} — ${pick.rationale}` : label;

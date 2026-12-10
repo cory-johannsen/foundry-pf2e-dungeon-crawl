@@ -246,6 +246,7 @@ import {
 import { toggleBeneficiaryHolds, toggleEntryForEffect } from "./marked-toggle-effects.mjs";
 import { parseFeatRequirements } from "./marked-target-requirements.mjs";
 import { featRequirementsHold } from "./feat-requirement-predicates.mjs";
+import { findMagusFeat, spellstrikeEligibleSpell, spellstrikeReach, spellstrikeSpellRank } from "./spellstrike.mjs";
 import { buildFeatureContext, divineSlotCastRecorded, readFeatureState, recordOathInvoked, recordStrikeHarm } from "./agent-feature-state.mjs";
 import {
   CHOICE_EFFECT_ALLOWLIST,
@@ -9369,6 +9370,163 @@ export function computeKineticAuraEntries(actor, opponents, turnState, gridDista
   }
 }
 
+/** #1389: Spellstrike is a two-action activity whatever the spell's own cost
+ * (1 or 2 actions); this many entries per base action are offered at most. */
+const SPELLSTRIKE_ACTIONS = 2;
+const SPELLSTRIKE_VOCABULARY_CAP = 8;
+const CASCADING_RAY_RANGE_FEET = 120;
+
+/** #1389: the spells `actor` may channel into a Spellstrike now, highest rank
+ * first: eligible (spellstrike.mjs), uses and a slot of that rank left, and a
+ * focus point for a focus spell. */
+function spellstrikeSpellChoices(actor) {
+  const focusPoints = actor?.system?.resources?.focus?.value ?? 0;
+  const choices = [];
+  for (const entry of actor?.spellcasting?.contents ?? []) {
+    for (const spell of entry.spells?.contents ?? []) {
+      if (!spellstrikeEligibleSpell(spell)) continue;
+      if (!hasSpellUsesRemaining(spell) || !hasSpellSlotRemaining(spell, entry)) continue;
+      if ((spell.system?.traits?.value ?? []).includes("focus") && !(focusPoints > 0)) continue;
+      choices.push({ spell, entry, rank: spellstrikeSpellRank(spell) });
+    }
+  }
+  return choices.sort((a, b) => b.rank - a.rank || String(a.spell.slug).localeCompare(String(b.spell.slug)));
+}
+
+/**
+ * #1389: the Spellstrike candidates for buildFeatVocabulary's
+ * `spellstrikeEntries`. `opponents` are the featTargetOpponents (id, name,
+ * hasLineOfSight, distanceSquares, distanceFeet, actor); `ctx` is
+ * `{ featureCtx, gridDistanceFt, adjacent(a, b) }` -- `featureCtx` from
+ * featureContextFor (the charge and the last Spellstrike; absent means nothing
+ * is charged), `adjacent` whether two opponents touch.
+ *
+ * Entries (`kind` "spellstrike" | "spellstrikeRecharge" | "cascadingRay"):
+ *  - Spellstrike: one per (ready melee Strike, eligible spell, target in
+ *    reach with line of sight), only while charged, 2 actions;
+ *  - Recharge Spellstrike (1 action) and Rapid Recharge (free, daily): only
+ *    while spent;
+ *  - the reviewed Magus feats (spellstrike.mjs), each only when its own
+ *    Requirements hold: Spell Swipe (3 actions; `secondTargetId` is the
+ *    adjacent foe in reach with the least HP), Lunging Spellstrike (staff,
+ *    reach grown by the spell's rank), Distracting Spellstrike (free hand),
+ *    Cascading Ray (1 action, a foe the Spellstrike did not damage within 120 ft).
+ * Every entry has `slug` (unique per pick, the model's handle), `baseSlug`
+ * ("spellstrike", "spellstrike:<feat>", "recharge-spellstrike"), `cost`,
+ * `targetId`, `summary`; Strike entries add `weaponSlug`, `spellId`,
+ * `entryId`, `spellRank`.
+ */
+export function computeSpellstrikeVocabularyEntries(actor, opponents, actionsRemaining, ctx = {}) {
+  try {
+    if (actor?.type !== "character") return [];
+    const feats = [...(actor.itemTypes?.feat ?? []), ...(actor.itemTypes?.action ?? [])];
+    const feature = feats.find((i) => i?.slug === "spellstrike");
+    if (!feature) return [];
+    const featureCtx = ctx?.featureCtx ?? null;
+    if (!featureCtx) return []; // closed world: the charge is unknown
+    const gridDistanceFt = ctx?.gridDistanceFt ?? 5;
+    const charged = featureCtx?.spellstrikeCharged === true;
+    const foes = opponents ?? [];
+    const baseHolds = (p) => npcSelfRequirementHolds(p, actor, foes);
+    const entries = [];
+
+    if (!charged) {
+      if (actionsRemaining >= 1) {
+        const recharge = feats.find((i) => i?.slug === "recharge-spellstrike") ?? feature;
+        entries.push({
+          kind: "spellstrikeRecharge", itemId: recharge.id, slug: "recharge-spellstrike", baseSlug: "recharge-spellstrike",
+          name: "Recharge Spellstrike", cost: 1, targetId: null,
+          summary: "Recharge Spellstrike (1 action, concentrate): spend an action to make Spellstrike usable again",
+        });
+      }
+      const rapid = feats.find((i) => i?.slug === "rapid-recharge");
+      const rapidEntry = rapid ? findMagusFeat(rapid) : null;
+      if (rapidEntry && rapid.system?.frequency?.value > 0) {
+        entries.push({
+          kind: "spellstrikeRecharge", itemId: rapid.id, slug: "spellstrike:rapid-recharge", baseSlug: "spellstrike:rapid-recharge",
+          name: rapid.name, cost: 0, targetId: null,
+          summary: `${rapid.name} (free action, once per day): recharge Spellstrike without spending an action`,
+        });
+      }
+    }
+
+    const reachable = (action, spell, magusFeat) => {
+      const weapon = { reachFeet: actionReachSquares(action, gridDistanceFt) * gridDistanceFt, baseItem: action.item?.system?.baseItem, slug: action.item?.slug };
+      return spellstrikeReach(weapon, spell, magusFeat?.kind) / gridDistanceFt;
+    };
+    const inReachOf = (squares) => foes.filter((o) => o.hasLineOfSight !== false && o.distanceSquares <= squares + REACH_EPSILON);
+
+    // One Strike-making entry per (weapon, spell, target) for `base`.
+    const strikeEntries = (base, item, cost, magusFeat, extra) => {
+      const out = [];
+      const seen = new Set();
+      for (const { spell, entry, rank } of spellstrikeSpellChoices(actor)) {
+        if (magusFeat?.kind === "lunging") {
+          const traits = spell.system?.traits?.value ?? [];
+          if (traits.includes("cantrip") || traits.includes("focus")) continue;
+        }
+        for (const weapon of readyMeleeStrikeActions(actor)) {
+          const weaponSlug = weapon.item?.slug ?? weapon.slug ?? weapon.label;
+          if (!weaponSlug) continue;
+          if (magusFeat?.kind === "lunging" && !(weapon.item?.system?.baseItem === "staff" || weapon.item?.slug === "staff")) continue;
+          const key = `${weaponSlug}:${spell.slug}-r${rank}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          for (const target of extra(inReachOf(reachable(weapon, spell, magusFeat)))) {
+            out.push({
+              kind: "spellstrike", itemId: item.id, slug: `${base}:${key}`, baseSlug: base, name: item.name, cost,
+              targetId: target.targetId, ...(target.secondTargetId ? { secondTargetId: target.secondTargetId } : {}),
+              weaponSlug, spellId: spell.id, entryId: entry.id, spellRank: rank,
+              summary: `${item.name}: Strike ${target.label} with your ${weapon.label ?? weaponSlug}, channelling ${spell.name} (rank ${rank}) through it (${cost} actions)`,
+            });
+          }
+        }
+      }
+      return out.slice(0, SPELLSTRIKE_VOCABULARY_CAP);
+    };
+    const singles = (targets) => targets.map((o) => ({ targetId: o.id, label: o.name ?? o.id }));
+
+    if (charged && actionsRemaining >= SPELLSTRIKE_ACTIONS) {
+      entries.push(...strikeEntries("spellstrike", feature, SPELLSTRIKE_ACTIONS, null, singles));
+    }
+
+    for (const item of feats) {
+      const magusFeat = item?.slug && item.slug !== "rapid-recharge" ? findMagusFeat(item) : null;
+      if (!magusFeat) continue;
+      const cost = featActionCost(item);
+      if (cost === null || cost > actionsRemaining) continue;
+      const requirements = parseFeatRequirements(item.system?.description?.value);
+      if (requirements === null || !featRequirementsHold(requirements, featureCtx, baseHolds)) continue;
+      const base = `spellstrike:${item.slug}`;
+      if (magusFeat.kind === "spellSwipe") {
+        entries.push(...strikeEntries(base, item, cost, magusFeat, (inReach) =>
+          inReach.flatMap((a) => {
+            const partner = inReach.filter((b) => b.id !== a.id && ctx?.adjacent?.(a, b) === true).sort(byHpThenId)[0];
+            return partner ? [{ targetId: a.id, secondTargetId: partner.id, label: `${a.name ?? a.id} and ${partner.name ?? partner.id}` }] : [];
+          }),
+        ));
+      } else if (magusFeat.kind === "lunging" || magusFeat.kind === "distracting") {
+        if (!charged) continue;
+        entries.push(...strikeEntries(base, item, cost, magusFeat, singles));
+      } else if (magusFeat.kind === "cascadingRay") {
+        const last = featureCtx?.lastSpellstrike;
+        const damaged = new Set(last?.targetIds ?? [featureCtx?.lastAction?.strike?.targetId].filter(Boolean));
+        for (const o of foes) {
+          if (damaged.has(o.id) || o.hasLineOfSight === false || !(o.distanceFeet <= CASCADING_RAY_RANGE_FEET)) continue;
+          entries.push({
+            kind: "cascadingRay", itemId: item.id, slug: base, baseSlug: base, name: item.name, cost, targetId: o.id,
+            summary: `${item.name}: a ray of the Spellstrike's energy at ${o.name ?? o.id} (spell attack, same multiple attack penalty, 1 action)`,
+          });
+        }
+      }
+    }
+    return entries;
+  } catch (err) {
+    console.warn("#1389: skipping Spellstrike candidates:", err?.message ?? err);
+    return [];
+  }
+}
+
 /** #1120: the allowlisted spellshape feats `actor` can use now (cost, frequency and
  * trait gates as for every targeted feat; a spellcaster only). The spellshape
  * descriptor already guarantees a reviewed modification that matches the feat text. */
@@ -13171,6 +13329,7 @@ async function buildPendingAgentTurn(combat, timer) {
     hasLineOfSight: opponents[i].hasLineOfSight,
     distanceSquares: opponents[i].distanceSquares,
     tokenUuid: c.token?.uuid ?? null,
+    token: c.token,
     // #946: "within N feet" constraints/requirements, "non-mindless".
     distanceFeet: pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt),
     actor: c.actor,
@@ -13209,6 +13368,14 @@ async function buildPendingAgentTurn(combat, timer) {
     ),
     // #1120: allowlisted spellshape feats (set the pending record).
     spellshapeEntries: computeSpellshapeEntries(combatant.actor, turnState),
+    // #1389: a magus's Spellstrike, Recharge Spellstrike and the reviewed Magus feats.
+    spellstrikeEntries: timer.time("spellstrike", () =>
+      computeSpellstrikeVocabularyEntries(combatant.actor, featTargetOpponents, turnState.actionsRemaining, {
+        featureCtx: featureContextFor(combat, combatant, turnState),
+        gridDistanceFt,
+        adjacent: (a, b) => !!a?.token && !!b?.token && tokensAdjacent(a, b, gridSize),
+      }),
+    ),
     // #1120: Channel Elements, only when it unlocks an allowlisted impulse.
     kineticAuraEntries: timer.time("kineticAura", () =>
       computeKineticAuraEntries(combatant.actor, featTargetOpponents, turnState, gridDistanceFt),
