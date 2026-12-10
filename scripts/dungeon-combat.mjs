@@ -18747,7 +18747,8 @@ async function executeNpcStrikeCandidate(combat, combatant, candidate) {
     : () => execute(combat, combatant, item, descriptor, targets[0]);
   let outcome;
   try {
-    outcome = await run();
+    // #1421: a swallowed creature's attacks leave its swallower Off-Guard (its only legal target).
+    outcome = await withSwallowOffGuard(combat, combatant, targets[0], run);
   } catch (err) {
     console.error(`${MODULE_ID} | #933: ${item.name} failed:`, err?.message);
     outcome = {
@@ -26272,13 +26273,13 @@ export async function applyAgentDecision(
       // variant for the whole bundle — same "re-resolve at execution time"
       // convention every other tier-resolving branch in this function uses.
       const turnState = getAgentTurnState(combat, combatant.id);
-      executionResult = await castMultiStrikeBundleAndApply(
+      executionResult = await withSwallowOffGuard(combat, combatant, target, () => castMultiStrikeBundleAndApply(
         combat,
         combatant,
         target,
         candidate.strikes,
         turnState.mapIncrement,
-      );
+      ));
     }
   } else if (candidate.type === "castChain") {
     const opponentsById = new Map(
