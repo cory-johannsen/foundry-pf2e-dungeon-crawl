@@ -674,7 +674,7 @@ export function npcMoveBudget(plan, speeds, gridDistanceFt = 5) {
  * reasoning model and the GM card see ("Stride twice, +10 ft each, toward
  * Goblin; triggers reactions"). The model never reads the ability's prose.
  */
-export function describeNpcMove(plan, { mode = null, feet = null, posture = null, targetName = null, count = null, hits = null } = {}) {
+export function describeNpcMove(plan, { mode = null, feet = null, posture = null, targetName = null, count = null, hits = null, carrying = null, carryAction = false } = {}) {
   if (!plan) return "";
   if (plan.kind === "trample") return describeTrample(plan, { count, targetName });
   const who = targetName ?? "the target";
@@ -689,7 +689,8 @@ export function describeNpcMove(plan, { mode = null, feet = null, posture = null
   }
   const verb = plan.jump ? "Leap" : (MODE_LABEL[mode] ?? MODE_LABEL[plan.modes?.[0]] ?? "Move");
   const times = plan.repeat === 2 ? " twice" : plan.repeat === 3 ? " three times" : "";
-  const parts = [`${verb}${times}`];
+  // #1385: a carry action is "Stride carrying <name>"; any other move of a carrier gets a trailing rider.
+  const parts = [`${verb}${times}${carrying && carryAction ? ` carrying ${carrying}` : ""}`];
   if (feet != null) parts.push(`${feet} ft in all`);
   if (plan.straightLine) parts.push("straight line");
   let direction;
@@ -735,6 +736,7 @@ export function describeNpcMove(plan, { mode = null, feet = null, posture = null
     riders.push(rider);
   }
   if (plan.postMoveSave) riders.push(`${plan.postMoveSave.save} DC ${plan.postMoveSave.dc} save for adjacent creatures at the end`);
+  if (carrying && !carryAction) riders.push(`carrying ${carrying}`);
   if (riders.length) text += `; ${riders.join("; ")}`;
   return text;
 }

@@ -1,0 +1,657 @@
+{
+  "version": 1,
+  "note": "#1385: reviewed NPC abilities that carry a grabbed creature along with a move. An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item; changed text disables it. Authored from the real pf2e 8.7.2 text in tests/fixtures/npc-carry-ability-slice.json (heldBy lists the actors with that exact text). mode is a move kind or a list of them; speedFraction is the share of the Speed the move may use; fullSpeedMaxSize raises it to 1 for captives at or under that size; maxSize is the largest captive carried; encumberedAtSize applies Encumbered to the carrier for captives at or over that size. Abilities that also deal damage, impale, or need a save/check are excluded (see the fixture's excluded list).",
+  "entries": [
+    {
+      "name": "Snatch",
+      "descriptionHash": "03c641c8c5ecb9",
+      "mode": "fly",
+      "kind": "passive",
+      "speedFraction": 0.5,
+      "maxSize": "medium",
+      "conditions": [
+        "grabbed",
+        "restrained"
+      ],
+      "heldBy": [
+        "Velicarn's Head"
+      ]
+    },
+    {
+      "name": "Snatch",
+      "descriptionHash": "143cc4f58c800b",
+      "mode": "fly",
+      "kind": "passive",
+      "speedFraction": 0.5,
+      "maxSize": "medium",
+      "conditions": [
+        "grabbed",
+        "restrained"
+      ],
+      "heldBy": [
+        "Daqqanoenyent"
+      ]
+    },
+    {
+      "name": "Snatch",
+      "descriptionHash": "1dcf8450ccc4b9",
+      "mode": "fly",
+      "kind": "passive",
+      "speedFraction": 0.5,
+      "conditions": [
+        "grabbed",
+        "restrained"
+      ],
+      "heldBy": [
+        "Convergent Giant Eagle"
+      ]
+    },
+    {
+      "name": "Snatch",
+      "descriptionHash": "069b575799559f",
+      "mode": "fly",
+      "kind": "passive",
+      "speedFraction": 0.5,
+      "conditions": [
+        "grabbed",
+        "restrained"
+      ],
+      "heldBy": [
+        "Dread Roc",
+        "Nightmare Rook",
+        "Talon Peak Roc"
+      ]
+    },
+    {
+      "name": "Snatch",
+      "descriptionHash": "17cbedd754333c",
+      "mode": "fly",
+      "kind": "passive",
+      "speedFraction": 0.5,
+      "conditions": [
+        "grabbed",
+        "restrained"
+      ],
+      "heldBy": [
+        "Soniphak"
+      ]
+    },
+    {
+      "name": "Snatch",
+      "descriptionHash": "15661b516a5f03",
+      "mode": "fly",
+      "kind": "passive",
+      "speedFraction": 0.5,
+      "conditions": [
+        "grabbed",
+        "restrained"
+      ],
+      "heldBy": [
+        "Vanyver"
+      ]
+    },
+    {
+      "name": "Snatch",
+      "descriptionHash": "17ed07ba73788a",
+      "mode": "fly",
+      "kind": "passive",
+      "speedFraction": 0.5,
+      "conditions": [
+        "grabbed",
+        "restrained"
+      ],
+      "heldBy": [
+        "Frost Roc"
+      ]
+    },
+    {
+      "name": "Snatch",
+      "descriptionHash": "066cf40c35f7a7",
+      "mode": "fly",
+      "kind": "passive",
+      "speedFraction": 0.5,
+      "conditions": [
+        "grabbed",
+        "restrained"
+      ],
+      "heldBy": [
+        "Solar Crow"
+      ]
+    },
+    {
+      "name": "Snatch",
+      "descriptionHash": "055b63a041cfc8",
+      "mode": "fly",
+      "kind": "passive",
+      "speedFraction": 0.5,
+      "conditions": [
+        "grabbed",
+        "restrained"
+      ],
+      "heldBy": [
+        "Kreekoss"
+      ]
+    },
+    {
+      "name": "Snatch",
+      "descriptionHash": "0f45e5ca4cd4ff",
+      "mode": "fly",
+      "kind": "passive",
+      "speedFraction": 0.5,
+      "maxSize": "large",
+      "conditions": [
+        "grabbed",
+        "restrained"
+      ],
+      "heldBy": [
+        "Enormous Dragonfly"
+      ]
+    },
+    {
+      "name": "Snatch",
+      "descriptionHash": "17344714c15e34",
+      "mode": "fly",
+      "kind": "passive",
+      "speedFraction": 0.5,
+      "maxSize": "medium",
+      "conditions": [
+        "grabbed",
+        "restrained"
+      ],
+      "heldBy": [
+        "Giant Dragonfly"
+      ]
+    },
+    {
+      "name": "Carry",
+      "descriptionHash": "069b575799559f",
+      "mode": "fly",
+      "kind": "passive",
+      "speedFraction": 0.5,
+      "conditions": [
+        "grabbed",
+        "restrained"
+      ],
+      "heldBy": [
+        "Roc"
+      ]
+    },
+    {
+      "name": "Carry",
+      "descriptionHash": "0e36a5556de7d1",
+      "mode": "fly",
+      "kind": "passive",
+      "speedFraction": 0.5,
+      "conditions": [
+        "grabbed",
+        "restrained"
+      ],
+      "heldBy": [
+        "Giant Eagle"
+      ]
+    },
+    {
+      "name": "Carry",
+      "descriptionHash": "0d50f567ee46c1",
+      "mode": "fly",
+      "kind": "passive",
+      "speedFraction": 0.5,
+      "conditions": [
+        "grabbed",
+        "restrained"
+      ],
+      "heldBy": [
+        "Dragonfire Fly"
+      ]
+    },
+    {
+      "name": "Carry",
+      "descriptionHash": "1fff60f70efa5b",
+      "mode": "fly",
+      "kind": "passive",
+      "speedFraction": 0.5,
+      "conditions": [
+        "grabbed",
+        "restrained"
+      ],
+      "heldBy": [
+        "Eroded Vault Lifter",
+        "Vault Lifter"
+      ]
+    },
+    {
+      "name": "Carry Off",
+      "descriptionHash": "02188a560ee0d2",
+      "mode": "fly",
+      "kind": "passive",
+      "speedFraction": 1,
+      "conditions": [
+        "grabbed"
+      ],
+      "heldBy": [
+        "Ascendant Griffon"
+      ]
+    },
+    {
+      "name": "Clutches",
+      "descriptionHash": "0fc74839ea4214",
+      "mode": "fly",
+      "kind": "passive",
+      "speedFraction": 1,
+      "maxSize": "medium",
+      "conditions": [
+        "grabbed",
+        "restrained"
+      ],
+      "heldBy": [
+        "Nightgaunt"
+      ]
+    },
+    {
+      "name": "Writhing Clutches",
+      "descriptionHash": "1c0373a598eb09",
+      "mode": "fly",
+      "kind": "passive",
+      "speedFraction": 0.5,
+      "maxSize": "huge",
+      "fullSpeedMaxSize": "medium",
+      "conditions": [
+        "grabbed",
+        "restrained"
+      ],
+      "heldBy": [
+        "Natbakh"
+      ]
+    },
+    {
+      "name": "Pull Under",
+      "descriptionHash": "142012cd8506fb",
+      "mode": "swim",
+      "kind": "passive",
+      "speedFraction": 0.5,
+      "conditions": [
+        "grabbed",
+        "restrained"
+      ],
+      "heldBy": [
+        "Drthak"
+      ]
+    },
+    {
+      "name": "Carry Off Prey",
+      "descriptionHash": "13f90cefdbd90b",
+      "mode": "stride",
+      "kind": "passive",
+      "speedFraction": 1,
+      "conditions": [
+        "grabbed"
+      ],
+      "heldBy": [
+        "Gogiteth",
+        "Mythic Gogiteth"
+      ]
+    },
+    {
+      "name": "Grabbing Trunk",
+      "descriptionHash": "1a05e429584e66",
+      "mode": "stride",
+      "kind": "passive",
+      "speedFraction": 1,
+      "maxSize": "medium",
+      "conditions": [
+        "grabbed"
+      ],
+      "heldBy": [
+        "Teraphant"
+      ]
+    },
+    {
+      "name": "Grabbing Trunk",
+      "descriptionHash": "10400defb59feb",
+      "mode": "stride",
+      "kind": "passive",
+      "speedFraction": 1,
+      "maxSize": "medium",
+      "conditions": [
+        "grabbed"
+      ],
+      "heldBy": [
+        "Iridescent Elephant",
+        "Elephant"
+      ]
+    },
+    {
+      "name": "Grabbing Trunk",
+      "descriptionHash": "10b091050f3b03",
+      "mode": "stride",
+      "kind": "passive",
+      "speedFraction": 1,
+      "maxSize": "medium",
+      "conditions": [
+        "grabbed"
+      ],
+      "heldBy": [
+        "Hillstomper",
+        "Mammoth"
+      ]
+    },
+    {
+      "name": "Grabbing Trunk",
+      "descriptionHash": "0fa4187f25c115",
+      "mode": "stride",
+      "kind": "passive",
+      "speedFraction": 1,
+      "maxSize": "medium",
+      "conditions": [
+        "grabbed"
+      ],
+      "heldBy": [
+        "Glass Elephant"
+      ]
+    },
+    {
+      "name": "Grabbing Trunk",
+      "descriptionHash": "15490d98ff0a97",
+      "mode": "stride",
+      "kind": "passive",
+      "speedFraction": 1,
+      "maxSize": "medium",
+      "conditions": [
+        "grabbed"
+      ],
+      "heldBy": [
+        "Mastodon"
+      ]
+    },
+    {
+      "name": "Grabbing Trunk",
+      "descriptionHash": "012ecd8b0b8dc5",
+      "mode": "stride",
+      "kind": "passive",
+      "speedFraction": 1,
+      "maxSize": "medium",
+      "conditions": [
+        "grabbed"
+      ],
+      "heldBy": [
+        "Zombie Mammoth"
+      ]
+    },
+    {
+      "name": "Grasping Tail",
+      "descriptionHash": "0201c3c8ecdfd0",
+      "mode": "stride",
+      "kind": "passive",
+      "speedFraction": 1,
+      "maxSize": "large",
+      "conditions": [
+        "grabbed"
+      ],
+      "heldBy": [
+        "Khravgodon",
+        "Tangle Khravgodon"
+      ]
+    },
+    {
+      "name": "Grasping Tail",
+      "descriptionHash": "09cf545ef7c3b0",
+      "mode": "stride",
+      "kind": "passive",
+      "speedFraction": 1,
+      "maxSize": "small",
+      "conditions": [
+        "grabbed"
+      ],
+      "heldBy": [
+        "Giant Opossum"
+      ]
+    },
+    {
+      "name": "Colossus's Grasp",
+      "descriptionHash": "16415f3ce9a3fa",
+      "mode": "stride",
+      "kind": "passive",
+      "speedFraction": 1,
+      "conditions": [
+        "grabbed",
+        "restrained"
+      ],
+      "heldBy": [
+        "Animated Colossus"
+      ]
+    },
+    {
+      "name": "Droskar's Grasp",
+      "descriptionHash": "0e9a3a0535eba2",
+      "mode": "stride",
+      "kind": "passive",
+      "speedFraction": 1,
+      "conditions": [
+        "grabbed",
+        "restrained"
+      ],
+      "heldBy": [
+        "Toilforged Sentinel"
+      ]
+    },
+    {
+      "name": "Brutal Drag",
+      "descriptionHash": "17b9e2f973b9b4",
+      "mode": "stride",
+      "kind": "passive",
+      "speedFraction": 1,
+      "conditions": [
+        "grabbed"
+      ],
+      "heldBy": [
+        "Oliphaunt of Jandelay"
+      ]
+    },
+    {
+      "name": "Divine Grasp",
+      "descriptionHash": "0da15befe4455a",
+      "mode": [
+        "stride",
+        "fly"
+      ],
+      "kind": "passive",
+      "speedFraction": 1,
+      "conditions": [
+        "grabbed"
+      ],
+      "heldBy": [
+        "Garuda"
+      ]
+    },
+    {
+      "name": "Predatory Grab",
+      "descriptionHash": "01d909569648ac",
+      "mode": [
+        "stride",
+        "fly"
+      ],
+      "kind": "passive",
+      "speedFraction": 1,
+      "flyOnlyIfCarriedCanFly": true,
+      "conditions": [
+        "grabbed"
+      ],
+      "heldBy": [
+        "Jungle Drake"
+      ]
+    },
+    {
+      "name": "Haul Away",
+      "descriptionHash": "1f4b91f7148d31",
+      "mode": "stride",
+      "kind": "action",
+      "speedFraction": 1,
+      "maxSize": "large",
+      "encumberedAtSize": "medium",
+      "conditions": [
+        "grabbed"
+      ],
+      "heldBy": [
+        "Giant Worker Ant"
+      ]
+    },
+    {
+      "name": "Haul Away",
+      "descriptionHash": "06d3ff2e579ce7",
+      "mode": "stride",
+      "kind": "action",
+      "speedFraction": 1,
+      "maxSize": "large",
+      "encumberedAtSize": "medium",
+      "conditions": [
+        "grabbed"
+      ],
+      "heldBy": [
+        "Giant Ant"
+      ]
+    },
+    {
+      "name": "Haul Away",
+      "descriptionHash": "1b19902773ec16",
+      "mode": "stride",
+      "kind": "action",
+      "speedFraction": 1,
+      "maxSize": "huge",
+      "encumberedAtSize": "large",
+      "conditions": [
+        "grabbed"
+      ],
+      "heldBy": [
+        "Red Guard Ant"
+      ]
+    },
+    {
+      "name": "Haul Away",
+      "descriptionHash": "09a6ce72039d9f",
+      "mode": "stride",
+      "kind": "action",
+      "speedFraction": 1,
+      "conditions": [
+        "grabbed",
+        "restrained"
+      ],
+      "heldBy": [
+        "Giant Ant"
+      ]
+    },
+    {
+      "name": "Slithering Roots",
+      "descriptionHash": "096768fa3a87bc",
+      "mode": "stride",
+      "kind": "action",
+      "speedFraction": 1,
+      "conditions": [
+        "grabbed"
+      ],
+      "heldBy": [
+        "Coiled Conifer"
+      ]
+    },
+    {
+      "name": "Slither",
+      "descriptionHash": "04e050814ad156",
+      "mode": [
+        "stride",
+        "swim"
+      ],
+      "kind": "action",
+      "speedFraction": 0.5,
+      "conditions": [
+        "grabbed"
+      ],
+      "heldBy": [
+        "Zinba"
+      ]
+    },
+    {
+      "name": "Slither",
+      "descriptionHash": "05e83a5b555f37",
+      "mode": [
+        "stride",
+        "swim"
+      ],
+      "kind": "action",
+      "speedFraction": 0.5,
+      "conditions": [
+        "grabbed"
+      ],
+      "heldBy": [
+        "Giant Anaconda",
+        "Zasir"
+      ]
+    },
+    {
+      "name": "Slither",
+      "descriptionHash": "152618942a7eaa",
+      "mode": [
+        "stride",
+        "swim"
+      ],
+      "kind": "action",
+      "speedFraction": 0.5,
+      "conditions": [
+        "grabbed"
+      ],
+      "heldBy": [
+        "Garadasura"
+      ]
+    },
+    {
+      "name": "Drag Under",
+      "descriptionHash": "0d448141e3d91f",
+      "mode": "swim",
+      "kind": "action",
+      "speedFraction": 0.5,
+      "conditions": [
+        "grabbed"
+      ],
+      "heldBy": [
+        "Shui Gui"
+      ]
+    },
+    {
+      "name": "Into the Deep",
+      "descriptionHash": "05d3dddd926959",
+      "mode": "swim",
+      "kind": "action",
+      "speedFraction": 1,
+      "conditions": [
+        "grabbed"
+      ],
+      "heldBy": [
+        "Old Thrasher"
+      ]
+    },
+    {
+      "name": "Aquatic Drag",
+      "descriptionHash": "0aed75548f3fbb",
+      "mode": "swim",
+      "kind": "action",
+      "speedFraction": 0.5,
+      "conditions": [
+        "grabbed"
+      ],
+      "heldBy": [
+        "Platecarpus"
+      ]
+    },
+    {
+      "name": "Aquatic Drag",
+      "descriptionHash": "101e2077cd61a2",
+      "mode": "swim",
+      "kind": "action",
+      "speedFraction": 0.5,
+      "conditions": [
+        "grabbed"
+      ],
+      "heldBy": [
+        "Tylosaurus"
+      ]
+    }
+  ]
+}

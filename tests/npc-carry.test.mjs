@@ -1,0 +1,306 @@
+import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
+import Ajv from "ajv";
+import { descriptionHash } from "../scripts/npc-prose-table.mjs";
+import { validateCarryTable, carryEntries, carryAllowance, carryDestination } from "../scripts/npc-carry.mjs";
+
+// #1385: data/npc-carry-abilities.json -- the reviewed table of NPC abilities that carry a grabbed creature.
+const load = (rel) => JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.url), "utf8"));
+const raw = load("data/npc-carry-abilities.json");
+const fixture = load("tests/fixtures/npc-carry-ability-slice.json");
+const schema = load("data/schema/npc-carry-abilities.schema.json");
+const validateSchema = new Ajv({ allErrors: true, strict: false }).compile(schema);
+const { entries: TABLE, problems } = validateCarryTable(raw);
+
+const itemOf = (f) => ({ name: f.name, system: { description: { value: f.item.system.description.value } } });
+const fix = (name, actor) => fixture.entries.find((f) => f.name === name && f.actors.includes(actor));
+const actorHolding = (...items) => ({ items });
+const conds = (...slugs) => ({ conditions: slugs.map((slug) => ({ slug })) });
+const targetOf = (size, { fly = 0, conditions = ["grabbed"] } = {}) => ({
+  system: { traits: { size: { value: size } }, movement: { speeds: fly ? { fly: { value: fly } } : {} } },
+  ...conds(...conditions),
+});
+const record = { targetId: "t1", limb: "talons", round: 1 };
+const allow = (itemFix, target, mode, extra = {}) =>
+  carryAllowance({ actor: actorHolding(itemOf(itemFix)), grabRecord: record, targetActor: target, mode, table: TABLE, ...extra });
+
+describe("data/npc-carry-abilities.json (#1385)", () => {
+  it("validates against its JSON schema and the runtime validator", () => {
+    expect(validateSchema(raw), JSON.stringify(validateSchema.errors)).toBe(true);
+    expect(problems).toEqual([]);
+    expect(TABLE.length).toBeGreaterThan(20);
+  });
+
+  it("every fixture ability (real 8.7.2 text) matches its entry by name and hash", () => {
+    expect(fixture.entries.length).toBeGreaterThan(20);
+    for (const f of fixture.entries) {
+      const hash = descriptionHash(f.item.system.description.value);
+      const hit = TABLE.filter((e) => e.name === f.name && e.descriptionHash === hash);
+      expect(hit, `${f.name} (${f.actors[0]})`).toHaveLength(1);
+      expect(carryEntries(actorHolding(itemOf(f)), TABLE)).toEqual(hit);
+    }
+  });
+
+  it("every table entry is backed by a fixture item (no entry without real text)", () => {
+    for (const e of TABLE) {
+      expect(fixture.entries.some((f) => f.name === e.name && descriptionHash(f.item.system.description.value) === e.descriptionHash), e.name).toBe(true);
+    }
+  });
+
+  it("names the abilities the spec lists", () => {
+    const names = new Set(TABLE.map((e) => e.name));
+    for (const n of ["Predatory Grab", "Carry", "Snatch", "Clutches", "Writhing Clutches", "Haul Away", "Grasping Tail"]) expect(names.has(n), n).toBe(true);
+  });
+
+  it("excluded abilities (damage, impale, saves, armies) have no entry", () => {
+    const names = new Set(TABLE.map((e) => e.name));
+    for (const n of ["Impaling Charge", "Rough Rampage", "Aquatic Feast", "Punishing Momentum", "Tail Impalement", "Electrifying Pierce", "Lift and Drop"]) expect(names.has(n), n).toBe(false);
+    expect(fixture.excluded.map((x) => x.name)).toContain("Rough Rampage");
+  });
+
+  it("encodes the real limits", () => {
+    const by = (name, actor) => TABLE.find((e) => e.name === name && e.descriptionHash === descriptionHash(fix(name, actor).item.system.description.value));
+    expect(by("Carry", "Roc")).toMatchObject({ mode: "fly", kind: "passive", speedFraction: 0.5, conditions: ["grabbed", "restrained"] });
+    expect(by("Carry", "Roc").maxSize).toBeUndefined();
+    expect(by("Clutches", "Nightgaunt")).toMatchObject({ mode: "fly", speedFraction: 1, maxSize: "medium" });
+    expect(by("Writhing Clutches", "Natbakh")).toMatchObject({ speedFraction: 0.5, maxSize: "huge", fullSpeedMaxSize: "medium" });
+    expect(by("Grasping Tail", "Khravgodon")).toMatchObject({ mode: "stride", maxSize: "large", conditions: ["grabbed"] });
+    expect(by("Grasping Tail", "Giant Opossum")).toMatchObject({ maxSize: "small" });
+    expect(by("Haul Away", "Giant Worker Ant")).toMatchObject({ kind: "action", mode: "stride", maxSize: "large", encumberedAtSize: "medium" });
+    expect(by("Haul Away", "Red Guard Ant")).toMatchObject({ maxSize: "huge", encumberedAtSize: "large" });
+    expect(by("Predatory Grab", "Jungle Drake")).toMatchObject({ kind: "passive", flyOnlyIfCarriedCanFly: true, conditions: ["grabbed"] });
+    expect(by("Pull Under", "Drthak")).toMatchObject({ mode: "swim", speedFraction: 0.5 });
+  });
+});
+
+describe("carryEntries (#1385)", () => {
+  const roc = fix("Carry", "Roc");
+  it("a one-word text change matches nothing", () => {
+    const changed = itemOf(roc);
+    changed.system.description.value = changed.system.description.value.replace("half Speed", "full Speed");
+    expect(carryEntries({ items: [changed] }, TABLE)).toEqual([]);
+  });
+  it("a renamed item matches nothing", () => {
+    const renamed = { ...itemOf(roc), name: "Hoist" };
+    expect(carryEntries({ items: [renamed] }, TABLE)).toEqual([]);
+  });
+  it("an actor without the item matches nothing; an empty or missing table matches nothing", () => {
+    expect(carryEntries({ items: [] }, TABLE)).toEqual([]);
+    expect(carryEntries(null, TABLE)).toEqual([]);
+    expect(carryEntries(actorHolding(itemOf(roc)), [])).toEqual([]);
+    expect(carryEntries(actorHolding(itemOf(roc)), undefined)).toEqual([]);
+  });
+  it("reads an item collection exposed as a Collection-like iterable", () => {
+    const actor = { items: new Set([itemOf(roc)]) };
+    expect(carryEntries(actor, TABLE)).toHaveLength(1);
+  });
+});
+
+describe("carryAllowance (#1385)", () => {
+  const roc = fix("Carry", "Roc");
+  const nightgaunt = fix("Clutches", "Nightgaunt");
+  const drake = fix("Predatory Grab", "Jungle Drake");
+  const natbakh = fix("Writhing Clutches", "Natbakh");
+  const tail = fix("Grasping Tail", "Khravgodon");
+  const haul = fix("Haul Away", "Giant Worker Ant");
+
+  it("allows the Roc's fly carry at half speed, passing speedFraction through", () => {
+    const r = allow(roc, targetOf("huge"), "fly");
+    expect(r).toMatchObject({ carry: true, speedFraction: 0.5, encumbered: false });
+    expect(r.entry.name).toBe("Carry");
+  });
+
+  it("passes a full-speed fraction through", () => {
+    expect(allow(nightgaunt, targetOf("med"), "fly")).toMatchObject({ carry: true, speedFraction: 1 });
+  });
+
+  it("size gate: Nightgaunt (Medium or smaller) carries tiny..medium only", () => {
+    for (const [size, ok] of [["tiny", true], ["sm", true], ["med", true], ["lg", false], ["huge", false], ["grg", false]]) {
+      const r = allow(nightgaunt, targetOf(size), "fly");
+      expect(r.carry, size).toBe(ok);
+      if (!ok) expect(r.reason).toMatch(/size/i);
+    }
+  });
+
+  it("accepts the long size names as well as the system's short ones", () => {
+    expect(allow(nightgaunt, targetOf("medium"), "fly").carry).toBe(true);
+    expect(allow(nightgaunt, targetOf("large"), "fly").carry).toBe(false);
+  });
+
+  it("an entry with no maxSize carries every size", () => {
+    for (const size of ["tiny", "sm", "med", "lg", "huge", "grg"]) expect(allow(roc, targetOf(size), "fly").carry, size).toBe(true);
+  });
+
+  it("an unreadable size is no carry when the entry has a size limit", () => {
+    const r = allow(nightgaunt, { ...conds("grabbed"), system: { traits: {} } }, "fly");
+    expect(r).toMatchObject({ carry: false });
+    expect(r.reason).toMatch(/size/i);
+  });
+
+  it("Writhing Clutches: half speed up to Huge, full speed at Medium or smaller, nothing over Huge", () => {
+    expect(allow(natbakh, targetOf("med", { conditions: ["restrained"] }), "fly")).toMatchObject({ carry: true, speedFraction: 1 });
+    expect(allow(natbakh, targetOf("lg"), "fly")).toMatchObject({ carry: true, speedFraction: 0.5 });
+    expect(allow(natbakh, targetOf("huge"), "fly")).toMatchObject({ carry: true, speedFraction: 0.5 });
+    expect(allow(natbakh, targetOf("grg"), "fly").carry).toBe(false);
+  });
+
+  it("Restrained counts only for entries that list it", () => {
+    expect(allow(roc, targetOf("med", { conditions: ["restrained"] }), "fly").carry).toBe(true);
+    const r = allow(tail, targetOf("med", { conditions: ["restrained"] }), "stride");
+    expect(r.carry).toBe(false);
+    expect(r.reason).toMatch(/condition/i);
+  });
+
+  it("a target holding neither Grabbed nor Restrained is not carried", () => {
+    expect(allow(roc, targetOf("med", { conditions: [] }), "fly").carry).toBe(false);
+  });
+
+  it("a target holding an unlisted grab condition alongside a listed one is not carried", () => {
+    expect(allow(tail, targetOf("med", { conditions: ["grabbed", "restrained"] }), "stride").carry).toBe(false);
+  });
+
+  it("an entry for fly does not carry a stride move, and the reverse", () => {
+    const r = allow(roc, targetOf("med"), "stride");
+    expect(r).toMatchObject({ carry: false });
+    expect(r.reason).toMatch(/mode|move/i);
+    expect(allow(tail, targetOf("med"), "fly").carry).toBe(false);
+    expect(allow(tail, targetOf("med"), "stride").carry).toBe(true);
+  });
+
+  it("an entry listing several modes carries each (Predatory Grab: stride and fly)", () => {
+    expect(allow(drake, targetOf("med", { fly: 30 }), "stride").carry).toBe(true);
+    expect(allow(drake, targetOf("med", { fly: 30 }), "fly").carry).toBe(true);
+    expect(allow(drake, targetOf("med"), "swim").carry).toBe(false);
+  });
+
+  it("flyOnlyIfCarriedCanFly: Fly only for a captive with a fly speed; Stride unaffected", () => {
+    const grounded = targetOf("med");
+    const r = allow(drake, grounded, "fly");
+    expect(r.carry).toBe(false);
+    expect(r.reason).toMatch(/fly/i);
+    expect(allow(drake, grounded, "stride").carry).toBe(true);
+    expect(allow(drake, targetOf("med", { fly: 25 }), "fly").carry).toBe(true);
+    expect(allow(drake, targetOf("med", { fly: 0 }), "fly").carry).toBe(false);
+  });
+
+  it("encumbered flag follows encumberedAtSize (Medium or larger on a Giant Worker Ant)", () => {
+    expect(allow(haul, targetOf("sm"), "stride")).toMatchObject({ carry: true, encumbered: false });
+    expect(allow(haul, targetOf("med"), "stride")).toMatchObject({ carry: true, encumbered: true });
+    expect(allow(haul, targetOf("lg"), "stride")).toMatchObject({ carry: true, encumbered: true });
+    expect(allow(haul, targetOf("huge"), "stride").carry).toBe(false);
+  });
+
+  it("no grab record is no carry", () => {
+    const r = carryAllowance({ actor: actorHolding(itemOf(roc)), grabRecord: null, targetActor: targetOf("med"), mode: "fly", table: TABLE });
+    expect(r).toMatchObject({ carry: false });
+    expect(r.reason).toMatch(/grab/i);
+  });
+
+  it("an actor without a matching ability, or with drifted text, is no carry", () => {
+    expect(carryAllowance({ actor: { items: [] }, grabRecord: record, targetActor: targetOf("med"), mode: "fly", table: TABLE }).carry).toBe(false);
+    const changed = itemOf(roc);
+    changed.system.description.value += "<p>Also something new.</p>";
+    expect(carryAllowance({ actor: { items: [changed] }, grabRecord: record, targetActor: targetOf("med"), mode: "fly", table: TABLE }).carry).toBe(false);
+  });
+
+  it("a missing target actor is no carry and never throws", () => {
+    expect(carryAllowance({ actor: actorHolding(itemOf(roc)), grabRecord: record, targetActor: null, mode: "fly", table: TABLE }).carry).toBe(false);
+    expect(carryAllowance({}).carry).toBe(false);
+  });
+
+  it("when several entries could carry, the least restrictive for the target wins (higher speedFraction)", () => {
+    const both = actorHolding(itemOf(roc), itemOf(nightgaunt));
+    const r = carryAllowance({ actor: both, grabRecord: record, targetActor: targetOf("med"), mode: "fly", table: TABLE });
+    expect(r).toMatchObject({ carry: true, speedFraction: 1 });
+  });
+});
+
+describe("validateCarryTable (#1385)", () => {
+  const good = () => structuredClone(raw.entries[0]);
+  const run = (mutate) => {
+    const e = good();
+    mutate(e);
+    return validateCarryTable({ version: 1, entries: [e] });
+  };
+  for (const [label, mutate] of [
+    ["a missing name", (e) => { delete e.name; }],
+    ["a malformed descriptionHash", (e) => { e.descriptionHash = "xyz"; }],
+    ["an unknown mode", (e) => { e.mode = "teleport"; }],
+    ["an unknown kind", (e) => { e.kind = "reaction"; }],
+    ["a speedFraction over 1", (e) => { e.speedFraction = 2; }],
+    ["a zero speedFraction", (e) => { e.speedFraction = 0; }],
+    ["an unknown maxSize", (e) => { e.maxSize = "colossal"; }],
+    ["an empty conditions list", (e) => { e.conditions = []; }],
+    ["a condition other than grabbed/restrained", (e) => { e.conditions = ["prone"]; }],
+  ]) {
+    it(`rejects ${label}, dropping only that entry`, () => {
+      const r = run(mutate);
+      expect(r.entries).toHaveLength(0);
+      expect(r.problems.length).toBeGreaterThan(0);
+    });
+  }
+  it("rejects a duplicate name and hash", () => {
+    const e = good();
+    const r = validateCarryTable({ version: 1, entries: [e, structuredClone(e)] });
+    expect(r.entries).toHaveLength(1);
+    expect(r.problems.join(" ")).toMatch(/duplicate/i);
+  });
+  it("a non-table input yields no entries", () => {
+    expect(validateCarryTable(null).entries).toEqual([]);
+    expect(validateCarryTable({ entries: "x" }).entries).toEqual([]);
+  });
+});
+
+describe("carryDestination (#1385)", () => {
+  const free = (blocked = []) => (cell) => !blocked.some((b) => b.gx === cell.gx && b.gy === cell.gy);
+  const one = { w: 1, h: 1 };
+  it("picks the ring cell nearest the carrier's pre-move cell, then lowest gy, then gx", () => {
+    // carrier ends at (10,10); it started at (7,10): the nearest ring cell is (9,9) (row first), then (9,10), (9,11)
+    const got = carryDestination({ carrierCell: { gx: 7, gy: 10 }, carrierFootprint: { gx: 10, gy: 10, w: 1, h: 1 }, carriedFootprint: one, isFree: free() });
+    expect(got).toEqual({ gx: 9, gy: 9 });
+  });
+  it("skips blocked cells in order", () => {
+    const blocked = [{ gx: 9, gy: 9 }, { gx: 9, gy: 10 }];
+    const got = carryDestination({ carrierCell: { gx: 7, gy: 10 }, carrierFootprint: { gx: 10, gy: 10, w: 1, h: 1 }, carriedFootprint: one, isFree: free(blocked) });
+    expect(got).toEqual({ gx: 9, gy: 11 });
+  });
+  it("never returns a cell inside the carrier's own footprint", () => {
+    const got = carryDestination({ carrierCell: { gx: 10, gy: 10 }, carrierFootprint: { gx: 10, gy: 10, w: 2, h: 2 }, carriedFootprint: one, isFree: free() });
+    expect(got).not.toBeNull();
+    const inside = got.gx >= 10 && got.gx < 12 && got.gy >= 10 && got.gy < 12;
+    expect(inside).toBe(false);
+  });
+  it("returns null when every adjacent cell is blocked", () => {
+    expect(carryDestination({ carrierCell: { gx: 7, gy: 10 }, carrierFootprint: { gx: 10, gy: 10, w: 1, h: 1 }, carriedFootprint: one, isFree: () => false })).toBeNull();
+  });
+  it("respects a 2x2 carried footprint: passes the footprint to isFree and stays adjacent", () => {
+    const seen = [];
+    const got = carryDestination({
+      carrierCell: { gx: 7, gy: 10 },
+      carrierFootprint: { gx: 10, gy: 10, w: 1, h: 1 },
+      carriedFootprint: { w: 2, h: 2 },
+      isFree: (cell, fp) => { seen.push(fp); return true; },
+    });
+    expect(seen.every((fp) => fp.w === 2 && fp.h === 2)).toBe(true);
+    // the 2x2 must touch the carrier's cell and not overlap it
+    const overlaps = got.gx < 11 && got.gx + 2 > 10 && got.gy < 11 && got.gy + 2 > 10;
+    const touches = got.gx <= 11 && got.gx + 2 >= 10 && got.gy <= 11 && got.gy + 2 >= 10;
+    expect(overlaps).toBe(false);
+    expect(touches).toBe(true);
+  });
+  it("a 2x2 that does not fit the nearest cell moves on to the next that does", () => {
+    const fits = (cell, fp) => !(fp.w === 2 && cell.gx === 8);
+    const got = carryDestination({ carrierCell: { gx: 7, gy: 10 }, carrierFootprint: { gx: 10, gy: 10, w: 1, h: 1 }, carriedFootprint: { w: 2, h: 2 }, isFree: fits });
+    expect(got.gx).not.toBe(8);
+  });
+  it("is deterministic: the same inputs give the same cell however isFree is queried", () => {
+    const args = { carrierCell: { gx: 7, gy: 10 }, carrierFootprint: { gx: 10, gy: 10, w: 1, h: 1 }, carriedFootprint: one };
+    const a = carryDestination({ ...args, isFree: free([{ gx: 9, gy: 9 }]) });
+    const b = carryDestination({ ...args, isFree: free([{ gx: 9, gy: 9 }]) });
+    expect(a).toEqual(b);
+    expect(a).toEqual({ gx: 9, gy: 10 });
+  });
+  it("tolerates a missing isFree or footprint with null", () => {
+    expect(carryDestination({})).toBeNull();
+  });
+});

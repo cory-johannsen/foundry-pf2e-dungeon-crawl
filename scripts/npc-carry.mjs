@@ -1,0 +1,198 @@
+/**
+ * #1385: carrying a grabbed creature. Today any NPC move releases the mover's
+ * grab; about 45 compendium items (pf2e 8.7.2) instead let the grabber carry
+ * the creature along -- Snatch/Carry (Fly at half Speed), Clutches (full),
+ * Grabbing Trunk and Grasping Tail (Stride), Haul Away (Stride, Encumbered),
+ * Predatory Grab and so on. This pure module holds the reviewed table's
+ * validator and matcher, the per-move allowance (size, condition, mode, Fly
+ * restriction, Speed fraction) and the adjacent-square search. The table is
+ * data/npc-carry-abilities.json (schema in data/schema/); an entry is pinned
+ * to the compendium text by `descriptionHash`, so a changed text disables
+ * exactly that entry and the grab releases as it always did.
+ */
+import { descriptionHash } from "./npc-prose-table.mjs";
+import { sizeRank, actorSizeOf } from "./area-move.mjs";
+
+const MODULE_ID = "pf2e-dungeon-crawl";
+
+export const CARRY_MODES = Object.freeze(["fly", "stride", "swim"]);
+export const CARRY_KINDS = Object.freeze(["passive", "action"]);
+export const CARRY_CONDITIONS = Object.freeze(["grabbed", "restrained"]);
+const SIZES = Object.freeze(["tiny", "small", "medium", "large", "huge", "gargantuan"]);
+
+const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+const modesOf = (entry) => (Array.isArray(entry.mode) ? entry.mode : [entry.mode]);
+
+/** Validates one raw entry; returns a list of problems (empty when valid). */
+function entryProblems(e) {
+  const p = [];
+  if (!isObj(e)) return ["entry must be an object"];
+  if (typeof e.name !== "string" || !e.name) p.push("name required");
+  if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
+  const modes = Array.isArray(e.mode) ? e.mode : [e.mode];
+  if (!modes.length || !modes.every((m) => CARRY_MODES.includes(m))) p.push(`mode must be ${CARRY_MODES.join("/")} (or a list of them)`);
+  if (!CARRY_KINDS.includes(e.kind)) p.push(`kind must be ${CARRY_KINDS.join("/")}`);
+  if (!(typeof e.speedFraction === "number" && e.speedFraction > 0 && e.speedFraction <= 1)) p.push("speedFraction must be in (0, 1]");
+  for (const key of ["maxSize", "encumberedAtSize", "fullSpeedMaxSize"]) {
+    if (e[key] !== undefined && !SIZES.includes(e[key])) p.push(`${key} must be one of ${SIZES.join("/")}`);
+  }
+  if (e.flyOnlyIfCarriedCanFly !== undefined && typeof e.flyOnlyIfCarriedCanFly !== "boolean") p.push("flyOnlyIfCarriedCanFly must be a boolean");
+  if (!Array.isArray(e.conditions) || !e.conditions.length || !e.conditions.every((c) => CARRY_CONDITIONS.includes(c))) {
+    p.push(`conditions must be a non-empty list of ${CARRY_CONDITIONS.join("/")}`);
+  }
+  return p;
+}
+
+/** Validates the shipped table: `{ entries, problems }`. A bad entry is
+ * dropped with a problem; the rest still load. Mirrors the JSON schema (Ajv
+ * is not available in the browser). */
+export function validateCarryTable(raw) {
+  const entries = [];
+  const problems = [];
+  if (!isObj(raw) || !Array.isArray(raw.entries)) return { entries, problems: ["table must be an object with an entries array"] };
+  const seen = new Set();
+  raw.entries.forEach((e, i) => {
+    const where = `entries[${i}]${isObj(e) && e.name ? ` (${e.name})` : ""}`;
+    const bad = entryProblems(e);
+    if (bad.length) return problems.push(...bad.map((m) => `${where}: ${m}`));
+    const key = `${e.name}|${e.descriptionHash}`;
+    if (seen.has(key)) return problems.push(`${where}: duplicate name and descriptionHash`);
+    seen.add(key);
+    entries.push(e);
+  });
+  return { entries, problems };
+}
+
+let TABLE_CACHE = null;
+
+/** The validated shipped table. Never rejects: a failure logs and yields no
+ * entries (no carry, every grab releases as before); failures are not cached. */
+export async function loadCarryTable() {
+  if (TABLE_CACHE) return TABLE_CACHE;
+  try {
+    const res = await fetch(`modules/${MODULE_ID}/data/npc-carry-abilities.json`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const { entries, problems } = validateCarryTable(await res.json());
+    for (const problem of problems) console.error(`${MODULE_ID} | #1385: skipping carry-table ${problem}`);
+    TABLE_CACHE = entries;
+    return entries;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1385: carry table unavailable:`, err?.message ?? err);
+    return [];
+  }
+}
+
+/** The loaded table, or [] before `loadCarryTable` has resolved. */
+export function getCarryTable() {
+  return TABLE_CACHE ?? [];
+}
+
+/** Test seam: replaces (or clears, with null) the cached table. */
+export function setCarryTable(entries) {
+  TABLE_CACHE = entries;
+}
+
+/** The table entries whose item `actor` holds with a matching description hash. */
+export function carryEntries(actor, table) {
+  if (!actor || !Array.isArray(table) || !table.length) return [];
+  const items = Array.from(actor.items ?? []);
+  const found = [];
+  for (const item of items) {
+    const entries = table.filter((e) => e.name === item?.name);
+    if (!entries.length) continue;
+    const hash = descriptionHash(item?.system?.description?.value);
+    for (const e of entries) if (e.descriptionHash === hash && !found.includes(e)) found.push(e);
+  }
+  return found;
+}
+
+const conditionSlugsOf = (actor) => new Set(Array.from(actor?.conditions ?? []).map((c) => c?.slug).filter(Boolean));
+const hasFlySpeed = (actor) => Number(actor?.system?.movement?.speeds?.fly?.value ?? 0) > 0;
+
+/** One entry's verdict for this captive and move: `{ carry, ... }`. */
+function judge(entry, { targetActor, mode }) {
+  if (!modesOf(entry).includes(mode)) return { carry: false, reason: `${entry.name} does not carry on a ${mode} move` };
+  const held = conditionSlugsOf(targetActor);
+  const heldGrab = CARRY_CONDITIONS.filter((c) => held.has(c));
+  if (!heldGrab.length || heldGrab.some((c) => !entry.conditions.includes(c))) {
+    return { carry: false, reason: `${entry.name} does not carry a creature in that grab condition` };
+  }
+  const needsSize = entry.maxSize !== undefined || entry.encumberedAtSize !== undefined || entry.fullSpeedMaxSize !== undefined;
+  const size = actorSizeOf(targetActor);
+  if (needsSize && size === null) return { carry: false, reason: `${entry.name}: the captive's size is unreadable` };
+  const rank = size === null ? -1 : sizeRank(size);
+  if (entry.maxSize !== undefined && rank > sizeRank(entry.maxSize)) {
+    return { carry: false, reason: `${entry.name}: the captive's size is over ${entry.maxSize}` };
+  }
+  if (mode === "fly" && entry.flyOnlyIfCarriedCanFly && !hasFlySpeed(targetActor)) {
+    return { carry: false, reason: `${entry.name}: cannot Fly with a captive that cannot Fly` };
+  }
+  const speedFraction = entry.fullSpeedMaxSize !== undefined && rank <= sizeRank(entry.fullSpeedMaxSize) ? 1 : entry.speedFraction;
+  const encumbered = entry.encumberedAtSize !== undefined && rank >= sizeRank(entry.encumberedAtSize);
+  return { carry: true, entry, speedFraction, encumbered };
+}
+
+/**
+ * May `actor` keep its grab through a `mode` ("fly" | "stride" | "swim") move
+ * and with what limits? `{ carry: true, entry, speedFraction, encumbered }` or
+ * `{ carry: false, reason }`. Several matching entries: the most generous one
+ * (highest `speedFraction`) wins. Never throws.
+ */
+export function carryAllowance({ actor, grabRecord, targetActor, mode, table } = {}) {
+  try {
+    if (!grabRecord) return { carry: false, reason: "no grab record" };
+    if (!targetActor) return { carry: false, reason: "the grabbed creature is unreadable" };
+    const entries = carryEntries(actor, table);
+    if (!entries.length) return { carry: false, reason: "no matching carry ability" };
+    const verdicts = entries.map((entry) => judge(entry, { targetActor, mode }));
+    const yes = verdicts.filter((v) => v.carry).sort((a, b) => b.speedFraction - a.speedFraction);
+    return yes[0] ?? verdicts[0];
+  } catch (err) {
+    return { carry: false, reason: `carry check failed: ${err?.message ?? err}` };
+  }
+}
+
+/**
+ * #1385: whether `actor` may not Fly at all while it holds a creature that
+ * cannot Fly (Predatory Grab: "can't Fly while grabbing a creature unless that
+ * creature can also Fly"). True only when every matching entry that lists Fly
+ * carries the restriction and `targetActor` has no fly Speed; an actor with no
+ * such entry is unrestricted. Never throws.
+ */
+export function carryForbidsFly({ actor, targetActor, table } = {}) {
+  try {
+    const flyEntries = carryEntries(actor, table).filter((e) => modesOf(e).includes("fly"));
+    if (!flyEntries.length || !targetActor) return false;
+    return flyEntries.every((e) => e.flyOnlyIfCarriedCanFly === true) && !hasFlySpeed(targetActor);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The open square for the carried token at the end of a carry move: a
+ * top-left cell `{ gx, gy }` whose footprint (`carriedFootprint` `{ w, h }`)
+ * touches the carrier's final footprint (`carrierFootprint` `{ gx, gy, w, h }`)
+ * without overlapping it and that `isFree(cell, footprint)` accepts. Order:
+ * nearest (Chebyshev) the carrier's own pre-move cell (`carrierCell`), then
+ * the lowest `gy`, then `gx`. Null when none qualifies.
+ */
+export function carryDestination({ carrierCell, carrierFootprint, carriedFootprint, isFree } = {}) {
+  if (!carrierCell || !carrierFootprint || !carriedFootprint || typeof isFree !== "function") return null;
+  const { gx: cx, gy: cy, w, h } = carrierFootprint;
+  const { w: cw, h: ch } = carriedFootprint;
+  const candidates = [];
+  for (let gy = cy - ch; gy <= cy + h; gy += 1) {
+    for (let gx = cx - cw; gx <= cx + w; gx += 1) {
+      const overlaps = gx < cx + w && gx + cw > cx && gy < cy + h && gy + ch > cy;
+      if (overlaps) continue;
+      candidates.push({ gx, gy, d: Math.max(Math.abs(gx - carrierCell.gx), Math.abs(gy - carrierCell.gy)) });
+    }
+  }
+  candidates.sort((a, b) => a.d - b.d || a.gy - b.gy || a.gx - b.gx);
+  for (const c of candidates) {
+    const cell = { gx: c.gx, gy: c.gy };
+    if (isFree(cell, { w: cw, h: ch })) return cell;
+  }
+  return null;
+}

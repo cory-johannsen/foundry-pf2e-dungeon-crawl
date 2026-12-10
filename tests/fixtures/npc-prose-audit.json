@@ -1305,19 +1305,6 @@
    "text": "The choral angel lends their harmony to a choral angel ally within their harmonizing aura. The ally can, on their next turn, expend their 3rd-rank Noise Blast to instead cast Calm, Heroism, or 4th-rank noise blast . If the ally is benefiting from 5 or more chorals' Harmonize actions, they can instead choose Divine Decree."
   },
   {
-   "ability": "Haul Away",
-   "creatureCount": 1,
-   "creatures": [
-    "Giant Ant"
-   ],
-   "cost": 1,
-   "descriptionHash": "06d3ff2e579ce7",
-   "category": "other",
-   "expressible": "no",
-   "missingPrimitive": "unclassified prose",
-   "text": "Requirements The giant ant has a Large or smaller creature grabbed Effect The giant ant Strides up to its full Speed, carrying the grabbed creature with it. It is Encumbered if the grabbed creature is Medium or larger."
-  },
-  {
    "ability": "Hold Still",
    "creatureCount": 1,
    "creatures": [
@@ -1773,19 +1760,6 @@
    "text": "Requirements The satyr is holding a musical instrument. Effect The satyr plays a melody on his instrument to cast Charm, Fear, Sleep, or Suggestion without expending the spell slot. The spell gains the auditory trait and targets all creatures in a @Template[emanation|distance:60] instead of its usual targets. A creature that succeeds at its Will save against any spell is then temporarily immune fr"
   },
   {
-   "ability": "Predatory Grab",
-   "creatureCount": 1,
-   "creatures": [
-    "Jungle Drake"
-   ],
-   "cost": 1,
-   "descriptionHash": "01d909569648ac",
-   "category": "other",
-   "expressible": "no",
-   "missingPrimitive": "unclassified prose",
-   "text": "As Grab, but the jungle drake's Grab doesn't end if they move away. Instead, they carry the Grabbed creature with them. A jungle drake can't Fly while grabbing a creature unless that creature can also Fly. @Localize[PF2E.NPC.Abilities.Glossary.Grab]"
-  },
-  {
    "ability": "Pruning",
    "creatureCount": 1,
    "creatures": [
@@ -2148,32 +2122,6 @@
    "expressible": "no",
    "missingPrimitive": "unclassified prose",
    "text": "The raelis Casts a Spell from a scroll within 60 feet that they've read with Word Caller; this scroll must be divine. If this spell has the holy or vitality trait, they Cast it as one spell rank higher. This expends the scroll as normal."
-  },
-  {
-   "ability": "Slither",
-   "creatureCount": 1,
-   "creatures": [
-    "Giant Anaconda"
-   ],
-   "cost": 1,
-   "descriptionHash": "05e83a5b555f37",
-   "category": "other",
-   "expressible": "no",
-   "missingPrimitive": "unclassified prose",
-   "text": "The giant anaconda Strides, Climbs, or Swims up to half its Speed, pulling any creatures it has Grabbed with it."
-  },
-  {
-   "ability": "Slither",
-   "creatureCount": 1,
-   "creatures": [
-    "Garadasura"
-   ],
-   "cost": 1,
-   "descriptionHash": "152618942a7eaa",
-   "category": "other",
-   "expressible": "no",
-   "missingPrimitive": "unclassified prose",
-   "text": "The garadasura Strides or Swims up to half its Speed, pulling any creatures it has Grabbed with it."
   },
   {
    "ability": "Soul Crush",

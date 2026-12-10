@@ -71,6 +71,7 @@ import { evaluateRandomTableRoll, announceRandomTableRoll } from "./npc-random-t
 import { evaluatePriorState, pickBlock, collectGmNotes, resolveBlockDurations, oncePerTurnGuard, recordUse, resolveImmuneUntil, roundTurnReached, runCounteractStep, dismissCandidates, executeDismiss, postDismissCard } from "./aura-linked-save.mjs";
 import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget, pickAlternativeCheck } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreaturesAlongPath, scorePathHits } from "./npc-move-parse.mjs";
+import { getCarryTable, loadCarryTable, carryAllowance, carryForbidsFly, carryDestination, carryEntries } from "./npc-carry.mjs";
 import { immuneToCriticalHits, doubleOnCrit, applyGrabOnHit, applyChargeExtraDamage, applyStrikeDamageBonus, applyPostHitSave, releaseExpiredGrab, splitStrides, runStrideStrikes, runStrideStrikeChain } from "./npc-move-trailing.mjs";
 import { makeTerrainContext, terrainAt } from "./terrain.mjs";
 import { isAtopRockOrEarth } from "./rock-earth-terrain.mjs";
@@ -209,6 +210,7 @@ import {
   clearGrabsInvolving,
   currentGrabTarget,
   releaseGrab,
+  setGrabCarry,
   grabRecordOf,
   onGrabRecorded,
   GRAB_CONDITION_SLUGS,
@@ -13606,6 +13608,7 @@ async function buildPendingAgentTurn(combat, timer) {
 
   // #932: NPC movement abilities (Gallop, Swift Leap, Swoop, Phase Jump,
   // ...), the fourth category in the same once-per-turn call.
+  await ensureCarryTable(combat, combatant); // #1385: the Speed fraction shows in the planned distance
   const npcMoveVocabulary = buildNpcMoveVocabulary({
     npcMoveEntries: timer.time("npcMove", () =>
       computeNpcMoveEntries(combat, combatant, rawOpponents, turnState.actionsRemaining),
@@ -13614,7 +13617,7 @@ async function buildPendingAgentTurn(combat, timer) {
     hasRangedOrReach,
     turnState,
     describe: (entry, { posture, targetName, count, hits }) =>
-      describeNpcMove(entry.plan, { mode: entry.mode, feet: entry.feet, posture, targetName, count, hits }),
+      describeNpcMove(entry.plan, { mode: entry.mode, feet: entry.feet, posture, targetName, count, hits, carrying: entry.carrying ?? null, carryAction: entry.carryAction === true }),
   });
 
   // #933: NPC Strike-plus abilities (Death Roll, Constrict, Wide Swing,
@@ -14299,6 +14302,7 @@ async function buildPendingAgentTurn(combat, timer) {
       gridSize,
     ),
     hasRangedOrReach,
+    carrying: carriedNameFor(combat, combatant, "land"), // #1385
   }), stratagemRestriction(combatant.getFlag?.(MODULE_ID, "stratagemNoStrike"), combat)))), combatant.actor, combat), combatant.actor, turnState.actionsRemaining), lightFacts);
   return {
     combatId: combat.id,
@@ -14391,6 +14395,216 @@ async function computeNpcAbilityVocabulary(
   });
 }
 
+// --- #1385: carrying a grabbed creature -----------------------------------
+
+/** The movement mode (npcMoveBudget's vocabulary) -> the carry table's mode.
+ * Only Stride and Fly moves can carry; a swim, climb or burrow move (and a
+ * teleport) releases the grab exactly as it always did. */
+const CARRY_MODE_OF = Object.freeze({ land: "stride", stride: "stride", fly: "fly" });
+
+/** Loads the reviewed carry table, but only when `combatant` really holds a
+ * grab (nothing to decide otherwise), so a scene without grabs never fetches it. */
+async function ensureCarryTable(combat, combatant) {
+  if (currentGrabTarget(combat, combatant)) await loadCarryTable();
+}
+
+/**
+ * What a `mode` move means for `combatant`'s live grab, or null when it holds
+ * none: `{ grab, key, allowance, blocked }`. `allowance` is carryAllowance's
+ * verdict (read live: the table, the captive's size and grab conditions);
+ * `blocked` is a Fly move the creature may not make at all while holding a
+ * creature that cannot Fly (Predatory Grab). Sync: the table must be loaded.
+ */
+function carryPlanFor(combat, combatant, mode) {
+  const grab = currentGrabTarget(combat, combatant);
+  if (!grab) return null;
+  const key = CARRY_MODE_OF[mode];
+  if (!key) return { grab, key: null, allowance: { carry: false, reason: `a ${mode} move cannot carry` }, blocked: false };
+  const table = getCarryTable();
+  const targetActor = grab.target.actor;
+  const allowance = carryAllowance({ actor: combatant.actor, grabRecord: grab.record, targetActor, mode: key, table });
+  const blocked = key === "fly" && carryForbidsFly({ actor: combatant.actor, targetActor, table });
+  return { grab, key, allowance, blocked };
+}
+
+/** Whom a plain Stride of `combatant` would bring along (the captive's name),
+ * or null: no live grab, no permitting carry ability, or a blocked move. */
+function carriedNameFor(combat, combatant, mode = "land") {
+  const cp = carryPlanFor(combat, combatant, mode);
+  return cp && cp.allowance.carry && !cp.blocked ? cp.grab.target.name ?? "the captive" : null;
+}
+
+/**
+ * #1385: a parse-shaped descriptor for an `action` entry of the carry table
+ * the creature holds (Haul Away, Slither): a plain move whose modes are the
+ * entry's Stride and Fly parts that really carry the captive now. Null with no
+ * live grab, for a non-action item, a drifted text, or when no mode carries.
+ * The Speed fraction is not part of the plan: carryCappedBudget applies it.
+ */
+function carryActionDescriptor(combat, combatant, item) {
+  if (!item || !currentGrabTarget(combat, combatant)) return null;
+  const actionType = item.system?.actionType?.value;
+  if (actionType && actionType !== "action") return null;
+  const hash = descriptionHash(item.system?.description?.value);
+  const entries = carryEntries(combatant.actor, getCarryTable()).filter((e) => e.kind === "action" && e.name === item.name && e.descriptionHash === hash);
+  if (!entries.length) return null;
+  const modes = [];
+  for (const entry of entries) {
+    for (const key of Array.isArray(entry.mode) ? entry.mode : [entry.mode]) {
+      const mode = key === "stride" ? "land" : key === "fly" ? "fly" : null;
+      if (!mode || modes.includes(mode)) continue;
+      const cp = carryPlanFor(combat, combatant, mode);
+      if (cp?.allowance.carry && !cp.blocked) modes.push(mode);
+    }
+  }
+  if (!modes.length) return null;
+  return {
+    cost: Number(item.system?.actions?.value) || 1,
+    frequency: item.system?.frequency ?? null,
+    rechargeFormula: null,
+    mode: "auto",
+    carryAction: true,
+    plan: {
+      kind: "move", modes, speedFactor: 1, repeat: 1, fixedFeet: null, bonusFeet: 0, bonusType: null, straightLine: false,
+      elevationNote: null, strike: null, jump: false, suppressReactions: false, charge: null, pushOnHit: null, pounceHidden: false,
+      postMoveSave: null, pathDamage: null, grabOnHit: null, strideStrikes: null, postHitSave: null, strikeDamageBonus: null,
+    },
+  };
+}
+
+/** `budget` (npcMoveBudget's `{ mode, squares, feet }`) as a carrying
+ * `combatant` could really move: a carry ability's Speed fraction applied
+ * (`floor(squares x speedFraction)`), `null` when nothing is left or when the
+ * Fly restriction forbids the move. An unencumbered or non-carrying mover's
+ * budget is returned unchanged. */
+function carryCappedBudget(combat, combatant, budget) {
+  if (!budget) return budget;
+  const cp = carryPlanFor(combat, combatant, budget.mode);
+  if (!cp) return budget;
+  if (cp.blocked) return null;
+  const fraction = cp.allowance.carry ? cp.allowance.speedFraction : 1;
+  if (!(fraction < 1)) return budget;
+  const squares = Math.floor(budget.squares * fraction);
+  if (squares <= 0) return null;
+  return { ...budget, squares, feet: Math.round((budget.feet / budget.squares) * squares) };
+}
+
+/**
+ * #1385: the move-time replacement for `releaseGrab`. When the mover's
+ * reviewed carry ability permits this `mode` move (carryAllowance), the grab
+ * is kept: a `carry` block is written on the record (the elevation to restore,
+ * kept from an earlier carry move), Encumbered is applied through the native
+ * condition where the entry says so and the actor does not already have it,
+ * and the result is `{ carrying: true, maxSquares }` -- `maxSquares` is
+ * `floor(speedSquares x speedFraction)` when the entry slows the carrier and
+ * `speedSquares` is given, else null. Anything else releases the grab as
+ * before and returns `{ carrying: false, maxSquares: null }`. Never throws.
+ */
+export async function beginCarryOrRelease(combat, combatant, mode, { speedSquares = null } = {}) {
+  const release = async () => {
+    await releaseGrab(combat, combatant);
+    return { carrying: false, maxSquares: null };
+  };
+  try {
+    await ensureCarryTable(combat, combatant);
+    const cp = carryPlanFor(combat, combatant, mode);
+    if (!cp?.allowance.carry) return await release();
+    const { grab, key, allowance } = cp;
+    const prior = grab.record.carry ?? {};
+    let encumberedApplied = prior.encumberedApplied === true;
+    const alreadyEncumbered = Array.from(combatant.actor?.conditions ?? []).some((c) => c?.slug === "encumbered");
+    if (allowance.encumbered && !encumberedApplied && !alreadyEncumbered) {
+      try {
+        await combatant.actor.increaseCondition("encumbered");
+        encumberedApplied = true;
+      } catch (err) {
+        console.error(`${MODULE_ID} | #1385: applying Encumbered failed:`, err?.message ?? err);
+      }
+    }
+    const restoreElevation = Number.isFinite(prior.restoreElevation) ? prior.restoreElevation : Number(grab.target.token?.elevation) || 0;
+    await setGrabCarry(combat, combatant.id, { mode: key, restoreElevation, encumberedApplied });
+    const maxSquares = speedSquares != null && allowance.speedFraction < 1 ? Math.floor(speedSquares * allowance.speedFraction) : null;
+    return { carrying: true, maxSquares };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1385: carry check failed; releasing the grab:`, err?.message ?? err);
+    return await release();
+  }
+}
+
+/**
+ * #1385: after a carry move, puts the carried token on an open square beside
+ * the carrier (carryDestination: nearest the carrier's pre-move cell `start`,
+ * then lowest gy, then gx) at the carrier's elevation, placed with
+ * `{ teleport: true }` like every scripted token placement (#141). A square
+ * is open when it is in the scene, holds no creature or living cover, and no
+ * wall stands between it and the carrier. No open square, a failed placement,
+ * a defeated carrier or a vanished captive releases the grab (the creature
+ * stays where it is) and whispers the GM. A record without a carry block is
+ * left alone. Returns `{ placed, released }`; never throws.
+ */
+export async function finishCarry(combat, combatant, { start = null, gridSize = combat?.scene?.grid?.size ?? 100 } = {}) {
+  let record = null;
+  const release = async (why) => {
+    await releaseGrab(combat, combatant);
+    if (why) {
+      try {
+        await whisperGmContent(`<p><strong>${combatant?.name ?? "A creature"}</strong>: ${why}</p>`);
+      } catch (err) {
+        console.error(`${MODULE_ID} | #1385: posting the GM note failed:`, err?.message ?? err);
+      }
+    }
+    return { placed: false, released: true };
+  };
+  try {
+    record = grabRecordOf(combat, combatant?.id);
+    if (!record?.carry) return { placed: false, released: false };
+    if (combatant.isDefeated) return await release(null);
+    const captive = Array.from(combat.combatants ?? []).find((c) => c.id === record.targetId);
+    if (!captive?.token || captive.isDefeated) return await release(null);
+    const carrierFp = footprint(combatant.token, gridSize);
+    const carriedFp = footprint(captive.token, gridSize);
+    const occupants = otherCombatantFootprints(combat, combatant, gridSize);
+    const own = occupants.findIndex((f) => f.gx === carriedFp.gx && f.gy === carriedFp.gy && f.gw === carriedFp.gw && f.gh === carriedFp.gh);
+    if (own >= 0) occupants.splice(own, 1);
+    const bounds = sceneBounds(combat, gridSize);
+    const wallBlocked = sceneWallBlockedEdges(combat);
+    const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
+    const isFree = (cell, { w, h }) => {
+      if (bounds && (cell.gx < bounds.gx0 || cell.gy < bounds.gy0 || cell.gx + w - 1 > bounds.gx1 || cell.gy + h - 1 > bounds.gy1)) return false;
+      if (cellOccupied(cell, occupants, { gw: w, gh: h })) return false;
+      // The two nearest squares of the carrier and the placed token: no wall between them.
+      const a = { gx: clamp(cell.gx, carrierFp.gx, carrierFp.gx + carrierFp.gw - 1), gy: clamp(cell.gy, carrierFp.gy, carrierFp.gy + carrierFp.gh - 1) };
+      const b = { gx: clamp(a.gx, cell.gx, cell.gx + w - 1), gy: clamp(a.gy, cell.gy, cell.gy + h - 1) };
+      return !wallBlocked(a, b);
+    };
+    const dest = carryDestination({
+      carrierCell: start ?? { gx: carrierFp.gx, gy: carrierFp.gy },
+      carrierFootprint: { gx: carrierFp.gx, gy: carrierFp.gy, w: carrierFp.gw, h: carrierFp.gh },
+      carriedFootprint: { w: carriedFp.gw, h: carriedFp.gh },
+      isFree,
+    });
+    if (!dest) return await release(`no open square beside it to set ${captive.name ?? "the carried creature"} down, so the grab is released.`);
+    try {
+      await captive.token.update(
+        { x: dest.gx * gridSize, y: dest.gy * gridSize, elevation: Number(combatant.token.elevation) || 0 },
+        { teleport: true },
+      );
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1385: placing the carried token failed:`, err?.message ?? err);
+      return await release(`could not place ${captive.name ?? "the carried creature"} beside it, so the grab is released.`);
+    }
+    return { placed: true, released: false };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1385: finishing a carry failed:`, err?.message ?? err);
+    try {
+      await releaseGrab(combat, combatant);
+    } catch {
+      /* releaseGrab never throws; belt and braces */
+    }
+    return { placed: false, released: true };
+  }
+}
+
 /** Moves `combatant`'s token up to its own speed, along a real, wall-aware
  * path (#100) toward or away from `target`'s token depending on `posture`.
  * For `approach`, stops adjacent to the target rather than overshooting past
@@ -14422,6 +14636,14 @@ export async function strideByPosture(
   let speedSquares = Math.floor(speedFt / gridDistanceFt);
   // #1027: a capped move ("Stride up to 10 feet") never beats the creature's
   // own Speed -- "or up to the relevant Speed, if that Speed is less".
+  // #1385: a carrier moves at its carry ability's Speed fraction, and may not
+  // Fly at all while holding a creature that cannot (Predatory Grab).
+  await ensureCarryTable(combat, combatant);
+  const carryPlan = carryPlanFor(combat, combatant, mode);
+  if (carryPlan?.blocked) return "carry-blocked";
+  if (carryPlan?.allowance.carry && carryPlan.allowance.speedFraction < 1) {
+    speedSquares = Math.floor(speedSquares * carryPlan.allowance.speedFraction);
+  }
   if (maxSquares != null) speedSquares = Math.min(speedSquares, maxSquares);
   if (speedSquares <= 0 || !target) return "no-speed";
 
@@ -14434,8 +14656,10 @@ export async function strideByPosture(
     if (!trimmed) return "no-clear-square";
     plan = trimmed;
   }
-  // #933: RAW, moving ends a grab the mover holds.
-  if (plan.waypoint.steps?.length) await releaseGrab(combat, combatant);
+  // #933: RAW, moving ends a grab the mover holds -- #1385: unless a reviewed
+  // carry ability keeps it and brings the creature along.
+  let carry = { carrying: false, maxSquares: null };
+  if (plan.waypoint.steps?.length) carry = await beginCarryOrRelease(combat, combatant, mode, { speedSquares });
   // #973: a Stride is a land move -- a flyer lands before it starts.
   if (plan.waypoint.steps?.length) await setMoverElevation(combatant, mode);
   // #931: Twisting Tail / Wing Rebuff fire mid-move and can stop it. #1027: a
@@ -14443,6 +14667,7 @@ export async function strideByPosture(
   const walk = suppressReactions
     ? await walkNpcMoveSteps(combat, combatant, plan.start, plan.waypoint.steps, gridSize, { suppressReactions: true })
     : await walkWithMoveReactions(combat, combatant, plan.start, plan.waypoint.steps, gridSize);
+  if (carry.carrying) await finishCarry(combat, combatant, { start: plan.start, gridSize });
   if (!preReported && !walk.disrupted)
   await reportMoveOverlap({
     combat,
@@ -14833,8 +15058,10 @@ function planNpcMove(combat, combatant, descriptor, posture, target) {
     const cell = planNpcTeleport(combat, combatant, posture, target, Math.floor(plan.teleportFeet / gridDistanceFt));
     return cell ? { ok: true, kind: "teleport", cell } : { ok: false, reason: "no-destination" };
   }
-  const budget = npcMoveBudget(plan, moverSpeedsOf(combatant.actor), gridDistanceFt);
-  if (!budget) return { ok: false, reason: "no-speed" };
+  const moveBudget = npcMoveBudget(plan, moverSpeedsOf(combatant.actor), gridDistanceFt);
+  // #1385: a plain move of a carrier moves at its carry Speed fraction (strike and chain variants release instead).
+  const budget = plan.strike || plan.strideStrikes || plan.strideStrikeChain ? moveBudget : carryCappedBudget(combat, combatant, moveBudget);
+  if (!budget) return { ok: false, reason: moveBudget ? "carry-blocked" : "no-speed" };
   if (!plan.strike) {
     if (posture !== "approach" && posture !== "retreat") return { ok: false, reason: "posture" };
     // #1038: Skittering Assault Strides toward the target, Striking on the way.
@@ -14900,7 +15127,11 @@ function trampleParties(combat, combatant, maxSize, gridSize) {
   const forces = readForces(combat);
   const eligible = [];
   const blockers = [];
+  // #1385: a creature the trampler carries along is neither run over nor in the way.
+  const carried = carryPlanFor(combat, combatant, "land");
+  const carriedId = carried?.allowance.carry ? carried.grab.target.id : null;
   for (const c of combatantOpponents(combat, combatant)) {
+    if (c.id === carriedId) continue;
     const fp = footprint(c.token, gridSize);
     const hostile = forces || c.token.disposition !== 0;
     if (hostile && sizeAtMost(c.actor?.system?.traits?.size?.value, maxSize)) eligible.push({ id: c.id, footprint: fp });
@@ -14925,7 +15156,7 @@ function planNpcTrample(combat, combatant, descriptor, target) {
   if (plan?.kind !== "trample" || !target?.token) return { ok: false, reason: "no-target" };
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-  const budget = trampleBudget(plan, moverSpeedsOf(combatant.actor), gridDistanceFt);
+  const budget = carryCappedBudget(combat, combatant, trampleBudget(plan, moverSpeedsOf(combatant.actor), gridDistanceFt));
   if (!budget) return { ok: false, reason: "no-speed" };
   const action = npcMoveStrikeActions(combatant.actor, [plan.limb], gridDistanceFt)[0] ?? null;
   if (!action) return { ok: false, reason: "no-ready-strike" };
@@ -14999,7 +15230,7 @@ function computeNpcTrampleEntry(combat, combatant, descriptor, base, targets) {
   }
   const ranked = rankTrampleRoutes(routes);
   if (!ranked.length) return null;
-  const budget = trampleBudget(descriptor.plan, moverSpeedsOf(combatant.actor), combat.scene?.grid?.distance ?? 5);
+  const budget = carryCappedBudget(combat, combatant, trampleBudget(descriptor.plan, moverSpeedsOf(combatant.actor), combat.scene?.grid?.distance ?? 5));
   return {
     ...base,
     kind: "trample",
@@ -15037,8 +15268,10 @@ async function executeNpcTrample(combat, combatant, item, descriptor, target, gr
   } catch (err) {
     console.error(`${MODULE_ID} | #986: posting ${item.name} failed:`, err.message);
   }
-  await releaseGrab(combat, combatant);
+  // #1385: a reviewed carry ability keeps the grab through the Stride (the carried creature is never trampled).
+  const carry = await beginCarryOrRelease(combat, combatant, planned.budget.mode, { speedSquares: planned.budget.squares });
   const walk = await walkNpcMoveSteps(combat, combatant, planned.start, planned.steps, gridSize, {});
+  if (carry.carrying) await finishCarry(combat, combatant, { start: planned.start, gridSize });
   const result = { performed: true, moveStatus: walk.disrupted ? "disrupted" : "moved", attacks: 0, strikeOutcomes: [], strikeSkipped: null, gmNote: null, results: [] };
   if (combatant.isDefeated) return result;
   let walked = planned.steps;
@@ -15126,7 +15359,8 @@ export function computeNpcMoveEntries(combat, combatant, targets, actionsRemaini
   const speeds = moverSpeedsOf(actor);
   const entries = [];
   for (const item of actorActionItems(actor)) {
-    const descriptor = parseMovementAbility(item);
+    // #1385: an `action` entry of the carry table is a Stride-and-carry move while its grab is live.
+    const descriptor = parseMovementAbility(item) ?? carryActionDescriptor(combat, combatant, item);
     if (!descriptor) continue;
     if (descriptor.cost > actionsRemaining) continue;
     const uses = descriptor.frequency?.value;
@@ -15152,7 +15386,9 @@ export function computeNpcMoveEntries(combat, combatant, targets, actionsRemaini
       if (teleportOptions.length) entries.push({ ...base, kind: "teleport", teleportOptions });
       continue;
     }
-    const budget = npcMoveBudget(plan, speeds, gridDistanceFt);
+    const rawBudget = npcMoveBudget(plan, speeds, gridDistanceFt);
+    // #1385: the model-facing distance is what a carrier can really move.
+    const budget = plan.strike || plan.strideStrikes || plan.strideStrikeChain ? rawBudget : carryCappedBudget(combat, combatant, rawBudget);
     if (!budget) continue;
     const movement = { mode: budget.mode, feet: budget.feet, speedSquares: budget.squares };
     if (!plan.strike) {
@@ -15181,7 +15417,12 @@ export function computeNpcMoveEntries(combat, combatant, targets, actionsRemaini
         }
         if (!validPostures.length) continue;
       }
-      entries.push({ ...base, kind: "move", ...movement, ...(validPostures ? { validPostures } : {}) });
+      // #1385: a move that really brings the captive along says so (a Strike-plus or chain variant releases instead).
+      const carrying = plan.strideStrikes || plan.strideStrikeChain ? null : carriedNameFor(combat, combatant, budget.mode);
+      entries.push({
+        ...base, kind: "move", ...movement, ...(validPostures ? { validPostures } : {}),
+        ...(carrying ? { carrying, carryAction: descriptor.carryAction === true } : {}),
+      });
       continue;
     }
     const postures = plan.strike.timing === "any" ? ["approach", "hitAndRun"] : ["approach"];
@@ -15487,8 +15728,9 @@ async function rollSharedDamageAndSaves(combat, mover, victims, { parts, save, d
  * gmNote }` for the AI turn card.
  */
 async function executeNpcMoveCandidate(combat, combatant, candidate) {
+  await ensureCarryTable(combat, combatant); // #1385
   const item = actorActionItems(combatant.actor).find((i) => i.id === candidate.itemId);
-  const descriptor = item ? parseMovementAbility(item) : null;
+  const descriptor = item ? parseMovementAbility(item) ?? carryActionDescriptor(combat, combatant, item) : null;
   if (!descriptor) return { performed: false };
   const target = resolveOpponentForTurn(combat, combatant, candidate.targetId);
   if (!target) return { performed: false };
@@ -15511,9 +15753,19 @@ async function executeNpcMoveCandidate(combat, combatant, candidate) {
   }
   const { plan } = descriptor;
   const result = { performed: true, moveStatus: "moved", attacks: 0, strikeOutcomes: [], strikeSkipped: null, gmNote: npcMoveGmNote(plan, planned.budget) };
-  // #933: RAW, moving (or teleporting) ends a grab the mover holds.
+  // #933: RAW, moving (or teleporting) ends a grab the mover holds -- #1385:
+  // except a plain Stride or Fly move of a reviewed carry ability, which keeps
+  // it and brings the creature along. A teleport, a Strike-plus move and the
+  // swim, climb and burrow modes still release.
   const moves = planned.kind === "teleport" || planned.kind === "move" || planned.steps?.length > 0 || planned.retreatSquares > 0;
-  if (moves) await releaseGrab(combat, combatant);
+  let carry = { carrying: false, maxSquares: null };
+  if (moves) {
+    if (planned.kind === "move" && !plan.strideStrikes && !plan.strideStrikeChain) {
+      carry = await beginCarryOrRelease(combat, combatant, planned.budget.mode, { speedSquares: planned.budget.squares });
+    } else {
+      await releaseGrab(combat, combatant);
+    }
+  }
   // #973: a Fly move raises the token before it walks (Region tests along the
   // path then use that elevation); any other move lands it first.
   if (moves && planned.kind !== "teleport") await setMoverElevation(combatant, planned.budget.mode);
@@ -15532,6 +15784,7 @@ async function executeNpcMoveCandidate(combat, combatant, candidate) {
   if (planned.kind === "move") {
     const walk = await walkNpcMoveSteps(combat, combatant, planned.walk.start, planned.walk.waypoint.steps, gridSize, { suppressReactions });
     result.moveStatus = walk.disrupted ? "disrupted" : "moved";
+    if (carry.carrying) await finishCarry(combat, combatant, { start: planned.walk.start, gridSize });
     // #1037: damage along the path actually walked (a disrupted move stops
     // where the token did), the starting square included.
     if (plan.pathDamage && !combatant.isDefeated) {
