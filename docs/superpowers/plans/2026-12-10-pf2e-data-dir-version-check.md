@@ -77,11 +77,11 @@ git commit -m "feat: audit tools check the pf2e data version (Refs #1909)"
 **Files:**
 - Modify: `tests/afflictions-logic.test.mjs`, `tests/dungeon-critical-deck.test.mjs`, `tests/dungeon-strike-riders.test.mjs`, `tests/npc-area-move-abilities.test.mjs`, `tests/npc-prose-table.test.mjs`, `tests/npc-transformation-coverage.test.mjs`, `tests/npc-transformation-entries.test.mjs`, `tests/summon-derive.test.mjs`
 
-- [ ] **Step 1: Write the failing check:** with `PF2E_DATA_PACKS_DIR` pointed at a temp dir whose `package.json` says 7.11.3, each of the eight files' pack-dependent tests fail with the helper's message; with the directory absent they skip (run each file twice with the env set that way and assert the exit codes in a shell loop; record the results in the PR).
-- [ ] **Step 2: Run to verify failure:** `PF2E_DATA_PACKS_DIR=<fake 7.11.3 dir>/packs/pf2e npx vitest run tests/npc-prose-table.test.mjs` Expected: currently PASS (no check), which is the failure to fix.
-- [ ] **Step 3: Implement** the pattern from the planner decisions; remove every hardcoded `/home/cjohannsen/pf2e-data` path.
-- [ ] **Step 4: Run to verify pass:** the loop from Step 1 gives skip for absent, fail for 7.11.3, pass for a fake 8.7.2 dir with the needed files (for the real data, run the eight files against the real directory only after Part A).
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write the failing check:** with `PF2E_DATA_PACKS_DIR` pointed at a temp dir whose `package.json` says 7.11.3, each of the eight files' pack-dependent tests fail with the helper's message; with the directory absent they skip (run each file twice with the env set that way and assert the exit codes in a shell loop; record the results in the PR).
+- [x] **Step 2: Run to verify failure:** `PF2E_DATA_PACKS_DIR=<fake 7.11.3 dir>/packs/pf2e npx vitest run tests/npc-prose-table.test.mjs` Expected: currently PASS (no check), which is the failure to fix.
+- [x] **Step 3: Implement** the pattern from the planner decisions; remove every hardcoded `/home/cjohannsen/pf2e-data` path.
+- [x] **Step 4: Run to verify pass:** the loop from Step 1 gives skip for absent, fail for 7.11.3, pass for a fake 8.7.2 dir with the needed files (for the real data, run the eight files against the real directory only after Part A).
+- [x] **Step 5: Commit**
 ```bash
 git add tests
 git commit -m "test: pf2e-data-reading tests fail on a wrong pf2e version (Refs #1909)"

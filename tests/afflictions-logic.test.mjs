@@ -1,11 +1,15 @@
 import { describe, it, expect } from "vitest";
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import Ajv from "ajv";
 import {
   loadAfflictionTable, resolveAffliction, isImmuneToAffliction, startingStage, decideNextStage,
   nextSaveDue, hasExpired, buildMarkerRecord, matchesSourceItem,
 } from "../scripts/afflictions.mjs";
 import { descriptionHash } from "../scripts/npc-prose-table.mjs";
+import { checkPf2eDataDir, requirePf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
+
+// #1909: a missing pf2e data directory skips; a present one at the wrong version fails.
+const data = checkPf2eDataDir();
 
 const load = (rel) => JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.url), "utf8"));
 const raw = load("data/npc-afflictions.json");
@@ -53,10 +57,10 @@ describe("npc-afflictions table (#1103)", () => {
     expect(matchesSourceItem(def, def.reviewed.sourceText + " changed", { hashOf })).toBe(false);
   });
 
-  it("each entry's hash still matches the real compendium item when the pack is installed", () => {
-    const base = "/home/cjohannsen/pf2e-data/packs/pf2e/";
+  it.skipIf(data.missing)("each entry's hash still matches the real compendium item when the pack is installed", () => {
+    requirePf2eDataDir();
+    const base = `${data.packsDir}/`;
     const files = { "jungle-drake-venom": "pathfinder-monster-core/jungle-drake.json", "numbing-toxin": "pathfinder-monster-core-2/shriezyx.json", "black-apoxia": "pathfinder-bestiary-3/kurobozu.json" };
-    if (!existsSync(base)) return;
     for (const def of table.entries.values()) {
       const actor = JSON.parse(readFileSync(base + files[def.slug], "utf8"));
       const item = actor.items.find((i) => i.name === def.name);

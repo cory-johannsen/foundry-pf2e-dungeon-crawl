@@ -1,12 +1,16 @@
 // tests/npc-area-move-abilities.test.mjs
-import { readFileSync, existsSync } from 'node:fs';
-import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { describe, it, expect, beforeAll } from 'vitest';
 import {
   AREA_MOVE_ABILITIES,
   findAreaMoveAbility,
   areaMoveAuditRows,
 } from '../scripts/npc-area-move-abilities.mjs';
 import { parseSaveAbility, describeNpcAbility, renderNpcAbilityPlain } from '../scripts/npc-ability-parse.mjs';
+import { checkPf2eDataDir, requirePf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
+
+// #1909: a missing pf2e data directory skips; a present one at the wrong version fails.
+const data = checkPf2eDataDir();
 
 // #1104: the reviewed table of area forced-movement / zone-plus-save abilities
 // (Hurricane Blast x2, Solidify Mist). Each entry is checked against the real
@@ -180,8 +184,9 @@ describe('AREA_MOVE_ABILITIES (#1104)', () => {
 
 // Oracle: the aura radii the table records were discovered in the creatures'
 // own aura items (the ability text names only "their turbulent skies aura").
-const PACKS = process.env.PF2E_DATA_PACKS_DIR;
-describe.skipIf(!PACKS || !existsSync(`${PACKS}/pathfinder-monster-core/jaathoom.json`))('aura radii match the installed pf2e packs (#1104)', () => {
+const PACKS = data.packsDir;
+describe.skipIf(data.missing)('aura radii match the installed pf2e packs (#1104)', () => {
+  beforeAll(() => { requirePf2eDataDir(); });
   const auraRadius = (pack, file, auraName) => {
     const actor = JSON.parse(readFileSync(`${PACKS}/${pack}/${file}.json`, 'utf8'));
     const aura = actor.items.find((i) => i.name === auraName);

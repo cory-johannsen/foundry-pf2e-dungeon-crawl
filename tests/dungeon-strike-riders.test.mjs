@@ -10,7 +10,7 @@ import {
 } from "../scripts/dungeon-strike-riders.mjs";
 
 // Fixtures pulled from the local bestiary mirror
-// (/home/cjohannsen/pf2e-data/packs/pf2e), trimmed to the fields our own
+// (<pf2e data>/packs/pf2e), trimmed to the fields our own
 // code reads. Real shapes matter here: a monster's synthetic strike item
 // often has no `system.slug` at all (confirmed on draconic-fumecrux's own
 // "Jaws" melee item, which is null), while its "Grab" action item does carry

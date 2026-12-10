@@ -1,5 +1,5 @@
-import { describe, it, expect } from "vitest";
-import { readFileSync, existsSync } from "node:fs";
+import { describe, it, expect, beforeAll } from "vitest";
+import { readFileSync } from "node:fs";
 import { validateProseTable, matchProseEntry } from "../scripts/npc-prose-table.mjs";
 import { parseSelfAbility } from "../scripts/npc-self-parse.mjs";
 import { parseSummonAbility } from "../scripts/npc-summon-parse.mjs";
@@ -7,6 +7,10 @@ import { parseSaveAbility } from "../scripts/npc-ability-parse.mjs";
 import { parseMovementAbility } from "../scripts/npc-move-parse.mjs";
 import { parseTrample } from "../scripts/npc-trample.mjs";
 import { parseStrikePlusAbility } from "../scripts/npc-strike-shapes.mjs";
+import { checkPf2eDataDir, requirePf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
+
+// #1909: a missing pf2e data directory skips; a present one at the wrong version fails.
+const data = checkPf2eDataDir();
 
 // #1077: the transformation inventory with a ratchet (#984/#1048's pattern).
 // tests/fixtures/npc-transformation-audit.json is every active transformation
@@ -78,8 +82,9 @@ describe("transformation inventory (#1077)", () => {
   });
 });
 
-const packs = `${process.env.HOME}/pf2e-data/packs/pf2e`;
-describe.skipIf(!existsSync(packs))("transformation entries against the real packs (#1077)", () => {
+const packs = data.packsDir;
+describe.skipIf(data.missing)("transformation entries against the real packs (#1077)", () => {
+  beforeAll(() => { requirePf2eDataDir(); });
   const REAL = {
     "rushed-transformation|conspirator-dragon": "pathfinder-monster-core/conspirator-dragon-ancient-spellcaster.json",
     "rushed-transformation|vatumledor": "prey-for-death-bestiary/vatumledor.json",

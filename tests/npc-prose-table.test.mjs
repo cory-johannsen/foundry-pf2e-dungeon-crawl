@@ -1,9 +1,13 @@
 import { describe, it, expect } from "vitest";
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import Ajv from "ajv";
 import {
   validateProseEntry, validateProseTable, matchProseEntry, descriptionHash, hashText,
 } from "../scripts/npc-prose-table.mjs";
+import { checkPf2eDataDir, requirePf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
+
+// #1909: a missing pf2e data directory skips; a present one at the wrong version fails.
+const data = checkPf2eDataDir();
 
 const load = (rel) => JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.url), "utf8"));
 const schema = load("data/schema/npc-prose-abilities.schema.json");
@@ -101,8 +105,9 @@ describe("the first three table entries (#984)", () => {
     expect(JSON.stringify(zone)).not.toMatch(/TokenId/);
   });
 
-  const packs = "/home/cjohannsen/pf2e-data/packs/pf2e/pathfinder-monster-core";
-  it.skipIf(!existsSync(packs))("each fixture hash matches the real compendium item text", () => {
+  const packs = `${data.packsDir}/pathfinder-monster-core`;
+  it.skipIf(data.missing)("each fixture hash matches the real compendium item text", () => {
+    requirePf2eDataDir();
     for (const [file, key] of [["will-o-wisp", "go-dark|will-o-wisp"], ["slurk", "belly-grease|slurk"], ["dragon-turtle", "conjure-storm|dragon-turtle"]]) {
       const real = JSON.parse(readFileSync(`${packs}/${file}.json`, "utf8")).items.find((i) => i.name === byKey(key).name);
       expect(descriptionHash(real.system.description.value), key).toBe(byKey(key).fixture.descriptionHash);
