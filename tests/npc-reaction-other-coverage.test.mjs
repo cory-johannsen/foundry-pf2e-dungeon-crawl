@@ -11,7 +11,7 @@ import { reactionItemsFor, parseCrumbleDepthFeet } from "../scripts/npc-reaction
 const audit = JSON.parse(readFileSync(new URL("./fixtures/npc-other-reaction-audit.json", import.meta.url), "utf8"));
 
 /** Floor for the number of offered (executable) reaction items; may only go up. */
-const MIN_OFFERED = 29;
+const MIN_OFFERED = 46;
 
 function classify(row) {
   const item = { id: "x", name: row.reaction, type: "action", system: { actionType: { value: "reaction" }, description: { value: row.html } } };
@@ -45,8 +45,8 @@ describe("#961 coverage audit over real reaction text", () => {
 
   it("only wired triggers with an executable shape are ever offered", () => {
     for (const r of audit.rows.filter((x) => x.offered)) {
-      expect(["allyAttacked", "attackedInReach", "reactorHit", "proximityApproach", "proximityEndTurn", "proximityStartTurn"]).toContain(r.trigger);
-      expect(["counterStrike", "saveCondition"]).toContain(r.effect);
+      expect(["allyAttacked", "attackedInReach", "reactorHit", "reactorDamaged", "proximityApproach", "proximityEndTurn", "proximityStartTurn"]).toContain(r.trigger);
+      expect(["counterStrike", "saveCondition", "saveDamage"]).toContain(r.effect);
     }
   });
 });
@@ -84,5 +84,42 @@ describe("#1422 registry-wired invoking reactions over real text", () => {
     const crumble = rows.find((r) => r.reaction === "Crumble");
     expect(parseCrumbleDepthFeet(actorFor(crumble).items[0])).toBe(10);
     for (const row of rows) expect(classify(row).offered, row.reaction).toBe(false);
+  });
+});
+
+// #1402: the seven after-the-event reactions (Retaliating Strike, Vengeful Throw,
+// Wrappings Lash, Tail Lash, Quill Thrust, Boiling Blood, Hell's Sting) over the
+// REAL pf2e 8.7.2 text of every creature that carries one, across all bestiary
+// packs (the main rows above are the core bestiaries only).
+describe("#1402 after-the-event reactions over real 8.7.2 text", () => {
+  const rows = audit.afterEventReactions?.rows ?? [];
+
+  it("the fixture holds all 43 real items of the seven abilities", () => {
+    expect(rows).toHaveLength(43);
+    expect([...new Set(rows.map((r) => r.reaction))].sort()).toEqual(
+      ["Boiling Blood", "Hell's Sting", "Quill Thrust", "Retaliating Strike", "Tail Lash", "Vengeful Throw", "Wrappings Lash"],
+    );
+  });
+
+  it("every row classifies to its recorded trigger, effect and is offered", () => {
+    for (const row of rows) {
+      expect(classify(row), `${row.creature}: ${row.reaction}`).toEqual({ trigger: row.trigger, effect: row.effect, offered: true });
+    }
+  });
+
+  it("every main row of the seven abilities is offered", () => {
+    const names = new Set(rows.map((r) => r.reaction));
+    const main = audit.rows.filter((r) => names.has(r.reaction));
+    expect(main).toHaveLength(25);
+    for (const r of main) expect(r.offered, `${r.creature}: ${r.reaction}`).toBe(true);
+  });
+
+  it("the save-damage items carry their DC and dice inline (it varies per creature, so it is read at run time)", () => {
+    for (const row of rows.filter((r) => r.effect === "saveDamage")) {
+      expect(row.html, row.creature).toMatch(/@Check\[(reflex|will)\|dc:\d+\|basic\]/);
+      expect(row.html, row.creature).toMatch(/@Damage\[\d+d6\[(fire|mental)\]\]/);
+    }
+    const dcs = new Set(rows.filter((r) => r.reaction === "Boiling Blood").map((r) => /dc:(\d+)/.exec(r.html)[1]));
+    expect(dcs.size).toBeGreaterThan(1);
   });
 });

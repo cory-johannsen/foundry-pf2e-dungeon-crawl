@@ -13,7 +13,7 @@
    "proximityApproach": 1,
    "reactorDamaged": 2
   },
-  "offered": 29,
+  "offered": 46,
   "withParsedTrigger": 80
  },
  "rows": [
@@ -95,7 +95,7 @@
    "trigger": "attackedInReach",
    "effect": "counterStrike",
    "offered": true,
-   "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail takes an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strikes with its tail at the triggering creature at a -2 penalty. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Tail Lash]</p>"
+   "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail takes an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strikes with its tail at the triggering creature at a -2 penalty. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
   },
   {
    "creature": "Black Dragon (Adult)",
@@ -103,7 +103,7 @@
    "trigger": "attackedInReach",
    "effect": "counterStrike",
    "offered": true,
-   "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail takes an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strikes with its tail at the triggering creature at a -2 penalty. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Tail Lash]</p>"
+   "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail takes an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strikes with its tail at the triggering creature at a -2 penalty. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
   },
   {
    "creature": "Black Dragon (Ancient, Spellcaster)",
@@ -111,7 +111,7 @@
    "trigger": "attackedInReach",
    "effect": "counterStrike",
    "offered": true,
-   "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail takes an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strikes with its tail at the triggering creature at a -2 penalty. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Tail Lash]</p>"
+   "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail takes an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strikes with its tail at the triggering creature at a -2 penalty. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
   },
   {
    "creature": "Black Dragon (Ancient)",
@@ -119,7 +119,7 @@
    "trigger": "attackedInReach",
    "effect": "counterStrike",
    "offered": true,
-   "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail takes an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strikes with its tail at the triggering creature at a -2 penalty. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Tail Lash]</p>"
+   "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail takes an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strikes with its tail at the triggering creature at a -2 penalty. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
   },
   {
    "creature": "Black Dragon (Young, Spellcaster)",
@@ -127,7 +127,7 @@
    "trigger": "attackedInReach",
    "effect": "counterStrike",
    "offered": true,
-   "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail takes an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strikes with its tail at the triggering creature at a -2 penalty. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Tail Lash]</p>"
+   "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail takes an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strikes with its tail at the triggering creature at a -2 penalty. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
   },
   {
    "creature": "Black Dragon (Young)",
@@ -135,7 +135,7 @@
    "trigger": "attackedInReach",
    "effect": "counterStrike",
    "offered": true,
-   "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail takes an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strikes with its tail at the triggering creature at a -2 penalty. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Tail Lash]</p>"
+   "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail takes an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strikes with its tail at the triggering creature at a -2 penalty. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
   },
   {
    "creature": "Blue Dracolisk",
@@ -149,8 +149,8 @@
    "creature": "Carnivorous Blob",
    "reaction": "Retaliating Strike",
    "trigger": "reactorDamaged",
-   "effect": null,
-   "offered": false,
+   "effect": "counterStrike",
+   "offered": true,
    "html": "<p><strong>Trigger</strong> The carnivorous blob takes damage from any source</p><hr /><p><strong>Effect</strong> The blob makes a pseudopod Strike against an adjacent target. If an adjacent creature dealt the triggering damage, that creature is the target of this Retaliating Strike.</p>"
   },
   {
@@ -165,48 +165,48 @@
    "creature": "Cinder Dragon (Adult, Spellcaster)",
    "reaction": "Boiling Blood",
    "trigger": "reactorHit",
-   "effect": null,
-   "offered": false,
+   "effect": "saveDamage",
+   "offered": true,
    "html": "<p><strong>Trigger</strong> The dragon is critically hit with a melee attack</p><hr /><p><strong>Effect</strong> The dragon's superheated blood spills onto the attacker. The target takes @Damage[8d6[fire]] damage (@Check[reflex|dc:34|basic] save).</p>"
   },
   {
    "creature": "Cinder Dragon (Adult)",
    "reaction": "Boiling Blood",
    "trigger": "reactorHit",
-   "effect": null,
-   "offered": false,
+   "effect": "saveDamage",
+   "offered": true,
    "html": "<p><strong>Trigger</strong> The dragon is critically hit with a melee attack</p><hr /><p><strong>Effect</strong> The dragon's superheated blood spills onto the attacker. The target takes @Damage[8d6[fire]] damage (@Check[reflex|dc:34|basic] save).</p>"
   },
   {
    "creature": "Cinder Dragon (Ancient, Spellcaster)",
    "reaction": "Boiling Blood",
    "trigger": "reactorHit",
-   "effect": null,
-   "offered": false,
+   "effect": "saveDamage",
+   "offered": true,
    "html": "<p><strong>Trigger</strong> The dragon is critically hit with a melee attack</p><hr /><p><strong>Effect</strong> The dragon's superheated blood spills onto the attacker. The target takes @Damage[10d6[fire]] damage (@Check[reflex|dc:41|basic] save).</p>"
   },
   {
    "creature": "Cinder Dragon (Ancient)",
    "reaction": "Boiling Blood",
    "trigger": "reactorHit",
-   "effect": null,
-   "offered": false,
+   "effect": "saveDamage",
+   "offered": true,
    "html": "<p><strong>Trigger</strong> The dragon is critically hit with a melee attack</p><hr /><p><strong>Effect</strong> The dragon's superheated blood spills onto the attacker. The target takes @Damage[10d6[fire]] damage (@Check[reflex|dc:41|basic] save).</p>"
   },
   {
    "creature": "Cinder Dragon (Young, Spellcaster)",
    "reaction": "Boiling Blood",
    "trigger": "reactorHit",
-   "effect": null,
-   "offered": false,
+   "effect": "saveDamage",
+   "offered": true,
    "html": "<p><strong>Trigger</strong> The dragon is critically hit with a melee attack</p><hr /><p><strong>Effect</strong> The dragon's superheated blood spills onto the attacker. The target takes @Damage[6d6[fire]] damage (@Check[reflex|dc:29|basic] save).</p>"
   },
   {
    "creature": "Cinder Dragon (Young)",
    "reaction": "Boiling Blood",
    "trigger": "reactorHit",
-   "effect": null,
-   "offered": false,
+   "effect": "saveDamage",
+   "offered": true,
    "html": "<p><strong>Trigger</strong> The dragon is critically hit with a melee attack</p><hr /><p><strong>Effect</strong> The dragon's superheated blood spills onto the attacker. The target takes @Damage[6d6[fire]] damage (@Check[reflex|dc:29|basic] save).</p>"
   },
   {
@@ -269,48 +269,48 @@
    "creature": "Diabolic Dragon (Adult, Spellcaster)",
    "reaction": "Hell's Sting",
    "trigger": "reactorHit",
-   "effect": null,
-   "offered": false,
+   "effect": "saveDamage",
+   "offered": true,
    "html": "<p><strong>Trigger</strong> The dragon is critically hit with a melee attack</p>\n<hr />\n<p><strong>Effect</strong> The dragon channels the rancor of Hell back through the body of their foe, overwhelming it with an infernal assault on the mind. The triggering creature takes @Damage[8d6[mental]] damage with a @Check[will|dc:36|basic] save. Holy creatures use an outcome one degree of success worse than they roll on their saving throw.</p>"
   },
   {
    "creature": "Diabolic Dragon (Adult)",
    "reaction": "Hell's Sting",
    "trigger": "reactorHit",
-   "effect": null,
-   "offered": false,
+   "effect": "saveDamage",
+   "offered": true,
    "html": "<p><strong>Trigger</strong> The dragon is critically hit with a melee attack</p>\n<hr />\n<p><strong>Effect</strong> The dragon channels the rancor of Hell back through the body of their foe, overwhelming it with an infernal assault on the mind. The triggering creature takes @Damage[8d6[mental]] damage with a @Check[will|dc:36|basic] save. Holy creatures use an outcome one degree of success worse than they roll on their saving throw.</p>"
   },
   {
    "creature": "Diabolic Dragon (Ancient, Spellcaster)",
    "reaction": "Hell's Sting",
    "trigger": "reactorHit",
-   "effect": null,
-   "offered": false,
+   "effect": "saveDamage",
+   "offered": true,
    "html": "<p><strong>Trigger</strong> The dragon is critically hit with a melee attack</p>\n<hr />\n<p><strong>Effect</strong> The dragon channels the rancor of Hell back through the body of their foe, overwhelming it with an infernal assault on the mind. The triggering creature takes @Damage[10d6[mental]] damage with a @Check[will|dc:42|basic] save. Holy creatures use an outcome one degree of success worse than they roll on their saving throw.</p>"
   },
   {
    "creature": "Diabolic Dragon (Ancient)",
    "reaction": "Hell's Sting",
    "trigger": "reactorHit",
-   "effect": null,
-   "offered": false,
+   "effect": "saveDamage",
+   "offered": true,
    "html": "<p><strong>Trigger</strong> The dragon is critically hit with a melee attack</p>\n<hr />\n<p><strong>Effect</strong> The dragon channels the rancor of Hell back through the body of their foe, overwhelming it with an infernal assault on the mind. The triggering creature takes @Damage[10d6[mental]] damage with a @Check[will|dc:42|basic] save. Holy creatures use an outcome one degree of success worse than they roll on their saving throw.</p>"
   },
   {
    "creature": "Diabolic Dragon (Young, Spellcaster)",
    "reaction": "Hell's Sting",
    "trigger": "reactorHit",
-   "effect": null,
-   "offered": false,
+   "effect": "saveDamage",
+   "offered": true,
    "html": "<p><strong>Trigger</strong> The dragon is critically hit with a melee attack</p>\n<hr />\n<p><strong>Effect</strong> The dragon channels the rancor of Hell back through the body of their foe, overwhelming it with an infernal assault on the mind. The triggering creature takes @Damage[6d6[mental]] damage with a @Check[will|dc:30|basic] save. Holy creatures use an outcome one degree of success worse than they roll on their saving throw.</p>"
   },
   {
    "creature": "Diabolic Dragon (Young)",
    "reaction": "Hell's Sting",
    "trigger": "reactorHit",
-   "effect": null,
-   "offered": false,
+   "effect": "saveDamage",
+   "offered": true,
    "html": "<p><strong>Trigger</strong> The dragon is critically hit with a melee attack</p>\n<hr />\n<p><strong>Effect</strong> The dragon channels the rancor of Hell back through the body of their foe, overwhelming it with an infernal assault on the mind. The triggering creature takes @Damage[6d6[mental]] damage with a @Check[will|dc:30|basic] save. Holy creatures use an outcome one degree of success worse than they roll on their saving throw.</p>"
   },
   {
@@ -399,7 +399,7 @@
    "trigger": "attackedInReach",
    "effect": "counterStrike",
    "offered": true,
-   "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail takes an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strikes with its tail at the triggering creature at a -2 penalty. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Tail Lash]</p>"
+   "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail takes an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strikes with its tail at the triggering creature at a -2 penalty. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
   },
   {
    "creature": "Jotund Troll",
@@ -437,8 +437,8 @@
    "creature": "Morrigna",
    "reaction": "Wrappings Lash",
    "trigger": "attackedInReach",
-   "effect": null,
-   "offered": false,
+   "effect": "counterStrike",
+   "offered": true,
    "html": "<p><strong>Trigger</strong> A creature within reach of the morrigna's web wrappings uses an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The morrigna makes a web wrappings Strike against the triggering creature. If the strike is a critical hit, the triggering action is disrupted.</p>"
   },
   {
@@ -469,8 +469,8 @@
    "creature": "Peluda",
    "reaction": "Quill Thrust",
    "trigger": "attackedInReach",
-   "effect": null,
-   "offered": false,
+   "effect": "counterStrike",
+   "offered": true,
    "html": "<p><strong>Trigger</strong> A creature within 10 feet attempts a melee Strike against the peluda</p>\n<hr />\n<p><strong>Effect</strong> The peluda shifts their position and makes a quill Strike against the attacking creature. This Strike doesn't count toward the peluda's multiple attack penalty, and the peluda's multiple attack penalty doesn't apply to this Strike.</p>"
   },
   {
@@ -525,9 +525,9 @@
    "creature": "River Drake",
    "reaction": "Tail Lash",
    "trigger": "attackedInReach",
-   "effect": null,
-   "offered": false,
-   "html": "<p><strong>Trigger</strong> A creature within reach of the river drake's tail uses an action to Strike or attempt a skill check.</p>\n<hr />\n<p><strong>Effect</strong> The river drake attempts to Strike the triggering creature with its tail. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Tail Lash]</p>"
+   "effect": "counterStrike",
+   "offered": true,
+   "html": "<p><strong>Trigger</strong> A creature within reach of the river drake's tail uses an action to Strike or attempt a skill check.</p>\n<hr />\n<p><strong>Effect</strong> The river drake attempts to Strike the triggering creature with its tail. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
   },
   {
    "creature": "Roc Rider",
@@ -551,14 +551,14 @@
    "trigger": "attackedInReach",
    "effect": "counterStrike",
    "offered": true,
-   "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail takes an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strikes with its tail at the triggering creature at a -2 penalty. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Tail Lash]</p>"
+   "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail takes an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strikes with its tail at the triggering creature at a -2 penalty. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
   },
   {
    "creature": "Sedacthy Marauder",
    "reaction": "Vengeful Throw",
    "trigger": "reactorDamaged",
-   "effect": null,
-   "offered": false,
+   "effect": "counterStrike",
+   "offered": true,
    "html": "<p><strong>Trigger</strong> The marauder takes damage from a creature 20 feet or further away</p>\n<hr />\n<p><strong>Effect</strong> The marauder makes a ranged spear Strike against the triggering creature. This attack doesn't take a range increment penalty if the target is within the second range increment.</p>"
   },
   {
@@ -685,6 +685,398 @@
     "kind": "counteractEffect",
     "trigger": "enteredOrBeganInDarkness",
     "html": "<p><strong>Trigger</strong> The shining child enters an area of magical darkness or begins its turn in an area of magical darkness</p>\n<hr />\n<p><strong>Effect</strong> The shining child attempts to counteract the magical darkness (counteract rank 7, counteract modifier [[/r 1d20+23 #Counteract]]{+23}).</p>"
+   }
+  ]
+ },
+ "afterEventReactions": {
+  "note": "#1402: every NPC reaction item named Retaliating Strike, Vengeful Throw, Wrappings Lash, Tail Lash, Quill Thrust, Boiling Blood or Hell's Sting in ALL pf2e 8.7.2 bestiary packs (the main rows above cover the core bestiaries only, and their html for these seven abilities was refreshed to 8.7.2). Pinned by tests/npc-reaction-other-coverage.test.mjs and tests/npc-reaction-triggers.test.mjs",
+  "rows": [
+   {
+    "creature": "Cinder Archdragon",
+    "reaction": "Boiling Blood",
+    "pack": "lost-omens-bestiary",
+    "trigger": "reactorHit",
+    "effect": "saveDamage",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> The dragon is critically hit with a melee attack</p><hr /><p><strong>Effect</strong> The dragon's superheated blood spills onto the attacker. The target takes @Damage[12d6[fire]] damage (@Check[reflex|dc:45|basic] save).</p>"
+   },
+   {
+    "creature": "Cinder Archdragon (Spellcaster)",
+    "reaction": "Boiling Blood",
+    "pack": "lost-omens-bestiary",
+    "trigger": "reactorHit",
+    "effect": "saveDamage",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> The dragon is critically hit with a melee attack</p><hr /><p><strong>Effect</strong> The dragon's superheated blood spills onto the attacker. The target takes @Damage[12d6[fire]] damage (@Check[reflex|dc:45|basic] save).</p>"
+   },
+   {
+    "creature": "Cinder Dragon (Adult, Spellcaster)",
+    "reaction": "Boiling Blood",
+    "pack": "pathfinder-monster-core-2",
+    "trigger": "reactorHit",
+    "effect": "saveDamage",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> The dragon is critically hit with a melee attack</p><hr /><p><strong>Effect</strong> The dragon's superheated blood spills onto the attacker. The target takes @Damage[8d6[fire]] damage (@Check[reflex|dc:34|basic] save).</p>"
+   },
+   {
+    "creature": "Cinder Dragon (Adult)",
+    "reaction": "Boiling Blood",
+    "pack": "pathfinder-monster-core-2",
+    "trigger": "reactorHit",
+    "effect": "saveDamage",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> The dragon is critically hit with a melee attack</p><hr /><p><strong>Effect</strong> The dragon's superheated blood spills onto the attacker. The target takes @Damage[8d6[fire]] damage (@Check[reflex|dc:34|basic] save).</p>"
+   },
+   {
+    "creature": "Cinder Dragon (Ancient, Spellcaster)",
+    "reaction": "Boiling Blood",
+    "pack": "pathfinder-monster-core-2",
+    "trigger": "reactorHit",
+    "effect": "saveDamage",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> The dragon is critically hit with a melee attack</p><hr /><p><strong>Effect</strong> The dragon's superheated blood spills onto the attacker. The target takes @Damage[10d6[fire]] damage (@Check[reflex|dc:41|basic] save).</p>"
+   },
+   {
+    "creature": "Cinder Dragon (Ancient)",
+    "reaction": "Boiling Blood",
+    "pack": "pathfinder-monster-core-2",
+    "trigger": "reactorHit",
+    "effect": "saveDamage",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> The dragon is critically hit with a melee attack</p><hr /><p><strong>Effect</strong> The dragon's superheated blood spills onto the attacker. The target takes @Damage[10d6[fire]] damage (@Check[reflex|dc:41|basic] save).</p>"
+   },
+   {
+    "creature": "Cinder Dragon (Young, Spellcaster)",
+    "reaction": "Boiling Blood",
+    "pack": "pathfinder-monster-core-2",
+    "trigger": "reactorHit",
+    "effect": "saveDamage",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> The dragon is critically hit with a melee attack</p><hr /><p><strong>Effect</strong> The dragon's superheated blood spills onto the attacker. The target takes @Damage[6d6[fire]] damage (@Check[reflex|dc:29|basic] save).</p>"
+   },
+   {
+    "creature": "Cinder Dragon (Young)",
+    "reaction": "Boiling Blood",
+    "pack": "pathfinder-monster-core-2",
+    "trigger": "reactorHit",
+    "effect": "saveDamage",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> The dragon is critically hit with a melee attack</p><hr /><p><strong>Effect</strong> The dragon's superheated blood spills onto the attacker. The target takes @Damage[6d6[fire]] damage (@Check[reflex|dc:29|basic] save).</p>"
+   },
+   {
+    "creature": "Diabolic Archdragon",
+    "reaction": "Hell's Sting",
+    "pack": "lost-omens-bestiary",
+    "trigger": "reactorHit",
+    "effect": "saveDamage",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> The dragon is critically hit with a melee attack</p><hr /><p><strong>Effect</strong> The dragon channels the rancor of Hell back through the body of their foe, overwhelming it with an infernal assault on the mind. The triggering creature takes @Damage[12d6[mental]] damage with a @Check[will|dc:46|basic] save. Holy creatures use an outcome one degree of success worse than they roll on their saving throw.</p>"
+   },
+   {
+    "creature": "Diabolic Archdragon (Spellcaster)",
+    "reaction": "Hell's Sting",
+    "pack": "lost-omens-bestiary",
+    "trigger": "reactorHit",
+    "effect": "saveDamage",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> The dragon is critically hit with a melee attack</p><hr /><p><strong>Effect</strong> The dragon channels the rancor of Hell back through the body of their foe, overwhelming it with an infernal assault on the mind. The triggering creature takes @Damage[12d6[mental]] damage with a @Check[will|dc:46|basic] save. Holy creatures use an outcome one degree of success worse than they roll on their saving throw.</p>"
+   },
+   {
+    "creature": "Diabolic Dragon (Adult, Spellcaster)",
+    "reaction": "Hell's Sting",
+    "pack": "pathfinder-monster-core",
+    "trigger": "reactorHit",
+    "effect": "saveDamage",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> The dragon is critically hit with a melee attack</p>\n<hr />\n<p><strong>Effect</strong> The dragon channels the rancor of Hell back through the body of their foe, overwhelming it with an infernal assault on the mind. The triggering creature takes @Damage[8d6[mental]] damage with a @Check[will|dc:36|basic] save. Holy creatures use an outcome one degree of success worse than they roll on their saving throw.</p>"
+   },
+   {
+    "creature": "Diabolic Dragon (Adult)",
+    "reaction": "Hell's Sting",
+    "pack": "pathfinder-monster-core",
+    "trigger": "reactorHit",
+    "effect": "saveDamage",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> The dragon is critically hit with a melee attack</p>\n<hr />\n<p><strong>Effect</strong> The dragon channels the rancor of Hell back through the body of their foe, overwhelming it with an infernal assault on the mind. The triggering creature takes @Damage[8d6[mental]] damage with a @Check[will|dc:36|basic] save. Holy creatures use an outcome one degree of success worse than they roll on their saving throw.</p>"
+   },
+   {
+    "creature": "Diabolic Dragon (Ancient, Spellcaster)",
+    "reaction": "Hell's Sting",
+    "pack": "pathfinder-monster-core",
+    "trigger": "reactorHit",
+    "effect": "saveDamage",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> The dragon is critically hit with a melee attack</p>\n<hr />\n<p><strong>Effect</strong> The dragon channels the rancor of Hell back through the body of their foe, overwhelming it with an infernal assault on the mind. The triggering creature takes @Damage[10d6[mental]] damage with a @Check[will|dc:42|basic] save. Holy creatures use an outcome one degree of success worse than they roll on their saving throw.</p>"
+   },
+   {
+    "creature": "Diabolic Dragon (Ancient)",
+    "reaction": "Hell's Sting",
+    "pack": "pathfinder-monster-core",
+    "trigger": "reactorHit",
+    "effect": "saveDamage",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> The dragon is critically hit with a melee attack</p>\n<hr />\n<p><strong>Effect</strong> The dragon channels the rancor of Hell back through the body of their foe, overwhelming it with an infernal assault on the mind. The triggering creature takes @Damage[10d6[mental]] damage with a @Check[will|dc:42|basic] save. Holy creatures use an outcome one degree of success worse than they roll on their saving throw.</p>"
+   },
+   {
+    "creature": "Diabolic Dragon (Young, Spellcaster)",
+    "reaction": "Hell's Sting",
+    "pack": "pathfinder-monster-core",
+    "trigger": "reactorHit",
+    "effect": "saveDamage",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> The dragon is critically hit with a melee attack</p>\n<hr />\n<p><strong>Effect</strong> The dragon channels the rancor of Hell back through the body of their foe, overwhelming it with an infernal assault on the mind. The triggering creature takes @Damage[6d6[mental]] damage with a @Check[will|dc:30|basic] save. Holy creatures use an outcome one degree of success worse than they roll on their saving throw.</p>"
+   },
+   {
+    "creature": "Diabolic Dragon (Young)",
+    "reaction": "Hell's Sting",
+    "pack": "pathfinder-monster-core",
+    "trigger": "reactorHit",
+    "effect": "saveDamage",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> The dragon is critically hit with a melee attack</p>\n<hr />\n<p><strong>Effect</strong> The dragon channels the rancor of Hell back through the body of their foe, overwhelming it with an infernal assault on the mind. The triggering creature takes @Damage[6d6[mental]] damage with a @Check[will|dc:30|basic] save. Holy creatures use an outcome one degree of success worse than they roll on their saving throw.</p>"
+   },
+   {
+    "creature": "Peluda",
+    "reaction": "Quill Thrust",
+    "pack": "pathfinder-bestiary-2",
+    "trigger": "attackedInReach",
+    "effect": "counterStrike",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> A creature within 10 feet attempts a melee Strike against the peluda</p>\n<hr />\n<p><strong>Effect</strong> The peluda shifts their position and makes a quill Strike against the attacking creature. This Strike doesn't count toward the peluda's multiple attack penalty, and the peluda's multiple attack penalty doesn't apply to this Strike.</p>"
+   },
+   {
+    "creature": "Carnivorous Blob",
+    "reaction": "Retaliating Strike",
+    "pack": "pathfinder-monster-core-2",
+    "trigger": "reactorDamaged",
+    "effect": "counterStrike",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> The carnivorous blob takes damage from any source</p><hr /><p><strong>Effect</strong> The blob makes a pseudopod Strike against an adjacent target. If an adjacent creature dealt the triggering damage, that creature is the target of this Retaliating Strike.</p>"
+   },
+   {
+    "creature": "Ahrkinos (3-4)",
+    "reaction": "Tail Lash",
+    "pack": "pfs-season-1-bestiary",
+    "trigger": "attackedInReach",
+    "effect": "counterStrike",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> A creature within reach of Ahrkinos's tail uses an action to Strike or attempt a skill check.</p>\n<hr />\n<p><strong>Effect</strong> Ahrkinos attempts to Strike the triggering creature with his tail. If he hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>"
+   },
+   {
+    "creature": "Ahrkinos (5-6)",
+    "reaction": "Tail Lash",
+    "pack": "pfs-season-1-bestiary",
+    "trigger": "attackedInReach",
+    "effect": "counterStrike",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> A creature within reach of Ahrkinos's tail uses an action to Strike or attempt a skill check.</p>\n<hr />\n<p><strong>Effect</strong> Ahrkinos attempts to Strike the triggering creature with his tail. If he hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>"
+   },
+   {
+    "creature": "Black Dragon (Adult, Spellcaster)",
+    "reaction": "Tail Lash",
+    "pack": "pathfinder-bestiary",
+    "trigger": "attackedInReach",
+    "effect": "counterStrike",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail takes an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strikes with its tail at the triggering creature at a -2 penalty. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
+   },
+   {
+    "creature": "Black Dragon (Adult)",
+    "reaction": "Tail Lash",
+    "pack": "pathfinder-bestiary",
+    "trigger": "attackedInReach",
+    "effect": "counterStrike",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail takes an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strikes with its tail at the triggering creature at a -2 penalty. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
+   },
+   {
+    "creature": "Black Dragon (Ancient, Spellcaster)",
+    "reaction": "Tail Lash",
+    "pack": "pathfinder-bestiary",
+    "trigger": "attackedInReach",
+    "effect": "counterStrike",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail takes an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strikes with its tail at the triggering creature at a -2 penalty. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
+   },
+   {
+    "creature": "Black Dragon (Ancient)",
+    "reaction": "Tail Lash",
+    "pack": "pathfinder-bestiary",
+    "trigger": "attackedInReach",
+    "effect": "counterStrike",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail takes an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strikes with its tail at the triggering creature at a -2 penalty. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
+   },
+   {
+    "creature": "Black Dragon (Young, Spellcaster)",
+    "reaction": "Tail Lash",
+    "pack": "pathfinder-bestiary",
+    "trigger": "attackedInReach",
+    "effect": "counterStrike",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail takes an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strikes with its tail at the triggering creature at a -2 penalty. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
+   },
+   {
+    "creature": "Black Dragon (Young)",
+    "reaction": "Tail Lash",
+    "pack": "pathfinder-bestiary",
+    "trigger": "attackedInReach",
+    "effect": "counterStrike",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail takes an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strikes with its tail at the triggering creature at a -2 penalty. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
+   },
+   {
+    "creature": "Bog Archdragon",
+    "reaction": "Tail Lash",
+    "pack": "lost-omens-bestiary",
+    "trigger": "attackedInReach",
+    "effect": "counterStrike",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail makes a Strike or attempts a skill check as part of an attack action</p><hr /><p><strong>Effect</strong> The dragon Strikes with their tail at the triggering creature with a –2 penalty. If the Strike hits, the creature takes a –2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
+   },
+   {
+    "creature": "Bog Archdragon (Spellcaster)",
+    "reaction": "Tail Lash",
+    "pack": "lost-omens-bestiary",
+    "trigger": "attackedInReach",
+    "effect": "counterStrike",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail makes a Strike or attempts a skill check as part of an attack action</p><hr /><p><strong>Effect</strong> The dragon Strikes with their tail at the triggering creature with a –2 penalty. If the Strike hits, the creature takes a –2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
+   },
+   {
+    "creature": "Bog Dragon (Adult, Spellcaster)",
+    "reaction": "Tail Lash",
+    "pack": "lost-omens-bestiary",
+    "trigger": "attackedInReach",
+    "effect": "counterStrike",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail makes a Strike or attempts a skill check as part of an attack action</p><hr /><p><strong>Effect</strong> The dragon Strikes with their tail at the triggering creature with a –2 penalty. If the Strike hits, the creature takes a –2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
+   },
+   {
+    "creature": "Bog Dragon (Adult)",
+    "reaction": "Tail Lash",
+    "pack": "lost-omens-bestiary",
+    "trigger": "attackedInReach",
+    "effect": "counterStrike",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail makes a Strike or attempts a skill check as part of an attack action</p><hr /><p><strong>Effect</strong> The dragon Strikes with their tail at the triggering creature with a –2 penalty. If the Strike hits, the creature takes a –2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
+   },
+   {
+    "creature": "Bog Dragon (Ancient, Spellcaster)",
+    "reaction": "Tail Lash",
+    "pack": "lost-omens-bestiary",
+    "trigger": "attackedInReach",
+    "effect": "counterStrike",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail makes a Strike or attempts a skill check as part of an attack action</p><hr /><p><strong>Effect</strong> The dragon Strikes with their tail at the triggering creature with a –2 penalty. If the Strike hits, the creature takes a –2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
+   },
+   {
+    "creature": "Bog Dragon (Ancient)",
+    "reaction": "Tail Lash",
+    "pack": "lost-omens-bestiary",
+    "trigger": "attackedInReach",
+    "effect": "counterStrike",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail makes a Strike or attempts a skill check as part of an attack action</p><hr /><p><strong>Effect</strong> The dragon Strikes with their tail at the triggering creature with a –2 penalty. If the Strike hits, the creature takes a –2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
+   },
+   {
+    "creature": "Bog Dragon (Young, Spellcaster)",
+    "reaction": "Tail Lash",
+    "pack": "lost-omens-bestiary",
+    "trigger": "attackedInReach",
+    "effect": "counterStrike",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail makes a Strike or attempts a skill check as part of an attack action</p><hr /><p><strong>Effect</strong> The dragon Strikes with their tail at the triggering creature with a –2 penalty. If the Strike hits, the creature takes a –2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
+   },
+   {
+    "creature": "Bog Dragon (Young)",
+    "reaction": "Tail Lash",
+    "pack": "lost-omens-bestiary",
+    "trigger": "attackedInReach",
+    "effect": "counterStrike",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail makes a Strike or attempts a skill check as part of an attack action</p><hr /><p><strong>Effect</strong> The dragon Strikes with their tail at the triggering creature with a –2 penalty. If the Strike hits, the creature takes a –2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
+   },
+   {
+    "creature": "Demonic Ocean Drake",
+    "reaction": "Tail Lash",
+    "pack": "pfs-season-6-bestiary",
+    "trigger": "attackedInReach",
+    "effect": "counterStrike",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> A creature within reach of the ocean drake's tail uses an action to Strike or attempt a skill check.</p><hr /><p><strong>Effect</strong> The ocean drake attempts to Strike the triggering creature with its tail. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p><hr /><p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
+   },
+   {
+    "creature": "Demonic River Drake",
+    "reaction": "Tail Lash",
+    "pack": "pfs-season-6-bestiary",
+    "trigger": "attackedInReach",
+    "effect": "counterStrike",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> A creature within reach of the river drake's tail uses an action to Strike or attempt a skill check.</p><hr /><p><strong>Effect</strong> The river drake attempts to Strike the triggering creature with its tail. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p><hr /><p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
+   },
+   {
+    "creature": "Enraged Bun the Black",
+    "reaction": "Tail Lash",
+    "pack": "pfs-season-6-bestiary",
+    "trigger": "attackedInReach",
+    "effect": "counterStrike",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> A creature within reach of Bun the Black's tail uses an action to Strike or attempt a skill check</p><hr /><p><strong>Effect</strong> Bun the Black attempts to Strike the triggering creature with their tail. If it hits, the target takes a –2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
+   },
+   {
+    "creature": "Ilthuliak",
+    "reaction": "Tail Lash",
+    "pack": "kingmaker-bestiary",
+    "trigger": "attackedInReach",
+    "effect": "counterStrike",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail takes an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strikes with its tail at the triggering creature at a -2 penalty. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
+   },
+   {
+    "creature": "River Drake",
+    "reaction": "Tail Lash",
+    "pack": "pathfinder-monster-core",
+    "trigger": "attackedInReach",
+    "effect": "counterStrike",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> A creature within reach of the river drake's tail uses an action to Strike or attempt a skill check.</p>\n<hr />\n<p><strong>Effect</strong> The river drake attempts to Strike the triggering creature with its tail. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
+   },
+   {
+    "creature": "Scarhorn",
+    "reaction": "Tail Lash",
+    "pack": "seven-dooms-for-sandpoint-bestiary",
+    "trigger": "attackedInReach",
+    "effect": "counterStrike",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail takes an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strikes with its tail at the triggering creature at a -2 penalty. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
+   },
+   {
+    "creature": "Venexus's Chosen",
+    "reaction": "Tail Lash",
+    "pack": "quest-for-the-frozen-flame-bestiary",
+    "trigger": "attackedInReach",
+    "effect": "counterStrike",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> A creature within reach of the chosen's tail Strike uses an action to Strike or attempt a skill check</p><hr />\n<p><strong>Effect</strong> Venexus's chosen attempts to Strike the triggering creature with their tail. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
+   },
+   {
+    "creature": "Sedacthy Marauder",
+    "reaction": "Vengeful Throw",
+    "pack": "pathfinder-monster-core",
+    "trigger": "reactorDamaged",
+    "effect": "counterStrike",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> The marauder takes damage from a creature 20 feet or further away</p>\n<hr />\n<p><strong>Effect</strong> The marauder makes a ranged spear Strike against the triggering creature. This attack doesn't take a range increment penalty if the target is within the second range increment.</p>"
+   },
+   {
+    "creature": "Morrigna",
+    "reaction": "Wrappings Lash",
+    "pack": "pathfinder-monster-core",
+    "trigger": "attackedInReach",
+    "effect": "counterStrike",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> A creature within reach of the morrigna's web wrappings uses an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The morrigna makes a web wrappings Strike against the triggering creature. If the strike is a critical hit, the triggering action is disrupted.</p>"
    }
   ]
  }

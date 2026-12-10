@@ -24,6 +24,8 @@ export const WIRED_TRIGGERS = Object.freeze([
   "allyAttacked",
   "attackedInReach",
   "reactorHit",
+  // #1402: a creature took damage (emitted from the actor-update damage detector)
+  "reactorDamaged",
   // #1344: proximity (approach / end of turn / start of turn)
   "proximityApproach",
   "proximityEndTurn",
@@ -31,7 +33,7 @@ export const WIRED_TRIGGERS = Object.freeze([
 ]);
 
 /** Effect shapes the module can execute. */
-export const EXECUTABLE_SHAPES = Object.freeze(["counterStrike", "saveCondition"]);
+export const EXECUTABLE_SHAPES = Object.freeze(["counterStrike", "saveCondition", "saveDamage"]);
 
 const always = () => true;
 
@@ -205,6 +207,10 @@ export function buildDerivedReactionDefs(actor) {
       triggerParams: trigger.params,
       // #1646: the saveCondition shape carries its params onto the def.
       ...(effect.shape === "saveCondition" ? { shape: "saveCondition", saveCondition: effect.params } : {}),
+      // #1402: the saveDamage shape (Boiling Blood, Hell's Sting) likewise; a
+      // counterStrike's reviewed riders (disruptOnCrit, shiftFirst, ...) ride along.
+      ...(effect.shape === "saveDamage" ? { shape: "saveDamage", saveDamage: effect.params } : {}),
+      riders: effect.params.riders ?? null,
     });
   }
   return defs;
