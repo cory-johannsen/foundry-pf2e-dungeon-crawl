@@ -4907,6 +4907,8 @@ function collectOtherTriggeredOptions(combat, attacker, target, attackMessage, o
     if (!hasLineOfSight(combat, reactor.token, attacker.token)) continue;
     for (const { def, item } of reactionItemsFor(reactor.actor)) {
       if (!def.derived || !OTHER_TRIGGERED_KINDS.includes(def.triggers[0])) continue;
+      // #1402: a save-damage reaction (Boiling Blood, Hell's Sting) is not a Strike; its own executor runs it.
+      if (def.shape === "saveDamage") continue;
       const params = def.triggerParams ?? {};
       const kind = def.triggers[0];
       if (kind === "allyAttacked") {
@@ -4947,6 +4949,21 @@ function collectOtherTriggeredOptions(combat, attacker, target, attackMessage, o
 const OTHER_TRIGGERED_KINDS = ["allyAttacked", "attackedInReach", "reactorHit"];
 
 /**
+ * #1402: the +N untyped modifier that cancels a thrown Strike's range-increment
+ * penalty (-2 per increment beyond the first) while the target is within the
+ * `throughIncrement`-th range increment (Vengeful Throw: the second). null when
+ * there is no penalty to cancel (first increment), the target is past that
+ * increment, or the weapon's increment or the distance is unknown.
+ */
+function noRangePenaltyOffset(strike, distanceFeet, throughIncrement) {
+  const increment = rangeIncrementFeet(strike?.item);
+  if (!increment || !Number.isFinite(distanceFeet)) return null;
+  const n = Math.ceil(distanceFeet / increment);
+  if (n < 2 || n > throughIncrement) return null;
+  return 2 * (n - 1);
+}
+
+/**
  * #961: executes an actor-derived counter-Strike -- records the reaction
  * first, rolls the named-limb Strike at the triggering creature (with the
  * reaction's own attack penalty, e.g. Tail Lash's -2), announces it, and when
@@ -4954,22 +4971,53 @@ const OTHER_TRIGGERED_KINDS = ["allyAttacked", "attackedInReach", "reactorHit"];
  * retroactively: if that penalty would have turned the triggering attack's
  * hit into a miss, the result is `{ turnedToMiss, newOutcome }` (the caller
  * drops the attack's damage, the same way an AC-bonus reaction does).
- * Returns `{ outcome, turnedToMiss, newOutcome }`.
+ *
+ * #1402: `def.riders` (reviewed override riders):
+ *  - `shiftFirst`: Step one square toward the attacker before the Strike (no
+ *    reactions); a Step that fails or throws still lets the Strike happen.
+ *  - `noMap`: the Strike is always made at the first (no-penalty) variant and
+ *    touches no MAP bookkeeping -- as every counter-Strike already does.
+ *  - `disruptOnCrit`: a critical-hit Strike disrupts the triggering action
+ *    (`disrupted: true`); a triggering hit is then dropped like a turned-to-miss
+ *    (`turnedToMiss`, `newOutcome: "failure"`), so every caller that already
+ *    drops damage for a turned-to-miss does so here.
+ *  - `noRangePenalty` (+ `noRangePenaltyThroughIncrement`): cancels the thrown
+ *    Strike's range-increment penalty through that increment.
+ * `deps.strideByPosture` is a test seam.
+ * Returns `{ outcome, turnedToMiss, newOutcome, disrupted? }`.
  */
-async function executeCounterStrikeReaction(combat, chosen, attacker, decision) {
+export async function executeCounterStrikeReaction(combat, chosen, attacker, decision, deps = {}) {
   const { reactor, def, ctx } = chosen;
+  const riders = def.riders ?? {};
   await markReactionUsed(combat, reactor.id, combat.round);
-  const extras = { report: {} };
-  if (def.penalty) {
-    const Modifier = game.pf2e?.Modifier;
-    if (typeof Modifier === "function") {
-      extras.modifiers = [new Modifier({ slug: def.id, label: def.label, modifier: def.penalty, type: "untyped" })];
+  const notes = [];
+  if (riders.shiftFirst) {
+    try {
+      const stride = deps.strideByPosture ?? strideByPosture;
+      const moved = await stride(combat, reactor, "approach", attacker, { maxSquares: 1, suppressReactions: true });
+      notes.push(moved === "moved" ? `${reactor.name} shifts toward ${attacker?.name ?? "the attacker"}.` : `${reactor.name} could not shift (${moved}).`);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1402: ${reactor?.name}'s ${def?.label} Step failed:`, err?.message ?? err);
     }
   }
+  const extras = { report: {} };
+  const modifiers = [];
+  const Modifier = game.pf2e?.Modifier;
+  if (typeof Modifier === "function") {
+    if (def.penalty) modifiers.push(new Modifier({ slug: def.id, label: def.label, modifier: def.penalty, type: "untyped" }));
+    if (riders.noRangePenalty) {
+      const gridSize = combat.scene?.grid?.size ?? 100;
+      const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+      const strike = (reactor.actor?.system?.actions ?? []).find((a) => (a.item?.slug ?? a.slug ?? a.label) === ctx.actionSlug);
+      const offset = noRangePenaltyOffset(strike, chebyshevSquares(reactor.token, attacker.token, gridSize) * gridDistanceFt, riders.noRangePenaltyThroughIncrement ?? 2);
+      if (offset) modifiers.push(new Modifier({ slug: `${def.id}-no-range-penalty`, label: `${def.label} (no range increment penalty)`, modifier: offset, type: "untyped" }));
+    }
+  }
+  if (modifiers.length) extras.modifiers = modifiers;
   const outcome = await rollAndApplyStrikeAtVariant(combat, reactor, attacker, ctx.actionSlug, 0, extras);
-  const notes = [];
   let turnedToMiss = false;
   let newOutcome = ctx.outcome;
+  let disrupted = false;
   const penalty = def.retroactivePenalty;
   if (penalty && isHitOutcome(outcome) && isHitOutcome(ctx.outcome)) {
     const total = Number(ctx.attackTotal);
@@ -4985,8 +5033,16 @@ async function executeCounterStrikeReaction(combat, chosen, attacker, decision) 
       notes.push(`The triggering roll takes a ${penalty.value} ${penalty.type} penalty (roll total unavailable).`);
     }
   }
+  if (riders.disruptOnCrit && outcome === "criticalSuccess") {
+    disrupted = true;
+    notes.push("Critical hit: the triggering action is disrupted.");
+    if (isHitOutcome(ctx.outcome)) {
+      turnedToMiss = true;
+      newOutcome = "failure";
+    }
+  }
   await postReactionChat(reactor, attacker, def, reactionDecisionNote(decision, notes.join(" ")));
-  return { outcome, turnedToMiss, newOutcome };
+  return { outcome, turnedToMiss, newOutcome, ...(riders.disruptOnCrit ? { disrupted } : {}) };
 }
 
 /**
