@@ -21,6 +21,10 @@ export const STATEFUL_PREDICATE_TYPES = new Set([
   "swornOathAgainst",
   "spellstrikeCharged",
   "lastActionWasSpellstrike",
+  // #1390: firearm wielding, read from ctx.firearms (firearm-state.mjs's firearmFacts).
+  "wieldingFirearm",
+  "wieldingTwoHandedRanged",
+  "wieldingFirearmOrCrossbowOneHand",
 ]);
 
 // #1389: a Spellstrike includes a Strike (Player Core 2), so a "previous action was a Strike" gate sees it.
@@ -37,6 +41,16 @@ function lastSpellstrikeHolds(predicate, ctx) {
   if (predicate.success && last.hit !== true) return false;
   if (predicate.energyDamage && !(last.damageTypes ?? []).some((t) => ENERGY_DAMAGE_TYPES.has(t))) return false;
   return true;
+}
+
+/** #1390: the wielded weapons' facts (`ctx.firearms.wielded`); [] when unknown. */
+const wieldedFacts = (ctx) => (Array.isArray(ctx?.firearms?.wielded) ? ctx.firearms.wielded : []);
+
+/** "You're wielding a [loaded] firearm [or crossbow]" / "a loaded crossbow":
+ * `loaded` needs the weapon loaded; `crossbowToo` admits a crossbow; `crossbowOnly` admits only one. */
+function wieldingFirearmHolds(predicate, ctx) {
+  const groups = predicate.crossbowOnly ? ["crossbow"] : predicate.crossbowToo ? ["firearm", "crossbow"] : ["firearm"];
+  return wieldedFacts(ctx).some((w) => w.rangedFirearm === true && groups.includes(w.group) && (!predicate.loaded || w.loaded === true));
 }
 
 const slugOf = (value) =>
@@ -90,6 +104,14 @@ export function statefulPredicateHolds(predicate, ctx, opponent = null) {
         return ctx.spellstrikeCharged === true;
       case "lastActionWasSpellstrike":
         return lastSpellstrikeHolds(predicate, ctx);
+      case "wieldingFirearm":
+        return wieldingFirearmHolds(predicate, ctx);
+      case "wieldingTwoHandedRanged":
+        return wieldedFacts(ctx).some((w) => w.rangedFirearm === true && w.hands === 2);
+      case "wieldingFirearmOrCrossbowOneHand":
+        return wieldedFacts(ctx).some(
+          (w) => w.rangedFirearm === true && w.hands === 1 && w.handsHeld === 1 && w.otherHandMeleeOrEmpty === true,
+        );
       default:
         return false;
     }

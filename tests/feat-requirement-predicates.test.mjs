@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { featRequirementsHold, statefulPredicateHolds } from "../scripts/feat-requirement-predicates.mjs";
+import { STATEFUL_PREDICATE_TYPES, featRequirementsHold, statefulPredicateHolds } from "../scripts/feat-requirement-predicates.mjs";
 
 // #992: closed-world evaluation of the three tracked-state Requirements.
 
@@ -99,5 +99,100 @@ describe("Spellstrike predicates (#1389)", () => {
   it("a Strike that is not a Spellstrike (no record) does not satisfy it; featRequirementsHold routes both", () => {
     expect(featRequirementsHold([charged, lastSS], { spellstrikeCharged: true, ...ss() }, () => true)).toBe(true);
     expect(featRequirementsHold([charged, lastSS], { spellstrikeCharged: true, lastAction: { type: "strike", strike: { hit: true } } }, () => true)).toBe(false);
+  });
+});
+
+// #1390: the firearm wielding predicates read ctx.firearms.wielded (agent-feature-state.mjs's buildFeatureContext).
+describe("firearm predicates (#1390)", () => {
+  const w = (over = {}) => ({
+    id: "w1", slug: "flintlock-pistol", group: "firearm", loaded: true, hands: 1, handsHeld: 1,
+    rangedFirearm: true, melee: false, otherHandMeleeOrEmpty: true, ...over,
+  });
+  const fctx = (...wielded) => ({ firearms: { wielded } });
+  const pistol = w();
+  const arquebus = w({ id: "w2", slug: "arquebus", hands: 2, handsHeld: 2, otherHandMeleeOrEmpty: false });
+  const crossbow = w({ id: "w3", slug: "crossbow", group: "crossbow", hands: 2, handsHeld: 2, otherHandMeleeOrEmpty: false });
+  const handCrossbow = w({ id: "w4", slug: "hand-crossbow", group: "crossbow" });
+  const sword = w({ id: "w5", slug: "longsword", group: "sword", loaded: false, rangedFirearm: false, melee: true });
+
+  it("the three types are stateful", () => {
+    for (const t of ["wieldingFirearm", "wieldingTwoHandedRanged", "wieldingFirearmOrCrossbowOneHand"]) {
+      expect(STATEFUL_PREDICATE_TYPES.has(t)).toBe(true);
+    }
+  });
+
+  describe("wieldingFirearm", () => {
+    it("any wielded firearm; a crossbow only with crossbowToo; loaded only when asked", () => {
+      expect(statefulPredicateHolds({ type: "wieldingFirearm" }, fctx(pistol))).toBe(true);
+      expect(statefulPredicateHolds({ type: "wieldingFirearm" }, fctx(handCrossbow))).toBe(false);
+      expect(statefulPredicateHolds({ type: "wieldingFirearm", crossbowToo: true }, fctx(handCrossbow))).toBe(true);
+      expect(statefulPredicateHolds({ type: "wieldingFirearm" }, fctx(sword))).toBe(false);
+      expect(statefulPredicateHolds({ type: "wieldingFirearm" }, fctx())).toBe(false);
+    });
+    it("loaded: true needs the firearm to be loaded; an unloaded one satisfies the bare predicate", () => {
+      const empty = w({ loaded: false });
+      expect(statefulPredicateHolds({ type: "wieldingFirearm", loaded: true }, fctx(empty))).toBe(false);
+      expect(statefulPredicateHolds({ type: "wieldingFirearm", loaded: true }, fctx(pistol))).toBe(true);
+      expect(statefulPredicateHolds({ type: "wieldingFirearm" }, fctx(empty))).toBe(true);
+    });
+    it("loaded: any one wielded loaded firearm is enough when two are held", () => {
+      const empty = w({ id: "e", loaded: false });
+      expect(statefulPredicateHolds({ type: "wieldingFirearm", loaded: true }, fctx(empty, pistol))).toBe(true);
+    });
+    it("crossbowOnly accepts only a crossbow", () => {
+      const crossbowOnly = { type: "wieldingFirearm", loaded: true, crossbowToo: true, crossbowOnly: true };
+      expect(statefulPredicateHolds(crossbowOnly, fctx(pistol))).toBe(false);
+      expect(statefulPredicateHolds(crossbowOnly, fctx(handCrossbow))).toBe(true);
+    });
+    it("closed world: no context or no firearm facts is false", () => {
+      expect(statefulPredicateHolds({ type: "wieldingFirearm" }, null)).toBe(false);
+      expect(statefulPredicateHolds({ type: "wieldingFirearm" }, {})).toBe(false);
+      expect(statefulPredicateHolds({ type: "wieldingFirearm" }, { firearms: {} })).toBe(false);
+    });
+  });
+
+  describe("wieldingTwoHandedRanged", () => {
+    const p = { type: "wieldingTwoHandedRanged" };
+    it("a two-handed firearm or crossbow held in two hands", () => {
+      expect(statefulPredicateHolds(p, fctx(arquebus))).toBe(true);
+      expect(statefulPredicateHolds(p, fctx(crossbow))).toBe(true);
+    });
+    it("a one-handed pistol, even held in two hands, is not two-handed", () => {
+      expect(statefulPredicateHolds(p, fctx(w({ handsHeld: 2 })))).toBe(false);
+      expect(statefulPredicateHolds(p, fctx(pistol))).toBe(false);
+    });
+    it("a melee weapon is not", () => {
+      expect(statefulPredicateHolds(p, fctx(w({ slug: "greatsword", group: "sword", hands: 2, handsHeld: 2, rangedFirearm: false, melee: true })))).toBe(false);
+    });
+    it("loaded does not matter for the bare predicate, and closed-world otherwise", () => {
+      expect(statefulPredicateHolds(p, fctx(w({ ...arquebus, loaded: false })))).toBe(true);
+      expect(statefulPredicateHolds(p, null)).toBe(false);
+      expect(statefulPredicateHolds(p, {})).toBe(false);
+    });
+  });
+
+  describe("wieldingFirearmOrCrossbowOneHand", () => {
+    const p = { type: "wieldingFirearmOrCrossbowOneHand", otherHand: "meleeOrEmpty" };
+    it("a one-handed firearm or crossbow with the other hand empty or a one-handed melee weapon", () => {
+      expect(statefulPredicateHolds(p, fctx(pistol))).toBe(true);
+      expect(statefulPredicateHolds(p, fctx(handCrossbow))).toBe(true);
+      expect(statefulPredicateHolds(p, fctx(pistol, w({ id: "d", slug: "dagger", group: "knife", loaded: false, rangedFirearm: false, melee: true })))).toBe(true);
+    });
+    it("not when the other hand is occupied, or the weapon needs two hands", () => {
+      expect(statefulPredicateHolds(p, fctx(w({ otherHandMeleeOrEmpty: false })))).toBe(false);
+      expect(statefulPredicateHolds(p, fctx(arquebus))).toBe(false);
+      expect(statefulPredicateHolds(p, fctx(w({ handsHeld: 2, otherHandMeleeOrEmpty: false })))).toBe(false);
+    });
+    it("a melee weapon alone does not satisfy it; loaded is not required", () => {
+      expect(statefulPredicateHolds(p, fctx(sword))).toBe(false);
+      expect(statefulPredicateHolds(p, fctx(w({ loaded: false })))).toBe(true);
+      expect(statefulPredicateHolds(p, null)).toBe(false);
+    });
+  });
+
+  it("featRequirementsHold routes them through the stateful evaluator, not the stateless base", () => {
+    const base = () => true;
+    expect(featRequirementsHold([{ type: "wieldingFirearm", loaded: true }], fctx(pistol), base)).toBe(true);
+    expect(featRequirementsHold([{ type: "wieldingFirearm", loaded: true }], fctx(w({ loaded: false })), base)).toBe(false);
   });
 });

@@ -28,6 +28,8 @@
  * that fight and gone when the combat is deleted.
  */
 
+import { firearmFacts } from "./firearm-state.mjs";
+
 const MODULE_ID = "pf2e-dungeon-crawl";
 
 export const FEATURE_STATE_FLAG = "agentFeatureState";
@@ -173,6 +175,8 @@ export function buildFeatureContext({ state, combatant, lastAction, allyIds = ne
     // #1389: the Spellstrike charge and the last action's Spellstrike record.
     spellstrikeCharged: getSpellstrikeCharged(state, combatant?.id, combatStarted),
     lastSpellstrike: lastAction?.spellstrike ?? null,
+    // #1390: the wielded firearms/crossbows (loaded, hands) the firearm Requirements read.
+    firearms: firearmFacts(actor),
     isSwornAgainst: (opponent) => {
       if (!opponent) return false;
       if (opponent.tokenUuid && getOathSwornAgainst(state, combatant?.id) === opponent.tokenUuid) return true;

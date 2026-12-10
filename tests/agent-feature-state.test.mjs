@@ -155,3 +155,24 @@ describe("Spellstrike charge (#1389)", () => {
     expect(buildFeatureContext({ state: emptyFeatureState(), combatant: { id: "magus" } }).spellstrikeCharged).toBe(false);
   });
 });
+
+describe("buildFeatureContext.firearms (#1390)", () => {
+  const pistol = {
+    id: "w1", slug: "flintlock-pistol", type: "weapon", handsHeld: 1, isRanged: true,
+    system: { group: "firearm", range: 40, ammo: { baseType: "rounds-flintlock-pistol", builtIn: false, capacity: 1 }, reload: { value: "1" }, usage: { value: "held-in-one-hand" }, equipped: { carryType: "held", handsHeld: 1 }, traits: { value: [] } },
+    subitems: [{ id: "a1", type: "ammo", quantity: 1, isMagazine: false, system: { uses: { value: 1, max: 1 } } }],
+  };
+  const sheathed = { ...pistol, id: "w2", handsHeld: 0, system: { ...pistol.system, equipped: { carryType: "worn" } } };
+  const combatantOf = (weapons) => ({ id: "gs", actor: { itemTypes: { feat: [], weapon: weapons }, items: weapons } });
+
+  it("returns the wielded weapons and whether each is loaded", () => {
+    const ctx = buildFeatureContext({ state: emptyFeatureState(), combatant: combatantOf([pistol, sheathed]) });
+    expect(ctx.firearms.wielded).toEqual([expect.objectContaining({ id: "w1", slug: "flintlock-pistol", group: "firearm", loaded: true, hands: 1 })]);
+  });
+  it("an unloaded weapon is wielded but not loaded; an actor with nothing wielded has none", () => {
+    const empty = { ...pistol, subitems: [] };
+    expect(buildFeatureContext({ state: emptyFeatureState(), combatant: combatantOf([empty]) }).firearms.wielded[0].loaded).toBe(false);
+    expect(buildFeatureContext({ state: emptyFeatureState(), combatant: combatantOf([sheathed]) }).firearms).toEqual({ wielded: [] });
+    expect(buildFeatureContext({ state: emptyFeatureState(), combatant: { id: "x", actor: null } }).firearms).toEqual({ wielded: [] });
+  });
+});

@@ -2,7 +2,8 @@
 // #998: ranked audit of the archetype/mythic targeted feats (action/free
 // action, no selfEffect) against #947's shapes. Classifies each as
 //   override            -- a reviewed hand-written entry in scripts/feat-action-overrides.mjs (#1118),
-//                          or a reviewed Magus feat in scripts/spellstrike.mjs MAGUS_FEATS (#1389)
+//                          a reviewed Magus feat in scripts/spellstrike.mjs MAGUS_FEATS (#1389),
+//                          or a reviewed Gunslinger feat in scripts/firearm-state.mjs GUNSLINGER_FEATS (#1390)
 //   parses              -- parses through the existing shapes as written today
 //   partial             -- a shape recognizes some of it but not all
 //   unsupported         -- no shape applies
@@ -31,6 +32,7 @@ import { parseMythicSpend, spendsMythicPoints } from "../scripts/feat-action-all
 import { classifyImpulseState } from "../scripts/kinetic-state.mjs";
 import { classifySpellshape } from "../scripts/spellshape-state.mjs";
 import { findMagusFeat } from "../scripts/spellstrike.mjs";
+import { findGunslingerFeat } from "../scripts/firearm-state.mjs";
 
 export { spendsMythicPoints };
 
@@ -111,6 +113,9 @@ export function classifyEntry(entry, group = "archetype-mythic") {
   if (group === "magus-gunslinger") {
     const magusFeat = findMagusFeat(asItem(entry));
     if (magusFeat) return { outcome: "override", shape: `spellstrike:${magusFeat.kind}`, reason: null };
+    // #1390: likewise a reviewed Gunslinger feat (scripts/firearm-state.mjs GUNSLINGER_FEATS).
+    const gunslingerFeat = findGunslingerFeat(asItem(entry));
+    if (gunslingerFeat) return { outcome: "override", shape: `gunslinger:${gunslingerFeat.kind}`, reason: null };
   }
   // #1118: a hand-reviewed override entry is the whole answer for its feat.
   const overridden = explainTargetedFeat(asItem(entry, true)).descriptor;

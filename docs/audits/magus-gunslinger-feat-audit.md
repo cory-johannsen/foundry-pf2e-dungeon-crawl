@@ -2,21 +2,25 @@
 
 Source: pf2e system compendia (feats, actions): action/free-action feats in the "magus-gunslinger" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)
 
-Counts: override: 5, partial: 45, unsupported: 36, noMechanicalOutcome: 2
+Counts: override: 9, partial: 42, unsupported: 35, noMechanicalOutcome: 2
 
 Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-gunslinger`
 
-## override (5)
+## override (9)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
 | Rapid Recharge | rapid-recharge | free |  | shape: spellstrike:rapidRecharge |
 | Cascading Ray | cascading-ray | 1 |  | shape: spellstrike:cascadingRay |
+| Reloading Strike | reloading-strike | 1 |  | shape: gunslinger:reloadingStrike |
+| Running Reload | running-reload | 1 |  | shape: gunslinger:runningReload |
+| Warning Shot | warning-shot | 1 |  | shape: gunslinger:warningShot |
 | Distracting Spellstrike | distracting-spellstrike | 2 |  | shape: spellstrike:distracting |
 | Lunging Spellstrike | lunging-spellstrike | 2 |  | shape: spellstrike:lunging |
+| Phalanx Breaker | phalanx-breaker | 2 |  | shape: gunslinger:phalanxBreaker |
 | Spell Swipe | spell-swipe | 3 |  | shape: spellstrike:spellSwipe |
 
-## partial (45)
+## partial (42)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
@@ -29,7 +33,6 @@ Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs magu
 | Finish The Job | finish-the-job | 1 |  | requirement outside the closed set |
 | Ostentatious Reload | ostentatious-reload | 1 |  | requirement outside the closed set |
 | Pistol Twirl | pistol-twirl | 1 |  | requirement outside the closed set |
-| Reloading Strike | reloading-strike | 1 |  | requirement outside the closed set |
 | Risky Reload | risky-reload | 1 |  | requirement outside the closed set |
 | Seize an Advantage | seize-an-advantage | 1 |  | requirement outside the closed set |
 | Shattering Shot | shattering-shot | 1 |  | requirement outside the closed set |
@@ -38,7 +41,6 @@ Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs magu
 | Touch and Go | touch-and-go | 1 |  | requirement outside the closed set |
 | Triggerbrand Salvo | triggerbrand-salvo | 1 |  | requirement outside the closed set |
 | Two-Weapon Fusillade | two-weapon-fusillade | 1 |  | requirement outside the closed set |
-| Warning Shot | warning-shot | 1 |  | requirement outside the closed set |
 | Alchemical Shot | alchemical-shot | 2 |  | requirement outside the closed set |
 | Blast Tackle | blast-tackle | 2 |  | requirement outside the closed set |
 | Devastating Spellstrike | devastating-spellstrike | 2 |  | requirement outside the closed set |
@@ -49,7 +51,6 @@ Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs magu
 | Overwhelming Spellstrike | overwhelming-spellstrike | 2 |  | requirement outside the closed set |
 | Paired Shots | paired-shots | 2 |  | requirement outside the closed set |
 | Penetrating Fire | penetrating-fire | 2 |  | requirement outside the closed set |
-| Phalanx Breaker | phalanx-breaker | 2 |  | requirement outside the closed set |
 | Rebounding Assault | rebounding-assault | 2 |  | requirement outside the closed set |
 | Recharging Flurry | recharging-flurry | 2 |  | requirement outside the closed set |
 | Scatter Blast | scatter-blast | 2 |  | requirement outside the closed set |
@@ -66,7 +67,7 @@ Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs magu
 | Spinning Crush | spinning-crush | 3 |  | requirement outside the closed set |
 | Whirlwind Spell | whirlwind-spell | 3 |  | requirement outside the closed set |
 
-## unsupported (36)
+## unsupported (35)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
@@ -93,7 +94,6 @@ Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs magu
 | Raconteur's Reload | raconteurs-reload | 1 |  | no 'Choose a target within N feet.' sentence |
 | Ricochet Shot | ricochet-shot | 1 |  | no plain 'Make a Strike.' sentence |
 | Running Recharge | running-recharge | 1 |  | no 'Choose a target within N feet.' sentence |
-| Running Reload | running-reload | 1 |  | no 'Choose a target within N feet.' sentence |
 | Thoughtful Reload | thoughtful-reload | 1 |  | no 'Choose a target within N feet.' sentence |
 | Whirlpool's Pull | whirlpools-pull | 1 |  | no 'Choose a target within N feet.' sentence |
 | Break Them Down | break-them-down | 2 |  | no plain 'Make a Strike.' sentence |
