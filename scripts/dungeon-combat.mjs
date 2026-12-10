@@ -71,7 +71,7 @@ import { evaluateRandomTableRoll, announceRandomTableRoll } from "./npc-random-t
 import { evaluatePriorState, pickBlock, collectGmNotes, resolveBlockDurations, oncePerTurnGuard, recordUse, resolveImmuneUntil, roundTurnReached, runCounteractStep, dismissCandidates, executeDismiss, postDismissCard } from "./aura-linked-save.mjs";
 import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget, pickAlternativeCheck } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreaturesAlongPath, scorePathHits } from "./npc-move-parse.mjs";
-import { getCarryTable, loadCarryTable, carryAllowance, carryForbidsFly, carryDestination } from "./npc-carry.mjs";
+import { getCarryTable, loadCarryTable, carryAllowance, carryForbidsFly, carryDestination, carryEntries } from "./npc-carry.mjs";
 import { immuneToCriticalHits, doubleOnCrit, applyGrabOnHit, applyChargeExtraDamage, applyStrikeDamageBonus, applyPostHitSave, releaseExpiredGrab, splitStrides, runStrideStrikes, runStrideStrikeChain } from "./npc-move-trailing.mjs";
 import { makeTerrainContext, terrainAt } from "./terrain.mjs";
 import { isAtopRockOrEarth } from "./rock-earth-terrain.mjs";
@@ -13617,7 +13617,7 @@ async function buildPendingAgentTurn(combat, timer) {
     hasRangedOrReach,
     turnState,
     describe: (entry, { posture, targetName, count, hits }) =>
-      describeNpcMove(entry.plan, { mode: entry.mode, feet: entry.feet, posture, targetName, count, hits }),
+      describeNpcMove(entry.plan, { mode: entry.mode, feet: entry.feet, posture, targetName, count, hits, carrying: entry.carrying ?? null, carryAction: entry.carryAction === true }),
   });
 
   // #933: NPC Strike-plus abilities (Death Roll, Constrict, Wide Swing,
@@ -14302,6 +14302,7 @@ async function buildPendingAgentTurn(combat, timer) {
       gridSize,
     ),
     hasRangedOrReach,
+    carrying: carriedNameFor(combat, combatant, "land"), // #1385
   }), stratagemRestriction(combatant.getFlag?.(MODULE_ID, "stratagemNoStrike"), combat)))), combatant.actor, combat), combatant.actor, turnState.actionsRemaining), lightFacts);
   return {
     combatId: combat.id,
@@ -14424,6 +14425,51 @@ function carryPlanFor(combat, combatant, mode) {
   const allowance = carryAllowance({ actor: combatant.actor, grabRecord: grab.record, targetActor, mode: key, table });
   const blocked = key === "fly" && carryForbidsFly({ actor: combatant.actor, targetActor, table });
   return { grab, key, allowance, blocked };
+}
+
+/** Whom a plain Stride of `combatant` would bring along (the captive's name),
+ * or null: no live grab, no permitting carry ability, or a blocked move. */
+function carriedNameFor(combat, combatant, mode = "land") {
+  const cp = carryPlanFor(combat, combatant, mode);
+  return cp && cp.allowance.carry && !cp.blocked ? cp.grab.target.name ?? "the captive" : null;
+}
+
+/**
+ * #1385: a parse-shaped descriptor for an `action` entry of the carry table
+ * the creature holds (Haul Away, Slither): a plain move whose modes are the
+ * entry's Stride and Fly parts that really carry the captive now. Null with no
+ * live grab, for a non-action item, a drifted text, or when no mode carries.
+ * The Speed fraction is not part of the plan: carryCappedBudget applies it.
+ */
+function carryActionDescriptor(combat, combatant, item) {
+  if (!item || !currentGrabTarget(combat, combatant)) return null;
+  const actionType = item.system?.actionType?.value;
+  if (actionType && actionType !== "action") return null;
+  const hash = descriptionHash(item.system?.description?.value);
+  const entries = carryEntries(combatant.actor, getCarryTable()).filter((e) => e.kind === "action" && e.name === item.name && e.descriptionHash === hash);
+  if (!entries.length) return null;
+  const modes = [];
+  for (const entry of entries) {
+    for (const key of Array.isArray(entry.mode) ? entry.mode : [entry.mode]) {
+      const mode = key === "stride" ? "land" : key === "fly" ? "fly" : null;
+      if (!mode || modes.includes(mode)) continue;
+      const cp = carryPlanFor(combat, combatant, mode);
+      if (cp?.allowance.carry && !cp.blocked) modes.push(mode);
+    }
+  }
+  if (!modes.length) return null;
+  return {
+    cost: Number(item.system?.actions?.value) || 1,
+    frequency: item.system?.frequency ?? null,
+    rechargeFormula: null,
+    mode: "auto",
+    carryAction: true,
+    plan: {
+      kind: "move", modes, speedFactor: 1, repeat: 1, fixedFeet: null, bonusFeet: 0, bonusType: null, straightLine: false,
+      elevationNote: null, strike: null, jump: false, suppressReactions: false, charge: null, pushOnHit: null, pounceHidden: false,
+      postMoveSave: null, pathDamage: null, grabOnHit: null, strideStrikes: null, postHitSave: null, strikeDamageBonus: null,
+    },
+  };
 }
 
 /** `budget` (npcMoveBudget's `{ mode, squares, feet }`) as a carrying
@@ -15313,7 +15359,8 @@ export function computeNpcMoveEntries(combat, combatant, targets, actionsRemaini
   const speeds = moverSpeedsOf(actor);
   const entries = [];
   for (const item of actorActionItems(actor)) {
-    const descriptor = parseMovementAbility(item);
+    // #1385: an `action` entry of the carry table is a Stride-and-carry move while its grab is live.
+    const descriptor = parseMovementAbility(item) ?? carryActionDescriptor(combat, combatant, item);
     if (!descriptor) continue;
     if (descriptor.cost > actionsRemaining) continue;
     const uses = descriptor.frequency?.value;
@@ -15370,7 +15417,12 @@ export function computeNpcMoveEntries(combat, combatant, targets, actionsRemaini
         }
         if (!validPostures.length) continue;
       }
-      entries.push({ ...base, kind: "move", ...movement, ...(validPostures ? { validPostures } : {}) });
+      // #1385: a move that really brings the captive along says so (a Strike-plus or chain variant releases instead).
+      const carrying = plan.strideStrikes || plan.strideStrikeChain ? null : carriedNameFor(combat, combatant, budget.mode);
+      entries.push({
+        ...base, kind: "move", ...movement, ...(validPostures ? { validPostures } : {}),
+        ...(carrying ? { carrying, carryAction: descriptor.carryAction === true } : {}),
+      });
       continue;
     }
     const postures = plan.strike.timing === "any" ? ["approach", "hitAndRun"] : ["approach"];
@@ -15676,14 +15728,14 @@ async function rollSharedDamageAndSaves(combat, mover, victims, { parts, save, d
  * gmNote }` for the AI turn card.
  */
 async function executeNpcMoveCandidate(combat, combatant, candidate) {
+  await ensureCarryTable(combat, combatant); // #1385
   const item = actorActionItems(combatant.actor).find((i) => i.id === candidate.itemId);
-  const descriptor = item ? parseMovementAbility(item) : null;
+  const descriptor = item ? parseMovementAbility(item) ?? carryActionDescriptor(combat, combatant, item) : null;
   if (!descriptor) return { performed: false };
   const target = resolveOpponentForTurn(combat, combatant, candidate.targetId);
   if (!target) return { performed: false };
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-  await ensureCarryTable(combat, combatant); // #1385
   await snapTokenToGrid(combatant.token, gridSize);
   if (descriptor.plan.kind === "trample") return executeNpcTrample(combat, combatant, item, descriptor, target, gridSize);
   const planned = planNpcMove(combat, combatant, descriptor, candidate.posture, target);

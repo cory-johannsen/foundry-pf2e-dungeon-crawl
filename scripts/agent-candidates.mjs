@@ -138,18 +138,20 @@ export function extraActionPermits(extra, candidate) {
  * option (a pure melee brawler never wants to back off); `reposition` once,
  * only when a `hazard` is given and within 1 square.
  */
-export function buildMovementCandidates({ opponents, hazard = null, hasRangedOrReach = false }) {
+export function buildMovementCandidates({ opponents, hazard = null, hasRangedOrReach = false, carrying = null }) {
   const candidates = [];
+  // #1385: a carrier whose move keeps its grab says whom it brings along.
+  const along = carrying ? `, carrying ${carrying}` : '';
   for (const opponent of opponents) {
     if (opponent.distanceSquares > AGENT_MELEE_REACH_SQUARES) {
       candidates.push({
         id: `stride:approach:${opponent.id}`, type: 'stride', posture: 'approach',
-        targetId: opponent.id, cost: 1, summary: `Move toward ${opponent.name}`
+        targetId: opponent.id, cost: 1, summary: `Move toward ${opponent.name}${along}`
       });
     } else if (hasRangedOrReach) {
       candidates.push({
         id: `stride:retreat:${opponent.id}`, type: 'stride', posture: 'retreat',
-        targetId: opponent.id, cost: 1, summary: `Move away from ${opponent.name}`
+        targetId: opponent.id, cost: 1, summary: `Move away from ${opponent.name}${along}`
       });
     }
   }
@@ -1988,12 +1990,12 @@ export function isExcluded(candidate, excluded) {
 }
 
 /** Full candidate list for one decision iteration. */
-export function buildCandidateList({ opponents, readyActions, readySpells = [], readyAreaSpells = [], readyAttackSpells = [], readyDebuffSpells = [], readyBreathWeapons = [], readyMultiStrikeBundles = [], readyChainSpells = [], readyHealSpells = [], readyBuffSpells = [], readyTierScalingAreaSpells = [], readyDualNatureSpells = [], readyTargetCountSpells = [], readyAutoHitAreaSpells = [], allies = [], seekTargets = [], turnState, hazard = null, hasRangedOrReach = false, maneuverVocabulary = [], maneuverPicks = null, featVocabulary = [], npcAbilityVocabulary = [], npcMoveVocabulary = [], npcStrikeVocabulary = [], npcSelfVocabulary = [], npcSummonVocabulary = [] }) {
+export function buildCandidateList({ opponents, readyActions, readySpells = [], readyAreaSpells = [], readyAttackSpells = [], readyDebuffSpells = [], readyBreathWeapons = [], readyMultiStrikeBundles = [], readyChainSpells = [], readyHealSpells = [], readyBuffSpells = [], readyTierScalingAreaSpells = [], readyDualNatureSpells = [], readyTargetCountSpells = [], readyAutoHitAreaSpells = [], allies = [], seekTargets = [], turnState, hazard = null, hasRangedOrReach = false, carrying = null, maneuverVocabulary = [], maneuverPicks = null, featVocabulary = [], npcAbilityVocabulary = [], npcMoveVocabulary = [], npcStrikeVocabulary = [], npcSelfVocabulary = [], npcSummonVocabulary = [] }) {
   // #978: with no normal action left, only a live restricted extra action
   // (Quickened for Strike/Stride) keeps the turn going.
   if (turnState.actionsRemaining <= 0) return candidatesFromExtraActions(turnState, (next) => buildCandidateList({ ...arguments[0], turnState: next }));
   const candidates = [
-    ...buildMovementCandidates({ opponents, hazard, hasRangedOrReach }),
+    ...buildMovementCandidates({ opponents, hazard, hasRangedOrReach, carrying }),
     ...buildStrikeCandidates({ readyActions, opponents, mapIncrement: turnState.mapIncrement }),
     ...buildManeuverCandidates({ maneuverVocabulary, maneuverPicks, opponents }),
     ...buildFeatCandidates({ featVocabulary, picks: maneuverPicks, opponents }),
