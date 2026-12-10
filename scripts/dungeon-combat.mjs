@@ -9714,6 +9714,7 @@ function featureContextFor(combat, combatant, turnState = null) {
     combatant,
     lastAction: (turnState ?? getAgentTurnState(combat, combatant.id)).lastAction ?? null,
     allyIds,
+    combatStarted: combat?.started === true,
   });
 }
 

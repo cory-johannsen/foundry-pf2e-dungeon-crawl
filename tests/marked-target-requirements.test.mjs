@@ -111,3 +111,31 @@ describe("parseMarkedTargetRequirement (#946)", () => {
     expect(parseMarkedTargetRequirement("")).toBeNull();
   });
 });
+
+describe("Spellstrike requirements (#1389), real Magus item text", () => {
+  const AUDIT = JSON.parse(readFileSync(new URL("./fixtures/magus-gunslinger-feat-audit.json", import.meta.url), "utf8")).entries;
+  const auditDescription = (slug) => AUDIT.find((e) => e.slug === slug).description;
+  it("Spell Swipe, Distracting Spellstrike and Cascading Ray", () => {
+    expect(parseFeatRequirements(auditDescription("spell-swipe"))).toEqual([{ type: "spellstrikeCharged" }]);
+    expect(parseFeatRequirements(auditDescription("distracting-spellstrike"))).toEqual([{ type: "handFree" }, { type: "spellstrikeCharged" }]);
+    expect(parseFeatRequirements(auditDescription("cascading-ray"))).toEqual([
+      { type: "lastActionWasSpellstrike", success: true, energyDamage: true },
+    ]);
+  });
+  it("the bare successful-Spellstrike clause has no energy qualifier", () => {
+    expect(parseFeatRequirements("<p><strong>Requirements</strong> Your last action was a successful Spellstrike.</p><hr /><p>x</p>")).toEqual([
+      { type: "lastActionWasSpellstrike", success: true },
+    ]);
+  });
+  it("only the audited blocks that really name a charged Spellstrike or a successful one gain these predicates", () => {
+    const namesSpellstrike = new Set([
+      "cascading-ray", "devastating-spellstrike", "distracting-spellstrike", "overwhelming-spellstrike",
+      "unsheathing-the-sword-light", "dispelling-spellstrike", "spell-swipe", "whirlwind-spell", "double-spellstrike",
+    ]);
+    for (const e of AUDIT) {
+      const parsed = JSON.stringify(parseFeatRequirements(e.description));
+      expect(/spellstrikeCharged|lastActionWasSpellstrike/.test(parsed), e.slug).toBe(namesSpellstrike.has(e.slug));
+    }
+    expect(parseFeatRequirements(auditDescription("lunging-spellstrike"))).toEqual([{ type: "wielding", name: "staff" }]);
+  });
+});

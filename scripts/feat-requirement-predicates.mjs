@@ -7,13 +7,36 @@
  * state.mjs's buildFeatureContext). Closed-world: no context, or any state
  * that was never recorded, is false -- nothing is guessed.
  *
+ * #1389 adds `spellstrikeCharged` and `lastActionWasSpellstrike` (ctx
+ * `spellstrikeCharged`, `lastSpellstrike: {hit, spellRank, fromSlot,
+ * damageTypes} | null`).
+ *
  * ctx: `{ lastAction, bonusDamageTypes(weaponSlug) -> string[],
  * courseOfActionActive, isSwornAgainst(opponent) -> boolean }`.
  */
 
-export const STATEFUL_PREDICATE_TYPES = new Set(["previousActionWasStrike", "courseOfActionActive", "swornOathAgainst"]);
+export const STATEFUL_PREDICATE_TYPES = new Set([
+  "previousActionWasStrike",
+  "courseOfActionActive",
+  "swornOathAgainst",
+  "spellstrikeCharged",
+  "lastActionWasSpellstrike",
+]);
 
 const STRIKE_ACTION_TYPES = new Set(["strike", "multiStrike", "npcStrike"]);
+
+/** The energy damage types Cascading Ray's Requirements list. */
+const ENERGY_DAMAGE_TYPES = new Set(["acid", "cold", "electricity", "fire", "force", "sonic", "vitality", "void"]);
+
+/** "Your last action was a successful Spellstrike[, and the spell you cast
+ * dealt energy damage]": the last action's Spellstrike record. */
+function lastSpellstrikeHolds(predicate, ctx) {
+  const last = ctx?.lastSpellstrike;
+  if (!last) return false;
+  if (predicate.success && last.hit !== true) return false;
+  if (predicate.energyDamage && !(last.damageTypes ?? []).some((t) => ENERGY_DAMAGE_TYPES.has(t))) return false;
+  return true;
+}
 
 const slugOf = (value) =>
   String(value ?? "")
@@ -62,6 +85,10 @@ export function statefulPredicateHolds(predicate, ctx, opponent = null) {
         return ctx.courseOfActionActive === true;
       case "swornOathAgainst":
         return opponent ? ctx.isSwornAgainst?.(opponent) === true : true;
+      case "spellstrikeCharged":
+        return ctx.spellstrikeCharged === true;
+      case "lastActionWasSpellstrike":
+        return lastSpellstrikeHolds(predicate, ctx);
       default:
         return false;
     }
