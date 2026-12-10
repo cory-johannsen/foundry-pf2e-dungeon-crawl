@@ -9,6 +9,11 @@
  *
  *   PF2E_DATA_PACKS_DIR=~/pf2e-data/packs/pf2e node tools/audit-transformations.mjs
  *
+ * The data directory must be pf2e 8.7.2 (default ~/pf2e-data/packs/pf2e, or
+ * PF2E_DATA_PACKS_DIR); the tool prints the version read and exits on a
+ * mismatch. PF2E_DATA_ALLOW_VERSION=<x> deliberately accepts version <x>
+ * (#1909, tools/lib/pf2e-data-dir.mjs).
+ *
  * Why it scans the packs instead of reading #984's tests/fixtures/
  * npc-prose-audit.json (the plan's first idea): that fixture only covers the
  * five core source books and drops every ability with a Frequency or a
@@ -34,6 +39,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { renderPlain } from "../scripts/npc-self-parse.mjs";
 import { descriptionHash } from "../scripts/npc-prose-table.mjs";
+import { pf2eDataDirOrExit } from "./lib/pf2e-data-dir.mjs";
 
 const norm = (s) => String(s).replace(/-/g, "_");
 export const creatureKey = (pack, slug) => `${norm(pack)}__${norm(slug)}`;
@@ -234,7 +240,7 @@ function loadSpellEffects(dir) {
 }
 
 if (fileURLToPath(import.meta.url) === process.argv[1]) {
-  const dir = process.env.PF2E_DATA_PACKS_DIR ?? `${process.env.HOME}/pf2e-data/packs/pf2e`;
+  const dir = pf2eDataDirOrExit();
   const environments = JSON.parse(readFileSync(new URL("../data/creature-environments.json", import.meta.url), "utf8")).creatures;
   const actors = loadActors(dir);
   const rows = transformationRows(actors, { spellEffects: loadSpellEffects(dir) });

@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeAll } from "vitest";
 import { readFileSync } from "node:fs";
 import {
   mountRankFor,
@@ -6,6 +6,10 @@ import {
   deriveMountStats,
   summonerStatsOf,
 } from "../scripts/summon-derive.mjs";
+import { checkPf2eDataDir, requirePf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
+
+// #1909: a missing pf2e data directory skips; a present one at the wrong version fails.
+const data = checkPf2eDataDir();
 
 const { summoners } = JSON.parse(
   readFileSync(new URL("./fixtures/phantom-mount-summoners.json", import.meta.url), "utf8"),
@@ -119,10 +123,11 @@ describe("summonerStatsOf", () => {
 });
 
 // The fixture's summoner numbers are copied from the installed pf2e packs; when
-// that data checkout is available (PF2E_DATA_PACKS_DIR), confirm the copy is
+// that data checkout is available (~/pf2e-data or PF2E_DATA_PACKS_DIR), confirm the copy is
 // faithful and that the printed headers match the real ability text.
-const PACKS = process.env.PF2E_DATA_PACKS_DIR;
-describe.skipIf(!PACKS)("oracle fixture matches the installed pf2e packs (#1069)", () => {
+const PACKS = data.packsDir;
+describe.skipIf(data.missing)("oracle fixture matches the installed pf2e packs (#1069)", () => {
+  beforeAll(() => { requirePf2eDataDir(); });
   for (const s of summoners) {
     it(`${s.name}: statistics and Phantom Mount header`, () => {
       const actor = JSON.parse(readFileSync(`${PACKS}/${s.pack}/${s.name}.json`, "utf8"));

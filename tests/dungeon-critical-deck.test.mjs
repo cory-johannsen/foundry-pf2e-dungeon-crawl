@@ -10,7 +10,7 @@ import {
 } from "../scripts/dungeon-critical-deck.mjs";
 
 // Real fixture content pulled directly from
-// /home/cjohannsen/pf2e-data/packs/pf2e/criticaldeck/*.json
+// <pf2e data>/packs/pf2e/criticaldeck/*.json
 // (pages[0].text.content), confirmed live against the running world's
 // pf2e.criticaldeck pack per #28.
 
@@ -27,13 +27,13 @@ const FUMBLE_DECK_15 =
   '<section class="fumble-deck"><h1>Broken Weapon</h1><blockquote><p>Your weapon\'s current Hit Point are reduced to its Broken Threshold. If already @UUID[Compendium.pf2e.conditionitems.Item.Broken], the weapon takes @Damage[3d6] damage, ignoring Hardness.</p></blockquote><p><code>Melee</code></p><h1>My Spleeny Bits!</h1><blockquote><p>You become @UUID[Compendium.pf2e.conditionitems.Item.Wounded]{Wounded 1} or your wounded value increases by 1.</p></blockquote><p><code>Ranged</code></p><h1>Frustration</h1><blockquote><p>You take a @UUID[Compendium.pf2e.other-effects.Item.Effect: -2 circumstance penalty to attack rolls]{-2 circumstance penalty to attack rolls} until the end of your next turn.</p></blockquote><p><code>Unarmed</code></p><h1>Beastly Rift</h1><blockquote><p>Your spell becomes a @UUID[Compendium.pf2e.spells-srd.Item.Summon Animal] spell of the same rank. The animal attacks you.</p></blockquote><p><code>Spell</code></p></section>';
 
 // Real fixture content pulled directly from
-// /home/cjohannsen/pf2e-data/packs/pf2e/criticaldeck/critical-fumble-deck-14.json
+// <pf2e data>/packs/pf2e/criticaldeck/critical-fumble-deck-14.json
 // -- simple weapon-HP damage (#60), no broken-threshold logic.
 const FUMBLE_DECK_14 =
   '<section class="fumble-deck"><h1>Notched</h1><blockquote><p>Your weapon takes @Damage[1d6] damage, ignoring Hardness.</p></blockquote><p><code>Melee</code></p><h1>Notched Fingers</h1><blockquote><p>You take @Damage[1d4[bleed]].</p></blockquote><p><code>Ranged</code></p><h1>Hit the Wall</h1><blockquote><p>You are @UUID[Compendium.pf2e.conditionitems.Item.Fatigued].</p></blockquote><p><code>Unarmed</code></p><h1>Electrical Feedback</h1><blockquote><p>You take @Damage[2d6[electricity]] damage.</p></blockquote><p><code>Spell</code></p></section>';
 
 // Real fixture content pulled directly from
-// /home/cjohannsen/pf2e-data/packs/pf2e/criticaldeck/critical-fumble-deck-22.json
+// <pf2e data>/packs/pf2e/criticaldeck/critical-fumble-deck-22.json
 // -- "Cracked"'s phrasing ("The ranged weapon (not the ammunition) you are
 // using takes...") doesn't match the old "your weapon"/"the weapon" literal
 // phrases at all; it fell through to the bare "you" match and was wrongly
@@ -42,7 +42,7 @@ const FUMBLE_DECK_22 =
   '<section class="fumble-deck"><h1>Wide Open</h1><blockquote><p>You are @UUID[Compendium.pf2e.other-effects.Item.Effect: Off-Guard until end of your next turn].</p></blockquote><p><code>Melee</code></p><h1>Cracked</h1><blockquote><p>The ranged weapon (not the ammunition) you are using takes @Damage[ 1d6] damage, ignoring Hardness.</p></blockquote><p><code>Ranged</code></p><h1>Fist meet Face</h1><blockquote><p>You critically hit yourself with the attack.</p></blockquote><p><code>Unarmed</code></p><h1>Distance Rift</h1><blockquote><p>You are teleported to the nearest space adjacent to your spell\'s target.</p></blockquote><p><code>Spell</code></p></section>';
 
 // Real fixture content pulled directly from
-// /home/cjohannsen/pf2e-data/packs/pf2e/criticaldeck/critical-fumble-deck-44.json
+// <pf2e data>/packs/pf2e/criticaldeck/critical-fumble-deck-44.json
 // -- same broken-threshold shape as FUMBLE_DECK_15's "Broken Weapon", but
 // note this one's real text says "Hit Points" (plural, grammatically
 // correct) where card 15 says "Hit Point" (singular, PF2e's own compendium
@@ -51,7 +51,7 @@ const FUMBLE_DECK_44 =
   "<section class=\"fumble-deck\"><h1>Hand it Over</h1><blockquote><p>Unless you succeed at a @Check[reflex], your target gains possessions of your weapon.</p></blockquote><p><code>Melee</code></p><h1>Broken</h1><blockquote><p>Your weapon's current Hit Points are reduced to its Broken Threshold. If already @UUID[Compendium.pf2e.conditionitems.Item.Broken], the weapon takes @Damage[3d6] damage, ignoring Hardness.</p></blockquote><p><code>Ranged</code></p><h1>Smash the Floor</h1><blockquote><p>You kick up a cloud of dust, becoming @UUID[Compendium.pf2e.conditionitems.Item.Blinded] until the end of your next turn.</p></blockquote><p><code>Unarmed</code></p><h1>You made 'em Faster</h1><blockquote><p>The target is @UUID[Compendium.pf2e.conditionitems.Item.Quickened] for 2 rounds.</p></blockquote><p><code>Spell</code></p></section>";
 
 // Real fixture content pulled directly from
-// /home/cjohannsen/pf2e-data/packs/pf2e/criticaldeck/critical-fumble-deck-50.json
+// <pf2e data>/packs/pf2e/criticaldeck/critical-fumble-deck-50.json
 // -- same broken-threshold shape, but with NO @UUID[...Broken] marker at
 // all (bare "If already broken" prose) and a trailing "loses reach" clause
 // that isn't wrapped in any @-directive syntax -- proves the detection is
@@ -78,14 +78,14 @@ const HIT_DECK_40 =
   '<section class="critical-deck"><h1>Breathless</h1><blockquote><p>The target is @UUID[Compendium.pf2e.conditionitems.Item.Fatigued].</p></blockquote><p><code>Bludgeoning</code></p><h1>Spun Around</h1><blockquote><p>The target is @UUID[Compendium.pf2e.conditionitems.Item.Off-Guard] until the end of its next turn.</p></blockquote><p><code>Piercing</code></p><h1>Sliced Hand</h1><blockquote><p>Normal damage. Until healed, the target is @UUID[Compendium.pf2e.conditionitems.Item.Enfeebled]{Enfeebled 1}, @UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 1}, and can\'t used one of its hands (determined randomly by the GM).</p></blockquote><p><code>Slashing</code></p><h1>Combustion</h1><blockquote><p>If this is a fire bomb or spell, the target takes triple damage and @Damage[1d6[persistent,fire]]. Any other bomb or spell deals double damage.</p></blockquote><p><code>Bomb or Spell</code></p></section>';
 
 // Real fixture content pulled directly from
-// /home/cjohannsen/pf2e-data/packs/pf2e/criticaldeck/critical-hit-deck-37.json
+// <pf2e data>/packs/pf2e/criticaldeck/critical-hit-deck-37.json
 // -- confirmed live alongside HIT_DECK_40's Combustion as the only two
 // occurrences of a bracket-tagged persistent @Damage formula in the deck.
 const HIT_DECK_37 =
   '<section class="critical-deck"><h1>Concussion</h1><blockquote><p>Normal damage. The target is @UUID[Compendium.pf2e.conditionitems.Item.Confused] for 1 minute and @UUID[Compendium.pf2e.conditionitems.Item.Stupefied]{Stupefied 2} until healed.</p></blockquote><p><code>Bludgeoning</code></p><h1>Infection</h1><blockquote><p>The target must succeed at a @Check[fortitude] or contract filth fever (Pathfinder Bestiary 258).</p></blockquote><p><code>Piercing</code></p><h1>Flay</h1><blockquote><p>Normal damage. The target is @UUID[Compendium.pf2e.conditionitems.Item.Enfeebled]{Enfeebled 3} until healed.</p></blockquote><p><code>Slashing</code></p><h1>Corrosive</h1><blockquote><p>If this is an acid bomb or spell, the target takes triple damage and @Damage[1d6[persistent,acid]]. Any other bomb or spell deals double damage.</p></blockquote><p><code>Bomb or Spell</code></p></section>';
 
 // Real fixture content pulled directly from
-// /home/cjohannsen/pf2e-data/packs/pf2e/criticaldeck/critical-fumble-deck-11.json
+// <pf2e data>/packs/pf2e/criticaldeck/critical-fumble-deck-11.json
 // -- a self-directed @Localize persistent-damage shorthand (all 6 real
 // occurrences share the exact same key, "Bleed1.success", but are parsed
 // generically -- not hardcoded to this one case).

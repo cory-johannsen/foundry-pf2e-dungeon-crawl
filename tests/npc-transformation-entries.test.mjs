@@ -1,8 +1,12 @@
 import { describe, it, expect } from "vitest";
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import Ajv from "ajv";
 import { validateProseEntry, matchProseEntry, descriptionHash } from "../scripts/npc-prose-table.mjs";
 import { parseSelfAbility } from "../scripts/npc-self-parse.mjs";
+import { checkPf2eDataDir, requirePf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
+
+// #1909: a missing pf2e data directory skips; a present one at the wrong version fails.
+const data = checkPf2eDataDir();
 
 // #1077: the shipped transformation entries, checked against the real items.
 const load = (rel) => JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.url), "utf8"));
@@ -12,7 +16,7 @@ const isTransform = (e) => e.steps.some((s) => ["assumeForm", "leaveForm", "gran
 const transforms = table.filter(isTransform);
 const byKey = (key) => table.find((e) => e.key === key);
 
-const packs = `${process.env.HOME}/pf2e-data/packs/pf2e`;
+const packs = data.packsDir;
 const REAL = [
   ["rushed-transformation|conspirator-dragon", "pathfinder-monster-core/conspirator-dragon-ancient-spellcaster.json"],
   ["rushed-transformation|vatumledor", "prey-for-death-bestiary/vatumledor.json"],
@@ -57,7 +61,8 @@ describe("transformation entries (#1077)", () => {
     expect(step.durationSeconds).toBeUndefined();
   });
 
-  it.skipIf(!existsSync(packs))("each entry matches its real item by hash, and a one-character edit makes it stale", () => {
+  it.skipIf(data.missing)("each entry matches its real item by hash, and a one-character edit makes it stale", () => {
+    requirePf2eDataDir();
     for (const [key, file] of REAL) {
       const entry = byKey(key);
       const real = JSON.parse(readFileSync(`${packs}/${file}`, "utf8")).items.find((i) => i.name === entry.name);
@@ -70,7 +75,8 @@ describe("transformation entries (#1077)", () => {
     }
   });
 
-  it.skipIf(!existsSync(packs))("the cited base and linked effects exist in the pf2e packs with the rule elements the reviewer notes cite", () => {
+  it.skipIf(data.missing)("the cited base and linked effects exist in the pf2e packs with the rule elements the reviewer notes cite", () => {
+    requirePf2eDataDir();
     const humanoid = JSON.parse(readFileSync(`${packs}/spell-effects/spell-effect-humanoid-form.json`, "utf8"));
     expect(humanoid.name).toBe("Spell Effect: Humanoid Form");
     expect(humanoid.system.rules.some((r) => r.key === "FlatModifier" && r.selector === "deception" && r.slug === "humanoid-form-status-bonus")).toBe(true);
@@ -81,7 +87,8 @@ describe("transformation entries (#1077)", () => {
     expect(revert.system.duration).toMatchObject({ unit: "rounds", value: 1, expiry: "turn-start" });
   });
 
-  it.skipIf(!existsSync(packs))("no other NPC self-ability parser also claims these items (no duplicate candidate)", () => {
+  it.skipIf(data.missing)("no other NPC self-ability parser also claims these items (no duplicate candidate)", () => {
+    requirePf2eDataDir();
     for (const [key, file] of REAL) {
       const real = JSON.parse(readFileSync(`${packs}/${file}`, "utf8")).items.find((i) => i.name === byKey(key).name);
       expect(parseSelfAbility(real), key).toBeNull();

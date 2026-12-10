@@ -7,6 +7,11 @@
  *
  *   PF2E_DATA_PACKS_DIR=~/pf2e-data/packs/pf2e node tools/audit-strike-long-tail.mjs
  *
+ * The data directory must be pf2e 8.7.2 (default ~/pf2e-data/packs/pf2e, or
+ * PF2E_DATA_PACKS_DIR); the tool prints the version read and exits on a
+ * mismatch. PF2E_DATA_ALLOW_VERSION=<x> deliberately accepts version <x>
+ * (#1909, tools/lib/pf2e-data-dir.mjs).
+ *
  * Ranking: group rows by ability name.
  *   encounterFrequency(creature) = environments.includes("any")
  *       ? ENVIRONMENT_COUNT : environments.length   (missing creature => 1)
@@ -22,6 +27,7 @@ import { fileURLToPath } from "node:url";
 import { renderPlain } from "../scripts/npc-self-parse.mjs";
 import { parseStrikePlusAbility } from "../scripts/npc-strike-shapes.mjs";
 import { setSpellRiderTable, validateSpellRiderTable } from "../scripts/npc-spell-riders.mjs";
+import { pf2eDataDirOrExit } from "./lib/pf2e-data-dir.mjs";
 
 export const FAMILIES = ["interactThenStrike", "strikeEquipment", "oneOffRider"];
 const PACK_RE = /^pathfinder-(bestiary(-[23])?|monster-core(-2)?)$/;
@@ -143,7 +149,7 @@ function loadActors(dir) {
 }
 
 if (fileURLToPath(import.meta.url) === process.argv[1]) {
-  const dir = process.env.PF2E_DATA_PACKS_DIR ?? `${process.env.HOME}/pf2e-data/packs/pf2e`;
+  const dir = pf2eDataDirOrExit();
   // #1047: the reviewed spell riders count as recognized (the browser loads this table at ready).
   setSpellRiderTable(validateSpellRiderTable(JSON.parse(readFileSync(new URL("../data/npc-spell-riders.json", import.meta.url), "utf8"))).entries);
   const environments = JSON.parse(readFileSync(new URL("../data/creature-environments.json", import.meta.url), "utf8")).creatures;

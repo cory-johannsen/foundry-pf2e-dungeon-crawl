@@ -6,6 +6,11 @@
  *
  *   PF2E_DATA_PACKS_DIR=~/pf2e-data/packs/pf2e node tools/audit-check-heals.mjs
  *
+ * The data directory must be pf2e 8.7.2 (default ~/pf2e-data/packs/pf2e, or
+ * PF2E_DATA_PACKS_DIR); the tool prints the version read and exits on a
+ * mismatch. PF2E_DATA_ALLOW_VERSION=<x> deliberately accepts version <x>
+ * (#1909, tools/lib/pf2e-data-dir.mjs).
+ *
  * The pure `auditCheckHeals` is exported for the unit test; the CLI half only
  * runs when this file is the entry point.
  */
@@ -14,6 +19,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseSelfAbility } from "../scripts/npc-self-parse.mjs";
 import { explainCheckHealMiss } from "../scripts/npc-check-heal.mjs";
+import { pf2eDataDirOrExit } from "./lib/pf2e-data-dir.mjs";
 
 /** Rows `{ creature, ability, parsed, reason }`, sorted by creature then ability. */
 export function auditCheckHeals(actors, { parse = parseSelfAbility } = {}) {
@@ -39,7 +45,7 @@ function* actorFiles(dir) {
 }
 
 function main() {
-  const dir = process.env.PF2E_DATA_PACKS_DIR ?? `${process.env.HOME}/pf2e-data/packs/pf2e`;
+  const dir = pf2eDataDirOrExit();
   const actors = [];
   for (const pack of readdirSync(dir).filter((p) => /bestiary(?:-\d)?$|^pathfinder-monster-core(-2)?$|^pathfinder-npc-core$|^npc-gallery$/.test(p))) {
     for (const file of actorFiles(join(dir, pack))) {

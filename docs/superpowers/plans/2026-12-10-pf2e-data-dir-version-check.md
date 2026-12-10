@@ -46,11 +46,11 @@
 **Interfaces:**
 - Produces: `EXPECTED_PF2E_VERSION`, `resolvePf2eDataDir`, `readPf2eVersion`, `checkPf2eDataDir`, `requirePf2eDataDir`, `describePf2eDataDir` as above.
 
-- [ ] **Step 1: Write failing tests** with a fake `fs` (map of path to content) for every Review Focus line plus the happy path and the exact failure message ("`<dir>` is pf2e `<found>`, expected `<expected>` ...").
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/pf2e-data-dir.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement** the helper.
-- [ ] **Step 4: Run to verify pass:** same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests** with a fake `fs` (map of path to content) for every Review Focus line plus the happy path and the exact failure message ("`<dir>` is pf2e `<found>`, expected `<expected>` ...").
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/pf2e-data-dir.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement** the helper.
+- [x] **Step 4: Run to verify pass:** same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add tools/lib tests/pf2e-data-dir.test.mjs
 git commit -m "feat: shared pf2e data directory version check (Refs #1909)"
@@ -62,11 +62,11 @@ git commit -m "feat: shared pf2e data directory version check (Refs #1909)"
 - Modify: `tools/audit-area-heals.mjs`, `tools/audit-check-heals.mjs`, `tools/audit-prose-abilities.mjs`, `tools/audit-spell-outcomes.mjs`, `tools/audit-strike-long-tail.mjs`, `tools/audit-transformations.mjs`
 - Test: `tests/pf2e-data-dir-tools.test.mjs` (new: each tool module exports or exposes no behavior change except that its directory resolution goes through the helper; assert by importing the tool's resolver where one is exported, or by running the tool with `PF2E_DATA_PACKS_DIR` pointed at a fake wrong-version dir and expecting a non-zero exit and the message)
 
-- [ ] **Step 1: Write failing tests** per tool: wrong version exits non-zero naming the directory, found and expected versions; correct version prints "pf2e data 8.7.2 at <dir>" first.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/pf2e-data-dir-tools.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.** Replace each tool's inline `process.env.PF2E_DATA_PACKS_DIR ?? ...` with `requirePf2eDataDir()` and print `describePf2eDataDir`.
-- [ ] **Step 4: Run to verify pass:** same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests** per tool: wrong version exits non-zero naming the directory, found and expected versions; correct version prints "pf2e data 8.7.2 at <dir>" first.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/pf2e-data-dir-tools.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.** Replace each tool's inline `process.env.PF2E_DATA_PACKS_DIR ?? ...` with `requirePf2eDataDir()` and print `describePf2eDataDir`.
+- [x] **Step 4: Run to verify pass:** same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add tools tests/pf2e-data-dir-tools.test.mjs
 git commit -m "feat: audit tools check the pf2e data version (Refs #1909)"
@@ -77,11 +77,11 @@ git commit -m "feat: audit tools check the pf2e data version (Refs #1909)"
 **Files:**
 - Modify: `tests/afflictions-logic.test.mjs`, `tests/dungeon-critical-deck.test.mjs`, `tests/dungeon-strike-riders.test.mjs`, `tests/npc-area-move-abilities.test.mjs`, `tests/npc-prose-table.test.mjs`, `tests/npc-transformation-coverage.test.mjs`, `tests/npc-transformation-entries.test.mjs`, `tests/summon-derive.test.mjs`
 
-- [ ] **Step 1: Write the failing check:** with `PF2E_DATA_PACKS_DIR` pointed at a temp dir whose `package.json` says 7.11.3, each of the eight files' pack-dependent tests fail with the helper's message; with the directory absent they skip (run each file twice with the env set that way and assert the exit codes in a shell loop; record the results in the PR).
-- [ ] **Step 2: Run to verify failure:** `PF2E_DATA_PACKS_DIR=<fake 7.11.3 dir>/packs/pf2e npx vitest run tests/npc-prose-table.test.mjs` Expected: currently PASS (no check), which is the failure to fix.
-- [ ] **Step 3: Implement** the pattern from the planner decisions; remove every hardcoded `/home/cjohannsen/pf2e-data` path.
-- [ ] **Step 4: Run to verify pass:** the loop from Step 1 gives skip for absent, fail for 7.11.3, pass for a fake 8.7.2 dir with the needed files (for the real data, run the eight files against the real directory only after Part A).
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write the failing check:** with `PF2E_DATA_PACKS_DIR` pointed at a temp dir whose `package.json` says 7.11.3, each of the eight files' pack-dependent tests fail with the helper's message; with the directory absent they skip (run each file twice with the env set that way and assert the exit codes in a shell loop; record the results in the PR).
+- [x] **Step 2: Run to verify failure:** `PF2E_DATA_PACKS_DIR=<fake 7.11.3 dir>/packs/pf2e npx vitest run tests/npc-prose-table.test.mjs` Expected: currently PASS (no check), which is the failure to fix.
+- [x] **Step 3: Implement** the pattern from the planner decisions; remove every hardcoded `/home/cjohannsen/pf2e-data` path.
+- [x] **Step 4: Run to verify pass:** the loop from Step 1 gives skip for absent, fail for 7.11.3, pass for a fake 8.7.2 dir with the needed files (for the real data, run the eight files against the real directory only after Part A).
+- [x] **Step 5: Commit**
 ```bash
 git add tests
 git commit -m "test: pf2e-data-reading tests fail on a wrong pf2e version (Refs #1909)"
@@ -89,10 +89,10 @@ git commit -m "test: pf2e-data-reading tests fail on a wrong pf2e version (Refs 
 
 ### Task 4: Docs, architecture check, bump, PR (after Part A)
 
-- [ ] **Step 1:** Document the expected path, the version requirement and `PF2E_DATA_ALLOW_VERSION` where the audit tools are described (README.md section on the tools or the tools' own header comments, whichever lists them today).
-- [ ] **Step 2:** Run the `update-architecture-docs` skill; commit a diff if any, else note "no change".
-- [ ] **Step 3:** Confirm Part A is done (see the ordering gate), then `npx vitest run` Expected: PASS against the real 8.7.2 directory.
-- [ ] **Step 4:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
+- [x] **Step 1:** Document the expected path, the version requirement and `PF2E_DATA_ALLOW_VERSION` where the audit tools are described (README.md section on the tools or the tools' own header comments, whichever lists them today).
+- [x] **Step 2:** Run the `update-architecture-docs` skill; commit a diff if any, else note "no change".
+- [x] **Step 3:** Confirm Part A is done (see the ordering gate), then `npx vitest run` Expected: PASS against the real 8.7.2 directory.
+- [x] **Step 4:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
 - [ ] **Step 5: PR.** Body says "Refs #1909" (no closing keyword). Merge with an explicit `--subject/--body`; the issue stays open for Task 5.
 ```bash
 git add README.md docs module.json

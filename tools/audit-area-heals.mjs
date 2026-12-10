@@ -7,6 +7,11 @@
  *
  *   PF2E_DATA_PACKS_DIR=~/pf2e-data/packs/pf2e node tools/audit-area-heals.mjs
  *
+ * The data directory must be pf2e 8.7.2 (default ~/pf2e-data/packs/pf2e, or
+ * PF2E_DATA_PACKS_DIR); the tool prints the version read and exits on a
+ * mismatch. PF2E_DATA_ALLOW_VERSION=<x> deliberately accepts version <x>
+ * (#1909, tools/lib/pf2e-data-dir.mjs).
+ *
  * The source is a plain-JSON pf2e packs checkout (one actor per file). The
  * pure `auditAreaHeals` is exported for the unit test; the CLI half only
  * runs when this file is the entry point.
@@ -15,6 +20,7 @@ import { readdirSync, readFileSync, writeFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseSelfAbility, renderPlain } from "../scripts/npc-self-parse.mjs";
+import { pf2eDataDirOrExit } from "./lib/pf2e-data-dir.mjs";
 
 const AREA_MARKER_RE =
   /@Template\[|\beach creature\b|\beach ally\b|\ball allies\b|\ballies\b|\bwithin \d+ feet\b|\bin (?:the|their|its) (?:aura|emanation)\b|\bcreatures in\b/i;
@@ -65,7 +71,7 @@ function* actorFiles(dir) {
 }
 
 function main() {
-  const dir = process.env.PF2E_DATA_PACKS_DIR ?? `${process.env.HOME}/pf2e-data/packs/pf2e`;
+  const dir = pf2eDataDirOrExit();
   const packs = readdirSync(dir).filter((p) => /bestiary$|^pathfinder-monster-core(-2)?$|^pathfinder-npc-core$|^npc-gallery$/.test(p));
   const actors = [];
   for (const pack of packs) {

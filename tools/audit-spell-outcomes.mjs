@@ -9,6 +9,11 @@
  *
  *   PF2E_DATA_PACKS_DIR=~/pf2e-data/packs/pf2e node tools/audit-spell-outcomes.mjs [--write]
  *
+ * The data directory must be pf2e 8.7.2 (default ~/pf2e-data/packs/pf2e, or
+ * PF2E_DATA_PACKS_DIR); the tool prints the version read and exits on a
+ * mismatch. PF2E_DATA_ALLOW_VERSION=<x> deliberately accepts version <x>
+ * (#1909, tools/lib/pf2e-data-dir.mjs).
+ *
  * Reads the JSON source packs (the NPC bestiaries and the `spells` pack). With
  * --write it writes tests/fixtures/npc-spell-outcome-audit.json (no
  * timestamps: a re-run is byte-identical); without it, prints the rows.
@@ -19,6 +24,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseDegreeBlock } from "../scripts/npc-ability-parse.mjs";
 import { loadSpellEquivalents, resolveSpellOutcome, spellSlugOf } from "../scripts/npc-spell-outcome.mjs";
+import { pf2eDataDirOrExit } from "./lib/pf2e-data-dir.mjs";
 
 const UUID = String.raw`@UUID\[[^\]]*spells-srd\.Item\.([^\]]+)\](?:\{[^}]*\})?`;
 const RANK = String.raw`(?:\d+(?:st|nd|rd|th)-rank\s+)?`;
@@ -106,7 +112,7 @@ const read = (file) => {
 };
 
 async function main() {
-  const dir = process.env.PF2E_DATA_PACKS_DIR ?? `${process.env.HOME}/pf2e-data/packs/pf2e`;
+  const dir = pf2eDataDirOrExit();
   const actors = [];
   for (const pack of readdirSync(dir).filter((p) => /bestiary(?:-\d)?$|^pathfinder-monster-core(-2)?$|^pathfinder-npc-core$|^npc-gallery$/.test(p))) {
     for (const file of jsonFiles(join(dir, pack))) {
