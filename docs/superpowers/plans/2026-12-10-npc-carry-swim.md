@@ -75,9 +75,9 @@ git commit -m "test: pin swim-carry placement, breath reconcile and audit rows (
 
 ### Task 3: Full suite, version bump, PR
 
-- [ ] **Step 1:** `npx vitest run` Expected: PASS.
-- [ ] **Step 2:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
-- [ ] **Step 3: PR.** Body says "Refs #1906" (no closing keyword). It needs a live check (a tylosaurus grabbing and swimming off with a PC; the captive's Remaining Air), so after merge with an explicit `--subject/--body` the worker sets `verification`, removes `in progress` and `claimed`, keeps the issue open.
+- [x] **Step 1:** `npx vitest run` Expected: PASS.
+- [x] **Step 2:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
+- [x] **Step 3: PR.** Body says "Refs #1906" (no closing keyword). It needs a live check (a tylosaurus grabbing and swimming off with a PC; the captive's Remaining Air), so after merge with an explicit `--subject/--body` the worker sets `verification`, removes `in progress` and `claimed`, keeps the issue open.
 ```bash
 git add module.json
 git commit -m "chore: bump module version for #1906"
