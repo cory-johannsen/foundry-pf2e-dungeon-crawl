@@ -19,6 +19,8 @@
  * unknown state is false (closed world, #992).
  */
 
+import { renderPlain } from "./npc-self-parse.mjs";
+
 const FIREARM_GROUPS = new Set(["firearm", "crossbow"]);
 
 /** The weapon's group is `firearm` or `crossbow`. */
@@ -104,40 +106,77 @@ export function wieldedWeapons(actor) {
 const isMeleeWeapon = (w) => !(w?.isRanged ?? !!w?.system?.range);
 
 /**
+ * What the actor holds in the hand(s) other than `weapon`'s: `{ held: [items] }`
+ * and `meleeOrEmpty` -- the weapon is held in one hand and nothing else is held,
+ * or the one other thing held is a one-handed melee weapon (a shield or a second
+ * ranged weapon is not); `meleeWeapon` is that melee weapon, null when the hand is empty.
+ */
+function otherHandOf(actor, weapon, wielded = wieldedWeapons(actor)) {
+  const otherHeld = Array.from(actor?.items ?? []).filter((i) => i?.type !== "weapon" && handsHeldOf(i) > 0);
+  const others = [...wielded.filter((o) => o !== weapon), ...otherHeld];
+  const only = others.length === 1 ? others[0] : null;
+  const meleeWeapon = only?.type === "weapon" && isMeleeWeapon(only) && handsOf(only) === 1 && handsHeldOf(only) === 1 ? only : null;
+  const meleeOrEmpty = handsHeldOf(weapon) === 1 && (others.length === 0 || meleeWeapon !== null);
+  return { meleeOrEmpty, meleeWeapon };
+}
+
+/**
  * The firearm facts `buildFeatureContext` hands the Requirements predicates:
  * `{ wielded: [{ id, slug, group, loaded, hands, handsHeld, rangedFirearm, melee,
- * otherHandMeleeOrEmpty }] }`, one record per wielded weapon. `otherHandMeleeOrEmpty`:
- * the weapon is held in one hand and nothing else is held, or the one other thing
- * held is a one-handed melee weapon (a shield or a second ranged weapon is not).
+ * otherHandMeleeOrEmpty }] }`, one record per wielded weapon.
  */
 export function firearmFacts(actor) {
   try {
     const wielded = wieldedWeapons(actor);
-    const otherHeld = Array.from(actor?.items ?? []).filter((i) => i?.type !== "weapon" && handsHeldOf(i) > 0);
     return {
-      wielded: wielded.map((w) => {
-        const others = [...wielded.filter((o) => o !== w), ...otherHeld];
-        const only = others.length === 1 ? others[0] : null;
-        const otherHandMeleeOrEmpty =
-          handsHeldOf(w) === 1 &&
-          (others.length === 0 ||
-            (only?.type === "weapon" && isMeleeWeapon(only) && handsOf(only) === 1 && handsHeldOf(only) === 1));
-        return {
-          id: w.id,
-          slug: w.slug ?? w.system?.slug ?? null,
-          group: w.system?.group ?? null,
-          loaded: ammoLoaded(w),
-          hands: handsOf(w),
-          handsHeld: handsHeldOf(w),
-          rangedFirearm: isRangedFirearm(w),
-          melee: isMeleeWeapon(w),
-          otherHandMeleeOrEmpty,
-        };
-      }),
+      wielded: wielded.map((w) => ({
+        id: w.id,
+        slug: w.slug ?? w.system?.slug ?? null,
+        group: w.system?.group ?? null,
+        loaded: ammoLoaded(w),
+        hands: handsOf(w),
+        handsHeld: handsHeldOf(w),
+        rangedFirearm: isRangedFirearm(w),
+        melee: isMeleeWeapon(w),
+        otherHandMeleeOrEmpty: otherHandOf(actor, w, wielded).meleeOrEmpty,
+      })),
     };
   } catch {
     return { wielded: [] };
   }
+}
+
+/**
+ * Reloading Strike's setups: each wielded firearm or crossbow held in one hand
+ * whose other hand is empty or wields a one-handed melee weapon, as
+ * `{ firearm, melee }` (`melee` null for an empty hand, which strikes unarmed).
+ */
+export function reloadingStrikeSetups(actor) {
+  try {
+    const wielded = wieldedWeapons(actor);
+    return wielded
+      .filter((w) => isRangedFirearm(w) && handsOf(w) === 1)
+      .flatMap((firearm) => {
+        const other = otherHandOf(actor, firearm, wielded);
+        return other.meleeOrEmpty ? [{ firearm, melee: other.meleeWeapon }] : [];
+      });
+  } catch {
+    return [];
+  }
+}
+
+/** The weapon's first range increment in feet (`system.range`); null for a melee weapon. */
+export function rangeIncrementFeet(weapon) {
+  const increment = Number(weapon?.system?.range);
+  return Number.isFinite(increment) && increment > 0 ? increment : null;
+}
+
+/** The weapon's maximum range in feet: a `system.maxRange` it names, else six range increments (PF2e's own rule); null for a melee weapon. */
+export function maxRangeFeet(weapon) {
+  const named = Number(weapon?.system?.maxRange);
+  if (Number.isFinite(named) && named > 0) return named;
+  const increment = rangeIncrementFeet(weapon);
+  return increment === null ? null : increment * 6;
 }
 
 /**
@@ -165,4 +204,100 @@ export function findReloadAmmo(actor, weapon) {
 /** Whether another round can go into `weapon` right now: it is loadable and has an empty chamber. */
 export function hasEmptyChamber(weapon) {
   return isLoadable(weapon) && loadedRounds(weapon) < ammoCapacity(weapon);
+}
+
+/**
+ * slug -> `{ kind, verifiedText: string[], reviewer }`: the Gunslinger feats this module models. Same pin/drift
+ * rule as spellstrike.mjs's MAGUS_FEATS: every `verifiedText` string must occur in the item's plain text (links as
+ * their labels, whitespace collapsed) or the entry is disabled. Pins checked against pf2e 8.7.2 (feats-srd and
+ * actionspf2e).
+ */
+export const GUNSLINGER_FEATS = new Map([
+  [
+    "reloading-strike",
+    {
+      kind: "reloadingStrike",
+      verifiedText: [
+        "Strike an opponent within reach with your one-handed melee weapon (or, if your other hand is empty, with an unarmed attack), and then Interact to reload.",
+        "You don't need a free hand to reload in this way and this reload does not trigger reactions.",
+      ],
+      reviewer: "#1390 worker, read against pf2e 8.7.2 reloading-strike",
+    },
+  ],
+  [
+    "running-reload",
+    {
+      kind: "runningReload",
+      verifiedText: ["You Stride, Step, or Sneak, then Interact to reload."],
+      reviewer: "#1390 worker, read against pf2e 8.7.2 running-reload",
+    },
+  ],
+  [
+    "phalanx-breaker",
+    {
+      kind: "phalanxBreaker",
+      verifiedText: [
+        "Make a ranged Strike with the required weapon against a target within the weapon's first range increment.",
+        "The target is pushed directly back 10 feet (20 feet on a critical hit)",
+        "the target takes bludgeoning damage equal to half your level.",
+      ],
+      reviewer: "#1390 worker, read against pf2e 8.7.2 phalanx-breaker",
+    },
+  ],
+  [
+    "warning-shot",
+    {
+      kind: "warningShot",
+      verifiedText: [
+        "using the firearm's maximum range rather than the usual range of 30 feet.",
+        "This check doesn't take the \u20134 circumstance penalty if the target doesn't share a language with you.",
+      ],
+      reviewer: "#1390 worker, read against pf2e 8.7.2 warning-shot",
+    },
+  ],
+]);
+
+/** Entries already warned about, so a rejected or drifted entry logs once. */
+const warned = new WeakMap();
+
+function warnOnce(entry, key, message) {
+  const seen = warned.get(entry) ?? new Set();
+  if (seen.has(key)) return;
+  seen.add(key);
+  warned.set(entry, seen);
+  console.warn(message);
+}
+
+const normalize = (text) => String(text ?? "").replace(/\s+/g, " ").trim();
+
+/** The table entry for `item` (by its slug), or null: unknown items, an entry with no pinned `verifiedText`
+ * (rejected, warned once) and an entry whose pinned text drifted from the item's own (disabled, warned once). */
+export function findGunslingerFeat(item, table = GUNSLINGER_FEATS) {
+  if (!item?.slug) return null;
+  const entry = table.get(item.slug);
+  if (!entry) return null;
+  const pins = entry.verifiedText;
+  if (!Array.isArray(pins) || !pins.length || pins.some((t) => typeof t !== "string" || !normalize(t))) {
+    warnOnce(entry, "unpinned", `#1390: rejecting the Gunslinger feat ${item.slug}: it has no verifiedText pinning it to the item's compendium text`);
+    return null;
+  }
+  const text = normalize(renderPlain(item.system?.description?.value ?? ""));
+  const missing = pins.find((t) => !text.includes(normalize(t)));
+  if (missing !== undefined) {
+    warnOnce(entry, "drift", `#1390: the Gunslinger feat ${item.slug} is disabled: the item's text drifted from its verifiedText (${JSON.stringify(normalize(missing).slice(0, 60))})`);
+    return null;
+  }
+  return entry;
+}
+
+/** The golden-file rows for the table, sorted by slug. */
+export function gunslingerAuditRows(table = GUNSLINGER_FEATS) {
+  return [...table.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([slug, entry]) => ({
+      slug,
+      kind: entry.kind,
+      reviewer: entry.reviewer ?? null,
+      verifiedTextCount: (entry.verifiedText ?? []).length,
+    }));
 }

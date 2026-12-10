@@ -248,7 +248,7 @@ import { parseFeatRequirements } from "./marked-target-requirements.mjs";
 import { featRequirementsHold } from "./feat-requirement-predicates.mjs";
 import { SCOUTS_CHARGE_PARAMS } from "./feat-action-overrides.mjs";
 import { findMagusFeat, rechargesSpellstrike, spellstrikeEligibleSpell, spellstrikeReach, spellstrikeSpellRank } from "./spellstrike.mjs";
-import { ammoLoaded, findReloadAmmo, hasEmptyChamber, isLoadable, reloadCost, wieldedWeapons } from "./firearm-state.mjs";
+import { ammoLoaded, findGunslingerFeat, findReloadAmmo, handsOf, hasEmptyChamber, isLoadable, isRangedFirearm, maxRangeFeet, rangeIncrementFeet, reloadCost, reloadingStrikeSetups, wieldedWeapons } from "./firearm-state.mjs";
 import { buildFeatureContext, divineSlotCastRecorded, isSpellstrikeCharged, readFeatureState, recordOathInvoked, recordSpellstrikeCharge, recordStrikeHarm } from "./agent-feature-state.mjs";
 import {
   CHOICE_EFFECT_ALLOWLIST,
@@ -9476,6 +9476,121 @@ export async function executeReload(combat, combatant, candidate) {
   }
 }
 
+const GUNSLINGER_VOCABULARY_CAP = 12;
+
+/** #1390: whether `weapon` can be reloaded by ONE Interact now: an empty chamber, ammunition on hand and a reload
+ * of exactly 1 action (a slower weapon needs more Interacts than Reloading Strike or Running Reload give). */
+function reloadsWithOneInteract(actor, weapon) {
+  return hasEmptyChamber(weapon) && reloadCost(weapon) === 1 && !!findReloadAmmo(actor, weapon);
+}
+
+/**
+ * #1390: the reviewed Gunslinger feats (firearm-state.mjs GUNSLINGER_FEATS) for buildFeatVocabulary's
+ * `gunslingerEntries`. `opponents` are the featTargetOpponents; `ctx` is `{ featureCtx, gridDistanceFt,
+ * demoralizeImmune(opponent) }` (`featureCtx` carries the wielded firearms; absent means nothing is known, so
+ * nothing is offered). Each feat needs its own Requirements to hold and an action cost it can afford:
+ *  - Reloading Strike: one entry per (firearm, striking weapon, foe in reach) -- the other hand's one-handed
+ *    melee weapon, or an unarmed attack when that hand is empty -- while the firearm has a chamber it can fill
+ *    with one Interact;
+ *  - Running Reload: one entry per (unloaded weapon, foe it can Stride toward);
+ *  - Phalanx Breaker: one entry per (two-handed loaded firearm or crossbow, foe within its first range increment);
+ *  - Warning Shot: one entry per (loaded firearm, foe within its maximum range that can be Demoralized).
+ * Every entry has `kind` "gunslinger", `gunslingerKind`, a `slug` unique per (weapon, striker), `baseSlug`
+ * ("gunslinger:<feat>"), `weaponId` (the firearm), `weaponSlug` (the weapon that Strikes), `cost`, `targetId`, `summary`.
+ */
+export function computeGunslingerVocabularyEntries(actor, opponents, actionsRemaining, ctx = {}) {
+  try {
+    if (actor?.type !== "character") return [];
+    const featureCtx = ctx?.featureCtx ?? null;
+    if (!featureCtx) return []; // closed world: the wielded weapons are unknown
+    const gridDistanceFt = ctx?.gridDistanceFt ?? 5;
+    const foes = (opponents ?? []).filter((o) => o.hasLineOfSight !== false);
+    const baseHolds = (p) => npcSelfRequirementHolds(p, actor, opponents ?? []);
+    const entries = [];
+    const used = new Set();
+    const slugFor = (base, weapon) => {
+      const slug = used.has(base) ? `${base}:${weapon.id}` : base;
+      used.add(slug);
+      return slug;
+    };
+    const weaponSlugOf = (w) => w.slug ?? w.system?.slug ?? w.id;
+    const strikeFor = (weapon) => (actor.system?.actions ?? []).find((a) => strikeUsable(a) && a.item?.id === weapon.id);
+    const readyMelee = readyMeleeStrikeActions(actor);
+
+    for (const item of [...(actor.itemTypes?.feat ?? []), ...(actor.itemTypes?.action ?? [])]) {
+      const feat = item?.slug ? findGunslingerFeat(item) : null;
+      if (!feat) continue;
+      const cost = featActionCost(item);
+      if (cost === null || cost > actionsRemaining) continue;
+      const requirements = parseFeatRequirements(item.system?.description?.value);
+      if (requirements === null || !featRequirementsHold(requirements, featureCtx, baseHolds)) continue;
+      const baseSlug = `gunslinger:${item.slug}`;
+      const make = (gunslingerKind, slug, weapon, strikerSlug, target, summary) => ({
+        kind: "gunslinger", gunslingerKind, itemId: item.id, slug, baseSlug, name: item.name, cost, targetId: target.id,
+        traits: featGatingTraits(item), weaponId: weapon.id, weaponSlug: strikerSlug, summary,
+      });
+      const label = (o) => o.name ?? o.id;
+
+      if (feat.kind === "reloadingStrike") {
+        for (const { firearm, melee } of reloadingStrikeSetups(actor)) {
+          if (!reloadsWithOneInteract(actor, firearm)) continue;
+          const strikers = readyMelee.filter((a) => (melee ? a.item?.id === melee.id : isUnarmedMeleeStrike(a)));
+          const seen = new Set();
+          for (const striker of strikers) {
+            const strikerSlug = striker.item?.slug ?? striker.slug ?? striker.label;
+            if (!strikerSlug || seen.has(strikerSlug)) continue;
+            seen.add(strikerSlug);
+            const slug = slugFor(`${baseSlug}:${weaponSlugOf(firearm)}:${strikerSlug}`, firearm);
+            const reach = actionReachSquares(striker, gridDistanceFt);
+            for (const o of foes.filter((x) => x.distanceSquares <= reach + REACH_EPSILON)) {
+              entries.push(make("reloadingStrike", slug, firearm, strikerSlug, o,
+                `${item.name} (1 action): Strike ${label(o)} with your ${strikerSlug}, then reload your ${firearm.name} in the same movement`));
+            }
+          }
+        }
+      } else if (feat.kind === "runningReload") {
+        const targets = foes.filter((o) => o.distanceSquares > MELEE_REACH_SQUARES + REACH_EPSILON).sort((a, b) => a.distanceSquares - b.distanceSquares);
+        for (const weapon of wieldedWeapons(actor)) {
+          if (!isRangedFirearm(weapon) || !reloadsWithOneInteract(actor, weapon)) continue;
+          const slug = slugFor(`${baseSlug}:${weaponSlugOf(weapon)}`, weapon);
+          for (const o of targets) {
+            entries.push(make("runningReload", slug, weapon, null, o,
+              `${item.name} (1 action): Stride toward ${label(o)}, then reload your ${weapon.name}`));
+          }
+        }
+      } else if (feat.kind === "phalanxBreaker") {
+        for (const weapon of wieldedWeapons(actor)) {
+          if (!isRangedFirearm(weapon) || handsOf(weapon) !== 2 || !ammoLoaded(weapon)) continue;
+          const strike = strikeFor(weapon);
+          const increment = rangeIncrementFeet(weapon);
+          if (!strike || increment === null) continue;
+          const strikerSlug = strike.item?.slug ?? strike.slug ?? strike.label;
+          const slug = slugFor(`${baseSlug}:${weaponSlugOf(weapon)}`, weapon);
+          for (const o of foes.filter((x) => x.distanceFeet <= increment + REACH_EPSILON)) {
+            entries.push(make("phalanxBreaker", slug, weapon, strikerSlug, o,
+              `${item.name} (2 actions): shoot ${label(o)} with your ${weapon.name}; a hit pushes it back 10 feet (20 on a critical hit), bludgeoning it if it hits an obstacle`));
+          }
+        }
+      } else if (feat.kind === "warningShot") {
+        for (const weapon of wieldedWeapons(actor)) {
+          if (weapon.system?.group !== "firearm" || !ammoLoaded(weapon)) continue;
+          const range = maxRangeFeet(weapon);
+          if (range === null) continue;
+          const slug = slugFor(`${baseSlug}:${weaponSlugOf(weapon)}`, weapon);
+          for (const o of foes.filter((x) => x.distanceFeet <= range + REACH_EPSILON && ctx?.demoralizeImmune?.(x) !== true)) {
+            entries.push(make("warningShot", slug, weapon, null, o,
+              `${item.name} (1 action): fire your ${weapon.name} into the air to Demoralize ${label(o)} at up to ${range} feet, with no language penalty (spends a round)`));
+          }
+        }
+      }
+    }
+    return entries.slice(0, GUNSLINGER_VOCABULARY_CAP);
+  } catch (err) {
+    console.warn("#1390: skipping Gunslinger candidates:", err?.message ?? err);
+    return [];
+  }
+}
+
 /**
  * #1389: the Spellstrike candidates for buildFeatVocabulary's
  * `spellstrikeEntries`. `opponents` are the featTargetOpponents (id, name,
@@ -13453,6 +13568,12 @@ async function buildPendingAgentTurn(combat, timer) {
     spellshapeEntries: computeSpellshapeEntries(combatant.actor, turnState),
     // #1390: Reload, one per unloaded firearm or crossbow the actor holds and can feed.
     reloadEntries: computeReloadVocabularyEntries(combatant.actor, turnState.actionsRemaining),
+    // #1390: the reviewed Gunslinger feats (Reloading Strike, Running Reload, Phalanx Breaker, Warning Shot).
+    gunslingerEntries: computeGunslingerVocabularyEntries(combatant.actor, featTargetOpponents, turnState.actionsRemaining, {
+      featureCtx: featureContextFor(combat, combatant, turnState),
+      gridDistanceFt,
+      demoralizeImmune: (o) => immuneToDemoralize(o.actor) || (globalThis.game?.time?.worldTime ?? 0) < getDemoralizeImmunityUntil(combat, combatant.id, o.id),
+    }),
     // #1389: a magus's Spellstrike, Recharge Spellstrike and the reviewed Magus feats.
     spellstrikeEntries: timer.time("spellstrike", () =>
       computeSpellstrikeVocabularyEntries(combatant.actor, featTargetOpponents, turnState.actionsRemaining, {

@@ -1372,7 +1372,7 @@ export function buildManeuverCandidates({ maneuverVocabulary = [], maneuverPicks
  * once this turn already spent a flourish/stance/finisher action, and after
  * a finisher no entry that makes a Strike is offered (#947).
  */
-export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries = [], targetedSelfEffectEntries = [], targetedActionEntries = [], kineticAuraEntries = [], spellshapeEntries = [], spellstrikeEntries = [], reloadEntries = [], turnState = null }) {
+export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries = [], targetedSelfEffectEntries = [], targetedActionEntries = [], kineticAuraEntries = [], spellshapeEntries = [], spellstrikeEntries = [], reloadEntries = [], gunslingerEntries = [], turnState = null }) {
   const blocked = (traits = []) =>
     (turnState?.flourishUsed && traits.includes('flourish')) ||
     (turnState?.stanceUsed && traits.includes('stance')) ||
@@ -1481,8 +1481,23 @@ export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries =
       targetId: null, traits: entry.traits ?? [], effectSummary: entry.summary ?? null, weaponId: entry.weaponId,
     });
   }
+  // #1390: the reviewed Gunslinger feats. Reloading Strike and Phalanx Breaker make a Strike, so a
+  // finisher bars them; Running Reload and Warning Shot (no attack trait) are still allowed.
+  for (const entry of gunslingerEntries) {
+    if (blocked(entry.traits) || (GUNSLINGER_STRIKE_KINDS.has(entry.gunslingerKind) && turnState?.finisherUsed)) continue;
+    vocabulary.push({
+      type: 'feat', kind: 'gunslinger',
+      itemId: entry.itemId, slug: entry.slug, baseSlug: entry.baseSlug, name: entry.name, cost: entry.cost,
+      targetId: entry.targetId ?? null, traits: entry.traits ?? [], effectSummary: entry.summary ?? null,
+      ...Object.fromEntries(GUNSLINGER_FIELDS.filter((f) => entry[f] !== undefined).map((f) => [f, entry[f]])),
+    });
+  }
   return vocabulary;
 }
+
+/** #1390: what a Gunslinger entry carries to its candidate; the kinds that make a Strike. */
+const GUNSLINGER_FIELDS = ['gunslingerKind', 'weaponId', 'weaponSlug'];
+const GUNSLINGER_STRIKE_KINDS = new Set(['reloadingStrike', 'phalanxBreaker']);
 
 /** #1389: what a Spellstrike entry carries to its candidate. */
 const SPELLSTRIKE_FIELDS = ['weaponSlug', 'spellId', 'entryId', 'spellRank', 'secondTargetId'];
@@ -1517,7 +1532,7 @@ export function buildFeatCandidates({ featVocabulary = [], picks = null, opponen
     // #1117: one candidate per (item, target, Mythic Point spend level).
     if (match.mythicSpend) id = `${id}:spend${match.mythicSpend}`;
     // #1389: one candidate per pick slug (weapon x spell x feat).
-    if (SPELLSTRIKE_KINDS.has(match.kind)) id = `${id}:${match.slug}`;
+    if (SPELLSTRIKE_KINDS.has(match.kind) || match.kind === 'gunslinger') id = `${id}:${match.slug}`; // #1390: per weapon too
     if (seen.has(id)) continue;
     let label = match.name;
     // #914: a self-effect entry's own effect summary/duration, when known.
@@ -1546,6 +1561,9 @@ export function buildFeatCandidates({ featVocabulary = [], picks = null, opponen
     }
     if (match.mythicSpend) candidate.mythicSpend = match.mythicSpend;
     if (match.kind === 'reload') candidate.weaponId = match.weaponId; // #1390
+    if (match.kind === 'gunslinger') {
+      for (const f of GUNSLINGER_FIELDS) if (match[f] !== undefined) candidate[f] = match[f];
+    }
     candidate.traits = match.traits ?? [];
     candidate.summary = pick.rationale ? `${label} — ${pick.rationale}` : label;
     candidates.push(candidate);
