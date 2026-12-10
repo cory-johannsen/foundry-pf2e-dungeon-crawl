@@ -1,13 +1,13 @@
 {
  "source": "tests/fixtures/npc-prose-audit.json rows with expressible \"no\" (#984's inventory of the five source books), classified by the concept they need and ranked by creatures x encounter frequency.",
  "counts": {
-  "groups": 197,
+  "groups": 193,
   "served": 1,
   "byClass": {
    "aura-source": 1,
    "fire/light": 1,
    "item-handling": 9,
-   "unmodeled": 186
+   "unmodeled": 182
   }
  },
  "groups": [
@@ -303,15 +303,6 @@
   {
    "ability": "Shielded Charge",
    "hash": "1108496bdd77ba",
-   "cls": "unmodeled",
-   "served": false,
-   "reason": "no closed primitive fits",
-   "creatureCount": 1,
-   "score": 2
-  },
-  {
-   "ability": "Slither",
-   "hash": "05e83a5b555f37",
    "cls": "unmodeled",
    "served": false,
    "reason": "no closed primitive fits",
@@ -1032,15 +1023,6 @@
    "score": 1
   },
   {
-   "ability": "Haul Away",
-   "hash": "06d3ff2e579ce7",
-   "cls": "unmodeled",
-   "served": false,
-   "reason": "no closed primitive fits",
-   "creatureCount": 1,
-   "score": 1
-  },
-  {
    "ability": "Implant",
    "hash": "15f92ada664e40",
    "cls": "unmodeled",
@@ -1242,15 +1224,6 @@
   {
    "ability": "Play the Pipes",
    "hash": "15c842f560db42",
-   "cls": "unmodeled",
-   "served": false,
-   "reason": "no closed primitive fits",
-   "creatureCount": 1,
-   "score": 1
-  },
-  {
-   "ability": "Predatory Grab",
-   "hash": "01d909569648ac",
    "cls": "unmodeled",
    "served": false,
    "reason": "no closed primitive fits",
@@ -1468,15 +1441,6 @@
   {
    "ability": "Siphon Scroll",
    "hash": "07bf3494407b78",
-   "cls": "unmodeled",
-   "served": false,
-   "reason": "no closed primitive fits",
-   "creatureCount": 1,
-   "score": 1
-  },
-  {
-   "ability": "Slither",
-   "hash": "152618942a7eaa",
    "cls": "unmodeled",
    "served": false,
    "reason": "no closed primitive fits",

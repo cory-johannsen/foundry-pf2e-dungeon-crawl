@@ -21,11 +21,12 @@ const CATEGORIES = new Set(["zone", "concealment", "selfState", "transformation"
 const MIN_TABLE_ENTRIES = 19;
 
 // #1773: the eight Focus Gaze / Focused Gaze rows served by the sibling-save entries left the inventory (215 -> 207, 235 -> 227, 160 -> 159 names).
+// #1385: the carry table models Haul Away, Predatory Grab and both Slithers, so those four rows left it (207 -> 203, 227 -> 223, 159 -> 156 names).
 describe("prose-ability inventory (#984)", () => {
   it("covers the whole measured population", () => {
-    expect(entries).toHaveLength(207);
-    expect(entries.reduce((n, e) => n + e.creatureCount, 0)).toBe(227);
-    expect(new Set(entries.map((e) => e.ability)).size).toBe(159);
+    expect(entries).toHaveLength(203);
+    expect(entries.reduce((n, e) => n + e.creatureCount, 0)).toBe(223);
+    expect(new Set(entries.map((e) => e.ability)).size).toBe(156);
   });
 
   it("every row has a known category, and every non-expressible row names the missing capability", () => {

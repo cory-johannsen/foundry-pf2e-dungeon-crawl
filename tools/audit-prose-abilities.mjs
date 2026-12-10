@@ -21,6 +21,12 @@ import { parseSaveAbility } from "../scripts/npc-ability-parse.mjs";
 import { parseMovementAbility } from "../scripts/npc-move-parse.mjs";
 import { parseTrample } from "../scripts/npc-trample.mjs";
 import { parseStrikePlusAbility } from "../scripts/npc-strike-shapes.mjs";
+import { validateCarryTable, carryEntries } from "../scripts/npc-carry.mjs";
+
+// #1385: the reviewed carry table (data/npc-carry-abilities.json) models these abilities, so they are not prose-only.
+// Swim-only entries stay listed: the move executors carry on Stride and Fly moves only.
+const CARRY_TABLE = validateCarryTable(JSON.parse(readFileSync(new URL("../data/npc-carry-abilities.json", import.meta.url), "utf8"))).entries;
+const carryModeled = (item) => carryEntries({ items: [item] }, CARRY_TABLE).some((e) => [e.mode].flat().some((m) => m === "stride" || m === "fly"));
 
 const dir = process.env.PF2E_DATA_PACKS_DIR ?? `${process.env.HOME}/pf2e-data/packs/pf2e`;
 const packs = readdirSync(dir).filter((p) => /^pathfinder-(bestiary(-[23])?|monster-core(-2)?)$/.test(p));
@@ -29,6 +35,7 @@ const STRUCTURED_RULE_KEYS = new Set(["RollOption", "Aura", "GrantItem"]);
 // #1788: parseSaveAbility may read a sibling item's save and DC, so the tool
 // hands it each creature's own items (a pack item has no `actor`).
 const recognized = (item, siblings = []) =>
+  carryModeled(item) ||
   [parseSelfAbility, parseSummonAbility, parseSaveAbility, parseMovementAbility, parseTrample, parseStrikePlusAbility]
     .map((p) => (p === parseSaveAbility ? (i) => p(i, { siblings }) : p))
     .some((p) => {
