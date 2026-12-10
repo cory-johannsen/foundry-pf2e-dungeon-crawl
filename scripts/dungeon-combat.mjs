@@ -22996,6 +22996,166 @@ export async function rechargeSpellstrikeFromConflux(combat, combatant, candidat
   }
 }
 
+/** #1390: loads one round into the wielded weapon `weaponId` with a single Interact, re-reading everything now.
+ * The weapon, or null when it is no longer wielded, needs more than one Interact, has nothing to load or no ammunition. */
+async function reloadOneInteract(actor, weaponId) {
+  const weapon = wieldedWeapons(actor).find((w) => w.id === weaponId);
+  if (!weapon || !reloadsWithOneInteract(actor, weapon)) return null;
+  const ammo = findReloadAmmo(actor, weapon);
+  if (!ammo) return null;
+  try {
+    await weapon.attach(ammo, { quantity: 1, stack: true });
+    return weapon;
+  } catch (err) {
+    console.warn("#1390: reload failed:", err?.message ?? err);
+    return null;
+  }
+}
+
+/** #1390: the reviewed Gunslinger feat a `gunslinger` candidate names, whose own Requirements still hold now:
+ * `{ item, feat }`, or false when the feat is gone, its text drifted, the cost changed or a Requirement fails. */
+function gunslingerFeatNow(combat, combatant, candidate) {
+  const actor = combatant.actor;
+  const item = [...(actor.itemTypes?.feat ?? []), ...(actor.itemTypes?.action ?? [])].find((i) => i?.id === candidate.itemId);
+  const feat = item ? findGunslingerFeat(item) : null;
+  if (!feat || feat.kind !== candidate.gunslingerKind || candidate.slug !== `gunslinger:${item.slug}`) return false;
+  if (featActionCost(item) !== candidate.cost) return false;
+  const requirements = parseFeatRequirements(item.system?.description?.value);
+  if (requirements === null) return false;
+  const foes = spellstrikeFoes(combat, combatant);
+  if (!featRequirementsHold(requirements, featureContextFor(combat, combatant), (p) => npcSelfRequirementHolds(p, actor, foes))) return false;
+  return { item, feat };
+}
+
+/** #1390: pushes `target` `feet` straight away from `attacker`, reporting whether an obstacle (a wall, the scene
+ * edge or another creature) stopped it short. */
+async function pushReportingObstacle(combat, attacker, target, feet) {
+  const gridFeet = combat.scene?.grid?.distance ?? 5;
+  const plan = planStraightLine(forcedMoveContext(combat, attacker, target), feet);
+  await pushTokenAway(combat, attacker, target, feet / gridFeet);
+  return { blocked: !!plan.stoppedBy };
+}
+
+/**
+ * #1390: Reloading Strike, Running Reload, Phalanx Breaker and Warning Shot (firearm-state.mjs GUNSLINGER_FEATS).
+ * Everything is re-read now (a reaction or an earlier action may have changed it): the feat's pinned text and
+ * Requirements, the weapon (still wielded, still loaded or reloadable), the ammunition and the target. A pick that
+ * no longer holds returns `performed: false` and spends nothing.
+ *  - Reloading Strike: the Strike (the other hand's one-handed melee weapon, or unarmed when that hand is empty) at
+ *    the turn's multiple attack penalty, then one Interact to reload -- no free hand needed, no reactions -- even
+ *    when the Strike misses.
+ *  - Running Reload: a Stride toward the foe, then one Interact to reload (a Step and a Sneak are not modeled).
+ *  - Phalanx Breaker: a ranged Strike with the two-handed weapon at the current penalty (the system spends the
+ *    round), then on a hit the target is pushed 10 feet (20 on a critical hit); if the push meets an obstacle it
+ *    takes bludgeoning damage equal to half the shooter's level.
+ *  - Warning Shot: the firearm fires into the air (one round, spent here because no Strike roll spends it) and the
+ *    shooter Demoralizes the foe at up to the weapon's maximum range; the macro's language penalty needs a roll
+ *    option this module never sets, so there is none. It has no attack trait, so it adds no attack penalty.
+ */
+export async function executeGunslingerFeat(combat, combatant, candidate) {
+  const noop = { performed: false };
+  const actor = combatant.actor;
+  const now = gunslingerFeatNow(combat, combatant, candidate);
+  if (!now) return noop;
+  const kind = now.feat.kind;
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const target = resolveOpponentForTurn(combat, combatant, candidate.targetId);
+  if (!target || target.isDefeated || !hasLineOfSight(combat, combatant.token, target.token)) return noop;
+  const squares = chebyshevSquares(combatant.token, target.token, gridSize);
+  const feet = pf2eDistanceFeet(combatant.token, target.token, gridSize, gridDistanceFt);
+  const strikerSlugOf = (a) => a.item?.slug ?? a.slug ?? a.label;
+
+  if (kind === "reloadingStrike") {
+    const setup = reloadingStrikeSetups(actor).find((s) => s.firearm.id === candidate.weaponId);
+    if (!setup || !reloadsWithOneInteract(actor, setup.firearm)) return noop;
+    const striker = readyMeleeStrikeActions(actor).find(
+      (a) => (setup.melee ? a.item?.id === setup.melee.id : isUnarmedMeleeStrike(a)) && strikerSlugOf(a) === candidate.weaponSlug,
+    );
+    if (!striker || squares > actionReachSquares(striker, gridDistanceFt) + REACH_EPSILON) return noop;
+    const { mapIncrement } = getAgentTurnState(combat, combatant.id);
+    const outcome = await rollAndApplyStrikeAtVariant(combat, combatant, target, candidate.weaponSlug, mapIncrement);
+    if (outcome === null || outcome === undefined) return noop;
+    const reloaded = combatant.isDefeated ? null : await reloadOneInteract(actor, candidate.weaponId);
+    return {
+      performed: true,
+      attacks: 1,
+      strikeRecords: [{ slug: candidate.weaponSlug, targetId: target.id, outcome }],
+      results: [{ targetId: target.id, text: `${candidate.weaponSlug}: ${outcome}; ${reloaded ? `reloaded the ${reloaded.name}` : "could not reload"}`, tone: HIT_TONES.has(outcome) ? "success" : "failure" }],
+      gmNote: reloaded ? null : `${now.item.name}: the ${setup.firearm.name} could not be reloaded after the Strike -- reload it by hand if that is wrong`,
+    };
+  }
+
+  if (kind === "runningReload") {
+    const weapon = wieldedWeapons(actor).find((w) => w.id === candidate.weaponId);
+    if (!weapon || !isRangedFirearm(weapon) || !reloadsWithOneInteract(actor, weapon)) return noop;
+    if (squares <= MELEE_REACH_SQUARES + REACH_EPSILON) return noop;
+    const moved = await stepToward(combat, combatant, target, squares);
+    if (moved === "no-speed" || moved === "no-route" || moved === "blocked" || moved === "already-there") return noop;
+    const reloaded = moved === "disrupted" || combatant.isDefeated ? null : await reloadOneInteract(actor, candidate.weaponId);
+    return {
+      performed: true,
+      attacks: 0,
+      results: [],
+      text: `${now.item.name}: strides toward ${target.name}${reloaded ? `, reloaded the ${reloaded.name}` : moved === "disrupted" ? "; movement disrupted, no reload" : ", could not reload"}`,
+      tone: reloaded ? "success" : "failure",
+      gmNote: reloaded || moved === "disrupted" ? null : `${now.item.name}: the ${weapon.name} could not be reloaded after the Stride -- reload it by hand if that is wrong`,
+    };
+  }
+
+  if (kind === "phalanxBreaker") {
+    const weapon = wieldedWeapons(actor).find((w) => w.id === candidate.weaponId);
+    if (!weapon || !isRangedFirearm(weapon) || handsOf(weapon) !== 2 || !ammoLoaded(weapon)) return noop;
+    const strike = (actor.system?.actions ?? []).find((a) => strikeUsable(a) && a.item?.id === weapon.id && strikerSlugOf(a) === candidate.weaponSlug);
+    const increment = rangeIncrementFeet(weapon);
+    if (!strike || increment === null || feet > increment + REACH_EPSILON) return noop;
+    const { mapIncrement } = getAgentTurnState(combat, combatant.id);
+    // The system's own Strike roll spends the round; spending it here too would count it twice.
+    const outcome = await rollAndApplyStrikeAtVariant(combat, combatant, target, candidate.weaponSlug, mapIncrement);
+    if (outcome === null || outcome === undefined) return noop;
+    const results = [{ targetId: target.id, text: `${weapon.name}: ${outcome}`, tone: HIT_TONES.has(outcome) ? "success" : "failure" }];
+    if (HIT_TONES.has(outcome) && !target.isDefeated) {
+      const pushFeet = outcome === "criticalSuccess" ? 20 : 10;
+      const { blocked } = await pushReportingObstacle(combat, combatant, target, pushFeet);
+      let text = `pushed back ${pushFeet} feet`;
+      if (blocked) {
+        const level = Number(actor.level ?? actor.system?.details?.level?.value);
+        const damage = Number.isFinite(level) ? Math.floor(level / 2) : 0;
+        text += "; stopped by an obstacle";
+        const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
+        if (damage > 0 && DamageRollClass) {
+          const roll = new DamageRollClass(`${damage}[bludgeoning]`);
+          await roll.evaluate();
+          await target.actor.applyDamage({ damage: roll, token: target.token });
+          await applyDefeatIfReducedToZero(target);
+          text += `, taking ${damage} bludgeoning damage`;
+        }
+      }
+      results.push({ targetId: target.id, text, tone: "success" });
+    }
+    return { performed: true, attacks: 1, strikeRecords: [{ slug: candidate.weaponSlug, targetId: target.id, outcome }], results };
+  }
+
+  if (kind === "warningShot") {
+    const weapon = wieldedWeapons(actor).find((w) => w.id === candidate.weaponId);
+    if (!weapon || weapon.system?.group !== "firearm" || !ammoLoaded(weapon)) return noop;
+    const range = maxRangeFeet(weapon);
+    if (range === null || feet > range + REACH_EPSILON) return noop;
+    if (immuneToDemoralize(target.actor) || (game.time?.worldTime ?? 0) < getDemoralizeImmunityUntil(combat, combatant.id, target.id)) return noop;
+    // The shot is fired whether or not the Demoralize check resolves.
+    if (!(await spendFirearmRound(weapon))) return noop;
+    const outcome = await withDialogsSuppressed(() => runManeuverCheck("demoralize", combatant, target, {}));
+    if (!outcome) {
+      return { performed: true, attacks: 0, results: [], text: `${now.item.name}: no check result`, tone: "failure", gmNote: `${now.item.name}: no Demoralize result arrived -- resolve it manually (the round was spent).` };
+    }
+    const text = await applyManeuverOutcome("demoralize", combat, combatant, target, outcome, MANEUVER_DEFS.demoralize?.skill);
+    return { performed: true, attacks: 0, results: [], text: `${now.item.name}: ${outcome} (${text})`, tone: HIT_TONES.has(outcome) ? "success" : "failure" };
+  }
+  return noop;
+}
+
+const HIT_TONES = new Set(["success", "criticalSuccess"]);
+
 /** #910: dispatches a feat candidate to its executor. Every executor
  * returns `{ performed, attacks }` -- `performed: false` means nothing
  * happened and no action is spent. */
@@ -23006,6 +23166,7 @@ async function executeFeatCandidate(combat, combatant, candidate) {
   if (candidate.kind === "kineticAura") return executeKineticAuraFeat(combat, combatant, candidate);
   if (candidate.kind === "spellshape") return executeSpellshapeFeat(combat, combatant, candidate);
   if (candidate.kind === "reload") return executeReload(combat, combatant, candidate); // #1390
+  if (candidate.kind === "gunslinger") return executeGunslingerFeat(combat, combatant, candidate); // #1390
   if (candidate.kind === "spellstrike") return executeSpellstrike(combat, combatant, candidate); // #1389
   if (candidate.kind === "spellstrikeRecharge" || candidate.kind === "cascadingRay") return executeSpellstrikeSupport(combat, combatant, candidate);
   if (candidate.kind !== "composite") return { performed: false };
@@ -24811,7 +24972,7 @@ export async function applyAgentDecision(
   // feat picks (fetched before it) never saw -- drop them so the next decision re-reads.
   if (candidate.type === "feat" && candidate.kind === "kineticAura") nextTurnState.maneuverPicks = null;
   // #1390: a Reload changes which weapons are loaded; the turn's feat picks (fetched before it) are stale.
-  if (candidate.type === "feat" && candidate.kind === "reload") nextTurnState.maneuverPicks = null;
+  if (candidate.type === "feat" && (candidate.kind === "reload" || candidate.kind === "gunslinger")) nextTurnState.maneuverPicks = null;
   if (divineCast.offerChanged) {
     const feat = (combatant.actor?.itemTypes?.feat ?? combatant.actor?.items?.contents ?? []).find((i) => i.slug === "divine-weapon");
     if (feat && !actorAlreadyHasEffectFrom(combatant.actor, feat, null)) nextTurnState.maneuverPicks = null;
