@@ -6,6 +6,8 @@ const mocks = vi.hoisted(() => ({
   collect: vi.fn(() => []),
   holdMs: vi.fn(() => 3000),
   recordEvent: vi.fn(async () => {}),
+  skillCollect: vi.fn(() => []),
+  skillCommit: vi.fn(async () => ({ penalty: null, cancel: false })),
 }));
 vi.mock("../scripts/dungeon-combat.mjs", () => ({
   collectDefensiveReactionOptions: vi.fn(() => []),
@@ -14,6 +16,8 @@ vi.mock("../scripts/dungeon-combat.mjs", () => ({
   markReactionUsed: vi.fn(),
   getReactionUsed: vi.fn(() => false),
   recordMythicEvent: mocks.recordEvent,
+  collectActionInReachSkillOptions: mocks.skillCollect,
+  commitSkillCheckReaction: mocks.skillCommit,
 }));
 vi.mock("../scripts/reaction-intercept.mjs", () => ({
   collectSaveRerollOptions: mocks.collect,
@@ -241,5 +245,55 @@ describe("installCheckRollInterception: Unveil Secret reveal (#1612)", () => {
     await game.pf2e.Check.roll({ slug: "perception" }, { type: "perception-check", token: { id: "t-pc" }, createMessage: true });
     expect(original).toHaveBeenCalledTimes(1);
     expect(marker.delete).not.toHaveBeenCalled();
+  });
+});
+
+describe("installCheckRollInterception: actionInReach skill-check reactions (#1403)", () => {
+  const skillCtx = () => ({ type: "skill-check", token: { id: "t-cat" }, options: new Set(["action:trip"]), createMessage: true });
+  const offered = [{ reactor: { id: "drake" }, def: { id: "tail-lash" }, ctx: {} }];
+  beforeEach(() => {
+    combat.combatants = [{ id: "cat", tokenId: "t-cat", isDefeated: false, actor: { id: "a" } }];
+    mocks.skillCollect.mockReturnValue(offered);
+    mocks.skillCommit.mockResolvedValue({ penalty: { slug: "tail-lash", label: "Tail Lash", modifier: -2, type: "circumstance" }, cancel: false });
+  });
+
+  it("on a GM client, runs the reaction before the roll and pushes its penalty onto the check", async () => {
+    game.user.isGM = true;
+    game.pf2e.Modifier = class {
+      constructor(d) {
+        Object.assign(this, d);
+      }
+    };
+    installCheckRollInterception();
+    const check = { slug: "athletics", push: vi.fn() };
+    await game.pf2e.Check.roll(check, skillCtx());
+    expect(mocks.skillCommit).toHaveBeenCalledTimes(1);
+    expect(check.push).toHaveBeenCalledTimes(1);
+    expect(check.push.mock.calls[0][0]).toMatchObject({ modifier: -2, type: "circumstance" });
+    expect(original).toHaveBeenCalledTimes(1);
+  });
+
+  it("a cancelling reaction stops the roll", async () => {
+    game.user.isGM = true;
+    mocks.skillCommit.mockResolvedValue({ penalty: null, cancel: true });
+    installCheckRollInterception();
+    expect(await game.pf2e.Check.roll({ slug: "athletics", push: vi.fn() }, skillCtx())).toBeNull();
+    expect(original).not.toHaveBeenCalled();
+  });
+
+  it("never on a player client (the commit writes the combat's reaction flag): the chat fallback covers it", async () => {
+    game.user.isGM = false;
+    installCheckRollInterception();
+    await game.pf2e.Check.roll({ slug: "athletics", push: vi.fn() }, skillCtx());
+    expect(mocks.skillCommit).not.toHaveBeenCalled();
+    expect(original).toHaveBeenCalledTimes(1);
+  });
+
+  it("never outside a module combat", async () => {
+    game.user.isGM = true;
+    mocks.moduleCombat.mockReturnValue(false);
+    installCheckRollInterception();
+    await game.pf2e.Check.roll({ slug: "athletics", push: vi.fn() }, skillCtx());
+    expect(mocks.skillCollect).not.toHaveBeenCalled();
   });
 });

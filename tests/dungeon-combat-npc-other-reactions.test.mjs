@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
-import { rollAndApplyStrike, handleAttackRollForOtherReactions, handleManualStrikeDamage, executeCounterStrikeReaction } from "../scripts/dungeon-combat.mjs";
+import { rollAndApplyStrike, handleAttackRollForOtherReactions, handleManualStrikeDamage, executeCounterStrikeReaction, collectOtherTriggeredOptions } from "../scripts/dungeon-combat.mjs";
 import { buildDerivedReactionDefs } from "../scripts/npc-reaction-triggers.mjs";
 
 const MODULE = "pf2e-dungeon-crawl";
@@ -571,5 +571,59 @@ describe("#1402 save-damage reactions never run as a counter-Strike", () => {
     // Task 2 asserted the reaction stayed unspent (no executor existed yet); #1402 Task 4's
     // executeSaveDamageReaction now owns it (tests/dungeon-combat-save-damage-reaction.test.mjs).
     void combat;
+  });
+});
+
+// #1403: the Strike half of the "Strike or skill check" trigger runs through the
+// same attack-reaction path under the new actionInReach kind.
+describe("#1403 actionInReach: the Strike half of Tail Lash / Wrappings Lash", () => {
+  beforeEach(() => installFoundryStubs());
+  const CASES = [
+    ["Tail Lash", "River Drake", "Tail", 15],
+    ["Tail Lash", "Black Dragon (Adult)", "Tail", 15],
+    ["Tail Lash", "Bog Dragon (Adult)", "Tail", 15],
+    ["Tail Lash", "Venexus's Chosen", "Tail", 15],
+    ["Wrappings Lash", "Morrigna", "Web Wrappings", 10],
+  ];
+  const attackMessage = (outcome = "success") => ({
+    flags: { pf2e: { context: { type: "attack-roll", action: "strike", outcome, dc: { value: 20 }, options: ["melee"] } } },
+    rolls: [{ total: 25, ...d20(12) }],
+  });
+  function setup(creature, reaction, slug, reach, { x = 200 } = {}) {
+    const strike = strikeAction({ slug: slug.toLowerCase().replace(" ", "-"), label: slug, reach });
+    const reactor = reactorWith("tailer", reaction, creature, strike, { x });
+    const attacker = npc({ id: "gob", x: 0, y: 0, disposition: -1, strikes: [strikeAction({ total: 21, dc: 20, natural: 11 })] });
+    const target = npc({ id: "pcx", x: 0, y: 100, disposition: 1 });
+    const combat = makeCombat({ combatants: [attacker, reactor, target] });
+    return { strike, reactor, attacker, target, combat };
+  }
+
+  for (const [reaction, creature, slug, reach] of CASES) {
+    it(`${creature}: a Strike by a creature in reach of the ${slug} offers the reaction under actionInReach`, () => {
+      const { reactor, attacker, target, combat } = setup(creature, reaction, slug, reach);
+      const options = collectOtherTriggeredOptions(combat, attacker, target, attackMessage(), "success");
+      expect(options).toHaveLength(1);
+      expect(options[0].reactor.id).toBe(reactor.id);
+      expect(options[0].def.triggers).toEqual(["actionInReach"]);
+      expect(options[0].def.triggerParams).toMatchObject({ strike: true, skillCheck: true });
+    });
+    it(`${creature}: a Strike by a creature outside the ${slug}'s reach offers nothing`, () => {
+      const { attacker, target, combat } = setup(creature, reaction, slug, reach, { x: 1000 });
+      expect(collectOtherTriggeredOptions(combat, attacker, target, attackMessage(), "success")).toHaveLength(0);
+    });
+    it(`${creature}: a ranged Strike by a creature in reach still triggers it (the trigger is not melee-only)`, () => {
+      const { attacker, target, combat } = setup(creature, reaction, slug, reach);
+      const ranged = attackMessage();
+      ranged.flags.pf2e.context.options = ["ranged"];
+      expect(collectOtherTriggeredOptions(combat, attacker, target, ranged, "success")).toHaveLength(1);
+    });
+  }
+
+  it("the River Drake still runs its Strike for an AI attacker's Strike, spending the reaction", async () => {
+    const { strike, attacker, target, combat } = setup("River Drake", "Tail Lash", "tail", 15);
+    const outcome = await rollAndApplyStrike(combat, attacker, target);
+    expect(strike.rollCalls).toHaveLength(1);
+    expect(combat.flags.reactionUsed).toEqual({ tailer: 1 });
+    expect(outcome).toBe("failure");
   });
 });

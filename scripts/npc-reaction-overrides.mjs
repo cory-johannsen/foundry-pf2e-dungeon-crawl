@@ -46,11 +46,15 @@ const glanceEntry = (verifiedAgainstSubstring) => ({ verifiedAgainstSubstring, t
 //   requireSourceMinFeet  the damage source must be at least this far (Vengeful Throw)
 //   targetSource   "damager": the creature that dealt the triggering damage is the target
 //   ranged         the Strike is the limb's ranged (thrown) Strike
+//   pullFirst      pull the target adjacent to the reactor before the Strike (Deadly Mandibles, #1403)
 const TAIL_RETRO = { type: "circumstance", value: -2, target: "triggeringRoll" };
-const TAIL_TRIGGER = { kind: "attackedInReach", params: { limb: "tail", melee: false, targetsReactor: false, rangeFeet: null } };
-const tailLashEntry = (verifiedAgainstSubstring, penalty = null) => ({
+// #1403: "uses an action to Strike or attempt a skill check" is actionInReach. Bog dragons word it
+// "makes a Strike or attempts a skill check as part of an attack action" (attackActionOnly).
+const TAIL_TRIGGER = { kind: "actionInReach", params: { limb: "tail", strike: true, skillCheck: true, attackActionOnly: false } };
+const BOG_TAIL_TRIGGER = { kind: "actionInReach", params: { limb: "tail", strike: true, skillCheck: true, attackActionOnly: true } };
+const tailLashEntry = (verifiedAgainstSubstring, penalty = null, trigger = TAIL_TRIGGER) => ({
   verifiedAgainstSubstring,
-  trigger: TAIL_TRIGGER,
+  trigger,
   effect: { shape: "counterStrike", params: { limb: "tail", penalty, onHitRetroactivePenalty: TAIL_RETRO } },
 });
 const CRIT_MELEE_HIT = { kind: "reactorHit", params: { crit: true, melee: true, seen: false } };
@@ -126,7 +130,7 @@ export const NPC_REACTION_OVERRIDES = new Map([
     "wrappings lash",
     {
       verifiedAgainstSubstring: "makes a web wrappings Strike against the triggering creature. If the strike is a critical hit, the triggering action is disrupted",
-      trigger: { kind: "attackedInReach", params: { limb: "web wrappings", melee: false, targetsReactor: false, rangeFeet: null } },
+      trigger: { kind: "actionInReach", params: { limb: "web wrappings", strike: true, skillCheck: true, attackActionOnly: false } },
       effect: { shape: "counterStrike", params: { limb: "web wrappings", ...NO_RIDER, riders: { disruptOnCrit: true } } },
     },
   ],
@@ -141,8 +145,18 @@ export const NPC_REACTION_OVERRIDES = new Map([
       tailLashEntry("attempts to Strike the triggering creature with his tail. If he hits, the creature takes a -2 circumstance penalty to the triggering roll"),
       tailLashEntry("attempts to Strike the triggering creature with their tail. If it hits, the target takes a \u20132 circumstance penalty to the triggering roll"),
       tailLashEntry("attempts to Strike the triggering creature with their tail. If it hits, the creature takes a -2 circumstance penalty to the triggering roll"),
-      tailLashEntry("Strikes with their tail at the triggering creature with a \u20132 penalty. If the Strike hits, the creature takes a \u20132 circumstance penalty to the triggering roll", -2),
+      tailLashEntry("Strikes with their tail at the triggering creature with a \u20132 penalty. If the Strike hits, the creature takes a \u20132 circumstance penalty to the triggering roll", -2, BOG_TAIL_TRIGGER),
     ],
+  ],
+  // Deadly Mandibles (giant mantis): when it Grabs a creature with its leg it pulls the creature
+  // adjacent, then Strikes with its mandibles. Fast Swallow (the other reactorGrabs rows) stays unoffered (#1421).
+  [
+    "deadly mandibles",
+    {
+      verifiedAgainstSubstring: "pulls the creature adjacent to it, then makes a mandibles Strike against the creature",
+      trigger: { kind: "reactorGrabs", params: { limb: "leg" } },
+      effect: { shape: "counterStrike", params: { limb: "mandibles", ...NO_RIDER, riders: { pullFirst: true } } },
+    },
   ],
   // Quill Thrust (peluda): shifts position, then a quill Strike outside the MAP.
   [

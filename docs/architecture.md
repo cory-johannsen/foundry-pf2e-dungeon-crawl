@@ -272,7 +272,7 @@ classifier. `data/kinetic-junctions.json` is the reviewed, text-hash-pinned junc
 (idempotent, version-gated, never throws) so an AC-bonus reaction raises the DC before
 the dice; `check-roll-install.mjs` wires it at `ready` (the AC-bonus intercept on GM clients
 only) using `dungeon-combat.mjs`'s defensive-reaction gates, with #931's retroactive path as
-fallback. #1035 adds a `rerollDecider` (installed on every client, since a player's own save
+fallback. #1403 adds `skillCheckReactionIntercept` (a skill-check Strike-back for the `actionInReach` reactions such as Tail Lash; it can cancel the roll or push a circumstance modifier, GM clients only) and imports the action-marker helpers from `npc-reactions.mjs`. #1035 adds a `rerollDecider` (installed on every client, since a player's own save
 rolls there): Cat's Luck, Shift Fate and Distracting Frolic roll the save twice with no card,
 pick the winner using `npc-reactions-saves.mjs`'s pure rules, and create exactly one chat
 message whose flag the active GM's `reaction-intercept.mjs` hook commits; held for at most the
@@ -1083,6 +1083,7 @@ graph LR
   scripts_check_roll_intercept_mjs --> scripts_npc_reactions_saves_mjs
   scripts_check_roll_intercept_mjs --> scripts_mythic_points_mjs
   scripts_check_roll_intercept_mjs --> scripts_unveil_secret_mjs
+  scripts_check_roll_intercept_mjs --> scripts_npc_reactions_mjs
   scripts_choice_prompts_mjs --> scripts_agent_seat_mjs
   scripts_combat_rewards_mjs --> scripts_encounter_roster_mjs
   scripts_corpse_cleanup_mjs --> scripts_corpses_mjs

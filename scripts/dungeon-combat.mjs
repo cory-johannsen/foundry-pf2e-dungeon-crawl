@@ -305,6 +305,9 @@ import {
   reactionCandidateId,
   degreeOfSuccess,
   parseCrumbleDepthFeet,
+  isActionSkillCheck,
+  hasAttackTraitOption,
+  SKILL_REACTION_HANDLED_OPTION,
 } from "./npc-reactions.mjs";
 import { counteractRank, rollCounteract, parseCounteractStats } from "./counteract.mjs";
 import {
@@ -5100,7 +5103,9 @@ export function collectOtherTriggeredOptions(combat, attacker, target, attackMes
       if (kind === "allyAttacked") {
         if (!target || target.id === reactor.id) continue;
         if (!combatantAllies(combat, reactor).some((c) => c.id === target.id)) continue;
-      } else if (kind === "attackedInReach") {
+      } else if (kind === "attackedInReach" || kind === "actionInReach") {
+        // #1403: actionInReach's Strike half is this same path (its skill-check half is a separate emitter);
+        // its params carry no targetsReactor/melee/rangeFeet, so only the limb-reach gate below applies.
         if (params.targetsReactor && target?.id !== reactor.id) continue;
         if (params.melee && isRanged) continue;
         if (params.rangeFeet != null) {
@@ -5134,7 +5139,7 @@ export function collectOtherTriggeredOptions(combat, attacker, target, attackMes
 }
 
 /** #961: the trigger kinds this module emits attack-roll events for. */
-const OTHER_TRIGGERED_KINDS = ["allyAttacked", "attackedInReach", "reactorHit"];
+const OTHER_TRIGGERED_KINDS = ["allyAttacked", "attackedInReach", "actionInReach", "reactorHit"];
 
 /**
  * #1402: the +N untyped modifier that cancels a thrown Strike's range-increment
@@ -5171,14 +5176,41 @@ function noRangePenaltyOffset(strike, distanceFeet, throughIncrement) {
  *    drops damage for a turned-to-miss does so here.
  *  - `noRangePenalty` (+ `noRangePenaltyThroughIncrement`): cancels the thrown
  *    Strike's range-increment penalty through that increment.
- * `deps.strideByPosture` is a test seam.
+ *  - `pullFirst` (#1403): pull the target adjacent to the reactor first (Deadly Mandibles); a pull
+ *    that moves nothing leaves the reaction unspent and returns `{ performed: false }`.
+ * `deps.strideByPosture` and `deps.pullTokenToward` are test seams.
  * Returns `{ outcome, turnedToMiss, newOutcome, disrupted? }`.
  */
 export async function executeCounterStrikeReaction(combat, chosen, attacker, decision, deps = {}) {
   const { reactor, def, ctx } = chosen;
   const riders = def.riders ?? {};
-  await markReactionUsed(combat, reactor.id, combat.round);
   const notes = [];
+  // #1403: Deadly Mandibles pulls the creature adjacent BEFORE anything is spent. A pull that moves
+  // nothing (no legal adjacent space) spends no reaction and rolls nothing; a target already adjacent
+  // needs no pull.
+  let outOfReach = false;
+  if (riders.pullFirst) {
+    const gridSize = combat.scene?.grid?.size ?? 100;
+    const distance = chebyshevSquares(reactor.token, attacker.token, gridSize);
+    if (distance > 1) {
+      const pull = deps.pullTokenToward ?? pullTokenToward;
+      let moved = 0;
+      try {
+        moved = Number((await pull(combat, reactor, attacker, distance - 1))?.movedSquares) || 0;
+      } catch (err) {
+        console.error(`${MODULE_ID} | #1403: ${reactor?.name}'s ${def?.label} pull failed:`, err?.message ?? err);
+      }
+      if (moved <= 0) return { performed: false, outcome: null, turnedToMiss: false, newOutcome: ctx.outcome };
+      notes.push(`${reactor.name} pulls ${attacker?.name ?? "the creature"} ${moved} square${moved === 1 ? "" : "s"} toward it.`);
+      outOfReach = chebyshevSquares(reactor.token, attacker.token, gridSize) > 1;
+    }
+  }
+  await markReactionUsed(combat, reactor.id, combat.round);
+  if (outOfReach) {
+    notes.push("The creature could not be pulled adjacent, so no Strike is made.");
+    await postReactionChat(reactor, attacker, def, reactionDecisionNote(decision, notes.join(" ")));
+    return { performed: true, outcome: null, turnedToMiss: false, newOutcome: ctx.outcome };
+  }
   if (riders.shiftFirst) {
     try {
       const stride = deps.strideByPosture ?? strideByPosture;
@@ -5222,7 +5254,14 @@ export async function executeCounterStrikeReaction(combat, chosen, attacker, dec
       notes.push(`The triggering roll takes a ${penalty.value} ${penalty.type} penalty (roll total unavailable).`);
     }
   }
-  if (riders.disruptOnCrit && outcome === "criticalSuccess") {
+  // #1403: a skill check is not an attack roll, so there is no total to re-judge. Before the roll the
+  // wrapper applies the penalty itself; after the fact (a player's own roll) it is too late for either.
+  if (ctx.skillCheck && ctx.afterTheFact) {
+    notes.push("The skill check was already rolled on the player's side, so this Strike came too late to apply its penalty or disrupt the action.");
+  } else if (ctx.skillCheck && penalty && isHitOutcome(outcome)) {
+    notes.push(`The skill check takes a ${penalty.value} ${penalty.type} penalty.`);
+  }
+  if (riders.disruptOnCrit && outcome === "criticalSuccess" && !(ctx.skillCheck && ctx.afterTheFact)) {
     disrupted = true;
     notes.push("Critical hit: the triggering action is disrupted.");
     if (isHitOutcome(ctx.outcome)) {
@@ -5232,6 +5271,100 @@ export async function executeCounterStrikeReaction(combat, chosen, attacker, dec
   }
   await postReactionChat(reactor, attacker, def, reactionDecisionNote(decision, notes.join(" ")));
   return { outcome, turnedToMiss, newOutcome, ...(riders.disruptOnCrit ? { disrupted } : {}) };
+}
+
+/**
+ * #1403: the actionInReach reactions a skill check made as an action triggers, BEFORE it is rolled
+ * (the Check.roll wrapper's collector). The same gates as `collectOtherTriggeredOptions` -- an
+ * agent-controlled, not-defeated opponent of the roller that observed it, reaction unused this round,
+ * line of sight, the def's limb Strike in reach -- plus: the check must have been made AS AN ACTION
+ * (`isActionSkillCheck`, a source-derived marker), and a row worded "as part of an attack action"
+ * (`attackActionOnly`, the Bog dragons) needs the attack trait. `rollContext` is
+ * `{ type, options, action, slug }`. Returns `[{ reactor, def, ctx }]`.
+ */
+export function collectActionInReachSkillOptions(combat, roller, rollContext) {
+  const rollOptions = Array.from(rollContext?.options ?? []);
+  if (!isActionSkillCheck(rollOptions, rollContext?.action)) return [];
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const matrix = combat.getFlag?.(MODULE_ID, "detection");
+  const options = [];
+  for (const reactor of combatantOpponents(combat, roller)) {
+    if (reactor.id === roller.id || reactor.isDefeated || !reactor.actor || !reactor.token) continue;
+    if (isDownedCharacter(reactor)) continue;
+    if (!isReactionActor(reactor)) continue;
+    if (getReactionUsed(combat, reactor.id, combat.round)) continue;
+    if (!canTargetState(stateFor(matrix, roller.id, reactor.id))) continue;
+    if (!hasLineOfSight(combat, reactor.token, roller.token)) continue;
+    for (const { def, item } of reactionItemsFor(reactor.actor)) {
+      if (!def.derived || def.triggers[0] !== "actionInReach" || !def.triggerParams?.skillCheck) continue;
+      if (def.triggerParams.attackActionOnly && !hasAttackTraitOption(rollOptions)) continue;
+      try {
+        if (typeof def.policy === "function" && !def.policy({ item })) continue;
+      } catch {
+        continue;
+      }
+      const matched = strikeReactionAt(reactor, def.limb, roller.token, gridSize, gridDistanceFt);
+      if (!matched) continue;
+      options.push({ reactor, def, ctx: { item, actionSlug: matched.slug, attackTotal: null, dcValue: null, natural: null, outcome: null } });
+    }
+  }
+  return options;
+}
+
+/**
+ * #1403: runs one chosen actionInReach reaction against a skill check that has NOT been rolled yet
+ * (the wrapper awaits this): the reaction is spent and the limb Strike made at the roller. Returns
+ * `{ penalty, cancel }` for the wrapper -- `penalty` is the def's "-N circumstance penalty to the
+ * triggering roll" as a modifier descriptor when the Strike hit (Tail Lash; null for Wrappings Lash),
+ * `cancel` is true when a critical hit disrupted the action (Wrappings Lash). A miss changes nothing.
+ */
+export async function commitSkillCheckReaction(combat, chosen, roller, _check, _context) {
+  const { def } = chosen;
+  const result = await executeCounterStrikeReaction(
+    combat,
+    { ...chosen, ctx: { ...chosen.ctx, skillCheck: true, outcome: null } },
+    roller,
+    { source: "policy", rationale: null },
+  );
+  const retro = def.retroactivePenalty;
+  const penalty =
+    retro && isHitOutcome(result.outcome)
+      ? { slug: def.id, label: def.label, modifier: Number(retro.value), type: retro.type ?? "circumstance" }
+      : null;
+  return { penalty, cancel: result.disrupted === true };
+}
+
+/**
+ * #1403: the fallback for a skill check the Check.roll wrapper never saw -- a player's own roll on a
+ * player client (the wrapper's commit writes the combat flag, so it is GM-only). From the chat card,
+ * the reaction's Strike still happens, but AFTER the fact: it can apply no -2 and cancel nothing, and
+ * its chat note says so. A check the wrapper already answered carries SKILL_REACTION_HANDLED_OPTION
+ * and is skipped. Active GM only; registered against `createChatMessage` in module.mjs.
+ */
+export async function handleSkillCheckForReactions(message) {
+  if (!(game.users?.activeGM?.isSelf ?? game.user?.isGM)) return;
+  const context = message.flags?.pf2e?.context;
+  if (context?.type !== "skill-check") return;
+  const options = Array.from(context.options ?? []);
+  if (options.includes("secret") || options.includes(SKILL_REACTION_HANDLED_OPTION)) return;
+  if (!isActionSkillCheck(options, context.action)) return;
+  const sceneId = message.speaker?.scene;
+  const rollerTokenId = message.speaker?.token;
+  if (!sceneId || !rollerTokenId) return;
+  const combat = game.combats.contents.find((c) => c.scene?.id === sceneId && isModuleCombat(c));
+  if (!combat) return;
+  const roller = combat.combatants.find((c) => c.tokenId === rollerTokenId);
+  if (!roller || roller.isDefeated) return;
+  try {
+    const found = collectActionInReachSkillOptions(combat, roller, { type: context.type, options, action: context.action ?? null, slug: null });
+    if (!found.length) return;
+    await resolveReactions(combat, { trigger: "actionInReach", mover: roller, options: found }, (chosen, decision) =>
+      executeCounterStrikeReaction(combat, { ...chosen, ctx: { ...chosen.ctx, skillCheck: true, afterTheFact: true, outcome: null } }, roller, decision),
+    );
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1403: skill-check reaction fallback failed:`, err?.message ?? err);
+  }
 }
 
 /**
@@ -6026,6 +6159,68 @@ export function registerChampionGrabReactions() {
   return onGrabRecorded(async (combat, grabber, target) => {
     if (!isActiveGmClient()) return;
     await handleAllyGrabbed(combat, grabber, target);
+  });
+}
+
+/**
+ * #1403: the reactorGrabs reactions (Deadly Mandibles) `grabber` has for having just Grabbed
+ * `target` with `limb` (the stored grab record's limb). The grabber itself is the reactor: an
+ * agent-controlled, not-defeated creature whose reaction is unused, with the def's limb match
+ * (`triggerParams.limb`; a null limb on either side never matches) and a ready melee Strike of the
+ * def's limb. A `pullFirst` row needs no reach (the pull brings the target in); any other row needs
+ * the Strike to reach the target now.
+ */
+export function collectGrabReactorOptions(combat, grabber, target, limb) {
+  if (!grabber?.actor || !grabber.token || !target?.token || grabber.isDefeated || target.isDefeated) return [];
+  if (!isReactionActor(grabber)) return [];
+  if (getReactionUsed(combat, grabber.id, combat.round)) return [];
+  if (!combatantOpponents(combat, grabber).some((c) => c.id === target.id)) return [];
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const options = [];
+  for (const { def, item } of reactionItemsFor(grabber.actor)) {
+    if (!def.derived || def.triggers[0] !== "reactorGrabs") continue;
+    const wanted = def.triggerParams?.limb ?? null;
+    if (wanted && String(limb ?? "").toLowerCase() !== wanted) continue;
+    let matched;
+    if (def.riders?.pullFirst) {
+      const ready = (grabber.actor.system?.actions ?? [])
+        .filter((a) => strikeUsable(a) && !a.item?.isRanged)
+        .map((a) => ({ slug: a.item?.slug ?? a.slug ?? a.label, label: a.label }));
+      matched = def.limb ? matchMultiStrikeActionSlug(def.limb, ready) : ready[0] ?? null;
+    } else {
+      matched = strikeReactionAt(grabber, def.limb, target.token, gridSize, gridDistanceFt);
+    }
+    if (!matched) continue;
+    options.push({ reactor: grabber, def, ctx: { item, actionSlug: matched.slug, attackTotal: null, dcValue: null, natural: null, outcome: null } });
+  }
+  return options;
+}
+
+/**
+ * #1403: wires the reactorGrabs reactions to `recordGrab` (active GM client only); called once at
+ * `ready`, beside registerChampionGrabReactions. `recordGrab` notifies observers on EVERY call,
+ * including a re-record of the same grab, so each grab (grabber, target, round) is answered once.
+ * Returns the unsubscribe function.
+ */
+export function registerNpcGrabReactions() {
+  const answered = new Set();
+  return onGrabRecorded(async (combat, grabber, target) => {
+    if (!isActiveGmClient()) return;
+    const key = `${combat.id}:${grabber.id}:${target.id}:${combat.round}`;
+    if (answered.has(key)) return;
+    if (answered.size > 200) answered.clear();
+    answered.add(key);
+    try {
+      const limb = combat.getFlag?.(MODULE_ID, "grabs")?.[grabber.id]?.limb ?? null;
+      const options = collectGrabReactorOptions(combat, grabber, target, limb);
+      if (!options.length) return;
+      await resolveReactions(combat, { trigger: "reactorGrabs", mover: target, options }, (chosen, decision) =>
+        executeCounterStrikeReaction(combat, chosen, target, decision),
+      );
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1403: grab reaction failed:`, err?.message ?? err);
+    }
   });
 }
 

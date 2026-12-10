@@ -124,6 +124,7 @@ import {
   toggleAgentControlled,
   handleRangedAttackForReactiveStrike,
   handleAttackRollForOtherReactions,
+  handleSkillCheckForReactions,
   handleManualStrikeDamage,
   handleAttackRollForReactions,
   handleSaveRollForReactions,
@@ -175,6 +176,7 @@ import {
   dismissSummonsOfDefeatedSummoner,
   isSummonRemovalRunning,
   registerChampionGrabReactions,
+  registerNpcGrabReactions,
   recordMythicEvent,
   gmSustainedDeps, // #1624 #1625
   rememberTokenPosition, // #1626
@@ -703,6 +705,8 @@ Hooks.once("ready", installCheckRollInterception);
 Hooks.once("ready", () => registerUnveilSecretSocket());
 // #1030: Liberating Step reacts to a recorded grab/restrain of a champion's ally.
 Hooks.once("ready", registerChampionGrabReactions);
+// #1403: a mantis's leg grab triggers Deadly Mandibles (pull, then a mandibles Strike).
+Hooks.once("ready", registerNpcGrabReactions);
 // #963: player-flow reaction interception (kill switch: reactionInterception setting).
 Hooks.once("init", registerReactionInterception);
 Hooks.once("init", installActionRestriction);
@@ -1359,6 +1363,8 @@ Hooks.on("createChatMessage", handleSaveRollForReactions);
 /** #961: attack-triggered counter-Strike NPC reactions (Tail Lash, Avenging
  * Bite, ...) against a human player's Strike. */
 Hooks.on("createChatMessage", handleAttackRollForOtherReactions);
+// #1403: actionInReach skill-check fallback for a player-client check the Check.roll wrapper never saw.
+Hooks.on("createChatMessage", handleSkillCheckForReactions);
 
 /** #959: an adjacent creature's successful Disable a Device check cancels a
  * pending Self-Destruct. */

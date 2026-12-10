@@ -5,15 +5,16 @@
   "byTrigger": {
    "enemyDamagesAlly": 11,
    "proximityEndTurn": 4,
-   "attackedInReach": 16,
+   "attackedInReach": 6,
    "reactorGrabs": 11,
    "proximityStartTurn": 10,
    "allyAttacked": 5,
    "reactorHit": 20,
    "proximityApproach": 1,
-   "reactorDamaged": 2
+   "reactorDamaged": 2,
+   "actionInReach": 10
   },
-  "offered": 46,
+  "offered": 47,
   "withParsedTrigger": 80
  },
  "rows": [
@@ -92,7 +93,7 @@
   {
    "creature": "Black Dragon (Adult, Spellcaster)",
    "reaction": "Tail Lash",
-   "trigger": "attackedInReach",
+   "trigger": "actionInReach",
    "effect": "counterStrike",
    "offered": true,
    "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail takes an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strikes with its tail at the triggering creature at a -2 penalty. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
@@ -100,7 +101,7 @@
   {
    "creature": "Black Dragon (Adult)",
    "reaction": "Tail Lash",
-   "trigger": "attackedInReach",
+   "trigger": "actionInReach",
    "effect": "counterStrike",
    "offered": true,
    "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail takes an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strikes with its tail at the triggering creature at a -2 penalty. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
@@ -108,7 +109,7 @@
   {
    "creature": "Black Dragon (Ancient, Spellcaster)",
    "reaction": "Tail Lash",
-   "trigger": "attackedInReach",
+   "trigger": "actionInReach",
    "effect": "counterStrike",
    "offered": true,
    "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail takes an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strikes with its tail at the triggering creature at a -2 penalty. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
@@ -116,7 +117,7 @@
   {
    "creature": "Black Dragon (Ancient)",
    "reaction": "Tail Lash",
-   "trigger": "attackedInReach",
+   "trigger": "actionInReach",
    "effect": "counterStrike",
    "offered": true,
    "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail takes an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strikes with its tail at the triggering creature at a -2 penalty. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
@@ -124,7 +125,7 @@
   {
    "creature": "Black Dragon (Young, Spellcaster)",
    "reaction": "Tail Lash",
-   "trigger": "attackedInReach",
+   "trigger": "actionInReach",
    "effect": "counterStrike",
    "offered": true,
    "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail takes an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strikes with its tail at the triggering creature at a -2 penalty. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
@@ -132,7 +133,7 @@
   {
    "creature": "Black Dragon (Young)",
    "reaction": "Tail Lash",
-   "trigger": "attackedInReach",
+   "trigger": "actionInReach",
    "effect": "counterStrike",
    "offered": true,
    "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail takes an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strikes with its tail at the triggering creature at a -2 penalty. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
@@ -357,8 +358,8 @@
    "creature": "Giant Mantis",
    "reaction": "Deadly Mandibles",
    "trigger": "reactorGrabs",
-   "effect": null,
-   "offered": false,
+   "effect": "counterStrike",
+   "offered": true,
    "html": "<p><strong>Trigger</strong> The giant mantis @UUID[Compendium.pf2e.conditionitems.Item.Grabbed]{Grabs} a creature with its leg.</p>\n<hr />\n<p><strong>Effect</strong> The mantis pulls the creature adjacent to it, then makes a mandibles Strike against the creature.</p>"
   },
   {
@@ -396,7 +397,7 @@
   {
    "creature": "Ilthuliak",
    "reaction": "Tail Lash",
-   "trigger": "attackedInReach",
+   "trigger": "actionInReach",
    "effect": "counterStrike",
    "offered": true,
    "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail takes an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strikes with its tail at the triggering creature at a -2 penalty. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
@@ -436,7 +437,7 @@
   {
    "creature": "Morrigna",
    "reaction": "Wrappings Lash",
-   "trigger": "attackedInReach",
+   "trigger": "actionInReach",
    "effect": "counterStrike",
    "offered": true,
    "html": "<p><strong>Trigger</strong> A creature within reach of the morrigna's web wrappings uses an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The morrigna makes a web wrappings Strike against the triggering creature. If the strike is a critical hit, the triggering action is disrupted.</p>"
@@ -524,7 +525,7 @@
   {
    "creature": "River Drake",
    "reaction": "Tail Lash",
-   "trigger": "attackedInReach",
+   "trigger": "actionInReach",
    "effect": "counterStrike",
    "offered": true,
    "html": "<p><strong>Trigger</strong> A creature within reach of the river drake's tail uses an action to Strike or attempt a skill check.</p>\n<hr />\n<p><strong>Effect</strong> The river drake attempts to Strike the triggering creature with its tail. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
@@ -548,7 +549,7 @@
   {
    "creature": "Scarhorn",
    "reaction": "Tail Lash",
-   "trigger": "attackedInReach",
+   "trigger": "actionInReach",
    "effect": "counterStrike",
    "offered": true,
    "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail takes an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strikes with its tail at the triggering creature at a -2 penalty. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
@@ -857,7 +858,7 @@
     "creature": "Ahrkinos (3-4)",
     "reaction": "Tail Lash",
     "pack": "pfs-season-1-bestiary",
-    "trigger": "attackedInReach",
+    "trigger": "actionInReach",
     "effect": "counterStrike",
     "offered": true,
     "html": "<p><strong>Trigger</strong> A creature within reach of Ahrkinos's tail uses an action to Strike or attempt a skill check.</p>\n<hr />\n<p><strong>Effect</strong> Ahrkinos attempts to Strike the triggering creature with his tail. If he hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>"
@@ -866,7 +867,7 @@
     "creature": "Ahrkinos (5-6)",
     "reaction": "Tail Lash",
     "pack": "pfs-season-1-bestiary",
-    "trigger": "attackedInReach",
+    "trigger": "actionInReach",
     "effect": "counterStrike",
     "offered": true,
     "html": "<p><strong>Trigger</strong> A creature within reach of Ahrkinos's tail uses an action to Strike or attempt a skill check.</p>\n<hr />\n<p><strong>Effect</strong> Ahrkinos attempts to Strike the triggering creature with his tail. If he hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>"
@@ -875,7 +876,7 @@
     "creature": "Black Dragon (Adult, Spellcaster)",
     "reaction": "Tail Lash",
     "pack": "pathfinder-bestiary",
-    "trigger": "attackedInReach",
+    "trigger": "actionInReach",
     "effect": "counterStrike",
     "offered": true,
     "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail takes an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strikes with its tail at the triggering creature at a -2 penalty. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
@@ -884,7 +885,7 @@
     "creature": "Black Dragon (Adult)",
     "reaction": "Tail Lash",
     "pack": "pathfinder-bestiary",
-    "trigger": "attackedInReach",
+    "trigger": "actionInReach",
     "effect": "counterStrike",
     "offered": true,
     "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail takes an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strikes with its tail at the triggering creature at a -2 penalty. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
@@ -893,7 +894,7 @@
     "creature": "Black Dragon (Ancient, Spellcaster)",
     "reaction": "Tail Lash",
     "pack": "pathfinder-bestiary",
-    "trigger": "attackedInReach",
+    "trigger": "actionInReach",
     "effect": "counterStrike",
     "offered": true,
     "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail takes an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strikes with its tail at the triggering creature at a -2 penalty. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
@@ -902,7 +903,7 @@
     "creature": "Black Dragon (Ancient)",
     "reaction": "Tail Lash",
     "pack": "pathfinder-bestiary",
-    "trigger": "attackedInReach",
+    "trigger": "actionInReach",
     "effect": "counterStrike",
     "offered": true,
     "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail takes an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strikes with its tail at the triggering creature at a -2 penalty. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
@@ -911,7 +912,7 @@
     "creature": "Black Dragon (Young, Spellcaster)",
     "reaction": "Tail Lash",
     "pack": "pathfinder-bestiary",
-    "trigger": "attackedInReach",
+    "trigger": "actionInReach",
     "effect": "counterStrike",
     "offered": true,
     "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail takes an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strikes with its tail at the triggering creature at a -2 penalty. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
@@ -920,7 +921,7 @@
     "creature": "Black Dragon (Young)",
     "reaction": "Tail Lash",
     "pack": "pathfinder-bestiary",
-    "trigger": "attackedInReach",
+    "trigger": "actionInReach",
     "effect": "counterStrike",
     "offered": true,
     "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail takes an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strikes with its tail at the triggering creature at a -2 penalty. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
@@ -929,7 +930,7 @@
     "creature": "Bog Archdragon",
     "reaction": "Tail Lash",
     "pack": "lost-omens-bestiary",
-    "trigger": "attackedInReach",
+    "trigger": "actionInReach",
     "effect": "counterStrike",
     "offered": true,
     "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail makes a Strike or attempts a skill check as part of an attack action</p><hr /><p><strong>Effect</strong> The dragon Strikes with their tail at the triggering creature with a –2 penalty. If the Strike hits, the creature takes a –2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
@@ -938,7 +939,7 @@
     "creature": "Bog Archdragon (Spellcaster)",
     "reaction": "Tail Lash",
     "pack": "lost-omens-bestiary",
-    "trigger": "attackedInReach",
+    "trigger": "actionInReach",
     "effect": "counterStrike",
     "offered": true,
     "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail makes a Strike or attempts a skill check as part of an attack action</p><hr /><p><strong>Effect</strong> The dragon Strikes with their tail at the triggering creature with a –2 penalty. If the Strike hits, the creature takes a –2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
@@ -947,7 +948,7 @@
     "creature": "Bog Dragon (Adult, Spellcaster)",
     "reaction": "Tail Lash",
     "pack": "lost-omens-bestiary",
-    "trigger": "attackedInReach",
+    "trigger": "actionInReach",
     "effect": "counterStrike",
     "offered": true,
     "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail makes a Strike or attempts a skill check as part of an attack action</p><hr /><p><strong>Effect</strong> The dragon Strikes with their tail at the triggering creature with a –2 penalty. If the Strike hits, the creature takes a –2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
@@ -956,7 +957,7 @@
     "creature": "Bog Dragon (Adult)",
     "reaction": "Tail Lash",
     "pack": "lost-omens-bestiary",
-    "trigger": "attackedInReach",
+    "trigger": "actionInReach",
     "effect": "counterStrike",
     "offered": true,
     "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail makes a Strike or attempts a skill check as part of an attack action</p><hr /><p><strong>Effect</strong> The dragon Strikes with their tail at the triggering creature with a –2 penalty. If the Strike hits, the creature takes a –2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
@@ -965,7 +966,7 @@
     "creature": "Bog Dragon (Ancient, Spellcaster)",
     "reaction": "Tail Lash",
     "pack": "lost-omens-bestiary",
-    "trigger": "attackedInReach",
+    "trigger": "actionInReach",
     "effect": "counterStrike",
     "offered": true,
     "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail makes a Strike or attempts a skill check as part of an attack action</p><hr /><p><strong>Effect</strong> The dragon Strikes with their tail at the triggering creature with a –2 penalty. If the Strike hits, the creature takes a –2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
@@ -974,7 +975,7 @@
     "creature": "Bog Dragon (Ancient)",
     "reaction": "Tail Lash",
     "pack": "lost-omens-bestiary",
-    "trigger": "attackedInReach",
+    "trigger": "actionInReach",
     "effect": "counterStrike",
     "offered": true,
     "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail makes a Strike or attempts a skill check as part of an attack action</p><hr /><p><strong>Effect</strong> The dragon Strikes with their tail at the triggering creature with a –2 penalty. If the Strike hits, the creature takes a –2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
@@ -983,7 +984,7 @@
     "creature": "Bog Dragon (Young, Spellcaster)",
     "reaction": "Tail Lash",
     "pack": "lost-omens-bestiary",
-    "trigger": "attackedInReach",
+    "trigger": "actionInReach",
     "effect": "counterStrike",
     "offered": true,
     "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail makes a Strike or attempts a skill check as part of an attack action</p><hr /><p><strong>Effect</strong> The dragon Strikes with their tail at the triggering creature with a –2 penalty. If the Strike hits, the creature takes a –2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
@@ -992,7 +993,7 @@
     "creature": "Bog Dragon (Young)",
     "reaction": "Tail Lash",
     "pack": "lost-omens-bestiary",
-    "trigger": "attackedInReach",
+    "trigger": "actionInReach",
     "effect": "counterStrike",
     "offered": true,
     "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail makes a Strike or attempts a skill check as part of an attack action</p><hr /><p><strong>Effect</strong> The dragon Strikes with their tail at the triggering creature with a –2 penalty. If the Strike hits, the creature takes a –2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
@@ -1001,7 +1002,7 @@
     "creature": "Demonic Ocean Drake",
     "reaction": "Tail Lash",
     "pack": "pfs-season-6-bestiary",
-    "trigger": "attackedInReach",
+    "trigger": "actionInReach",
     "effect": "counterStrike",
     "offered": true,
     "html": "<p><strong>Trigger</strong> A creature within reach of the ocean drake's tail uses an action to Strike or attempt a skill check.</p><hr /><p><strong>Effect</strong> The ocean drake attempts to Strike the triggering creature with its tail. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p><hr /><p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
@@ -1010,7 +1011,7 @@
     "creature": "Demonic River Drake",
     "reaction": "Tail Lash",
     "pack": "pfs-season-6-bestiary",
-    "trigger": "attackedInReach",
+    "trigger": "actionInReach",
     "effect": "counterStrike",
     "offered": true,
     "html": "<p><strong>Trigger</strong> A creature within reach of the river drake's tail uses an action to Strike or attempt a skill check.</p><hr /><p><strong>Effect</strong> The river drake attempts to Strike the triggering creature with its tail. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p><hr /><p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
@@ -1019,7 +1020,7 @@
     "creature": "Enraged Bun the Black",
     "reaction": "Tail Lash",
     "pack": "pfs-season-6-bestiary",
-    "trigger": "attackedInReach",
+    "trigger": "actionInReach",
     "effect": "counterStrike",
     "offered": true,
     "html": "<p><strong>Trigger</strong> A creature within reach of Bun the Black's tail uses an action to Strike or attempt a skill check</p><hr /><p><strong>Effect</strong> Bun the Black attempts to Strike the triggering creature with their tail. If it hits, the target takes a –2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
@@ -1028,7 +1029,7 @@
     "creature": "Ilthuliak",
     "reaction": "Tail Lash",
     "pack": "kingmaker-bestiary",
-    "trigger": "attackedInReach",
+    "trigger": "actionInReach",
     "effect": "counterStrike",
     "offered": true,
     "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail takes an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strikes with its tail at the triggering creature at a -2 penalty. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
@@ -1037,7 +1038,7 @@
     "creature": "River Drake",
     "reaction": "Tail Lash",
     "pack": "pathfinder-monster-core",
-    "trigger": "attackedInReach",
+    "trigger": "actionInReach",
     "effect": "counterStrike",
     "offered": true,
     "html": "<p><strong>Trigger</strong> A creature within reach of the river drake's tail uses an action to Strike or attempt a skill check.</p>\n<hr />\n<p><strong>Effect</strong> The river drake attempts to Strike the triggering creature with its tail. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
@@ -1046,7 +1047,7 @@
     "creature": "Scarhorn",
     "reaction": "Tail Lash",
     "pack": "seven-dooms-for-sandpoint-bestiary",
-    "trigger": "attackedInReach",
+    "trigger": "actionInReach",
     "effect": "counterStrike",
     "offered": true,
     "html": "<p><strong>Trigger</strong> A creature within reach of the dragon's tail takes an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strikes with its tail at the triggering creature at a -2 penalty. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
@@ -1055,7 +1056,7 @@
     "creature": "Venexus's Chosen",
     "reaction": "Tail Lash",
     "pack": "quest-for-the-frozen-flame-bestiary",
-    "trigger": "attackedInReach",
+    "trigger": "actionInReach",
     "effect": "counterStrike",
     "offered": true,
     "html": "<p><strong>Trigger</strong> A creature within reach of the chosen's tail Strike uses an action to Strike or attempt a skill check</p><hr />\n<p><strong>Effect</strong> Venexus's chosen attempts to Strike the triggering creature with their tail. If it hits, the creature takes a -2 circumstance penalty to the triggering roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QqC9xymSXSVunDgl]{Effect: Tail Lash}</p>"
@@ -1073,7 +1074,7 @@
     "creature": "Morrigna",
     "reaction": "Wrappings Lash",
     "pack": "pathfinder-monster-core",
-    "trigger": "attackedInReach",
+    "trigger": "actionInReach",
     "effect": "counterStrike",
     "offered": true,
     "html": "<p><strong>Trigger</strong> A creature within reach of the morrigna's web wrappings uses an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The morrigna makes a web wrappings Strike against the triggering creature. If the strike is a critical hit, the triggering action is disrupted.</p>"

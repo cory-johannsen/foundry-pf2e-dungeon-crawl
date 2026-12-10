@@ -74,6 +74,10 @@ export const REACTION_TRIGGERS = Object.freeze([
   "chariotDestroyed",
   "allyAttacked",
   "attackedInReach",
+  // #1403: a creature in reach uses an action to Strike or attempt a skill check.
+  "actionInReach",
+  // #1403: the reactor itself Grabs a creature (see registerNpcGrabReactions).
+  "reactorGrabs",
   "reactorHit",
   // #1402: the reactor took damage (a damaged-actor update; see dungeon-combat).
   "reactorDamaged",
@@ -717,6 +721,29 @@ export function approachTriggerIndex(inRange) {
   const points = Array.isArray(inRange) ? inRange : [];
   if (!points.length || points[0]) return -1;
   return points.indexOf(true);
+}
+
+/**
+ * #1403: a roll option the Check.roll wrapper stamps on a skill check whose actionInReach reactions
+ * it already resolved, so the createChatMessage fallback does not answer the same check twice.
+ */
+export const SKILL_REACTION_HANDLED_OPTION = "pf2edc:skill-reaction-handled";
+
+/**
+ * #1403: whether a skill check was made AS AN ACTION (the "uses an action to ... attempt a skill
+ * check" trigger), read from the roll options. Source-derived from pf2e 8.7.2 (not captured live):
+ * `simpleRollActionCheck` adds `action:<slug>` plus the action's traits; some callers also set
+ * `context.action` (pf2e then adds `self:action:slug:<slug>`). A `self:action:` echo alone is NOT the
+ * marker. A plain sheet skill roll carries neither, and the answer fails closed.
+ */
+export function isActionSkillCheck(options, action = null) {
+  if (action) return true;
+  return Array.from(options ?? []).some((o) => typeof o === "string" && o.startsWith("action:"));
+}
+
+/** #1403: whether the roll options carry the attack trait (`attackActionOnly` rows); fails closed. */
+export function hasAttackTraitOption(options) {
+  return Array.from(options ?? []).some((o) => o === "item:trait:attack" || o === "attack" || o === "self:action:trait:attack");
 }
 
 /** #1344: `distanceSquares` squares is within `rangeFeet` feet. */

@@ -23,6 +23,11 @@ export { stripHtml };
 export const WIRED_TRIGGERS = Object.freeze([
   "allyAttacked",
   "attackedInReach",
+  // #1403: a creature in reach Strikes or attempts a skill check (the Strike half is emitted
+  // from the attack-reaction path; Tail Lash, Wrappings Lash)
+  "actionInReach",
+  // #1403: the reactor itself Grabs a creature (Deadly Mandibles; emitted from the recordGrab observer)
+  "reactorGrabs",
   "reactorHit",
   // #1402: a creature took damage (emitted from the actor-update damage detector)
   "reactorDamaged",
@@ -71,8 +76,18 @@ export function parseReactionTrigger(item) {
     return { kind: "enemyDamagesAlly", params: { rangeFeet: range ? Number(range[1]) : null } };
   }
   // "A creature within reach of the dragon's tail takes|uses an action to Strike or attempt a skill check"
-  if ((m = new RegExp(String.raw`^A creature within (?:the )?reach of ${THE}${POSS} ([a-z ]+?) (?:takes|uses) an action to Strike(?: or attempt a skill check)?$`, "i").exec(trigger))) {
-    return { kind: "attackedInReach", params: { limb: m[1].toLowerCase(), melee: false, targetsReactor: false, rangeFeet: null } };
+  // (#1403: with the skill-check clause this is actionInReach; "... to Strike" alone stays attackedInReach.)
+  // Bog dragons word it "makes a Strike or attempts a skill check as part of an attack action", which
+  // limits the skill-check half to attack actions (attackActionOnly). Venexus's chosen names its limb "tail Strike".
+  if (
+    (m = new RegExp(
+      String.raw`^A creature within (?:the )?reach of ${THE}${POSS} ([a-z ]+?) (?:(?:takes|uses) an action to Strike( or attempt a skill check)?|makes a Strike or attempts a skill check( as part of an attack action))$`,
+      "i",
+    ).exec(trigger))
+  ) {
+    const limb = m[1].toLowerCase().replace(/ strike$/, "");
+    if (m[2] || m[3]) return { kind: "actionInReach", params: { limb, strike: true, skillCheck: true, attackActionOnly: !!m[3] } };
+    return { kind: "attackedInReach", params: { limb, melee: false, targetsReactor: false, rangeFeet: null } };
   }
   // "A creature within 10 feet makes|attempts a melee Strike against the peluda"
   if ((m = /^A creature within (\d+) feet (?:makes|attempts) a melee Strike against (?:the |The )?[A-Za-z' -]+$/i.exec(trigger))) {
