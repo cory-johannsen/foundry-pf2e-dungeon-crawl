@@ -63,11 +63,11 @@ git commit -m "feat: carry a grabbed creature through a swim move (Refs #1906)"
 - Modify: `tests/fixtures/npc-carry-ability-slice.json` and the prose audit fixture (`tests/fixtures/npc-prose-audit.json`) only where swim rows change status
 - Test: `tests/npc-carry-swim-placement.test.mjs` (new), `tests/npc-carry-audit.test.mjs` (the existing carry audit; add swim rows)
 
-- [ ] **Step 1: Write failing tests:** `finishCarry` after a swim places the captive on an open adjacent square at the carrier's elevation with `{ teleport: true }`, and the `updateToken` it fires reaches `reconcileSubmersion` (inject the deps and assert it is called for the captive's token); no open square releases and whispers the GM; the audit marks every swim row modeled and fails on a changed hash.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/npc-carry-swim-placement.test.mjs tests/npc-carry-audit.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement** the fixture updates; if the reconcile does not fire from a `teleport` token update, tell the dispatcher and the specifier rather than adding breath code (owner decision).
-- [ ] **Step 4: Run to verify pass:** same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** `finishCarry` after a swim places the captive on an open adjacent square at the carrier's elevation with `{ teleport: true }`, and the `updateToken` it fires reaches `reconcileSubmersion` (inject the deps and assert it is called for the captive's token); no open square releases and whispers the GM; the audit marks every swim row modeled and fails on a changed hash.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/npc-carry-swim-placement.test.mjs tests/npc-carry-audit.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement** the fixture updates; if the reconcile does not fire from a `teleport` token update, tell the dispatcher and the specifier rather than adding breath code (owner decision).
+- [x] **Step 4: Run to verify pass:** same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add tests
 git commit -m "test: pin swim-carry placement, breath reconcile and audit rows (Refs #1906)"

@@ -24,9 +24,9 @@ import { parseStrikePlusAbility } from "../scripts/npc-strike-shapes.mjs";
 import { validateCarryTable, carryEntries } from "../scripts/npc-carry.mjs";
 
 // #1385: the reviewed carry table (data/npc-carry-abilities.json) models these abilities, so they are not prose-only.
-// Swim-only entries stay listed: the move executors carry on Stride and Fly moves only.
+// #1906: swim entries are modeled too (the executors carry on Stride, Fly and Swim).
 const CARRY_TABLE = validateCarryTable(JSON.parse(readFileSync(new URL("../data/npc-carry-abilities.json", import.meta.url), "utf8"))).entries;
-const carryModeled = (item) => carryEntries({ items: [item] }, CARRY_TABLE).some((e) => [e.mode].flat().some((m) => m === "stride" || m === "fly"));
+const carryModeled = (item) => carryEntries({ items: [item] }, CARRY_TABLE).some((e) => [e.mode].flat().some((m) => m === "stride" || m === "fly" || m === "swim"));
 
 const dir = process.env.PF2E_DATA_PACKS_DIR ?? `${process.env.HOME}/pf2e-data/packs/pf2e`;
 const packs = readdirSync(dir).filter((p) => /^pathfinder-(bestiary(-[23])?|monster-core(-2)?)$/.test(p));

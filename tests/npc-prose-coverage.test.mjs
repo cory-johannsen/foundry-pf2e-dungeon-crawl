@@ -22,11 +22,12 @@ const MIN_TABLE_ENTRIES = 19;
 
 // #1773: the eight Focus Gaze / Focused Gaze rows served by the sibling-save entries left the inventory (215 -> 207, 235 -> 227, 160 -> 159 names).
 // #1385: the carry table models Haul Away, Predatory Grab and both Slithers, so those four rows left it (207 -> 203, 227 -> 223, 159 -> 156 names).
+// #1906: the swim entries (Aquatic Drag, x2 creatures) join the carry table's modeled rows (203 -> 201, 223 -> 221, 156 -> 155 names).
 describe("prose-ability inventory (#984)", () => {
   it("covers the whole measured population", () => {
-    expect(entries).toHaveLength(203);
-    expect(entries.reduce((n, e) => n + e.creatureCount, 0)).toBe(223);
-    expect(new Set(entries.map((e) => e.ability)).size).toBe(156);
+    expect(entries).toHaveLength(201);
+    expect(entries.reduce((n, e) => n + e.creatureCount, 0)).toBe(221);
+    expect(new Set(entries.map((e) => e.ability)).size).toBe(155);
   });
 
   it("every row has a known category, and every non-expressible row names the missing capability", () => {
