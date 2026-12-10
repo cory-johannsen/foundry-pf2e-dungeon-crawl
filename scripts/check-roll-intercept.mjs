@@ -9,6 +9,7 @@
 import { REROLL_DEF_IDS, better, degreeFor, saveReactionApplies, saveTraits, worse } from "./npc-reactions-saves.mjs";
 import { rollContextFromCheck } from "./mythic-points.mjs";
 import { UNVEIL_SECRET_FLAG, markerOf } from "./unveil-secret.mjs";
+import { SKILL_REACTION_HANDLED_OPTION } from "./npc-reactions.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -17,6 +18,12 @@ export const VERIFIED_CHECK_ROLL_PF2E_VERSIONS = Object.freeze(["8.5.0", "8.7.2"
 
 /** Context key marking a check a reaction already adjusted pre-roll. */
 export const CHECK_ROLL_ADJUSTED = "pf2edcPreRollAdjusted";
+
+/** #1403: an intercept result carrying this key cancels the roll: the wrapper returns null and never calls the original. */
+export const CHECK_ROLL_CANCELLED = "pf2edcPreRollCancelled";
+
+/** #1403: an intercept result carrying `[{ slug, label, modifier, type }]` here has each pushed onto the check as a Modifier before the original runs. */
+export const CHECK_ROLL_MODIFIERS = "pf2edcPreRollModifiers";
 
 let inIntercept = false;
 
@@ -111,6 +118,16 @@ async function rollWithReaction(original, checkClass, check, context, rest, deci
   }
 }
 
+/** #1403: pushes each descriptor onto the check as a Modifier; a failure leaves the roll as it was. */
+function pushPreRollModifiers(check, modifiers, modifierClass) {
+  if (!Array.isArray(modifiers) || !modifiers.length) return;
+  try {
+    for (const m of modifiers) check.push(new modifierClass(m));
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1403: adding the pre-roll modifier failed, rolling unchanged:`, err?.message ?? err);
+  }
+}
+
 /**
  * `checkClass`, `intercept` and `rerollDecider` are injectable for tests.
  * `intercept(check, context)` returns `null` (no change) or a partial context
@@ -129,6 +146,7 @@ export function installCheckRollWrapper({
   rerollDecider = null,
   holdTimeoutMs = DEFAULT_HOLD_TIMEOUT_MS,
   enabled = () => true,
+  modifierClass = globalThis.game?.pf2e?.Modifier,
 } = {}) {
   if (typeof checkClass?.roll !== "function") return false;
   if (checkClass.roll.__pf2edcWrapped) return true;
@@ -162,7 +180,13 @@ export function installCheckRollWrapper({
         decision = null;
         try {
           const result = await intercept(check, context);
-          if (result) adjusted = { ...context, ...result };
+          if (result) {
+            // #1403: the cancel and modifier keys are for this wrapper, never for the original.
+            const { [CHECK_ROLL_CANCELLED]: cancelled, [CHECK_ROLL_MODIFIERS]: modifiers, ...patch } = result;
+            if (cancelled === true) return null;
+            adjusted = { ...context, ...patch };
+            pushPreRollModifiers(check, modifiers, modifierClass ?? globalThis.game?.pf2e?.Modifier);
+          }
         } catch (err) {
           console.error(`${MODULE_ID} | #1034: Check.roll interception failed:`, err?.message ?? err);
         }
@@ -233,6 +257,56 @@ export function acBonusIntercept({ getCombat, collectOptions, commit }) {
     return {
       dc: { ...context.dc, value: base + chosen.def.acBonus },
       [CHECK_ROLL_ADJUSTED]: `${chosen.reactor.id}:${chosen.def.id}`,
+    };
+  };
+}
+
+/**
+ * #1403: an `intercept` for the skill-check half of actionInReach (Tail Lash, Wrappings Lash): a
+ * creature in reach of the reactor's limb makes a skill check as an action, and the reactor Strikes
+ * BEFORE the roll resolves. Dependencies are injected:
+ *  - `getCombat()` -> the active module combat or null
+ *  - `collectOptions(combat, roller, rollContext)` -> `[{reactor, def, ctx}]`; owns every reaction
+ *    gate, including the "made as an action" marker (`rollContext` is `{ type, options, action, slug }`)
+ *  - `commit(combat, chosen, roller, check, context)` -> `{ penalty, cancel }`: runs the Strike
+ *    (spending the reaction); `penalty` is a `{ slug, label, modifier, type }` descriptor or null
+ * One reaction per reactor, in the collector's order; a critical hit that disrupts (`cancel`) stops
+ * the rest and cancels the roll. A commit that throws is skipped. A check this ran for is stamped
+ * with SKILL_REACTION_HANDLED_OPTION so the chat fallback leaves it alone.
+ */
+export function skillCheckReactionIntercept({ getCombat, collectOptions, commit }) {
+  return async (check, context) => {
+    if (context?.type !== "skill-check" || context.secret) return null;
+    const options = context.options ? Array.from(context.options) : [];
+    if (options.includes("secret") || options.includes(SKILL_REACTION_HANDLED_OPTION)) return null;
+    const combat = getCombat();
+    if (!combat) return null;
+    const tokenId = idOf(context.token);
+    const actorId = context.actor?.id ?? null;
+    const roller = Array.from(combat.combatants ?? []).find((c) => (tokenId && c.tokenId === tokenId) || (!tokenId && actorId && c.actor?.id === actorId));
+    if (!roller || roller.isDefeated) return null;
+    const offered = collectOptions(combat, roller, { type: context.type, options, action: context.action ?? null, slug: check?.slug ?? null });
+    const perReactor = new Map();
+    for (const o of offered ?? []) if (!perReactor.has(o.reactor.id)) perReactor.set(o.reactor.id, o);
+    if (!perReactor.size) return null;
+    const modifiers = new Map();
+    let cancel = false;
+    for (const chosen of perReactor.values()) {
+      try {
+        const result = await commit(combat, chosen, roller, check, context);
+        if (result?.penalty) modifiers.set(`${result.penalty.type}:${result.penalty.slug}`, result.penalty);
+        if (result?.cancel) {
+          cancel = true;
+          break;
+        }
+      } catch (err) {
+        console.error(`${MODULE_ID} | #1403: ${chosen?.reactor?.id}'s skill-check reaction failed:`, err?.message ?? err);
+      }
+    }
+    return {
+      options: [...options, SKILL_REACTION_HANDLED_OPTION],
+      ...(modifiers.size ? { [CHECK_ROLL_MODIFIERS]: [...modifiers.values()] } : {}),
+      ...(cancel ? { [CHECK_ROLL_CANCELLED]: true } : {}),
     };
   };
 }

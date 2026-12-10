@@ -305,6 +305,9 @@ import {
   reactionCandidateId,
   degreeOfSuccess,
   parseCrumbleDepthFeet,
+  isActionSkillCheck,
+  hasAttackTraitOption,
+  SKILL_REACTION_HANDLED_OPTION,
 } from "./npc-reactions.mjs";
 import { counteractRank, rollCounteract, parseCounteractStats } from "./counteract.mjs";
 import {
@@ -5224,7 +5227,14 @@ export async function executeCounterStrikeReaction(combat, chosen, attacker, dec
       notes.push(`The triggering roll takes a ${penalty.value} ${penalty.type} penalty (roll total unavailable).`);
     }
   }
-  if (riders.disruptOnCrit && outcome === "criticalSuccess") {
+  // #1403: a skill check is not an attack roll, so there is no total to re-judge. Before the roll the
+  // wrapper applies the penalty itself; after the fact (a player's own roll) it is too late for either.
+  if (ctx.skillCheck && ctx.afterTheFact) {
+    notes.push("The skill check was already rolled on the player's side, so this Strike came too late to apply its penalty or disrupt the action.");
+  } else if (ctx.skillCheck && penalty && isHitOutcome(outcome)) {
+    notes.push(`The skill check takes a ${penalty.value} ${penalty.type} penalty.`);
+  }
+  if (riders.disruptOnCrit && outcome === "criticalSuccess" && !(ctx.skillCheck && ctx.afterTheFact)) {
     disrupted = true;
     notes.push("Critical hit: the triggering action is disrupted.");
     if (isHitOutcome(ctx.outcome)) {
@@ -5234,6 +5244,100 @@ export async function executeCounterStrikeReaction(combat, chosen, attacker, dec
   }
   await postReactionChat(reactor, attacker, def, reactionDecisionNote(decision, notes.join(" ")));
   return { outcome, turnedToMiss, newOutcome, ...(riders.disruptOnCrit ? { disrupted } : {}) };
+}
+
+/**
+ * #1403: the actionInReach reactions a skill check made as an action triggers, BEFORE it is rolled
+ * (the Check.roll wrapper's collector). The same gates as `collectOtherTriggeredOptions` -- an
+ * agent-controlled, not-defeated opponent of the roller that observed it, reaction unused this round,
+ * line of sight, the def's limb Strike in reach -- plus: the check must have been made AS AN ACTION
+ * (`isActionSkillCheck`, a source-derived marker), and a row worded "as part of an attack action"
+ * (`attackActionOnly`, the Bog dragons) needs the attack trait. `rollContext` is
+ * `{ type, options, action, slug }`. Returns `[{ reactor, def, ctx }]`.
+ */
+export function collectActionInReachSkillOptions(combat, roller, rollContext) {
+  const rollOptions = Array.from(rollContext?.options ?? []);
+  if (!isActionSkillCheck(rollOptions, rollContext?.action)) return [];
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const matrix = combat.getFlag?.(MODULE_ID, "detection");
+  const options = [];
+  for (const reactor of combatantOpponents(combat, roller)) {
+    if (reactor.id === roller.id || reactor.isDefeated || !reactor.actor || !reactor.token) continue;
+    if (isDownedCharacter(reactor)) continue;
+    if (!isReactionActor(reactor)) continue;
+    if (getReactionUsed(combat, reactor.id, combat.round)) continue;
+    if (!canTargetState(stateFor(matrix, roller.id, reactor.id))) continue;
+    if (!hasLineOfSight(combat, reactor.token, roller.token)) continue;
+    for (const { def, item } of reactionItemsFor(reactor.actor)) {
+      if (!def.derived || def.triggers[0] !== "actionInReach" || !def.triggerParams?.skillCheck) continue;
+      if (def.triggerParams.attackActionOnly && !hasAttackTraitOption(rollOptions)) continue;
+      try {
+        if (typeof def.policy === "function" && !def.policy({ item })) continue;
+      } catch {
+        continue;
+      }
+      const matched = strikeReactionAt(reactor, def.limb, roller.token, gridSize, gridDistanceFt);
+      if (!matched) continue;
+      options.push({ reactor, def, ctx: { item, actionSlug: matched.slug, attackTotal: null, dcValue: null, natural: null, outcome: null } });
+    }
+  }
+  return options;
+}
+
+/**
+ * #1403: runs one chosen actionInReach reaction against a skill check that has NOT been rolled yet
+ * (the wrapper awaits this): the reaction is spent and the limb Strike made at the roller. Returns
+ * `{ penalty, cancel }` for the wrapper -- `penalty` is the def's "-N circumstance penalty to the
+ * triggering roll" as a modifier descriptor when the Strike hit (Tail Lash; null for Wrappings Lash),
+ * `cancel` is true when a critical hit disrupted the action (Wrappings Lash). A miss changes nothing.
+ */
+export async function commitSkillCheckReaction(combat, chosen, roller, _check, _context) {
+  const { def } = chosen;
+  const result = await executeCounterStrikeReaction(
+    combat,
+    { ...chosen, ctx: { ...chosen.ctx, skillCheck: true, outcome: null } },
+    roller,
+    { source: "policy", rationale: null },
+  );
+  const retro = def.retroactivePenalty;
+  const penalty =
+    retro && isHitOutcome(result.outcome)
+      ? { slug: def.id, label: def.label, modifier: Number(retro.value), type: retro.type ?? "circumstance" }
+      : null;
+  return { penalty, cancel: result.disrupted === true };
+}
+
+/**
+ * #1403: the fallback for a skill check the Check.roll wrapper never saw -- a player's own roll on a
+ * player client (the wrapper's commit writes the combat flag, so it is GM-only). From the chat card,
+ * the reaction's Strike still happens, but AFTER the fact: it can apply no -2 and cancel nothing, and
+ * its chat note says so. A check the wrapper already answered carries SKILL_REACTION_HANDLED_OPTION
+ * and is skipped. Active GM only; registered against `createChatMessage` in module.mjs.
+ */
+export async function handleSkillCheckForReactions(message) {
+  if (!(game.users?.activeGM?.isSelf ?? game.user?.isGM)) return;
+  const context = message.flags?.pf2e?.context;
+  if (context?.type !== "skill-check") return;
+  const options = Array.from(context.options ?? []);
+  if (options.includes("secret") || options.includes(SKILL_REACTION_HANDLED_OPTION)) return;
+  if (!isActionSkillCheck(options, context.action)) return;
+  const sceneId = message.speaker?.scene;
+  const rollerTokenId = message.speaker?.token;
+  if (!sceneId || !rollerTokenId) return;
+  const combat = game.combats.contents.find((c) => c.scene?.id === sceneId && isModuleCombat(c));
+  if (!combat) return;
+  const roller = combat.combatants.find((c) => c.tokenId === rollerTokenId);
+  if (!roller || roller.isDefeated) return;
+  try {
+    const found = collectActionInReachSkillOptions(combat, roller, { type: context.type, options, action: context.action ?? null, slug: null });
+    if (!found.length) return;
+    await resolveReactions(combat, { trigger: "actionInReach", mover: roller, options: found }, (chosen, decision) =>
+      executeCounterStrikeReaction(combat, { ...chosen, ctx: { ...chosen.ctx, skillCheck: true, afterTheFact: true, outcome: null } }, roller, decision),
+    );
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1403: skill-check reaction fallback failed:`, err?.message ?? err);
+  }
 }
 
 /**

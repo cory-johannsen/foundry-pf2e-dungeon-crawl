@@ -15,10 +15,10 @@
  * active GM by a flag on the one final chat message); the AC-bonus intercept
  * stays GM-only since it commits inline.
  */
-import { acBonusIntercept, installCheckRollWrapperIfVerified, rerollDeciderFor } from "./check-roll-intercept.mjs";
+import { acBonusIntercept, installCheckRollWrapperIfVerified, rerollDeciderFor, skillCheckReactionIntercept } from "./check-roll-intercept.mjs";
 import { aiRevealPolicy, askUnveilReveal } from "./unveil-secret.mjs";
 import { applyMythicProficiency, commitRewriteFate, decideRewriteFate, refundRewriteFate } from "./mythic-points.mjs";
-import { collectDefensiveReactionOptions, isModuleCombat, isModuleRollingSave, markReactionUsed, recordMythicEvent } from "./dungeon-combat.mjs";
+import { collectActionInReachSkillOptions, collectDefensiveReactionOptions, commitSkillCheckReaction, isModuleCombat, isModuleRollingSave, markReactionUsed, recordMythicEvent } from "./dungeon-combat.mjs";
 import {
   collectSaveRerollOptions,
   reactionInterceptionSettingOn,
@@ -115,19 +115,29 @@ function liveRerollDecider(check, context) {
   }
 }
 
+/** #1403: the GM-only intercept -- AC-bonus reactions on attack rolls, then actionInReach reactions on
+ * skill checks made as an action (the type gates are disjoint, so the first non-null result wins). */
+function gmIntercept() {
+  const getCombat = () => (game.combat && isModuleCombat(game.combat) ? game.combat : null);
+  const acBonus = acBonusIntercept({
+    getCombat,
+    collectOptions: (combat, target, attacker, ctxBase) => collectDefensiveReactionOptions(combat, target, attacker, "targetedByAttack", ctxBase),
+    commit: commitAcBonusReaction,
+  });
+  const skillReaction = skillCheckReactionIntercept({
+    getCombat,
+    collectOptions: collectActionInReachSkillOptions,
+    commit: commitSkillCheckReaction,
+  });
+  return async (check, context) => (await acBonus(check, context)) ?? skillReaction(check, context);
+}
+
 export function installCheckRollInterception() {
   const isGM = !!game.user?.isGM;
   try {
     return installCheckRollWrapperIfVerified({
       checkClass: game.pf2e?.Check,
-      intercept: isGM
-        ? acBonusIntercept({
-            getCombat: () => (game.combat && isModuleCombat(game.combat) ? game.combat : null),
-            collectOptions: (combat, target, attacker, ctxBase) =>
-              collectDefensiveReactionOptions(combat, target, attacker, "targetedByAttack", ctxBase),
-            commit: commitAcBonusReaction,
-          })
-        : () => null,
+      intercept: isGM ? gmIntercept() : () => null,
       rerollDecider: liveRerollDecider,
       holdTimeoutMs: saveRerollHoldMs,
       enabled: reactionInterceptionSettingOn,

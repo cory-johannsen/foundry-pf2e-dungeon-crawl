@@ -124,6 +124,7 @@ import {
   toggleAgentControlled,
   handleRangedAttackForReactiveStrike,
   handleAttackRollForOtherReactions,
+  handleSkillCheckForReactions,
   handleManualStrikeDamage,
   handleAttackRollForReactions,
   handleSaveRollForReactions,
@@ -1359,6 +1360,8 @@ Hooks.on("createChatMessage", handleSaveRollForReactions);
 /** #961: attack-triggered counter-Strike NPC reactions (Tail Lash, Avenging
  * Bite, ...) against a human player's Strike. */
 Hooks.on("createChatMessage", handleAttackRollForOtherReactions);
+// #1403: actionInReach skill-check fallback for a player-client check the Check.roll wrapper never saw.
+Hooks.on("createChatMessage", handleSkillCheckForReactions);
 
 /** #959: an adjacent creature's successful Disable a Device check cancels a
  * pending Self-Destruct. */

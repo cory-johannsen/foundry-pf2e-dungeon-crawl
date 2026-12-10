@@ -721,6 +721,29 @@ export function approachTriggerIndex(inRange) {
   return points.indexOf(true);
 }
 
+/**
+ * #1403: a roll option the Check.roll wrapper stamps on a skill check whose actionInReach reactions
+ * it already resolved, so the createChatMessage fallback does not answer the same check twice.
+ */
+export const SKILL_REACTION_HANDLED_OPTION = "pf2edc:skill-reaction-handled";
+
+/**
+ * #1403: whether a skill check was made AS AN ACTION (the "uses an action to ... attempt a skill
+ * check" trigger), read from the roll options. Source-derived from pf2e 8.7.2 (not captured live):
+ * `simpleRollActionCheck` adds `action:<slug>` plus the action's traits; some callers also set
+ * `context.action` (pf2e then adds `self:action:slug:<slug>`). A `self:action:` echo alone is NOT the
+ * marker. A plain sheet skill roll carries neither, and the answer fails closed.
+ */
+export function isActionSkillCheck(options, action = null) {
+  if (action) return true;
+  return Array.from(options ?? []).some((o) => typeof o === "string" && o.startsWith("action:"));
+}
+
+/** #1403: whether the roll options carry the attack trait (`attackActionOnly` rows); fails closed. */
+export function hasAttackTraitOption(options) {
+  return Array.from(options ?? []).some((o) => o === "item:trait:attack" || o === "attack" || o === "self:action:trait:attack");
+}
+
 /** #1344: `distanceSquares` squares is within `rangeFeet` feet. */
 export function withinFeet(distanceSquares, rangeFeet, gridDistanceFt) {
   return distanceSquares * gridDistanceFt <= rangeFeet;
