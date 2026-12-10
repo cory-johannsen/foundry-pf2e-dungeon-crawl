@@ -139,11 +139,13 @@ describe('expose outcome kind (#1103)', () => {
     expect(parsed.effects).toEqual([expose('numbing toxin')]);
   });
 
-  it('Flash Web is auto only through its reviewed override (the grammar cannot read the "can\'t reduce ... until it Escapes" sentence): the rider is a GM note', () => {
+  it('Flash Web is auto only through its reviewed override (the grammar cannot read the "can\'t reduce ... until it Escapes" sentence): the rider is the flashWeb marker outcome (#1663)', () => {
     const web = real('Shriezyx', 'Flash Web');
     expect(web.mode).toBe('auto');
     expect(web.family).toBe('override');
-    expect(web.degrees.failure.gmNote).toMatch(/can't reduce its sickened condition until it Escapes/);
+    expect(web.degrees.failure.gmNote ?? null).toBeNull();
+    expect(web.degrees.failure.effects).toContainEqual({ kind: 'flashWeb', escapeDc: 20 });
+    expect(web.degrees.criticalFailure.effects).toContainEqual({ kind: 'flashWeb', escapeDc: 20 });
   });
 
   it('recognizes the unconditional "Regardless of the result" sentence (Steal Breath, real text)', () => {

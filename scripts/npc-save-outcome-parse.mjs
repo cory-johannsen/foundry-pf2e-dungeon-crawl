@@ -39,6 +39,10 @@
  *                         (#1612; reviewed override only -- Unveil Secret. Creates the module marker effect that
  *                         locks Frightened and lets the dragon reveal the secret; the Frightened 1 itself is the
  *                         degree's ordinary condition.)
+ *   flashWeb            { escapeDc }
+ *                         (#1663; reviewed override only -- Flash Web. Creates the module marker effect that
+ *                         locks Sickened until the creature Escapes (flash-web.mjs); the Sickened 1 itself is the
+ *                         degree's ordinary condition.)
  * `dc: null` means "the ability's own DC" (filled in when applied).
  */
 
@@ -378,6 +382,7 @@ export function describeOutcomeEffect(effect) {
       const skill = effect.skill ? effect.skill[0].toUpperCase() + effect.skill.slice(1) : "the target's highest skill";
       return `Steal Knowledge: -${effect.magnitude}/+${effect.magnitude} to ${skill}`;
     }
+    case "flashWeb": return `can't reduce Sickened until it Escapes (DC ${effect.escapeDc ?? 20})`;
     case "unveilSecret": return "can't reduce Frightened for 1 minute or until the dragon reveals the secret (a reaction: roll twice, take the lower)";
     case "expose": return `exposed to ${effect.affliction}`;
     // #1097: aura-linked save abilities.
