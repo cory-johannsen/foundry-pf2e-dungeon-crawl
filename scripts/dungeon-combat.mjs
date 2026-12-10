@@ -1845,6 +1845,9 @@ export async function handleManualStakePickBreak(message, deps = {}) {
 export async function maybeRevealGoDark(actor, item, deps = {}) {
   try {
     if (!actor || !item) return { applied: false };
+    // Only a creature with a Go Dark action pays for (and triggers) the table load.
+    const goDarkItems = actor.items?.contents ?? actor.items ?? [];
+    if (!Array.from(goDarkItems).some((i) => i?.type === "action" && i.name === "Go Dark")) return { applied: false };
     const table = deps.table ?? cachedGoDarkRevealTable() ?? (await loadGoDarkRevealTable());
     const hit = goDarkRevealEntry(actor, table);
     if (!hit || !revealsGoDark({ actor, item, entry: hit.entry })) return { applied: false };

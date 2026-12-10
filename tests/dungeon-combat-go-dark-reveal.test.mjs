@@ -83,6 +83,19 @@ describe("maybeRevealGoDark (module-driven Strike)", () => {
     err.mockRestore();
   });
 
+  it("a creature without a Go Dark action never loads the table (no fetch on ordinary Strikes)", async () => {
+    const fetchSpy = vi.fn(async () => { throw new Error("must not fetch"); });
+    const real = globalThis.fetch;
+    globalThis.fetch = fetchSpy;
+    try {
+      const res = await maybeRevealGoDark({ id: "orc", name: "Orc", items: [] }, { slug: "club", name: "Club" });
+      expect(res.applied).toBe(false);
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally {
+      globalThis.fetch = real;
+    }
+  });
+
   it("no token on the scene does nothing", async () => {
     const w = makeWisp();
     w.actor.getActiveTokens = () => [];
