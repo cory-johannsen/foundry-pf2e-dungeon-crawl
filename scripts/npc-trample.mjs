@@ -161,6 +161,28 @@ export function trampleMultiplier(outcome) {
   }
 }
 
+/** What a creature's basic save does to the shared Trample roll, in words. */
+export const TRAMPLE_OUTCOME_TEXT = Object.freeze({
+  criticalSuccess: "no damage",
+  success: "half damage",
+  failure: "full damage",
+  criticalFailure: "double damage",
+});
+
+const TRAMPLE_SCALING_WORD = Object.freeze({ criticalSuccess: "none", success: "half", failure: "full", criticalFailure: "double" });
+const TRAMPLE_OUTCOME_WORDS = Object.freeze({ criticalSuccess: "critical success", success: "success", failure: "failure", criticalFailure: "critical failure" });
+
+/**
+ * #1347: one trampled creature's line on the result card and AI Action Log:
+ * "Goblin 9 damage (half, success)". `amount` is the scaled rolled damage, not
+ * HP lost (resistances, weaknesses and temp HP are not reflected). An amount
+ * that is not a finite number falls back to the old "<name> half damage" text.
+ */
+export function describeTrampleResult({ name, outcome, amount }) {
+  if (typeof amount !== "number" || !Number.isFinite(amount)) return `${name} ${TRAMPLE_OUTCOME_TEXT[outcome] ?? "full damage"}`;
+  return `${name} ${amount} damage (${TRAMPLE_SCALING_WORD[outcome] ?? "full"}, ${TRAMPLE_OUTCOME_WORDS[outcome] ?? outcome})`;
+}
+
 /** The deterministic one-line description the reasoning model sees. */
 export function describeTrample(plan, { count = null, targetName = null } = {}) {
   const who = count == null ? "creatures in its path" : `${count} creature${count === 1 ? "" : "s"}`;

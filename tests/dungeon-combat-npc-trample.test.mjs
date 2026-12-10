@@ -74,6 +74,30 @@ describe("npcMove: trample (#986)", () => {
     expect(turnState(combat).actionsRemaining).toBe(0);
   });
 
+  it("#1347: the result lists the scaled damage each creature took, with the shared roll's own total", async () => {
+    const a = victim({ id: "a", gx: 3, outcome: "criticalSuccess" });
+    const b = victim({ id: "b", gx: 5, outcome: "success" });
+    const c = victim({ id: "c", gx: 7, outcome: "failure" });
+    const d = victim({ id: "d", gx: 9, outcome: "criticalFailure" });
+    const { combat } = setup({ opponents: [a, b, c, d] });
+    await getPendingAgentTurn(combat);
+    await applyAgentDecision(combat, "npc", "npcMove:tr1:approach:a", "r");
+    const entry = combat.getFlag("pf2e-dungeon-crawl", "agentLog").at(-1).result;
+    // The AI Action Log keeps the result's text, which carries the riders line.
+    expect(entry.text).toContain("trampled 4: a 0 damage (none, critical success), b 5 damage (half, success), c 10 damage (full, failure), d 20 damage (double, critical failure)");
+  });
+
+  it("#1347: an unreadable scaled total keeps the old text for that creature only", async () => {
+    const a = victim({ id: "a", gx: 3, outcome: "success" });
+    const b = victim({ id: "b", gx: 5, outcome: "failure" });
+    const { combat, baseRoll } = setup({ opponents: [a, b] });
+    baseRoll.alter = vi.fn(async () => ({ total: undefined }));
+    await getPendingAgentTurn(combat);
+    await applyAgentDecision(combat, "npc", "npcMove:tr1:approach:a", "r");
+    const entry = combat.getFlag("pf2e-dungeon-crawl", "agentLog").at(-1).result;
+    expect(entry.text).toContain("a half damage, b 10 damage (full, failure)");
+  });
+
   it("blocks allies and larger hostiles: never trampled, never passed through", async () => {
     const small = victim({ id: "small", gx: 3 });
     const big = victim({ id: "big", gx: 5, size: "lg" });
