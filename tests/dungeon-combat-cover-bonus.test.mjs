@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { coverBetween } from "../scripts/cover-calc.mjs";
 import { withCoverBonus, coverInputFor, COVER_EFFECT_UUID } from "../scripts/dungeon-combat.mjs";
 import { coverFlatEffectData } from "../scripts/cover-items.mjs";
 
@@ -171,6 +172,20 @@ describe("coverInputFor", () => {
     expect(input.attacker).toMatchObject({ id: "ta", gx: 0, gy: 0, size: "med" });
     expect(input.lineBlocked).toBe(false);
     expect(input.targetEffectLevel).toBeNull();
+  });
+
+  it("sends every creature's full footprint, and the Huge Elephant case gives standard cover at both positions (#1869)", () => {
+    for (const topY of [6, 5]) {
+      const { combat, attacker, target, others } = setup({ creatures: [["ele", 3, topY, "huge"]], targetGx: 4 });
+      attacker.token.x = 2 * G; attacker.token.y = 6 * G;
+      target.token.x = 6 * G; target.token.y = 6 * G;
+      others[0].width = 3; others[0].height = 3;
+      const input = coverInputFor(combat, attacker, target);
+      const ele = input.creatures.find((c) => c.id === "ele");
+      expect(ele.cells).toHaveLength(9);
+      expect(ele.cells).toContainEqual({ gx: 3, gy: topY });
+      expect(coverBetween(input)).toMatchObject({ level: "standard", source: "largeCreature" });
+    }
   });
 
   it("reads the target's existing effect level and ignores greater-prone", () => {

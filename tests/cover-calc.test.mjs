@@ -165,3 +165,28 @@ describe("coverBetween forRoll (#1452)", () => {
     expect(run({ creatures: [at("c", 2, 0)], forRoll: null }).level).toBe("lesser");
   });
 });
+
+describe("multi-cell creatures count by footprint (#1869)", () => {
+  const huge = (cells) => ({ id: "e", gx: cells[0].gx, gy: cells[0].gy, size: "huge", cells });
+  const block = (gx, gy, w = 3, h = 3) => Array.from({ length: w * h }, (_, i) => ({ gx: gx + (i % w), gy: gy + Math.floor(i / w) }));
+  it("a Huge creature whose body covers the line gives standard cover although its top-left cell is off it", () => {
+    const r = coverBetween({ attacker: A, target: T, creatures: [huge(block(1, -1))] });
+    expect(r).toMatchObject({ level: "standard", source: "largeCreature" });
+  });
+  it("without a footprint the top-left cell alone decides (unchanged)", () => {
+    const r = coverBetween({ attacker: A, target: T, creatures: [at("e", 1, -1, "huge")] });
+    expect(r.level).toBe("none");
+  });
+  it("a footprint that never touches the cells strictly between gives nothing", () => {
+    const r = coverBetween({ attacker: A, target: T, creatures: [huge(block(1, 1))] });
+    expect(r.level).toBe("none");
+  });
+  it("a footprint covering only an endpoint cell is not between", () => {
+    const r = coverBetween({ attacker: A, target: T, creatures: [{ id: "e", gx: 4, gy: 0, size: "med", cells: [{ gx: 4, gy: 0 }, { gx: 5, gy: 0 }] }] });
+    expect(r.level).toBe("none");
+  });
+  it("a Large creature (one size up) over the line is lesser cover, not standard", () => {
+    const r = coverBetween({ attacker: A, target: T, creatures: [{ id: "l", gx: 2, gy: -1, size: "lg", cells: block(2, -1, 2, 2) }] });
+    expect(r).toMatchObject({ level: "lesser", source: "creature" });
+  });
+});
