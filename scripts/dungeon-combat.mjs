@@ -15737,9 +15737,9 @@ export async function applyNpcSwallowWhole(combat, combatant, item, descriptor, 
 // --- #1385: carrying a grabbed creature -----------------------------------
 
 /** The movement mode (npcMoveBudget's vocabulary) -> the carry table's mode.
- * Only Stride and Fly moves can carry; a swim, climb or burrow move (and a
+ * Only Stride, Fly and Swim moves can carry; a climb or burrow move (and a
  * teleport) releases the grab exactly as it always did. */
-const CARRY_MODE_OF = Object.freeze({ land: "stride", stride: "stride", fly: "fly" });
+const CARRY_MODE_OF = Object.freeze({ land: "stride", stride: "stride", fly: "fly", swim: "swim" });
 
 /** Loads the reviewed carry table, but only when `combatant` really holds a
  * grab (nothing to decide otherwise), so a scene without grabs never fetches it. */
@@ -15790,7 +15790,7 @@ function carryActionDescriptor(combat, combatant, item) {
   const modes = [];
   for (const entry of entries) {
     for (const key of Array.isArray(entry.mode) ? entry.mode : [entry.mode]) {
-      const mode = key === "stride" ? "land" : key === "fly" ? "fly" : null;
+      const mode = key === "stride" ? "land" : key === "fly" ? "fly" : key === "swim" ? "swim" : null;
       if (!mode || modes.includes(mode)) continue;
       const cp = carryPlanFor(combat, combatant, mode);
       if (cp?.allowance.carry && !cp.blocked) modes.push(mode);

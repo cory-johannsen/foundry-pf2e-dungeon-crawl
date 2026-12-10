@@ -47,11 +47,11 @@
 **Interfaces:**
 - Consumes: `carryAllowance({ ..., mode: "swim" })` (already supports `swim`), `beginCarryOrRelease(combat, combatant, "swim", { speedSquares })`.
 
-- [ ] **Step 1: Write failing tests:** a swim move with a live grab for each named entry keeps the grab and caps the budget (0.5 and 1); Slither carries on stride and swim but not fly; Restrained and Grabbed captives per entry conditions (Pull Under carries a Restrained captive); a non-listed swimmer releases; a drifted `descriptionHash` releases; Graem's Pull Under text does not match; the carry action descriptor for Slither lists `swim` among its modes; the move label reads "carrying <captive>".
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/npc-carry-move.test.mjs tests/npc-carry-vocabulary.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement** the three edits above and the Drthak check against the fixture text.
-- [ ] **Step 4: Run to verify pass:** same command plus `tests/npc-carry.test.mjs tests/dungeon-strike-riders-carry.test.mjs`. Expected: PASS (existing release tests unchanged).
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** a swim move with a live grab for each named entry keeps the grab and caps the budget (0.5 and 1); Slither carries on stride and swim but not fly; Restrained and Grabbed captives per entry conditions (Pull Under carries a Restrained captive); a non-listed swimmer releases; a drifted `descriptionHash` releases; Graem's Pull Under text does not match; the carry action descriptor for Slither lists `swim` among its modes; the move label reads "carrying <captive>".
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/npc-carry-move.test.mjs tests/npc-carry-vocabulary.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement** the three edits above and the Drthak check against the fixture text.
+- [x] **Step 4: Run to verify pass:** same command plus `tests/npc-carry.test.mjs tests/dungeon-strike-riders-carry.test.mjs`. Expected: PASS (existing release tests unchanged).
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/dungeon-combat.mjs data tests
 git commit -m "feat: carry a grabbed creature through a swim move (Refs #1906)"

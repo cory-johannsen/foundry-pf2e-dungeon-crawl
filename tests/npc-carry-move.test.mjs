@@ -102,12 +102,17 @@ describe("strideByPosture keeps a permitted grab and brings the creature along",
     expect(grabRecordOf(combat, "carrier")).toBeNull();
   });
 
-  it("a swim move cannot carry: the grab releases exactly as today", async () => {
-    const { combat, carrier, gob } = await board({ item: realItem("Slither", "Giant Anaconda"), carrierSpeeds: { land: 30, swim: 30 } });
+  it("a swim move by a creature whose entry does not list swim releases (Haul Away is Stride only)", async () => {
+    const { combat, carrier, gob } = await board({ item: realItem("Haul Away", "Giant Worker Ant"), carrierSpeeds: { land: 30, swim: 30 } });
     await strideByPosture(combat, carrier, "approach", gob, { mode: "swim" });
     expect(grabRecordOf(combat, "carrier")).toBeNull();
   });
 
+  it("a swim move by a non-carrier releases the grab as today", async () => {
+    const { combat, carrier, gob } = await board({ item: null, carrierSpeeds: { land: 30, swim: 30 } });
+    await strideByPosture(combat, carrier, "approach", gob, { mode: "swim" });
+    expect(grabRecordOf(combat, "carrier")).toBeNull();
+  });
   it("a move that goes nowhere (no steps) leaves the record alone", async () => {
     const { combat, carrier, pc } = await board({ item: PREDATORY() });
     await strideByPosture(combat, carrier, "approach", pc);
@@ -435,5 +440,59 @@ describe("Trample with a carried captive", () => {
     expect(b.pc.actor.applyDamage).not.toHaveBeenCalled();
     expect(grabRecordOf(b.combat, "carrier")).toMatchObject({ targetId: "pc", carry: { mode: "stride" } });
     expect(cheb(cellOf(b.pc), cellOf(b.carrier))).toBe(1);
+  });
+});
+
+describe("#1906: carrying a grabbed creature through a swim move", () => {
+  const SWIM = { land: 10, swim: 40 };
+  const CASES = [
+    ["Pull Under", "Drthak", 0.5],
+    ["Aquatic Drag", "Platecarpus", 0.5],
+    ["Aquatic Drag", "Tylosaurus", 0.5],
+    ["Drag Under", "Shui Gui", 0.5],
+    ["Into the Deep", "Old Thrasher", 1],
+    ["Slither", "Giant Anaconda", 0.5],
+  ];
+
+  for (const [name, actor, fraction] of CASES) {
+    it(`${actor}'s ${name}: a swim move keeps the grab, caps at ${fraction} Speed and brings the captive along`, async () => {
+      const { combat, carrier, pc, gob } = await board({ item: realItem(name, actor), carrierSpeeds: SWIM, width: 30 });
+      expect(await strideByPosture(combat, carrier, "approach", gob, { mode: "swim" })).toBe("moved");
+      // 40 ft = 8 squares.
+      expect(cellOf(carrier).gx).toBe(1 + Math.floor(8 * fraction));
+      expect(grabRecordOf(combat, "carrier")).toMatchObject({ targetId: "pc", carry: { mode: "swim", restoreElevation: 0 } });
+      expect(cheb(cellOf(pc), cellOf(carrier))).toBe(1);
+      expect(pc.token.update).toHaveBeenCalledWith(expect.objectContaining({ x: pc.token.x, y: pc.token.y }), { teleport: true });
+      expect(pc.actor.conditions.map((c) => c.slug)).toContain("grabbed");
+    });
+  }
+
+  it("Slither carries on a stride too, but a Fly move does not carry", async () => {
+    const { combat, carrier, gob } = await board({ item: realItem("Slither", "Giant Anaconda"), carrierSpeeds: { land: 30, swim: 30, fly: 30 } });
+    expect(await beginCarryOrRelease(combat, carrier, "stride", { speedSquares: 6 })).toEqual({ carrying: true, maxSquares: 3 });
+    expect(await beginCarryOrRelease(combat, carrier, "swim", { speedSquares: 6 })).toEqual({ carrying: true, maxSquares: 3 });
+    expect(await beginCarryOrRelease(combat, carrier, "fly", { speedSquares: 6 })).toEqual({ carrying: false, maxSquares: null });
+    expect(grabRecordOf(combat, "carrier")).toBeNull();
+    void gob;
+  });
+
+  it("Pull Under carries a Restrained captive (its entry lists Grabbed or Restrained)", async () => {
+    const { combat, carrier, pc } = await board({ item: realItem("Pull Under", "Drthak"), carrierSpeeds: SWIM });
+    pc.actor.conditions = [{ slug: "restrained" }];
+    expect(await beginCarryOrRelease(combat, carrier, "swim", { speedSquares: 8 })).toEqual({ carrying: true, maxSquares: 4 });
+  });
+
+  it("a drifted description (changed hash) releases", async () => {
+    const item = realItem("Drag Under", "Shui Gui");
+    item.system.description.value += "<p>Changed.</p>";
+    const { combat, carrier, gob } = await board({ item, carrierSpeeds: SWIM });
+    await strideByPosture(combat, carrier, "approach", gob, { mode: "swim" });
+    expect(grabRecordOf(combat, "carrier")).toBeNull();
+  });
+
+  it("Graem and Grinlowe's Pull Under (a maze spell) is not in the table", () => {
+    const pull = TABLE.filter((e) => e.name === "Pull Under");
+    expect(pull).toHaveLength(1);
+    expect(pull[0].heldBy).toEqual(["Drthak"]);
   });
 });

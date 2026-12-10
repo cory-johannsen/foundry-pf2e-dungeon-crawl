@@ -143,15 +143,19 @@ describe("action entries are offered as their own carry move", () => {
     expect(cellOf(carrier)).toEqual(before);
   });
 
-  it("Slither (Strides, Climbs or Swims at half Speed) is offered for its stride part only", async () => {
-    const { combat, carrier, gob } = await board({ items: [realItem("Slither", "Garadasura")], speeds: { land: 30, swim: 30 } });
+  it("Slither is offered as one move whose modes include swim: a faster swim Speed is chosen (Garadasura)", async () => {
+    const { combat, carrier, gob } = await board({ items: [realItem("Slither", "Garadasura")], speeds: { land: 10, swim: 40 } });
     const [entry] = computeNpcMoveEntries(combat, carrier, [gob], 3);
-    expect(entry).toMatchObject({ name: "Slither", mode: "land", feet: 15, speedSquares: 3, carryAction: true });
+    expect(entry).toMatchObject({ name: "Slither", mode: "swim", feet: 20, speedSquares: 4, carryAction: true, carrying: "pc" });
+    expect(entry.plan.modes).toEqual(["land", "swim"]);
   });
 
-  it("a swim-only action entry (Drag Under) is never offered", async () => {
+  it("a swim-only action entry (Drag Under) is offered as a swim move carrying the captive", async () => {
     const { combat, carrier, gob } = await board({ items: [realItem("Drag Under", "Shui Gui")], speeds: { land: 30, swim: 30 } });
-    expect(computeNpcMoveEntries(combat, carrier, [gob], 3)).toEqual([]);
+    const entries = computeNpcMoveEntries(combat, carrier, [gob], 3);
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({ name: "Drag Under", mode: "swim", feet: 15, carryAction: true });
+    expect(entries[0].carrying).toBe("pc");
   });
 
   it("Predatory Grab (passive) offers no action of its own", async () => {
