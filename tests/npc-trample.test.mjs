@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { parseMovementAbility } from "../scripts/npc-move-parse.mjs";
 import { describeNpcMove } from "../scripts/npc-move-parse.mjs";
-import { parseTrample, sizeAtMost, SIZE_ORDER, trampleSetAlong, rankTrampleRoutes, trampleMultiplier, trampleBudget } from "../scripts/npc-trample.mjs";
+import { parseTrample, sizeAtMost, SIZE_ORDER, trampleSetAlong, rankTrampleRoutes, trampleMultiplier, trampleBudget, describeTrampleResult, TRAMPLE_OUTCOME_TEXT } from "../scripts/npc-trample.mjs";
 
 // #986: real compendium text (Centaur Herbalist, Warsworn-style, Stegosaurus).
 const TOKEN = "@Localize[PF2E.NPC.Abilities.Glossary.Trample]";
@@ -82,5 +82,30 @@ describe("trample recognition: gates and case (#986)", () => {
   it("rejects a form-gated name and accepts capitalised wording", () => {
     expect(parseTrample(item(form("Large", "Foot", 40), { name: "Trample (Ooze Form Only)" }))).toBeNull();
     expect(parseTrample(item(form("Huge", "Wheel", 40).replace("Huge or smaller", "Huge or Smaller")))?.plan.limb).toBe("wheel");
+  });
+});
+
+// #1347: the per-creature damage on the Trample card.
+describe("describeTrampleResult (#1347)", () => {
+  it("names the scaled damage, the scaling and the save outcome", () => {
+    expect(describeTrampleResult({ name: "Goblin", outcome: "success", amount: 9 })).toBe("Goblin 9 damage (half, success)");
+    expect(describeTrampleResult({ name: "Ogre", outcome: "failure", amount: 18 })).toBe("Ogre 18 damage (full, failure)");
+    expect(describeTrampleResult({ name: "Elf", outcome: "criticalFailure", amount: 36 })).toBe("Elf 36 damage (double, critical failure)");
+    expect(describeTrampleResult({ name: "Ogre", outcome: "criticalSuccess", amount: 0 })).toBe("Ogre 0 damage (none, critical success)");
+  });
+  it("a zero amount on a success still reads as a number", () => {
+    expect(describeTrampleResult({ name: "Rat", outcome: "success", amount: 0 })).toBe("Rat 0 damage (half, success)");
+  });
+  it("a missing, NaN or non-number amount falls back to the old text", () => {
+    for (const amount of [undefined, null, NaN, "9", Infinity]) {
+      expect(describeTrampleResult({ name: "Goblin", outcome: "success", amount })).toBe("Goblin half damage");
+    }
+  });
+  it("an unknown outcome falls back to full damage", () => {
+    expect(describeTrampleResult({ name: "Goblin", outcome: "weird", amount: undefined })).toBe("Goblin full damage");
+    expect(describeTrampleResult({ name: "Goblin", outcome: "weird", amount: 7 })).toBe("Goblin 7 damage (full, weird)");
+  });
+  it("exports the old outcome text table", () => {
+    expect(TRAMPLE_OUTCOME_TEXT.criticalFailure).toBe("double damage");
   });
 });

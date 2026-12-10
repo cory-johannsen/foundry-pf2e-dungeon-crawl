@@ -81,7 +81,7 @@ import { visibilityBetween, movementLightFacts } from "./light-adapter.mjs"; // 
 import { flatCheckDcFor } from "./light-model.mjs"; // #1424
 import { unevenZoneFor, walkStepsBalanced } from "./terrain-balance.mjs";
 import { buildCellCost } from "./terrain-modes.mjs";
-import { sizeAtMost, trampleBudget, trampleSetAlong, rankTrampleRoutes, trampleMultiplier } from "./npc-trample.mjs";
+import { sizeAtMost, trampleBudget, trampleSetAlong, rankTrampleRoutes, trampleMultiplier, describeTrampleResult, TRAMPLE_OUTCOME_TEXT } from "./npc-trample.mjs";
 import { parseStrikePlusAbility, describeStrikePlus, lastActionSatisfies } from "./npc-strike-shapes.mjs";
 import { findSpellRider, cachedSpellRiderTable, loadSpellRiderTable, spellRangeFeet, ambushToggleRule, planAmbushDestination } from "./npc-spell-riders.mjs";
 import { chooseDispelTarget, dispelEffect, effectCounteractDc } from "./npc-dispel.mjs";
@@ -16586,13 +16586,6 @@ function computeNpcTrampleEntry(combat, combatant, descriptor, base, targets) {
   };
 }
 
-const TRAMPLE_OUTCOME_TEXT = Object.freeze({
-  criticalSuccess: "no damage",
-  success: "half damage",
-  failure: "full damage",
-  criticalFailure: "double damage",
-});
-
 /**
  * #986: executes a chosen Trample. Re-plans from the live board (nothing
  * spent when no creature can still be trampled), spends the use, walks the
@@ -16667,13 +16660,16 @@ async function executeNpcTrample(combat, combatant, item, descriptor, target, gr
         }
         const outcome = await rollSaveWithReactions(combat, combatant, victim, plan.save, plan.dc);
         const multiplier = trampleMultiplier(outcome);
+        // #1347: the scaled rolled damage (a critical success takes none).
+        let amount = multiplier > 0 ? undefined : 0;
         if (multiplier > 0) {
           // alter() returns a new roll, so the shared base stays intact.
           const scaled = multiplier === 1 ? damageRoll : await damageRoll.alter(multiplier, 0);
+          if (Number.isFinite(scaled?.total)) amount = scaled.total;
           await victim.actor.applyDamage({ damage: scaled, token: victim.token, outcome });
           await applyDefeatIfReducedToZero(victim);
         }
-        result.results.push({ targetId: victim.id, outcome, text: TRAMPLE_OUTCOME_TEXT[outcome] ?? "full damage" });
+        result.results.push({ targetId: victim.id, outcome, text: TRAMPLE_OUTCOME_TEXT[outcome] ?? "full damage", ...(amount === undefined ? {} : { amount }) });
       } catch (err) {
         console.error(`${MODULE_ID} | #986: trampling ${victim.name} failed:`, err.message);
         lines.push(`${victim.name}: failed (${err.message}) -- resolve by hand`);
@@ -16682,7 +16678,7 @@ async function executeNpcTrample(combat, combatant, item, descriptor, target, gr
   } finally {
     await game.user.update({ "flags.pf2e.settings.showCheckDialogs": prevShowCheck });
   }
-  result.riders = [`trampled ${trampled.length}: ${result.results.map((r) => `${resolveCombatantName(combat, r.targetId)} ${r.text}`).join(", ")}`];
+  result.riders = [`trampled ${trampled.length}: ${result.results.map((r) => describeTrampleResult({ name: resolveCombatantName(combat, r.targetId), outcome: r.outcome, amount: r.amount })).join(", ")}`];
   if (lines.length) result.gmNote = lines.join("\n");
   return result;
 }
