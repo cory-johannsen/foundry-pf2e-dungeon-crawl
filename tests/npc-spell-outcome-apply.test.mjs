@@ -83,6 +83,29 @@ describe("applySpellEffects: Charm", () => {
   });
 });
 
+describe("applySpellEffects: GrantItem uuids resolve in the real conditionitems pack (#1105)", () => {
+  const realIds = new Set(Object.values(JSON.parse(readFileSync(new URL("./fixtures/pf2e-condition-ids.json", import.meta.url), "utf8"))));
+  it.each(["sleep", "charm"])("every GrantItem uuid %s generates ends in a real document id", async (slug) => {
+    const c = makeCtx();
+    const r = await applySpellEffects({ ctx: c.ctx, spellSlug: slug, spellUuid: "u", abilityDC: 17, rank: 1 }, deps());
+    expect(r.applied).toBe(true);
+    const uuids = made(c).flatMap((e) => e.system?.rules ?? []).filter((rule) => rule.key === "GrantItem").map((rule) => rule.uuid);
+    for (const uuid of uuids) {
+      expect(uuid).toMatch(/^Compendium\.pf2e\.conditionitems\.Item\.[A-Za-z0-9]{16}$/);
+      expect(realIds.has(uuid.split(".").pop())).toBe(true);
+    }
+  });
+  it("a condition slug that is not a pf2e condition is skipped with a GM note, not granted as a dead uuid", async () => {
+    const c = makeCtx();
+    const r = await applySpellEffects({ ctx: c.ctx, spellSlug: "sleep", spellUuid: "u", abilityDC: 17, rank: 1 }, deps({
+      parse: () => ({ durationSeconds: 60, conditions: [{ slug: "not-a-condition" }], effects: [] }),
+    }));
+    expect(made(c)).toEqual([]);
+    expect(r.notes).toEqual([expect.stringMatching(/not-a-condition is not a pf2e condition/)]);
+    expect(c.whisper).toHaveBeenCalledWith(expect.stringMatching(/not a pf2e condition/));
+  });
+});
+
 describe("applySpellEffects: Sleep", () => {
   it("applies timed Unconscious (1 minute, per the real failure text) that wakes on damage", async () => {
     const c = makeCtx();
@@ -91,7 +114,7 @@ describe("applySpellEffects: Sleep", () => {
     const [effect] = made(c);
     expect(effect.name).toMatch(/Sleep/);
     expect(effect.system.duration).toMatchObject({ value: 1, unit: "minutes" });
-    expect(effect.system.rules).toEqual([expect.objectContaining({ key: "GrantItem", uuid: expect.stringMatching(/conditionitems\.Item\.Unconscious$/) })]);
+    expect(effect.system.rules).toEqual([expect.objectContaining({ key: "GrantItem", uuid: "Compendium.pf2e.conditionitems.Item.fBnFDH2MTzgFijKf" })]);
     expect(effect.flags[MODULE].agentSelfEffect).toBe(true);
     expect(effect.flags[MODULE].saveOutcome).toEqual(
       expect.objectContaining({ kind: "spellEffect", spell: "sleep", via: "reviewed", wakesOnDamage: true, counteractDC: 17, counteractRank: 1 }),
@@ -122,7 +145,7 @@ describe("applySpellEffects: grammar path and failures", () => {
     const r = await applySpellEffects({ ctx: c.ctx, spellSlug: "charm", spellUuid: "u", abilityDC: 17, rank: 1 }, deps({ parse }));
     expect(r.via).toBe("spell");
     const [effect] = made(c);
-    expect(effect.system.rules[0]).toMatchObject({ key: "GrantItem", uuid: expect.stringMatching(/Frightened$/), alterations: [{ mode: "override", property: "badge-value", value: 2 }] });
+    expect(effect.system.rules[0]).toMatchObject({ key: "GrantItem", uuid: "Compendium.pf2e.conditionitems.Item.TBSHQspnbcqxsmjL", alterations: [{ mode: "override", property: "badge-value", value: 2 }] });
     expect(effect.system.duration).toMatchObject({ value: 1, unit: "minutes" });
   });
 

@@ -15,6 +15,7 @@
  * resolution cache warmed once at `ready` (warmSpellOutcomes).
  */
 import { hashText } from "./text-hash.mjs";
+import { conditionItemUuid } from "./condition-uuid.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const SPELL_PACK = "pf2e.spells-srd";
@@ -288,8 +289,8 @@ export async function warmSpellOutcomes(entries, deps = {}) {
 // --- applying ----------------------------------------------------------------
 
 const esc = (v) => globalThis.foundry?.utils?.escapeHTML?.(String(v)) ?? String(v);
-const CONDITION_PACK = "Compendium.pf2e.conditionitems.Item";
-const conditionUuid = (slug) => `${CONDITION_PACK}.${String(slug).split("-").map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join("-")}`;
+// #1105: compendium UUIDs are keyed by document id (see condition-uuid.mjs).
+const conditionUuid = conditionItemUuid;
 const conditionLabel = (c) => `${String(c.slug).split("-").map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join(" ")}${c.value != null ? ` ${c.value}` : ""}`;
 
 /**
@@ -327,9 +328,14 @@ export async function applySpellEffects({ ctx, spellSlug, spellUuid, abilityDC =
   try {
     for (const condition of block.conditions) {
       const seconds = condition.durationSeconds ?? block.durationSeconds ?? null;
+      const uuid = conditionUuid(condition.slug);
+      if (!uuid) {
+        notes.push(`${condition.slug} is not a pf2e condition, so it was not applied`);
+        continue;
+      }
       const rule = {
         key: "GrantItem",
-        uuid: conditionUuid(condition.slug),
+        uuid,
         ...(condition.value != null ? { alterations: [{ mode: "override", property: "badge-value", value: condition.value }] } : {}),
       };
       const created = await deps.createTimedEffectFromRules(ctx.combatant, ctx.item, ctx.target, [rule], seconds, {
