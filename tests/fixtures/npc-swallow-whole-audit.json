@@ -1,0 +1,130 @@
+{
+ "note": "#1421: slice items deliberately left out of data/npc-swallow-whole.json, pinned by descriptionHash. Every other slice item has a table entry.",
+ "excluded": [
+  {
+   "name": "Swallow Whole",
+   "descriptionHash": "0cf27e1da87d46",
+   "reason": "adds Drained"
+  },
+  {
+   "name": "Swallow Whole",
+   "descriptionHash": "168df5fbf9a7af",
+   "reason": "dimensional swallow"
+  },
+  {
+   "name": "Swallow Whole",
+   "descriptionHash": "1b5a2870f6a443",
+   "reason": "extra clause or paragraph beyond the glossary"
+  },
+  {
+   "name": "Swallow Whole",
+   "descriptionHash": "176d1455bb0adf",
+   "reason": "adds an extra effect"
+  },
+  {
+   "name": "Swallow Whole",
+   "descriptionHash": "1804bd14005968",
+   "reason": "adds Bog Rot"
+  },
+  {
+   "name": "Swallow Whole",
+   "descriptionHash": "1613bd94038057",
+   "reason": "adds Bog Rot"
+  },
+  {
+   "name": "Swallow Whole",
+   "descriptionHash": "1799811204e9a4",
+   "reason": "adds Bog Rot"
+  },
+  {
+   "name": "Swallow Whole",
+   "descriptionHash": "1ebba21d6b1720",
+   "reason": "custom prefix (Jaws only)"
+  },
+  {
+   "name": "Swallow Whole",
+   "descriptionHash": "08c0a0fb4d9356",
+   "reason": "adds an extra effect"
+  },
+  {
+   "name": "Swallow Whole",
+   "descriptionHash": "1e80f925f0e773",
+   "reason": "adds an extra effect"
+  },
+  {
+   "name": "Swallow Whole",
+   "descriptionHash": "1b4fcef63add91",
+   "reason": "adds Bog Rot"
+  },
+  {
+   "name": "Swallow Whole",
+   "descriptionHash": "0c45e2461e527e",
+   "reason": "extra clause or paragraph beyond the glossary"
+  },
+  {
+   "name": "Swallow Whole",
+   "descriptionHash": "02c11fbeca2b39",
+   "reason": "trailing period after Rupture"
+  },
+  {
+   "name": "Swallow Whole",
+   "descriptionHash": "1f0af36f0ecb8e",
+   "reason": "adds Drained"
+  },
+  {
+   "name": "Swallow Whole",
+   "descriptionHash": "0931b7053ca24a",
+   "reason": "adds a venom"
+  },
+  {
+   "name": "Swallow Whole",
+   "descriptionHash": "021766ada6ccc8",
+   "reason": "adds Drained"
+  },
+  {
+   "name": "Swallow Whole",
+   "descriptionHash": "1365a75478cb57",
+   "reason": "adds Drained"
+  },
+  {
+   "name": "Swallow Whole",
+   "descriptionHash": "062d680869965a",
+   "reason": "adds a venom"
+  },
+  {
+   "name": "Swallow Whole",
+   "descriptionHash": "0e5546258e2962",
+   "reason": "adds an extra effect"
+  },
+  {
+   "name": "Swallow Whole",
+   "descriptionHash": "05e98af8cce533",
+   "reason": "custom escape DC"
+  },
+  {
+   "name": "Swallow Whole",
+   "descriptionHash": "0cd2d276b0244f",
+   "reason": "digest mind, no damage"
+  },
+  {
+   "name": "Swallow Whole",
+   "descriptionHash": "1966f80ee56c7f",
+   "reason": "adds an extra effect"
+  },
+  {
+   "name": "Swallow Whole",
+   "descriptionHash": "0406ec4bef74b2",
+   "reason": "no damage"
+  },
+  {
+   "name": "Swallow Whole",
+   "descriptionHash": "062d2b97454b30",
+   "reason": "size typo (Hiuge)"
+  },
+  {
+   "name": "Swallow Whole",
+   "descriptionHash": "0fc5b8e2b88024",
+   "reason": "extra clause or paragraph beyond the glossary"
+  }
+ ]
+}

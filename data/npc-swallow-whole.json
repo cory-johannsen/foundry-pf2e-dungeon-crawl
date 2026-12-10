@@ -1,0 +1,1577 @@
+{
+  "version": 1,
+  "note": "#1421: reviewed Swallow Whole variants. An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item; changed text disables it. Generated from the real pf2e 8.7.2 text in tests/fixtures/npc-swallow-whole-slice.json; variants with extra clauses are recorded as excluded in tests/fixtures/npc-swallow-whole-audit.json. size is the largest creature swallowed; damage is the @Damage formula; rupture is the single piercing or slashing amount that frees a swallowed creature; capacity (default 1) is optional; heldBy is the limb that holds the grab (jaws by default).",
+  "entries": [
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "1afdd3726aac7b",
+      "size": "gargantuan",
+      "damage": "(17d6+8)[force]",
+      "damageTypes": [
+        "force"
+      ],
+      "rupture": 33,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "159d6564f1d45a",
+      "size": "huge",
+      "damage": "(2d10+6)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 20,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "15c7424ca28dac",
+      "size": "huge",
+      "damage": "(2d8+5)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 20,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "08001b1e66c78f",
+      "size": "huge",
+      "damage": "(2d10+10)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 22,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "1a6ffdb44c0371",
+      "size": "huge",
+      "damage": "(3d6+9)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 22,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "0c86b2ee657bfa",
+      "size": "huge",
+      "damage": "(3d6+9)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 24,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "1b997b28626c70",
+      "size": "huge",
+      "damage": "(3d8+10)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 27,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "1d33fd8dfe0767",
+      "size": "huge",
+      "damage": "(3d8+12)[bludgeoning],2d6[cold]",
+      "damageTypes": [
+        "bludgeoning",
+        "cold"
+      ],
+      "rupture": 28,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "06b0ebd14d1162",
+      "size": "huge",
+      "damage": "(3d12+7)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 30,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "0cd49d734f673a",
+      "size": "huge",
+      "damage": "(3d10+9)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 30,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "1eb20b46d34128",
+      "size": "huge",
+      "damage": "(3d12+7)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 30,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "0d757b3cb6250a",
+      "size": "huge",
+      "damage": "(3d10+9)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 34,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "09df8fce447a37",
+      "size": "huge",
+      "damage": "(8d6+8)[bludgeoning],12d6[fire]",
+      "damageTypes": [
+        "bludgeoning",
+        "fire"
+      ],
+      "rupture": 35,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "0c6de9ead14b38",
+      "size": "huge",
+      "damage": "(3d10+8)[slashing]",
+      "damageTypes": [
+        "slashing"
+      ],
+      "rupture": 35,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "11b07adc2f7cc1",
+      "size": "huge",
+      "damage": "(3d12+9)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 35,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "1e04ed05105156",
+      "size": "huge",
+      "damage": "(3d10+17)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 35,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "0689830750cc83",
+      "size": "huge",
+      "damage": "(3d10+17)[bludgeoning],2d6[slashing]",
+      "damageTypes": [
+        "bludgeoning",
+        "slashing"
+      ],
+      "rupture": 36,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "138b5787735cf3",
+      "size": "huge",
+      "damage": "(3d10+10)[bludgeoning],2d6[mental]",
+      "damageTypes": [
+        "bludgeoning",
+        "mental"
+      ],
+      "rupture": 36,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "17a64546cb8d20",
+      "size": "huge",
+      "damage": "(3d10+10)[bludgeoning],2d6[fire]",
+      "damageTypes": [
+        "bludgeoning",
+        "fire"
+      ],
+      "rupture": 36,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "186704304ea721",
+      "size": "huge",
+      "damage": "(3d12+10)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 36,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "01456e6f397df6",
+      "size": "huge",
+      "damage": "(4d12+9)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 38,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "0887fdfc92623f",
+      "size": "huge",
+      "damage": "(3d12+10)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 40,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "109f3e509c5851",
+      "size": "huge",
+      "damage": "(2d12+18)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 40,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "1e4951c66f10e6",
+      "size": "huge",
+      "damage": "(3d10+15)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 42,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "0427baf2e083c4",
+      "size": "huge",
+      "damage": "(4d10+10)[bludgeoning],2d6[acid]",
+      "damageTypes": [
+        "bludgeoning",
+        "acid"
+      ],
+      "rupture": 44,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "14b081a0a52505",
+      "size": "huge",
+      "damage": "(3d8+20)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 45,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "01f47ddf5f03b7",
+      "size": "huge",
+      "damage": "(4d10+9)[acid]",
+      "damageTypes": [
+        "acid"
+      ],
+      "rupture": 50,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "06c7be22fddc41",
+      "size": "huge",
+      "damage": "(4d10+10)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 50,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "1f0c86fb7edee2",
+      "size": "huge",
+      "damage": "(10d6+12)[bludgeoning],10d6[acid]",
+      "damageTypes": [
+        "bludgeoning",
+        "acid"
+      ],
+      "rupture": 50,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "07be1ff0c3a609",
+      "size": "large",
+      "damage": "(1d12+2)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 10,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "1638680ace2a23",
+      "size": "large",
+      "damage": "(2d8+5)[bludgeoning],2d6[fire]",
+      "damageTypes": [
+        "bludgeoning",
+        "fire"
+      ],
+      "rupture": 12,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "1de0c12e4865e4",
+      "size": "large",
+      "damage": "(2d10+8)[bludgeoning],3d6[fire]",
+      "damageTypes": [
+        "bludgeoning",
+        "fire"
+      ],
+      "rupture": 12,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "0819a5988254f1",
+      "size": "large",
+      "damage": "(2d6+3)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 15,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "1e39aea30b66c3",
+      "size": "large",
+      "damage": "(2d8+9)[fire]",
+      "damageTypes": [
+        "fire"
+      ],
+      "rupture": 15,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "10fe565552a3e6",
+      "size": "large",
+      "damage": "(2d10+7)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 16,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "0847571c81f232",
+      "size": "large",
+      "damage": "(2d8+5)[bludgeoning],(2d6)[acid]",
+      "damageTypes": [
+        "bludgeoning",
+        "acid"
+      ],
+      "rupture": 17,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "134a8e3f407aad",
+      "size": "large",
+      "damage": "(2d8+3)[bludgeoning],(2d6)[acid]",
+      "damageTypes": [
+        "bludgeoning",
+        "acid"
+      ],
+      "rupture": 17,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "0bae9d274b747a",
+      "size": "large",
+      "damage": "(2d6+5)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 18,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "1e383ba6034e1a",
+      "size": "large",
+      "damage": "(2d8+7)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 18,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "00c4c346e79d2d",
+      "size": "large",
+      "damage": "(2d12+6)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 19,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "104f96db53c5c0",
+      "size": "large",
+      "damage": "(1d12+10)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 20,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "058369e4a1e956",
+      "size": "large",
+      "damage": "(1d10+7)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 21,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "087f43318fac71",
+      "size": "large",
+      "damage": "(2d12+7)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 21,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "0f47b6e171004c",
+      "size": "large",
+      "damage": "(2d10+10)[bludgeoning],2d6[acid]",
+      "damageTypes": [
+        "bludgeoning",
+        "acid"
+      ],
+      "rupture": 21,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "0f80f75a8a9e92",
+      "size": "large",
+      "damage": "3d6[fire],3d6[void]",
+      "damageTypes": [
+        "fire",
+        "void"
+      ],
+      "rupture": 21,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "1c17ef2253a649",
+      "size": "large",
+      "damage": "(2d8+8)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 22,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "1cba6411023cdb",
+      "size": "large",
+      "damage": "(3d6+8)[bludgeoning],2d6[acid]",
+      "damageTypes": [
+        "bludgeoning",
+        "acid"
+      ],
+      "rupture": 23,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "14b45a6d4246d1",
+      "size": "large",
+      "damage": "(3d6+8)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 24,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "1b941d90a21059",
+      "size": "large",
+      "damage": "(3d6+9)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 24,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "1e79eb38fa7289",
+      "size": "large",
+      "damage": "(2d8+7)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 24,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "1fdfadfdda3b2d",
+      "size": "large",
+      "damage": "(3d6+9)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 24,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "1383e3738e7092",
+      "size": "large",
+      "damage": "3d10[bludgeoning],2d10[acid]",
+      "damageTypes": [
+        "bludgeoning",
+        "acid"
+      ],
+      "rupture": 25,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "1b13024c98faa3",
+      "size": "large",
+      "damage": "(3d8+17)[fire]",
+      "damageTypes": [
+        "fire"
+      ],
+      "rupture": 25,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "1ead32125a04c1",
+      "size": "large",
+      "damage": "(3d6+14)[bludgeoning],2d6[acid]",
+      "damageTypes": [
+        "bludgeoning",
+        "acid"
+      ],
+      "rupture": 25,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "02f25bfb27e3ad",
+      "size": "large",
+      "damage": "3d10[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 26,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "003370adc1231b",
+      "size": "large",
+      "damage": "2d12[bludgeoning],2d12[acid]",
+      "damageTypes": [
+        "bludgeoning",
+        "acid"
+      ],
+      "rupture": 27,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "1261c8ea7659be",
+      "size": "large",
+      "damage": "(15d6+6)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 27,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "12719425c80ea5",
+      "size": "large",
+      "damage": "(2d10+10)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 28,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "020b41e908fda4",
+      "size": "large",
+      "damage": "(3d12+7)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 29,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "0d227a9a1abfb6",
+      "size": "large",
+      "damage": "(2d10+9)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 30,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "0d775797a51cd6",
+      "size": "large",
+      "damage": "(2d12+7)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 30,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "12e9c7ad5b3226",
+      "size": "large",
+      "damage": "(5d10)[acid]",
+      "damageTypes": [
+        "acid"
+      ],
+      "rupture": 30,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "03091d1a088e22",
+      "size": "large",
+      "damage": "2d12[bludgeoning],3d12[acid]",
+      "damageTypes": [
+        "bludgeoning",
+        "acid"
+      ],
+      "rupture": 31,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "1520fb6b0135ca",
+      "size": "large",
+      "damage": "(2d10+9)[force],(2d10)[fire]",
+      "damageTypes": [
+        "force",
+        "fire"
+      ],
+      "rupture": 32,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "16301cc1771870",
+      "size": "large",
+      "damage": "(3d12+8)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 32,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "08ffa82e4db8f0",
+      "size": "large",
+      "damage": "(3d12+14)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 35,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "15eeb5e40db028",
+      "size": "large",
+      "damage": "(3d10+16)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 36,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "10f84ea49f0464",
+      "size": "large",
+      "damage": "(3d12+10)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 38,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "1297f334da512b",
+      "size": "large",
+      "damage": "(4d12+12)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 40,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "1d7ecccad61b2b",
+      "size": "large",
+      "damage": "(4d12+18)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 40,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "0130acae4539b7",
+      "size": "large",
+      "damage": "4d10[bludgeoning],4d8[spirit]",
+      "damageTypes": [
+        "bludgeoning",
+        "spirit"
+      ],
+      "rupture": 45,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "0109e9ddff85c9",
+      "size": "medium",
+      "damage": "(1d8+1)[bludgeoning],1d6[acid]",
+      "damageTypes": [
+        "bludgeoning",
+        "acid"
+      ],
+      "rupture": 5,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "0fb66d2b7b59e9",
+      "size": "medium",
+      "damage": "(2d6+5)[fire]",
+      "damageTypes": [
+        "fire"
+      ],
+      "rupture": 5,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "1c916ac8b3e7eb",
+      "size": "medium",
+      "damage": "(1d8+2)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 8,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "1d2b67d2f1befb",
+      "size": "medium",
+      "damage": "(1d8+3)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 8,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "03e3b7f8bbc32b",
+      "size": "medium",
+      "damage": "(1d6+2)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 10,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "09a1d34d391041",
+      "size": "medium",
+      "damage": "(2d6+3)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 12,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "172c7781bfc1e1",
+      "size": "medium",
+      "damage": "(2d6+6)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 12,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "18ff306e5f3458",
+      "size": "medium",
+      "damage": "(1d10+4)[void],(1d10)[fire]",
+      "damageTypes": [
+        "void",
+        "fire"
+      ],
+      "rupture": 12,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "01282c3fcb005f",
+      "size": "medium",
+      "damage": "(2d8+6)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 13,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "0f5c42b9d2b45a",
+      "size": "medium",
+      "damage": "2d8[acid]",
+      "damageTypes": [
+        "acid"
+      ],
+      "rupture": 13,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "11064d9f7e04a7",
+      "size": "medium",
+      "damage": "(1d6+5)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 15,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "1bda72201442ca",
+      "size": "medium",
+      "damage": "(2d12+6)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 15,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "10ccbd179fbd0b",
+      "size": "medium",
+      "damage": "(3d8+8)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 17,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "02393e1ad95856",
+      "size": "medium",
+      "damage": "(2d12+8)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 18,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "0850706f8e95e6",
+      "size": "medium",
+      "damage": "(2d8+7)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 18,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "15a75a3878837c",
+      "size": "medium",
+      "damage": "(1d8+10)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 18,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "17c34b2289903b",
+      "size": "medium",
+      "damage": "(1d12+8)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 18,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "1698a9d593d174",
+      "size": "medium",
+      "damage": "2d12[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 19,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "124f371acc923a",
+      "size": "medium",
+      "damage": "(2d8+7)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 20,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "16e3000e52968f",
+      "size": "medium",
+      "damage": "(3d6+6)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 20,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "1db5e9d2255138",
+      "size": "medium",
+      "damage": "(2d6+7)[bludgeoning],2d6[acid]",
+      "damageTypes": [
+        "bludgeoning",
+        "acid"
+      ],
+      "rupture": 20,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "1c0d2443664c03",
+      "size": "medium",
+      "damage": "(2d12+4)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 22,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "12f746655d04d7",
+      "size": "medium",
+      "damage": "(3d8+7)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 23,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "1ddf85450db847",
+      "size": "medium",
+      "damage": "(2d10+6)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 23,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "09c85893ae11aa",
+      "size": "medium",
+      "damage": "(4d10+8)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 24,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "1c6b166b10582d",
+      "size": "medium",
+      "damage": "(2d8+9)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 24,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "0be6be237f5b52",
+      "size": "medium",
+      "damage": "(3d6+8)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 26,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "0e1a5156ceef65",
+      "size": "medium",
+      "damage": "(3d8+7)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 26,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "1e9561156c20c1",
+      "size": "medium",
+      "damage": "(2d12+10)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 26,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "0e3456606c28f7",
+      "size": "medium",
+      "damage": "(2d6+9)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 30,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "181e0c75ff5b89",
+      "size": "medium",
+      "damage": "(3d8+10)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 30,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "1c3021c5b98d12",
+      "size": "medium",
+      "damage": "(3d6)[bludgeoning],3d6[poison]",
+      "damageTypes": [
+        "bludgeoning",
+        "poison"
+      ],
+      "rupture": 32,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "190045e39e8a8d",
+      "size": "medium",
+      "damage": "(4d6+8)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 34,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "1b62d3ee06f63d",
+      "size": "medium",
+      "damage": "(3d12+8)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 36,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "1e14dbf6b08480",
+      "size": "medium",
+      "damage": "(3d12+12)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 36,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "1866b2514fd231",
+      "size": "medium",
+      "damage": "(4d12+15)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 38,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "15f2fceca8670a",
+      "size": "medium",
+      "damage": "(4d12+10)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 40,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "0217f39ce9c481",
+      "size": "small",
+      "damage": "2d6[fire]",
+      "damageTypes": [
+        "fire"
+      ],
+      "rupture": 3,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "12007cd13c57b7",
+      "size": "small",
+      "damage": "(1d6+2)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 9,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "1996cc43239cb2",
+      "size": "small",
+      "damage": "(1d6+6)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 9,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "0365a953ec5cf5",
+      "size": "small",
+      "damage": "(1d12 + 3)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 10,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "0783d187cf668b",
+      "size": "small",
+      "damage": "(1d6+4)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 10,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "0e4e0fd4b4a25f",
+      "size": "small",
+      "damage": "(1d6+4)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 12,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "1ee9e560ecbc72",
+      "size": "small",
+      "damage": "(1d6+6)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 12,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "01a7b0e6d4543f",
+      "size": "small",
+      "damage": "(2d4+4)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 14,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "1c3f216024854f",
+      "size": "small",
+      "damage": "(2d4+4)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 14,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "1709855b734c75",
+      "size": "small",
+      "damage": "(2d4+4)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 18,
+      "heldBy": [
+        "jaws"
+      ]
+    },
+    {
+      "name": "Swallow Whole",
+      "descriptionHash": "11980a709a2fc2",
+      "size": "small",
+      "damage": "(2d14+4)[bludgeoning]",
+      "damageTypes": [
+        "bludgeoning"
+      ],
+      "rupture": 22,
+      "heldBy": [
+        "jaws"
+      ]
+    }
+  ]
+}
