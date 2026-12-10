@@ -34,6 +34,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { renderPlain } from "../scripts/npc-self-parse.mjs";
 import { descriptionHash } from "../scripts/npc-prose-table.mjs";
+import { pf2eDataDirOrExit } from "./lib/pf2e-data-dir.mjs";
 
 const norm = (s) => String(s).replace(/-/g, "_");
 export const creatureKey = (pack, slug) => `${norm(pack)}__${norm(slug)}`;
@@ -234,7 +235,7 @@ function loadSpellEffects(dir) {
 }
 
 if (fileURLToPath(import.meta.url) === process.argv[1]) {
-  const dir = process.env.PF2E_DATA_PACKS_DIR ?? `${process.env.HOME}/pf2e-data/packs/pf2e`;
+  const dir = pf2eDataDirOrExit();
   const environments = JSON.parse(readFileSync(new URL("../data/creature-environments.json", import.meta.url), "utf8")).creatures;
   const actors = loadActors(dir);
   const rows = transformationRows(actors, { spellEffects: loadSpellEffects(dir) });

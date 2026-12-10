@@ -19,6 +19,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseDegreeBlock } from "../scripts/npc-ability-parse.mjs";
 import { loadSpellEquivalents, resolveSpellOutcome, spellSlugOf } from "../scripts/npc-spell-outcome.mjs";
+import { pf2eDataDirOrExit } from "./lib/pf2e-data-dir.mjs";
 
 const UUID = String.raw`@UUID\[[^\]]*spells-srd\.Item\.([^\]]+)\](?:\{[^}]*\})?`;
 const RANK = String.raw`(?:\d+(?:st|nd|rd|th)-rank\s+)?`;
@@ -106,7 +107,7 @@ const read = (file) => {
 };
 
 async function main() {
-  const dir = process.env.PF2E_DATA_PACKS_DIR ?? `${process.env.HOME}/pf2e-data/packs/pf2e`;
+  const dir = pf2eDataDirOrExit();
   const actors = [];
   for (const pack of readdirSync(dir).filter((p) => /bestiary(?:-\d)?$|^pathfinder-monster-core(-2)?$|^pathfinder-npc-core$|^npc-gallery$/.test(p))) {
     for (const file of jsonFiles(join(dir, pack))) {

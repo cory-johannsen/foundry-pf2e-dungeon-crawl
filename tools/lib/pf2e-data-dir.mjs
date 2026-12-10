@@ -95,3 +95,18 @@ export function describePf2eDataDir(result) {
   const line = `pf2e data ${result.version} at ${result.packsDir}`;
   return result.note ? `${line} (${result.note})` : line;
 }
+
+/**
+ * For CLI tools: print the version read (stderr, so stdout reports stay
+ * clean), return the packs directory, or print the reason and exit 1.
+ */
+export function pf2eDataDirOrExit({ log = (m) => console.error(m), exit = (c) => process.exit(c), ...opts } = {}) {
+  const result = checkPf2eDataDir(opts);
+  if (!result.ok) {
+    log(result.reason);
+    exit(1);
+    return undefined;
+  }
+  log(describePf2eDataDir(result));
+  return result.packsDir;
+}

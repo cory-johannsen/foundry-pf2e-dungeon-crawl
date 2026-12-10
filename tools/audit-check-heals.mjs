@@ -14,6 +14,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseSelfAbility } from "../scripts/npc-self-parse.mjs";
 import { explainCheckHealMiss } from "../scripts/npc-check-heal.mjs";
+import { pf2eDataDirOrExit } from "./lib/pf2e-data-dir.mjs";
 
 /** Rows `{ creature, ability, parsed, reason }`, sorted by creature then ability. */
 export function auditCheckHeals(actors, { parse = parseSelfAbility } = {}) {
@@ -39,7 +40,7 @@ function* actorFiles(dir) {
 }
 
 function main() {
-  const dir = process.env.PF2E_DATA_PACKS_DIR ?? `${process.env.HOME}/pf2e-data/packs/pf2e`;
+  const dir = pf2eDataDirOrExit();
   const actors = [];
   for (const pack of readdirSync(dir).filter((p) => /bestiary(?:-\d)?$|^pathfinder-monster-core(-2)?$|^pathfinder-npc-core$|^npc-gallery$/.test(p))) {
     for (const file of actorFiles(join(dir, pack))) {

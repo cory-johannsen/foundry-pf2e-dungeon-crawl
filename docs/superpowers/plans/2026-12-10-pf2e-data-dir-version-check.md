@@ -62,11 +62,11 @@ git commit -m "feat: shared pf2e data directory version check (Refs #1909)"
 - Modify: `tools/audit-area-heals.mjs`, `tools/audit-check-heals.mjs`, `tools/audit-prose-abilities.mjs`, `tools/audit-spell-outcomes.mjs`, `tools/audit-strike-long-tail.mjs`, `tools/audit-transformations.mjs`
 - Test: `tests/pf2e-data-dir-tools.test.mjs` (new: each tool module exports or exposes no behavior change except that its directory resolution goes through the helper; assert by importing the tool's resolver where one is exported, or by running the tool with `PF2E_DATA_PACKS_DIR` pointed at a fake wrong-version dir and expecting a non-zero exit and the message)
 
-- [ ] **Step 1: Write failing tests** per tool: wrong version exits non-zero naming the directory, found and expected versions; correct version prints "pf2e data 8.7.2 at <dir>" first.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/pf2e-data-dir-tools.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.** Replace each tool's inline `process.env.PF2E_DATA_PACKS_DIR ?? ...` with `requirePf2eDataDir()` and print `describePf2eDataDir`.
-- [ ] **Step 4: Run to verify pass:** same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests** per tool: wrong version exits non-zero naming the directory, found and expected versions; correct version prints "pf2e data 8.7.2 at <dir>" first.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/pf2e-data-dir-tools.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.** Replace each tool's inline `process.env.PF2E_DATA_PACKS_DIR ?? ...` with `requirePf2eDataDir()` and print `describePf2eDataDir`.
+- [x] **Step 4: Run to verify pass:** same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add tools tests/pf2e-data-dir-tools.test.mjs
 git commit -m "feat: audit tools check the pf2e data version (Refs #1909)"

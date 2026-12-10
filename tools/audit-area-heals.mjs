@@ -15,6 +15,7 @@ import { readdirSync, readFileSync, writeFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseSelfAbility, renderPlain } from "../scripts/npc-self-parse.mjs";
+import { pf2eDataDirOrExit } from "./lib/pf2e-data-dir.mjs";
 
 const AREA_MARKER_RE =
   /@Template\[|\beach creature\b|\beach ally\b|\ball allies\b|\ballies\b|\bwithin \d+ feet\b|\bin (?:the|their|its) (?:aura|emanation)\b|\bcreatures in\b/i;
@@ -65,7 +66,7 @@ function* actorFiles(dir) {
 }
 
 function main() {
-  const dir = process.env.PF2E_DATA_PACKS_DIR ?? `${process.env.HOME}/pf2e-data/packs/pf2e`;
+  const dir = pf2eDataDirOrExit();
   const packs = readdirSync(dir).filter((p) => /bestiary$|^pathfinder-monster-core(-2)?$|^pathfinder-npc-core$|^npc-gallery$/.test(p));
   const actors = [];
   for (const pack of packs) {
