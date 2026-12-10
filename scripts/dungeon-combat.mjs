@@ -248,6 +248,7 @@ import { parseFeatRequirements } from "./marked-target-requirements.mjs";
 import { featRequirementsHold } from "./feat-requirement-predicates.mjs";
 import { SCOUTS_CHARGE_PARAMS } from "./feat-action-overrides.mjs";
 import { findMagusFeat, rechargesSpellstrike, spellstrikeEligibleSpell, spellstrikeReach, spellstrikeSpellRank } from "./spellstrike.mjs";
+import { ammoLoaded, findReloadAmmo, hasEmptyChamber, isLoadable, reloadCost, wieldedWeapons } from "./firearm-state.mjs";
 import { buildFeatureContext, divineSlotCastRecorded, isSpellstrikeCharged, readFeatureState, recordOathInvoked, recordSpellstrikeCharge, recordStrikeHarm } from "./agent-feature-state.mjs";
 import {
   CHOICE_EFFECT_ALLOWLIST,
@@ -9125,8 +9126,29 @@ export function strikeUsable(action) {
     // #1249: Vool's broken wooden stake pick is useless until he repairs it.
     !isPickBrokenItem(action.item) &&
     // #1077: a form that can't attack (Crystalline Dust Form) removes the Strike.
-    !formRestrictsStrike(action.item?.actor, action)
+    !formRestrictsStrike(action.item?.actor, action) &&
+    // #1390: PF2e leaves `ready` true for an unloaded firearm or crossbow, and its roll then
+    // warns "no ammo" and returns null. Read live each call: the round a Strike spends makes
+    // the next one unusable. Melee weapons and weapons with no ammo model are unaffected.
+    !(isLoadable(action.item) && !ammoLoaded(action.item))
   );
+}
+
+/**
+ * #1390: spends one round from a loaded firearm or crossbow through the
+ * system's own `consumeAmmo`, for a shot that is not a Strike roll (the
+ * system's Strike roll already spends its round after the attack, so the Strike
+ * path never calls this). Never throws; true when a round was spent.
+ */
+export async function spendFirearmRound(weapon) {
+  try {
+    if (!isLoadable(weapon) || !ammoLoaded(weapon) || typeof weapon.consumeAmmo !== "function") return false;
+    await weapon.consumeAmmo();
+    return true;
+  } catch (err) {
+    console.warn("#1390: could not spend a firearm round:", err?.message ?? err);
+    return false;
+  }
 }
 
 /** #1046: any ready Strike (a toggleable marked effect's Strike beneficiary;
@@ -9392,6 +9414,66 @@ function spellstrikeSpellChoices(actor) {
     }
   }
   return choices.sort((a, b) => b.rank - a.rank || String(a.spell.slug).localeCompare(String(b.spell.slug)));
+}
+
+/**
+ * #1390: the Reload candidates for buildFeatVocabulary's `reloadEntries`: one
+ * per held, loadable firearm or crossbow with an empty chamber that the actor
+ * can afford (the weapon's own `system.reload.value` in actions, 3 for a
+ * repeating magazine) and has ammunition for. A capacity weapon is offered
+ * until every chamber is full, one chamber per Reload (an Interact). Each entry
+ * has a slug unique per weapon (`reload:<weapon slug>`, `:<id>` appended on a
+ * clash), `baseSlug` "reload", `weaponId` (= `itemId`), `cost`, `summary`.
+ */
+export function computeReloadVocabularyEntries(actor, actionsRemaining) {
+  try {
+    if (actor?.type !== "character") return [];
+    const used = new Set();
+    const entries = [];
+    for (const weapon of wieldedWeapons(actor)) {
+      if (!hasEmptyChamber(weapon)) continue;
+      const cost = reloadCost(weapon);
+      if (cost === null || cost < 1 || cost > actionsRemaining) continue;
+      if (!findReloadAmmo(actor, weapon)) continue;
+      const base = `reload:${weapon.slug ?? weapon.system?.slug ?? weapon.id}`;
+      const slug = used.has(base) ? `${base}:${weapon.id}` : base;
+      used.add(slug);
+      entries.push({
+        kind: "reload", itemId: weapon.id, weaponId: weapon.id, slug, baseSlug: "reload",
+        name: `Reload ${weapon.name}`, cost, targetId: null,
+        summary: `Reload (${cost} ${cost === 1 ? "action" : "actions"}, manipulate): load a round into your ${weapon.name} so it can be fired`,
+      });
+    }
+    return entries;
+  } catch (err) {
+    console.warn("#1390: could not build the Reload vocabulary:", err?.message ?? err);
+    return [];
+  }
+}
+
+/**
+ * #1390: executes a Reload candidate. Everything is re-read now: the weapon must
+ * still be wielded, loadable with an empty chamber, cost what was offered, and
+ * the actor must still carry ammunition; otherwise `{ performed: false }` and
+ * nothing is spent. The round goes in through the weapon's own `attach` (which
+ * also takes it off the ammo stack), one chamber per call.
+ */
+export async function executeReload(combat, combatant, candidate) {
+  const noop = { performed: false };
+  try {
+    const actor = combatant?.actor;
+    const weapon = wieldedWeapons(actor).find((w) => w.id === candidate?.weaponId);
+    if (!weapon || !hasEmptyChamber(weapon)) return noop;
+    const cost = reloadCost(weapon);
+    if (cost === null || cost < 1 || cost !== candidate.cost) return noop;
+    const ammo = findReloadAmmo(actor, weapon);
+    if (!ammo) return noop;
+    await weapon.attach(ammo, { quantity: 1, stack: true });
+    return { performed: true, attacks: 0, results: [], gmNote: null, text: `Reloaded the ${weapon.name}`, tone: "success" };
+  } catch (err) {
+    console.warn("#1390: reload failed:", err?.message ?? err);
+    return noop;
+  }
 }
 
 /**
@@ -13369,6 +13451,8 @@ async function buildPendingAgentTurn(combat, timer) {
     ),
     // #1120: allowlisted spellshape feats (set the pending record).
     spellshapeEntries: computeSpellshapeEntries(combatant.actor, turnState),
+    // #1390: Reload, one per unloaded firearm or crossbow the actor holds and can feed.
+    reloadEntries: computeReloadVocabularyEntries(combatant.actor, turnState.actionsRemaining),
     // #1389: a magus's Spellstrike, Recharge Spellstrike and the reviewed Magus feats.
     spellstrikeEntries: timer.time("spellstrike", () =>
       computeSpellstrikeVocabularyEntries(combatant.actor, featTargetOpponents, turnState.actionsRemaining, {
@@ -22800,6 +22884,7 @@ async function executeFeatCandidate(combat, combatant, candidate) {
   if (candidate.kind === "targetedAction") return executeTargetedActionFeat(combat, combatant, candidate);
   if (candidate.kind === "kineticAura") return executeKineticAuraFeat(combat, combatant, candidate);
   if (candidate.kind === "spellshape") return executeSpellshapeFeat(combat, combatant, candidate);
+  if (candidate.kind === "reload") return executeReload(combat, combatant, candidate); // #1390
   if (candidate.kind === "spellstrike") return executeSpellstrike(combat, combatant, candidate); // #1389
   if (candidate.kind === "spellstrikeRecharge" || candidate.kind === "cascadingRay") return executeSpellstrikeSupport(combat, combatant, candidate);
   if (candidate.kind !== "composite") return { performed: false };
@@ -24604,6 +24689,8 @@ export async function applyAgentDecision(
   // #1120: Channel Elements puts the aura up, which unlocks impulses the turn's
   // feat picks (fetched before it) never saw -- drop them so the next decision re-reads.
   if (candidate.type === "feat" && candidate.kind === "kineticAura") nextTurnState.maneuverPicks = null;
+  // #1390: a Reload changes which weapons are loaded; the turn's feat picks (fetched before it) are stale.
+  if (candidate.type === "feat" && candidate.kind === "reload") nextTurnState.maneuverPicks = null;
   if (divineCast.offerChanged) {
     const feat = (combatant.actor?.itemTypes?.feat ?? combatant.actor?.items?.contents ?? []).find((i) => i.slug === "divine-weapon");
     if (feat && !actorAlreadyHasEffectFrom(combatant.actor, feat, null)) nextTurnState.maneuverPicks = null;

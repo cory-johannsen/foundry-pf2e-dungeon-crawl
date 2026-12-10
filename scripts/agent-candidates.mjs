@@ -1372,7 +1372,7 @@ export function buildManeuverCandidates({ maneuverVocabulary = [], maneuverPicks
  * once this turn already spent a flourish/stance/finisher action, and after
  * a finisher no entry that makes a Strike is offered (#947).
  */
-export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries = [], targetedSelfEffectEntries = [], targetedActionEntries = [], kineticAuraEntries = [], spellshapeEntries = [], spellstrikeEntries = [], turnState = null }) {
+export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries = [], targetedSelfEffectEntries = [], targetedActionEntries = [], kineticAuraEntries = [], spellshapeEntries = [], spellstrikeEntries = [], reloadEntries = [], turnState = null }) {
   const blocked = (traits = []) =>
     (turnState?.flourishUsed && traits.includes('flourish')) ||
     (turnState?.stanceUsed && traits.includes('stance')) ||
@@ -1472,6 +1472,15 @@ export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries =
       ...Object.fromEntries(SPELLSTRIKE_FIELDS.filter((f) => entry[f] !== undefined).map((f) => [f, entry[f]])),
     });
   }
+  // #1390: Reload -- a self-targeted action (no attack trait, so allowed after a finisher).
+  for (const entry of reloadEntries) {
+    if (blocked(entry.traits)) continue;
+    vocabulary.push({
+      type: 'feat', kind: 'reload',
+      itemId: entry.itemId, slug: entry.slug, baseSlug: entry.baseSlug, name: entry.name, cost: entry.cost,
+      targetId: null, traits: entry.traits ?? [], effectSummary: entry.summary ?? null, weaponId: entry.weaponId,
+    });
+  }
   return vocabulary;
 }
 
@@ -1536,6 +1545,7 @@ export function buildFeatCandidates({ featVocabulary = [], picks = null, opponen
       for (const f of SPELLSTRIKE_FIELDS) if (match[f] !== undefined) candidate[f] = match[f];
     }
     if (match.mythicSpend) candidate.mythicSpend = match.mythicSpend;
+    if (match.kind === 'reload') candidate.weaponId = match.weaponId; // #1390
     candidate.traits = match.traits ?? [];
     candidate.summary = pick.rationale ? `${label} — ${pick.rationale}` : label;
     candidates.push(candidate);

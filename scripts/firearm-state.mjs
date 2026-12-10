@@ -139,3 +139,30 @@ export function firearmFacts(actor) {
     return { wielded: [] };
   }
 }
+
+/**
+ * The ammunition the actor would load into `weapon`: an ammo item (or a weapon
+ * that can be ammunition) the system says is ammo for it (`isAmmoFor`), not
+ * stowed, with quantity left and, for a magazine, uses left -- the same filter
+ * the system's own reload dialog applies. Null when there is none.
+ */
+export function findReloadAmmo(actor, weapon) {
+  if (!actor || !weapon) return null;
+  const pool = [
+    ...Array.from(actor.itemTypes?.ammo ?? []),
+    ...Array.from(actor.itemTypes?.weapon ?? []).filter((w) => w !== weapon && w.system?.usage?.canBeAmmo === true),
+  ];
+  return (
+    pool.find((item) => {
+      if (item === weapon || item?.isAmmoFor?.(weapon) !== true || item.isStowed === true) return false;
+      if (!(Number(item.quantity) > 0)) return false;
+      const magazine = item.isMagazine ?? Number(item.system?.uses?.max) > 1;
+      return !(item.type === "ammo" && magazine && !(Number(item.system?.uses?.value) > 0));
+    }) ?? null
+  );
+}
+
+/** Whether another round can go into `weapon` right now: it is loadable and has an empty chamber. */
+export function hasEmptyChamber(weapon) {
+  return isLoadable(weapon) && loadedRounds(weapon) < ammoCapacity(weapon);
+}
