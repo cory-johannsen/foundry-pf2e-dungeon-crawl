@@ -8,7 +8,7 @@
     "toggleVia": { "kind": "rollOption", "domain": "all", "option": "go-dark" },
     "steps": [],
     "limitations": [
-      "Shock attack reveal (only Hidden to all observers until it moves, when it uses its shock attack while invisible) is not modeled; needs owner approval on #984"
+      "Shock attack reveal (only Hidden to all observers until it moves, when it uses its shock attack while invisible) is not applied by this toggle; the #1394 reveal adds Hidden when the shock Strike is rolled and removes it when the wisp moves"
     ],
     "summary": "Go Dark: extinguish its glow and become Invisible until it uses this action again",
     "offSummary": "Go Dark: relight its glow, ending Invisible",
