@@ -1,0 +1,1461 @@
+{
+ "source": "pf2e 8.7.2 NPC action items, extracted for #1408 (Stride/Fly/Climb with up to N Strikes). Unedited system fields.",
+ "entries": [
+  {
+   "pack": "howl-of-the-wild-bestiary",
+   "actor": "Alicorn",
+   "name": "Aerial Attack",
+   "item": {
+    "type": "action",
+    "name": "Aerial Attack",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The alicorn Flies and Strikes twice with their wings at any points during their movement. Each attack counts toward the alicorn's multiple attack penalty, but the penalty doesn't increase until after they make all the attacks.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "agents-of-edgewatch-bestiary",
+   "actor": "Sad Liza",
+   "name": "Bloody Mayhem",
+   "item": {
+    "type": "action",
+    "name": "Bloody Mayhem",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>Sad Liza Strides three times. Once per Stride, she can attempt a war razor Strike against a creature in her reach at any point during the Stride; she must make each Strike against a different creature, but she doesn't apply her multiple attack penalty until after making all her Strikes. If any of the Strikes are a critical failure, Bloody Mayhem immediately ends.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "agents-of-edgewatch-bestiary",
+   "actor": "Twisted Jack",
+   "name": "Bloody Mayhem",
+   "item": {
+    "type": "action",
+    "name": "Bloody Mayhem",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>Twisted Jack Strides three times. Once per Stride, he can attempt a war razor Strike against a creature in his reach at any point during the Stride; he must make each Strike against a different creature, but he doesn't apply his multiple attack penalty until after making all his Strikes. If any of the Strikes are a critical failure, Bloody Mayhem immediately ends.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "outlaws-of-alkenstar-bestiary",
+   "actor": "Powderkeg Punk Bombardier",
+   "name": "Bombing Run",
+   "item": {
+    "type": "action",
+    "name": "Bombing Run",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The bombardier draws two bombs, and then Strides and makes two Strikes with a bomb before, after, or during the movement.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "actor": "Taljjae (The Wanderer)",
+   "name": "Circling the Kingdom",
+   "item": {
+    "type": "action",
+    "name": "Circling the Kingdom",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>Taljjae Strides twice and makes two quarterstaff Strikes at any point along its movement.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-bestiary-2",
+   "actor": "Behir",
+   "name": "Claw Storm",
+   "item": {
+    "type": "action",
+    "name": "Claw Storm",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The behir Strides up to its Speed, during which it can walk on air as if it were solid ground, ascending or descending at up to a 45-degree angle. It can make up to four claw Strikes at any point during this movement, each against a different target within reach, and it deals an extra @Damage[1d6[electricity]] damage with each Strike. These attacks count toward the behir's multiple attack penalty, but the multiple attack penalty doesn't increase until after the behir makes all of its attacks. If the behir moves half its Speed or less during a Claw Storm, that movement doesn't trigger reactions. The behir can't use Claw Storm if it has a creature wrapped in its coils. At the end of Claw Storm, it drifts downward up to 60 feet to the ground, landing softly and taking no damage from the fall. If it descends further than 60 feet, it takes damage normally from the remaining fall.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "triumph-of-the-tusk-bestiary",
+   "actor": "Spite-Screamer",
+   "name": "Cleaving Rush",
+   "item": {
+    "type": "action",
+    "name": "Cleaving Rush",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The spite-screamer Strides and makes two melee Strikes at any point during that movement.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "agents-of-edgewatch-bestiary",
+   "actor": "The Rabbit Prince",
+   "name": "Darting Flurry",
+   "item": {
+    "type": "action",
+    "name": "Darting Flurry",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The Rabbit Prince Strides and makes a <em>blade of the Rabbit Prince</em> Strike and a <em>harrow card</em> Strike at any point during the Stride. His multiple attack penalty increases only after both attacks.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "actor": "Grisantian Lion",
+   "name": "Dual Pounce",
+   "item": {
+    "type": "action",
+    "name": "Dual Pounce",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The grisantian lion Strides and makes two claw Strikes against the same creature at the end of that movement. Each attack counts against the grisantian lion's multiple attack penalty, but the penalty doesn't increase until after the grisantian lion makes both attacks. If both attacks hit, combine their damage for the purpose of resistances and weaknesses.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "actor": "Grogrisant",
+   "name": "Dual Pounce",
+   "item": {
+    "type": "action",
+    "name": "Dual Pounce",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>Grogrisant Strides and makes two claw Strikes against the same creature at the end of that movement. Each attack counts against Grogrisant's multiple attack penalty, but the penalty doesn't increase until after Grogrisant makes both attacks. If both attacks hit, combine their damage for the purpose of resistances and weaknesses.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "blog-bestiary",
+   "actor": "Pr'rall",
+   "name": "Dual-Weapon Blitz",
+   "item": {
+    "type": "action",
+    "name": "Dual-Weapon Blitz",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> Pr'rall is wielding two one-handed melee weapons, each in a different hand</p>\n<hr />\n<p><strong>Effect</strong> Pr'rall attacks as he dashes among foes. He Strides up to his Speed. At any point during this movement, he can Strike once with each of the two required weapons. These Strikes can be against the same or different targets, as he sees fit.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core",
+   "actor": "Akhana",
+   "name": "Flying Fists",
+   "item": {
+    "type": "action",
+    "name": "Flying Fists",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The akhana Flies and makes up to four fist Strikes against different targets at any points during this movement. The attacks count toward its multiple attack penalty normally, but the penalty does not increase until after Flying Fists is complete.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "fists-of-the-ruby-phoenix-bestiary",
+   "actor": "Golarion's Finest (Mingyu)",
+   "name": "Flying Kicks",
+   "item": {
+    "type": "action",
+    "name": "Flying Kicks",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>Mingyu spins through the air, kicking opponents in her path. Mingyu Strides and can make up to three Strikes during this movement, each against a different target within reach. These attacks count toward Mingyu's multiple attack penalty, but the multiple attack penalty doesn't increase until after she makes all of her attacks. Mingyu then becomes @UUID[Compendium.pf2e.conditionitems.Item.dfCMdR4wnpbYNTix]{Stunned 1}.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "shades-of-blood-bestiary",
+   "actor": "Desmohund",
+   "name": "Flying Leap",
+   "item": {
+    "type": "action",
+    "name": "Flying Leap",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The desmohund Leaps 10 feet into the air and then Glides.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "strength-of-thousands-bestiary",
+   "actor": "Wereant Disciple",
+   "name": "Flying Leap",
+   "item": {
+    "type": "action",
+    "name": "Flying Leap",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": {
+      "max": 1,
+      "per": "round",
+      "value": 1
+     },
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per round</p><hr />\n<p><strong>Effect</strong> The wereant disciple Flies and makes two Strikes against different targets at any point during that movement. These Strikes deal an additional 2d6 precision damage if the disciple is above the target. If the wereant began this action @UUID[Compendium.pf2e.conditionitems.Item.iU0fEDdBp3rXpTMC]{Hidden}, they remain hidden until after this ability's Strikes. Both attacks count toward the disciple's multiple attack penalty, but the penalty doesn't increase until after both Strikes.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "fists-of-the-ruby-phoenix-bestiary",
+   "actor": "Dread Roc",
+   "name": "Flying Strafe",
+   "item": {
+    "type": "action",
+    "name": "Flying Strafe",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The roc Flies up to its Speed and makes two talon Strikes at any point during that movement. Each Strike must target a different creature. Each attack takes the normal multiple attack penalty.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "revenge-of-the-runelords-bestiary",
+   "actor": "Elder Shantak",
+   "name": "Flying Strafe",
+   "item": {
+    "type": "action",
+    "name": "Flying Strafe",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The elder shantak Flies up to their fly speed and makes two claw Strikes at any point during it's movement. Each Strike must target a different creature. The attacks take the normal multiple attack penalty.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "prey-for-death-bestiary",
+   "actor": "Frost Roc",
+   "name": "Flying Strafe",
+   "item": {
+    "type": "action",
+    "name": "Flying Strafe",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The frost roc Flies up to its Speed and makes two talon Strikes at any point during that movement. Each Strike must target a different creature. Each attack takes the normal multiple attack penalty.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core",
+   "actor": "Griffon",
+   "name": "Flying Strafe",
+   "item": {
+    "type": "action",
+    "name": "Flying Strafe",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The griffon Flies up to its fly Speed and makes two talon Strikes at any point during that movement. Each Strike must target a different creature. The attacks take the normal multiple attack penalty.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core",
+   "actor": "Hippogriff",
+   "name": "Flying Strafe",
+   "item": {
+    "type": "action",
+    "name": "Flying Strafe",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The hippogriff Flies up to its fly speed and makes two talon Strikes at any point during that movement. Each Strike must target a different creature. The attacks take the normal multiple attack penalty.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-bestiary-3",
+   "actor": "Kongamato",
+   "name": "Flying Strafe",
+   "item": {
+    "type": "action",
+    "name": "Flying Strafe",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The kongamato Flies up to their fly Speed and makes two wing Strikes at any point during that movement. Each Strike must target a different creature.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "war-of-immortals-bestiary",
+   "actor": "Mythic Griffon",
+   "name": "Flying Strafe",
+   "item": {
+    "type": "action",
+    "name": "Flying Strafe",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The griffon Flies up to its fly Speed and makes two talon Strikes at any point during that movement. Each Strike must target a different creature. The attacks take the normal multiple attack penalty.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "myth-speaker-bestiary",
+   "actor": "Mythic Hippogriff",
+   "name": "Flying Strafe",
+   "item": {
+    "type": "action",
+    "name": "Flying Strafe",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The hippogriff Flies up to its fly speed and makes two talon Strikes at any point during that movement. Each Strike must target a different creature. The attacks take the normal multiple attack penalty.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "kingmaker-bestiary",
+   "actor": "Nightmare Rook",
+   "name": "Flying Strafe",
+   "item": {
+    "type": "action",
+    "name": "Flying Strafe",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The roc Flies up to its Speed and makes two talon Strikes at any point during that movement. Each Strike must target a different creature. Each attack takes the normal multiple attack penalty.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "myth-speaker-bestiary",
+   "actor": "Painted Griffon",
+   "name": "Flying Strafe",
+   "item": {
+    "type": "action",
+    "name": "Flying Strafe",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The painted griffon Flies up to its fly Speed and makes two talon Strikes at any point during that movement. Each Strike must target a different creature. The attacks take the normal multiple attack penalty.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core",
+   "actor": "Roc",
+   "name": "Flying Strafe",
+   "item": {
+    "type": "action",
+    "name": "Flying Strafe",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The roc Flies up to its Speed and makes two talon Strikes at any point during that movement. Each Strike must target a different creature. Each attack takes the normal multiple attack penalty.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-bestiary-3",
+   "actor": "Shantak",
+   "name": "Flying Strafe",
+   "item": {
+    "type": "action",
+    "name": "Flying Strafe",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The shantak Flies up to their fly speed and makes two claw Strikes at any point during that movement. Each Strike must target a different creature. The attacks take the normal multiple attack penalty.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "kingmaker-bestiary",
+   "actor": "Talon Peak Roc",
+   "name": "Flying Strafe",
+   "item": {
+    "type": "action",
+    "name": "Flying Strafe",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The roc Flies up to its Speed and makes two talon Strikes at any point during that movement. Each Strike must target a different creature. Each attack takes the normal multiple attack penalty.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "fists-of-the-ruby-phoenix-bestiary",
+   "actor": "Tamikan",
+   "name": "Flying Strafe",
+   "item": {
+    "type": "action",
+    "name": "Flying Strafe",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The kongamato Flies up to their fly Speed and makes two wing Strikes at any point during that movement. Each Strike must target a different creature.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "feybound-bestiary",
+   "actor": "Poludnica",
+   "name": "Harvest Dance",
+   "item": {
+    "type": "action",
+    "name": "Harvest Dance",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The poludnica raises their scythe in a whirling dance. The poludnica Strides twice. At any point during the movement, they make a scythe Strike against up to two different targets; if either of these attacks is a critical hit, that target is also @UUID[Compendium.pf2e.conditionitems.Item.4D2KBtexWXa6oUMR]{Drained 1}.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "actor": "Vorpal Archdragon",
+   "name": "Heads Will Roll!",
+   "item": {
+    "type": "action",
+    "name": "Heads Will Roll!",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": {
+      "max": 1,
+      "per": "PT1M"
+     },
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per minute</p><hr /><p><strong>Effect</strong> The vorpal dragon swoops across the battlefield, sweeping their axe-bladed tail through their foes. The dragon Flies twice; at any point during this movement, the dragon makes up to two chin blade Strikes, each against a different creature within reach. The dragon's multiple attack penalty doesn't increase until all Strikes are made.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "actor": "Vorpal Archdragon (Spellcaster)",
+   "name": "Heads Will Roll!",
+   "item": {
+    "type": "action",
+    "name": "Heads Will Roll!",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": {
+      "max": 1,
+      "per": "PT1M"
+     },
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per minute</p><hr /><p><strong>Effect</strong> The vorpal dragon swoops across the battlefield, sweeping their axe-bladed tail through their foes. The dragon Flies twice; at any point during this movement, the dragon makes up to two chin blade Strikes, each against a different creature within reach. The dragon's multiple attack penalty doesn't increase until all Strikes are made.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "actor": "Vorpal Dragon (Adult, Spellcaster)",
+   "name": "Heads Will Roll!",
+   "item": {
+    "type": "action",
+    "name": "Heads Will Roll!",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": {
+      "max": 1,
+      "per": "PT1M"
+     },
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per minute</p><hr /><p><strong>Effect</strong> The vorpal dragon swoops across the battlefield, sweeping their axe-bladed tail through their foes. The dragon Flies twice; at any point during this movement, the dragon makes up to two chin blade Strikes, each against a different creature within reach. The dragon's multiple attack penalty doesn't increase until all Strikes are made.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "actor": "Vorpal Dragon (Adult)",
+   "name": "Heads Will Roll!",
+   "item": {
+    "type": "action",
+    "name": "Heads Will Roll!",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": {
+      "max": 1,
+      "per": "PT1M"
+     },
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per minute</p><hr /><p><strong>Effect</strong> The vorpal dragon swoops across the battlefield, sweeping their axe-bladed tail through their foes. The dragon Flies twice; at any point during this movement, the dragon makes up to two chin blade Strikes, each against a different creature within reach. The dragon's multiple attack penalty doesn't increase until all Strikes are made.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "actor": "Vorpal Dragon (Ancient, Spellcaster)",
+   "name": "Heads Will Roll!",
+   "item": {
+    "type": "action",
+    "name": "Heads Will Roll!",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": {
+      "max": 1,
+      "per": "PT1M"
+     },
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per minute</p><hr /><p><strong>Effect</strong> The vorpal dragon swoops across the battlefield, sweeping their axe-bladed tail through their foes. The dragon Flies twice; at any point during this movement, the dragon makes up to two chin blade Strikes, each against a different creature within reach. The dragon's multiple attack penalty doesn't increase until all Strikes are made.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "actor": "Vorpal Dragon (Ancient)",
+   "name": "Heads Will Roll!",
+   "item": {
+    "type": "action",
+    "name": "Heads Will Roll!",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": {
+      "max": 1,
+      "per": "PT1M"
+     },
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per minute</p><hr /><p><strong>Effect</strong> The vorpal dragon swoops across the battlefield, sweeping their axe-bladed tail through their foes. The dragon Flies twice; at any point during this movement, the dragon makes up to two chin blade Strikes, each against a different creature within reach. The dragon's multiple attack penalty doesn't increase until all Strikes are made.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "stolen-fate-bestiary",
+   "actor": "Bhanyada Behemoth",
+   "name": "Lumbering Swings",
+   "item": {
+    "type": "action",
+    "name": "Lumbering Swings",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The bhanyada behemoth Strides and makes up to four fist Strikes at any point during that movement. Each Strike must target a different creature. The attacks take the normal multiple attack penalty.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "prey-for-death-bestiary",
+   "actor": "Frostripper",
+   "name": "Mauling Rush",
+   "item": {
+    "type": "action",
+    "name": "Mauling Rush",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The kokogiak Strides up to its Speed. It can make up to four claw Strikes at any point during this movement, each against a different target. These attacks count toward the kokogiak's multiple attack penalty, but the multiple attack penalty doesn't increase until after the kokogiak makes all of its attacks.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-bestiary-3",
+   "actor": "Kokogiak",
+   "name": "Mauling Rush",
+   "item": {
+    "type": "action",
+    "name": "Mauling Rush",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The kokogiak Strides up to its Speed. It can make up to four claw Strikes at any point during this movement, each against a different target. These attacks count toward the kokogiak's multiple attack penalty, but the multiple attack penalty doesn't increase until after the kokogiak makes all of its attacks.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "agents-of-edgewatch-bestiary",
+   "actor": "Daemonic Rumormonger",
+   "name": "Opportune Dodge",
+   "item": {
+    "type": "action",
+    "name": "Opportune Dodge",
+    "system": {
+     "actionType": {
+      "value": "reaction"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p><strong>Trigger</strong> A creature critically fails a Strike against the Daemonic Rumormonger</p>\n<hr />\n<p><strong>Effect</strong> The Rumormonger dodges out of the way and uses his momentum to attack and move out of reach. He Strides up to 20 feet and can Strike at any point during this movement; this Strike counts toward the multiple attack penalty on his next turn.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "triumph-of-the-tusk-bestiary",
+   "actor": "Orc Rampager",
+   "name": "Rampaging Strikes",
+   "item": {
+    "type": "action",
+    "name": "Rampaging Strikes",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The orc rampager Strides and makes two melee Strikes at any point during that movement. Each Strike must target a different creature. The attacks count toward the rampager's multiple attack penalty, but the penalty doesn't increase until after Rampaging Strikes is complete.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "feybound-bestiary",
+   "actor": "Sprilbrahn",
+   "name": "Reap the Treacherous",
+   "item": {
+    "type": "action",
+    "name": "Reap the Treacherous",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The sprilbrahn Flies up to its fly Speed and makes two <em>feywrath blade</em> Strikes at any point during that movement. Each Strike must target a different creature. The attacks take the normal multiple attack penalty.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-npc-core",
+   "actor": "Rocketeer",
+   "name": "Rocketing Strafe",
+   "item": {
+    "type": "action",
+    "name": "Rocketing Strafe",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The rocketeer Flies and makes two melee Strikes at any point during that movement. Each Strike must target a different creature. The rocketeer can forgo the melee Strikes to instead make one slide pistol Strike at any point during that movement and Interact to select the next loaded chamber of their slide pistol; they can do these in either order. Any Strike made as part of a Rocketing Strafe deals an additional 2d6 damage and takes the normal multiple attack penalty.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "agents-of-edgewatch-bestiary",
+   "actor": "Avarek",
+   "name": "Rolling Assault",
+   "item": {
+    "type": "action",
+    "name": "Rolling Assault",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The avarek curls into a ball and rolls rapidly, impaling enemies with its spines. The avarek Strides twice and makes up to two spine Strikes at any point during its movement, each against a different target within reach.</p>\n<p>These attacks count toward the avarek's multiple attack penalty, but the penalty doesn't increase until after the avarek makes all the attacks.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "bastion-of-blasphemies-bestiary",
+   "actor": "Gogiteth",
+   "name": "Skittering Assault",
+   "item": {
+    "type": "action",
+    "name": "Skittering Assault",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The gogiteth Strides three times. Once per Stride, it can attempt a leg Strike against a creature in its reach at any point during the Stride; it must make each attack against a different creature, but it doesn't apply its multiple attack penalty until after making all its Strikes. If any of the Strikes result in a critical failure, Skittering Assault ends.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core",
+   "actor": "Gogiteth",
+   "name": "Skittering Assault",
+   "item": {
+    "type": "action",
+    "name": "Skittering Assault",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The gogiteth Strides three times. Once per Stride, it can attempt a leg Strike against a creature in its reach at any point during the Stride; it must make each attack against a different creature, but it doesn't apply its multiple attack penalty until after making all its Strikes. If any of the Strikes result in a critical failure, Skittering Assault ends.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "war-of-immortals-bestiary",
+   "actor": "Mythic Gogiteth",
+   "name": "Skittering Assault",
+   "item": {
+    "type": "action",
+    "name": "Skittering Assault",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The gogiteth Strides three times. Once per Stride, it can attempt a leg Strike against a creature in its reach at any point during the Stride; it must make each attack against a different creature, but it doesn't apply its multiple attack penalty until after making all its Strikes. If any of the Strikes result in a critical failure, Skittering Assault ends.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "rage-of-elements-bestiary",
+   "actor": "Vault Keeper",
+   "name": "Slashing Surge",
+   "item": {
+    "type": "action",
+    "name": "Slashing Surge",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The vault keeper Strides or Climbs and makes two claw Strikes at any point during that movement. Each Strike must target a different creature. The multiple attack penalty doesn't increase until after both attacks.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "actor": "Golden Erinys Novitiate Circle",
+   "name": "Storm of Blades",
+   "item": {
+    "type": "action",
+    "name": "Storm of Blades",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The novitiates unleash a hail of thrown blades, dealing @Damage[3d8[slashing]|options:area-damage] damage in a @Template[type:burst|distance:10] within 20 feet (@Check[reflex|dc:19|basic] save). When the novitiates are reduced to 2 segments, this area decreases to a @Template[type:burst|distance:5].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "abomination-vaults-bestiary",
+   "actor": "Salaisa Malthulas",
+   "name": "Storm of Blades",
+   "item": {
+    "type": "action",
+    "name": "Storm of Blades",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>Salaisa Strides up to her Speed. She can make up to three longsword Strikes at any point during this movement, each against a different target within reach. These attacks count toward her multiple attack penalty, but the multiple attack penalty doesn't increase until after she makes all of her attacks. If she moves half her speed or less during Storm of Blades, that movement doesn't trigger reactions.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "extinction-curse-bestiary",
+   "actor": "Faceless Butcher",
+   "name": "Sudden Slices",
+   "item": {
+    "type": "action",
+    "name": "Sudden Slices",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The faceless butcher is undetected by their target</p>\n<hr />\n<p><strong>Effect</strong> The faceless butcher Strides once and makes two cleaver Strikes against the target. During the Stride, they gain a +10-foot circumstance bonus to their Speed.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "extinction-curse-bestiary",
+   "actor": "The Vanish Man",
+   "name": "Sudden Slices",
+   "item": {
+    "type": "action",
+    "name": "Sudden Slices",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The vanish man is undetected by their target</p>\n<hr />\n<p><strong>Effect</strong> The vanish man Strides once and makes two cleaver Strikes against the target. During the Stride, they gain a +10-foot circumstance bonus to their Speed.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "feybound-bestiary",
+   "actor": "Dream Builder",
+   "name": "Tear Them Down!",
+   "item": {
+    "type": "action",
+    "name": "Tear Them Down!",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The dream builder Strides or Flies and makes up to four chisel Strikes against different targets at any points during this movement. The attacks count toward its multiple attack penalty normally, but the penalty doesn't increase until after Tear Them Down! is complete.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "kingmaker-bestiary",
+   "actor": "The Misbegotten Troll",
+   "name": "Unstoppable Charge",
+   "item": {
+    "type": "action",
+    "name": "Unstoppable Charge",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The troll king Strides twice in a straight line. It can make up to two claw Strikes during this movement and one jaws Strike at the end of its movement. It can't Strike the same creature more than once.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-bestiary",
+   "actor": "Troll King",
+   "name": "Unstoppable Charge",
+   "item": {
+    "type": "action",
+    "name": "Unstoppable Charge",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The troll king Strides twice in a straight line. It can make up to two claw Strikes during this movement and one jaws Strike at the end of its movement. It can't Strike the same creature more than once.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "actor": "Barrage Archdragon",
+   "name": "Unstoppable Onslaught",
+   "item": {
+    "type": "action",
+    "name": "Unstoppable Onslaught",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "value": [
+       "arcane",
+       "force"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "PT1M"
+     },
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per minute</p><hr /><p><strong>Effect</strong> The barrage archdragon transforms into pure energy and surges across the battlefield. They Fly up to their Speed, and during this movement they have resistance 30 to all damage (except spirit damage). At any point during this movement, the dragon can make up to two claw Strikes; each of these Strikes deals an additional 3d8+3 force damage.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "actor": "Barrage Archdragon (Spellcaster)",
+   "name": "Unstoppable Onslaught",
+   "item": {
+    "type": "action",
+    "name": "Unstoppable Onslaught",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "value": [
+       "arcane",
+       "force"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "PT1M"
+     },
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per minute</p><hr /><p><strong>Effect</strong> The barrage archdragon transforms into pure energy and surges across the battlefield. They Fly up to their Speed, and during this movement they have resistance 30 to all damage (except spirit damage). At any point during this movement, the dragon can make up to two claw Strikes; each of these Strikes deals an additional 3d8+3 force damage.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "agents-of-edgewatch-bestiary",
+   "actor": "Daemonic Rumormonger",
+   "name": "Whirling Slashes",
+   "item": {
+    "type": "action",
+    "name": "Whirling Slashes",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The Daemonic Rumormonger Strides up to his Speed. He can make up to three claw Strikes, each against a different target, at any points during this Stride. His multiple attack penalty applies as usual.</p>"
+     }
+    }
+   }
+  }
+ ]
+}
