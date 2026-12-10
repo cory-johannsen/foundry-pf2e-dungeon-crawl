@@ -1,0 +1,32 @@
+{
+  "source": "pf2e data packs: NPC bestiaries and the spells pack, outside random tables",
+  "counts": {
+    "found": 3,
+    "resolved": 0,
+    "unresolved": 3,
+    "inRandomTable": 7
+  },
+  "rows": [
+    {
+      "creature": "Numerian Guthallah",
+      "ability": "Annihilation Beams",
+      "spell": "disintegrate",
+      "via": "none",
+      "blocker": "spell disintegrate has no failure-degree text"
+    },
+    {
+      "creature": "Omertius, The Engorged",
+      "ability": "Blood Possession",
+      "spell": "possession",
+      "via": "none",
+      "blocker": "the grammar cannot read possession's failure text and there is no reviewed equivalent"
+    },
+    {
+      "creature": "Omertius, The Gorger",
+      "ability": "Blood Possession",
+      "spell": "possession",
+      "via": "none",
+      "blocker": "the grammar cannot read possession's failure text and there is no reviewed equivalent"
+    }
+  ]
+}
