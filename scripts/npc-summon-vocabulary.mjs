@@ -17,8 +17,9 @@ export const NPC_SUMMON_VOCABULARY_CAP = 10;
 
 // #1097: dismissBeauty -- Dismiss of a lasting aura effect (aura-linked-save.mjs).
 // #1611: entanglingRune / escapeRune -- Entangling Rune's Region and Escape from it (trigger-rune.mjs).
+// #1663: escapeWeb -- Escape from a Flash Web marker (flash-web.mjs).
 // #1104: areaMove -- Hurricane Blast with the direction the AI scored best (area-move.mjs).
-const TYPE_RANK = { npcSummon: 0, commandMinion: 1, dismissSummon: 2, dismissBeauty: 3, areaMove: 4, solidifyMist: 5, escapeMist: 6, entanglingRune: 7, escapeRune: 8 };
+const TYPE_RANK = { npcSummon: 0, commandMinion: 1, dismissSummon: 2, dismissBeauty: 3, areaMove: 4, solidifyMist: 5, escapeMist: 6, entanglingRune: 7, escapeRune: 8, escapeWeb: 9 };
 
 /**
  * Orders and caps the entries `computeNpcSummonEntries` produced. Summons
@@ -47,6 +48,7 @@ function candidateIdOf(entry) {
   if (entry.type === "areaMove" || entry.type === "solidifyMist" || entry.type === "entanglingRune") return `${entry.type}:${entry.itemId}`;
   if (entry.type === "escapeMist") return "escapeMist";
   if (entry.type === "escapeRune") return "escapeRune";
+  if (entry.type === "escapeWeb") return "escapeWeb";
   return `dismissSummon:${entry.itemId}`;
 }
 

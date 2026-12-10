@@ -12,6 +12,8 @@
  * roll itself is injected too.
  */
 
+import { executeEscapeMist } from "./area-move.mjs";
+
 const MODULE_ID = "pf2e-dungeon-crawl";
 
 /** The module flag on the marker effect. */
@@ -62,4 +64,62 @@ export async function applyFlashWeb(ctx, effect, { createEffect }) {
       },
     },
   });
+}
+
+// --- Escape --------------------------------------------------------------------
+
+/**
+ * The AI's Escape candidate for a creature held by a Flash Web marker (1 action).
+ * `deps.markerOf(combatant)` returns `{ escapeDC }` (the field executeEscapeMist
+ * reads) or null. No marker, no candidate.
+ */
+export function escapeWebCandidates(combatant, deps) {
+  const marker = deps.markerOf(combatant);
+  if (!marker) return [];
+  return [{
+    type: "escapeWeb",
+    slug: "escape-the-web",
+    name: "Escape the web",
+    cost: 1,
+    dc: marker.escapeDC,
+    summary: `Escape the web (Athletics or Acrobatics vs DC ${marker.escapeDC})`,
+  }];
+}
+
+/** Escape from the web: the mist's Escape roll, reported as the web. */
+export const executeEscapeWeb = (combatant, deps) => executeEscapeMist(combatant, deps, { subject: "the web" });
+
+/**
+ * Frees `actor` from Flash Web: deletes the marker and removes Immobilized. Sickened
+ * keeps its value and can be reduced again (the marker is what locked it). Idempotent
+ * and never throws.
+ */
+export async function freeFromWeb(actor) {
+  try {
+    const marker = flashWebMarkerOf(actor);
+    if (marker) await actor.deleteEmbeddedDocuments("Item", [marker.id]);
+    await actor?.decreaseCondition?.("immobilized", { forceRemove: true });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1663: freeing from Flash Web failed:`, err?.message ?? err);
+  }
+}
+
+/**
+ * `createChatMessage` on the active GM's client: a player character that succeeds at
+ * the system Escape action (roll option `action:escape`, outcome success or critical
+ * success) while it carries a Flash Web marker is freed. Any other message is ignored.
+ * AI creatures never reach this: their Escape is executeEscapeWeb.
+ */
+export async function onEscapeMessage(message, { isActiveGm, free = freeFromWeb } = {}) {
+  try {
+    if (!isActiveGm?.()) return;
+    const context = message?.flags?.pf2e?.context;
+    if (!Array.isArray(context?.options) || !context.options.includes("action:escape")) return;
+    if (context.outcome !== "success" && context.outcome !== "criticalSuccess") return;
+    const actor = message.token?.actor ?? message.actor ?? null;
+    if (!flashWebMarkerOf(actor)) return;
+    await free(actor);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1663: handling an Escape roll failed:`, err?.message ?? err);
+  }
 }

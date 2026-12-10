@@ -194,6 +194,7 @@ import { bindDismissCard } from "./aura-linked-save.mjs"; // #1097
 import { handleRepairForTinker, clearTinkerLimit } from "./npc-check-heal.mjs"; // #1176
 import { registerProseZoneHooks } from "./prose-zones.mjs";
 import { registerAreaMoveHooks } from "./area-move.mjs";
+import { onEscapeMessage as onFlashWebEscapeMessage } from "./flash-web.mjs";
 import { registerAuraSourceHooks } from "./aura-source.mjs";
 import { subtractXpOnLevelUp } from "./dungeon-leveling.mjs";
 import { preserveCombatantFlagNamespaces } from "./combatant-flag-guard.mjs";
@@ -1534,6 +1535,8 @@ Hooks.on("createChatMessage", handleDemoralizeForAntagonize);
 Hooks.on("createChatMessage", handleAntagonizeHostileMessage);
 /** #1176: a successful Repair clears a Tinker target's once-until-Repaired limit. */
 Hooks.on("createChatMessage", (message) => handleRepairForTinker(message, { isActiveGm: game.users?.activeGM?.isSelf ?? game.user?.isGM ?? false, fromUuid }));
+/** #1663: a player's successful Escape frees them from a Flash Web (active GM only). */
+Hooks.on("createChatMessage", (message) => onFlashWebEscapeMessage(message, { isActiveGm: () => game.users?.activeGM?.isSelf ?? game.user?.isGM ?? false }));
 Hooks.on("deleteItem", handleFrightenedRemovedForAntagonize);
 /** #1612: Unveil Secret locks the target's Frightened against reduction. Runs on
  * every client (reads only replicated data); returning false cancels. */

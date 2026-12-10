@@ -244,6 +244,51 @@ describe("Solidify Mist end to end (#1104)", () => {
   });
 });
 
+describe("Escape the web end to end (#1663)", () => {
+  const webMarker = () => ({
+    id: "web1", type: "effect", isExpired: false,
+    flags: { [MODULE]: { agentSelfEffect: true, flashWeb: { sourceTokenId: "t", lockedCondition: "sickened", escapeDc: 20 } } },
+  });
+  const heldSetup = (outcome) => {
+    const s = setup({ pcs: [{ id: "pc1", gx: 20, gy: 20 }] });
+    s.flags.agentTurnState.maneuverPicks = [{ type: "escapeWeb", slug: "escape-the-web", rationale: "break free" }];
+    s.npc.actor.itemTypes.effect = [webMarker()];
+    s.npc.actor.deleteEmbeddedDocuments = vi.fn(async () => {});
+    s.npc.actor.decreaseCondition = vi.fn(async () => {});
+    s.npc.actor.skills = { athletics: { mod: 9, roll: vi.fn(async () => {}) } };
+    globalThis.game.messages.contents = [{ flags: { pf2e: { context: { outcome } } } }];
+    return s;
+  };
+
+  it("a creature caught in a Flash Web is offered Escape the web only while it carries the marker", async () => {
+    const { computeAreaMoveEntries } = await import("../scripts/dungeon-combat.mjs");
+    const { npc, combat } = heldSetup("success");
+    const offered = computeAreaMoveEntries(combat, npc, 3).filter((e) => e.type === "escapeWeb");
+    expect(offered).toHaveLength(1);
+    expect(offered[0]).toMatchObject({ slug: "escape-the-web", cost: 1, dc: 20 });
+    expect(computeAreaMoveEntries(combat, npc, 0).some((e) => e.type === "escapeWeb")).toBe(false);
+    npc.actor.itemTypes.effect = [];
+    expect(computeAreaMoveEntries(combat, npc, 3).some((e) => e.type === "escapeWeb")).toBe(false);
+  });
+
+  it("the picked Escape rolls Athletics at the marker's DC and a success clears the marker and Immobilized", async () => {
+    const { npc, combat } = heldSetup("success");
+    await decide(combat, "escapeWeb");
+    expect(npc.actor.skills.athletics.roll).toHaveBeenCalledWith(expect.objectContaining({ dc: { value: 20 } }));
+    expect(npc.actor.deleteEmbeddedDocuments).toHaveBeenCalledWith("Item", ["web1"]);
+    expect(npc.actor.decreaseCondition).toHaveBeenCalledWith("immobilized", { forceRemove: true });
+  });
+
+  it("a failed Escape spends the action and leaves the creature held", async () => {
+    const { npc, combat, flags } = heldSetup("failure");
+    await decide(combat, "escapeWeb");
+    expect(npc.actor.skills.athletics.roll).toHaveBeenCalled();
+    expect(npc.actor.deleteEmbeddedDocuments).not.toHaveBeenCalled();
+    expect(npc.actor.decreaseCondition).not.toHaveBeenCalled();
+    expect(flags.agentTurnState.actionsRemaining).toBeLessThan(3);
+  });
+});
+
 describe("Entangling Rune end to end (#1611)", () => {
   const dragonRune = (actor = "Rune Dragon (Adult)") => {
     const e = entries.find((x) => x.actor === actor && x.name === "Entangling Rune");
