@@ -4,21 +4,21 @@
   "groups": 570,
   "byClass": {
    "needs-battleform": 36,
-   "table-clean": 9,
-   "unsupported": 525
+   "table-clean": 10,
+   "unsupported": 524
   },
   "byReason": {
    "appearance-only": 9,
    "battle-form-stat-block": 5,
    "change-shape-appearance": 215,
    "change-shape-stat-block": 31,
-   "named-entry": 2,
+   "named-entry": 3,
    "needs-a-choice": 4,
    "not-an-active-action": 167,
    "other-mechanics": 96,
    "outlasts-the-encounter": 1,
    "spell-effect-base": 7,
-   "unclassified": 33
+   "unclassified": 32
   }
  },
  "groups": [
@@ -1467,8 +1467,8 @@
   {
    "name": "Sand Form",
    "hash": "0234c473a6238f",
-   "cls": "unsupported",
-   "reason": "unclassified",
+   "cls": "table-clean",
+   "reason": "named-entry",
    "score": 11,
    "creaturesSharingName": 1,
    "encounterFrequency": 11,
@@ -1476,7 +1476,10 @@
     "Mummy Prophet Of Set"
    ],
    "creatureCount": 1,
-   "text": "Frequency once per day Effect The prophet loses their coherent from and becomes an animated pile of sand. While in this form, the prophet gains resistance 10 to physical damage and is immune to precision damage. They can"
+   "text": "Frequency once per day Effect The prophet loses their coherent from and becomes an animated pile of sand. While in this form, the prophet gains resistance 10 to physical damage and is immune to precision damage. They can",
+   "proposal": {
+    "note": "inline physical Resistance 10, Immunity precision and BaseSpeed fly 40 for 5 minutes, cast-spell/activate-item/manipulate-action restrictions and Dismiss"
+   }
   },
   {
    "name": "Shape Flesh",
@@ -2392,7 +2395,12 @@
     "Delight Archdragon (Spellcaster)"
    ],
    "creatureCount": 2,
-   "text": "Frequency once per day Effect The delight dragon transforms into a Huge sparkling cloud of gas for 10 minutes. During this time, the dragon gains resistance 20 to physical damage and is immune to precision damage, but th"
+   "text": "Frequency once per day Effect The delight dragon transforms into a Huge sparkling cloud of gas for 10 minutes. During this time, the dragon gains resistance 20 to physical damage and is immune to precision damage, but th",
+   "missing": [
+    "shares its space with other creatures",
+    "moves only by flying",
+    "end-of-turn giggles: a Will save whose failure makes the target off-guard"
+   ]
   },
   {
    "name": "Cloud of Giggles",
@@ -2407,7 +2415,12 @@
     "Delight Dragon (Ancient, Spellcaster)"
    ],
    "creatureCount": 2,
-   "text": "Frequency once per day Effect The delight dragon transforms into a Huge sparkling cloud of gas for 10 minutes. During this time, the dragon gains resistance 20 to physical damage and is immune to precision damage, but th"
+   "text": "Frequency once per day Effect The delight dragon transforms into a Huge sparkling cloud of gas for 10 minutes. During this time, the dragon gains resistance 20 to physical damage and is immune to precision damage, but th",
+   "missing": [
+    "shares its space with other creatures",
+    "moves only by flying",
+    "end-of-turn giggles: a Will save whose failure makes the target off-guard"
+   ]
   },
   {
    "name": "Curse of the Werebat",

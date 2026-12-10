@@ -116,7 +116,8 @@ describe("formDropsCandidate / dropFormRestricted (#1554)", () => {
 
   it("Crystalline Dust Form and Vapor Form (melee/ranged only) keep every candidate, same objects in the same order", () => {
     const data = JSON.parse(readFileSync(new URL("../data/npc-prose-abilities.json", import.meta.url), "utf8"));
-    const restrictSets = data.flatMap((e) => e.steps.filter((s) => s.op === "assumeForm" && s.restricts).map((s) => s.restricts));
+    const restrictSets = data.flatMap((e) => e.steps.filter((s) => s.op === "assumeForm" && s.restricts).map((s) => s.restricts))
+      .filter((r) => r.every((x) => x === "melee-attack" || x === "ranged-attack")); // Sand Form (#1554) restricts more, covered above
     expect(restrictSets.length).toBeGreaterThan(0);
     for (const restricts of restrictSets) {
       const a = actorIn(restricts, items);

@@ -73,6 +73,15 @@ const MAX_FORM_SECONDS = 600;
 const NAMED_CLEAN = {
   "Revert Form": "ends the recorded form and grants the linked +2 bestiary effect",
   "Crystalline Dust Form": "inline BaseSpeed fly 40 and CreatureSize tiny, a Strike restriction and Dismiss",
+  "Sand Form": "inline physical Resistance 10, Immunity precision and BaseSpeed fly 40 for 5 minutes, cast-spell/activate-item/manipulate-action restrictions and Dismiss",
+};
+/** Unsupported by hand: the mechanics a form needs that the module does not have (#1554). */
+const MISSING_MECHANICS = {
+  "Cloud of Giggles": [
+    "shares its space with other creatures",
+    "moves only by flying",
+    "end-of-turn giggles: a Will save whose failure makes the target off-guard",
+  ],
 };
 
 function spellEffectFor(text, spellEffects) {
@@ -106,6 +115,7 @@ export function classifyTransformation(item, { spellEffects = new Set() } = {}) 
     return { cls: "needs-battleform", reason: "battle-form-stat-block" };
   }
   if (Object.hasOwn(NAMED_CLEAN, item.name)) return { cls: "table-clean", reason: "named-entry", proposal: { note: NAMED_CLEAN[item.name] } };
+  if (Object.hasOwn(MISSING_MECHANICS, item.name)) return { cls: "unsupported", reason: "other-mechanics", missing: MISSING_MECHANICS[item.name] };
   if (ENRICHER_RE.test(html) || ENRICHER_RE.test(text)) return { cls: "unsupported", reason: "other-mechanics" };
   const spell = spellEffectFor(text, spellEffects);
   if (spell && Object.hasOwn(UNSUPPORTED_BASES, spell)) return { cls: "unsupported", reason: UNSUPPORTED_BASES[spell] };
@@ -180,6 +190,7 @@ export function rankTransformations(rows, { environments } = {}) {
       creatureCount: g.creatures.size,
       text: g.first.text,
       ...(g.first.proposal ? { proposal: g.first.proposal } : {}),
+      ...(g.first.missing ? { missing: g.first.missing } : {}),
     });
   }
   return out.sort((a, b) => b.score - a.score || (a.name < b.name ? -1 : a.name > b.name ? 1 : a.hash < b.hash ? -1 : 1));

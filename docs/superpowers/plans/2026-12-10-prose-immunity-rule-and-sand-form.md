@@ -85,11 +85,11 @@ git commit -m "feat: forms can forbid spells, item activation and manipulate/att
 - Modify: `data/npc-prose-abilities.json` (the `sand-form|mummy-prophet-of-set` entry, with `limitations`, `summary`, `reviewer` and the `fixture` hash), `tests/fixtures/npc-transformation-audit.json` (Sand Form to modeled; Cloud of Giggles listed with its missing mechanics)
 - Test: `tests/npc-prose-sand-form.test.mjs` (new)
 
-- [ ] **Step 1: Write failing tests:** the real item matches the entry (name, cost 2, once-per-day frequency) and a one-word change does not; executing it records the form with the three restrictions and builds the effect with `Immunity precision`, the physical resistance 10, fly 40, 5-minute duration and Dismiss cost 1; while in the form, spells and Strikes are dropped (through Task 2) and moves remain; the audit rows are correct.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/npc-prose-sand-form.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.** Take the real text and hash from the pf2e pack (pinned 8.7.2; see #1909); the worker confirms the resistance shape per the decisions above.
-- [ ] **Step 4: Run to verify pass:** same command plus the prose and audit tests (`tests/npc-prose*.test.mjs`, `tests/npc-transformation-audit*.test.mjs`). Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** the real item matches the entry (name, cost 2, once-per-day frequency) and a one-word change does not; executing it records the form with the three restrictions and builds the effect with `Immunity precision`, the physical resistance 10, fly 40, 5-minute duration and Dismiss cost 1; while in the form, spells and Strikes are dropped (through Task 2) and moves remain; the audit rows are correct.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/npc-prose-sand-form.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.** Take the real text and hash from the pf2e pack (pinned 8.7.2; see #1909); the worker confirms the resistance shape per the decisions above.
+- [x] **Step 4: Run to verify pass:** same command plus the prose and audit tests (`tests/npc-prose*.test.mjs`, `tests/npc-transformation-audit*.test.mjs`). Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add data tests
 git commit -m "feat: NPCs use Sand Form (Refs #1554)"
