@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "note": "#1394: Go Dark's revealing attack. Each entry pins a creature's Go Dark action text (descriptionHash, scripts/npc-prose-table.mjs) and names the Strike (item slug; melee items store slug null in the packs, so it is the sluggified name) whose use while Invisible makes the creature Hidden until it moves. A changed text disables that entry. `holders` lists every pf2e 8.7.2 actor with that exact text.",
+  "entries": [
+    {
+      "creature": "Will-o'-Wisp",
+      "holders": [
+        "Spellvoid",
+        "Will-o'-the-Deep",
+        "Groetan Candle",
+        "Spirit of Stisshak",
+        "Ancient Wisp",
+        "Will-o'-Wisp"
+      ],
+      "goDarkHash": "0acd9f2b051865",
+      "attackSlug": "shock",
+      "reviewer": "Real pf2e 8.7.2 Go Dark text: using the named attack while invisible makes the creature Hidden until it moves (any use, hit or miss). Verified against tests/fixtures/go-dark-reveal-slice.json."
+    },
+    {
+      "creature": "Urkhas",
+      "holders": [
+        "Urkhas (3-4)",
+        "Urkhas (5-6)"
+      ],
+      "goDarkHash": "134ad2eee15bbf",
+      "attackSlug": "shock",
+      "reviewer": "Real pf2e 8.7.2 Go Dark text: using the named attack while invisible makes the creature Hidden until it moves (any use, hit or miss). Verified against tests/fixtures/go-dark-reveal-slice.json."
+    },
+    {
+      "creature": "Gloaming Will-o'-Wisp",
+      "holders": [
+        "Gloaming Will-o'-Wisp"
+      ],
+      "goDarkHash": "18dd64b9a01f1e",
+      "attackSlug": "shock",
+      "reviewer": "Real pf2e 8.7.2 Go Dark text: using the named attack while invisible makes the creature Hidden until it moves (any use, hit or miss). Verified against tests/fixtures/go-dark-reveal-slice.json."
+    },
+    {
+      "creature": "Sacuishu",
+      "holders": [
+        "Sacuishu"
+      ],
+      "goDarkHash": "1f0a0dc8a0849a",
+      "attackSlug": "shock",
+      "reviewer": "Real pf2e 8.7.2 Go Dark text: using the named attack while invisible makes the creature Hidden until it moves (any use, hit or miss). Verified against tests/fixtures/go-dark-reveal-slice.json."
+    },
+    {
+      "creature": "Dread Wisp",
+      "holders": [
+        "Dread Wisp"
+      ],
+      "goDarkHash": "13cd6329454432",
+      "attackSlug": "draining-touch",
+      "reviewer": "Real pf2e 8.7.2 Go Dark text: using the named attack while invisible makes the creature Hidden until it moves (any use, hit or miss). Verified against tests/fixtures/go-dark-reveal-slice.json."
+    },
+    {
+      "creature": "Sicklight Wisp",
+      "holders": [
+        "Sicklight Wisp"
+      ],
+      "goDarkHash": "0a4ccdeaa5cc16",
+      "attackSlug": "touch",
+      "reviewer": "Real pf2e 8.7.2 Go Dark text: using the named attack while invisible makes the creature Hidden until it moves (any use, hit or miss). Verified against tests/fixtures/go-dark-reveal-slice.json."
+    }
+  ]
+}

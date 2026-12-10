@@ -1,0 +1,26 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "npc-go-dark-reveal.json (#1394)",
+  "type": "object",
+  "required": ["version", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "note": { "type": "string" },
+    "entries": { "type": "array", "items": { "$ref": "#/definitions/entry" } }
+  },
+  "definitions": {
+    "entry": {
+      "type": "object",
+      "required": ["creature", "goDarkHash", "attackSlug"],
+      "additionalProperties": false,
+      "properties": {
+        "creature": { "type": "string", "minLength": 1 },
+        "holders": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "goDarkHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
+        "attackSlug": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+        "reviewer": { "type": "string" }
+      }
+    }
+  }
+}
