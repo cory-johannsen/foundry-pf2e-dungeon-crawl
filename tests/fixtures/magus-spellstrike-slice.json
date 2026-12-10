@@ -1,0 +1,465 @@
+{
+ "source": "pf2e 8.7.2 compendium packs (LevelDB copied from /srv/foundry/data/Data/systems/pf2e/packs/{class-features,feats,spells}), read with classic-level; trimmed to the fields spellstrike.mjs reads",
+ "items": [
+  {
+   "name": "Cascading Ray",
+   "slug": "cascading-ray",
+   "type": "feat",
+   "pack": "pf2e.feats-srd",
+   "system": {
+    "description": {
+     "value": "<p><strong>Requirements</strong> Your last action was a successful Spellstrike, and the spell you cast dealt energy damage (acid, cold, electricity, fire, force, sonic, vitality, or void).</p><hr /><p>Magical energy spills out to extend beyond the creature you struck. The flowing energy forms a ray with a range of 120 feet originating from the creature you damaged. You can't target any of the creatures you damaged with your Spellstrike with the ray. Make a spell attack against the new target's AC, at the same multiple attack penalty as the Strike. On a hit, the target of the ray takes 1d4 damage per spell rank of the spell you used for Spellstrike, or 1d8 damage per rank if you cast the spell from a spell slot. The ray uses the same damage type as the spell dealt (choose one if it dealt more than one type of damage). This ray has the attack trait, the tradition trait of the original spell, and the trait matching the damage type.</p>"
+    },
+    "traits": {
+     "rarity": "common",
+     "value": [
+      "attack",
+      "magus"
+     ]
+    },
+    "level": {
+     "value": 10
+    },
+    "category": "class",
+    "actionType": {
+     "value": "action"
+    },
+    "actions": {
+     "value": 1
+    }
+   }
+  },
+  {
+   "name": "Daze",
+   "slug": "daze",
+   "type": "spell",
+   "pack": "pf2e.spells-srd",
+   "system": {
+    "description": {
+     "value": "<p>You push into the target's mind and daze it with a mental jolt. The jolt deals 1d6 mental damage, with a basic Will save. If the target critically fails the save, it is also @UUID[Compendium.pf2e.conditionitems.Item.dfCMdR4wnpbYNTix]{Stunned 1}.</p>\n<hr />\n<p><strong>Heightened (+2)</strong> The damage increases by 1d6.</p>"
+    },
+    "traits": {
+     "rarity": "common",
+     "traditions": [
+      "arcane",
+      "divine",
+      "occult"
+     ],
+     "value": [
+      "cantrip",
+      "concentrate",
+      "manipulate",
+      "mental",
+      "nonlethal"
+     ]
+    },
+    "level": {
+     "value": 1
+    },
+    "time": {
+     "value": "2"
+    },
+    "defense": {
+     "save": {
+      "basic": true,
+      "statistic": "will"
+     }
+    },
+    "area": null,
+    "target": {
+     "value": "1 creature"
+    }
+   }
+  },
+  {
+   "name": "Distracting Spellstrike",
+   "slug": "distracting-spellstrike",
+   "type": "feat",
+   "pack": "pf2e.feats-srd",
+   "system": {
+    "description": {
+     "value": "<p><strong>Requirements</strong> You have a hand free, and your Spellstrike is charged.</p><hr /><p>You weave distracting magic with one hand to enhance the efficacy of your Spellstrike. Make a Spellstrike and [[/act feint traits=arcane,visual]] against the target of your Strike. Execute your Feint immediately before making the Strike, but after choosing your target. The Feint gains the arcane and visual traits, and it always has the basic effects of a Feint, rather than applying any adjustments or alternate effects from other feats or abilities.</p>\n<p>If you're in the Arcane Cascade stance, you gain a status bonus to your Deception check equal to your extra damage from Arcane Cascade (typically 1, increasing to 2 if you have weapon specialization and 3 if you have greater weapon specialization).</p>"
+    },
+    "traits": {
+     "rarity": "common",
+     "value": [
+      "magus"
+     ]
+    },
+    "level": {
+     "value": 4
+    },
+    "category": "class",
+    "actionType": {
+     "value": "action"
+    },
+    "actions": {
+     "value": 2
+    }
+   }
+  },
+  {
+   "name": "Electric Arc",
+   "slug": "electric-arc",
+   "type": "spell",
+   "pack": "pf2e.spells-srd",
+   "system": {
+    "description": {
+     "value": "<p>An arc of lightning leaps from one target to another. Each target takes 2d4 electricity damage with a basic Reflex save.</p>\n<hr />\n<p><strong>Heightened (+1)</strong> The damage increases by 1d4.</p>"
+    },
+    "traits": {
+     "rarity": "common",
+     "traditions": [
+      "arcane",
+      "primal"
+     ],
+     "value": [
+      "cantrip",
+      "concentrate",
+      "electricity",
+      "manipulate"
+     ]
+    },
+    "level": {
+     "value": 1
+    },
+    "time": {
+     "value": "2"
+    },
+    "defense": {
+     "save": {
+      "basic": true,
+      "statistic": "reflex"
+     }
+    },
+    "area": null,
+    "target": {
+     "value": "1 or 2 creatures"
+    }
+   }
+  },
+  {
+   "name": "Fire Ray",
+   "slug": "fire-ray",
+   "type": "spell",
+   "pack": "pf2e.spells-srd",
+   "system": {
+    "description": {
+     "value": "<p>A blazing band of fire arcs through the air, lighting your opponent and the ground they stand upon on fire. Make a spell attack roll against the target's AC. The ray deals 2d6 fire damage on a hit (or double damage on a critical hit). On any result other than a critical failure, the ground in the target's space catches fire, dealing @Damage[(@item.rank)d6[fire]] damage to each creature that ends its turn in one of the squares.</p>\n<hr />\n<p><strong>Heightened (+1)</strong> The ray's initial damage increases by 2d6, and the fire damage dealt by the burning space increases by 1d6.</p>"
+    },
+    "traits": {
+     "rarity": "uncommon",
+     "traditions": [],
+     "value": [
+      "attack",
+      "cleric",
+      "concentrate",
+      "fire",
+      "focus",
+      "manipulate"
+     ]
+    },
+    "level": {
+     "value": 1
+    },
+    "time": {
+     "value": "2"
+    },
+    "defense": null,
+    "area": null,
+    "target": {
+     "value": "1 creature"
+    }
+   }
+  },
+  {
+   "name": "Force Fang",
+   "slug": "force-fang",
+   "type": "spell",
+   "pack": "pf2e.spells-srd",
+   "system": {
+    "description": {
+     "value": "<p>You briefly transform your attack into pure force energy to bypass your opponent's defenses. You magically shift your weapon or unarmed attack into a spike of pure force that deals 1d4+1 force damage to a target within your melee reach. If you can use @UUID[Compendium.pf2e.actionspf2e.Item.QDW9H8XLIjuW2fE4]{Spellstrike} with a ranged weapon (with the starlit span hybrid study, for example), you can instead target a creature in the first range increment of your ranged weapon.</p><hr /><p><strong>Heightened (+2)</strong> The damage increases by 1d4+1.</p>"
+    },
+    "traits": {
+     "rarity": "uncommon",
+     "traditions": [],
+     "value": [
+      "focus",
+      "force",
+      "magus",
+      "manipulate"
+     ]
+    },
+    "level": {
+     "value": 1
+    },
+    "time": {
+     "value": "1"
+    },
+    "defense": null,
+    "area": null,
+    "target": {
+     "value": "1 creature"
+    }
+   }
+  },
+  {
+   "name": "Hasted Assault",
+   "slug": "hasted-assault",
+   "type": "spell",
+   "pack": "pf2e.spells-srd",
+   "system": {
+    "description": {
+     "value": "<p>You call upon your magic to speed up your attacks. You gain the @UUID[Compendium.pf2e.conditionitems.Item.nlCjDvLMf2EkV2dl]{Quickened} condition and can use the extra action each round for only Stride and Strike actions. As normal, you don't gain an action on the turn you cast this spell, but you do when you regain actions at the start of your next turn.</p>"
+    },
+    "traits": {
+     "rarity": "uncommon",
+     "traditions": [],
+     "value": [
+      "focus",
+      "magus",
+      "manipulate"
+     ]
+    },
+    "level": {
+     "value": 7
+    },
+    "time": {
+     "value": "1"
+    },
+    "defense": null,
+    "area": null,
+    "target": {
+     "value": ""
+    }
+   }
+  },
+  {
+   "name": "Lightning Bolt",
+   "slug": "lightning-bolt",
+   "type": "spell",
+   "pack": "pf2e.spells-srd",
+   "system": {
+    "description": {
+     "value": "<p>A bolt of lightning strikes outward from your hand, dealing 4d12 electricity damage.</p>\n<hr />\n<p><strong>Heightened (+1)</strong> The damage increases by 1d12.</p>"
+    },
+    "traits": {
+     "rarity": "common",
+     "traditions": [
+      "arcane",
+      "primal"
+     ],
+     "value": [
+      "concentrate",
+      "electricity",
+      "manipulate"
+     ]
+    },
+    "level": {
+     "value": 3
+    },
+    "time": {
+     "value": "2"
+    },
+    "defense": {
+     "save": {
+      "basic": true,
+      "statistic": "reflex"
+     }
+    },
+    "area": {
+     "type": "line",
+     "value": 120
+    },
+    "target": {
+     "value": ""
+    }
+   }
+  },
+  {
+   "name": "Lunging Spellstrike",
+   "slug": "lunging-spellstrike",
+   "type": "feat",
+   "pack": "pf2e.feats-srd",
+   "system": {
+    "description": {
+     "value": "<p><strong>Requirements</strong> You’re wielding a staff.</p><hr /><p>Your spell unwinds the structure of your staff to make it exceptionally long, or even separate it into shards held together by magical power.</p>\n<p>Make a Spellstrike with a staff, with a spell that isn’t a cantrip or focus spell. Increase the staff’s reach by 5 feet × the spell’s rank.</p>"
+    },
+    "traits": {
+     "rarity": "common",
+     "value": [
+      "arcane",
+      "magus"
+     ]
+    },
+    "level": {
+     "value": 10
+    },
+    "category": "class",
+    "actionType": {
+     "value": "action"
+    },
+    "actions": {
+     "value": 2
+    }
+   }
+  },
+  {
+   "name": "Rapid Recharge",
+   "slug": "rapid-recharge",
+   "type": "feat",
+   "pack": "pf2e.feats-srd",
+   "system": {
+    "description": {
+     "value": "<p><strong>Frequency</strong> once per day</p><hr /><p>You tap into an arcane trick to recover your ability to meld spells and attacks. You recharge your Spellstrike.</p>"
+    },
+    "traits": {
+     "rarity": "common",
+     "value": [
+      "magus"
+     ]
+    },
+    "level": {
+     "value": 10
+    },
+    "category": "class",
+    "actionType": {
+     "value": "free"
+    },
+    "actions": {
+     "value": null
+    },
+    "frequency": {
+     "max": 1,
+     "per": "day"
+    }
+   }
+  },
+  {
+   "name": "Ray of Frost",
+   "slug": "ray-of-frost",
+   "type": "spell",
+   "pack": "pf2e.spells-srd",
+   "system": {
+    "description": {
+     "value": "<p>You blast an icy ray. Make a spell attack roll. The ray deals 2d4 cold damage.</p>\n<hr />\n<p><strong>Critical Success</strong> The target takes double damage and takes a –10-foot status penalty to its Speeds for 1 round.</p>\n<p>@UUID[Compendium.pf2e.spell-effects.Item.I4PsUAaYSUJ8pwKC]{Spell Effect: Ray of Frost}</p>\n<p><strong>Success</strong> The target takes normal damage.</p>\n<hr />\n<p><strong>Heightened (+1)</strong> The damage increases by 1d4.</p>"
+    },
+    "traits": {
+     "rarity": "common",
+     "traditions": [
+      "arcane",
+      "primal"
+     ],
+     "value": [
+      "attack",
+      "cantrip",
+      "cold",
+      "concentrate",
+      "manipulate"
+     ]
+    },
+    "level": {
+     "value": 1
+    },
+    "time": {
+     "value": "2"
+    },
+    "defense": null,
+    "area": null,
+    "target": {
+     "value": "1 creature"
+    }
+   }
+  },
+  {
+   "name": "Spell Swipe",
+   "slug": "spell-swipe",
+   "type": "feat",
+   "pack": "pf2e.feats-srd",
+   "system": {
+    "description": {
+     "value": "<p><strong>Requirements</strong> Your Spellstrike is charged.</p><hr /><p>You attack in an arc and enact your spell against everyone you hit. Make a Spellstrike, but roll separate Strikes to attack two creatures, each of whom must be within your melee reach and adjacent to each other. If your spell could affect two or more targets or would normally have an area, your spell affects whichever foes you hit, not just the first target; otherwise, choose one target to affect with the spell. As Spellstrike, Spell Swipe counts as two attacks for your multiple attack penalty, but the penalty doesn't increase until after you make both attacks.</p>\n<p>If you're using a weapon that has the sweep trait, its circumstance bonus applies against both targets. You can use this activity with only melee Strikes, even if you have the starlit span hybrid study or a similar ability.</p>\n<p>If you use @UUID[Compendium.pf2e.feats-srd.Item.84n92oBsRVCxjifM]{Expansive Spellstrike} to Spellstrike with an area spell, apply the area as described in Expansive Spellstrike, choosing one of the two targets to determine the area.</p>"
+    },
+    "traits": {
+     "rarity": "common",
+     "value": [
+      "magus"
+     ]
+    },
+    "level": {
+     "value": 8
+    },
+    "category": "class",
+    "actionType": {
+     "value": "action"
+    },
+    "actions": {
+     "value": 3
+    }
+   }
+  },
+  {
+   "name": "Spellstrike",
+   "slug": "spellstrike",
+   "type": "feat",
+   "pack": "pf2e.classfeatures",
+   "system": {
+    "description": {
+     "value": "<p>You've learned the fundamental magus technique that lets you combine magical and physical attacks together. You gain the @UUID[Compendium.pf2e.actionspf2e.Item.QDW9H8XLIjuW2fE4]{Spellstrike} activity.</p><h3><strong>Spellstrike</strong> <span class=\"action-glyph\">2</span></h3><hr /><section class=\"traits\"><p>Magus</p></section><p>@Embed[Compendium.pf2e.actionspf2e.Item.QDW9H8XLIjuW2fE4 inline]</p><h3>Spellstrike Specifics</h3><p>Though the base Spellstrike rules cover most spells, various modifications apply to more complicated spells when loaded into your fist, blade, or other attack.</p>\n<p><strong>One Target:</strong> The spell targets only the target of your Strike, even if it normally allows more targets. This includes area spells, against which only the target attempts a saving throw. Any ongoing effects of the area, such as the difficult terrain from scatter scree, affect only the target's space. Some feats let you affect more creatures.</p>\n<p><strong>Reach:</strong> The coupled spell affects the target using the reach of the weapon or unarmed attack you use for your Spellstrike. For instance, gouging claw would affect a creature beyond the reach of your hand if you used a weapon with reach, and frostbite would affect only a creature in your weapon's reach, even though the spell's range is longer.</p>\n<p><strong>Ancillary Effects:</strong> Your spell still has any non-targeted effects that might affect creatures other than the target, as well as any ongoing effects starting from the moment you hit with the Strike. For example, @UUID[Compendium.pf2e.spells-srd.Item.zA0jNIBRgLsyTpbm]{Scatter Scree} would still create difficult terrain in the target's space (as mentioned above), and @UUID[Compendium.pf2e.spells-srd.Item.uZK2BYzPnxUBnDjr]{Tangle Vine}'s circumstance penalty would last for its normal duration. The spell takes effect after the Strike deals damage; if the Strike has other special effects, the GM determines whether they happen before or after the spell.</p>\n<p><strong>Invalid or Immune Target:</strong> If the target you hit wouldn't be a valid target for the spell, the spell is still expended but doesn't affect the target. If the target is immune to your attack but not the spell, it can still be affected by the spell.</p>\n<p><strong>Variable Actions:</strong> Some spells have different effects based on the number of actions you spend to cast them. You choose whether to use the effects of the 1- or 2-action version of the spell when you use Spellstrike. A spell has to take exactly 1 or 2 actions; you can't use Spellstrike with a spell that takes a free action, reaction, or 3 or more actions.</p>\n<p><strong>Spellshape:</strong> Even if you gain a spellshape action from outside the magus class, such as from a multiclass feat or an item, you typically can't use spellshape with Spellstrike. Spellshape actions require the next action you take to be Cast a Spell, and Spellstrike is a combined activity that doesn't qualify.</p>"
+    },
+    "traits": {
+     "rarity": "common",
+     "value": [
+      "magus"
+     ]
+    },
+    "level": {
+     "value": 1
+    },
+    "category": "classfeature",
+    "actionType": {
+     "value": "passive"
+    },
+    "actions": {
+     "value": null
+    }
+   }
+  },
+  {
+   "name": "Telekinetic Projectile",
+   "slug": "telekinetic-projectile",
+   "type": "spell",
+   "pack": "pf2e.spells-srd",
+   "system": {
+    "description": {
+     "value": "<p>You hurl a loose, unattended object that is within range and that has 1 Bulk or less at the target. Make a spell attack roll against the target. If you hit, you deal 2d6 bludgeoning, piercing, or slashing damage—as appropriate for the object you hurled. No specific traits or magic properties of the hurled item affect the attack or the damage.</p>\n<hr />\n<p><strong>Critical Success</strong> You deal double damage.</p>\n<p><strong>Success</strong> You deal full damage.</p>\n<hr />\n<p><strong>Heightened (+1)</strong> The damage increases by 1d6.</p>"
+    },
+    "traits": {
+     "rarity": "common",
+     "traditions": [
+      "arcane",
+      "occult"
+     ],
+     "value": [
+      "attack",
+      "cantrip",
+      "concentrate",
+      "manipulate"
+     ]
+    },
+    "level": {
+     "value": 1
+    },
+    "time": {
+     "value": "2"
+    },
+    "defense": null,
+    "area": null,
+    "target": {
+     "value": "1 creature"
+    }
+   }
+  }
+ ]
+}

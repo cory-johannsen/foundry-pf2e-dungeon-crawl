@@ -1,0 +1,186 @@
+/**
+ * #1389: the pure rules of a magus's Spellstrike (Player Core 2, remaster):
+ * which spells may be channelled into a Strike, what recharges the
+ * Spellstrike, how far Lunging Spellstrike reaches, and the reviewed table of
+ * Magus feats this module models, each pinned to the item's compendium text.
+ * No Foundry API surface; the candidate builder and executor live in
+ * dungeon-combat.mjs, the charge itself in agent-feature-state.mjs.
+ */
+import { renderPlain } from "./npc-self-parse.mjs";
+
+/** Spells the module never channels, by slug (a reviewed list; empty to start). */
+export const SPELLSTRIKE_EXCLUDED_SPELLS = new Set();
+
+const traitsOf = (spell) => spell?.system?.traits?.value ?? [];
+
+/** The rank a spell is cast at: its heightened rank when it has one. */
+export function spellstrikeSpellRank(spell) {
+  const rank = spell?.system?.location?.heightenedLevel ?? spell?.system?.level?.value ?? 0;
+  return Number.isFinite(rank) ? rank : 0;
+}
+
+/**
+ * Spellstrike's legal spells: 1 or 2 actions to cast (a "1 to 2" spell is
+ * cast at whichever), needing a spell attack roll (the `attack` trait) or a
+ * saving throw, and single target -- an area spell is out of scope (the class
+ * feature would confine it to the Strike's target; not modeled). Cantrips and
+ * focus spells are allowed. Closed world: missing data is not eligible.
+ */
+export function spellstrikeEligibleSpell(spell) {
+  if (!spell?.system) return false;
+  if (SPELLSTRIKE_EXCLUDED_SPELLS.has(spell.slug)) return false;
+  const time = String(spell.system.time?.value ?? "").trim();
+  if (!/^(?:1|2|1 to 2)$/.test(time)) return false;
+  const area = spell.system.area;
+  if (area && (area.type || area.value)) return false;
+  const attack = traitsOf(spell).includes("attack");
+  const save = !!spell.system.defense?.save?.statistic;
+  return attack || save;
+}
+
+/**
+ * A conflux spell: a magus's own focus spell (the compendium marks them with
+ * the `focus` and `magus` traits; there is no `conflux` trait). Another class's
+ * focus spell, or a cantrip, is not.
+ */
+export function isConfluxSpell(spell) {
+  const traits = traitsOf(spell);
+  return traits.includes("focus") && traits.includes("magus");
+}
+
+/** "You also recharge your Spellstrike when you cast a conflux spell that
+ * takes at least 1 action to cast": `cost` is the actions the cast took. */
+export function rechargesSpellstrike({ spell, cost }) {
+  return isConfluxSpell(spell) && Number(cost) >= 1;
+}
+
+const isStaff = (weapon) => weapon?.baseItem === "staff" || weapon?.slug === "staff";
+
+/**
+ * The reach (feet) a Spellstrike Strike has. `weapon` is `{ reachFeet,
+ * baseItem?, slug? }`; `feat` is the Magus feat kind (or `{ kind }`).
+ * Lunging Spellstrike with a staff and a spell that is neither a cantrip nor
+ * a focus spell adds 5 feet x the spell's rank.
+ */
+export function spellstrikeReach(weapon, spell, feat) {
+  const base = Number(weapon?.reachFeet ?? 5);
+  const kind = typeof feat === "string" ? feat : feat?.kind;
+  if (kind !== "lunging" || !isStaff(weapon)) return base;
+  const traits = traitsOf(spell);
+  if (traits.includes("cantrip") || traits.includes("focus")) return base;
+  return base + 5 * spellstrikeSpellRank(spell);
+}
+
+/**
+ * slug -> `{ kind, verifiedText: string[], reviewer }`. Same pin/drift rule as
+ * feat-action-overrides.mjs's table: every `verifiedText` string must occur in
+ * the item's plain text (links as their labels, whitespace collapsed) or the
+ * entry is disabled. These feats need machinery #1118's step kinds do not
+ * have (a spell step), so the table is its own. Pins checked against pf2e
+ * 8.7.2 (feats-srd).
+ */
+export const MAGUS_FEATS = new Map([
+  [
+    "spell-swipe",
+    {
+      kind: "spellSwipe",
+      verifiedText: [
+        "Make a Spellstrike, but roll separate Strikes to attack two creatures, each of whom must be within your melee reach and adjacent to each other.",
+        "otherwise, choose one target to affect with the spell.",
+        "the penalty doesn't increase until after you make both attacks.",
+      ],
+      reviewer: "#1389 worker, read against pf2e 8.7.2 spell-swipe",
+    },
+  ],
+  [
+    "cascading-ray",
+    {
+      kind: "cascadingRay",
+      verifiedText: [
+        "Your last action was a successful Spellstrike, and the spell you cast dealt energy damage",
+        "a ray with a range of 120 feet originating from the creature you damaged.",
+        "You can't target any of the creatures you damaged with your Spellstrike with the ray.",
+        "Make a spell attack against the new target's AC, at the same multiple attack penalty as the Strike.",
+        "1d4 damage per spell rank of the spell you used for Spellstrike, or 1d8 damage per rank if you cast the spell from a spell slot.",
+      ],
+      reviewer: "#1389 worker, read against pf2e 8.7.2 cascading-ray",
+    },
+  ],
+  [
+    "lunging-spellstrike",
+    {
+      kind: "lunging",
+      verifiedText: [
+        "Make a Spellstrike with a staff, with a spell that isn’t a cantrip or focus spell.",
+        "Increase the staff’s reach by 5 feet × the spell’s rank.",
+      ],
+      reviewer: "#1389 worker, read against pf2e 8.7.2 lunging-spellstrike",
+    },
+  ],
+  [
+    "distracting-spellstrike",
+    {
+      kind: "distracting",
+      verifiedText: [
+        "You have a hand free, and your Spellstrike is charged.",
+        "Make a Spellstrike and [[/act feint traits=arcane,visual]] against the target of your Strike.",
+        "Execute your Feint immediately before making the Strike, but after choosing your target.",
+      ],
+      reviewer: "#1389 worker, read against pf2e 8.7.2 distracting-spellstrike",
+    },
+  ],
+  [
+    "rapid-recharge",
+    {
+      kind: "rapidRecharge",
+      verifiedText: ["Frequency once per day", "You recharge your Spellstrike."],
+      reviewer: "#1389 worker, read against pf2e 8.7.2 rapid-recharge",
+    },
+  ],
+]);
+
+/** Entries already warned about, so a rejected or drifted entry logs once. */
+const warned = new WeakMap();
+
+function warnOnce(entry, key, message) {
+  const seen = warned.get(entry) ?? new Set();
+  if (seen.has(key)) return;
+  seen.add(key);
+  warned.set(entry, seen);
+  console.warn(message);
+}
+
+const normalize = (text) => String(text ?? "").replace(/\s+/g, " ").trim();
+
+/** The table entry for `item` (by its slug), or null: unknown items, an entry
+ * with no pinned `verifiedText` (rejected, warned once) and an entry whose
+ * pinned text drifted from the item's own (disabled, warned once). */
+export function findMagusFeat(item, table = MAGUS_FEATS) {
+  if (!item?.slug) return null;
+  const entry = table.get(item.slug);
+  if (!entry) return null;
+  const pins = entry.verifiedText;
+  if (!Array.isArray(pins) || !pins.length || pins.some((t) => typeof t !== "string" || !normalize(t))) {
+    warnOnce(entry, "unpinned", `#1389: rejecting the Magus feat ${item.slug}: it has no verifiedText pinning it to the item's compendium text`);
+    return null;
+  }
+  const text = normalize(renderPlain(item.system?.description?.value ?? ""));
+  const missing = pins.find((t) => !text.includes(normalize(t)));
+  if (missing !== undefined) {
+    warnOnce(entry, "drift", `#1389: the Magus feat ${item.slug} is disabled: the item's text drifted from its verifiedText (${JSON.stringify(normalize(missing).slice(0, 60))})`);
+    return null;
+  }
+  return entry;
+}
+
+/** The golden-file rows for the table, sorted by slug. */
+export function magusAuditRows(table = MAGUS_FEATS) {
+  return [...table.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([slug, entry]) => ({
+      slug,
+      kind: entry.kind,
+      reviewer: entry.reviewer ?? null,
+      verifiedTextCount: (entry.verifiedText ?? []).length,
+    }));
+}
