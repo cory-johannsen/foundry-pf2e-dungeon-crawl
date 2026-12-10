@@ -38,7 +38,7 @@ export const WIRED_TRIGGERS = Object.freeze([
 ]);
 
 /** Effect shapes the module can execute. */
-export const EXECUTABLE_SHAPES = Object.freeze(["counterStrike", "saveCondition", "saveDamage"]);
+export const EXECUTABLE_SHAPES = Object.freeze(["counterStrike", "saveCondition", "saveDamage", "useAbility"]);
 
 const always = () => true;
 
@@ -225,6 +225,8 @@ export function buildDerivedReactionDefs(actor) {
       // #1402: the saveDamage shape (Boiling Blood, Hell's Sting) likewise; a
       // counterStrike's reviewed riders (disruptOnCrit, shiftFirst, ...) ride along.
       ...(effect.shape === "saveDamage" ? { shape: "saveDamage", saveDamage: effect.params } : {}),
+      // #1421: the useAbility shape (Fast Swallow runs Swallow Whole) carries its ability key.
+      ...(effect.shape === "useAbility" ? { shape: "useAbility", useAbility: effect.params } : {}),
       riders: effect.params.riders ?? null,
     });
   }

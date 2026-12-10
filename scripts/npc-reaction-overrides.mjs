@@ -57,6 +57,12 @@ const tailLashEntry = (verifiedAgainstSubstring, penalty = null, trigger = TAIL_
   trigger,
   effect: { shape: "counterStrike", params: { limb: "tail", penalty, onHitRetroactivePenalty: TAIL_RETRO } },
 });
+// #1421: Fast Swallow. `limb` is the body part the Grab must be made with (null: any grab).
+const fastSwallowEntry = (triggerText, limb) => ({
+  verifiedAgainstSubstring: [triggerText, "uses Swallow Whole."],
+  trigger: { kind: "reactorGrabs", params: { limb } },
+  effect: { shape: "useAbility", params: { ability: "swallowWhole" } },
+});
 const CRIT_MELEE_HIT = { kind: "reactorHit", params: { crit: true, melee: true, seen: false } };
 
 export const NPC_REACTION_OVERRIDES = new Map([
@@ -149,7 +155,7 @@ export const NPC_REACTION_OVERRIDES = new Map([
     ],
   ],
   // Deadly Mandibles (giant mantis): when it Grabs a creature with its leg it pulls the creature
-  // adjacent, then Strikes with its mandibles. Fast Swallow (the other reactorGrabs rows) stays unoffered (#1421).
+  // adjacent, then Strikes with its mandibles.
   [
     "deadly mandibles",
     {
@@ -157,6 +163,23 @@ export const NPC_REACTION_OVERRIDES = new Map([
       trigger: { kind: "reactorGrabs", params: { limb: "leg" } },
       effect: { shape: "counterStrike", params: { limb: "mandibles", ...NO_RIDER, riders: { pullFirst: true } } },
     },
+  ],
+  // Fast Swallow (#1421): "<self> Grabs a creature[ with/in its jaws]" -> "<self> uses Swallow Whole".
+  // Reviewed against pf2e 8.7.2 (23 items; 22 are this plain shape). Each wording is pinned by its trigger
+  // phrase plus the closing "uses Swallow Whole." (the creature name between them varies). The Gluttonworm's
+  // "...or a creature fails a Reflex save against a Gulping Charge" matches none of them and stays unoffered.
+  [
+    "fast swallow",
+    [
+      fastSwallowEntry("Grabs a creature Effect", null),
+      fastSwallowEntry("Grabs a creature. Effect", null),
+      fastSwallowEntry("Grabs a creature with its jaws Effect", "jaws"),
+      fastSwallowEntry("Grabs a creature with its jaws. Effect", "jaws"),
+      fastSwallowEntry("Grabs a creature with their jaws Effect", "jaws"),
+      fastSwallowEntry("Grabs a creature with his jaws Effect", "jaws"),
+      fastSwallowEntry("Grabs a creature in its jaws Effect", "jaws"),
+      fastSwallowEntry("Grabs a creature with their maw Effect", "maw"),
+    ],
   ],
   // Quill Thrust (peluda): shifts position, then a quill Strike outside the MAP.
   [
@@ -197,7 +220,10 @@ export function findReactionOverride(item) {
   const text = stripHtml(item?.system?.description?.value);
   // An entry may be one object or an array (one element per distinct text).
   for (const candidate of Array.isArray(entry) ? entry : [entry]) {
-    if (text.includes(candidate.verifiedAgainstSubstring)) return candidate;
+    // A pin may be one substring or a list that must ALL be present (#1421: Fast Swallow's wording is
+    // split by the creature's name).
+    const pins = [].concat(candidate.verifiedAgainstSubstring);
+    if (pins.every((pin) => text.includes(pin))) return candidate;
   }
   return null;
 }

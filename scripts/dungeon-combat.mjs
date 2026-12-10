@@ -6183,6 +6183,8 @@ export function collectGrabReactorOptions(combat, grabber, target, limb) {
     if (!def.derived || def.triggers[0] !== "reactorGrabs") continue;
     const wanted = def.triggerParams?.limb ?? null;
     if (wanted && String(limb ?? "").toLowerCase() !== wanted) continue;
+    // #1421: Fast Swallow (a useAbility def) is collected by collectFastSwallowOptions.
+    if (def.shape === "useAbility") continue;
     let matched;
     if (def.riders?.pullFirst) {
       const ready = (grabber.actor.system?.actions ?? [])
@@ -6196,6 +6198,59 @@ export function collectGrabReactorOptions(combat, grabber, target, limb) {
     options.push({ reactor: grabber, def, ctx: { item, actionSlug: matched.slug, attackTotal: null, dcValue: null, natural: null, outcome: null } });
   }
   return options;
+}
+
+/**
+ * #1421: the Fast Swallow options (a reactorGrabs `useAbility` def) `grabber` has for having just
+ * Grabbed `target` with `limb`: the reactor needs an unspent reaction and a reviewed Swallow Whole
+ * item that swallowCandidate accepts for exactly this target (it enforces the live grab, the size and
+ * capacity rules and the reviewed table). The grab is stored before the observers run, so the record
+ * is readable here. Async because swallowCandidate loads the table.
+ */
+export async function collectFastSwallowOptions(combat, grabber, target, limb) {
+  if (!grabber?.actor || !grabber.token || !target?.token || grabber.isDefeated || target.isDefeated) return [];
+  if (!isReactionActor(grabber)) return [];
+  if (getReactionUsed(combat, grabber.id, combat.round)) return [];
+  if (!combatantOpponents(combat, grabber).some((c) => c.id === target.id)) return [];
+  const options = [];
+  for (const { def, item } of reactionItemsFor(grabber.actor)) {
+    if (!def.derived || def.triggers[0] !== "reactorGrabs" || def.shape !== "useAbility") continue;
+    if (def.useAbility?.ability !== "swallowWhole") continue;
+    const wanted = def.triggerParams?.limb ?? null;
+    if (wanted && String(limb ?? "").toLowerCase() !== wanted) continue;
+    for (const swallowItem of actorActionItems(grabber.actor)) {
+      const live = await swallowCandidate(combat, grabber, swallowItem);
+      if (!live) continue;
+      if (live.target.id === target.id) {
+        options.push({ reactor: grabber, def, ctx: { item, swallowItem, actionSlug: null, attackTotal: null, dcValue: null, natural: null, outcome: null } });
+      }
+      break;
+    }
+  }
+  return options;
+}
+
+/**
+ * #1421: executes Fast Swallow, the reaction that runs the reactor's own Swallow Whole on the creature
+ * it just grabbed. The grab and the swallow are re-checked live (nothing is spent when either went
+ * stale). Swallow Whole's Athletics check is the reaction itself: a failed check still spends the
+ * reaction (the grab is kept), and no action is spent either way. Returns `{ performed }`.
+ */
+async function executeFastSwallowReaction(combat, chosen, target, decision) {
+  const { reactor, def, ctx } = chosen;
+  const live = await swallowCandidate(combat, reactor, ctx.swallowItem);
+  if (!live || live.target.id !== target.id) return { performed: false };
+  let result = null;
+  try {
+    result = await applyNpcSwallowWhole(combat, reactor, ctx.swallowItem, live.descriptor, { targetId: target.id });
+  } finally {
+    // A check that was rolled (success or failure) spends the reaction, and so does a throw part-way;
+    // only a swallow that never started (no roll available) leaves it unspent.
+    if (result === null || result?.performed) await markReactionUsed(combat, reactor.id, combat.round);
+  }
+  if (!result?.performed) return { performed: false };
+  await postReactionChat(reactor, target, def, reactionDecisionNote(decision, result.text ? `${reactor.name} ${result.text}.` : null));
+  return { performed: true };
 }
 
 /**
@@ -6214,10 +6269,12 @@ export function registerNpcGrabReactions() {
     answered.add(key);
     try {
       const limb = combat.getFlag?.(MODULE_ID, "grabs")?.[grabber.id]?.limb ?? null;
-      const options = collectGrabReactorOptions(combat, grabber, target, limb);
+      const options = [...collectGrabReactorOptions(combat, grabber, target, limb), ...(await collectFastSwallowOptions(combat, grabber, target, limb))];
       if (!options.length) return;
       await resolveReactions(combat, { trigger: "reactorGrabs", mover: target, options }, (chosen, decision) =>
-        executeCounterStrikeReaction(combat, chosen, target, decision),
+        chosen.def.shape === "useAbility"
+          ? executeFastSwallowReaction(combat, chosen, target, decision)
+          : executeCounterStrikeReaction(combat, chosen, target, decision),
       );
     } catch (err) {
       console.error(`${MODULE_ID} | #1403: grab reaction failed:`, err?.message ?? err);
