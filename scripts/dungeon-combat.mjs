@@ -15,7 +15,7 @@
  * these files — is what stitches "combat resolved" to "advance the room."
  */
 import { makeFoundryApi, SIZE_ORDER } from "./foundry-api.mjs";
-import { areHostile, forceIdOf, isAlliedForceCombatant, readForces, recordAttack } from "./force-hostility.mjs";
+import { areHostile, forceIdOf, forcesWriteValue, isAlliedForceCombatant, readForces, recordAttack } from "./force-hostility.mjs";
 import {
   partitionInitiativeRollers,
   pendingInitiativeIds,
@@ -853,7 +853,8 @@ export async function applyDetection(combat, combatants, rolled, deps, partyIds)
     })),
     coverBonus: (sneakerId, hostileId) => coverBonuses.get(`${sneakerId}|${hostileId}`) ?? 0,
   });
-  await combat.setFlag(MODULE_ID, "detection", matrix);
+  // The stored maps are merged by setFlag; a re-init must drop old rows (forcesWriteValue sends `-=` markers).
+  await combat.setFlag(MODULE_ID, "detection", forcesWriteValue(combat.getFlag?.(MODULE_ID, "detection"), matrix));
 
   const applied = {};
   for (const r of rolled) {
@@ -863,7 +864,7 @@ export async function applyDetection(combat, combatants, rolled, deps, partyIds)
     await d.setCondition(r.combatant.actor, slug, true);
     applied[r.combatant.id] = { actorId: r.combatant.actor.id, slug };
   }
-  await combat.setFlag(MODULE_ID, "appliedConditions", applied);
+  await combat.setFlag(MODULE_ID, "appliedConditions", forcesWriteValue(combat.getFlag?.(MODULE_ID, "appliedConditions"), applied));
 
   for (const r of rolled) {
     const row = matrix[r.combatant.id] ?? {};
@@ -1015,7 +1016,7 @@ export async function refreshDisplayCondition(combat, sneakerCombatant, matrix, 
     applied[sneakerCombatant.id] = { actorId: actor.id, slug: wanted };
     changed = true;
   }
-  if (changed) await combat.setFlag(MODULE_ID, "appliedConditions", applied);
+  if (changed) await combat.setFlag(MODULE_ID, "appliedConditions", forcesWriteValue(combat.getFlag?.(MODULE_ID, "appliedConditions"), applied));
 }
 
 /**
@@ -10861,7 +10862,9 @@ export function getAgentTurnState(combat, combatantId) {
 export async function setAgentTurnState(combat, combatantId, turnState) {
   const counter =
     (currentStoredAgentTurnState(combat, combatantId)?.counter ?? 0) + 1;
-  await combat.setFlag(MODULE_ID, "agentTurnState", {
+  // setFlag merges objects: send the previous turn's dropped keys (usedOnTargets) as `-=` markers.
+  const previous = combat.getFlag?.(MODULE_ID, "agentTurnState");
+  await combat.setFlag(MODULE_ID, "agentTurnState", forcesWriteValue(previous, {
     combatantId,
     round: combat.round,
     turn: combat.turn,
@@ -10883,7 +10886,7 @@ export async function setAgentTurnState(combat, combatantId, turnState) {
     // #1097
     usedOnTargets: turnState.usedOnTargets ?? {},
     counter,
-  });
+  }));
 }
 
 /** The closest opposing combatant, or null if none remain. */

@@ -143,7 +143,7 @@ describe("handleStealthBreakMessage", () => {
     await handleStealthBreakMessage(msg("actor-s1"), deps);
     expect(flags.detection.s1).toEqual({ h1: "hidden", h2: "hidden" });
     expect(deps.setCondition).toHaveBeenCalledWith(expect.objectContaining({ id: "actor-s1" }), "unnoticed", false);
-    expect(flags.appliedConditions).toEqual({});
+    expect(flags.appliedConditions).toEqual({ "-=sneak": null }) // #1385: setFlag merges, so the removal is a deletion marker;
   });
 
   it("a Seek-revealed (observed) pair stays observed after the sneaker later attacks", async () => {
