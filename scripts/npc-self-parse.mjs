@@ -761,7 +761,9 @@ function parseUnsafe(item) {
  * -- it never reads the ability's prose. Effect families get the linked
  * effect's own #914 summary when the caller has one; a heal states its
  * formula and the creature's current HP percentage. */
-export function describeNpcSelfAbility(descriptor, { hpFraction = null, effectSummary = null, durationLabel = null, allyNames = [], corpse = null, targetHp = null, blast = null, targetName = null, side = null, dying = null, checkHeal = null } = {}) {
+export function describeNpcSelfAbility(descriptor, { hpFraction = null, effectSummary = null, durationLabel = null, allyNames = [], corpse = null, targetHp = null, blast = null, targetName = null, side = null, dying = null, checkHeal = null, swallow = null } = {}) {
+  // #1421: Swallow Whole names the grabbed creature, the DC and the listed damage.
+  if (descriptor.family === "swallowWhole") return describeSwallowWhole(descriptor.params, swallow ?? {});
   // #1176: a Tinker entry names its target, DC and mode.
   if (descriptor.family === "checkHeal") return describeCheckHeal(descriptor.params, { mode: "heal", targetName: "an adjacent construct or hazard", dc: "?", ...checkHeal });
   // #1064: the dying-creature families describe one dying target.
@@ -773,6 +775,12 @@ export function describeNpcSelfAbility(descriptor, { hpFraction = null, effectSu
   // #982: names the corpse this entry would feed on.
   if (descriptor.family === "corpseCollect") return base;
   return corpse ? `${base} -- devours the ${corpse.name} corpse (died ${corpse.ageLabel})` : base;
+}
+
+/** #1421: one line for the picker. */
+function describeSwallowWhole(params, { targetName = "the grabbed creature", dc = null } = {}) {
+  const check = dc != null ? `Athletics vs Reflex DC ${dc}` : "Athletics vs Reflex DC";
+  return `Swallow Whole: swallow ${targetName} (${check}) -- up to ${params.size}, ${params.damage} on swallowing and each turn inside, Rupture ${params.rupture}`;
 }
 
 function describeNpcSelfAbilityBase(descriptor, { hpFraction, effectSummary, durationLabel, allyNames, targetHp, corpse = null }) {
