@@ -1,0 +1,1376 @@
+{
+ "source": "pf2e 8.7.2 system data (copy of the *-bestiary, pathfinder-monster-core, -core-2, pathfinder-npc-core and npc-gallery packs): every actor holding a 'Go Dark' action, with that item and its revealing melee Strike item verbatim. Melee items carry system.slug null in the packs; the runtime slug is sluggify(name).",
+ "creatures": [
+  {
+   "actor": "Dread Wisp",
+   "pack": "abomination-vaults-bestiary",
+   "level": 9,
+   "descriptionHash": "13cd6329454432",
+   "goDark": {
+    "_id": "8g0Gpku3xbzwpSTx",
+    "name": "Go Dark",
+    "type": "action",
+    "img": "systems/pf2e/icons/actions/OneAction.webp",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "category": "offensive",
+     "description": {
+      "value": "<p>The dread wisp extinguishes their Dread Flickering, becoming @UUID[Compendium.pf2e.conditionitems.Item.zJxUflt9np0q4yML]{Invisible}. They can end this effect with another use of this action. If the dread wisp uses their draining touch Strike while invisible, the arc of pale energy lets any observer determine their location, making them @UUID[Compendium.pf2e.conditionitems.Item.iU0fEDdBp3rXpTMC]{Hidden} to all observers only until the dread wisp moves.</p>"
+     },
+     "publication": {
+      "license": "OGL",
+      "remaster": false,
+      "title": ""
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "option": "go-dark",
+       "suboptions": [
+        {
+         "label": "PF2E.ConditionTypeInvisible",
+         "value": "Compendium.pf2e.conditionitems.Item.zJxUflt9np0q4yML"
+        },
+        {
+         "label": "PF2E.ConditionTypeHidden",
+         "value": "Compendium.pf2e.conditionitems.Item.iU0fEDdBp3rXpTMC"
+        }
+       ],
+       "toggleable": true
+      },
+      {
+       "inMemoryOnly": true,
+       "key": "GrantItem",
+       "predicate": [
+        "go-dark"
+       ],
+       "uuid": "{item|flags.system.rulesSelections.goDark}"
+      }
+     ],
+     "slug": null,
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "concentrate"
+      ]
+     },
+     "_migration": {
+      "version": 0.961,
+      "previous": null
+     }
+    },
+    "flags": {}
+   },
+   "attack": {
+    "_id": "OHEkKMalMOyLMyRM",
+    "name": "Draining Touch",
+    "type": "melee",
+    "img": "systems/pf2e/icons/default-icons/melee.svg",
+    "system": {
+     "attack": {
+      "value": ""
+     },
+     "attackEffects": {
+      "custom": "",
+      "value": [
+       "wearying-touch"
+      ]
+     },
+     "bonus": {
+      "value": 17
+     },
+     "damageRolls": {
+      "0": {
+       "damage": "3d8+8",
+       "damageType": "void"
+      }
+     },
+     "description": {
+      "value": ""
+     },
+     "publication": {
+      "license": "OGL",
+      "remaster": false,
+      "title": ""
+     },
+     "range": null,
+     "rules": [],
+     "slug": null,
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "magical",
+       "void"
+      ]
+     },
+     "_migration": {
+      "version": 0.961,
+      "previous": null
+     }
+    },
+    "flags": {}
+   }
+  },
+  {
+   "actor": "Sacuishu",
+   "pack": "abomination-vaults-bestiary",
+   "level": 9,
+   "descriptionHash": "1f0a0dc8a0849a",
+   "goDark": {
+    "_id": "y8rBowLYE52m6Vb7",
+    "name": "Go Dark",
+    "type": "action",
+    "img": "systems/pf2e/icons/actions/OneAction.webp",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "category": "offensive",
+     "description": {
+      "value": "<p>Sacuishu extinguishes her glow, becoming @UUID[Compendium.pf2e.conditionitems.Item.zJxUflt9np0q4yML]{Invisible}. She can end this effect with another use of this action. If she uses her shock attack while invisible, the arc of electricity lets any observer determine her location, making Sacuishu @UUID[Compendium.pf2e.conditionitems.Item.iU0fEDdBp3rXpTMC]{Hidden} to observers only until she moves.</p>"
+     },
+     "publication": {
+      "license": "OGL",
+      "remaster": false,
+      "title": ""
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "option": "go-dark",
+       "suboptions": [
+        {
+         "label": "PF2E.ConditionTypeInvisible",
+         "value": "Compendium.pf2e.conditionitems.Item.zJxUflt9np0q4yML"
+        },
+        {
+         "label": "PF2E.ConditionTypeHidden",
+         "value": "Compendium.pf2e.conditionitems.Item.iU0fEDdBp3rXpTMC"
+        }
+       ],
+       "toggleable": true
+      },
+      {
+       "inMemoryOnly": true,
+       "key": "GrantItem",
+       "predicate": [
+        "go-dark"
+       ],
+       "uuid": "{item|flags.system.rulesSelections.goDark}"
+      }
+     ],
+     "slug": null,
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "concentrate"
+      ]
+     },
+     "_migration": {
+      "version": 0.961,
+      "previous": null
+     }
+    },
+    "flags": {}
+   },
+   "attack": {
+    "_id": "gHMs8jNdIsdBy2OZ",
+    "name": "Shock",
+    "type": "melee",
+    "img": "systems/pf2e/icons/default-icons/melee.svg",
+    "system": {
+     "attack": {
+      "value": ""
+     },
+     "attackEffects": {
+      "custom": "",
+      "value": []
+     },
+     "bonus": {
+      "value": 21
+     },
+     "damageRolls": {
+      "si6p9sx6qqhzwenr35ic": {
+       "damage": "2d8+8",
+       "damageType": "electricity"
+      }
+     },
+     "description": {
+      "value": ""
+     },
+     "publication": {
+      "license": "OGL",
+      "remaster": false,
+      "title": ""
+     },
+     "range": null,
+     "rules": [],
+     "slug": null,
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "electricity",
+       "magical"
+      ]
+     },
+     "_migration": {
+      "version": 0.961,
+      "previous": null
+     }
+    },
+    "flags": {}
+   }
+  },
+  {
+   "actor": "Spellvoid",
+   "pack": "abomination-vaults-bestiary",
+   "level": 6,
+   "descriptionHash": "0acd9f2b051865",
+   "goDark": {
+    "_id": "USCoVo5LJNs12zB4",
+    "name": "Go Dark",
+    "type": "action",
+    "img": "systems/pf2e/icons/actions/OneAction.webp",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "category": "offensive",
+     "description": {
+      "value": "<p>The will-o'-wisp extinguishes its glow, becoming @UUID[Compendium.pf2e.conditionitems.Item.zJxUflt9np0q4yML]{Invisible}. It can end this effect with another use of this action. If it uses its shock attack while invisible, the arc of electricity lets any observer determine its location, making the will-o'-wisp only @UUID[Compendium.pf2e.conditionitems.Item.iU0fEDdBp3rXpTMC]{Hidden} to all observers until it moves.</p>"
+     },
+     "publication": {
+      "license": "OGL",
+      "remaster": false,
+      "title": ""
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "option": "go-dark",
+       "suboptions": [
+        {
+         "label": "PF2E.ConditionTypeInvisible",
+         "value": "Compendium.pf2e.conditionitems.Item.zJxUflt9np0q4yML"
+        },
+        {
+         "label": "PF2E.ConditionTypeHidden",
+         "value": "Compendium.pf2e.conditionitems.Item.iU0fEDdBp3rXpTMC"
+        }
+       ],
+       "toggleable": true
+      },
+      {
+       "inMemoryOnly": true,
+       "key": "GrantItem",
+       "predicate": [
+        "go-dark"
+       ],
+       "uuid": "{item|flags.system.rulesSelections.goDark}"
+      }
+     ],
+     "slug": null,
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "concentrate"
+      ]
+     },
+     "_migration": {
+      "version": 0.961,
+      "previous": null
+     }
+    },
+    "flags": {}
+   },
+   "attack": {
+    "_id": "2rAKighB6Ywhk5s3",
+    "name": "Shock",
+    "type": "melee",
+    "img": "systems/pf2e/icons/default-icons/melee.svg",
+    "system": {
+     "attack": {
+      "value": ""
+     },
+     "attackEffects": {
+      "custom": "",
+      "value": []
+     },
+     "bonus": {
+      "value": 17
+     },
+     "damageRolls": {
+      "jtguda2tjozvfz78bzs3": {
+       "damage": "2d8+4",
+       "damageType": "electricity"
+      }
+     },
+     "description": {
+      "value": ""
+     },
+     "publication": {
+      "license": "OGL",
+      "remaster": false,
+      "title": ""
+     },
+     "range": null,
+     "rules": [],
+     "slug": null,
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "electricity",
+       "magical"
+      ]
+     },
+     "_migration": {
+      "version": 0.961,
+      "previous": null
+     }
+    },
+    "flags": {}
+   }
+  },
+  {
+   "actor": "Will-o'-the-Deep",
+   "pack": "abomination-vaults-bestiary",
+   "level": 6,
+   "descriptionHash": "0acd9f2b051865",
+   "goDark": {
+    "_id": "USCoVo5LJNs12zB4",
+    "name": "Go Dark",
+    "type": "action",
+    "img": "systems/pf2e/icons/actions/OneAction.webp",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "category": "offensive",
+     "description": {
+      "value": "<p>The will-o'-wisp extinguishes its glow, becoming @UUID[Compendium.pf2e.conditionitems.Item.zJxUflt9np0q4yML]{Invisible}. It can end this effect with another use of this action. If it uses its shock attack while invisible, the arc of electricity lets any observer determine its location, making the will-o'-wisp only @UUID[Compendium.pf2e.conditionitems.Item.iU0fEDdBp3rXpTMC]{Hidden} to all observers until it moves.</p>"
+     },
+     "publication": {
+      "license": "OGL",
+      "remaster": false,
+      "title": ""
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "option": "go-dark",
+       "suboptions": [
+        {
+         "label": "PF2E.ConditionTypeInvisible",
+         "value": "Compendium.pf2e.conditionitems.Item.zJxUflt9np0q4yML"
+        },
+        {
+         "label": "PF2E.ConditionTypeHidden",
+         "value": "Compendium.pf2e.conditionitems.Item.iU0fEDdBp3rXpTMC"
+        }
+       ],
+       "toggleable": true
+      },
+      {
+       "inMemoryOnly": true,
+       "key": "GrantItem",
+       "predicate": [
+        "go-dark"
+       ],
+       "uuid": "{item|flags.system.rulesSelections.goDark}"
+      }
+     ],
+     "slug": null,
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "concentrate"
+      ]
+     },
+     "_migration": {
+      "version": 0.961,
+      "previous": null
+     }
+    },
+    "flags": {}
+   },
+   "attack": {
+    "_id": "2rAKighB6Ywhk5s3",
+    "name": "Shock",
+    "type": "melee",
+    "img": "systems/pf2e/icons/default-icons/melee.svg",
+    "system": {
+     "attack": {
+      "value": ""
+     },
+     "attackEffects": {
+      "custom": "",
+      "value": []
+     },
+     "bonus": {
+      "value": 17
+     },
+     "damageRolls": {
+      "jtguda2tjozvfz78bzs3": {
+       "damage": "2d8+4",
+       "damageType": "electricity"
+      }
+     },
+     "description": {
+      "value": ""
+     },
+     "publication": {
+      "license": "OGL",
+      "remaster": false,
+      "title": ""
+     },
+     "range": null,
+     "rules": [],
+     "slug": null,
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "electricity",
+       "magical"
+      ]
+     },
+     "_migration": {
+      "version": 0.961,
+      "previous": null
+     }
+    },
+    "flags": {}
+   }
+  },
+  {
+   "actor": "Groetan Candle",
+   "pack": "abomination-vaults-bestiary",
+   "level": 6,
+   "descriptionHash": "0acd9f2b051865",
+   "goDark": {
+    "_id": "USCoVo5LJNs12zB4",
+    "name": "Go Dark",
+    "type": "action",
+    "img": "systems/pf2e/icons/actions/OneAction.webp",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "category": "offensive",
+     "description": {
+      "value": "<p>The will-o'-wisp extinguishes its glow, becoming @UUID[Compendium.pf2e.conditionitems.Item.zJxUflt9np0q4yML]{Invisible}. It can end this effect with another use of this action. If it uses its shock attack while invisible, the arc of electricity lets any observer determine its location, making the will-o'-wisp only @UUID[Compendium.pf2e.conditionitems.Item.iU0fEDdBp3rXpTMC]{Hidden} to all observers until it moves.</p>"
+     },
+     "publication": {
+      "license": "OGL",
+      "remaster": false,
+      "title": ""
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "option": "go-dark",
+       "suboptions": [
+        {
+         "label": "PF2E.ConditionTypeInvisible",
+         "value": "Compendium.pf2e.conditionitems.Item.zJxUflt9np0q4yML"
+        },
+        {
+         "label": "PF2E.ConditionTypeHidden",
+         "value": "Compendium.pf2e.conditionitems.Item.iU0fEDdBp3rXpTMC"
+        }
+       ],
+       "toggleable": true
+      },
+      {
+       "inMemoryOnly": true,
+       "key": "GrantItem",
+       "predicate": [
+        "go-dark"
+       ],
+       "uuid": "{item|flags.system.rulesSelections.goDark}"
+      }
+     ],
+     "slug": null,
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "concentrate"
+      ]
+     },
+     "_migration": {
+      "version": 0.961,
+      "previous": null
+     }
+    },
+    "flags": {}
+   },
+   "attack": {
+    "_id": "2rAKighB6Ywhk5s3",
+    "name": "Shock",
+    "type": "melee",
+    "img": "systems/pf2e/icons/default-icons/melee.svg",
+    "system": {
+     "attack": {
+      "value": ""
+     },
+     "attackEffects": {
+      "custom": "",
+      "value": []
+     },
+     "bonus": {
+      "value": 17
+     },
+     "damageRolls": {
+      "jtguda2tjozvfz78bzs3": {
+       "damage": "2d8+4",
+       "damageType": "cold"
+      }
+     },
+     "description": {
+      "value": ""
+     },
+     "publication": {
+      "license": "OGL",
+      "remaster": false,
+      "title": ""
+     },
+     "range": null,
+     "rules": [],
+     "slug": null,
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "cold",
+       "magical"
+      ]
+     },
+     "_migration": {
+      "version": 0.961,
+      "previous": null
+     }
+    },
+    "flags": {}
+   }
+  },
+  {
+   "actor": "Gloaming Will-o'-Wisp",
+   "pack": "agents-of-edgewatch-bestiary",
+   "level": 13,
+   "descriptionHash": "18dd64b9a01f1e",
+   "goDark": {
+    "_id": "T4zHj7DFiaCBwf6f",
+    "name": "Go Dark",
+    "type": "action",
+    "img": "systems/pf2e/icons/actions/OneAction.webp",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "category": "offensive",
+     "description": {
+      "value": "<p>The gloaming will-o'-wisp extinguishes their hypnotic glow, becoming @UUID[Compendium.pf2e.conditionitems.Item.zJxUflt9np0q4yML]{Invisible}. They can end this effect with another use of this action. If they use their shock attack while invisible, the arc of electricity lets any observer determine their location, making the will-o'-wisp only @UUID[Compendium.pf2e.conditionitems.Item.iU0fEDdBp3rXpTMC]{Hidden} to observers until they move.</p>"
+     },
+     "publication": {
+      "license": "OGL",
+      "remaster": false,
+      "title": ""
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "option": "go-dark",
+       "suboptions": [
+        {
+         "label": "PF2E.ConditionTypeInvisible",
+         "value": "Compendium.pf2e.conditionitems.Item.zJxUflt9np0q4yML"
+        },
+        {
+         "label": "PF2E.ConditionTypeHidden",
+         "value": "Compendium.pf2e.conditionitems.Item.iU0fEDdBp3rXpTMC"
+        }
+       ],
+       "toggleable": true
+      },
+      {
+       "inMemoryOnly": true,
+       "key": "GrantItem",
+       "predicate": [
+        "go-dark"
+       ],
+       "uuid": "{item|flags.system.rulesSelections.goDark}"
+      }
+     ],
+     "slug": null,
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "concentrate"
+      ]
+     },
+     "_migration": {
+      "version": 0.961,
+      "previous": null
+     }
+    },
+    "flags": {}
+   },
+   "attack": {
+    "_id": "LFIJhcEKJhKijVm1",
+    "name": "Shock",
+    "type": "melee",
+    "img": "systems/pf2e/icons/default-icons/melee.svg",
+    "system": {
+     "attack": {
+      "value": ""
+     },
+     "attackEffects": {
+      "custom": "",
+      "value": []
+     },
+     "bonus": {
+      "value": 27
+     },
+     "damageRolls": {
+      "tmw79npzeqfa430egrbdm": {
+       "damage": "4d8+13",
+       "damageType": "electricity"
+      }
+     },
+     "description": {
+      "value": ""
+     },
+     "publication": {
+      "license": "OGL",
+      "remaster": false,
+      "title": ""
+     },
+     "range": null,
+     "rules": [],
+     "slug": null,
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "electricity",
+       "magical"
+      ]
+     },
+     "_migration": {
+      "version": 0.961,
+      "previous": null
+     }
+    },
+    "flags": {}
+   }
+  },
+  {
+   "actor": "Spirit of Stisshak",
+   "pack": "kingmaker-bestiary",
+   "level": 7,
+   "descriptionHash": "0acd9f2b051865",
+   "goDark": {
+    "_id": "USCoVo5LJNs12zB4",
+    "name": "Go Dark",
+    "type": "action",
+    "img": "systems/pf2e/icons/actions/OneAction.webp",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "category": "offensive",
+     "description": {
+      "value": "<p>The will-o'-wisp extinguishes its glow, becoming @UUID[Compendium.pf2e.conditionitems.Item.zJxUflt9np0q4yML]{Invisible}. It can end this effect with another use of this action. If it uses its shock attack while invisible, the arc of electricity lets any observer determine its location, making the will-o'-wisp only @UUID[Compendium.pf2e.conditionitems.Item.iU0fEDdBp3rXpTMC]{Hidden} to all observers until it moves.</p>"
+     },
+     "publication": {
+      "license": "OGL",
+      "remaster": false,
+      "title": ""
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "option": "go-dark",
+       "suboptions": [
+        {
+         "label": "PF2E.ConditionTypeInvisible",
+         "value": "Compendium.pf2e.conditionitems.Item.zJxUflt9np0q4yML"
+        },
+        {
+         "label": "PF2E.ConditionTypeHidden",
+         "value": "Compendium.pf2e.conditionitems.Item.iU0fEDdBp3rXpTMC"
+        }
+       ],
+       "toggleable": true
+      },
+      {
+       "inMemoryOnly": true,
+       "key": "GrantItem",
+       "predicate": [
+        "go-dark"
+       ],
+       "uuid": "{item|flags.system.rulesSelections.goDark}"
+      }
+     ],
+     "slug": null,
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "concentrate"
+      ]
+     },
+     "_migration": {
+      "version": 0.961,
+      "previous": null
+     }
+    },
+    "flags": {}
+   },
+   "attack": {
+    "_id": "2rAKighB6Ywhk5s3",
+    "name": "Shock",
+    "type": "melee",
+    "img": "systems/pf2e/icons/default-icons/melee.svg",
+    "system": {
+     "attack": {
+      "value": ""
+     },
+     "attackEffects": {
+      "custom": "",
+      "value": []
+     },
+     "bonus": {
+      "value": 19
+     },
+     "damageRolls": {
+      "jtguda2tjozvfz78bzs3": {
+       "damage": "2d8+6",
+       "damageType": "electricity"
+      }
+     },
+     "description": {
+      "value": ""
+     },
+     "publication": {
+      "license": "OGL",
+      "remaster": false,
+      "title": ""
+     },
+     "range": null,
+     "rules": [],
+     "slug": null,
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "electricity",
+       "magical"
+      ]
+     },
+     "_migration": {
+      "version": 0.961,
+      "previous": null
+     }
+    },
+    "flags": {}
+   }
+  },
+  {
+   "actor": "Ancient Wisp",
+   "pack": "kingmaker-bestiary",
+   "level": 10,
+   "descriptionHash": "0acd9f2b051865",
+   "goDark": {
+    "_id": "USCoVo5LJNs12zB4",
+    "name": "Go Dark",
+    "type": "action",
+    "img": "systems/pf2e/icons/actions/OneAction.webp",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "category": "offensive",
+     "description": {
+      "value": "<p>The will-o'-wisp extinguishes its glow, becoming @UUID[Compendium.pf2e.conditionitems.Item.zJxUflt9np0q4yML]{Invisible}. It can end this effect with another use of this action. If it uses its shock attack while invisible, the arc of electricity lets any observer determine its location, making the will-o'-wisp only @UUID[Compendium.pf2e.conditionitems.Item.iU0fEDdBp3rXpTMC]{Hidden} to all observers until it moves.</p>"
+     },
+     "publication": {
+      "license": "OGL",
+      "remaster": false,
+      "title": ""
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "option": "go-dark",
+       "suboptions": [
+        {
+         "label": "PF2E.ConditionTypeInvisible",
+         "value": "Compendium.pf2e.conditionitems.Item.zJxUflt9np0q4yML"
+        },
+        {
+         "label": "PF2E.ConditionTypeHidden",
+         "value": "Compendium.pf2e.conditionitems.Item.iU0fEDdBp3rXpTMC"
+        }
+       ],
+       "toggleable": true
+      },
+      {
+       "inMemoryOnly": true,
+       "key": "GrantItem",
+       "predicate": [
+        "go-dark"
+       ],
+       "uuid": "{item|flags.system.rulesSelections.goDark}"
+      }
+     ],
+     "slug": null,
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "concentrate"
+      ]
+     },
+     "_migration": {
+      "version": 0.961,
+      "previous": null
+     }
+    },
+    "flags": {}
+   },
+   "attack": {
+    "_id": "2rAKighB6Ywhk5s3",
+    "name": "Shock",
+    "type": "melee",
+    "img": "systems/pf2e/icons/default-icons/melee.svg",
+    "system": {
+     "attack": {
+      "value": ""
+     },
+     "attackEffects": {
+      "custom": "",
+      "value": []
+     },
+     "bonus": {
+      "value": 23
+     },
+     "damageRolls": {
+      "jtguda2tjozvfz78bzs3": {
+       "damage": "2d12+10",
+       "damageType": "electricity"
+      }
+     },
+     "description": {
+      "value": ""
+     },
+     "publication": {
+      "license": "OGL",
+      "remaster": false,
+      "title": ""
+     },
+     "range": null,
+     "rules": [],
+     "slug": null,
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "electricity",
+       "magical"
+      ]
+     },
+     "_migration": {
+      "version": 0.961,
+      "previous": null
+     }
+    },
+    "flags": {}
+   }
+  },
+  {
+   "actor": "Will-o'-Wisp",
+   "pack": "pathfinder-monster-core",
+   "level": 6,
+   "descriptionHash": "0acd9f2b051865",
+   "goDark": {
+    "_id": "USCoVo5LJNs12zB4",
+    "name": "Go Dark",
+    "type": "action",
+    "img": "systems/pf2e/icons/actions/OneAction.webp",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "category": "offensive",
+     "description": {
+      "value": "<p>The will-o'-wisp extinguishes its glow, becoming @UUID[Compendium.pf2e.conditionitems.Item.zJxUflt9np0q4yML]{Invisible}. It can end this effect with another use of this action. If it uses its shock attack while invisible, the arc of electricity lets any observer determine its location, making the will-o'-wisp only @UUID[Compendium.pf2e.conditionitems.Item.iU0fEDdBp3rXpTMC]{Hidden} to all observers until it moves.</p>"
+     },
+     "publication": {
+      "license": "ORC",
+      "remaster": true,
+      "title": "Pathfinder Monster Core"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "option": "go-dark",
+       "suboptions": [
+        {
+         "label": "PF2E.ConditionTypeInvisible",
+         "value": "Compendium.pf2e.conditionitems.Item.zJxUflt9np0q4yML"
+        },
+        {
+         "label": "PF2E.ConditionTypeHidden",
+         "value": "Compendium.pf2e.conditionitems.Item.iU0fEDdBp3rXpTMC"
+        }
+       ],
+       "toggleable": true
+      },
+      {
+       "inMemoryOnly": true,
+       "key": "GrantItem",
+       "predicate": [
+        "go-dark"
+       ],
+       "uuid": "{item|flags.system.rulesSelections.goDark}"
+      }
+     ],
+     "slug": null,
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "concentrate"
+      ]
+     },
+     "_migration": {
+      "version": 0.961,
+      "previous": null
+     }
+    },
+    "flags": {}
+   },
+   "attack": {
+    "_id": "2rAKighB6Ywhk5s3",
+    "name": "Shock",
+    "type": "melee",
+    "img": "systems/pf2e/icons/default-icons/melee.svg",
+    "system": {
+     "attack": {
+      "value": ""
+     },
+     "attackEffects": {
+      "custom": "",
+      "value": []
+     },
+     "bonus": {
+      "value": 17
+     },
+     "damageRolls": {
+      "jtguda2tjozvfz78bzs3": {
+       "damage": "2d8+4",
+       "damageType": "electricity"
+      }
+     },
+     "description": {
+      "value": ""
+     },
+     "publication": {
+      "license": "ORC",
+      "remaster": true,
+      "title": "Pathfinder Monster Core"
+     },
+     "range": null,
+     "rules": [],
+     "slug": null,
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "electricity",
+       "magical"
+      ]
+     },
+     "_migration": {
+      "version": 0.961,
+      "previous": null
+     }
+    },
+    "flags": {}
+   }
+  },
+  {
+   "actor": "Urkhas (3-4)",
+   "pack": "pfs-season-2-bestiary",
+   "level": 3,
+   "descriptionHash": "134ad2eee15bbf",
+   "goDark": {
+    "_id": "USCoVo5LJNs12zB4",
+    "name": "Go Dark",
+    "type": "action",
+    "img": "systems/pf2e/icons/actions/OneAction.webp",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "category": "offensive",
+     "description": {
+      "value": "<p>Urkhas extinguishes its glow, becoming @UUID[Compendium.pf2e.conditionitems.Item.zJxUflt9np0q4yML]{Invisible}. It can end this effect with another use of this action. If it uses its shock attack while invisible, the arc of electricity lets any observer determine its location, making the Urkhas only @UUID[Compendium.pf2e.conditionitems.Item.iU0fEDdBp3rXpTMC]{Hidden} to all observers until it moves.</p>"
+     },
+     "publication": {
+      "license": "OGL",
+      "remaster": false,
+      "title": ""
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "option": "go-dark",
+       "suboptions": [
+        {
+         "label": "PF2E.ConditionTypeInvisible",
+         "value": "Compendium.pf2e.conditionitems.Item.zJxUflt9np0q4yML"
+        },
+        {
+         "label": "PF2E.ConditionTypeHidden",
+         "value": "Compendium.pf2e.conditionitems.Item.iU0fEDdBp3rXpTMC"
+        }
+       ],
+       "toggleable": true
+      },
+      {
+       "inMemoryOnly": true,
+       "key": "GrantItem",
+       "predicate": [
+        "go-dark"
+       ],
+       "uuid": "{item|flags.system.rulesSelections.goDark}"
+      }
+     ],
+     "slug": null,
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "concentrate"
+      ]
+     },
+     "_migration": {
+      "version": 0.961,
+      "previous": null
+     }
+    },
+    "flags": {}
+   },
+   "attack": {
+    "_id": "2rAKighB6Ywhk5s3",
+    "name": "Shock",
+    "type": "melee",
+    "img": "systems/pf2e/icons/default-icons/melee.svg",
+    "system": {
+     "attack": {
+      "value": ""
+     },
+     "attackEffects": {
+      "custom": "",
+      "value": []
+     },
+     "bonus": {
+      "value": 12
+     },
+     "damageRolls": {
+      "jtguda2tjozvfz78bzs3": {
+       "damage": "2d4+2",
+       "damageType": "electricity"
+      },
+      "ik9zfoegvrpi5pyy0rlh": {
+       "damage": "1d4",
+       "damageType": "spirit"
+      }
+     },
+     "description": {
+      "value": ""
+     },
+     "publication": {
+      "license": "OGL",
+      "remaster": false,
+      "title": ""
+     },
+     "range": null,
+     "rules": [],
+     "slug": null,
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "electricity",
+       "magical",
+       "unholy"
+      ]
+     },
+     "_migration": {
+      "version": 0.961,
+      "previous": null
+     }
+    },
+    "flags": {}
+   }
+  },
+  {
+   "actor": "Urkhas (5-6)",
+   "pack": "pfs-season-2-bestiary",
+   "level": 5,
+   "descriptionHash": "134ad2eee15bbf",
+   "goDark": {
+    "_id": "USCoVo5LJNs12zB4",
+    "name": "Go Dark",
+    "type": "action",
+    "img": "systems/pf2e/icons/actions/OneAction.webp",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "category": "offensive",
+     "description": {
+      "value": "<p>Urkhas extinguishes its glow, becoming @UUID[Compendium.pf2e.conditionitems.Item.zJxUflt9np0q4yML]{Invisible}. It can end this effect with another use of this action. If it uses its shock attack while invisible, the arc of electricity lets any observer determine its location, making the Urkhas only @UUID[Compendium.pf2e.conditionitems.Item.iU0fEDdBp3rXpTMC]{Hidden} to all observers until it moves.</p>"
+     },
+     "publication": {
+      "license": "OGL",
+      "remaster": false,
+      "title": ""
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "option": "go-dark",
+       "selection": "Compendium.pf2e.conditionitems.Item.zJxUflt9np0q4yML",
+       "suboptions": [
+        {
+         "label": "PF2E.ConditionTypeInvisible",
+         "value": "Compendium.pf2e.conditionitems.Item.zJxUflt9np0q4yML"
+        },
+        {
+         "label": "PF2E.ConditionTypeHidden",
+         "value": "Compendium.pf2e.conditionitems.Item.iU0fEDdBp3rXpTMC"
+        }
+       ],
+       "toggleable": true
+      },
+      {
+       "inMemoryOnly": true,
+       "key": "GrantItem",
+       "predicate": [
+        "go-dark"
+       ],
+       "uuid": "{item|flags.system.rulesSelections.goDark}"
+      }
+     ],
+     "slug": null,
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "concentrate"
+      ]
+     },
+     "_migration": {
+      "version": 0.961,
+      "previous": null
+     }
+    },
+    "flags": {}
+   },
+   "attack": {
+    "_id": "2rAKighB6Ywhk5s3",
+    "name": "Shock",
+    "type": "melee",
+    "img": "systems/pf2e/icons/default-icons/melee.svg",
+    "system": {
+     "attack": {
+      "value": ""
+     },
+     "attackEffects": {
+      "custom": "",
+      "value": []
+     },
+     "bonus": {
+      "value": 15
+     },
+     "damageRolls": {
+      "jtguda2tjozvfz78bzs3": {
+       "damage": "2d6+4",
+       "damageType": "electricity"
+      },
+      "ik9zfoegvrpi5pyy0rlh": {
+       "damage": "1d4",
+       "damageType": "spirit"
+      }
+     },
+     "description": {
+      "value": ""
+     },
+     "publication": {
+      "license": "OGL",
+      "remaster": false,
+      "title": ""
+     },
+     "range": null,
+     "rules": [],
+     "slug": null,
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "electricity",
+       "magical",
+       "unholy"
+      ]
+     },
+     "_migration": {
+      "version": 0.961,
+      "previous": null
+     }
+    },
+    "flags": {}
+   }
+  },
+  {
+   "actor": "Sicklight Wisp",
+   "pack": "vaultlines-bestiary",
+   "level": 13,
+   "descriptionHash": "0a4ccdeaa5cc16",
+   "goDark": {
+    "_id": "OIB8c2iLciTwqWuV",
+    "name": "Go Dark",
+    "type": "action",
+    "img": "systems/pf2e/icons/default-icons/action.svg",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "category": "offensive",
+     "description": {
+      "value": "<p>The sicklight wisp deactivates their Sicklight Glow, becoming @UUID[Compendium.pf2e.conditionitems.Item.zJxUflt9np0q4yML]{Invisible}. They can end this effect with another use of this action. If the wisp makes a radioactive touch Strike while invisible, the tracing of green energy left behind lets any observer determine the wisp's location, making them only @UUID[Compendium.pf2e.conditionitems.Item.iU0fEDdBp3rXpTMC]{Hidden} to all observers until the wisp moves.</p>"
+     },
+     "frequency": null,
+     "publication": {
+      "license": "OGL",
+      "remaster": false,
+      "title": ""
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "option": "go-dark",
+       "selection": "Compendium.pf2e.conditionitems.Item.zJxUflt9np0q4yML",
+       "suboptions": [
+        {
+         "label": "PF2E.ConditionTypeInvisible",
+         "value": "Compendium.pf2e.conditionitems.Item.zJxUflt9np0q4yML"
+        },
+        {
+         "label": "PF2E.ConditionTypeHidden",
+         "value": "Compendium.pf2e.conditionitems.Item.iU0fEDdBp3rXpTMC"
+        }
+       ],
+       "toggleable": true
+      },
+      {
+       "inMemoryOnly": true,
+       "key": "GrantItem",
+       "predicate": [
+        "go-dark"
+       ],
+       "uuid": "{item|flags.system.rulesSelections.goDark}"
+      }
+     ],
+     "slug": null,
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "_migration": {
+      "version": 0.961,
+      "previous": null
+     }
+    },
+    "flags": {}
+   },
+   "attack": {
+    "_id": "LZAVlH7SDFTD51ye",
+    "name": "Touch",
+    "type": "melee",
+    "img": "systems/pf2e/icons/default-icons/melee.svg",
+    "system": {
+     "action": "strike",
+     "area": null,
+     "attackEffects": {
+      "value": [
+       "sickening-touch"
+      ]
+     },
+     "bonus": {
+      "value": 26
+     },
+     "damageRolls": {
+      "ZAJCaSa5ydKg3yLt": {
+       "damage": "2d10+15",
+       "damageType": "poison"
+      }
+     },
+     "description": {
+      "value": ""
+     },
+     "publication": {
+      "license": "OGL",
+      "remaster": false,
+      "title": ""
+     },
+     "range": null,
+     "rules": [],
+     "slug": null,
+     "subjectToMAP": true,
+     "traits": {
+      "config": {},
+      "value": [
+       "magical",
+       "radiation"
+      ]
+     },
+     "_migration": {
+      "version": 0.961,
+      "previous": null
+     }
+    },
+    "flags": {}
+   }
+  }
+ ]
+}

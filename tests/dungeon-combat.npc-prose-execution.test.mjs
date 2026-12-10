@@ -60,7 +60,7 @@ describe("prose execution (#984)", () => {
     expect(s.item.toMessage).toHaveBeenCalled();
     expect(s.flags.activeToggles).toEqual([{ stateKey: "go-dark|will-o-wisp", itemId: "i1", regionIds: [] }]);
     expect(out).toMatchObject({ performed: true, tone: "success", attacks: 0, text: goDarkEntry.summary });
-    expect(out.gmNote).toMatch(/not modeled: Shock attack/);
+    expect(out.gmNote).toMatch(/not modeled: Shock attack reveal .*#1394 reveal adds Hidden when the shock Strike is rolled/);
   });
 
   it("Go Dark off: reverses the same way and clears the recorded state", async () => {
