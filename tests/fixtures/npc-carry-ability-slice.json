@@ -1,0 +1,978 @@
+{
+ "source": "pf2e 8.7.2 system data (every *-bestiary pack plus pathfinder-monster-core, -core-2, pathfinder-npc-core, npc-gallery): NPC action items whose text carries/drags/flies with/hauls a Grabbed or Restrained creature, deduplicated by name and text. Each entry lists the actors that hold that exact text.",
+ "excluded": [
+  {
+   "name": "Aquatic Feast",
+   "reason": "damage (Harbor Seal)"
+  },
+  {
+   "name": "Rough Rampage",
+   "reason": "damage and Clumsy (#1862)"
+  },
+  {
+   "name": "Impaling Charge",
+   "reason": "impale (#1863)"
+  },
+  {
+   "name": "Diabolic Impalement",
+   "reason": "impale (#1863)"
+  },
+  {
+   "name": "Tail Impalement",
+   "reason": "impale"
+  },
+  {
+   "name": "Electrifying Pierce",
+   "reason": "damage and impale"
+  },
+  {
+   "name": "Punishing Momentum",
+   "reason": "damage and carry-push (#1864)"
+  },
+  {
+   "name": "Haul Away (Giant Ant Army)",
+   "reason": "army, Restrained only (#1865)"
+  },
+  {
+   "name": "Lift and Drop",
+   "reason": "drops the creature for fall damage"
+  },
+  {
+   "name": "Wallow",
+   "reason": "damage and Restrained"
+  },
+  {
+   "name": "Abduct",
+   "reason": "save-gated"
+  },
+  {
+   "name": "Fetch",
+   "reason": "check-gated, half or full speed by degree"
+  },
+  {
+   "name": "Into the Earth",
+   "reason": "save-gated, suffocation"
+  },
+  {
+   "name": "You're Coming with Us",
+   "reason": "check-gated, multiple creatures"
+  },
+  {
+   "name": "Catch and Release",
+   "reason": "grapples then releases"
+  },
+  {
+   "name": "Land the Fish",
+   "reason": "check-gated"
+  },
+  {
+   "name": "Overwhelming Clutches",
+   "reason": "grapple plus two Strides on a swarm"
+  },
+  {
+   "name": "Salty Clutch",
+   "reason": "area grab with a water-only carry"
+  },
+  {
+   "name": "Drag Beneath the Muck",
+   "reason": "Burrow, Strike and grapple"
+  },
+  {
+   "name": "Webbed Conveyance",
+   "reason": "paralysed cocoon"
+  },
+  {
+   "name": "Whithered Coils",
+   "reason": "several carried creatures"
+  },
+  {
+   "name": "Chain Shot",
+   "reason": "vehicle pull"
+  },
+  {
+   "name": "Clinging Suckers",
+   "reason": "the grabber is carried, not the creature"
+  },
+  {
+   "name": "Envelop",
+   "reason": "attack that also shares damage"
+  },
+  {
+   "name": "Tail Drag",
+   "reason": "pulls the creature, no carry"
+  },
+  {
+   "name": "Reel In",
+   "reason": "pulls, no carry"
+  },
+  {
+   "name": "Gut Tug",
+   "reason": "pulls, no carry"
+  },
+  {
+   "name": "Ride the Wind",
+   "reason": "spell-gated reaction"
+  },
+  {
+   "name": "Dimensional Pit",
+   "reason": "drops the grab"
+  },
+  {
+   "name": "Tongue Grab",
+   "reason": "tethered, not carried"
+  },
+  {
+   "name": "Encage in Tentacles",
+   "reason": "swallow-like"
+  },
+  {
+   "name": "Clutch",
+   "reason": "transfers a grab, no carry"
+  },
+  {
+   "name": "Hundred-Dimension Grasp",
+   "reason": "teleports foes closer"
+  },
+  {
+   "name": "Cage Prey",
+   "reason": "caging"
+  }
+ ],
+ "entries": [
+  {
+   "pack": "bastion-of-blasphemies-bestiary",
+   "actors": [
+    "Velicarn's Head"
+   ],
+   "name": "Snatch",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "description": {
+      "value": "<p>Velicarn's head can Fly at half Speed while he has a Medium or smaller creature @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed} or @UUID[Compendium.pf2e.conditionitems.Item.VcDeM8A5oI6VqhbM]{Restrained} in his talons, carrying that creature along with him.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "book-of-the-dead-bestiary",
+   "actors": [
+    "Daqqanoenyent"
+   ],
+   "name": "Snatch",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "description": {
+      "value": "<p>A daqqanoenyent can Fly at half Speed while they have a Medium or smaller creature @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed} or @UUID[Compendium.pf2e.conditionitems.Item.VcDeM8A5oI6VqhbM]{Restrained} in their talons, carrying that creature along with them.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "extinction-curse-bestiary",
+   "actors": [
+    "Convergent Giant Eagle"
+   ],
+   "name": "Snatch",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "description": {
+      "value": "<p>A convergent eagle can @UUID[Compendium.pf2e.actionspf2e.Item.cS9nfDRGD83bNU1p]{Fly} at half speed while it has a creature @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed} or @UUID[Compendium.pf2e.conditionitems.Item.VcDeM8A5oI6VqhbM]{Restrained} in its talons, carrying that creature along with it.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "fists-of-the-ruby-phoenix-bestiary",
+   "actors": [
+    "Dread Roc",
+    "Nightmare Rook",
+    "Talon Peak Roc"
+   ],
+   "name": "Snatch",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "description": {
+      "value": "<p>A roc can Fly at half Speed while it has a creature @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed} or @UUID[Compendium.pf2e.conditionitems.Item.VcDeM8A5oI6VqhbM]{Restrained} in either or both of its talons, carrying that creature along with it.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "howl-of-the-wild-bestiary",
+   "actors": [
+    "Soniphak"
+   ],
+   "name": "Snatch",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "description": {
+      "value": "<p>The soniphak can Fly at half Speed with a creature @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed} or @UUID[Compendium.pf2e.conditionitems.Item.VcDeM8A5oI6VqhbM]{Restrained} in its claws, carrying that creature along with it.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "actors": [
+    "Vanyver"
+   ],
+   "name": "Snatch",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "description": {
+      "value": "<p>The vanyver can Fly at half Speed while they have a creature @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed} or @UUID[Compendium.pf2e.conditionitems.Item.VcDeM8A5oI6VqhbM]{Restrained} in either or both of their talons, carrying that creature along with them.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "prey-for-death-bestiary",
+   "actors": [
+    "Frost Roc"
+   ],
+   "name": "Snatch",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "description": {
+      "value": "<p>A frost roc can Fly at half Speed while it has a creature @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed} or @UUID[Compendium.pf2e.conditionitems.Item.VcDeM8A5oI6VqhbM]{Restrained} in either or both of its talons, carrying that creature along with it.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "rage-of-elements-bestiary",
+   "actors": [
+    "Solar Crow"
+   ],
+   "name": "Snatch",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "description": {
+      "value": "<p>A solar crow can Fly at half Speed while it has a creature @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed} or @UUID[Compendium.pf2e.conditionitems.Item.VcDeM8A5oI6VqhbM]{Restrained} in its talons, carrying that creature along with it.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "strength-of-thousands-bestiary",
+   "actors": [
+    "Kreekoss"
+   ],
+   "name": "Snatch",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "description": {
+      "value": "<p>Kreekoss can Fly at half Speed while he has a creature @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed} or @UUID[Compendium.pf2e.conditionitems.Item.VcDeM8A5oI6VqhbM]{Restrained} in his talons, carrying that creature along with it.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "kingmaker-bestiary",
+   "actors": [
+    "Enormous Dragonfly"
+   ],
+   "name": "Snatch",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "description": {
+      "value": "<p>The enormous dragonfly can @UUID[Compendium.pf2e.actionspf2e.Item.cS9nfDRGD83bNU1p]{Fly} at half Speed while it has a creature @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed} or @UUID[Compendium.pf2e.conditionitems.Item.VcDeM8A5oI6VqhbM]{Restrained} by Clutch, carrying that creature along with it.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "actors": [
+    "Giant Dragonfly"
+   ],
+   "name": "Snatch",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "description": {
+      "value": "<p>The giant dragonfly can Fly at half Speed while it has a creature @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed} or @UUID[Compendium.pf2e.conditionitems.Item.VcDeM8A5oI6VqhbM]{Restrained} by Clutch, carrying that creature along with it.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core",
+   "actors": [
+    "Roc"
+   ],
+   "name": "Carry",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "description": {
+      "value": "<p>A roc can Fly at half Speed while it has a creature @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed} or @UUID[Compendium.pf2e.conditionitems.Item.VcDeM8A5oI6VqhbM]{Restrained} in either or both of its talons, carrying that creature along with it.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core",
+   "actors": [
+    "Giant Eagle"
+   ],
+   "name": "Carry",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "description": {
+      "value": "<p>A giant eagle can Fly at half Speed while it has a creature @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed} or @UUID[Compendium.pf2e.conditionitems.Item.VcDeM8A5oI6VqhbM]{Restrained} in its talons, carrying that creature along with it.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "vaultlines-bestiary",
+   "actors": [
+    "Dragonfire Fly"
+   ],
+   "name": "Carry",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "description": {
+      "value": "<p>The fly can Fly at half Speed while it has a creature @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed} or @UUID[Compendium.pf2e.conditionitems.Item.VcDeM8A5oI6VqhbM]{Restrained} in its mandibles, carrying that creature along with it.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "vaultlines-bestiary",
+   "actors": [
+    "Eroded Vault Lifter",
+    "Vault Lifter"
+   ],
+   "name": "Carry",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "description": {
+      "value": "<p>A vault lifter can Fly at half Speed while it has a creature @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed} or @UUID[Compendium.pf2e.conditionitems.Item.VcDeM8A5oI6VqhbM]{Restrained}, carrying that creature along with it.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "howl-of-the-wild-bestiary",
+   "actors": [
+    "Ascendant Griffon"
+   ],
+   "name": "Carry Off",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "description": {
+      "value": "<p>An ascendant griffon can Fly at full speed with a creature @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed} in its talons, moving that creature along with it.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "actors": [
+    "Nightgaunt"
+   ],
+   "name": "Clutches",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "description": {
+      "value": "<p>A nightgaunt can Fly at full Speed while it has a Medium or smaller creature @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed} or @UUID[Compendium.pf2e.conditionitems.Item.VcDeM8A5oI6VqhbM]{Restrained} in its claws, carrying that creature along with it.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "revenge-of-the-runelords-bestiary",
+   "actors": [
+    "Natbakh"
+   ],
+   "name": "Writhing Clutches",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "description": {
+      "value": "<p>A natbakh can Fly at half Speed while it has a Huge or smaller creature @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed} or @UUID[Compendium.pf2e.conditionitems.Item.VcDeM8A5oI6VqhbM]{Restrained}, or at full speed when it has a Medium or smaller creature grabbed or restrained, carrying that creature along with it.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "howl-of-the-wild-bestiary",
+   "actors": [
+    "Drthak"
+   ],
+   "name": "Pull Under",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "description": {
+      "value": "<p>The drthak can Swim at half Speed while it has a creature @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed} or @UUID[Compendium.pf2e.conditionitems.Item.VcDeM8A5oI6VqhbM]{Restrained} in its jaws, carrying the creature along with it.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "bastion-of-blasphemies-bestiary",
+   "actors": [
+    "Gogiteth",
+    "Mythic Gogiteth"
+   ],
+   "name": "Carry Off Prey",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "description": {
+      "value": "<p>The gogiteth can move at its full Speed while it has a creature @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed} in its jaws, bringing the grabbed creature along.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "agents-of-edgewatch-bestiary",
+   "actors": [
+    "Teraphant"
+   ],
+   "name": "Grabbing Trunk",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "description": {
+      "value": "<p>A Medium or smaller creature hit by the teraphant's trunk is @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed}. If the teraphant moves, it can bring the grabbed creature along with it.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "extinction-curse-bestiary",
+   "actors": [
+    "Iridescent Elephant"
+   ],
+   "name": "Grabbing Trunk",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "description": {
+      "value": "<p>A Medium or smaller creature hit by the elephant's trunk is @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed}. If the elephant moves, it can bring the grabbed creature along with it.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "kingmaker-bestiary",
+   "actors": [
+    "Hillstomper",
+    "Mammoth"
+   ],
+   "name": "Grabbing Trunk",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "description": {
+      "value": "<p>A Medium or smaller creature hit by the mammoth's trunk is @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed}. If the mammoth moves, it can bring the Grabbed creature along with it.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "outlaws-of-alkenstar-bestiary",
+   "actors": [
+    "Glass Elephant"
+   ],
+   "name": "Grabbing Trunk",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "description": {
+      "value": "<p>A Medium or smaller creature hit by the glass elephant's trunk is @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed}. If the elephant moves, it can bring the grabbed creature along with it.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-bestiary-2",
+   "actors": [
+    "Mastodon"
+   ],
+   "name": "Grabbing Trunk",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "description": {
+      "value": "<p>A Medium or smaller creature hit by the mastodon's trunk is @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed}. If the mastodon moves, it can bring the grabbed creature along with it.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core",
+   "actors": [
+    "Elephant"
+   ],
+   "name": "Grabbing Trunk",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "description": {
+      "value": "<p>A Medium or smaller creature hit by the elephant's trunk is @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed}. If the elephant moves, it can bring the Grabbed creature along with it.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "quest-for-the-frozen-flame-bestiary",
+   "actors": [
+    "Zombie Mammoth"
+   ],
+   "name": "Grabbing Trunk",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "description": {
+      "value": "<p>A Medium or smaller creature hit by the zombie mammoth's trunk is @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed}. If the mammoth moves, it can bring the grabbed creature along with it.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "actors": [
+    "Khravgodon",
+    "Tangle Khravgodon"
+   ],
+   "name": "Grasping Tail",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "description": {
+      "value": "<p>A khravgodon can drag a Large or smaller creature it has @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed} with its tail along with it when it Strides.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "actors": [
+    "Giant Opossum"
+   ],
+   "name": "Grasping Tail",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "description": {
+      "value": "<p>A giant opossum can drag a Small or Tiny creature it has @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed} with its tail along with it when it Strides.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "actors": [
+    "Animated Colossus"
+   ],
+   "name": "Colossus's Grasp",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "description": {
+      "value": "<p>The colossus can @UUID[Compendium.pf2e.bestiary-ability-glossary-srd.Item.Tkd8sH4pwFIPzqTr]{Grab} a creature using only one hand.</p>\n<p>It can move normally with a creature @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed} or @UUID[Compendium.pf2e.conditionitems.Item.VcDeM8A5oI6VqhbM]{Restrained} in its fist, carrying the creature along. If it has two creatures grabbed in this way, it can't use its fist Strike.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "sky-kings-tomb-bestiary",
+   "actors": [
+    "Toilforged Sentinel"
+   ],
+   "name": "Droskar's Grasp",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "description": {
+      "value": "<p>The toilforged sentinel can Grab a creature using only one hand. It can move normally with a creature @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed} or @UUID[Compendium.pf2e.conditionitems.Item.VcDeM8A5oI6VqhbM]{Restrained} in its claw, carrying the creature along. If it has a creature grabbed in this way, it can't use its claw Strike. It activates Swallow Whole with its claw by depositing a grabbed creature into its soul furnace.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "war-of-immortals-bestiary",
+   "actors": [
+    "Oliphaunt of Jandelay"
+   ],
+   "name": "Brutal Drag",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "description": {
+      "value": "<p>When the Oliphaunt takes a Stride action, any creature @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed} by the Oliphaunt of Jandelay's tusk is moved along with it to a location within 20 feet of the Oliphaunt's ending location. They remain grabbed and the GM determines which square they end up in.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "actors": [
+    "Garuda"
+   ],
+   "name": "Divine Grasp",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "description": {
+      "value": "<p>When a garuda moves, they can bring grabbed creatures along with them.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core",
+   "actors": [
+    "Jungle Drake"
+   ],
+   "name": "Predatory Grab",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "description": {
+      "value": "<p>As Grab, but the jungle drake's Grab doesn't end if they move away. Instead, they carry the @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed} creature with them. A jungle drake can't Fly while grabbing a creature unless that creature can also Fly.</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Grab]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pfs-season-2-bestiary",
+   "actors": [
+    "Giant Worker Ant"
+   ],
+   "name": "Haul Away",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> The giant worker ant has a Large or smaller creature @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed}</p>\n<hr />\n<p><strong>Effect</strong> The giant worker ant Strides up to its full Speed, carrying the grabbed creature with it. It is @UUID[Compendium.pf2e.conditionitems.Item.D5mg6Tc7Jzrj6ro7]{Encumbered} if the grabbed creature is Medium or larger.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core",
+   "actors": [
+    "Giant Ant"
+   ],
+   "name": "Haul Away",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> The giant ant has a Large or smaller creature @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed}</p>\n<hr />\n<p><strong>Effect</strong> The giant ant Strides up to its full Speed, carrying the grabbed creature with it. It is @UUID[Compendium.pf2e.conditionitems.Item.D5mg6Tc7Jzrj6ro7]{Encumbered} if the grabbed creature is Medium or larger.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "strength-of-thousands-bestiary",
+   "actors": [
+    "Red Guard Ant"
+   ],
+   "name": "Haul Away",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> The red guard ant has a Huge or smaller creature @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed}</p>\n<hr />\n<p><strong>Effect</strong> The ant Strides up to its full Speed, carrying the grabbed creature with it. It's encumbered if the grabbed creature is Large or larger.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "menace-under-otari-bestiary",
+   "actors": [
+    "Giant Ant"
+   ],
+   "name": "Haul Away",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "description": {
+      "value": "<p>If the giant ant has a creature @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed} or @UUID[Compendium.pf2e.conditionitems.Item.VcDeM8A5oI6VqhbM]{Restrained} with its mandibles, it can spend this action to Stride up to its speed, carrying the creature with it. At the end of the Stride, place the creature in any open square adjacent to the giant ant.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "wardens-of-wildwood-bestiary",
+   "actors": [
+    "Coiled Conifer"
+   ],
+   "name": "Slithering Roots",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> The coiled conifer has at least one creature @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed}</p><hr /><p><strong>Effect</strong> The coiled conifer Strides up to its full Speed, taking any creatures it has grabbed with it.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "actors": [
+    "Zinba"
+   ],
+   "name": "Slither",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "description": {
+      "value": "<p>The zinba Strides, Climbs, or Swims up to half its Speed, pulling any creatures it has grabbed with it.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core",
+   "actors": [
+    "Giant Anaconda",
+    "Zasir"
+   ],
+   "name": "Slither",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "description": {
+      "value": "<p>The giant anaconda Strides, Climbs, or Swims up to half its Speed, pulling any creatures it has @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed} with it.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "actors": [
+    "Garadasura"
+   ],
+   "name": "Slither",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "description": {
+      "value": "<p>The garadasura Strides or Swims up to half its Speed, pulling any creatures it has @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed} with it.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "actors": [
+    "Shui Gui"
+   ],
+   "name": "Drag Under",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "description": {
+      "value": "<p>The shui gui Swims at half Speed, along with any creature it has @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed}.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "strength-of-thousands-bestiary",
+   "actors": [
+    "Old Thrasher"
+   ],
+   "name": "Into the Deep",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> Old Thrasher must have a creature grabbed</p>\n<hr />\n<p><strong>Effect</strong> Old Thrasher Swims, bringing its victim along with it.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "actors": [
+    "Platecarpus"
+   ],
+   "name": "Aquatic Drag",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> The platecarpus has a creature @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed}</p>\n<hr />\n<p><strong>Effect</strong> The platecarpus Swims up to half its Speed, carrying the grabbed creature with it.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "actors": [
+    "Tylosaurus"
+   ],
+   "name": "Aquatic Drag",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> The tylosaurus has a creature @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed}</p>\n<hr />\n<p><strong>Effect</strong> The tylosaurus Swims up to half its Speed, carrying the grabbed creature with it.</p>"
+     }
+    }
+   }
+  }
+ ]
+}

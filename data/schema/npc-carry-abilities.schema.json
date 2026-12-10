@@ -1,0 +1,44 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "npc-carry-abilities.json (#1385)",
+  "type": "object",
+  "required": ["version", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "note": { "type": "string" },
+    "entries": { "type": "array", "items": { "$ref": "#/definitions/entry" } }
+  },
+  "definitions": {
+    "mode": { "enum": ["fly", "stride", "swim"] },
+    "size": { "enum": ["tiny", "small", "medium", "large", "huge", "gargantuan"] },
+    "entry": {
+      "type": "object",
+      "required": ["name", "descriptionHash", "mode", "kind", "speedFraction", "conditions"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
+        "mode": {
+          "oneOf": [
+            { "$ref": "#/definitions/mode" },
+            { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/definitions/mode" } }
+          ]
+        },
+        "kind": { "enum": ["passive", "action"] },
+        "speedFraction": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+        "maxSize": { "$ref": "#/definitions/size" },
+        "fullSpeedMaxSize": { "$ref": "#/definitions/size" },
+        "encumberedAtSize": { "$ref": "#/definitions/size" },
+        "flyOnlyIfCarriedCanFly": { "type": "boolean" },
+        "conditions": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "enum": ["grabbed", "restrained"] }
+        },
+        "heldBy": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}
