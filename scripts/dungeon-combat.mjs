@@ -380,6 +380,13 @@ import {
   STAKE_PICK_EFFECT_FLAG,
 } from "./vool-stake-pick.mjs";
 import {
+  cachedGoDarkRevealTable,
+  loadGoDarkRevealTable,
+  goDarkRevealEntry,
+  revealsGoDark,
+  revealGoDark,
+} from "./go-dark-reveal.mjs"; // #1394
+import {
   resolveAmbushReactions,
   applyInitiativeReactions,
   grantAnchoriteQuickened,
@@ -1820,6 +1827,48 @@ export async function handleManualStakePickBreak(message, deps = {}) {
     return await maybeBreakStakePick(actor, item, context.outcome, deps.table ? { table: deps.table } : {});
   } catch (err) {
     console.error(`${MODULE_ID} | #1249: manual stake pick break failed:`, err?.message ?? err);
+    return { applied: false };
+  }
+}
+
+// --- #1394: Go Dark's revealing attack makes the Invisible wisp Hidden ----------
+
+/** The reveal, from a Strike's attack item: the entry's named attack while the
+ * wisp is Invisible through Go Dark makes it Hidden whatever the outcome ("if
+ * it uses"). Never throws, so the Strike result stands. `deps`: `table`,
+ * `token`, `grid`, `postChat`. */
+export async function maybeRevealGoDark(actor, item, deps = {}) {
+  try {
+    if (!actor || !item) return { applied: false };
+    const table = deps.table ?? cachedGoDarkRevealTable() ?? (await loadGoDarkRevealTable());
+    const hit = goDarkRevealEntry(actor, table);
+    if (!hit || !revealsGoDark({ actor, item, entry: hit.entry })) return { applied: false };
+    const token = deps.token ?? actor.getActiveTokens?.(false, true)?.[0];
+    if (!token) return { applied: false };
+    return await revealGoDark({ actor, token, grid: deps.grid }, { postChat: deps.postChat ?? postPublicChat });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1394: Go Dark reveal check failed:`, err?.message ?? err);
+    return { applied: false };
+  }
+}
+
+/** createChatMessage hook target: a manual (non-module) attack roll with the
+ * wisp's revealing attack reveals it too, any outcome. Active GM only. `deps`:
+ * `table`, `isActiveGM`, `resolveActor(message)`, `token`, `grid`, `postChat`. */
+export async function handleManualGoDarkReveal(message, deps = {}) {
+  try {
+    const isGM = deps.isActiveGM ? deps.isActiveGM() : Boolean(game.users?.activeGM?.isSelf);
+    if (!isGM) return { applied: false };
+    const context = message?.flags?.pf2e?.context;
+    if (context?.type !== "attack-roll") return { applied: false };
+    const actor = deps.resolveActor
+      ? deps.resolveActor(message)
+      : game.scenes?.get(message.speaker?.scene)?.tokens?.get(message.speaker?.token)?.actor ?? game.actors?.get(message.speaker?.actor);
+    const item = message.item ?? actor?.items?.get?.(String(message.flags?.pf2e?.origin?.uuid ?? "").split(".").pop()) ?? actor?.items?.find?.((i) => i.id === String(message.flags?.pf2e?.origin?.uuid ?? "").split(".").pop());
+    const { isActiveGM: _gm, resolveActor: _ra, ...rest } = deps;
+    return await maybeRevealGoDark(actor, item, rest);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1394: manual Go Dark reveal failed:`, err?.message ?? err);
     return { applied: false };
   }
 }
@@ -13140,6 +13189,7 @@ export async function rollAndApplyStrike(combat, combatant, target) {
       // -- a retroactive penalty may likewise turn the hit into a miss.
       const outcome = await applyOtherTriggeredReactions(combat, combatant, target, attackMessage, acOutcome);
       await maybeBreakStakePick(combatant.actor, strike.item, outcome); // #1249
+      await maybeRevealGoDark(combatant.actor, strike.item); // #1394
       const natural = naturalD20(attackMessage?.rolls?.[0]);
       const soundContext = strikeSoundContext(strike, target);
       playStrikeSound(outcome, soundContext);
@@ -17719,6 +17769,7 @@ async function rollAndApplyStrikeAtVariant(
       // -- a retroactive penalty may likewise turn the hit into a miss.
       const outcome = await applyOtherTriggeredReactions(combat, combatant, target, attackMessage, acOutcome);
       await maybeBreakStakePick(combatant.actor, strike.item, outcome); // #1249
+      await maybeRevealGoDark(combatant.actor, strike.item); // #1394
       const natural = naturalD20(attackMessage?.rolls?.[0]);
       const soundContext = strikeSoundContext(strike, target);
       playStrikeSound(outcome, soundContext);

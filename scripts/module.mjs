@@ -96,6 +96,7 @@ import {
   handleOstoviteActorPreUpdate,
   handleOstoviteActorUpdate,
   handleManualStakePickBreak,
+  handleManualGoDarkReveal, // #1394
   handleStakePickEffectDeleted,
   detonateDuePendingBlasts,
   applyDuePendingReawakens,
@@ -1374,6 +1375,10 @@ Hooks.on("createChatMessage", handleManualStrikeDamage);
 /** #1249: a critical-failure attack roll with Vool's wooden stake pick breaks
  * it (also for manual rolls; the module's own Strike seam shares the guard). */
 Hooks.on("createChatMessage", handleManualStakePickBreak);
+
+/** #1394: an Invisible Go Dark wisp's revealing attack roll (also manual
+ * rolls; the module's own Strike seam shares the in-flight guard) makes it Hidden. */
+Hooks.on("createChatMessage", handleManualGoDarkReveal);
 
 /** #1249: a GM deleting the "broken" effect by hand makes the pick usable again. */
 Hooks.on("deleteItem", handleStakePickEffectDeleted);
