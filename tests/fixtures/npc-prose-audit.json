@@ -254,32 +254,6 @@
    "text": "Requirements The sedacthy speaker is adjacent to a Large or larger animal ally Effect The speaker gains cover until the start of their next turn or when they're no longer adjacent to the animal, whichever comes first."
   },
   {
-   "ability": "Aquatic Drag",
-   "creatureCount": 1,
-   "creatures": [
-    "Platecarpus"
-   ],
-   "cost": 1,
-   "descriptionHash": "0aed75548f3fbb",
-   "category": "other",
-   "expressible": "no",
-   "missingPrimitive": "unclassified prose",
-   "text": "Requirements The platecarpus has a creature Grabbed Effect The platecarpus Swims up to half its Speed, carrying the grabbed creature with it."
-  },
-  {
-   "ability": "Aquatic Drag",
-   "creatureCount": 1,
-   "creatures": [
-    "Tylosaurus"
-   ],
-   "cost": 1,
-   "descriptionHash": "101e2077cd61a2",
-   "category": "other",
-   "expressible": "no",
-   "missingPrimitive": "unclassified prose",
-   "text": "Requirements The tylosaurus has a creature Grabbed Effect The tylosaurus Swims up to half its Speed, carrying the grabbed creature with it."
-  },
-  {
    "ability": "Assisted Mount",
    "creatureCount": 1,
    "creatures": [

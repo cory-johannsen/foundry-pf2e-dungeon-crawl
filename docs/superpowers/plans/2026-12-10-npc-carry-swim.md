@@ -47,11 +47,11 @@
 **Interfaces:**
 - Consumes: `carryAllowance({ ..., mode: "swim" })` (already supports `swim`), `beginCarryOrRelease(combat, combatant, "swim", { speedSquares })`.
 
-- [ ] **Step 1: Write failing tests:** a swim move with a live grab for each named entry keeps the grab and caps the budget (0.5 and 1); Slither carries on stride and swim but not fly; Restrained and Grabbed captives per entry conditions (Pull Under carries a Restrained captive); a non-listed swimmer releases; a drifted `descriptionHash` releases; Graem's Pull Under text does not match; the carry action descriptor for Slither lists `swim` among its modes; the move label reads "carrying <captive>".
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/npc-carry-move.test.mjs tests/npc-carry-vocabulary.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement** the three edits above and the Drthak check against the fixture text.
-- [ ] **Step 4: Run to verify pass:** same command plus `tests/npc-carry.test.mjs tests/dungeon-strike-riders-carry.test.mjs`. Expected: PASS (existing release tests unchanged).
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** a swim move with a live grab for each named entry keeps the grab and caps the budget (0.5 and 1); Slither carries on stride and swim but not fly; Restrained and Grabbed captives per entry conditions (Pull Under carries a Restrained captive); a non-listed swimmer releases; a drifted `descriptionHash` releases; Graem's Pull Under text does not match; the carry action descriptor for Slither lists `swim` among its modes; the move label reads "carrying <captive>".
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/npc-carry-move.test.mjs tests/npc-carry-vocabulary.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement** the three edits above and the Drthak check against the fixture text.
+- [x] **Step 4: Run to verify pass:** same command plus `tests/npc-carry.test.mjs tests/dungeon-strike-riders-carry.test.mjs`. Expected: PASS (existing release tests unchanged).
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/dungeon-combat.mjs data tests
 git commit -m "feat: carry a grabbed creature through a swim move (Refs #1906)"
@@ -63,11 +63,11 @@ git commit -m "feat: carry a grabbed creature through a swim move (Refs #1906)"
 - Modify: `tests/fixtures/npc-carry-ability-slice.json` and the prose audit fixture (`tests/fixtures/npc-prose-audit.json`) only where swim rows change status
 - Test: `tests/npc-carry-swim-placement.test.mjs` (new), `tests/npc-carry-audit.test.mjs` (the existing carry audit; add swim rows)
 
-- [ ] **Step 1: Write failing tests:** `finishCarry` after a swim places the captive on an open adjacent square at the carrier's elevation with `{ teleport: true }`, and the `updateToken` it fires reaches `reconcileSubmersion` (inject the deps and assert it is called for the captive's token); no open square releases and whispers the GM; the audit marks every swim row modeled and fails on a changed hash.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/npc-carry-swim-placement.test.mjs tests/npc-carry-audit.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement** the fixture updates; if the reconcile does not fire from a `teleport` token update, tell the dispatcher and the specifier rather than adding breath code (owner decision).
-- [ ] **Step 4: Run to verify pass:** same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** `finishCarry` after a swim places the captive on an open adjacent square at the carrier's elevation with `{ teleport: true }`, and the `updateToken` it fires reaches `reconcileSubmersion` (inject the deps and assert it is called for the captive's token); no open square releases and whispers the GM; the audit marks every swim row modeled and fails on a changed hash.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/npc-carry-swim-placement.test.mjs tests/npc-carry-audit.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement** the fixture updates; if the reconcile does not fire from a `teleport` token update, tell the dispatcher and the specifier rather than adding breath code (owner decision).
+- [x] **Step 4: Run to verify pass:** same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add tests
 git commit -m "test: pin swim-carry placement, breath reconcile and audit rows (Refs #1906)"
@@ -75,9 +75,9 @@ git commit -m "test: pin swim-carry placement, breath reconcile and audit rows (
 
 ### Task 3: Full suite, version bump, PR
 
-- [ ] **Step 1:** `npx vitest run` Expected: PASS.
-- [ ] **Step 2:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
-- [ ] **Step 3: PR.** Body says "Refs #1906" (no closing keyword). It needs a live check (a tylosaurus grabbing and swimming off with a PC; the captive's Remaining Air), so after merge with an explicit `--subject/--body` the worker sets `verification`, removes `in progress` and `claimed`, keeps the issue open.
+- [x] **Step 1:** `npx vitest run` Expected: PASS.
+- [x] **Step 2:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
+- [x] **Step 3: PR.** Body says "Refs #1906" (no closing keyword). It needs a live check (a tylosaurus grabbing and swimming off with a PC; the captive's Remaining Air), so after merge with an explicit `--subject/--body` the worker sets `verification`, removes `in progress` and `claimed`, keeps the issue open.
 ```bash
 git add module.json
 git commit -m "chore: bump module version for #1906"
