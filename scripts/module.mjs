@@ -170,6 +170,9 @@ import {
   handleGrabConditionRemovedForGrabState,
   sweepSummonLifetimes,
   endProseTogglesAtCombatEnd,
+  endSwallowsAtCombatEnd,
+  handleSwallowCombatantGone,
+  handleSwallowerTokenDeleted,
   handleFormEffectDeleted,
   handleMemoryMarkerDeleted,
   handleStealKnowledgePartnerDeleted,
@@ -1281,6 +1284,10 @@ Hooks.on("updateCombat", async (combat, changes) => {
 // #1443: a late joiner carrying an allied force's forceId flag becomes friendly.
 Hooks.on("createCombatant", (combatant) => handleCombatantCreatedForAlliedForce(combatant));
 Hooks.on("updateCombatant", (combatant, changes) => dismissSummonsOfDefeatedSummoner(combatant, changes ?? {}));
+/** #1421: a defeated or removed swallower frees what it swallowed; a deleted token too. */
+Hooks.on("updateCombatant", (combatant, changes) => handleSwallowCombatantGone(combatant, changes ?? {}));
+Hooks.on("deleteCombatant", (combatant) => handleSwallowCombatantGone(combatant, {}, { deleted: true }));
+Hooks.on("deleteToken", (tokenDoc) => handleSwallowerTokenDeleted(tokenDoc));
 
 /** #1327: auto-start / Start now / stale-flag cleanup for player-rolled initiative. */
 registerPlayerInitiativeHooks(Hooks);
@@ -1440,6 +1447,8 @@ Hooks.on("deleteCombat", async (combat) => {
   await endProseTogglesAtCombatEnd(combat).catch((err) =>
     console.error("pf2e-dungeon-crawl | #984: ending prose toggles failed:", err.message),
   );
+  // #1421: swallowed creatures leave their swallowers (conditions, air, off-guard).
+  await endSwallowsAtCombatEnd(combat);
   // #1102: sustained save-effect records and Mark Target effects end with the fight.
   await clearSustainingForCombat(combat).catch((err) =>
     console.error("pf2e-dungeon-crawl | #1102: clearing sustained records failed:", err?.message),

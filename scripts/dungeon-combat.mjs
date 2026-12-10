@@ -11419,6 +11419,13 @@ const balanceOffGuard = new WeakSet();
  * Returns `{ stopped }`: true when a failed Balance ended the move.
  */
 async function walkStepsOnTerrain(combat, mover, steps, gridSize) {
+  const walked = await walkStepsOnTerrainBare(combat, mover, steps, gridSize);
+  // #1421: whatever a mover swallowed travels inside it (every walk, carry or not).
+  await followSwallowed(combat, mover);
+  return walked;
+}
+
+async function walkStepsOnTerrainBare(combat, mover, steps, gridSize) {
   const token = mover.token;
   let ctx = null;
   try {
@@ -15128,6 +15135,221 @@ function swallowDamageFormula(damage) {
   return String(damage).includes(",") ? `{${damage}}` : String(damage);
 }
 
+/** #1421: rolls the swallow's @Damage formula once and applies it to `target`
+ * through the module's damage seam (resistances apply). Returns the total. */
+async function rollSwallowDamage(target, damage, flavor) {
+  const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
+  const roll = new DamageRollClass(swallowDamageFormula(damage));
+  await roll.evaluate();
+  await roll.toMessage?.({ flavor });
+  await target.actor.applyDamage({ damage: roll, token: target.token });
+  await applyDefeatIfReducedToZero(target);
+  return roll.total;
+}
+
+/** #1421: read-modify-write of the swallow records. `mutate(records)` edits a
+ * copy. A removal unsets the flag first (a merge would keep the removed key). */
+async function writeSwallows(combat, mutate, { unset = false } = {}) {
+  const before = readSwallows(combat);
+  const next = { ...before };
+  mutate(next);
+  if (unset) await combat.unsetFlag?.(MODULE_ID, SWALLOWS_FLAG);
+  await combat.setFlag(MODULE_ID, SWALLOWS_FLAG, next);
+}
+
+/** The origin flag the Off-Guard effect Task 5 puts on a swallower carries (the swallowed creature's combatant id). */
+export const SWALLOW_OFF_GUARD_FLAG = "swallowOffGuardOrigin";
+
+/** #1421: removes the Off-Guard effect a swallowed creature's attacks put on its swallower (matched by origin flag). */
+async function clearSwallowOffGuard(combat, swallowedId, swallower) {
+  const effects = (swallower?.actor?.itemTypes?.effect ?? []).filter((e) => e?.flags?.[MODULE_ID]?.[SWALLOW_OFF_GUARD_FLAG] === swallowedId);
+  for (const e of effects) await e.delete?.();
+}
+
+/**
+ * #1421: puts every creature swallowed by `swallower` in the swallower's cell
+ * at its elevation, `{ teleport: true }` like every scripted placement (#141).
+ * Runs after every walk; never throws.
+ */
+export async function followSwallowed(combat, swallower) {
+  try {
+    const held = Object.entries(readSwallows(combat)).filter(([, r]) => r?.swallowerId === swallower?.id);
+    if (!held.length || !swallower?.token) return;
+    for (const [id] of held) {
+      const victim = Array.from(combat.combatants ?? []).find((c) => c.id === id);
+      if (!victim?.token) continue;
+      const to = { x: swallower.token.x, y: swallower.token.y, elevation: Number(swallower.token.elevation) || 0 };
+      if (victim.token.x === to.x && victim.token.y === to.y && (Number(victim.token.elevation) || 0) === to.elevation) continue;
+      try {
+        await victim.token.update(to, { teleport: true });
+      } catch (err) {
+        console.error(`${MODULE_ID} | #1421: moving ${victim.name} with its swallower failed:`, err?.message ?? err);
+      }
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1421: following swallowed creatures failed:`, err?.message ?? err);
+  }
+}
+
+/**
+ * #1421: ends the swallow of `swallowedId`. Removes only what the module
+ * applied (recorded conditions, its Remaining Air effect, the Off-Guard it put
+ * on the swallower), deletes the record and, unless `place` is false, puts the
+ * creature on the first free square beside the swallower (carryDestination;
+ * the swallower's token when gone is replaced by the creature's own cell, and
+ * none free means the nearest free square and a GM note). `clearRecord: false`
+ * leaves the flag alone (the combat is being deleted). Returns `{ exited }`.
+ */
+export async function endSwallow(combat, swallowedId, { reason = "ended", place = true, clearRecord = true, gridSize = combat?.scene?.grid?.size ?? 100 } = {}) {
+  const record = swallowRecordOf(combat, swallowedId);
+  if (!record) return { exited: false };
+  const combatants = Array.from(combat.combatants ?? []);
+  const victim = combatants.find((c) => c.id === swallowedId) ?? null;
+  const swallower = combatants.find((c) => c.id === record.swallowerId) ?? null;
+  const name = victim?.name ?? swallowedId;
+  const gm = [];
+  const actor = victim?.actor;
+  try {
+    for (const slug of record.appliedConditions ?? []) {
+      if (actorHasCondition(actor, slug)) await actor.decreaseCondition?.(slug, { forceRemove: true });
+    }
+    for (const id of record.effectIds ?? []) {
+      const effect = actor?.items?.get?.(id) ?? Array.from(actor?.itemTypes?.effect ?? []).find((e) => e.id === id);
+      await effect?.delete?.();
+    }
+    await clearSwallowOffGuard(combat, swallowedId, swallower);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1421: clearing ${name}'s swallowed state failed:`, err?.message ?? err);
+    gm.push(`${name}: could not clear every swallowed condition; check Grabbed, Slowed and Remaining Air by hand.`);
+  }
+  if (clearRecord) await writeSwallows(combat, (r) => { delete r[swallowedId]; }, { unset: true });
+  if (place && victim?.token) {
+    try {
+      const placed = await placeSwallowedExit(combat, victim, swallower, record, gridSize);
+      if (!placed.adjacent) gm.push(`${name}: no free square beside ${swallower?.name ?? "the swallower"}; placed on the nearest free square.`);
+      if (!swallower?.token) gm.push(`${swallower?.name ?? "The swallower"}'s token is gone; ${name} was freed where it stood.`);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1421: placing ${name} at the exit failed:`, err?.message ?? err);
+      gm.push(`${name}: could not be placed beside the swallower; place the token by hand.`);
+    }
+  }
+  if (gm.length) {
+    try {
+      await whisperGmContent(`<p><strong>${escHtml(name)}</strong> (${escHtml(reason)}): ${gm.map(escHtml).join(" ")}</p>`);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1421: posting the GM note failed:`, err?.message ?? err);
+    }
+  }
+  return { exited: true };
+}
+
+/** #1421: the exit square: first free neighbour via carryDestination, else the nearest free square within 8. */
+async function placeSwallowedExit(combat, victim, swallower, record, gridSize) {
+  const carrierToken = swallower?.token ?? victim.token;
+  const carrierFp = footprint(carrierToken, gridSize);
+  const victimFp = footprint(victim.token, gridSize);
+  const occupants = otherCombatantFootprints(combat, victim, gridSize);
+  const bounds = sceneBounds(combat, gridSize);
+  const wallBlocked = sceneWallBlockedEdges(combat);
+  const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
+  const isFree = (cell, { w, h }, { ignoreWalls = false } = {}) => {
+    if (bounds && (cell.gx < bounds.gx0 || cell.gy < bounds.gy0 || cell.gx + w - 1 > bounds.gx1 || cell.gy + h - 1 > bounds.gy1)) return false;
+    if (cellOccupied(cell, occupants, { gw: w, gh: h })) return false;
+    if (ignoreWalls) return true;
+    const a = { gx: clamp(cell.gx, carrierFp.gx, carrierFp.gx + carrierFp.gw - 1), gy: clamp(cell.gy, carrierFp.gy, carrierFp.gy + carrierFp.gh - 1) };
+    const b = { gx: clamp(a.gx, cell.gx, cell.gx + w - 1), gy: clamp(a.gy, cell.gy, cell.gy + h - 1) };
+    return !wallBlocked(a, b);
+  };
+  const size = { w: victimFp.gw, h: victimFp.gh };
+  const origin = { gx: carrierFp.gx, gy: carrierFp.gy };
+  let cell = carryDestination({ carrierCell: origin, carrierFootprint: { gx: carrierFp.gx, gy: carrierFp.gy, w: carrierFp.gw, h: carrierFp.gh }, carriedFootprint: size, isFree });
+  const adjacent = !!cell;
+  if (!cell) {
+    outer: for (let r = 1; r <= 8; r += 1) {
+      for (let gy = origin.gy - r; gy <= origin.gy + r; gy += 1) {
+        for (let gx = origin.gx - r; gx <= origin.gx + r; gx += 1) {
+          if (Math.max(Math.abs(gx - origin.gx), Math.abs(gy - origin.gy)) !== r) continue;
+          if (isFree({ gx, gy }, size, { ignoreWalls: true })) {
+            cell = { gx, gy };
+            break outer;
+          }
+        }
+      }
+    }
+  }
+  if (!cell) return { adjacent: false, placed: false };
+  await victim.token.update({ x: cell.gx * gridSize, y: cell.gy * gridSize, elevation: Number(record.restoreElevation) || 0 }, { teleport: true });
+  return { adjacent, placed: true };
+}
+
+/** #1421: every swallow held by `swallowerId` ends (the swallower fell or its token was deleted). */
+export async function endSwallowsHeldBy(combat, swallowerId, { reason = "swallower gone" } = {}) {
+  const ids = Object.entries(readSwallows(combat)).filter(([, r]) => r?.swallowerId === swallowerId).map(([id]) => id);
+  for (const id of ids) await endSwallow(combat, id, { reason });
+  return ids.length;
+}
+
+/** #1421: combat end -- every swallow ends (conditions, air, off-guard); the
+ * record goes with the combat document, so the flag is left alone. Never throws. */
+export async function endSwallowsAtCombatEnd(combat) {
+  for (const id of Object.keys(readSwallows(combat))) {
+    try {
+      await endSwallow(combat, id, { reason: "combat ended", place: false, clearRecord: false });
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1421: ending a swallow at combat end failed:`, err?.message ?? err);
+    }
+  }
+}
+
+/** #1421: the swallowed creature's own turn ended -- the listed damage again (its own turn only). Never throws. */
+export async function swallowTurnEnd(combat, combatant) {
+  try {
+    const record = swallowRecordOf(combat, combatant?.id);
+    if (!record || combatant.isDefeated) return;
+    const swallower = Array.from(combat.combatants ?? []).find((c) => c.id === record.swallowerId);
+    const total = await rollSwallowDamage(combatant, record.damage, `${combatant.name ?? "A creature"} takes damage inside ${swallower?.name ?? "its swallower"}`);
+    return total;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1421: swallow damage failed:`, err?.message ?? err);
+    try {
+      await whisperGmContent(`<p><strong>${escHtml(combatant?.name)}</strong>: could not apply the swallow damage; roll it by hand.</p>`);
+    } catch {
+      /* the log has it */
+    }
+  }
+}
+
+/** #1421: updateCombatant hook body -- a defeated swallower frees its victims; a defeated or removed victim's record goes. */
+export async function handleSwallowCombatantGone(combatant, changes, { deleted = false } = {}) {
+  try {
+    if (!deleted && changes?.defeated !== true) return;
+    if (!(game.users?.activeGM?.isSelf ?? game.user?.isGM)) return;
+    const combat = combatant.combat ?? combatant.parent;
+    if (!combat) return;
+    await endSwallowsHeldBy(combat, combatant.id, { reason: deleted ? "swallower removed" : "swallower defeated" });
+    if (deleted && swallowRecordOf(combat, combatant.id)) {
+      await writeSwallows(combat, (r) => { delete r[combatant.id]; }, { unset: true });
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1421: swallower-gone cleanup failed:`, err?.message ?? err);
+  }
+}
+
+/** #1421: deleteToken hook body -- the token of a swallower is gone: free its victims where they stand (GM told). */
+export async function handleSwallowerTokenDeleted(tokenDoc) {
+  try {
+    if (!(game.users?.activeGM?.isSelf ?? game.user?.isGM)) return;
+    for (const combat of Array.from(game.combats?.contents ?? [])) {
+      const gone = Array.from(combat.combatants ?? []).find((c) => c.tokenId === tokenDoc?.id);
+      if (!gone) continue;
+      // The deleted token is no longer a placement anchor.
+      await endSwallowsHeldBy(combat, gone.id, { reason: "swallower's token deleted" });
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1421: swallower token cleanup failed:`, err?.message ?? err);
+  }
+}
+
 /**
  * #1421: Swallow Whole. An Athletics check against the grabbed creature's
  * Reflex DC; a failure changes nothing and keeps the grab (the action is
@@ -15186,16 +15408,10 @@ export async function applyNpcSwallowWhole(combat, combatant, item, descriptor, 
     swallowerId: combatant.id, damage: params.damage, rupture: params.rupture, size: params.size, targetSize: areaActorSizeOf(target.actor),
     escapeDc, restoreElevation, effectIds, appliedConditions,
   };
-  await combat.setFlag(MODULE_ID, SWALLOWS_FLAG, { ...readSwallows(combat), [target.id]: record });
+  await writeSwallows(combat, (r) => { r[target.id] = record; });
   const result = { performed: true, attacks: 0, degree: rolled.degree, tone: "success", target: { id: target.id, name: targetName } };
   try {
-    const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
-    const roll = new DamageRollClass(swallowDamageFormula(params.damage));
-    await roll.evaluate();
-    await roll.toMessage?.({ flavor: `${item.name}: ${targetName} is swallowed whole` });
-    await target.actor.applyDamage({ damage: roll, token: target.token });
-    await applyDefeatIfReducedToZero(target);
-    result.damaged = roll.total;
+    result.damaged = await rollSwallowDamage(target, params.damage, `${item.name}: ${targetName} is swallowed whole`);
   } catch (err) {
     console.error(`${MODULE_ID} | #1421: applying ${item.name}'s damage failed:`, err?.message ?? err);
     gm.push(`${targetName}: could not apply the swallow damage ${params.damage}; roll it by hand.`);
@@ -16595,6 +16811,7 @@ async function executeNpcMoveCandidate(combat, combatant, candidate) {
 
   if (planned.kind === "teleport") {
     await combatant.token.move({ x: planned.cell.gx * gridSize, y: planned.cell.gy * gridSize, action: "displace" });
+    await followSwallowed(combat, combatant); // #1421
     return { ...result, moveStatus: "teleported" };
   }
   if (planned.kind === "move" && plan.strideStrikeChain) {
@@ -20078,6 +20295,8 @@ export async function runSaveOutcomeTurnEnd(combatant) {
   if (!isActiveGmClient()) return;
   const combat = combatant?.parent ?? combatant?.combat ?? null;
   if (combat) await saveOutcomeTurnEnd(combat, combatant, saveOutcomeDeps());
+  // #1421: a swallowed creature takes the swallow damage at the end of its own turn.
+  if (combat) await swallowTurnEnd(combat, combatant);
 }
 
 /** #1095: the actor (as a combatant when in combat) a breath-relevant chat
