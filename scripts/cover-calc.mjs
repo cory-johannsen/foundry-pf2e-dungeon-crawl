@@ -54,7 +54,8 @@ const finiteCell = (c) => !!c && Number.isFinite(c.gx) && Number.isFinite(c.gy);
  *   forRoll: "ac" (default) | "save" | "stealth" (#1452: lesser -> none);
  *   for a save `attacker` is the area's origin, for Stealth the observer.
  *   attacker/target: {id, gx, gy, size}; creatures: other tokens
- *   {id, gx, gy, size} (caller drops defeated/removed ones; allies count).
+ *   {id, gx, gy, size, cells?} (caller drops defeated/removed ones; allies
+ *   count; `cells` = every {gx, gy} the creature occupies, #1869).
  * @returns {{level: string, bonus: number, source: string}}
  */
 export function coverBetween(input) {
@@ -91,7 +92,10 @@ function coverBetweenForAc(input) {
       const endpointSizes = [sizeIndex(attacker.size), sizeIndex(target.size)];
       for (const c of Array.isArray(creatures) ? creatures : []) {
         if (!finiteCell(c) || c.id === attacker.id || c.id === target.id) continue;
-        if (!between.has(`${c.gx},${c.gy}`)) continue;
+        // #1869: a multi-cell creature is judged by its whole space, not its
+        // top-left cell; `cells` is its footprint, absent for a one-cell one.
+        const body = Array.isArray(c.cells) && c.cells.length ? c.cells : [c];
+        if (!body.some((cell) => finiteCell(cell) && between.has(`${cell.gx},${cell.gy}`))) continue;
         const idx = sizeIndex(c.size);
         const twoLarger = idx >= 0 && endpointSizes.every((e) => e >= 0 && idx >= e + 2);
         if (twoLarger) consider("standard", "largeCreature");

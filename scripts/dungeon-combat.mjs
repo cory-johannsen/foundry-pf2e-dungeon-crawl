@@ -13395,6 +13395,15 @@ function existingCoverLevel(actor) {
   return best;
 }
 
+/** Every grid cell a token occupies (#1869): its `width x height` footprint
+ * as `{gx, gy}` cells, so cover counts the creature's whole space. */
+function footprintCells(token, gridSize) {
+  const f = footprint(token, gridSize);
+  const cells = [];
+  for (let dy = 0; dy < f.gh; dy += 1) for (let dx = 0; dx < f.gw; dx += 1) cells.push({ gx: f.gx + dx, gy: f.gy + dy });
+  return cells;
+}
+
 /** Plain-value input for `coverBetween` (#1441) built from the live combat:
  * every creature token on the scene (allies included) except the attacker,
  * the target, cover items, hazards, corpses and defeated combatants. */
@@ -13414,7 +13423,7 @@ export function coverInputFor(combat, attacker, target) {
     if (defeated.has(t.id)) continue;
     const type = t.actor?.type;
     if (type !== "character" && type !== "npc" && type !== "familiar") continue;
-    creatures.push(cellOf(t));
+    creatures.push({ ...cellOf(t), cells: footprintCells(t, gridSize) });
   }
   return {
     attacker: cellOf(attacker.token),
