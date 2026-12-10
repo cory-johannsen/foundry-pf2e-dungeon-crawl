@@ -97,6 +97,10 @@ import {
   handleOstoviteActorUpdate,
   handleManualStakePickBreak,
   handleManualGoDarkReveal, // #1394
+  handleGoDarkRevealTokenMoved,
+  handleGoDarkRevealInvisibleEnded,
+  handleGoDarkRevealGoDarkToggled,
+  clearGoDarkRevealsAtCombatEnd,
   handleStakePickEffectDeleted,
   detonateDuePendingBlasts,
   applyDuePendingReawakens,
@@ -1380,6 +1384,14 @@ Hooks.on("createChatMessage", handleManualStakePickBreak);
  * rolls; the module's own Strike seam shares the in-flight guard) makes it Hidden. */
 Hooks.on("createChatMessage", handleManualGoDarkReveal);
 
+/** #1394: the revealed wisp is unseen again once it moves cell or elevation,
+ * when its Invisible ends (Go Dark toggled off arrives as an updateItem: the
+ * Go Dark Invisible is in-memory only; a real invisible item as a deleteItem)
+ * and at combat end. */
+Hooks.on("updateToken", (tokenDoc, changes) => handleGoDarkRevealTokenMoved(tokenDoc, changes));
+Hooks.on("updateItem", (item, changes) => handleGoDarkRevealGoDarkToggled(item, changes));
+Hooks.on("deleteItem", (item) => handleGoDarkRevealInvisibleEnded(item));
+
 /** #1249: a GM deleting the "broken" effect by hand makes the pick usable again. */
 Hooks.on("deleteItem", handleStakePickEffectDeleted);
 
@@ -1413,6 +1425,8 @@ Hooks.on("deleteCombat", async (combat) => {
   await clearInfusedCorpses(combat).catch((err) =>
     console.error("pf2e-dungeon-crawl | #1063: clearing infused corpses failed:", err.message),
   );
+  // #1394: a Go Dark reveal's Hidden goes before Go Dark itself is toggled off.
+  await clearGoDarkRevealsAtCombatEnd(combat);
   // #984: prose-table toggles (Go Dark, Conjure Storm) still on.
   await endProseTogglesAtCombatEnd(combat).catch((err) =>
     console.error("pf2e-dungeon-crawl | #984: ending prose toggles failed:", err.message),

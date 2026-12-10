@@ -159,6 +159,7 @@ import { loadProseAbilityTable, descriptionHash } from "./npc-prose-table.mjs";
 import { loadAfflictionTableCached, cleanupPendingExposures, findAfflictions, onAfflictionTurn, handleAfflictionMessage, classifyTreatMessage } from "./afflictions.mjs";
 import { formNote, formRestrictsStrike, isRangedStrike } from "./form-state.mjs";
 import { buildNpcProseVocabulary } from "./npc-prose-abilities.mjs";
+import { rollOptionIsOn } from "./npc-prose-toggle.mjs"; // #1394
 import { executeNpcProseCandidate, endProseToggles, endForms, onFormEffectDeleted } from "./npc-prose-execute.mjs";
 import { auraCenterPoint, candidateHaloSquares, haloSquareLegal } from "./aura-source.mjs";
 import { extinguish as extinguishFireSource, fireSourcesInEmanation, fireSourcesOnScene } from "./fire-sources.mjs";
@@ -385,6 +386,10 @@ import {
   goDarkRevealEntry,
   revealsGoDark,
   revealGoDark,
+  shouldClearReveal,
+  clearGoDarkReveal,
+  GO_DARK_REVEAL_FLAG,
+  GO_DARK_TOGGLE,
 } from "./go-dark-reveal.mjs"; // #1394
 import {
   resolveAmbushReactions,
@@ -1870,6 +1875,86 @@ export async function handleManualGoDarkReveal(message, deps = {}) {
   } catch (err) {
     console.error(`${MODULE_ID} | #1394: manual Go Dark reveal failed:`, err?.message ?? err);
     return { applied: false };
+  }
+}
+
+const goDarkGM = (deps) => (deps?.isActiveGM ? deps.isActiveGM() : Boolean(game.users?.activeGM?.isSelf));
+const goDarkFlag = (actor) => actor?.getFlag?.(MODULE_ID, GO_DARK_REVEAL_FLAG) ?? null;
+
+/** updateToken hook target: the revealed wisp moved to another grid cell or
+ * elevation, so it is unseen again. Cells, not pixels. Active GM only; never
+ * throws. `deps`: `isActiveGM`, `grid`. */
+export async function handleGoDarkRevealTokenMoved(tokenDoc, changes, deps = {}) {
+  try {
+    if (!changes || !("x" in changes || "y" in changes || "elevation" in changes)) return false;
+    if (!goDarkGM(deps)) return false;
+    const actor = tokenDoc?.actor;
+    const flag = goDarkFlag(actor);
+    if (!flag) return false;
+    if (flag.tokenId && tokenDoc.id !== flag.tokenId) return false;
+    const grid = deps.grid ?? tokenDoc.parent?.grid?.size ?? tokenDoc.scene?.grid?.size ?? canvas?.grid?.size;
+    const token = { x: changes.x ?? tokenDoc.x, y: changes.y ?? tokenDoc.y, elevation: changes.elevation ?? tokenDoc.elevation };
+    if (!shouldClearReveal({ flag, token, grid })) return false;
+    return await clearGoDarkReveal({ actor });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1394: clearing the Go Dark reveal on a move failed:`, err?.message ?? err);
+    return false;
+  }
+}
+
+/** The wisp can no longer be Invisible through Go Dark: no Invisible
+ * condition left, or the go-dark option is off. */
+const goDarkInvisibleGone = (actor) => !actor?.hasCondition?.("invisible") || !rollOptionIsOn(actor, GO_DARK_TOGGLE);
+
+/** deleteItem hook target: a real invisible condition item ended (a spell, the
+ * GM). Clears the reveal when no Invisible is left. Active GM only; never
+ * throws. */
+export async function handleGoDarkRevealInvisibleEnded(item, deps = {}) {
+  try {
+    if (item?.type !== "condition" || (item.slug ?? item.system?.slug) !== "invisible") return false;
+    if (!goDarkGM(deps)) return false;
+    const actor = item.parent;
+    if (!goDarkFlag(actor) || actor.hasCondition?.("invisible")) return false;
+    return await clearGoDarkReveal({ actor });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1394: clearing the Go Dark reveal on Invisible ending failed:`, err?.message ?? err);
+    return false;
+  }
+}
+
+/** updateItem hook target: Go Dark's Invisible is in-memory only (no item to
+ * delete), so turning Go Dark off, or switching it to Hidden, arrives as an
+ * update to the Go Dark item's rules. Clears the reveal once the wisp is no
+ * longer Invisible. Active GM only; never throws. */
+export async function handleGoDarkRevealGoDarkToggled(item, changes, deps = {}) {
+  try {
+    if (item?.type !== "action" || item.name !== "Go Dark") return false;
+    if (changes?.system?.rules === undefined && changes?.["system.rules"] === undefined) return false;
+    if (!goDarkGM(deps)) return false;
+    const actor = item.parent;
+    if (!goDarkFlag(actor) || !goDarkInvisibleGone(actor)) return false;
+    return await clearGoDarkReveal({ actor });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1394: clearing the Go Dark reveal on a toggle failed:`, err?.message ?? err);
+    return false;
+  }
+}
+
+/** Combat end: every Go Dark reveal this module recorded is cleared, one
+ * failing actor not stopping the rest. Active GM only; never throws. */
+export async function clearGoDarkRevealsAtCombatEnd(combat, deps = {}) {
+  try {
+    if (!goDarkGM(deps)) return;
+    const combatants = combat?.combatants?.contents ?? Array.from(combat?.combatants ?? []);
+    for (const c of combatants) {
+      try {
+        if (c?.actor) await clearGoDarkReveal({ actor: c.actor });
+      } catch (err) {
+        console.error(`${MODULE_ID} | #1394: clearing a Go Dark reveal at combat end failed:`, err?.message ?? err);
+      }
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1394: Go Dark combat-end sweep failed:`, err?.message ?? err);
   }
 }
 
