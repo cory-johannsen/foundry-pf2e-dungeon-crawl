@@ -335,6 +335,27 @@ describe("#1402 Vengeful Throw (sedacthy marauder): a ranged spear Strike at a d
     expect(thrown.rollCalls[0].modifiers[0]).toMatchObject({ modifier: 2, type: "untyped" });
   });
 
+  // #1402 live failure: the live thrown Spear is a melee-type item whose range is `{ increment: 20 }` (the
+  // pack item has `range: null` and a `thrown-20` trait); the mock above used a bare number, which hid it.
+  it("takes no range-increment penalty when the live item's range is { increment: 20 } (25 ft: +2)", async () => {
+    const { thrown, marauder, damager } = setup(5);
+    thrown.item.system.range = { increment: 20 };
+    damageMessage(damager, marauder);
+    await drop(marauder, 20, 30);
+    expect(thrown.rollCalls[0].modifiers).toHaveLength(1);
+    expect(thrown.rollCalls[0].modifiers[0]).toMatchObject({ modifier: 2, type: "untyped", label: expect.stringContaining("no range increment penalty") });
+  });
+
+  it("takes no range-increment penalty when only the thrown-20 trait names the increment (25 ft: +2)", async () => {
+    const { thrown, marauder, damager } = setup(5);
+    thrown.item.system.range = null;
+    thrown.item.system.traits = { value: ["thrown-20"] };
+    damageMessage(damager, marauder);
+    await drop(marauder, 20, 30);
+    expect(thrown.rollCalls[0].modifiers).toHaveLength(1);
+    expect(thrown.rollCalls[0].modifiers[0]).toMatchObject({ modifier: 2, type: "untyped" });
+  });
+
   it("a marauder with only its melee Spear (no thrown Strike) does not run", async () => {
     const { melee, marauder, damager } = setup(4);
     marauder.actor.system.actions = [melee];
