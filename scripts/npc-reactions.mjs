@@ -76,6 +76,8 @@ export const REACTION_TRIGGERS = Object.freeze([
   "attackedInReach",
   // #1403: a creature in reach uses an action to Strike or attempt a skill check.
   "actionInReach",
+  // #1403: the reactor itself Grabs a creature (see registerNpcGrabReactions).
+  "reactorGrabs",
   "reactorHit",
   // #1402: the reactor took damage (a damaged-actor update; see dungeon-combat).
   "reactorDamaged",

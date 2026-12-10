@@ -26,6 +26,8 @@ export const WIRED_TRIGGERS = Object.freeze([
   // #1403: a creature in reach Strikes or attempts a skill check (the Strike half is emitted
   // from the attack-reaction path; Tail Lash, Wrappings Lash)
   "actionInReach",
+  // #1403: the reactor itself Grabs a creature (Deadly Mandibles; emitted from the recordGrab observer)
+  "reactorGrabs",
   "reactorHit",
   // #1402: a creature took damage (emitted from the actor-update damage detector)
   "reactorDamaged",

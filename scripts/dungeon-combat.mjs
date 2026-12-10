@@ -5176,14 +5176,41 @@ function noRangePenaltyOffset(strike, distanceFeet, throughIncrement) {
  *    drops damage for a turned-to-miss does so here.
  *  - `noRangePenalty` (+ `noRangePenaltyThroughIncrement`): cancels the thrown
  *    Strike's range-increment penalty through that increment.
- * `deps.strideByPosture` is a test seam.
+ *  - `pullFirst` (#1403): pull the target adjacent to the reactor first (Deadly Mandibles); a pull
+ *    that moves nothing leaves the reaction unspent and returns `{ performed: false }`.
+ * `deps.strideByPosture` and `deps.pullTokenToward` are test seams.
  * Returns `{ outcome, turnedToMiss, newOutcome, disrupted? }`.
  */
 export async function executeCounterStrikeReaction(combat, chosen, attacker, decision, deps = {}) {
   const { reactor, def, ctx } = chosen;
   const riders = def.riders ?? {};
-  await markReactionUsed(combat, reactor.id, combat.round);
   const notes = [];
+  // #1403: Deadly Mandibles pulls the creature adjacent BEFORE anything is spent. A pull that moves
+  // nothing (no legal adjacent space) spends no reaction and rolls nothing; a target already adjacent
+  // needs no pull.
+  let outOfReach = false;
+  if (riders.pullFirst) {
+    const gridSize = combat.scene?.grid?.size ?? 100;
+    const distance = chebyshevSquares(reactor.token, attacker.token, gridSize);
+    if (distance > 1) {
+      const pull = deps.pullTokenToward ?? pullTokenToward;
+      let moved = 0;
+      try {
+        moved = Number((await pull(combat, reactor, attacker, distance - 1))?.movedSquares) || 0;
+      } catch (err) {
+        console.error(`${MODULE_ID} | #1403: ${reactor?.name}'s ${def?.label} pull failed:`, err?.message ?? err);
+      }
+      if (moved <= 0) return { performed: false, outcome: null, turnedToMiss: false, newOutcome: ctx.outcome };
+      notes.push(`${reactor.name} pulls ${attacker?.name ?? "the creature"} ${moved} square${moved === 1 ? "" : "s"} toward it.`);
+      outOfReach = chebyshevSquares(reactor.token, attacker.token, gridSize) > 1;
+    }
+  }
+  await markReactionUsed(combat, reactor.id, combat.round);
+  if (outOfReach) {
+    notes.push("The creature could not be pulled adjacent, so no Strike is made.");
+    await postReactionChat(reactor, attacker, def, reactionDecisionNote(decision, notes.join(" ")));
+    return { performed: true, outcome: null, turnedToMiss: false, newOutcome: ctx.outcome };
+  }
   if (riders.shiftFirst) {
     try {
       const stride = deps.strideByPosture ?? strideByPosture;
@@ -6132,6 +6159,68 @@ export function registerChampionGrabReactions() {
   return onGrabRecorded(async (combat, grabber, target) => {
     if (!isActiveGmClient()) return;
     await handleAllyGrabbed(combat, grabber, target);
+  });
+}
+
+/**
+ * #1403: the reactorGrabs reactions (Deadly Mandibles) `grabber` has for having just Grabbed
+ * `target` with `limb` (the stored grab record's limb). The grabber itself is the reactor: an
+ * agent-controlled, not-defeated creature whose reaction is unused, with the def's limb match
+ * (`triggerParams.limb`; a null limb on either side never matches) and a ready melee Strike of the
+ * def's limb. A `pullFirst` row needs no reach (the pull brings the target in); any other row needs
+ * the Strike to reach the target now.
+ */
+export function collectGrabReactorOptions(combat, grabber, target, limb) {
+  if (!grabber?.actor || !grabber.token || !target?.token || grabber.isDefeated || target.isDefeated) return [];
+  if (!isReactionActor(grabber)) return [];
+  if (getReactionUsed(combat, grabber.id, combat.round)) return [];
+  if (!combatantOpponents(combat, grabber).some((c) => c.id === target.id)) return [];
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const options = [];
+  for (const { def, item } of reactionItemsFor(grabber.actor)) {
+    if (!def.derived || def.triggers[0] !== "reactorGrabs") continue;
+    const wanted = def.triggerParams?.limb ?? null;
+    if (wanted && String(limb ?? "").toLowerCase() !== wanted) continue;
+    let matched;
+    if (def.riders?.pullFirst) {
+      const ready = (grabber.actor.system?.actions ?? [])
+        .filter((a) => strikeUsable(a) && !a.item?.isRanged)
+        .map((a) => ({ slug: a.item?.slug ?? a.slug ?? a.label, label: a.label }));
+      matched = def.limb ? matchMultiStrikeActionSlug(def.limb, ready) : ready[0] ?? null;
+    } else {
+      matched = strikeReactionAt(grabber, def.limb, target.token, gridSize, gridDistanceFt);
+    }
+    if (!matched) continue;
+    options.push({ reactor: grabber, def, ctx: { item, actionSlug: matched.slug, attackTotal: null, dcValue: null, natural: null, outcome: null } });
+  }
+  return options;
+}
+
+/**
+ * #1403: wires the reactorGrabs reactions to `recordGrab` (active GM client only); called once at
+ * `ready`, beside registerChampionGrabReactions. `recordGrab` notifies observers on EVERY call,
+ * including a re-record of the same grab, so each grab (grabber, target, round) is answered once.
+ * Returns the unsubscribe function.
+ */
+export function registerNpcGrabReactions() {
+  const answered = new Set();
+  return onGrabRecorded(async (combat, grabber, target) => {
+    if (!isActiveGmClient()) return;
+    const key = `${combat.id}:${grabber.id}:${target.id}:${combat.round}`;
+    if (answered.has(key)) return;
+    if (answered.size > 200) answered.clear();
+    answered.add(key);
+    try {
+      const limb = combat.getFlag?.(MODULE_ID, "grabs")?.[grabber.id]?.limb ?? null;
+      const options = collectGrabReactorOptions(combat, grabber, target, limb);
+      if (!options.length) return;
+      await resolveReactions(combat, { trigger: "reactorGrabs", mover: target, options }, (chosen, decision) =>
+        executeCounterStrikeReaction(combat, chosen, target, decision),
+      );
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1403: grab reaction failed:`, err?.message ?? err);
+    }
   });
 }
 

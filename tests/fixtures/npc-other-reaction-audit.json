@@ -14,7 +14,7 @@
    "reactorDamaged": 2,
    "actionInReach": 10
   },
-  "offered": 46,
+  "offered": 47,
   "withParsedTrigger": 80
  },
  "rows": [
@@ -358,8 +358,8 @@
    "creature": "Giant Mantis",
    "reaction": "Deadly Mandibles",
    "trigger": "reactorGrabs",
-   "effect": null,
-   "offered": false,
+   "effect": "counterStrike",
+   "offered": true,
    "html": "<p><strong>Trigger</strong> The giant mantis @UUID[Compendium.pf2e.conditionitems.Item.Grabbed]{Grabs} a creature with its leg.</p>\n<hr />\n<p><strong>Effect</strong> The mantis pulls the creature adjacent to it, then makes a mandibles Strike against the creature.</p>"
   },
   {

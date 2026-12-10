@@ -126,7 +126,8 @@ describe("derived defs and the registry merge point (#961)", () => {
   it("builds registry-shaped defs only for parsed, wired, executable reactions", () => {
     const tail = reaction("Tail Lash", TAIL_LASH);
     const howl = reaction("Warning Howl", "<p><strong>Trigger</strong> The start of combat</p>");
-    const grab = reaction("Grab", "<p><strong>Trigger</strong> The worm grabs a creature</p><p><strong>Effect</strong> The worm makes a bite Strike against the triggering creature.</p>");
+    // #1403: reactorGrabs is wired now, so the unexecutable example is a grab whose effect has no executable shape.
+    const grab = reaction("Grab", "<p><strong>Trigger</strong> The worm grabs a creature</p><p><strong>Effect</strong> The worm uses Swallow Whole against the grabbed creature.</p>");
     const defs = buildDerivedReactionDefs({ items: [tail, howl, grab] });
     expect(defs).toHaveLength(1);
     expect(defs[0]).toMatchObject({
@@ -141,7 +142,7 @@ describe("derived defs and the registry merge point (#961)", () => {
     });
     expect(defs[0].match.test("Tail Lash")).toBe(true);
     expect(defs[0].policy({})).toBe(true);
-    expect(WIRED_TRIGGERS).not.toContain("reactorGrabs");
+    expect(WIRED_TRIGGERS).toContain("reactorGrabs");
     expect(WIRED_TRIGGERS).toContain("actionInReach");
   });
   it("reactionItemsFor appends derived defs after registry rows, each item at most once", () => {
