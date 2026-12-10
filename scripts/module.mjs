@@ -93,6 +93,8 @@ import {
   maybeResolveCombatForCondition,
   autoDefeatZeroHpNpcs,
   handleCrumbleActorUpdate,
+  handleSwallowRuptureActorUpdate, // #1421
+  handleSwallowCorpseHud, // #1421
   handleReactorDamagedActorUpdate,
   handleOstoviteActorPreUpdate,
   handleOstoviteActorUpdate,
@@ -1131,12 +1133,16 @@ Hooks.on("preUpdateActor", (actor, changes, options) => handleOstoviteActorPreUp
 Hooks.on("preUpdateActor", (actor, changes) => rememberHpBeforeSleepUpdate(actor, changes));
 // #1247: GM-only "Rebuild bone chariot" action in the Token HUD.
 Hooks.on("renderTokenHUD", (app, element) => handleChariotRebuildHud(app, element));
+// #1421: GM-only "Cut free" action on a dead swallower that still holds a creature.
+Hooks.on("renderTokenHUD", (app, element) => handleSwallowCorpseHud(app, element));
 Hooks.on("updateActor", async (actor, changes, options) => {
   // #1156: a destroyed bone chariot lands its transition before the defeat.
   await handleOstoviteActorUpdate(actor, changes, options);
   await autoDefeatZeroHpNpcs(actor, changes);
   // #1422: a Crumble creature damaged by a hostile source atop rock or earth.
   await handleCrumbleActorUpdate(actor, changes, options);
+  // #1421: a single piercing or slashing hit at a swallower's Rupture value frees what it swallowed.
+  await handleSwallowRuptureActorUpdate(actor, changes, options);
   // #1402: a creature with a reactorDamaged reaction (Retaliating Strike, Vengeful Throw) that took damage.
   await handleReactorDamagedActorUpdate(actor, changes, options);
   // #1105: a sleeper that took damage wakes (active GM; errors are contained inside).

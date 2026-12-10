@@ -71,7 +71,7 @@ import { evaluateRandomTableRoll, announceRandomTableRoll } from "./npc-random-t
 import { evaluatePriorState, pickBlock, collectGmNotes, resolveBlockDurations, oncePerTurnGuard, recordUse, resolveImmuneUntil, roundTurnReached, runCounteractStep, dismissCandidates, executeDismiss, postDismissCard } from "./aura-linked-save.mjs";
 import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget, pickAlternativeCheck } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreaturesAlongPath, scorePathHits } from "./npc-move-parse.mjs";
-import { loadSwallowTable, swallowEntryFor, swallowDecision } from "./npc-swallow.mjs"; // #1421
+import { loadSwallowTable, swallowEntryFor, swallowDecision, ruptureFrees } from "./npc-swallow.mjs"; // #1421
 import { getCarryTable, loadCarryTable, carryAllowance, carryForbidsFly, carryDestination, carryEntries } from "./npc-carry.mjs";
 import { immuneToCriticalHits, doubleOnCrit, applyGrabOnHit, applyChargeExtraDamage, applyStrikeDamageBonus, applyPostHitSave, releaseExpiredGrab, splitStrides, runStrideStrikes, runMoveStrikes, runStrideStrikeChain } from "./npc-move-trailing.mjs";
 import { makeTerrainContext, terrainAt } from "./terrain.mjs";
@@ -9321,6 +9321,8 @@ export function computeAreaMoveEntries(combat, combatant, actionsRemaining) {
     for (const c of escapeMistCandidates(combatant, mistDeps(combat))) entries.push({ ...c, itemId: null, descriptorKey: "escapeMist" });
     // #1611: a creature held by an Entangling Rune may Escape too (1 action).
     for (const c of escapeRuneCandidates(combatant, runeDeps(combat))) entries.push({ ...c, itemId: null, descriptorKey: "escapeRune" });
+    // #1421: a swallowed creature may Escape from inside the swallower (1 action).
+    for (const c of swallowEscapeCandidates(combatant, { combat })) entries.push({ ...c, itemId: null, descriptorKey: "escapeSwallow" });
   }
   return entries;
 }
@@ -15347,6 +15349,200 @@ export async function handleSwallowerTokenDeleted(tokenDoc) {
     }
   } catch (err) {
     console.error(`${MODULE_ID} | #1421: swallower token cleanup failed:`, err?.message ?? err);
+  }
+}
+
+// --- #1421: leaving the swallower (Escape, Rupture, cutting the corpse open) ---
+
+/** #1421: the Escape candidate for an AI creature that is swallowed (1 action,
+ * Athletics or Acrobatics against the record's escape DC). A player character
+ * gets none: the GM adjudicates their Escape. `deps.combat`. */
+export function swallowEscapeCandidates(combatant, deps) {
+  const record = swallowRecordOf(deps?.combat, combatant?.id);
+  if (!record || !Number.isFinite(record.escapeDc)) return [];
+  if (combatant?.actor?.type === "character" || combatant?.actor?.hasPlayerOwner) return [];
+  return [{ type: "escapeSwallow", slug: "escape-the-swallower", name: "Escape the swallower", cost: 1, dc: record.escapeDc, summary: `Escape from inside the swallower (Athletics or Acrobatics vs DC ${record.escapeDc})` }];
+}
+
+/**
+ * #1421: a swallowed creature's Escape. The better of Athletics and Acrobatics
+ * against the record's DC; a success frees it beside the swallower
+ * (reason "escaped") and releases any OTHER creature the swallower's jaws
+ * still grab; a failure changes nothing. `deps.rollSkill(combatant, slug, dc)`
+ * -> outcome (defaults to a real skill roll).
+ */
+export async function executeSwallowEscape(combat, combatant, deps = {}) {
+  const record = swallowRecordOf(combat, combatant?.id);
+  if (!record) return { performed: false };
+  const rollSkill = deps.rollSkill ?? mistDeps(combat).rollSkill;
+  const result = await executeEscapeMist(
+    combatant,
+    {
+      markerOf: () => ({ escapeDC: record.escapeDc }),
+      rollSkill,
+      free: async () => {
+        await endSwallow(combat, combatant.id, { reason: "escaped" });
+        const swallower = Array.from(combat.combatants ?? []).find((c) => c.id === record.swallowerId);
+        if (swallower && grabRecordOf(combat, swallower.id)) await releaseGrab(combat, swallower);
+      },
+    },
+    { subject: "the swallower" },
+  );
+  return result;
+}
+
+/** Chat message ids already read for a Rupture check (bounded). */
+const ruptureMessagesUsed = new Set();
+
+/** #1421: the damage instance types and per-type totals of a damage-roll message, or null. */
+function damageOfMessage(message) {
+  const roll = message?.rolls?.[0];
+  if (!roll) return null;
+  const instances = Array.isArray(roll.instances) ? roll.instances : [];
+  const typed = instances.filter((i) => typeof i?.type === "string");
+  if (typed.length) return { instances: typed.map((i) => ({ type: i.type, total: Number(i.total) || 0 })) };
+  const base = roll.options?.damage?.damage?.base;
+  if (Array.isArray(base) && base.length === 1) return { instances: [{ type: base[0].damageType, total: Number(roll.total) || 0 }] };
+  return null;
+}
+
+/**
+ * #1421: the `updateActor` detector for Rupture. A swallower's HP dropped: the
+ * HP-before stash says it did, the newest unread damage chat message aimed at
+ * it says by how much of which type in ONE attack or spell. Every swallowed
+ * creature whose Rupture is met by that single hit's piercing and slashing
+ * damage is freed (reason "ruptured"); nothing sums across hits. Active GM
+ * only; each message is read once. Returns `{ freed }`. Never throws.
+ */
+export async function handleSwallowRuptureActorUpdate(actor, changes, options, deps = {}) {
+  const none = { freed: [] };
+  try {
+    if (!actor || typeof changes?.system?.attributes?.hp?.value !== "number") return none;
+    if (!(game.users?.activeGM?.isSelf ?? game.user?.isGM)) return none;
+    const hpAfter = actor.system?.attributes?.hp?.value;
+    let hpBefore = options?.pf2edcHpBefore ?? hpBeforeUpdate.get(actorKey(actor));
+    if (!Number.isFinite(hpBefore) && Number.isFinite(options?.damageTaken) && options.damageTaken > 0 && Number.isFinite(hpAfter)) {
+      hpBefore = hpAfter + options.damageTaken;
+    }
+    if (!(Number.isFinite(hpBefore) && Number.isFinite(hpAfter) && hpAfter < hpBefore)) return none;
+    const located = locateCombatantForActor(actor);
+    if (!located) return none;
+    const { combat, combatant } = located;
+    const held = Object.entries(readSwallows(combat)).filter(([, r]) => r?.swallowerId === combatant.id);
+    if (!held.length) return none;
+    const now = deps.now?.() ?? Date.now();
+    const tokenIds = Array.from(actor.getActiveTokens?.(false, true) ?? []).map((t) => t?.id).filter(Boolean);
+    if (combatant.tokenId) tokenIds.push(combatant.tokenId);
+    const list = Array.from(deps.messages?.() ?? game.messages?.contents ?? []);
+    let found = null;
+    for (let i = list.length - 1; i >= 0 && !found; i -= 1) {
+      const m = list[i];
+      if (!m || (m.id && ruptureMessagesUsed.has(m.id))) continue;
+      const stamp = Number(m.timestamp);
+      if (Number.isFinite(stamp) && now - stamp > CRITICAL_HINT_TTL_MS) continue;
+      if (!messageTargets(m, actor.id, tokenIds) || !damageOfMessage(m)) continue;
+      found = m;
+    }
+    if (!found) return none;
+    if (found.id) {
+      ruptureMessagesUsed.add(found.id);
+      if (ruptureMessagesUsed.size > 200) ruptureMessagesUsed.delete(ruptureMessagesUsed.values().next().value);
+    }
+    const { instances } = damageOfMessage(found);
+    const cutting = instances.filter((i) => i.type === "piercing" || i.type === "slashing");
+    const amount = cutting.reduce((sum, i) => sum + i.total, 0);
+    const damageTypes = [...new Set(cutting.map((i) => i.type))];
+    const freed = [];
+    for (const [id, record] of held) {
+      if (!ruptureFrees({ damageTypes, amount, rupture: record.rupture })) continue;
+      const { exited } = await endSwallow(combat, id, { reason: "ruptured" });
+      if (exited) freed.push(id);
+    }
+    return { freed };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1421: Rupture detection failed:`, err?.message ?? err);
+    return none;
+  }
+}
+
+const SWALLOW_CUT_ACTION = "pf2edc-swallow-cut";
+const SWALLOW_CUT_SELECTOR = `button[data-action="${SWALLOW_CUT_ACTION}"]`;
+
+/** #1421: asks the GM who is cutting (3 combined actions, a piercing or slashing weapon or unarmed attack). */
+async function confirmSwallowCut({ names, defaultCutter }) {
+  const loc = (k, d) => game.i18n.format?.(k, d) ?? k;
+  const result = await foundry.applications.api.DialogV2.confirm({
+    window: { title: game.i18n.localize("PF2EDC.Swallow.CutTitle") },
+    content: `<p>${escHtml(loc("PF2EDC.Swallow.CutPrompt", { names: names.join(", ") }))}</p><label>${escHtml(game.i18n.localize("PF2EDC.Swallow.CutWho"))} <input type="text" name="cutter" value="${escHtml(defaultCutter ?? "")}"></label>`,
+    yes: { callback: (_event, button) => String(button.form?.elements?.cutter?.value ?? "").trim() },
+    rejectClose: false,
+  });
+  return result ? { ok: true, cutter: result } : { ok: false };
+}
+
+/**
+ * #1421: cutting a dead swallower open. After the GM confirms who is spending
+ * the combined 3 actions (a weapon or unarmed attack dealing piercing or
+ * slashing), every creature it holds is freed (reason "cut"). Returns
+ * `{ freed, cutter? }`; a declined or nameless confirm frees nobody.
+ */
+export async function runSwallowCut({ combat, swallower, confirm = confirmSwallowCut }) {
+  const held = Object.entries(readSwallows(combat)).filter(([, r]) => r?.swallowerId === swallower?.id).map(([id]) => id);
+  if (!held.length) return { freed: [] };
+  const names = held.map((id) => Array.from(combat.combatants ?? []).find((c) => c.id === id)?.name ?? id);
+  const defaultCutter = combat.combatant?.name ?? "";
+  const answer = await confirm({ names, swallowerName: swallower?.name, defaultCutter });
+  if (!answer?.ok || !String(answer.cutter ?? "").trim()) return { freed: [] };
+  const cutter = String(answer.cutter).trim();
+  const freed = [];
+  for (const id of held) {
+    const { exited } = await endSwallow(combat, id, { reason: "cut" });
+    if (exited) freed.push(id);
+  }
+  try {
+    await postPublicChat(`<p><strong>${escHtml(cutter)}</strong> cuts ${escHtml(names.join(", "))} free of ${escHtml(swallower?.name ?? "the swallower")} (3 actions, piercing or slashing).</p>`);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1421: posting the cut-free note failed:`, err?.message ?? err);
+  }
+  return { freed, cutter };
+}
+
+/** #1421: `renderTokenHUD` handler -- the GM-only "Cut free" button, only on a
+ * dead swallower that still holds a swallowed creature. `overrides.run` is a test seam. */
+export function handleSwallowCorpseHud(app, element, overrides = {}) {
+  try {
+    const root = typeof element?.querySelector === "function" ? element : element?.[0];
+    if (!root) return;
+    root.querySelector(SWALLOW_CUT_SELECTOR)?.remove();
+    if (!game.user?.isGM) return;
+    const tokenId = app?.object?.document?.id ?? null;
+    if (!tokenId) return;
+    let found = null;
+    for (const combat of Array.from(game.combats?.contents ?? [])) {
+      if (!isModuleCombat(combat)) continue;
+      const swallower = Array.from(combat.combatants ?? []).find((c) => c.tokenId === tokenId);
+      if (!swallower) continue;
+      const dead = swallower.isDefeated || swallower.actor?.system?.attributes?.hp?.value <= 0;
+      if (dead && Object.values(readSwallows(combat)).some((r) => r?.swallowerId === swallower.id)) found = { combat, swallower };
+      break;
+    }
+    if (!found) return;
+    const label = game.i18n.localize("PF2EDC.Swallow.CutButton");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "control-icon";
+    button.dataset.action = SWALLOW_CUT_ACTION;
+    button.setAttribute("title", label);
+    button.setAttribute("aria-label", label);
+    button.innerHTML = '<i class="fa-solid fa-scissors"></i>';
+    const run = overrides.run ?? (() => runSwallowCut(found));
+    button.addEventListener("click", (event) => {
+      event.preventDefault();
+      void run();
+    });
+    (root.querySelector(".col.right") ?? root).append(button);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1421: cut-free HUD button failed:`, err?.message ?? err);
   }
 }
 
@@ -26266,6 +26462,11 @@ export async function applyAgentDecision(
     executionResult = result;
   } else if (candidate.type === "escapeRune") {
     const result = await executeEscapeRune(combatant, runeDeps(combat));
+    if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
+    executionResult = result;
+  } else if (candidate.type === "escapeSwallow") {
+    // #1421: the swallowed creature's Escape roll.
+    const result = await executeSwallowEscape(combat, combatant);
     if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
     executionResult = result;
   } else if (candidate.type === "dismissBeauty") {
