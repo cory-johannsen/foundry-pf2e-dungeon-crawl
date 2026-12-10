@@ -98,11 +98,11 @@ git commit -m "feat: Surgical Rend wounds a living target (Refs #1763)"
 - Modify: `scripts/surgical-wound.mjs` (`woundFollowUp(card, targetActor): { formula, damageType } | null`), `scripts/dungeon-combat.mjs` (`handleDamageRollForWound(message)`), `scripts/module.mjs` (`Hooks.on("createChatMessage", handleDamageRollForWound)` beside the existing handlers, GM-only like them)
 - Test: `tests/surgical-wound-damage.test.mjs` (new)
 
-- [ ] **Step 1: Write failing tests:** a damage card against a wounded target yields `1d6` precision of the card's damage type once; critical outcome doubles to `2d6`; an unwounded target, a card with no target, and a non-damage message yield nothing; the handler runs only on the active GM and applies the damage once per card (guard against double hooks by message id).
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/surgical-wound-damage.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.** Skip this task if Task 1 marked the hook unusable.
-- [ ] **Step 4: Run to verify pass:** same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** a damage card against a wounded target yields `1d6` precision of the card's damage type once; critical outcome doubles to `2d6`; an unwounded target, a card with no target, and a non-damage message yield nothing; the handler runs only on the active GM and applies the damage once per card (guard against double hooks by message id).
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/surgical-wound-damage.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.** Skip this task if Task 1 marked the hook unusable.
+- [x] **Step 4: Run to verify pass:** same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: wounded targets take +1d6 precision from any attacker (Refs #1763)"

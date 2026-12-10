@@ -74,3 +74,23 @@ export async function removeHealedWounds(actor) {
   await actor.deleteEmbeddedDocuments("Item", ids);
   return ids.length;
 }
+
+/**
+ * The extra damage a Strike deals to a wounded target (#1763): 1d6 precision
+ * (2d6 on a critical hit) of the card's first damage type, or null when the
+ * card is not a hit, the target is not wounded, or it has no HP left.
+ * `card` is `parseDamageCard`'s result.
+ */
+export function woundFollowUp(card, targetActor) {
+  if (!card || !targetActor) return null;
+  if (card.outcome !== "success" && card.outcome !== "criticalSuccess") return null;
+  if (!woundEffects(targetActor).length) return null;
+  const hp = targetActor.system?.attributes?.hp;
+  if (Number.isFinite(hp?.value) && hp.value <= 0) return null;
+  return { formula: card.outcome === "criticalSuccess" ? "2d6" : "1d6", damageType: card.damageTypes?.[0] ?? null };
+}
+
+/** The PF2e damage formula of a `woundFollowUp` result. */
+export function precisionFormula({ formula, damageType }) {
+  return damageType ? `(${formula}[precision])[${damageType}]` : `${formula}[precision]`;
+}

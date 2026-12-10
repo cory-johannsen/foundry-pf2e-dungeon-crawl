@@ -83,7 +83,7 @@ import { unevenZoneFor, walkStepsBalanced } from "./terrain-balance.mjs";
 import { buildCellCost } from "./terrain-modes.mjs";
 import { sizeAtMost, trampleBudget, trampleSetAlong, rankTrampleRoutes, trampleMultiplier, describeTrampleResult, TRAMPLE_OUTCOME_TEXT } from "./npc-trample.mjs";
 import { parseStrikePlusAbility, describeStrikePlus, lastActionSatisfies } from "./npc-strike-shapes.mjs";
-import { hasOrgansAndMuscle, woundEffects, removeHealedWounds } from "./surgical-wound.mjs";
+import { hasOrgansAndMuscle, woundEffects, removeHealedWounds, parseDamageCard, woundFollowUp, precisionFormula } from "./surgical-wound.mjs";
 import { findSpellRider, cachedSpellRiderTable, loadSpellRiderTable, spellRangeFeet, ambushToggleRule, planAmbushDestination } from "./npc-spell-riders.mjs";
 import { chooseDispelTarget, dispelEffect, effectCounteractDc } from "./npc-dispel.mjs";
 import { castInnateSpell, findInnateSpell } from "./npc-innate-cast.mjs";
@@ -18447,6 +18447,46 @@ export async function handleSurgicalWoundActorUpdate(actor, changes) {
   } catch (err) {
     console.error(`${MODULE_ID} | #1763: closing the surgical wound failed:`, err?.message);
     return 0;
+  }
+}
+
+/** Damage chat messages already given a wound follow-up (bounded). */
+const woundCardsHandled = new Set();
+
+/**
+ * #1763: Surgical Rend's "+1d6 precision from any attacker". A Strike's damage
+ * card (player- or module-rolled alike) against a wounded creature gets ONE
+ * separate follow-up of 1d6 precision (2d6 on a critical hit) of the card's
+ * damage type, applied to the card's own target. The original roll is not
+ * edited (no rule element on the target can add dice to an attacker's roll),
+ * so weaknesses and resistances apply to the extra damage on their own.
+ * Active GM only; each message once. Never throws.
+ */
+export async function handleDamageRollForWound(message) {
+  try {
+    if (!(game.users?.activeGM?.isSelf ?? game.user?.isGM)) return;
+    const context = message?.flags?.pf2e?.context;
+    if (context?.type !== "damage-roll") return;
+    if (!context.options?.includes("item:type:weapon") && !context.options?.includes("item:type:melee")) return;
+    if (message.id && woundCardsHandled.has(message.id)) return;
+    const card = parseDamageCard(message);
+    if (!card) return;
+    const token = fromUuidSync?.(context.target.token) ?? null;
+    const actor = token?.actor ?? null;
+    const follow = woundFollowUp(card, actor);
+    if (!follow) return;
+    if (message.id) {
+      woundCardsHandled.add(message.id);
+      if (woundCardsHandled.size > 200) woundCardsHandled.delete(woundCardsHandled.values().next().value);
+    }
+    const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
+    const roll = new DamageRollClass(precisionFormula(follow));
+    await roll.evaluate();
+    await actor.applyDamage({ damage: roll, token, outcome: "success" });
+    const name = globalThis.foundry?.utils?.escapeHTML?.(actor.name ?? "The target") ?? actor.name ?? "The target";
+    await ChatMessage.create({ content: `<p>${name} takes ${roll.total ?? follow.formula} extra precision damage from the surgical wound.</p>` });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1763: the surgical wound follow-up failed:`, err?.message);
   }
 }
 
