@@ -1,0 +1,286 @@
+/**
+ * #1105: "the target takes the effects of the <spell> spell" outcomes (Draxie
+ * Dust). Resolves the real spell from the PF2e spells-srd compendium, reads
+ * its FAILURE-degree paragraph (the ability's own save already failed, so the
+ * spell's save is never re-rolled), and turns it into an applicable outcome
+ * block: the module's closed outcome grammar over the spell text when it
+ * consumes every sentence, else the reviewed equivalent from
+ * data/npc-spell-equivalents.json -- which applies only while the spell's
+ * text still hashes to what was reviewed (the #984/#1047 rule).
+ *
+ * Pure: the compendium read (`getDocument`), the grammar (`parse`) and the
+ * equivalents table are injected, so this file imports no module code that
+ * would form a cycle with npc-ability-parse / save-outcome-effects. The
+ * sync offering gate (npc-random-table's `resolvable`) reads the
+ * resolution cache warmed once at `ready` (warmSpellOutcomes).
+ */
+import { hashText } from "./npc-prose-table.mjs";
+
+const MODULE_ID = "pf2e-dungeon-crawl";
+export const SPELL_PACK = "pf2e.spells-srd";
+export const SPELL_EQUIVALENT_EFFECT_KINDS = Object.freeze(["hostileActionBlock", "noteMarker"]);
+const SLUG_RE = /^[a-z0-9][a-z0-9-]*$/;
+const CONDITION_SLUG_RE = /^[a-z][a-z-]*$/;
+const HASH_RE = /^[0-9a-f]{14}$/;
+
+export function spellSlugOf(name) {
+  return String(name ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+}
+
+/** Enriched spell HTML as plain text: links collapse to their label (or name). */
+function plain(html) {
+  return String(html ?? "")
+    .replace(/@UUID\[[^\]]*\]\{([^}]*)\}/g, "$1")
+    .replace(/@UUID\[[^\]]*?([^.\]]+)\]/g, "$1")
+    .replace(/@\w+\[[^\]]*\]\{([^}]*)\}/g, "$1")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+const descriptionOf = (spell) => String(spell?.system?.description?.value ?? "");
+
+/** The failure-degree paragraph of a spell's description, as plain text ("" when it has none). */
+export function failureDegreeText(spell) {
+  const html = descriptionOf(spell);
+  const m = /<strong>\s*Failure\s*<\/strong>([\s\S]*?)(?=<strong>\s*(?:Critical\s+(?:Success|Failure)|Success|Heightened)|<hr|$)/i.exec(html);
+  return m ? plain(m[1]) : "";
+}
+
+/** `[{ rank, text }]` for each fixed "Heightened (4th)" block. */
+export function heightenedBlocks(spell) {
+  const html = descriptionOf(spell);
+  return [...html.matchAll(/<strong>\s*Heightened\s*\((\d+)(?:st|nd|rd|th)\)\s*<\/strong>([\s\S]*?)(?=<strong>\s*Heightened|$)/gi)].map((m) => ({
+    rank: Number(m[1]),
+    text: plain(m[2]),
+  }));
+}
+
+/** The hash an equivalent was reviewed against: the failure text plus every heightened block. */
+export function spellReviewHash(spell) {
+  const parts = [failureDegreeText(spell), ...heightenedBlocks(spell).map((b) => `${b.rank}: ${b.text}`)];
+  return hashText(parts.join("\n").toLowerCase());
+}
+
+const spellLevel = (spell) => {
+  const level = typeof spell === "number" ? spell : (spell?.level?.value ?? spell?.level ?? spell?.system?.level?.value);
+  return Number.isFinite(level) ? level : 1;
+};
+
+/** The rank the spell effect applies at: the entry's reviewed rank when given,
+ * else ceil(creature level / 2) clamped to [the spell's own rank, 10]. */
+export function spellRankFor({ entryRank = null, creatureLevel = 1, spell = null } = {}) {
+  if (Number.isInteger(entryRank) && entryRank > 0) return entryRank;
+  const derived = Math.ceil((Number(creatureLevel) || 1) / 2);
+  return Math.min(10, Math.max(spellLevel(spell), derived));
+}
+
+// --- the reviewed table ------------------------------------------------------
+
+const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+const isStr = (v) => typeof v === "string" && v.length > 0;
+const isPosNum = (v) => typeof v === "number" && Number.isFinite(v) && v > 0;
+
+/** Problems with one equivalent entry (empty when valid). */
+export function validateSpellEquivalentEntry(entry) {
+  const where = `entry ${isStr(entry?.slug) ? entry.slug : "?"}`;
+  if (!isObj(entry)) return [`${where}: must be an object`];
+  const problems = [];
+  if (!SLUG_RE.test(String(entry.slug))) problems.push(`${where}: slug must be kebab-case`);
+  if (!isStr(entry.name)) problems.push(`${where}: name required`);
+  if (!isStr(entry.book)) problems.push(`${where}: book required`);
+  if (!HASH_RE.test(String(entry.textHash))) problems.push(`${where}: textHash must be 14 hex digits`);
+  if (!isStr(entry.reviewedText)) problems.push(`${where}: reviewedText required`);
+  const f = entry.failure;
+  if (!isObj(f)) {
+    problems.push(`${where}: failure block required`);
+  } else {
+    if (!isPosNum(f.durationSeconds)) problems.push(`${where}: failure.durationSeconds must be positive`);
+    if (!Array.isArray(f.conditions) || !f.conditions.every((c) => isObj(c) && CONDITION_SLUG_RE.test(String(c.slug)) && (c.value === undefined || (Number.isInteger(c.value) && c.value >= 1)))) {
+      problems.push(`${where}: failure.conditions must be a list of { slug, value? }`);
+    }
+    if (!Array.isArray(f.effects) || !f.effects.every((e) => isObj(e) && SPELL_EQUIVALENT_EFFECT_KINDS.includes(e.kind))) {
+      problems.push(`${where}: failure.effects kinds must be one of ${SPELL_EQUIVALENT_EFFECT_KINDS.join("/")}`);
+    }
+    if (f.wakesOnDamage !== undefined && typeof f.wakesOnDamage !== "boolean") problems.push(`${where}: failure.wakesOnDamage must be boolean`);
+  }
+  if (!Array.isArray(entry.heightened)) {
+    problems.push(`${where}: heightened list required`);
+  } else {
+    for (const h of entry.heightened) {
+      if (!isObj(h) || !Number.isInteger(h.fromRank) || h.fromRank < 2 || h.fromRank > 10 || typeof h.understood !== "boolean") {
+        problems.push(`${where}: heightened entries need fromRank 2-10 and understood`);
+      } else if (h.understood && !isPosNum(h.durationSeconds)) {
+        problems.push(`${where}: an understood heightening needs a durationSeconds`);
+      } else if (!h.understood && !isStr(h.note)) {
+        problems.push(`${where}: a heightening the table does not model needs a note`);
+      }
+    }
+  }
+  return problems;
+}
+
+/** `{ entries, problems }`: bad entries (and duplicates) are dropped, never used. */
+export function validateSpellEquivalents(table) {
+  const list = Array.isArray(table) ? table : table?.entries;
+  if (!Array.isArray(list)) return { entries: [], problems: ["table must have an entries list"] };
+  const entries = [];
+  const problems = [];
+  const seen = new Set();
+  for (const entry of list) {
+    const own = validateSpellEquivalentEntry(entry);
+    if (own.length) {
+      problems.push(...own);
+    } else if (seen.has(entry.slug)) {
+      problems.push(`entry ${entry.slug}: duplicate slug`);
+    } else {
+      seen.add(entry.slug);
+      entries.push(entry);
+    }
+  }
+  return { entries, problems };
+}
+
+/** The valid reviewed equivalents of a parsed table (problems are logged). */
+export function loadSpellEquivalents(raw) {
+  const { entries, problems } = validateSpellEquivalents(raw);
+  for (const problem of problems) console.error(`${MODULE_ID} | #1105: skipping spell equivalent ${problem}`);
+  return entries;
+}
+
+// --- resolving ---------------------------------------------------------------
+
+const none = (reason, spell = null) => ({ via: "none", reason, ...(spell ? { spell } : {}) });
+
+/** A grammar block this module can apply: an effect (not "none"), no penalties
+ * (those need the degree executor), and nothing in a shape the spell path cannot create. */
+function usableGrammarBlock(block) {
+  if (!block || block.none) return null;
+  if ((block.penalties ?? []).length) return null;
+  const conditions = block.conditions ?? [];
+  const effects = block.effects ?? [];
+  if (!conditions.length && !effects.length) return null;
+  if (conditions.some((c) => typeof c.durationSeconds === "string")) return null;
+  return { conditions: conditions.map((c) => ({ ...c })), effects: effects.map((e) => ({ ...e })), durationSeconds: null };
+}
+
+/** The equivalent's failure block scaled to `rank`: the highest applicable
+ * understood heightening sets the duration; one the table does not model, or
+ * an understood one carrying a gmNote, is reported as a GM note. */
+function equivalentBlock(equivalent, rank) {
+  const f = equivalent.failure;
+  const block = {
+    durationSeconds: f.durationSeconds,
+    conditions: f.conditions.map((c) => ({ ...c })),
+    effects: f.effects.map((e) => ({ ...e })),
+    ...(f.wakesOnDamage !== undefined ? { wakesOnDamage: f.wakesOnDamage } : {}),
+  };
+  const notes = [];
+  for (const h of [...equivalent.heightened].sort((a, b) => a.fromRank - b.fromRank)) {
+    if (!(rank >= h.fromRank)) continue;
+    if (h.understood) {
+      block.durationSeconds = h.durationSeconds;
+      if (h.gmNote) notes.push(`Heightened (${h.fromRank}th): ${h.gmNote}`);
+    } else {
+      notes.push(`Heightened (${h.fromRank}th) not modelled, base effect applied: ${h.note}`);
+    }
+  }
+  return { block, notes };
+}
+
+/**
+ * Resolves what the spell's failure degree does, WITHOUT applying it.
+ * `{ via: "spell" | "reviewed" | "none", block?, spell?, notes?, reason? }`.
+ * `block` is `{ durationSeconds, conditions: [{ slug, value?, durationSeconds? }],
+ * effects, wakesOnDamage? }`. `getDocument(spellUuid, slug)` returns the spell
+ * item or null; `parse(failureText)` the grammar's degree block or null.
+ */
+export async function resolveSpellOutcome({ spellUuid, slug, getDocument, equivalents = [], parse = null, rank = null }) {
+  let doc;
+  try {
+    doc = await getDocument(spellUuid, slug);
+  } catch (err) {
+    return none(`loading the spell failed: ${err?.message ?? err}`);
+  }
+  if (!doc) return none(`spell ${slug} not found in the compendium`);
+  const failure = failureDegreeText(doc);
+  if (!failure) return none(`spell ${slug} has no failure-degree text`);
+  const spell = { slug, name: doc.name ?? slug, level: spellLevel(doc), uuid: spellUuid ?? null };
+  const effectiveRank = Number.isInteger(rank) ? rank : spell.level;
+  const heightened = heightenedBlocks(doc).filter((b) => b.rank <= effectiveRank);
+
+  let grammar = null;
+  try {
+    grammar = usableGrammarBlock(parse ? parse(failure) : null);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1105: grammar over ${slug} threw:`, err?.message);
+  }
+  if (grammar) {
+    const notes = heightened.map((b) => `Heightened (${b.rank}th) not modelled, base effect applied: ${b.text}`);
+    return { via: "spell", block: grammar, spell, notes };
+  }
+
+  const equivalent = equivalents.find((e) => e.slug === slug);
+  if (!equivalent) return none(`the grammar cannot read ${slug}'s failure text and there is no reviewed equivalent`, spell);
+  if (equivalent.textHash !== spellReviewHash(doc)) return none(`the text of ${slug} changed since it was reviewed (stale equivalent disabled)`, spell);
+  const { block, notes } = equivalentBlock(equivalent, effectiveRank);
+  return { via: "reviewed", block, spell, notes };
+}
+
+// --- the compendium read, the grammar and the offering cache ------------------
+
+let config = { parse: null, equivalents: [], getDocument: null };
+
+/** Wires the grammar entry point, the equivalents and the compendium reader
+ * (module `ready`; tests inject their own). */
+export function configureSpellOutcome(partial) {
+  config = { ...config, ...partial };
+}
+
+export const spellOutcomeConfig = () => config;
+
+/** The real compendium read: the entry's uuid, else the pack index by slug/name. */
+export async function getSpellDocument(spellUuid, slug) {
+  try {
+    const doc = await globalThis.fromUuid?.(spellUuid);
+    if (doc) return doc;
+  } catch {
+    /* fall through to the index */
+  }
+  const pack = globalThis.game?.packs?.get?.(SPELL_PACK);
+  if (!pack) return null;
+  const index = Array.from((await pack.getIndex?.({ fields: ["system.slug"] })) ?? []);
+  const found = index.find((e) => e.system?.slug === slug || spellSlugOf(e.name) === slug);
+  return found ? pack.getDocument(found._id) : null;
+}
+
+/** The resolution for `slug` using the configured seams, never rejecting. */
+export function resolveConfigured({ spellUuid, slug, rank = null }, deps = {}) {
+  return resolveSpellOutcome({
+    spellUuid,
+    slug,
+    rank,
+    getDocument: deps.getDocument ?? config.getDocument ?? getSpellDocument,
+    equivalents: deps.equivalents ?? config.equivalents,
+    parse: deps.parse ?? config.parse,
+  });
+}
+
+/** slug -> "spell" | "reviewed" | "none": the synchronous offering gate's view. */
+const resolutions = new Map();
+export const isSpellOutcomeResolved = (slug) => ["spell", "reviewed"].includes(resolutions.get(slug));
+export const setSpellOutcomeResolution = (slug, via) => (via ? resolutions.set(slug, via) : resolutions.delete(slug));
+export const clearSpellOutcomeResolutions = () => resolutions.clear();
+
+/** Resolves each `{ spellUuid, slug }` (without applying) and records the
+ * result for the sync gate. Returns slug -> resolution. */
+export async function warmSpellOutcomes(entries, deps = {}) {
+  const out = {};
+  for (const { spellUuid, slug } of entries) {
+    const r = await resolveConfigured({ spellUuid, slug }, deps);
+    resolutions.set(slug, r.via);
+    out[slug] = r;
+  }
+  return out;
+}

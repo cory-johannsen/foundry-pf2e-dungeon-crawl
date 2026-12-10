@@ -1,0 +1,91 @@
+{
+ "source": "pf2e 8.7.2 packs/spells (spells-srd), read from a copy of /srv/foundry/data/Data/systems/pf2e/packs/spells via classic-level",
+ "spells": {
+  "sleep": {
+   "_id": "o4lRVTwSxnOOn5vl",
+   "name": "Sleep",
+   "type": "spell",
+   "system": {
+    "slug": "sleep",
+    "level": {
+     "value": 1
+    },
+    "duration": {
+     "sustained": false,
+     "value": ""
+    },
+    "description": {
+     "value": "<p>Each creature in the area becomes drowsy, possibly nodding off. A creature that falls @UUID[Compendium.pf2e.conditionitems.Item.fBnFDH2MTzgFijKf]{Unconscious} from this spell doesn't fall @UUID[Compendium.pf2e.conditionitems.Item.j91X7x0XSomq8d60]{Prone} or release what it's holding. This spell doesn't prevent creatures from waking up due to a successful Perception check, limiting its utility in combat.</p><hr /><p><strong>Critical Success</strong> The creature is unaffected.</p>\n<p><strong>Success</strong> The creature takes a –1 status penalty to Perception checks for 1 round.</p>\n<p><strong>Failure</strong> The creature falls unconscious. If it's still unconscious after 1 minute, it wakes up automatically.</p>\n<p><strong>Critical Failure</strong> The creature falls unconscious. If it's still unconscious after 1 hour, it wakes up automatically.</p><hr /><p><strong>Heightened (4th)</strong> The creatures fall unconscious for 1 round on a failure or 1 minute on a critical failure. They fall prone and release what they're holding, and they can't attempt Perception checks to wake up. When the duration ends, the creature is sleeping normally instead of automatically waking up.</p>"
+    },
+    "publication": {
+     "license": "ORC",
+     "remaster": true,
+     "title": "Pathfinder Player Core"
+    },
+    "traits": {
+     "rarity": "common",
+     "traditions": [
+      "arcane",
+      "occult"
+     ],
+     "value": [
+      "concentrate",
+      "incapacitation",
+      "manipulate",
+      "mental",
+      "sleep"
+     ]
+    }
+   }
+  },
+  "charm": {
+   "_id": "vLA0q0WOK2YPuJs6",
+   "name": "Charm",
+   "type": "spell",
+   "system": {
+    "slug": "charm",
+    "level": {
+     "value": 1
+    },
+    "duration": {
+     "sustained": false,
+     "value": "1 hour"
+    },
+    "heightening": {
+     "levels": {
+      "8": {
+       "target": {
+        "value": "10 creatures"
+       }
+      }
+     },
+     "type": "fixed"
+    },
+    "description": {
+     "value": "<p>To the target, your words are honey and your visage seems bathed in a dreamy haze. It must attempt a Will save, with a +4 circumstance bonus if you or your allies recently threatened it or used hostile actions against it.</p>\n<p>You can Dismiss the spell. If you use hostile actions against the target, the spell ends. When the spell ends, the target doesn't necessarily realize it was charmed unless its friendship with you or the actions you convinced it to take clash with its expectations, meaning you could potentially convince the target to continue being your friend via mundane means.</p>\n<hr />\n<p><strong>Critical Success</strong> The target is unaffected and aware you tried to charm it.</p>\n<p><strong>Success</strong> The target is unaffected but thinks your spell was something harmless instead of charm, unless it identifies the spell.</p>\n<p><strong>Failure</strong> The target's attitude becomes @UUID[Compendium.pf2e.conditionitems.Item.v66R7FdOf11l94im]{Friendly} toward you. If it was Friendly, it becomes @UUID[Compendium.pf2e.conditionitems.Item.v44P3WUcU1j0115l]{Helpful}. It can't use hostile actions against you.</p>\n<p><strong>Critical Failure</strong> The target's attitude becomes Helpful toward you, and it can't use hostile actions against you.</p>\n<hr />\n<p><strong>Heightened (4th)</strong> The duration lasts until the next time you make your daily preparations.</p>\n<p><strong>Heightened (8th)</strong> The duration lasts until the next time you make your daily preparations, and you can target up to 10 creatures.</p>"
+    },
+    "publication": {
+     "license": "ORC",
+     "remaster": true,
+     "title": "Pathfinder Player Core"
+    },
+    "traits": {
+     "rarity": "common",
+     "traditions": [
+      "arcane",
+      "occult",
+      "primal"
+     ],
+     "value": [
+      "concentrate",
+      "emotion",
+      "incapacitation",
+      "manipulate",
+      "mental",
+      "subtle"
+     ]
+    }
+   }
+  }
+ }
+}
