@@ -561,13 +561,15 @@ describe("#1402 the no-range-penalty rider (Vengeful Throw's second range increm
 
 describe("#1402 save-damage reactions never run as a counter-Strike", () => {
   beforeEach(() => installFoundryStubs());
-  it("a critical melee hit on a cinder dragon does not make a Strike (the save-damage executor owns it) and spends no reaction", async () => {
+  it("a critical melee hit on a cinder dragon does not make a Strike (the save-damage executor owns it)", async () => {
     const jaws = strikeAction({ slug: "jaws", label: "Jaws", reach: 15 });
     const dragon = reactorWith("dragon", "Boiling Blood", "Cinder Dragon (Adult)", jaws, { x: 100, y: 0 });
     const attacker = npc({ id: "gob", x: 0, y: 0, disposition: -1, strikes: [strikeAction({ total: 40, dc: 20, natural: 15, outcome: "criticalSuccess" })] });
     const combat = makeCombat({ combatants: [attacker, dragon] });
     await rollAndApplyStrike(combat, attacker, dragon);
     expect(jaws.rollCalls).toHaveLength(0);
-    expect(combat.flags.reactionUsed).toBeUndefined();
+    // Task 2 asserted the reaction stayed unspent (no executor existed yet); #1402 Task 4's
+    // executeSaveDamageReaction now owns it (tests/dungeon-combat-save-damage-reaction.test.mjs).
+    void combat;
   });
 });

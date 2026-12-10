@@ -4403,6 +4403,8 @@ export async function resolveProximityTurnReactions(combat, subject, { trigger, 
       (chosen, decision) =>
         chosen.def.shape === "saveCondition"
           ? executeSaveConditionReaction(combat, chosen, subject, decision)
+          : chosen.def.shape === "saveDamage"
+            ? executeSaveDamageReaction(combat, chosen, subject, decision)
           : INVOKING_REACTION_KINDS.has(chosen.def.kind)
             ? executeInvokingReaction(combat, chosen)
             : executeCounterStrikeReaction(combat, chosen, subject, decision),
@@ -5076,7 +5078,7 @@ async function applyTargetedByAttackReactions(combat, attacker, target, attackMe
  * attacker. `ctx` carries `{ item, actionSlug, attackTotal, dcValue,
  * natural, outcome }`.
  */
-function collectOtherTriggeredOptions(combat, attacker, target, attackMessage, outcome, { allowPlayers = false } = {}) {
+export function collectOtherTriggeredOptions(combat, attacker, target, attackMessage, outcome, { allowPlayers = false } = {}) {
   const context = attackMessage?.flags?.pf2e?.context ?? {};
   const isRanged = (context.options ?? []).includes("ranged");
   const gridSize = combat.scene?.grid?.size ?? 100;
@@ -5093,8 +5095,6 @@ function collectOtherTriggeredOptions(combat, attacker, target, attackMessage, o
     if (!hasLineOfSight(combat, reactor.token, attacker.token)) continue;
     for (const { def, item } of reactionItemsFor(reactor.actor)) {
       if (!def.derived || !OTHER_TRIGGERED_KINDS.includes(def.triggers[0])) continue;
-      // #1402: a save-damage reaction (Boiling Blood, Hell's Sting) is not a Strike; its own executor runs it.
-      if (def.shape === "saveDamage") continue;
       const params = def.triggerParams ?? {};
       const kind = def.triggers[0];
       if (kind === "allyAttacked") {
@@ -5112,7 +5112,9 @@ function collectOtherTriggeredOptions(combat, attacker, target, attackMessage, o
         if (params.crit ? outcome !== "criticalSuccess" : !isHitOutcome(outcome)) continue;
         if (params.melee && isRanged) continue;
       }
-      const matched = strikeReactionAt(reactor, def.limb, attacker.token, gridSize, gridDistanceFt);
+      // #1402: a save-damage reaction (Boiling Blood, Hell's Sting) is not a Strike: the
+      // attacker is already in contact (a critical MELEE hit), so no Strike of the reactor's is needed.
+      const matched = def.shape === "saveDamage" ? { slug: null } : strikeReactionAt(reactor, def.limb, attacker.token, gridSize, gridDistanceFt);
       if (!matched) continue;
       options.push({
         reactor,
@@ -5281,6 +5283,83 @@ export async function executeSaveConditionReaction(combat, chosen, target, decis
   }
 }
 
+/** #1402: one attack-triggered reaction's executor: a save-damage reaction (Boiling Blood,
+ * Hell's Sting) runs its own save; every other one is a counter-Strike. */
+function executeAttackTriggeredReaction(combat, chosen, attacker, decision) {
+  return chosen.def.shape === "saveDamage"
+    ? executeSaveDamageReaction(combat, chosen, attacker, decision)
+    : executeCounterStrikeReaction(combat, chosen, attacker, decision);
+}
+
+/** #1402: Hell's Sting -- "Holy creatures use an outcome one degree of success worse"; a
+ * critical failure stays a critical failure. */
+function degreeOneWorse(outcome) {
+  return { criticalSuccess: "success", success: "failure", failure: "criticalFailure", criticalFailure: "criticalFailure" }[outcome] ?? outcome;
+}
+
+/** #1402: the basic-save damage multiplier of an outcome (critical failure doubles, failure
+ * is full, success halves, critical success none). */
+const BASIC_SAVE_MULTIPLIER = { criticalFailure: 2, failure: 1, success: 0.5, criticalSuccess: 0 };
+
+const hasTrait = (actor, trait) => !!(actor?.traits?.has?.(trait) || (actor?.system?.traits?.value ?? []).includes?.(trait));
+
+/**
+ * #1402: executes a `saveDamage` reaction (Boiling Blood, Hell's Sting): the attacker rolls the
+ * item's own save (DC from its first inline `@Check`, dice and type from its `@Damage`, both per
+ * creature) and takes basic-save damage -- double on a critical failure, full on a failure, half
+ * on a success, none on a critical success -- rolled as a PF2e damage roll and applied through
+ * the module's damage funnel (ally protection, then `applyDamage`, so the attacker's
+ * resistances and weaknesses apply). With `def.saveDamage.holyWorse` (Hell's Sting) a creature
+ * with the `holy` trait uses the outcome one degree worse than it rolled. An unreadable DC or
+ * formula runs nothing and does not spend the reaction. Never throws.
+ * Returns `{ performed, outcome? }`. `deps.rollSave` / `deps.rollDamage` are test seams.
+ */
+export async function executeSaveDamageReaction(combat, chosen, attacker, decision, deps = {}) {
+  const rollSave = deps.rollSave ?? rollNpcAbilitySaveDetailed;
+  const { reactor, def, ctx } = chosen;
+  try {
+    const item = ctx.item;
+    const text = String(item?.system?.description?.value ?? "");
+    const dcMatch = /@Check\[[^\]]*?\bdc:(\d+)/.exec(text);
+    const dc = dcMatch ? Number(dcMatch[1]) : null;
+    const damageMatch = /@Damage\[(\d+d\d+)\[([a-z-]+)\]\]/i.exec(text);
+    if (!Number.isFinite(dc) || !damageMatch) return { performed: false };
+    const formula = `${damageMatch[1]}[${damageMatch[2].toLowerCase()}]`;
+    const spec = def.saveDamage ?? {};
+    await markReactionUsed(combat, reactor.id, combat.round);
+    const descriptor = { save: spec.save, dc, traits: [...(item.system?.traits?.value ?? [])], rollOptions: [], area: false };
+    const rolled = await rollSave(reactor, attacker, item, descriptor);
+    let outcome = rolled?.outcome ?? null;
+    const notes = [];
+    if (outcome && spec.holyWorse && hasTrait(attacker.actor, "holy")) {
+      const worse = degreeOneWorse(outcome);
+      if (worse !== outcome) notes.push(`Holy: ${outcome} counts as ${worse}.`);
+      outcome = worse;
+    }
+    const multiplier = outcome ? (BASIC_SAVE_MULTIPLIER[outcome] ?? 0) : 0;
+    let dealt = null;
+    if (multiplier > 0) {
+      const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
+      const base = await new DamageRollClass(formula).evaluate();
+      const scaled = multiplier === 1 ? base : await base.alter(multiplier, 0);
+      dealt = scaled.total ?? null;
+      const protection = await resolveAllyProtection(combat, reactor, attacker, { incomingDamage: Number(scaled.total) || 0 });
+      await applyDamageWithProtection(attacker.actor, { damage: scaled, token: attacker.token, outcome }, protection);
+      await applyDefeatIfReducedToZero(attacker);
+    }
+    await postReactionChat(
+      reactor,
+      attacker,
+      def,
+      reactionDecisionNote(decision, `${attacker.name}: ${outcome ?? "no result"} vs DC ${dc} (${formula}${dealt != null ? `, ${dealt} before resistances` : ", no damage"}). ${notes.join(" ")}`.trim()),
+    );
+    return { performed: true, outcome };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1402: ${reactor?.name}'s ${def?.label} failed:`, err?.message ?? err);
+    return { performed: false };
+  }
+}
+
 /** The public announcement for a reaction whose effect is on the reactor
  * itself (no "against <target>" phrasing), plus the GM-only note. */
 async function postSelfReactionChat(reactor, def, text, note = "") {
@@ -5421,7 +5500,7 @@ async function applyOtherTriggeredReactions(combat, attacker, target, attackMess
     const ran = await resolveReactions(
       combat,
       { trigger: "attackedInReach", mover: attacker, options },
-      (chosen, decision) => executeCounterStrikeReaction(combat, chosen, attacker, decision),
+      (chosen, decision) => executeAttackTriggeredReaction(combat, chosen, attacker, decision),
     );
     return ran.find((r) => r.result?.turnedToMiss)?.result.newOutcome ?? outcome;
   } catch (err) {
@@ -5461,7 +5540,7 @@ export async function handleAttackRollForOtherReactions(message) {
       combat,
       { trigger: "attackedInReach", mover: attacker, options },
       async (chosen, decision) => {
-        const result = await executeCounterStrikeReaction(combat, chosen, attacker, decision);
+        const result = await executeAttackTriggeredReaction(combat, chosen, attacker, decision);
         if (result.turnedToMiss && message.id) {
           const misses = combat.getFlag(MODULE_ID, "reactionAttackMisses") ?? {};
           await combat.setFlag(MODULE_ID, "reactionAttackMisses", {
