@@ -243,3 +243,63 @@ describe("the other ways a carried grab ends (#1385)", () => {
     expect(roc.actor.decreaseCondition).not.toHaveBeenCalled();
   });
 });
+
+describe("re-grab of a different creature settles the old carry (#1907)", () => {
+  async function carrying({ encumberedApplied = true } = {}) {
+    const roc = combatant("roc", { conditions: encumberedApplied ? ["encumbered"] : [] });
+    const a = combatant("a", { conditions: ["grabbed"], elevation: 30 });
+    const b = combatant("b", { elevation: 0 });
+    const combat = makeCombat([roc, a, b]);
+    await recordGrab(combat, roc, a, { limb: "Talon" });
+    await setGrabCarry(combat, "roc", { mode: "fly", restoreElevation: 10, encumberedApplied });
+    return { roc, a, b, combat };
+  }
+
+  it("restores the old captive's elevation, removes module-applied Encumbered, stores no carry", async () => {
+    const { roc, a, b, combat } = await carrying();
+    await recordGrab(combat, roc, b, { limb: "Talon" });
+    expect(a.token.update).toHaveBeenCalledWith({ elevation: 10 });
+    expect(b.token.update).not.toHaveBeenCalled();
+    expect(roc.actor.decreaseCondition).toHaveBeenCalledWith("encumbered", { forceRemove: true });
+    const rec = grabRecordOf(combat, "roc");
+    expect(rec.targetId).toBe("b");
+    expect(rec.carry).toBeUndefined();
+  });
+
+  it("re-grabbing the same creature keeps the carry and settles nothing", async () => {
+    const { roc, a, combat } = await carrying();
+    await recordGrab(combat, roc, a, { limb: "Talon" });
+    expect(a.token.update).not.toHaveBeenCalled();
+    expect(roc.actor.decreaseCondition).not.toHaveBeenCalled();
+    expect(grabRecordOf(combat, "roc").carry).toBeTruthy();
+  });
+
+  it("a previous record without a carry block makes no token or condition calls", async () => {
+    const roc = combatant("roc");
+    const a = combatant("a");
+    const b = combatant("b");
+    const combat = makeCombat([roc, a, b]);
+    await recordGrab(combat, roc, a, { limb: "Talon" });
+    await recordGrab(combat, roc, b, { limb: "Talon" });
+    expect(a.token.update).not.toHaveBeenCalled();
+    expect(roc.actor.decreaseCondition).not.toHaveBeenCalled();
+  });
+
+  it("leaves Encumbered the actor had on its own", async () => {
+    const { roc, a, b, combat } = await carrying({ encumberedApplied: false });
+    roc.actor.conditions = [{ slug: "encumbered" }];
+    await recordGrab(combat, roc, b, { limb: "Talon" });
+    expect(a.token.update).toHaveBeenCalledWith({ elevation: 10 });
+    expect(roc.actor.decreaseCondition).not.toHaveBeenCalled();
+  });
+
+  it("a rejecting token update still stores the new record", async () => {
+    const { roc, a, b, combat } = await carrying();
+    a.token.update.mockRejectedValue(new Error("boom"));
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    await recordGrab(combat, roc, b, { limb: "Talon" });
+    expect(grabRecordOf(combat, "roc").targetId).toBe("b");
+    expect(spy).toHaveBeenCalled();
+    spy.mockRestore();
+  });
+});

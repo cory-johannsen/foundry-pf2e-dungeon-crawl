@@ -365,6 +365,10 @@ async function storeGrab(combat, grabber, target, { limb, expiresOnGrabberTurn, 
   const keepsExpiry = previous?.targetId === target.id && previous?.expiresOnGrabberTurn === true;
   // #1385: a re-Grab of the creature already being carried keeps its carry block.
   const keepsCarry = previous?.targetId === target.id && previous?.carry;
+  // #1907: grabbing a different creature while carrying the first settles the
+  // old carry block (captive elevation, module-applied Encumbered) before the
+  // new record replaces it; settleCarry isolates each step.
+  if (previous?.carry && previous.targetId !== target.id) await settleCarry(combat, grabber.id, previous);
   await combat.setFlag(MODULE_ID, GRABS_FLAG, {
     ...grabs,
     [grabber.id]: {
