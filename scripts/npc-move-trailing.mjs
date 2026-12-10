@@ -249,7 +249,8 @@ export async function runStrideStrikes({ segments, start, opponents, endsOnCritF
  * then each step) the mover Strikes the first unstruck, undefeated opponent
  * in preference order that is in reach, repeating at the same point until
  * `maxStrikes` Strikes are made or nobody else is in reach, then walks on.
- * No creature is struck twice, the total never exceeds `maxStrikes`, fewer
+ * No creature is struck twice (unless `allowRepeat`, #1958: the text never
+ * says different targets), the total never exceeds `maxStrikes`, fewer
  * reachable creatures means fewer Strikes, none means the move alone. A
  * critical failure ends the movement only when `endsOnCritFailure`; a
  * disrupted move or a downed mover stops everything.
@@ -263,7 +264,7 @@ export async function runStrideStrikes({ segments, start, opponents, endsOnCritF
  *   strike(opponent, action, madeSoFar) -> outcome
  * Returns `{ attacks, strikeOutcomes, strikeRecords, moveStatus, ended }`.
  */
-export async function runMoveStrikes({ steps, start, opponents, maxStrikes, endsOnCritFailure = false }, deps) {
+export async function runMoveStrikes({ steps, start, opponents, maxStrikes, endsOnCritFailure = false, allowRepeat = false }, deps) {
   const route = steps ?? [];
   const struck = new Set();
   const strikeOutcomes = [];
@@ -288,7 +289,7 @@ export async function runMoveStrikes({ steps, start, opponents, maxStrikes, ends
   const pointAt = (index) => (index < 0 ? start : route[index]);
   const nextInReach = (at) => {
     for (const opponent of opponents) {
-      if (struck.has(opponent.id) || opponent.isDefeated) continue;
+      if ((!allowRepeat && struck.has(opponent.id)) || opponent.isDefeated) continue;
       const action = deps.canStrikeFrom(at, opponent);
       if (action) return { opponent, action };
     }

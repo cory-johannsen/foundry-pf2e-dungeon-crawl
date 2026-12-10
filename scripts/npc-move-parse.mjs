@@ -787,7 +787,20 @@ function parseMovementAbilityUnsafe(item) {
     if (ss.perStride) {
       if (!(plan.repeat >= 2)) return null;
     } else {
-      if (ss.mapRule === null || !ctx.distinct) return null;
+      // #1958 (owner decisions on #1408), each a distinct, narrow case:
+      //  - a different-target sentence but no multiple-attack-penalty sentence
+      //    (Kongamato, Tamikan Flying Strafe): the normal penalty, as the rules
+      //    apply it whenever the text says nothing else;
+      //  - a multiple-attack-penalty sentence but no different-target sentence
+      //    (Alicorn Aerial Attack): the text never forbids the same creature,
+      //    so it may be struck again.
+      // Neither sentence (Cleaving Rush) stays unoffered.
+      if (ss.mapRule === null) {
+        if (!ctx.distinct) return null;
+        ss.mapRule = "normal";
+      } else if (!ctx.distinct) {
+        ss.allowRepeatTarget = true;
+      }
       if (plan.jump || !(plan.modes ?? []).every((mode) => STRIKE_MOVE_MODES.has(mode))) return null;
       if (ctx.mapBoth && ss.maxStrikes !== 2) return null;
     }

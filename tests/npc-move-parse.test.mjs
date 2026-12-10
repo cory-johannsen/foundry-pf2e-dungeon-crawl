@@ -577,6 +577,10 @@ describe('move with up to N Strikes (#1408)', () => {
     ['Dream Builder', 'Tear Them Down!', { modes: ['land', 'fly'] }, { limb: 'chisel', maxStrikes: 4, mapRule: 'deferredIncrease' }],
     ['Sprilbrahn', 'Reap the Treacherous', { modes: ['fly'] }, { limb: 'feywrath blade', maxStrikes: 2, mapRule: 'normal' }],
     ['Avarek', 'Rolling Assault', { modes: ['land'], repeat: 2 }, { limb: 'spine', maxStrikes: 2, mapRule: 'deferredIncrease', perStride: false }],
+    // #1958 (owner decisions on #1408): no MAP sentence means the normal penalty; no different-target sentence means the same creature may be hit twice.
+    ['Kongamato', 'Flying Strafe', { modes: ['fly'] }, { limb: 'wing', maxStrikes: 2, mapRule: 'normal', perStride: false }],
+    ['Tamikan', 'Flying Strafe', { modes: ['fly'] }, { limb: 'wing', maxStrikes: 2, mapRule: 'normal', perStride: false }],
+    ['Alicorn', 'Aerial Attack', { modes: ['fly'] }, { limb: 'wing', maxStrikes: 2, mapRule: 'deferredIncrease', perStride: false, allowRepeatTarget: true }],
   );
 
   it.each(OFFERED)('%s: %s is offered with the right shape', (actor, name, plan, strideStrikes) => {
@@ -601,9 +605,6 @@ describe('move with up to N Strikes (#1408)', () => {
     ['Salaisa Malthulas', 'Storm of Blades', 'a half-speed no-reactions sentence'],
     ['Golden Erinys Novitiate Circle', 'Storm of Blades', 'an area-damage ability'],
     ["Golarion's Finest (Mingyu)", 'Flying Kicks', 'an unnamed limb and a Stunned rider'],
-    ['Alicorn', 'Aerial Attack', 'never says the Strikes must be at different targets (RAW allows the same creature twice)'],
-    ['Kongamato', 'Flying Strafe', 'no multiple-attack-penalty sentence'],
-    ['Tamikan', 'Flying Strafe', 'no multiple-attack-penalty sentence'],
     ['Spite-Screamer', 'Cleaving Rush', 'no different-target requirement, no MAP sentence'],
     ['Taljjae (The Wanderer)', 'Circling the Kingdom', 'no different-target requirement'],
     ['Grogrisant', 'Dual Pounce', 'two Strikes at the same creature at the end of the movement'],
@@ -620,13 +621,13 @@ describe('move with up to N Strikes (#1408)', () => {
     expect(parseMovementAbility(real(actor, name))).toBeNull();
   });
 
-  it('every distinct plain-shape sentence set is offered: 10 abilities on 22 creatures', () => {
+  it('every distinct plain-shape sentence set is offered: 11 abilities on 25 creatures', () => {
     const offered = realEntries.filter((e) => parseMovementAbility(e.item)?.plan?.strideStrikes && !parseMovementAbility(e.item).plan.strideStrikes.perStride);
     expect([...new Set(offered.map((e) => e.name))].sort()).toEqual([
-      'Flying Fists', 'Flying Strafe', 'Lumbering Swings', 'Mauling Rush', 'Rampaging Strikes',
+      'Aerial Attack', 'Flying Fists', 'Flying Strafe', 'Lumbering Swings', 'Mauling Rush', 'Rampaging Strikes',
       'Reap the Treacherous', 'Rolling Assault', 'Slashing Surge', 'Tear Them Down!', 'Whirling Slashes',
     ]);
-    expect(new Set(offered.map((e) => e.actor)).size).toBe(22);
+    expect(new Set(offered.map((e) => e.actor)).size).toBe(25);
   });
 
   describe('all-or-nothing (#972)', () => {
@@ -635,9 +636,10 @@ describe('move with up to N Strikes (#1408)', () => {
       const odd = reword('Kokogiak', 'Mauling Rush', (h) => h.replace(/These attacks count[^<]*/, 'These attacks are also strange.'));
       expect(parseMovementAbility(odd)).toBeNull();
     });
-    it('a Strikes sentence with no multiple-attack-penalty sentence at all is not offered, not defaulted', () => {
+    it('a Strikes sentence with no multiple-attack-penalty sentence takes the normal penalty (#1958, owner decision)', () => {
       expect(strikes('Roc', 'Flying Strafe')).toBeTruthy();
-      expect(parseMovementAbility(reword('Roc', 'Flying Strafe', (h) => h.replace(/ Each attack takes the normal multiple attack penalty\./, '')))).toBeNull();
+      const bare = parseMovementAbility(reword('Roc', 'Flying Strafe', (h) => h.replace(/ Each attack takes the normal multiple attack penalty\./, '')));
+      expect(bare.plan.strideStrikes).toMatchObject({ mapRule: 'normal', maxStrikes: 2 });
     });
     it('two multiple-attack-penalty sentences are rejected', () => {
       expect(strikes('Roc', 'Flying Strafe')).toBeTruthy();
@@ -648,11 +650,15 @@ describe('move with up to N Strikes (#1408)', () => {
       expect(parseMovementAbility(reword('Kokogiak', 'Mauling Rush', (h) => h.replace('four claw Strikes', 'four Strikes')))).toBeNull();
       expect(parseMovementAbility(reword('Kokogiak', 'Mauling Rush', (h) => h.replace('four claw Strikes', 'four ranged Strikes')))).toBeNull();
     });
-    it('each Strike must be against a different target', () => {
-      expect(strikes('Roc', 'Flying Strafe')).toBeTruthy();
-      expect(parseMovementAbility(reword('Roc', 'Flying Strafe', (h) => h.replace(/ Each Strike must target a different creature\./, '')))).toBeNull();
-      expect(strikes('Akhana', 'Flying Fists')).toBeTruthy();
-      expect(parseMovementAbility(reword('Akhana', 'Flying Fists', (h) => h.replace(' against different targets', '')))).toBeNull();
+    it('with an explicit penalty sentence but no different-target sentence the same creature may be struck again (#1958)', () => {
+      const roc = parseMovementAbility(reword('Roc', 'Flying Strafe', (h) => h.replace(/ Each Strike must target a different creature\./, '')));
+      expect(roc.plan.strideStrikes).toMatchObject({ mapRule: 'normal', allowRepeatTarget: true });
+      const akhana = parseMovementAbility(reword('Akhana', 'Flying Fists', (h) => h.replace(' against different targets', '')));
+      expect(akhana.plan.strideStrikes).toMatchObject({ mapRule: 'deferredIncrease', allowRepeatTarget: true });
+      expect(strikes('Roc', 'Flying Strafe').strideStrikes.allowRepeatTarget).toBeUndefined();
+    });
+    it('neither a different-target nor a penalty sentence stays unoffered (Cleaving Rush)', () => {
+      expect(parseMovementAbility(reword('Roc', 'Flying Strafe', (h) => h.replace(/ Each Strike must target a different creature\./, '').replace(/ Each attack takes the normal multiple attack penalty\./, '')))).toBeNull();
     });
     it('an extra unrecognized sentence leaves the ability unoffered', () => {
       expect(strikes('Roc', 'Flying Strafe')).toBeTruthy();

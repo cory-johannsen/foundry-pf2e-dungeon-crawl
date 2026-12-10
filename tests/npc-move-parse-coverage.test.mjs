@@ -21,10 +21,10 @@ describe('npc movement-ability parser coverage (#932)', () => {
     expect(entries).toHaveLength(345);
   });
 
-  it('classifies the slice as 78 move / 8 teleport / 259 not offered (#1408: +6 move-with-up-to-N-Strikes abilities)', () => {
+  it('classifies the slice as 79 move / 8 teleport / 258 not offered (#1408: +6 move-with-up-to-N-Strikes abilities, #1958: +1 Kongamato Flying Strafe)', () => {
     const counts = { move: 0, teleport: 0, none: 0 };
     for (const entry of entries) counts[classify(entry) ?? 'none'] += 1;
-    expect(counts).toEqual({ move: 78, teleport: 8, none: 259 });
+    expect(counts).toEqual({ move: 79, teleport: 8, none: 258 });
   });
 
   it("matches every entry's snapshot classification", () => {
