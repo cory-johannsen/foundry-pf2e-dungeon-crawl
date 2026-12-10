@@ -1,6 +1,6 @@
 # NPC Strike Leftovers: Surgical Rend and Sixfold Flurry Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** NPCs use Sixfold Flurry (Calikang) and Surgical Rend (Interlocutor).
 
@@ -47,11 +47,11 @@
 - Create: `scripts/surgical-wound.mjs`, `tests/fixtures/pf2e-damage-card.json`
 - Test: `tests/surgical-wound-card.test.mjs` (new; uses the fixture of a real pf2e damage chat card)
 
-- [ ] **Step 1:** Read a real damage-roll chat message from a live world (the `foundry-rest` skill, or a card captured to `tests/fixtures/pf2e-damage-card.json`) and record `flags.pf2e.context.type`, `.target`, `.outcome` and the damage types. If the card has no target token or no outcome, mark the hook unusable: skip Tasks 3-4's wound half, ship Task 2 and Surgical Rend as plain Rend (still pinned by hash), and tell the dispatcher so a ticket can be filed.
-- [ ] **Step 2: Write failing test:** the pure `parseDamageCard(message): { targetTokenId, outcome, damageTypes } | null` on the fixture.
-- [ ] **Step 3: Run to verify failure:** `npx vitest run tests/surgical-wound-card.test.mjs` Expected: FAIL.
-- [ ] **Step 4: Implement** `parseDamageCard` in the new `scripts/surgical-wound.mjs`.
-- [ ] **Step 5: Run to verify pass:** same command. Expected: PASS. Commit:
+- [x] **Step 1:** Read a real damage-roll chat message from a live world (the `foundry-rest` skill, or a card captured to `tests/fixtures/pf2e-damage-card.json`) and record `flags.pf2e.context.type`, `.target`, `.outcome` and the damage types. If the card has no target token or no outcome, mark the hook unusable: skip Tasks 3-4's wound half, ship Task 2 and Surgical Rend as plain Rend (still pinned by hash), and tell the dispatcher so a ticket can be filed.
+- [x] **Step 2: Write failing test:** the pure `parseDamageCard(message): { targetTokenId, outcome, damageTypes } | null` on the fixture.
+- [x] **Step 3: Run to verify failure:** `npx vitest run tests/surgical-wound-card.test.mjs` Expected: FAIL.
+- [x] **Step 4: Implement** `parseDamageCard` in the new `scripts/surgical-wound.mjs`.
+- [x] **Step 5: Run to verify pass:** same command. Expected: PASS. Commit:
 ```bash
 git add scripts/surgical-wound.mjs tests
 git commit -m "feat: read the PF2e damage card for wound follow-ups (Refs #1763)"
