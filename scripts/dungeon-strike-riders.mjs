@@ -182,7 +182,8 @@ export async function postStrikeRiderReminder(combatant, strike, outcome) {
   await whisperGm(lines.join(""));
 }
 
-const GRAB_RIDER_SLUGS = new Set(["grab", "improved-grab", "tongue-grab"]);
+// #1385: the jungle drake's Fangs list `predatory-grab` ("As Grab, but ... carry").
+const GRAB_RIDER_SLUGS = new Set(["grab", "improved-grab", "tongue-grab", "predatory-grab"]);
 const KNOCKDOWN_RIDER_SLUGS = new Set(["knockdown", "improved-knockdown"]);
 export const PUSH_RIDER_SLUGS = new Set(["push", "improved-push"]);
 

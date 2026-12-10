@@ -153,6 +153,23 @@ export function carryAllowance({ actor, grabRecord, targetActor, mode, table } =
 }
 
 /**
+ * #1385: whether `actor` may not Fly at all while it holds a creature that
+ * cannot Fly (Predatory Grab: "can't Fly while grabbing a creature unless that
+ * creature can also Fly"). True only when every matching entry that lists Fly
+ * carries the restriction and `targetActor` has no fly Speed; an actor with no
+ * such entry is unrestricted. Never throws.
+ */
+export function carryForbidsFly({ actor, targetActor, table } = {}) {
+  try {
+    const flyEntries = carryEntries(actor, table).filter((e) => modesOf(e).includes("fly"));
+    if (!flyEntries.length || !targetActor) return false;
+    return flyEntries.every((e) => e.flyOnlyIfCarriedCanFly === true) && !hasFlySpeed(targetActor);
+  } catch {
+    return false;
+  }
+}
+
+/**
  * The open square for the carried token at the end of a carry move: a
  * top-left cell `{ gx, gy }` whose footprint (`carriedFootprint` `{ w, h }`)
  * touches the carrier's final footprint (`carrierFootprint` `{ gx, gy, w, h }`)
