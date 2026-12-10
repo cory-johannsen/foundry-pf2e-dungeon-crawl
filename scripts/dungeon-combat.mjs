@@ -22675,6 +22675,122 @@ export async function executeSpellstrike(combat, combatant, candidate) {
   }
 }
 
+const CASCADING_RAY_ENERGY = new Set(["acid", "cold", "electricity", "fire", "force", "sonic", "vitality", "void"]);
+
+/** #1389: a cantrip's rank is half the caster's level rounded up; any other
+ * spell's rank is the one the Spellstrike recorded. */
+function spellstrikeRayRank(actor, spell, recorded) {
+  if (!(spell?.system?.traits?.value ?? []).includes("cantrip")) return recorded;
+  const level = Number(actor?.system?.details?.level?.value ?? actor?.level);
+  return Number.isFinite(level) && level > 0 ? Math.ceil(level / 2) : Math.max(recorded, 1);
+}
+
+/**
+ * #1389: Recharge Spellstrike (1 action, concentrate), Rapid Recharge (once per
+ * day, no action) and Cascading Ray. Each re-checks its own requirements now and
+ * returns `performed: false`, spending nothing, when they no longer hold.
+ *  - Recharge: only while the Spellstrike is spent.
+ *  - Cascading Ray (Requirements: the last action was a successful Spellstrike
+ *    whose spell dealt energy damage): a ray from the creature damaged, range
+ *    120 ft, at a creature the Spellstrike did not damage; a spell attack at the
+ *    Strike's own multiple attack penalty (the Spellstrike's recorded variant);
+ *    on a hit 1d4 per spell rank (1d8 per rank when cast from a slot), doubled on
+ *    a critical hit, of the spell's energy type. It has the attack trait, so it
+ *    counts as one attack for the penalty afterwards.
+ */
+export async function executeSpellstrikeSupport(combat, combatant, candidate) {
+  const noop = { performed: false };
+  const actor = combatant.actor;
+  if (candidate.kind === "spellstrikeRecharge") {
+    if (isSpellstrikeCharged(combat, combatant.id)) return noop;
+    const feats = [...(actor.itemTypes?.feat ?? []), ...(actor.itemTypes?.action ?? [])];
+    if (candidate.slug === "recharge-spellstrike") {
+      if (!feats.some((i) => i?.slug === "spellstrike")) return noop;
+      await recordSpellstrikeCharge(combat, combatant.id, true);
+      return { performed: true, attacks: 0, text: "Spellstrike recharged", tone: "success" };
+    }
+    const item = feats.find((i) => i?.id === candidate.itemId);
+    if (!item || findMagusFeat(item)?.kind !== "rapidRecharge" || !(item.system?.frequency?.value > 0)) return noop;
+    await spendTargetedFeatUse(item);
+    await recordSpellstrikeCharge(combat, combatant.id, true);
+    return { performed: true, attacks: 0, text: `${item.name}: Spellstrike recharged`, tone: "success" };
+  }
+  if (candidate.kind !== "cascadingRay") return noop;
+
+  const featNow = spellstrikeFeatNow(combat, combatant, candidate);
+  if (!featNow || featNow.magusFeat?.kind !== "cascadingRay") return noop;
+  const last = featureContextFor(combat, combatant).lastSpellstrike;
+  if (!last || last.hit !== true) return noop;
+  const damaged = new Set(last.targetIds ?? []);
+  const target = resolveOpponentForTurn(combat, combatant, candidate.targetId);
+  if (!target || target.isDefeated || damaged.has(target.id)) return noop;
+  if (!hasLineOfSight(combat, combatant.token, target.token)) return noop;
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  if (!(pf2eDistanceFeet(combatant.token, target.token, gridSize, gridDistanceFt) <= CASCADING_RAY_RANGE_FEET)) return noop;
+  const entry = actor.spellcasting?.contents?.find((e) => e.id === last.entryId);
+  const spell = entry?.spells?.contents?.find((s) => s.id === last.spellId);
+  const energy = (last.damageTypes ?? []).find((t) => CASCADING_RAY_ENERGY.has(t));
+  const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
+  if (!spell || !energy || !DamageRollClass || !spell.rollAttack) return noop;
+
+  const rank = spellstrikeRayRank(actor, spell, last.spellRank);
+  const attackNumber = Math.min((last.mapVariant ?? 0) + 1, 3);
+  const prevShowCheck = game.user.flags?.pf2e?.settings?.showCheckDialogs;
+  const prevShowDamage = game.user.flags?.pf2e?.settings?.showDamageDialogs;
+  await game.user.update({ "flags.pf2e.settings.showCheckDialogs": false, "flags.pf2e.settings.showDamageDialogs": false });
+  try {
+    await spell.rollAttack(null, attackNumber, { target: target.actor, createMessage: true });
+    const attackMessage = game.messages.contents.at(-1);
+    const outcome = attackMessage?.flags?.pf2e?.context?.outcome ?? null;
+    playAttackSpellSound(outcome);
+    let text = `${energy} ray: ${outcome ?? "no result"}`;
+    if (outcome === "success" || outcome === "criticalSuccess") {
+      const roll = new DamageRollClass(`${Math.max(rank, 1)}d${last.fromSlot ? 8 : 4}[${energy}]`);
+      await roll.evaluate();
+      const crit = outcome === "criticalSuccess" && !immuneToCriticalHits(target.actor);
+      const final = crit ? await roll.alter(2, 0) : roll;
+      await target.actor.applyDamage({ damage: final, token: target.token, outcome });
+      await applyDefeatIfReducedToZero(target);
+    }
+    return {
+      performed: true,
+      attacks: 1,
+      strikeRecords: [],
+      results: [{ targetId: target.id, text, tone: outcome === "success" || outcome === "criticalSuccess" ? "success" : "failure" }],
+      gmNote: outcome ? null : `${candidate.name ?? "Cascading Ray"}: no attack result -- resolve the ray by hand`,
+    };
+  } finally {
+    await game.user.update({ "flags.pf2e.settings.showCheckDialogs": prevShowCheck, "flags.pf2e.settings.showDamageDialogs": prevShowDamage });
+  }
+}
+
+/**
+ * #1389: "You also recharge your Spellstrike when you cast a conflux spell that
+ * takes at least 1 action to cast." Called at the one seam every AI spell cast
+ * passes through (applyAgentDecision), with the candidate and what its executor
+ * returned; recharges only when the cast really happened (same resolved test as
+ * divineSlotCastRecorded, and not a null result). Never throws.
+ */
+export async function rechargeSpellstrikeFromConflux(combat, combatant, candidate, executionResult) {
+  try {
+    if (!String(candidate?.type ?? "").startsWith("cast")) return false;
+    const resolved = executionResult !== undefined && executionResult !== null && !(executionResult.performed === false || executionResult.skipped);
+    if (!resolved) return false;
+    const actor = combatant?.actor;
+    const entry = actor?.spellcasting?.contents?.find((e) => e.id === candidate.entryId);
+    const spell = entry?.spells?.contents?.find((s) => s.id === candidate.spellId);
+    if (!spell || !rechargesSpellstrike({ spell, cost: candidate.cost })) return false;
+    const hasFeature = [...(actor.itemTypes?.feat ?? []), ...(actor.itemTypes?.action ?? [])].some((i) => i?.slug === "spellstrike");
+    if (!hasFeature || isSpellstrikeCharged(combat, combatant.id)) return false;
+    await recordSpellstrikeCharge(combat, combatant.id, true);
+    return true;
+  } catch (err) {
+    console.warn("#1389: conflux recharge failed:", err?.message ?? err);
+    return false;
+  }
+}
+
 /** #910: dispatches a feat candidate to its executor. Every executor
  * returns `{ performed, attacks }` -- `performed: false` means nothing
  * happened and no action is spent. */
@@ -22685,6 +22801,7 @@ async function executeFeatCandidate(combat, combatant, candidate) {
   if (candidate.kind === "kineticAura") return executeKineticAuraFeat(combat, combatant, candidate);
   if (candidate.kind === "spellshape") return executeSpellshapeFeat(combat, combatant, candidate);
   if (candidate.kind === "spellstrike") return executeSpellstrike(combat, combatant, candidate); // #1389
+  if (candidate.kind === "spellstrikeRecharge" || candidate.kind === "cascadingRay") return executeSpellstrikeSupport(combat, combatant, candidate);
   if (candidate.kind !== "composite") return { performed: false };
   const target = resolveOpponentForTurn(combat, combatant, candidate.targetId);
   if (!target) return { performed: false };
@@ -24451,6 +24568,9 @@ export async function applyAgentDecision(
   if (spellshapeCastFailed(candidate, executionResult)) {
     return skipUnperformedFeat(combat, combatant, { ...candidate, name: candidate.summary ?? candidate.id }, rationale);
   }
+
+  // #1389: casting a conflux spell recharges the Spellstrike.
+  await rechargeSpellstrikeFromConflux(combat, combatant, candidate, executionResult);
 
   // #933: the turn's Strikes, for Rend's "two consecutive Strikes".
   await appendTurnStrikeLog(combat, combatant.id, strikeRecordsOf(candidate, executionResult));
