@@ -44,6 +44,7 @@
  *     no client registered), so this relies on the static pf2e.mjs source
  *     read above plus unit tests against real bestiary fixture data.
  */
+import { forcesWriteValue } from "./force-hostility.mjs";
 
 const CRIT_SPEC_NOTE_TITLE = "PF2E.Actor.Creature.CriticalSpecialization";
 
@@ -311,6 +312,14 @@ function actorHasAnyCondition(actor, slugs) {
   return conditions.some((c) => slugs.includes(c?.slug));
 }
 
+/** #1385: writes the grab map. Foundry's setFlag MERGES plain objects, so a
+ * record that ended (or an optional field a new record omits, such as
+ * `carry`) must go out as a `-=key` deletion marker or it stays stored; this
+ * is the module's `forcesWriteValue` convention (#1444). */
+async function writeGrabs(combat, next) {
+  await combat.setFlag(MODULE_ID, GRABS_FLAG, forcesWriteValue(readGrabs(combat), next));
+}
+
 function readGrabs(combat) {
   const stored = combat?.getFlag?.(MODULE_ID, GRABS_FLAG);
   return stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
@@ -369,7 +378,7 @@ async function storeGrab(combat, grabber, target, { limb, expiresOnGrabberTurn, 
   // old carry block (captive elevation, module-applied Encumbered) before the
   // new record replaces it; settleCarry isolates each step.
   if (previous?.carry && previous.targetId !== target.id) await settleCarry(combat, grabber.id, previous);
-  await combat.setFlag(MODULE_ID, GRABS_FLAG, {
+  await writeGrabs(combat, {
     ...grabs,
     [grabber.id]: {
       targetId: target.id,
@@ -394,7 +403,7 @@ export async function setGrabCarry(combat, grabberId, carry) {
   try {
     const record = grabRecordOf(combat, grabberId);
     if (!record) return;
-    await combat.setFlag(MODULE_ID, GRABS_FLAG, {
+    await writeGrabs(combat, {
       ...readGrabs(combat),
       [grabberId]: { ...record, carry: { ...(record.carry ?? {}), ...carry } },
     });
@@ -435,7 +444,7 @@ export async function clearGrab(combat, grabberId) {
   const grabs = readGrabs(combat);
   if (!(grabberId in grabs)) return;
   const { [grabberId]: removed, ...rest } = grabs;
-  await combat.setFlag(MODULE_ID, GRABS_FLAG, rest);
+  await writeGrabs(combat, rest);
   await settleCarry(combat, grabberId, removed);
 }
 
@@ -448,7 +457,7 @@ export async function clearGrabsInvolving(combat, combatantId) {
     Object.entries(grabs).filter(([grabberId, g]) => grabberId !== combatantId && g?.targetId !== combatantId),
   );
   if (Object.keys(rest).length !== Object.keys(grabs).length) {
-    await combat.setFlag(MODULE_ID, GRABS_FLAG, rest);
+    await writeGrabs(combat, rest);
     // #1385: a carried grab ends with the fight's loss of either party.
     for (const [grabberId, g] of ended) await settleCarry(combat, grabberId, g, { restoreCaptive: g?.targetId !== combatantId });
   }

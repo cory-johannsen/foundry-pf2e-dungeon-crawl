@@ -212,7 +212,7 @@ describe("performSeek outcome table (#616)", () => {
     const deps = quietDeps(outcomeRoll("success"));
     await performSeek(combat, me, deps);
     expect(deps.setCondition).toHaveBeenCalledWith(pc.actor, "undetected", false);
-    expect(combat.flags.appliedConditions).toEqual({});
+    expect(combat.flags.appliedConditions).toEqual({ "-=sneak": null }) // #1385: setFlag merges, so the removal is a deletion marker;
   });
 });
 
