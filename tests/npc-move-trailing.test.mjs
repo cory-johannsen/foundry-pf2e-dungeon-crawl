@@ -1,6 +1,6 @@
 // tests/npc-move-trailing.test.mjs
 import { describe, it, expect, vi } from 'vitest';
-import { applyGrabOnHit, applyChargeExtraDamage, releaseExpiredGrab, splitStrides, runStrideStrikes, runStrideStrikeChain, applyPostHitSave, applyStrikeDamageBonus, doubleOnCrit } from '../scripts/npc-move-trailing.mjs';
+import { applyGrabOnHit, applyChargeExtraDamage, releaseExpiredGrab, splitStrides, runStrideStrikes, runMoveStrikes, runStrideStrikeChain, applyPostHitSave, applyStrikeDamageBonus, doubleOnCrit } from '../scripts/npc-move-trailing.mjs';
 
 // #1038: Impaling Charge's grab and extra damage (real compendium text,
 // Narwhal), plus the grab's expiry at the start of the grabber's turn.
@@ -459,5 +459,123 @@ describe('runStrideStrikeChain (#1388, Dance of Burning War)', () => {
     const d = deps({ outcomes: ['success', 'success', 'failure'], targets: [foe('b'), foe('c')] });
     await run(d);
     expect(d.calls).toEqual(['stride', 'strike:a', 'stride', 'strike:b', 'stride', 'strike:c']);
+  });
+});
+
+// #1408: "Strides/Flies/Climbs and makes up to N Strikes at any point during
+// the movement, each against a different target" -- the whole route is one
+// movement, not one Strike per Stride.
+describe('runMoveStrikes (#1408)', () => {
+  const near = (a, b) => Math.max(Math.abs(a.gx - b.gx), Math.abs(a.gy - b.gy)) <= 1;
+  const route = (n) => Array.from({ length: n }, (_, i) => ({ gx: i + 1, gy: 0 }));
+  const foe = (id, gx, extra = {}) => ({ id, gx, gy: 0, isDefeated: false, ...extra });
+
+  function harness({ opponents, outcomes = {}, disruptAt = null, downAfter = null }) {
+    const log = { walks: [], strikes: [] };
+    let walks = 0;
+    const deps = {
+      canStrikeFrom: (cell, opponent) => (near(cell, opponent) ? { slug: 'claw' } : null),
+      walk: async (from, steps) => {
+        walks += 1;
+        log.walks.push(steps.map((c) => c.gx));
+        const disrupted = disruptAt === walks;
+        return { disrupted, cell: disrupted ? steps[0] : steps.at(-1) };
+      },
+      strike: async (opponent, action, made) => {
+        log.strikes.push({ id: opponent.id, made, slug: action.slug });
+        return outcomes[opponent.id] ?? 'success';
+      },
+      isDown: () => downAfter !== null && log.strikes.length >= downAfter,
+    };
+    return { deps, log, opponents };
+  }
+  const run = (h, { steps = route(8), maxStrikes = 4, endsOnCritFailure = false } = {}) =>
+    runMoveStrikes({ steps, start: { gx: 0, gy: 0 }, opponents: h.opponents, maxStrikes, endsOnCritFailure }, h.deps);
+
+  it('caps the Strikes at maxStrikes along the one route and still walks the rest of it', async () => {
+    const h = harness({ opponents: [foe('a', 2), foe('b', 4), foe('c', 6), foe('d', 8)] });
+    const result = await run(h, { maxStrikes: 2 });
+    expect(h.log.strikes.map((s) => s.id)).toEqual(['a', 'b']);
+    expect(result.attacks).toBe(2);
+    expect(result.moveStatus).toBe('moved');
+    expect(h.log.walks.flat().at(-1)).toBe(8);
+    expect(h.log.walks.flat()).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+  });
+
+  it('strikes a creature in reach at two consecutive points once only', async () => {
+    const h = harness({ opponents: [foe('a', 4)] });
+    const result = await run(h);
+    expect(h.log.strikes).toHaveLength(1);
+    expect(result.strikeRecords).toEqual([{ slug: 'claw', targetId: 'a', outcome: 'success' }]);
+  });
+
+  it('strikes several different creatures from one point, in preference order, until maxStrikes', async () => {
+    const h = harness({ opponents: [{ ...foe('x', 3), gy: 1 }, { ...foe('y', 3), gy: -1 }, foe('z', 3)] });
+    const result = await run(h, { maxStrikes: 3 });
+    expect(h.log.strikes.map((s) => s.id)).toEqual(['x', 'y', 'z']);
+    expect(h.log.strikes.map((s) => s.made)).toEqual([0, 1, 2]);
+    expect(result.attacks).toBe(3);
+  });
+
+  it('exactly N reachable targets makes N Strikes; N+1 still makes N; N-1 makes N-1; none makes the move alone', async () => {
+    const make = (n) => harness({ opponents: Array.from({ length: n }, (_, i) => foe(`t${i}`, 2 + i)) });
+    for (const [reachable, expected] of [[2, 2], [3, 2], [1, 1], [0, 0]]) {
+      const h = make(reachable);
+      const result = await run(h, { maxStrikes: 2 });
+      expect(result.attacks).toBe(expected);
+      expect(h.log.walks.flat().at(-1)).toBe(8);
+    }
+  });
+
+  it('strikes from the starting cell before walking, passing the Strikes already made', async () => {
+    const h = harness({ opponents: [foe('a', 1), foe('b', 1)] });
+    await run(h, { maxStrikes: 2 });
+    expect(h.log.strikes.map((s) => [s.id, s.made])).toEqual([['a', 0], ['b', 1]]);
+    expect(h.log.walks[0][0]).toBe(1); // the first walk is after the Strikes
+    expect(h.log.walks.flat()).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+  });
+
+  it('skips a defeated creature and a creature out of reach everywhere along the route', async () => {
+    const h = harness({ opponents: [foe('dead', 2, { isDefeated: true }), foe('far', 20), foe('a', 3)] });
+    const result = await run(h);
+    expect(h.log.strikes.map((s) => s.id)).toEqual(['a']);
+    expect(result.attacks).toBe(1);
+  });
+
+  it('stops walking and striking after a disruption', async () => {
+    const h = harness({ opponents: [foe('a', 2), foe('b', 6)], disruptAt: 2 });
+    const result = await run(h);
+    expect(result.moveStatus).toBe('disrupted');
+    expect(result.ended).toBe('move disrupted');
+    expect(h.log.strikes.map((s) => s.id)).toEqual(['a']);
+    expect(h.log.walks).toHaveLength(2);
+  });
+
+  it('a critical failure ends the movement only when endsOnCritFailure', async () => {
+    const continues = harness({ opponents: [foe('a', 2), foe('b', 5)], outcomes: { a: 'criticalFailure' } });
+    const kept = await run(continues);
+    expect(continues.log.strikes.map((s) => s.id)).toEqual(['a', 'b']);
+    expect(kept.ended).toBeNull();
+    expect(continues.log.walks.flat().at(-1)).toBe(8);
+
+    const ends = harness({ opponents: [foe('a', 2), foe('b', 5)], outcomes: { a: 'criticalFailure' } });
+    const stopped = await run(ends, { endsOnCritFailure: true });
+    expect(ends.log.strikes.map((s) => s.id)).toEqual(['a']);
+    expect(stopped.ended).toBe('critical failure');
+    expect(ends.log.walks.flat().at(-1)).toBeLessThan(8);
+  });
+
+  it('stops everything once the mover is down', async () => {
+    const h = harness({ opponents: [foe('a', 2), foe('b', 5)], downAfter: 1 });
+    const result = await run(h);
+    expect(result.attacks).toBe(1);
+    expect(h.log.walks.flat().at(-1)).toBeLessThan(8);
+  });
+
+  it('an empty route still strikes what is in reach of the starting cell', async () => {
+    const h = harness({ opponents: [foe('a', 1)] });
+    const result = await run(h, { steps: [] });
+    expect(result.attacks).toBe(1);
+    expect(h.log.walks).toEqual([]);
   });
 });

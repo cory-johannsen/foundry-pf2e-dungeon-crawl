@@ -72,7 +72,7 @@ import { evaluatePriorState, pickBlock, collectGmNotes, resolveBlockDurations, o
 import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget, pickAlternativeCheck } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreaturesAlongPath, scorePathHits } from "./npc-move-parse.mjs";
 import { getCarryTable, loadCarryTable, carryAllowance, carryForbidsFly, carryDestination, carryEntries } from "./npc-carry.mjs";
-import { immuneToCriticalHits, doubleOnCrit, applyGrabOnHit, applyChargeExtraDamage, applyStrikeDamageBonus, applyPostHitSave, releaseExpiredGrab, splitStrides, runStrideStrikes, runStrideStrikeChain } from "./npc-move-trailing.mjs";
+import { immuneToCriticalHits, doubleOnCrit, applyGrabOnHit, applyChargeExtraDamage, applyStrikeDamageBonus, applyPostHitSave, releaseExpiredGrab, splitStrides, runStrideStrikes, runMoveStrikes, runStrideStrikeChain } from "./npc-move-trailing.mjs";
 import { makeTerrainContext, terrainAt } from "./terrain.mjs";
 import { isAtopRockOrEarth } from "./rock-earth-terrain.mjs";
 import { findMagicalDarknessAreasAt } from "./magical-darkness.mjs";
@@ -15617,6 +15617,12 @@ function npcMoveStrikeActions(actor, limbs, gridDistanceFt) {
   return out;
 }
 
+/** #1408: the limb(s) a plan.strideStrikes Strike uses; none named
+ * (Rampaging Strikes: "melee Strikes") means any ready melee Strike. */
+function strideStrikeLimbs(spec) {
+  return spec?.limb ? [spec.limb] : [];
+}
+
 /** The first of `actions` that can hit `target` with `mover` standing on
  * `cell`: in reach (footprint-aware) and a clear line (#91), or null. */
 function npcMoveStrikeFrom(combat, mover, target, cell, actions, gridSize) {
@@ -15722,7 +15728,7 @@ function planNpcMove(combat, combatant, descriptor, posture, target) {
     // #1038: Skittering Assault Strides toward the target, Striking on the way.
     if (plan.strideStrikes) {
       if (posture !== "approach") return { ok: false, reason: "posture" };
-      if (!npcMoveStrikeActions(combatant.actor, [plan.strideStrikes.limb], gridDistanceFt).length) return { ok: false, reason: "no-ready-strike" };
+      if (!npcMoveStrikeActions(combatant.actor, strideStrikeLimbs(plan.strideStrikes), gridDistanceFt).length) return { ok: false, reason: "no-ready-strike" };
     }
     // #1388: Dance of Burning War -- the first Stride-and-Strike must be feasible.
     if (plan.strideStrikeChain) {
@@ -16487,23 +16493,35 @@ async function executeNpcMoveCandidate(combat, combatant, candidate) {
  * attacks are counted into it afterwards by the caller). The loop itself is
  * npc-move-trailing.mjs's runStrideStrikes. */
 async function executeStrideStrikes(combat, combatant, planned, plan, result, target, { gridSize, gridDistanceFt, suppressReactions }) {
-  const actions = npcMoveStrikeActions(combatant.actor, [plan.strideStrikes.limb], gridDistanceFt);
+  const spec = plan.strideStrikes;
+  const actions = npcMoveStrikeActions(combatant.actor, strideStrikeLimbs(spec), gridDistanceFt);
   const { mapIncrement } = getAgentTurnState(combat, combatant.id);
-  const cellCost = planned.walk.cellCost;
-  const segments = splitStrides(planned.walk.waypoint.steps, planned.budget.squares / (plan.repeat ?? 1), (cell) => (cellCost ? stepCostOf(cellCost, cell) : 1));
   const opponents = [target, ...detectableOpponents(combat, combatant).filter((c) => c.id !== target.id)];
-  const run = await runStrideStrikes(
-    { segments, start: planned.walk.start, opponents, endsOnCritFailure: plan.strideStrikes.endsOnCritFailure },
-    {
-      canStrikeFrom: (cell, opponent) => npcMoveStrikeFrom(combat, combatant, opponent, cell, actions, gridSize),
-      walk: async (from, steps) => {
-        const walked = await walkNpcMoveSteps(combat, combatant, from, steps, gridSize, { suppressReactions });
-        return { disrupted: walked.disrupted, cell: tokenCell(combatant.token, gridSize) };
-      },
-      strike: (opponent, action) => rollAndApplyStrikeAtVariant(combat, combatant, opponent, action.slug, mapIncrement),
-      isDown: () => combatant.isDefeated === true,
+  const deps = {
+    canStrikeFrom: (cell, opponent) => npcMoveStrikeFrom(combat, combatant, opponent, cell, actions, gridSize),
+    walk: async (from, steps) => {
+      const walked = await walkNpcMoveSteps(combat, combatant, from, steps, gridSize, { suppressReactions });
+      return { disrupted: walked.disrupted, cell: tokenCell(combatant.token, gridSize) };
     },
-  );
+    isDown: () => combatant.isDefeated === true,
+  };
+  let run;
+  if (spec.perStride) {
+    // Skittering Assault: one Strike per Stride, every Strike at the turn's MAP.
+    const cellCost = planned.walk.cellCost;
+    const segments = splitStrides(planned.walk.waypoint.steps, planned.budget.squares / (plan.repeat ?? 1), (cell) => (cellCost ? stepCostOf(cellCost, cell) : 1));
+    run = await runStrideStrikes(
+      { segments, start: planned.walk.start, opponents, endsOnCritFailure: spec.endsOnCritFailure },
+      { ...deps, strike: (opponent, action) => rollAndApplyStrikeAtVariant(combat, combatant, opponent, action.slug, mapIncrement) },
+    );
+  } else {
+    // #1408: up to maxStrikes over the whole movement. deferredIncrease rolls
+    // every Strike at the turn's MAP; normal climbs by the Strikes already made.
+    run = await runMoveStrikes(
+      { steps: planned.walk.waypoint.steps, start: planned.walk.start, opponents, maxStrikes: spec.maxStrikes, endsOnCritFailure: spec.endsOnCritFailure },
+      { ...deps, strike: (opponent, action, made) => rollAndApplyStrikeAtVariant(combat, combatant, opponent, action.slug, spec.mapRule === "normal" ? mapIncrement + made : mapIncrement) },
+    );
+  }
   result.moveStatus = run.moveStatus;
   result.attacks = run.attacks;
   result.strikeOutcomes = run.strikeOutcomes;

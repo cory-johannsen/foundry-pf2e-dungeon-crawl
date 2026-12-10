@@ -242,6 +242,84 @@ export async function runStrideStrikes({ segments, start, opponents, endsOnCritF
   return finish();
 }
 
+/**
+ * #1408: "Strides / Flies / Climbs and makes up to N Strikes at any point
+ * during this movement, each against a different target", rules as written.
+ * The whole route is ONE movement: at each point along it (the starting cell,
+ * then each step) the mover Strikes the first unstruck, undefeated opponent
+ * in preference order that is in reach, repeating at the same point until
+ * `maxStrikes` Strikes are made or nobody else is in reach, then walks on.
+ * No creature is struck twice, the total never exceeds `maxStrikes`, fewer
+ * reachable creatures means fewer Strikes, none means the move alone. A
+ * critical failure ends the movement only when `endsOnCritFailure`; a
+ * disrupted move or a downed mover stops everything.
+ *
+ * Which multiple attack penalty each Strike rolls at is the caller's: it
+ * gets the Strikes already made (`madeSoFar`) so a "normal" penalty can climb
+ * and a deferred one can ignore it.
+ *
+ * `steps`: the route's cells; `start`: the mover's cell; `opponents`:
+ * candidates in preference order. Deps (as runStrideStrikes, but):
+ *   strike(opponent, action, madeSoFar) -> outcome
+ * Returns `{ attacks, strikeOutcomes, strikeRecords, moveStatus, ended }`.
+ */
+export async function runMoveStrikes({ steps, start, opponents, maxStrikes, endsOnCritFailure = false }, deps) {
+  const route = steps ?? [];
+  const struck = new Set();
+  const strikeOutcomes = [];
+  const strikeRecords = [];
+  let cell = start;
+  let moveStatus = "moved";
+  let ended = null;
+
+  const finish = () => ({ attacks: strikeOutcomes.length, strikeOutcomes, strikeRecords, moveStatus, ended });
+  const walkTo = async (fromIndex, toIndex) => {
+    const batch = route.slice(fromIndex + 1, toIndex + 1);
+    if (!batch.length) return true;
+    const result = await deps.walk(cell, batch);
+    cell = result.cell ?? batch.at(-1);
+    if (result.disrupted) {
+      moveStatus = "disrupted";
+      ended = "move disrupted";
+      return false;
+    }
+    return true;
+  };
+  const pointAt = (index) => (index < 0 ? start : route[index]);
+  const nextInReach = (at) => {
+    for (const opponent of opponents) {
+      if (struck.has(opponent.id) || opponent.isDefeated) continue;
+      const action = deps.canStrikeFrom(at, opponent);
+      if (action) return { opponent, action };
+    }
+    return null;
+  };
+
+  let index = -1;
+  while (strikeOutcomes.length < maxStrikes && !deps.isDown()) {
+    // The next point from here on where an unstruck creature is in reach.
+    let at = index;
+    while (at < route.length && !nextInReach(pointAt(at))) at += 1;
+    if (at >= route.length) break;
+    if (!(await walkTo(index, at))) return finish();
+    index = at;
+    for (let hit = nextInReach(pointAt(index)); hit && strikeOutcomes.length < maxStrikes; hit = nextInReach(pointAt(index))) {
+      struck.add(hit.opponent.id);
+      const outcome = (await deps.strike(hit.opponent, hit.action, strikeOutcomes.length)) ?? null;
+      strikeOutcomes.push(outcome);
+      strikeRecords.push({ slug: hit.action.slug, targetId: hit.opponent.id, outcome });
+      if (outcome === "criticalFailure" && endsOnCritFailure) {
+        ended = "critical failure";
+        return finish();
+      }
+      if (deps.isDown()) return finish();
+    }
+  }
+  if (deps.isDown()) return finish();
+  await walkTo(index, route.length - 1);
+  return finish();
+}
+
 const CHAIN_COUNT_LABEL = Object.freeze({ 2: "two", 3: "three", 4: "four" });
 
 /**
