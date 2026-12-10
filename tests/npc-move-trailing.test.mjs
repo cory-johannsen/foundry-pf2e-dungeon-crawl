@@ -492,6 +492,21 @@ describe('runMoveStrikes (#1408)', () => {
   const run = (h, { steps = route(8), maxStrikes = 4, endsOnCritFailure = false } = {}) =>
     runMoveStrikes({ steps, start: { gx: 0, gy: 0 }, opponents: h.opponents, maxStrikes, endsOnCritFailure }, h.deps);
 
+  it('allowRepeat: with no different-target rule one creature may take every Strike (#1958)', async () => {
+    const h = harness({ opponents: [foe('a', 2)] });
+    const result = await runMoveStrikes({ steps: route(8), start: { gx: 0, gy: 0 }, opponents: h.opponents, maxStrikes: 2, allowRepeat: true }, h.deps);
+    expect(h.log.strikes.map((s) => s.id)).toEqual(['a', 'a']);
+    expect(h.log.strikes.map((s) => s.made)).toEqual([0, 1]);
+    expect(result.attacks).toBe(2);
+    expect(h.log.walks.flat().at(-1)).toBe(8);
+  });
+
+  it('without allowRepeat the same creature is still struck once', async () => {
+    const h = harness({ opponents: [foe('a', 2)] });
+    const result = await run(h, { maxStrikes: 2 });
+    expect(result.attacks).toBe(1);
+  });
+
   it('caps the Strikes at maxStrikes along the one route and still walks the rest of it', async () => {
     const h = harness({ opponents: [foe('a', 2), foe('b', 4), foe('c', 6), foe('d', 8)] });
     const result = await run(h, { maxStrikes: 2 });

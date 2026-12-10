@@ -17200,7 +17200,7 @@ async function executeStrideStrikes(combat, combatant, planned, plan, result, ta
     // #1408: up to maxStrikes over the whole movement. deferredIncrease rolls
     // every Strike at the turn's MAP; normal climbs by the Strikes already made.
     run = await runMoveStrikes(
-      { steps: planned.walk.waypoint.steps, start: planned.walk.start, opponents, maxStrikes: spec.maxStrikes, endsOnCritFailure: spec.endsOnCritFailure },
+      { steps: planned.walk.waypoint.steps, start: planned.walk.start, opponents, maxStrikes: spec.maxStrikes, endsOnCritFailure: spec.endsOnCritFailure, allowRepeat: spec.allowRepeatTarget === true },
       { ...deps, strike: (opponent, action, made) => rollAndApplyStrikeAtVariant(combat, combatant, opponent, action.slug, spec.mapRule === "normal" ? mapIncrement + made : mapIncrement) },
     );
   }

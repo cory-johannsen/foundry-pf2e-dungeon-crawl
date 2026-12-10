@@ -140,4 +140,13 @@ describe("move with up to N Strikes (#1408)", () => {
     expect(rolls(fist)[0]).toBe(2);
     expect(lastText(combat)).toContain("2 Strikes at a, c");
   });
+
+  it("Aerial Attack (#1958): the text never says different targets, so one creature in reach takes both Strikes at the turn's MAP", async () => {
+    const wing = strikeWithOutcome("wing");
+    const { combat } = setup({ item: realItem("Aerial Attack"), opponents: [foe("a", 4)], strikes: [wing], speeds: { fly: { value: 30 } }, targetId: "a" });
+    await applyAgentDecision(combat, "npc", "npcMove:ab1:approach:a", "r");
+    expect(rolls(wing)).toEqual([2, 0, 0]);
+    expect(lastText(combat)).toContain("2 Strikes at a, a");
+    expect(turnState(combat).mapIncrement).toBe(2);
+  });
 });
