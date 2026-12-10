@@ -1,13 +1,13 @@
 {
  "source": "tests/fixtures/npc-prose-audit.json rows with expressible \"no\" (#984's inventory of the five source books), classified by the concept they need and ranked by creatures x encounter frequency.",
  "counts": {
-  "groups": 193,
+  "groups": 191,
   "served": 1,
   "byClass": {
    "aura-source": 1,
    "fire/light": 1,
    "item-handling": 9,
-   "unmodeled": 182
+   "unmodeled": 180
   }
  },
  "groups": [
@@ -393,24 +393,6 @@
   {
    "ability": "Animal Shield",
    "hash": "1bb01d62007a79",
-   "cls": "unmodeled",
-   "served": false,
-   "reason": "no closed primitive fits",
-   "creatureCount": 1,
-   "score": 1
-  },
-  {
-   "ability": "Aquatic Drag",
-   "hash": "0aed75548f3fbb",
-   "cls": "unmodeled",
-   "served": false,
-   "reason": "no closed primitive fits",
-   "creatureCount": 1,
-   "score": 1
-  },
-  {
-   "ability": "Aquatic Drag",
-   "hash": "101e2077cd61a2",
    "cls": "unmodeled",
    "served": false,
    "reason": "no closed primitive fits",

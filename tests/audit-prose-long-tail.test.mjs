@@ -147,10 +147,10 @@ describe("shipped fixture", () => {
     // item-handling rows that also match the detector are the known loose-word overlap; the screen's rows were all sense-class before.
     expect(unmapped).toEqual([]);
   });
-  it("byClass has no sense/communication key and unmodeled count is 182", () => {
+  it("byClass has no sense/communication key and unmodeled count is 180", () => {
     const { byClass } = load("tests/fixtures/npc-prose-long-tail-audit.json").counts;
     expect(byClass).not.toHaveProperty("sense/communication");
-    expect(byClass.unmodeled).toBe(182);
+    expect(byClass.unmodeled).toBe(180);
   });
   it("renders a report with every class", () => {
     const report = buildReport(built().groups);
