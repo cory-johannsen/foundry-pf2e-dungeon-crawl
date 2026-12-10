@@ -1,0 +1,3487 @@
+{
+ "source": "pf2e 8.7.2 system data (every actor pack): every NPC action item named Swallow Whole (170 items), deduplicated by rendered-text hash. actors lists the creatures holding that exact text.",
+ "entries": [
+  {
+   "pack": "abomination-vaults-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "1db5e9d2255138",
+   "actors": [
+    "Deepwater Dhuthorex"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Medium, @Damage[(2d6+7)[bludgeoning],2d6[acid]]{2d6+7 bludgeoning plus 2d6 acid damage}, Rupture 20</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "abomination-vaults-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "1cba6411023cdb",
+   "actors": [
+    "Dread Dhuthorex"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[(3d6+8)[bludgeoning],2d6[acid]]{3d6+8 bludgeoning plus 2d6 acid damage}, Rupture 23</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "age-of-ashes-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "1f0c86fb7edee2",
+   "actors": [
+    "Tarrasque, The Armageddon Engine"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Huge, @Damage[(10d6+12)[bludgeoning],10d6[acid]], Rupture 50</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "age-of-ashes-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "0365a953ec5cf5",
+   "actors": [
+    "Tixitog"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Small, @Damage[(1d12 + 3)[bludgeoning]], Rupture 10</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "age-of-ashes-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "09df8fce447a37",
+   "actors": [
+    "Xotani, The Firebleeder"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Huge, @Damage[(8d6+8)[bludgeoning],12d6[fire]], Rupture 35</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "agents-of-edgewatch-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "0d757b3cb6250a",
+   "actors": [
+    "Camarach"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Huge, @Damage[(3d10+9)[bludgeoning]] damage, Rupture 34</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "agents-of-edgewatch-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "1d7ecccad61b2b",
+   "actors": [
+    "Alchemical Horror"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[(4d12+18)[bludgeoning]] damage, Rupture 40</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "agents-of-edgewatch-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "0850706f8e95e6",
+   "actors": [
+    "Bregdi"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Medium, @Damage[(2d8+7)[bludgeoning]] damage, Rupture 18</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "agents-of-edgewatch-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "01456e6f397df6",
+   "actors": [
+    "Lusca"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Huge, @Damage[(4d12+9)[bludgeoning]], Rupture 38</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "agents-of-edgewatch-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "15eeb5e40db028",
+   "actors": [
+    "Minchgorm"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[(3d10+16)[bludgeoning]], Rupture 36</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "bastion-of-blasphemies-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "1c6b166b10582d",
+   "actors": [
+    "Velicarn's Head",
+    "Daqqanoenyent"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Medium, @Damage[(2d8+9)[bludgeoning]], Rupture 24</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "blood-lords-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "0fb66d2b7b59e9",
+   "actors": [
+    "Animated Fireplace"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Medium, @Damage[(2d6+5)[fire]], Rupture 5</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "blood-lords-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "1e4951c66f10e6",
+   "actors": [
+    "Shadow Worm"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Huge, @Damage[(3d10+15)[bludgeoning]], Rupture 42</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "book-of-the-dead-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "14b45a6d4246d1",
+   "actors": [
+    "Gashadokuro"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[(3d6+8)[bludgeoning]], Rupture 24</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "book-of-the-dead-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "0cf27e1da87d46",
+   "actors": [
+    "Hollow Serpent"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Medium, @Damage[4d6[void]] plus @UUID[Compendium.pf2e.conditionitems.Item.4D2KBtexWXa6oUMR]{Drained 1}, Rupture 32</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "crown-of-the-kobold-king-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "0217f39ce9c481",
+   "actors": [
+    "Ulizmila's Cauldron"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Small, @Damage[2d6[fire]], Rupture 3</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "curtain-call-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "1b13024c98faa3",
+   "actors": [
+    "Animated Boiler"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[(3d8+17)[fire]], Rupture 25</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "curtain-call-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "1866b2514fd231",
+   "actors": [
+    "Kimingio"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Medium, @Damage[(4d12+15)[bludgeoning]], Rupture 38</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "extinction-curse-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "16301cc1771870",
+   "actors": [
+    "Ammut"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[(3d12+8)[bludgeoning]] damage, Rupture 32</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "extinction-curse-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "02f25bfb27e3ad",
+   "actors": [
+    "Starved Staff"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[3d10[bludgeoning]], Rupture 26</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "extinction-curse-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "1383e3738e7092",
+   "actors": [
+    "Viskithrel"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[3d10[bludgeoning],2d10[acid]]{3d10 bludgeoning plus 2d10 acid}, Rupture 25</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "extinction-curse-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "1261c8ea7659be",
+   "actors": [
+    "Giant Aukashungi"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[(15d6+6)[bludgeoning]], Rupture 27</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "extinction-curse-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "09c85893ae11aa",
+   "actors": [
+    "Doblagub"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Medium, @Damage[(4d10+8)[bludgeoning]], Rupture 24</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "feybound-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "104f96db53c5c0",
+   "actors": [
+    "Hungersome Wolf"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack",
+       "nonlethal"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[(1d12+10)[bludgeoning]], Rupture 20</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "feybound-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "186704304ea721",
+   "actors": [
+    "Nornhound"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Huge, @Damage[(3d12+10)[bludgeoning]], Rupture 36</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "fists-of-the-ruby-phoenix-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "168df5fbf9a7af",
+   "actors": [
+    "Lophiithu"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Gargantuan, @Damage[(3d12+10)[bludgeoning]] damage, Rupture 44 and dimensional swallow</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "fists-of-the-ruby-phoenix-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "1e14dbf6b08480",
+   "actors": [
+    "Grave Spinosaurus"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Medium, @Damage[(3d12+12)[bludgeoning]] damage, Rupture 36</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "fists-of-the-ruby-phoenix-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "109f3e509c5851",
+   "actors": [
+    "Orochi"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Huge, @Damage[(2d12+18)[bludgeoning]] damage, Rupture 40</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "fists-of-the-ruby-phoenix-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "190045e39e8a8d",
+   "actors": [
+    "Tyrannosaurus Imperator"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Medium, @Damage[(4d6+8)[bludgeoning]], Rupture 34</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "fists-of-the-ruby-phoenix-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "14b081a0a52505",
+   "actors": [
+    "Desecrated Guardian"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Huge, @Damage[(3d8+20)[bludgeoning]] damage, Rupture 45</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "fists-of-the-ruby-phoenix-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "1afdd3726aac7b",
+   "actors": [
+    "Portal Eater"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Gargantuan, @Damage[(17d6+8)[force]] damage, Rupture 33</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "fists-of-the-ruby-phoenix-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "1eb20b46d34128",
+   "actors": [
+    "Kun"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Huge, @Damage[(3d12+7)[bludgeoning]] damage, Rupture 30</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "fists-of-the-ruby-phoenix-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "10f84ea49f0464",
+   "actors": [
+    "Mammoth Turtle"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[(3d12+10)[bludgeoning]], Rupture 38</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "gatewalkers-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "11064d9f7e04a7",
+   "actors": [
+    "Kvernknurr"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Medium, @Damage[(1d6+5)[bludgeoning]], Rupture 15</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "gatewalkers-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "02393e1ad95856",
+   "actors": [
+    "Arctic Bloom",
+    "Yaiafineti"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Medium, @Damage[(2d12+8)[bludgeoning]], Rupture 18</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "hellbreakers-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "18ff306e5f3458",
+   "actors": [
+    "Draconic Fumecrux"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Medium, @Damage[(1d10+4)[void],(1d10)[fire]], Rupture 12</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "hells-destiny-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "159d6564f1d45a",
+   "actors": [
+    "Sea Serpent"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Huge, @Damage[(2d10+6)[bludgeoning]], Rupture 20</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "howl-of-the-wild-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "0cd49d734f673a",
+   "actors": [
+    "Rumindrol"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Huge, @Damage[(3d10+9)[bludgeoning]], Rupture 30</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "howl-of-the-wild-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "08001b1e66c78f",
+   "actors": [
+    "Helicoprion"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Huge, @Damage[(2d10+10)[bludgeoning]], Rupture 22</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "howl-of-the-wild-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "0887fdfc92623f",
+   "actors": [
+    "Thruneosaurus Rex"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Huge, @Damage[(3d12+10)[bludgeoning]], Rupture 40</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "howl-of-the-wild-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "1520fb6b0135ca",
+   "actors": [
+    "Sunscale Serpent"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[(2d10+9)[force],(2d10)[fire]]{2d10+9 force and 2d10 fire}, Rupture 32</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "howl-of-the-wild-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "07be1ff0c3a609",
+   "actors": [
+    "Rift Chameleon"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[(1d12+2)[bludgeoning]], Rupture 10</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "howl-of-the-wild-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "1b5a2870f6a443",
+   "actors": [
+    "Plated Python"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[(3d10+5)[acid]], Rupture 20</p>\n<hr />\n<p>This damage ignores the hardness of petrified creatures.</p>\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "howl-of-the-wild-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "12e9c7ad5b3226",
+   "actors": [
+    "Royal Basilisk"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[(5d10)[acid]], Rupture 30</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "kingmaker-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "12719425c80ea5",
+   "actors": [
+    "Hooktongue"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[(2d10+10)[bludgeoning]] damage, Rupture 28</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "kingmaker-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "03091d1a088e22",
+   "actors": [
+    "Niodrhast"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[2d12[bludgeoning],3d12[acid]]{2d12 bludgeoning damage plus 2d12 acid damage}, Rupture 31</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "kingmaker-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "1de0c12e4865e4",
+   "actors": [
+    "Rezatha"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[(2d10+8)[bludgeoning],3d6[fire]]{2d10+10 bludgeoning damage plus 3d6 fire damage}, Rupture 12</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "176d1455bb0adf",
+   "actors": [
+    "Animated Wine Vessel"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Medium, @Damage[(2d8+4)[bludgeoning]] plus Wine-Soaked, Rupture 10</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "1804bd14005968",
+   "actors": [
+    "Bog Dragon (Young)",
+    "Bog Dragon (Young, Spellcaster)"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Medium, @Damage[(2d10+6)[acid]] plus Bog Rot, Rupture 20</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "1613bd94038057",
+   "actors": [
+    "Bog Archdragon (Spellcaster)",
+    "Bog Archdragon"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[(3d12+11)[acid]] plus Bog Rot, Rupture 35</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "06b0ebd14d1162",
+   "actors": [
+    "Kun"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Huge, @Damage[(3d12+7)[bludgeoning]], Rupture 30</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "1799811204e9a4",
+   "actors": [
+    "Bog Dragon (Adult)",
+    "Bog Dragon (Adult, Spellcaster)"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[(3d10+7)[acid]] plus Bog Rot, Rupture 28</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "1297f334da512b",
+   "actors": [
+    "Adamantine Archdragon (Spellcaster)",
+    "Adamantine Archdragon"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[(4d12+12)[bludgeoning]], Rupture 40</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "1996cc43239cb2",
+   "actors": [
+    "Ulgrem-Lurann"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Small, @Damage[(1d6+6)[bludgeoning]], Rupture 9</p>\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "16e3000e52968f",
+   "actors": [
+    "Yeongno",
+    "The Elite Appraiser"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Medium, @Damage[(3d6+6)[bludgeoning]], Rupture 20</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "1ebba21d6b1720",
+   "actors": [
+    "Grootslang"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Jaws only, Huge, @Damage[(3d12+10)[bludgeoning]] damage, Rupture 37</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "08c0a0fb4d9356",
+   "actors": [
+    "Kothogaz, Dance Of Disharmony"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Huge, @Damage[(4d10+18)[bludgeoning],2d12[sonic]]{4d10+18 bludgeoning plus 2d12 sonic} and @UUID[Compendium.pf2e.conditionitems.Item.i3OJZU2nk64Df3xm]{Clumsy 1} while swallowed, Rupture 40</p>\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "1e80f925f0e773",
+   "actors": [
+    "Corbayrant"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[(9d6)[piercing]] plus thorn paralysis, Rupture 30</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "09a1d34d391041",
+   "actors": [
+    "Gutaki"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Medium, @Damage[(2d6+3)[bludgeoning]], Rupture 12</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "1b4fcef63add91",
+   "actors": [
+    "Bog Dragon (Ancient, Spellcaster)",
+    "Bog Dragon (Ancient)"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[(3d12+10)[acid]] plus Bog Rot, Rupture 33</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "17c34b2289903b",
+   "actors": [
+    "Ulgrem-Axaan"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Medium, @Damage[(1d12+8)[bludgeoning]], Rupture 18</p>\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "1ddf85450db847",
+   "actors": [
+    "Zinba"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Medium, @Damage[(2d10+6)[bludgeoning]] damage, Rupture 23</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "0c45e2461e527e",
+   "actors": [
+    "Pelagiadaemon"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Medium, @Damage[(2d8+6)[bludgeoning]], Rupture 20</p>\n<p>Due to their fluidity, a pelagiadaemon can use Swallow Whole to absorb a creature they have @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed} or @UUID[Compendium.pf2e.conditionitems.Item.VcDeM8A5oI6VqhbM]{Restrained} by their tentacle. The pelagiadaemon's stomach is a tumultuous space like a roiling ocean, and creatures take a –2 circumstance penalty to attack rolls while swallowed.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.5AJNGTSiz4FzE04K]{Effect: Tumultuous Stomach}</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "1e04ed05105156",
+   "actors": [
+    "Maliadi"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Huge, @Damage[(3d10+17)[bludgeoning]] damage, Rupture 35</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "night-of-the-gray-death-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "0427baf2e083c4",
+   "actors": [
+    "Conqueror Worm"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Huge, @Damage[(4d10+10)[bludgeoning],2d6[acid]]{4d10+10 bludgeoning plus 2d6 acid}, Rupture 44</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "one-shot-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "020b41e908fda4",
+   "actors": [
+    "Zikritrax",
+    "Adamantine Dragon (Adult, Spellcaster)",
+    "Adamantine Dragon (Adult)"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[(3d12+7)[bludgeoning]], Rupture 29</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "outlaws-of-alkenstar-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "1c3f216024854f",
+   "actors": [
+    "Ogre Slug",
+    "Ogre Glutton (PFS 1-05)"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Small, @Damage[(2d4+4)[bludgeoning]] damage, Rupture 14</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "outlaws-of-alkenstar-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "1d2b67d2f1befb",
+   "actors": [
+    "Mutant Giant Toad"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Medium, @Damage[(1d8+3)[bludgeoning]] damage, Rupture 8</p>\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "02c11fbeca2b39",
+   "actors": [
+    "Mu Spore"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Gargantuan, @Damage[(20d6+9)[acid]] damage, Rupture 37.</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "1638680ace2a23",
+   "actors": [
+    "Remorhaz"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[(2d8+5)[bludgeoning],2d6[fire]]{2d8+5 bludgeoning damage plus 2d6 fire damage}, Rupture 12</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-bestiary-2",
+   "name": "Swallow Whole",
+   "descriptionHash": "1f0af36f0ecb8e",
+   "actors": [
+    "Olethrodaemon"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Huge, @Damage[4d10[bludgeoning]] damage and @UUID[Compendium.pf2e.conditionitems.Item.4D2KBtexWXa6oUMR]{Drained 2}, Rupture 43</p>\n<p>An olethrodaemon has numerous stomachs connected by labyrinthine digestive organs. Swallowed creatures cannot Escape, but can attempt to cut their way out with a [[/r 1d6]] roll. On a roll of 1-3, the creature cuts into yet another stomach. On a roll of 4-6, the creature manages to cut its way out of the olethrodaemon.</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-bestiary-2",
+   "name": "Swallow Whole",
+   "descriptionHash": "087f43318fac71",
+   "actors": [
+    "Behir"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[(2d12+7)[bludgeoning]] damage, Rupture 21</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-bestiary-2",
+   "name": "Swallow Whole",
+   "descriptionHash": "11b07adc2f7cc1",
+   "actors": [
+    "Zomok"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Huge, @Damage[(3d12+9)[bludgeoning]] damage, Rupture 35</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-bestiary-2",
+   "name": "Swallow Whole",
+   "descriptionHash": "1fdfadfdda3b2d",
+   "actors": [
+    "Froghemoth"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[(3d6+9)[bludgeoning]] damage, Rupture 24</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-bestiary-2",
+   "name": "Swallow Whole",
+   "descriptionHash": "1c916ac8b3e7eb",
+   "actors": [
+    "Giant Toad"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Medium, @Damage[(1d8+2)[bludgeoning]] damage, Rupture 8</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-bestiary-2",
+   "name": "Swallow Whole",
+   "descriptionHash": "0d775797a51cd6",
+   "actors": [
+    "Giant Snapping Turtle"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[(2d12+7)[bludgeoning]] damage, Rupture 30</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-bestiary-2",
+   "name": "Swallow Whole",
+   "descriptionHash": "0f47b6e171004c",
+   "actors": [
+    "Moonflower"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[(2d10+10)[bludgeoning],2d6[acid]]{2d10+10 bludgeoning and 2d6 acid}, Rupture 21</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-bestiary-2",
+   "name": "Swallow Whole",
+   "descriptionHash": "003370adc1231b",
+   "actors": [
+    "Neothelid"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[2d12[bludgeoning],2d12[acid]]{2d12 bludgeoning plus 2d12 acid}, Rupture 27</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-bestiary-2",
+   "name": "Swallow Whole",
+   "descriptionHash": "0931b7053ca24a",
+   "actors": [
+    "Tendriculos"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[(2d10+7)[acid]] damage plus tendriculos venom, Rupture 14</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-bestiary-3",
+   "name": "Swallow Whole",
+   "descriptionHash": "0e1a5156ceef65",
+   "actors": [
+    "Chyzaedu"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Medium, @Damage[(3d8+7)[bludgeoning]], Rupture 26</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-bestiary-3",
+   "name": "Swallow Whole",
+   "descriptionHash": "01f47ddf5f03b7",
+   "actors": [
+    "Ouroboros"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Huge, @Damage[(4d10+9)[acid]], Rupture 50</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core",
+   "name": "Swallow Whole",
+   "descriptionHash": "15c7424ca28dac",
+   "actors": [
+    "Megalodon"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Huge, @Damage[(2d8+5)[bludgeoning]], Rupture 20</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core",
+   "name": "Swallow Whole",
+   "descriptionHash": "1c0d2443664c03",
+   "actors": [
+    "Adamantine Dragon (Young)",
+    "Adamantine Dragon (Young, Spellcaster)"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Medium, @Damage[(2d12+4)[bludgeoning]], Rupture 22</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core",
+   "name": "Swallow Whole",
+   "descriptionHash": "08ffa82e4db8f0",
+   "actors": [
+    "Adamantine Dragon (Ancient)",
+    "Adamantine Dragon (Ancient, Spellcaster)"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[(3d12+14)[bludgeoning]], Rupture 35</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core",
+   "name": "Swallow Whole",
+   "descriptionHash": "1bda72201442ca",
+   "actors": [
+    "Raja-Krodha"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Medium, @Damage[(2d12+6)[bludgeoning]], Rupture 15</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core",
+   "name": "Swallow Whole",
+   "descriptionHash": "181e0c75ff5b89",
+   "actors": [
+    "Island Oni"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Medium, @Damage[(3d8+10)[bludgeoning]], Rupture 30</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core",
+   "name": "Swallow Whole",
+   "descriptionHash": "1ee9e560ecbc72",
+   "actors": [
+    "Giant Moray Eel"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Small, @Damage[(1d6+6)[bludgeoning]], Rupture 12</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core",
+   "name": "Swallow Whole",
+   "descriptionHash": "01a7b0e6d4543f",
+   "actors": [
+    "Mullun",
+    "Big Katsu"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Small, @Damage[(2d4+4)[bludgeoning]], Rupture 14</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core",
+   "name": "Swallow Whole",
+   "descriptionHash": "058369e4a1e956",
+   "actors": [
+    "Giant Anaconda",
+    "Zasir"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[(1d10+7)[bludgeoning]], Rupture 21</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core",
+   "name": "Swallow Whole",
+   "descriptionHash": "17a64546cb8d20",
+   "actors": [
+    "Magma Worm"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Huge, @Damage[(3d10+10)[bludgeoning],2d6[fire]], Rupture 36</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core",
+   "name": "Swallow Whole",
+   "descriptionHash": "134a8e3f407aad",
+   "actors": [
+    "Giant Flytrap"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[(2d8+3)[bludgeoning],(2d6)[acid]], Rupture 17</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core",
+   "name": "Swallow Whole",
+   "descriptionHash": "0be6be237f5b52",
+   "actors": [
+    "Tyrannosaurus",
+    "Shredder Tyrannosaurus"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Medium, @Damage[(3d6+8)[bludgeoning]] damage, Rupture 26</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core",
+   "name": "Swallow Whole",
+   "descriptionHash": "1b997b28626c70",
+   "actors": [
+    "Benthic Worm"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Huge, @Damage[(3d8+10)[bludgeoning]], Rupture 27</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core",
+   "name": "Swallow Whole",
+   "descriptionHash": "0109e9ddff85c9",
+   "actors": [
+    "Snapping Flytrap",
+    "Blood-Soaked Flytrap"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Medium, @Damage[(1d8+1)[bludgeoning],1d6[acid]], Rupture 5</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core",
+   "name": "Swallow Whole",
+   "descriptionHash": "0c86b2ee657bfa",
+   "actors": [
+    "Cave Worm"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Huge, @Damage[(3d6+9)[bludgeoning]], Rupture 24</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core",
+   "name": "Swallow Whole",
+   "descriptionHash": "12007cd13c57b7",
+   "actors": [
+    "Warg",
+    "Foroxicks"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Small, @Damage[(1d6+2)[bludgeoning]], Rupture 9</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core",
+   "name": "Swallow Whole",
+   "descriptionHash": "1e383ba6034e1a",
+   "actors": [
+    "Deinosuchus"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[(2d8+7)[bludgeoning]], Rupture 18</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "name": "Swallow Whole",
+   "descriptionHash": "0d227a9a1abfb6",
+   "actors": [
+    "Garadasura"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[(2d10+9)[bludgeoning]], Rupture 30</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "name": "Swallow Whole",
+   "descriptionHash": "1b62d3ee06f63d",
+   "actors": [
+    "Jotund Troll"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Medium, @Damage[(3d12+8)[bludgeoning]], Rupture 36</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "name": "Swallow Whole",
+   "descriptionHash": "03e3b7f8bbc32b",
+   "actors": [
+    "Platecarpus"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Medium, @Damage[(1d6+2)[bludgeoning]], Rupture 10</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "name": "Swallow Whole",
+   "descriptionHash": "1e79eb38fa7289",
+   "actors": [
+    "Argorth"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[(2d8+7)[bludgeoning]], Rupture 24</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "name": "Swallow Whole",
+   "descriptionHash": "021766ada6ccc8",
+   "actors": [
+    "Urveth"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Huge, @Damage[(2d10+5)[bludgeoning]], Rupture 35</p>\n<p>A living creature that ends its turn swallowed whole by an urveth becomes @UUID[Compendium.pf2e.conditionitems.Item.4D2KBtexWXa6oUMR]{Drained 1} or increases its drained condition by 1, and the urveth gains 10 temporary Hit Points. A creature whose drained condition increases to 5 in this way dies.</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "name": "Swallow Whole",
+   "descriptionHash": "1e39aea30b66c3",
+   "actors": [
+    "Animated Furnace",
+    "Magical Forge"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[(2d8+9)[fire]], Rupture 15</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "name": "Swallow Whole",
+   "descriptionHash": "0819a5988254f1",
+   "actors": [
+    "Allosaurus"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[(2d6+3)[bludgeoning]], Rupture 15</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "name": "Swallow Whole",
+   "descriptionHash": "00c4c346e79d2d",
+   "actors": [
+    "Mobogo"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[(2d12+6)[bludgeoning]], Rupture 19</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "name": "Swallow Whole",
+   "descriptionHash": "11980a709a2fc2",
+   "actors": [
+    "Aigamuxa"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Small, @Damage[(2d14+4)[bludgeoning]], Rupture 22</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "name": "Swallow Whole",
+   "descriptionHash": "10fe565552a3e6",
+   "actors": [
+    "Megalania",
+    "Awakened Megalania"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[(2d10+7)[bludgeoning]], Rupture 16</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "name": "Swallow Whole",
+   "descriptionHash": "1c17ef2253a649",
+   "actors": [
+    "Water Orm",
+    "Old Herok"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[(2d8+8)[bludgeoning]] damage, Rupture 22</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "name": "Swallow Whole",
+   "descriptionHash": "1e9561156c20c1",
+   "actors": [
+    "Behemoth Hippopotamus"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Medium, @Damage[(2d12+10)[bludgeoning]] damage, Rupture 26</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "name": "Swallow Whole",
+   "descriptionHash": "1698a9d593d174",
+   "actors": [
+    "Spinosaurus"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Medium, @Damage[2d12[bludgeoning]] damage, Rupture 19</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "name": "Swallow Whole",
+   "descriptionHash": "0f5c42b9d2b45a",
+   "actors": [
+    "Mimic"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Medium, @Damage[2d8[acid]], Rupture 13</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "name": "Swallow Whole",
+   "descriptionHash": "0bae9d274b747a",
+   "actors": [
+    "Tylosaurus"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[(2d6+5)[bludgeoning]], Rupture 18</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "name": "Swallow Whole",
+   "descriptionHash": "1365a75478cb57",
+   "actors": [
+    "Nasurgeth"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Huge, @Damage[(2d10+9)[bludgeoning]], Rupture 40</p>\n<p>A living creature that ends its turn swallowed whole by a nasurgeth becomes @UUID[Compendium.pf2e.conditionitems.Item.4D2KBtexWXa6oUMR]{Drained 1} or increases its drained condition by 1, and the nasurgeth gains 20 temporary Hit Points. A creature whose drained condition increases to 5 in this way dies.</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "name": "Swallow Whole",
+   "descriptionHash": "062d680869965a",
+   "actors": [
+    "Praskith"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[(2d10+7)[acid]] damage plus praskith venom, Rupture 14</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pfs-season-1-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "0783d187cf668b",
+   "actors": [
+    "Dire Warg"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Small, @Damage[(1d6+4)[bludgeoning]], Rupture 10</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pfs-season-3-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "1a6ffdb44c0371",
+   "actors": [
+    "Languid Purple Worm"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Huge, @Damage[(3d6+9)[bludgeoning]], Rupture 22</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pfs-season-5-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "10ccbd179fbd0b",
+   "actors": [
+    "Wanikkawi (7-8)"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Medium, @Damage[(3d8+8)[bludgeoning]], Rupture 17</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pfs-season-5-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "01282c3fcb005f",
+   "actors": [
+    "Wanikkawi"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Medium, @Damage[(2d8+6)[bludgeoning]], Rupture 13</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pfs-season-6-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "0e4e0fd4b4a25f",
+   "actors": [
+    "Whippoorwill Giant Moray Eel"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Small, @Damage[(1d6+4)[bludgeoning]], Rupture 12</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pfs-season-6-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "12f746655d04d7",
+   "actors": [
+    "Decked-Out Appraiser"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Medium, @Damage[(3d8+7)[bludgeoning]], Rupture 23</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "revenge-of-the-runelords-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "0c6de9ead14b38",
+   "actors": [
+    "Clockwork Whale"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Huge, @Damage[(3d10+8)[slashing]], Rupture 35</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "revenge-of-the-runelords-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "0e5546258e2962",
+   "actors": [
+    "Ravenous Crypt"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[5d8[void]] plus sap strength, Rupture 20</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "season-of-ghosts-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "05e98af8cce533",
+   "actors": [
+    "Warty"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Medium, @Damage[(1d8)[bludgeoning]] damage, [[/act escape dc=18]] Rupture 8</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "shades-of-blood-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "0cd2d276b0244f",
+   "actors": [
+    "Viper Bat"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Medium, digest mind, Rupture 20</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "shades-of-blood-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "172c7781bfc1e1",
+   "actors": [
+    "Tormonwird"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Medium, @Damage[(2d6+6)[bludgeoning]], Rupture 12</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "sky-kings-tomb-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "15a75a3878837c",
+   "actors": [
+    "Juvenile Cave Worm (Crimson)",
+    "Juvenile Cave Worm (Rock)",
+    "Juvenile Cave Worm (Gray)",
+    "Juvenile Cave Worm (Azure)",
+    "Juvenile Cave Worm (Glacial)"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Medium, @Damage[(1d8+10)[bludgeoning]], Rupture 18</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "sky-kings-tomb-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "1966f80ee56c7f",
+   "actors": [
+    "Stoneriver"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[6d6[bludgeoning],2d6[fire]] and devour magic, Rupture 40</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "sky-kings-tomb-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "0f80f75a8a9e92",
+   "actors": [
+    "Toilforged Sentinel"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[3d6[fire],3d6[void]]{3d6 fire and 3d6 void}, Rupture 21</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "sky-kings-tomb-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "1d33fd8dfe0767",
+   "actors": [
+    "Glacial Worm"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Huge, @Damage[(3d8+12)[bludgeoning],2d6[cold]], Rupture 28</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "spore-war-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "1ead32125a04c1",
+   "actors": [
+    "Mugrisant Qlippoth"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[(3d6+14)[bludgeoning],2d6[acid]], Rupture 25</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "spore-war-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "0406ec4bef74b2",
+   "actors": [
+    "Grizzer"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Huge, no damage, Rupture 20</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "spore-war-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "1c3021c5b98d12",
+   "actors": [
+    "Spore Tyrannosaurus"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Medium, @Damage[(3d6)[bludgeoning],3d6[poison]] damage, Rupture 32</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "spore-war-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "0130acae4539b7",
+   "actors": [
+    "The Python"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[4d10[bludgeoning],4d8[spirit]], Rupture 45</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "spore-war-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "062d2b97454b30",
+   "actors": [
+    "Vamollaroth"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Hiuge, @Damage[(4d10+9)[bludgeoning]], Rupture 60</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "stolen-fate-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "15f2fceca8670a",
+   "actors": [
+    "Gegnir"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Medium, @Damage[(4d12+10)[bludgeoning]] damage, Rupture 40</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "strength-of-thousands-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "124f371acc923a",
+   "actors": [
+    "Gbahali"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Medium, @Damage[(2d8+7)[bludgeoning]], Rupture 20</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "strength-of-thousands-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "0689830750cc83",
+   "actors": [
+    "Gluttonworm"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Huge, @Damage[(3d10+17)[bludgeoning],2d6[slashing]]{3d10+17 bludgeoning and 2d6 slashing}, Rupture 36</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "strength-of-thousands-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "138b5787735cf3",
+   "actors": [
+    "Aspect of Hunger"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Huge, @Damage[(3d10+10)[bludgeoning],2d6[mental]]{3d10+10 bludgeoning damage plus 2d6 mental damage}, Rupture 36</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "triumph-of-the-tusk-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "0e3456606c28f7",
+   "actors": [
+    "Old Marrow"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Medium, @Damage[(2d6+9)[bludgeoning]], Rupture 30</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "troubles-in-grayce-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "1709855b734c75",
+   "actors": [
+    "Aezar"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Small, @Damage[(2d4+4)[bludgeoning]], Rupture 18</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "vaultlines-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "0fc5b8e2b88024",
+   "actors": [
+    "Fate of Eivess"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Huge, @Damage[(3d10+15)[mental]], Rupture 40</p>\n<p>A swallowed creature hurtles through a terrifying vortex of indistinct shadows, surrounded by the distant wails of swallowed pilgrims. They can't reduce their @UUID[Compendium.pf2e.conditionitems.Item.TBSHQspnbcqxsmjL]{Frightened} value below 1 until they [[/act escape]] or cut themselves free.</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "war-of-immortals-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "06c7be22fddc41",
+   "actors": [
+    "Verex-That-Was"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Huge, @Damage[(4d10+10)[bludgeoning]], Rupture 50</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "wardens-of-wildwood-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "1b941d90a21059",
+   "actors": [
+    "Coiled Conifer"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[(3d6+9)[bludgeoning]], Rupture 24</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "wardens-of-wildwood-bestiary",
+   "name": "Swallow Whole",
+   "descriptionHash": "0847571c81f232",
+   "actors": [
+    "Reborn Devotee"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "traits": {
+      "value": [
+       "attack"
+      ]
+     },
+     "description": {
+      "value": "<p>Large, @Damage[(2d8+5)[bludgeoning],(2d6)[acid]], Rupture 17</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.SwallowWhole]</p>"
+     }
+    }
+   }
+  }
+ ]
+}

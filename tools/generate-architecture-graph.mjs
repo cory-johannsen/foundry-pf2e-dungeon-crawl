@@ -127,6 +127,7 @@ const GROUPS = [
         "scripts/npc-move-trailing.mjs",
         "scripts/npc-trample.mjs",
         "scripts/npc-carry.mjs",
+        "scripts/npc-swallow.mjs",
         "scripts/npc-strike-shapes.mjs",
         "scripts/npc-spell-riders.mjs",
         "scripts/npc-dispel.mjs",

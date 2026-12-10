@@ -11,7 +11,7 @@ import { reactionItemsFor, parseCrumbleDepthFeet } from "../scripts/npc-reaction
 const audit = JSON.parse(readFileSync(new URL("./fixtures/npc-other-reaction-audit.json", import.meta.url), "utf8"));
 
 /** Floor for the number of offered (executable) reaction items; may only go up. */
-const MIN_OFFERED = 47;
+const MIN_OFFERED = 57;
 
 function classify(row) {
   const item = { id: "x", name: row.reaction, type: "action", system: { actionType: { value: "reaction" }, description: { value: row.html } } };
@@ -46,7 +46,7 @@ describe("#961 coverage audit over real reaction text", () => {
   it("only wired triggers with an executable shape are ever offered", () => {
     for (const r of audit.rows.filter((x) => x.offered)) {
       expect(["allyAttacked", "attackedInReach", "actionInReach", "reactorGrabs", "reactorHit", "reactorDamaged", "proximityApproach", "proximityEndTurn", "proximityStartTurn"]).toContain(r.trigger);
-      expect(["counterStrike", "saveCondition", "saveDamage"]).toContain(r.effect);
+      expect(["counterStrike", "saveCondition", "saveDamage", "useAbility"]).toContain(r.effect);
     }
   });
 });
@@ -135,5 +135,29 @@ describe("#1402 after-the-event reactions over real 8.7.2 text", () => {
     }
     const dcs = new Set(rows.filter((r) => r.reaction === "Boiling Blood").map((r) => /dc:(\d+)/.exec(r.html)[1]));
     expect(dcs.size).toBeGreaterThan(1);
+  });
+});
+
+// #1421: Fast Swallow ("<self> Grabs a creature" -> "<self> uses Swallow Whole"), the useAbility shape,
+// over the real pf2e 8.7.2 text of all 23 items. The core rows above hold ten of them (all offered).
+describe("#1421 Fast Swallow over real 8.7.2 text", () => {
+  const rows = audit.fastSwallowReactions?.rows ?? [];
+
+  it("the fixture holds all 23 real items; the ten core Fast Swallow rows are all offered as useAbility", () => {
+    expect(rows).toHaveLength(23);
+    const core = audit.rows.filter((r) => r.reaction === "Fast Swallow");
+    expect(core).toHaveLength(10);
+    for (const r of core) expect({ trigger: r.trigger, effect: r.effect, offered: r.offered }, r.creature).toEqual({ trigger: "reactorGrabs", effect: "useAbility", offered: true });
+  });
+
+  it("every row classifies to its recorded trigger, effect and offered flag", () => {
+    for (const row of rows) {
+      expect(classify(row), `${row.creature}: ${row.reaction}`).toEqual({ trigger: row.trigger, effect: row.effect, offered: row.offered });
+    }
+  });
+
+  it("22 are offered; only the Gluttonworm (an extra Gulping Charge trigger) is not", () => {
+    expect(rows.filter((r) => r.offered)).toHaveLength(22);
+    expect(rows.filter((r) => !r.offered).map((r) => r.creature)).toEqual(["Gluttonworm"]);
   });
 });

@@ -350,7 +350,7 @@ describe("the pullFirst rider (#1403)", () => {
 });
 
 describe("real-text pinning (#1403)", () => {
-  it("exactly one real row is Deadly Mandibles, and it is the only reactorGrabs row offered", () => {
+  it("exactly one real row is Deadly Mandibles; the other reactorGrabs rows are Fast Swallow (#1421)", () => {
     expect(auditRows.filter((r) => r.reaction === "Deadly Mandibles")).toHaveLength(1);
     const grabs = auditRows.filter((r) => r.trigger === "reactorGrabs");
     expect(grabs).toHaveLength(11);
@@ -358,17 +358,18 @@ describe("real-text pinning (#1403)", () => {
       classifyReactionItem({ id: "x", name: row.reaction, type: "action", system: { actionType: { value: "reaction" }, description: { value: row.html } } });
     for (const row of grabs) {
       const c = classify(row);
-      expect(c.executable, `${row.creature}: ${row.reaction}`).toBe(row.reaction === "Deadly Mandibles");
+      expect(c.executable, `${row.creature}: ${row.reaction}`).toBe(row.reaction === "Deadly Mandibles" || row.reaction === "Fast Swallow");
     }
   });
-  it("Fast Swallow stays unoffered (#1421)", () => {
+  it("Fast Swallow is offered now (#1421; the swallow side is in dungeon-combat-fast-swallow.test.mjs)", () => {
     const swallows = auditRows.filter((r) => r.reaction === "Fast Swallow");
     expect(swallows.length).toBeGreaterThan(0);
     for (const row of swallows) {
       const defs = buildDerivedReactionDefs({
         items: [{ id: "x", name: row.reaction, type: "action", system: { actionType: { value: "reaction" }, description: { value: row.html } } }],
       });
-      expect(defs, row.creature).toHaveLength(0);
+      expect(defs, row.creature).toHaveLength(1);
+      expect(defs[0].shape, row.creature).toBe("useAbility");
     }
   });
 });

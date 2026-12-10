@@ -71,6 +71,7 @@ import { evaluateRandomTableRoll, announceRandomTableRoll } from "./npc-random-t
 import { evaluatePriorState, pickBlock, collectGmNotes, resolveBlockDurations, oncePerTurnGuard, recordUse, resolveImmuneUntil, roundTurnReached, runCounteractStep, dismissCandidates, executeDismiss, postDismissCard } from "./aura-linked-save.mjs";
 import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget, pickAlternativeCheck } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreaturesAlongPath, scorePathHits } from "./npc-move-parse.mjs";
+import { loadSwallowTable, swallowEntryFor, swallowDecision, ruptureFrees, swallowedAttackLegal } from "./npc-swallow.mjs"; // #1421
 import { getCarryTable, loadCarryTable, carryAllowance, carryForbidsFly, carryDestination, carryEntries } from "./npc-carry.mjs";
 import { immuneToCriticalHits, doubleOnCrit, applyGrabOnHit, applyChargeExtraDamage, applyStrikeDamageBonus, applyPostHitSave, releaseExpiredGrab, splitStrides, runStrideStrikes, runMoveStrikes, runStrideStrikeChain } from "./npc-move-trailing.mjs";
 import { makeTerrainContext, terrainAt } from "./terrain.mjs";
@@ -108,7 +109,7 @@ import { isUnlimitedCurse, restoreCursesOf, postCurseCard, bindCurseCard, handle
 import { confirmDestruction, applyDestruction } from "./item-destruction-dialog.mjs";
 import { isFrightenedLocked } from "./unveil-secret.mjs";
 import { mirrorImmunity, resolveImmunityContext, secondsWindow } from "./immunity-effect.mjs";
-import { applyOutcomeEffects, createTimedEffectFromRules, timedEffectDuration, startSuffocating, removeStealKnowledgePartner, createRemainingAir } from "./save-outcome-effects.mjs";
+import { findSaveOutcomeEffects, applyOutcomeEffects, createTimedEffectFromRules, timedEffectDuration, startSuffocating, removeStealKnowledgePartner, createRemainingAir } from "./save-outcome-effects.mjs";
 import {
   onCombatantTurnStart as saveOutcomeTurnStart,
   onCombatantTurnEnd as saveOutcomeTurnEnd,
@@ -262,7 +263,7 @@ import {
   applyChoice,
 } from "./feat-effect-choices.mjs";
 import { rollStrikeDamage } from "./strike-damage.mjs";
-import { parseTargetedFeat, summarizeTargetedFeat } from "./feat-action-shapes.mjs";
+import { parseTargetedFeat, summarizeTargetedFeat, OFF_GUARD_CONDITION_UUID } from "./feat-action-shapes.mjs";
 import { applyModificationToCast, describeModification, sameModification, spellshapeCastFailed, spellshapeHistory } from "./spellshape-state.mjs";
 import { mythicSpendLevels } from "./feat-action-allowlist.mjs";
 import {
@@ -2687,7 +2688,7 @@ function combatantTargets(combat, combatant) {
 function detectableOpponents(combat, combatant) {
   const matrix = combat.getFlag?.(MODULE_ID, "detection");
   // #1422: a Crumble-burrowed creature is underground, not a valid target.
-  const opponents = combatantOpponents(combat, combatant).filter((c) => !isBurrowedCombatant(c));
+  const opponents = swallowTargetScope(combat, combatant, combatantOpponents(combat, combatant).filter((c) => !isBurrowedCombatant(c)));
   // #1424: a target the light model reads as hidden to THIS observer (darkness
   // it cannot see through) is dropped like any other hidden state; concealed
   // stays targetable (the Strike rolls a flat check instead). Reads degrade
@@ -6182,6 +6183,8 @@ export function collectGrabReactorOptions(combat, grabber, target, limb) {
     if (!def.derived || def.triggers[0] !== "reactorGrabs") continue;
     const wanted = def.triggerParams?.limb ?? null;
     if (wanted && String(limb ?? "").toLowerCase() !== wanted) continue;
+    // #1421: Fast Swallow (a useAbility def) is collected by collectFastSwallowOptions.
+    if (def.shape === "useAbility") continue;
     let matched;
     if (def.riders?.pullFirst) {
       const ready = (grabber.actor.system?.actions ?? [])
@@ -6195,6 +6198,59 @@ export function collectGrabReactorOptions(combat, grabber, target, limb) {
     options.push({ reactor: grabber, def, ctx: { item, actionSlug: matched.slug, attackTotal: null, dcValue: null, natural: null, outcome: null } });
   }
   return options;
+}
+
+/**
+ * #1421: the Fast Swallow options (a reactorGrabs `useAbility` def) `grabber` has for having just
+ * Grabbed `target` with `limb`: the reactor needs an unspent reaction and a reviewed Swallow Whole
+ * item that swallowCandidate accepts for exactly this target (it enforces the live grab, the size and
+ * capacity rules and the reviewed table). The grab is stored before the observers run, so the record
+ * is readable here. Async because swallowCandidate loads the table.
+ */
+export async function collectFastSwallowOptions(combat, grabber, target, limb) {
+  if (!grabber?.actor || !grabber.token || !target?.token || grabber.isDefeated || target.isDefeated) return [];
+  if (!isReactionActor(grabber)) return [];
+  if (getReactionUsed(combat, grabber.id, combat.round)) return [];
+  if (!combatantOpponents(combat, grabber).some((c) => c.id === target.id)) return [];
+  const options = [];
+  for (const { def, item } of reactionItemsFor(grabber.actor)) {
+    if (!def.derived || def.triggers[0] !== "reactorGrabs" || def.shape !== "useAbility") continue;
+    if (def.useAbility?.ability !== "swallowWhole") continue;
+    const wanted = def.triggerParams?.limb ?? null;
+    if (wanted && String(limb ?? "").toLowerCase() !== wanted) continue;
+    for (const swallowItem of actorActionItems(grabber.actor)) {
+      const live = await swallowCandidate(combat, grabber, swallowItem);
+      if (!live) continue;
+      if (live.target.id === target.id) {
+        options.push({ reactor: grabber, def, ctx: { item, swallowItem, actionSlug: null, attackTotal: null, dcValue: null, natural: null, outcome: null } });
+      }
+      break;
+    }
+  }
+  return options;
+}
+
+/**
+ * #1421: executes Fast Swallow, the reaction that runs the reactor's own Swallow Whole on the creature
+ * it just grabbed. The grab and the swallow are re-checked live (nothing is spent when either went
+ * stale). Swallow Whole's Athletics check is the reaction itself: a failed check still spends the
+ * reaction (the grab is kept), and no action is spent either way. Returns `{ performed }`.
+ */
+async function executeFastSwallowReaction(combat, chosen, target, decision) {
+  const { reactor, def, ctx } = chosen;
+  const live = await swallowCandidate(combat, reactor, ctx.swallowItem);
+  if (!live || live.target.id !== target.id) return { performed: false };
+  let result = null;
+  try {
+    result = await applyNpcSwallowWhole(combat, reactor, ctx.swallowItem, live.descriptor, { targetId: target.id });
+  } finally {
+    // A check that was rolled (success or failure) spends the reaction, and so does a throw part-way;
+    // only a swallow that never started (no roll available) leaves it unspent.
+    if (result === null || result?.performed) await markReactionUsed(combat, reactor.id, combat.round);
+  }
+  if (!result?.performed) return { performed: false };
+  await postReactionChat(reactor, target, def, reactionDecisionNote(decision, result.text ? `${reactor.name} ${result.text}.` : null));
+  return { performed: true };
 }
 
 /**
@@ -6213,10 +6269,12 @@ export function registerNpcGrabReactions() {
     answered.add(key);
     try {
       const limb = combat.getFlag?.(MODULE_ID, "grabs")?.[grabber.id]?.limb ?? null;
-      const options = collectGrabReactorOptions(combat, grabber, target, limb);
+      const options = [...collectGrabReactorOptions(combat, grabber, target, limb), ...(await collectFastSwallowOptions(combat, grabber, target, limb))];
       if (!options.length) return;
       await resolveReactions(combat, { trigger: "reactorGrabs", mover: target, options }, (chosen, decision) =>
-        executeCounterStrikeReaction(combat, chosen, target, decision),
+        chosen.def.shape === "useAbility"
+          ? executeFastSwallowReaction(combat, chosen, target, decision)
+          : executeCounterStrikeReaction(combat, chosen, target, decision),
       );
     } catch (err) {
       console.error(`${MODULE_ID} | #1403: grab reaction failed:`, err?.message ?? err);
@@ -8902,6 +8960,20 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
   const entries = [];
   for (const item of actorActionItems(actor)) {
     try {
+      // #1421: Swallow Whole is recognized from the reviewed table, not the prose.
+      const swallow = await swallowCandidate(combat, combatant, item);
+      if (swallow) {
+        if (swallow.descriptor.cost <= actionsRemaining) {
+          const targetName = swallow.target.name ?? swallow.target.actor?.name ?? swallow.target.id;
+          entries.push({
+            itemId: item.id, slug: actionItemSlug(item), name: item.name, family: "swallowWhole", cost: swallow.descriptor.cost, traits: featGatingTraits(item),
+            hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: null,
+            targetId: swallow.target.id, affectedIds: [swallow.target.id],
+            summary: describeNpcSelfAbility(swallow.descriptor, { swallow: { targetName, dc: swallow.dc } }),
+          });
+        }
+        continue;
+      }
       const descriptor = parseSelfAbility(item);
       if (!descriptor) continue;
       // #1063: Font of Death's 1-action release is checked per entry.
@@ -9306,6 +9378,8 @@ export function computeAreaMoveEntries(combat, combatant, actionsRemaining) {
     for (const c of escapeMistCandidates(combatant, mistDeps(combat))) entries.push({ ...c, itemId: null, descriptorKey: "escapeMist" });
     // #1611: a creature held by an Entangling Rune may Escape too (1 action).
     for (const c of escapeRuneCandidates(combatant, runeDeps(combat))) entries.push({ ...c, itemId: null, descriptorKey: "escapeRune" });
+    // #1421: a swallowed creature may Escape from inside the swallower (1 action).
+    for (const c of swallowEscapeCandidates(combatant, { combat })) entries.push({ ...c, itemId: null, descriptorKey: "escapeSwallow" });
   }
   return entries;
 }
@@ -11404,6 +11478,13 @@ const balanceOffGuard = new WeakSet();
  * Returns `{ stopped }`: true when a failed Balance ended the move.
  */
 async function walkStepsOnTerrain(combat, mover, steps, gridSize) {
+  const walked = await walkStepsOnTerrainBare(combat, mover, steps, gridSize);
+  // #1421: whatever a mover swallowed travels inside it (every walk, carry or not).
+  await followSwallowed(combat, mover);
+  return walked;
+}
+
+async function walkStepsOnTerrainBare(combat, mover, steps, gridSize) {
   const token = mover.token;
   let ctx = null;
   try {
@@ -14141,6 +14222,8 @@ async function buildPendingAgentTurn(combat, timer) {
 
   const readyActions = (combatant.actor?.system?.actions ?? [])
     .filter((a) => strikeUsable(a))
+    // #1421: from inside a swallower only unarmed or light-Bulk-or-less weapon attacks.
+    .filter((a) => !swallowRecordOf(combat, combatant.id) || swallowedAttackLegal(a.item))
     .map((a) => ({
       slug: a.item?.slug ?? a.slug ?? a.label,
       label: a.label,
@@ -15057,6 +15140,595 @@ async function computeNpcAbilityVocabulary(
     opponents,
     actionsRemaining,
   });
+}
+
+// --- #1421: Swallow Whole -------------------------------------------------
+
+const SWALLOWS_FLAG = "swallows";
+
+/** #1421: the swallowed-creature records, `{ [swallowedCombatantId]: {...} }`. */
+export function readSwallows(combat) {
+  const stored = combat?.getFlag?.(MODULE_ID, SWALLOWS_FLAG);
+  return stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
+}
+
+/** #1421: the swallow record for `combatantId`, or null. */
+export function swallowRecordOf(combat, combatantId) {
+  return readSwallows(combat)[combatantId] ?? null;
+}
+
+/**
+ * #1421: whether `item` is a reviewed Swallow Whole the creature can use right
+ * now: `{ descriptor, target, grab, dc }` or null. Needs a live grab (grabbed or
+ * restrained by this combatant, not stale), a target at or below the entry's
+ * size that is not already swallowed, and room (swallowDecision). A table that
+ * failed to load, or text that no longer matches its hash, yields null.
+ */
+async function swallowCandidate(combat, combatant, item) {
+  if (!currentGrabTarget(combat, combatant)) return null; // nothing to load or decide without a grab
+  const table = await loadSwallowTable();
+  const found = swallowEntryFor({ items: [item] }, table);
+  if (!found || found.item !== item) return null;
+  const grab = currentGrabTarget(combat, combatant);
+  if (!grab || swallowRecordOf(combat, grab.target.id)) return null;
+  const { entry } = found;
+  const swallows = readSwallows(combat);
+  const swallowedSizes = Object.entries(swallows)
+    .filter(([, r]) => r?.swallowerId === combatant.id)
+    .map(([id, r]) => {
+      const held = Array.from(combat.combatants ?? []).find((c) => c.id === id);
+      return areaActorSizeOf(held?.actor) ?? r.targetSize ?? r.size;
+    });
+  const decision = swallowDecision({ size: entry.size, targetSize: areaActorSizeOf(grab.target.actor), swallowedSizes, capacity: entry.capacity ?? 1 });
+  if (!decision.ok) return null;
+  const dc = grab.target.actor?.saves?.reflex?.dc?.value;
+  if (!Number.isFinite(dc)) return null;
+  const descriptor = {
+    family: "swallowWhole", cost: 1, frequency: null, requirements: [], rechargeFormula: null, crossRecharge: null,
+    glowRider: false, corpse: null, conditions: [],
+    params: { size: entry.size, damage: entry.damage, damageTypes: entry.damageTypes, rupture: entry.rupture, capacity: entry.capacity ?? 1 },
+  };
+  return { descriptor, target: grab.target, grab, dc };
+}
+
+/** #1421: an @Damage formula as one DamageRoll formula (a comma list is a group). */
+function swallowDamageFormula(damage) {
+  return String(damage).includes(",") ? `{${damage}}` : String(damage);
+}
+
+/** #1421: rolls the swallow's @Damage formula once and applies it to `target`
+ * through the module's damage seam (resistances apply). Returns the total. */
+async function rollSwallowDamage(target, damage, flavor) {
+  const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
+  const roll = new DamageRollClass(swallowDamageFormula(damage));
+  await roll.evaluate();
+  await roll.toMessage?.({ flavor });
+  await target.actor.applyDamage({ damage: roll, token: target.token });
+  await applyDefeatIfReducedToZero(target);
+  return roll.total;
+}
+
+/** #1421: read-modify-write of the swallow records. `mutate(records)` edits a
+ * copy. A removal unsets the flag first (a merge would keep the removed key). */
+async function writeSwallows(combat, mutate, { unset = false } = {}) {
+  const before = readSwallows(combat);
+  const next = { ...before };
+  mutate(next);
+  if (unset) await combat.unsetFlag?.(MODULE_ID, SWALLOWS_FLAG);
+  await combat.setFlag(MODULE_ID, SWALLOWS_FLAG, next);
+}
+
+/**
+ * #1421: narrows an AI combatant's opponent list around Swallow Whole. A
+ * swallowed AI creature may target only its swallower; a swallower never
+ * targets a creature it has swallowed. Player-controlled creatures are left
+ * alone (the GM adjudicates).
+ */
+function swallowTargetScope(combat, combatant, opponents) {
+  if (!combatant?.getFlag?.(MODULE_ID, "agentControlled")) return opponents;
+  const swallows = readSwallows(combat);
+  const own = swallows[combatant.id];
+  if (own) return opponents.filter((c) => c.id === own.swallowerId);
+  const held = new Set(Object.entries(swallows).filter(([, r]) => r?.swallowerId === combatant.id).map(([id]) => id));
+  return held.size ? opponents.filter((c) => !held.has(c.id)) : opponents;
+}
+
+/**
+ * #1421: runs `roll` (a swallowed creature's attack on its swallower) with the
+ * swallower Off-Guard, via a flagged effect that grants the condition. Same
+ * lifecycle as `withCoverBonus` (the nearest per-attack precedent): created
+ * just before the roll, deleted in a `finally`; `endSwallow` also deletes it by
+ * the origin flag, so nothing outlives the swallow. No-op for any other attack.
+ */
+export async function withSwallowOffGuard(combat, attacker, target, roll) {
+  const record = swallowRecordOf(combat, attacker?.id);
+  if (!record || record.swallowerId !== target?.id) return roll();
+  let effect = null;
+  try {
+    [effect] = (await target.actor.createEmbeddedDocuments("Item", [{
+      name: "Effect: Swallowed Attacker",
+      type: "effect",
+      img: "icons/svg/downgrade.svg",
+      system: {
+        slug: "effect-swallowed-attacker",
+        description: { value: `<p>${target.name} is off-guard against attacks from ${attacker.name}, who is inside it.</p>` },
+        duration: { value: -1, unit: "unlimited", sustained: false, expiry: null },
+        rules: [{ key: "GrantItem", uuid: OFF_GUARD_CONDITION_UUID }],
+      },
+      flags: { [MODULE_ID]: { [SWALLOW_OFF_GUARD_FLAG]: attacker.id } },
+    }])) ?? [];
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1421: applying Off-Guard to the swallower failed`, err);
+  }
+  try {
+    return await roll();
+  } finally {
+    if (effect) await effect.delete();
+  }
+}
+
+/** The origin flag the Off-Guard effect Task 5 puts on a swallower carries (the swallowed creature's combatant id). */
+export const SWALLOW_OFF_GUARD_FLAG = "swallowOffGuardOrigin";
+
+/** #1421: removes the Off-Guard effect a swallowed creature's attacks put on its swallower (matched by origin flag). */
+async function clearSwallowOffGuard(combat, swallowedId, swallower) {
+  const effects = (swallower?.actor?.itemTypes?.effect ?? []).filter((e) => e?.flags?.[MODULE_ID]?.[SWALLOW_OFF_GUARD_FLAG] === swallowedId);
+  for (const e of effects) await e.delete?.();
+}
+
+/**
+ * #1421: puts every creature swallowed by `swallower` in the swallower's cell
+ * at its elevation, `{ teleport: true }` like every scripted placement (#141).
+ * Runs after every walk; never throws.
+ */
+export async function followSwallowed(combat, swallower) {
+  try {
+    const held = Object.entries(readSwallows(combat)).filter(([, r]) => r?.swallowerId === swallower?.id);
+    if (!held.length || !swallower?.token) return;
+    for (const [id] of held) {
+      const victim = Array.from(combat.combatants ?? []).find((c) => c.id === id);
+      if (!victim?.token) continue;
+      const to = { x: swallower.token.x, y: swallower.token.y, elevation: Number(swallower.token.elevation) || 0 };
+      if (victim.token.x === to.x && victim.token.y === to.y && (Number(victim.token.elevation) || 0) === to.elevation) continue;
+      try {
+        await victim.token.update(to, { teleport: true });
+      } catch (err) {
+        console.error(`${MODULE_ID} | #1421: moving ${victim.name} with its swallower failed:`, err?.message ?? err);
+      }
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1421: following swallowed creatures failed:`, err?.message ?? err);
+  }
+}
+
+/**
+ * #1421: ends the swallow of `swallowedId`. Removes only what the module
+ * applied (recorded conditions, its Remaining Air effect, the Off-Guard it put
+ * on the swallower), deletes the record and, unless `place` is false, puts the
+ * creature on the first free square beside the swallower (carryDestination;
+ * the swallower's token when gone is replaced by the creature's own cell, and
+ * none free means the nearest free square and a GM note). `clearRecord: false`
+ * leaves the flag alone (the combat is being deleted). Returns `{ exited }`.
+ */
+export async function endSwallow(combat, swallowedId, { reason = "ended", place = true, clearRecord = true, gridSize = combat?.scene?.grid?.size ?? 100 } = {}) {
+  const record = swallowRecordOf(combat, swallowedId);
+  if (!record) return { exited: false };
+  const combatants = Array.from(combat.combatants ?? []);
+  const victim = combatants.find((c) => c.id === swallowedId) ?? null;
+  const swallower = combatants.find((c) => c.id === record.swallowerId) ?? null;
+  const name = victim?.name ?? swallowedId;
+  const gm = [];
+  const actor = victim?.actor;
+  try {
+    for (const slug of record.appliedConditions ?? []) {
+      if (actorHasCondition(actor, slug)) await actor.decreaseCondition?.(slug, { forceRemove: true });
+    }
+    for (const id of record.effectIds ?? []) {
+      const effect = actor?.items?.get?.(id) ?? Array.from(actor?.itemTypes?.effect ?? []).find((e) => e.id === id);
+      await effect?.delete?.();
+    }
+    await clearSwallowOffGuard(combat, swallowedId, swallower);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1421: clearing ${name}'s swallowed state failed:`, err?.message ?? err);
+    gm.push(`${name}: could not clear every swallowed condition; check Grabbed, Slowed and Remaining Air by hand.`);
+  }
+  if (clearRecord) await writeSwallows(combat, (r) => { delete r[swallowedId]; }, { unset: true });
+  if (place && victim?.token) {
+    try {
+      const placed = await placeSwallowedExit(combat, victim, swallower, record, gridSize);
+      if (!placed.adjacent) gm.push(`${name}: no free square beside ${swallower?.name ?? "the swallower"}; placed on the nearest free square.`);
+      if (!swallower?.token) gm.push(`${swallower?.name ?? "The swallower"}'s token is gone; ${name} was freed where it stood.`);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1421: placing ${name} at the exit failed:`, err?.message ?? err);
+      gm.push(`${name}: could not be placed beside the swallower; place the token by hand.`);
+    }
+  }
+  if (gm.length) {
+    try {
+      await whisperGmContent(`<p><strong>${escHtml(name)}</strong> (${escHtml(reason)}): ${gm.map(escHtml).join(" ")}</p>`);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1421: posting the GM note failed:`, err?.message ?? err);
+    }
+  }
+  return { exited: true };
+}
+
+/** #1421: the exit square: first free neighbour via carryDestination, else the nearest free square within 8. */
+async function placeSwallowedExit(combat, victim, swallower, record, gridSize) {
+  const carrierToken = swallower?.token ?? victim.token;
+  const carrierFp = footprint(carrierToken, gridSize);
+  const victimFp = footprint(victim.token, gridSize);
+  const occupants = otherCombatantFootprints(combat, victim, gridSize);
+  const bounds = sceneBounds(combat, gridSize);
+  const wallBlocked = sceneWallBlockedEdges(combat);
+  const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
+  const isFree = (cell, { w, h }, { ignoreWalls = false } = {}) => {
+    if (bounds && (cell.gx < bounds.gx0 || cell.gy < bounds.gy0 || cell.gx + w - 1 > bounds.gx1 || cell.gy + h - 1 > bounds.gy1)) return false;
+    if (cellOccupied(cell, occupants, { gw: w, gh: h })) return false;
+    if (ignoreWalls) return true;
+    const a = { gx: clamp(cell.gx, carrierFp.gx, carrierFp.gx + carrierFp.gw - 1), gy: clamp(cell.gy, carrierFp.gy, carrierFp.gy + carrierFp.gh - 1) };
+    const b = { gx: clamp(a.gx, cell.gx, cell.gx + w - 1), gy: clamp(a.gy, cell.gy, cell.gy + h - 1) };
+    return !wallBlocked(a, b);
+  };
+  const size = { w: victimFp.gw, h: victimFp.gh };
+  const origin = { gx: carrierFp.gx, gy: carrierFp.gy };
+  let cell = carryDestination({ carrierCell: origin, carrierFootprint: { gx: carrierFp.gx, gy: carrierFp.gy, w: carrierFp.gw, h: carrierFp.gh }, carriedFootprint: size, isFree });
+  const adjacent = !!cell;
+  if (!cell) {
+    outer: for (let r = 1; r <= 8; r += 1) {
+      for (let gy = origin.gy - r; gy <= origin.gy + r; gy += 1) {
+        for (let gx = origin.gx - r; gx <= origin.gx + r; gx += 1) {
+          if (Math.max(Math.abs(gx - origin.gx), Math.abs(gy - origin.gy)) !== r) continue;
+          if (isFree({ gx, gy }, size, { ignoreWalls: true })) {
+            cell = { gx, gy };
+            break outer;
+          }
+        }
+      }
+    }
+  }
+  if (!cell) return { adjacent: false, placed: false };
+  await victim.token.update({ x: cell.gx * gridSize, y: cell.gy * gridSize, elevation: Number(record.restoreElevation) || 0 }, { teleport: true });
+  return { adjacent, placed: true };
+}
+
+/** #1421: every swallow held by `swallowerId` ends (the swallower fell or its token was deleted). */
+export async function endSwallowsHeldBy(combat, swallowerId, { reason = "swallower gone" } = {}) {
+  const ids = Object.entries(readSwallows(combat)).filter(([, r]) => r?.swallowerId === swallowerId).map(([id]) => id);
+  for (const id of ids) await endSwallow(combat, id, { reason });
+  return ids.length;
+}
+
+/** #1421: combat end -- every swallow ends (conditions, air, off-guard); the
+ * record goes with the combat document, so the flag is left alone. Never throws. */
+export async function endSwallowsAtCombatEnd(combat) {
+  for (const id of Object.keys(readSwallows(combat))) {
+    try {
+      await endSwallow(combat, id, { reason: "combat ended", place: false, clearRecord: false });
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1421: ending a swallow at combat end failed:`, err?.message ?? err);
+    }
+  }
+}
+
+/** #1421: the swallowed creature's own turn ended -- the listed damage again (its own turn only). Never throws. */
+export async function swallowTurnEnd(combat, combatant) {
+  try {
+    const record = swallowRecordOf(combat, combatant?.id);
+    if (!record || combatant.isDefeated) return;
+    const swallower = Array.from(combat.combatants ?? []).find((c) => c.id === record.swallowerId);
+    const total = await rollSwallowDamage(combatant, record.damage, `${combatant.name ?? "A creature"} takes damage inside ${swallower?.name ?? "its swallower"}`);
+    return total;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1421: swallow damage failed:`, err?.message ?? err);
+    try {
+      await whisperGmContent(`<p><strong>${escHtml(combatant?.name)}</strong>: could not apply the swallow damage; roll it by hand.</p>`);
+    } catch {
+      /* the log has it */
+    }
+  }
+}
+
+/** #1421: updateCombatant hook body -- a defeated swallower frees its victims; a defeated or removed victim's record goes. */
+export async function handleSwallowCombatantGone(combatant, changes, { deleted = false } = {}) {
+  try {
+    if (!deleted && changes?.defeated !== true) return;
+    if (!(game.users?.activeGM?.isSelf ?? game.user?.isGM)) return;
+    const combat = combatant.combat ?? combatant.parent;
+    if (!combat) return;
+    await endSwallowsHeldBy(combat, combatant.id, { reason: deleted ? "swallower removed" : "swallower defeated" });
+    if (deleted && swallowRecordOf(combat, combatant.id)) {
+      await writeSwallows(combat, (r) => { delete r[combatant.id]; }, { unset: true });
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1421: swallower-gone cleanup failed:`, err?.message ?? err);
+  }
+}
+
+/** #1421: deleteToken hook body -- the token of a swallower is gone: free its victims where they stand (GM told). */
+export async function handleSwallowerTokenDeleted(tokenDoc) {
+  try {
+    if (!(game.users?.activeGM?.isSelf ?? game.user?.isGM)) return;
+    for (const combat of Array.from(game.combats?.contents ?? [])) {
+      const gone = Array.from(combat.combatants ?? []).find((c) => c.tokenId === tokenDoc?.id);
+      if (!gone) continue;
+      // The deleted token is no longer a placement anchor.
+      await endSwallowsHeldBy(combat, gone.id, { reason: "swallower's token deleted" });
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1421: swallower token cleanup failed:`, err?.message ?? err);
+  }
+}
+
+// --- #1421: leaving the swallower (Escape, Rupture, cutting the corpse open) ---
+
+/** #1421: the Escape candidate for an AI creature that is swallowed (1 action,
+ * Athletics or Acrobatics against the record's escape DC). A player character
+ * gets none: the GM adjudicates their Escape. `deps.combat`. */
+export function swallowEscapeCandidates(combatant, deps) {
+  const record = swallowRecordOf(deps?.combat, combatant?.id);
+  if (!record || !Number.isFinite(record.escapeDc)) return [];
+  if (combatant?.actor?.type === "character" || combatant?.actor?.hasPlayerOwner) return [];
+  return [{ type: "escapeSwallow", slug: "escape-the-swallower", name: "Escape the swallower", cost: 1, dc: record.escapeDc, summary: `Escape from inside the swallower (Athletics or Acrobatics vs DC ${record.escapeDc})` }];
+}
+
+/**
+ * #1421: a swallowed creature's Escape. The better of Athletics and Acrobatics
+ * against the record's DC; a success frees it beside the swallower
+ * (reason "escaped") and releases any OTHER creature the swallower's jaws
+ * still grab; a failure changes nothing. `deps.rollSkill(combatant, slug, dc)`
+ * -> outcome (defaults to a real skill roll).
+ */
+export async function executeSwallowEscape(combat, combatant, deps = {}) {
+  const record = swallowRecordOf(combat, combatant?.id);
+  if (!record) return { performed: false };
+  const rollSkill = deps.rollSkill ?? mistDeps(combat).rollSkill;
+  const result = await executeEscapeMist(
+    combatant,
+    {
+      markerOf: () => ({ escapeDC: record.escapeDc }),
+      rollSkill,
+      free: async () => {
+        await endSwallow(combat, combatant.id, { reason: "escaped" });
+        const swallower = Array.from(combat.combatants ?? []).find((c) => c.id === record.swallowerId);
+        if (swallower && grabRecordOf(combat, swallower.id)) await releaseGrab(combat, swallower);
+      },
+    },
+    { subject: "the swallower" },
+  );
+  return result;
+}
+
+/** Chat message ids already read for a Rupture check (bounded). */
+const ruptureMessagesUsed = new Set();
+
+/** #1421: the damage instance types and per-type totals of a damage-roll message, or null. */
+function damageOfMessage(message) {
+  const roll = message?.rolls?.[0];
+  if (!roll) return null;
+  const instances = Array.isArray(roll.instances) ? roll.instances : [];
+  const typed = instances.filter((i) => typeof i?.type === "string");
+  if (typed.length) return { instances: typed.map((i) => ({ type: i.type, total: Number(i.total) || 0 })) };
+  const base = roll.options?.damage?.damage?.base;
+  if (Array.isArray(base) && base.length === 1) return { instances: [{ type: base[0].damageType, total: Number(roll.total) || 0 }] };
+  return null;
+}
+
+/**
+ * #1421: the `updateActor` detector for Rupture. A swallower's HP dropped: the
+ * HP-before stash says it did, the newest unread damage chat message aimed at
+ * it says by how much of which type in ONE attack or spell. Every swallowed
+ * creature whose Rupture is met by that single hit's piercing and slashing
+ * damage is freed (reason "ruptured"); nothing sums across hits. Active GM
+ * only; each message is read once. Returns `{ freed }`. Never throws.
+ */
+export async function handleSwallowRuptureActorUpdate(actor, changes, options, deps = {}) {
+  const none = { freed: [] };
+  try {
+    if (!actor || typeof changes?.system?.attributes?.hp?.value !== "number") return none;
+    if (!(game.users?.activeGM?.isSelf ?? game.user?.isGM)) return none;
+    const hpAfter = actor.system?.attributes?.hp?.value;
+    let hpBefore = options?.pf2edcHpBefore ?? hpBeforeUpdate.get(actorKey(actor));
+    if (!Number.isFinite(hpBefore) && Number.isFinite(options?.damageTaken) && options.damageTaken > 0 && Number.isFinite(hpAfter)) {
+      hpBefore = hpAfter + options.damageTaken;
+    }
+    if (!(Number.isFinite(hpBefore) && Number.isFinite(hpAfter) && hpAfter < hpBefore)) return none;
+    const located = locateCombatantForActor(actor);
+    if (!located) return none;
+    const { combat, combatant } = located;
+    const held = Object.entries(readSwallows(combat)).filter(([, r]) => r?.swallowerId === combatant.id);
+    if (!held.length) return none;
+    const now = deps.now?.() ?? Date.now();
+    const tokenIds = Array.from(actor.getActiveTokens?.(false, true) ?? []).map((t) => t?.id).filter(Boolean);
+    if (combatant.tokenId) tokenIds.push(combatant.tokenId);
+    const list = Array.from(deps.messages?.() ?? game.messages?.contents ?? []);
+    let found = null;
+    for (let i = list.length - 1; i >= 0 && !found; i -= 1) {
+      const m = list[i];
+      if (!m || (m.id && ruptureMessagesUsed.has(m.id))) continue;
+      const stamp = Number(m.timestamp);
+      if (Number.isFinite(stamp) && now - stamp > CRITICAL_HINT_TTL_MS) continue;
+      if (!messageTargets(m, actor.id, tokenIds) || !damageOfMessage(m)) continue;
+      found = m;
+    }
+    if (!found) return none;
+    if (found.id) {
+      ruptureMessagesUsed.add(found.id);
+      if (ruptureMessagesUsed.size > 200) ruptureMessagesUsed.delete(ruptureMessagesUsed.values().next().value);
+    }
+    const { instances } = damageOfMessage(found);
+    const cutting = instances.filter((i) => i.type === "piercing" || i.type === "slashing");
+    const amount = cutting.reduce((sum, i) => sum + i.total, 0);
+    const damageTypes = [...new Set(cutting.map((i) => i.type))];
+    const freed = [];
+    for (const [id, record] of held) {
+      if (!ruptureFrees({ damageTypes, amount, rupture: record.rupture })) continue;
+      const { exited } = await endSwallow(combat, id, { reason: "ruptured" });
+      if (exited) freed.push(id);
+    }
+    return { freed };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1421: Rupture detection failed:`, err?.message ?? err);
+    return none;
+  }
+}
+
+const SWALLOW_CUT_ACTION = "pf2edc-swallow-cut";
+const SWALLOW_CUT_SELECTOR = `button[data-action="${SWALLOW_CUT_ACTION}"]`;
+
+/** #1421: asks the GM who is cutting (3 combined actions, a piercing or slashing weapon or unarmed attack). */
+async function confirmSwallowCut({ names, defaultCutter }) {
+  const loc = (k, d) => game.i18n.format?.(k, d) ?? k;
+  const result = await foundry.applications.api.DialogV2.confirm({
+    window: { title: game.i18n.localize("PF2EDC.Swallow.CutTitle") },
+    content: `<p>${escHtml(loc("PF2EDC.Swallow.CutPrompt", { names: names.join(", ") }))}</p><label>${escHtml(game.i18n.localize("PF2EDC.Swallow.CutWho"))} <input type="text" name="cutter" value="${escHtml(defaultCutter ?? "")}"></label>`,
+    yes: { callback: (_event, button) => String(button.form?.elements?.cutter?.value ?? "").trim() },
+    rejectClose: false,
+  });
+  return result ? { ok: true, cutter: result } : { ok: false };
+}
+
+/**
+ * #1421: cutting a dead swallower open. After the GM confirms who is spending
+ * the combined 3 actions (a weapon or unarmed attack dealing piercing or
+ * slashing), every creature it holds is freed (reason "cut"). Returns
+ * `{ freed, cutter? }`; a declined or nameless confirm frees nobody.
+ */
+export async function runSwallowCut({ combat, swallower, confirm = confirmSwallowCut }) {
+  const held = Object.entries(readSwallows(combat)).filter(([, r]) => r?.swallowerId === swallower?.id).map(([id]) => id);
+  if (!held.length) return { freed: [] };
+  const names = held.map((id) => Array.from(combat.combatants ?? []).find((c) => c.id === id)?.name ?? id);
+  const defaultCutter = combat.combatant?.name ?? "";
+  const answer = await confirm({ names, swallowerName: swallower?.name, defaultCutter });
+  if (!answer?.ok || !String(answer.cutter ?? "").trim()) return { freed: [] };
+  const cutter = String(answer.cutter).trim();
+  const freed = [];
+  for (const id of held) {
+    const { exited } = await endSwallow(combat, id, { reason: "cut" });
+    if (exited) freed.push(id);
+  }
+  try {
+    await postPublicChat(`<p><strong>${escHtml(cutter)}</strong> cuts ${escHtml(names.join(", "))} free of ${escHtml(swallower?.name ?? "the swallower")} (3 actions, piercing or slashing).</p>`);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1421: posting the cut-free note failed:`, err?.message ?? err);
+  }
+  return { freed, cutter };
+}
+
+/** #1421: `renderTokenHUD` handler -- the GM-only "Cut free" button, only on a
+ * dead swallower that still holds a swallowed creature. `overrides.run` is a test seam. */
+export function handleSwallowCorpseHud(app, element, overrides = {}) {
+  try {
+    const root = typeof element?.querySelector === "function" ? element : element?.[0];
+    if (!root) return;
+    root.querySelector(SWALLOW_CUT_SELECTOR)?.remove();
+    if (!game.user?.isGM) return;
+    const tokenId = app?.object?.document?.id ?? null;
+    if (!tokenId) return;
+    let found = null;
+    for (const combat of Array.from(game.combats?.contents ?? [])) {
+      if (!isModuleCombat(combat)) continue;
+      const swallower = Array.from(combat.combatants ?? []).find((c) => c.tokenId === tokenId);
+      if (!swallower) continue;
+      const dead = swallower.isDefeated || swallower.actor?.system?.attributes?.hp?.value <= 0;
+      if (dead && Object.values(readSwallows(combat)).some((r) => r?.swallowerId === swallower.id)) found = { combat, swallower };
+      break;
+    }
+    if (!found) return;
+    const label = game.i18n.localize("PF2EDC.Swallow.CutButton");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "control-icon";
+    button.dataset.action = SWALLOW_CUT_ACTION;
+    button.setAttribute("title", label);
+    button.setAttribute("aria-label", label);
+    button.innerHTML = '<i class="fa-solid fa-scissors"></i>';
+    const run = overrides.run ?? (() => runSwallowCut(found));
+    button.addEventListener("click", (event) => {
+      event.preventDefault();
+      void run();
+    });
+    (root.querySelector(".col.right") ?? root).append(button);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1421: cut-free HUD button failed:`, err?.message ?? err);
+  }
+}
+
+/**
+ * #1421: Swallow Whole. An Athletics check against the grabbed creature's
+ * Reflex DC; a failure changes nothing and keeps the grab (the action is
+ * still spent). On a success the grab is released (the jaws are free again),
+ * the creature gets native Grabbed and Slowed 1 (only those the module applied
+ * are recorded, so the exit later removes just them; a Slowed from another
+ * source is left alone), holds its breath (Remaining Air), takes the listed
+ * damage once, and its token is placed in the swallower's cell. The record
+ * goes in the combat flag `swallows`. `escapeDc` is the original grab's DC when
+ * the grab record stores one, else the swallower's Athletics DC.
+ */
+export async function applyNpcSwallowWhole(combat, combatant, item, descriptor, candidate) {
+  const live = await swallowCandidate(combat, combatant, item);
+  if (!live || live.target.id !== candidate?.targetId) return { performed: false };
+  const { target, grab, dc } = live;
+  const { params } = descriptor;
+  const targetName = target.name ?? target.actor?.name ?? target.id;
+  const rolled = await rollSkillAgainstDc(combatant.actor, "athletics", dc);
+  if (!rolled) return { performed: false };
+  try {
+    await item.toMessage?.();
+  } catch (err) {
+    console.warn(`#1421: posting ${item.name}'s usage card failed:`, err.message);
+  }
+  if (rolled.degree !== "success" && rolled.degree !== "criticalSuccess") {
+    return { performed: true, attacks: 0, degree: rolled.degree, tone: "failure", target: { id: target.id, name: targetName }, text: `fails to swallow ${targetName} whole (still grabbed)` };
+  }
+  const gm = [];
+  const escapeDc = Number.isFinite(grab.record.escapeDc) ? grab.record.escapeDc : (combatant.actor?.skills?.athletics?.dc?.value ?? null);
+  const restoreElevation = Number(target.token?.elevation) || 0;
+  const hadSlowed = actorHasCondition(target.actor, "slowed");
+  await releaseGrab(combat, combatant);
+  const appliedConditions = [];
+  for (const [slug, opts] of [["grabbed", undefined], ["slowed", { value: 1 }]]) {
+    if (slug === "slowed" && hadSlowed) continue;
+    if (slug === "grabbed" && actorHasCondition(target.actor, "grabbed")) continue;
+    try {
+      await target.actor.increaseCondition(slug, opts);
+      appliedConditions.push(slug);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1421: applying ${slug} to ${targetName} failed:`, err?.message ?? err);
+      gm.push(`${targetName}: could not apply ${slug}; add it by hand.`);
+    }
+  }
+  const effectIds = [];
+  try {
+    const air = await createRemainingAir(target.actor);
+    if (air?.created) {
+      for (const e of findSaveOutcomeEffects(target.actor, "remainingAir")) if (e?.id) effectIds.push(e.id);
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1421: Remaining Air for ${targetName} failed:`, err?.message ?? err);
+    gm.push(`${targetName}: could not start Remaining Air; track their breath by hand.`);
+  }
+  const record = {
+    swallowerId: combatant.id, damage: params.damage, rupture: params.rupture, size: params.size, targetSize: areaActorSizeOf(target.actor),
+    escapeDc, restoreElevation, effectIds, appliedConditions,
+  };
+  await writeSwallows(combat, (r) => { r[target.id] = record; });
+  const result = { performed: true, attacks: 0, degree: rolled.degree, tone: "success", target: { id: target.id, name: targetName } };
+  try {
+    result.damaged = await rollSwallowDamage(target, params.damage, `${item.name}: ${targetName} is swallowed whole`);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1421: applying ${item.name}'s damage failed:`, err?.message ?? err);
+    gm.push(`${targetName}: could not apply the swallow damage ${params.damage}; roll it by hand.`);
+  }
+  try {
+    await target.token?.update?.({ x: combatant.token.x, y: combatant.token.y, elevation: Number(combatant.token.elevation) || 0 }, { teleport: true });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1421: placing ${targetName} in the swallower's space failed:`, err?.message ?? err);
+    gm.push(`${targetName}: could not be moved into the swallower's space; place the token by hand.`);
+  }
+  result.text = `swallows ${targetName} whole${result.damaged != null ? ` (${result.damaged} damage)` : ""}`;
+  if (gm.length) result.gmNote = gm.join("\n");
+  return result;
 }
 
 // --- #1385: carrying a grabbed creature -----------------------------------
@@ -16443,6 +17115,7 @@ async function executeNpcMoveCandidate(combat, combatant, candidate) {
 
   if (planned.kind === "teleport") {
     await combatant.token.move({ x: planned.cell.gx * gridSize, y: planned.cell.gy * gridSize, action: "displace" });
+    await followSwallowed(combat, combatant); // #1421
     return { ...result, moveStatus: "teleported" };
   }
   if (planned.kind === "move" && plan.strideStrikeChain) {
@@ -18131,7 +18804,8 @@ async function executeNpcStrikeCandidate(combat, combatant, candidate) {
     : () => execute(combat, combatant, item, descriptor, targets[0]);
   let outcome;
   try {
-    outcome = await run();
+    // #1421: a swallowed creature's attacks leave its swallower Off-Guard (its only legal target).
+    outcome = await withSwallowOffGuard(combat, combatant, targets[0], run);
   } catch (err) {
     console.error(`${MODULE_ID} | #933: ${item.name} failed:`, err?.message);
     outcome = {
@@ -19926,6 +20600,8 @@ export async function runSaveOutcomeTurnEnd(combatant) {
   if (!isActiveGmClient()) return;
   const combat = combatant?.parent ?? combatant?.combat ?? null;
   if (combat) await saveOutcomeTurnEnd(combat, combatant, saveOutcomeDeps());
+  // #1421: a swallowed creature takes the swallow damage at the end of its own turn.
+  if (combat) await swallowTurnEnd(combat, combatant);
 }
 
 /** #1095: the actor (as a combatant when in combat) a breath-relevant chat
@@ -21924,6 +22600,12 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
   const actor = combatant?.actor;
   const item = actorActionItems(actor).find((i) => i.id === candidate.itemId);
   if (!item) return { performed: false };
+  // #1421: Swallow Whole (a table family; re-resolved live inside the executor).
+  if (candidate.family === "swallowWhole") {
+    const live = await swallowCandidate(combat, combatant, item);
+    if (!live || live.target.id !== candidate.targetId) return { performed: false };
+    return applyNpcSwallowWhole(combat, combatant, item, live.descriptor, candidate);
+  }
   const descriptor = parseSelfAbility(item);
   // #1062: Secure Brain is a synthetic entry built from the Collect Brain item.
   if (candidate.family === "brainSecure") {
@@ -25568,13 +26250,13 @@ export async function applyAgentDecision(
         });
         executionResult = { skipped: "target out of reach" };
       } else {
-        executionResult = await rollAndApplyStrikeAtVariant(
+        executionResult = await withSwallowOffGuard(combat, combatant, target, () => rollAndApplyStrikeAtVariant(
           combat,
           combatant,
           target,
           candidate.actionSlug,
           candidate.variantIndex,
-        );
+        ));
       }
     }
   } else if (candidate.type === "cast") {
@@ -25648,13 +26330,13 @@ export async function applyAgentDecision(
       // variant for the whole bundle — same "re-resolve at execution time"
       // convention every other tier-resolving branch in this function uses.
       const turnState = getAgentTurnState(combat, combatant.id);
-      executionResult = await castMultiStrikeBundleAndApply(
+      executionResult = await withSwallowOffGuard(combat, combatant, target, () => castMultiStrikeBundleAndApply(
         combat,
         combatant,
         target,
         candidate.strikes,
         turnState.mapIncrement,
-      );
+      ));
     }
   } else if (candidate.type === "castChain") {
     const opponentsById = new Map(
@@ -25889,6 +26571,11 @@ export async function applyAgentDecision(
     executionResult = result;
   } else if (candidate.type === "escapeRune") {
     const result = await executeEscapeRune(combatant, runeDeps(combat));
+    if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
+    executionResult = result;
+  } else if (candidate.type === "escapeSwallow") {
+    // #1421: the swallowed creature's Escape roll.
+    const result = await executeSwallowEscape(combat, combatant);
     if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
     executionResult = result;
   } else if (candidate.type === "dismissBeauty") {

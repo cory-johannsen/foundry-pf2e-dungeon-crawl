@@ -93,6 +93,8 @@ import {
   maybeResolveCombatForCondition,
   autoDefeatZeroHpNpcs,
   handleCrumbleActorUpdate,
+  handleSwallowRuptureActorUpdate, // #1421
+  handleSwallowCorpseHud, // #1421
   handleReactorDamagedActorUpdate,
   handleOstoviteActorPreUpdate,
   handleOstoviteActorUpdate,
@@ -170,6 +172,9 @@ import {
   handleGrabConditionRemovedForGrabState,
   sweepSummonLifetimes,
   endProseTogglesAtCombatEnd,
+  endSwallowsAtCombatEnd,
+  handleSwallowCombatantGone,
+  handleSwallowerTokenDeleted,
   handleFormEffectDeleted,
   handleMemoryMarkerDeleted,
   handleStealKnowledgePartnerDeleted,
@@ -1128,12 +1133,16 @@ Hooks.on("preUpdateActor", (actor, changes, options) => handleOstoviteActorPreUp
 Hooks.on("preUpdateActor", (actor, changes) => rememberHpBeforeSleepUpdate(actor, changes));
 // #1247: GM-only "Rebuild bone chariot" action in the Token HUD.
 Hooks.on("renderTokenHUD", (app, element) => handleChariotRebuildHud(app, element));
+// #1421: GM-only "Cut free" action on a dead swallower that still holds a creature.
+Hooks.on("renderTokenHUD", (app, element) => handleSwallowCorpseHud(app, element));
 Hooks.on("updateActor", async (actor, changes, options) => {
   // #1156: a destroyed bone chariot lands its transition before the defeat.
   await handleOstoviteActorUpdate(actor, changes, options);
   await autoDefeatZeroHpNpcs(actor, changes);
   // #1422: a Crumble creature damaged by a hostile source atop rock or earth.
   await handleCrumbleActorUpdate(actor, changes, options);
+  // #1421: a single piercing or slashing hit at a swallower's Rupture value frees what it swallowed.
+  await handleSwallowRuptureActorUpdate(actor, changes, options);
   // #1402: a creature with a reactorDamaged reaction (Retaliating Strike, Vengeful Throw) that took damage.
   await handleReactorDamagedActorUpdate(actor, changes, options);
   // #1105: a sleeper that took damage wakes (active GM; errors are contained inside).
@@ -1281,6 +1290,10 @@ Hooks.on("updateCombat", async (combat, changes) => {
 // #1443: a late joiner carrying an allied force's forceId flag becomes friendly.
 Hooks.on("createCombatant", (combatant) => handleCombatantCreatedForAlliedForce(combatant));
 Hooks.on("updateCombatant", (combatant, changes) => dismissSummonsOfDefeatedSummoner(combatant, changes ?? {}));
+/** #1421: a defeated or removed swallower frees what it swallowed; a deleted token too. */
+Hooks.on("updateCombatant", (combatant, changes) => handleSwallowCombatantGone(combatant, changes ?? {}));
+Hooks.on("deleteCombatant", (combatant) => handleSwallowCombatantGone(combatant, {}, { deleted: true }));
+Hooks.on("deleteToken", (tokenDoc) => handleSwallowerTokenDeleted(tokenDoc));
 
 /** #1327: auto-start / Start now / stale-flag cleanup for player-rolled initiative. */
 registerPlayerInitiativeHooks(Hooks);
@@ -1440,6 +1453,8 @@ Hooks.on("deleteCombat", async (combat) => {
   await endProseTogglesAtCombatEnd(combat).catch((err) =>
     console.error("pf2e-dungeon-crawl | #984: ending prose toggles failed:", err.message),
   );
+  // #1421: swallowed creatures leave their swallowers (conditions, air, off-guard).
+  await endSwallowsAtCombatEnd(combat);
   // #1102: sustained save-effect records and Mark Target effects end with the fight.
   await clearSustainingForCombat(combat).catch((err) =>
     console.error("pf2e-dungeon-crawl | #1102: clearing sustained records failed:", err?.message),

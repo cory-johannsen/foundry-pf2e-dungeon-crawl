@@ -14,7 +14,7 @@
    "reactorDamaged": 2,
    "actionInReach": 10
   },
-  "offered": 47,
+  "offered": 57,
   "withParsedTrigger": 80
  },
  "rows": [
@@ -22,16 +22,16 @@
    "creature": "Adamantine Dragon (Ancient, Spellcaster)",
    "reaction": "Fast Swallow",
    "trigger": "reactorGrabs",
-   "effect": null,
-   "offered": false,
+   "effect": "useAbility",
+   "offered": true,
    "html": "<p><strong>Trigger</strong> The dragon Grabs a creature</p>\n<hr />\n<p><strong>Effect</strong> The dragon uses Swallow Whole.</p>"
   },
   {
    "creature": "Adamantine Dragon (Ancient)",
    "reaction": "Fast Swallow",
    "trigger": "reactorGrabs",
-   "effect": null,
-   "offered": false,
+   "effect": "useAbility",
+   "offered": true,
    "html": "<p><strong>Trigger</strong> The dragon Grabs a creature</p>\n<hr />\n<p><strong>Effect</strong> The dragon uses Swallow Whole.</p>"
   },
   {
@@ -78,8 +78,8 @@
    "creature": "Benthic Worm",
    "reaction": "Fast Swallow",
    "trigger": "reactorGrabs",
-   "effect": null,
-   "offered": false,
+   "effect": "useAbility",
+   "offered": true,
    "html": "<p><strong>Trigger</strong> The worm @UUID[Compendium.pf2e.conditionitems.Item.Grabbed]{Grabs} a creature.</p>\n<hr />\n<p><strong>Effect</strong> The worm uses Swallow Whole.</p>"
   },
   {
@@ -158,8 +158,8 @@
    "creature": "Cave Worm",
    "reaction": "Fast Swallow",
    "trigger": "reactorGrabs",
-   "effect": null,
-   "offered": false,
+   "effect": "useAbility",
+   "offered": true,
    "html": "<p><strong>Trigger</strong> The cave worm @UUID[Compendium.pf2e.conditionitems.Item.Grabbed]{Grabs} a creature.</p>\n<hr />\n<p><strong>Effect</strong> The worm uses Swallow Whole.</p>"
   },
   {
@@ -214,8 +214,8 @@
    "creature": "Conqueror Worm",
    "reaction": "Fast Swallow",
    "trigger": "reactorGrabs",
-   "effect": null,
-   "offered": false,
+   "effect": "useAbility",
+   "offered": true,
    "html": "<p><strong>Trigger</strong> The conqueror worm Grabs a creature</p><hr /><p><strong>Effect</strong> The worm uses Swallow Whole.</p>"
   },
   {
@@ -406,8 +406,8 @@
    "creature": "Jotund Troll",
    "reaction": "Fast Swallow",
    "trigger": "reactorGrabs",
-   "effect": null,
-   "offered": false,
+   "effect": "useAbility",
+   "offered": true,
    "html": "<p><strong>Trigger</strong> The jotund troll Grabs a creature with their jaws</p><hr /><p><strong>Effect</strong> The troll uses Swallow Whole.</p>"
   },
   {
@@ -422,8 +422,8 @@
    "creature": "Magma Worm",
    "reaction": "Fast Swallow",
    "trigger": "reactorGrabs",
-   "effect": null,
-   "offered": false,
+   "effect": "useAbility",
+   "offered": true,
    "html": "<p><strong>Trigger</strong> The worm @UUID[Compendium.pf2e.conditionitems.Item.Grabbed]{Grabs} a creature</p>\n<hr />\n<p><strong>Effect</strong> The worm uses Swallow Whole.</p>"
   },
   {
@@ -446,8 +446,8 @@
    "creature": "Mu Spore",
    "reaction": "Fast Swallow",
    "trigger": "reactorGrabs",
-   "effect": null,
-   "offered": false,
+   "effect": "useAbility",
+   "offered": true,
    "html": "<p><strong>Trigger</strong> The mu spore @UUID[Compendium.pf2e.conditionitems.Item.Grabbed]{Grabs} a creature with its jaws.</p>\n<hr />\n<p><strong>Effect</strong> The spore uses Swallow Whole.</p>"
   },
   {
@@ -462,8 +462,8 @@
    "creature": "Ouroboros",
    "reaction": "Fast Swallow",
    "trigger": "reactorGrabs",
-   "effect": null,
-   "offered": false,
+   "effect": "useAbility",
+   "offered": true,
    "html": "<p><strong>Trigger</strong> The ouroboros @UUID[Compendium.pf2e.conditionitems.Item.Grabbed]{Grabs} a creature with their maw</p>\n<hr />\n<p><strong>Effect</strong> The ouroboros uses Swallow Whole.</p>"
   },
   {
@@ -542,8 +542,8 @@
    "creature": "Rumindrol",
    "reaction": "Fast Swallow",
    "trigger": "reactorGrabs",
-   "effect": null,
-   "offered": false,
+   "effect": "useAbility",
+   "offered": true,
    "html": "<p><strong>Trigger</strong> The rumindrol Grabs a creature</p>\n<hr />\n<p><strong>Effect</strong> The rumindrol uses Swallow Whole.</p>"
   },
   {
@@ -1078,6 +1078,218 @@
     "effect": "counterStrike",
     "offered": true,
     "html": "<p><strong>Trigger</strong> A creature within reach of the morrigna's web wrappings uses an action to Strike or attempt a skill check</p>\n<hr />\n<p><strong>Effect</strong> The morrigna makes a web wrappings Strike against the triggering creature. If the strike is a critical hit, the triggering action is disrupted.</p>"
+   }
+  ]
+ },
+ "fastSwallowReactions": {
+  "note": "#1421: every Fast Swallow item in pf2e 8.7.2 (23). 22 are the plain \"Trigger <self> Grabs a creature[ with/in its jaws] / Effect <self> uses Swallow Whole.\" shape and are offered; the Gluttonworm adds \"or a creature fails a Reflex save against a Gulping Charge\" (a second trigger the module does not emit) and is not offered.",
+  "rows": [
+   {
+    "creature": "Tarrasque, The Armageddon Engine",
+    "reaction": "Fast Swallow",
+    "pack": "age-of-ashes-bestiary",
+    "trigger": "reactorGrabs",
+    "effect": "useAbility",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> Tarrasque Grabs a creature with its jaws</p>\n<hr />\n<p><strong>Effect</strong> Tarrasque uses Swallow Whole.</p>"
+   },
+   {
+    "creature": "Camarach",
+    "reaction": "Fast Swallow",
+    "pack": "agents-of-edgewatch-bestiary",
+    "trigger": "reactorGrabs",
+    "effect": "useAbility",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> The camarach Grabs a creature</p>\n<hr />\n<p><strong>Effect</strong> The camarach uses Swallow Whole.</p>"
+   },
+   {
+    "creature": "Minchgorm",
+    "reaction": "Fast Swallow",
+    "pack": "agents-of-edgewatch-bestiary",
+    "trigger": "reactorGrabs",
+    "effect": "useAbility",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> The minchgorm Grabs a creature in its jaws</p>\n<hr />\n<p><strong>Effect</strong> The minchgorm uses Swallow Whole.</p>"
+   },
+   {
+    "creature": "Shadow Worm",
+    "reaction": "Fast Swallow",
+    "pack": "blood-lords-bestiary",
+    "trigger": "reactorGrabs",
+    "effect": "useAbility",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> The shadow worm Grabs a creature</p>\n<hr />\n<p><strong>Effect</strong> The worm uses Swallow Whole.</p>"
+   },
+   {
+    "creature": "Ammut",
+    "reaction": "Fast Swallow",
+    "pack": "extinction-curse-bestiary",
+    "trigger": "reactorGrabs",
+    "effect": "useAbility",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> The ammut @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabs} a creature</p>\n<hr />\n<p><strong>Effect</strong> The ammut uses Swallow Whole.</p>"
+   },
+   {
+    "creature": "Rumindrol",
+    "reaction": "Fast Swallow",
+    "pack": "howl-of-the-wild-bestiary",
+    "trigger": "reactorGrabs",
+    "effect": "useAbility",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> The rumindrol Grabs a creature</p>\n<hr />\n<p><strong>Effect</strong> The rumindrol uses Swallow Whole.</p>"
+   },
+   {
+    "creature": "Adamantine Archdragon (Spellcaster)",
+    "reaction": "Fast Swallow",
+    "pack": "lost-omens-bestiary",
+    "trigger": "reactorGrabs",
+    "effect": "useAbility",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> The dragon Grabs a creature</p>\n<hr />\n<p><strong>Effect</strong> The dragon uses Swallow Whole.</p>"
+   },
+   {
+    "creature": "Adamantine Archdragon",
+    "reaction": "Fast Swallow",
+    "pack": "lost-omens-bestiary",
+    "trigger": "reactorGrabs",
+    "effect": "useAbility",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> The dragon Grabs a creature</p>\n<hr />\n<p><strong>Effect</strong> The dragon uses Swallow Whole.</p>"
+   },
+   {
+    "creature": "Conqueror Worm",
+    "reaction": "Fast Swallow",
+    "pack": "night-of-the-gray-death-bestiary",
+    "trigger": "reactorGrabs",
+    "effect": "useAbility",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> The conqueror worm Grabs a creature</p><hr /><p><strong>Effect</strong> The worm uses Swallow Whole.</p>"
+   },
+   {
+    "creature": "Mu Spore",
+    "reaction": "Fast Swallow",
+    "pack": "pathfinder-bestiary",
+    "trigger": "reactorGrabs",
+    "effect": "useAbility",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> The mu spore @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabs} a creature with its jaws.</p>\n<hr />\n<p><strong>Effect</strong> The spore uses Swallow Whole.</p>"
+   },
+   {
+    "creature": "Ouroboros",
+    "reaction": "Fast Swallow",
+    "pack": "pathfinder-bestiary-3",
+    "trigger": "reactorGrabs",
+    "effect": "useAbility",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> The ouroboros @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabs} a creature with their maw</p>\n<hr />\n<p><strong>Effect</strong> The ouroboros uses Swallow Whole.</p>"
+   },
+   {
+    "creature": "Adamantine Dragon (Ancient)",
+    "reaction": "Fast Swallow",
+    "pack": "pathfinder-monster-core",
+    "trigger": "reactorGrabs",
+    "effect": "useAbility",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> The dragon Grabs a creature</p>\n<hr />\n<p><strong>Effect</strong> The dragon uses Swallow Whole.</p>"
+   },
+   {
+    "creature": "Magma Worm",
+    "reaction": "Fast Swallow",
+    "pack": "pathfinder-monster-core",
+    "trigger": "reactorGrabs",
+    "effect": "useAbility",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> The worm @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabs} a creature</p>\n<hr />\n<p><strong>Effect</strong> The worm uses Swallow Whole.</p>"
+   },
+   {
+    "creature": "Adamantine Dragon (Ancient, Spellcaster)",
+    "reaction": "Fast Swallow",
+    "pack": "pathfinder-monster-core",
+    "trigger": "reactorGrabs",
+    "effect": "useAbility",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> The dragon Grabs a creature</p>\n<hr />\n<p><strong>Effect</strong> The dragon uses Swallow Whole.</p>"
+   },
+   {
+    "creature": "Benthic Worm",
+    "reaction": "Fast Swallow",
+    "pack": "pathfinder-monster-core",
+    "trigger": "reactorGrabs",
+    "effect": "useAbility",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> The worm @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabs} a creature.</p>\n<hr />\n<p><strong>Effect</strong> The worm uses Swallow Whole.</p>"
+   },
+   {
+    "creature": "Cave Worm",
+    "reaction": "Fast Swallow",
+    "pack": "pathfinder-monster-core",
+    "trigger": "reactorGrabs",
+    "effect": "useAbility",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> The cave worm @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabs} a creature.</p>\n<hr />\n<p><strong>Effect</strong> The worm uses Swallow Whole.</p>"
+   },
+   {
+    "creature": "Jotund Troll",
+    "reaction": "Fast Swallow",
+    "pack": "pathfinder-monster-core-2",
+    "trigger": "reactorGrabs",
+    "effect": "useAbility",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> The jotund troll Grabs a creature with their jaws</p><hr /><p><strong>Effect</strong> The troll uses Swallow Whole.</p>"
+   },
+   {
+    "creature": "Languid Purple Worm",
+    "reaction": "Fast Swallow",
+    "pack": "pfs-season-3-bestiary",
+    "trigger": "reactorGrabs",
+    "effect": "useAbility",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> The purple worm @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabs} a creature.</p>\n<hr />\n<p><strong>Effect</strong> The worm uses Swallow Whole.</p>"
+   },
+   {
+    "creature": "Glacial Worm",
+    "reaction": "Fast Swallow",
+    "pack": "sky-kings-tomb-bestiary",
+    "trigger": "reactorGrabs",
+    "effect": "useAbility",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> The worm Grabs a creature</p>\n<hr />\n<p><strong>Effect</strong> The worm uses Swallow Whole.</p>"
+   },
+   {
+    "creature": "The Python",
+    "reaction": "Fast Swallow",
+    "pack": "spore-war-bestiary",
+    "trigger": "reactorGrabs",
+    "effect": "useAbility",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> The Python Grabs a creature</p><hr /><p><strong>Effect</strong> The Python uses Swallow Whole.</p>"
+   },
+   {
+    "creature": "Gegnir",
+    "reaction": "Fast Swallow",
+    "pack": "stolen-fate-bestiary",
+    "trigger": "reactorGrabs",
+    "effect": "useAbility",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> Gegnir Grabs a creature with his jaws</p>\n<hr />\n<p><strong>Effect</strong> Gegnir uses Swallow Whole.</p>"
+   },
+   {
+    "creature": "Gluttonworm",
+    "reaction": "Fast Swallow",
+    "pack": "strength-of-thousands-bestiary",
+    "trigger": null,
+    "effect": null,
+    "offered": false,
+    "html": "<p><strong>Trigger</strong> The gluttonworm Grabs a creature, or a creature fails a Reflex save against a Gulping Charge</p>\n<hr />\n<p><strong>Effect</strong> The gluttonworm uses Swallow Whole.</p>"
+   },
+   {
+    "creature": "Aspect of Hunger",
+    "reaction": "Fast Swallow",
+    "pack": "strength-of-thousands-bestiary",
+    "trigger": "reactorGrabs",
+    "effect": "useAbility",
+    "offered": true,
+    "html": "<p><strong>Trigger</strong> The Aspect of Hunger @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabs} a creature</p>\n<hr />\n<p><strong>Effect</strong> The Aspect of Hunger uses Swallow Whole.</p>"
    }
   ]
  }
