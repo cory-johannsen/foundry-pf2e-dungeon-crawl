@@ -100,9 +100,10 @@ import { buildSoulStakesText, soulConfirmCardHtml, soulConfirmRecord, soulConfir
 import { dyingStakes, readTrapSoulGems, dyingTargetScore, soulReturnCandidates, useTrapSoulGem, soulAbilityPolicy, targetIsPc, readSoulMode, readSoulTimeoutS, SOUL_ALWAYS_ALLOWED_FLAG } from "./npc-dying-abilities.mjs";
 import { isPcDead, writePcCorpseRecords, recordCorpseConsumed } from "./pc-corpses.mjs";
 import { corpseDisplayName, writeCorpseRecord, readCorpseRecord, corpsesNear, isConsumedBy, markConsumed, describeCorpseAge } from "./corpses.mjs";
+import { charmCandidates, endCharmOnHostileAction, counteractSpellMarkers } from "./npc-spell-outcome.mjs";
 import { handleBreathMessage, bindSuffocationCard, registerAirActions, markModuleDeletion, restoreAir } from "./breath-hooks.mjs";
 import { registerSubmergedHooks } from "./submerged-regions.mjs"; // #1201
-import { isUnlimitedCurse, restoreCursesOf, postCurseCard, bindCurseCard, handleCounteractMessage, isCounteractMessage, refreshTokenFilter, registerCurseItemIcons } from "./curse.mjs";
+import { isUnlimitedCurse, restoreCursesOf, postCurseCard, bindCurseCard, handleCounteractMessage, isCounteractMessage, classifyCounteractMessage, counteractBeatsCurse, refreshTokenFilter, registerCurseItemIcons } from "./curse.mjs";
 import { confirmDestruction, applyDestruction } from "./item-destruction-dialog.mjs";
 import { isFrightenedLocked } from "./unveil-secret.mjs";
 import { mirrorImmunity, resolveImmunityContext, secondsWindow } from "./immunity-effect.mjs";
@@ -14265,7 +14266,7 @@ async function buildPendingAgentTurn(combat, timer) {
   const lightFacts = movementLightFacts(combat, combatant, rawOpponents);
   // #1102: Sustain / Dismiss join the list; a compelled creature is narrowed to moving toward its source.
   const withSustained = (list) => withCompulsion(withSustainCandidates(list, combat, combatant, turnState.actionsRemaining, rawOpponents, rawAllies), combat, combatant);
-  const candidates = withLightFacts(restrictCandidates(withSustained(withCurseCandidates(dropRestrictedStrikes(buildCandidateList({
+  const candidates = withLightFacts(restrictCandidates(charmCandidates(withSustained(withCurseCandidates(dropRestrictedStrikes(buildCandidateList({
     seekTargets,
     opponents,
     readyActions,
@@ -14298,7 +14299,7 @@ async function buildPendingAgentTurn(combat, timer) {
       gridSize,
     ),
     hasRangedOrReach,
-  }), stratagemRestriction(combatant.getFlag?.(MODULE_ID, "stratagemNoStrike"), combat)))), combatant.actor, turnState.actionsRemaining), lightFacts);
+  }), stratagemRestriction(combatant.getFlag?.(MODULE_ID, "stratagemNoStrike"), combat)))), combatant.actor, combat), combatant.actor, turnState.actionsRemaining), lightFacts);
   return {
     combatId: combat.id,
     combatantId: combatant.id,
@@ -19045,6 +19046,40 @@ export function installSubmergedRegions() {
   registerSubmergedHooks(makeSubmergedDeps());
 }
 
+/** #1105: module.mjs's createChatMessage hook -- Charm ends when its caster
+ * uses a hostile action against the charmed creature, and a counteract check
+ * ends a spell marker (Charm / Sleep) it beats. Active GM only; never throws. */
+export async function runSpellOutcomeMessage(message) {
+  try {
+    if (!isActiveGmClient()) return;
+    const announce = (html) => ChatMessage.create({ content: html });
+    const speakerActor = async (msg) => {
+      const tokenUuid = msg.speaker?.scene && msg.speaker?.token ? `Scene.${msg.speaker.scene}.Token.${msg.speaker.token}` : null;
+      const token = tokenUuid ? await fromUuid(tokenUuid) : null;
+      return token?.actor ?? game.actors?.get?.(msg.speaker?.actor) ?? null;
+    };
+    const resolveActor = async (uuid) => {
+      const doc = await fromUuid(uuid);
+      return doc?.actor ?? doc ?? null;
+    };
+    const markDeletion = (ids) => markModuleDeletion(ids);
+    await endCharmOnHostileAction(message, { isActiveGm: isActiveGmClient, resolveActor, resolveSpeakerActor: speakerActor, announce, markDeletion });
+    if (isCounteractMessage(message)) {
+      const targetActors = async (msg, result) => {
+        if (result.targetActorUuid) {
+          const actor = await resolveActor(result.targetActorUuid);
+          return actor ? [actor] : [];
+        }
+        const author = game.users?.get?.(msg.author?.id ?? msg.author ?? msg.user?.id);
+        return Array.from(author?.targets ?? []).map((t) => t.actor).filter(Boolean);
+      };
+      await counteractSpellMarkers(message, { isActiveGm: isActiveGmClient, classify: classifyCounteractMessage, beats: counteractBeatsCurse, targetActors, announce, markDeletion });
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1105: spell-outcome message handling failed:`, err?.message ?? err);
+  }
+}
+
 /** #1095: module.mjs's createChatMessage hook -- a critical hit / critical
  * save failure costs a round of air, a spell cast all of it. */
 export async function runBreathMessage(message) {
@@ -23781,7 +23816,9 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
         });
         for (const note of auraNotes) await whisperGmContent(`<p>${item.name} vs ${target.name}: ${note}</p>`);
         if (record) sustained.push(record);
-        results.push({ targetId: target.id, outcome, applied, ...(rolledNote ? { rolledNote } : {}) });
+        // #1105: a random-table result names the roll that picked its effect.
+        const rolledEntry = rolled && descriptor.degrees[outcome]?.randomTable ? `rolled ${rolled.total} on the d${descriptor.random.die}: ` : "";
+        results.push({ targetId: target.id, outcome, applied: `${rolledEntry}${applied}`, ...(rolledNote ? { rolledNote } : {}) });
       } else {
         const text = descriptor.degreeText?.[outcome];
         results.push({ targetId: target.id, outcome, ...(rolledNote ? { rolledNote } : {}) });

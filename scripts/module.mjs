@@ -3,6 +3,8 @@ import { handlePreUpdateItem as handleUnveilPreUpdate, handlePreDeleteItem as ha
 import { handleCorpseLootChange, cancelPendingCorpseRechecks } from "./corpse-cleanup.mjs";
 import { renderLootStashButton } from "./loot-to-stash.mjs";
 import { loadSpellEffectIndex } from "./npc-random-table.mjs";
+import { loadSpellOutcomeSupport, rememberHpBeforeSleepUpdate, handleSleepActorUpdate } from "./npc-spell-outcome.mjs";
+import { parseDegreeBlock } from "./npc-ability-parse.mjs";
 import { returnAfterHandDeletedCombat } from "./encounter-scene.mjs";
 import { EMPTY_LIBRARY, FORCE_PRESETS_SETTING } from "./force-presets.mjs";
 import { AGENT_USER_SETTING, agentUserChoices, installToastGate, refreshAgentUserChoices } from "./agent-seat.mjs"; // #1269
@@ -145,6 +147,7 @@ import {
   expireImpalingGrabs,
   runSaveOutcomeTurnEnd,
   runBreathMessage, // #1095
+  runSpellOutcomeMessage, // #1105
   bindSuffocationCardRender, // #1095
   installAirActions, // #1095
   installSubmergedRegions, // #1201
@@ -705,6 +708,8 @@ Hooks.once("ready", () => {
 });
 // #988: which spells have an effect item (random-table outcomes need one).
 Hooks.once("ready", loadSpellEffectIndex);
+// #1105: the reviewed spell equivalents, the outcome grammar and the Charm/Sleep resolution (so Draxie Dust is offered).
+Hooks.once("ready", () => loadSpellOutcomeSupport({ parse: (text) => parseDegreeBlock(text, { effects: true }) }));
 
 /** #158: opens the Dungeon Crawl tracker if it isn't already rendered. */
 function openDungeonTrackerIfNotOpen() {
@@ -1109,6 +1114,8 @@ async function onCombatAutoResolved(result) {
 
 // #1156: remember the HP before an update (for the ostovite chariot detector).
 Hooks.on("preUpdateActor", (actor, changes, options) => handleOstoviteActorPreUpdate(actor, changes, options));
+// #1105: Sleep ends when the sleeper takes damage (HP baseline here, the drop in updateActor).
+Hooks.on("preUpdateActor", (actor, changes) => rememberHpBeforeSleepUpdate(actor, changes));
 // #1247: GM-only "Rebuild bone chariot" action in the Token HUD.
 Hooks.on("renderTokenHUD", (app, element) => handleChariotRebuildHud(app, element));
 Hooks.on("updateActor", async (actor, changes, options) => {
@@ -1117,6 +1124,8 @@ Hooks.on("updateActor", async (actor, changes, options) => {
   await autoDefeatZeroHpNpcs(actor, changes);
   // #1422: a Crumble creature damaged by a hostile source atop rock or earth.
   await handleCrumbleActorUpdate(actor, changes, options);
+  // #1105: a sleeper that took damage wakes (active GM; errors are contained inside).
+  await handleSleepActorUpdate(actor, changes, options, { announce: (html) => ChatMessage.create({ content: html }) });
   // #1065: a party character raised above 0 HP is alive again; its corpse
   // record goes (a dead one is written by autoDefeatZeroHpNpcs above).
   if (typeof changes?.system?.attributes?.hp?.value === "number" && changes.system.attributes.hp.value > 0) {
@@ -1459,6 +1468,8 @@ Hooks.on("refreshToken", (token) => refreshCurseTokenFilter(token));
 Hooks.on("createChatMessage", handleStealthBreakMessage);
 /** #1095: critical hits / critical save failures / spell casts cost air. */
 Hooks.on("createChatMessage", runBreathMessage);
+// #1105: Charm ends on its caster's hostile action; a counteract check ends Charm / Sleep.
+Hooks.on("createChatMessage", runSpellOutcomeMessage);
 Hooks.on("renderChatMessageHTML", bindSuffocationCardRender);
 safeRegister("installAirActions", () => installAirActions());
 safeRegister("registerCursePanelRefresh", () => registerCursePanelRefresh()); // #1209

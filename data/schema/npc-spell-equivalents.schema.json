@@ -1,0 +1,76 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "npc-spell-equivalents.json (#1105)",
+  "type": "object",
+  "required": ["version", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "note": { "type": "string" },
+    "entries": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/entry" }
+    }
+  },
+  "definitions": {
+    "condition": {
+      "type": "object",
+      "required": ["slug"],
+      "additionalProperties": false,
+      "properties": {
+        "slug": { "type": "string", "pattern": "^[a-z][a-z-]*$" },
+        "value": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "effect": {
+      "type": "object",
+      "required": ["kind"],
+      "properties": {
+        "kind": { "enum": ["hostileActionBlock", "noteMarker"] },
+        "durationSeconds": { "type": "number", "exclusiveMinimum": 0 },
+        "endsOn": { "enum": ["hostileActionBySource"] },
+        "note": { "type": "string", "minLength": 1 }
+      }
+    },
+    "heightened": {
+      "type": "object",
+      "required": ["fromRank", "understood"],
+      "additionalProperties": false,
+      "properties": {
+        "fromRank": { "type": "integer", "minimum": 2, "maximum": 10 },
+        "understood": { "type": "boolean" },
+        "durationSeconds": { "type": "number", "exclusiveMinimum": 0 },
+        "note": { "type": "string", "minLength": 1 },
+        "gmNote": { "type": "string", "minLength": 1 }
+      },
+      "if": { "properties": { "understood": { "const": true } } },
+      "then": { "required": ["durationSeconds"] },
+      "else": { "required": ["note"] }
+    },
+    "entry": {
+      "type": "object",
+      "required": ["slug", "name", "book", "textHash", "reviewedText", "failure", "heightened"],
+      "additionalProperties": false,
+      "properties": {
+        "slug": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+        "name": { "type": "string", "minLength": 1 },
+        "book": { "type": "string", "minLength": 1 },
+        "baseRank": { "type": "integer", "minimum": 1, "maximum": 10 },
+        "textHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
+        "reviewedText": { "type": "string", "minLength": 1 },
+        "failure": {
+          "type": "object",
+          "required": ["durationSeconds", "conditions", "effects"],
+          "additionalProperties": false,
+          "properties": {
+            "durationSeconds": { "type": "number", "exclusiveMinimum": 0 },
+            "conditions": { "type": "array", "items": { "$ref": "#/definitions/condition" } },
+            "effects": { "type": "array", "items": { "$ref": "#/definitions/effect" } },
+            "wakesOnDamage": { "type": "boolean" }
+          }
+        },
+        "heightened": { "type": "array", "items": { "$ref": "#/definitions/heightened" } }
+      }
+    }
+  }
+}

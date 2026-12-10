@@ -26,6 +26,7 @@ import { buildCurseRecord, applyCurseTokenFilter } from "./curse.mjs";
 import { applyExposure } from "./afflictions.mjs";
 import { atRiskItems } from "./liquid-items.mjs";
 import { applyUnveilSecret } from "./unveil-secret.mjs";
+import { applySpellEffects } from "./npc-spell-outcome.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const REMAINING_AIR_PACK = "pf2e.other-effects";
@@ -523,14 +524,31 @@ async function applyOne(ctx, effect) {
     case "unveilSecret":
       await applyUnveilSecret(ctx, effect, { createEffect: createTimedEffectFromRules });
       return describeOutcomeEffect(effect);
-    case "hostileActionBlock":
-      // Enforcement is the GM's: a descriptive marker with the source named.
-      await createTimedEffectFromRules(ctx.combatant, ctx.item, ctx.target, [], effect.durationSeconds ?? null, {
-        name: `${ctx.item?.name ?? "NPC ability"}: no hostile actions against ${ctx.combatant?.name ?? "the source"}`,
-        description: `<p>Can't use hostile actions against ${esc(ctx.combatant?.name ?? "the source")} (not enforced by the module), from ${esc(ctx.item?.name ?? "an NPC ability")}.</p>`,
-        flags: hasAgentFlags({ saveOutcome: { kind: "hostileActionBlock", sourceActorUuid: ctx.combatant?.actor?.uuid ?? null } }),
+    case "hostileActionBlock": {
+      // Enforcement is the GM's for the aura-linked kind. #1105: a Charm marker
+      // (effect.spell) also carries the source token, how it ends and the
+      // counteract DC/rank, so the module's hooks and #1096's counteract read it.
+      const sourceName = ctx.combatant?.name ?? "the source";
+      const spell = effect.spell ?? null;
+      const created = await createTimedEffectFromRules(ctx.combatant, ctx.item, ctx.target, [], effect.durationSeconds ?? null, {
+        name: spell ? `${spell.name}: no hostile actions against ${sourceName}` : `${ctx.item?.name ?? "NPC ability"}: no hostile actions against ${sourceName}`,
+        description: spell
+          ? `<p>${esc(effect.note ?? `Can't use hostile actions against ${sourceName}.`)} Can't use hostile actions against ${esc(sourceName)} (${esc(spell.name)}, from ${esc(ctx.item?.name ?? "an NPC ability")}).</p>`
+          : `<p>Can't use hostile actions against ${esc(sourceName)} (not enforced by the module), from ${esc(ctx.item?.name ?? "an NPC ability")}.</p>`,
+        flags: hasAgentFlags({
+          saveOutcome: {
+            kind: "hostileActionBlock",
+            sourceActorUuid: ctx.combatant?.actor?.uuid ?? null,
+            sourceTokenId: ctx.combatant?.token?.id ?? null,
+            sourceTokenUuid: ctx.combatant?.token?.uuid ?? null,
+            ...(effect.endsOn ? { endsOn: effect.endsOn } : {}),
+            ...(spell ? { spell: spell.spell, via: spell.via, rank: spell.rank, counteractDC: spell.counteractDC, counteractRank: spell.counteractRank, counteractLevel: spell.counteractLevel } : {}),
+          },
+        }),
       });
+      if (spell && created) ctx.effectCreated?.(created);
       return describeOutcomeEffect(effect);
+    }
     case "untilVisionRestored":
       // Unlimited and not agent-tagged: the blindness outlives the fight
       // until the GM removes it (or the source Dismisses it).
@@ -573,6 +591,17 @@ async function applyOne(ctx, effect) {
     case "breath":
       return applyBreath(ctx, effect);
     case "spellEffect": {
+      if (effect.resolve === "compendium") {
+        // #1105: the real spell's failure-degree outcome (no second save).
+        const rank = Number.isInteger(effect.rank) ? effect.rank : null;
+        const result = await applySpellEffects(
+          { ctx, spellSlug: effect.slug, spellUuid: effect.spellUuid, abilityDC: ctx.dc ?? null, rank },
+          { applyOutcomeEffects, createTimedEffectFromRules },
+        );
+        if (!result.applied) throw new Error(result.reason ?? `no outcome for ${effect.spellName}`);
+        // #1105: the result card names where the outcome came from.
+        return `${describeOutcomeEffect(effect)} (via ${result.via === "spell" ? "compendium" : "reviewed equivalent"})`;
+      }
       // #988: the spell's effect item from the spell-effects pack, applied
       // with the NPC ability as origin. Not found -> reported for the GM.
       const pack = globalThis.game?.packs?.get?.("pf2e.spell-effects");

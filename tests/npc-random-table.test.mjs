@@ -5,7 +5,13 @@ import { extractOutcomeEffects, describeOutcomeEffect } from '../scripts/npc-sav
 import {
   setSpellEffectIndex, loadSpellEffectIndex, hasSpellEffect, parseRandomTable,
   evaluateRandomTableRoll, announceRandomTableRoll, unresolvableSpells,
+  isOfferable, refreshResolvability, parseSpellEffectEntry,
 } from '../scripts/npc-random-table.mjs';
+import {
+  clearSpellOutcomeResolutions, setSpellOutcomeResolution, isSpellOutcomeResolved, loadSpellEquivalents,
+  configureSpellOutcome, loadSpellOutcomeSupport,
+} from '../scripts/npc-spell-outcome.mjs';
+import { parseDegreeBlock } from '../scripts/npc-ability-parse.mjs';
 
 // #988: the randomTable shape, against Draxie Dust's real text.
 const { entries } = JSON.parse(readFileSync(new URL('./fixtures/npc-save-ability-slice.json', import.meta.url), 'utf8'));
@@ -17,7 +23,11 @@ const draxie = () => real('Draxie', 'Draxie Dust');
 const withText = (html) => ({ ...draxie(), system: { ...draxie().system, description: { value: html } } });
 const DUST = draxie().system.description.value;
 
-beforeEach(() => setSpellEffectIndex([]));
+beforeEach(() => {
+  setSpellEffectIndex([]);
+  clearSpellOutcomeResolutions();
+  configureSpellOutcome({ getDocument: null, equivalents: [], parse: null });
+});
 
 describe('randomTable recognition (#988)', () => {
   it('Draxie Dust is not offered while the pack has no Charm/Sleep effect item (owner policy)', () => {
@@ -109,5 +119,104 @@ describe('random-table roll (#988)', () => {
   it('returns null when the roll throws', async () => {
     globalThis.Roll = function () { this.evaluate = async () => { throw new Error('boom'); }; };
     expect(await evaluateRandomTableRoll(random)).toBeNull();
+  });
+});
+
+// #1105: spell entries with no effects-pack item resolve through the compendium.
+const spellFixture = JSON.parse(readFileSync(new URL('./fixtures/spells-charm-sleep-8.7.2.json', import.meta.url), 'utf8')).spells;
+const equivalents = () => loadSpellEquivalents(JSON.parse(readFileSync(new URL('../data/npc-spell-equivalents.json', import.meta.url), 'utf8')));
+const parse = (t) => parseDegreeBlock(t, { effects: true });
+const getDocument = async (_u, slug) => spellFixture[slug] ?? null;
+
+describe('compendium-resolved spell entries (#1105)', () => {
+  it('Draxie Dust is offered once Charm and Sleep both resolve through the compendium', () => {
+    setSpellOutcomeResolution('charm', 'reviewed');
+    setSpellOutcomeResolution('sleep', 'reviewed');
+    const d = parseSaveAbility(draxie());
+    expect(d.mode).toBe('auto');
+    expect(d.random.entries[0].outcome.effects[0]).toMatchObject({
+      kind: 'spellEffect', spellName: 'Charm', resolve: 'compendium', slug: 'charm', resolvable: true,
+      spellUuid: 'Compendium.pf2e.spells-srd.Item.Charm',
+    });
+    expect(d.random.entries[2].outcome.effects[0]).toMatchObject({ resolve: 'compendium', slug: 'sleep', spellName: 'Sleep', resolvable: true });
+    expect(d.random.entries[1].outcome.effects).toEqual([{ kind: 'memoryLoss', scope: 'lastMinutes:5' }]);
+    expect(d.random.entries[3].outcome.conditions).toHaveLength(2);
+  });
+
+  it('one unresolvable entry blocks the whole offer and is listed', () => {
+    setSpellOutcomeResolution('charm', 'reviewed');
+    setSpellOutcomeResolution('sleep', 'none');
+    expect(parseSaveAbility(draxie())).toBeNull();
+    const random = parseRandomTable(DUST, (html) => parseSpellEffectEntry(html) ? { none: false, conditions: [], penalties: [], effects: [parseSpellEffectEntry(html)] } : { none: false, conditions: [], penalties: [], effects: [] });
+    expect(unresolvableSpells(random)).toEqual(['Sleep']);
+  });
+
+  it('regression: an entry whose spell has an effects-pack item stays on the pack path', () => {
+    setSpellEffectIndex(['Spell Effect: Charm']);
+    setSpellOutcomeResolution('sleep', 'reviewed');
+    const d = parseSaveAbility(draxie());
+    expect(d.mode).toBe('auto');
+    expect(d.random.entries[0].outcome.effects[0]).toMatchObject({ resolve: 'pack', resolvable: true });
+    expect(d.random.entries[2].outcome.effects[0]).toMatchObject({ resolve: 'compendium', slug: 'sleep', resolvable: true });
+  });
+
+  it('refreshResolvability re-reads the live cache for compendium entries', () => {
+    const d = (() => { setSpellOutcomeResolution('charm', 'reviewed'); setSpellOutcomeResolution('sleep', 'reviewed'); return parseSaveAbility(draxie()); })();
+    setSpellOutcomeResolution('sleep', 'none');
+    refreshResolvability(d.random);
+    expect(unresolvableSpells(d.random)).toEqual(['Sleep']);
+  });
+
+  it('isOfferable resolves every entry without applying anything and warms the sync gate', async () => {
+    const d = (() => { setSpellOutcomeResolution('charm', 'none'); setSpellOutcomeResolution('sleep', 'none'); return null; })();
+    expect(d).toBeNull();
+    // Parse once with both resolved just to obtain the table, then clear.
+    setSpellOutcomeResolution('charm', 'reviewed'); setSpellOutcomeResolution('sleep', 'reviewed');
+    const random = parseSaveAbility(draxie()).random;
+    clearSpellOutcomeResolutions();
+    expect(parseSaveAbility(draxie())).toBeNull();
+    const ok = await isOfferable(random, { getDocument, equivalents: equivalents(), parse });
+    expect(ok).toBe(true);
+    expect(isSpellOutcomeResolved('charm')).toBe(true);
+    expect(isSpellOutcomeResolved('sleep')).toBe(true);
+    expect(parseSaveAbility(draxie()).mode).toBe('auto');
+  });
+
+  it('isOfferable is false when one spell no longer matches its reviewed text, and the cache says none', async () => {
+    setSpellOutcomeResolution('charm', 'reviewed'); setSpellOutcomeResolution('sleep', 'reviewed');
+    const random = parseSaveAbility(draxie()).random;
+    const changed = structuredClone(spellFixture);
+    changed.sleep.system.description.value = changed.sleep.system.description.value.replace('1 minute', '9 minutes');
+    const ok = await isOfferable(random, { getDocument: async (_u, slug) => changed[slug], equivalents: equivalents(), parse });
+    expect(ok).toBe(false);
+    expect(isSpellOutcomeResolved('sleep')).toBe(false);
+    expect(isSpellOutcomeResolved('charm')).toBe(true);
+  });
+
+  it('isOfferable is false when the spell is missing from the pack', async () => {
+    setSpellOutcomeResolution('charm', 'reviewed'); setSpellOutcomeResolution('sleep', 'reviewed');
+    const random = parseSaveAbility(draxie()).random;
+    expect(await isOfferable(random, { getDocument: async () => null, equivalents: equivalents(), parse })).toBe(false);
+  });
+});
+
+describe('loadSpellOutcomeSupport (#1105, run at ready)', () => {
+  afterEach(() => { delete globalThis.game; delete globalThis.fetch; delete globalThis.fromUuid; });
+  it('loads the reviewed table, wires the grammar and warms Charm and Sleep so Draxie Dust is offered', async () => {
+    const table = JSON.parse(readFileSync(new URL('../data/npc-spell-equivalents.json', import.meta.url), 'utf8'));
+    globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => table }));
+    globalThis.fromUuid = vi.fn(async (uuid) => spellFixture[uuid.split('.').pop().toLowerCase()] ?? null);
+    globalThis.game = { packs: new Map() };
+    expect(parseSaveAbility(draxie())).toBeNull();
+    await loadSpellOutcomeSupport({ parse });
+    expect(globalThis.fetch).toHaveBeenCalledWith('modules/pf2e-dungeon-crawl/data/npc-spell-equivalents.json');
+    expect(parseSaveAbility(draxie()).mode).toBe('auto');
+  });
+  it('never rejects when the table or the pack is unavailable, and offers nothing', async () => {
+    globalThis.fetch = vi.fn(async () => { throw new Error('offline'); });
+    globalThis.game = { packs: new Map() };
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await expect(loadSpellOutcomeSupport({ parse })).resolves.toBeUndefined();
+    expect(parseSaveAbility(draxie())).toBeNull();
   });
 });

@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "note": "#1105: reviewed equivalents for 'the target takes the effects of the <spell> spell' outcomes, used when the module's outcome grammar cannot consume the spell's failure-degree text. An entry applies only while textHash (spellReviewHash in npc-spell-outcome.mjs: the failure paragraph plus every Heightened block, lower-cased) still matches the live spells-srd text; changed text disables it. Authored from the real 8.7.2 text recorded in reviewedText. Fixture: tests/fixtures/spells-charm-sleep-8.7.2.json.",
+  "entries": [
+    {
+      "slug": "charm",
+      "name": "Charm",
+      "book": "Pathfinder Player Core (pf2e 8.7.2, spells-srd)",
+      "baseRank": 1,
+      "textHash": "0a2a87a80075dd",
+      "reviewedText": "The target's attitude becomes Friendly toward you. If it was Friendly, it becomes Helpful. It can't use hostile actions against you.",
+      "failure": {
+        "durationSeconds": 3600,
+        "conditions": [],
+        "effects": [
+          {
+            "kind": "hostileActionBlock",
+            "durationSeconds": 3600,
+            "endsOn": "hostileActionBySource",
+            "note": "Its attitude toward the charmer becomes Friendly (Helpful if it was already Friendly). The spell ends if the charmer uses a hostile action against it, or the charmer Dismisses it."
+          }
+        ]
+      },
+      "heightened": [
+        {
+          "fromRank": 4,
+          "understood": false,
+          "note": "the duration lasts until the next time the caster makes daily preparations"
+        },
+        {
+          "fromRank": 8,
+          "understood": false,
+          "note": "the duration lasts until the next daily preparations and up to 10 creatures can be targeted"
+        }
+      ]
+    },
+    {
+      "slug": "sleep",
+      "name": "Sleep",
+      "book": "Pathfinder Player Core (pf2e 8.7.2, spells-srd)",
+      "baseRank": 1,
+      "textHash": "109636d458299b",
+      "reviewedText": "The creature falls unconscious. If it's still unconscious after 1 minute, it wakes up automatically.",
+      "failure": {
+        "durationSeconds": 60,
+        "conditions": [
+          {
+            "slug": "unconscious"
+          }
+        ],
+        "effects": [],
+        "wakesOnDamage": true
+      },
+      "heightened": [
+        {
+          "fromRank": 4,
+          "understood": true,
+          "durationSeconds": 6,
+          "gmNote": "the creature also falls Prone, releases what it holds, cannot attempt Perception checks to wake up, and is sleeping normally when the duration ends (apply by hand)"
+        }
+      ]
+    }
+  ]
+}

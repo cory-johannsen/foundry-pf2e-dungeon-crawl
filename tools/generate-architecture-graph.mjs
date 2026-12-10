@@ -111,6 +111,8 @@ const GROUPS = [
         "scripts/item-destruction-dialog.mjs",
         "scripts/npc-save-outcome-parse.mjs",
         "scripts/npc-random-table.mjs",
+        "scripts/npc-spell-outcome.mjs", // #1105
+        "scripts/text-hash.mjs", // #1105
         "scripts/save-outcome-effects.mjs",
         "scripts/save-outcome-hooks.mjs",
         "scripts/immunity-effect.mjs",
