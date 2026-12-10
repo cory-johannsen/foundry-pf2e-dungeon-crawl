@@ -16,11 +16,11 @@ const riders = JSON.parse(readFileSync(new URL("./fixtures/npc-spell-riders.json
 const RIDER_SHAPES = { "Dimensional Ambush": "castThenStrike", "Drain Magic": "lastActionDispel" };
 beforeAll(() => setSpellRiderTable(JSON.parse(readFileSync(new URL("../data/npc-spell-riders.json", import.meta.url), "utf8")).entries));
 
-const APPROVED = { "Twin Bites": "multiStrikeVariant", "Spike Storm": "eachInReach", "Vine Lash": "eachInReach" };
+const APPROVED = { "Twin Bites": "multiStrikeVariant", "Spike Storm": "eachInReach", "Vine Lash": "eachInReach", "Sixfold Flurry": "multiStrikeVariant" };
 const LONG_TAIL_OVERRIDES = NPC_STRIKE_OVERRIDES.filter((o) => o.name in APPROVED);
 
 // The ratchet: raise when more long-tail abilities are modeled, never lower.
-const MIN_OFFERED = 3;
+const MIN_OFFERED = 4;
 const offered = (parse) => entries.filter((e) => parse(e.item)).length;
 
 describe("#1048 long-tail overrides", () => {

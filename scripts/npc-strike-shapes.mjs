@@ -974,6 +974,29 @@ export const NPC_STRIKE_OVERRIDES = Object.freeze([
       }),
     }),
   }),
+  // #1763: Sixfold Flurry -- up to two longsword and four fist Strikes, each at a
+  // different target, plus a circumstance bonus to AC for the Strikes not taken.
+  Object.freeze({
+    name: "Sixfold Flurry",
+    text: "The calikang makes up to two longsword Strikes and up to four fist Strikes. Each Strike must be against a different target. These attacks count toward the calikang's multiple attack penalty, which doesn't increase until after all the attacks are complete. For 1 round, the calikang gains a circumstance bonus to their AC equal to the number of Strikes they choose not to take, to a maximum of +4 for taking only two Strikes.",
+    review: "Monster Core 2, Calikang: up to 2 longsword and 4 fist Strikes (2 to 6), each at a different target, all at the deferred MAP; AC bonus = Strikes not taken (6 - taken), max +4, for 1 round via Effect: Sixfold Flurry.",
+    descriptor: Object.freeze({
+      shape: "multiStrikeVariant",
+      params: Object.freeze({
+        limb: "longsword",
+        limbCaps: Object.freeze({ longsword: 2, fist: 4 }),
+        limbMode: "capped",
+        count: 6,
+        upTo: 6,
+        minCount: 2,
+        penalty: 0,
+        targetMode: "different",
+        mapRule: "deferredIncrease",
+        allHitRider: null,
+        acBonusEffect: Object.freeze({ effectName: "Effect: Sixfold Flurry", baseCount: 6, maxBonus: 4 }),
+      }),
+    }),
+  }),
   // #1048: long-tail entries -- whole ability text maps onto an existing shape.
   Object.freeze({
     name: "Twin Bites",
@@ -1195,6 +1218,14 @@ export function describeStrikePlus(descriptor, targetNames = []) {
       return `${p.damage} to ${where}, basic ${p.save[0].toUpperCase()}${p.save.slice(1)} DC ${p.dc} (after a ${after}); not an attack`;
     }
     case "multiStrikeVariant": {
+      if (p.limbCaps) {
+        const n = targetNames.length || p.count;
+        const who2 = targetNames.length > 1 ? `${targetNames.slice(0, -1).join(", ")} and ${targetNames.at(-1)}` : who;
+        const caps = Object.entries(p.limbCaps).map(([limb, cap]) => `up to ${cap} ${limb}`).join(" and ");
+        const bonus = p.acBonusEffect ? Math.min(p.acBonusEffect.maxBonus, Math.max(0, p.acBonusEffect.baseCount - n)) : 0;
+        const ac = p.acBonusEffect ? `; +${bonus} circumstance bonus to AC for 1 round` : "";
+        return `${n} Strikes (${caps}), one on each of ${who2}; MAP rises after all of them${ac}`;
+      }
       const list = targetNames.length > 1 ? `${targetNames.slice(0, -1).join(", ")} and ${targetNames.at(-1)}` : who;
       const pen = p.penalty ? ` at ${p.penalty}` : "";
       const where =

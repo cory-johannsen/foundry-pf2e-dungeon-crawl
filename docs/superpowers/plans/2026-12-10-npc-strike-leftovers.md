@@ -66,11 +66,11 @@ git commit -m "feat: read the PF2e damage card for wound follow-ups (Refs #1763)
 **Interfaces:**
 - Produces: `multiStrikeVariantActions(actor, params, gridDistanceFt)` returns `[{ action, limb }]` ordered by cap order when `params.limbCaps` is set (unchanged shape otherwise); candidates carry `count` (the legal total).
 
-- [ ] **Step 1: Write failing tests:** the Review Focus Flurry cases (legal totals, caps, different targets, one MAP step, +4/+2/+0 AC bonus via the pre-filled system effect with duration 1 round); Hungry Flurry and Pull Apart snapshots unchanged.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-sixfold-flurry.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.** The effect uuid and its `ChoiceSet` come from the pf2e pack (pinned 8.7.2; see #1909) and are applied with the existing `applyChoice`/`legalChoices` helpers the #922 path uses.
-- [ ] **Step 4: Run to verify pass:** same command plus `tests/npc-strike-shapes*.test.mjs`, `tests/dungeon-combat-multi-strike*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** the Review Focus Flurry cases (legal totals, caps, different targets, one MAP step, +4/+2/+0 AC bonus via the pre-filled system effect with duration 1 round); Hungry Flurry and Pull Apart snapshots unchanged.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-sixfold-flurry.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.** The effect uuid and its `ChoiceSet` come from the pf2e pack (pinned 8.7.2; see #1909) and are applied with the existing `applyChoice`/`legalChoices` helpers the #922 path uses.
+- [x] **Step 4: Run to verify pass:** same command plus `tests/npc-strike-shapes*.test.mjs`, `tests/dungeon-combat-multi-strike*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: NPCs use Sixfold Flurry (Refs #1763)"

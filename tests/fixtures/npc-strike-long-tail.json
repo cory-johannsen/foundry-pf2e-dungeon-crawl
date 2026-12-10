@@ -1,16 +1,16 @@
 {
  "source": "pf2e compiled bestiary packs (Bestiary 1-3, Monster Core 1-2; 1433 NPC actors scanned): active 1-3 action NPC abilities mentioning a Strike that parseStrikePlusAbility does not offer, grouped by name and ranked by creatures x encounter frequency.",
  "counts": {
-  "total": 461,
+  "total": 460,
   "byFamily": {
    "interactThenStrike": 1,
-   "oneOffRider": 444,
+   "oneOffRider": 443,
    "strikeEquipment": 16
   },
   "byReason": {
    "equipment-effect": 16,
    "interact-then-strike": 1,
-   "one-off-rider": 354,
+   "one-off-rider": 353,
    "unrecognized-trigger": 90
   }
  },
@@ -11147,51 +11147,6 @@
         "morph",
         "primal"
        ]
-      }
-     },
-     "type": "action"
-    },
-    "family": "oneOffRider",
-    "reason": "one-off-rider",
-    "shape": null
-   }
-  },
-  {
-   "name": "Sixfold Flurry",
-   "family": "oneOffRider",
-   "reason": "one-off-rider",
-   "creaturesSharingAbilityName": 1,
-   "encounterFrequency": 1,
-   "score": 1,
-   "sample": {
-    "pack": "pathfinder-monster-core-2",
-    "actor": "calikang",
-    "name": "Sixfold Flurry",
-    "item": {
-     "_id": "zFuVmNNi7HexpunZ",
-     "img": "systems/pf2e/icons/actions/TwoActions.webp",
-     "name": "Sixfold Flurry",
-     "sort": 1300000,
-     "system": {
-      "actionType": {
-       "value": "action"
-      },
-      "actions": {
-       "value": 2
-      },
-      "category": "offensive",
-      "description": {
-       "value": "<p>The calikang makes up to two longsword Strikes and up to four fist Strikes. Each Strike must be against a different target.</p>\n<p>These attacks count toward the calikang's multiple attack penalty, which doesn't increase until after all the attacks are complete.</p>\n<p>For 1 round, the calikang gains a circumstance bonus to their AC equal to the number of Strikes they choose not to take, to a maximum of +4 for taking only two Strikes.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Sixfold Flurry]</p>"
-      },
-      "publication": {
-       "license": "OGL",
-       "remaster": false,
-       "title": ""
-      },
-      "rules": [],
-      "slug": null,
-      "traits": {
-       "value": []
       }
      },
      "type": "action"
