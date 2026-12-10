@@ -1,0 +1,216 @@
+import { readFileSync } from "node:fs";
+import { describe, it, expect } from "vitest";
+import {
+  ammoCapacity,
+  ammoLoaded,
+  firearmFacts,
+  handsOf,
+  isLoadable,
+  isRangedFirearm,
+  loadedRounds,
+  reloadCost,
+  wieldedWeapons,
+} from "../scripts/firearm-state.mjs";
+
+// #1390: firearm and crossbow state read from LIVE weapon items. The weapon data is the real pf2e 8.7.2
+// equipment compendium (tests/fixtures/gunslinger-firearm-slice.json). pf2e 8.7.2 has no `system.ammo.value`:
+// `system.ammo` is `{ baseType, builtIn, capacity }` and the rounds in the weapon are its `subitems` (ammo
+// items with a `quantity`; a magazine counts while its `uses.value` is above 0).
+
+const SLICE = JSON.parse(readFileSync(new URL("./fixtures/gunslinger-firearm-slice.json", import.meta.url), "utf8"));
+let n = 0;
+
+/** A live-shaped weapon: the fixture's system data plus the getters the pf2e item class provides. */
+function live(slug, { carryType = "held", handsHeld = 1, rounds = 0, capacity = null, subitems = null, sys = null, selected = null } = {}) {
+  const source = structuredClone(SLICE.weapons[slug]);
+  const system = { ...source.system, equipped: { carryType, handsHeld } };
+  if (capacity !== null) system.ammo = { ...system.ammo, capacity };
+  if (sys) Object.assign(system, sys);
+  const items = subitems ?? (rounds > 0 ? [ammoItem(slug, rounds)] : []);
+  const weapon = {
+    id: `w${++n}`,
+    name: source.name,
+    slug,
+    type: "weapon",
+    system,
+    subitems: items,
+    get reload() {
+      return this.system.reload.value || null;
+    },
+    get handsHeld() {
+      return this.system.equipped.carryType === "held" ? this.system.equipped.handsHeld ?? 1 : 0;
+    },
+    get isRanged() {
+      return !!this.system.range;
+    },
+    get ammo() {
+      return selected;
+    },
+  };
+  return weapon;
+}
+const ammoItem = (slug, quantity, over = {}) => ({
+  id: `a${++n}`,
+  type: "ammo",
+  quantity,
+  isMagazine: false,
+  system: { uses: { value: 1, max: 1 } },
+  ...over,
+});
+const actorWith = (weapons, others = []) => ({ itemTypes: { weapon: weapons }, items: [...weapons, ...others] });
+
+describe("isRangedFirearm", () => {
+  it("firearm and crossbow groups only", () => {
+    expect(isRangedFirearm(live("flintlock-pistol"))).toBe(true);
+    expect(isRangedFirearm(live("crossbow"))).toBe(true);
+    expect(isRangedFirearm(live("longsword"))).toBe(false);
+    expect(isRangedFirearm(live("dagger"))).toBe(false);
+    expect(isRangedFirearm(null)).toBe(false);
+    expect(isRangedFirearm({})).toBe(false);
+  });
+});
+
+describe("the real pf2e 8.7.2 weapon data model", () => {
+  it("a compendium firearm carries no live ammo value, only baseType/builtIn/capacity", () => {
+    const system = SLICE.weapons["flintlock-pistol"].system;
+    expect(system.ammo).toEqual({ baseType: "rounds-flintlock-pistol", builtIn: false, capacity: 1 });
+    expect(system.ammo).not.toHaveProperty("value");
+    expect(system.reload.value).toBe("1");
+  });
+  it("a raw compendium-shaped weapon (no subitems) is never loaded", () => {
+    const raw = { type: "weapon", slug: "flintlock-pistol", system: structuredClone(SLICE.weapons["flintlock-pistol"].system) };
+    expect(ammoLoaded(raw)).toBe(false);
+    expect(loadedRounds(raw)).toBe(0);
+  });
+});
+
+describe("ammoLoaded / loadedRounds / ammoCapacity", () => {
+  it("loaded only while a subitem round has quantity", () => {
+    expect(ammoLoaded(live("flintlock-pistol", { rounds: 1 }))).toBe(true);
+    expect(ammoLoaded(live("flintlock-pistol", { rounds: 0 }))).toBe(false);
+    expect(ammoLoaded(live("flintlock-pistol", { subitems: [ammoItem("x", 0)] }))).toBe(false);
+    expect(ammoLoaded(live("flintlock-pistol", { subitems: undefined }))).toBe(false);
+    const noList = live("flintlock-pistol");
+    delete noList.subitems;
+    expect(ammoLoaded(noList)).toBe(false);
+  });
+  it("a capacity weapon counts every chambered round", () => {
+    const slide = live("slide-pistol", { capacity: 5, rounds: 3 });
+    expect(ammoCapacity(slide)).toBe(5);
+    expect(loadedRounds(slide)).toBe(3);
+    expect(ammoLoaded(slide)).toBe(true);
+  });
+  it("a spent magazine counts as empty, a fresh one as one load", () => {
+    const spent = ammoItem("m", 1, { isMagazine: true, system: { uses: { value: 0, max: 6 } } });
+    const fresh = ammoItem("m", 1, { isMagazine: true, system: { uses: { value: 4, max: 6 } } });
+    expect(ammoLoaded(live("repeating-hand-crossbow", { subitems: [spent] }))).toBe(false);
+    expect(ammoLoaded(live("repeating-hand-crossbow", { subitems: [fresh] }))).toBe(true);
+    expect(loadedRounds(live("repeating-hand-crossbow", { subitems: [spent, fresh] }))).toBe(1);
+  });
+  it("a reload-0 weapon that is not repeating reads its selected ammo (the system's weapon.ammo getter)", () => {
+    const w = live("flintlock-pistol", { sys: { reload: { value: "0" } }, selected: ammoItem("x", 4) });
+    expect(ammoLoaded(w)).toBe(true);
+    const none = live("flintlock-pistol", { sys: { reload: { value: "0" } }, selected: null });
+    expect(ammoLoaded(none)).toBe(false);
+  });
+  it("capacity is 0 for a weapon with no ammo model", () => {
+    expect(ammoCapacity(live("longsword"))).toBe(0);
+    expect(ammoLoaded(live("longsword"))).toBe(false);
+  });
+});
+
+describe("isLoadable (a weapon whose loaded state the module tracks)", () => {
+  it("firearms and crossbows with an ammo model and capacity, not built-in", () => {
+    expect(isLoadable(live("flintlock-pistol"))).toBe(true);
+    expect(isLoadable(live("crossbow"))).toBe(true);
+    expect(isLoadable(live("longsword"))).toBe(false);
+    expect(isLoadable(live("flintlock-pistol", { sys: { ammo: { baseType: null, builtIn: true, capacity: 1 } } }))).toBe(false);
+    expect(isLoadable(live("flintlock-pistol", { sys: { ammo: null } }))).toBe(false);
+  });
+});
+
+describe("reloadCost", () => {
+  const withReload = (value) => live("flintlock-pistol", { sys: { reload: { value } } });
+  it("the weapon's own system.reload.value, as a number of actions", () => {
+    expect(reloadCost(withReload("1"))).toBe(1);
+    expect(reloadCost(withReload("2"))).toBe(2);
+    expect(reloadCost(withReload("0"))).toBe(0);
+  });
+  it("'-', null, empty and absent cannot be reloaded", () => {
+    expect(reloadCost(withReload("-"))).toBeNull();
+    expect(reloadCost(withReload(null))).toBeNull();
+    expect(reloadCost(withReload(""))).toBeNull();
+    expect(reloadCost(live("flintlock-pistol", { sys: { reload: undefined } }))).toBeNull();
+    expect(reloadCost(live("longsword"))).toBeNull();
+  });
+  it("a repeating weapon's magazine takes 3 actions (the system's own getAttackAmmo value)", () => {
+    expect(reloadCost(live("repeating-hand-crossbow"))).toBe(3);
+  });
+  it("a real compendium reload value", () => {
+    expect(reloadCost(live("flintlock-pistol"))).toBe(1);
+  });
+});
+
+describe("handsOf", () => {
+  it("from the weapon's own usage, not how it is currently held", () => {
+    expect(handsOf(live("arquebus"))).toBe(2);
+    expect(handsOf(live("flintlock-pistol"))).toBe(1);
+    expect(handsOf(live("flintlock-pistol", { handsHeld: 2 }))).toBe(1); // a pistol in two hands is still one-handed
+    expect(handsOf(live("crossbow"))).toBe(2);
+    expect(handsOf(live("hand-crossbow"))).toBe(1);
+  });
+});
+
+describe("wieldedWeapons", () => {
+  it("held weapons only; worn and stowed are not wielded", () => {
+    const pistol = live("flintlock-pistol", { carryType: "held", handsHeld: 1 });
+    const worn = live("crossbow", { carryType: "worn" });
+    const stowed = live("dagger", { carryType: "stowed" });
+    expect(wieldedWeapons(actorWith([pistol, worn, stowed]))).toEqual([pistol]);
+  });
+  it("a two-handed weapon held in one hand is not wielded; in two it is", () => {
+    const oneHand = live("arquebus", { carryType: "held", handsHeld: 1 });
+    expect(wieldedWeapons(actorWith([oneHand]))).toEqual([]);
+    const twoHands = live("arquebus", { carryType: "held", handsHeld: 2 });
+    expect(wieldedWeapons(actorWith([twoHands]))).toEqual([twoHands]);
+  });
+  it("a one-handed pistol held in two hands is wielded", () => {
+    const pistol = live("flintlock-pistol", { handsHeld: 2 });
+    expect(wieldedWeapons(actorWith([pistol]))).toEqual([pistol]);
+  });
+  it("an actor with no weapons or no item list is []", () => {
+    expect(wieldedWeapons({})).toEqual([]);
+    expect(wieldedWeapons(null)).toEqual([]);
+  });
+});
+
+describe("firearmFacts", () => {
+  it("one record per wielded weapon: slug, group, loaded, hands, handsHeld, firearm-or-crossbow, melee, other-hand", () => {
+    const pistol = live("flintlock-pistol", { rounds: 1 });
+    const sword = live("longsword");
+    const facts = firearmFacts(actorWith([pistol, sword]));
+    expect(facts.wielded).toEqual([
+      expect.objectContaining({ id: pistol.id, slug: "flintlock-pistol", group: "firearm", loaded: true, hands: 1, handsHeld: 1, rangedFirearm: true, melee: false, otherHandMeleeOrEmpty: true }),
+      expect.objectContaining({ id: sword.id, slug: "longsword", group: "sword", loaded: false, hands: 1, handsHeld: 1, rangedFirearm: false, melee: true }),
+    ]);
+  });
+  it("the other hand: empty, a one-handed melee weapon, or a shield / second firearm / two-handed grip", () => {
+    const pistol = () => live("flintlock-pistol", { rounds: 1 });
+    const a = firearmFacts(actorWith([pistol()]));
+    expect(a.wielded[0].otherHandMeleeOrEmpty).toBe(true); // empty
+    const b = firearmFacts(actorWith([pistol(), live("dagger")]));
+    expect(b.wielded[0].otherHandMeleeOrEmpty).toBe(true); // one-handed melee
+    const c = firearmFacts(actorWith([pistol(), live("hand-crossbow")]));
+    expect(c.wielded[0].otherHandMeleeOrEmpty).toBe(false); // a ranged weapon
+    const shield = { id: "sh", type: "shield", handsHeld: 1 };
+    const d = firearmFacts(actorWith([pistol()], [shield]));
+    expect(d.wielded[0].otherHandMeleeOrEmpty).toBe(false); // a shield is not an empty hand
+    const e = firearmFacts(actorWith([live("flintlock-pistol", { rounds: 1, handsHeld: 2 })]));
+    expect(e.wielded[0].otherHandMeleeOrEmpty).toBe(false); // both hands on it
+    const f = firearmFacts(actorWith([pistol(), live("dagger"), live("longsword")]));
+    expect(f.wielded[0].otherHandMeleeOrEmpty).toBe(false); // three weapons cannot be held
+  });
+  it("is closed-world: no actor is no wielded weapons", () => {
+    expect(firearmFacts(null)).toEqual({ wielded: [] });
+  });
+});

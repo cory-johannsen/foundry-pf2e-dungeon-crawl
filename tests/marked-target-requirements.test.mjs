@@ -139,3 +139,61 @@ describe("Spellstrike requirements (#1389), real Magus item text", () => {
     expect(parseFeatRequirements(auditDescription("lunging-spellstrike"))).toEqual([{ type: "wielding", name: "staff" }]);
   });
 });
+
+describe("firearm requirements (#1390), real Gunslinger item text", () => {
+  const AUDIT = JSON.parse(readFileSync(new URL("./fixtures/magus-gunslinger-feat-audit.json", import.meta.url), "utf8")).entries;
+  const BASELINE = JSON.parse(readFileSync(new URL("./fixtures/gunslinger-firearm-slice.json", import.meta.url), "utf8")).requirementBaseline;
+  const auditDescription = (slug) => AUDIT.find((e) => e.slug === slug).description;
+  const req = (slug) => parseFeatRequirements(auditDescription(slug));
+
+  it("You're wielding a firearm (Risky Reload)", () => {
+    expect(req("risky-reload")).toEqual([{ type: "wieldingFirearm" }]);
+  });
+  it("You're wielding a loaded firearm (Warning Shot)", () => {
+    expect(req("warning-shot")).toEqual([{ type: "wieldingFirearm", loaded: true }]);
+  });
+  it("You're wielding a loaded firearm or crossbow (Headshot, Penetrating Fire, Cover Fire)", () => {
+    for (const slug of ["headshot", "penetrating-fire", "cover-fire"]) {
+      expect(req(slug), slug).toEqual([{ type: "wieldingFirearm", loaded: true, crossbowToo: true }]);
+    }
+  });
+  it("the crossbow-only variant", () => {
+    expect(parseFeatRequirements("<p><strong>Requirements</strong> You're wielding a loaded crossbow.</p><hr /><p>x</p>")).toEqual([
+      { type: "wieldingFirearm", loaded: true, crossbowToo: true, crossbowOnly: true },
+    ]);
+  });
+  it("both phrasings of the two-handed firearm or crossbow (Phalanx Breaker, Clear a Path)", () => {
+    expect(req("phalanx-breaker")).toEqual([{ type: "wieldingTwoHandedRanged" }]);
+    expect(req("clear-a-path")).toEqual([{ type: "wieldingTwoHandedRanged" }]);
+  });
+  it("Reloading Strike's one-handed firearm with a melee or empty other hand (the comma stays inside the clause)", () => {
+    expect(req("reloading-strike")).toEqual([{ type: "wieldingFirearmOrCrossbowOneHand", otherHand: "meleeOrEmpty" }]);
+  });
+  it("a curly apostrophe parses the same", () => {
+    expect(parseFeatRequirements("<p><strong>Requirements</strong> You’re wielding a loaded firearm.</p><hr /><p>x</p>")).toEqual([
+      { type: "wieldingFirearm", loaded: true },
+    ]);
+  });
+
+  it("every other audited Requirements block parses exactly as it did before", () => {
+    const changed = new Set([
+      "risky-reload", "blast-lock", "warning-shot", "black-powder-boost", "headshot", "penetrating-fire", "cover-fire",
+      "phalanx-breaker", "clear-a-path", "reloading-strike",
+    ]);
+    let compared = 0;
+    for (const e of AUDIT) {
+      if (changed.has(e.slug)) continue;
+      expect(parseFeatRequirements(e.description), e.slug).toEqual(BASELINE[e.slug]);
+      compared += 1;
+    }
+    expect(compared).toBe(AUDIT.length - changed.size);
+    expect(Object.keys(BASELINE)).toHaveLength(AUDIT.length);
+  });
+  it("near-miss firearm clauses stay unparsed", () => {
+    const wrap = (text) => `<p><strong>Requirements</strong> ${text}</p><hr /><p>x</p>`;
+    // a firearm with a trait condition, a conjunction with a bomb, "is either wielding" without "one-handed"
+    expect(parseFeatRequirements(wrap("You're wielding a loaded firearm that has the scatter trait."))).toEqual(BASELINE["scatter-blast"]);
+    expect(parseFeatRequirements(wrap("You're wielding a loaded firearm and are wearing or holding a dose of black powder."))).toEqual(BASELINE["smoke-curtain"]);
+    expect(parseFeatRequirements(auditDescription("drifters-juke"))).toEqual(BASELINE["drifters-juke"]);
+  });
+});

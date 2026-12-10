@@ -42,6 +42,32 @@ const CHARGED_RE = /^(?:and )?your spellstrike is charged$/i;
 const LAST_SPELLSTRIKE_RE =
   /^your last action was a successful spellstrike(,? and the spell you cast dealt energy damage(?: \([^)]*\))?)?$/i;
 
+/** #1390: the exact firearm Requirements strings (matched whole, before the
+ * clause split, because of Reloading Strike's comma): wielding a firearm
+ * [loaded] [or crossbow], a loaded crossbow, a two-handed firearm or crossbow,
+ * and a one-handed firearm or crossbow with a melee-or-empty other hand. Any
+ * other firearm clause is not matched and stays outside the closed set. */
+const YOURE = "you(?:'|\u2019)re wielding";
+const FIREARM_RE = new RegExp(`^${YOURE} a firearm$`, "i");
+const LOADED_FIREARM_RE = new RegExp(`^${YOURE} a loaded firearm$`, "i");
+const LOADED_FIREARM_OR_CROSSBOW_RE = new RegExp(`^${YOURE} a loaded firearm or crossbow$`, "i");
+const LOADED_CROSSBOW_RE = new RegExp(`^${YOURE} a loaded crossbow$`, "i");
+const TWO_HANDED_RANGED_RE = new RegExp(`^${YOURE} a two-handed firearm or (?:a )?two-handed crossbow$`, "i");
+const ONE_HAND_RELOADING_RE = new RegExp(
+  `^${YOURE} a firearm or crossbow in one hand, and your other hand either wields a one-handed melee weapon or is empty$`,
+  "i",
+);
+
+function parseFirearmRequirement(text) {
+  if (FIREARM_RE.test(text)) return [{ type: "wieldingFirearm" }];
+  if (LOADED_FIREARM_RE.test(text)) return [{ type: "wieldingFirearm", loaded: true }];
+  if (LOADED_FIREARM_OR_CROSSBOW_RE.test(text)) return [{ type: "wieldingFirearm", loaded: true, crossbowToo: true }];
+  if (LOADED_CROSSBOW_RE.test(text)) return [{ type: "wieldingFirearm", loaded: true, crossbowToo: true, crossbowOnly: true }];
+  if (TWO_HANDED_RANGED_RE.test(text)) return [{ type: "wieldingTwoHandedRanged" }];
+  if (ONE_HAND_RELOADING_RE.test(text)) return [{ type: "wieldingFirearmOrCrossbowOneHand", otherHand: "meleeOrEmpty" }];
+  return null;
+}
+
 function parseStatefulClause(text) {
   if (CHARGED_RE.test(text)) return { type: "spellstrikeCharged" };
   const previous = PREVIOUS_STRIKE_RE.exec(text);
@@ -83,6 +109,8 @@ export function parseFeatRequirements(descriptionHtml) {
   if (lastSpellstrike) {
     return [{ type: "lastActionWasSpellstrike", success: true, ...(lastSpellstrike[1] ? { energyDamage: true } : {}) }];
   }
+  const firearm = parseFirearmRequirement(text);
+  if (firearm) return firearm;
   const predicates = [];
   for (const clause of text.split(/,\s*|\s+and\s+/i)) {
     const predicate = parseCharacterClause(clause);
