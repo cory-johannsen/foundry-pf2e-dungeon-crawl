@@ -29,8 +29,16 @@ function reaction(name, html) {
 }
 
 describe("parseReactionTrigger (#961, real text)", () => {
-  it("attackedInReach: Tail Lash", () => {
+  it("actionInReach: Tail Lash (#1403: Strike or skill check)", () => {
     expect(parseReactionTrigger(reaction("Tail Lash", TAIL_LASH))).toEqual({
+      kind: "actionInReach",
+      params: { limb: "tail", strike: true, skillCheck: true, attackActionOnly: false },
+    });
+  });
+  it("a Strike-only phrasing of the same trigger stays attackedInReach (#1403)", () => {
+    const strikeOnly = TAIL_LASH.replace(" or attempt a skill check", "");
+    expect(strikeOnly).not.toContain("skill check");
+    expect(parseReactionTrigger(reaction("Tail Lash", strikeOnly))).toEqual({
       kind: "attackedInReach",
       params: { limb: "tail", melee: false, targetsReactor: false, rangeFeet: null },
     });
@@ -125,7 +133,7 @@ describe("derived defs and the registry merge point (#961)", () => {
       id: `derived-${tail.id}`,
       label: "Tail Lash",
       itemId: tail.id,
-      triggers: ["attackedInReach"],
+      triggers: ["actionInReach"],
       kind: "strike",
       limb: "tail",
       penalty: -2,
@@ -134,6 +142,7 @@ describe("derived defs and the registry merge point (#961)", () => {
     expect(defs[0].match.test("Tail Lash")).toBe(true);
     expect(defs[0].policy({})).toBe(true);
     expect(WIRED_TRIGGERS).not.toContain("reactorGrabs");
+    expect(WIRED_TRIGGERS).toContain("actionInReach");
   });
   it("reactionItemsFor appends derived defs after registry rows, each item at most once", () => {
     const tail = reaction("Tail Lash", TAIL_LASH);
@@ -147,6 +156,50 @@ describe("derived defs and the registry merge point (#961)", () => {
   });
   it("the new trigger names are in the registry vocabulary", () => {
     for (const t of WIRED_TRIGGERS) expect(REACTION_TRIGGERS).toContain(t);
+    expect(REACTION_TRIGGERS).toContain("actionInReach");
+  });
+});
+
+// #1403: every real Tail Lash / Wrappings Lash text (pf2e 8.7.2, all bestiary packs;
+// 23 + 1 items) is the "Strike or skill check" trigger, in seven distinct wordings.
+describe("#1403 actionInReach over every real Tail Lash and Wrappings Lash text", () => {
+  const audit = JSON.parse(readFileSync(new URL("./fixtures/npc-other-reaction-audit.json", import.meta.url), "utf8"));
+  const rows = audit.afterEventReactions.rows.filter((r) => r.reaction === "Tail Lash" || r.reaction === "Wrappings Lash");
+
+  it("the fixture holds 23 Tail Lash and 1 Wrappings Lash item", () => {
+    expect(rows.filter((r) => r.reaction === "Tail Lash")).toHaveLength(23);
+    expect(rows.filter((r) => r.reaction === "Wrappings Lash")).toHaveLength(1);
+  });
+
+  it("every row classifies to actionInReach with the right limb, and is executable", () => {
+    for (const row of rows) {
+      const c = classifyReactionItem(reaction(row.reaction, row.html));
+      expect(c.trigger?.kind, `${row.creature}`).toBe("actionInReach");
+      expect(c.trigger.params.limb, row.creature).toBe(row.reaction === "Wrappings Lash" ? "web wrappings" : "tail");
+      expect(c.trigger.params).toMatchObject({ strike: true, skillCheck: true });
+      expect(c.executable, row.creature).toBe(true);
+    }
+  });
+
+  it("the grammar alone (no override) parses every one of the 24 trigger clauses", () => {
+    for (const row of rows) {
+      const t = parseReactionTrigger(reaction(row.reaction, row.html));
+      expect(t?.kind, row.creature).toBe("actionInReach");
+      expect(t.params.limb, row.creature).toBe(row.reaction === "Wrappings Lash" ? "web wrappings" : "tail");
+    }
+  });
+
+  it("only the Bog wording ('as part of an attack action') limits the skill-check half to attack actions", () => {
+    for (const row of rows) {
+      const t = parseReactionTrigger(reaction(row.reaction, row.html));
+      expect(t.params.attackActionOnly, row.creature).toBe(/Bog /.test(row.creature));
+    }
+    expect(rows.filter((r) => /Bog /.test(r.creature))).toHaveLength(8);
+  });
+
+  it("the trigger sets the executor needs: the old kind is no longer emitted for them, the new one is wired", () => {
+    expect(WIRED_TRIGGERS).toContain("actionInReach");
+    expect(buildDerivedReactionDefs({ items: [reaction("Tail Lash", rows[0].html)] })[0].triggers).toEqual(["actionInReach"]);
   });
 });
 
@@ -202,7 +255,7 @@ const real = (reaction, creature) => {
   return row.html;
 };
 const TAIL_RETRO = { type: "circumstance", value: -2, target: "triggeringRoll" };
-const TAIL_TRIGGER = { kind: "attackedInReach", params: { limb: "tail", melee: false, targetsReactor: false, rangeFeet: null } };
+const TAIL_TRIGGER = { kind: "actionInReach", params: { limb: "tail", strike: true, skillCheck: true, attackActionOnly: false } };
 
 // [reaction, creature, expected trigger, expected effect, [word to change, replacement]]
 const AFTER_EVENT_CASES = [
@@ -231,7 +284,7 @@ const AFTER_EVENT_CASES = [
   [
     "Wrappings Lash",
     "Morrigna",
-    { kind: "attackedInReach", params: { limb: "web wrappings", melee: false, targetsReactor: false, rangeFeet: null } },
+    { kind: "actionInReach", params: { limb: "web wrappings", strike: true, skillCheck: true, attackActionOnly: false } },
     { shape: "counterStrike", params: { limb: "web wrappings", penalty: null, onHitRetroactivePenalty: null, riders: { disruptOnCrit: true } } },
     ["is disrupted", "is ignored"],
   ],
@@ -273,7 +326,7 @@ const AFTER_EVENT_CASES = [
   [
     "Tail Lash",
     "Bog Dragon (Adult)",
-    { kind: "attackedInReach", params: { limb: "tail", melee: false, targetsReactor: false, rangeFeet: null } },
+    { kind: "actionInReach", params: { limb: "tail", strike: true, skillCheck: true, attackActionOnly: true } },
     { shape: "counterStrike", params: { limb: "tail", penalty: -2, onHitRetroactivePenalty: TAIL_RETRO } },
     ["If the Strike hits", "If the Strike lands"],
   ],

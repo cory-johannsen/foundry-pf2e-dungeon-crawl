@@ -5100,7 +5100,9 @@ export function collectOtherTriggeredOptions(combat, attacker, target, attackMes
       if (kind === "allyAttacked") {
         if (!target || target.id === reactor.id) continue;
         if (!combatantAllies(combat, reactor).some((c) => c.id === target.id)) continue;
-      } else if (kind === "attackedInReach") {
+      } else if (kind === "attackedInReach" || kind === "actionInReach") {
+        // #1403: actionInReach's Strike half is this same path (its skill-check half is a separate emitter);
+        // its params carry no targetsReactor/melee/rangeFeet, so only the limb-reach gate below applies.
         if (params.targetsReactor && target?.id !== reactor.id) continue;
         if (params.melee && isRanged) continue;
         if (params.rangeFeet != null) {
@@ -5134,7 +5136,7 @@ export function collectOtherTriggeredOptions(combat, attacker, target, attackMes
 }
 
 /** #961: the trigger kinds this module emits attack-roll events for. */
-const OTHER_TRIGGERED_KINDS = ["allyAttacked", "attackedInReach", "reactorHit"];
+const OTHER_TRIGGERED_KINDS = ["allyAttacked", "attackedInReach", "actionInReach", "reactorHit"];
 
 /**
  * #1402: the +N untyped modifier that cancels a thrown Strike's range-increment
