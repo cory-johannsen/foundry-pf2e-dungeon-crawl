@@ -7,8 +7,11 @@
  *
  * Record: { slug, name, source, entryKey, effectUuid, enteredAtWorldTime,
  * expiresAtWorldTime: number | null, dismissCost: 0 | 1, scraps: boolean,
- * restricts: ("melee-attack" | "ranged-attack")[] }.
+ * restricts: ("melee-attack" | "ranged-attack" | "cast-spell" | "activate-item"
+ * | "manipulate-action")[] }.
  */
+import { isAttackCandidate } from "./agent-candidates.mjs";
+
 const MODULE_ID = "pf2e-dungeon-crawl";
 const FLAG = "form";
 const LEAVING = new Set();
@@ -99,14 +102,101 @@ export function isRangedStrike(action) {
   return (action?.item?.system?.traits?.value ?? []).some((t) => String(t).startsWith("range-increment"));
 }
 
-/** The line the reasoning model sees while a form restricts Strikes, or null. */
+/** What each restriction reads as in the reasoning model's form line (#1554). */
+const RESTRICTION_NOTE = Object.freeze({ "cast-spell": "cannot cast spells", "activate-item": "cannot activate items", "manipulate-action": "cannot use attack or manipulate actions" });
+/** And as the reason an execution is refused (#1554): "in a form that cannot <this>". */
+const RESTRICTION_REFUSAL = Object.freeze({ "cast-spell": "cast spells", "activate-item": "activate items", "manipulate-action": "use attack or manipulate actions" });
+
+/** The line the reasoning model sees while a form restricts what the creature can do, or null. */
 export function formNote(actor) {
   const form = currentForm(actor);
   const restricts = form?.restricts;
   if (!Array.isArray(restricts) || !restricts.length) return null;
+  const parts = [];
   const both = restricts.includes("melee-attack") && restricts.includes("ranged-attack");
-  const what = both ? "cannot Strike" : restricts.includes("melee-attack") ? "cannot make melee Strikes" : "cannot make ranged Strikes";
-  return `in ${form.name ?? form.slug}: ${what}`;
+  if (both) parts.push("cannot Strike");
+  else if (restricts.includes("melee-attack")) parts.push("cannot make melee Strikes");
+  else if (restricts.includes("ranged-attack")) parts.push("cannot make ranged Strikes");
+  for (const r of Object.keys(RESTRICTION_NOTE)) if (restricts.includes(r)) parts.push(RESTRICTION_NOTE[r]);
+  return parts.length ? `in ${form.name ?? form.slug}: ${parts.join(", ")}` : null;
+}
+
+/**
+ * #1554: every candidate `type` the candidate builders emit (agent-candidates.mjs,
+ * the summon vocabulary, Sustain/Dismiss, curse, escape and save-outcome candidates),
+ * classified for `cast-spell`: "spell" for a spell cast, "other" for the rest. A test
+ * scans the builders' sources and fails on a type missing here, so a new candidate
+ * type is classified on purpose. Whether a candidate carries the attack trait comes
+ * from `isAttackCandidate`; whether it activates an item from its source item's type.
+ */
+export const CANDIDATE_TYPE_CLASS = Object.freeze({
+  cast: "spell", castArea: "spell", castAreaTier: "spell", castAttack: "spell", castAutoHitAreaTier: "spell",
+  castBuff: "spell", castChain: "spell", castDebuff: "spell", castDualArea: "spell", castDualHarm: "spell",
+  castDualHeal: "spell", castHeal: "spell", castTargetCount: "spell",
+  feat: "other", // by kind: FEAT_KIND_CLASS
+  stride: "other", strike: "other", multiStrike: "other", maneuver: "other", seek: "other", endTurn: "other",
+  breathWeapon: "other", npcAbility: "other", npcMove: "other", npcStrike: "other", npcSelf: "other",
+  npcSummon: "other", commandMinion: "other", dismissSummon: "other", dismissBeauty: "other", areaMove: "other",
+  solidifyMist: "other", escapeMist: "other", entanglingRune: "other", escapeRune: "other",
+  sustain: "other", dismissMark: "other", suppressCurse: "other", saveOutcomeEscape: "other",
+});
+
+/** #1554: a `feat` candidate's `kind`, classified the same way. */
+export const FEAT_KIND_CLASS = Object.freeze({
+  spellshape: "spell", spellstrike: "spell", spellstrikeRecharge: "spell", cascadingRay: "spell",
+  composite: "other", gunslinger: "other", kineticAura: "other", move: "other", reload: "other",
+  selfEffect: "other", targetedAction: "other", targetedSelfEffect: "other",
+});
+
+/** #1554: a candidate sourced from an item of one of these types activates it; actions, feats,
+ * spells and weapon Strikes are not item activations. */
+export const ITEM_ACTIVATION_ITEM_TYPES = Object.freeze(["equipment", "consumable", "backpack", "treasure"]);
+
+const MANIPULATE_TRAITS = ["attack", "manipulate"];
+
+/**
+ * The restrictions (`cast-spell`, `activate-item`, `manipulate-action`) `candidate` would
+ * violate in a form that carried all three. `itemOf(id)` finds the actor's source item (a
+ * missing item, or one with no trait list, never drops a candidate). A form's own Dismiss is
+ * exempt, as are moves and ending the turn (no source item, no attack trait).
+ */
+export function formRestrictionOf(candidate, itemOf = () => null) {
+  if (!candidate || (candidate.type === "npcSelf" && candidate.mode === "dismiss")) return [];
+  const sourceId = candidate.itemId ?? candidate.spellId;
+  const item = (sourceId ? itemOf(sourceId) : null) ?? null;
+  const out = [];
+  const spellClass = candidate.type === "feat" ? FEAT_KIND_CLASS[candidate.kind] : CANDIDATE_TYPE_CLASS[candidate.type];
+  if (spellClass === "spell" || item?.type === "spell") out.push("cast-spell");
+  if (ITEM_ACTIVATION_ITEM_TYPES.includes(item?.type)) out.push("activate-item");
+  const traits = [...(Array.isArray(candidate.traits) ? candidate.traits : []), ...(item?.system?.traits?.value ?? [])];
+  if (isAttackCandidate(candidate) || traits.some((t) => MANIPULATE_TRAITS.includes(t))) out.push("manipulate-action");
+  return out;
+}
+
+/** Whether the actor's current form forbids `candidate` (the #1554 restrictions; Strikes by
+ * melee/ranged stay with `formRestrictsStrike`). */
+export function formDropsCandidate(actor, candidate, itemOf = () => null) {
+  const restricts = currentForm(actor)?.restricts;
+  if (!Array.isArray(restricts) || !restricts.length) return false;
+  return formRestrictionOf(candidate, itemOf).some((r) => restricts.includes(r));
+}
+
+/** `candidates` without what the actor's current form forbids; the same array when nothing is. */
+export function dropFormRestricted(candidates, actor) {
+  const restricts = currentForm(actor)?.restricts;
+  if (!Array.isArray(restricts) || !restricts.length) return candidates;
+  const itemOf = (id) => (id ? actor.items?.get?.(id) ?? null : null);
+  const kept = candidates.filter((c) => !formDropsCandidate(actor, c, itemOf));
+  return kept.length === candidates.length ? candidates : kept;
+}
+
+/** Why a candidate chosen before the form began can no longer run ("in a form that cannot
+ * <what>"), or null. The execution-time twin of `dropFormRestricted`. */
+export function formExecutionRefusal(actor, candidate, itemOf = () => null) {
+  const restricts = currentForm(actor)?.restricts;
+  if (!Array.isArray(restricts) || !restricts.length) return null;
+  const hit = formRestrictionOf(candidate, itemOf).find((r) => restricts.includes(r));
+  return hit ? `in a form that cannot ${RESTRICTION_REFUSAL[hit]}` : null;
 }
 
 /** Whether the actor's current form forbids this Strike action (melee and/or ranged). */
