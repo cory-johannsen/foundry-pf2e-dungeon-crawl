@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import {
   buildFeatureContext, bonusDamageTypesFor, chosenOathTraits, emptyFeatureState, getCourseOfAction, getOathSwornAgainst,
-  hasHarmedAnyOf, readFeatureState, recordOathInvoked, recordStrikeHarm, withCourseOfAction, withHarm, withOathSwornAgainst,
+  getSpellstrikeCharged, hasHarmedAnyOf, isSpellstrikeCharged, readFeatureState, recordOathInvoked, recordSpellstrikeCharge, withSpellstrike, recordStrikeHarm, withCourseOfAction, withHarm, withOathSwornAgainst,
 } from "../scripts/agent-feature-state.mjs";
 
 // #992: tracked per-feature state.
@@ -108,5 +108,50 @@ describe("buildFeatureContext.isSwornAgainst", () => {
     const state = withHarm(emptyFeatureState(), "orc", "ally1");
     const ctx = buildFeatureContext({ state, combatant: champ([]), allyIds: new Set(["ally1"]) });
     expect(ctx.isSwornAgainst(orc)).toBe(false);
+  });
+});
+
+describe("Spellstrike charge (#1389)", () => {
+  it("round-trips per combatant; an unrecorded combatant is charged only once the combat has started", () => {
+    let s = withSpellstrike(emptyFeatureState(), "magus", { charged: false });
+    s = withSpellstrike(s, "other", { charged: true });
+    expect(s.spellstrike).toEqual({ magus: { charged: false }, other: { charged: true } });
+    expect(getSpellstrikeCharged(s, "magus", true)).toBe(false);
+    expect(getSpellstrikeCharged(s, "other", false)).toBe(true);
+    expect(getSpellstrikeCharged(s, "fresh", true)).toBe(true);
+    expect(getSpellstrikeCharged(s, "fresh", false)).toBe(false);
+    expect(getSpellstrikeCharged(null, "fresh")).toBe(false);
+    expect(emptyFeatureState().spellstrike).toEqual({});
+  });
+  it("recordSpellstrikeCharge writes on the combat flag, keeps other state, and a new combat starts charged again", async () => {
+    const combat = { ...fakeCombat(withHarm(emptyFeatureState(), "orc", "a1")), started: true };
+    expect(isSpellstrikeCharged(combat, "magus")).toBe(true);
+    await recordSpellstrikeCharge(combat, "magus", false);
+    expect(isSpellstrikeCharged(combat, "magus")).toBe(false);
+    expect(readFeatureState(combat).harmed.orc).toEqual(["a1"]);
+    await recordSpellstrikeCharge(combat, "magus", true);
+    expect(isSpellstrikeCharged(combat, "magus")).toBe(true);
+    const second = { ...fakeCombat(), started: true };
+    expect(isSpellstrikeCharged(second, "magus")).toBe(true);
+    expect(isSpellstrikeCharged({ ...fakeCombat(), started: false }, "magus")).toBe(false);
+    expect(isSpellstrikeCharged(null, "magus")).toBe(false);
+  });
+  it("a failing flag write never throws", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const combat = { getFlag: () => null, setFlag: async () => { throw new Error("denied"); } };
+    await expect(recordSpellstrikeCharge(combat, "magus", false)).resolves.toBeUndefined();
+  });
+  it("buildFeatureContext carries the charge and the last Spellstrike", () => {
+    const spellstrike = { hit: true, spellRank: 2, fromSlot: true, damageTypes: ["fire"] };
+    const ctx = buildFeatureContext({
+      state: withSpellstrike(emptyFeatureState(), "magus", { charged: false }),
+      combatant: { id: "magus" }, lastAction: { type: "spellstrike", spellstrike }, combatStarted: true,
+    });
+    expect(ctx.spellstrikeCharged).toBe(false);
+    expect(ctx.lastSpellstrike).toEqual(spellstrike);
+    const fresh = buildFeatureContext({ state: emptyFeatureState(), combatant: { id: "magus" }, lastAction: null, combatStarted: true });
+    expect(fresh.spellstrikeCharged).toBe(true);
+    expect(fresh.lastSpellstrike).toBeNull();
+    expect(buildFeatureContext({ state: emptyFeatureState(), combatant: { id: "magus" } }).spellstrikeCharged).toBe(false);
   });
 });

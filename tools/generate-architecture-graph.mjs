@@ -177,6 +177,7 @@ const GROUPS = [
         "scripts/marked-toggle-effects.mjs",
         "scripts/feat-requirement-predicates.mjs",
         "scripts/agent-feature-state.mjs",
+        "scripts/spellstrike.mjs",
         "scripts/feat-action-shapes.mjs",
         "scripts/feat-action-overrides.mjs",
         "scripts/feat-action-sequences.mjs",

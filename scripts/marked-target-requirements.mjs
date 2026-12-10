@@ -33,7 +33,17 @@ const PREVIOUS_STRIKE_RE =
 const COURSE_RE = /^you have an active course of action planned$/i;
 const OATH_RE = /^you can see a creature you(?:'|’)ve sworn an oath against$/i;
 
+/** #1389: "Your Spellstrike is charged" (Spell Swipe; Distracting
+ * Spellstrike's second clause arrives as "and your Spellstrike is charged"),
+ * and Cascading Ray's "Your last action was a successful Spellstrike[, and
+ * the spell you cast dealt energy damage (acid, ...)]" (matched whole, before
+ * the clause split, because of its commas). */
+const CHARGED_RE = /^(?:and )?your spellstrike is charged$/i;
+const LAST_SPELLSTRIKE_RE =
+  /^your last action was a successful spellstrike(,? and the spell you cast dealt energy damage(?: \([^)]*\))?)?$/i;
+
 function parseStatefulClause(text) {
+  if (CHARGED_RE.test(text)) return { type: "spellstrikeCharged" };
   const previous = PREVIOUS_STRIKE_RE.exec(text);
   if (previous) {
     return {
@@ -69,6 +79,10 @@ export function parseFeatRequirements(descriptionHtml) {
   if (requirements == null) return [];
   const text = renderPlain(requirements).replace(/\.\s*$/, "");
   if (!text) return [];
+  const lastSpellstrike = LAST_SPELLSTRIKE_RE.exec(text);
+  if (lastSpellstrike) {
+    return [{ type: "lastActionWasSpellstrike", success: true, ...(lastSpellstrike[1] ? { energyDamage: true } : {}) }];
+  }
   const predicates = [];
   for (const clause of text.split(/,\s*|\s+and\s+/i)) {
     const predicate = parseCharacterClause(clause);

@@ -246,7 +246,9 @@ import {
 import { toggleBeneficiaryHolds, toggleEntryForEffect } from "./marked-toggle-effects.mjs";
 import { parseFeatRequirements } from "./marked-target-requirements.mjs";
 import { featRequirementsHold } from "./feat-requirement-predicates.mjs";
-import { buildFeatureContext, divineSlotCastRecorded, readFeatureState, recordOathInvoked, recordStrikeHarm } from "./agent-feature-state.mjs";
+import { SCOUTS_CHARGE_PARAMS } from "./feat-action-overrides.mjs";
+import { findMagusFeat, rechargesSpellstrike, spellstrikeEligibleSpell, spellstrikeReach, spellstrikeSpellRank } from "./spellstrike.mjs";
+import { buildFeatureContext, divineSlotCastRecorded, isSpellstrikeCharged, readFeatureState, recordOathInvoked, recordSpellstrikeCharge, recordStrikeHarm } from "./agent-feature-state.mjs";
 import {
   CHOICE_EFFECT_ALLOWLIST,
   CHOICE_ENTRIES_PER_FEAT_CAP,
@@ -9369,6 +9371,163 @@ export function computeKineticAuraEntries(actor, opponents, turnState, gridDista
   }
 }
 
+/** #1389: Spellstrike is a two-action activity whatever the spell's own cost
+ * (1 or 2 actions); this many entries per base action are offered at most. */
+const SPELLSTRIKE_ACTIONS = 2;
+const SPELLSTRIKE_VOCABULARY_CAP = 8;
+const CASCADING_RAY_RANGE_FEET = 120;
+
+/** #1389: the spells `actor` may channel into a Spellstrike now, highest rank
+ * first: eligible (spellstrike.mjs), uses and a slot of that rank left, and a
+ * focus point for a focus spell. */
+function spellstrikeSpellChoices(actor) {
+  const focusPoints = actor?.system?.resources?.focus?.value ?? 0;
+  const choices = [];
+  for (const entry of actor?.spellcasting?.contents ?? []) {
+    for (const spell of entry.spells?.contents ?? []) {
+      if (!spellstrikeEligibleSpell(spell)) continue;
+      if (!hasSpellUsesRemaining(spell) || !hasSpellSlotRemaining(spell, entry)) continue;
+      if ((spell.system?.traits?.value ?? []).includes("focus") && !(focusPoints > 0)) continue;
+      choices.push({ spell, entry, rank: spellstrikeSpellRank(spell) });
+    }
+  }
+  return choices.sort((a, b) => b.rank - a.rank || String(a.spell.slug).localeCompare(String(b.spell.slug)));
+}
+
+/**
+ * #1389: the Spellstrike candidates for buildFeatVocabulary's
+ * `spellstrikeEntries`. `opponents` are the featTargetOpponents (id, name,
+ * hasLineOfSight, distanceSquares, distanceFeet, actor); `ctx` is
+ * `{ featureCtx, gridDistanceFt, adjacent(a, b) }` -- `featureCtx` from
+ * featureContextFor (the charge and the last Spellstrike; absent means nothing
+ * is charged), `adjacent` whether two opponents touch.
+ *
+ * Entries (`kind` "spellstrike" | "spellstrikeRecharge" | "cascadingRay"):
+ *  - Spellstrike: one per (ready melee Strike, eligible spell, target in
+ *    reach with line of sight), only while charged, 2 actions;
+ *  - Recharge Spellstrike (1 action) and Rapid Recharge (free, daily): only
+ *    while spent;
+ *  - the reviewed Magus feats (spellstrike.mjs), each only when its own
+ *    Requirements hold: Spell Swipe (3 actions; `secondTargetId` is the
+ *    adjacent foe in reach with the least HP), Lunging Spellstrike (staff,
+ *    reach grown by the spell's rank), Distracting Spellstrike (free hand),
+ *    Cascading Ray (1 action, a foe the Spellstrike did not damage within 120 ft).
+ * Every entry has `slug` (unique per pick, the model's handle), `baseSlug`
+ * ("spellstrike", "spellstrike:<feat>", "recharge-spellstrike"), `cost`,
+ * `targetId`, `summary`; Strike entries add `weaponSlug`, `spellId`,
+ * `entryId`, `spellRank`.
+ */
+export function computeSpellstrikeVocabularyEntries(actor, opponents, actionsRemaining, ctx = {}) {
+  try {
+    if (actor?.type !== "character") return [];
+    const feats = [...(actor.itemTypes?.feat ?? []), ...(actor.itemTypes?.action ?? [])];
+    const feature = feats.find((i) => i?.slug === "spellstrike");
+    if (!feature) return [];
+    const featureCtx = ctx?.featureCtx ?? null;
+    if (!featureCtx) return []; // closed world: the charge is unknown
+    const gridDistanceFt = ctx?.gridDistanceFt ?? 5;
+    const charged = featureCtx?.spellstrikeCharged === true;
+    const foes = opponents ?? [];
+    const baseHolds = (p) => npcSelfRequirementHolds(p, actor, foes);
+    const entries = [];
+
+    if (!charged) {
+      if (actionsRemaining >= 1) {
+        const recharge = feats.find((i) => i?.slug === "recharge-spellstrike") ?? feature;
+        entries.push({
+          kind: "spellstrikeRecharge", itemId: recharge.id, slug: "recharge-spellstrike", baseSlug: "recharge-spellstrike",
+          name: "Recharge Spellstrike", cost: 1, targetId: null,
+          summary: "Recharge Spellstrike (1 action, concentrate): spend an action to make Spellstrike usable again",
+        });
+      }
+      const rapid = feats.find((i) => i?.slug === "rapid-recharge");
+      const rapidEntry = rapid ? findMagusFeat(rapid) : null;
+      if (rapidEntry && rapid.system?.frequency?.value > 0) {
+        entries.push({
+          kind: "spellstrikeRecharge", itemId: rapid.id, slug: "spellstrike:rapid-recharge", baseSlug: "spellstrike:rapid-recharge",
+          name: rapid.name, cost: 0, targetId: null,
+          summary: `${rapid.name} (free action, once per day): recharge Spellstrike without spending an action`,
+        });
+      }
+    }
+
+    const reachable = (action, spell, magusFeat) => {
+      const weapon = { reachFeet: actionReachSquares(action, gridDistanceFt) * gridDistanceFt, baseItem: action.item?.system?.baseItem, slug: action.item?.slug };
+      return spellstrikeReach(weapon, spell, magusFeat?.kind) / gridDistanceFt;
+    };
+    const inReachOf = (squares) => foes.filter((o) => o.hasLineOfSight !== false && o.distanceSquares <= squares + REACH_EPSILON);
+
+    // One Strike-making entry per (weapon, spell, target) for `base`.
+    const strikeEntries = (base, item, cost, magusFeat, extra) => {
+      const out = [];
+      const seen = new Set();
+      for (const { spell, entry, rank } of spellstrikeSpellChoices(actor)) {
+        if (magusFeat?.kind === "lunging") {
+          const traits = spell.system?.traits?.value ?? [];
+          if (traits.includes("cantrip") || traits.includes("focus")) continue;
+        }
+        for (const weapon of readyMeleeStrikeActions(actor)) {
+          const weaponSlug = weapon.item?.slug ?? weapon.slug ?? weapon.label;
+          if (!weaponSlug) continue;
+          if (magusFeat?.kind === "lunging" && !(weapon.item?.system?.baseItem === "staff" || weapon.item?.slug === "staff")) continue;
+          const key = `${weaponSlug}:${spell.slug}-r${rank}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          for (const target of extra(inReachOf(reachable(weapon, spell, magusFeat)))) {
+            out.push({
+              kind: "spellstrike", itemId: item.id, slug: `${base}:${key}`, baseSlug: base, name: item.name, cost,
+              targetId: target.targetId, ...(target.secondTargetId ? { secondTargetId: target.secondTargetId } : {}),
+              weaponSlug, spellId: spell.id, entryId: entry.id, spellRank: rank,
+              summary: `${item.name}: Strike ${target.label} with your ${weapon.label ?? weaponSlug}, channelling ${spell.name} (rank ${rank}) through it (${cost} actions)`,
+            });
+          }
+        }
+      }
+      return out.slice(0, SPELLSTRIKE_VOCABULARY_CAP);
+    };
+    const singles = (targets) => targets.map((o) => ({ targetId: o.id, label: o.name ?? o.id }));
+
+    if (charged && actionsRemaining >= SPELLSTRIKE_ACTIONS) {
+      entries.push(...strikeEntries("spellstrike", feature, SPELLSTRIKE_ACTIONS, null, singles));
+    }
+
+    for (const item of feats) {
+      const magusFeat = item?.slug && item.slug !== "rapid-recharge" ? findMagusFeat(item) : null;
+      if (!magusFeat) continue;
+      const cost = featActionCost(item);
+      if (cost === null || cost > actionsRemaining) continue;
+      const requirements = parseFeatRequirements(item.system?.description?.value);
+      if (requirements === null || !featRequirementsHold(requirements, featureCtx, baseHolds)) continue;
+      const base = `spellstrike:${item.slug}`;
+      if (magusFeat.kind === "spellSwipe") {
+        entries.push(...strikeEntries(base, item, cost, magusFeat, (inReach) =>
+          inReach.flatMap((a) => {
+            const partner = inReach.filter((b) => b.id !== a.id && ctx?.adjacent?.(a, b) === true).sort(byHpThenId)[0];
+            return partner ? [{ targetId: a.id, secondTargetId: partner.id, label: `${a.name ?? a.id} and ${partner.name ?? partner.id}` }] : [];
+          }),
+        ));
+      } else if (magusFeat.kind === "lunging" || magusFeat.kind === "distracting") {
+        if (!charged) continue;
+        entries.push(...strikeEntries(base, item, cost, magusFeat, singles));
+      } else if (magusFeat.kind === "cascadingRay") {
+        const last = featureCtx?.lastSpellstrike;
+        const damaged = new Set(last?.targetIds ?? [featureCtx?.lastAction?.strike?.targetId].filter(Boolean));
+        for (const o of foes) {
+          if (damaged.has(o.id) || o.hasLineOfSight === false || !(o.distanceFeet <= CASCADING_RAY_RANGE_FEET)) continue;
+          entries.push({
+            kind: "cascadingRay", itemId: item.id, slug: base, baseSlug: base, name: item.name, cost, targetId: o.id,
+            summary: `${item.name}: a ray of the Spellstrike's energy at ${o.name ?? o.id} (spell attack, same multiple attack penalty, 1 action)`,
+          });
+        }
+      }
+    }
+    return entries;
+  } catch (err) {
+    console.warn("#1389: skipping Spellstrike candidates:", err?.message ?? err);
+    return [];
+  }
+}
+
 /** #1120: the allowlisted spellshape feats `actor` can use now (cost, frequency and
  * trait gates as for every targeted feat; a spellcaster only). The spellshape
  * descriptor already guarantees a reviewed modification that matches the feat text. */
@@ -9714,6 +9873,7 @@ function featureContextFor(combat, combatant, turnState = null) {
     combatant,
     lastAction: (turnState ?? getAgentTurnState(combat, combatant.id)).lastAction ?? null,
     allyIds,
+    combatStarted: combat?.started === true,
   });
 }
 
@@ -13170,6 +13330,7 @@ async function buildPendingAgentTurn(combat, timer) {
     hasLineOfSight: opponents[i].hasLineOfSight,
     distanceSquares: opponents[i].distanceSquares,
     tokenUuid: c.token?.uuid ?? null,
+    token: c.token,
     // #946: "within N feet" constraints/requirements, "non-mindless".
     distanceFeet: pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt),
     actor: c.actor,
@@ -13208,6 +13369,14 @@ async function buildPendingAgentTurn(combat, timer) {
     ),
     // #1120: allowlisted spellshape feats (set the pending record).
     spellshapeEntries: computeSpellshapeEntries(combatant.actor, turnState),
+    // #1389: a magus's Spellstrike, Recharge Spellstrike and the reviewed Magus feats.
+    spellstrikeEntries: timer.time("spellstrike", () =>
+      computeSpellstrikeVocabularyEntries(combatant.actor, featTargetOpponents, turnState.actionsRemaining, {
+        featureCtx: featureContextFor(combat, combatant, turnState),
+        gridDistanceFt,
+        adjacent: (a, b) => !!a?.token && !!b?.token && tokensAdjacent(a, b, gridSize),
+      }),
+    ),
     // #1120: Channel Elements, only when it unlocks an allowlisted impulse.
     kineticAuraEntries: timer.time("kineticAura", () =>
       computeKineticAuraEntries(combatant.actor, featTargetOpponents, turnState, gridDistanceFt),
@@ -15447,6 +15616,8 @@ export function strikeRecordsOf(candidate, executionResult) {
   if ((candidate.type === "npcMove" || candidate.type === "npcStrike") && Array.isArray(r?.strikeRecords)) {
     return r.strikeRecords;
   }
+  // #1389: a feat that names its own Strikes (Spellstrike: one Strike, two attacks for MAP).
+  if (candidate.type === "feat" && Array.isArray(r?.strikeRecords)) return r.strikeRecords;
   if (candidate.type === "feat" && (r?.attacks ?? 0) > 0) {
     return Array.from({ length: r.attacks }, (_v, i) => ({
       slug: null,
@@ -17292,6 +17463,30 @@ export async function applySpellshapeEffects({ cast, combatant, target, spell, o
 }
 
 /**
+ * #1389: the half of `castSpellAndApplySave` that follows `entry.cast`: the
+ * target's own save against the spell's DC (with the interception and save
+ * reactions), the outcome-scaled damage, the spellshape rider and a
+ * redirected spell. Spellstrike calls it after its own single cast. The
+ * caller owns the dialog suppression. Returns the save's outcome.
+ */
+export async function applySaveSpellOutcome(combatant, target, spell, entry, save, castOptions = null) {
+  const targetRef = { document: target.token };
+  const dc = entry.statistic?.dc?.value ?? 10;
+  const intercepted = await interceptSpellCasting(combatant.combat, combatant, [target], spell, dc, { autoRedirect: true, tradition: entry.tradition }); // #1021
+  const outcome = await rollSaveWithReactions(combatant.combat, combatant, target, save, dc, { spell, intercepted });
+  playSpellSaveSound(outcome);
+  const damageRoll = await spell.rollDamage?.({
+    target: targetRef,
+    outcome,
+    createMessage: true,
+  });
+  await applyBasicSaveDamage(damageRoll, outcome, target);
+  await applySpellshapeEffects({ cast: castOptions, combatant, target, spell, outcome, kind: "save" }); // #1120
+  await applyRedirectedSpell(combatant, intercepted, spell, save, dc); // #1021
+  return outcome;
+}
+
+/**
  * Casts `spellId` (from spellcasting entry `entryId`) at `target`, rolls the
  * target's own save against the spell's DC, then rolls and applies damage —
  * confirmed live this is a 4-step chain, not the single `cast()` call a
@@ -17338,19 +17533,7 @@ export async function castSpellAndApplySave(
   try {
     const targetRef = { document: target.token };
     await entry.cast(spell, { target: targetRef, createMessage: true });
-    const dc = entry.statistic?.dc?.value ?? 10;
-    const intercepted = await interceptSpellCasting(combatant.combat, combatant, [target], spell, dc, { autoRedirect: true, tradition: entry.tradition }); // #1021
-    const outcome = await rollSaveWithReactions(combatant.combat, combatant, target, save, dc, { spell, intercepted });
-    playSpellSaveSound(outcome);
-    const damageRoll = await spell.rollDamage?.({
-      target: targetRef,
-      outcome,
-      createMessage: true,
-    });
-    await applyBasicSaveDamage(damageRoll, outcome, target);
-    await applySpellshapeEffects({ cast: castOptions, combatant, target, spell, outcome, kind: "save" }); // #1120
-    await applyRedirectedSpell(combatant, intercepted, spell, save, dc); // #1021
-    return outcome;
+    return await applySaveSpellOutcome(combatant, target, spell, entry, save, castOptions);
   } finally {
     await game.user.update({
       "flags.pf2e.settings.showCheckDialogs": prevShowCheck,
@@ -17514,6 +17697,80 @@ export async function castTierScalingAreaSpellAndApplySaves(
 }
 
 /**
+ * #1389: the half of `castAttackSpellAndApplyRoll` that follows the attack
+ * roll: the critical card, then the spell's damage on a hit (doubled on a
+ * critical hit) and the spellshape rider. `outcome` is the spell attack's
+ * degree -- for a Spellstrike, the Strike's own. `natural` is the attack's
+ * natural d20 (null: no critical card can draw). The caller owns the dialog
+ * suppression.
+ */
+export async function applyAttackSpellOutcome(combatant, target, spell, outcome, castOptions = null, { natural = null } = {}) {
+  const targetRef = { document: target.token };
+  // #976: a card only draws on a natural 20 crit / natural 1 fumble
+  // (criticalCardKindFor). A 10+-margin crit still gets PF2e's own
+  // baseline doubling below via `damageMultiplier = 1` (the #79
+  // Math.max floor), just no card.
+  const cardKind = criticalCardKindFor(
+    outcome,
+    natural,
+  );
+  // #1294: immune to critical hits -- no card, and no crit doubling either
+  // (spell.rollDamage() never pre-doubles), so a crit deals normal damage.
+  const critImmune = immuneToCriticalHits(target.actor);
+  let damageMultiplier = outcome === "criticalSuccess" && !critImmune ? 1 : null;
+  if (cardKind === "hit" && !critImmune) {
+    // Takes the first system.damage entry's own type as "the" spell's
+    // damage type for a conditional card's (Corrosive/Combustion) own
+    // acid/fire check -- correct for the common single-damage-instance
+    // attack spell this module casts. A spell with multiple differently
+    // -typed damage instances would have this pick by object key order
+    // rather than by whichever instance the card actually means; no
+    // spell this module casts does that today, so not worth a real
+    // "which instance is primary" resolution rule until one does (#75
+    // review).
+    const damageType = Object.values(spell.system.damage ?? {})[0]?.type;
+    damageMultiplier = await drawHitCardMultiplier("Bomb or Spell", {
+      combatant,
+      target,
+      damageType,
+    });
+  } else if (cardKind === "fumble") {
+    await drawAndApplyCriticalCard("fumble", "Spell", { combatant, target });
+  }
+  if (outcome === "success" || outcome === "criticalSuccess") {
+    const damageRoll = await spell.rollDamage?.({
+      target: targetRef,
+      outcome,
+      createMessage: true,
+    });
+    if (damageRoll) {
+      // #75/#79: unlike strike.damage() (#61), spell.rollDamage() does NOT
+      // pre-double on a crit -- confirmed against the real PF2e system
+      // source -- so this resolves an *effective* multiplier before
+      // altering the roll rather than trusting rollDamage() to have
+      // scaled anything itself. `damageMultiplier` stays `null` unless a
+      // crit occurred (1 for any crit, or the drawn card's own value),
+      // so this check alone proves a plain "success" is never altered --
+      // no need to re-check `outcome` here too. A drawn card's own
+      // multiplier (2 or 3) already represents the FULL intended scaling
+      // for that crit (per #75) and is used as-is; `Math.max(..., 2)`
+      // applies PF2e's own baseline automatic crit-doubling (2x) as a
+      // floor for a crit with no card, or a card with no multiplier text
+      // -- this floor is the #79 fix.
+      // #1289: alter() returns a NEW roll; apply that one.
+      const finalRoll = damageMultiplier != null ? await damageRoll.alter(Math.max(damageMultiplier, 2), 0) : damageRoll;
+      await target.actor.applyDamage({
+        damage: finalRoll,
+        token: target.token,
+        outcome,
+      });
+      await applyDefeatIfReducedToZero(target);
+      await applySpellshapeEffects({ cast: castOptions, combatant, target, spell, outcome, kind: "attack", damageMultiplier }); // #1120
+    }
+  }
+}
+
+/**
  * Casts `spellId` (from spellcasting entry `entryId`) at `target` and rolls
  * a spell attack against its AC, applying damage only on a hit — confirmed
  * live this mirrors rollAndApplyStrike's own success/criticalSuccess gate,
@@ -17559,68 +17816,7 @@ export async function castAttackSpellAndApplyRoll(
     const attackMessage = game.messages.contents.at(-1);
     const outcome = attackMessage?.flags?.pf2e?.context?.outcome ?? null;
     playAttackSpellSound(outcome);
-    // #976: a card only draws on a natural 20 crit / natural 1 fumble
-    // (criticalCardKindFor). A 10+-margin crit still gets PF2e's own
-    // baseline doubling below via `damageMultiplier = 1` (the #79
-    // Math.max floor), just no card.
-    const cardKind = criticalCardKindFor(
-      outcome,
-      naturalD20(attackMessage?.rolls?.[0]),
-    );
-    // #1294: immune to critical hits -- no card, and no crit doubling either
-    // (spell.rollDamage() never pre-doubles), so a crit deals normal damage.
-    const critImmune = immuneToCriticalHits(target.actor);
-    let damageMultiplier = outcome === "criticalSuccess" && !critImmune ? 1 : null;
-    if (cardKind === "hit" && !critImmune) {
-      // Takes the first system.damage entry's own type as "the" spell's
-      // damage type for a conditional card's (Corrosive/Combustion) own
-      // acid/fire check -- correct for the common single-damage-instance
-      // attack spell this module casts. A spell with multiple differently
-      // -typed damage instances would have this pick by object key order
-      // rather than by whichever instance the card actually means; no
-      // spell this module casts does that today, so not worth a real
-      // "which instance is primary" resolution rule until one does (#75
-      // review).
-      const damageType = Object.values(spell.system.damage ?? {})[0]?.type;
-      damageMultiplier = await drawHitCardMultiplier("Bomb or Spell", {
-        combatant,
-        target,
-        damageType,
-      });
-    } else if (cardKind === "fumble") {
-      await drawAndApplyCriticalCard("fumble", "Spell", { combatant, target });
-    }
-    if (outcome === "success" || outcome === "criticalSuccess") {
-      const damageRoll = await spell.rollDamage?.({
-        target: targetRef,
-        outcome,
-        createMessage: true,
-      });
-      if (damageRoll) {
-        // #75/#79: unlike strike.damage() (#61), spell.rollDamage() does NOT
-        // pre-double on a crit -- confirmed against the real PF2e system
-        // source -- so this resolves an *effective* multiplier before
-        // altering the roll rather than trusting rollDamage() to have
-        // scaled anything itself. `damageMultiplier` stays `null` unless a
-        // crit occurred (1 for any crit, or the drawn card's own value),
-        // so this check alone proves a plain "success" is never altered --
-        // no need to re-check `outcome` here too. A drawn card's own
-        // multiplier (2 or 3) already represents the FULL intended scaling
-        // for that crit (per #75) and is used as-is; `Math.max(..., 2)`
-        // applies PF2e's own baseline automatic crit-doubling (2x) as a
-        // floor for a crit with no card, or a card with no multiplier text
-        // -- this floor is the #79 fix.
-        // #1289: alter() returns a NEW roll; apply that one.
-        const finalRoll = damageMultiplier != null ? await damageRoll.alter(Math.max(damageMultiplier, 2), 0) : damageRoll;
-        await target.actor.applyDamage({
-          damage: finalRoll,
-          token: target.token,
-          outcome,
-        });
-        await applyDefeatIfReducedToZero(target);
-        await applySpellshapeEffects({ cast: castOptions, combatant, target, spell, outcome, kind: "attack", damageMultiplier }); // #1120
-      }
-    }
+    await applyAttackSpellOutcome(combatant, target, spell, outcome, castOptions, { natural: naturalD20(attackMessage?.rolls?.[0]) });
     return outcome;
   } finally {
     await game.user.update({
@@ -22290,6 +22486,311 @@ async function executeMythicSpendFeat(combatant, candidate, descriptor, run) {
   return { ...result, mythic: { spent: k, before: spent.before, after: spent.after } };
 }
 
+/** #1389: the damage types a spell lists (its `system.damage` instances). */
+function spellDamageTypes(spell) {
+  const types = Object.values(spell?.system?.damage ?? {}).map((d) => d?.type).filter((t) => typeof t === "string" && t);
+  return [...new Set(types)];
+}
+
+const SPELLSTRIKE_HIT = new Set(["success", "criticalSuccess"]);
+
+/** #1389: a Spellstrike's foes in the shape the Requirements predicates read
+ * (distance and sight from `combatant`, as the vocabulary builder passes them). */
+function spellstrikeFoes(combat, combatant) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  return detectableOpponents(combat, combatant).map((c) => ({
+    id: c.id, name: c.name, token: c.token, actor: c.actor,
+    hasLineOfSight: hasLineOfSight(combat, combatant.token, c.token),
+    distanceSquares: chebyshevSquares(combatant.token, c.token, gridSize),
+    distanceFeet: pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt),
+  }));
+}
+
+/** #1389: the reviewed Magus feat a Spellstrike-family candidate names, whose
+ * own Requirements still hold now. `{ item, magusFeat }` (both null for the
+ * plain Spellstrike), or false when the feat is gone, its text drifted or a
+ * Requirement no longer holds. */
+function spellstrikeFeatNow(combat, combatant, candidate) {
+  if (candidate.slug === "spellstrike") return { item: null, magusFeat: null };
+  const actor = combatant.actor;
+  const item = [...(actor.itemTypes?.feat ?? []), ...(actor.itemTypes?.action ?? [])].find((i) => i?.id === candidate.itemId);
+  const magusFeat = item ? findMagusFeat(item) : null;
+  if (!magusFeat || `spellstrike:${item.slug}` !== candidate.slug) return false;
+  const requirements = parseFeatRequirements(item.system?.description?.value);
+  if (requirements === null) return false;
+  const foes = spellstrikeFoes(combat, combatant);
+  if (!featRequirementsHold(requirements, featureContextFor(combat, combatant), (p) => npcSelfRequirementHolds(p, actor, foes))) return false;
+  return { item, magusFeat };
+}
+
+/** #1389: the cast, the weapon and the in-reach targets a Spellstrike pick
+ * still resolves to now (a reaction or an earlier action may have changed any
+ * of them), or null. The spell is re-judged with the vocabulary's own rules. */
+function resolveSpellstrikePick(combat, combatant, candidate, kind, targetIds) {
+  const actor = combatant.actor;
+  const entry = actor.spellcasting?.contents?.find((e) => e.id === candidate.entryId);
+  const spell = entry?.spells?.contents?.find((s) => s.id === candidate.spellId);
+  if (!entry || !spell || !spellstrikeEligibleSpell(spell)) return null;
+  if (spellstrikeSpellRank(spell) !== candidate.spellRank) return null;
+  if (!hasSpellUsesRemaining(spell) || !hasSpellSlotRemaining(spell, entry)) return null;
+  const traits = spell.system?.traits?.value ?? [];
+  if (traits.includes("focus") && !((actor.system?.resources?.focus?.value ?? 0) > 0)) return null;
+  if (kind === "lunging" && (traits.includes("cantrip") || traits.includes("focus"))) return null;
+  const weapon = readyMeleeStrikeActions(actor).find((a) => (a.item?.slug ?? a.slug ?? a.label) === candidate.weaponSlug);
+  if (!weapon) return null;
+  if (kind === "lunging" && !(weapon.item?.system?.baseItem === "staff" || weapon.item?.slug === "staff")) return null;
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const reachFeet = spellstrikeReach(
+    { reachFeet: actionReachSquares(weapon, gridDistanceFt) * gridDistanceFt, baseItem: weapon.item?.system?.baseItem, slug: weapon.item?.slug },
+    spell,
+    kind,
+  );
+  const targets = [];
+  for (const id of targetIds) {
+    const target = resolveOpponentForTurn(combat, combatant, id);
+    if (!target || target.isDefeated || !hasLineOfSight(combat, combatant.token, target.token)) return null;
+    if (chebyshevSquares(combatant.token, target.token, gridSize) > reachFeet / gridDistanceFt + REACH_EPSILON) return null;
+    targets.push(target);
+  }
+  if (targets.length === 2 && !tokensAdjacent(targets[0], targets[1], gridSize)) return null;
+  return { entry, spell, weapon, targets, weaponSlug: candidate.weaponSlug };
+}
+
+/** #1389: Distracting Spellstrike's Feint, "immediately before making the
+ * Strike" -- the existing Feint skill-check step (Scout's Charge's, Deception
+ * only: the Stealth swap is that feat's own), the basic Feint effects only. */
+async function spellstrikeFeint(combat, combatant, item, target) {
+  const step = { ...SCOUTS_CHARGE_PARAMS.steps[1] };
+  delete step.alternateSkill;
+  try {
+    return await sequenceStepExecutors(combat, combatant, item, {}).skillCheck(step, { target });
+  } catch (err) {
+    console.warn("#1389: the Distracting Spellstrike Feint failed:", err?.message ?? err);
+    return { started: false, text: "Feint failed" };
+  }
+}
+
+/**
+ * #1389: Spellstrike (and Spell Swipe, Lunging and Distracting Spellstrike).
+ * Per the class feature: one cast (the slot, or the focus point, is spent once),
+ * the Strike at the turn's current multiple attack penalty, then the spell's own
+ * effect -- an attack spell takes the Strike's result as its attack roll, a save
+ * spell lets the target save normally unless the Strike critically failed (the
+ * spell is disrupted, the slot still spent). The charge is spent before the
+ * first roll, and the pair counts as two attacks. Spell Swipe makes two separate
+ * Strikes at the same penalty against two adjacent foes in reach; a single-target
+ * spell affects the first foe the Strike hit. Every requirement is re-checked
+ * here: a pick that no longer holds returns `performed: false` and spends nothing.
+ * Returns `{ performed, attacks, strikeRecords, results, gmNote, spellstrike }`;
+ * `spellstrike` becomes the turn's `lastAction.spellstrike`.
+ */
+export async function executeSpellstrike(combat, combatant, candidate) {
+  const noop = { performed: false };
+  if (!isSpellstrikeCharged(combat, combatant.id)) return noop;
+  const featNow = spellstrikeFeatNow(combat, combatant, candidate);
+  if (!featNow) return noop;
+  const kind = featNow.magusFeat?.kind ?? null;
+  if (kind !== null && !["spellSwipe", "lunging", "distracting"].includes(kind)) return noop;
+  const targetIds = kind === "spellSwipe" ? [candidate.targetId, candidate.secondTargetId] : [candidate.targetId];
+  if (targetIds.some((id) => !id) || new Set(targetIds).size !== targetIds.length) return noop;
+  const picked = resolveSpellstrikePick(combat, combatant, candidate, kind, targetIds);
+  if (!picked) return noop;
+  const { entry, spell, targets, weaponSlug } = picked;
+  const { mapIncrement } = getAgentTurnState(combat, combatant.id);
+  const spellTraits = spell.system?.traits?.value ?? [];
+  const fromSlot = !spellTraits.includes("cantrip") && !spellTraits.includes("focus");
+  const saveStat = spell.system?.defense?.save?.statistic ?? null;
+
+  await recordSpellstrikeCharge(combat, combatant.id, false);
+  const prevShowCheck = game.user.flags?.pf2e?.settings?.showCheckDialogs;
+  const prevShowDamage = game.user.flags?.pf2e?.settings?.showDamageDialogs;
+  await game.user.update({ "flags.pf2e.settings.showCheckDialogs": false, "flags.pf2e.settings.showDamageDialogs": false });
+  const results = [];
+  const strikeRecords = [];
+  const gmLines = [];
+  let chosen = null;
+  try {
+    try {
+      await entry.cast(spell, { target: { document: targets[0].token }, createMessage: true });
+    } catch (err) {
+      await recordSpellstrikeCharge(combat, combatant.id, true);
+      console.error(`#1389: casting ${spell.name} for Spellstrike failed:`, err?.message ?? err);
+      return noop;
+    }
+    const outcomes = [];
+    for (const target of targets) {
+      if (kind === "distracting" && featNow.item) {
+        const feint = await spellstrikeFeint(combat, combatant, featNow.item, target);
+        results.push({ targetId: target.id, text: feint.text ?? "Feint", tone: "neutral" });
+        if (feint.gmNote) gmLines.push(feint.gmNote);
+      }
+      const outcome = (await rollAndApplyStrikeAtVariant(combat, combatant, target, weaponSlug, mapIncrement)) ?? null;
+      outcomes.push(outcome);
+      strikeRecords.push({ slug: weaponSlug, targetId: target.id, outcome });
+    }
+    // The foe the spell affects: a single-target spell takes the first foe the Strike hit.
+    const index = outcomes.findIndex((o) => SPELLSTRIKE_HIT.has(o));
+    const fallback = outcomes.findIndex((o) => o !== "criticalFailure");
+    const at = index >= 0 ? index : fallback >= 0 ? fallback : 0;
+    chosen = { target: targets[at], outcome: outcomes[at] };
+    const damagedIds = new Set(targets.filter((_t, i) => SPELLSTRIKE_HIT.has(outcomes[i])).map((t) => t.id));
+    if (saveStat) {
+      if (chosen.outcome === "criticalFailure") {
+        results.push({ targetId: chosen.target.id, text: `${spell.name} disrupted by the critical failure`, tone: "failure" });
+      } else if (chosen.target.actor?.saves?.[saveStat]) {
+        const saved = await applySaveSpellOutcome(combatant, chosen.target, spell, entry, saveStat);
+        results.push({ targetId: chosen.target.id, text: `${spell.name}: ${saved ?? "no save result"}`, tone: "neutral" });
+        if (saved && saved !== "criticalSuccess") damagedIds.add(chosen.target.id);
+        if (!saved) gmLines.push(`${spell.name}: no ${saveStat} save result for ${chosen.target.name} -- resolve it by hand`);
+      } else {
+        gmLines.push(`${spell.name}: ${chosen.target.name} has no ${saveStat} save -- resolve it by hand`);
+      }
+    } else if (SPELLSTRIKE_HIT.has(chosen.outcome)) {
+      await applyAttackSpellOutcome(combatant, chosen.target, spell, chosen.outcome);
+      results.push({ targetId: chosen.target.id, text: `${spell.name}: ${chosen.outcome === "criticalSuccess" ? "critical hit" : "hit"}`, tone: "success" });
+    } else {
+      results.push({ targetId: chosen.target.id, text: `${spell.name}: miss`, tone: "failure" });
+    }
+    return {
+      performed: true,
+      attacks: 2,
+      strikeRecords,
+      results,
+      gmNote: gmLines.length ? gmLines.join("\n") : null,
+      spellstrike: {
+        hit: outcomes.some((o) => SPELLSTRIKE_HIT.has(o)),
+        spellRank: candidate.spellRank,
+        fromSlot,
+        damageTypes: spellDamageTypes(spell),
+        targetIds: [...damagedIds],
+        spellId: spell.id,
+        entryId: entry.id,
+        mapVariant: mapIncrement,
+      },
+    };
+  } finally {
+    await game.user.update({ "flags.pf2e.settings.showCheckDialogs": prevShowCheck, "flags.pf2e.settings.showDamageDialogs": prevShowDamage });
+  }
+}
+
+const CASCADING_RAY_ENERGY = new Set(["acid", "cold", "electricity", "fire", "force", "sonic", "vitality", "void"]);
+
+/** #1389: a cantrip's rank is half the caster's level rounded up; any other
+ * spell's rank is the one the Spellstrike recorded. */
+function spellstrikeRayRank(actor, spell, recorded) {
+  if (!(spell?.system?.traits?.value ?? []).includes("cantrip")) return recorded;
+  const level = Number(actor?.system?.details?.level?.value ?? actor?.level);
+  return Number.isFinite(level) && level > 0 ? Math.ceil(level / 2) : Math.max(recorded, 1);
+}
+
+/**
+ * #1389: Recharge Spellstrike (1 action, concentrate), Rapid Recharge (once per
+ * day, no action) and Cascading Ray. Each re-checks its own requirements now and
+ * returns `performed: false`, spending nothing, when they no longer hold.
+ *  - Recharge: only while the Spellstrike is spent.
+ *  - Cascading Ray (Requirements: the last action was a successful Spellstrike
+ *    whose spell dealt energy damage): a ray from the creature damaged, range
+ *    120 ft, at a creature the Spellstrike did not damage; a spell attack at the
+ *    Strike's own multiple attack penalty (the Spellstrike's recorded variant);
+ *    on a hit 1d4 per spell rank (1d8 per rank when cast from a slot), doubled on
+ *    a critical hit, of the spell's energy type. It has the attack trait, so it
+ *    counts as one attack for the penalty afterwards.
+ */
+export async function executeSpellstrikeSupport(combat, combatant, candidate) {
+  const noop = { performed: false };
+  const actor = combatant.actor;
+  if (candidate.kind === "spellstrikeRecharge") {
+    if (isSpellstrikeCharged(combat, combatant.id)) return noop;
+    const feats = [...(actor.itemTypes?.feat ?? []), ...(actor.itemTypes?.action ?? [])];
+    if (candidate.slug === "recharge-spellstrike") {
+      if (!feats.some((i) => i?.slug === "spellstrike")) return noop;
+      await recordSpellstrikeCharge(combat, combatant.id, true);
+      return { performed: true, attacks: 0, text: "Spellstrike recharged", tone: "success" };
+    }
+    const item = feats.find((i) => i?.id === candidate.itemId);
+    if (!item || findMagusFeat(item)?.kind !== "rapidRecharge" || !(item.system?.frequency?.value > 0)) return noop;
+    await spendTargetedFeatUse(item);
+    await recordSpellstrikeCharge(combat, combatant.id, true);
+    return { performed: true, attacks: 0, text: `${item.name}: Spellstrike recharged`, tone: "success" };
+  }
+  if (candidate.kind !== "cascadingRay") return noop;
+
+  const featNow = spellstrikeFeatNow(combat, combatant, candidate);
+  if (!featNow || featNow.magusFeat?.kind !== "cascadingRay") return noop;
+  const last = featureContextFor(combat, combatant).lastSpellstrike;
+  if (!last || last.hit !== true) return noop;
+  const damaged = new Set(last.targetIds ?? []);
+  const target = resolveOpponentForTurn(combat, combatant, candidate.targetId);
+  if (!target || target.isDefeated || damaged.has(target.id)) return noop;
+  if (!hasLineOfSight(combat, combatant.token, target.token)) return noop;
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  if (!(pf2eDistanceFeet(combatant.token, target.token, gridSize, gridDistanceFt) <= CASCADING_RAY_RANGE_FEET)) return noop;
+  const entry = actor.spellcasting?.contents?.find((e) => e.id === last.entryId);
+  const spell = entry?.spells?.contents?.find((s) => s.id === last.spellId);
+  const energy = (last.damageTypes ?? []).find((t) => CASCADING_RAY_ENERGY.has(t));
+  const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
+  if (!spell || !energy || !DamageRollClass || !spell.rollAttack) return noop;
+
+  const rank = spellstrikeRayRank(actor, spell, last.spellRank);
+  const attackNumber = Math.min((last.mapVariant ?? 0) + 1, 3);
+  const prevShowCheck = game.user.flags?.pf2e?.settings?.showCheckDialogs;
+  const prevShowDamage = game.user.flags?.pf2e?.settings?.showDamageDialogs;
+  await game.user.update({ "flags.pf2e.settings.showCheckDialogs": false, "flags.pf2e.settings.showDamageDialogs": false });
+  try {
+    await spell.rollAttack(null, attackNumber, { target: target.actor, createMessage: true });
+    const attackMessage = game.messages.contents.at(-1);
+    const outcome = attackMessage?.flags?.pf2e?.context?.outcome ?? null;
+    playAttackSpellSound(outcome);
+    let text = `${energy} ray: ${outcome ?? "no result"}`;
+    if (outcome === "success" || outcome === "criticalSuccess") {
+      const roll = new DamageRollClass(`${Math.max(rank, 1)}d${last.fromSlot ? 8 : 4}[${energy}]`);
+      await roll.evaluate();
+      const crit = outcome === "criticalSuccess" && !immuneToCriticalHits(target.actor);
+      const final = crit ? await roll.alter(2, 0) : roll;
+      await target.actor.applyDamage({ damage: final, token: target.token, outcome });
+      await applyDefeatIfReducedToZero(target);
+    }
+    return {
+      performed: true,
+      attacks: 1,
+      strikeRecords: [],
+      results: [{ targetId: target.id, text, tone: outcome === "success" || outcome === "criticalSuccess" ? "success" : "failure" }],
+      gmNote: outcome ? null : `${candidate.name ?? "Cascading Ray"}: no attack result -- resolve the ray by hand`,
+    };
+  } finally {
+    await game.user.update({ "flags.pf2e.settings.showCheckDialogs": prevShowCheck, "flags.pf2e.settings.showDamageDialogs": prevShowDamage });
+  }
+}
+
+/**
+ * #1389: "You also recharge your Spellstrike when you cast a conflux spell that
+ * takes at least 1 action to cast." Called at the one seam every AI spell cast
+ * passes through (applyAgentDecision), with the candidate and what its executor
+ * returned; recharges only when the cast really happened (same resolved test as
+ * divineSlotCastRecorded, and not a null result). Never throws.
+ */
+export async function rechargeSpellstrikeFromConflux(combat, combatant, candidate, executionResult) {
+  try {
+    if (!String(candidate?.type ?? "").startsWith("cast")) return false;
+    const resolved = executionResult !== undefined && executionResult !== null && !(executionResult.performed === false || executionResult.skipped);
+    if (!resolved) return false;
+    const actor = combatant?.actor;
+    const entry = actor?.spellcasting?.contents?.find((e) => e.id === candidate.entryId);
+    const spell = entry?.spells?.contents?.find((s) => s.id === candidate.spellId);
+    if (!spell || !rechargesSpellstrike({ spell, cost: candidate.cost })) return false;
+    const hasFeature = [...(actor.itemTypes?.feat ?? []), ...(actor.itemTypes?.action ?? [])].some((i) => i?.slug === "spellstrike");
+    if (!hasFeature || isSpellstrikeCharged(combat, combatant.id)) return false;
+    await recordSpellstrikeCharge(combat, combatant.id, true);
+    return true;
+  } catch (err) {
+    console.warn("#1389: conflux recharge failed:", err?.message ?? err);
+    return false;
+  }
+}
+
 /** #910: dispatches a feat candidate to its executor. Every executor
  * returns `{ performed, attacks }` -- `performed: false` means nothing
  * happened and no action is spent. */
@@ -22299,6 +22800,8 @@ async function executeFeatCandidate(combat, combatant, candidate) {
   if (candidate.kind === "targetedAction") return executeTargetedActionFeat(combat, combatant, candidate);
   if (candidate.kind === "kineticAura") return executeKineticAuraFeat(combat, combatant, candidate);
   if (candidate.kind === "spellshape") return executeSpellshapeFeat(combat, combatant, candidate);
+  if (candidate.kind === "spellstrike") return executeSpellstrike(combat, combatant, candidate); // #1389
+  if (candidate.kind === "spellstrikeRecharge" || candidate.kind === "cascadingRay") return executeSpellstrikeSupport(combat, combatant, candidate);
   if (candidate.kind !== "composite") return { performed: false };
   const target = resolveOpponentForTurn(combat, combatant, candidate.targetId);
   if (!target) return { performed: false };
@@ -24066,6 +24569,9 @@ export async function applyAgentDecision(
     return skipUnperformedFeat(combat, combatant, { ...candidate, name: candidate.summary ?? candidate.id }, rationale);
   }
 
+  // #1389: casting a conflux spell recharges the Spellstrike.
+  await rechargeSpellstrikeFromConflux(combat, combatant, candidate, executionResult);
+
   // #933: the turn's Strikes, for Rend's "two consecutive Strikes".
   await appendTurnStrikeLog(combat, combatant.id, strikeRecordsOf(candidate, executionResult));
   // #992: hits landed on a creature, for Oath of the Avenger's invocation.
@@ -24088,6 +24594,7 @@ export async function applyAgentDecision(
         (combatant.actor?.system?.actions ?? []).find((a) => a.type === "strike" && (a.item?.slug ?? a.slug ?? a.label) === r.slug),
       ),
     })),
+    spellstrike: executionResult?.spellstrike ?? null, // #1389
   });
   // #1343: a cast that spent a divine spell slot arms Divine Weapon. The turn's
   // feat picks were fetched before the cast, so drop them once (only for an actor

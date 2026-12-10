@@ -69,4 +69,21 @@ describe("generalized feat-population audit (#999)", () => {
       expect(f.counts.parses ?? 0, group).toBe(0);
     }
   });
+
+  it("marks the reviewed Magus feats (MAGUS_FEATS, #1389) as modeled and nothing else in the group (#1389)", () => {
+    const rows = FIXTURES["magus-gunslinger"].entries;
+    const modeled = rows.filter((r) => r.outcome === "override").map((r) => r.slug).sort();
+    expect(modeled).toEqual(["cascading-ray", "distracting-spellstrike", "lunging-spellstrike", "rapid-recharge", "spell-swipe"].filter((slug) => rows.some((r) => r.slug === slug)));
+    expect(modeled.length).toBeGreaterThanOrEqual(4);
+    expect(rows.find((r) => r.slug === "spell-swipe")).toMatchObject({ outcome: "override", shape: "spellstrike:spellSwipe", reason: null });
+    // the Gunslinger half is untouched: every row there keeps its pre-#1389 outcome
+    expect(rows.filter((r) => r.traits.includes("gunslinger") && r.outcome === "override")).toEqual([]);
+  });
+
+  it("a Magus feat whose text drifted from its pinned verifiedText falls back to the ordinary classification (#1389)", () => {
+    const real = FIXTURES["magus-gunslinger"].entries.find((r) => r.slug === "spell-swipe");
+    expect(classifyEntry(real, "magus-gunslinger").outcome).toBe("override");
+    const drifted = { ...real, description: real.description.replace("adjacent to each other", "near each other") };
+    expect(classifyEntry(drifted, "magus-gunslinger").outcome).not.toBe("override");
+  });
 });

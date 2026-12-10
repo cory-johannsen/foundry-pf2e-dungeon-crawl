@@ -19,6 +19,11 @@
  *    module never performs, so nothing sets it today and the dependent
  *    feats stay hidden.
  *
+ *  - `spellstrike` (#1389): whether a magus's Spellstrike is charged. It
+ *    starts charged (RAW), so a combatant with no record is charged while
+ *    the combat has started; a Spellstrike writes `charged: false` and a
+ *    recharge writes `true`.
+ *
  * All of it lives on one flag of the Combat document, so it is scoped to
  * that fight and gone when the combat is deleted.
  */
@@ -40,7 +45,7 @@ export const OATH_KIND_FEATS = {
 };
 
 export function emptyFeatureState() {
-  return { harmed: {}, oath: {}, course: {} };
+  return { harmed: {}, oath: {}, course: {}, spellstrike: {} };
 }
 
 function normalized(state) {
@@ -48,6 +53,7 @@ function normalized(state) {
     harmed: { ...(state?.harmed ?? {}) },
     oath: { ...(state?.oath ?? {}) },
     course: { ...(state?.course ?? {}) },
+    spellstrike: { ...(state?.spellstrike ?? {}) },
   };
 }
 
@@ -87,6 +93,28 @@ export function withCourseOfAction(state, combatantId, { active, source = null }
 /** Never guessed true: false when nothing was ever recorded. */
 export function getCourseOfAction(state, combatantId) {
   return state?.course?.[combatantId]?.active === true;
+}
+
+/** #1389: `state` with `combatantId`'s Spellstrike charge set. */
+export function withSpellstrike(state, combatantId, { charged }) {
+  const next = normalized(state);
+  if (combatantId) next.spellstrike[combatantId] = { charged: charged === true };
+  return next;
+}
+
+/** #1389: whether the Spellstrike is charged. Never recorded means charged
+ * only while the combat has started (it starts charged); closed-world false
+ * otherwise. */
+export function getSpellstrikeCharged(state, combatantId, combatStarted = false) {
+  const record = state?.spellstrike?.[combatantId];
+  if (record) return record.charged === true;
+  return combatStarted === true;
+}
+
+/** #1389: `getSpellstrikeCharged` read off the Combat document. */
+export function isSpellstrikeCharged(combat, combatantId) {
+  if (!combat) return false;
+  return getSpellstrikeCharged(readFeatureState(combat), combatantId, combat.started === true);
 }
 
 function featItems(actor) {
@@ -134,7 +162,7 @@ export function bonusDamageTypesFor(actor, weaponSlug) {
  * harmed one of its allies this fight -- using Enforce Oath against it is
  * the invocation (see executeTargetedSelfEffectFeat).
  */
-export function buildFeatureContext({ state, combatant, lastAction, allyIds = new Set() }) {
+export function buildFeatureContext({ state, combatant, lastAction, allyIds = new Set(), combatStarted = false }) {
   const actor = combatant?.actor;
   const kinds = chosenOathTraits(actor);
   const invokes = featItems(actor).some((i) => OATH_INVOCATION_FEATS.has(i?.slug));
@@ -142,6 +170,9 @@ export function buildFeatureContext({ state, combatant, lastAction, allyIds = ne
     lastAction: lastAction ?? null,
     bonusDamageTypes: (slug) => bonusDamageTypesFor(actor, slug),
     courseOfActionActive: getCourseOfAction(state, combatant?.id),
+    // #1389: the Spellstrike charge and the last action's Spellstrike record.
+    spellstrikeCharged: getSpellstrikeCharged(state, combatant?.id, combatStarted),
+    lastSpellstrike: lastAction?.spellstrike ?? null,
     isSwornAgainst: (opponent) => {
       if (!opponent) return false;
       if (opponent.tokenUuid && getOathSwornAgainst(state, combatant?.id) === opponent.tokenUuid) return true;
@@ -167,6 +198,11 @@ async function writeFeatureState(combat, state) {
   } catch (err) {
     console.warn("#992: could not record feature state:", err?.message ?? err);
   }
+}
+
+/** #1389: `combatantId` spent (`false`) or recharged (`true`) its Spellstrike. */
+export async function recordSpellstrikeCharge(combat, combatantId, charged) {
+  await writeFeatureState(combat, withSpellstrike(readFeatureState(combat), combatantId, { charged }));
 }
 
 const HIT_OUTCOMES = new Set(["success", "criticalSuccess"]);

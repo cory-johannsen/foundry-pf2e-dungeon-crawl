@@ -73,3 +73,31 @@ describe("featRequirementsHold (#992)", () => {
     expect(featRequirementsHold([], null, () => true)).toBe(true);
   });
 });
+
+describe("Spellstrike predicates (#1389)", () => {
+  const charged = { type: "spellstrikeCharged" };
+  const lastSS = { type: "lastActionWasSpellstrike", success: true };
+  const energy = { type: "lastActionWasSpellstrike", success: true, energyDamage: true };
+  const ss = (over = {}) => ({ lastSpellstrike: { hit: true, spellRank: 1, fromSlot: true, damageTypes: ["fire"], ...over } });
+  it("spellstrikeCharged is true only when the context says charged", () => {
+    expect(statefulPredicateHolds(charged, { spellstrikeCharged: true })).toBe(true);
+    expect(statefulPredicateHolds(charged, { spellstrikeCharged: false })).toBe(false);
+    expect(statefulPredicateHolds(charged, {})).toBe(false);
+    expect(statefulPredicateHolds(charged, null)).toBe(false);
+  });
+  it("lastActionWasSpellstrike: no record, a miss, a hit, and the energy variant", () => {
+    expect(statefulPredicateHolds(lastSS, {})).toBe(false);
+    expect(statefulPredicateHolds(lastSS, { lastSpellstrike: null })).toBe(false);
+    expect(statefulPredicateHolds(lastSS, ss({ hit: false }))).toBe(false);
+    expect(statefulPredicateHolds(lastSS, ss())).toBe(true);
+    expect(statefulPredicateHolds(energy, ss())).toBe(true);
+    expect(statefulPredicateHolds(energy, ss({ damageTypes: ["mental"] }))).toBe(false);
+    expect(statefulPredicateHolds(energy, ss({ damageTypes: [] }))).toBe(false);
+    expect(statefulPredicateHolds(energy, ss({ hit: false }))).toBe(false);
+    expect(statefulPredicateHolds(lastSS, ss({ damageTypes: ["mental"] }))).toBe(true);
+  });
+  it("a Strike that is not a Spellstrike (no record) does not satisfy it; featRequirementsHold routes both", () => {
+    expect(featRequirementsHold([charged, lastSS], { spellstrikeCharged: true, ...ss() }, () => true)).toBe(true);
+    expect(featRequirementsHold([charged, lastSS], { spellstrikeCharged: true, lastAction: { type: "strike", strike: { hit: true } } }, () => true)).toBe(false);
+  });
+});

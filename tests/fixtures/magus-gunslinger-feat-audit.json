@@ -2,11 +2,102 @@
  "source": "pf2e system compendia (feats, actions): action/free-action feats in the \"magus-gunslinger\" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)",
  "group": "magus-gunslinger",
  "counts": {
-  "partial": 48,
+  "override": 5,
+  "partial": 45,
   "unsupported": 36,
-  "noMechanicalOutcome": 4
+  "noMechanicalOutcome": 2
  },
  "entries": [
+  {
+   "name": "Rapid Recharge",
+   "slug": "rapid-recharge",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "free",
+   "actions": null,
+   "traits": [
+    "magus"
+   ],
+   "frequency": {
+    "max": 1,
+    "per": "day"
+   },
+   "selfEffect": null,
+   "description": "<p><strong>Frequency</strong> once per day</p><hr /><p>You tap into an arcane trick to recover your ability to meld spells and attacks. You recharge your Spellstrike.</p>",
+   "outcome": "override",
+   "shape": "spellstrike:rapidRecharge",
+   "reason": null
+  },
+  {
+   "name": "Cascading Ray",
+   "slug": "cascading-ray",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "attack",
+    "magus"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> Your last action was a successful Spellstrike, and the spell you cast dealt energy damage (acid, cold, electricity, fire, force, sonic, vitality, or void).</p><hr /><p>Magical energy spills out to extend beyond the creature you struck. The flowing energy forms a ray with a range of 120 feet originating from the creature you damaged. You can't target any of the creatures you damaged with your Spellstrike with the ray. Make a spell attack against the new target's AC, at the same multiple attack penalty as the Strike. On a hit, the target of the ray takes 1d4 damage per spell rank of the spell you used for Spellstrike, or 1d8 damage per rank if you cast the spell from a spell slot. The ray uses the same damage type as the spell dealt (choose one if it dealt more than one type of damage). This ray has the attack trait, the tradition trait of the original spell, and the trait matching the damage type.</p>",
+   "outcome": "override",
+   "shape": "spellstrike:cascadingRay",
+   "reason": null
+  },
+  {
+   "name": "Distracting Spellstrike",
+   "slug": "distracting-spellstrike",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "magus"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You have a hand free, and your Spellstrike is charged.</p><hr /><p>You weave distracting magic with one hand to enhance the efficacy of your Spellstrike. Make a Spellstrike and [[/act feint traits=arcane,visual]] against the target of your Strike. Execute your Feint immediately before making the Strike, but after choosing your target. The Feint gains the arcane and visual traits, and it always has the basic effects of a Feint, rather than applying any adjustments or alternate effects from other feats or abilities.</p>\n<p>If you're in the Arcane Cascade stance, you gain a status bonus to your Deception check equal to your extra damage from Arcane Cascade (typically 1, increasing to 2 if you have weapon specialization and 3 if you have greater weapon specialization).</p>",
+   "outcome": "override",
+   "shape": "spellstrike:distracting",
+   "reason": null
+  },
+  {
+   "name": "Lunging Spellstrike",
+   "slug": "lunging-spellstrike",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "arcane",
+    "magus"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You’re wielding a staff.</p><hr /><p>Your spell unwinds the structure of your staff to make it exceptionally long, or even separate it into shards held together by magical power.</p>\n<p>Make a Spellstrike with a staff, with a spell that isn’t a cantrip or focus spell. Increase the staff’s reach by 5 feet × the spell’s rank.</p>",
+   "outcome": "override",
+   "shape": "spellstrike:lunging",
+   "reason": null
+  },
+  {
+   "name": "Spell Swipe",
+   "slug": "spell-swipe",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 3,
+   "traits": [
+    "magus"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> Your Spellstrike is charged.</p><hr /><p>You attack in an arc and enact your spell against everyone you hit. Make a Spellstrike, but roll separate Strikes to attack two creatures, each of whom must be within your melee reach and adjacent to each other. If your spell could affect two or more targets or would normally have an area, your spell affects whichever foes you hit, not just the first target; otherwise, choose one target to affect with the spell. As Spellstrike, Spell Swipe counts as two attacks for your multiple attack penalty, but the penalty doesn't increase until after you make both attacks.</p>\n<p>If you're using a weapon that has the sweep trait, its circumstance bonus applies against both targets. You can use this activity with only melee Strikes, even if you have the starlit span hybrid study or a similar ability.</p>\n<p>If you use @UUID[Compendium.pf2e.feats-srd.Item.84n92oBsRVCxjifM]{Expansive Spellstrike} to Spellstrike with an area spell, apply the area as described in Expansive Spellstrike, choosing one of the two targets to determine the area.</p>",
+   "outcome": "override",
+   "shape": "spellstrike:spellSwipe",
+   "reason": null
+  },
   {
    "name": "Blast Lock",
    "slug": "blast-lock",
@@ -71,23 +162,6 @@
    "frequency": null,
    "selfEffect": null,
    "description": "<p><strong>Requirements</strong> You're wielding a firearm or crossbow in one hand and a slashing (or versatile S) melee weapon in the other.</p><hr /><p>You carefully align your weapon with the edge of your blade, splitting the projectile in two as you fire to attack two different targets. Make two Strikes, one each against two separate targets. The targets must be adjacent to each other and within your weapon's maximum range. Each of these attacks takes a –2 penalty to the attack roll, but the two count as only one attack when calculating your multiple attack penalty.</p>",
-   "outcome": "partial",
-   "reason": "requirement outside the closed set"
-  },
-  {
-   "name": "Cascading Ray",
-   "slug": "cascading-ray",
-   "pack": "pf2e.feats-srd",
-   "type": "feat",
-   "actionType": "action",
-   "actions": 1,
-   "traits": [
-    "attack",
-    "magus"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p><strong>Requirements</strong> Your last action was a successful Spellstrike, and the spell you cast dealt energy damage (acid, cold, electricity, fire, force, sonic, vitality, or void).</p><hr /><p>Magical energy spills out to extend beyond the creature you struck. The flowing energy forms a ray with a range of 120 feet originating from the creature you damaged. You can't target any of the creatures you damaged with your Spellstrike with the ray. Make a spell attack against the new target's AC, at the same multiple attack penalty as the Strike. On a hit, the target of the ray takes 1d4 damage per spell rank of the spell you used for Spellstrike, or 1d8 damage per rank if you cast the spell from a spell slot. The ray uses the same damage type as the spell dealt (choose one if it dealt more than one type of damage). This ray has the attack trait, the tradition trait of the original spell, and the trait matching the damage type.</p>",
    "outcome": "partial",
    "reason": "requirement outside the closed set"
   },
@@ -383,22 +457,6 @@
    "frequency": null,
    "selfEffect": null,
    "description": "<p><strong>Requirements</strong> Your Spellstrike is charged.</p><hr /><p>Your Spellstrike sweeps are so wide and devastating, they smash into nearby foes. Make a Spellstrike with a spell that can deal damage. Enemies in a @Template[type:emanation|distance:5] around the target (not including the target) take 2 damage of the same damage type your spell could deal. This damage increases to 3 at 9th level, 4 at 14th level, and 5 at 19th level.</p>\n<p>If you're in the Arcane Cascade stance, the emanation's damage gains a status bonus to damage equal to the extra damage from your Arcane Cascade.</p>",
-   "outcome": "partial",
-   "reason": "requirement outside the closed set"
-  },
-  {
-   "name": "Distracting Spellstrike",
-   "slug": "distracting-spellstrike",
-   "pack": "pf2e.feats-srd",
-   "type": "feat",
-   "actionType": "action",
-   "actions": 2,
-   "traits": [
-    "magus"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p><strong>Requirements</strong> You have a hand free, and your Spellstrike is charged.</p><hr /><p>You weave distracting magic with one hand to enhance the efficacy of your Spellstrike. Make a Spellstrike and [[/act feint traits=arcane,visual]] against the target of your Strike. Execute your Feint immediately before making the Strike, but after choosing your target. The Feint gains the arcane and visual traits, and it always has the basic effects of a Feint, rather than applying any adjustments or alternate effects from other feats or abilities.</p>\n<p>If you're in the Arcane Cascade stance, you gain a status bonus to your Deception check equal to your extra damage from Arcane Cascade (typically 1, increasing to 2 if you have weapon specialization and 3 if you have greater weapon specialization).</p>",
    "outcome": "partial",
    "reason": "requirement outside the closed set"
   },
@@ -748,22 +806,6 @@
    "frequency": null,
    "selfEffect": null,
    "description": "<p><strong>Requirement</strong> You're wielding an unloaded firearm.</p><hr /><p>You jam a triple charge of black powder into your weapon to unleash a devastating but risky and inaccurate attack. Interact to reload, expending three doses of black powder in addition to your normal black powder or ammunition, then Strike with your firearm against a creature within the weapon's first range increment. If you roll a success, the attack is instead a critical success, but if you roll a failure, the weapon misfires. Regardless of your roll, after the attack you're @UUID[Compendium.pf2e.conditionitems.Item.AJh5ex99aV6VTggg]{Off-Guard} until the start of your next turn and @UUID[Compendium.pf2e.conditionitems.Item.dfCMdR4wnpbYNTix]{Stunned 1}.</p>",
-   "outcome": "partial",
-   "reason": "requirement outside the closed set"
-  },
-  {
-   "name": "Spell Swipe",
-   "slug": "spell-swipe",
-   "pack": "pf2e.feats-srd",
-   "type": "feat",
-   "actionType": "action",
-   "actions": 3,
-   "traits": [
-    "magus"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p><strong>Requirements</strong> Your Spellstrike is charged.</p><hr /><p>You attack in an arc and enact your spell against everyone you hit. Make a Spellstrike, but roll separate Strikes to attack two creatures, each of whom must be within your melee reach and adjacent to each other. If your spell could affect two or more targets or would normally have an area, your spell affects whichever foes you hit, not just the first target; otherwise, choose one target to affect with the spell. As Spellstrike, Spell Swipe counts as two attacks for your multiple attack penalty, but the penalty doesn't increase until after you make both attacks.</p>\n<p>If you're using a weapon that has the sweep trait, its circumstance bonus applies against both targets. You can use this activity with only melee Strikes, even if you have the starlit span hybrid study or a similar ability.</p>\n<p>If you use @UUID[Compendium.pf2e.feats-srd.Item.84n92oBsRVCxjifM]{Expansive Spellstrike} to Spellstrike with an area spell, apply the area as described in Expansive Spellstrike, choosing one of the two targets to determine the area.</p>",
    "outcome": "partial",
    "reason": "requirement outside the closed set"
   },
@@ -1416,25 +1458,6 @@
    "reason": "has a frequency"
   },
   {
-   "name": "Rapid Recharge",
-   "slug": "rapid-recharge",
-   "pack": "pf2e.feats-srd",
-   "type": "feat",
-   "actionType": "free",
-   "actions": null,
-   "traits": [
-    "magus"
-   ],
-   "frequency": {
-    "max": 1,
-    "per": "day"
-   },
-   "selfEffect": null,
-   "description": "<p><strong>Frequency</strong> once per day</p><hr /><p>You tap into an arcane trick to recover your ability to meld spells and attacks. You recharge your Spellstrike.</p>",
-   "outcome": "noMechanicalOutcome",
-   "reason": "no roll, condition, penalty or damage language"
-  },
-  {
    "name": "Maelstrom Flow",
    "slug": "maelstrom-flow",
    "pack": "pf2e.feats-srd",
@@ -1469,23 +1492,6 @@
    },
    "selfEffect": null,
    "description": "<p><strong>Frequency</strong> once per day</p>\n<p><strong>Requirements</strong> Your @UUID[Compendium.pf2e.actionspf2e.Item.QDW9H8XLIjuW2fE4]{Spellstrike} is charged.</p><hr /><p>You Spellstrike, but you cast two spells instead of one. The combined rank of the spells must be 10 or less, and they must both meet the normal criteria for spells you can cast in a Spellstrike.</p>",
-   "outcome": "noMechanicalOutcome",
-   "reason": "no roll, condition, penalty or damage language"
-  },
-  {
-   "name": "Lunging Spellstrike",
-   "slug": "lunging-spellstrike",
-   "pack": "pf2e.feats-srd",
-   "type": "feat",
-   "actionType": "action",
-   "actions": 2,
-   "traits": [
-    "arcane",
-    "magus"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p><strong>Requirements</strong> You’re wielding a staff.</p><hr /><p>Your spell unwinds the structure of your staff to make it exceptionally long, or even separate it into shards held together by magical power.</p>\n<p>Make a Spellstrike with a staff, with a spell that isn’t a cantrip or focus spell. Increase the staff’s reach by 5 feet × the spell’s rank.</p>",
    "outcome": "noMechanicalOutcome",
    "reason": "no roll, condition, penalty or damage language"
   }
