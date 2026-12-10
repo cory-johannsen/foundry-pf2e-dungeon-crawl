@@ -2,11 +2,21 @@
 
 Source: pf2e system compendia (feats, actions): action/free-action feats in the "magus-gunslinger" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)
 
-Counts: partial: 48, unsupported: 36, noMechanicalOutcome: 4
+Counts: override: 5, partial: 45, unsupported: 36, noMechanicalOutcome: 2
 
 Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-gunslinger`
 
-## partial (48)
+## override (5)
+
+| Feat | Slug | Cost | Mythic Points | Detail |
+| --- | --- | --- | --- | --- |
+| Rapid Recharge | rapid-recharge | free |  | shape: spellstrike:rapidRecharge |
+| Cascading Ray | cascading-ray | 1 |  | shape: spellstrike:cascadingRay |
+| Distracting Spellstrike | distracting-spellstrike | 2 |  | shape: spellstrike:distracting |
+| Lunging Spellstrike | lunging-spellstrike | 2 |  | shape: spellstrike:lunging |
+| Spell Swipe | spell-swipe | 3 |  | shape: spellstrike:spellSwipe |
+
+## partial (45)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
@@ -14,7 +24,6 @@ Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs magu
 | Blood in the Air | blood-in-the-air | 1 |  | requirement outside the closed set |
 | Bullet and a Broadside | bullet-and-a-broadside | 1 |  | requirement outside the closed set |
 | Bullet Split | bullet-split | 1 |  | requirement outside the closed set |
-| Cascading Ray | cascading-ray | 1 |  | requirement outside the closed set |
 | Cauterize | cauterize | 1 |  | requirement outside the closed set |
 | Clear a Path | clear-a-path | 1 |  | requirement outside the closed set |
 | Finish The Job | finish-the-job | 1 |  | requirement outside the closed set |
@@ -33,7 +42,6 @@ Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs magu
 | Alchemical Shot | alchemical-shot | 2 |  | requirement outside the closed set |
 | Blast Tackle | blast-tackle | 2 |  | requirement outside the closed set |
 | Devastating Spellstrike | devastating-spellstrike | 2 |  | requirement outside the closed set |
-| Distracting Spellstrike | distracting-spellstrike | 2 |  | requirement outside the closed set |
 | Drifter's Juke | drifters-juke | 2 |  | requirement outside the closed set |
 | Grim Swagger | grim-swagger | 2 |  | requirement outside the closed set |
 | Headshot | headshot | 2 |  | requirement outside the closed set |
@@ -55,7 +63,6 @@ Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs magu
 | Unsheathing the Sword-Light | unsheathing-the-sword-light | 2 |  | requirement outside the closed set |
 | Dispelling Spellstrike | dispelling-spellstrike | 3 |  | requirement outside the closed set |
 | Final Shot | final-shot | 3 |  | requirement outside the closed set |
-| Spell Swipe | spell-swipe | 3 |  | requirement outside the closed set |
 | Spinning Crush | spinning-crush | 3 |  | requirement outside the closed set |
 | Whirlwind Spell | whirlwind-spell | 3 |  | requirement outside the closed set |
 
@@ -100,11 +107,9 @@ Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs magu
 | Drifter's Wake | drifters-wake | 3 |  | no plain 'Make a Strike.' sentence |
 | Triggerbrand Blitz | triggerbrand-blitz | 3 |  | has a frequency |
 
-## noMechanicalOutcome (4)
+## noMechanicalOutcome (2)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
-| Rapid Recharge | rapid-recharge | free |  | no roll, condition, penalty or damage language |
 | Maelstrom Flow | maelstrom-flow | 1 |  | no roll, condition, penalty or damage language |
 | Double Spellstrike | double-spellstrike | 2 |  | no roll, condition, penalty or damage language |
-| Lunging Spellstrike | lunging-spellstrike | 2 |  | no roll, condition, penalty or damage language |
