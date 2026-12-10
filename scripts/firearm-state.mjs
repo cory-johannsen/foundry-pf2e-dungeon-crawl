@@ -165,10 +165,18 @@ export function reloadingStrikeSetups(actor) {
   }
 }
 
-/** The weapon's first range increment in feet (`system.range`); null for a melee weapon. */
+/** The weapon's first range increment in feet (`system.range`, or an NPC thrown Strike's `{ increment }` / `thrown-N` trait, #1402); null for a melee weapon. */
 export function rangeIncrementFeet(weapon) {
-  const increment = Number(weapon?.system?.range);
-  return Number.isFinite(increment) && increment > 0 ? increment : null;
+  const range = weapon?.system?.range;
+  // A weapon item stores a bare number; a live NPC thrown Strike (a melee-type item) can carry `{ increment }`.
+  const increment = Number(range !== null && typeof range === "object" ? range.increment : range);
+  if (Number.isFinite(increment) && increment > 0) return increment;
+  // #1402: the pack's NPC thrown attack has `range: null` and names its increment in a `thrown-N` trait.
+  for (const trait of weapon?.system?.traits?.value ?? []) {
+    const thrown = /^thrown-(\d+)$/.exec(String(trait));
+    if (thrown) return Number(thrown[1]);
+  }
+  return null;
 }
 
 /** The weapon's maximum range in feet: a `system.maxRange` it names, else six range increments (PF2e's own rule); null for a melee weapon. */

@@ -69,6 +69,12 @@ describe("weapon range helpers", () => {
     expect(maxRangeFeet(pistol)).toBe(240);
     expect(maxRangeFeet(liveWeapon("flintlock-pistol", { sys: { maxRange: 100 } }))).toBe(100);
   });
+  it("a live NPC thrown Strike names its increment as { increment } or a thrown-N trait (#1402)", () => {
+    expect(rangeIncrementFeet({ system: { range: { increment: 20, max: 120 } } })).toBe(20);
+    expect(rangeIncrementFeet({ system: { range: null, traits: { value: ["magical", "thrown-20"] } } })).toBe(20);
+    expect(rangeIncrementFeet({ system: { range: null, traits: { value: ["thrown"] } } })).toBeNull();
+    expect(rangeIncrementFeet({ system: { range: null, traits: { value: ["agile"] } } })).toBeNull();
+  });
   it("melee weapons and nothing have no range", () => {
     expect(rangeIncrementFeet(liveWeapon("longsword"))).toBeNull();
     expect(maxRangeFeet(liveWeapon("longsword"))).toBeNull();
