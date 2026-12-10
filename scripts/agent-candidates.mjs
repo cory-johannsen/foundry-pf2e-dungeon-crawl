@@ -91,7 +91,7 @@ export function lastActionTypeOf(candidate) {
  * action records its final Strike plus `anyHit`/`allHit`. `index` counts the
  * turn's actions.
  */
-export function recordLastAction(turnState, { type, strikeRecords = [] }) {
+export function recordLastAction(turnState, { type, strikeRecords = [], spellstrike = null }) {
   const made = strikeRecords.filter((r) => r && r.outcome !== undefined);
   const last = made.at(-1);
   const hit = last ? HIT_OUTCOMES.has(last.outcome) : false;
@@ -107,7 +107,7 @@ export function recordLastAction(turnState, { type, strikeRecords = [] }) {
         allHit: made.every((r) => HIT_OUTCOMES.has(r.outcome)),
       }
     : null;
-  return { ...turnState, lastAction: { type, index: (turnState.lastAction?.index ?? -1) + 1, strike } };
+  return { ...turnState, lastAction: { type, index: (turnState.lastAction?.index ?? -1) + 1, strike, ...(spellstrike ? { spellstrike } : {}) } };
 }
 
 /** #978: the restricted extra actions still live at (`round`, `turn`);

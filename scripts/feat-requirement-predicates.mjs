@@ -23,7 +23,8 @@ export const STATEFUL_PREDICATE_TYPES = new Set([
   "lastActionWasSpellstrike",
 ]);
 
-const STRIKE_ACTION_TYPES = new Set(["strike", "multiStrike", "npcStrike"]);
+// #1389: a Spellstrike includes a Strike (Player Core 2), so a "previous action was a Strike" gate sees it.
+const STRIKE_ACTION_TYPES = new Set(["strike", "multiStrike", "npcStrike", "spellstrike"]);
 
 /** The energy damage types Cascading Ray's Requirements list. */
 const ENERGY_DAMAGE_TYPES = new Set(["acid", "cold", "electricity", "fire", "force", "sonic", "vitality", "void"]);
