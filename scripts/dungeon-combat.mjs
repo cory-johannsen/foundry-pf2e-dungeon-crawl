@@ -71,7 +71,7 @@ import { evaluateRandomTableRoll, announceRandomTableRoll } from "./npc-random-t
 import { evaluatePriorState, pickBlock, collectGmNotes, resolveBlockDurations, oncePerTurnGuard, recordUse, resolveImmuneUntil, roundTurnReached, runCounteractStep, dismissCandidates, executeDismiss, postDismissCard } from "./aura-linked-save.mjs";
 import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget, pickAlternativeCheck } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreaturesAlongPath, scorePathHits } from "./npc-move-parse.mjs";
-import { loadSwallowTable, swallowEntryFor, swallowDecision, ruptureFrees } from "./npc-swallow.mjs"; // #1421
+import { loadSwallowTable, swallowEntryFor, swallowDecision, ruptureFrees, swallowedAttackLegal } from "./npc-swallow.mjs"; // #1421
 import { getCarryTable, loadCarryTable, carryAllowance, carryForbidsFly, carryDestination, carryEntries } from "./npc-carry.mjs";
 import { immuneToCriticalHits, doubleOnCrit, applyGrabOnHit, applyChargeExtraDamage, applyStrikeDamageBonus, applyPostHitSave, releaseExpiredGrab, splitStrides, runStrideStrikes, runMoveStrikes, runStrideStrikeChain } from "./npc-move-trailing.mjs";
 import { makeTerrainContext, terrainAt } from "./terrain.mjs";
@@ -263,7 +263,7 @@ import {
   applyChoice,
 } from "./feat-effect-choices.mjs";
 import { rollStrikeDamage } from "./strike-damage.mjs";
-import { parseTargetedFeat, summarizeTargetedFeat } from "./feat-action-shapes.mjs";
+import { parseTargetedFeat, summarizeTargetedFeat, OFF_GUARD_CONDITION_UUID } from "./feat-action-shapes.mjs";
 import { applyModificationToCast, describeModification, sameModification, spellshapeCastFailed, spellshapeHistory } from "./spellshape-state.mjs";
 import { mythicSpendLevels } from "./feat-action-allowlist.mjs";
 import {
@@ -2688,7 +2688,7 @@ function combatantTargets(combat, combatant) {
 function detectableOpponents(combat, combatant) {
   const matrix = combat.getFlag?.(MODULE_ID, "detection");
   // #1422: a Crumble-burrowed creature is underground, not a valid target.
-  const opponents = combatantOpponents(combat, combatant).filter((c) => !isBurrowedCombatant(c));
+  const opponents = swallowTargetScope(combat, combatant, combatantOpponents(combat, combatant).filter((c) => !isBurrowedCombatant(c)));
   // #1424: a target the light model reads as hidden to THIS observer (darkness
   // it cannot see through) is dropped like any other hidden state; concealed
   // stays targetable (the Strike rolls a flat check instead). Reads degrade
@@ -14165,6 +14165,8 @@ async function buildPendingAgentTurn(combat, timer) {
 
   const readyActions = (combatant.actor?.system?.actions ?? [])
     .filter((a) => strikeUsable(a))
+    // #1421: from inside a swallower only unarmed or light-Bulk-or-less weapon attacks.
+    .filter((a) => !swallowRecordOf(combat, combatant.id) || swallowedAttackLegal(a.item))
     .map((a) => ({
       slug: a.item?.slug ?? a.slug ?? a.label,
       label: a.label,
@@ -15157,6 +15159,55 @@ async function writeSwallows(combat, mutate, { unset = false } = {}) {
   mutate(next);
   if (unset) await combat.unsetFlag?.(MODULE_ID, SWALLOWS_FLAG);
   await combat.setFlag(MODULE_ID, SWALLOWS_FLAG, next);
+}
+
+/**
+ * #1421: narrows an AI combatant's opponent list around Swallow Whole. A
+ * swallowed AI creature may target only its swallower; a swallower never
+ * targets a creature it has swallowed. Player-controlled creatures are left
+ * alone (the GM adjudicates).
+ */
+function swallowTargetScope(combat, combatant, opponents) {
+  if (!combatant?.getFlag?.(MODULE_ID, "agentControlled")) return opponents;
+  const swallows = readSwallows(combat);
+  const own = swallows[combatant.id];
+  if (own) return opponents.filter((c) => c.id === own.swallowerId);
+  const held = new Set(Object.entries(swallows).filter(([, r]) => r?.swallowerId === combatant.id).map(([id]) => id));
+  return held.size ? opponents.filter((c) => !held.has(c.id)) : opponents;
+}
+
+/**
+ * #1421: runs `roll` (a swallowed creature's attack on its swallower) with the
+ * swallower Off-Guard, via a flagged effect that grants the condition. Same
+ * lifecycle as `withCoverBonus` (the nearest per-attack precedent): created
+ * just before the roll, deleted in a `finally`; `endSwallow` also deletes it by
+ * the origin flag, so nothing outlives the swallow. No-op for any other attack.
+ */
+export async function withSwallowOffGuard(combat, attacker, target, roll) {
+  const record = swallowRecordOf(combat, attacker?.id);
+  if (!record || record.swallowerId !== target?.id) return roll();
+  let effect = null;
+  try {
+    [effect] = (await target.actor.createEmbeddedDocuments("Item", [{
+      name: "Effect: Swallowed Attacker",
+      type: "effect",
+      img: "icons/svg/downgrade.svg",
+      system: {
+        slug: "effect-swallowed-attacker",
+        description: { value: `<p>${target.name} is off-guard against attacks from ${attacker.name}, who is inside it.</p>` },
+        duration: { value: -1, unit: "unlimited", sustained: false, expiry: null },
+        rules: [{ key: "GrantItem", uuid: OFF_GUARD_CONDITION_UUID }],
+      },
+      flags: { [MODULE_ID]: { [SWALLOW_OFF_GUARD_FLAG]: attacker.id } },
+    }])) ?? [];
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1421: applying Off-Guard to the swallower failed`, err);
+  }
+  try {
+    return await roll();
+  } finally {
+    if (effect) await effect.delete();
+  }
 }
 
 /** The origin flag the Off-Guard effect Task 5 puts on a swallower carries (the swallowed creature's combatant id). */
@@ -26141,13 +26192,13 @@ export async function applyAgentDecision(
         });
         executionResult = { skipped: "target out of reach" };
       } else {
-        executionResult = await rollAndApplyStrikeAtVariant(
+        executionResult = await withSwallowOffGuard(combat, combatant, target, () => rollAndApplyStrikeAtVariant(
           combat,
           combatant,
           target,
           candidate.actionSlug,
           candidate.variantIndex,
-        );
+        ));
       }
     }
   } else if (candidate.type === "cast") {
