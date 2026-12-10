@@ -2,9 +2,9 @@
  "source": "pf2e system compendia (feats, actions): action/free-action feats in the \"magus-gunslinger\" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)",
  "group": "magus-gunslinger",
  "counts": {
-  "override": 5,
-  "partial": 45,
-  "unsupported": 36,
+  "override": 9,
+  "partial": 42,
+  "unsupported": 35,
   "noMechanicalOutcome": 2
  },
  "entries": [
@@ -47,6 +47,58 @@
    "reason": null
   },
   {
+   "name": "Reloading Strike",
+   "slug": "reloading-strike",
+   "pack": "pf2e.actionspf2e",
+   "type": "action",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding a firearm or crossbow in one hand, and your other hand either wields a one-handed melee weapon or is empty.</p><hr /><p>You make a melee attack and reload in one fluid movement. Strike an opponent within reach with your one-handed melee weapon (or, if your other hand is empty, with an unarmed attack), and then Interact to reload. You don't need a free hand to reload in this way and this reload does not trigger reactions.</p>",
+   "outcome": "override",
+   "shape": "gunslinger:reloadingStrike",
+   "reason": null
+  },
+  {
+   "name": "Running Reload",
+   "slug": "running-reload",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "gunslinger",
+    "ranger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You can reload your weapon on the move. You Stride, Step, or @UUID[Compendium.pf2e.actionspf2e.Item.VMozDqMMuK5kpoX4]{Sneak}, then Interact to reload.</p>",
+   "outcome": "override",
+   "shape": "gunslinger:runningReload",
+   "reason": null
+  },
+  {
+   "name": "Warning Shot",
+   "slug": "warning-shot",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding a loaded firearm.</p><hr /><p>Who needs words when the roar of a gun is so much more succinct? You attempt to @UUID[Compendium.pf2e.actionspf2e.Item.2u915NdUyQan6uKF]{Demoralize} a foe by firing your weapon into the air, using the firearm's maximum range rather than the usual range of 30 feet. This check doesn't take the –4 circumstance penalty if the target doesn't share a language with you.</p>",
+   "outcome": "override",
+   "shape": "gunslinger:warningShot",
+   "reason": null
+  },
+  {
    "name": "Distracting Spellstrike",
    "slug": "distracting-spellstrike",
    "pack": "pf2e.feats-srd",
@@ -79,6 +131,23 @@
    "description": "<p><strong>Requirements</strong> You’re wielding a staff.</p><hr /><p>Your spell unwinds the structure of your staff to make it exceptionally long, or even separate it into shards held together by magical power.</p>\n<p>Make a Spellstrike with a staff, with a spell that isn’t a cantrip or focus spell. Increase the staff’s reach by 5 feet × the spell’s rank.</p>",
    "outcome": "override",
    "shape": "spellstrike:lunging",
+   "reason": null
+  },
+  {
+   "name": "Phalanx Breaker",
+   "slug": "phalanx-breaker",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding a two-handed firearm or a two-handed crossbow.</p>\n<hr />\n<p>You know that to take out an enemy formation, you must punch a hole through its center. Make a ranged Strike with the required weapon against a target within the weapon's first range increment. The target is pushed directly back 10 feet (20 feet on a critical hit), and if this pushes the target into an obstacle, the target takes bludgeoning damage equal to half your level.</p>",
+   "outcome": "override",
+   "shape": "gunslinger:phalanxBreaker",
    "reason": null
   },
   {
@@ -247,22 +316,6 @@
    "reason": "requirement outside the closed set"
   },
   {
-   "name": "Reloading Strike",
-   "slug": "reloading-strike",
-   "pack": "pf2e.actionspf2e",
-   "type": "action",
-   "actionType": "action",
-   "actions": 1,
-   "traits": [
-    "gunslinger"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p><strong>Requirements</strong> You're wielding a firearm or crossbow in one hand, and your other hand either wields a one-handed melee weapon or is empty.</p><hr /><p>You make a melee attack and reload in one fluid movement. Strike an opponent within reach with your one-handed melee weapon (or, if your other hand is empty, with an unarmed attack), and then Interact to reload. You don't need a free hand to reload in this way and this reload does not trigger reactions.</p>",
-   "outcome": "partial",
-   "reason": "requirement outside the closed set"
-  },
-  {
    "name": "Risky Reload",
    "slug": "risky-reload",
    "pack": "pf2e.feats-srd",
@@ -393,22 +446,6 @@
    "frequency": null,
    "selfEffect": null,
    "description": "<p><strong>Requirements</strong> You're wielding two weapons, each in a different hand. At least one of these weapons must be a loaded firearm or loaded crossbow.</p>\n<hr />\n<p>You attack with both your weapons in a furious barrage. Strike twice, once with each weapon.</p>",
-   "outcome": "partial",
-   "reason": "requirement outside the closed set"
-  },
-  {
-   "name": "Warning Shot",
-   "slug": "warning-shot",
-   "pack": "pf2e.feats-srd",
-   "type": "feat",
-   "actionType": "action",
-   "actions": 1,
-   "traits": [
-    "gunslinger"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p><strong>Requirements</strong> You're wielding a loaded firearm.</p><hr /><p>Who needs words when the roar of a gun is so much more succinct? You attempt to @UUID[Compendium.pf2e.actionspf2e.Item.2u915NdUyQan6uKF]{Demoralize} a foe by firing your weapon into the air, using the firearm's maximum range rather than the usual range of 30 feet. This check doesn't take the –4 circumstance penalty if the target doesn't share a language with you.</p>",
    "outcome": "partial",
    "reason": "requirement outside the closed set"
   },
@@ -577,22 +614,6 @@
    "frequency": null,
    "selfEffect": null,
    "description": "<p><strong>Requirements</strong> You're wielding a loaded firearm or crossbow.</p><hr /><p>You blast a bullet through one foe and into another. Choose two targets, one of which would give the other lesser cover against your ranged attacks. Make a single ranged Strike with the required weapon against both targets. This attack ignores any lesser cover the nearer target provides the other. Roll damage only once and apply it to each creature you hit. Penetrating Fire counts as two attacks for your multiple attack penalty.</p>",
-   "outcome": "partial",
-   "reason": "requirement outside the closed set"
-  },
-  {
-   "name": "Phalanx Breaker",
-   "slug": "phalanx-breaker",
-   "pack": "pf2e.feats-srd",
-   "type": "feat",
-   "actionType": "action",
-   "actions": 2,
-   "traits": [
-    "gunslinger"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p><strong>Requirements</strong> You're wielding a two-handed firearm or a two-handed crossbow.</p>\n<hr />\n<p>You know that to take out an enemy formation, you must punch a hole through its center. Make a ranged Strike with the required weapon against a target within the weapon's first range increment. The target is pushed directly back 10 feet (20 feet on a critical hit), and if this pushes the target into an obstacle, the target takes bludgeoning damage equal to half your level.</p>",
    "outcome": "partial",
    "reason": "requirement outside the closed set"
   },
@@ -1232,23 +1253,6 @@
    "frequency": null,
    "selfEffect": null,
    "description": "<p>Preparing in every way for your next assault, you both relocate yourself and ready your Spellstrike. You recharge your Spellstrike and either Stride up to half your Speed or Step.</p>",
-   "outcome": "unsupported",
-   "reason": "no 'Choose a target within N feet.' sentence"
-  },
-  {
-   "name": "Running Reload",
-   "slug": "running-reload",
-   "pack": "pf2e.feats-srd",
-   "type": "feat",
-   "actionType": "action",
-   "actions": 1,
-   "traits": [
-    "gunslinger",
-    "ranger"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p>You can reload your weapon on the move. You Stride, Step, or @UUID[Compendium.pf2e.actionspf2e.Item.VMozDqMMuK5kpoX4]{Sneak}, then Interact to reload.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
   },

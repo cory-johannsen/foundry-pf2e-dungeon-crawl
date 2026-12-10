@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
 import { runAudit, classifyEntry, inPopulation, hasImpulseState, hasMechanicalOutcome, GROUPS } from "../tools/audit-archetype-feats.mjs";
+import { GUNSLINGER_FEATS } from "../scripts/firearm-state.mjs";
 
 const load = (name) => JSON.parse(readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8"));
 const FIXTURES = {
@@ -70,14 +71,27 @@ describe("generalized feat-population audit (#999)", () => {
     }
   });
 
-  it("marks the reviewed Magus feats (MAGUS_FEATS, #1389) as modeled and nothing else in the group (#1389)", () => {
+  it("marks the reviewed Magus feats (MAGUS_FEATS, #1389) and Gunslinger feats (GUNSLINGER_FEATS, #1390) as modeled and nothing else in the group", () => {
     const rows = FIXTURES["magus-gunslinger"].entries;
     const modeled = rows.filter((r) => r.outcome === "override").map((r) => r.slug).sort();
-    expect(modeled).toEqual(["cascading-ray", "distracting-spellstrike", "lunging-spellstrike", "rapid-recharge", "spell-swipe"].filter((slug) => rows.some((r) => r.slug === slug)));
-    expect(modeled.length).toBeGreaterThanOrEqual(4);
+    const reviewed = ["cascading-ray", "distracting-spellstrike", "lunging-spellstrike", "rapid-recharge", "spell-swipe", ...GUNSLINGER_FEATS.keys()];
+    expect(modeled).toEqual(reviewed.filter((slug) => rows.some((r) => r.slug === slug)).sort());
+    expect(modeled.length).toBeGreaterThanOrEqual(8);
     expect(rows.find((r) => r.slug === "spell-swipe")).toMatchObject({ outcome: "override", shape: "spellstrike:spellSwipe", reason: null });
-    // the Gunslinger half is untouched: every row there keeps its pre-#1389 outcome
-    expect(rows.filter((r) => r.traits.includes("gunslinger") && r.outcome === "override")).toEqual([]);
+  });
+
+  it("marks each reviewed Gunslinger feat as an override with its own shape (#1390)", () => {
+    const rows = FIXTURES["magus-gunslinger"].entries;
+    for (const [slug, entry] of GUNSLINGER_FEATS) {
+      expect(rows.find((r) => r.slug === slug), slug).toMatchObject({ outcome: "override", shape: `gunslinger:${entry.kind}`, reason: null });
+    }
+  });
+
+  it("a Gunslinger feat whose text drifted from its pinned verifiedText falls back to the ordinary classification (#1390)", () => {
+    const real = FIXTURES["magus-gunslinger"].entries.find((r) => r.slug === "phalanx-breaker");
+    expect(classifyEntry(real, "magus-gunslinger").outcome).toBe("override");
+    const drifted = { ...real, description: real.description.replace("half your level", "one third your level") };
+    expect(classifyEntry(drifted, "magus-gunslinger").outcome).not.toBe("override");
   });
 
   it("a Magus feat whose text drifted from its pinned verifiedText falls back to the ordinary classification (#1389)", () => {
