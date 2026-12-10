@@ -110,11 +110,11 @@ git commit -m "feat: wounded targets take +1d6 precision from any attacker (Refs
 
 ### Task 5: Audit, architecture, version, PR
 
-- [ ] **Step 1:** Add both abilities to the reviewed-override slice and regenerate the self-ability audit fixture rows (they leave `oneOffRider`; if the hook was unusable, Surgical Rend's wound is listed with the missing part) and review the diff. Add a vocabulary test that each entry is described to the model (the Flurry's legal total and AC bonus; Surgical Rend's wound).
-- [ ] **Step 2:** Run `update-architecture-docs` (new `scripts/surgical-wound.mjs`, imported by `dungeon-combat.mjs`) and commit its output.
-- [ ] **Step 3:** `npx vitest run` Expected: PASS.
-- [ ] **Step 4:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
-- [ ] **Step 5: PR.** Body says "Refs #1763" (no closing keyword), records the damage-card findings and flags the excluded-trait list for owner review. It needs a live check (a Calikang Flurry on four foes; a PC hitting a wounded target), so after merge with an explicit `--subject/--body` the worker sets `verification`, removes `in progress` and `claimed`, keeps the issue open.
+- [x] **Step 1:** Add both abilities to the reviewed-override slice and regenerate the self-ability audit fixture rows (they leave `oneOffRider`; if the hook was unusable, Surgical Rend's wound is listed with the missing part) and review the diff. Add a vocabulary test that each entry is described to the model (the Flurry's legal total and AC bonus; Surgical Rend's wound).
+- [x] **Step 2:** Run `update-architecture-docs` (new `scripts/surgical-wound.mjs`, imported by `dungeon-combat.mjs`) and commit its output.
+- [x] **Step 3:** `npx vitest run` Expected: PASS.
+- [x] **Step 4:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
+- [x] **Step 5: PR.** Body says "Refs #1763" (no closing keyword), records the damage-card findings and flags the excluded-trait list for owner review. It needs a live check (a Calikang Flurry on four foes; a PC hitting a wounded target), so after merge with an explicit `--subject/--body` the worker sets `verification`, removes `in progress` and `claimed`, keeps the issue open.
 ```bash
 git add docs scripts tests module.json
 git commit -m "feat: strike leftovers audit rows and architecture; bump version for #1763"

@@ -44,6 +44,14 @@ describe("Surgical Rend execution", () => {
     expect(turnState(combat)).toMatchObject({ mapIncrement: 2 });
   });
 
+  it("tells the model about the wound", async () => {
+    const { combat } = await rendAgainst(["humanoid"]);
+    const [entry] = (await getPendingAgentTurn(combat)).npcStrikeVocabulary;
+    expect(entry.summary).toBe(
+      "claw damage again to pc (hit by two claw Strikes in a row); not an attack; if it is a living creature with organs and muscle, wounds it: Strikes against it deal +1d6 precision until it is restored to maximum Hit Points",
+    );
+  });
+
   it("wounds a living creature: the system effect with the wound flag, not tagged as a combat-end self effect", async () => {
     const { pc, npc, combat } = await rendAgainst(["humanoid"]);
     await getPendingAgentTurn(combat);
