@@ -216,7 +216,7 @@ describe('AURA_LINKED_ABILITIES (#1097)', () => {
 
   it('auraLinkedAuditRows lists each creature and its gmNoted pieces', () => {
     const rows = auraLinkedAuditRows();
-    expect(rows.map((r) => r.name).sort()).toEqual(['Consume Death', 'Consume Death', 'Focus Beauty', 'Focus Beauty', 'Focus Beauty', 'Focus Beauty', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze', 'Focused Gaze', 'Focused Gaze', 'Focused Gaze', 'Focused Gaze', 'Petrifying Gaze']);
+    expect(rows.map((r) => r.name).sort()).toEqual(['Consume Death', 'Consume Death', 'Focus Beauty', 'Focus Beauty', 'Focus Beauty', 'Focus Beauty', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze', 'Focus Gaze', 'Focused Gaze', 'Focused Gaze', 'Focused Gaze', 'Focused Gaze', 'Petrifying Gaze']);
     const hesperid = rows.find((r) => r.creatures.includes('Hesperid Queen'));
     expect(hesperid.gmNotes).toEqual([]);
     const lampad = rows.find((r) => r.creatures.includes('Lampad Queen'));
@@ -228,7 +228,7 @@ describe('AURA_LINKED_ABILITIES (#1097)', () => {
 
 // #1773: the audit rows say which entries are sibling-save ones.
 describe('auraLinkedAuditRows siblingSave (#1773)', () => {
-  const SIBLINGS = ['Augur', 'Bandersnatch', 'Bythos', 'Eremite', 'Interlocutor', 'Mothman', 'Nabasu', 'Ostiarius', 'Sacristan', 'Vrolikai', 'Ziberae']; // #1784: plus the Consume Death creatures
+  const SIBLINGS = ['Anguished Flame', 'Augur', 'Bandersnatch', 'Bythos', 'Eremite', 'Interlocutor', 'Mothman', 'Nabasu', 'Ostiarius', 'Sacristan', 'Vrolikai', 'Ziberae']; // #1784: plus the Consume Death creatures; #1795: the Anguished Flame
   it('every row names its creatures explicitly and flags siblingSave', () => {
     const rows = auraLinkedAuditRows();
     for (const r of rows) {
