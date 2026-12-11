@@ -144,6 +144,7 @@ import { isFrightenedLocked } from "./unveil-secret.mjs";
 import { flashWebMarkerOf, escapeWebCandidates, executeEscapeWeb, freeFromWeb } from "./flash-web.mjs";
 import { dropSpeechRestricted, speechExecutionRefusal } from "./steal-breath.mjs";
 import { mirrorImmunity, resolveImmunityContext, secondsWindow } from "./immunity-effect.mjs";
+import { readActorImmunity, withImmunityEntry } from "./npc-ability-immunity-record.mjs";
 import { findSaveOutcomeEffects, applyOutcomeEffects, createTimedEffectFromRules, timedEffectDuration, startSuffocating, removeStealKnowledgePartner, createRemainingAir } from "./save-outcome-effects.mjs";
 import {
   onCombatantTurnStart as saveOutcomeTurnStart,
@@ -22778,10 +22779,17 @@ export async function clearAntagonizeForCombat(combat) {
 }
 
 /** #915: an NPC ability's "temporarily immune ... for N" window, as a
- * game-clock (worldTime) timestamp keyed by ability item then target --
- * the same shape #909's demoralizeImmunity uses. 0 when never recorded. */
+ * game-clock (worldTime) timestamp. #1817: the durable record is a flag on the
+ * target actor (keyed by the source token UUID and the ability slug) so it
+ * outlives the combat; the Combat flag (item id then target) is the in-fight
+ * copy. Returns the later of the two; 0 when never recorded. */
 export function getNpcAbilityImmunityUntil(combat, itemId, targetId) {
-  return combat.getFlag(MODULE_ID, "npcAbilityImmunity")?.[itemId]?.[targetId] ?? 0;
+  const fromCombat = combat.getFlag(MODULE_ID, "npcAbilityImmunity")?.[itemId]?.[targetId] ?? 0;
+  const ctx = resolveImmunityContext(combat, itemId, targetId);
+  if (!ctx?.sourceKey) return fromCombat;
+  const now = globalThis.game?.time?.worldTime ?? 0;
+  const fromActor = readActorImmunity(ctx.targetActor, ctx.sourceKey, actionItemSlug(ctx.item));
+  return Math.max(fromCombat, fromActor > now ? fromActor : 0);
 }
 
 export async function setNpcAbilityImmunityUntil(combat, itemId, targetId, worldTimeExpiry) {
@@ -22790,6 +22798,17 @@ export async function setNpcAbilityImmunityUntil(combat, itemId, targetId, world
     ...current,
     [itemId]: { ...(current[itemId] ?? {}), [targetId]: worldTimeExpiry },
   });
+  // #1817: the durable copy on the target actor; never blocks the Combat flag.
+  try {
+    const ctx = resolveImmunityContext(combat, itemId, targetId);
+    if (ctx?.sourceKey && typeof ctx.targetActor.setFlag === "function") {
+      const now = globalThis.game?.time?.worldTime ?? 0;
+      const existing = ctx.targetActor.getFlag?.(MODULE_ID, "npcAbilityImmunity");
+      await ctx.targetActor.setFlag(MODULE_ID, "npcAbilityImmunity", withImmunityEntry(existing, ctx.sourceKey, actionItemSlug(ctx.item), worldTimeExpiry, now));
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1817: recording post-save immunity on the target actor failed:`, err?.message);
+  }
   // #1210: display-only mirror on the effects list; gating stays on the flag.
   await mirrorImmunityFromCombat(combat, itemId, targetId, () => secondsWindow(worldTimeExpiry));
 }
