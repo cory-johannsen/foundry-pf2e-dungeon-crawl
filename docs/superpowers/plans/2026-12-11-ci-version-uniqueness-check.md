@@ -34,6 +34,7 @@
 - **History search cost.** The repo's manifest has thousands of bumps. One `git log <rev> -p -U0 --format= -G'"version"' -- <manifest>` call, parsing the `+`/`-` version lines, is a single process; do not run `git show` per commit.
 - **Tag race on push.** The `Release` workflow tags the merge commit's version on the same push. In push mode ignore tags that point at `HEAD` (`git tag --points-at HEAD`); a duplicate of an older number is still caught by its older tag and by the history set, which excludes `HEAD` (search from `HEAD^`).
 - **CLAUDE.md's last sentence in Versioning goes stale** ("No hook or CI check enforces the bump"). Task 4 amends it to say the `test` workflow now checks it (#2064). That mixes docs with runtime files, so the PR bumps anyway.
+- **CLAUDE.md's "`modules/` counts as runtime ... a change there bumps the code version" sentence is ambiguous** (read literally it contradicts the two-module paragraph for art-only changes). The check implements the two-module reading (art-only needs no code bump). The worker does NOT reword that sentence: it is the owner's policy text. The worker quotes the ambiguity in the PR body for the owner, with the specifier's suggested wording ("`modules/art/` changes bump the art version; `.github/` and the rest of `modules/` bump the code version"), and the owner decides. Task 4 still edits only the "No hook or CI check enforces the bump" sentence.
 - **#2065 reuses `tools/lib/docs-only.mjs`.** Plan #2065 after this merges, or have it import the helper; it must not copy the list.
 
 ---
