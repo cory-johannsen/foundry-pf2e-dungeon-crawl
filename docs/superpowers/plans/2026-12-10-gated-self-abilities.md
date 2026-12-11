@@ -106,11 +106,11 @@ git commit -m "feat: Rebuild, Wallow and Jury-Rig (Refs #1744)"
 - Modify: the model-facing description (`describeNpcSelfAbility` path in `scripts/npc-self-parse.mjs`): each offered entry says what it consumes and which terrain it needs; `tests/fixtures/npc-self-ability-audit.json` (the rows leave `multiStep` and `selfEffectOutsideGrammar`; Water Healing records its out-of-combat reason; regenerate with the audit tool and review the diff)
 - Test: `tests/npc-gated-self-vocabulary.test.mjs` (new)
 
-- [ ] **Step 1: Write failing tests:** the description of each entry names its consumption and terrain; the audit shows the five abilities modeled with the others unchanged; a new unreviewed variant fails the audit test.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/npc-gated-self-vocabulary.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify pass:** same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** the description of each entry names its consumption and terrain; the audit shows the five abilities modeled with the others unchanged; a new unreviewed variant fails the audit test.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/npc-gated-self-vocabulary.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify pass:** same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: gated self-ability vocabulary and audit rows (Refs #1744)"
@@ -118,10 +118,10 @@ git commit -m "feat: gated self-ability vocabulary and audit rows (Refs #1744)"
 
 ### Task 5: Architecture docs, full suite, version bump, PR
 
-- [ ] **Step 1:** Run `update-architecture-docs` (new `scripts/npc-gated-self.mjs`, imported by `npc-self-parse.mjs` and `dungeon-combat.mjs`) and commit.
-- [ ] **Step 2:** `npx vitest run` Expected: PASS.
-- [ ] **Step 3:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
-- [ ] **Step 4: PR.** Body says "Refs #1744" (no closing keyword), records the coin-storage and persistent-recovery findings. It needs a live check (a dockhand's Swig with and without a bottle; a Desecrated Guardian beside rubble), so after merge with an explicit `--subject/--body` the worker sets `verification`, removes `in progress` and `claimed`, keeps the issue open.
+- [x] **Step 1:** Run `update-architecture-docs` (new `scripts/npc-gated-self.mjs`, imported by `npc-self-parse.mjs` and `dungeon-combat.mjs`) and commit.
+- [x] **Step 2:** `npx vitest run` Expected: PASS.
+- [x] **Step 3:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
+- [x] **Step 4: PR.** Body says "Refs #1744" (no closing keyword), records the coin-storage and persistent-recovery findings. It needs a live check (a dockhand's Swig with and without a bottle; a Desecrated Guardian beside rubble), so after merge with an explicit `--subject/--body` the worker sets `verification`, removes `in progress` and `claimed`, keeps the issue open.
 ```bash
 git add docs module.json
 git commit -m "chore: architecture docs and version bump for #1744"

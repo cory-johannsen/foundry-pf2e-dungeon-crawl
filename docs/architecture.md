@@ -303,6 +303,15 @@ before the regex grammar. `allyMatchesBuffFilter` in `dungeon-combat.mjs` gains 
 `alignmentTrait`, `traitGroup` and `living` filters. `npc-ally-area-apply.mjs` (no imports,
 injected deps) writes the per-ally immunity windows and runs Healing Pulse's single shared heal,
 called from a thin `applyNpcAllyEffect`.
+#1744 adds the NPC gated self-abilities: `npc-gated-self.mjs` (reviewed table
+`data/npc-gated-self-abilities.json`, pinned per item by `descriptionHash`, schema
+`data/schema/npc-gated-self-abilities.schema.json`; imports only `npc-prose-table.mjs`) holds the
+pure rules (`evaluateGate` over injected facts, `wallowAmounts`, `gateFactsFromItems`,
+`consumptionPlan`, `LEFT_OUT`). `npc-gated-self-apply.mjs` (imports only `npc-gated-self.mjs`,
+injected deps) runs the use: re-check the gate, consume, create the `gatedSelfEffect`-flagged effect
+(not `agentSelfEffect`), heal or grant temp HP, record the immunity window. `dungeon-combat.mjs`
+reads the live facts (`readGateFacts`, `terrainKindsAround`) and offers the entries
+(`gatedSelfCandidate`). The audit tool counts a matched item as `handledElsewhere`.
 #1673 adds the Interpose bond record: `bond.mjs` (no imports, injected scene and adjacency) reads the
 GM-set `bond` flag (`{ hostTokenId, state }`), cleans an unreadable or stale record best-effort, and
 backs the `bondedWithHost` and `bondedOrAdjacentToWard` requirement predicates and the
@@ -1084,6 +1093,8 @@ graph LR
     scripts_npc_event_history_apply_mjs["npc-event-history-apply.mjs"]
     scripts_npc_event_history_mjs["npc-event-history.mjs"]
     scripts_npc_fungal_possession_mjs["npc-fungal-possession.mjs"]
+    scripts_npc_gated_self_apply_mjs["npc-gated-self-apply.mjs"]
+    scripts_npc_gated_self_mjs["npc-gated-self.mjs"]
     scripts_npc_hear_command_parse_mjs["npc-hear-command-parse.mjs"]
     scripts_npc_innate_cast_mjs["npc-innate-cast.mjs"]
     scripts_npc_marked_target_apply_mjs["npc-marked-target-apply.mjs"]
@@ -1382,6 +1393,8 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_ally_area_apply_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_marked_target_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_marked_target_apply_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_gated_self_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_gated_self_apply_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_check_abilities_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_swallow_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_carry_mjs
@@ -1802,6 +1815,8 @@ graph LR
   scripts_npc_event_history_mjs --> scripts_creature_events_mjs
   scripts_npc_fungal_possession_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_fungal_possession_mjs --> scripts_creature_events_mjs
+  scripts_npc_gated_self_apply_mjs --> scripts_npc_gated_self_mjs
+  scripts_npc_gated_self_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_marked_target_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_move_parse_mjs --> scripts_npc_ability_parse_mjs
   scripts_npc_move_parse_mjs --> scripts_npc_trample_mjs

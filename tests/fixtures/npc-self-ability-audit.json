@@ -21,11 +21,11 @@
   "shapeCounts": {
     "characterLinkedEffect": 8,
     "conditionalRider": 25,
-    "handledElsewhere": 164,
-    "multiStep": 12,
+    "handledElsewhere": 170,
+    "multiStep": 9,
     "notSelfBuff": 97,
     "requirementPredicate": 57,
-    "selfEffectOutsideGrammar": 19,
+    "selfEffectOutsideGrammar": 16,
     "statefulResource": 1,
     "strikeRider": 45,
     "unmodeledTarget": 86
@@ -467,8 +467,8 @@
       {
         "ability": "Swig",
         "creatureCount": 2,
-        "shape": "multiStep",
-        "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one",
+        "shape": "handledElsewhere",
+        "blockedBy": null,
         "ticket": 1744
       },
       {
@@ -1435,8 +1435,8 @@
       {
         "ability": "Jury-Rig",
         "creatureCount": 1,
-        "shape": "multiStep",
-        "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one",
+        "shape": "handledElsewhere",
+        "blockedBy": null,
         "ticket": 1744
       },
       {
@@ -1753,8 +1753,8 @@
       {
         "ability": "Rebuild",
         "creatureCount": 1,
-        "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
+        "shape": "handledElsewhere",
+        "blockedBy": null,
         "ticket": 1744
       },
       {
@@ -1941,8 +1941,8 @@
       {
         "ability": "Silver Sustenance",
         "creatureCount": 1,
-        "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
+        "shape": "handledElsewhere",
+        "blockedBy": null,
         "ticket": 1744
       },
       {
@@ -2230,8 +2230,8 @@
       {
         "ability": "Wallow",
         "creatureCount": 1,
-        "shape": "multiStep",
-        "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one",
+        "shape": "handledElsewhere",
+        "blockedBy": null,
         "ticket": 1744
       },
       {
@@ -3187,8 +3187,11 @@
       "ability": "Silver Sustenance",
       "family": null,
       "summary": null,
-      "shape": "selfEffectOutsideGrammar",
-      "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "gatedSelf"
+      ]
     },
     {
       "creature": "Demom",
@@ -3875,8 +3878,11 @@
       "ability": "Rebuild",
       "family": null,
       "summary": null,
-      "shape": "selfEffectOutsideGrammar",
-      "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "gatedSelf"
+      ]
     },
     {
       "creature": "Kannitri",
@@ -3942,8 +3948,11 @@
       "ability": "Jury-Rig",
       "family": null,
       "summary": null,
-      "shape": "multiStep",
-      "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "gatedSelf"
+      ]
     },
     {
       "creature": "Kitari Lambossa",
@@ -6181,8 +6190,11 @@
       "ability": "Swig",
       "family": null,
       "summary": null,
-      "shape": "multiStep",
-      "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "gatedSelf"
+      ]
     },
     {
       "creature": "Drill Sergeant",
@@ -6512,8 +6524,11 @@
       "ability": "Swig",
       "family": null,
       "summary": null,
-      "shape": "selfEffectOutsideGrammar",
-      "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "gatedSelf"
+      ]
     },
     {
       "creature": "Elite Duergar Taskmaster",
@@ -8214,8 +8229,11 @@
       "ability": "Wallow",
       "family": null,
       "summary": null,
-      "shape": "multiStep",
-      "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "gatedSelf"
+      ]
     },
     {
       "creature": "Flood Ghoul",
