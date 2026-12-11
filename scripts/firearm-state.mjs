@@ -87,7 +87,7 @@ export function handsOf(weapon) {
   return weapon?.system?.usage?.value === "held-in-two-hands" ? 2 : 1;
 }
 
-function handsHeldOf(item) {
+export function handsHeldOf(item) {
   if (typeof item?.handsHeld === "number") return item.handsHeld;
   const equipped = item?.system?.equipped;
   return equipped?.carryType === "held" ? Number(equipped.handsHeld ?? 1) : 0;

@@ -24,7 +24,7 @@ import {
 describe('initAgentTurnState', () => {
   it('starts with a full action budget, no MAP penalty, no maneuver picks yet, and no flourish/stance/finisher used', () => {
     expect(initAgentTurnState()).toEqual({
-      actionsRemaining: MAX_ACTIONS_PER_TURN, mapIncrement: 0, maneuverPicks: null, flourishUsed: false, stanceUsed: false, finisherUsed: false, lastAction: null, extraActions: [], commanded: [], divineSlotCastThisTurn: false, excludedCandidates: [], pendingConfirm: null, pendingSpellshape: null, usedOnTargets: {},
+      actionsRemaining: MAX_ACTIONS_PER_TURN, mapIncrement: 0, maneuverPicks: null, flourishUsed: false, stanceUsed: false, finisherUsed: false, lastAction: null, extraActions: [], commanded: [], divineSlotCastThisTurn: false, excludedCandidates: [], pendingConfirm: null, pendingSpellshape: null, usedOnTargets: {}, attackActionUsed: false,
     });
   });
 });
@@ -1276,7 +1276,7 @@ describe('applyCandidateToTurnState', () => {
 
   it('increments mapIncrement only for a strike', () => {
     const next = applyCandidateToTurnState({ actionsRemaining: 3, mapIncrement: 0 }, { type: 'strike', cost: 1 });
-    expect(next).toEqual({ actionsRemaining: 2, mapIncrement: 1 });
+    expect(next).toEqual({ actionsRemaining: 2, mapIncrement: 1, attackActionUsed: true });
   });
 
   it('zeroes actionsRemaining for endTurn regardless of what remained', () => {
@@ -1295,7 +1295,7 @@ describe('applyCandidateToTurnState', () => {
       strikes: [{ actionSlug: 'claw', count: 2 }, { actionSlug: 'tail', count: 1 }]
     };
     const next = applyCandidateToTurnState({ actionsRemaining: 3, mapIncrement: 0 }, candidate);
-    expect(next).toEqual({ actionsRemaining: 1, mapIncrement: 3 });
+    expect(next).toEqual({ actionsRemaining: 1, mapIncrement: 3, attackActionUsed: true });
   });
 
   // #940: Trip/Shove/Grapple/Disarm carry the attack trait, so each counts
@@ -1325,7 +1325,7 @@ describe('applyCandidateToTurnState', () => {
     state = applyCandidateToTurnState(state, { type: 'maneuver', slug: 'trip', cost: 1 });
     expect(state.mapIncrement).toBe(2);
     state = applyCandidateToTurnState(state, { type: 'maneuver', slug: 'demoralize', cost: 1 });
-    expect(state).toEqual({ actionsRemaining: 0, mapIncrement: 2, maneuverPicks: null });
+    expect(state).toEqual({ actionsRemaining: 0, mapIncrement: 2, maneuverPicks: null, attackActionUsed: true });
   });
 });
 
@@ -1775,7 +1775,7 @@ describe('applyCandidateToTurnState feat candidates (#910)', () => {
 
   it('charges the feat cost and adds the number of attacks actually made to MAP', () => {
     const next = applyCandidateToTurnState(base, { type: 'feat', kind: 'composite', cost: 2, traits: [], attacks: 2 });
-    expect(next).toEqual({ ...base, actionsRemaining: 1, mapIncrement: 2 });
+    expect(next).toEqual({ ...base, actionsRemaining: 1, mapIncrement: 2, attackActionUsed: true });
   });
 
   it('adds no MAP for a self-effect feat', () => {

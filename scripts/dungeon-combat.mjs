@@ -76,6 +76,7 @@ import { hasUndyingMythItem, loadUndyingMythTable, undyingMythOffer, useUndyingM
 import { loadTriggerTable, getTriggerTable, matchTriggerEntry, takeDamageSource, clearDamageSources, neverFallOffer, useNeverFall, splitFreeOptions, executeTriggerAbility } from "./npc-trigger-abilities.mjs"; // #1699
 import { emitOwnEvent, beginOwnDamage, applyTrackedDamage, finishOwnDamage, withOwnDamage, hasOffGuard, damageTypesOfRoll } from "./npc-own-event.mjs"; // #1699
 import { loadEventTable, getEventTable, matchEventEntry } from "./npc-event-history.mjs"; // #1688
+import { wieldingTwoMelee, oneHandedWeaponHandFree, onlyWielding, hpBelow } from "./npc-own-state.mjs"; // #1686
 import { applyEventHistory } from "./npc-event-history-apply.mjs"; // #1688
 import { loadSwallowTable, swallowEntryFor, swallowDecision, ruptureFrees, swallowedAttackLegal } from "./npc-swallow.mjs"; // #1421
 import { getCarryTable, loadCarryTable, carryAllowance, carryForbidsFly, carryDestination, carryEntries } from "./npc-carry.mjs";
@@ -8217,6 +8218,17 @@ function npcSelfRequirementHolds(predicate, actor, opponents, ctx = {}) {
         hpOf: (id) => combatantById(ctx.combat, id)?.actor?.system?.attributes?.hp?.value,
       });
     }
+    // #1686: the own-state predicates (npc-own-state.mjs) read the held items, HP and turn state.
+    case "wieldingTwoMelee":
+      return wieldingTwoMelee(heldItemsOf(actor));
+    case "oneHandedWeaponHandFree":
+      return oneHandedWeaponHandFree(heldItemsOf(actor));
+    case "onlyWielding":
+      return onlyWielding(heldItemsOf(actor), predicate.name);
+    case "hpBelow":
+      return hpBelow(actor, predicate.value) && (!predicate.enemyAdjacent || opponents.some((o) => o.distanceFeet <= 5));
+    case "noAttackActionThisTurn":
+      return !(ctx.turnState ?? (ctx.combat ? getAgentTurnState(ctx.combat, ctx.combatantId) : null))?.attackActionUsed;
     case "handFree": {
       const hands = heldItemsOf(actor).reduce((n, i) => n + (Number(i.system.equipped.handsHeld) || 0), 0);
       return hands < 2;
@@ -11042,6 +11054,8 @@ export function getAgentTurnState(combat, combatantId) {
         pendingSpellshape: stored.pendingSpellshape ?? null,
         // #1097: state stored before this field existed reads {}.
         usedOnTargets: stored.usedOnTargets ?? {},
+        // #1686: state stored before this field existed reads false (no attack action yet).
+        attackActionUsed: stored.attackActionUsed ?? false,
       }
     : seedRestrictedExtraActions(combat, combatantId, initAgentTurnState());
 }
@@ -11079,6 +11093,8 @@ export async function setAgentTurnState(combat, combatantId, turnState) {
     pendingSpellshape: turnState.pendingSpellshape ?? null,
     // #1097
     usedOnTargets: turnState.usedOnTargets ?? {},
+    // #1686
+    attackActionUsed: turnState.attackActionUsed ?? false,
     counter,
   }));
 }

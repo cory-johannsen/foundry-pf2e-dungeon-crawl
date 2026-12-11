@@ -44,10 +44,12 @@ export function initAgentTurnState() {
   // spell is cast or the turn ends unused.
   // #1097: usedOnTargets ({ [abilityName]: targetId[] }) -- the once-per-turn
   // per-target limit of Focus Beauty; fresh (empty) every turn.
+  // #1686: attackActionUsed -- an action with the attack trait has been taken this turn
+  // (Overtake Soul's "hasn't used an action with the attack trait yet this turn").
   // #978: lastAction (the immediately preceding action this turn, for
   // last-action-gated follow-ups) and extraActions (restricted extra actions,
   // Quickened for Strike/Stride only) are per-turn too.
-  return { actionsRemaining: MAX_ACTIONS_PER_TURN, mapIncrement: 0, maneuverPicks: null, flourishUsed: false, stanceUsed: false, finisherUsed: false, lastAction: null, extraActions: [], commanded: [], divineSlotCastThisTurn: false, excludedCandidates: [], pendingConfirm: null, pendingSpellshape: null, usedOnTargets: {} };
+  return { actionsRemaining: MAX_ACTIONS_PER_TURN, mapIncrement: 0, maneuverPicks: null, flourishUsed: false, stanceUsed: false, finisherUsed: false, lastAction: null, extraActions: [], commanded: [], divineSlotCastThisTurn: false, excludedCandidates: [], pendingConfirm: null, pendingSpellshape: null, usedOnTargets: {}, attackActionUsed: false };
 }
 
 const HIT_OUTCOMES = new Set(['success', 'criticalSuccess']);
@@ -2062,6 +2064,9 @@ export function applyCandidateToTurnState(turnState, candidate) {
     mapIncrement,
     ...(turnState.extraActions ? { extraActions } : {}),
   };
+  // #1686: any action with the attack trait (a Strike, a spell attack, an attack-trait maneuver, a Strike-plus
+  // ability, anything that made attacks) ends "no attack action yet this turn".
+  if (turnState.attackActionUsed || isAttackCandidate(candidate) || candidate.attacks > 0 || candidate.traits?.includes('attack')) next.attackActionUsed = true;
   // #1120: a spellshape feat sets the pending record; any spell cast spends it.
   if (candidate.type === 'feat' && candidate.kind === 'spellshape') next.pendingSpellshape = pendingRecord(candidate, turnState, MAX_ACTIONS_PER_TURN);
   else if (turnState.pendingSpellshape && isSpellCandidate(candidate)) next.pendingSpellshape = null;

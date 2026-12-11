@@ -58,11 +58,11 @@
 **Interfaces:**
 - Produces (pure, in `npc-own-state.mjs`): `wieldingTwoMelee(heldItems): boolean`, `oneHandedWeaponHandFree(heldItems): boolean`, `onlyWielding(heldItems, name): boolean`, `hpBelow(actor, value): boolean`, `anyWeaponHasTrait(heldItems, trait): boolean`. `npcSelfRequirementHolds(predicate, actor, opponents, ctx = {})` adds the cases `wieldingTwoMelee`, `oneHandedWeaponHandFree`, `onlyWielding`, `hpBelow` (with `enemyAdjacent` via `opponents` distance 5 ft footprint-aware, as `enemyWithin` measures) and `noAttackActionThisTurn` (`!ctx.turnState?.attackActionUsed`). The turn state gains `attackActionUsed`.
 
-- [ ] **Step 1: Write failing tests:** the Review Focus predicate cases with stub held items and turn states; `applyCandidateToTurnState` sets `attackActionUsed` for a strike, a multiStrike, a maneuver with the attack trait, an `npcSelf` candidate with `attacks > 0` or an `attack` trait, and not for a Stride or a Demoralize; `getAgentTurnState` of old stored state returns false.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-own-state.test.mjs tests/agent-candidates*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/npc-self-parse-coverage.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1686: own-state predicates and attack-this-turn tracking`.
+- [x] **Step 1: Write failing tests:** the Review Focus predicate cases with stub held items and turn states; `applyCandidateToTurnState` sets `attackActionUsed` for a strike, a multiStrike, a maneuver with the attack trait, an `npcSelf` candidate with `attacks > 0` or an `attack` trait, and not for a Stride or a Demoralize; `getAgentTurnState` of old stored state returns false.
+- [x] **Step 2: Run** `npx vitest run tests/npc-own-state.test.mjs tests/agent-candidates*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/npc-self-parse-coverage.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1686: own-state predicates and attack-this-turn tracking`.
 
 ### Task 2: Table, slice and loader
 
