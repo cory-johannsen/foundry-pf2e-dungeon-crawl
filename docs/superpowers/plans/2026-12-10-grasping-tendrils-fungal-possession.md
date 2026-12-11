@@ -51,11 +51,11 @@
 **Interfaces:**
 - Produces: `sizeAtMost(size, limit): boolean` (pure, exported from `creature-events.mjs`; unknown size is false); Strike event `{ ..., killed: boolean, targetSize: string | null }`; `grabbedCountOf(combat, combatantId): number` (in `dungeon-combat.mjs`, from the grab records) and the prose requirement `grabbedCountAtMost:<n>` true when that count is at most n.
 
-- [ ] **Step 1: Write failing tests:** `sizeAtMost` for every size pair and an unknown size; `lastActionWas` with `killed` and `targetSizeAtMost` for a killing and non-killing Strike and Tiny/Medium/Large targets; the funnel records `killed: true` when the target is defeated after the Strike; `grabbedCountAtMost:1` with 0, 1 and 2 grabbed creatures.
-- [ ] **Step 2: Run** `npx vitest run tests/creature-events.test.mjs tests/npc-prose-abilities-requirements.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the fields, the helper and the requirement.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1702: killed and size history fields, grabbed-count requirement`.
+- [x] **Step 1: Write failing tests:** `sizeAtMost` for every size pair and an unknown size; `lastActionWas` with `killed` and `targetSizeAtMost` for a killing and non-killing Strike and Tiny/Medium/Large targets; the funnel records `killed: true` when the target is defeated after the Strike; `grabbedCountAtMost:1` with 0, 1 and 2 grabbed creatures.
+- [x] **Step 2: Run** `npx vitest run tests/creature-events.test.mjs tests/npc-prose-abilities-requirements.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the fields, the helper and the requirement.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1702: killed and size history fields, grabbed-count requirement`.
 
 ### Task 2: Enemy-only terrain and the cone zone shape
 

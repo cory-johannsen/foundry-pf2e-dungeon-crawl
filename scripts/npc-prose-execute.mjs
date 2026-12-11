@@ -319,6 +319,12 @@ export async function executeNpcProseCandidate(combat, combatant, candidate, dep
     const ctx = { terrainKinds: deps.terrainKindsAt?.(combat, combatant) ?? null };
     if (terrainReqs.some((r) => !proseRequirementHolds(r, actor, ctx))) return { performed: false };
   }
+  // #1702: a grabbed-count requirement is re-checked against the live grab record.
+  const grabReqs = entry.requirements.filter((r) => /^grabbedCountAtMost:/.test(r));
+  if (turnOn && grabReqs.length) {
+    const ctx = { grabbedCount: deps.grabbedCountOf?.(combat, combatant) };
+    if (grabReqs.some((r) => !proseRequirementHolds(r, actor, ctx))) return { performed: false };
+  }
   const frequency = item.system?.frequency;
   if (turnOn && frequency && !(frequency.value > 0)) return { performed: false };
   if (entry.toggleVia && turnOn === isProseToggleOn(actor, entry)) return { performed: false };

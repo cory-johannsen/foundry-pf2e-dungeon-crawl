@@ -130,3 +130,23 @@ describe("onTerrain requirement (#1774)", () => {
     expect(buildNpcProseVocabulary(a.combat, a.combatant, 3, a.deps)).toEqual([]);
   });
 });
+
+describe("grabbedCountAtMost requirement (#1702)", () => {
+  const holds = (req, count) => proseRequirementHolds(req, { type: "npc" }, { grabbedCount: count });
+  it("holds with 0 or 1 grabbed and not with 2", () => {
+    expect(holds("grabbedCountAtMost:1", 0)).toBe(true);
+    expect(holds("grabbedCountAtMost:1", 1)).toBe(true);
+    expect(holds("grabbedCountAtMost:1", 2)).toBe(false);
+  });
+  it("an unreadable count never holds", () => {
+    expect(proseRequirementHolds("grabbedCountAtMost:1", { type: "npc" }, {})).toBe(false);
+  });
+  it("the vocabulary reads the count through deps.grabbedCountOf", () => {
+    const e = entry({ requirements: ["grabbedCountAtMost:1"] });
+    for (const [n, offered] of [[0, 1], [1, 1], [2, 0]]) {
+      const { combat, combatant, deps } = setup({ table: [e] });
+      deps.grabbedCountOf = () => n;
+      expect(buildNpcProseVocabulary(combat, combatant, 3, deps)).toHaveLength(offered);
+    }
+  });
+});

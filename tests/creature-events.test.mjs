@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest";
 import {
   buildEvent, appendEvent, rollTurn, snapshotHeld, emptyLog,
   lastActionWas, usedAbilityRecently, heldCreatureTookDamage,
-  getCreatureLog, setCreatureLog, clearCreatureEvents,
+  getCreatureLog, setCreatureLog, clearCreatureEvents, sizeAtMost, predicateProblems,
 } from "../scripts/creature-events.mjs";
 import { lastActionSatisfies } from "../scripts/npc-strike-shapes.mjs";
 import { initAgentTurnState, recordLastAction, lastActionTypeOf } from "../scripts/agent-candidates.mjs";
@@ -299,5 +299,42 @@ describe("heldCreatureTookDamage (#1688)", () => {
   it("survives the turn rollover (the snapshot is taken at the end of the previous turn)", () => {
     const log = rollTurn(snapshotHeld(emptyLog(), { g: 20 }));
     expect(heldCreatureTookDamage(log, predicate, { heldIds: ["g"], hpOf: hp({ g: 19 }) })).toBe(true);
+  });
+});
+
+describe("killed and target size (#1702)", () => {
+  const SIZES = ["tiny", "sm", "med", "lg", "huge", "grg"];
+  it("sizeAtMost orders tiny < sm < med < lg < huge < grg", () => {
+    for (let i = 0; i < SIZES.length; i++) for (let j = 0; j < SIZES.length; j++) expect(sizeAtMost(SIZES[i], SIZES[j])).toBe(i <= j);
+  });
+  it("an unknown size or limit is false", () => {
+    expect(sizeAtMost("colossal", "med")).toBe(false);
+    expect(sizeAtMost("med", "colossal")).toBe(false);
+    expect(sizeAtMost(null, "med")).toBe(false);
+    expect(sizeAtMost(undefined, "med")).toBe(false);
+  });
+  it("a Strike event carries killed and targetSize from the record", () => {
+    expect(strikeEvent([strike("jaws", "success", "pc", { killed: true, targetSize: "med" })])).toMatchObject({ killed: true, targetSize: "med" });
+    expect(strikeEvent([strike("jaws", "success", "pc", { killed: false, targetSize: "lg" })])).toMatchObject({ killed: false, targetSize: "lg" });
+  });
+  it("an unread kill state and size are left off the event", () => {
+    const event = strikeEvent([strike("jaws", "success")]);
+    expect(event).not.toHaveProperty("killed");
+    expect(event).not.toHaveProperty("targetSize");
+  });
+  const kill = (size, killed = true) => logOf(strikeEvent([strike("jaws", "success", "pc", { killed, targetSize: size })]));
+  it("lastActionWas killed + targetSizeAtMost: a Medium kill passes, a Large kill and a non-kill fail", () => {
+    const p = { kind: "strike", killed: true, targetSizeAtMost: "med" };
+    expect(lastActionWas(kill("med"), p, noCtx)).toBe(true);
+    expect(lastActionWas(kill("tiny"), p, noCtx)).toBe(true);
+    expect(lastActionWas(kill("lg"), p, noCtx)).toBe(false);
+    expect(lastActionWas(kill("med", false), p, noCtx)).toBe(false);
+    expect(lastActionWas(kill(null), p, noCtx)).toBe(false);
+  });
+  it("the validator accepts killed:true and a known targetSizeAtMost and rejects others", () => {
+    expect(predicateProblems({ type: "lastActionWas", kind: "strike", killed: true, targetSizeAtMost: "med" })).toEqual([]);
+    expect(predicateProblems({ type: "lastActionWas", kind: "strike", killed: false })).not.toEqual([]);
+    expect(predicateProblems({ type: "lastActionWas", kind: "strike", targetSizeAtMost: "colossal" })).not.toEqual([]);
+    expect(predicateProblems({ type: "lastActionWas", kind: "move", killed: true })).not.toEqual([]);
   });
 });

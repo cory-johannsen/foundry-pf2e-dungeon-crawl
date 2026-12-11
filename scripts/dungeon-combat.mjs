@@ -8330,6 +8330,11 @@ function npcSelfRequirementHolds(predicate, actor, opponents, ctx = {}) {
   }
 }
 
+/** #1702: how many creatures `combatantId` holds grabbed (the live grab records it is the grabber of). */
+export function grabbedCountOf(combat, combatantId) {
+  return heldCreaturesOf(combat, combatantId).grabbed.length;
+}
+
 /** #1688: the creature log an evaluator context names: `ctx.events`, else the combatant's own in the combat flag. */
 const eventsOfCtx = (ctx) => ctx.events ?? getCreatureLog(ctx.combat, ctx.combatantId);
 
@@ -8356,6 +8361,22 @@ function castSpellOf(actor, candidate) {
   return Number.isFinite(rank) ? { rank, cantrip } : null;
 }
 
+/** #1702: each Strike record with whether its target ended defeated and the target's size (read after the Strike). */
+function withKillFacts(combat, records) {
+  return (records ?? []).map((r) => {
+    if (!r || r.targetId == null) return r;
+    const target = combatantById(combat, r.targetId);
+    if (!target) return r;
+    const hp = target.actor?.system?.attributes?.hp?.value;
+    const size = target.actor?.system?.traits?.size?.value;
+    return {
+      ...r,
+      killed: target.isDefeated === true || (typeof hp === "number" && hp <= 0),
+      ...(typeof size === "string" && size ? { targetSize: size } : {}),
+    };
+  });
+}
+
 /** #1688: the funnel's write -- the event an executed candidate left, appended to the combatant's log.
  * Never throws (the log is advisory; a failed write must not stall the turn). */
 async function recordCreatureEvent(combat, combatant, candidate, executionResult, { strikeRecords, move }) {
@@ -8367,7 +8388,7 @@ async function recordCreatureEvent(combat, combatant, candidate, executionResult
       index: log.current.length,
       worldTime: globalThis.game?.time?.worldTime ?? 0,
       name: item?.name ?? null,
-      strikeRecords: annotateStrikeRecords(combatant.id, strikeRecords), // #1701: the target's Off-Guard state at the hit
+      strikeRecords: withKillFacts(combat, annotateStrikeRecords(combatant.id, strikeRecords)), // #1701: the target's Off-Guard state at the hit
       move,
       spell: castSpellOf(combatant.actor, candidate), // #1700
     });
@@ -25603,6 +25624,8 @@ async function proseDeps() {
         return null;
       }
     },
+    // #1702: the creatures the combatant holds grabbed (for grabbedCountAtMost).
+    grabbedCountOf: (combat, combatant) => grabbedCountOf(combat, combatant?.id),
     record: recordNpcAbilityExpiry,
     endOfNextTurn: endOfTargetsNextTurn,
     createTimedEffectFromRules,
