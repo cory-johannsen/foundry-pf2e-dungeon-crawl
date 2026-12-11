@@ -70,11 +70,11 @@
 **Interfaces:**
 - One entry per distinct text (the four shapes in the findings; many creatures share a text, so a text matches by hash and an entry may list its creatures in `reviewer`). Amounts are entered by hand from each text and cross-checked against the item's `@Damage[N[healing]]` (and the condition value from the `Drained N` link text) by the test. Left out and listed with the missing requirement: Vikandian's panache, Drain Qi, Drain Thoughts.
 
-- [ ] **Step 1: Write failing tests:** every slice item matches exactly one entry or is on the listed-out list with a reason; a one-word text change does not match; the healing amount and starting values equal what the item text states; the Asanbosam, Dancing Lady, Vrykolakas and Ezio Gaeta (percentMax) entries have their own rules; the three left-out abilities have no entry.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-drain-table.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement:** build the slice from the pack JSON, then enter the table.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1684: reviewed drain table`.
+- [x] **Step 1: Write failing tests:** every slice item matches exactly one entry or is on the listed-out list with a reason; a one-word text change does not match; the healing amount and starting values equal what the item text states; the Asanbosam, Dancing Lady, Vrykolakas and Ezio Gaeta (percentMax) entries have their own rules; the three left-out abilities have no entry.
+- [x] **Step 2: Run** `npx vitest run tests/npc-drain-table.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement:** build the slice from the pack JSON, then enter the table.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1684: reviewed drain table`.
 
 ### Task 3: Predicate, offer and executor
 

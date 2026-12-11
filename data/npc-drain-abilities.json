@@ -1,0 +1,1010 @@
+{
+  "version": 1,
+  "note": "#1684: reviewed drain variants (Drink Blood, Drink Essence, Slurp Blood and the Blood Hag's Drain Blood; pf2e 8.7.2, tests/fixtures/npc-drain-slice.json). One entry per distinct item text. An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item of the same name; changed text disables it. killAt is the Drained value that kills (null: the text has no kill clause); maxDrained caps the value. The items left out and why are LEFT_OUT in scripts/npc-drain.mjs.",
+  "entries": [
+    {
+      "key": "drain|drink-blood-raudltz-arudora-09d2",
+      "ability": "drinkBlood",
+      "name": "Drink Blood",
+      "descriptionHash": "09d2fcb6b80122",
+      "targetRule": "helpless",
+      "checkRule": "grabbedOnly",
+      "kind": "condition",
+      "conditions": [
+        {
+          "slug": "drained",
+          "start": 2
+        }
+      ],
+      "damage": null,
+      "heal": {
+        "shape": "fixed",
+        "amount": 16
+      },
+      "killAt": 5,
+      "maxDrained": null,
+      "reviewer": "#1684 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-drain-slice.json): creatures with this exact text: Raudltz Arudora.",
+      "fixture": {
+        "name": "Drink Blood",
+        "descriptionHash": "09d2fcb6b80122"
+      }
+    },
+    {
+      "key": "drain|drink-blood-harmony-in-agony-1970",
+      "ability": "drinkBlood",
+      "name": "Drink Blood",
+      "descriptionHash": "1970557597de60",
+      "targetRule": "helpless",
+      "checkRule": "grabbedOnly",
+      "kind": "condition",
+      "conditions": [
+        {
+          "slug": "drained",
+          "start": 2
+        }
+      ],
+      "damage": null,
+      "heal": {
+        "shape": "fixed",
+        "amount": 16
+      },
+      "killAt": null,
+      "maxDrained": null,
+      "reviewer": "#1684 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-drain-slice.json): creatures with this exact text: Harmony In Agony, Weeping Jack.",
+      "fixture": {
+        "name": "Drink Blood",
+        "descriptionHash": "1970557597de60"
+      }
+    },
+    {
+      "key": "drain|drink-blood-hyrune-loxenna-12fa",
+      "ability": "drinkBlood",
+      "name": "Drink Blood",
+      "descriptionHash": "12fa2223a14d77",
+      "targetRule": "helpless",
+      "checkRule": "grabbedOnly",
+      "kind": "condition",
+      "conditions": [
+        {
+          "slug": "drained",
+          "start": 2
+        }
+      ],
+      "damage": null,
+      "heal": {
+        "shape": "fixed",
+        "amount": 22
+      },
+      "killAt": null,
+      "maxDrained": null,
+      "reviewer": "#1684 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-drain-slice.json): creatures with this exact text: Hyrune Loxenna.",
+      "fixture": {
+        "name": "Drink Blood",
+        "descriptionHash": "12fa2223a14d77"
+      }
+    },
+    {
+      "key": "drain|drink-blood-vampire-guardian-0e6c",
+      "ability": "drinkBlood",
+      "name": "Drink Blood",
+      "descriptionHash": "0e6ca85c7f6fe9",
+      "targetRule": "helpless",
+      "checkRule": "grabbedOnly",
+      "kind": "condition",
+      "conditions": [
+        {
+          "slug": "drained",
+          "start": 1
+        }
+      ],
+      "damage": null,
+      "heal": {
+        "shape": "fixed",
+        "amount": 13
+      },
+      "killAt": null,
+      "maxDrained": null,
+      "reviewer": "#1684 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-drain-slice.json): creatures with this exact text: Vampire Guardian.",
+      "fixture": {
+        "name": "Drink Blood",
+        "descriptionHash": "0e6ca85c7f6fe9"
+      }
+    },
+    {
+      "key": "drain|drink-blood-lady-siccale-0d1e",
+      "ability": "drinkBlood",
+      "name": "Drink Blood",
+      "descriptionHash": "0d1e4d4116fe08",
+      "targetRule": "helpless",
+      "checkRule": "grabbedOnly",
+      "kind": "condition",
+      "conditions": [
+        {
+          "slug": "drained",
+          "start": 2
+        }
+      ],
+      "damage": null,
+      "heal": {
+        "shape": "fixed",
+        "amount": 36
+      },
+      "killAt": 5,
+      "maxDrained": null,
+      "reviewer": "#1684 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-drain-slice.json): creatures with this exact text: Lady Siccale.",
+      "fixture": {
+        "name": "Drink Blood",
+        "descriptionHash": "0d1e4d4116fe08"
+      }
+    },
+    {
+      "key": "drain|drink-blood-hedvend-vi-179a",
+      "ability": "drinkBlood",
+      "name": "Drink Blood",
+      "descriptionHash": "179a6bd80f8ca9",
+      "targetRule": "helpless",
+      "checkRule": "grabbedOnly",
+      "kind": "condition",
+      "conditions": [
+        {
+          "slug": "drained",
+          "start": 1
+        }
+      ],
+      "damage": null,
+      "heal": {
+        "shape": "fixed",
+        "amount": 10
+      },
+      "killAt": 5,
+      "maxDrained": null,
+      "reviewer": "#1684 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-drain-slice.json): creatures with this exact text: Hedvend VI.",
+      "fixture": {
+        "name": "Drink Blood",
+        "descriptionHash": "179a6bd80f8ca9"
+      }
+    },
+    {
+      "key": "drain|drink-blood-freileth-0822",
+      "ability": "drinkBlood",
+      "name": "Drink Blood",
+      "descriptionHash": "082203efaf6c24",
+      "targetRule": "helpless",
+      "checkRule": "grabbedOnly",
+      "kind": "condition",
+      "conditions": [
+        {
+          "slug": "drained",
+          "start": 2
+        }
+      ],
+      "damage": null,
+      "heal": {
+        "shape": "fixed",
+        "amount": 10
+      },
+      "killAt": 5,
+      "maxDrained": null,
+      "reviewer": "#1684 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-drain-slice.json): creatures with this exact text: Freileth, Ilnaphrae, Kaba, Shadowpact Vampire, The Count of Petals, Vampire Count, Vampire Mastermind, Xarbaene.",
+      "fixture": {
+        "name": "Drink Blood",
+        "descriptionHash": "082203efaf6c24"
+      }
+    },
+    {
+      "key": "drain|drink-blood-the-heartwood-rots-0e6e",
+      "ability": "drinkBlood",
+      "name": "Drink Blood",
+      "descriptionHash": "0e6ed3fce7c7cb",
+      "targetRule": "helpless",
+      "checkRule": "grabbedOnly",
+      "kind": "condition",
+      "conditions": [
+        {
+          "slug": "drained",
+          "start": 1
+        }
+      ],
+      "damage": null,
+      "heal": {
+        "shape": "fixed",
+        "amount": 5
+      },
+      "killAt": 5,
+      "maxDrained": null,
+      "reviewer": "#1684 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-drain-slice.json): creatures with this exact text: The Heartwood Rots, Vampire Servitor.",
+      "fixture": {
+        "name": "Drink Blood",
+        "descriptionHash": "0e6ed3fce7c7cb"
+      }
+    },
+    {
+      "key": "drain|drink-blood-enraged-the-heartwood-rots-0969",
+      "ability": "drinkBlood",
+      "name": "Drink Blood",
+      "descriptionHash": "0969bfe75b08fc",
+      "targetRule": "helpless",
+      "checkRule": "grabbedOnly",
+      "kind": "condition",
+      "conditions": [
+        {
+          "slug": "drained",
+          "start": 1
+        }
+      ],
+      "damage": null,
+      "heal": {
+        "shape": "fixed",
+        "amount": 10
+      },
+      "killAt": 5,
+      "maxDrained": null,
+      "reviewer": "#1684 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-drain-slice.json): creatures with this exact text: Enraged The Heartwood Rots.",
+      "fixture": {
+        "name": "Drink Blood",
+        "descriptionHash": "0969bfe75b08fc"
+      }
+    },
+    {
+      "key": "drain|drink-blood-bolger-trusk-5-6-16c3",
+      "ability": "drinkBlood",
+      "name": "Drink Blood",
+      "descriptionHash": "16c3591530c8c5",
+      "targetRule": "helpless",
+      "checkRule": "grabbedOnly",
+      "kind": "condition",
+      "conditions": [
+        {
+          "slug": "drained",
+          "start": 2
+        }
+      ],
+      "damage": null,
+      "heal": {
+        "shape": "fixed",
+        "amount": 10
+      },
+      "killAt": null,
+      "maxDrained": null,
+      "reviewer": "#1684 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-drain-slice.json): creatures with this exact text: Bolger Trusk (5-6), Bolger Trusk (7-8), Evasive Vampire Count, Weak Evasive Vampire Count.",
+      "fixture": {
+        "name": "Drink Blood",
+        "descriptionHash": "16c3591530c8c5"
+      }
+    },
+    {
+      "key": "drain|drink-blood-cunning-vampire-spawn-1bbf",
+      "ability": "drinkBlood",
+      "name": "Drink Blood",
+      "descriptionHash": "1bbf59b24f43d0",
+      "targetRule": "helpless",
+      "checkRule": "grabbedOnly",
+      "kind": "condition",
+      "conditions": [
+        {
+          "slug": "drained",
+          "start": 1
+        }
+      ],
+      "damage": null,
+      "heal": {
+        "shape": "fixed",
+        "amount": 5
+      },
+      "killAt": null,
+      "maxDrained": null,
+      "reviewer": "#1684 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-drain-slice.json): creatures with this exact text: Cunning Vampire Spawn, Weak Cunning Vampire Spawn.",
+      "fixture": {
+        "name": "Drink Blood",
+        "descriptionHash": "1bbf59b24f43d0"
+      }
+    },
+    {
+      "key": "drain|drink-blood-everburning-mammoth-111a",
+      "ability": "drinkBlood",
+      "name": "Drink Blood",
+      "descriptionHash": "111a7f20a6cd16",
+      "targetRule": "helpless",
+      "checkRule": "grabbedOnly",
+      "kind": "condition",
+      "conditions": [
+        {
+          "slug": "drained",
+          "start": 1
+        }
+      ],
+      "damage": null,
+      "heal": {
+        "shape": "fixed",
+        "amount": 15
+      },
+      "killAt": null,
+      "maxDrained": null,
+      "reviewer": "#1684 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-drain-slice.json): creatures with this exact text: Everburning Mammoth.",
+      "fixture": {
+        "name": "Drink Blood",
+        "descriptionHash": "111a7f20a6cd16"
+      }
+    },
+    {
+      "key": "drain|drink-blood-vampire-servant-1865",
+      "ability": "drinkBlood",
+      "name": "Drink Blood",
+      "descriptionHash": "1865c48dd03478",
+      "targetRule": "helpless",
+      "checkRule": "grabbedOnly",
+      "kind": "condition",
+      "conditions": [
+        {
+          "slug": "drained",
+          "start": 1
+        }
+      ],
+      "damage": null,
+      "heal": {
+        "shape": "fixed",
+        "amount": 5
+      },
+      "killAt": 5,
+      "maxDrained": null,
+      "reviewer": "#1684 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-drain-slice.json): creatures with this exact text: Vampire Servant.",
+      "fixture": {
+        "name": "Drink Blood",
+        "descriptionHash": "1865c48dd03478"
+      }
+    },
+    {
+      "key": "drain|drink-blood-glormungost-076b",
+      "ability": "drinkBlood",
+      "name": "Drink Blood",
+      "descriptionHash": "076ba8a87bc2dc",
+      "targetRule": "helpless",
+      "checkRule": "grabbedOnly",
+      "kind": "condition",
+      "conditions": [
+        {
+          "slug": "drained",
+          "start": 2
+        }
+      ],
+      "damage": null,
+      "heal": {
+        "shape": "fixed",
+        "amount": 6
+      },
+      "killAt": 5,
+      "maxDrained": null,
+      "reviewer": "#1684 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-drain-slice.json): drinks with its tongue; creatures with this exact text: Glormungost.",
+      "fixture": {
+        "name": "Drink Blood",
+        "descriptionHash": "076ba8a87bc2dc"
+      }
+    },
+    {
+      "key": "drain|drink-blood-nalushae-meronis-1e11",
+      "ability": "drinkBlood",
+      "name": "Drink Blood",
+      "descriptionHash": "1e11a86bee9b0b",
+      "targetRule": "helpless",
+      "checkRule": "grabbedOnly",
+      "kind": "condition",
+      "conditions": [
+        {
+          "slug": "drained",
+          "start": 2
+        }
+      ],
+      "damage": null,
+      "heal": {
+        "shape": "fixed",
+        "amount": 9
+      },
+      "killAt": 5,
+      "maxDrained": null,
+      "reviewer": "#1684 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-drain-slice.json): the text drops the word regains before the amount; creatures with this exact text: Nalushae Meronis.",
+      "fixture": {
+        "name": "Drink Blood",
+        "descriptionHash": "1e11a86bee9b0b"
+      }
+    },
+    {
+      "key": "drain|drink-blood-ezio-gaeta-066c",
+      "ability": "drinkBlood",
+      "name": "Drink Blood",
+      "descriptionHash": "066c52c491b467",
+      "targetRule": "helpless",
+      "checkRule": "grabbedOnly",
+      "kind": "condition",
+      "conditions": [
+        {
+          "slug": "drained",
+          "start": 2
+        }
+      ],
+      "damage": null,
+      "heal": {
+        "shape": "percentMax",
+        "percent": 10
+      },
+      "killAt": 5,
+      "maxDrained": null,
+      "reviewer": "#1684 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-drain-slice.json): heals 10% of its maximum HP; creatures with this exact text: Ezio Gaeta.",
+      "fixture": {
+        "name": "Drink Blood",
+        "descriptionHash": "066c52c491b467"
+      }
+    },
+    {
+      "key": "drain|drink-blood-asanbosam-1995",
+      "ability": "drinkBlood",
+      "name": "Drink Blood",
+      "descriptionHash": "199567119a2a99",
+      "targetRule": "helpless",
+      "checkRule": "unlessGrabbed",
+      "kind": "condition",
+      "conditions": [
+        {
+          "slug": "drained",
+          "start": 1
+        }
+      ],
+      "damage": null,
+      "heal": {
+        "shape": "fixed",
+        "amount": 10
+      },
+      "killAt": null,
+      "maxDrained": 3,
+      "reviewer": "#1684 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-drain-slice.json): the victim being Grabbed makes it automatic and otherwise it needs the Athletics check; the value rises to at most Drained 3 with no kill clause; its temporary HP last 1 minute; creatures with this exact text: Asanbosam.",
+      "fixture": {
+        "name": "Drink Blood",
+        "descriptionHash": "199567119a2a99"
+      }
+    },
+    {
+      "key": "drain|drink-blood-baobhan-sith-0937",
+      "ability": "drinkBlood",
+      "name": "Drink Blood",
+      "descriptionHash": "0937600783053f",
+      "targetRule": "bleeding",
+      "checkRule": "always",
+      "kind": "condition",
+      "conditions": [
+        {
+          "slug": "drained",
+          "start": 1
+        }
+      ],
+      "damage": null,
+      "heal": {
+        "shape": "fixed",
+        "amount": 10
+      },
+      "killAt": null,
+      "maxDrained": null,
+      "reviewer": "#1684 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-drain-slice.json): a bleeding creature in reach; the Athletics check is always made; creatures with this exact text: Baobhan Sith, The Dancing Lady.",
+      "fixture": {
+        "name": "Drink Blood",
+        "descriptionHash": "0937600783053f"
+      }
+    },
+    {
+      "key": "drain|drink-blood-vrykolakas-ancient-1c34",
+      "ability": "drinkBlood",
+      "name": "Drink Blood",
+      "descriptionHash": "1c3422b92219db",
+      "targetRule": "lastFangsStrike",
+      "checkRule": "always",
+      "kind": "condition",
+      "conditions": [
+        {
+          "slug": "drained",
+          "start": 2
+        }
+      ],
+      "damage": null,
+      "heal": {
+        "shape": "fixed",
+        "amount": 25
+      },
+      "killAt": null,
+      "maxDrained": null,
+      "reviewer": "#1684 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-drain-slice.json): after a successful fangs Strike, against that Strike's target; the check is always made; creatures with this exact text: Vrykolakas Ancient.",
+      "fixture": {
+        "name": "Drink Blood",
+        "descriptionHash": "1c3422b92219db"
+      }
+    },
+    {
+      "key": "drain|drink-blood-vrykolakas-master-097f",
+      "ability": "drinkBlood",
+      "name": "Drink Blood",
+      "descriptionHash": "097f89e20b5b10",
+      "targetRule": "lastFangsStrike",
+      "checkRule": "always",
+      "kind": "condition",
+      "conditions": [
+        {
+          "slug": "drained",
+          "start": 2
+        }
+      ],
+      "damage": null,
+      "heal": {
+        "shape": "fixed",
+        "amount": 19
+      },
+      "killAt": null,
+      "maxDrained": null,
+      "reviewer": "#1684 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-drain-slice.json): after a successful fangs Strike, against that Strike's target; the check is always made; creatures with this exact text: Vrykolakas Master.",
+      "fixture": {
+        "name": "Drink Blood",
+        "descriptionHash": "097f89e20b5b10"
+      }
+    },
+    {
+      "key": "drain|drink-blood-vrykolakas-spawn-107e",
+      "ability": "drinkBlood",
+      "name": "Drink Blood",
+      "descriptionHash": "107e7afcee0591",
+      "targetRule": "lastFangsStrike",
+      "checkRule": "always",
+      "kind": "condition",
+      "conditions": [
+        {
+          "slug": "drained",
+          "start": 1
+        }
+      ],
+      "damage": null,
+      "heal": {
+        "shape": "fixed",
+        "amount": 10
+      },
+      "killAt": null,
+      "maxDrained": null,
+      "reviewer": "#1684 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-drain-slice.json): after a successful fangs Strike, against that Strike's target; the check is always made; creatures with this exact text: Vrykolakas Spawn.",
+      "fixture": {
+        "name": "Drink Blood",
+        "descriptionHash": "107e7afcee0591"
+      }
+    },
+    {
+      "key": "drain|drink-blood-idebilor-11d9",
+      "ability": "drinkBlood",
+      "name": "Drink Blood",
+      "descriptionHash": "11d92413e41099",
+      "targetRule": "lastFangsStrike",
+      "checkRule": "always",
+      "kind": "condition",
+      "conditions": [
+        {
+          "slug": "drained",
+          "start": 1
+        }
+      ],
+      "damage": null,
+      "heal": {
+        "shape": "fixed",
+        "amount": 11
+      },
+      "killAt": null,
+      "maxDrained": null,
+      "reviewer": "#1684 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-drain-slice.json): after a successful fangs Strike, against that Strike's target; the check is always made; creatures with this exact text: Idebilor.",
+      "fixture": {
+        "name": "Drink Blood",
+        "descriptionHash": "11d92413e41099"
+      }
+    },
+    {
+      "key": "drain|drink-blood-nosferatu-malefactor-0b18",
+      "ability": "drinkBlood",
+      "name": "Drink Blood",
+      "descriptionHash": "0b187877b999e9",
+      "targetRule": "lastFangsStrike",
+      "checkRule": "always",
+      "kind": "condition",
+      "conditions": [
+        {
+          "slug": "drained",
+          "start": 1
+        }
+      ],
+      "damage": null,
+      "heal": {
+        "shape": "fixed",
+        "amount": 13
+      },
+      "killAt": 5,
+      "maxDrained": null,
+      "reviewer": "#1684 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-drain-slice.json): after a successful fangs Strike, against that Strike's target; the check is always made; creatures with this exact text: Nosferatu Malefactor.",
+      "fixture": {
+        "name": "Drink Blood",
+        "descriptionHash": "0b187877b999e9"
+      }
+    },
+    {
+      "key": "drain|drink-blood-nosferatu-overlord-1946",
+      "ability": "drinkBlood",
+      "name": "Drink Blood",
+      "descriptionHash": "194692e808bc3c",
+      "targetRule": "lastFangsStrike",
+      "checkRule": "always",
+      "kind": "condition",
+      "conditions": [
+        {
+          "slug": "drained",
+          "start": 1
+        }
+      ],
+      "damage": null,
+      "heal": {
+        "shape": "fixed",
+        "amount": 21
+      },
+      "killAt": 5,
+      "maxDrained": null,
+      "reviewer": "#1684 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-drain-slice.json): after a successful fangs Strike, against that Strike's target; the check is always made; creatures with this exact text: Nosferatu Overlord.",
+      "fixture": {
+        "name": "Drink Blood",
+        "descriptionHash": "194692e808bc3c"
+      }
+    },
+    {
+      "key": "drain|drain-blood-alisendra-arudora-0bb0",
+      "ability": "drinkBlood",
+      "name": "Drain Blood",
+      "descriptionHash": "0bb077adc95204",
+      "targetRule": "helpless",
+      "checkRule": "grabbedOnly",
+      "kind": "condition",
+      "conditions": [
+        {
+          "slug": "drained",
+          "start": 1
+        }
+      ],
+      "damage": null,
+      "heal": {
+        "shape": "fixed",
+        "amount": 15
+      },
+      "killAt": 5,
+      "maxDrained": null,
+      "reviewer": "#1684 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-drain-slice.json): named Drain Blood; its temporary HP last 1 hour in the text and the module lets them last until used or the encounter ends (1 hour); creatures with this exact text: Alisendra Arudora, Blood Hag.",
+      "fixture": {
+        "name": "Drain Blood",
+        "descriptionHash": "0bb077adc95204"
+      }
+    },
+    {
+      "key": "drain|drink-essence-nizca-iricol-0f37",
+      "ability": "drinkEssence",
+      "name": "Drink Essence",
+      "descriptionHash": "0f3726cd694105",
+      "targetRule": "helpless",
+      "checkRule": "grabbedOnly",
+      "kind": "condition",
+      "conditions": [
+        {
+          "slug": "drained",
+          "start": 1
+        },
+        {
+          "slug": "stupefied",
+          "start": 1
+        }
+      ],
+      "damage": null,
+      "heal": {
+        "shape": "fixed",
+        "amount": 15
+      },
+      "killAt": null,
+      "maxDrained": null,
+      "reviewer": "#1684 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-drain-slice.json): Drained and Stupefied together; a repeat raises the lesser of the two, Drained on a tie (the text lets the user choose); no kill clause; creatures with this exact text: Nizca Iricol.",
+      "fixture": {
+        "name": "Drink Essence",
+        "descriptionHash": "0f3726cd694105"
+      }
+    },
+    {
+      "key": "drain|drink-essence-okoa-1648",
+      "ability": "drinkEssence",
+      "name": "Drink Essence",
+      "descriptionHash": "1648e550e18e6e",
+      "targetRule": "helpless",
+      "checkRule": "grabbedOnly",
+      "kind": "condition",
+      "conditions": [
+        {
+          "slug": "drained",
+          "start": 1
+        },
+        {
+          "slug": "stupefied",
+          "start": 1
+        }
+      ],
+      "damage": null,
+      "heal": {
+        "shape": "fixed",
+        "amount": 13
+      },
+      "killAt": null,
+      "maxDrained": null,
+      "reviewer": "#1684 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-drain-slice.json): Drained and Stupefied together; a repeat raises the lesser of the two, Drained on a tie (the text lets the user choose); no kill clause; creatures with this exact text: Okoa.",
+      "fixture": {
+        "name": "Drink Essence",
+        "descriptionHash": "1648e550e18e6e"
+      }
+    },
+    {
+      "key": "drain|drink-essence-rukh-1466",
+      "ability": "drinkEssence",
+      "name": "Drink Essence",
+      "descriptionHash": "14667a3f225836",
+      "targetRule": "helpless",
+      "checkRule": "grabbedOnly",
+      "kind": "condition",
+      "conditions": [
+        {
+          "slug": "drained",
+          "start": 1
+        },
+        {
+          "slug": "stupefied",
+          "start": 1
+        }
+      ],
+      "damage": null,
+      "heal": {
+        "shape": "fixed",
+        "amount": 13
+      },
+      "killAt": null,
+      "maxDrained": null,
+      "reviewer": "#1684 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-drain-slice.json): Drained and Stupefied together; a repeat raises the lesser of the two, Drained on a tie (the text lets the user choose); no kill clause; creatures with this exact text: Rukh.",
+      "fixture": {
+        "name": "Drink Essence",
+        "descriptionHash": "14667a3f225836"
+      }
+    },
+    {
+      "key": "drain|drink-essence-strigoi-progenitor-0dfc",
+      "ability": "drinkEssence",
+      "name": "Drink Essence",
+      "descriptionHash": "0dfccdaada0cbc",
+      "targetRule": "helpless",
+      "checkRule": "grabbedOnly",
+      "kind": "condition",
+      "conditions": [
+        {
+          "slug": "drained",
+          "start": 2
+        },
+        {
+          "slug": "stupefied",
+          "start": 2
+        }
+      ],
+      "damage": null,
+      "heal": {
+        "shape": "fixed",
+        "amount": 18
+      },
+      "killAt": null,
+      "maxDrained": null,
+      "reviewer": "#1684 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-drain-slice.json): Drained and Stupefied together; a repeat raises the lesser of the two, Drained on a tie (the text lets the user choose); no kill clause; creatures with this exact text: Strigoi Progenitor.",
+      "fixture": {
+        "name": "Drink Essence",
+        "descriptionHash": "0dfccdaada0cbc"
+      }
+    },
+    {
+      "key": "drain|drink-essence-strigoi-servant-02f4",
+      "ability": "drinkEssence",
+      "name": "Drink Essence",
+      "descriptionHash": "02f435e8ac584e",
+      "targetRule": "helpless",
+      "checkRule": "grabbedOnly",
+      "kind": "condition",
+      "conditions": [
+        {
+          "slug": "drained",
+          "start": 1
+        },
+        {
+          "slug": "stupefied",
+          "start": 1
+        }
+      ],
+      "damage": null,
+      "heal": {
+        "shape": "fixed",
+        "amount": 13
+      },
+      "killAt": null,
+      "maxDrained": null,
+      "reviewer": "#1684 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-drain-slice.json): Drained and Stupefied together; a repeat raises the lesser of the two, Drained on a tie (the text lets the user choose); no kill clause; creatures with this exact text: Strigoi Servant.",
+      "fixture": {
+        "name": "Drink Essence",
+        "descriptionHash": "02f435e8ac584e"
+      }
+    },
+    {
+      "key": "drain|drink-essence-aliriel-0795",
+      "ability": "drinkEssence",
+      "name": "Drink Essence",
+      "descriptionHash": "0795a128b6d0b4",
+      "targetRule": "helpless",
+      "checkRule": "grabbedOnly",
+      "kind": "condition",
+      "conditions": [
+        {
+          "slug": "drained",
+          "start": 2
+        },
+        {
+          "slug": "stupefied",
+          "start": 2
+        }
+      ],
+      "damage": null,
+      "heal": {
+        "shape": "fixed",
+        "amount": 21
+      },
+      "killAt": null,
+      "maxDrained": null,
+      "reviewer": "#1684 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-drain-slice.json): Drained and Stupefied together; a repeat raises the lesser of the two, Drained on a tie (the text lets the user choose); no kill clause; creatures with this exact text: Aliriel.",
+      "fixture": {
+        "name": "Drink Essence",
+        "descriptionHash": "0795a128b6d0b4"
+      }
+    },
+    {
+      "key": "drain|drink-essence-bishop-keppira-d-bear-1c3e",
+      "ability": "drinkEssence",
+      "name": "Drink Essence",
+      "descriptionHash": "1c3ea9836c09b1",
+      "targetRule": "helpless",
+      "checkRule": "grabbedOnly",
+      "kind": "condition",
+      "conditions": [
+        {
+          "slug": "drained",
+          "start": 1
+        },
+        {
+          "slug": "stupefied",
+          "start": 1
+        }
+      ],
+      "damage": null,
+      "heal": {
+        "shape": "fixed",
+        "amount": 15
+      },
+      "killAt": null,
+      "maxDrained": null,
+      "reviewer": "#1684 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-drain-slice.json): Drained and Stupefied together; a repeat raises the lesser of the two, Drained on a tie (the text lets the user choose); no kill clause; creatures with this exact text: Bishop Keppira D'Bear.",
+      "fixture": {
+        "name": "Drink Essence",
+        "descriptionHash": "1c3ea9836c09b1"
+      }
+    },
+    {
+      "key": "drain|drink-essence-strigoi-progenitor-03ca",
+      "ability": "drinkEssence",
+      "name": "Drink Essence",
+      "descriptionHash": "03ca980ad4e28f",
+      "targetRule": "helpless",
+      "checkRule": "grabbedOnly",
+      "kind": "condition",
+      "conditions": [
+        {
+          "slug": "drained",
+          "start": 2
+        },
+        {
+          "slug": "stupefied",
+          "start": 2
+        }
+      ],
+      "damage": null,
+      "heal": {
+        "shape": "fixed",
+        "amount": 18
+      },
+      "killAt": null,
+      "maxDrained": null,
+      "reviewer": "#1684 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-drain-slice.json): Drained and Stupefied together; a repeat raises the lesser of the two, Drained on a tie (the text lets the user choose); no kill clause; creatures with this exact text: Strigoi Progenitor.",
+      "fixture": {
+        "name": "Drink Essence",
+        "descriptionHash": "03ca980ad4e28f"
+      }
+    },
+    {
+      "key": "drain|drink-essence-strigoi-servant-0f38",
+      "ability": "drinkEssence",
+      "name": "Drink Essence",
+      "descriptionHash": "0f382c36994305",
+      "targetRule": "helpless",
+      "checkRule": "grabbedOnly",
+      "kind": "condition",
+      "conditions": [
+        {
+          "slug": "drained",
+          "start": 1
+        },
+        {
+          "slug": "stupefied",
+          "start": 1
+        }
+      ],
+      "damage": null,
+      "heal": {
+        "shape": "fixed",
+        "amount": 13
+      },
+      "killAt": null,
+      "maxDrained": null,
+      "reviewer": "#1684 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-drain-slice.json): Drained and Stupefied together; a repeat raises the lesser of the two, Drained on a tie (the text lets the user choose); no kill clause; creatures with this exact text: Strigoi Servant.",
+      "fixture": {
+        "name": "Drink Essence",
+        "descriptionHash": "0f382c36994305"
+      }
+    },
+    {
+      "key": "drain|slurp-blood-puddles-ghoul-139f",
+      "ability": "slurpBlood",
+      "name": "Slurp Blood",
+      "descriptionHash": "139f7976cc00f2",
+      "targetRule": "helpless",
+      "checkRule": "grabbedOnly",
+      "kind": "damage",
+      "conditions": [],
+      "damage": {
+        "formula": "1d6+1",
+        "type": "piercing"
+      },
+      "heal": {
+        "shape": "fixed",
+        "amount": 3
+      },
+      "killAt": null,
+      "maxDrained": null,
+      "reviewer": "#1684 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-drain-slice.json): 1d6+1 piercing then heals 3; creatures with this exact text: Puddles Ghoul.",
+      "fixture": {
+        "name": "Slurp Blood",
+        "descriptionHash": "139f7976cc00f2"
+      }
+    },
+    {
+      "key": "drain|slurp-blood-tough-puddles-ghoul-1d38",
+      "ability": "slurpBlood",
+      "name": "Slurp Blood",
+      "descriptionHash": "1d380b6444fa1a",
+      "targetRule": "helpless",
+      "checkRule": "grabbedOnly",
+      "kind": "damage",
+      "conditions": [],
+      "damage": {
+        "formula": "1d8+3",
+        "type": "piercing"
+      },
+      "heal": {
+        "shape": "fixed",
+        "amount": 4
+      },
+      "killAt": null,
+      "maxDrained": null,
+      "reviewer": "#1684 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-drain-slice.json): 1d8+3 piercing then heals 4; creatures with this exact text: Tough Puddles Ghoul.",
+      "fixture": {
+        "name": "Slurp Blood",
+        "descriptionHash": "1d380b6444fa1a"
+      }
+    }
+  ]
+}

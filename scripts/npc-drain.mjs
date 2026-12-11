@@ -15,17 +15,21 @@ export const CHECK_RULES = Object.freeze(["grabbedOnly", "always", "unlessGrabbe
 export const KINDS = Object.freeze(["condition", "damage"]);
 export const DRAIN_CONDITIONS = Object.freeze(["drained", "stupefied"]);
 
-/** Texts deliberately never offered, with why (the completeness rule). */
+/**
+ * Items deliberately never offered, with why (the completeness rule). `name` is
+ * the item's name; `actors` (when present) limits the row to those creatures'
+ * items, otherwise it covers every item of that name that has no table entry.
+ */
 export const LEFT_OUT = Object.freeze([
-  { name: "Drink Blood (Vikandian)", reason: "the user also gains panache, a benefit the module does not model" },
-  { name: "Drink Blood (Zinogyvaz)", reason: "the user may also inject the victim with drider venom, an extra effect the module does not model" },
-  { name: "Drink Blood (Lenore Toriasti)", reason: "it heals without the excess-as-temporary-HP clause and its Athletics check is not an enriched check, so it matches none of the reviewed shapes" },
-  { name: "Drink Blood (Blood-Awakened Tree)", reason: "it is a roots Strike rider dealing extra piercing damage and healing half of it, not a drain" },
+  { name: "Drink Blood", actors: ["Vikandian"], reason: "the user also gains panache, a benefit the module does not model" },
+  { name: "Drink Blood", actors: ["Zinogyvaz"], reason: "the user may also inject the victim with drider venom, an extra effect the module does not model" },
+  { name: "Drink Blood", actors: ["Lenore Toriasti", "Lenore Toriasti (7-8)"], reason: "the heal has no excess-as-temporary-HP clause and the Athletics check is not an enriched check, so it matches none of the reviewed shapes" },
+  { name: "Drink Blood", actors: ["Blood-Awakened Tree"], reason: "a roots Strike rider that adds piercing damage and heals half of it, not a drain of Drained" },
   { name: "Drain Qi", reason: "the victim may spend a Focus Point if it casts qi (ki) spells, and no spell in the pf2e data carries a qi or ki trait to identify them" },
-  { name: "Drain Thoughts", reason: "the user also views and may alter a memory, which the module cannot model" },
-  { name: "Suck Innards", reason: "a save-and-damage ability, not the drink shape; classified by the save-and-damage follow-up" },
-  { name: "Drain Blood (save and damage texts)", reason: "a save-and-damage ability, not the drink shape; classified by the save-and-damage follow-up" },
+  { name: "Drain Thoughts", reason: "the user also views and may alter a memory, and drains Stupefied rather than Drained, which the module cannot model" },
+  { name: "Suck Innards", reason: "a save-and-damage ability with a damage-threshold heal, not the drink shape; classified by the save-and-damage follow-up" },
   { name: "Blood Drain", reason: "a save-and-damage ability, not the drink shape; classified by the save-and-damage follow-up" },
+  { name: "Drain Blood", actors: ["Anophilex", "Blood Drain", "Drainberry Bush", "Fulthrethu", "Sabosan", "Strangleroot"], reason: "a save-and-damage or save-and-condition ability (or one with no Athletics check and a dice or damage-dependent heal), not the drink shape; classified by the save-and-damage follow-up" },
 ]);
 
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
