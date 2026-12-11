@@ -105,6 +105,78 @@ describe("Drench execution", () => {
   });
 });
 
+// #1592: Drench on a single 5-foot square -- the chosen square is re-resolved live.
+describe("Drench single-square execution (#1592)", () => {
+  const SQ_HTML = "<p>The wisp puts out all fires in a single 5-foot square.</p>";
+  const sqEntry = { ...entry, key: "drench|test-wisp", steps: [{ op: "extinguishFires", squareFeet: 5 }], fixture: { name: "Drench", cost: 1, descriptionHash: descriptionHash(SQ_HTML) } };
+  const sqCandidate = { type: "npcSelf", family: "prose", itemId: "i1", entryKey: "drench|test-wisp", mode: "on", point: { x: 600, y: 500 } };
+  const big = { id: "token:big", kind: "campfire", magical: false, lit: true, position: { x: 600, y: 500 }, width: 2, height: 2 };
+  const bigMagic = { ...big, id: "token:bm", magical: true, spellRank: 3, casterDc: 25 };
+  function sqSetup(fires, rng) {
+    const s = setup({ fires: [], rng });
+    s.item.system.description.value = SQ_HTML;
+    s.deps.table = [sqEntry];
+    s.deps.fireSourcesInSquare = vi.fn(() => fires);
+    s.deps.fireSourcesNear = vi.fn(() => { throw new Error("radius dep must not be used"); });
+    return s;
+  }
+  beforeEach(() => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  it("re-resolves the chosen square's fires by its point and puts out a non-magical one", async () => {
+    const s = sqSetup([torch]);
+    const res = await executeNpcProseCandidate(s.combat, s.combatant, sqCandidate, s.deps);
+    expect(s.deps.fireSourcesInSquare).toHaveBeenCalledWith(s.combatant, { x: 600, y: 500 });
+    expect(res).toMatchObject({ performed: true, text: "Drench: extinguished 1, resisted 0" });
+    expect(s.deps.extinguishFire).toHaveBeenCalledWith(torch);
+  });
+
+  it("counteracts a magical fire through the existing path", async () => {
+    const win = sqSetup([magic], () => 0.99);
+    expect((await executeNpcProseCandidate(win.combat, win.combatant, sqCandidate, win.deps)).text).toBe("Drench: extinguished 1, resisted 0");
+    const lose = sqSetup([magic], () => 0);
+    const res = await executeNpcProseCandidate(lose.combat, lose.combatant, sqCandidate, lose.deps);
+    expect(res.text).toBe("Drench: extinguished 0, resisted 1");
+    expect(lose.deps.extinguishFire).not.toHaveBeenCalled();
+  });
+
+  it("a magical fire larger than one square is still counteracted, not skipped", async () => {
+    const s = sqSetup([bigMagic], () => 0.99);
+    const res = await executeNpcProseCandidate(s.combat, s.combatant, sqCandidate, s.deps);
+    expect(res.text).toBe("Drench: extinguished 1, resisted 0");
+    expect(s.deps.extinguishFire).toHaveBeenCalledWith(bigMagic);
+  });
+
+  it("notes and skips an oversized non-magical fire; the others still go out and the action is spent", async () => {
+    const s = sqSetup([big, torch]);
+    const res = await executeNpcProseCandidate(s.combat, s.combatant, sqCandidate, s.deps);
+    expect(res.performed).toBe(true);
+    expect(res.text).toBe("Drench: extinguished 1, resisted 0");
+    expect(res.gmNote).toMatch(/campfire is larger than a 5-foot square; not put out automatically/);
+    expect(s.deps.extinguishFire).toHaveBeenCalledTimes(1);
+    expect(s.deps.extinguishFire).toHaveBeenCalledWith(torch);
+  });
+
+  it("only an oversized non-magical fire left: nothing is performed or spent", async () => {
+    const s = sqSetup([big]);
+    expect(await executeNpcProseCandidate(s.combat, s.combatant, sqCandidate, s.deps)).toEqual({ performed: false });
+    expect(s.deps.extinguishFire).not.toHaveBeenCalled();
+    expect(s.item.toMessage).not.toHaveBeenCalled();
+  });
+
+  it("the square's fire went out between candidate and execution: nothing is spent, nothing throws", async () => {
+    const s = sqSetup([]);
+    expect(await executeNpcProseCandidate(s.combat, s.combatant, sqCandidate, s.deps)).toEqual({ performed: false });
+    const none = sqSetup([]);
+    delete none.deps.fireSourcesInSquare;
+    expect(await executeNpcProseCandidate(none.combat, none.combatant, sqCandidate, none.deps)).toEqual({ performed: false });
+    const noPoint = sqSetup([torch]);
+    expect(await executeNpcProseCandidate(noPoint.combat, noPoint.combatant, { ...sqCandidate, point: undefined }, noPoint.deps)).toEqual({ performed: false });
+  });
+});
+
 describe("counteractFireSource", () => {
   const combatant = { actor: { level: 3, system: { attributes: { spellDC: { value: 20 } }, details: { level: { value: 3 } } } } };
   const item = (html) => ({ system: { description: { value: html } } });
@@ -130,9 +202,21 @@ describe("counteractFireSource", () => {
 describe("shipped Drench entries", () => {
   const table = JSON.parse(readFileSync(new URL("../data/npc-prose-abilities.json", import.meta.url), "utf8"));
   const drenches = table.filter((e) => e.name === "Drench");
-  it("six reviewed variants validate, each with its own hash and radius", () => {
+  it("six reviewed emanation variants validate, each with its own hash and radius", () => {
+    const radius = drenches.filter((e) => e.steps[0].radiusFeet !== undefined);
     expect(validateProseTable(table).problems).toEqual([]);
-    expect(drenches.map((e) => e.steps[0].radiusFeet).sort((a, b) => a - b)).toEqual([5, 5, 5, 5, 10, 20]);
-    expect(new Set(drenches.map((e) => e.fixture.descriptionHash)).size).toBe(6);
+    expect(radius.map((e) => e.steps[0].radiusFeet).sort((a, b) => a - b)).toEqual([5, 5, 5, 5, 10, 20]);
+    expect(new Set(radius.map((e) => e.fixture.descriptionHash)).size).toBe(6);
+  });
+
+  // #1592: the Water Wisp and Weak Water Wisp texts differ, so each has its own pinned entry.
+  it("the two single-square wisp entries are pinned to the real item texts", () => {
+    const wisps = drenches.filter((e) => e.steps[0].squareFeet === 5);
+    expect(wisps.map((e) => e.key).sort()).toEqual(["drench|water-wisp", "drench|weak-water-wisp"]);
+    expect(wisps.every((e) => e.steps.length === 1 && e.cost === 1 && e.requirements.length === 0)).toBe(true);
+    const hash = Object.fromEntries(wisps.map((e) => [e.key, e.fixture.descriptionHash]));
+    expect(hash["drench|water-wisp"]).toBe(descriptionHash("<p>The wisp puts out all fires in a single 5-foot square. They extinguish non-magical fire of that size or smaller automatically and attempt to counteract magical fires (counteract modifier [[/r 1d20+6 #Counteract]]{+6}).</p>"));
+    expect(hash["drench|weak-water-wisp"]).toBe(descriptionHash("<p>The wisp puts out all fires in a single 5-foot square.</p>\n<p>It extinguishes non-magical fire of that size or smaller automatically and attempts to counteract magical fires (counteract modifier [[/r 1d20+6 #Counteract]]{+6}).</p>"));
+    expect(hash["drench|water-wisp"]).not.toBe(hash["drench|weak-water-wisp"]);
   });
 });

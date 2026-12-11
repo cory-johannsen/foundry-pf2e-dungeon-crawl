@@ -50,11 +50,11 @@
   - `fireSourcesInSquare(sources, { gx, gy }, { gridSize = 100 }): Source[]`: lit sources whose footprint covers the cell (oversized ones included, so the executor can note them).
 - Step shape: `{ op: "extinguishFires", squareFeet: 5 }`.
 
-- [ ] **Step 1: Write failing tests.** Table: `{ op: "extinguishFires", squareFeet: 5 }` valid under both the hand validator and the JSON schema; `{ squareFeet: 5, radiusFeet: 5 }`, `{ squareFeet: 10 }`, `{}` each rejected with a message naming the field. Fire helpers: own square, adjacent square, 2-away square (absent), two fires in one square (count 2, ranked first), oversized non-magical (excluded from `fireSquaresNear`, present in `fireSourcesInSquare`), magical 2x2 (included), unlit (excluded).
-- [ ] **Step 2: Run** `npx vitest run tests/npc-prose-table.test.mjs tests/fire-sources.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the validator branch (exactly one of `radiusFeet` positive number or `squareFeet === 5`), the schema `oneOf` split for the two shapes, and the helpers. Cell of a source is `floor(position / gridSize)`.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1592: squareFeet on extinguishFires and fire square helpers`.
+- [x] **Step 1: Write failing tests.** Table: `{ op: "extinguishFires", squareFeet: 5 }` valid under both the hand validator and the JSON schema; `{ squareFeet: 5, radiusFeet: 5 }`, `{ squareFeet: 10 }`, `{}` each rejected with a message naming the field. Fire helpers: own square, adjacent square, 2-away square (absent), two fires in one square (count 2, ranked first), oversized non-magical (excluded from `fireSquaresNear`, present in `fireSourcesInSquare`), magical 2x2 (included), unlit (excluded).
+- [x] **Step 2: Run** `npx vitest run tests/npc-prose-table.test.mjs tests/fire-sources.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the validator branch (exactly one of `radiusFeet` positive number or `squareFeet === 5`), the schema `oneOf` split for the two shapes, and the helpers. Cell of a source is `floor(position / gridSize)`.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1592: squareFeet on extinguishFires and fire square helpers`.
 
 ### Task 2: Candidates and execution
 
@@ -67,11 +67,11 @@
 - Produces deps: `fireSquaresNear(combatant): Array<{ gx, gy, x, y, fires }>` and `fireSourcesInSquare(combatant, point: { x, y }): Source[]` on `proseDeps()` (point is the cell's top-left pixel; `gridSize` from the scene).
 - Candidate: for a `squareFeet` entry, one `npcSelf` entry per square with `slug: "${slug}:on:${gx},${gy}"`, `point: { x, y }`, `summary: "${item.name}: extinguish ${n} fire(s) in the square at ${gx},${gy}"`; none when there are no squares. A `radiusFeet` entry is unchanged.
 
-- [ ] **Step 1: Write failing tests:** candidates for the review-focus placements (own, adjacent, none, ranking, oversized-only gives none); execution of a chosen square puts out a non-magical fire automatically, counteracts a magical one through the existing `counteractFireSource` path (rng stubbed), notes and skips an oversized non-magical fire, and throws `no lit fire in range` (action unspent) when the square holds nothing; the existing radius tests still pass untouched.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-prose-execute-fire.test.mjs tests/npc-prose-abilities-fire-square.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement.** In the abilities builder, branch on `fireStep.squareFeet` before the radius code and emit the per-square entries (copy the Direct Halo entry shape). In `runStep` `extinguishFires`: when `step.squareFeet`, `fires = deps.fireSourcesInSquare(combatant, ctx.candidate?.point) ?? []`, push a note `"<kind> is larger than a 5-foot square; not put out automatically"` for each `isOversizedFire` source and drop it from `fires`; if none remain throw the existing error; the rest of the loop is unchanged. Wire both deps in `proseDeps()` beside `fireSourcesNear`.
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/npc-prose-coverage.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1592: Drench single-square candidates and execution`.
+- [x] **Step 1: Write failing tests:** candidates for the review-focus placements (own, adjacent, none, ranking, oversized-only gives none); execution of a chosen square puts out a non-magical fire automatically, counteracts a magical one through the existing `counteractFireSource` path (rng stubbed), notes and skips an oversized non-magical fire, and throws `no lit fire in range` (action unspent) when the square holds nothing; the existing radius tests still pass untouched.
+- [x] **Step 2: Run** `npx vitest run tests/npc-prose-execute-fire.test.mjs tests/npc-prose-abilities-fire-square.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement.** In the abilities builder, branch on `fireStep.squareFeet` before the radius code and emit the per-square entries (copy the Direct Halo entry shape). In `runStep` `extinguishFires`: when `step.squareFeet`, `fires = deps.fireSourcesInSquare(combatant, ctx.candidate?.point) ?? []`, push a note `"<kind> is larger than a 5-foot square; not put out automatically"` for each `isOversizedFire` source and drop it from `fires`; if none remain throw the existing error; the rest of the loop is unchanged. Wire both deps in `proseDeps()` beside `fireSourcesNear`.
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/npc-prose-coverage.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1592: Drench single-square candidates and execution`.
 
 ### Task 3: Entries, audit and release
 
@@ -82,11 +82,11 @@
 **Interfaces:**
 - Entry shape: copy `drench|water-mephit` (`source: "pathfinder-monster-core-2"`, `cost: 1`, `requirements: []`, `steps: [{ op: "extinguishFires", squareFeet: 5 }]`, `limitations` naming that only registered fire sources are put out and that a non-magical fire larger than one square is skipped, `summary: "Drench: put out all fires in a single 5-foot square (non-magical ones that size or smaller automatically, magical ones by a counteract check)"`, a `reviewer` line, `fixture: { name: "Drench", cost: 1, descriptionHash }`). Each hash is `descriptionHash(item.system.description.value)` of its own real item (the two wordings differ).
 
-- [ ] **Step 1: Write failing tests:** the audit/coverage tests demand both entries (add the Weak Water Wisp item to the slice the coverage test reads once its text is found; see Planner findings).
-- [ ] **Step 2: Run** `npx vitest run tests/npc-prose-coverage.test.mjs tests/npc-prose-long-tail-coverage.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Add** the two entries and update the fixtures and lists the tests name.
-- [ ] **Step 4: Run** `npx vitest run`. Expected: PASS.
-- [ ] **Step 5:** confirm with `update-architecture-docs` that no import edge changed (expected: none); fetch `origin/main`, bump `module.json` (patch); commit `#1592: Water Wisp and Weak Water Wisp Drench (vX.Y.Z)`.
+- [x] **Step 1: Write failing tests:** the audit/coverage tests demand both entries (add the Weak Water Wisp item to the slice the coverage test reads once its text is found; see Planner findings).
+- [x] **Step 2: Run** `npx vitest run tests/npc-prose-coverage.test.mjs tests/npc-prose-long-tail-coverage.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Add** the two entries and update the fixtures and lists the tests name.
+- [x] **Step 4: Run** `npx vitest run`. Expected: PASS.
+- [x] **Step 5:** confirm with `update-architecture-docs` that no import edge changed (expected: none); fetch `origin/main`, bump `module.json` (patch); commit `#1592: Water Wisp and Weak Water Wisp Drench (vX.Y.Z)`.
 
 ### Gate
 

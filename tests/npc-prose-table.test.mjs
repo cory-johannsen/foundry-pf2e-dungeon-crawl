@@ -253,6 +253,24 @@ describe("fire and aura-source ops (#1078)", () => {
     expect(halo.schema, JSON.stringify(ajvValidate.errors)).toBe(true);
   });
 
+  // #1592: Drench on a single 5-foot square.
+  it("accepts extinguishFires squareFeet 5 under both validators (#1592)", () => {
+    const r = both(withSteps([{ op: "extinguishFires", squareFeet: 5 }]));
+    expect(r.hand).toEqual([]);
+    expect(r.schema, JSON.stringify(ajvValidate.errors)).toBe(true);
+  });
+  for (const [label, step, re] of [
+    ["both squareFeet and radiusFeet", { op: "extinguishFires", squareFeet: 5, radiusFeet: 5 }, /squareFeet/],
+    ["squareFeet 10", { op: "extinguishFires", squareFeet: 10 }, /squareFeet/],
+    ["neither field", { op: "extinguishFires" }, /radiusFeet or squareFeet/],
+  ]) {
+    it(`rejects extinguishFires with ${label} (#1592)`, () => {
+      const r = both(withSteps([step]));
+      expect(r.hand.join()).toMatch(re);
+      expect(r.schema).toBe(false);
+    });
+  }
+
   // #1593: the halo's zone carries a creature effect (the same shape as a createZone effect).
   const FX = "Compendium.pf2e.bestiary-effects.Item.tgF8r8uXyw3IFWBp";
   const haloWith = (effect) => both(withSteps([{ op: "deployAuraSource", rangeFeet: 90, auraName: "Inspiring Presence", ...(effect === undefined ? {} : { effect }) }], { toggleVia: { kind: "manual" }, offSummary: "recall", offSteps: [{ op: "recallAuraSource" }] }));

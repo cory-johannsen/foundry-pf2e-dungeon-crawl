@@ -6,6 +6,9 @@ import {
   registerSpellFire,
   fireSourcesInEmanation,
   extinguish,
+  isOversizedFire,
+  fireSquaresNear,
+  fireSourcesInSquare,
 } from "../scripts/fire-sources.mjs";
 
 // #1078: the scene fire-source registry.
@@ -173,5 +176,64 @@ describe("extinguish", () => {
     const result = await extinguish(scene, source);
     expect(result).toMatchObject({ extinguished: false });
     expect(result.note).toMatch(/boom/);
+  });
+});
+
+// #1592: the single-square helpers behind Drench's squareFeet variant.
+describe("fire square helpers (#1592)", () => {
+  const fire = (id, gx, gy, extra = {}) => ({ id, kind: "torch", magical: false, lit: true, position: { x: gx * 100, y: gy * 100 }, width: 1, height: 1, ...extra });
+  const wisp = { x: 500, y: 500, width: 1, height: 1 };
+  const cells = (sources, token = wisp) => fireSquaresNear(sources, token, GRID).map((c) => `${c.gx},${c.gy}`);
+
+  it("isOversizedFire: non-magical and wider or taller than one cell", () => {
+    expect(isOversizedFire(fire("a", 0, 0))).toBe(false);
+    expect(isOversizedFire(fire("a", 0, 0, { width: 2, height: 2 }))).toBe(true);
+    expect(isOversizedFire(fire("a", 0, 0, { height: 2 }))).toBe(true);
+    expect(isOversizedFire(fire("a", 0, 0, { width: 2, height: 2, magical: true }))).toBe(false);
+    expect(isOversizedFire({ position: { x: 0, y: 0 } })).toBe(false);
+  });
+
+  it("finds a fire in the own square and in each of the 8 adjacent squares, not 2 away", () => {
+    expect(cells([fire("own", 5, 5)])).toEqual(["5,5"]);
+    for (const [dx, dy] of [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]]) {
+      expect(cells([fire("n", 5 + dx, 5 + dy)]), `${dx},${dy}`).toEqual([`${5 + dx},${5 + dy}`]);
+    }
+    expect(cells([fire("far", 7, 5)])).toEqual([]);
+    expect(cells([fire("far", 3, 3)])).toEqual([]);
+  });
+
+  it("returns the square's top-left pixel and its fires", () => {
+    const f = fire("a", 6, 5);
+    expect(fireSquaresNear([f], wisp, GRID)).toEqual([{ gx: 6, gy: 5, x: 600, y: 500, fires: [f] }]);
+  });
+
+  it("ranks by fire count, then the own square, then gy, gx", () => {
+    const sources = [fire("a", 6, 5), fire("b", 6, 5), fire("c", 5, 5), fire("d", 4, 4), fire("e", 4, 5)];
+    expect(cells(sources)).toEqual(["6,5", "5,5", "4,4", "4,5"]);
+    expect(fireSquaresNear(sources, wisp, GRID)[0].fires).toHaveLength(2);
+    expect(cells([fire("a", 4, 5), fire("b", 5, 5), fire("c", 6, 4)])).toEqual(["5,5", "6,4", "4,5"]);
+  });
+
+  it("excludes unlit and oversized non-magical sources; keeps a magical 2x2 on every covered cell", () => {
+    expect(cells([fire("off", 5, 5, { lit: false })])).toEqual([]);
+    expect(cells([fire("big", 5, 5, { width: 2, height: 2 })])).toEqual([]);
+    expect(cells([fire("magic", 6, 5, { width: 2, height: 2, magical: true })])).toEqual(["6,5", "6,6"]);
+  });
+
+  it("a larger token's own cells and its one-square ring", () => {
+    const big = { x: 500, y: 500, width: 2, height: 2 };
+    expect(cells([fire("a", 6, 6)], big)).toEqual(["6,6"]);
+    expect(cells([fire("a", 7, 7)], big)).toEqual(["7,7"]);
+    expect(cells([fire("a", 8, 8)], big)).toEqual([]);
+    expect(cells([fire("a", 4, 4)], big)).toEqual(["4,4"]);
+  });
+
+  it("fireSourcesInSquare: lit sources covering the cell, oversized ones included", () => {
+    const small = fire("s", 5, 5);
+    const big = fire("big", 4, 4, { width: 2, height: 2 });
+    const off = fire("off", 5, 5, { lit: false });
+    const elsewhere = fire("e", 6, 5);
+    expect(fireSourcesInSquare([small, big, off, elsewhere], { gx: 5, gy: 5 }, { gridSize: 100 }).map((s) => s.id)).toEqual(["s", "big"]);
+    expect(fireSourcesInSquare([small], { gx: 9, gy: 9 }, { gridSize: 100 })).toEqual([]);
   });
 });

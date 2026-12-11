@@ -206,7 +206,7 @@ import { loadAllyAreaTable } from "./npc-ally-area-table.mjs"; // #1758
 import { loadAllySingleTable } from "./npc-ally-single-table.mjs"; // #1759
 import { rageEntries, applyRage, startRage, frenzyEntryFor, dismissRage, endRage, checkRageEnds as checkRageEndsWith, onRageEffectDeleted, endRages, dropRageRestricted, rageExecutionRefusal, rageNote } from "./npc-rage-execute.mjs"; // #1668
 import { auraCenterPoint, candidateHaloSquares, haloSquareLegal } from "./aura-source.mjs";
-import { extinguish as extinguishFireSource, fireSourcesInEmanation, fireSourcesOnScene } from "./fire-sources.mjs";
+import { extinguish as extinguishFireSource, fireSourcesInEmanation, fireSourcesInSquare, fireSquaresNear, fireSourcesOnScene } from "./fire-sources.mjs";
 import {
   spawnSummonCreature,
   stripSummonLoot,
@@ -25950,6 +25950,19 @@ async function proseDeps() {
       const token = combatant?.token?.document ?? combatant?.token;
       if (!scene || !token) return [];
       return fireSourcesInEmanation(fireSourcesOnScene(scene), token, feet, { gridSize: scene.grid?.size ?? 100, gridDistanceFt: scene.grid?.distance ?? 5 });
+    },
+    // #1592: Drench on a single square -- the fire-bearing squares near the creature, and one square's fires re-read live.
+    fireSquaresNear: (combatant) => {
+      const scene = combatant?.parent?.scene ?? combatant?.combat?.scene ?? combatant?.token?.parent ?? null;
+      const token = combatant?.token?.document ?? combatant?.token;
+      if (!scene || !token) return [];
+      return fireSquaresNear(fireSourcesOnScene(scene), token, { gridSize: scene.grid?.size ?? 100 });
+    },
+    fireSourcesInSquare: (combatant, point) => {
+      const scene = combatant?.parent?.scene ?? combatant?.combat?.scene ?? combatant?.token?.parent ?? null;
+      if (!scene || !Number.isFinite(point?.x) || !Number.isFinite(point?.y)) return [];
+      const gridSize = scene.grid?.size ?? 100;
+      return fireSourcesInSquare(fireSourcesOnScene(scene), { gx: Math.floor(point.x / gridSize), gy: Math.floor(point.y / gridSize) }, { gridSize });
     },
     // #1078: Direct Halo -- the best squares to toss it to, and re-validating the chosen one.
     haloSquares: (combat, combatant, step) => {

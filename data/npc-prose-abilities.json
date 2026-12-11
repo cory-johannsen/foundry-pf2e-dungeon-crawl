@@ -752,5 +752,41 @@
       "cost": 2,
       "descriptionHash": "162cb65cb7d983"
     }
+  },
+  {
+    "key": "drench|water-wisp",
+    "name": "Drench",
+    "source": "pathfinder-monster-core-2",
+    "cost": 1,
+    "requirements": [],
+    "steps": [{ "op": "extinguishFires", "squareFeet": 5 }],
+    "limitations": [
+      "Ongoing fire damage on creatures is untouched; only fire sources registered in the scene fire registry (scripts/fire-sources.mjs) are put out; a non-magical fire larger than one square is skipped with a note, a magical fire of any size gets the counteract check"
+    ],
+    "summary": "Drench: put out all fires in a single 5-foot square (non-magical ones that size or smaller automatically, magical ones by a counteract check)",
+    "reviewer": "Text read in full against the real Water Wisp item (pathfinder-monster-core-2): 1 action, puts out all fires in a single 5-foot square; non-magical fire of that size or smaller is extinguished automatically and magical fires are counteracted at the item's stated +6 modifier (nothing else in the text). The wisp's own square or any square within 5 feet holding a lit registered fire is a candidate. Counteract rank is half the creature's level rounded up (Player Core, Counteracting) unless the item states one; the fire's DC and rank come from its registry record.",
+    "fixture": {
+      "name": "Drench",
+      "cost": 1,
+      "descriptionHash": "150eaa2e74dea6"
+    }
+  },
+  {
+    "key": "drench|weak-water-wisp",
+    "name": "Drench",
+    "source": "pfs-season-6-bestiary",
+    "cost": 1,
+    "requirements": [],
+    "steps": [{ "op": "extinguishFires", "squareFeet": 5 }],
+    "limitations": [
+      "Ongoing fire damage on creatures is untouched; only fire sources registered in the scene fire registry (scripts/fire-sources.mjs) are put out; a non-magical fire larger than one square is skipped with a note, a magical fire of any size gets the counteract check"
+    ],
+    "summary": "Drench: put out all fires in a single 5-foot square (non-magical ones that size or smaller automatically, magical ones by a counteract check)",
+    "reviewer": "Text read in full against the real Weak Water Wisp item (pfs-season-6-bestiary): 1 action, puts out all fires in a single 5-foot square; non-magical fire of that size or smaller is extinguished automatically and magical fires are counteracted at the item's stated +6 modifier (nothing else in the text). The wisp's own square or any square within 5 feet holding a lit registered fire is a candidate. Counteract rank is half the creature's level rounded up (Player Core, Counteracting) unless the item states one; the fire's DC and rank come from its registry record.",
+    "fixture": {
+      "name": "Drench",
+      "cost": 1,
+      "descriptionHash": "0c3af245f352c8"
+    }
   }
 ]

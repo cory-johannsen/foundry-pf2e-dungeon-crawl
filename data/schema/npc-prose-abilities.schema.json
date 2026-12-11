@@ -568,6 +568,22 @@
           "type": "object",
           "required": [
             "op",
+            "squareFeet"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "extinguishFires"
+            },
+            "squareFeet": {
+              "const": 5
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "op",
             "rangeFeet"
           ],
           "additionalProperties": false,
