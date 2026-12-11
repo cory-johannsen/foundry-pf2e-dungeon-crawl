@@ -60,3 +60,22 @@ describe("rollStrikeDamage (#1284)", () => {
     expect(await rollStrikeDamage(s, { target, outcome: "criticalSuccess" })).toBeNull();
   });
 });
+
+describe("rollStrikeDamage options (#2049)", () => {
+  it("forwards options to strike.damage and strike.critical only when given", async () => {
+    const s = mkStrike();
+    await rollStrikeDamage(s, { target, outcome: "success", options: ["pf2edc:rend"] });
+    await rollStrikeDamage(s, { target, outcome: "criticalSuccess", options: ["pf2edc:rend"] });
+    expect(s.damage.mock.calls[0][0]).toEqual({ target, createMessage: true, options: ["pf2edc:rend"] });
+    expect(s.critical.mock.calls[0][0]).toEqual({ target, createMessage: true, options: ["pf2edc:rend"] });
+  });
+
+  it("keeps the 2-key args shape when options is absent or empty", async () => {
+    const s = mkStrike();
+    await rollStrikeDamage(s, { target, outcome: "success", options: [] });
+    await rollStrikeDamage(s, { target, outcome: "success" });
+    expect(s.damage.mock.calls[0][0]).toEqual({ target, createMessage: true });
+    expect(s.damage.mock.calls[1][0]).toEqual({ target, createMessage: true });
+  });
+});
+

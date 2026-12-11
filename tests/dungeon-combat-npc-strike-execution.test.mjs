@@ -389,7 +389,7 @@ describe("npcStrike: both-hit bundle, Hurl Net, Rend", () => {
     expect(pending.npcStrikeVocabulary).toEqual([expect.objectContaining({ shape: "rend", targetIds: ["pc"] })]);
     claw.damage.mockClear();
     await applyAgentDecision(combat, "npc", "npcStrike:ab1:pc", "r");
-    expect(claw.damage).toHaveBeenCalledWith({ target: { document: pc.token }, createMessage: true });
+    expect(claw.damage).toHaveBeenCalledWith({ target: { document: pc.token }, createMessage: true, options: ["pf2edc:rend"] });
     expect(pc.actor.applyDamage).toHaveBeenLastCalledWith(expect.objectContaining({ outcome: "success" }));
     // Rend is not an attack: the MAP stays where the two claws left it.
     expect(turnState(combat)).toMatchObject({ actionsRemaining: 0, mapIncrement: 2 });

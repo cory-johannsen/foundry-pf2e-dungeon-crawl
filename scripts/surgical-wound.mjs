@@ -94,3 +94,51 @@ export function woundFollowUp(card, targetActor) {
 export function precisionFormula({ formula, damageType }) {
   return damageType ? `(${formula}[precision])[${damageType}]` : `${formula}[precision]`;
 }
+
+const WOUND_PREDICATE = "target:effect:surgical-rend";
+
+function predicateMentions(node, needle) {
+  if (typeof node === "string") return node === needle;
+  if (Array.isArray(node)) return node.some((n) => predicateMentions(n, needle));
+  if (node && typeof node === "object") return Object.values(node).some((n) => predicateMentions(n, needle));
+  return false;
+}
+
+/**
+ * #2049: true when `actor` owns a DamageDice rule predicated on the wound's
+ * effect (the Stolen Fate Voricose's own +1d6). Its Strike roll already carries
+ * the die, so the module's follow-up must not add a second one. False for a
+ * missing actor or malformed rules.
+ */
+export function attackerAddsWoundDie(actor) {
+  const items = Array.from(actor?.items ?? []);
+  return items.some((item) => {
+    const rules = item?.system?.rules;
+    return Array.isArray(rules) && rules.some((r) => r?.key === "DamageDice" && predicateMentions(r.predicate, WOUND_PREDICATE));
+  });
+}
+
+/** #2049: the roll option executeRend puts on its damage roll; a card carrying it is Rend's, not a Strike's. */
+export const REND_ROLL_OPTION = "pf2edc:rend";
+
+/** Live (attacker actor id, target token id) pairs whose next damage card is Rend's: a belt-and-braces mark beside the roll option. */
+const rendMarks = new Set();
+
+/** Marks the attacker/target pair as mid-Rend; returns the function that releases the mark. */
+export function markRendDamage(attackerActorId, targetTokenId) {
+  const key = `${attackerActorId}|${targetTokenId}`;
+  rendMarks.add(key);
+  return () => rendMarks.delete(key);
+}
+
+/** True when `message` is a Rend damage card: it carries the Rend roll option or matches a live mark. */
+export function isRendCard(message) {
+  const pf2e = message?.flags?.pf2e;
+  if (pf2e?.context?.options?.includes?.(REND_ROLL_OPTION)) return true;
+  if (!rendMarks.size) return false;
+  const originId = typeof pf2e?.origin?.actor === "string" ? pf2e.origin.actor.split(".").pop() : null;
+  const attackerId = originId ?? pf2e?.context?.actor ?? message?.speaker?.actor ?? null;
+  const tokenUuid = pf2e?.context?.target?.token;
+  const tokenId = typeof tokenUuid === "string" ? tokenUuid.split(".").pop() : null;
+  return !!attackerId && !!tokenId && rendMarks.has(`${attackerId}|${tokenId}`);
+}

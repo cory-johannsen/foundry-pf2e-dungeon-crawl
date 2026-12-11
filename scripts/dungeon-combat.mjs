@@ -84,7 +84,7 @@ import { unevenZoneFor, walkStepsBalanced } from "./terrain-balance.mjs";
 import { buildCellCost } from "./terrain-modes.mjs";
 import { sizeAtMost, trampleBudget, trampleSetAlong, rankTrampleRoutes, trampleMultiplier, describeTrampleResult, TRAMPLE_OUTCOME_TEXT } from "./npc-trample.mjs";
 import { parseStrikePlusAbility, describeStrikePlus, lastActionSatisfies } from "./npc-strike-shapes.mjs";
-import { hasOrgansAndMuscle, woundEffects, removeHealedWounds, parseDamageCard, woundFollowUp, precisionFormula } from "./surgical-wound.mjs";
+import { hasOrgansAndMuscle, woundEffects, removeHealedWounds, parseDamageCard, woundFollowUp, precisionFormula, attackerAddsWoundDie, isRendCard, markRendDamage, REND_ROLL_OPTION } from "./surgical-wound.mjs";
 import { findSpellRider, cachedSpellRiderTable, loadSpellRiderTable, spellRangeFeet, ambushToggleRule, planAmbushDestination } from "./npc-spell-riders.mjs";
 import { chooseDispelTarget, dispelEffect, effectCounteractDc } from "./npc-dispel.mjs";
 import { castInnateSpell, findInnateSpell } from "./npc-innate-cast.mjs";
@@ -18466,9 +18466,16 @@ async function executeRend(combat, combatant, item, descriptor, target) {
   let text = "no damage";
   const gmLines = [];
   try {
-    const damageRoll = await withDialogsSuppressed(() =>
-      rollStrikeDamage(action.action, { target: { document: target.token }, outcome: "success", createMessage: true }),
-    );
+    // #2049: Rend is not a Strike, so its card gets no wound die: mark the card (roll option + live mark).
+    const unmark = markRendDamage(combatant.actor?.id, target.token?.id);
+    let damageRoll;
+    try {
+      damageRoll = await withDialogsSuppressed(() =>
+        rollStrikeDamage(action.action, { target: { document: target.token }, outcome: "success", createMessage: true, options: [REND_ROLL_OPTION] }),
+      );
+    } finally {
+      unmark();
+    }
     if (damageRoll) {
       await target.actor.applyDamage({ damage: damageRoll, token: target.token, outcome: "success" });
       await applyDefeatIfReducedToZero(target);
@@ -18504,6 +18511,16 @@ export async function handleSurgicalWoundActorUpdate(actor, changes) {
   }
 }
 
+/** #2049: the actor that rolled a damage card (origin UUID, else context/speaker id), or null. */
+function damageCardAttacker(message) {
+  const flags = message?.flags?.pf2e;
+  const originUuid = flags?.origin?.actor;
+  const fromOrigin = typeof originUuid === "string" ? fromUuidSync?.(originUuid) : null;
+  if (fromOrigin) return fromOrigin;
+  const id = flags?.context?.actor ?? message?.speaker?.actor;
+  return typeof id === "string" ? (game.actors?.get?.(id) ?? null) : null;
+}
+
 /** Damage chat messages already given a wound follow-up (bounded). */
 const woundCardsHandled = new Set();
 
@@ -18529,6 +18546,10 @@ export async function handleDamageRollForWound(message) {
     const actor = token?.actor ?? null;
     const follow = woundFollowUp(card, actor);
     if (!follow) return;
+    // #2049: an attacker whose own DamageDice rule already added the die gets no second one.
+    if (attackerAddsWoundDie(damageCardAttacker(message))) return;
+    // #2049: a Rend damage card is not a Strike: no wound die.
+    if (isRendCard(message)) return;
     if (message.id) {
       woundCardsHandled.add(message.id);
       if (woundCardsHandled.size > 200) woundCardsHandled.delete(woundCardsHandled.values().next().value);

@@ -25,8 +25,10 @@ const offered = (parse) => entries.filter((e) => parse(e.item)).length;
 
 describe("#1048 long-tail overrides", () => {
   it("has one override entry per approved ability", () => {
-    // Flay has one entry per creature subject (skitterstitch, skinstitch): same name, two texts.
-    expect([...new Set(LONG_TAIL_OVERRIDES.map((o) => o.name))].sort()).toEqual(Object.keys(APPROVED).sort());
+    // Flay (skitterstitch, skinstitch) and Surgical Rend (Interlocutor, Voricose, #2049) have one entry per creature text, so count by name.
+    const counts = {};
+    for (const o of LONG_TAIL_OVERRIDES) counts[o.name] = (counts[o.name] ?? 0) + 1;
+    expect(counts).toEqual({ ...Object.fromEntries(Object.keys(APPROVED).map((n) => [n, 1])), Flay: 2, "Surgical Rend": 2 });
     for (const o of LONG_TAIL_OVERRIDES) {
       expect(o.review).toMatch(/Bestiary|Monster Core/);
       expect(o.text.length).toBeGreaterThan(20);
