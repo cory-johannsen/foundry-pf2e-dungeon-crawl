@@ -93,10 +93,10 @@ git commit -m "feat: Turn to Mist loses fast healing and its restrictions apply 
 
 ### Task 4: Architecture check, full suite, version, PR
 
-- [ ] **Step 1:** Run `update-architecture-docs`; commit its output only if it changes `docs/architecture.md`.
-- [ ] **Step 2:** `npx vitest run` Expected: PASS.
-- [ ] **Step 3:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
-- [ ] **Step 4: PR.** Body says "Refs #1556" (no closing keyword) and records the confirmed `ignored` behavior. It needs a live check (a vampire in mist form stops regenerating and cannot cast; returning restores healing), so after merge with an explicit `--subject/--body` the worker sets `verification`, removes `in progress` and `claimed`, keeps the issue open.
+- [x] **Step 1:** Run `update-architecture-docs`; commit its output only if it changes `docs/architecture.md`.
+- [x] **Step 2:** `npx vitest run` Expected: PASS.
+- [x] **Step 3:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
+- [x] **Step 4: PR.** Body says "Refs #1556" (no closing keyword) and records the confirmed `ignored` behavior. It needs a live check (a vampire in mist form stops regenerating and cannot cast; returning restores healing), so after merge with an explicit `--subject/--body` the worker sets `verification`, removes `in progress` and `claimed`, keeps the issue open.
 ```bash
 git add docs scripts data tests module.json
 git commit -m "chore: bump version for #1556"
