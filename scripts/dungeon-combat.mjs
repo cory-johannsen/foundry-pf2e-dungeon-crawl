@@ -69,7 +69,7 @@ import {
 } from "./agent-candidates.mjs";
 import { NOOP_TIMER, createSetupTimer, summarizeSetup, formatSetupLine } from "./setup-timing.mjs";
 import { evaluateRandomTableRoll, announceRandomTableRoll } from "./npc-random-table.mjs";
-import { sourceActorOf, sourceFamilyOf, raisedValue, isOwnRaisable, largerTempHp, evaluatePriorState, pickBlock, collectGmNotes, resolveBlockDurations, oncePerTurnGuard, recordUse, resolveImmuneUntil, roundTurnReached, runCounteractStep, dismissCandidates, executeDismiss, postDismissCard } from "./aura-linked-save.mjs";
+import { sourceActorOf, sourceFamilyOf, raisedValue, isOwnRaisable, largerTempHp, evaluatePriorState, pickBlock, collectGmNotes, resolveBlockDurations, oncePerTurnGuard, roundGuard, recordUse, resolveImmuneUntil, roundTurnReached, runCounteractStep, dismissCandidates, executeDismiss, postDismissCard } from "./aura-linked-save.mjs";
 import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget, pickAlternativeCheck } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreaturesAlongPath, scorePathHits } from "./npc-move-parse.mjs";
 import { hasUndyingMythItem, loadUndyingMythTable, undyingMythOffer, useUndyingMyth } from "./undying-myth.mjs"; // #1675
@@ -3503,6 +3503,8 @@ export function computeReadyNpcAbilities(combat, combatant, targets = []) {
         if (worldTime < getNpcAbilityImmunityUntil(combat, item.id, t.id)) return true;
         if (isNpcAbilityTurnImmune(combat, item.id, t.id)) return true;
         if (usedThisTurn && !oncePerTurnGuard(usedThisTurn, item.name, t.id).allowed) return true;
+        // #1785: Focused Gaze is once per round per target.
+        if (descriptor.oncePerRoundPerTarget && !roundGuard(getAbilityMemory(combat, combatant.id, roundUseKey(slug, t.id)), combat.round ?? 0).allowed) return true;
         // #935: outside the ability's stated targets ("Any non-boggard").
         if (npcAbilityExcludesTarget(descriptor, t.actor, { sourceLevel: combatant.actor?.level })) return true;
         try {
@@ -25597,6 +25599,17 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
     }
   }
 
+  // #1785: once per round per target (Focused Gaze), read from the ability memory: a repeat is
+  // refused and reported before anything is rolled or spent.
+  if (descriptor.oncePerRoundPerTarget) {
+    const refused = targets.filter((t) => !roundGuard(getAbilityMemory(combat, combatant.id, roundUseKey(actionItemSlug(item), t.id)), combat.round ?? 0).allowed);
+    if (refused.length) {
+      await whisperGmContent(`<p>${item.name}: already used on ${refused.map((t) => t.name).join(", ")} this round.</p>`);
+      targets = targets.filter((t) => !refused.includes(t));
+      if (!targets.length) return { performed: false };
+    }
+  }
+
   // #988: a random-table ability rolls its die once per use, before any
   // save; a failed roll leaves the action unspent and tells the GM.
   let rolled = null;
@@ -25665,7 +25678,13 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
         }
       }
       const saveTraits = priorAffected ? (descriptor.greater?.saveTraits ?? []) : [];
-      const saveDescriptor = saveTraits.length ? { ...descriptor, traits: [...new Set([...descriptor.traits, ...saveTraits])] } : descriptor;
+      let saveDescriptor = saveTraits.length ? { ...descriptor, traits: [...new Set([...descriptor.traits, ...saveTraits])] } : descriptor;
+      // #1785: a target not already affected saves against the sibling aura (Focused Gaze: its type, DC
+      // and roll options); an affected one keeps the ability's own inline check.
+      if (descriptor.baseSave && !priorAffected) {
+        saveDescriptor = { ...saveDescriptor, save: descriptor.baseSave.type, dc: descriptor.baseSave.dc, rollOptions: descriptor.baseSave.options };
+        gmLines.push(`${target.name}: not already affected, saves against the aura (${descriptor.baseSave.type} DC ${descriptor.baseSave.dc})`);
+      }
       const rolledSave = await rollNpcAbilitySaveDetailed(combatant, target, item, saveDescriptor);
       const outcome = rolledSave?.outcome ?? null;
       // #1608: an alternative check names the statistic it rolled.
@@ -25682,6 +25701,8 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
       const immuneWindow = descriptor.immuneUntil ? resolveImmuneUntil(descriptor.immuneUntil, { combat, source: combatant }) : null;
       if (immuneWindow?.roundTurn) await setNpcAbilityTurnImmunity(combat, item.id, target.id, immuneWindow.roundTurn);
       if (descriptor.oncePerTurnPerTarget) usedTargetIds.push(target.id);
+      // #1785: remembered only now that a save was actually rolled.
+      if (descriptor.oncePerRoundPerTarget) await setAbilityMemory(combat, combatant.id, roundUseKey(abilitySlug, target.id), combat.round ?? 0);
       if (descriptor.mode === "auto") {
         // #988: a failed save applies the rolled table entry.
         let degree = rolled && descriptor.degrees[outcome]?.randomTable ? rolled.entry.outcome : descriptor.degrees[outcome];
@@ -25773,6 +25794,9 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
     ...(usedTargetIds.length ? { auraUsed: { abilityName: item.name, targetIds: usedTargetIds } } : {}),
   };
 }
+
+/** #1785: the ability-memory key of a once-per-round-per-target ability: the round it last resolved against the target. */
+const roundUseKey = (abilitySlug, targetId) => `${abilitySlug}:${targetId}`;
 
 /**
  * #1784: the raised value of a `raise` ability's condition on `target` for this save `outcome`: reads the

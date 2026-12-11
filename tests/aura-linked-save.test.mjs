@@ -5,6 +5,7 @@ import {
   pickBlock,
   collectGmNotes,
   resolveBlockDurations,
+  roundGuard,
 } from '../scripts/aura-linked-save.mjs';
 
 // #1097: the pure half of aura-linked save abilities.
@@ -95,6 +96,56 @@ describe('evaluatePriorState taggedBy (#1607)', () => {
     expect(evaluatePriorState({ target: { actor: { itemTypes: { condition: 7 } } }, priorState, source }).affected).toBe(false);
     expect(evaluatePriorState({ target: { actor: null }, priorState, source }).affected).toBe(false);
     expect(evaluatePriorState({ target: {}, priorState, source }).affected).toBe(false);
+  });
+});
+
+describe('evaluatePriorState sameSource (#1785)', () => {
+  const flagged = (family, by) => ({ slug: 'slowed', value: 1, flags: { [MODULE]: { sourceFamily: family, sourceActorId: by } } });
+  const withItems = (items) => ({ actor: { itemTypes: { condition: items }, hasCondition: (s) => items.some((i) => i.slug === s) } });
+  const priorState = { kind: 'condition', slug: 'slowed', taggedBy: 'paralyzingGaze', sameSource: true };
+  const me = { id: 'shem', actor: { id: 'actorShem' } };
+
+  it("this creature's own flagged Slowed is affected", () => {
+    expect(evaluatePriorState({ target: withItems([flagged('paralyzingGaze', 'actorShem')]), priorState, source: me })).toEqual({ affected: true });
+  });
+  it("the same family flagged by another creature is not affected", () => {
+    expect(evaluatePriorState({ target: withItems([flagged('paralyzingGaze', 'otherActor')]), priorState, source: me }).affected).toBe(false);
+  });
+  it('an unflagged Slowed (a spell, say) is not affected', () => {
+    expect(evaluatePriorState({ target: withItems([{ slug: 'slowed', value: 1 }]), priorState, source: me }).affected).toBe(false);
+  });
+  it('a Slowed flagged by this creature but another family is not affected', () => {
+    expect(evaluatePriorState({ target: withItems([flagged('petrifyingGaze', 'actorShem')]), priorState, source: me }).affected).toBe(false);
+  });
+  it('a flagged Slowed with no actor id (a #1607 flag) is not this creature\'s', () => {
+    expect(evaluatePriorState({ target: withItems([flagged('paralyzingGaze', undefined)]), priorState, source: me }).affected).toBe(false);
+  });
+  it('a source with no actor id never matches', () => {
+    expect(evaluatePriorState({ target: withItems([flagged('paralyzingGaze', undefined)]), priorState, source: { id: 'x', actor: {} } }).affected).toBe(false);
+  });
+  it('scans every Slowed item', () => {
+    const items = [flagged('paralyzingGaze', 'otherActor'), flagged('paralyzingGaze', 'actorShem')];
+    expect(evaluatePriorState({ target: withItems(items), priorState, source: me }).affected).toBe(true);
+  });
+  it('without sameSource the family flag alone still counts (Petrifying Gaze unchanged)', () => {
+    const noSame = { kind: 'condition', slug: 'slowed', taggedBy: 'paralyzingGaze' };
+    expect(evaluatePriorState({ target: withItems([flagged('paralyzingGaze', 'otherActor')]), priorState: noSame, source: me }).affected).toBe(true);
+  });
+});
+
+describe('roundGuard (#1785)', () => {
+  it('is allowed with no earlier use', () => {
+    expect(roundGuard(null, 3)).toEqual({ allowed: true });
+    expect(roundGuard(undefined, 3)).toEqual({ allowed: true });
+  });
+  it('refuses a second use in the same round', () => {
+    expect(roundGuard(3, 3)).toEqual({ allowed: false });
+  });
+  it('allows the next round', () => {
+    expect(roundGuard(3, 4)).toEqual({ allowed: true });
+  });
+  it('treats round 0 as a round, not as no use', () => {
+    expect(roundGuard(0, 0)).toEqual({ allowed: false });
   });
 });
 

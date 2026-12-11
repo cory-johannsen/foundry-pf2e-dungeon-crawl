@@ -64,7 +64,12 @@ export const GAZE_FAMILY = "petrifyingGaze";
 export const DEATH_GAZE_FAMILY = "deathStealingGaze";
 /** #1784: Consume Death's raise rule: the condition, its cap, and the fresh/raised amounts per degree. */
 const CONSUME_DEATH_RAISE = Object.freeze({ slug: "drained", sourceFlag: true, family: DEATH_GAZE_FAMILY, max: 4, failure: 1, criticalFailure: 2 });
+/** #1785: the family flagged on the Slowed a Focused Gaze applies (with `sourceActorId`): the "slowed by the gaze" check. */
+export const PARALYZING_GAZE_FAMILY = "paralyzingGaze";
 const TEN_TEMP_HP = Object.freeze({ kind: "tempHp", amount: 10 });
+const FOCUSED_GAZE_BASE_SAVE = Object.freeze({ siblingName: "paralyzing gaze", type: "fortitude" });
+const FOCUSED_GAZE_PRIOR = Object.freeze({ kind: "condition", slug: "slowed", taggedBy: PARALYZING_GAZE_FAMILY, sameSource: true });
+const FOCUSED_GAZE_DEGREES = () => failures(degree([cond("slowed", 1, 6, PARALYZING_GAZE_FAMILY)]), degree([cond("paralyzed", null, 6)]));
 const QUEEN_ONCE = "A nymph queen can Focus Beauty on a given creature only once per turn.";
 const QUEEN_GREATER = "If the creature fails and was already affected by the aura, it takes a greater effect described in the nymph queen's entry.";
 const QUEEN_PRIOR = Object.freeze({ kind: "auraEffect", auraSlug: "nymphs-beauty" });
@@ -571,6 +576,77 @@ export const AURA_LINKED_ABILITIES = Object.freeze([
       },
     },
   },
+  // #1785: Focused Gaze (Hatched Shemhazian DC 31, Shemhazian DC 35, The Inkmaster DC 35). A target the
+  // user can see within 30 feet (a non-demon; the Inkmaster's text says non-evil) that is NOT already
+  // Slowed by THIS creature's Paralyzing Gaze saves against that aura (`baseSave`: type and DC read from
+  // the sibling aura item): a failure is Slowed 1 for 1 round (flagged `sourceFamily: paralyzingGaze` and
+  // `sourceActorId`), a critical failure Paralyzed for 1 round. A target already Slowed by it
+  // (`priorState` with `sameSource`) makes the item's own inline Fortitude save (the entry's DC, roll
+  // option inflicts:paralyzed): a failure or critical failure is Paralyzed for 1 round (`greater`). Both
+  // saves carry the ability's incapacitation trait. A given creature is a target once per round per user
+  // (`oncePerRoundPerTarget`, kept in the ability memory).
+  // LIMITATIONS: (1) the Paralyzing Gaze AURA's own Slowed is applied by hand (the module does not
+  // automate the aura), so it carries no flag and counts as "not slowed by this gaze" (the not-affected
+  // branch); a Slowed from a spell or another creature does too, by design. (2) "evil" is the literal
+  // trait: a remaster creature with `unholy` but not `evil` counts as non-evil. Whether `unholy` should
+  // also be excluded is an owner question. (3) Bythos's Focused Gaze (no second save) stays in #1773.
+  {
+    name: "Focused Gaze",
+    save: "fortitude",
+    // Hatched Shemhazian (Pathfinder Society Season 6).
+    verifiedText: [
+      "The shemhazian focuses their gaze on a non-demon creature they can see within 30 feet. If that creature isn't already Slowed by the shemhazian's paralyzing gaze, it must attempt a save against the shemhazian's paralyzing gaze. If that creature is slowed, it must succeed at a @Check[fortitude|dc:31|options:inflicts:paralyzed] save or be Paralyzed for 1 round.",
+      "A shemhazian can't use this ability against the same creature more than once per round.",
+    ],
+    creatures: ["Hatched Shemhazian"],
+    descriptor: {
+      shape: { rangeFeet: 30 },
+      targetFilter: { requiresSight: true, excludeTraits: ["demon"] },
+      baseSave: FOCUSED_GAZE_BASE_SAVE,
+      priorState: FOCUSED_GAZE_PRIOR,
+      oncePerRoundPerTarget: true,
+      degrees: FOCUSED_GAZE_DEGREES(),
+      greater: { failure: degree([cond("paralyzed", null, 6)]) },
+    },
+  },
+  {
+    name: "Focused Gaze",
+    save: "fortitude",
+    // Shemhazian (Monster Core).
+    verifiedText: [
+      "The shemhazian focuses their gaze on a non-demon creature they can see within 30 feet. If that creature isn't already Slowed by the shemhazian's paralyzing gaze, it must attempt a save against the shemhazian's paralyzing gaze. If that creature is slowed, it must succeed at a @Check[fortitude|dc:35|options:inflicts:paralyzed] save or be Paralyzed for 1 round.",
+      "A shemhazian can't use this ability against the same creature more than once per round.",
+    ],
+    creatures: ["Shemhazian"],
+    descriptor: {
+      shape: { rangeFeet: 30 },
+      targetFilter: { requiresSight: true, excludeTraits: ["demon"] },
+      baseSave: FOCUSED_GAZE_BASE_SAVE,
+      priorState: FOCUSED_GAZE_PRIOR,
+      oncePerRoundPerTarget: true,
+      degrees: FOCUSED_GAZE_DEGREES(),
+      greater: { failure: degree([cond("paralyzed", null, 6)]) },
+    },
+  },
+  {
+    name: "Focused Gaze",
+    save: "fortitude",
+    // The Inkmaster (Book 5: Belly of the Black Whale); the text says non-evil and uses the shemhazian's name.
+    verifiedText: [
+      "The shemhazian focuses their gaze on a non-evil creature they can see within 30 feet. If that creature isn't already slowed by the shemhazian's paralyzing gaze, it must attempt a save against the shemhazian's paralyzing gaze. If that creature is Slowed, it must succeed at a @Check[fortitude|dc:35|options:inflicts:paralyzed] save or be Paralyzed for 1 round.",
+      "A shemhazian can't use this ability against the same creature more than once per round.",
+    ],
+    creatures: ["The Inkmaster"],
+    descriptor: {
+      shape: { rangeFeet: 30 },
+      targetFilter: { requiresSight: true, excludeTraits: ["evil"] },
+      baseSave: FOCUSED_GAZE_BASE_SAVE,
+      priorState: FOCUSED_GAZE_PRIOR,
+      oncePerRoundPerTarget: true,
+      degrees: FOCUSED_GAZE_DEGREES(),
+      greater: { failure: degree([cond("paralyzed", null, 6)]) },
+    },
+  },
 ]);
 
 /** The reviewed aura-linked descriptor for `item`, or `null`: matched by
@@ -645,6 +721,30 @@ export function resolveSiblingCheck(item, plainText, siblings, { parseCheck, ent
   if (parsed.type !== entry.save) return { ok: false, reason: "siblingSaveMismatch" };
   if (parsed.basic) return { ok: false, reason: "siblingBasic" };
   return { ok: true, entry, check: { type: parsed.type, dc: parsed.dc, basic: false, traits: [], overrideTraits: false, options: [] } };
+}
+
+/**
+ * #1785: the base-branch save of an entry whose descriptor carries `baseSave: { siblingName, type }`
+ * (Focused Gaze: "it must attempt a save against the shemhazian's paralyzing gaze"). Reads the type,
+ * DC and roll options of the creature's same-named sibling aura item with the module's own check parser
+ * (passed in, as in resolveSiblingCheck, so no import cycle). The aura's area-effect option is dropped:
+ * this is a focused save, not an area one. `null` (the ability is not offered) when the sibling is
+ * missing, has no inline check or DC, is not the expected save type, or is a basic save. Never a
+ * guessed DC.
+ */
+export function resolveBaseSave(spec, siblings, { parseCheck, item = null } = {}) {
+  const name = spec?.siblingName?.trim().toLowerCase();
+  if (!name || !spec?.type) return null;
+  const named = Array.from(siblings ?? []).filter((s) => s && s !== item && String(s.name ?? "").trim().toLowerCase() === name);
+  let match = null;
+  for (const sibling of named) {
+    match = /@Check\[([^\]]+)\]/.exec(sibling.system?.description?.value ?? "");
+    if (match) break;
+  }
+  if (!match) return null;
+  const parsed = parseCheck(match[1]);
+  if (parsed.dc == null || parsed.basic || parsed.type !== spec.type) return null;
+  return { type: parsed.type, dc: parsed.dc, options: parsed.options.filter((o) => o !== "area-effect") };
 }
 
 const CREATURES = Object.freeze(["Medusa", "Evangelist", "Thanadaemon", "Giylea", "Dryad Queen", "Naiad Queen", "Lampad Queen", "Hesperid Queen"]);
