@@ -99,6 +99,7 @@ import { applyGatedSelf } from "./npc-gated-self-apply.mjs"; // #1744
 import { loadCastTable, getCastTable, castEntryFor, describeOption } from "./npc-cast-with-ability.mjs"; // #1748
 import { castWithAbilityCandidates, applyNpcCastWithAbility } from "./npc-cast-with-ability-runtime.mjs"; // #1748
 import { loadCheckTable, getCheckTable, checkEntryFor, legalCheckTargets, targetCap, skipImmune, degreesForTargets, outcomesFor, immunityToWrite, toDegree, marksOf, immuneToTraits, describeCheckEntry } from "./npc-check-abilities.mjs"; // #1761
+import { loadFireTable, fireEntryFor, foesInFireRange, attunementMet, breathDamageType } from "./npc-fire-abilities.mjs"; // #1591
 import { loadSwallowTable, swallowEntryFor, swallowDecision, ruptureFrees, swallowedAttackLegal } from "./npc-swallow.mjs"; // #1421
 import { getCarryTable, loadCarryTable, carryAllowance, carryForbidsFly, carryDestination, carryEntries } from "./npc-carry.mjs";
 import { immuneToCriticalHits, doubleOnCrit, applyGrabOnHit, applyChargeExtraDamage, applyStrikeDamageBonus, applyPostHitSave, releaseExpiredGrab, splitStrides, runStrideStrikes, runMoveStrikes, runStrideStrikeChain } from "./npc-move-trailing.mjs";
@@ -9317,6 +9318,7 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
   await loadCheckTable(); // #1761: checkAbilityCandidates matches items against the reviewed table
   await loadPossessionTable(); // #1702: possessionCandidate matches items against the reviewed table
   await loadGatedTable(); // #1744: gatedSelfCandidate matches items against the reviewed table
+  await loadFireTable(); // #1591: fireAreaCandidate matches items against the reviewed table
   await loadCastTable(); // #1748: castWithAbilityCandidates matches items against the reviewed table
   const inhabitTable = await loadInhabitTable(); // #1674
   await reconcileInhabit(actor, combat); // #1674: the record wins over a hand-toggled roll option
@@ -9353,6 +9355,20 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
             hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: null,
             targetId: swallow.target.id, affectedIds: [swallow.target.id],
             summary: describeNpcSelfAbility(swallow.descriptor, { swallow: { targetName, dc: swallow.dc } }),
+          });
+        }
+        continue;
+      }
+      // #1591: the ravener's Manipulate Flames is recognized from the reviewed fire table, not the prose.
+      const fireArea = await fireAreaCandidate(combat, combatant, item);
+      if (fireArea) {
+        if (fireArea.descriptor.cost <= actionsRemaining) {
+          const { damage, damageType, rangeFeet } = fireArea.descriptor.params;
+          entries.push({
+            itemId: item.id, slug: actionItemSlug(item), name: item.name, family: "foeAreaDamage", cost: fireArea.descriptor.cost, traits: featGatingTraits(item),
+            hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: null,
+            targetId: null, affectedIds: fireArea.foes.map((c) => c.id),
+            summary: `${item.name}: ${damage} ${damageType} damage to ${fireArea.foes.map((c) => c.name ?? c.actor?.name ?? c.id).join(", ")} (every foe within ${rangeFeet} feet taking persistent ${fireArea.descriptor.params.persistentType} damage; no save)`,
           });
         }
         continue;
@@ -16498,13 +16514,73 @@ function swallowDamageFormula(damage) {
 /** #1421: rolls the swallow's @Damage formula once and applies it to `target`
  * through the module's damage seam (resistances apply). Returns the total. */
 async function rollSwallowDamage(target, damage, flavor) {
+  return rollAndApplyDamage(target, swallowDamageFormula(damage), flavor);
+}
+
+/** #1421, #1591: rolls `formula` as one DamageRoll and applies it to `target` through the module's damage seam
+ * (resistances and immunities apply), then the defeat check. Returns the total. */
+async function rollAndApplyDamage(target, formula, flavor) {
   const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
-  const roll = new DamageRollClass(swallowDamageFormula(damage));
+  const roll = new DamageRollClass(formula);
   await roll.evaluate();
   await roll.toMessage?.({ flavor });
   await target.actor.applyDamage({ damage: roll, token: target.token });
   await applyDefeatIfReducedToZero(target);
   return roll.total;
+}
+
+/**
+ * #1591: whether `item` is a reviewed `foeAreaDamage` ability (the ravener's Manipulate Flames) that has a target
+ * right now: `{ descriptor, foes }` or null. The foes are the detectable opponents within the entry's range (by
+ * their PF2e distance) taking persistent damage of the entry's type; allies and anyone else are never hit. A table
+ * that failed to load, or text that no longer matches its hash, yields null.
+ */
+async function fireAreaCandidate(combat, combatant, item) {
+  const entry = fireEntryFor(item, await loadFireTable());
+  if (entry?.family !== "foeAreaDamage") return null;
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const foes = foesInFireRange({
+    foes: detectableOpponents(combat, combatant),
+    distanceFeetOf: (c) => pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt),
+    rangeFeet: entry.rangeFeet,
+    persistentType: entry.persistentType,
+  });
+  if (!foes.length) return null;
+  const cost = item.system?.actionType?.value === "action" ? Number(item.system?.actions?.value) : NaN;
+  if (!(cost >= 1 && cost <= 3)) return null;
+  const descriptor = {
+    family: "foeAreaDamage", cost, frequency: null, requirements: [], rechargeFormula: null, crossRecharge: null,
+    glowRider: false, corpse: null, conditions: [],
+    params: { damage: entry.damage, damageType: entry.damageType, rangeFeet: entry.rangeFeet, persistentType: entry.persistentType },
+  };
+  return { descriptor, foes };
+}
+
+/** #1591: the damage of a `foeAreaDamage` ability to each live foe: one roll per foe through the damage seam, no
+ * save. A foe whose damage throws (an immunity the system reports as an error) is noted and skipped; the
+ * ability is still spent. */
+async function applyNpcFoeAreaDamage(combat, combatant, item, live) {
+  const { damage, damageType } = live.descriptor.params;
+  try {
+    await item.toMessage?.();
+  } catch (err) {
+    console.warn(`#1591: posting ${item.name}'s usage card failed:`, err.message);
+  }
+  const hit = [];
+  const failed = [];
+  for (const foe of live.foes) {
+    const name = foe.name ?? foe.actor?.name ?? foe.id;
+    try {
+      await rollAndApplyDamage(foe, `${damage}[${damageType}]`, `${item.name}: ${name}`);
+      hit.push(name);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1591: ${item.name} damage to ${name} failed:`, err?.message ?? err);
+      failed.push(name);
+    }
+  }
+  const parts = [hit.length ? `${damage} ${damageType} damage to ${hit.join(", ")}` : null, failed.length ? `could not damage ${failed.join(", ")} (apply ${damage} ${damageType} by hand)` : null];
+  return { performed: true, text: parts.filter(Boolean).join("; ") };
 }
 
 /** #1421: read-modify-write of the swallow records. `mutate(records)` edits a
@@ -25035,6 +25111,14 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
     const result = await applyNpcFungalPossession(combat, combatant, item, live.entry, live);
     if (!result.performed) return result;
     await postNpcSelfUsage(item);
+    return { ...result, attacks: 0 };
+  }
+  // #1591: a reviewed foe-area damage ability (Manipulate Flames; the foes are re-resolved live).
+  if (candidate.family === "foeAreaDamage") {
+    const live = await fireAreaCandidate(combat, combatant, item);
+    if (!live) return { performed: false };
+    const result = await applyNpcFoeAreaDamage(combat, combatant, item, live);
+    if (!result.performed) return result;
     return { ...result, attacks: 0 };
   }
   // #1688: a reviewed event-history ability (the history and its target are re-resolved live).
