@@ -104,12 +104,12 @@ git commit -m "feat: AI actors use Telepathic Ballad (Refs #1748)"
 
 ### Task 4: Vocabulary, audit, architecture, version, PR
 
-- [ ] **Step 1:** Describe each option to the model with its spell, boon and cost (the `describeNpcSelfAbility` path); add `tests/npc-cast-with-ability-vocabulary.test.mjs` asserting the text for all seven options.
-- [ ] **Step 2:** Regenerate the self-ability audit fixture rows (both abilities leave `selfEffectOutsideGrammar`) and review the diff.
-- [ ] **Step 3:** Run `update-architecture-docs` (new `scripts/npc-cast-with-ability.mjs`, imported by `npc-self-parse.mjs` and `dungeon-combat.mjs`) and commit its output.
-- [ ] **Step 4:** `npx vitest run` Expected: PASS.
-- [ ] **Step 5:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
-- [ ] **Step 6: PR.** Body says "Refs #1748" (no closing keyword) and records the DC-27 mechanism and the King of Storms handling. It needs a live check (an Iruxi Masked Mummer dons a mask; a Love Siktempora sings), so after merge with an explicit `--subject/--body` the worker sets `verification`, removes `in progress` and `claimed`, keeps the issue open.
+- [x] **Step 1:** Describe each option to the model with its spell, boon and cost (the `describeNpcSelfAbility` path); add `tests/npc-cast-with-ability-vocabulary.test.mjs` asserting the text for all seven options.
+- [x] **Step 2:** Regenerate the self-ability audit fixture rows (both abilities leave `selfEffectOutsideGrammar`) and review the diff.
+- [x] **Step 3:** Run `update-architecture-docs` (new `scripts/npc-cast-with-ability.mjs`, imported by `npc-self-parse.mjs` and `dungeon-combat.mjs`) and commit its output.
+- [x] **Step 4:** `npx vitest run` Expected: PASS.
+- [x] **Step 5:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
+- [x] **Step 6: PR.** Body says "Refs #1748" (no closing keyword) and records the DC-27 mechanism and the King of Storms handling. It needs a live check (an Iruxi Masked Mummer dons a mask; a Love Siktempora sings), so after merge with an explicit `--subject/--body` the worker sets `verification`, removes `in progress` and `claimed`, keeps the issue open.
 ```bash
 git add docs scripts data tests module.json
 git commit -m "feat: cast-with-ability vocabulary, audit rows, architecture; bump version for #1748"

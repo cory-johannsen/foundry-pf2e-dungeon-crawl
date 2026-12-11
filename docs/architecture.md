@@ -303,6 +303,16 @@ before the regex grammar. `allyMatchesBuffFilter` in `dungeon-combat.mjs` gains 
 `alignmentTrait`, `traitGroup` and `living` filters. `npc-ally-area-apply.mjs` (no imports,
 injected deps) writes the per-ally immunity windows and runs Healing Pulse's single shared heal,
 called from a thin `applyNpcAllyEffect`.
+#1748 adds the NPC abilities that cast a spell as part of themselves (Don Mask, Telepathic Ballad):
+`npc-cast-with-ability.mjs` (reviewed table `data/npc-cast-with-ability.json`, pinned per item by
+`descriptionHash`, schema `data/schema/npc-cast-with-ability.schema.json`; imports
+`npc-prose-table.mjs` and `npc-timed-self-state.mjs` for the lockout helpers) holds the pure rules
+(`expandOptions`, `describeOption`, `boonEffectSource`, `balladEffectSource`, `LEFT_OUT`).
+`npc-cast-with-ability-apply.mjs` (imports the table module and `npc-ally-area-apply.mjs`,
+injected deps) runs a mask or the ballad; `npc-cast-with-ability-runtime.mjs` builds the live deps
+(the temporary innate entry, `fromUuid`, `npc-innate-cast.mjs`) and is imported by
+`dungeon-combat.mjs` and `module.mjs` (the `deleteItem` hook that applies Fatigued when a mask boon
+ends). The audit tool counts a matched item as `handledElsewhere`.
 #1744 adds the NPC gated self-abilities: `npc-gated-self.mjs` (reviewed table
 `data/npc-gated-self-abilities.json`, pinned per item by `descriptionHash`, schema
 `data/schema/npc-gated-self-abilities.schema.json`; imports only `npc-prose-table.mjs`) holds the
@@ -1081,6 +1091,9 @@ graph LR
     scripts_npc_aura_linked_abilities_mjs["npc-aura-linked-abilities.mjs"]
     scripts_npc_brain_collect_mjs["npc-brain-collect.mjs"]
     scripts_npc_carry_mjs["npc-carry.mjs"]
+    scripts_npc_cast_with_ability_apply_mjs["npc-cast-with-ability-apply.mjs"]
+    scripts_npc_cast_with_ability_runtime_mjs["npc-cast-with-ability-runtime.mjs"]
+    scripts_npc_cast_with_ability_mjs["npc-cast-with-ability.mjs"]
     scripts_npc_check_abilities_mjs["npc-check-abilities.mjs"]
     scripts_npc_check_heal_mjs["npc-check-heal.mjs"]
     scripts_npc_choose_one_mjs["npc-choose-one.mjs"]
@@ -1396,6 +1409,8 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_marked_target_apply_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_gated_self_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_gated_self_apply_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_cast_with_ability_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_cast_with_ability_runtime_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_check_abilities_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_swallow_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_carry_mjs
@@ -1787,6 +1802,7 @@ graph LR
   scripts_module_mjs --> scripts_mount_mjs
   scripts_module_mjs --> scripts_art_module_migration_mjs
   scripts_module_mjs --> scripts_warshard_weapon_mjs
+  scripts_module_mjs --> scripts_npc_cast_with_ability_runtime_mjs
   scripts_mount_mjs --> scripts_placement_mjs
   scripts_mount_mjs --> scripts_pathfinding_mjs
   scripts_mount_mjs --> scripts_npc_summon_mjs
@@ -1804,6 +1820,13 @@ graph LR
   scripts_npc_ambush_mjs --> scripts_condition_uuid_mjs
   scripts_npc_carry_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_carry_mjs --> scripts_area_move_mjs
+  scripts_npc_cast_with_ability_apply_mjs --> scripts_npc_cast_with_ability_mjs
+  scripts_npc_cast_with_ability_apply_mjs --> scripts_npc_ally_area_apply_mjs
+  scripts_npc_cast_with_ability_runtime_mjs --> scripts_npc_cast_with_ability_mjs
+  scripts_npc_cast_with_ability_runtime_mjs --> scripts_npc_cast_with_ability_apply_mjs
+  scripts_npc_cast_with_ability_runtime_mjs --> scripts_npc_timed_self_state_mjs
+  scripts_npc_cast_with_ability_runtime_mjs --> scripts_npc_innate_cast_mjs
+  scripts_npc_cast_with_ability_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_check_abilities_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_check_abilities_mjs --> scripts_npc_reactions_mjs
   scripts_npc_choose_one_mjs --> scripts_npc_prose_table_mjs
