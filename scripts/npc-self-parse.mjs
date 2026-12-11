@@ -206,6 +206,8 @@ export function parseRequirementClause(clause) {
   // #1672: "hasn't used this ability since the last time it successfully used its Flay ability".
   const since = /^(?:the [a-z'’ -]+?|it|they|he|she)\s+(?:hasn(?:'|’)t|has not) used this ability since the last time (?:it|they|he|she) successfully used (?:its|their|his|her) ([A-Za-z][A-Za-z' -]*?) ability$/i.exec(text);
   if (since) return { type: "abilityUsedSince", memory: slugify(since[1]), state: "succeeded" };
+  // #1671: regeneration's own state, from exactly two phrasings (Forced Regeneration); the subject is any "the <name>'s" or possessive.
+  if (/^(?:the [a-z'’ -]+?['’]s|its|their|his|her) regeneration is (?:currently active|not currently deactivated)$/i.test(text)) return { type: "regenerationActive" };
   const wearing = /\b(?:is )?wearing (?:a |an |its |their )?([a-z0-9'’ -]+?)\s*$/i.exec(text);
   if (wearing) return { type: "wearing", name: wearing[1].trim().toLowerCase() };
   const wielding = /\b(?:is )?(?:wielding|holding) (?:a |an |its |their )?([a-z0-9'’ -]+?)\s*$/i.exec(text);

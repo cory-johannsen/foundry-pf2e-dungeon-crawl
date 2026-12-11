@@ -35,7 +35,7 @@ import { auditRow, buildAudit, ratchetViolations, GAP_SHAPES, SCREENED_SHAPES, S
 // grammar raises the golden file's own offeredCount and MIN_OFFERED_COUNT is
 // raised with it in the same change. (The plan's 93 predates #1176's four
 // checkHeal rows; the live count when this was written was 97.)
-const MIN_OFFERED_COUNT = 152; // #1668: +24 (the rage and frenzy family: 24 reviewed texts); #1685: +7 (the corpse-family exceptions); #1674: +3 (the Abandon Body rows); #1743: +11 (Ectoplasmic Form x2, Death Gasp x8 more, Shed Armor); #1686: +8 (the own-state rows)
+const MIN_OFFERED_COUNT = 156; // #1668: +24 (the rage and frenzy family: 24 reviewed texts); #1685: +7 (the corpse-family exceptions); #1674: +3 (the Abandon Body rows); #1743: +11 (Ectoplasmic Form x2, Death Gasp x8 more, Shed Armor); #1686: +8 (the own-state rows); #1671: +4 (Forced Regeneration)
 
 const SLICE_URL = new URL('./fixtures/npc-self-ability-slice.json', import.meta.url);
 const AUDIT_URL = new URL('./fixtures/npc-self-ability-audit.json', import.meta.url);
@@ -84,10 +84,10 @@ describe('npc self-buff/heal parser coverage (#934)', () => {
     expect(entries).toHaveLength(711);
   });
 
-  it('classifies the slice as 26 selfEffectAction / 5 linkedEffectSelf / 53 selfHeal / 7 allyEffectArea / 5 allyHeal / 4 areaHeal / 1 corpseCollect / 4 checkHeal / 1 corpseTempHp / 1 corpseExtractBones / 1 dyingFeed / 12 timedSelfState / 8 ownState / 24 rage / 559 not offered', () => {
+  it('classifies the slice as 26 selfEffectAction / 5 linkedEffectSelf / 57 selfHeal / 7 allyEffectArea / 5 allyHeal / 4 areaHeal / 1 corpseCollect / 4 checkHeal / 1 corpseTempHp / 1 corpseExtractBones / 1 dyingFeed / 12 timedSelfState / 8 ownState / 24 rage / 555 not offered', () => {
     const counts = { selfEffectAction: 0, linkedEffectSelf: 0, selfHeal: 0, allyEffectArea: 0, allyEffectSingle: 0, allyHeal: 0, areaHeal: 0, corpseCollect: 0, checkHeal: 0, corpseTempHp: 0, corpseExtractBones: 0, dyingFeed: 0, timedSelfState: 0, ownState: 0, rage: 0, none: 0 };
     for (const entry of entries) counts[classify(entry) ?? 'none'] += 1;
-    expect(counts).toEqual({ selfEffectAction: 26, linkedEffectSelf: 5, selfHeal: 53, allyEffectArea: 7, allyEffectSingle: 0, allyHeal: 5, areaHeal: 4, corpseCollect: 1, checkHeal: 4, corpseTempHp: 1, corpseExtractBones: 1, dyingFeed: 1, timedSelfState: 12, ownState: 8, rage: 24, none: 559 });
+    expect(counts).toEqual({ selfEffectAction: 26, linkedEffectSelf: 5, selfHeal: 57, allyEffectArea: 7, allyEffectSingle: 0, allyHeal: 5, areaHeal: 4, corpseCollect: 1, checkHeal: 4, corpseTempHp: 1, corpseExtractBones: 1, dyingFeed: 1, timedSelfState: 12, ownState: 8, rage: 24, none: 555 });
   });
 
   it("matches every entry's snapshot classification", () => {
@@ -268,7 +268,7 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     const rows = liveRows.filter((r) => r.ability === 'Abandon Body');
     expect(rows).toHaveLength(3);
     for (const r of rows) expect(r.family).toBe('selfHeal');
-    expect(golden.shapeCounts.statefulResource).toBe(8);
+    expect(golden.shapeCounts.statefulResource).toBe(4); // #1671: -4 (Forced Regeneration is modeled)
   });
 
   it('every Undying Myth row in the slice is handledElsewhere by the undyingMyth handler (#1675)', () => {
@@ -363,14 +363,14 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
   it('the statefulResource abilities map to #1671/#1673-#1675, Chromatic Aegis is never offered (#1585)', () => {
     const ranked = golden.remainder.ranked.filter((x) => x.shape === 'statefulResource');
     const by = (a) => ranked.find((g) => g.ability === a);
-    expect(by('Forced Regeneration').ticket).toBe(1671);
+    expect(by('Forced Regeneration')).toBeUndefined(); // #1671: modeled (selfHeal + regenerationActive)
     expect(by('Stitch Skin')).toBeUndefined(); // #1672: modeled (selfHeal + abilityUsedSince)
     expect(by('Interpose').ticket).toBe(1673);
     expect(by('Abandon Body')).toBeUndefined(); // #1674: modeled (selfHeal + inhabitingBody; run by the inhabit family)
     expect(by('Undying Myth')).toBeUndefined(); // #1675: handled by the death-cancel reaction (handledElsewhere)
     expect(by('Chromatic Aegis')).not.toHaveProperty('ticket');
     expect(by('Chromatic Aegis').neverOffered).toBe('a unique, GM-narrated adventure-ending scene (destroys a hazard, becomes immune, vanishes)');
-    expect(ranked).toHaveLength(3);
+    expect(ranked).toHaveLength(2);
     expect(golden.shapeTickets.statefulResource).toBe(1585);
   });
 

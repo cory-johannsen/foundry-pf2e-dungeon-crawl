@@ -119,11 +119,11 @@
 **Interfaces:**
 - Predicate `{ type: "regenerationActive" }` from exactly two phrasings (case-insensitive, after the optional subject "the <name>'s" or a possessive): "regeneration is currently active" and "regeneration is not currently deactivated". `npcSelfRequirementHolds` returns `isRegenerationActive(actor)` for it. Any other regeneration wording stays unparsed.
 
-- [ ] **Step 1: Write failing tests:** the four real rows (Troll Guard 20, Troll King 15, Misbegotten Troll 25, Ravenile Rager 20) parse as `selfHeal` with the amount from the item and the new predicate; a different regeneration phrasing does not parse; the four rows are pinned by `descriptionHash` in the test; the evaluator returns true for an active regenerator and false when deactivated, `ignored` or without the rule; the coverage ratchet counts the four rows as offered, with `statefulResource` lowered by four and `MIN_OFFERED_COUNT` raised only as the regenerated audit says.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-self-regeneration.test.mjs tests/npc-self-parse-coverage.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the grammar clause (before the generic `is`/`is not` branches), the evaluator case, regenerate the audit fixture, and update the #1585 and #1671 pointers (a comment on #1585).
-- [ ] **Step 4: Run** `npx vitest run`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1671: Forced Regeneration`.
+- [x] **Step 1: Write failing tests:** the four real rows (Troll Guard 20, Troll King 15, Misbegotten Troll 25, Ravenile Rager 20) parse as `selfHeal` with the amount from the item and the new predicate; a different regeneration phrasing does not parse; the four rows are pinned by `descriptionHash` in the test; the evaluator returns true for an active regenerator and false when deactivated, `ignored` or without the rule; the coverage ratchet counts the four rows as offered, with `statefulResource` lowered by four and `MIN_OFFERED_COUNT` raised only as the regenerated audit says.
+- [x] **Step 2: Run** `npx vitest run tests/npc-self-regeneration.test.mjs tests/npc-self-parse-coverage.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the grammar clause (before the generic `is`/`is not` branches), the evaluator case, regenerate the audit fixture, and update the #1585 and #1671 pointers (a comment on #1585).
+- [x] **Step 4: Run** `npx vitest run`. Expected: PASS.
+- [x] **Step 5: Commit** `#1671: Forced Regeneration`.
 
 ### Task 6: Architecture and release
 

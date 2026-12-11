@@ -70,7 +70,7 @@ import {
 } from "./agent-candidates.mjs";
 import { NOOP_TIMER, createSetupTimer, summarizeSetup, formatSetupLine } from "./setup-timing.mjs";
 import { evaluateRandomTableRoll, announceRandomTableRoll } from "./npc-random-table.mjs";
-import { raiseDyingCapped } from "./npc-regeneration.mjs"; // #1671
+import { raiseDyingCapped, isRegenerationActive } from "./npc-regeneration.mjs"; // #1671
 import { sourceActorOf, sourceFamilyOf, raisedValue, isOwnRaisable, largerTempHp, evaluatePriorState, pickBlock, collectGmNotes, resolveBlockDurations, oncePerTurnGuard, roundGuard, recordUse, resolveImmuneUntil, roundTurnReached, runCounteractStep, dismissCandidates, executeDismiss, postDismissCard } from "./aura-linked-save.mjs";
 import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget, pickAlternativeCheck } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreaturesAlongPath, scorePathHits } from "./npc-move-parse.mjs";
@@ -8257,6 +8257,9 @@ function npcSelfRequirementHolds(predicate, actor, opponents, ctx = {}) {
       return isInhabiting(actor, predicate.kind ?? null);
     case "notInhabitingBody":
       return !isInhabiting(actor);
+    case "regenerationActive":
+      // #1671: a live regeneration rule that listed damage has not deactivated (npc-regeneration.mjs).
+      return isRegenerationActive(actor);
     case "nimbusActive":
       // #1858: the Ascended Celestial nimbus toggle (roll option on the `all` domain; the toggle is disabled
       // while Channel Divine Spark is active, so a disabled option is simply absent/false).
