@@ -153,6 +153,7 @@ const GROUPS = [
         "scripts/npc-own-state-apply.mjs",
         "scripts/npc-nearby-creature.mjs",
         "scripts/npc-nearby-creature-apply.mjs",
+        "scripts/npc-choose-one.mjs",
         "scripts/npc-regeneration.mjs",
         "scripts/npc-spell-weapon-riders.mjs",
         "scripts/npc-drain.mjs",

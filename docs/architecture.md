@@ -251,6 +251,17 @@ Breach d20, the Breach effect source, the validator and the Divine Weapon gate. 
 (the `lastActionWas { nonCantrip }` requirement predicate), `npc-prose-table.mjs` and `prng.mjs`;
 `dungeon-combat.mjs` offers and applies the entries (`riderCandidate`, the Volcanic Purge pending entry in
 `ability-memory.mjs`) and `npc-own-event.mjs` reads the table for Divine Weapon on `ownSpellCast`.
+#1701 adds the choose-one abilities (Wicked Bite, Debilitating Strike, Precise Debilitations):
+`npc-choose-one.mjs` (reviewed table `data/npc-choose-one-abilities.json`, pinned per item by `descriptionHash`,
+schema `data/schema/npc-choose-one-abilities.schema.json`, plus `LEFT_OUT`) holds the pure option expansion
+(`both` only after a critical hit), the save-degree-to-conditions-and-heal tables, the never-lower and
+already-debilitated checks, the validator and `applyChooseOne` (injected deps). It imports `creature-events.mjs`
+(predicate validation, the `target.offGuardAtHit` requirement) and `npc-prose-table.mjs`. A requirement text is
+offered by `dungeon-combat.mjs` (`chooseOneCandidate`) as one `chooseOne` self candidate per option, read through the
+creature event log (whose Strike event now records `targetOffGuard`); a Trigger text (Kharostan's Wicked Bite, the
+Strike-hit debilitations) is a `decision: true` `free: true` reaction on `ownStrikeHit`, one reaction option per
+option (`reactionCandidateId` gains an optional option key), built by `npc-own-event.mjs`. `tools/npc-self-audit.mjs`
+reads the table for the `chooseOne` handler.
 
 #1687 adds the NPC nearby-creature abilities: `npc-nearby-creature.mjs` (reviewed table
 `data/npc-nearby-creature-abilities.json`, pinned per item by `descriptionHash`, schema
@@ -1005,6 +1016,7 @@ graph LR
     scripts_npc_brain_collect_mjs["npc-brain-collect.mjs"]
     scripts_npc_carry_mjs["npc-carry.mjs"]
     scripts_npc_check_heal_mjs["npc-check-heal.mjs"]
+    scripts_npc_choose_one_mjs["npc-choose-one.mjs"]
     scripts_npc_corpse_table_mjs["npc-corpse-table.mjs"]
     scripts_npc_corpse_targeting_parse_mjs["npc-corpse-targeting-parse.mjs"]
     scripts_npc_dispel_mjs["npc-dispel.mjs"]
@@ -1294,6 +1306,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_trigger_abilities_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_own_event_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_event_history_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_choose_one_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_own_state_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_own_state_apply_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_event_history_apply_mjs
@@ -1704,6 +1717,8 @@ graph LR
   scripts_npc_ambush_mjs --> scripts_condition_uuid_mjs
   scripts_npc_carry_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_carry_mjs --> scripts_area_move_mjs
+  scripts_npc_choose_one_mjs --> scripts_npc_prose_table_mjs
+  scripts_npc_choose_one_mjs --> scripts_creature_events_mjs
   scripts_npc_corpse_table_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_dispel_mjs --> scripts_counteract_mjs
   scripts_npc_drain_apply_mjs --> scripts_npc_drain_mjs
@@ -1720,6 +1735,8 @@ graph LR
   scripts_npc_own_event_mjs --> scripts_npc_rage_execute_mjs
   scripts_npc_own_event_mjs --> scripts_npc_rage_mjs
   scripts_npc_own_event_mjs --> scripts_npc_spell_weapon_riders_mjs
+  scripts_npc_own_event_mjs --> scripts_npc_choose_one_mjs
+  scripts_npc_own_event_mjs --> scripts_creature_events_mjs
   scripts_npc_own_state_apply_mjs --> scripts_npc_own_state_mjs
   scripts_npc_own_state_apply_mjs --> scripts_corpses_mjs
   scripts_npc_own_state_mjs --> scripts_firearm_state_mjs

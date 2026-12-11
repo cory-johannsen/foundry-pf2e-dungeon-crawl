@@ -8,6 +8,7 @@ import { validateEventTable } from '../scripts/npc-event-history.mjs';
 import { validateNearbyTable } from '../scripts/npc-nearby-creature.mjs';
 import { validateRiderTable } from '../scripts/npc-spell-weapon-riders.mjs';
 import { validateDrainTable } from '../scripts/npc-drain.mjs';
+import { validateChooseOneTable } from '../scripts/npc-choose-one.mjs';
 import { validateRageTable, setRageTable } from '../scripts/npc-rage.mjs';
 import { handlersFor, classifyRemainder, GAP_SHAPES, NON_GAP_SHAPES, auditRow, buildAudit, ratchetViolations, SCREENED_SHAPES, isOwned } from '../tools/npc-self-audit.mjs';
 
@@ -295,6 +296,33 @@ describe('handlersFor with the drain table (#1684)', () => {
   });
   it('classifyRemainder reports such a row as handledElsewhere with drain', () => {
     expect(classifyRemainder(asItem(modeled[0]), [], undefined, undefined, undefined, undefined, undefined, table)).toMatchObject({ shape: 'handledElsewhere', handlers: expect.arrayContaining(['drain']) });
+  });
+});
+
+describe('handlersFor with the choose-one table (#1701)', () => {
+  const table = validateChooseOneTable(JSON.parse(readFileSync(new URL('../data/npc-choose-one-abilities.json', import.meta.url), 'utf8'))).entries;
+  const rows = entries.filter((e) => ['Wicked Bite', 'Debilitating Strike', 'Precise Debilitations'].includes(e.name));
+  const asItem = (e) => ({ name: e.name, type: 'action', system: e.item.system });
+  const handlers = (item, t) => handlersFor(item, [], undefined, undefined, undefined, undefined, undefined, undefined, t);
+
+  it('names chooseOne as the handler of all thirteen rows, and of nothing without the table', () => {
+    expect(rows).toHaveLength(13);
+    for (const r of rows) {
+      expect(handlers(asItem(r), table), `${r.actor}: ${r.name}`).toEqual(['chooseOne']);
+      expect(handlers(asItem(r), undefined), `${r.actor}: ${r.name}`).not.toContain('chooseOne');
+    }
+  });
+  it('does not claim a changed description or a left-out ability', () => {
+    const item = asItem(rows[0]);
+    item.system = { ...item.system, description: { value: `${item.system.description.value} changed` } };
+    expect(handlers(item, table)).not.toContain('chooseOne');
+    for (const r of entries.filter((e) => ['Read the Cards', 'Warning Hoot', 'Unleash Psyche'].includes(e.name))) {
+      expect(handlers(asItem(r), table), `${r.actor}: ${r.name}`).not.toContain('chooseOne');
+    }
+  });
+  it('classifyRemainder and auditRow report such a row as handledElsewhere with chooseOne', () => {
+    expect(classifyRemainder(asItem(rows[0]), [], undefined, undefined, undefined, undefined, undefined, undefined, table)).toMatchObject({ shape: 'handledElsewhere', handlers: ['chooseOne'], blockedBy: null });
+    expect(auditRow(rows[0], [], undefined, undefined, undefined, undefined, undefined, undefined, table)).toMatchObject({ family: null, shape: 'handledElsewhere', handlers: ['chooseOne'] });
   });
 });
 
