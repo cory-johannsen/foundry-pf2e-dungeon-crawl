@@ -1,0 +1,996 @@
+{
+ "source": "pf2e 8.7.2 packs (read from ~/pf2e-data): every distinct text of Call to Halt, Goblin Song, Fiery Rhetoric, Hunted Fear, Pyre's Mercy, Remember, You're Under Oath, Cite Precedent, Fickle Prophecy, Kharnas's Blessing, Hypnotic Stare, Unbelievable Connection, Conduct the Experiment, Medical Malpractice, Sage's Analysis and Accelerating Inquest on npc actors across all packs (#1761); the linked effects (by id; effectsByName resolves the name-form links in the texts) with their duration and rules; each item's own rules",
+ "entries": [
+  {
+   "pack": "book-of-the-dead-bestiary",
+   "name": "Accelerating Inquest",
+   "descriptionHash": "082a410dbcb096",
+   "actors": [
+    "Raw Nerve",
+    "The Antediluvian"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Accelerating Inquest",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "concentrate",
+       "detection",
+       "occult"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The raw nerve mentally probes a creature within 100 feet, attempting an @Check[occultism|against:will] check against the creature's Will DC. On a success, the raw nerve can Step, and gains a +2 circumstance bonus to AC against that creature until the start of the raw nerve's next turn.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Accelerating Inquest]</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "extinction-curse-bestiary",
+   "name": "Call to Halt",
+   "descriptionHash": "13b3174e4dca87",
+   "actors": [
+    "Andera Paldreen"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Call to Halt",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "auditory",
+       "concentrate",
+       "emotion",
+       "mental"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Andera makes an @Check[intimidation] check and compares it to the Will DC of each creature she chooses within 30 feet. Regardless of her result, the targets are temporarily immune for 10 minutes.</p>\n<hr />\n<p><strong>Critical Success</strong> The target is @UUID[Compendium.pf2e.conditionitems.Item.Paralyzed] for 1 minute and becomes @UUID[Compendium.pf2e.conditionitems.Item.Frightened]{Frightened 2}.</p>\n<p><strong>Success</strong> The target takes a –10-foot penalty to all its Speeds for 1 minute and becomes @UUID[Compendium.pf2e.conditionitems.Item.Frightened]{Frightened 1}.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Call to Halt (Success)]</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-npc-core",
+   "name": "Cite Precedent",
+   "descriptionHash": "0047a7bbf432f2",
+   "actors": [
+    "Barrister"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Cite Precedent",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "auditory",
+       "linguistic"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The barrister uses existing case law to undermine their opposition. If they succeed at a @Check[legal-lore|dc:20]{Legal Lore} check, they impose a -2 circumstance penalty on the next Diplomacy check an opponent attempts in a legal argument.</p>\n<p>Any further attempts to Cite Precedent fail until a new topic with different precedents is being argued.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Cite Precedent]</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-npc-core",
+   "name": "Conduct the Experiment",
+   "descriptionHash": "057e89e250117d",
+   "actors": [
+    "Fleshwarper",
+    "Palace Fleshwarper"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Conduct the Experiment",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The fleshwarper assesses vulnerabilities in a creature's anatomy. They attempt a @Check[medicine|against:fortitude] check against the Fortitude DC of one living creature they can see within 60 feet. On a success, the fleshwarper's melee Strikes deal an extra 2d8 precision damage against that creature for 1 minute or until the fleshwarper critically hits that creature, whichever comes first.</p>\n<p>Using this action again designates a new target and ends the effect for any previous target. A fleshwarper can target an individual no more than once per day with this ability.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Conduct the Experiment]</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-npc-core",
+   "name": "Fickle Prophecy",
+   "descriptionHash": "16c37fb9fe19c8",
+   "actors": [
+    "False Priest"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Fickle Prophecy",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "emotion",
+       "mental"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The false priest convinces someone of their omnipotence by attempting a @Check[deception|against:will] check compared to the creature's Will DC.</p>\n<p>If successful, the target gains 1d8+4 temporary Hit Points that last for 1 hour or until the false priest removes them by rebuking the target, whichever occurs first.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Fickle Prophecy]</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-npc-core",
+   "name": "Fiery Rhetoric",
+   "descriptionHash": "18846941941ed0",
+   "actors": [
+    "Political Upstart"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Fiery Rhetoric",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "auditory",
+       "concentrate",
+       "emotion",
+       "linguistic",
+       "mental"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The upstart rattles off talking points at an enemy within 30 feet. The target takes a –2 status penalty to Perception and Will saves for 1 minute.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Fiery Rhetoric]</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core",
+   "name": "Goblin Song",
+   "descriptionHash": "098abc6aaace61",
+   "actors": [
+    "Goblin War Chanter"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Goblin Song",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The war chanter sings annoying goblin songs, distracting foes with silly and repetitive lyrics. The chanter attempts a @Check[performance|against:will|traits:auditory,concentrate,linguistic] check against the Will DCs of up to two enemies within @Template[emanation|distance:30]{30 feet}. This has the usual traits and restrictions for a Performance check.</p><hr /><p><strong>Critical Success</strong> The target takes a -1 status penalty to Perception checks and Will saves for 1 minute. @UUID[Compendium.pf2e.feat-effects.Item.Effect: Goblin Song (Critical Success)]</p>\n<p><strong>Success</strong> As critical success, but the target is affected for only one round. @UUID[Compendium.pf2e.feat-effects.Item.Effect: Goblin Song (Success)]</p>\n<p><strong>Critical Failure</strong> The target is temporarily immune to Goblin Song for 1 hour.</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "pf2e 8.5.0 (tests/fixtures/npc-self-ability-slice.json)",
+   "name": "Goblin Song",
+   "descriptionHash": "1c98fb1a00239a",
+   "actors": [
+    "Goblin War Chanter"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Goblin Song",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The war chanter sings annoying goblin songs, distracting foes with silly and repetitive lyrics. The chanter attempts a @Check[performance|traits:auditory,concentrate,linguistic] check against the Will DCs of up to two enemies within @Template[emanation|distance:30]{30 feet}. This has the usual traits and restrictions for a Performance check.</p>\n<hr />\n<p><strong>Critical Success</strong> The target takes a -1 status penalty to Perception checks and Will saves for 1 minute. @UUID[Compendium.pf2e.feat-effects.Item.bIRIS6mnynr72RDw]{Effect: Goblin Song (Critical Success)}</p>\n<p><strong>Success</strong> As critical success, but the target is affected for only one round. @UUID[Compendium.pf2e.feat-effects.Item.5veOBmMYQxywTudd]{Effect: Goblin Song (Success)}</p>\n<p><strong>Critical Failure</strong> The target is temporarily immune to Goblin Song for 1 hour.</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core",
+   "name": "Hunted Fear",
+   "descriptionHash": "0c5a42e14a95a5",
+   "actors": [
+    "Minotaur Hunter"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Hunted Fear",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The minotaur snorts and clomps as they hunt their prey, inspiring terror. The minotaur makes an Intimidation check to [[/act demoralize]] all living creatures within @Template[emanation|distance:60]{60 feet} that can hear the minotaur but not see them. Roll once and apply the result to all creatures.</p>\n<p>If the targets are in a maze or similarly difficult-to-navigate structure, the minotaur gains a +4 circumstance bonus to this check. Creatures that become @UUID[Compendium.pf2e.conditionitems.Item.Frightened] as a result also take a –2 circumstance penalty to Survival checks to avoid getting lost for 1 minute. Each target is temporarily immune for 1 minute.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Hunted Fear]</p>"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "label": "PF2E.NPCAbility.MinotaurHuntedFear.Demoralize",
+       "option": "hunted-fear",
+       "toggleable": true
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "hunted-fear",
+        "action:demoralize"
+       ],
+       "selector": "intimidation",
+       "type": "circumstance",
+       "value": 4
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "pf2e 8.5.0 (tests/fixtures/npc-self-ability-slice.json)",
+   "name": "Hunted Fear",
+   "descriptionHash": "15d25c7022b41d",
+   "actors": [
+    "Minotaur Hunter"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Hunted Fear",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The minotaur snorts and clomps as they hunt their prey, inspiring terror. The minotaur makes an Intimidation check to @UUID[Compendium.pf2e.actionspf2e.Item.2u915NdUyQan6uKF]{Demoralize} all living creatures within 60 feet that can hear the minotaur but not see them. Roll once and apply the result to all creatures.</p>\n<p>If the targets are in a maze or similarly difficult-to-navigate structure, the minotaur gains a +4 circumstance bonus to this check. Creatures that become frightened as a result also take a –2 circumstance penalty to Survival checks to avoid getting lost for 1 minute. Each target is temporarily immune for 1 minute.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.mFnSXW6HTwS7Iu1k]{Effect: Hunted Fear}</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "troubles-in-otari-bestiary",
+   "name": "Hypnotic Stare",
+   "descriptionHash": "0801ca9fdf9b3f",
+   "actors": [
+    "Kurnugian Jackal"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Hypnotic Stare",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "concentrate",
+       "divine",
+       "mental",
+       "visual"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The Kurnugian jackal opens their third eye to look at a target within 30 feet that can see the jackal. That target takes a -2 penalty to Will saving throws until the end of the Kurnugian jackal's next turn. The Kurnugian jackal can maintain this stare against only one opponent at a time; if the jackal uses it on a second target, it ends for the first target. The jackal can dismiss it as a free action and use their Remove Memory ability if they so choose.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Hypnotic Stare]</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "agents-of-edgewatch-bestiary",
+   "name": "Kharnas's Blessing",
+   "descriptionHash": "14e3d113a37bda",
+   "actors": [
+    "Graveknight Of Kharnas"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Kharnas's Blessing",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The graveknight carves the sigil of Kharnas onto an adjacent @UUID[Compendium.pf2e.conditionitems.Item.Immobilized] or @UUID[Compendium.pf2e.conditionitems.Item.Unconscious] creature.</p>\n<p>As long as the creature bears the sigil of Kharnas, it takes a -2 status penalty to saving throws against the abilities of any creature that previously served Kharnas, but it can also freely pass through any hazards that can be bypassed by those bearing the sigil of Kharnas, such as Kharnas's glyphs.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Kharna's Blessing]</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-npc-core",
+   "name": "Medical Malpractice",
+   "descriptionHash": "1e23e77a7e0e5a",
+   "actors": [
+    "Surgeon"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Medical Malpractice",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Medical Malpractice",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Medical Malpractice"
+     },
+     "description": {
+      "value": "<p>The surgeon attempts a @Check[medicine|against:fortitude] check against the Fortitude DC of one living creature they can see within 60 feet.</p>\n<p>On a success, the surgeon's melee Strikes deal an extra 1d6 precision damage against that creature (2d6 on a critical success) until 1 minute passes or the surgeon critically hits that creature, whichever comes first.</p>\n<p>Using this action again ends any previous one. A surgeon can target an individual creature no more than once per day with this ability.</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "hellbreakers-bestiary",
+   "name": "Pyre's Mercy",
+   "descriptionHash": "00108c87d15aaf",
+   "actors": [
+    "Odvolos"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Pyre's Mercy",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate",
+       "emotion",
+       "fear",
+       "fire",
+       "mental"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The odvolos attempts to [[/act demoralize]] a creature within 30 feet. If the odvolos succeeds, the creature also gains fire weakness 5 while frightened.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Pyre's Mercy]</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-npc-core",
+   "name": "Remember, You're Under Oath",
+   "descriptionHash": "01c7c0782ad7ba",
+   "actors": [
+    "Judge"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Remember, You're Under Oath",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "auditory",
+       "concentrate",
+       "emotion",
+       "fear",
+       "mental"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The judge reminds a creature of the oath they swore to the court. The judge makes an @Check[intimidation|defense:will] check against the target's Will DC. On a success, the target takes a –2 status penalty to Deception checks to @UUID[Compendium.pf2e.actionspf2e.Item.Lie] for 10 minutes (or a –4 status penalty on a critical success). Regardless of the result, the target is temporarily immune to this ability for 24 hours.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Remember, You're Under Oath]</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-npc-core",
+   "name": "Sage's Analysis",
+   "descriptionHash": "127e40fa5ad857",
+   "actors": [
+    "Sage"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Sage's Analysis",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The sage studies a creature, attempting an @Check[arcana], @Check[nature], @Check[occultism], @Check[religion], or @Check[society] check against the creature's @UUID[Compendium.pf2e.actionspf2e.Item.Recall Knowledge] DC. On a success, the sage gains a +2 circumstance bonus to attack rolls and AC against that creature and deals an additional 2d6 damage to the creature with weapon attacks.</p>\n<p>These benefits last for 1 minute or until the sage uses this ability again.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Sage's Analysis]</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-npc-core",
+   "name": "Unbelievable Connection",
+   "descriptionHash": "12f7afd8f65a6c",
+   "actors": [
+    "Enigmatic Conspirant"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Unbelievable Connection",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "auditory",
+       "concentrate",
+       "occult"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The enigmatic conspiracist recites a convoluted conspiracy theory about a creature within 30 feet, then attempts an @Check[occultism|against:will|options:inflicts:stupefied] check against the Will DC of that creature. On a success, the target is @UUID[Compendium.pf2e.conditionitems.Item.Stupefied]{Stupefied 1} for 1 minute and @UUID[Compendium.pf2e.conditionitems.Item.Off-Guard] against the conspiracist's attacks until no longer stupefied.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Unbelievable Connection]</p>"
+     },
+     "rules": []
+    }
+   }
+  }
+ ],
+ "effects": {
+  "daNNIj1yrIL3Q4ys": {
+   "pack": "bestiary-effects",
+   "name": "Effect: Accelerating Inquest",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "rounds",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "TokenMark",
+     "slug": "accelerating-inquest"
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "origin:mark:accelerating-inquest"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  },
+  "pvA97TXnq7wCbXp6": {
+   "pack": "bestiary-effects",
+   "name": "Effect: Call to Halt (Success)",
+   "duration": {
+    "expiry": "turn-end",
+    "sustained": false,
+    "unit": "minutes",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "FlatModifier",
+     "selector": "speed",
+     "type": "status",
+     "value": -10
+    }
+   ]
+  },
+  "KdV8UtN8Af5oCerj": {
+   "pack": "bestiary-effects",
+   "name": "Effect: Cite Precedent",
+   "duration": {
+    "expiry": null,
+    "sustained": false,
+    "unit": "unlimited",
+    "value": -1
+   },
+   "rules": [
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "action:legal-argument"
+     ],
+     "removeAfterRoll": "if-enabled",
+     "selector": "diplomacy",
+     "type": "circumstance",
+     "value": -2
+    }
+   ]
+  },
+  "m3bDBF65IMjaUlo1": {
+   "pack": "bestiary-effects",
+   "name": "Effect: Conduct the Experiment",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "minutes",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "TokenMark",
+     "slug": "conduct-the-experiment"
+    },
+    {
+     "category": "precision",
+     "diceNumber": 2,
+     "dieSize": "d8",
+     "key": "DamageDice",
+     "predicate": [
+      "target:mark:conduct-the-experiment"
+     ],
+     "selector": "melee-strike-damage"
+    }
+   ]
+  },
+  "GXQg0rAJGgk7Kfx9": {
+   "pack": "bestiary-effects",
+   "name": "Effect: Fickle Prophecy",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "hours",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "TempHP",
+     "value": "@item.badge.value"
+    }
+   ]
+  },
+  "Sekb8YSa36xlqcgk": {
+   "pack": "bestiary-effects",
+   "name": "Effect: Fiery Rhetoric",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "minutes",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "FlatModifier",
+     "selector": [
+      "perception",
+      "will"
+     ],
+     "type": "status",
+     "value": -2
+    }
+   ]
+  },
+  "bIRIS6mnynr72RDw": {
+   "pack": "feat-effects",
+   "name": "Effect: Goblin Song (Critical Success)",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "minutes",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "FlatModifier",
+     "selector": [
+      "perception",
+      "will"
+     ],
+     "type": "status",
+     "value": -1
+    }
+   ]
+  },
+  "5veOBmMYQxywTudd": {
+   "pack": "feat-effects",
+   "name": "Effect: Goblin Song (Success)",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "rounds",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "FlatModifier",
+     "selector": [
+      "perception",
+      "will"
+     ],
+     "type": "status",
+     "value": -1
+    }
+   ]
+  },
+  "mFnSXW6HTwS7Iu1k": {
+   "pack": "bestiary-effects",
+   "name": "Effect: Hunted Fear",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "minutes",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "FlatModifier",
+     "label": "PF2E.NPCAbility.MinotaurHuntedFear.Survival",
+     "predicate": [
+      "action:sense-direction"
+     ],
+     "selector": "survival",
+     "type": "circumstance",
+     "value": -2
+    }
+   ]
+  },
+  "qFDiWpzk8cuwQGyH": {
+   "pack": "bestiary-effects",
+   "name": "Effect: Hypnotic Stare",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "rounds",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "FlatModifier",
+     "selector": "will",
+     "value": -2
+    }
+   ]
+  },
+  "St2QzqQvKN0IaXxG": {
+   "pack": "bestiary-effects",
+   "name": "Effect: Kharna's Blessing",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "unlimited",
+    "value": -1
+   },
+   "rules": [
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "serves-kharnas"
+     ],
+     "selector": "saving-throw",
+     "type": "status",
+     "value": -2
+    }
+   ]
+  },
+  "m8RWVvhQ3LCMGQzs": {
+   "pack": "bestiary-effects",
+   "name": "Effect: Medical Malpractice",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "minutes",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "TokenMark",
+     "slug": "medical-malpractice"
+    },
+    {
+     "choices": [
+      {
+       "label": "PF2E.Check.Result.Degree.Check.criticalSuccess",
+       "value": 2
+      },
+      {
+       "label": "PF2E.Check.Result.Degree.Check.success",
+       "value": 1
+      }
+     ],
+     "flag": "medicalMalpractice",
+     "key": "ChoiceSet",
+     "prompt": "PF2E.SpecificRule.Prompt.DegreeOfSuccess"
+    },
+    {
+     "category": "precision",
+     "diceNumber": "@item.flags.system.rulesSelections.medicalMalpractice",
+     "dieSize": "d6",
+     "key": "DamageDice",
+     "predicate": [
+      "target:mark:medical-malpractice"
+     ],
+     "selector": "melee-strike-damage"
+    }
+   ]
+  },
+  "u3Qy9t7RuE4wKV0O": {
+   "pack": "bestiary-effects",
+   "name": "Effect: Pyre's Mercy",
+   "duration": {
+    "expiry": null,
+    "sustained": false,
+    "unit": "unlimited",
+    "value": -1
+   },
+   "rules": [
+    {
+     "key": "Weakness",
+     "predicate": [
+      "self:condition:frightened"
+     ],
+     "type": "fire",
+     "value": 5
+    }
+   ]
+  },
+  "ESvcHy4CQbYLaZVu": {
+   "pack": "bestiary-effects",
+   "name": "Effect: Remember, You're Under Oath",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "minutes",
+    "value": 10
+   },
+   "rules": [
+    {
+     "choices": [
+      {
+       "label": "PF2E.Check.Result.Degree.Check.success",
+       "value": -2
+      },
+      {
+       "label": "PF2E.Check.Result.Degree.Check.criticalSuccess",
+       "value": -4
+      }
+     ],
+     "flag": "penalty",
+     "key": "ChoiceSet",
+     "prompt": "PF2E.SpecificRule.Prompt.DegreeOfSuccess"
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "action:lie"
+     ],
+     "selector": "deception",
+     "type": "status",
+     "value": "@item.flags.system.rulesSelections.penalty"
+    }
+   ]
+  },
+  "pdEXnJrIHIEX9NM4": {
+   "pack": "bestiary-effects",
+   "name": "Effect: Sage's Analysis",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "minutes",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "TokenMark",
+     "slug": "sages-analysis"
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "target:mark:sages-analysis"
+     ],
+     "selector": "attack",
+     "type": "circumstance",
+     "value": 2
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "origin:mark:sages-analysis"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    },
+    {
+     "diceNumber": 2,
+     "dieSize": "d6",
+     "key": "DamageDice",
+     "predicate": [
+      "target:mark:sages-analysis",
+      {
+       "not": "item:category:unarmed"
+      }
+     ],
+     "selector": "strike-damage"
+    }
+   ]
+  },
+  "Q4LJQDtEYEYw5Sjo": {
+   "pack": "bestiary-effects",
+   "name": "Effect: Unbelievable Connection",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "minutes",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "TokenMark",
+     "slug": "unbelievable-connection"
+    },
+    {
+     "key": "EphemeralEffect",
+     "predicate": [
+      "target:condition:stupefied",
+      "target:mark:unbelievable-connection"
+     ],
+     "selectors": [
+      "strike-attack-roll",
+      "spell-attack-roll",
+      "strike-damage",
+      "attack-spell-damage"
+     ],
+     "uuid": "Compendium.pf2e.conditionitems.Item.Off-Guard"
+    }
+   ]
+  }
+ },
+ "effectsByName": {
+  "bestiary-effects|Effect: Accelerating Inquest": "daNNIj1yrIL3Q4ys",
+  "bestiary-effects|Effect: Call to Halt (Success)": "pvA97TXnq7wCbXp6",
+  "bestiary-effects|Effect: Cite Precedent": "KdV8UtN8Af5oCerj",
+  "bestiary-effects|Effect: Conduct the Experiment": "m3bDBF65IMjaUlo1",
+  "bestiary-effects|Effect: Fickle Prophecy": "GXQg0rAJGgk7Kfx9",
+  "bestiary-effects|Effect: Fiery Rhetoric": "Sekb8YSa36xlqcgk",
+  "feat-effects|Effect: Goblin Song (Critical Success)": "bIRIS6mnynr72RDw",
+  "feat-effects|Effect: Goblin Song (Success)": "5veOBmMYQxywTudd",
+  "feat-effects|bIRIS6mnynr72RDw": "bIRIS6mnynr72RDw",
+  "feat-effects|5veOBmMYQxywTudd": "5veOBmMYQxywTudd",
+  "bestiary-effects|Effect: Hunted Fear": "mFnSXW6HTwS7Iu1k",
+  "bestiary-effects|mFnSXW6HTwS7Iu1k": "mFnSXW6HTwS7Iu1k",
+  "bestiary-effects|Effect: Hypnotic Stare": "qFDiWpzk8cuwQGyH",
+  "bestiary-effects|Effect: Kharna's Blessing": "St2QzqQvKN0IaXxG",
+  "bestiary-effects|Effect: Medical Malpractice": "m8RWVvhQ3LCMGQzs",
+  "bestiary-effects|Effect: Pyre's Mercy": "u3Qy9t7RuE4wKV0O",
+  "bestiary-effects|Effect: Remember, You're Under Oath": "ESvcHy4CQbYLaZVu",
+  "bestiary-effects|Effect: Sage's Analysis": "pdEXnJrIHIEX9NM4",
+  "bestiary-effects|Effect: Unbelievable Connection": "Q4LJQDtEYEYw5Sjo"
+ }
+}

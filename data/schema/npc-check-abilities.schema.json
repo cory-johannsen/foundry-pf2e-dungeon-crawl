@@ -1,0 +1,100 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "npc-check-abilities.json (#1761)",
+  "type": "object",
+  "required": ["version", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "note": { "type": "string" },
+    "entries": { "type": "array", "items": { "$ref": "#/definitions/entry" } }
+  },
+  "definitions": {
+    "effectUuid": { "type": "string", "pattern": "^Compendium\\.pf2e\\.(bestiary|feat|equipment|other)-effects\\.Item\\.[A-Za-z0-9]{16}$" },
+    "outcome": {
+      "oneOf": [
+        {
+          "type": "object", "required": ["kind", "slug"], "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "condition" },
+            "slug": { "enum": ["frightened", "paralyzed", "stupefied"] },
+            "value": { "type": "integer", "minimum": 1, "maximum": 4 },
+            "durationSeconds": { "type": "integer", "minimum": 1 }
+          }
+        },
+        {
+          "type": "object", "required": ["kind", "uuid", "markSlug", "abilitySlug"], "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "mark" },
+            "uuid": { "$ref": "#/definitions/effectUuid" },
+            "markSlug": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+            "abilitySlug": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" }
+          }
+        },
+        {
+          "type": "object", "required": ["kind", "uuid", "name"], "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "grantEffect" },
+            "uuid": { "$ref": "#/definitions/effectUuid" },
+            "name": { "type": "string", "minLength": 1 },
+            "preset": {
+              "type": "object", "required": ["flag", "value"], "additionalProperties": false,
+              "properties": { "flag": { "type": "string", "minLength": 1 }, "value": { "type": "number" } }
+            }
+          }
+        }
+      ]
+    },
+    "outcomeList": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/outcome" } },
+    "entry": {
+      "type": "object",
+      "required": ["key", "name", "descriptionHash", "cost", "check", "targets", "reviewer", "fixture"],
+      "additionalProperties": false,
+      "properties": {
+        "key": { "type": "string", "pattern": "^check-vs-dc\\|[a-z0-9-]+$" },
+        "name": { "type": "string", "minLength": 1 },
+        "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
+        "cost": { "type": "integer", "minimum": 0, "maximum": 3 },
+        "check": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object", "required": ["kind", "skill", "dc"], "additionalProperties": false,
+              "properties": { "kind": { "const": "skill" }, "skill": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" }, "dc": { "enum": ["will", "fortitude", "reflex"] } }
+            },
+            { "type": "object", "required": ["kind"], "additionalProperties": false, "properties": { "kind": { "const": "demoralize" } } }
+          ]
+        },
+        "targets": {
+          "type": "object", "required": ["mode", "rangeFeet"], "additionalProperties": false,
+          "properties": {
+            "mode": { "enum": ["one", "two", "area"] },
+            "rangeFeet": { "type": "integer", "minimum": 1 },
+            "hear": { "type": "boolean" },
+            "understand": { "type": "boolean" }
+          }
+        },
+        "extraTraits": { "type": "array", "items": { "enum": ["mental", "emotion", "fear", "auditory", "visual"] } },
+        "outcomes": {
+          "type": "object", "additionalProperties": false, "minProperties": 1,
+          "properties": {
+            "criticalSuccess": { "$ref": "#/definitions/outcomeList" },
+            "success": { "$ref": "#/definitions/outcomeList" },
+            "failure": { "$ref": "#/definitions/outcomeList" },
+            "criticalFailure": { "$ref": "#/definitions/outcomeList" }
+          }
+        },
+        "onUse": { "$ref": "#/definitions/outcomeList" },
+        "immunity": {
+          "type": "object", "required": ["trigger", "seconds"], "additionalProperties": false,
+          "properties": { "trigger": { "enum": ["always", "critFailure"] }, "seconds": { "type": "integer", "minimum": 1 } }
+        },
+        "reviewer": { "type": "string", "minLength": 1 },
+        "fixture": {
+          "type": "object", "required": ["name", "cost", "descriptionHash"], "additionalProperties": false,
+          "properties": { "name": { "type": "string" }, "cost": { "type": "integer" }, "descriptionHash": { "type": "string" } }
+        }
+      }
+    }
+  }
+}

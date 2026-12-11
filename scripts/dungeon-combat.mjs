@@ -92,6 +92,7 @@ import { applyDrain, describeDrainOffer } from "./npc-drain-apply.mjs"; // #1684
 import { applyAllyArea } from "./npc-ally-area-apply.mjs"; // #1758
 import { loadMarkedTable, getMarkedTable, markedEntryFor, legalFoes, allyAudience, markEffectsToRemove, MARKED_BY_FLAG, MARK_CASTER_FLAG } from "./npc-marked-target.mjs"; // #1760
 import { applyMarkedTarget } from "./npc-marked-target-apply.mjs"; // #1760
+import { loadCheckTable, getCheckTable, checkEntryFor, legalCheckTargets, targetCap, skipImmune, degreesForTargets, outcomesFor, immunityToWrite, toDegree, marksOf, immuneToTraits, describeCheckEntry } from "./npc-check-abilities.mjs"; // #1761
 import { loadSwallowTable, swallowEntryFor, swallowDecision, ruptureFrees, swallowedAttackLegal } from "./npc-swallow.mjs"; // #1421
 import { getCarryTable, loadCarryTable, carryAllowance, carryForbidsFly, carryDestination, carryEntries } from "./npc-carry.mjs";
 import { immuneToCriticalHits, doubleOnCrit, applyGrabOnHit, applyChargeExtraDamage, applyStrikeDamageBonus, applyPostHitSave, releaseExpiredGrab, splitStrides, runStrideStrikes, runMoveStrikes, runStrideStrikeChain } from "./npc-move-trailing.mjs";
@@ -9269,6 +9270,7 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
   await loadRiderTable(); // #1700: ... and the spell weapon rider table
   await loadDrainTable(); // #1684: drainCandidates matches items against the reviewed table
   await loadMarkedTable(); // #1760: markedTargetCandidates matches items against the reviewed table
+  await loadCheckTable(); // #1761: checkAbilityCandidates matches items against the reviewed table
   const inhabitTable = await loadInhabitTable(); // #1674
   await reconcileInhabit(actor, combat); // #1674: the record wins over a hand-toggled roll option
   const gridSize = combat.scene?.grid?.size ?? 100;
@@ -9341,6 +9343,11 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
       // #1760: a reviewed marked-target ability is offered per legal foe and never falls through to the parser.
       if (markedEntryFor(item, getMarkedTable())) {
         for (const found of await markedTargetCandidates(combat, combatant, item)) if (found.entry.cost <= actionsRemaining) entries.push(markedTargetEntry(item, found));
+        continue;
+      }
+      // #1761: a reviewed check-and-debuff ability is offered per legal foe set and never falls through to the parser.
+      if (checkEntryFor(item, getCheckTable())) {
+        for (const found of await checkAbilityCandidates(combat, combatant, item)) if (found.entry.cost <= actionsRemaining) entries.push(checkAbilityEntry(item, found));
         continue;
       }
       const descriptor = parseSelfAbility(item);
@@ -16172,6 +16179,73 @@ function markedAllyFacts(combat, combatant, entry) {
 function markedAudience(entry, allyFacts, foeTokenUuid) {
   const chosen = allyAudience(entry, allyFacts.map((a) => ({ ...a, alreadyMarked: a.marks.includes(foeTokenUuid) })));
   return chosen.map((a) => a.combatant);
+}
+
+/**
+ * #1761: the foe sets `combatant` can use the reviewed check-and-debuff ability `item` on right now:
+ * `[{ entry, targets }]` (`one`: one entry per legal foe; `two` and `area`: one entry with the best two or every
+ * legal foe; empty when the item has no table entry, its frequency is spent, nothing is legal, or the caster has no
+ * active token). Foe facts are read live: line of sight from the wall-aware line, hearing (and a shared language)
+ * from `hearsAndUnderstands` with the caster's silenced state, distance footprint-aware, the foe's DC from its
+ * statistic, an active immunity window against this ability (or Demoralize's own), and immunity to the traits the
+ * check carries. Foes are ranked nearest first, then the lowest HP fraction. Re-resolved live by the executor.
+ */
+export async function checkAbilityCandidates(combat, combatant, item) {
+  const entry = checkEntryFor(item, await loadCheckTable());
+  if (!entry) return [];
+  const actor = combatant.actor;
+  if (typeof actor?.getActiveTokens !== "function" || actor.getActiveTokens().length === 0) return [];
+  const uses = item.system?.frequency?.value;
+  if (typeof uses === "number" && uses <= 0) return [];
+  if (!isAbilityRecharged(combat, combatant.id, actionItemSlug(item))) return [];
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const rangeFeet = entry.targets.rangeFeet;
+  const traits = [...(item.system?.traits?.value ?? []), ...(entry.extraTraits ?? [])];
+  const now = globalThis.game?.time?.worldTime ?? 0;
+  const silenced = actorIsSilenced(actor);
+  const byId = new Map();
+  const foes = combatantTargets(combat, combatant).filter((c) => c.actor && c.token).map((c) => {
+    const hp = c.actor.system?.attributes?.hp;
+    byId.set(c.id, { c, fraction: hp?.max > 0 ? hp.value / hp.max : 1 });
+    const distanceFeet = pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt);
+    const hearing = {
+      distanceFeet, rangeFeet, userSilenced: silenced, userLanguages: actor.system?.details?.languages?.value ?? null,
+      allyDeafened: c.actor.conditions == null ? null : actorHasCondition(c.actor, "deafened"),
+      allyLanguages: c.actor.system?.details?.languages?.value ?? null,
+    };
+    const demoralize = entry.check?.kind === "demoralize";
+    const dc = entry.check?.kind === "skill" ? c.actor.saves?.[entry.check.dc]?.dc?.value : null;
+    return {
+      id: c.id, defeated: c.isDefeated === true, distanceFeet,
+      hasLineOfSight: hasLineOfSight(combat, combatant.token, c.token),
+      canHear: hearsAndUnderstands({ ...hearing, understand: false }),
+      understands: hearsAndUnderstands({ ...hearing, understand: true }),
+      dc: Number.isFinite(dc) ? dc : null,
+      immune: demoralize
+        ? now < getDemoralizeImmunityUntil(combat, combatant.id, c.id)
+        : entry.check !== null && now < getNpcAbilityImmunityUntil(combat, item.id, c.id),
+      immuneToTraits: demoralize ? immuneToDemoralize(c.actor) : immuneToTraits(traits, c.actor.attributes?.immunities),
+    };
+  });
+  const legal = legalCheckTargets(entry, foes)
+    .map((f) => ({ ...byId.get(f.id), distanceFeet: f.distanceFeet }))
+    .sort((a, b) => a.distanceFeet - b.distanceFeet || a.fraction - b.fraction || String(a.c.id).localeCompare(String(b.c.id)))
+    .map(({ c }) => c);
+  if (!legal.length) return [];
+  if (entry.targets.mode === "one") return legal.slice(0, TARGETED_SELF_EFFECT_VOCABULARY_CAP).map((c) => ({ entry, targets: [c] }));
+  return [{ entry, targets: legal.slice(0, targetCap(entry)) }];
+}
+
+/** #1761: the vocabulary entry for one offered foe set of a check-and-debuff ability (family `checkVsDc`). */
+function checkAbilityEntry(item, { entry, targets }) {
+  const names = targets.map((t) => t.name ?? t.actor?.name ?? t.id);
+  return {
+    itemId: item.id, slug: actionItemSlug(item), name: item.name, family: "checkVsDc", cost: entry.cost, traits: featGatingTraits(item),
+    hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: selfEffectFrequencyLabel(item.system?.frequency),
+    targetId: targets[0].id, affectedIds: targets.map((t) => t.id),
+    summary: describeCheckEntry(entry, names),
+  };
 }
 
 /** #1760: the vocabulary entry for one offered foe of a marked-target ability (family `markedTarget`). */
@@ -24762,6 +24836,17 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
     await postNpcSelfUsage(item);
     return { ...result, attacks: 0 };
   }
+  // #1761: a reviewed check-and-debuff ability (the foes, their range, hearing and immunity are re-resolved live;
+  // nothing is rolled or spent on a refusal).
+  if (candidate.family === "checkVsDc") {
+    const lives = await checkAbilityCandidates(combat, combatant, item);
+    const live = lives.find((l) => l.entry.targets.mode !== "one" || l.targets[0]?.id === candidate.targetId);
+    if (!live) return { performed: false };
+    const result = await applyNpcCheckVsDc(combat, combatant, item, live);
+    if (!result.performed) return result;
+    await postNpcSelfUsage(item);
+    return { ...result, attacks: 0 };
+  }
   // #1684: a reviewed drain (the victim and its state are re-resolved live; a failed check still spends the action).
   if (candidate.family === "drain") {
     const live = (await drainCandidates(combat, combatant, item)).find((l) => l.target.id === candidate.targetId);
@@ -25267,6 +25352,46 @@ async function applyNpcNearbyCreature(combat, combatant, item, { entry, hit }) {
 }
 
 /**
+ * The effect `effectUuid` (exactly one TokenMark `markSlug`) created on `recipient`'s actor, the mark bound to the
+ * foe's token, the way executeTargetedSelfEffectFeat creates a character's mark: origin context from `combatant`
+ * and `item`, `agentSelfEffect` + `markTargetTokenUuid` so removeMarksTargeting ends it when the foe is defeated
+ * or leaves and combat end sweeps it, plus the family's own `flags`. Shared by #1760's marked-target abilities and
+ * #1761's check-first marks. The created effect, or null when refused (an unresolvable or unbindable effect, a
+ * mark the system dropped); never throws.
+ */
+async function createNpcMarkEffect(combatant, item, recipient, target, { effectUuid, markSlug, flags = {}, ticket = "#1761" }) {
+  const actor = combatant.actor;
+  try {
+    const effect = await fromUuid(effectUuid);
+    if (typeof effect?.toObject !== "function") return null;
+    const bound = bindTokenMarkEffect(effect.toObject(), markSlug, target.token?.uuid);
+    if (!bound) {
+      console.error(`${MODULE_ID} | ${ticket}: ${item.name}'s effect has no bindable ${markSlug} mark -- not applied to ${recipient.name}.`);
+      return null;
+    }
+    const tokenUuid = combatant.token?.uuid ?? null;
+    const effectTraits = CONFIG.PF2E?.effectTraits ?? {};
+    const source = foundry.utils.mergeObject(bound, {
+      _id: null,
+      flags: { [MODULE_ID]: { agentSelfEffect: true, markTargetTokenUuid: target.token.uuid, ...flags } },
+      system: {
+        context: {
+          origin: { actor: actor.uuid, token: tokenUuid, item: item.uuid, spellcasting: null, rollOptions: item.getOriginData?.().rollOptions ?? [] },
+          target: { actor: recipient.actor.uuid, token: recipient.token?.uuid ?? null },
+          roll: null,
+        },
+        traits: { value: (item.system?.traits?.value ?? []).filter((t) => t in effectTraits) },
+      },
+    });
+    const [created] = (await recipient.actor.createEmbeddedDocuments("Item", [source])) ?? [];
+    return created ?? null; // TokenMarkRuleElement#preCreate drops the item when the uuid does not resolve to a token
+  } catch (err) {
+    console.error(`${MODULE_ID} | ${ticket}: applying ${item.name}'s effect to ${recipient.name} failed:`, err?.message);
+    return null;
+  }
+}
+
+/**
  * #1760: applies a reviewed marked-target entry (npc-marked-target-apply.mjs orders the steps; this builds its
  * Foundry-touching deps). The caster's effect is created the way executeTargetedSelfEffectFeat creates a
  * character's mark (TokenMark bound to the foe's token, origin context, `agentSelfEffect` + `markTargetTokenUuid`
@@ -25274,38 +25399,10 @@ async function applyNpcNearbyCreature(combat, combatant, item, { entry, hit }) {
  * own `markedBy` / `markCasterId` flags that tell this ability's marks apart. `live` is a `markedTargetCandidates` item.
  */
 async function applyNpcMarkedTarget(combat, combatant, item, { entry, target, audience = [] }) {
-  const actor = combatant.actor;
   // The effect `effectUuid` bound to the foe's token on `recipient` (the caster or an ally); null when refused.
-  const createFor = async (recipient, effectUuid) => {
-    try {
-      const effect = await fromUuid(effectUuid);
-      if (typeof effect?.toObject !== "function") return null;
-      const bound = bindTokenMarkEffect(effect.toObject(), entry.markSlug, target.token?.uuid);
-      if (!bound) {
-        console.error(`${MODULE_ID} | #1760: ${item.name}'s effect has no bindable ${entry.markSlug} mark -- not applied to ${recipient.name}.`);
-        return null;
-      }
-      const tokenUuid = combatant.token?.uuid ?? null;
-      const effectTraits = CONFIG.PF2E?.effectTraits ?? {};
-      const source = foundry.utils.mergeObject(bound, {
-        _id: null,
-        flags: { [MODULE_ID]: { agentSelfEffect: true, markTargetTokenUuid: target.token.uuid, [MARKED_BY_FLAG]: entry.abilitySlug, [MARK_CASTER_FLAG]: combatant.id } },
-        system: {
-          context: {
-            origin: { actor: actor.uuid, token: tokenUuid, item: item.uuid, spellcasting: null, rollOptions: item.getOriginData?.().rollOptions ?? [] },
-            target: { actor: recipient.actor.uuid, token: recipient.token?.uuid ?? null },
-            roll: null,
-          },
-          traits: { value: (item.system?.traits?.value ?? []).filter((t) => t in effectTraits) },
-        },
-      });
-      const [created] = (await recipient.actor.createEmbeddedDocuments("Item", [source])) ?? [];
-      return created ?? null; // TokenMarkRuleElement#preCreate drops the item when the uuid does not resolve to a token
-    } catch (err) {
-      console.error(`${MODULE_ID} | #1760: applying ${item.name}'s effect to ${recipient.name} failed:`, err?.message);
-      return null;
-    }
-  };
+  const createFor = (recipient, effectUuid) => createNpcMarkEffect(combatant, item, recipient, target, {
+    effectUuid, markSlug: entry.markSlug, ticket: "#1760", flags: { [MARKED_BY_FLAG]: entry.abilitySlug, [MARK_CASTER_FLAG]: combatant.id },
+  });
   const deps = {
     createMark: () => createFor(combatant, entry.casterEffectUuid),
     createAllyMark: (ally) => createFor(ally, entry.allyEffect.uuid),
@@ -25335,6 +25432,87 @@ async function applyNpcMarkedTarget(combat, combatant, item, { entry, target, au
     },
   };
   return applyMarkedTarget({ combatant, item, entry, foe: target, allies: audience }, deps);
+}
+
+/**
+ * #1761: one skill roll by `actor`: `{ total, natural }` (natural the d20), or null when the statistic cannot be
+ * rolled. No DC is passed, so the chat card shows the total without judging it against one target's DC; the caller
+ * compares the total to each target's own DC. Dialogs are suppressed.
+ */
+async function rollSkillTotal(actor, skillSlug) {
+  try {
+    const statistic = actor?.skills?.[skillSlug] ?? actor?.getStatistic?.(skillSlug);
+    if (typeof statistic?.roll !== "function") return null;
+    const roll = await withDialogsSuppressed(() => statistic.roll({ createMessage: true }));
+    if (!Number.isFinite(roll?.total)) return null;
+    const d20 = (roll.dice ?? []).find((d) => d?.faces === 20) ?? roll.dice?.[0];
+    return { total: roll.total, natural: Number.isFinite(d20?.total) ? d20.total : null };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1761: ${skillSlug} check failed:`, err?.message);
+    return null;
+  }
+}
+
+const CHECK_DEGREE_WORDS = { criticalSuccess: "critical success", success: "success", failure: "failure", criticalFailure: "critical failure" };
+
+/**
+ * #1761: applies a reviewed check-and-debuff entry to the live foes `targets`. A skill check is rolled ONCE and the
+ * total compared to each target's own DC (the natural 1 / 20 step per target); each degree's outcomes then run
+ * through the existing degree machinery (conditions with their tracked durations, granted effects) and the entry's
+ * temporary-immunity window is recorded per target. An entry with no roll applies its `onUse` outcomes to every
+ * target. A Demoralize entry runs the existing Demoralize check and applies its rider outcomes on a success.
+ * `live` is a `checkAbilityCandidates` item.
+ */
+async function applyNpcCheckVsDc(combat, combatant, item, { entry, targets }) {
+  const now = () => globalThis.game?.time?.worldTime ?? 0;
+  const nameOf = (t) => t.name ?? t.actor?.name ?? t.id;
+  // The degree's conditions and effects, then its #1760 marks (a check-first mark is created on the caster, bound to the foe).
+  const apply = async (target, outcomes) => {
+    const text = [await applyNpcAbilityDegree(combat, combatant, item, target, toDegree(outcomes), { dc: null })];
+    for (const mark of marksOf(outcomes)) {
+      const made = await createNpcMarkEffect(combatant, item, combatant, target, {
+        effectUuid: mark.uuid, markSlug: mark.markSlug, flags: { [MARKED_BY_FLAG]: mark.abilitySlug, [MARK_CASTER_FLAG]: combatant.id },
+      });
+      text.push(made ? "marked" : "mark FAILED -- apply by hand");
+    }
+    return text.filter((t) => t && t !== "no effect").join(", ") || "no effect";
+  };
+  const parts = [];
+  if (entry.check === null) {
+    for (const t of targets) parts.push(`${nameOf(t)}: ${await apply(t, outcomesFor(entry, "onUse"))}`);
+    return { performed: true, text: `${item.name}: ${parts.join("; ")}`, tone: "success" };
+  }
+  if (entry.check.kind === "demoralize") {
+    const target = targets[0];
+    const outcome = await withDialogsSuppressed(() => runManeuverCheck("demoralize", combatant, target, {}));
+    if (!outcome) return { performed: false };
+    const base = await applyManeuverOutcome("demoralize", combat, combatant, target, outcome, MANEUVER_DEFS.demoralize?.skill);
+    const rider = outcomesFor(entry, outcome);
+    const extra = rider.length ? await apply(target, rider) : null;
+    const hit = HIT_TONES.has(outcome);
+    return { performed: true, text: `${item.name}: ${nameOf(target)}: ${outcome} (${base}${extra ? `; ${extra}` : ""})`, tone: hit ? "success" : "failure" };
+  }
+  const rolled = await rollSkillTotal(combatant.actor, entry.check.skill);
+  if (!rolled) return { performed: false };
+  const dcOf = new Map(targets.map((t) => [t.id, t.actor?.saves?.[entry.check.dc]?.dc?.value]));
+  const rolledTargets = targets.filter((t) => Number.isFinite(dcOf.get(t.id)));
+  const degrees = degreesForTargets(rolled.total, rolled.natural, rolledTargets.map((t) => ({ id: t.id, dc: dcOf.get(t.id) })));
+  let best = "failure";
+  for (const { targetId, degree } of degrees) {
+    const target = rolledTargets.find((t) => t.id === targetId);
+    let text = "no effect";
+    try {
+      text = await apply(target, outcomesFor(entry, degree));
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1761: applying ${item.name} to ${nameOf(target)} failed:`, err?.message);
+      text = "FAILED -- apply by hand";
+    }
+    const window = immunityToWrite(entry, degree);
+    if (window) await setNpcAbilityImmunityUntil(combat, item.id, target.id, now() + window.seconds);
+    parts.push(`${nameOf(target)} (DC ${dcOf.get(target.id)}): ${CHECK_DEGREE_WORDS[degree]}, ${text}${window ? ", temporarily immune" : ""}`);
+    if (HIT_TONES.has(degree)) best = "success";
+  }
+  return { performed: true, text: `${item.name} (${entry.check.skill} ${rolled.total}): ${parts.join("; ")}`, tone: best };
 }
 
 /** #1684: applies a reviewed drain (npc-drain-apply.mjs holds the logic; this builds its deps from the module's helpers). */

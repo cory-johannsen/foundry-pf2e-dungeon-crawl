@@ -52,11 +52,11 @@
 **Interfaces:**
 - Produces: `validateCheckTable(raw): { entries, problems }`, `loadCheckTable()`, `getCheckTable()`, `setCheckTable(entries)`; `checkEntryFor(item, table): entry | null`; `degreesForTargets(total, natural, targets): { targetId, degree }[]`; `outcomesFor(entry, degree)`; `skipImmune(entry, targets, immunityOf): target[]`; `immunityToWrite(entry, degree): { seconds } | null`.
 
-- [ ] **Step 1: Write failing tests:** each accepted real item matches and a one-word change does not; `degreesForTargets` over two DCs from one total; `immunityToWrite` for `always` (any degree) and `critFailure` (only degree 0); `skipImmune`; the validator rejects an outcome kind outside #987's vocabulary and a missing `onUse` on shape B; the audit test lists left-out entries (aura-style, uncovered benefit) with the missing part and fails on an unreviewed variant.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/npc-check-abilities.test.mjs tests/npc-check-abilities-audit.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.** Build the slice and table from the pf2e packs (pinned 8.7.2; see #1909), applying the completeness rule to each text.
-- [ ] **Step 4: Run to verify pass:** same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** each accepted real item matches and a one-word change does not; `degreesForTargets` over two DCs from one total; `immunityToWrite` for `always` (any degree) and `critFailure` (only degree 0); `skipImmune`; the validator rejects an outcome kind outside #987's vocabulary and a missing `onUse` on shape B; the audit test lists left-out entries (aura-style, uncovered benefit) with the missing part and fails on an unreviewed variant.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/npc-check-abilities.test.mjs tests/npc-check-abilities-audit.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.** Build the slice and table from the pf2e packs (pinned 8.7.2; see #1909), applying the completeness rule to each text.
+- [x] **Step 4: Run to verify pass:** same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/npc-check-abilities.mjs data tests
 git commit -m "feat: reviewed NPC check-ability table and rules (Refs #1761)"
@@ -71,11 +71,11 @@ git commit -m "feat: reviewed NPC check-ability table and rules (Refs #1761)"
 **Interfaces:**
 - Consumes: Task 1. Produces: `applyNpcCheckVsDc(combat, combatant, item, descriptor, candidate)`.
 
-- [ ] **Step 1: Write failing tests:** one roll compared to each target's DC; per-degree outcomes applied through `applyOutcomeEffects` with the standard context; immune targets skipped and nothing rolled when all are immune; Call to Halt and Remember, You're Under Oath write their windows after any result, Goblin Song only after a critical failure; a gate that fails at execution spends nothing; one failing outcome never stops the others.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-check-vs-dc.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify pass:** same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** one roll compared to each target's DC; per-degree outcomes applied through `applyOutcomeEffects` with the standard context; immune targets skipped and nothing rolled when all are immune; Call to Halt and Remember, You're Under Oath write their windows after any result, Goblin Song only after a critical failure; a gate that fails at execution spends nothing; one failing outcome never stops the others.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-check-vs-dc.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify pass:** same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: NPCs roll a skill check against foes' DCs (Refs #1761)"
@@ -87,11 +87,11 @@ git commit -m "feat: NPCs roll a skill check against foes' DCs (Refs #1761)"
 - Modify: `scripts/dungeon-combat.mjs` (the `check: null` path; the Demoralize-kind path with rider outcomes)
 - Test: `tests/dungeon-combat-check-shape-b.test.mjs` (new)
 
-- [ ] **Step 1: Write failing tests:** a shape B ability applies `onUse` to every selected target with no roll; Hunted Fear and Pyre's Mercy run the existing Demoralize flow and apply the rider on success and critical success only, with Demoralize's own immunity recorded once; plain Demoralize candidates are unchanged.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-check-shape-b.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify pass:** same command plus Task 2's and the existing Demoralize tests (`tests/dungeon-combat-demoralize*.test.mjs`). Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** a shape B ability applies `onUse` to every selected target with no roll; Hunted Fear and Pyre's Mercy run the existing Demoralize flow and apply the rider on success and critical success only, with Demoralize's own immunity recorded once; plain Demoralize candidates are unchanged.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-check-shape-b.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify pass:** same command plus Task 2's and the existing Demoralize tests (`tests/dungeon-combat-demoralize*.test.mjs`). Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: no-roll debuffs and Demoralize-kind abilities (Refs #1761)"
@@ -103,11 +103,11 @@ git commit -m "feat: no-roll debuffs and Demoralize-kind abilities (Refs #1761)"
 - Modify: `data/npc-check-abilities.json` (the four entries), `scripts/dungeon-combat.mjs` (a `mark` outcome kind in the checkVsDc outcome path that calls #1760's mark application with the chosen foe)
 - Test: `tests/dungeon-combat-check-first-marks.test.mjs` (new)
 
-- [ ] **Step 1: If `scripts/npc-marked-target.mjs` is not on `origin/main`, stop and tell the dispatcher; do not rebuild #1760.**
-- [ ] **Step 2: Write failing tests:** a success outcome creates the #1760 mark bound to the chosen foe and a failure creates none; the four entries whose payoff #1760 cannot express are left out and listed in the audit.
-- [ ] **Step 3: Run to verify failure:** `npx vitest run tests/dungeon-combat-check-first-marks.test.mjs` Expected: FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify pass:** same command plus #1760's tests. Expected: PASS. Commit:
+- [x] **Step 1: If `scripts/npc-marked-target.mjs` is not on `origin/main`, stop and tell the dispatcher; do not rebuild #1760.**
+- [x] **Step 2: Write failing tests:** a success outcome creates the #1760 mark bound to the chosen foe and a failure creates none; the four entries whose payoff #1760 cannot express are left out and listed in the audit.
+- [x] **Step 3: Run to verify failure:** `npx vitest run tests/dungeon-combat-check-first-marks.test.mjs` Expected: FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify pass:** same command plus #1760's tests. Expected: PASS. Commit:
 ```bash
 git add scripts data tests
 git commit -m "feat: check-first mark abilities (Refs #1761)"
@@ -115,11 +115,11 @@ git commit -m "feat: check-first mark abilities (Refs #1761)"
 
 ### Task 5: Vocabulary, audit, architecture, version, PR
 
-- [ ] **Step 1:** Add `tests/npc-check-abilities-vocabulary.test.mjs` asserting each entry names its targets (single foe, the pair, the area).
-- [ ] **Step 2:** Regenerate the self-ability audit fixture rows (`unmodeledTarget` to modeled for accepted entries; left-out entries and the three counteracts keep their class with the recorded reason) and review the diff.
-- [ ] **Step 3:** Run `update-architecture-docs` (new `scripts/npc-check-abilities.mjs`, imported by `npc-self-parse.mjs` and `dungeon-combat.mjs`) and commit its output.
-- [ ] **Step 4:** `npx vitest run` Expected: PASS.
-- [ ] **Step 5:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
+- [x] **Step 1:** Add `tests/npc-check-abilities-vocabulary.test.mjs` asserting each entry names its targets (single foe, the pair, the area).
+- [x] **Step 2:** Regenerate the self-ability audit fixture rows (`unmodeledTarget` to modeled for accepted entries; left-out entries and the three counteracts keep their class with the recorded reason) and review the diff.
+- [x] **Step 3:** Run `update-architecture-docs` (new `scripts/npc-check-abilities.mjs`, imported by `npc-self-parse.mjs` and `dungeon-combat.mjs`) and commit its output.
+- [x] **Step 4:** `npx vitest run` Expected: PASS.
+- [x] **Step 5:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
 - [ ] **Step 6: PR.** Body says "Refs #1761" (no closing keyword), lists accepted and left-out entries and the skill-roll method. It needs a live check (a Call to Halt on two foes; a Hunted Fear Demoralize), so after merge with an explicit `--subject/--body` the worker sets `verification`, removes `in progress` and `claimed`, keeps the issue open.
 ```bash
 git add docs scripts data tests module.json

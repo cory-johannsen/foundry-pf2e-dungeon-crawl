@@ -1,0 +1,157 @@
+[
+ {
+  "name": "Accelerating Inquest",
+  "descriptionHash": "082a410dbcb096",
+  "actors": [
+   "Raw Nerve",
+   "The Antediluvian"
+  ],
+  "status": "left out",
+  "missing": "a success also lets the raw nerve Step, and the agent has no Step action to run from an ability; applying only the +2 circumstance AC mark would cover half of the success text"
+ },
+ {
+  "name": "Call to Halt",
+  "descriptionHash": "13b3174e4dca87",
+  "actors": [
+   "Andera Paldreen"
+  ],
+  "status": "accepted",
+  "key": "check-vs-dc|call-to-halt"
+ },
+ {
+  "name": "Cite Precedent",
+  "descriptionHash": "0047a7bbf432f2",
+  "actors": [
+   "Barrister"
+  ],
+  "status": "left out",
+  "missing": "the -2 circumstance penalty lands on 'the next Diplomacy check an opponent attempts in a legal argument' and later attempts 'fail until a new topic with different precedents is being argued'; the module has no legal-argument or topic model"
+ },
+ {
+  "name": "Conduct the Experiment",
+  "descriptionHash": "057e89e250117d",
+  "actors": [
+   "Fleshwarper",
+   "Palace Fleshwarper"
+  ],
+  "status": "left out",
+  "missing": "the extra 2d8 precision damage ends 'when the fleshwarper critically hits that creature', and no mark in the module ends on a critical hit; the creature can be targeted 'no more than once per day', a per-target daily limit the check table does not carry"
+ },
+ {
+  "name": "Fickle Prophecy",
+  "descriptionHash": "16c37fb9fe19c8",
+  "actors": [
+   "False Priest"
+  ],
+  "status": "left out",
+  "missing": "the target is 'someone' (no ally or foe is named) and the 1d8+4 temporary HP last 'until the false priest removes them by rebuking the target', a rebuke the module has no action for; Effect: Fickle Prophecy's badge value is a number the table cannot supply"
+ },
+ {
+  "name": "Fiery Rhetoric",
+  "descriptionHash": "18846941941ed0",
+  "actors": [
+   "Political Upstart"
+  ],
+  "status": "accepted",
+  "key": "check-vs-dc|fiery-rhetoric"
+ },
+ {
+  "name": "Goblin Song",
+  "descriptionHash": "098abc6aaace61",
+  "actors": [
+   "Goblin War Chanter"
+  ],
+  "status": "accepted",
+  "key": "check-vs-dc|goblin-song"
+ },
+ {
+  "name": "Goblin Song",
+  "descriptionHash": "1c98fb1a00239a",
+  "actors": [
+   "Goblin War Chanter"
+  ],
+  "status": "accepted",
+  "key": "check-vs-dc|goblin-song-8-5"
+ },
+ {
+  "name": "Hunted Fear",
+  "descriptionHash": "0c5a42e14a95a5",
+  "actors": [
+   "Minotaur Hunter"
+  ],
+  "status": "left out",
+  "missing": "rolls ONCE and applies the result to every living creature that hears but cannot see the minotaur, but the module's Demoralize runs the system's action once per target; the +4 circumstance bonus 'in a maze or similarly difficult-to-navigate structure' has no readable condition (the module has no maze model), so an entry would roll below the text"
+ },
+ {
+  "name": "Hunted Fear",
+  "descriptionHash": "15d25c7022b41d",
+  "actors": [
+   "Minotaur Hunter"
+  ],
+  "status": "left out",
+  "missing": "rolls ONCE and applies the result to every living creature that hears but cannot see the minotaur, but the module's Demoralize runs the system's action once per target; the +4 circumstance bonus 'in a maze or similarly difficult-to-navigate structure' has no readable condition (the module has no maze model), so an entry would roll below the text"
+ },
+ {
+  "name": "Hypnotic Stare",
+  "descriptionHash": "0801ca9fdf9b3f",
+  "actors": [
+   "Kurnugian Jackal"
+  ],
+  "status": "left out",
+  "missing": "the -2 Will penalty lasts 'until the end of the jackal's next turn' but Effect: Hypnotic Stare expires at the start of that turn (a turn short); the stare can also be held on one opponent at a time and be dismissed as a free action, neither of which the table expresses"
+ },
+ {
+  "name": "Kharnas's Blessing",
+  "descriptionHash": "14e3d113a37bda",
+  "actors": [
+   "Graveknight Of Kharnas"
+  ],
+  "status": "left out",
+  "missing": "the sigil's -2 status penalty applies only to saves against 'any creature that previously served Kharnas' (Effect: Kharna's Blessing predicates on a `serves-kharnas` roll option the module never sets) and the hazard-bypass benefit has no hazard hook; applying the effect would be inert"
+ },
+ {
+  "name": "Medical Malpractice",
+  "descriptionHash": "1e23e77a7e0e5a",
+  "actors": [
+   "Surgeon"
+  ],
+  "status": "left out",
+  "missing": "the item links no effect (the extra 1d6 precision damage, 2d6 on a critical success, ends when the surgeon critically hits the creature) and no mark in the module ends on a critical hit; the once-per-day limit per creature is also not carried"
+ },
+ {
+  "name": "Pyre's Mercy",
+  "descriptionHash": "00108c87d15aaf",
+  "actors": [
+   "Odvolos"
+  ],
+  "status": "accepted",
+  "key": "check-vs-dc|pyres-mercy"
+ },
+ {
+  "name": "Remember, You're Under Oath",
+  "descriptionHash": "01c7c0782ad7ba",
+  "actors": [
+   "Judge"
+  ],
+  "status": "accepted",
+  "key": "check-vs-dc|remember-youre-under-oath"
+ },
+ {
+  "name": "Sage's Analysis",
+  "descriptionHash": "127e40fa5ad857",
+  "actors": [
+   "Sage"
+  ],
+  "status": "left out",
+  "missing": "the check is against the creature's Recall Knowledge DC (a level-based standard DC adjusted by rarity) with a choice of five skills; the module computes no Recall Knowledge DC"
+ },
+ {
+  "name": "Unbelievable Connection",
+  "descriptionHash": "12f7afd8f65a6c",
+  "actors": [
+   "Enigmatic Conspirant"
+  ],
+  "status": "accepted",
+  "key": "check-vs-dc|unbelievable-connection"
+ }
+]

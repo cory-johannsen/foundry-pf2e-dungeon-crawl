@@ -13,6 +13,7 @@ import { validateAllyAreaTable, setAllyAreaTable, LEFT_OUT as ALLY_AREA_LEFT_OUT
 import { validateAllySingleTable, setAllySingleTable } from '../scripts/npc-ally-single-table.mjs';
 import { validateDrainTable } from '../scripts/npc-drain.mjs';
 import { validateMarkedTable } from '../scripts/npc-marked-target.mjs';
+import { validateCheckTable } from '../scripts/npc-check-abilities.mjs';
 import { validateEventTable, LEFT_OUT as EVENT_LEFT_OUT } from '../scripts/npc-event-history.mjs';
 import { validateTriggerTable, LEFT_OUT as TRIGGER_LEFT_OUT } from '../scripts/npc-trigger-abilities.mjs';
 import { validateRiderTable, LEFT_OUT as RIDER_LEFT_OUT } from '../scripts/npc-spell-weapon-riders.mjs';
@@ -80,7 +81,9 @@ const drainTable = validateDrainTable(JSON.parse(readFileSync(new URL('../data/n
 const chooseOneTable = validateChooseOneTable(JSON.parse(readFileSync(new URL('../data/npc-choose-one-abilities.json', import.meta.url), 'utf8'))).entries;
 // #1760: the reviewed marked-target table.
 const markedTable = validateMarkedTable(JSON.parse(readFileSync(new URL('../data/npc-marked-target-abilities.json', import.meta.url), 'utf8'))).entries;
-const liveRows = entries.map((entry) => auditRow(entry, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable));
+// #1761: the reviewed check-and-debuff table.
+const checkTable = validateCheckTable(JSON.parse(readFileSync(new URL('../data/npc-check-abilities.json', import.meta.url), 'utf8'))).entries;
+const liveRows = entries.map((entry) => auditRow(entry, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable));
 if (process.env.UPDATE_NPC_SELF_AUDIT) {
   let existingTickets = {};
   let existingAbilityTickets = SCREEN_ABILITY_TICKETS;
@@ -180,7 +183,7 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
 
   it('the multiStep abilities each name their owners (#1588)', () => {
     const abilities = [...new Set(golden.rows.filter((r) => r.shape === 'multiStep').map((r) => r.ability))];
-    expect(abilities).toHaveLength(9); // #1759: Words of Encouragement is modeled; #1743: Ectoplasmic Form and Ride the Moonbeams are modeled
+    expect(abilities).toHaveLength(8); // #1761: Unbelievable Connection is modeled (check-first mark); #1759: Words of Encouragement is modeled; #1743: Ectoplasmic Form and Ride the Moonbeams are modeled
     expect(abilities.filter((a) => !isOwned(golden.abilityTickets[a]))).toEqual([]);
     const t = golden.abilityTickets;
     expect(t['Feed on Sorrow'].neverOffered).toMatch(/per-creature count/); // #1687: reviewed and left out
@@ -225,10 +228,10 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     const golden_set = [...new Set(golden.rows.filter((r) => r.shape === 'unmodeledTarget').map((r) => r.ability))].sort();
     const groups = Object.values(UNMODELED_TARGET_GROUPS);
     const all = groups.flatMap((g) => g.abilities);
-    expect(all).toHaveLength(71); // #1762: Conductive Downpour and Scraping Clamor are modeled; #1759: Word of Heroism, Word of Caution, the four Commands, Sting of the Lash, Medic! and Damned Restoration are modeled; #1760: Denounce, Guiding Words, Davai! and Magnificent…! are modeled (marked-target table); #1758: six ally-area abilities are modeled; #1743: Forest Step is a reviewed teleport now; #1747: Hunter's Precision, Imbue Righteousness, Monologue and Hobgoblin Phalanx are modeled
+    expect(all).toHaveLength(66); // #1761: Call to Halt, Goblin Song, Fiery Rhetoric, Pyre's Mercy and Remember, You're Under Oath are modeled (check-ability table); #1762: Conductive Downpour and Scraping Clamor are modeled; #1759: Word of Heroism, Word of Caution, the four Commands, Sting of the Lash, Medic! and Damned Restoration are modeled; #1760: Denounce, Guiding Words, Davai! and Magnificent…! are modeled (marked-target table); #1758: six ally-area abilities are modeled; #1743: Forest Step is a reviewed teleport now; #1747: Hunter's Precision, Imbue Righteousness, Monologue and Hobgoblin Phalanx are modeled
     expect(new Set(all).size).toBe(all.length);
     expect([...all].sort()).toEqual(golden_set);
-    expect(Object.values(UNMODELED_TARGET_GROUPS).map((g) => g.abilities.length)).toEqual([11, 19, 12, 12, 6, 1, 4, 4, 2]);
+    expect(Object.values(UNMODELED_TARGET_GROUPS).map((g) => g.abilities.length)).toEqual([11, 19, 12, 7, 6, 1, 4, 4, 2]);
     for (const a of golden_set) expect(isOwned(golden.abilityTickets[a])).toBe(true);
     const t = golden.abilityTickets;
     expect(t['No Quarter!']).toBe(1758); // #1758: Dire Warning, Battle Cry and the others are modeled; the left-out texts keep the ticket
