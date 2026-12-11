@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "#1743: reviewed timed self-state and teleport-with-extras abilities (Ectoplasmic Form, Death Gasp, Shed Armor, Ride the Moonbeams, Forest Step, Shadow Step). An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor item; changed text disables it. Generated from the real pf2e 8.7.2 text in tests/fixtures/npc-timed-self-state-slice.json. effect: the compendium effect uuid, or a module-authored effect by name. duration: dice (rolled), statedCap (the text states up to N rounds), breath (no stated cap: 5 + Con modifier rounds, breath-math.mjs), seconds (world time). setup.flags are set on the actor, in the system flag namespace, before the effect is applied. lockoutSeconds is a world-time lockout stored on the actor; recharge is a per-combat round store. teleport entries are read by the movement parser (npc-move-parse.mjs) instead of the self-ability parser.",
+  "note": "#1743: reviewed timed self-state and teleport-with-extras abilities (Ectoplasmic Form, Death Gasp, Shed Armor, Ride the Moonbeams, Forest Step, Shadow Step). An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor item; changed text disables it. Generated from the real pf2e 8.7.2 text in tests/fixtures/npc-timed-self-state-slice.json. effect: the compendium effect uuid, or a module-authored effect by name. duration: dice (rolled), statedCap (the text states up to N rounds), breath (no stated cap: 5 + Con modifier rounds, breath-math.mjs), seconds (world time). setup.flags are set on the actor, in the system flag namespace, before the effect is applied. lockoutSeconds is a world-time lockout stored on the actor; recharge is a per-combat round store. teleport entries are read by the movement parser (npc-move-parse.mjs) instead of the self-ability parser. #1747 adds Harden Chitin, Crimson Shroud, Beseech the Spirits, Pray to the Rotting God, Recalibrate, Defensive Slam, Hunter's Precision, Imbue Righteousness, Monologue and Hobgoblin Phalanx with optional fields: endsOn (moveAction = the creature's next move action, startOfNextTurn = the effect's own one-round duration, encounter = the end of combat), onDeath (vanish flags the defeated token), reduceConditions (lower each valued condition by amount except the listed slugs), drawback (a condition for a time), interact (Crimson Shroud's follow-up Interact for an AC bonus), permanentCost (Recalibrate), afterStrike (one Strike, then the effect), escalates (a use counter on the effect badge; a free action, once per round). heal is an integer or a dice formula.",
   "entries": [
     {
       "key": "death-gasp-jitterbone-contortionist",
@@ -295,6 +295,231 @@
         "formula": "1d4"
       },
       "reviewer": "Avathrael Realmshaper (Wardens of Wildwood): 4th-rank Translocate-style teleport from dim light or darkness to dim light or darkness; 8d10 healing only when used with 2 actions; 1d4-round recharge."
+    },
+    {
+      "key": "harden-chitin-zecui-horde",
+      "name": "Harden Chitin",
+      "descriptionHash": "19c2c0848ea51b",
+      "cost": 1,
+      "heldBy": [
+        "Zecui Horde"
+      ],
+      "effect": {
+        "uuid": "Compendium.pf2e.bestiary-effects.Item.kcsn4iCOkl9KaFQx"
+      },
+      "endsOn": "moveAction",
+      "reviewer": "Zecui Horde (Battlecry): resistance 10 to all damage except mental and spirit until it next takes a move action. A creature that never moves keeps it; the module sees every move action it executes (a reaction or a forced move is not one). The Monster Core Zecui's version (resistance 5, a roll-option toggle) is a different ability and is left out."
+    },
+    {
+      "key": "crimson-shroud-saviya",
+      "name": "Crimson Shroud",
+      "descriptionHash": "1d0a966b269b4b",
+      "cost": 1,
+      "heldBy": [
+        "Saviya"
+      ],
+      "effect": {
+        "module": "crimsonShroud",
+        "fastHealing": 9
+      },
+      "duration": {
+        "kind": "seconds",
+        "value": 60
+      },
+      "onDeath": "vanish",
+      "interact": {
+        "acBonus": 1
+      },
+      "reviewer": "Saviya (Prey for Death): fast healing 9 for 1 minute; a later Interact (1 action) swirls the shroud for +1 circumstance AC until her next turn; if she dies while it is active her body vanishes (the token is flagged vanished and the GM is told; corpse code that honors the flag is #1938). Module-authored effect: the compendium Crimson Shroud grants a level-based fast healing and a PC action. Once per day uses come from the item's own frequency (7 a day)."
+    },
+    {
+      "key": "crimson-shroud-talaro",
+      "name": "Crimson Shroud",
+      "descriptionHash": "0e80654b0ce813",
+      "cost": 1,
+      "heldBy": [
+        "Talaro"
+      ],
+      "effect": {
+        "module": "crimsonShroud",
+        "fastHealing": 7
+      },
+      "duration": {
+        "kind": "seconds",
+        "value": 60
+      },
+      "onDeath": "vanish",
+      "interact": {
+        "acBonus": 1
+      },
+      "reviewer": "Talaro (Prey for Death): fast healing 7 for 1 minute (5 a day); otherwise as Saviya's."
+    },
+    {
+      "key": "beseech-the-spirits-god-caller",
+      "name": "Beseech the Spirits",
+      "descriptionHash": "0913ed08e98908",
+      "cost": 1,
+      "heldBy": [
+        "God Caller"
+      ],
+      "effect": {
+        "uuid": "Compendium.pf2e.bestiary-effects.Item.JSruXKRV7iJv8Se0"
+      },
+      "duration": {
+        "kind": "seconds",
+        "value": 600
+      },
+      "reviewer": "God Caller (NPC Core): lifesense 60 feet and all-around vision for 10 minutes, once per day (the item's own frequency)."
+    },
+    {
+      "key": "pray-to-the-rotting-god-rotting-cultist",
+      "name": "Pray to the Rotting God",
+      "descriptionHash": "00f2a7d4d41308",
+      "cost": 2,
+      "heldBy": [
+        "Rotting Cultist"
+      ],
+      "effect": {
+        "uuid": "Compendium.pf2e.bestiary-effects.Item.iPk9Pphkq4Zuzvuj"
+      },
+      "duration": {
+        "kind": "seconds",
+        "value": 60
+      },
+      "reduceConditions": {
+        "amount": 1,
+        "except": [
+          "slowed"
+        ]
+      },
+      "drawback": {
+        "condition": "slowed",
+        "value": 1,
+        "seconds": 600
+      },
+      "heal": "4d6+8",
+      "reviewer": "Rotting Cultist (Spore War): heals 4d6+8, +1 status bonus to attack rolls for 1 minute, reduces each valued condition except slowed by 1. The drawback, read from the real text: it becomes Slowed 1 for 10 minutes. Once per day (the item's own frequency)."
+    },
+    {
+      "key": "recalibrate-clockwork-amalgam",
+      "name": "Recalibrate",
+      "descriptionHash": "0d8e3d76dc9e19",
+      "cost": 2,
+      "heldBy": [
+        "Clockwork Amalgam"
+      ],
+      "permanentCost": {
+        "kind": "deactivateMeleeStrike",
+        "pick": "lowestDamage"
+      },
+      "heal": 125,
+      "reviewer": "Clockwork Amalgam (Belly of the Black Whale): restores 125 HP and permanently deactivates one of its five melee attacks. OWNER REVIEW: the text does not say which arm; the specifier chose the melee Strike with the lowest average damage (ties by name). It is never used on the last usable melee Strike."
+    },
+    {
+      "key": "defensive-slam-angazhani",
+      "name": "Defensive Slam",
+      "descriptionHash": "01d6a2feabc49e",
+      "cost": 2,
+      "heldBy": [
+        "Angazhani"
+      ],
+      "effect": {
+        "uuid": "Compendium.pf2e.bestiary-effects.Item.BsuYuFxE20mnRxbs"
+      },
+      "duration": {
+        "kind": "fixed",
+        "value": 1
+      },
+      "endsOn": "startOfNextTurn",
+      "afterStrike": true,
+      "reviewer": "Angazhani (Bestiary 3): Strikes once, then +2 circumstance bonus to AC until the start of its next turn. The bonus follows the Strike whether it hits or not; with no legal Strike the action is not offered."
+    },
+    {
+      "key": "hunters-precision-hero-hunter",
+      "name": "Hunter's Precision",
+      "descriptionHash": "138cb4bd0db708",
+      "cost": 1,
+      "heldBy": [
+        "Hero Hunter",
+        "Reynard Hawk"
+      ],
+      "effect": {
+        "uuid": "Compendium.pf2e.bestiary-effects.Item.F9Wz99k6pXJYOfrC"
+      },
+      "endsOn": "encounter",
+      "reviewer": "Hero Hunter (NPC Core) and Reynard Hawk (Hell's Destiny): a stance with +2d8 precision damage on Strikes, +20 feet to ranged weapon range increments and 2d6 persistent bleed on a critical weapon Strike. A stance ends at the end of the encounter; entering another stance ends it."
+    },
+    {
+      "key": "imbue-righteousness-demonbane-warrior",
+      "name": "Imbue Righteousness",
+      "descriptionHash": "0023cc3db2b029",
+      "cost": 1,
+      "heldBy": [
+        "Demonbane Warrior"
+      ],
+      "effect": {
+        "module": "imbueRighteousness"
+      },
+      "duration": {
+        "kind": "fixed",
+        "value": 1
+      },
+      "endsOn": "startOfNextTurn",
+      "reviewer": "Demonbane Warrior (NPC Core): until the start of its next turn its Strikes with a wielded weapon gain the holy trait and deal 1d6 spirit to unholy creatures. OWNER REVIEW: the text names one wielded weapon the AI cannot choose, so every Strike gains it. Module-authored effect (the compendium one asks a ChoiceSet nobody answers)."
+    },
+    {
+      "key": "monologue-grachius-alazario",
+      "name": "Monologue",
+      "descriptionHash": "1a2760c3a4ee00",
+      "cost": 0,
+      "heldBy": [
+        "Grachius Alazario"
+      ],
+      "effect": {
+        "uuid": "Compendium.pf2e.bestiary-effects.Item.pzeGJHUdODOQslZO"
+      },
+      "escalates": {
+        "step": 1,
+        "endsWhenCannotAct": true,
+        "endsIfSkipped": true
+      },
+      "reviewer": "Grachius Alazario (Hell's Destiny): free action, once per round. +1 status bonus to Will saves and +2 to spell damage; each repeat raises them by 1 and 2 (the effect badge). Ends if it cannot act or speak, or if its turn ends without taking the action again."
+    },
+    {
+      "key": "monologue-world-ender",
+      "name": "Monologue",
+      "descriptionHash": "0b2621262014f3",
+      "cost": 0,
+      "heldBy": [
+        "World Ender"
+      ],
+      "effect": {
+        "uuid": "Compendium.pf2e.bestiary-effects.Item.pzeGJHUdODOQslZO"
+      },
+      "escalates": {
+        "step": 1,
+        "endsWhenCannotAct": true,
+        "endsIfSkipped": true
+      },
+      "reviewer": "World Ender (NPC Core): as Grachius Alazario's Monologue."
+    },
+    {
+      "key": "hobgoblin-phalanx-hobgoblin-veteran-regiment",
+      "name": "Hobgoblin Phalanx",
+      "descriptionHash": "154abd03926e8b",
+      "cost": 1,
+      "heldBy": [
+        "Hobgoblin Veteran Regiment"
+      ],
+      "effect": {
+        "uuid": "Compendium.pf2e.bestiary-effects.Item.5fQ0GU0sVIh1TzRA"
+      },
+      "duration": {
+        "kind": "fixed",
+        "value": 1
+      },
+      "endsOn": "startOfNextTurn",
+      "reviewer": "Hobgoblin Veteran Regiment (Battlecry): +2 circumstance bonus to AC until the start of its next turn."
     }
   ]
 }

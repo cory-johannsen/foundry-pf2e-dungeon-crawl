@@ -124,5 +124,7 @@ export function hostileTargetIdsOf(candidate) {
   // #933: every Strike-plus ability harms its targets (Strikes, Constrict's
   // and Rend's damage).
   if (candidate.type === "npcStrike") ids.push(...(candidate.targetIds ?? []));
+  // #1747: a self ability that makes a Strike first (Defensive Slam) is hostile to its Strike target.
+  if (candidate.type === "npcSelf" && candidate.afterStrike && candidate.targetId) ids.push(candidate.targetId);
   return [...new Set(ids)];
 }

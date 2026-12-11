@@ -24,17 +24,22 @@ describe('timed self-state audit (#1743)', () => {
   it('matches the committed golden rows (regenerate deliberately, see the header)', () => {
     expect(live.rows).toEqual(golden.rows);
   });
-  it('models the fifteen entries and leaves out only the recorded variants', () => {
-    expect(live.rows.filter((r) => r.entryKey)).toHaveLength(16);
+  it('models the twenty-seven entries and leaves out only the recorded variants', () => {
+    expect(live.rows.filter((r) => r.entryKey)).toHaveLength(29);
     expect(live.rows.filter((r) => r.leftOut).map((r) => `${r.actor}: ${r.name}`).sort()).toEqual([
       'Betobeto-San: Shadow Step', 'Bittersweet Sister: Ride the Moonbeams', 'Shadow Yai: Shadow Step',
       'Svartalfar First Blade: Shadow Step', 'Svartalfar Killer: Shadow Step', 'Svartalfar Shadowskein: Shadow Step',
+      'Zecui: Harden Chitin',
     ]);
     for (const x of LEFT_OUT_TIMED_ABILITIES) expect(x.reason.length, x.actor).toBeGreaterThan(10);
   });
   it('fails for a new variant with no entry and no recorded exclusion', () => {
     const fresh = { pack: 'x', actor: 'New Creature', name: 'Shadow Step', item: { name: 'Shadow Step', system: { description: { value: '<p>A brand new Shadow Step.</p>' } } } };
     expect(auditTimedRows([...slice, fresh], entries).unaccounted).toEqual(['New Creature: Shadow Step']);
+  });
+  it('fails for a new unreviewed variant of a #1747 ability (a changed Monologue)', () => {
+    const fresh = { pack: 'x', actor: 'New Villain', name: 'Monologue', item: { name: 'Monologue', system: { description: { value: '<p>A different Monologue.</p>' } } } };
+    expect(auditTimedRows([...slice, fresh], entries).unaccounted).toEqual(['New Villain: Monologue']);
   });
   it('fails when an entry text changes (its hash no longer matches)', () => {
     const changed = slice.map((r) => (r.actor === 'Zomok' ? { ...r, item: { ...r.item, system: { ...r.item.system, description: { value: `${r.item.system.description.value} Changed.` } } } } : r));

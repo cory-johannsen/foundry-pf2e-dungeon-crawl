@@ -61,11 +61,11 @@
 **Interfaces:**
 - Entry fields: `endsOn: "moveAction" | "startOfNextTurn"`, `onDeath: "vanish"`, `reduceConditions: { amount, except: string[] }`, `permanentCost: { kind: "deactivateMeleeStrike", pick: "lowestDamage" }`, `afterStrike: true`, `escalates: { step: number, endsWhenCannotAct: true }`.
 
-- [ ] **Step 1: Write failing tests:** the validator accepts each field and rejects unknown values; every one of the ten real items matches its entry and a one-word change does not; `lowestDamageMeleeStrike` over five melee items with tie-breaking by name; `escalatedModifier` stacks; `reduceConditionValue` floors at 0 and drops the condition; the audit fixture fails on an unreviewed variant.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/npc-timed-self-state.test.mjs tests/npc-timed-self-state-audit.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.** Build the slice and entries from the pf2e packs (pinned 8.7.2; see #1909); the Pray to the Rotting God drawback is taken from its real text.
-- [ ] **Step 4: Run to verify pass:** same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** the validator accepts each field and rejects unknown values; every one of the ten real items matches its entry and a one-word change does not; `lowestDamageMeleeStrike` over five melee items with tie-breaking by name; `escalatedModifier` stacks; `reduceConditionValue` floors at 0 and drops the condition; the audit fixture fails on an unreviewed variant.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/npc-timed-self-state.test.mjs tests/npc-timed-self-state-audit.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.** Build the slice and entries from the pf2e packs (pinned 8.7.2; see #1909); the Pray to the Rotting God drawback is taken from its real text.
+- [x] **Step 4: Run to verify pass:** same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts data tests
 git commit -m "feat: timed self-state fields and ten reviewed entries (Refs #1747)"
@@ -77,11 +77,11 @@ git commit -m "feat: timed self-state fields and ten reviewed entries (Refs #174
 - Modify: `scripts/dungeon-combat.mjs` (`endMoveActionStates` at the post-candidate seam near line 25931; `afterStrike` branch of `applyNpcTimedSelfState`; the escalation stack and its end rule)
 - Test: `tests/dungeon-combat-timed-self-state-fields.test.mjs` (new)
 
-- [ ] **Step 1: Write failing tests:** Harden Chitin ends after a move candidate but not after a Strike candidate or a forced move, and survives a creature that never moves; Defensive Slam makes one Strike then applies +2 AC to the next turn start, applies nothing and spends nothing without a legal Strike; Monologue's first use applies +1/+2, a second in the same round is refused, the next round's use raises the bonuses to +2/+4 and a paralyzed or unconscious creature loses the effect; Hobgoblin Phalanx and Imbue Righteousness expire at the next turn start.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-timed-self-state-fields.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify pass:** same command plus #1743's tests (`tests/dungeon-combat-timed-self-state.test.mjs`). Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** Harden Chitin ends after a move candidate but not after a Strike candidate or a forced move, and survives a creature that never moves; Defensive Slam makes one Strike then applies +2 AC to the next turn start, applies nothing and spends nothing without a legal Strike; Monologue's first use applies +1/+2, a second in the same round is refused, the next round's use raises the bonuses to +2/+4 and a paralyzed or unconscious creature loses the effect; Hobgoblin Phalanx and Imbue Righteousness expire at the next turn start.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-timed-self-state-fields.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify pass:** same command plus #1743's tests (`tests/dungeon-combat-timed-self-state.test.mjs`). Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: move-action end, after-Strike effects and escalation (Refs #1747)"
@@ -93,11 +93,11 @@ git commit -m "feat: move-action end, after-Strike effects and escalation (Refs 
 - Modify: `scripts/dungeon-combat.mjs` (`reduceConditions` branch; the Recalibrate `permanentCost` branch; `strikeUsable` gains `!isDeactivatedItem(action.item)`; the defeat seam's vanish handling)
 - Test: `tests/dungeon-combat-timed-self-permanent.test.mjs` (new)
 
-- [ ] **Step 1: Write failing tests:** Pray to the Rotting God reduces Frightened and Sickened and leaves Slowed untouched, heals 4d6+8 and applies the +1 status bonus to attacks; Recalibrate heals 125, flags the lowest-damage melee Strike deactivated (never the others), and `strikeUsable` is false for it afterwards and true for the rest; refused with fewer than two melee Strikes; Crimson Shroud applies fast healing 9 and the Interact +1 AC effect, and its defeat flags the token vanished and posts one GM note; Beseech the Spirits grants the senses once per day (a frequency check).
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-timed-self-permanent.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify pass:** same command plus the Strike candidate tests (`tests/dungeon-combat-strike*.test.mjs`). Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** Pray to the Rotting God reduces Frightened and Sickened and leaves Slowed untouched, heals 4d6+8 and applies the +1 status bonus to attacks; Recalibrate heals 125, flags the lowest-damage melee Strike deactivated (never the others), and `strikeUsable` is false for it afterwards and true for the rest; refused with fewer than two melee Strikes; Crimson Shroud applies fast healing 9 and the Interact +1 AC effect, and its defeat flags the token vanished and posts one GM note; Beseech the Spirits grants the senses once per day (a frequency check).
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-timed-self-permanent.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify pass:** same command plus the Strike candidate tests (`tests/dungeon-combat-strike*.test.mjs`). Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: condition reduction, permanent cost and vanish on death (Refs #1747)"
@@ -105,10 +105,10 @@ git commit -m "feat: condition reduction, permanent cost and vanish on death (Re
 
 ### Task 4: Vocabulary, audit, full suite, version bump, PR
 
-- [ ] **Step 1:** Each entry's end condition and extras are described to the model (the `describeNpcSelfAbility` path); add `tests/npc-timed-self-state-vocabulary.test.mjs` assertions for the ten entries.
-- [ ] **Step 2:** Regenerate the self-ability audit fixture rows (`selfEffectOutsideGrammar` to modeled for the ten; the pointer-comment abilities keep their classes) and review the diff.
-- [ ] **Step 3:** `npx vitest run` Expected: PASS.
-- [ ] **Step 4:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
+- [x] **Step 1:** Each entry's end condition and extras are described to the model (the `describeNpcSelfAbility` path); add `tests/npc-timed-self-state-vocabulary.test.mjs` assertions for the ten entries.
+- [x] **Step 2:** Regenerate the self-ability audit fixture rows (`selfEffectOutsideGrammar` to modeled for the ten; the pointer-comment abilities keep their classes) and review the diff.
+- [x] **Step 3:** `npx vitest run` Expected: PASS.
+- [x] **Step 4:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
 - [ ] **Step 5: PR.** Body says "Refs #1747" (no closing keyword) and flags Recalibrate's lowest-damage choice for owner review. It needs a live check (a creature with Harden Chitin moves and loses it; a Defensive Slam Strike), so after merge with an explicit `--subject/--body` the worker sets `verification`, removes `in progress` and `claimed`, keeps the issue open.
 ```bash
 git add scripts data tests module.json

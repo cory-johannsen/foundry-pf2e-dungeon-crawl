@@ -57,7 +57,7 @@ describe('describeTimedSelfState', () => {
     expect(text).toMatch(/50% HP/);
   });
   it('every non-teleport entry says how long it lasts', () => {
-    for (const e of plain) expect(describeTimedSelfState(e, actorWithCon(0)), e.key).toMatch(/\d+ (?:rounds?|hour)|\d+d\d+ rounds/);
+    for (const e of plain) expect(describeTimedSelfState(e, actorWithCon(0)), e.key).toMatch(/\d+ (?:rounds?|hours?|minutes?)|\d+d\d+ rounds|until|free action|one Strike|permanently/); // #1747: and the abilities that end another way
   });
   it('describeNpcSelfAbility routes the family through it', () => {
     const e = byKey('ectoplasmic-form-wyrmwraith');
@@ -75,7 +75,70 @@ describe('describeTimedSelfState', () => {
   });
 });
 
+// #1747: each of the ten abilities tells the model its end condition and extras.
+describe('the #1747 vocabulary wording', () => {
+  const say = (key, hpFraction = null) => describeTimedSelfState(byKey(key), actorWithCon(0), { hpFraction });
+  it('Harden Chitin: the resistance, its exceptions and the move action that ends it', () => {
+    expect(say('harden-chitin-zecui-horde')).toMatch(/resistance 10 to all damage except mental and spirit until it next takes a move action/);
+  });
+  it('Crimson Shroud: the creature own fast healing, the Interact and the vanish', () => {
+    expect(say('crimson-shroud-saviya')).toMatch(/fast healing 9.*Interact \(1 action\).*\+1 circumstance bonus to AC until the start of its next turn.*body vanishes/);
+    expect(say('crimson-shroud-talaro')).toMatch(/fast healing 7/);
+  });
+  it('Beseech the Spirits: lifesense and all-around vision for 10 minutes', () => {
+    expect(say('beseech-the-spirits-god-caller')).toMatch(/lifesense 60 feet and all-around vision.*10 minutes/);
+  });
+  it('Pray to the Rotting God: the heal, the bonus, the reduction with its exception and the drawback', () => {
+    const text = say('pray-to-the-rotting-god-rotting-cultist', 0.4);
+    expect(text).toMatch(/heals 4d6\+8 HP \(now at 40% HP\)/);
+    expect(text).toMatch(/\+1 status bonus to attack rolls for 1 minute/);
+    expect(text).toMatch(/lowers each valued condition except slowed by 1/);
+    expect(text).toMatch(/becomes slowed 1 for 10 minutes/);
+  });
+  it('Recalibrate: the heal and the permanent loss of its lowest-damage melee attack', () => {
+    expect(say('recalibrate-clockwork-amalgam')).toMatch(/restores 125 HP.*permanently deactivates its lowest-damage melee attack \(never its last one\)/);
+  });
+  it('Defensive Slam, Hobgoblin Phalanx and Imbue Righteousness name the next-turn end', () => {
+    expect(say('defensive-slam-angazhani')).toMatch(/one Strike, then.*\+2 circumstance bonus to AC until the start of its next turn \(even if the Strike misses\)/);
+    expect(say('hobgoblin-phalanx-hobgoblin-veteran-regiment')).toMatch(/\+2 circumstance bonus to AC until the start of its next turn/);
+    expect(say('imbue-righteousness-demonbane-warrior')).toMatch(/until the start of its next turn.*holy trait.*1d6 spirit damage to unholy/);
+  });
+  it("Hunter's Precision: the stance numbers and how it ends", () => {
+    expect(say('hunters-precision-hero-hunter')).toMatch(/stance until the encounter ends or it takes another stance.*2d8.*20 feet longer.*2d6 persistent bleed/);
+  });
+  it('Monologue: free, once per round, the growth and both ways it ends', () => {
+    for (const key of ['monologue-grachius-alazario', 'monologue-world-ender']) {
+      expect(say(key), key).toMatch(/free action, once per round.*\+1 status bonus to Will saves and \+2.*spell damage.*each repeat adds another \+1 and \+2.*can't act or speak.*turn ends without repeating it/);
+    }
+  });
+  it('every one of the twelve entries has wording of its own, not the generic fallback', () => {
+    const NEW = entries.filter((e) => ['Harden Chitin', 'Crimson Shroud', 'Beseech the Spirits', 'Pray to the Rotting God', 'Recalibrate', 'Defensive Slam', "Hunter's Precision", 'Imbue Righteousness', 'Monologue', 'Hobgoblin Phalanx'].includes(e.name));
+    expect(NEW).toHaveLength(12);
+    for (const e of NEW) expect(describeTimedSelfState(e, null), e.key).not.toMatch(new RegExp(`^${e.name.replace(/'/g, '.')} for`));
+  });
+  it('the offered entries carry the wording, with the day uses labelled', async () => {
+    for (const [actorName, name, label] of [['God Caller', 'Beseech the Spirits', '1/day'], ['Hero Hunter', "Hunter's Precision", null], ['Grachius Alazario', 'Monologue', null]]) {
+      const item = realItem(actorName, name);
+      const { combat, combatant } = scene([item]);
+      const [entry] = await computeNpcSelfEntries(combat, combatant, 3);
+      expect(entry.summary, name).toBe(describeTimedSelfState(entries.find((e) => e.name === name && e.heldBy.includes(actorName)), combatant.actor));
+      expect(entry.frequencyLabel ?? null, name).toBe(label);
+    }
+  });
+});
+
 describe('the self-ability audit rows', () => {
+  it('the ten #1747 abilities moved from the gap shapes to modeled timedSelfState rows', () => {
+    const names = ['Harden Chitin', 'Crimson Shroud', 'Beseech the Spirits', 'Pray to the Rotting God', 'Recalibrate', 'Defensive Slam', "Hunter's Precision", 'Imbue Righteousness', 'Monologue', 'Hobgoblin Phalanx'];
+    const rows = golden.rows.filter((r) => names.includes(r.ability));
+    expect(rows).toHaveLength(12);
+    for (const r of rows) {
+      expect(r.family, `${r.creature}: ${r.ability}`).toBe('timedSelfState');
+      expect(r.summary).toBeTruthy();
+      expect(r.shape).toBeUndefined();
+      expect(golden.abilityTickets[r.ability]).toBeUndefined();
+    }
+  });
   const rowsFor = (names) => golden.rows.filter((r) => names.includes(r.ability));
   it('Ectoplasmic Form, Death Gasp and Shed Armor are modeled rows with their summary', () => {
     const rows = rowsFor(['Ectoplasmic Form', 'Death Gasp', 'Shed Armor']);

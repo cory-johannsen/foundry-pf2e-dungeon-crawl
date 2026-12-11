@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "npc-timed-self-states.json (#1743)",
+  "title": "npc-timed-self-states.json (#1743, #1747)",
   "type": "object",
   "required": ["version", "entries"],
   "additionalProperties": false,
@@ -23,7 +23,7 @@
           "type": "object",
           "required": ["module"],
           "additionalProperties": false,
-          "properties": { "module": { "enum": ["shedArmor"] } }
+          "properties": { "module": { "enum": ["shedArmor", "crimsonShroud", "imbueRighteousness"] }, "fastHealing": { "type": "integer", "minimum": 1 } }
         }
       ]
     },
@@ -63,14 +63,14 @@
         "key": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
         "name": { "type": "string", "minLength": 1 },
         "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
-        "cost": { "type": "integer", "minimum": 1, "maximum": 3 },
+        "cost": { "type": "integer", "minimum": 0, "maximum": 3 },
         "heldBy": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
         "effect": { "$ref": "#/definitions/effect" },
         "duration": { "$ref": "#/definitions/duration" },
         "earlyEnd": { "type": "object", "required": ["cost"], "additionalProperties": false, "properties": { "cost": { "const": 0 } } },
         "recharge": { "type": "object", "required": ["formula"], "additionalProperties": false, "properties": { "formula": { "$ref": "#/definitions/dice" } } },
         "lockoutSeconds": { "type": "integer", "minimum": 1 },
-        "heal": { "type": "integer", "minimum": 1 },
+        "heal": { "oneOf": [{ "type": "integer", "minimum": 1 }, { "$ref": "#/definitions/dice" }] },
         "setup": {
           "type": "object",
           "required": ["flags"],
@@ -78,6 +78,39 @@
           "properties": { "flags": { "type": "object", "minProperties": 1, "additionalProperties": { "type": "integer" } } }
         },
         "teleport": { "$ref": "#/definitions/teleport" },
+        "endsOn": { "enum": ["moveAction", "startOfNextTurn", "encounter"] },
+        "onDeath": { "const": "vanish" },
+        "reduceConditions": {
+          "type": "object",
+          "required": ["amount", "except"],
+          "additionalProperties": false,
+          "properties": { "amount": { "type": "integer", "minimum": 1 }, "except": { "type": "array", "items": { "type": "string", "pattern": "^[a-z][a-z-]*$" } } }
+        },
+        "permanentCost": {
+          "type": "object",
+          "required": ["kind", "pick"],
+          "additionalProperties": false,
+          "properties": { "kind": { "const": "deactivateMeleeStrike" }, "pick": { "const": "lowestDamage" } }
+        },
+        "afterStrike": { "const": true },
+        "escalates": {
+          "type": "object",
+          "required": ["step", "endsWhenCannotAct"],
+          "additionalProperties": false,
+          "properties": { "step": { "type": "integer", "minimum": 1 }, "endsWhenCannotAct": { "const": true }, "endsIfSkipped": { "type": "boolean" } }
+        },
+        "drawback": {
+          "type": "object",
+          "required": ["condition", "value", "seconds"],
+          "additionalProperties": false,
+          "properties": { "condition": { "enum": ["slowed"] }, "value": { "type": "integer", "minimum": 1 }, "seconds": { "type": "integer", "minimum": 1 } }
+        },
+        "interact": {
+          "type": "object",
+          "required": ["acBonus"],
+          "additionalProperties": false,
+          "properties": { "acBonus": { "type": "integer", "minimum": 1 } }
+        },
         "reviewer": { "type": "string", "minLength": 10 }
       }
     }

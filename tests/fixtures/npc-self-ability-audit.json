@@ -1,6 +1,6 @@
 {
-  "offeredCount": 165,
-  "notOfferedCount": 546,
+  "offeredCount": 177,
+  "notOfferedCount": 534,
   "familyCounts": {
     "allyEffectArea": 16,
     "allyHeal": 5,
@@ -15,7 +15,7 @@
     "rage": 24,
     "selfEffectAction": 26,
     "selfHeal": 57,
-    "timedSelfState": 12
+    "timedSelfState": 24
   },
   "shapeCounts": {
     "characterLinkedEffect": 8,
@@ -24,10 +24,10 @@
     "multiStep": 14,
     "notSelfBuff": 97,
     "requirementPredicate": 57,
-    "selfEffectOutsideGrammar": 26,
+    "selfEffectOutsideGrammar": 19,
     "statefulResource": 4,
     "strikeRider": 45,
-    "unmodeledTarget": 120
+    "unmodeledTarget": 115
   },
   "remainder": {
     "ranked": [
@@ -299,13 +299,6 @@
         "blockedBy": null
       },
       {
-        "ability": "Crimson Shroud",
-        "creatureCount": 2,
-        "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
-        "ticket": 1747
-      },
-      {
         "ability": "Death Gaze",
         "creatureCount": 2,
         "shape": "notSelfBuff",
@@ -419,13 +412,6 @@
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
         "ticket": 1760
-      },
-      {
-        "ability": "Monologue",
-        "creatureCount": 2,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1747
       },
       {
         "ability": "Raise Defenses",
@@ -645,13 +631,6 @@
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
         "ticket": 1758
-      },
-      {
-        "ability": "Beseech the Spirits",
-        "creatureCount": 1,
-        "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
-        "ticket": 1747
       },
       {
         "ability": "Bite of the Asp Stance",
@@ -1068,13 +1047,6 @@
         "blockedBy": null
       },
       {
-        "ability": "Defensive Slam",
-        "creatureCount": 1,
-        "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
-        "ticket": 1747
-      },
-      {
         "ability": "Defensive Slice",
         "creatureCount": 1,
         "shape": "strikeRider",
@@ -1389,13 +1361,6 @@
         "blockedBy": null
       },
       {
-        "ability": "Harden Chitin",
-        "creatureCount": 1,
-        "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
-        "ticket": 1747
-      },
-      {
         "ability": "Harrow Burst",
         "creatureCount": 1,
         "shape": "notSelfBuff",
@@ -1439,13 +1404,6 @@
         "blockedBy": null
       },
       {
-        "ability": "Hobgoblin Phalanx",
-        "creatureCount": 1,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1747
-      },
-      {
         "ability": "Howl of Vengeful Fury",
         "creatureCount": 1,
         "shape": "notSelfBuff",
@@ -1473,13 +1431,6 @@
         "ticket": 1760
       },
       {
-        "ability": "Hunter's Precision",
-        "creatureCount": 1,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1747
-      },
-      {
         "ability": "Hurtful Critique",
         "creatureCount": 1,
         "shape": "handledElsewhere",
@@ -1498,13 +1449,6 @@
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
         "ticket": 1759
-      },
-      {
-        "ability": "Imbue Righteousness",
-        "creatureCount": 1,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1747
       },
       {
         "ability": "Ingest Magic",
@@ -1807,13 +1751,6 @@
         "blockedBy": null
       },
       {
-        "ability": "Pray to the Rotting God",
-        "creatureCount": 1,
-        "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
-        "ticket": 1747
-      },
-      {
         "ability": "Precise Debilitations",
         "creatureCount": 1,
         "shape": "handledElsewhere",
@@ -1889,13 +1826,6 @@
         "shape": "selfEffectOutsideGrammar",
         "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
         "ticket": 1744
-      },
-      {
-        "ability": "Recalibrate",
-        "creatureCount": 1,
-        "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
-        "ticket": 1747
       },
       {
         "ability": "Recount Epic",
@@ -2500,7 +2430,6 @@
       "neverOffered": "requires a guarded creature that is Dying or died since the guard's last turn (a guarding relationship)"
     },
     "Bark Orders": 1758,
-    "Beseech the Spirits": 1747,
     "Black Cat Curse": {
       "neverOffered": "a persisting curse (roll twice, take the lower, on attacks and saves) that ends on a later success or an hourly new Will save, with a 24-hour immunity"
     },
@@ -2559,11 +2488,9 @@
     "Consume Stone": {
       "neverOffered": "needs the creature to be using Cling on unworked stone and leaves difficult terrain behind; neither state is modeled"
     },
-    "Crimson Shroud": 1747,
     "Crush Chitin": 1684,
     "Damned Restoration": 1759,
     "Davai!": 1760,
-    "Defensive Slam": 1747,
     "Denounce": 1760,
     "Devour Soul": {
       "neverOffered": "needs a trapped soul or a consumed victim (9 texts, with level-dependent bonuses and a one-minute immunity), state the module has no model of; Overtake Soul is the grabbed-creature variant"
@@ -2604,20 +2531,16 @@
     },
     "Grasping Tendrils": 1702,
     "Guiding Words": 1760,
-    "Harden Chitin": 1747,
     "Heart Break": {
       "neverOffered": "it needs Hold the Heart active with its bloodstone and a recharge on Hold the Heart, which the module does not model"
     },
-    "Hobgoblin Phalanx": 1747,
     "Hunt Prey": 1760,
     "Hunt Will": 1760,
     "Hunted Fear": 1761,
     "Hunter's Onslaught": 1760,
-    "Hunter's Precision": 1747,
     "Hypnotic Stare": 1761,
     "I Am the Law!": 1759,
     "Icy Protection": 1699,
-    "Imbue Righteousness": 1747,
     "Inhale Light": 1761,
     "Inspiration": 1759,
     "Inspire Envoy": 1759,
@@ -2634,7 +2557,6 @@
     "Medical Malpractice": 1760,
     "Mend Soul": 1759,
     "Metabolize Mutagen": 1743,
-    "Monologue": 1747,
     "Mortal Reflection": 1684,
     "My Turn!": {
       "neverOffered": "its effect applies only if the creature performs an activity similar to an earlier one, and similarity to an earlier activity cannot be evaluated"
@@ -2662,7 +2584,6 @@
     "Pilgrim's Ward": 1759,
     "Pinpoint Weakness": 1760,
     "Plunderer's Command": 1759,
-    "Pray to the Rotting God": 1747,
     "Prepare Fangs": 1758,
     "Primal Sink": {
       "neverOffered": "its trigger is a save against a primal effect, and the module holds no primal trait on an effect, so the trigger cannot be evaluated"
@@ -2675,7 +2596,6 @@
     "Raise Defenses": 1759,
     "Read the Cards": 2051,
     "Rebuild": 1744,
-    "Recalibrate": 1747,
     "Recount Epic": 1758,
     "Recovery": {
       "neverOffered": "the Spiral Seal is a hazard, not a creature combatant, so the reaction framework never reacts for it, and its data has no broken threshold field to test 'above its Broken Threshold' against"
@@ -3044,10 +2964,8 @@
     {
       "creature": "Clockwork Amalgam",
       "ability": "Recalibrate",
-      "family": null,
-      "summary": null,
-      "shape": "selfEffectOutsideGrammar",
-      "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+      "family": "timedSelfState",
+      "summary": "restores 125 HP but permanently deactivates its lowest-damage melee attack (never its last one); each use costs another attack"
     },
     {
       "creature": "Diobel Sweeper Chemist",
@@ -3310,10 +3228,8 @@
     {
       "creature": "Hobgoblin Veteran Regiment",
       "ability": "Hobgoblin Phalanx",
-      "family": null,
-      "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "family": "timedSelfState",
+      "summary": "raises shields for a +2 circumstance bonus to AC until the start of its next turn"
     },
     {
       "creature": "Kobold Trap Squad",
@@ -3366,10 +3282,8 @@
     {
       "creature": "Zecui Horde",
       "ability": "Harden Chitin",
-      "family": null,
-      "summary": null,
-      "shape": "selfEffectOutsideGrammar",
-      "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+      "family": "timedSelfState",
+      "summary": "fuses its chitin into a black metallic shell: resistance 10 to all damage except mental and spirit until it next takes a move action (a Strike or a reaction does not end it)"
     },
     {
       "creature": "Ailuran",
@@ -4262,10 +4176,8 @@
     {
       "creature": "Grachius Alazario",
       "ability": "Monologue",
-      "family": null,
-      "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "family": "timedSelfState",
+      "summary": "free action, once per round: +1 status bonus to Will saves and +2 status bonus to spell damage, and each repeat adds another +1 and +2; it ends if the creature can't act or speak, or its turn ends without repeating it"
     },
     {
       "creature": "Hellknight Hunter Squad",
@@ -4313,10 +4225,8 @@
     {
       "creature": "Reynard Hawk",
       "ability": "Hunter's Precision",
-      "family": null,
-      "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "family": "timedSelfState",
+      "summary": "enters a stance until the encounter ends or it takes another stance: its Strikes deal 2d8 additional precision damage, its ranged increments are 20 feet longer and a critical weapon hit adds 2d6 persistent bleed"
     },
     {
       "creature": "Thrune Agent",
@@ -5338,10 +5248,8 @@
     {
       "creature": "Angazhani",
       "ability": "Defensive Slam",
-      "family": null,
-      "summary": null,
-      "shape": "selfEffectOutsideGrammar",
-      "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+      "family": "timedSelfState",
+      "summary": "makes one Strike, then gains a +2 circumstance bonus to AC until the start of its next turn (even if the Strike misses)"
     },
     {
       "creature": "Angheuvore Flesh-Gnawer",
@@ -6365,10 +6273,8 @@
     {
       "creature": "Demonbane Warrior",
       "ability": "Imbue Righteousness",
-      "family": null,
-      "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "family": "timedSelfState",
+      "summary": "until the start of its next turn its Strikes gain the holy trait and deal an additional 1d6 spirit damage to unholy creatures"
     },
     {
       "creature": "Demonologist",
@@ -6481,10 +6387,8 @@
     {
       "creature": "God Caller",
       "ability": "Beseech the Spirits",
-      "family": null,
-      "summary": null,
-      "shape": "selfEffectOutsideGrammar",
-      "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+      "family": "timedSelfState",
+      "summary": "gains lifesense 60 feet and all-around vision (can't be flanked) for 10 minutes"
     },
     {
       "creature": "Grand Inquisitor",
@@ -6696,10 +6600,8 @@
     {
       "creature": "World Ender",
       "ability": "Monologue",
-      "family": null,
-      "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "family": "timedSelfState",
+      "summary": "free action, once per round: +1 status bonus to Will saves and +2 status bonus to spell damage, and each repeat adds another +1 and +2; it ends if the creature can't act or speak, or its turn ends without repeating it"
     },
     {
       "creature": "Dockhand Cultist",
@@ -7516,18 +7418,14 @@
     {
       "creature": "Saviya",
       "ability": "Crimson Shroud",
-      "family": null,
-      "summary": null,
-      "shape": "selfEffectOutsideGrammar",
-      "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+      "family": "timedSelfState",
+      "summary": "swathes itself in red mist for 1 minute: fast healing 9; a later Interact (1 action) swirls it for a +1 circumstance bonus to AC until the start of its next turn; if it dies while the shroud is active its body vanishes"
     },
     {
       "creature": "Talaro",
       "ability": "Crimson Shroud",
-      "family": null,
-      "summary": null,
-      "shape": "selfEffectOutsideGrammar",
-      "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+      "family": "timedSelfState",
+      "summary": "swathes itself in red mist for 1 minute: fast healing 7; a later Interact (1 action) swirls it for a +1 circumstance bonus to AC until the start of its next turn; if it dies while the shroud is active its body vanishes"
     },
     {
       "creature": "Vofnir",
@@ -8189,10 +8087,8 @@
     {
       "creature": "Rotting Cultist",
       "ability": "Pray to the Rotting God",
-      "family": null,
-      "summary": null,
-      "shape": "selfEffectOutsideGrammar",
-      "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+      "family": "timedSelfState",
+      "summary": "heals 4d6+8 HP, gains a +1 status bonus to attack rolls for 1 minute and lowers each valued condition except slowed by 1, but becomes slowed 1 for 10 minutes"
     },
     {
       "creature": "Sporescout",

@@ -154,6 +154,104 @@
    "descriptionHash": "1dac1d382c39c6",
    "entryKey": "shed-armor-troll-warleader",
    "leftOut": null
+  },
+  {
+   "actor": "God Caller",
+   "name": "Beseech the Spirits",
+   "descriptionHash": "0913ed08e98908",
+   "entryKey": "beseech-the-spirits-god-caller",
+   "leftOut": null
+  },
+  {
+   "actor": "Saviya",
+   "name": "Crimson Shroud",
+   "descriptionHash": "1d0a966b269b4b",
+   "entryKey": "crimson-shroud-saviya",
+   "leftOut": null
+  },
+  {
+   "actor": "Talaro",
+   "name": "Crimson Shroud",
+   "descriptionHash": "0e80654b0ce813",
+   "entryKey": "crimson-shroud-talaro",
+   "leftOut": null
+  },
+  {
+   "actor": "Angazhani",
+   "name": "Defensive Slam",
+   "descriptionHash": "01d6a2feabc49e",
+   "entryKey": "defensive-slam-angazhani",
+   "leftOut": null
+  },
+  {
+   "actor": "Zecui Horde",
+   "name": "Harden Chitin",
+   "descriptionHash": "19c2c0848ea51b",
+   "entryKey": "harden-chitin-zecui-horde",
+   "leftOut": null
+  },
+  {
+   "actor": "Zecui",
+   "name": "Harden Chitin",
+   "descriptionHash": "15ce956fba4454",
+   "entryKey": null,
+   "leftOut": "resistance 5 behind a roll-option toggle in the item's own rules, with no effect to apply; a different ability from the Horde's"
+  },
+  {
+   "actor": "Hobgoblin Veteran Regiment",
+   "name": "Hobgoblin Phalanx",
+   "descriptionHash": "154abd03926e8b",
+   "entryKey": "hobgoblin-phalanx-hobgoblin-veteran-regiment",
+   "leftOut": null
+  },
+  {
+   "actor": "Reynard Hawk",
+   "name": "Hunter's Precision",
+   "descriptionHash": "138cb4bd0db708",
+   "entryKey": "hunters-precision-hero-hunter",
+   "leftOut": null
+  },
+  {
+   "actor": "Hero Hunter",
+   "name": "Hunter's Precision",
+   "descriptionHash": "138cb4bd0db708",
+   "entryKey": "hunters-precision-hero-hunter",
+   "leftOut": null
+  },
+  {
+   "actor": "Demonbane Warrior",
+   "name": "Imbue Righteousness",
+   "descriptionHash": "0023cc3db2b029",
+   "entryKey": "imbue-righteousness-demonbane-warrior",
+   "leftOut": null
+  },
+  {
+   "actor": "Grachius Alazario",
+   "name": "Monologue",
+   "descriptionHash": "1a2760c3a4ee00",
+   "entryKey": "monologue-grachius-alazario",
+   "leftOut": null
+  },
+  {
+   "actor": "World Ender",
+   "name": "Monologue",
+   "descriptionHash": "0b2621262014f3",
+   "entryKey": "monologue-world-ender",
+   "leftOut": null
+  },
+  {
+   "actor": "Rotting Cultist",
+   "name": "Pray to the Rotting God",
+   "descriptionHash": "00f2a7d4d41308",
+   "entryKey": "pray-to-the-rotting-god-rotting-cultist",
+   "leftOut": null
+  },
+  {
+   "actor": "Clockwork Amalgam",
+   "name": "Recalibrate",
+   "descriptionHash": "0d8e3d76dc9e19",
+   "entryKey": "recalibrate-clockwork-amalgam",
+   "leftOut": null
   }
  ]
 }

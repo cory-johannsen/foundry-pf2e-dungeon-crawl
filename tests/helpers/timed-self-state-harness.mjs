@@ -51,7 +51,7 @@ export function installGlobals() {
     const id = String(uuid).split('.').pop();
     const e = sliceFile.effects[id];
     if (!e) return null;
-    const source = { name: e.name, type: 'effect', img: 'icons/x.svg', system: { description: { value: '' }, duration: clone(e.duration), rules: [], traits: { value: [] } }, flags: {} };
+    const source = { name: e.name, type: 'effect', img: 'icons/x.svg', system: { description: { value: '' }, duration: clone(e.duration), rules: clone(e.rules ?? []), traits: { value: [] }, ...(e.badge ? { badge: clone(e.badge) } : {}) }, flags: {} };
     return { name: e.name, slug: e.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''), uuid, system: source.system, toObject: () => clone(source) };
   });
   return state;
@@ -67,7 +67,7 @@ export function cleanup() {
 }
 
 /** An NPC combatant carrying `items`; effects created on it are tracked in `actor.effects`. */
-export function scene(items, { hp = 100, maxHp = 100, con = 0, position = { x: 0, y: 0 }, combatRound = 3, name = 'Creature' } = {}) {
+export function scene(items, { hp = 100, maxHp = 100, con = 0, position = { x: 0, y: 0 }, combatRound = 3, name = 'Creature', actions = [], conditions = [] } = {}) {
   const flags = {};
   const combatFlags = {};
   const effects = [];
@@ -75,8 +75,8 @@ export function scene(items, { hp = 100, maxHp = 100, con = 0, position = { x: 0
     id: 'actor1', type: 'npc', name, uuid: 'Actor.npc', level: 5,
     items, effects,
     get itemTypes() { return { action: items, effect: effects, melee: [] }; },
-    conditions: [],
-    system: { attributes: { hp: { value: hp, max: maxHp, temp: 0 } }, abilities: { con: { mod: con } } },
+    conditions,
+    system: { attributes: { hp: { value: hp, max: maxHp, temp: 0 } }, abilities: { con: { mod: con } }, actions },
     flags,
     getFlag: vi.fn((m, k) => flags[m]?.[k]),
     setFlag: vi.fn(async (m, k, v) => { (flags[m] ??= {})[k] = v; }),
@@ -93,6 +93,7 @@ export function scene(items, { hp = 100, maxHp = 100, con = 0, position = { x: 0
           ...s, id, parent: actor, slug: s.slug ?? String(s.name).toLowerCase().replace(/[^a-z0-9]+/g, '-'), uuid: `Actor.npc.Item.${id}`, type: 'effect',
           getFlag: (m, k) => doc.flags?.[m]?.[k],
           setFlag: vi.fn(async (m, k, v) => { ((doc.flags ??= {})[m] ??= {})[k] = v; }),
+          update: vi.fn(async (d) => { for (const [path, v] of Object.entries(d)) { const parts = path.split('.'); let o = doc; for (const part of parts.slice(0, -1)) o = (o[part] ??= {}); o[parts.at(-1)] = v; } }),
           delete: vi.fn(async () => { effects.splice(effects.indexOf(doc), 1); }),
         };
         effects.push(doc);

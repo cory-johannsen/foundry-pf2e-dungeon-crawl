@@ -194,6 +194,33 @@ Regions behaves exactly as before; generated dungeons do not place any.
 - **Shadow Step** (Avathrael Realmshaper): needs dim light or darkness at both
   ends. It is not offered when the scene's light cannot be read.
 
+#### GM inputs for the self-effect vocabulary abilities (#1747)
+
+AI creatures use Harden Chitin, Crimson Shroud, Beseech the Spirits, Pray to the
+Rotting God, Recalibrate, Defensive Slam, Hunter's Precision, Imbue
+Righteousness, Monologue and Hobgoblin Phalanx. They need no setup; what you may
+touch:
+
+- **Recalibrate** (Clockwork Amalgam): each use heals 125 and permanently
+  deactivates one melee Strike, the one with the lowest average damage (ties by
+  name), never the last one. The module marks that attack item with the flag
+  `deactivated` (module scope `pf2e-dungeon-crawl`); it is not rolled again.
+  To bring an arm back, clear the flag, for example
+  `item.unsetFlag("pf2e-dungeon-crawl", "deactivated")` on that attack.
+- **Crimson Shroud** (Saviya, Talaro): a creature that dies while the shroud is
+  up has its token flagged `vanished` (`token.getFlag("pf2e-dungeon-crawl", "vanished")`)
+  and you get a whispered note. Nothing removes the body yet (#1938): delete the
+  token or its corpse yourself.
+- **Beseech the Spirits**, **Pray to the Rotting God** and **Crimson Shroud** are
+  limited by the item's own frequency (once or several times per day); reset the
+  item's uses as you would for a player. Pray to the Rotting God also applies
+  its Slowed 1 drawback for 10 minutes.
+- **Harden Chitin** ends when the creature next takes a move action (a Stride or
+  an ability with the move trait). **Hunter's Precision** is a stance that ends
+  with the encounter or when the creature takes another stance. **Monologue**
+  ends when the creature cannot act, or when its turn passes without taking it
+  again.
+
 ### The generator interface
 
 Room sequencing and encounter rosters are produced by whatever generator
