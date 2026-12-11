@@ -48,6 +48,11 @@ export function proseRequirementHolds(requirement, actor, ctx = {}) {
   if (/^onTerrain:/.test(String(requirement))) return ctx?.terrainKinds instanceof Set && ctx.terrainKinds.has(String(requirement).slice("onTerrain:".length));
   // #1077: form predicates read the module's own form record.
   if (/^(?:inForm|notInForm)(?::|$)/.test(String(requirement))) return formRequirementHolds(requirement, actor);
+  // #1702: grabbedCountAtMost:<n> reads the creatures the actor holds grabbed (ctx.grabbedCount); unreadable never holds.
+  if (/^grabbedCountAtMost:/.test(String(requirement))) {
+    const limit = Number(String(requirement).slice("grabbedCountAtMost:".length));
+    return Number.isFinite(limit) && Number.isFinite(ctx?.grabbedCount) && ctx.grabbedCount <= limit;
+  }
   const [kind, slug] = String(requirement).split(":");
   if (kind === "hasCondition") return hasCondition(actor, slug);
   if (kind === "notHasCondition") return !hasCondition(actor, slug);
@@ -111,7 +116,9 @@ export function buildNpcProseVocabulary(combat, combatant, actionsRemaining, dep
       if (!deps.isAbilityRecharged(combat, combatant.id, slug)) continue;
       const on = isProseToggleOn(actor, entry);
       if (!on) {
-        const ctx = entry.requirements.some((r) => /^onTerrain:/.test(r)) ? { terrainKinds: deps.terrainKindsAt?.(combat, combatant) ?? null } : {};
+        const ctx = {};
+        if (entry.requirements.some((r) => /^onTerrain:/.test(r))) ctx.terrainKinds = deps.terrainKindsAt?.(combat, combatant) ?? null;
+        if (entry.requirements.some((r) => /^grabbedCountAtMost:/.test(r))) ctx.grabbedCount = deps.grabbedCountOf?.(combat, combatant); // #1702
         if (!entry.requirements.every((r) => proseRequirementHolds(r, actor, ctx))) continue;
       }
       // #1078: Drench is offered only while a lit fire is within its emanation

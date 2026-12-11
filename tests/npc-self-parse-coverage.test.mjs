@@ -14,6 +14,7 @@ import { validateAllySingleTable, setAllySingleTable } from '../scripts/npc-ally
 import { validateDrainTable } from '../scripts/npc-drain.mjs';
 import { validateMarkedTable } from '../scripts/npc-marked-target.mjs';
 import { validateCheckTable } from '../scripts/npc-check-abilities.mjs';
+import { validatePossessionTable } from '../scripts/npc-fungal-possession.mjs';
 import { validateEventTable, LEFT_OUT as EVENT_LEFT_OUT } from '../scripts/npc-event-history.mjs';
 import { validateTriggerTable, LEFT_OUT as TRIGGER_LEFT_OUT } from '../scripts/npc-trigger-abilities.mjs';
 import { validateRiderTable, LEFT_OUT as RIDER_LEFT_OUT } from '../scripts/npc-spell-weapon-riders.mjs';
@@ -83,7 +84,9 @@ const chooseOneTable = validateChooseOneTable(JSON.parse(readFileSync(new URL('.
 const markedTable = validateMarkedTable(JSON.parse(readFileSync(new URL('../data/npc-marked-target-abilities.json', import.meta.url), 'utf8'))).entries;
 // #1761: the reviewed check-and-debuff table.
 const checkTable = validateCheckTable(JSON.parse(readFileSync(new URL('../data/npc-check-abilities.json', import.meta.url), 'utf8'))).entries;
-const liveRows = entries.map((entry) => auditRow(entry, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable));
+// #1702: the reviewed Fungal Possession table.
+const possessionTable = validatePossessionTable(JSON.parse(readFileSync(new URL('../data/npc-fungal-possession.json', import.meta.url), 'utf8'))).entries;
+const liveRows = entries.map((entry) => auditRow(entry, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable));
 if (process.env.UPDATE_NPC_SELF_AUDIT) {
   let existingTickets = {};
   let existingAbilityTickets = SCREEN_ABILITY_TICKETS;
@@ -163,7 +166,7 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
 
   it('the conditionalRider abilities each name their owners (#1587)', () => {
     const abilities = [...new Set(golden.rows.filter((r) => r.shape === 'conditionalRider').map((r) => r.ability))];
-    expect(abilities).toHaveLength(23); // #1759: Inspiring Display is modeled; #1688: seven, #1699: six, #1700: seven and #1701: three moved to handledElsewhere
+    expect(abilities).toHaveLength(21); // #1702: Fungal Possession is modeled (its own table); #1759: Inspiring Display is modeled; #1688: seven, #1699: six, #1700: seven and #1701: three moved to handledElsewhere
     expect(abilities.filter((a) => !isOwned(golden.abilityTickets[a]))).toEqual([]);
     const t = golden.abilityTickets;
     expect(t['Wicked Bite']).toBeUndefined(); // #1701: handled by the choose-one table
@@ -173,7 +176,11 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     expect(t['Inspiring Display']).toBeUndefined(); // #1759: modeled (single-ally table)
     expect(t['Rime Shield']).toBeUndefined(); // #1688: handled by the event-history family
     expect(t['Volcanic Purge']).toBeUndefined(); // #1700: handled by the weapon rider table
-    expect(t['Grasping Tendrils']).toBe(1702);
+    // #1702: the Busoborn Akata and Shrewd Busoborn Akata texts are built (prose table); Mu Spore's different text and
+    // the Suhko familiar abilities are reviewed and left out; Fungal Possession is modeled.
+    expect(t['Grasping Tendrils']).toEqual({ neverOffered: expect.stringMatching(/Mu Spore.*reaction.*Improved Grab/) });
+    expect(t['Restorative Familiar']).toEqual({ neverOffered: expect.stringMatching(/familiar/) });
+    expect(t['Fungal Possession']).toBeUndefined();
     expect(t['Drink Blood']).toBe(1684); // #1684: the left-out texts keep the ticket
     expect(t['Drink Essence']).toBeUndefined(); // #1684: modeled (drain family)
     expect(t['Slurp Blood']).toBeUndefined();
@@ -487,5 +494,25 @@ describe('npc corpse-family exceptions (#1685)', () => {
     }
     const ranked = golden.remainder.ranked.filter((g) => g.shape === 'requirementPredicate' && g.ticket === 1685);
     expect(ranked.map((g) => g.ability).sort()).toEqual(['Absorb Memories', 'Consume Flesh']);
+  });
+});
+
+describe('the #1702 abilities in the golden audit', () => {
+  const rowsOf = (ability) => golden.rows.filter((r) => r.ability === ability);
+  it("the slice's Busoborn Akata Grasping Tendrils row is handled by the prose table (Shrewd Busoborn Akata has the same text; Mu Spore's differing text is not in the slice)", () => {
+    const rows = rowsOf('Grasping Tendrils');
+    expect(rows.map((r) => [r.creature, r.shape, r.handlers])).toEqual([['Busoborn Akata', 'handledElsewhere', ['prose']]]);
+  });
+  it('the Cythnophorian\'s Fungal Possession is handled by its own table', () => {
+    const rows = rowsOf('Fungal Possession');
+    expect(rows.map((r) => [r.creature, r.shape, r.handlers])).toEqual([['Cythnophorian', 'handledElsewhere', ['fungalPossession']]]);
+  });
+  it('Restorative Familiar (Suhko, both texts) stays listed with its reason and no ticket', () => {
+    const rows = rowsOf('Restorative Familiar');
+    expect(rows).toHaveLength(2);
+    const g = golden.remainder.ranked.find((x) => x.ability === 'Restorative Familiar');
+    expect(g).toMatchObject({ creatureCount: 2, shape: 'conditionalRider' });
+    expect(g.neverOffered).toMatch(/familiar/);
+    expect(g).not.toHaveProperty('ticket');
   });
 });

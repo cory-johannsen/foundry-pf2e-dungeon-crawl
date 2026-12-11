@@ -73,6 +73,31 @@ describe("the funnel writes one event per executed candidate (#1688)", () => {
     ]);
   });
 
+  it("a Strike that leaves the target defeated logs killed and the target's size (#1702)", async () => {
+    const claw = makeStrike(makeWeapon({ id: "w1", slug: "claw" }));
+    const foe = foeAt("foe", 1);
+    foe.actor.system.traits = { size: { value: "med" }, value: [] };
+    claw.variants[0].roll = vi.fn(async () => {
+      foe.isDefeated = true;
+      globalThis.game.messages.contents.push({ flags: { pf2e: { context: { outcome: "success" } } }, rolls: [{ total: 20, dice: [{ faces: 20, results: [{ result: 12, active: true }] }] }] });
+    });
+    const { combat } = setup({ strikes: [claw], opponents: [foe] });
+    await applyAgentDecision(combat, "npc", "strike:claw:foe", "r");
+    expect(logOf(combat).current[0]).toMatchObject({ kind: "strike", killed: true, targetSize: "med" });
+  });
+
+  it("a Strike that does not defeat the target logs killed false (#1702)", async () => {
+    const claw = makeStrike(makeWeapon({ id: "w1", slug: "claw" }));
+    claw.variants[0].roll = vi.fn(async () => {
+      globalThis.game.messages.contents.push({ flags: { pf2e: { context: { outcome: "success" } } }, rolls: [{ total: 20, dice: [{ faces: 20, results: [{ result: 12, active: true }] }] }] });
+    });
+    const foe = foeAt("foe", 1);
+    foe.actor.system.traits = { size: { value: "lg" }, value: [] };
+    const { combat } = setup({ strikes: [claw], opponents: [foe] });
+    await applyAgentDecision(combat, "npc", "strike:claw:foe", "r");
+    expect(logOf(combat).current[0]).toMatchObject({ killed: false, targetSize: "lg" });
+  });
+
   it("a land Stride records its mode and the feet it covered", async () => {
     const foe = foeAt("foe", 10);
     const { combat } = setup({ opponents: [foe], width: 14 });

@@ -173,7 +173,8 @@
             "shape": {
               "enum": [
                 "emanation",
-                "burst"
+                "burst",
+                "cone"
               ]
             },
             "distanceFeet": {
@@ -237,6 +238,9 @@
                 "excludeSource": {
                   "type": "boolean"
                 },
+                "enemyOnly": {
+                  "type": "boolean"
+                },
                 "levels": {
                   "type": "object",
                   "minProperties": 1,
@@ -271,10 +275,36 @@
                 },
                 {
                   "const": "untilToggledOff"
+                },
+                {
+                  "const": "untilEndOfNextTurn"
                 }
               ]
             },
             "followsSource": {
+              "type": "boolean"
+            },
+            "replaceExisting": {
+              "type": "boolean"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "op",
+            "uuid"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "selfEffect"
+            },
+            "uuid": {
+              "type": "string",
+              "pattern": "^Compendium\\.pf2e\\.bestiary-effects\\.Item\\.[A-Za-z0-9][A-Za-z0-9 :._'-]*$"
+            },
+            "replaceExisting": {
               "type": "boolean"
             }
           }
@@ -606,7 +636,7 @@
           "type": "array",
           "items": {
             "type": "string",
-            "pattern": "^(?:(?:not)?HasCondition:[a-z][a-z-]*|inForm(?::[a-z][a-z0-9-]*)?|notInForm|onTerrain:(?:water|lava|chasm|rubble|stone|climbable|ceiling|uneven))$"
+            "pattern": "^(?:(?:not)?HasCondition:[a-z][a-z-]*|inForm(?::[a-z][a-z0-9-]*)?|notInForm|onTerrain:(?:water|lava|chasm|rubble|stone|climbable|ceiling|uneven)|grabbedCountAtMost:\\d+)$"
           }
         },
         "recharge": {

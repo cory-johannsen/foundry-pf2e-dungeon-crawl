@@ -9,7 +9,7 @@
 //
 //   CreatureLog = { current: Event[], previous: Event[], heldHpAtTurnEnd: { [creatureId]: hp } }
 //   Event = { round, index, worldTime, kind: "strike" | "move" | "ability" | "cast" | "other", name,
-//             outcome?, targetIds, damagedIds, limb?, targetOffGuard?, move?: { mode, feet } }
+//             outcome?, targetIds, damagedIds, limb?, targetOffGuard?, killed? (#1702), targetSize? (#1702), move?: { mode, feet } }
 //
 // Everything above the flag helpers is pure.
 
@@ -34,6 +34,14 @@ function kindOf(candidate) {
   if (String(type ?? "").startsWith("cast")) return "cast";
   if (ABILITY_TYPES.has(type)) return "ability";
   return "other";
+}
+
+// #1702: PF2e size order (`system.traits.size.value`); an unknown size is never "at most" anything.
+const SIZE_ORDER = ["tiny", "sm", "med", "lg", "huge", "grg"];
+export function sizeAtMost(size, limit) {
+  const a = SIZE_ORDER.indexOf(size);
+  const b = SIZE_ORDER.indexOf(limit);
+  return a >= 0 && b >= 0 && a <= b;
 }
 
 const unique = (ids) => [...new Set(ids.filter((id) => id != null))];
@@ -61,6 +69,9 @@ export function buildEvent(candidate, executionResult, { round = 0, index = 0, w
       ...(last.slug ? { limb: last.slug } : {}),
       // #1701: whether the target was Off-Guard when the Strike hit (read before the damage); absent when unknown.
       ...(typeof last.targetOffGuard === "boolean" ? { targetOffGuard: last.targetOffGuard } : {}),
+      // #1702: whether the Strike left its target defeated and the target's size (Fungal Possession); absent when unread.
+      ...(typeof last.killed === "boolean" ? { killed: last.killed } : {}),
+      ...(typeof last.targetSize === "string" && last.targetSize ? { targetSize: last.targetSize } : {}),
     };
   }
   if (executionResult == null || executionResult.skipped) return null;
@@ -121,6 +132,9 @@ export function lastActionWas(log, predicate, { conditionsOf = null, traitsOf = 
   // #1700: a leveled cast whose rank was read; a cantrip or an unreadable rank is never a non-cantrip cast.
   if (p.nonCantrip === true && !(last.kind === "cast" && last.cantrip === false && last.rank >= 1)) return false;
   if (p.damaged === true && !(last.damagedIds?.length > 0)) return false;
+  // #1702: the Strike killed its target / the target was at most that size (an unread value fails closed).
+  if (p.killed === true && last.killed !== true) return false;
+  if (p.targetSizeAtMost !== undefined && !sizeAtMost(last.targetSize, p.targetSizeAtMost)) return false;
   if (p.target) {
     const targetId = last.targetIds?.[0];
     if (targetId == null) return false;
@@ -185,11 +199,14 @@ export function predicateProblems(p) {
   };
   switch (p.type) {
     case "lastActionWas": {
-      only(["kind", "name", "minFeet", "mode", "limb", "success", "damaged", "nonCantrip", "target"]);
+      only(["kind", "name", "minFeet", "mode", "limb", "success", "damaged", "nonCantrip", "killed", "targetSizeAtMost", "target"]);
       if (p.kind !== undefined && !EVENT_KINDS.includes(p.kind)) out.push(`lastActionWas: kind must be one of ${EVENT_KINDS.join("/")}`);
       for (const k of ["name", "mode", "limb"]) if (p[k] !== undefined && !isStr(p[k])) out.push(`lastActionWas: ${k} must be a non-empty string`);
       if (p.minFeet !== undefined && !(typeof p.minFeet === "number" && p.minFeet > 0)) out.push("lastActionWas: minFeet must be a positive number");
       for (const k of ["success", "damaged", "nonCantrip"]) if (p[k] !== undefined && p[k] !== true) out.push(`lastActionWas: ${k} must be true`);
+      if (p.killed !== undefined && p.killed !== true) out.push("lastActionWas: killed must be true");
+      if (p.targetSizeAtMost !== undefined && !SIZE_ORDER.includes(p.targetSizeAtMost)) out.push(`lastActionWas: targetSizeAtMost must be one of ${SIZE_ORDER.join("/")}`);
+      if ((p.killed !== undefined || p.targetSizeAtMost !== undefined) && p.kind !== "strike") out.push(`lastActionWas: killed and targetSizeAtMost need kind "strike"`);
       if (p.nonCantrip !== undefined && p.kind !== "cast") out.push(`lastActionWas: nonCantrip needs kind "cast"`);
       if (p.target !== undefined) {
         const t = p.target;

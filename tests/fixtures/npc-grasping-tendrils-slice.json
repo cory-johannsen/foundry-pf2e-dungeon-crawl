@@ -1,0 +1,70 @@
+{
+  "source": "pf2e 8.7.2 packs (read from ~/pf2e-data): the Busoborn Akata's and Shrewd Busoborn Akata's Grasping Tendrils (pfs-season-5-bestiary 5-09, identical text) and the system's Effect: Grasping Tendrils (#1702)",
+  "abilities": {
+    "Grasping Tendrils": [
+      {
+        "pack": "pfs-season-5-bestiary",
+        "actors": [
+          "Busoborn Akata",
+          "Shrewd Busoborn Akata"
+        ],
+        "item": {
+          "type": "action",
+          "name": "Grasping Tendrils",
+          "system": {
+            "actionType": {
+              "value": "action"
+            },
+            "actions": {
+              "value": 2
+            },
+            "traits": {
+              "value": [
+                "manipulate"
+              ]
+            },
+            "frequency": null,
+            "selfEffect": {
+              "name": "Effect: Grasping Tendrils",
+              "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Grasping Tendrils"
+            },
+            "description": {
+              "value": "<p>The busoborn akata presses one of its tentacle vines to the ground and causes it to spread beneath creatures in a @Template[cone|distance:15] in front of it. Until the end of its next turn, the area is difficult terrain to enemy creatures, and the akata gains a +2 circumstance bonus to attack rolls against targets within that area</p>\n<hr />\n<p><strong>Special</strong> The akata can only use this ability if it has no more than one creature grabbed.</p>"
+            },
+            "rules": [
+              {
+                "key": "RollOption",
+                "option": "grasping-tendrils",
+                "predicate": [
+                  "self:effect:grasping-tendrils"
+                ],
+                "toggleable": true
+              },
+              {
+                "key": "FlatModifier",
+                "predicate": [
+                  "grasping-tendrils"
+                ],
+                "selector": "strike-attack-roll",
+                "type": "circumstance",
+                "value": 2
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "effects": {
+    "ddfrT7Q9Qe2IzKRB": {
+      "name": "Effect: Grasping Tendrils",
+      "rules": [],
+      "duration": {
+        "expiry": "turn-end",
+        "sustained": false,
+        "unit": "rounds",
+        "value": 1
+      }
+    }
+  }
+}

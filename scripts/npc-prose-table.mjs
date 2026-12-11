@@ -14,7 +14,7 @@ export { hashText };
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
-export const PROSE_OPS = Object.freeze(["applyCondition", "removeCondition", "applyEffect", "createZone", "note", "assumeForm", "leaveForm", "grantLinkedEffect", "extinguishFires", "deployAuraSource", "recallAuraSource"]);
+export const PROSE_OPS = Object.freeze(["applyCondition", "removeCondition", "applyEffect", "createZone", "note", "assumeForm", "leaveForm", "grantLinkedEffect", "extinguishFires", "deployAuraSource", "recallAuraSource", "selfEffect"]);
 /** #1077: BaseSpeed/CreatureSize/ActorTraits/Weakness let a form effect change
  * speed, size, traits and weaknesses; the set stays closed (BattleForm, which
  * replaces the whole stat block, is never allowed). */
@@ -31,7 +31,7 @@ export const PROSE_ZONE_EFFECT_WHO = Object.freeze(["any", "notSource", "foes", 
 const ZONE_MODES = ["land", "fly", "swim", "burrow", "climb"];
 const ZONE_EXEMPT_SPEEDS = ["fly", "swim", "climb", "burrow"];
 const TERRAIN_KINDS = ["water", "lava", "chasm", "rubble", "stone", "climbable", "ceiling", "uneven"];
-const REQUIREMENT_RE = new RegExp(`^(?:(?:not)?HasCondition:[a-z][a-z-]*|inForm(?::[a-z][a-z0-9-]*)?|notInForm|onTerrain:(?:${TERRAIN_KINDS.join("|")}))$`);
+const REQUIREMENT_RE = new RegExp(`^(?:(?:not)?HasCondition:[a-z][a-z-]*|inForm(?::[a-z][a-z0-9-]*)?|notInForm|onTerrain:(?:${TERRAIN_KINDS.join("|")})|grabbedCountAtMost:\\d+)$`);
 /** #1774: a recharge is a dice formula like "2d6" (rolled in rounds). */
 const RECHARGE_RE = /^[1-9]\d?d[1-9]\d?$/;
 const SLUG_RE = /^[a-z0-9][a-z0-9-]*$/;
@@ -84,11 +84,14 @@ function validateStep(step, where, problems) {
       validateDuration(step.duration, where, problems, { allowKeywords: false });
       break;
     case "createZone": {
-      if (!["emanation", "burst"].includes(step.shape)) problems.push(`${where}: shape must be emanation or burst`);
+      if (!["emanation", "burst", "cone"].includes(step.shape)) problems.push(`${where}: shape must be emanation, burst or cone`);
+      if (step.shape === "cone" && step.center !== "self") problems.push(`${where}: a cone is centered on self`); // #1702
       if (!(isNum(step.distanceFeet) && step.distanceFeet > 0)) problems.push(`${where}: distanceFeet required`);
       if (!["self", "chosenPoint"].includes(step.center)) problems.push(`${where}: center must be self or chosenPoint`);
       if (typeof step.followsSource !== "boolean") problems.push(`${where}: followsSource required`);
-      if (step.duration !== "untilToggledOff") validateDuration(step.duration, where, problems, { allowKeywords: false });
+      // #1702: "untilEndOfNextTurn" ends the zone at the end of the creature's next turn.
+      if (step.duration !== "untilToggledOff" && step.duration !== "untilEndOfNextTurn") validateDuration(step.duration, where, problems, { allowKeywords: false });
+      if (step.replaceExisting !== undefined && typeof step.replaceExisting !== "boolean") problems.push(`${where}: replaceExisting must be boolean`);
       const t = step.terrain;
       // #1774: a zone is either terrain or an obscuring cloud, never both.
       if ((step.terrain === undefined) === (step.obscure === undefined)) problems.push(`${where}: exactly one of terrain and obscure is required`);
@@ -110,6 +113,7 @@ function validateStep(step, where, problems) {
         if (t.balanceDC !== undefined && t.kind !== "uneven") problems.push(`${where}: balanceDC only applies to uneven terrain`);
         if (t.appliesToModes !== undefined && !(Array.isArray(t.appliesToModes) && t.appliesToModes.length && t.appliesToModes.every((m) => ["land", "fly", "swim", "burrow", "climb"].includes(m)))) problems.push(`${where}: terrain.appliesToModes invalid`);
         if (t.excludeSource !== undefined && typeof t.excludeSource !== "boolean") problems.push(`${where}: terrain.excludeSource must be boolean`);
+        if (t.enemyOnly !== undefined && typeof t.enemyOnly !== "boolean") problems.push(`${where}: terrain.enemyOnly must be boolean`); // #1702
         // #1762: a difficulty level (1 difficult, 2 greater) per movement mode, and a Speed that exempts its owner.
         if (t.levels !== undefined && !(isObj(t.levels) && Object.keys(t.levels).length && Object.entries(t.levels).every(([m, v]) => ZONE_MODES.includes(m) && Number.isInteger(v) && v >= 0 && v <= 2))) problems.push(`${where}: terrain.levels must map land/fly/swim/burrow/climb to 0, 1 or 2`);
         if (t.exemptIfSpeed !== undefined && !ZONE_EXEMPT_SPEEDS.includes(t.exemptIfSpeed)) problems.push(`${where}: terrain.exemptIfSpeed must be one of ${ZONE_EXEMPT_SPEEDS.join("/")}`);
@@ -152,6 +156,10 @@ function validateStep(step, where, problems) {
     case "grantLinkedEffect":
       if (!LINKED_EFFECT_UUID_RE.test(String(step.uuid ?? ""))) problems.push(`${where}: uuid must be a Compendium.pf2e.bestiary-effects.Item.<name> link`);
       break;
+    case "selfEffect": // #1702: a bestiary effect on the creature itself (the system's own, rules and duration)
+      if (!LINKED_EFFECT_UUID_RE.test(String(step.uuid ?? ""))) problems.push(`${where}: uuid must be a Compendium.pf2e.bestiary-effects.Item.<name> link`);
+      if (step.replaceExisting !== undefined && typeof step.replaceExisting !== "boolean") problems.push(`${where}: replaceExisting must be boolean`);
+      break;
     case "extinguishFires":
       if (!(isNum(step.radiusFeet) && step.radiusFeet > 0)) problems.push(`${where}: radiusFeet must be a positive number`);
       break;
@@ -172,7 +180,7 @@ export function validateProseEntry(entry) {
   if (!isObj(entry)) return [`${where}: must be an object`];
   for (const field of ["key", "name", "source", "summary", "reviewer"]) if (!isStr(entry[field])) problems.push(`${where}: ${field} required`);
   if (!(Number.isInteger(entry.cost) && entry.cost >= 0 && entry.cost <= 3)) problems.push(`${where}: cost must be 0-3`);
-  if (!Array.isArray(entry.requirements) || entry.requirements.some((r) => !REQUIREMENT_RE.test(String(r)))) problems.push(`${where}: requirements must be hasCondition:<slug> / notHasCondition:<slug> / inForm[:<slug>] / notInForm / onTerrain:<kind>`);
+  if (!Array.isArray(entry.requirements) || entry.requirements.some((r) => !REQUIREMENT_RE.test(String(r)))) problems.push(`${where}: requirements must be hasCondition:<slug> / notHasCondition:<slug> / inForm[:<slug>] / notInForm / onTerrain:<kind> / grabbedCountAtMost:<n>`);
   if (entry.recharge !== undefined && !RECHARGE_RE.test(String(entry.recharge))) problems.push(`${where}: recharge must be a dice formula like 2d6`);
   if (!Array.isArray(entry.limitations) || entry.limitations.some((l) => !isStr(l))) problems.push(`${where}: limitations must be a list of strings`);
   if (!Array.isArray(entry.steps)) problems.push(`${where}: steps must be a list`);

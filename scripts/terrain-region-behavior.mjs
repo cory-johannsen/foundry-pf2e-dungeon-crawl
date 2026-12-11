@@ -24,6 +24,8 @@ export function buildTerrainRegionBehaviorType() {
         balanceDC: new NumberField({ required: false, nullable: true, integer: true, min: 0, initial: null }),
         appliesToModes: new ArrayField(new StringField({ required: true, blank: false, choices: MODES }), { required: false, nullable: true, initial: null }),
         excludeSourceTokenId: new StringField({ required: false, nullable: true, blank: false, initial: null }),
+        // #1702: when set, the zone is difficult terrain only to creatures that are enemies of this token.
+        enemyOnlyOfTokenId: new StringField({ required: false, nullable: true, blank: false, initial: null }),
         // #1762: a difficulty level per movement mode (1 difficult, 2 greater) and a Speed that exempts its owner.
         levels: new SchemaField(Object.fromEntries(MODES.map((m) => [m, new NumberField({ required: false, nullable: true, integer: true, min: 0, max: 2, initial: null })])), { required: false, nullable: true, initial: null }),
         exemptIfSpeed: new StringField({ required: false, nullable: true, blank: false, choices: ["fly", "swim", "climb", "burrow"], initial: null }),

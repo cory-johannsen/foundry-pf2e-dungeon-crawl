@@ -26,7 +26,7 @@ describe("TerrainRegionBehaviorType (#973, #984)", () => {
 
   it("defines the kind (every vocabulary kind, incl. uneven) plus the zone parameters", () => {
     const schema = buildTerrainRegionBehaviorType().defineSchema();
-    expect(Object.keys(schema).sort()).toEqual(["appliesToModes", "balanceDC", "excludeSourceTokenId", "exemptIfSpeed", "kind", "levels", "submerged"]);
+    expect(Object.keys(schema).sort()).toEqual(["appliesToModes", "balanceDC", "enemyOnlyOfTokenId", "excludeSourceTokenId", "exemptIfSpeed", "kind", "levels", "submerged"]);
     // #1201: a water Region can start creatures holding their breath; off by default.
     expect(schema.submerged.options).toMatchObject({ required: false, nullable: false, initial: false });
     expect(schema.kind.options.choices).toEqual(TERRAIN_KINDS);

@@ -9,6 +9,7 @@ import { validateNearbyTable } from '../scripts/npc-nearby-creature.mjs';
 import { validateRiderTable } from '../scripts/npc-spell-weapon-riders.mjs';
 import { validateDrainTable } from '../scripts/npc-drain.mjs';
 import { validateChooseOneTable } from '../scripts/npc-choose-one.mjs';
+import { validatePossessionTable } from '../scripts/npc-fungal-possession.mjs';
 import { validateRageTable, setRageTable } from '../scripts/npc-rage.mjs';
 import { handlersFor, classifyRemainder, GAP_SHAPES, NON_GAP_SHAPES, auditRow, buildAudit, ratchetViolations, SCREENED_SHAPES, isOwned } from '../tools/npc-self-audit.mjs';
 
@@ -348,5 +349,19 @@ describe('handlersFor with the triggered frenzies (#1669)', () => {
     expect(handlersFor(item, [], undefined, undefined, undefined)).not.toContain('triggeredFrenzy');
     const rage = entries.find((e) => e.name === 'Rage');
     expect(handlersFor(rage.item, [], undefined, undefined, undefined)).not.toContain('triggeredFrenzy');
+  });
+});
+
+describe('handlersFor with the Fungal Possession table (#1702)', () => {
+  const table = validatePossessionTable(JSON.parse(readFileSync(new URL('../data/npc-fungal-possession.json', import.meta.url), 'utf8'))).entries;
+  const f = JSON.parse(readFileSync(new URL('./fixtures/npc-fungal-possession-slice.json', import.meta.url), 'utf8')).entries[0];
+  const item = { name: f.name, type: 'action', system: f.item.system };
+  it('names fungalPossession as the handler of the real text, and of nothing without the table', () => {
+    expect(handlersFor(item, [], undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, table)).toContain('fungalPossession');
+    expect(handlersFor(item, [])).not.toContain('fungalPossession');
+  });
+  it('a changed description is not handled', () => {
+    const changed = { ...item, system: { ...item.system, description: { value: `${item.system.description.value} changed` } } };
+    expect(handlersFor(changed, [], undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, table)).not.toContain('fungalPossession');
   });
 });

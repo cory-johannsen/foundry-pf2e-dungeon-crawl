@@ -51,11 +51,11 @@
 **Interfaces:**
 - Produces: `sizeAtMost(size, limit): boolean` (pure, exported from `creature-events.mjs`; unknown size is false); Strike event `{ ..., killed: boolean, targetSize: string | null }`; `grabbedCountOf(combat, combatantId): number` (in `dungeon-combat.mjs`, from the grab records) and the prose requirement `grabbedCountAtMost:<n>` true when that count is at most n.
 
-- [ ] **Step 1: Write failing tests:** `sizeAtMost` for every size pair and an unknown size; `lastActionWas` with `killed` and `targetSizeAtMost` for a killing and non-killing Strike and Tiny/Medium/Large targets; the funnel records `killed: true` when the target is defeated after the Strike; `grabbedCountAtMost:1` with 0, 1 and 2 grabbed creatures.
-- [ ] **Step 2: Run** `npx vitest run tests/creature-events.test.mjs tests/npc-prose-abilities-requirements.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the fields, the helper and the requirement.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1702: killed and size history fields, grabbed-count requirement`.
+- [x] **Step 1: Write failing tests:** `sizeAtMost` for every size pair and an unknown size; `lastActionWas` with `killed` and `targetSizeAtMost` for a killing and non-killing Strike and Tiny/Medium/Large targets; the funnel records `killed: true` when the target is defeated after the Strike; `grabbedCountAtMost:1` with 0, 1 and 2 grabbed creatures.
+- [x] **Step 2: Run** `npx vitest run tests/creature-events.test.mjs tests/npc-prose-abilities-requirements.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the fields, the helper and the requirement.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1702: killed and size history fields, grabbed-count requirement`.
 
 ### Task 2: Enemy-only terrain and the cone zone shape
 
@@ -66,11 +66,11 @@
 **Interfaces:**
 - Produces: `conePolygonPx(...) : { x, y }[]`, `bestConeFacing(origin, opponentPoints, lengthFeet): number` (radians, one of eight), `pointInPolygon(point, points): boolean`; a zone created with `enemyOnly` stores `enemyOnlyOfTokenId: sourceTokenId`; `buildCellCost(ctx, mode, actor, elevation, { tokenId, footprint, isEnemyOf })` skips a zone whose `enemyOnlyOfTokenId` is set when `isEnemyOf` is supplied and returns false for it (and applies it to everyone when `isEnemyOf` is absent).
 
-- [ ] **Step 1: Write failing tests:** the Review Focus terrain cases with a stub `isEnemyOf` (enemy pays, ally and source do not, no `isEnemyOf` applies to all, an existing zone without the field unchanged, `levels` ignored for a flyer); a cone's polygon contains points in front within 15 ft and excludes points behind and beyond; `bestConeFacing` picks the direction covering most opponents and breaks ties deterministically; `pointInPolygon` edge cases; `buildZoneRegionData` with `shape: "cone"` yields a polygon shape and the `enemyOnlyOfTokenId` in the terrain flag.
-- [ ] **Step 2: Run** `npx vitest run tests/terrain-modes-enemy-only.test.mjs tests/prose-zones-cone.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** it.
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/terrain*.test.mjs tests/prose-zones*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1702: enemy-only terrain zones and cone zone shape`.
+- [x] **Step 1: Write failing tests:** the Review Focus terrain cases with a stub `isEnemyOf` (enemy pays, ally and source do not, no `isEnemyOf` applies to all, an existing zone without the field unchanged, `levels` ignored for a flyer); a cone's polygon contains points in front within 15 ft and excludes points behind and beyond; `bestConeFacing` picks the direction covering most opponents and breaks ties deterministically; `pointInPolygon` edge cases; `buildZoneRegionData` with `shape: "cone"` yields a polygon shape and the `enemyOnlyOfTokenId` in the terrain flag.
+- [x] **Step 2: Run** `npx vitest run tests/terrain-modes-enemy-only.test.mjs tests/prose-zones-cone.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** it.
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/terrain*.test.mjs tests/prose-zones*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1702: enemy-only terrain zones and cone zone shape`.
 
 ### Task 3: Grasping Tendrils entry, effect and the +2
 
@@ -82,11 +82,11 @@
 - Consumes: Tasks 1 and 2; #1762's `levels`.
 - Produces: the entries `grasping-tendrils|busoborn-akata` (and `|shrewd-busoborn-akata` if its text differs), `cost: 2`, `requirements: ["grabbedCountAtMost:1"]`, steps `[createZone (cone, 15 ft, until end of next turn, levels { land: 1, climb: 1 }, enemyOnly), selfEffect (module-grasping-tendrils)]`; `withZoneTargetToggle(combat, combatant, target, run): Promise<result>`.
 
-- [ ] **Step 1: Write failing tests:** each real akata item matches exactly its entry and a one-word change does not (the table's own audit); offered only at 0 or 1 grabbed; executing creates one cone zone and the effect, a second execution leaves one of each; the `+2` is toggled on exactly for a target inside the zone, off afterwards even when the run throws, and absent for a target outside or in another creature's zone; the zone and effect are removed at the end of the next turn, on the akata's defeat and at combat end.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-prose-grasping-tendrils.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the entries (read each item text from the installed packs for both creatures), the step support and the wrapper.
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/npc-prose*.test.mjs tests/dungeon-combat-npc-strike*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1702: Grasping Tendrils`.
+- [x] **Step 1: Write failing tests:** each real akata item matches exactly its entry and a one-word change does not (the table's own audit); offered only at 0 or 1 grabbed; executing creates one cone zone and the effect, a second execution leaves one of each; the `+2` is toggled on exactly for a target inside the zone, off afterwards even when the run throws, and absent for a target outside or in another creature's zone; the zone and effect are removed at the end of the next turn, on the akata's defeat and at combat end.
+- [x] **Step 2: Run** `npx vitest run tests/npc-prose-grasping-tendrils.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the entries (read each item text from the installed packs for both creatures), the step support and the wrapper.
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/npc-prose*.test.mjs tests/dungeon-combat-npc-strike*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1702: Grasping Tendrils`.
 
 ### Task 4: Fungal Possession
 
@@ -98,11 +98,11 @@
 **Interfaces:**
 - Produces: `validatePossessionTable(raw)`, `matchPossessionEntry(entries, item)`, `loadPossessionTable()`, `getPossessionTable()`, `setPossessionTable(entries)` (shape of `scripts/npc-swallow.mjs`); entry `{ key, name, descriptionHash, cost: 2, requirements: [lastActionWas], healFormula: "3d4", reviewer, fixture }`; `possessionCandidate(...) : { entry, corpseTokenId } | null`; `applyNpcFungalPossession(combat, combatant, item, entry, candidate): { performed, healed, text, tone }` (re-resolves the history and the corpse token, heals through `applyNpcSelfHeal` with `{ params: { formula: "3d4" } }`, places the token with `teleport: true` on the corpse's cell, posts the usage card).
 
-- [ ] **Step 1: Write failing tests:** the item matches its entry by hash and a one-word change does not; the heal formula equals the item's `@Damage`; the offer cases from the Review Focus (Medium kill yes, Large kill no, no kill no, not the last action no); execution heals (capped), places the token on the corpse cell with `teleport: true`, leaves the corpse record and the creature's Speeds untouched; a missing corpse token returns `{ performed: false }` with nothing spent.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-fungal-possession.test.mjs tests/dungeon-combat-fungal-possession.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the table (read the real Cythnophorian item from the installed pack into the slice), the module and the wiring.
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat-npc-self-vocabulary.test.mjs tests/dungeon-combat-npc-self-execution.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1702: Fungal Possession`.
+- [x] **Step 1: Write failing tests:** the item matches its entry by hash and a one-word change does not; the heal formula equals the item's `@Damage`; the offer cases from the Review Focus (Medium kill yes, Large kill no, no kill no, not the last action no); execution heals (capped), places the token on the corpse cell with `teleport: true`, leaves the corpse record and the creature's Speeds untouched; a missing corpse token returns `{ performed: false }` with nothing spent.
+- [x] **Step 2: Run** `npx vitest run tests/npc-fungal-possession.test.mjs tests/dungeon-combat-fungal-possession.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the table (read the real Cythnophorian item from the installed pack into the slice), the module and the wiring.
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat-npc-self-vocabulary.test.mjs tests/dungeon-combat-npc-self-execution.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1702: Fungal Possession`.
 
 ### Task 5: Audit, architecture and release
 
@@ -110,8 +110,8 @@
 - Modify: `tools/npc-self-audit.mjs` (`SCREEN_ABILITY_TICKETS`: the three built rows leave #1702; Restorative Familiar (2 rows) and Mu Spore's Grasping Tendrils become `neverOffered` with their reasons), `tests/fixtures/npc-self-ability-audit.json` (regenerated), `docs/architecture.md`, `module.json`
 - Test: `tests/npc-self-audit.test.mjs`, `tests/npc-self-parse-coverage.test.mjs`
 
-- [ ] **Step 1: Write failing tests:** the built rows classify `handledElsewhere`; the left-out ones keep their reasons.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-self-audit.test.mjs tests/npc-self-parse-coverage.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the audit edits; regenerate the golden (`UPDATE_NPC_SELF_AUDIT=1 npx vitest run tests/npc-self-parse-coverage.test.mjs`) and review the diff (only these rows move). Run the `update-architecture-docs` skill (new `scripts/npc-fungal-possession.mjs` and the new import edges in `prose-zones.mjs`, `terrain-modes.mjs`). Fetch `origin/main` and bump `module.json` past the highest version there. Comment on #1403 pointing at Mu Spore's Grasping Tendrils, and on #1702 listing the left-out abilities.
-- [ ] **Step 4: Run** the full suite once: `npx vitest run`. Expected: PASS (later rebases run only the targeted tests above).
+- [x] **Step 1: Write failing tests:** the built rows classify `handledElsewhere`; the left-out ones keep their reasons.
+- [x] **Step 2: Run** `npx vitest run tests/npc-self-audit.test.mjs tests/npc-self-parse-coverage.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the audit edits; regenerate the golden (`UPDATE_NPC_SELF_AUDIT=1 npx vitest run tests/npc-self-parse-coverage.test.mjs`) and review the diff (only these rows move). Run the `update-architecture-docs` skill (new `scripts/npc-fungal-possession.mjs` and the new import edges in `prose-zones.mjs`, `terrain-modes.mjs`). Fetch `origin/main` and bump `module.json` past the highest version there. Comment on #1403 pointing at Mu Spore's Grasping Tendrils, and on #1702 listing the left-out abilities.
+- [x] **Step 4: Run** the full suite once: `npx vitest run`. Expected: PASS (later rebases run only the targeted tests above).
 - [ ] **Step 5: Commit** `#1702: audit rows, architecture doc and version bump`. Open the PR with "Refs #1702, stays open"; after merge the ticket moves to `verification` for a live playtest of an akata's tendril cone with a party member walking through it.

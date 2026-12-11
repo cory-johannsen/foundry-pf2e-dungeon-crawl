@@ -75,6 +75,8 @@ export function terrainAt(scene, point, mode = null) {
           // #1762: only present on a zone that carries them, so other zones read as before.
           ...(system.levels ? { levels: Object.fromEntries(Object.entries(system.levels).filter(([, v]) => typeof v === "number")) } : {}),
           ...(system.exemptIfSpeed ? { exemptIfSpeed: system.exemptIfSpeed } : {}),
+          // #1702: only present on an enemy-only zone.
+          ...(system.enemyOnlyOfTokenId ? { enemyOnlyOfTokenId: system.enemyOnlyOfTokenId } : {}),
           // #1201: only a water zone can be submerged.
           submerged: system.kind === "water" && system.submerged === true,
         });

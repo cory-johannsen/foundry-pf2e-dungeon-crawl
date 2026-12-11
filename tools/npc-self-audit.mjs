@@ -16,6 +16,7 @@ import { matchNearbyEntry } from "../scripts/npc-nearby-creature.mjs";
 import { drainEntryFor } from "../scripts/npc-drain.mjs"; // #1684
 import { markedEntryFor } from "../scripts/npc-marked-target.mjs"; // #1760
 import { checkEntryFor } from "../scripts/npc-check-abilities.mjs"; // #1761
+import { matchPossessionEntry } from "../scripts/npc-fungal-possession.mjs"; // #1702
 import { matchTriggerEntry, LEFT_OUT as TRIGGER_LEFT_OUT } from "../scripts/npc-trigger-abilities.mjs";
 import { timedEntryFor } from "../scripts/npc-timed-self-state.mjs"; // #1743
 import { LEFT_OUT as OWN_STATE_LEFT_OUT } from "../scripts/npc-own-state.mjs";
@@ -196,9 +197,10 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   "Bloodletting": 1688, // #1699: no Trigger; needs the #1688 event log (pointer on #1688)
   "Unleash Psyche": 1701, // #1699: a passive granting actions or choices
   "Thrash": 1613,
-  "Grasping Tendrils": 1702,
-  "Restorative Familiar": 1702,
-  "Fungal Possession": 1702,
+  // #1702: the Busoborn Akata and Shrewd Busoborn Akata Grasping Tendrils (prose table) and Fungal Possession (its own
+  // table) are built; what is left of the ticket's three one-offs is reviewed and never offered, with its reason.
+  "Grasping Tendrils": Object.freeze({ neverOffered: "the Busoborn Akata text is built; the remaining row is Mu Spore's different ability, a reaction Improved Grab on a creature that moves or attacks it, which belongs with the grab reactions (#1403)" }),
+  "Restorative Familiar": Object.freeze({ neverOffered: "the familiar Runt gives up its actions to heal Suhko, and the module has no familiar tokens or 'familiar in my space' state" }),
   // #1701: Wicked Bite, Debilitating Strike and Precise Debilitations are built (the choose-one table); Read the Cards
   // and Warning Hoot (initiative-timing free actions) are the follow-up #2051, and Warning Hoot's ally buff stays #1758.
   "Read the Cards": 2051,
@@ -269,7 +271,7 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
 
 /** Sorted names of the other NPC ability parsers that claim `item`. A parser
  * that throws counts as not matching. */
-export function handlersFor(item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable) {
+export function handlersFor(item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable) {
   const handlers = [];
   for (const [name, parse] of Object.entries(PARSERS)) {
     try {
@@ -339,6 +341,12 @@ export function handlersFor(item, proseEntries, undyingTable, eventTable, trigge
   // Under Oath, Unbelievable Connection) offers one entry per legal foe set.
   try {
     if (checkEntryFor(item, checkTable)) handlers.push("checkVsDc");
+  } catch {
+    // not matched
+  }
+  // #1702: the reviewed Fungal Possession table (scripts/npc-fungal-possession.mjs) offers it after a killing Strike.
+  try {
+    if (matchPossessionEntry(possessionTable, item)) handlers.push("fungalPossession");
   } catch {
     // not matched
   }
@@ -418,8 +426,8 @@ const PATTERNS = [
 
 /** Why `parseSelfAbility` does not offer `item`. Ordered: handledElsewhere,
  * then the pattern table; `unclassified` only if nothing matched. */
-export function classifyRemainder(item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable) {
-  const handlers = handlersFor(item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable);
+export function classifyRemainder(item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable) {
+  const handlers = handlersFor(item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable);
   if (handlers.length) return { shape: "handledElsewhere", blockedBy: null, handlers };
   const html = String(item?.system?.description?.value ?? "");
   const text = renderPlain(html);
@@ -438,7 +446,7 @@ export function classifyRemainder(item, proseEntries, undyingTable, eventTable, 
 /** One golden-audit row for a slice entry. Offered rows carry the family and
  * the deterministic summary the reasoning model sees; not-offered rows carry
  * the classifier's shape (and handlers, when another parser claims them). */
-export function auditRow(entry, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable) {
+export function auditRow(entry, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable) {
   const descriptor = parseSelfAbility(entry.item);
   const base = { creature: entry.actor, ability: entry.name };
   if (descriptor) {
@@ -448,7 +456,7 @@ export function auditRow(entry, proseEntries, undyingTable, eventTable, triggerT
     const rageEntry = descriptor.family === "rage" ? rageEntryFor(entry.item) : null;
     return { ...base, family: descriptor.family, summary: describeNpcSelfAbility(descriptor, { ...(timedEntry ? { timedEntry } : {}), ...(rageEntry ? { rageEntry } : {}) }) };
   }
-  const { shape, blockedBy, handlers } = classifyRemainder(entry.item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable);
+  const { shape, blockedBy, handlers } = classifyRemainder(entry.item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable);
   return { ...base, family: null, summary: null, shape, blockedBy, ...(handlers ? { handlers } : {}) };
 }
 

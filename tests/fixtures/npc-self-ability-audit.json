@@ -20,8 +20,8 @@
   },
   "shapeCounts": {
     "characterLinkedEffect": 8,
-    "conditionalRider": 27,
-    "handledElsewhere": 162,
+    "conditionalRider": 25,
+    "handledElsewhere": 164,
     "multiStep": 12,
     "notSelfBuff": 97,
     "requirementPredicate": 57,
@@ -411,7 +411,7 @@
         "creatureCount": 2,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1702
+        "neverOffered": "the familiar Runt gives up its actions to heal Suhko, and the module has no familiar tokens or 'familiar in my space' state"
       },
       {
         "ability": "Shackling Cold",
@@ -1250,9 +1250,8 @@
       {
         "ability": "Fungal Possession",
         "creatureCount": 1,
-        "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1702
+        "shape": "handledElsewhere",
+        "blockedBy": null
       },
       {
         "ability": "Furious Possession",
@@ -1290,9 +1289,9 @@
       {
         "ability": "Grasping Tendrils",
         "creatureCount": 1,
-        "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1702
+        "shape": "handledElsewhere",
+        "blockedBy": null,
+        "neverOffered": "the Busoborn Akata text is built; the remaining row is Mu Spore's different ability, a reaction Improved Grab on a creature that moves or attacks it, which belongs with the grab reactions (#1403)"
       },
       {
         "ability": "Guard Charge",
@@ -2430,13 +2429,14 @@
     "Fold Form": 1743,
     "Forest Step": 1743,
     "Fox's Wager": 1759,
-    "Fungal Possession": 1702,
     "Gift of Hospitality": 1759,
     "Goblin Song": 1761,
     "Grab Debris": {
       "neverOffered": "requires its nest or another environment rich with debris"
     },
-    "Grasping Tendrils": 1702,
+    "Grasping Tendrils": {
+      "neverOffered": "the Busoborn Akata text is built; the remaining row is Mu Spore's different ability, a reaction Improved Grab on a creature that moves or attacks it, which belongs with the grab reactions (#1403)"
+    },
     "Guiding Words": 1760,
     "Heart Break": {
       "neverOffered": "it needs Hold the Heart active with its bloodstone and a recharge on Hold the Heart, which the module does not model"
@@ -2507,7 +2507,9 @@
     },
     "Remember, You're Under Oath": 1761,
     "Reminder of Doom": 1758,
-    "Restorative Familiar": 1702,
+    "Restorative Familiar": {
+      "neverOffered": "the familiar Runt gives up its actions to heal Suhko, and the module has no familiar tokens or 'familiar in my space' state"
+    },
     "Restore Final Herald": {
       "neverOffered": "adventure-specific: Skurg must be in the Final Herald's space"
     },
@@ -6880,8 +6882,11 @@
       "ability": "Grasping Tendrils",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "prose"
+      ]
     },
     {
       "creature": "Captain Shenga Heartrender",
@@ -8342,8 +8347,11 @@
       "ability": "Fungal Possession",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "fungalPossession"
+      ]
     },
     {
       "creature": "Spitting Sawfly",

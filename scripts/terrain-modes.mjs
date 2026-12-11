@@ -61,9 +61,11 @@ function hasRealSpeed(actor, type) {
  * terrain-free scene). `options.tokenId` identifies the mover so a zone can
  * exclude its own source; `options.footprint` ({gw, gh}) makes a large
  * mover pay the worst cost under any square it occupies. A terrain read
- * that throws yields plain floor (cost 1).
+ * that throws yields plain floor (cost 1). #1702: `options.isEnemyOf(tokenId)` says whether the
+ * mover is an enemy of that token; a zone with `enemyOnlyOfTokenId` is skipped for a mover that is
+ * not (and applies to everyone when `isEnemyOf` is not supplied).
  */
-export function buildCellCost(terrainContext, mode, actor, elevation, { tokenId = actor?.tokenId ?? null, footprint = { gw: 1, gh: 1 } } = {}) {
+export function buildCellCost(terrainContext, mode, actor, elevation, { tokenId = actor?.tokenId ?? null, footprint = { gw: 1, gh: 1 }, isEnemyOf = null } = {}) {
   const rules = MODE_RULES[mode] ?? MODE_RULES.land;
   const costOfCell = (cell) => {
     let terrain;
@@ -77,6 +79,7 @@ export function buildCellCost(terrainContext, mode, actor, elevation, { tokenId 
     let uneven = false;
     for (const zone of terrain.zones ?? [...terrain.kinds].map((kind) => ({ kind }))) {
       if (zone.excludeSourceTokenId && zone.excludeSourceTokenId === tokenId) continue;
+      if (zone.enemyOnlyOfTokenId && typeof isEnemyOf === "function" && !isEnemyOf(zone.enemyOnlyOfTokenId)) continue; // #1702
       if (zone.levels) {
         // #1762: a per-mode difficulty level is a pure cost zone like appliesToModes
         // (a mode with no entry pays nothing; a creature with the exempt Speed pays nothing).
