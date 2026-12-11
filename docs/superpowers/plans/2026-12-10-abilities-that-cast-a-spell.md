@@ -76,11 +76,11 @@ git commit -m "feat: reviewed cast-with-ability table and rules (Refs #1748)"
 **Interfaces:**
 - Produces: `applyNpcCastWithAbility(combat, combatant, item, descriptor, candidate)`; `createTemporaryInnateEntry(actor, spellUuid, { rank, dc }): Promise<{ entryId, spellId } | null>`.
 
-- [ ] **Step 1: Write failing tests:** the temporary entry and spell exist during the cast and are gone after, including when `entry.cast` throws (assert the failed path applies no boon and stamps no lockout); each mask applies its flagged boon effect (not `agentSelfEffect`) lasting 60 seconds; the lockout stamp is set to `worldTime + 600`; a second use inside 10 minutes is not a candidate; when the boon ends the actor gains `fatigued` once, and not when the actor is deleted.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-don-mask.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify pass:** same command plus `tests/npc-innate-cast*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** the temporary entry and spell exist during the cast and are gone after, including when `entry.cast` throws (assert the failed path applies no boon and stamps no lockout); each mask applies its flagged boon effect (not `agentSelfEffect`) lasting 60 seconds; the lockout stamp is set to `worldTime + 600`; a second use inside 10 minutes is not a candidate; when the boon ends the actor gains `fatigued` once, and not when the actor is deleted.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-don-mask.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify pass:** same command plus `tests/npc-innate-cast*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: AI actors use Don Mask (Refs #1748)"

@@ -12,11 +12,12 @@
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
-/** The innate entry and spell for `spellSlug`, or null. */
-export function findInnateSpell(actor, spellSlug) {
+/** The innate entry and spell for `spellSlug`, or null. `entryId` (#1748) limits the search to that one entry. */
+export function findInnateSpell(actor, spellSlug, entryId = null) {
   const entries = Array.from(actor?.spellcasting?.contents ?? actor?.spellcasting ?? []);
   for (const entry of entries) {
     if (entry?.system?.prepared?.value !== "innate") continue;
+    if (entryId && entry.id !== entryId) continue;
     const spell = Array.from(entry.spells?.contents ?? entry.spells ?? []).find((s) => s?.slug === spellSlug);
     if (spell) return { entry, spell };
   }
@@ -41,12 +42,17 @@ function usesSpent(spell) {
  * `{ cast: false }` when the creature lacks the spell, its use is spent, the
  * mode is unsupported or the cast throws.
  */
-export async function castInnateSpell({ combatant, spellSlug, target = null, mode = "utility" }) {
+export async function castInnateSpell({ combatant, spellSlug, target = null, mode = "utility", entryId = null, castOptions = null }) {
   if (mode !== "utility") return { cast: false, reason: `unsupported mode ${mode}` };
-  const found = findInnateSpell(combatant?.actor, spellSlug);
+  const found = findInnateSpell(combatant?.actor, spellSlug, entryId);
   if (!found) return { cast: false, reason: `no innate ${spellSlug}` };
   const { entry, spell } = found;
   if (usesSpent(spell)) return { cast: false, reason: `${spellSlug} has no uses left` };
+  // #1748: `entryId` names the entry to cast from (a temporary one the caller embedded); `castOptions.overlayIds`
+  // casts that spell variant (Blazing Bolt's 3-action version) and refuses when it cannot be loaded. Both optional.
+  const overlayIds = castOptions?.overlayIds;
+  const variant = overlayIds?.length ? (spell.loadVariant?.({ overlayIds, entryId: entry.id }) ?? null) : spell;
+  if (!variant) return { cast: false, reason: `${spellSlug} has no such variant` };
 
   const settings = game.user.flags?.pf2e?.settings;
   const prevShowCheck = settings?.showCheckDialogs;
@@ -56,7 +62,7 @@ export async function castInnateSpell({ combatant, spellSlug, target = null, mod
     "flags.pf2e.settings.showDamageDialogs": false,
   });
   try {
-    await entry.cast(spell, { ...(target?.token ? { target: { document: target.token } } : {}), createMessage: true });
+    await entry.cast(variant, { ...(target?.token ? { target: { document: target.token } } : {}), createMessage: true });
     return {
       cast: true,
       spell,

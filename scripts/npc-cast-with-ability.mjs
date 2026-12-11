@@ -298,3 +298,19 @@ export function temporarySpellSource(source, entryId, rank) {
   copy.flags = { ...(copy.flags ?? {}), [MODULE_ID]: { ...(copy.flags?.[MODULE_ID] ?? {}), [TEMP_CAST_FLAG]: true } };
   return copy;
 }
+
+const titleCase = (slug) => String(slug).split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+
+/** One line telling the model what `option` does and costs (the vocabulary summary). A Don Mask option names its spell
+ * (cast as a spell card), the boon, the Fatigued cost and the frequency; the Ballad (Task 3) names the anthem and the
+ * ally effect. */
+export function describeOption(entry, option) {
+  if (!entry || !option) return "";
+  if (option.kind === "donMask") {
+    const minutes = Math.round(entry.boonSeconds / 60);
+    const wait = Math.round(entry.lockoutSeconds / 60);
+    return `${option.label}: casts ${titleCase(option.spellSlug)} as a ${option.tradition} innate spell (rank ${option.rank}, DC ${option.dc}; a spell card, its damage is not applied automatically), then for ${minutes} minute${minutes === 1 ? "" : "s"} ${boonSummary(option.boon)}, then it is Fatigued; once per ${wait} minutes`;
+  }
+  if (option.kind === "ballad") return `${option.label}: casts ${option.anthem}, then every ally in a ${option.emanationFeet}-foot emanation gains its +2 effect until the start of its next turn`;
+  return "";
+}

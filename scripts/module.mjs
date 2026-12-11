@@ -256,6 +256,7 @@ import { registerPhaseChipHook } from "./time-of-day-chip.mjs";
 import { registerMountHooks } from "./mount.mjs"; // #1069
 import { runArtMigration, ART_MIGRATED_SETTING } from "./art-module-migration.mjs"; // #1992
 import { handleWarshardHud } from "./warshard-weapon.mjs"; // #1858
+import { handleCastBoonDeleted } from "./npc-cast-with-ability-runtime.mjs"; // #1748
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -1497,6 +1498,9 @@ Hooks.on("deleteItem", handleTimedSelfStateEffectDeleted);
 
 /** #1668: a rage marker ending (expired, removed) ends the rage: its temp HP, Fatigued and cooldown. */
 Hooks.on("deleteItem", handleRageEffectDeleted);
+
+/** #1748: a Don Mask boon ending (expired, removed) leaves the creature Fatigued. */
+Hooks.on("deleteItem", handleCastBoonDeleted);
 
 /** #1700: a fire persistent-damage condition ending removes the Volcanic Purge Speed-penalty effect it went with. */
 Hooks.on("deleteItem", handlePersistentFireEnded);
