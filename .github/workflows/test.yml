@@ -11,7 +11,8 @@ on:
 
 concurrency:
   group: test-${{ github.ref }}
-  cancel-in-progress: true
+  # Only superseded PR runs are cancelled; a main push or the nightly run is never cancelled.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -22,6 +23,7 @@ env:
 
 jobs:
   vitest:
+    name: test # the status check name branch protection should require
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -39,7 +41,7 @@ jobs:
       # the version files are fetched.
       - name: Restore pf2e data
         id: pf2e-cache
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: ~/pf2e-data
           key: pf2e-data-${{ env.PF2E_TAG }}
@@ -49,5 +51,13 @@ jobs:
         run: |
           git clone --depth 1 --branch "$PF2E_TAG" --filter=blob:none --sparse https://github.com/foundryvtt/pf2e "$HOME/pf2e-data"
           git -C "$HOME/pf2e-data" sparse-checkout set --no-cone /packs/pf2e /package.json /system.json /system.pf2e.json
+
+      # Saved right after the fetch (not at job end) so a failing test run still keeps the data.
+      - name: Save pf2e data
+        if: steps.pf2e-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/pf2e-data
+          key: pf2e-data-${{ env.PF2E_TAG }}
 
       - run: npm test
