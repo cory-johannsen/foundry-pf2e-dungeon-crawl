@@ -182,7 +182,7 @@ import {
 } from "./creature-events.mjs"; // #1688
 import { executeNpcProseCandidate, endProseToggles, endForms, onFormEffectDeleted } from "./npc-prose-execute.mjs";
 import { loadRageTable } from "./npc-rage.mjs"; // #1668
-import { rageEntries, applyRage, endRage, checkRageEnds as checkRageEndsWith, onRageEffectDeleted, endRages } from "./npc-rage-execute.mjs"; // #1668
+import { rageEntries, applyRage, dismissRage, endRage, checkRageEnds as checkRageEndsWith, onRageEffectDeleted, endRages, dropRageRestricted, rageExecutionRefusal, rageNote } from "./npc-rage-execute.mjs"; // #1668
 import { auraCenterPoint, candidateHaloSquares, haloSquareLegal } from "./aura-source.mjs";
 import { extinguish as extinguishFireSource, fireSourcesInEmanation, fireSourcesOnScene } from "./fire-sources.mjs";
 import {
@@ -15370,6 +15370,8 @@ async function buildPendingAgentTurn(combat, timer) {
     ),
     // #1077: e.g. "in Crystalline Dust Form: cannot Strike".
     ...(formNote(combatant.actor) ? { formNote: formNote(combatant.actor) } : {}),
+    // #1668: e.g. "raging: can't use concentrate actions except Seek and rage actions".
+    ...(rageNote(combatant.actor) ? { rageNote: rageNote(combatant.actor) } : {}),
   };
 
   const seekTargets = seekableSneakerIds(combat, combatant).map((id) => ({
@@ -15388,7 +15390,7 @@ async function buildPendingAgentTurn(combat, timer) {
   const lightFacts = movementLightFacts(combat, combatant, rawOpponents);
   // #1102: Sustain / Dismiss join the list; a compelled creature is narrowed to moving toward its source.
   const withSustained = (list) => withCompulsion(withSustainCandidates(list, combat, combatant, turnState.actionsRemaining, rawOpponents, rawAllies), combat, combatant);
-  const candidates = withLightFacts(dropSpeechRestricted(dropInhabitRestricted(dropFormRestricted(restrictCandidates(charmCandidates(withSustained(withCurseCandidates(dropRestrictedStrikes(buildCandidateList({
+  const candidates = withLightFacts(dropRageRestricted(dropSpeechRestricted(dropInhabitRestricted(dropFormRestricted(restrictCandidates(charmCandidates(withSustained(withCurseCandidates(dropRestrictedStrikes(buildCandidateList({
     seekTargets,
     opponents,
     readyActions,
@@ -15422,7 +15424,7 @@ async function buildPendingAgentTurn(combat, timer) {
     ),
     hasRangedOrReach,
     carrying: carriedNameFor(combat, combatant, "land"), // #1385
-  }), stratagemRestriction(combatant.getFlag?.(MODULE_ID, "stratagemNoStrike"), combat)))), combatant.actor, combat), combatant.actor, turnState.actionsRemaining), combatant.actor), combatant.actor), combatant.actor, (id) => (id ? combatant.actor?.items?.get?.(id) ?? null : null)), lightFacts);
+  }), stratagemRestriction(combatant.getFlag?.(MODULE_ID, "stratagemNoStrike"), combat)))), combatant.actor, combat), combatant.actor, turnState.actionsRemaining), combatant.actor), combatant.actor), combatant.actor, (id) => (id ? combatant.actor?.items?.get?.(id) ?? null : null)), combatant.actor, (id) => (id ? combatant.actor?.items?.get?.(id) ?? null : null)), lightFacts); // #1668: the rage wraps the speech restriction
   return {
     combatId: combat.id,
     combatantId: combatant.id,
@@ -23879,7 +23881,9 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
   if (memoryRequirements.some((p) => !npcSelfRequirementHolds(p, actor, [], { combat, combatantId: combatant.id }))) return { performed: false };
 
   // #1668: a reviewed rage or frenzy (re-resolved live inside the executor).
-  if (descriptor.family === "rage") return applyRage(combat, combatant, item, descriptor, rageDeps(combat));
+  if (descriptor.family === "rage") {
+    return candidate.mode === "dismiss" ? dismissRage(combatant, item, rageDeps(combat)) : applyRage(combat, combatant, item, descriptor, rageDeps(combat));
+  }
 
   // #1743: a reviewed timed self-state runs its own set-up, usage card and end rules.
   if (descriptor.family === "timedSelfState") return applyNpcTimedSelfState(combat, combatant, item, descriptor, candidate);
@@ -27780,8 +27784,10 @@ export async function applyAgentDecision(
   const speechRefusal = formRefusal ? null : speechExecutionRefusal(combatant.actor, candidate, (id) => (id ? combatant.actor?.items?.get?.(id) ?? null : null));
   // #1674: and a bite chosen before the vermlek crawled into a body.
   const inhabitRefusal = formRefusal || speechRefusal ? null : inhabitExecutionRefusal(combatant.actor, candidate);
-  if (formRefusal || speechRefusal || inhabitRefusal) {
-    executionResult = { skipped: formRefusal ?? speechRefusal ?? inhabitRefusal };
+  // #1668: and a concentrate action chosen before the creature began raging.
+  const rageRefusal = formRefusal || speechRefusal || inhabitRefusal ? null : rageExecutionRefusal(combatant.actor, candidate, (id) => (id ? combatant.actor?.items?.get?.(id) ?? null : null));
+  if (formRefusal || speechRefusal || inhabitRefusal || rageRefusal) {
+    executionResult = { skipped: formRefusal ?? speechRefusal ?? inhabitRefusal ?? rageRefusal };
   } else if (candidate.type === "stride") {
     let target = candidate.targetId
       ? resolveOpponentForTurn(combat, combatant, candidate.targetId)

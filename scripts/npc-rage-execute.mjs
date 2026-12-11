@@ -10,8 +10,9 @@
  */
 import {
   RAGE_FLAG, RAGE_MARKER_SLUG, rageEntryFor, getRageTable, rageMarkerRules, grantedTempHp, applyTempHp, tempHpAfterRage,
-  rageEnds, rageDismissible, descriptorFromRageEntry, describeRage,
+  rageEnds, rageDismissible, descriptorFromRageEntry, describeRage, concentrateBanDrops, describeBan,
 } from "./npc-rage.mjs";
+import { CANDIDATE_TYPE_CLASS, FEAT_KIND_CLASS } from "./form-state.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -197,4 +198,64 @@ export async function endRages(combat, deps) {
       warn(`ending ${actor?.name}'s rage`, err);
     }
   }
+}
+
+/** Ends the rage on the creature's own choice (the Dismiss entry): only one this item started and that the
+ * creature may stop (`noVoluntaryStop` entries have no Dismiss). */
+export async function dismissRage(combatant, item, deps) {
+  const actor = combatant?.actor;
+  const record = rageRecordOf(actor);
+  const entry = record ? entryByKey(record.entryKey) : null;
+  if (!record || record.itemId !== item?.id || !entry || !rageDismissible(entry)) return { performed: false };
+  if (!(await endRage(actor, deps, { reason: "dismiss" }))) return { performed: false };
+  return { performed: true, attacks: 0, text: `ends ${item.name}`, tone: "success" };
+}
+
+/** The live rage's entry for `actor`, or null. */
+const liveEntryOf = (actor) => {
+  const record = rageRecordOf(actor);
+  return record ? entryByKey(record.entryKey) : null;
+};
+
+/**
+ * Whether the actor's live rage forbids `candidate`: a concentrate-trait action (a spell cast counts as one;
+ * Seek is a concentrate action too) the entry does not keep. The Dismiss of a rage is exempt, and a candidate
+ * with no readable trait list is kept. `itemOf(id)` finds the source item.
+ */
+export function rageDropsCandidate(actor, candidate, itemOf = () => null) {
+  const entry = liveEntryOf(actor);
+  if (!entry || !candidate || (candidate.type === "npcSelf" && candidate.mode === "dismiss")) return false;
+  const sourceId = candidate.itemId ?? candidate.spellId;
+  const item = (sourceId ? itemOf(sourceId) : null) ?? null;
+  const cls = candidate.type === "feat" ? FEAT_KIND_CLASS[candidate.kind] : CANDIDATE_TYPE_CLASS[candidate.type];
+  const itemTraits = item?.system?.traits?.value;
+  const traits = [...(Array.isArray(candidate.traits) ? candidate.traits : []), ...(Array.isArray(itemTraits) ? itemTraits : [])];
+  const readable = candidate.type === "seek" || Array.isArray(candidate.traits) || Array.isArray(itemTraits);
+  const seek = candidate.type === "seek";
+  return concentrateBanDrops(entry, {
+    name: seek ? "Seek" : item?.name ?? candidate.name,
+    slug: seek ? "seek" : item?.slug,
+    type: item?.type,
+    system: { traits: readable ? { value: seek ? ["concentrate"] : traits } : {} },
+  }, { cast: cls === "spell" });
+}
+
+/** `candidates` without what the live rage forbids; the same array when nothing is dropped or no rage lives. */
+export function dropRageRestricted(candidates, actor, itemOf) {
+  if (!liveEntryOf(actor)) return candidates;
+  const kept = candidates.filter((c) => !rageDropsCandidate(actor, c, itemOf));
+  return kept.length === candidates.length ? candidates : kept;
+}
+
+/** Why a candidate chosen before the rage began can no longer run, or null. The execution twin of `dropRageRestricted`. */
+export function rageExecutionRefusal(actor, candidate, itemOf) {
+  return rageDropsCandidate(actor, candidate, itemOf) ? "can't use concentrate actions while raging" : null;
+}
+
+/** The line the reasoning model sees while a rage restricts the creature ("raging: can't use ..."), or null. */
+export function rageNote(actor) {
+  const entry = liveEntryOf(actor);
+  if (!entry) return null;
+  const ban = describeBan(entry);
+  return ban ? `raging: ${ban}` : "raging";
 }

@@ -120,11 +120,11 @@
 **Interfaces:**
 - `dropRageRestricted(candidates, actor, itemOf): Candidate[]`: with a live marker, drops each candidate whose item `concentrateBanDrops(entry, item)`; no marker or no item keeps it. The Dismiss entry (`family: "rage", mode: "dismiss"`, cost 0) is offered only for an entry with `noVoluntaryStop === false`, and runs `endRage(..., { reason: "dismiss" })`.
 
-- [ ] **Step 1: Write failing tests:** the Review Focus ban cases; a stale concentrate candidate chosen before the rage began is refused at execution with `{ skipped: "can't use concentrate actions while raging" }`; Dismiss offered and working for a plain Rage, absent for Villamor Koth; `formNote`-style status text (if #1554 merged) lists the ban.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-rage-restrictions.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the wrapper (beside #1554's/#1664's if merged), the guard and the entry.
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/agent-candidates.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1668: rage concentrate ban and Dismiss`.
+- [x] **Step 1: Write failing tests:** the Review Focus ban cases; a stale concentrate candidate chosen before the rage began is refused at execution with `{ skipped: "can't use concentrate actions while raging" }`; Dismiss offered and working for a plain Rage, absent for Villamor Koth; `formNote`-style status text (if #1554 merged) lists the ban.
+- [x] **Step 2: Run** `npx vitest run tests/npc-rage-restrictions.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the wrapper (beside #1554's/#1664's if merged), the guard and the entry.
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/agent-candidates.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1668: rage concentrate ban and Dismiss`.
 
 ### Task 6: Audit, architecture, release
 

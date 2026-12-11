@@ -287,6 +287,10 @@ const BAN_WORDS = Object.freeze({
   exceptSeekAndCast: "can't use concentrate actions except Seek and Casting a Spell",
   exceptSeekRageAndCast: "can't use concentrate actions except Seek, rage actions and Casting a Spell",
 });
+/** The ban in words ("can't use concentrate actions except Seek"), or null for an entry with none. */
+export function describeBan(entry) {
+  return BAN_WORDS[entry?.concentrateBan] ?? null;
+}
 const ENDS_WORDS = Object.freeze({ noPerceivedEnemies: "no enemy is perceivable", unconscious: "it falls unconscious" });
 
 /** The deterministic one-line description of an entry the reasoning model sees (it never reads the ability's
@@ -312,7 +316,7 @@ export function describeRage(entry, actor = null) {
   const after = [entry.fatiguedAfter ? "then it is Fatigued" : null, entry.cooldown ? "can't rage again for a while" : null].filter(Boolean);
   const bits = [
     `starts a rage: ${gains.join(", ")}`,
-    BAN_WORDS[entry.concentrateBan] ?? null,
+    describeBan(entry),
     entry.noVoluntaryStop ? "can't stop raging by choice" : null,
     `ends ${ends.join(", ")}`,
     ...after,
