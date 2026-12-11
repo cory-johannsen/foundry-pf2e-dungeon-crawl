@@ -114,9 +114,9 @@
 **Files:**
 - Modify: `CLAUDE.md` (the Versioning section: code changes bump the code module's `version`, art or pack changes the art module's, both bump both; docs-only unchanged; the creature-art pack section now points at `modules/art/`), `README.md` (lines 196-241: art location, install order, dev symlink, release flow), `docs/architecture.md` (two-module layout and release flow; run `update-architecture-docs` for the new `art-module.mjs` and `art-module-migration.mjs` imports), `module.json` (bump the code version) and `modules/art/module.json` (version `1.0.0`)
 
-- [ ] **Step 1:** Edit the docs and CLAUDE.md; call out the CLAUDE.md change in the PR body for the owner.
-- [ ] **Step 2: Run** `npx vitest run`. Expected: PASS.
-- [ ] **Step 3:** Fetch `origin/main`; bump the code `module.json` (minor: architecture-level) and set the art manifest; commit `#1992: split creature art into its own module (vX.Y.0)`.
+- [x] **Step 1:** Edit the docs and CLAUDE.md; call out the CLAUDE.md change in the PR body for the owner.
+- [x] **Step 2: Run** `npx vitest run`. Expected: PASS.
+- [x] **Step 3:** Fetch `origin/main`; bump the code `module.json` (minor: architecture-level) and set the art manifest; commit `#1992: split creature art into its own module (vX.Y.0)`.
 
 ### Gate
 

@@ -26,6 +26,7 @@
 
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { creatureArtUrl } from "./art-module.mjs";
+import { rewriteArtPath } from "./art-module-migration.mjs";
 
 export const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -370,7 +371,7 @@ export async function applyChariotDestroyed({ actor, token = null, combat = null
     const variant = def.art?.destroyedVariant;
     if (!variant || !token) return "skipped";
     await rememberToken();
-    const src = creatureArtUrl(variant, game);
+    const src = creatureArtUrl(variant, globalThis.game);
     if (!src) return "skipped";
     await token.update({ "texture.src": src });
   });
@@ -454,7 +455,9 @@ export async function rebuildChariot({ actor, token = null }, deps = {}) {
         if (saved.width != null && token.width !== saved.width) update.width = saved.width;
         if (saved.height != null && token.height !== saved.height) update.height = saved.height;
       }
-      if (saved.src && token.texture?.src !== saved.src) update["texture.src"] = saved.src;
+      // #1992: a chariot destroyed before the art split stored the old art prefix.
+      const savedSrc = rewriteArtPath(saved.src);
+      if (savedSrc && token.texture?.src !== savedSrc) update["texture.src"] = savedSrc;
       if (Object.keys(update).length) await token.update(update);
       await actor.unsetFlag(MODULE_ID, CHARIOT_TOKEN_FLAG);
     });

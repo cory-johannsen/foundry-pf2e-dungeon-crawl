@@ -144,6 +144,15 @@ describe("rebuildChariot", () => {
     expect(calls.indexOf(`actor.unsetFlag:${CHARIOT_TOKEN_FLAG}`)).toBeLessThan(calls.length - 1);
   });
 
+  it("restores a pre-split saved art path under the art module prefix (#1992)", async () => {
+    const actor = makeActor();
+    const token = makeToken();
+    await destroyed(actor, token);
+    actor.flagStore[CHARIOT_TOKEN_FLAG].src = "modules/pf2e-dungeon-crawl/assets/creature-art/pathfinder-monster-core-2/ostovite.webp";
+    await rebuildChariot({ actor, token }, makeDeps().deps);
+    expect(token.texture.src).toBe("modules/pf2e-dungeon-crawl-art/assets/creature-art/pathfinder-monster-core-2/ostovite.webp");
+  });
+
   it("writes the RollOption rule on when the toggle returns null", async () => {
     const actor = makeActor({ toggle: "null" });
     await destroyed(actor, makeToken());

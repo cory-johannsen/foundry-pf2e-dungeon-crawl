@@ -101,6 +101,8 @@ function makeDeps(over = {}) {
 
 beforeEach(() => {
   calls = [];
+  delete globalThis.game;
+  delete globalThis.ui;
   globalThis.foundry = { utils: { escapeHTML: (s) => String(s).replace(/</g, "&lt;").replace(/>/g, "&gt;") } };
 });
 
@@ -218,9 +220,10 @@ describe("applyChariotDestroyed", () => {
     withArt.definitions[0].art.destroyedVariant = "pathfinder-monster-core-2/ostovite-destroyed.webp";
     const actor = makeActor();
     const token = makeToken({ linked: true });
+    globalThis.game = { modules: { get: () => ({ active: true }) } };
     const r1 = await applyChariotDestroyed({ actor, token, combat: { round: 1 }, cause: "belowHalf" }, { ...makeDeps().deps, table: withArt });
     expect(r1.steps.art).toBe("ok");
-    expect(token.updates.at(-1)).toMatchObject({ "texture.src": expect.stringContaining("ostovite-destroyed.webp") });
+    expect(token.updates.at(-1)).toMatchObject({ "texture.src": "modules/pf2e-dungeon-crawl-art/assets/creature-art/pathfinder-monster-core-2/ostovite-destroyed.webp" });
     expect(actor.flagStore.chariotToken.src).toBe("orig.webp");
 
     const actor2 = makeActor();
@@ -228,6 +231,17 @@ describe("applyChariotDestroyed", () => {
     const r2 = await applyChariotDestroyed({ actor: actor2, token: token2, combat: { round: 1 }, cause: "belowHalf" }, makeDeps().deps);
     expect(r2.steps.art).toBe("skipped");
     expect(token2.updates.some((u) => "texture.src" in u)).toBe(false);
+  });
+
+  it("skips the art swap when the art module is not active (#1992)", async () => {
+    const withArt = structuredClone(table);
+    withArt.definitions[0].art.destroyedVariant = "pathfinder-monster-core-2/ostovite-destroyed.webp";
+    globalThis.game = { modules: { get: () => ({ active: false }) } };
+    globalThis.ui = { notifications: { warn: () => {} } };
+    const token = makeToken({ linked: true });
+    const r = await applyChariotDestroyed({ actor: makeActor(), token, combat: { round: 1 }, cause: "belowHalf" }, { ...makeDeps().deps, table: withArt });
+    expect(r.steps.art).toBe("skipped");
+    expect(token.updates.some((u) => "texture.src" in u)).toBe(false);
   });
 
   it("posts one public chat line with the name escaped", async () => {
