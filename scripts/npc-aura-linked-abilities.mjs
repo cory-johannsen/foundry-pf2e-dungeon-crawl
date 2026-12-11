@@ -28,13 +28,16 @@
  * Pure data plus a matcher; no Foundry API surface.
  */
 
-const degree = (conditions = [], { none = false, effects = [], gmNote = null } = {}) => ({
+const degree = (conditions = [], { none = false, effects = [], gmNote = null, selfEffects = [] } = {}) => ({
   none,
   conditions,
   penalties: [],
   immuneSeconds: null,
   effects,
   ...(gmNote ? { gmNote } : {}),
+  // #1784: what the USER gains or suffers (not the target): { kind: "tempHp", amount } or
+  // { kind: "selfDamage", formula, damageType }, applied after the target's block.
+  ...(selfEffects.length ? { selfEffects } : {}),
 });
 const noEffect = () => degree([], { none: true });
 const cond = (slug, value = null, durationSeconds = null, sourceFamily = null) => ({
@@ -57,6 +60,11 @@ const failures = (failure, criticalFailure = failure) => ({
 });
 
 export const GAZE_FAMILY = "petrifyingGaze";
+/** #1784: the family flagged on a Drained that Consume Death applies (with `sourceActorId`). */
+export const DEATH_GAZE_FAMILY = "deathStealingGaze";
+/** #1784: Consume Death's raise rule: the condition, its cap, and the fresh/raised amounts per degree. */
+const CONSUME_DEATH_RAISE = Object.freeze({ slug: "drained", sourceFlag: true, family: DEATH_GAZE_FAMILY, max: 4, failure: 1, criticalFailure: 2 });
+const TEN_TEMP_HP = Object.freeze({ kind: "tempHp", amount: 10 });
 const QUEEN_ONCE = "A nymph queen can Focus Beauty on a given creature only once per turn.";
 const QUEEN_GREATER = "If the creature fails and was already affected by the aura, it takes a greater effect described in the nymph queen's entry.";
 const QUEEN_PRIOR = Object.freeze({ kind: "auraEffect", auraSlug: "nymphs-beauty" });
@@ -492,6 +500,75 @@ export const AURA_LINKED_ABILITIES = Object.freeze([
       immuneUntil: "untilSourceNextTurn",
       degrees: failures(degree([cond("stunned", 1)])),
       greater: { failure: degree([cond("stunned", 1), cond("stupefied", 2, 60)]) },
+    },
+  },
+  // #1784: Consume Death. The save is against the creature's own Death-Stealing Gaze (sibling aura, so the DC
+  // is read from it). A failure applies Drained 1 (2 on a critical failure) to a target that is not already
+  // drained by THIS creature's gaze, and raises one that is by that much, to Drained 4 (`raise`; the raise
+  // is computed at execution, the `drained` value below is only the fresh value). The user gains 10
+  // temporary HP on a failure or critical failure (`selfEffects`). Every Drained this entry creates is
+  // flagged `sourceFamily: deathStealingGaze` and `sourceActorId` (the user's actor id): that flag pair is
+  // what a later use reads, and what #1785 and #1795 reuse for their own "already affected by the gaze" check.
+  // LIMITATION: the gaze AURA's own Drained is applied by hand (the module does not automate the aura), so
+  // it carries no flag; an unflagged Drained of exactly 1 (the aura's value) counts as the gaze's and is
+  // flagged when this ability raises it (aura-linked-save.mjs isOwnRaisable); another source's unflagged
+  // Drained 1 is indistinguishable. The critical failure "+2" is the specifier's reading of "As failure, but
+  // the creature increases the amount of drain by 2" and is flagged for the owner to confirm.
+  {
+    name: "Consume Death",
+    save: "fortitude",
+    siblingSave: true,
+    // Vrolikai (Monster Core) and Ziberae (Spore War); the two texts are identical, "vrolikai" wording included.
+    verifiedText: [
+      "The vrolikai focuses their deathstealing gaze upon a single target they can see within 30 feet. The target must immediately attempt a Fortitude save against death-stealing gaze.",
+      "becomes Drained 1. If the creature was already drained 1 by the death-stealing gaze before attempting the save, a failed save increases the value of the drained condition by 1, to a maximum of Drained 4.",
+      "The vrolikai gains 10 temporary Hit Points, and the drained creature is temporarily immune until the start of the vrolikai's next turn.",
+      "Critical Failure As failure, but the creature increases the amount of drain by 2.",
+    ],
+    creatures: ["Vrolikai", "Ziberae"],
+    descriptor: {
+      shape: { rangeFeet: 30 },
+      targetFilter: { requiresSight: true },
+      immuneUntil: "untilSourceNextTurn",
+      raise: CONSUME_DEATH_RAISE,
+      degrees: {
+        criticalSuccess: noEffect(),
+        success: noEffect(),
+        failure: degree([cond("drained", 1, null, DEATH_GAZE_FAMILY)], { selfEffects: [TEN_TEMP_HP] }),
+        criticalFailure: degree([cond("drained", 2, null, DEATH_GAZE_FAMILY)], { selfEffects: [TEN_TEMP_HP] }),
+      },
+    },
+  },
+  {
+    name: "Consume Death",
+    save: "fortitude",
+    siblingSave: true,
+    // Nabasu (Bestiary 2). Same as above, with the Nabasu's wording and its Starvation Vulnerability: a
+    // critical success costs it 4d6 mental damage ("or a creature resists the effect with a critical
+    // success"). The "disrupted" case of that item (a Disruptive Stance) is not tracked (gmNote).
+    verifiedText: [
+      "The nabasu focuses their death-stealing gaze upon a single target they can see within 30 feet. The target must immediately attempt a Fortitude save against death-stealing gaze.",
+      "becomes Drained 1. If the creature was already drained 1 by the death-stealing gaze before attempting the save, a failed save increases the value of the drained condition by 1, to a maximum of drained 4.",
+      "The nabasu gains 10 temporary Hit Points, and the drained creature is temporarily immune until the start of the nabasu's next turn.",
+      "Critical Success The creature is unaffected and the nabasu suffers starvation vulnerability.",
+      "Critical Failure As failure, but the creature increases the amount of drain by 2.",
+    ],
+    creatures: ["Nabasu"],
+    descriptor: {
+      shape: { rangeFeet: 30 },
+      targetFilter: { requiresSight: true },
+      immuneUntil: "untilSourceNextTurn",
+      raise: CONSUME_DEATH_RAISE,
+      degrees: {
+        criticalSuccess: degree([], {
+          none: true,
+          selfEffects: [{ kind: "selfDamage", formula: "4d6", damageType: "mental" }],
+          gmNote: "Nabasu's Starvation Vulnerability: it takes 4d6 mental damage (applied). If its Consume Death is disrupted (a Disruptive Stance) it takes the same damage; that case is not tracked.",
+        }),
+        success: noEffect(),
+        failure: degree([cond("drained", 1, null, DEATH_GAZE_FAMILY)], { selfEffects: [TEN_TEMP_HP] }),
+        criticalFailure: degree([cond("drained", 2, null, DEATH_GAZE_FAMILY)], { selfEffects: [TEN_TEMP_HP] }),
+      },
     },
   },
 ]);

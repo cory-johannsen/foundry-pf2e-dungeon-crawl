@@ -1,13 +1,13 @@
 {
  "source": "tests/fixtures/npc-prose-audit.json rows with expressible \"no\" (#984's inventory of the five source books), classified by the concept they need and ranked by creatures x encounter frequency.",
  "counts": {
-  "groups": 191,
+  "groups": 189,
   "served": 1,
   "byClass": {
    "aura-source": 1,
    "fire/light": 1,
    "item-handling": 9,
-   "unmodeled": 180
+   "unmodeled": 178
   }
  },
  "groups": [
@@ -644,26 +644,6 @@
    "cls": "unmodeled",
    "served": false,
    "reason": "no closed primitive fits",
-   "creatureCount": 1,
-   "score": 1
-  },
-  {
-   "ability": "Consume Death",
-   "hash": "05324007d5ec35",
-   "cls": "unmodeled",
-   "served": false,
-   "reason": "owned by #1784",
-   "ticket": 1784,
-   "creatureCount": 1,
-   "score": 1
-  },
-  {
-   "ability": "Consume Death",
-   "hash": "0ce3edd97cdee0",
-   "cls": "unmodeled",
-   "served": false,
-   "reason": "owned by #1784",
-   "ticket": 1784,
    "creatureCount": 1,
    "score": 1
   },

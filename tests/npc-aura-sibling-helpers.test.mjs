@@ -43,10 +43,10 @@ describe("siblingNameFromText", () => {
 });
 
 describe("findSiblingSaveEntry", () => {
-  it("finds none among the entries with an inline @Check (the #1097/#1607 ones); #1773's eight opt in", () => {
+  it("finds none among the entries with an inline @Check (the #1097/#1607 ones); #1773's eight and #1784's two Consume Death entries opt in", () => {
     const inline = AURA_LINKED_ABILITIES.filter((x) => ["Focus Gaze", "Focus Beauty", "Petrifying Gaze"].includes(x.name) && x.siblingSave !== true);
     expect(inline.length).toBeGreaterThanOrEqual(9);
-    expect(AURA_LINKED_ABILITIES.filter((x) => x.siblingSave === true)).toHaveLength(8);
+    expect(AURA_LINKED_ABILITIES.filter((x) => x.siblingSave === true)).toHaveLength(10);
     for (const e of inline) {
       expect(e.siblingSave).not.toBe(true);
       expect(findSiblingSaveEntry({ name: e.name }, e.verifiedText.join(" "))).toBeNull();
