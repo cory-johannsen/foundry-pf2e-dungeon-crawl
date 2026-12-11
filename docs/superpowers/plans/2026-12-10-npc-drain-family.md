@@ -55,11 +55,11 @@
   - `drainHealAmount(entry, actor): number | null` (`percentMax` floors; null when the max HP is unreadable); `splitHeal(current, max, amount, existingTemp): { heal, temp }`.
   - `drainCheckNeeded(entry, victimGrabbed): boolean`.
 
-- [ ] **Step 1: Write failing tests:** `drainStep` for first, repeat (Blood: +1; Essence: lesser value, tie to Drained), kill at 5, and Essence where Stupefied is lower; `splitHeal` with room, with excess, with larger existing temp; `drainHealAmount` fixed and percentMax floored; `drainCheckNeeded` for each `checkRule`; the validator rejects a missing hash, an unknown rule, a condition entry without conditions and a damage entry without damage.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-drain.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the pure module (no Foundry imports).
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1684: drain module`.
+- [x] **Step 1: Write failing tests:** `drainStep` for first, repeat (Blood: +1; Essence: lesser value, tie to Drained), kill at 5, and Essence where Stupefied is lower; `splitHeal` with room, with excess, with larger existing temp; `drainHealAmount` fixed and percentMax floored; `drainCheckNeeded` for each `checkRule`; the validator rejects a missing hash, an unknown rule, a condition entry without conditions and a damage entry without damage.
+- [x] **Step 2: Run** `npx vitest run tests/npc-drain.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the pure module (no Foundry imports).
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1684: drain module`.
 
 ### Task 2: The table, the slice and the cross-check
 
