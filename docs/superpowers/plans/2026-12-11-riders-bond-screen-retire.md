@@ -13,14 +13,14 @@
 ## Global Constraints
 
 - Retire (do not re-key) `"Rider's Bond:1b65d95111991f"` from `SENSE_SCREEN` (`tools/audit-prose-long-tail.mjs:59`): 13 entries become 12; the per-ticket counts stay `{1758:1, 1795:1, 1761:1}` and the `unmodeledReason` entries go from 10 to 9. Thrasfyr is only in Feybound, outside the five audited books.
-- Owner-approved new counts in `tests/npc-prose-coverage.test.mjs`: 199 -> 190 entries, 219 -> 209 creatures, 154 -> 146 distinct names. Unmodeled count in `tests/audit-prose-long-tail.test.mjs`: the spec says 178 -> 169.
+- Owner-approved new counts in `tests/npc-prose-coverage.test.mjs`: 199 -> 190 entries, 219 -> 209 creatures, 154 -> 146 distinct names. Unmodeled count in `tests/audit-prose-long-tail.test.mjs`: 177 -> 168 (the specifier regenerated on current main and confirmed 190/209/146 and 168; the ticket's 178 -> 169 predated #1591's baseline move, same nine-row drop).
 - The regeneration also removes 12 rows that later tickets model (Consume Flesh, Change Shape, Deceptive Reposition, Flight Commander of Dis, Furious Fusillade, Manifest Shawl, Play the Pipes, Ritual Gate, Sugar Rush, ...) and adds four (incl. Arc Lightning).
 - Order: after #1909's Part A (the version check) and #2082 (the transformation-table drift); the fixture regeneration, table change and constants are ONE PR (spec Design 4). No re-pinning of reviewed tables here.
 - Tools and tests only. Deployment impact: none. Architecture impact: none. Runtime-class change (`tools/`, `tests/`), so the worker bumps `module.json` (fetch first, never reuse a number, update `download` URL); this PR is also #1909's Task 5 PR, so there is one bump.
 
 ## Review Focus
 
-- **The unmodeled count on `main` today is 177, not 178** (`tests/audit-prose-long-tail.test.mjs:154`, "#1784 served two, #1591 one"). The spec's 178 -> 169 predates it. The worker takes the true value from the regenerated fixture, and if it is not 169 (or the owner-approved 190/209/146 differ from the regenerated ones), stops and asks the specifier instead of editing numbers to fit.
+- **The unmodeled count on `main` today is 177, not the spec's 178; expected after regeneration: 168 (confirmed by the specifier)** (`tests/audit-prose-long-tail.test.mjs:154`, "#1784 served two, #1591 one"). The spec's 178 -> 169 predates it. The worker takes the true value from the regenerated fixture, and if it is not 168 (or the owner-approved 190/209/146 differ from the regenerated ones), stops and asks the specifier instead of editing numbers to fit.
 - The stale-key test (`tests/audit-prose-long-tail.test.mjs:137`, every key hits exactly one row) passes with 12 entries on the regenerated fixtures.
 - The ratchet at `:149` (every sense-like row has a screen entry) passes with no row left unscreened, including the 4 new rows.
 - The fixture diff contains only the expected changes: the 12 removed rows (named in the PR body), the 4 added rows, and nothing else.
@@ -42,7 +42,7 @@
 - Consumes: #1909's version-checked `~/pf2e-data` at 8.7.2 (the tools fail loudly otherwise) and its regeneration commands for these two fixtures.
 - Produces: nothing new.
 
-- [ ] **Step 1: Write failing tests:** edit the three assertions to the new values (12 entries, 9 `unmodeledReason` entries, counts 190/209/146, and the unmodeled count the regenerated fixture will hold; use the spec's 169 as the target and see the Review Focus note).
+- [ ] **Step 1: Write failing tests:** edit the three assertions to the new values (12 entries, 9 `unmodeledReason` entries, counts 190/209/146, and the unmodeled count the regenerated fixture will hold; use 168 as the target and see the Review Focus note).
 - [ ] **Step 2: Run** `npx vitest run tests/audit-prose-long-tail.test.mjs tests/npc-prose-coverage.test.mjs`. Expected: FAIL (old fixtures and table).
 - [ ] **Step 3:** Delete the `Rider's Bond:1b65d95111991f` entry; regenerate the prose and prose long-tail fixtures with #1909's commands against pf2e 8.7.2; diff them and confirm only the 12 removed and 4 added rows (list them in the PR body).
 - [ ] **Step 4: Run** the same command, then `npx vitest run`. Expected: PASS. A failing reviewed-table test is listed in the PR, not edited away (#1909's rule).
