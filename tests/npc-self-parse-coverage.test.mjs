@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { parseSelfAbility } from '../scripts/npc-self-parse.mjs';
 import { validateProseTable } from '../scripts/npc-prose-table.mjs';
+import { validateUndyingMythTable } from '../scripts/undying-myth.mjs';
 import { auditRow, buildAudit, ratchetViolations, GAP_SHAPES, SCREENED_SHAPES, SCREEN_ABILITY_TICKETS, UNMODELED_TARGET_GROUPS, isOwned } from '../tools/npc-self-audit.mjs';
 
 // #934: the spec's data-driven coverage audit. The fixture is every active
@@ -35,7 +36,10 @@ const { entries } = JSON.parse(readFileSync(SLICE_URL, 'utf8'));
 const proseEntries = validateProseTable(
   JSON.parse(readFileSync(new URL('../data/npc-prose-abilities.json', import.meta.url), 'utf8')),
 ).entries;
-const liveRows = entries.map((entry) => auditRow(entry, proseEntries));
+const undyingTable = validateUndyingMythTable(
+  JSON.parse(readFileSync(new URL('../data/npc-undying-myth.json', import.meta.url), 'utf8')),
+).entries;
+const liveRows = entries.map((entry) => auditRow(entry, proseEntries, undyingTable));
 if (process.env.UPDATE_NPC_SELF_AUDIT) {
   let existingTickets = {};
   let existingAbilityTickets = SCREEN_ABILITY_TICKETS;
@@ -229,6 +233,15 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     expect(golden.shapeTickets.characterLinkedEffect).toBe(1584);
   });
 
+  it('every Undying Myth row in the slice is handledElsewhere by the undyingMyth handler (#1675)', () => {
+    const rows = liveRows.filter((r) => /Undying Myth/.test(r.ability));
+    expect(rows.length).toBeGreaterThan(0);
+    for (const r of rows) {
+      expect(r.shape).toBe('handledElsewhere');
+      expect(r.handlers).toContain('undyingMyth');
+    }
+  });
+
   it('the statefulResource abilities map to #1671/#1673-#1675, Chromatic Aegis is never offered (#1585)', () => {
     const ranked = golden.remainder.ranked.filter((x) => x.shape === 'statefulResource');
     const by = (a) => ranked.find((g) => g.ability === a);
@@ -236,10 +249,10 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     expect(by('Stitch Skin')).toBeUndefined(); // #1672: modeled (selfHeal + abilityUsedSince)
     expect(by('Interpose').ticket).toBe(1673);
     expect(by('Abandon Body').ticket).toBe(1674);
-    expect(by('Undying Myth').ticket).toBe(1675);
+    expect(by('Undying Myth')).toBeUndefined(); // #1675: handled by the death-cancel reaction (handledElsewhere)
     expect(by('Chromatic Aegis')).not.toHaveProperty('ticket');
     expect(by('Chromatic Aegis').neverOffered).toBe('a unique, GM-narrated adventure-ending scene (destroys a hazard, becomes immune, vanishes)');
-    expect(ranked).toHaveLength(5);
+    expect(ranked).toHaveLength(4);
     expect(golden.shapeTickets.statefulResource).toBe(1585);
   });
 
