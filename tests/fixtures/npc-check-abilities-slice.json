@@ -231,6 +231,35 @@
    }
   },
   {
+   "pack": "pf2e 8.5.0 (tests/fixtures/npc-self-ability-slice.json)",
+   "name": "Goblin Song",
+   "descriptionHash": "1c98fb1a00239a",
+   "actors": [
+    "Goblin War Chanter"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Goblin Song",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The war chanter sings annoying goblin songs, distracting foes with silly and repetitive lyrics. The chanter attempts a @Check[performance|traits:auditory,concentrate,linguistic] check against the Will DCs of up to two enemies within @Template[emanation|distance:30]{30 feet}. This has the usual traits and restrictions for a Performance check.</p>\n<hr />\n<p><strong>Critical Success</strong> The target takes a -1 status penalty to Perception checks and Will saves for 1 minute. @UUID[Compendium.pf2e.feat-effects.Item.bIRIS6mnynr72RDw]{Effect: Goblin Song (Critical Success)}</p>\n<p><strong>Success</strong> As critical success, but the target is affected for only one round. @UUID[Compendium.pf2e.feat-effects.Item.5veOBmMYQxywTudd]{Effect: Goblin Song (Success)}</p>\n<p><strong>Critical Failure</strong> The target is temporarily immune to Goblin Song for 1 hour.</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
    "pack": "pathfinder-monster-core",
    "name": "Hunted Fear",
    "descriptionHash": "0c5a42e14a95a5",
@@ -274,6 +303,35 @@
        "value": 4
       }
      ]
+    }
+   }
+  },
+  {
+   "pack": "pf2e 8.5.0 (tests/fixtures/npc-self-ability-slice.json)",
+   "name": "Hunted Fear",
+   "descriptionHash": "15d25c7022b41d",
+   "actors": [
+    "Minotaur Hunter"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Hunted Fear",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The minotaur snorts and clomps as they hunt their prey, inspiring terror. The minotaur makes an Intimidation check to @UUID[Compendium.pf2e.actionspf2e.Item.2u915NdUyQan6uKF]{Demoralize} all living creatures within 60 feet that can hear the minotaur but not see them. Roll once and apply the result to all creatures.</p>\n<p>If the targets are in a maze or similarly difficult-to-navigate structure, the minotaur gains a +4 circumstance bonus to this check. Creatures that become frightened as a result also take a –2 circumstance penalty to Survival checks to avoid getting lost for 1 minute. Each target is temporarily immune for 1 minute.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.mFnSXW6HTwS7Iu1k]{Effect: Hunted Fear}</p>"
+     },
+     "rules": []
     }
    }
   },
@@ -923,7 +981,10 @@
   "bestiary-effects|Effect: Fiery Rhetoric": "Sekb8YSa36xlqcgk",
   "feat-effects|Effect: Goblin Song (Critical Success)": "bIRIS6mnynr72RDw",
   "feat-effects|Effect: Goblin Song (Success)": "5veOBmMYQxywTudd",
+  "feat-effects|bIRIS6mnynr72RDw": "bIRIS6mnynr72RDw",
+  "feat-effects|5veOBmMYQxywTudd": "5veOBmMYQxywTudd",
   "bestiary-effects|Effect: Hunted Fear": "mFnSXW6HTwS7Iu1k",
+  "bestiary-effects|mFnSXW6HTwS7Iu1k": "mFnSXW6HTwS7Iu1k",
   "bestiary-effects|Effect: Hypnotic Stare": "qFDiWpzk8cuwQGyH",
   "bestiary-effects|Effect: Kharna's Blessing": "St2QzqQvKN0IaXxG",
   "bestiary-effects|Effect: Medical Malpractice": "m8RWVvhQ3LCMGQzs",

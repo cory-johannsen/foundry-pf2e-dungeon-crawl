@@ -101,6 +101,52 @@
       }
     },
     {
+      "key": "check-vs-dc|goblin-song-8-5",
+      "name": "Goblin Song",
+      "descriptionHash": "1c98fb1a00239a",
+      "cost": 1,
+      "check": {
+        "kind": "skill",
+        "skill": "performance",
+        "dc": "will"
+      },
+      "targets": {
+        "mode": "two",
+        "rangeFeet": 30,
+        "hear": true,
+        "understand": true
+      },
+      "extraTraits": [
+        "auditory"
+      ],
+      "outcomes": {
+        "criticalSuccess": [
+          {
+            "kind": "grantEffect",
+            "uuid": "Compendium.pf2e.feat-effects.Item.bIRIS6mnynr72RDw",
+            "name": "Effect: Goblin Song (Critical Success)"
+          }
+        ],
+        "success": [
+          {
+            "kind": "grantEffect",
+            "uuid": "Compendium.pf2e.feat-effects.Item.5veOBmMYQxywTudd",
+            "name": "Effect: Goblin Song (Success)"
+          }
+        ]
+      },
+      "immunity": {
+        "trigger": "critFailure",
+        "seconds": 3600
+      },
+      "reviewer": "#1761 worker: the pf2e 8.5.0 text of Goblin Song (the shared self-ability slice) is the 8.7.2 text with the Performance @Check lacking `against:will` and the effects linked by id and name; the words, the two-enemy Will-DC check, the two effects and the critical-failure immunity are the same, so the entry is the 8.7.2 entry under the older hash (a world on either system version offers it).",
+      "fixture": {
+        "name": "Goblin Song",
+        "cost": 1,
+        "descriptionHash": "1c98fb1a00239a"
+      }
+    },
+    {
       "key": "check-vs-dc|fiery-rhetoric",
       "name": "Fiery Rhetoric",
       "descriptionHash": "18846941941ed0",

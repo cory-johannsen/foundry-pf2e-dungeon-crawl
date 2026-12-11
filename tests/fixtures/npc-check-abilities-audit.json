@@ -65,8 +65,26 @@
   "key": "check-vs-dc|goblin-song"
  },
  {
+  "name": "Goblin Song",
+  "descriptionHash": "1c98fb1a00239a",
+  "actors": [
+   "Goblin War Chanter"
+  ],
+  "status": "accepted",
+  "key": "check-vs-dc|goblin-song-8-5"
+ },
+ {
   "name": "Hunted Fear",
   "descriptionHash": "0c5a42e14a95a5",
+  "actors": [
+   "Minotaur Hunter"
+  ],
+  "status": "left out",
+  "missing": "rolls ONCE and applies the result to every living creature that hears but cannot see the minotaur, but the module's Demoralize runs the system's action once per target; the +4 circumstance bonus 'in a maze or similarly difficult-to-navigate structure' has no readable condition (the module has no maze model), so an entry would roll below the text"
+ },
+ {
+  "name": "Hunted Fear",
+  "descriptionHash": "15d25c7022b41d",
   "actors": [
    "Minotaur Hunter"
   ],

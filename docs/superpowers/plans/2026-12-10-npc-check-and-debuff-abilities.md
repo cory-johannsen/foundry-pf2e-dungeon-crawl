@@ -115,11 +115,11 @@ git commit -m "feat: check-first mark abilities (Refs #1761)"
 
 ### Task 5: Vocabulary, audit, architecture, version, PR
 
-- [ ] **Step 1:** Add `tests/npc-check-abilities-vocabulary.test.mjs` asserting each entry names its targets (single foe, the pair, the area).
-- [ ] **Step 2:** Regenerate the self-ability audit fixture rows (`unmodeledTarget` to modeled for accepted entries; left-out entries and the three counteracts keep their class with the recorded reason) and review the diff.
-- [ ] **Step 3:** Run `update-architecture-docs` (new `scripts/npc-check-abilities.mjs`, imported by `npc-self-parse.mjs` and `dungeon-combat.mjs`) and commit its output.
-- [ ] **Step 4:** `npx vitest run` Expected: PASS.
-- [ ] **Step 5:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
+- [x] **Step 1:** Add `tests/npc-check-abilities-vocabulary.test.mjs` asserting each entry names its targets (single foe, the pair, the area).
+- [x] **Step 2:** Regenerate the self-ability audit fixture rows (`unmodeledTarget` to modeled for accepted entries; left-out entries and the three counteracts keep their class with the recorded reason) and review the diff.
+- [x] **Step 3:** Run `update-architecture-docs` (new `scripts/npc-check-abilities.mjs`, imported by `npc-self-parse.mjs` and `dungeon-combat.mjs`) and commit its output.
+- [x] **Step 4:** `npx vitest run` Expected: PASS.
+- [x] **Step 5:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
 - [ ] **Step 6: PR.** Body says "Refs #1761" (no closing keyword), lists accepted and left-out entries and the skill-roll method. It needs a live check (a Call to Halt on two foes; a Hunted Fear Demoralize), so after merge with an explicit `--subject/--body` the worker sets `verification`, removes `in progress` and `claimed`, keeps the issue open.
 ```bash
 git add docs scripts data tests module.json

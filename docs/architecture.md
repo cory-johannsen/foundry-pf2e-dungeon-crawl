@@ -320,6 +320,16 @@ caster's and the allies' marks and removes the prior ones. `dungeon-combat.mjs` 
 per legal foe (`markedTargetCandidates`) and wires the executor; the marks carry `agentSelfEffect`
 and `markTargetTokenUuid`, so the existing #946 lifecycle removes them. The audit tool counts a
 matched item as `handledElsewhere`.
+#1761 adds the NPC check-and-debuff abilities: `npc-check-abilities.mjs` (reviewed table
+`data/npc-check-abilities.json`, pinned per item by `descriptionHash`, schema
+`data/schema/npc-check-abilities.schema.json`; imports `npc-prose-table.mjs` and `degreeOfSuccess` from
+`npc-reactions.mjs`) holds the pure rules (`legalCheckTargets`, `degreesForTargets`, `outcomesFor`,
+`immunityToWrite`, `toDegree`, `marksOf`) and `LEFT_OUT`. `dungeon-combat.mjs` offers one entry per foe set
+(`checkAbilityCandidates`, family `checkVsDc`), rolls the skill once and runs each degree through
+`applyNpcAbilityDegree` (conditions, granted effects), the #1760 mark through the shared
+`createNpcMarkEffect`, and the per-target immunity window; a Demoralize-kind entry runs the existing
+Demoralize check. `save-outcome-effects.mjs` now imports `feat-effect-choices.mjs` to preset a granted
+effect's ChoiceSet. The audit tool counts a matched item as `handledElsewhere`.
 #1759 adds the NPC single-ally buffs, temp HP and heals: `npc-ally-single-table.mjs` (reviewed table
 `data/npc-ally-single-effects.json`, pinned per item by `descriptionHash`, schema
 `data/schema/npc-ally-single-effects.schema.json`, plus `LEFT_OUT`) maps the reviewed items (Word of
@@ -1054,6 +1064,7 @@ graph LR
     scripts_npc_aura_linked_abilities_mjs["npc-aura-linked-abilities.mjs"]
     scripts_npc_brain_collect_mjs["npc-brain-collect.mjs"]
     scripts_npc_carry_mjs["npc-carry.mjs"]
+    scripts_npc_check_abilities_mjs["npc-check-abilities.mjs"]
     scripts_npc_check_heal_mjs["npc-check-heal.mjs"]
     scripts_npc_choose_one_mjs["npc-choose-one.mjs"]
     scripts_npc_corpse_table_mjs["npc-corpse-table.mjs"]
@@ -1360,6 +1371,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_ally_area_apply_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_marked_target_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_marked_target_apply_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_check_abilities_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_swallow_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_carry_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_move_trailing_mjs
@@ -1767,6 +1779,8 @@ graph LR
   scripts_npc_ambush_mjs --> scripts_condition_uuid_mjs
   scripts_npc_carry_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_carry_mjs --> scripts_area_move_mjs
+  scripts_npc_check_abilities_mjs --> scripts_npc_prose_table_mjs
+  scripts_npc_check_abilities_mjs --> scripts_npc_reactions_mjs
   scripts_npc_choose_one_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_choose_one_mjs --> scripts_creature_events_mjs
   scripts_npc_corpse_table_mjs --> scripts_npc_prose_table_mjs
@@ -1891,6 +1905,7 @@ graph LR
   scripts_save_outcome_effects_mjs --> scripts_flash_web_mjs
   scripts_save_outcome_effects_mjs --> scripts_steal_breath_mjs
   scripts_save_outcome_effects_mjs --> scripts_npc_spell_outcome_mjs
+  scripts_save_outcome_effects_mjs --> scripts_feat_effect_choices_mjs
   scripts_save_outcome_hooks_mjs --> scripts_save_outcome_effects_mjs
   scripts_save_outcome_hooks_mjs --> scripts_breath_hooks_mjs
   scripts_save_outcome_hooks_mjs --> scripts_breath_math_mjs
