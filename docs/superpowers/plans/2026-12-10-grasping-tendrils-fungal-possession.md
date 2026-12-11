@@ -82,11 +82,11 @@
 - Consumes: Tasks 1 and 2; #1762's `levels`.
 - Produces: the entries `grasping-tendrils|busoborn-akata` (and `|shrewd-busoborn-akata` if its text differs), `cost: 2`, `requirements: ["grabbedCountAtMost:1"]`, steps `[createZone (cone, 15 ft, until end of next turn, levels { land: 1, climb: 1 }, enemyOnly), selfEffect (module-grasping-tendrils)]`; `withZoneTargetToggle(combat, combatant, target, run): Promise<result>`.
 
-- [ ] **Step 1: Write failing tests:** each real akata item matches exactly its entry and a one-word change does not (the table's own audit); offered only at 0 or 1 grabbed; executing creates one cone zone and the effect, a second execution leaves one of each; the `+2` is toggled on exactly for a target inside the zone, off afterwards even when the run throws, and absent for a target outside or in another creature's zone; the zone and effect are removed at the end of the next turn, on the akata's defeat and at combat end.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-prose-grasping-tendrils.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the entries (read each item text from the installed packs for both creatures), the step support and the wrapper.
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/npc-prose*.test.mjs tests/dungeon-combat-npc-strike*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1702: Grasping Tendrils`.
+- [x] **Step 1: Write failing tests:** each real akata item matches exactly its entry and a one-word change does not (the table's own audit); offered only at 0 or 1 grabbed; executing creates one cone zone and the effect, a second execution leaves one of each; the `+2` is toggled on exactly for a target inside the zone, off afterwards even when the run throws, and absent for a target outside or in another creature's zone; the zone and effect are removed at the end of the next turn, on the akata's defeat and at combat end.
+- [x] **Step 2: Run** `npx vitest run tests/npc-prose-grasping-tendrils.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the entries (read each item text from the installed packs for both creatures), the step support and the wrapper.
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/npc-prose*.test.mjs tests/dungeon-combat-npc-strike*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1702: Grasping Tendrils`.
 
 ### Task 4: Fungal Possession
 

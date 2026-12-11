@@ -225,7 +225,7 @@ import {
 } from "./pathfinding.mjs";
 import { footprint, overlaps } from "./placement.mjs";
 import { readPacingSetting, walkTokenThroughSteps } from "./token-walk.mjs";
-import { createZone, findZones, removeZone } from "./prose-zones.mjs";
+import { createZone, findZones, removeZone, withZoneTargetToggle } from "./prose-zones.mjs";
 import { executeEntanglingRune, onRuneEvent, removeRune, freeRuneHeld, interactRemoveRune, handleRuneRemoveRequest, runeCardHtml, runeCardFlags, bindRuneCard, RUNE_MARKER } from "./trigger-rune.mjs"; // #1611
 import { setTriggerHandler } from "./trigger-region-behavior.mjs"; // #1611
 import { sizeRank as areaSizeRank, actorSizeOf as areaActorSizeOf, orbitToken, affectedSetInAura, chooseAreaMove, areaMoveSummary, planStraightLine, executeAreaMove, resolveForcedMoveHazards, executeSolidifyMist, escapeMistCandidates, executeEscapeMist, escapeRuneCandidates, executeEscapeRune, SOLIDIFY_MARKER } from "./area-move.mjs";
@@ -14510,7 +14510,7 @@ export async function rollAndApplyStrike(combat, combatant, target) {
   });
 
   try {
-    return await withCoverBonus(combat, combatant, target, async () => {
+    return await withZoneTargetToggle(combat, combatant, target, () => withCoverBonus(combat, combatant, target, async () => {
       const targetRef = { document: target.token };
       const offGuardBefore = hasOffGuard(target.actor); // #1699: read before the roll and its riders
       await strike.variants[0].roll({ target: targetRef, createMessage: true });
@@ -14608,7 +14608,7 @@ export async function rollAndApplyStrike(combat, combatant, target) {
         await runPassiveEquipmentRiders(combat, combatant, target, outcome, strike, dealtRoll, null, { shieldBlocked });
       }
       return outcome;
-    });
+    }));
   } finally {
     await game.user.update({
       "flags.pf2e.settings.showCheckDialogs": prevShowCheck,
@@ -20502,7 +20502,7 @@ async function rollAndApplyStrikeAtVariant(
   });
   try {
     // #1046: the toggle spans the attack AND damage rolls (Nothing Personal's is a damage-domain toggle).
-    const toggled = await withMarkedToggle(combat, combatant, target, "strike", () => withCoverBonus(combat, combatant, target, async () => {
+    const toggled = await withMarkedToggle(combat, combatant, target, "strike", () => withZoneTargetToggle(combat, combatant, target, () => withCoverBonus(combat, combatant, target, async () => {
       const targetRef = { document: target.token };
       const variant =
         strike.variants[Math.min(variantIndex, strike.variants.length - 1)];
@@ -20612,7 +20612,7 @@ async function rollAndApplyStrikeAtVariant(
         await runPassiveEquipmentRiders(combat, combatant, target, outcome, strike, dealtRoll, extras?.report, { shieldBlocked });
       }
       return outcome;
-    }));
+    })));
     if (extras && toggled.riders.length) extras.riders = [...(extras.riders ?? []), ...toggled.riders];
     return toggled.result;
   } finally {
@@ -25631,6 +25631,15 @@ async function proseDeps() {
     },
     // #1702: the creatures the combatant holds grabbed (for grabbedCountAtMost).
     grabbedCountOf: (combat, combatant) => grabbedCountOf(combat, combatant?.id),
+    // #1702: the token centres of the combatant's living opponents (a cone zone faces the most of them).
+    opponentPoints: (combat, combatant) => {
+      const size = combat?.scene?.grid?.size ?? 100;
+      return Array.from(combat?.combatants ?? [])
+        .filter((c) => c.id !== combatant.id && !c.isDefeated && !sameSideAs(combat, combatant, c))
+        .map((c) => c.token?.document ?? c.token)
+        .filter(Boolean)
+        .map((t) => ({ x: (t.x ?? 0) + ((t.width ?? 1) * size) / 2, y: (t.y ?? 0) + ((t.height ?? 1) * size) / 2 }));
+    },
     record: recordNpcAbilityExpiry,
     endOfNextTurn: endOfTargetsNextTurn,
     createTimedEffectFromRules,

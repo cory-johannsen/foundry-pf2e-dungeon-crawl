@@ -701,5 +701,52 @@
       "cost": 2,
       "descriptionHash": "118c47cd98937b"
     }
+  },
+  {
+    "key": "grasping-tendrils|busoborn-akata",
+    "name": "Grasping Tendrils",
+    "source": "pfs-season-5-bestiary",
+    "cost": 2,
+    "requirements": [
+      "grabbedCountAtMost:1"
+    ],
+    "steps": [
+      {
+        "op": "createZone",
+        "shape": "cone",
+        "distanceFeet": 15,
+        "center": "self",
+        "terrain": {
+          "kind": "rubble",
+          "levels": {
+            "land": 1,
+            "climb": 1
+          },
+          "enemyOnly": true
+        },
+        "duration": "untilEndOfNextTurn",
+        "followsSource": false,
+        "replaceExisting": true
+      },
+      {
+        "op": "selfEffect",
+        "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Grasping Tendrils",
+        "replaceExisting": true
+      }
+    ],
+    "limitations": [
+      "The cone is a 90-degree sector 15 feet from the akata's edge in one of the eight compass directions (the one covering the most opponents); the text only says 'in front of it'",
+      "The area is difficult terrain for creatures on the ground or climbing; flying, swimming and burrowing creatures pay nothing (the same reading as other zones)",
+      "Enemy means the opposing side of the akata (forces when the combat has them, else token disposition); the extra cost applies to the module's own pathing, not to a player dragging a token",
+      "The +2 circumstance bonus is the item's own toggleable rule behind the system's Effect: Grasping Tendrils; the module switches it on only for its own Strikes at a target standing inside the akata's own cone",
+      "The zone and the effect last to the end of the akata's next turn; using it again replaces both"
+    ],
+    "summary": "Grasping Tendrils: a 15-foot cone in front of it becomes difficult terrain to its enemies until the end of its next turn, and it gets +2 to attack rolls against targets in the cone",
+    "reviewer": "#1702 worker, read against the real pf2e 8.7.2 items (pfs-season-5-bestiary/5-09 busoborn-akata.json and shrewd-busoborn-akata.json: 2 rows, 1 distinct text; 2 actions, manipulate, no frequency): '@Template[cone|distance:15] in front of it' (cone zone, 15 ft); 'Until the end of its next turn, the area is difficult terrain to enemy creatures' (terrain levels land 1, climb 1, enemyOnly; zone expiry the end of its next turn); 'the akata gains a +2 circumstance bonus to attack rolls against targets within that area' (the item's own RollOption grasping-tendrils behind self:effect:grasping-tendrils plus a strike-attack-roll FlatModifier, with the system's Effect: Grasping Tendrils (no rules, 1 round to turn-end) on the akata); 'only use this ability if it has no more than one creature grabbed' (grabbedCountAtMost:1). Mu Spore's Grasping Tendrils is a different text (a reaction Improved Grab) and does not match this entry.",
+    "fixture": {
+      "name": "Grasping Tendrils",
+      "cost": 2,
+      "descriptionHash": "162cb65cb7d983"
+    }
   }
 ]

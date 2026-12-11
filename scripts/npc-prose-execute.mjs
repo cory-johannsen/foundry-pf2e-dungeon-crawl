@@ -13,7 +13,7 @@
  */
 import { matchProseEntry } from "./npc-prose-table.mjs";
 import { toggleProseEntry } from "./npc-prose-toggle.mjs";
-import { createZone, removeZonesOfSource } from "./prose-zones.mjs";
+import { createZone, removeZonesOfSource, bestConeFacing } from "./prose-zones.mjs";
 import { scheduleConditionRemoval } from "./condition-timers.mjs";
 import { activeToggleList, getActiveToggle, isProseToggleOn, proseRequirementHolds, setActiveToggleList } from "./npc-prose-abilities.mjs";
 import { currentForm, enterForm, formEffectId, leaveForm } from "./form-state.mjs";
@@ -190,20 +190,31 @@ async function runStep(step, ctx) {
       const scene = combat.scene;
       const grid = scene?.grid ?? {};
       const center = tokenCenter(combatant, grid.size ?? 100);
+      const sourceTokenId = combatant.token?.id ?? combatant.tokenId ?? null;
+      // #1702: "once per source": the earlier zone (and its effect, below) goes first.
+      if (step.replaceExisting) await removeZonesOfSource(scene, sourceTokenId, entry.key);
+      const gridParams = { gridSize: grid.size ?? 100, gridDistance: grid.distance ?? 5, tokenRadiusPx: center.radiusPx };
+      // #1702: a cone faces the compass direction that covers the most opponents.
+      const facingRad = step.shape === "cone"
+        ? bestConeFacing({ x: center.x, y: center.y }, deps.opponentPoints?.(combat, combatant) ?? [], step.distanceFeet, gridParams)
+        : 0;
+      const untilEndOfNextTurn = step.duration === "untilEndOfNextTurn";
       const { regionId } = await createZone(scene, {
         name: item.name,
         shape: step.shape,
         distanceFeet: step.distanceFeet,
         center: { x: center.x, y: center.y },
-        tokenRadiusPx: center.radiusPx,
-        gridSize: grid.size ?? 100,
-        gridDistance: grid.distance ?? 5,
+        tokenRadiusPx: gridParams.tokenRadiusPx,
+        gridSize: gridParams.gridSize,
+        gridDistance: gridParams.gridDistance,
         terrain: step.terrain,
         obscure: step.obscure,
         effect: step.effect,
-        durationSeconds: step.duration === "untilToggledOff" ? null : step.duration,
+        durationSeconds: step.duration === "untilToggledOff" || untilEndOfNextTurn ? null : step.duration,
+        ...(untilEndOfNextTurn ? { expiresAtRoundTurn: deps.endOfNextTurn(combat, combatant.id) } : {}),
+        facingRad,
         followsSource: step.followsSource,
-        sourceTokenId: combatant.token?.id ?? combatant.tokenId ?? null,
+        sourceTokenId,
         itemKey: entry.key,
       });
       report.regionIds.push(regionId);
@@ -251,6 +262,17 @@ async function runStep(step, ctx) {
       if (!(await deps.createLinkedEffect(combatant, item, step.uuid))) throw new Error(`linked effect ${step.uuid} not created`);
       report.applied.push("linked effect");
       return;
+    case "selfEffect": {
+      // #1702: the system's own bestiary effect on the creature (its rules and duration are the system's);
+      // a replaced one goes first so a recast leaves one.
+      if (step.replaceExisting) {
+        const name = String(step.uuid).replace(/^.*\.Item\./, "");
+        for (const effect of Array.from(actor?.itemTypes?.effect ?? []).filter((e) => e?.name === name)) await effect.delete?.();
+      }
+      if (!(await deps.createLinkedEffect(combatant, item, step.uuid))) throw new Error(`effect ${step.uuid} not created`);
+      report.applied.push("effect");
+      return;
+    }
     case "extinguishFires": {
       const fires = deps.fireSourcesNear?.(combatant, step.radiusFeet) ?? [];
       if (!fires.length) throw new Error("no lit fire in range");

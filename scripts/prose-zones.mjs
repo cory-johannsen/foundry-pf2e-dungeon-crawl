@@ -279,6 +279,65 @@ async function stripEffectFromHolders(scene, regionId, deps) {
   }
 }
 
+/**
+ * #1702: toggles that switch a creature's own roll option on for a roll against a target standing inside the
+ * creature's own zone (Grasping Tendrils' "+2 circumstance bonus to attack rolls against targets within that
+ * area"). The option, its item and the +2 are the system's own rules on the NPC's item; the entry is used only
+ * while the item still carries exactly the reviewed pair. `itemKeyPrefix` selects the zones' prose-table keys.
+ */
+export const ZONE_TARGET_TOGGLES = Object.freeze([
+  Object.freeze({ itemKeyPrefix: "grasping-tendrils|", itemName: "Grasping Tendrils", domain: "all", option: "grasping-tendrils" }),
+]);
+
+function itemCarriesToggle(item, spec) {
+  const rules = item?.system?.rules;
+  return Array.isArray(rules) && rules.some((r) => r?.key === "RollOption" && r.option === spec.option && r.toggleable === true) &&
+    rules.some((r) => r?.key === "FlatModifier" && Array.isArray(r.predicate) && r.predicate.includes(spec.option));
+}
+
+/**
+ * Runs `run()` (the attack roll) with the creature's zone-target roll option on when `target` stands inside a zone
+ * the creature created, and always switches it off again. A failing toggle skips the bonus (warned), never the roll.
+ */
+export async function withZoneTargetToggle(combat, combatant, target, run) {
+  const actor = combatant?.actor;
+  const scene = combat?.scene;
+  const sourceTokenId = combatant?.token?.id ?? combatant?.tokenId ?? null;
+  const targetToken = target?.token?.document ?? target?.token;
+  if (!actor || !scene || !sourceTokenId || !targetToken || typeof actor.toggleRollOption !== "function") return run();
+  const gridSize = scene.grid?.size ?? 100;
+  const point = {
+    x: (targetToken.x ?? 0) + ((targetToken.width ?? 1) * gridSize) / 2,
+    y: (targetToken.y ?? 0) + ((targetToken.height ?? 1) * gridSize) / 2,
+    elevation: targetToken.elevation ?? 0,
+  };
+  const applied = [];
+  for (const spec of ZONE_TARGET_TOGGLES) {
+    try {
+      const inside = findZones(scene, { sourceTokenId }).some((region) => zoneOf(region)?.itemKey?.startsWith(spec.itemKeyPrefix) && region.testPoint?.(point));
+      if (!inside) continue;
+      const item = Array.from(actor.items ?? []).find((i) => i?.name === spec.itemName && itemCarriesToggle(i, spec));
+      if (!item) continue;
+      await actor.toggleRollOption(spec.domain, spec.option, item.id, true);
+      applied.push({ spec, item });
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #1702: could not set toggle "${spec.option}"; the roll proceeds without it:`, err?.message);
+    }
+  }
+  if (!applied.length) return run();
+  try {
+    return await run();
+  } finally {
+    for (const { spec, item } of applied) {
+      try {
+        await actor.toggleRollOption(spec.domain, spec.option, item.id, false);
+      } catch (err) {
+        console.warn(`${MODULE_ID} | #1702: could not clear toggle "${spec.option}":`, err?.message);
+      }
+    }
+  }
+}
+
 /** The zone Regions on `scene` matching `{ sourceTokenId?, itemKey? }`. */
 export function findZones(scene, { sourceTokenId, itemKey } = {}) {
   return regionsOf(scene).filter((region) => {
