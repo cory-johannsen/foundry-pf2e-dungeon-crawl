@@ -79,11 +79,11 @@
 - Modify: `data/npc-prose-abilities.json` (`direct-halo|empyreal-dragon`: add `effect: { uuid, who: "notSource" }` to the `deployAuraSource` step; replace the first `limitations` line with "The dragon's choice to exclude creatures from the aura is not modelled (the native aura does not model it either)"; update `summary` is unchanged; update `reviewer`), `docs/architecture.md`, `module.json`
 - Test: `tests/npc-prose-direct-halo-effect.test.mjs` (new), `tests/npc-prose-coverage.test.mjs`, `tests/npc-prose-long-tail-coverage.test.mjs`
 
-- [ ] **Step 1: Write failing tests:** the shipped entry's step carries the effect and passes the validators; the pinned hash still matches the real item; the entry's limitations no longer say the bonus does not follow the halo.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-prose-direct-halo-effect.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Edit** the entry.
-- [ ] **Step 4: Run** `npx vitest run`. Expected: PASS.
-- [ ] **Step 5: Run** the `update-architecture-docs` skill for the new `aura-source.mjs` to `prose-zones.mjs` edge; fetch `origin/main`; bump `module.json` (patch); commit `#1593: Direct Halo entry (vX.Y.Z)`.
+- [x] **Step 1: Write failing tests:** the shipped entry's step carries the effect and passes the validators; the pinned hash still matches the real item; the entry's limitations no longer say the bonus does not follow the halo.
+- [x] **Step 2: Run** `npx vitest run tests/npc-prose-direct-halo-effect.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Edit** the entry.
+- [x] **Step 4: Run** `npx vitest run`. Expected: PASS.
+- [x] **Step 5: Run** the `update-architecture-docs` skill for the new `aura-source.mjs` to `prose-zones.mjs` edge; fetch `origin/main`; bump `module.json` (patch); commit `#1593: Direct Halo entry (vX.Y.Z)`.
 
 ### Gate
 
