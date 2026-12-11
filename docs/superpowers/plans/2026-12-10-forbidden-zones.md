@@ -102,8 +102,8 @@ git commit -m "feat: teleport, push, carry and summon placements skip forbidden 
 
 ### Task 4: Full suite, version bump, PR
 
-- [ ] **Step 1:** `npx vitest run` Expected: PASS.
-- [ ] **Step 2:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
+- [x] **Step 1:** `npx vitest run` Expected: PASS.
+- [x] **Step 2:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
 - [ ] **Step 3: PR.** Body says "Refs #1843" (no closing keyword) and lists the placement sites. It needs a live check (draw a forbidden Region over an art-only wall, run a combat, confirm the AI paths around it), so after merge with an explicit `--subject/--body` the worker sets `verification`, removes `in progress` and `claimed`, keeps the issue open.
 ```bash
 git add module.json
